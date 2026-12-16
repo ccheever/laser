@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+steps.lsrk	32	1	<	<=	refused	5	while i<s.len:
+steps.lsrk	49	1	==	!=	refused	5	if q!=0 and q==b:
+steps.lsrk	49	1	and	or	refused	5	if q!=0 and q==b:
+steps.lsrk	56	1	==	!=	refused	5	if b==10: continue
+steps.lsrk	58	1	n>=data.len	true	refused	7	if n>=data.len: return LO_ARTIFACTS_GROW
+steps.lsrk	74	1	not	(removed)	refused	5	if not src.push(32) or not src.push(38) or not src.push(38) or not src.push(32): return false
+steps.lsrk	74	1	not	(removed)	refused	5	if not src.push(32) or not src.push(38) or not src.push(38) or not src.push(32): return false
+steps.lsrk	101	1	not stack.push(LoArtifactsFrame(start: 0,end: tokens.len,joined: LO_ARTIFACTS_ABSENT,inherited: 0))	false	refused	4	if not stack.push(LoArtifactsFrame(start: 0,end: tokens.len,joined: LO_ARTIFACTS_ABSENT,inherited: 0)): return LO_ARTIFACTS_GROW

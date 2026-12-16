@@ -5,6 +5,7 @@ pub fn gm_pacing_latency(bits: u32) -> bool:
 
 @export_abi
 pub fn gm_pacing_rate(present: bool, bits: u32, edit range: Slice[u32]) -> u32:
+	if range.len<3: return 0
 	var rate: u32=0
 	if present: rate=bits
 	range[0]=rate
@@ -12,22 +13,28 @@ pub fn gm_pacing_rate(present: bool, bits: u32, edit range: Slice[u32]) -> u32:
 	range[2]=rate
 	return 3
 
+// Rust's unchecked integer increments wrap at their native widths.
+fn gm_pacing_next(value: u64) -> u64:
+	if value==0xffffffffffffffff: return 0
+	return value+1
+
 // Slot words: pending serial (zero absent), awaiting resize, idle,
 // paused, delivered, last update, last resume, generation, begun.
 // Action 0 drops the incoming loan, 1 drops and pauses, 2 replaces and
 // wakes, 3 clears both and pauses, 4 puts back, 5 takes the old loan.
 @export_abi
 pub fn gm_pacing_step(edit s: Slice[u64], op: u32, argument, now: u64, stopping, flag: bool) -> u32:
+	if op>5 or s.len<9: return 6
 	if op==0:
-		s[8]=s[8]+1
+		s[8]=gm_pacing_next(value: s[8])
 		return 0
 	if op==1:
 		if s[3]!=0 and flag: return 1
 		if stopping or s[7]!=argument: return 0
 		s[1]=0
-		s[4]=s[4]+1
+		s[4]=gm_pacing_next(value: s[4])
 		s[5]=now
-		if s[0]!=0: s[2]=s[2]+1
+		if s[0]!=0 and s[2]!=0xffffffff: s[2]=s[2]+1
 		else: s[2]=0
 		if s[2]>=4:
 			s[0]=0
@@ -46,7 +53,7 @@ pub fn gm_pacing_step(edit s: Slice[u64], op: u32, argument, now: u64, stopping,
 		s[2]=0
 		s[3]=0
 		s[6]=now
-	if op!=4 or flag: s[7]=s[7]+1
+	if op!=4 or flag: s[7]=gm_pacing_next(value: s[7])
 	s[0]=0
 	return 5
 

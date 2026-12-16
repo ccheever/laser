@@ -13,7 +13,6 @@
       "cargo run --offline --locked -q -p exact-module-schema --example surface",
       "cargo run --offline --locked -q -p exact-module-schema --example vectors",
       "$LASER test $SCHEMA_SCRATCH/schema/replay.lsrk --native-timeout-ms 3600000 --json",
-      "./oracle/faults.sh contract.lsrk interface.lsrk literals.lsrk materialize.lsrk parse.lsrk parse_type.lsrk projection.lsrk rows.lsrk shared/module_schema.lsrk toml.lsrk toml_decode.lsrk toml_fields.lsrk",
       "$LASER build $SCHEMA_SCRATCH/schema/faults_0.lsrk --dev --emit-abi . --static-lib libfaults_0.a",
       "clang -shared -fPIC -ffp-contract=off -O0 faults_0.c -o $SCHEMA_SCRATCH/schema/faults_0.so -lm",
       "$LASER test $SCHEMA_SCRATCH/schema/faults_0.lsrk --native-timeout-ms 3600000 --json",
@@ -50,9 +49,9 @@
     },
     "unicode_table_sha256": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
     "unique_declarations": 970,
-    "committed_vectors": 2102,
-    "fresh_vectors": 2102,
-    "fresh_sha256": "7b004c9ec4ebd9ec9a503b56c1cac9ebaeb936b10ac79b5b7ebe63f1f4972646",
+    "committed_vectors": 2330,
+    "fresh_vectors": 2330,
+    "fresh_sha256": "e707b06df2851fc429a188956cf56b5e5e2dab4908a9d9e5266c5b40970eee8a",
     "additional_host_rows": 0,
     "reachable_functions": 448,
     "arms": [
@@ -60,11 +59,11 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 2102,
-    "boundary_passed": 21,
-    "sha256": "7b004c9ec4ebd9ec9a503b56c1cac9ebaeb936b10ac79b5b7ebe63f1f4972646",
+    "passed": 2330,
+    "boundary_passed": 23,
+    "sha256": "e707b06df2851fc429a188956cf56b5e5e2dab4908a9d9e5266c5b40970eee8a",
     "refused": {
-      "pascal_slug\tvalue=c-32\tvalue=c": "test_seed_0_2094",
+      "pascal_slug\tvalue=c-32\tvalue=c": "test_seed_0_2322",
       "assemble_android_manifest\tif ms_contains_permission(base:, name:): continue\tif false: continue": "test_seed_1_43",
       "assemble_android_manifest\tif not ms_merged(s:, first:, path: p, xml: q):\tif true:": "test_seed_2_43",
       "assemble_android_manifest\tunterminated <application> tag\tbad tag": "test_seed_3_37",
@@ -160,729 +159,1296 @@
       "apple_access\tnot ms_scheme_ok(s:, p:) or ms_browser(s:, p:)\tnot ms_scheme_ok(s:, p:) or false": "test_seed_93_517",
       "android_permissions\tif s.read_u32_le(p)==1 or not ms_has_string\tif s.read_u32_le(p)==1 and not ms_has_string": "test_seed_94_535",
       "android_permissions\tand not ms_permission_exists\tand ms_permission_exists": "test_seed_95_533",
-      "parse_read\tmodule has no exports\tmodule needs exports": "test_seed_96_824",
-      "parse_read\ta stream needs positive capacity\ta stream needs fixed capacity": "test_seed_97_822",
-      "parse_read\texpected once, replay-safe or coalesce-latest\texpected replay": "test_seed_98_839",
-      "parse_read\twindow_ms\twindow_size": "test_seed_99_826",
-      "parse_read\tincorrect module indentation\tbad indentation": "test_seed_100_841",
-      "parse_read\tduplicate export\tduplicate symbol": "test_seed_101_821",
-      "parse_read\tfirst declared at\tfirst seen at": "test_seed_102_834",
-      "interface\tmodule import cycle\tmodule cycle": "test_seed_103_895",
-      "interface\tinterface only\tinterface undefined": "test_seed_104_892",
-      "interface\tambiguous type\tambiguous name": "test_seed_105_907",
-      "interface\texports no type\texports no name": "test_seed_106_901",
-      "interface\tapp.json: add\tapp.json: include": "test_seed_107_908",
-      "source_files\tselect one web entry file\tpick a web entry": "test_seed_108_953",
-      "source_files\tnode_modules\tmodules_old": "test_seed_109_924",
-      "source_files\tinvalid provider source\tbad provider source": "test_seed_110_975",
-      "source_files\tb\".gradle\"\tb\".gradlex\"": "test_seed_111_928",
-      "child\texpected a regular file\texpected a file": "test_seed_112_1032",
-      "mac_framework_alias\tinvalid versioned framework alias\twrong framework alias": "test_seed_113_997",
-      "mac_framework_alias\tVersions/Current/\tVersions/Latest/": "test_seed_114_1015",
-      "add_sources\tneeds a $1 implementation\tneeds a new $1 implementation": "test_seed_115_913",
-      "add_sources\tb\"scan:\"\tb\"read:\"": "test_seed_116_916",
-      "load\tif ms_flag(s:, row: support, col: 1): return 0\tif ms_flag(s:, row: support, col: 1) or support!=MS_NONE: return 0": "test_seed_117_915",
-      "declaration\tshapeOrigins\tshapeSources": "test_seed_118_949",
-      "declaration\t\\x22defaults\\x22\t\\x22values\\x22": "test_seed_119_949",
-      "target_as_str\ttag: 101, index: ms_ord(s:, p: 0)\ttag: 101, index: 0": "test_seed_120_1162",
-      "distribution_profile_as_str\ttag: 102, index: ms_ord(s:, p: 0)\ttag: 102, index: 0": "test_seed_121_1167",
-      "resource_key_new\tms_value(s:, p: ms_next(s:, p: 5)\tms_value(s:, p: 5": "test_seed_122_1176",
-      "schema_error_display\t(fix: $3)\t(help: $3)": "test_seed_123_1175",
-      "release_for\tmain-executable\tmain-binary": "test_seed_124_1125",
-      "release_for\tb\"unit:\"\tb\"item:\"": "test_seed_125_1142",
-      "release_for\tb\"access:\"\tb\"grant:\"": "test_seed_126_1085",
-      "release_for\tb\"pins:modules/Package.resolved\"\tb\"pins:Package.resolved\"": "test_seed_127_1040",
-      "release_for\tif not ms_scheme_used\tif ms_scheme_used": "test_seed_128_1107",
-      "release_for\t\\x22purposes\\x22\t\\x22purpose\\x22": "test_seed_129_1107",
-      "implementation\tframework-alias\tframework-link": "test_seed_130_1049",
-      "implementation\tb\"/SDK\"\tb\"/SDK2\"": "test_seed_131_1038",
-      "implementation\tbytes[7-i]\tbytes[6-i]": "test_seed_132_1129",
-      "swift_pins\tduplicate Swift pin\trepeated Swift pin": "test_seed_133_1120",
-      "swift_pins\tmissing Swift package identity\tno Swift identity": "test_seed_134_1122",
-      "swift_pins\tupper: false, edit dst: dst.tail_mut(n)\tupper: true, edit dst: dst.tail_mut(n)": "test_seed_135_1117",
-      "inspect\tlocal modules need an app.id\tlocal modules need an id": "test_seed_136_1156",
-      "release\tb\"local/\"\tb\"other/\"": "test_seed_137_1151",
-      "release_json\tnewline: false\tnewline: true": "test_seed_138_1126",
-      "protocol_routes\tEOF while parsing a list\tEOF while parsing an array": "test_seed_139_2009",
-      "apple_access\ttrailing comma\textra comma": "test_seed_140_2026",
-      "android_permissions\tnumber out of range\tnumber too large": "test_seed_141_2039",
-      "interface\tb\" at line \"\tb\" on line \"": "test_seed_142_2028",
-      "module_schema_from_toml\tduplicate key\trepeated key": "test_seed_143_1698",
-      "module_schema_from_toml\t\\x22unattended\\x22\t\\x22attended\\x22": "test_seed_144_1924",
-      "module_schema_from_toml\tif code==119: return ms_put(edit dst:, edit n:, v: b\"16\")\tif code==119: return ms_put(edit dst:, edit n:, v: b\"17\")": "test_seed_145_1924",
-      "module_schema_from_toml\tkey with no value\tkey is empty": "test_seed_146_1675",
-      "protocol_schema_from_toml\tif tag==27 and protocol and index==15\tif tag==27 and protocol and index==16": "test_seed_147_1907",
-      "protocol_schema_from_toml\tmissing field \\x60\tabsent field \\x60": "test_seed_148_1899",
-      "protocol_schema_from_toml\tb\"protocol\"\tb\"schema\"": "test_seed_149_1899",
-      "inputs\tif order!=0: return order\tif order!=0: return -order": "test_seed_150_1998",
-      "release_for\tb\" (fix: \"\tb\" (help: \"": "test_seed_151_1145",
-      "parse_read\tif kinds[j]==7:\tif kinds[j]==6:": "test_seed_152_698",
-      "parse_read\tif end>first:\tif end<first:": "test_seed_153_866",
-      "parse_read\tif k==11:\tif k==12:": "test_seed_154_866",
-      "module_schema_from_toml\tlet size=base_digits(bits: value, is_signed: true\tlet size=base_digits(bits: value+1, is_signed: true": "test_seed_155_1368",
-      "protocol_schema_from_toml\tCoordinatorDecl SliceDecl ProviderDecl\tCoordinatorDecl Selection ProviderDecl": "test_seed_156_1935",
-      "module_schema_from_toml\tmay only go between digits\tmay go anywhere": "test_seed_157_1717",
-      "protocol_schema_from_toml\tif k==7 or k==8:\tif k==7 or k==80:": "test_seed_158_1727",
-      "module_schema_from_toml\tunexpected leading zero\tleading zero rejected": "test_seed_159_1681",
-      "protocol_schema_from_toml\tinvalid binary number\tinvalid radix": "test_seed_160_1945",
-      "module_schema_from_toml\tif kind!=5 and kind!=6:\tif kind!=5 and kind==6:": "test_seed_161_1346",
-      "module_schema_from_toml\tif carry>=radix: return 0\tif carry>0: return 0": "test_seed_162_1700",
-      "module_schema_from_toml\tif code==54: return ms_put\tif code==53: return ms_put": "test_seed_163_1654",
-      "module_schema_from_toml\tinvalid time, expected minute between\tinvalid time, expected month between": "test_seed_164_1708",
-      "module_schema_from_toml\tif child==0: return 53\tif child==0: return 54": "test_seed_165_1489",
-      "module_schema_from_toml\tcannot extend value of type integer\tcannot append value of type integer": "test_seed_166_1220",
-      "module_schema_from_toml\tif code==92: return base_toml_write\tif code==292: return base_toml_write": "test_seed_167_1298",
-      "protocol_schema_from_toml\tif code!=0: direct=true\tif code!=0: direct=false": "test_seed_168_1896",
-      "protocol_schema_from_toml\tif index!=0: child=e[child+11]\tif index==0: child=e[child+11]": "test_seed_169_1894",
-      "protocol_schema_from_toml\tif count>1:\tif count>2:": "test_seed_170_1894",
-      "protocol_schema_from_toml\tinvalid length 0, expected struct variant PredicateTerm\tinvalid length 1, expected struct variant PredicateTerm": "test_seed_171_1892",
-      "protocol_schema_from_toml\tif err[4]!=0 and err[1]!=7 and code!=62:\tif err[4]!=0 and err[1]==7 and code!=62:": "test_seed_172_1895",
-      "parse_read\tif depth>0 and kinds[depth-1]==6\tif depth>0 and kinds[depth-1]==7": "test_seed_173_657",
-      "parse_read\tif old: opens[level]=pos+1\tif old: opens[level]=pos": "test_seed_174_688",
+      "parse_read\tmodule has no exports\tmodule needs exports": "test_seed_96_832",
+      "parse_read\ta stream needs positive capacity\ta stream needs fixed capacity": "test_seed_97_830",
+      "parse_read\texpected once, replay-safe or coalesce-latest\texpected replay": "test_seed_98_847",
+      "parse_read\twindow_ms\twindow_size": "test_seed_99_834",
+      "parse_read\tincorrect module indentation\tbad indentation": "test_seed_100_849",
+      "parse_read\tduplicate export\tduplicate symbol": "test_seed_101_829",
+      "parse_read\tfirst declared at\tfirst seen at": "test_seed_102_842",
+      "interface\tmodule import cycle\tmodule cycle": "test_seed_103_903",
+      "interface\tinterface only\tinterface undefined": "test_seed_104_900",
+      "interface\tambiguous type\tambiguous name": "test_seed_105_915",
+      "interface\texports no type\texports no name": "test_seed_106_909",
+      "interface\tapp.json: add\tapp.json: include": "test_seed_107_916",
+      "source_files\tselect one web entry file\tpick a web entry": "test_seed_108_961",
+      "source_files\tnode_modules\tmodules_old": "test_seed_109_932",
+      "source_files\tinvalid provider source\tbad provider source": "test_seed_110_983",
+      "source_files\tb\".gradle\"\tb\".gradlex\"": "test_seed_111_936",
+      "child\texpected a regular file\texpected a file": "test_seed_112_1040",
+      "mac_framework_alias\tinvalid versioned framework alias\twrong framework alias": "test_seed_113_1005",
+      "mac_framework_alias\tVersions/Current/\tVersions/Latest/": "test_seed_114_1023",
+      "add_sources\tneeds a $1 implementation\tneeds a new $1 implementation": "test_seed_115_921",
+      "add_sources\tb\"scan:\"\tb\"read:\"": "test_seed_116_924",
+      "load\tif ms_flag(s:, row: support, col: 1): return 0\tif ms_flag(s:, row: support, col: 1) or support!=MS_NONE: return 0": "test_seed_117_923",
+      "declaration\tshapeOrigins\tshapeSources": "test_seed_118_957",
+      "declaration\t\\x22defaults\\x22\t\\x22values\\x22": "test_seed_119_957",
+      "target_as_str\ttag: 101, index: ms_ord(s:, p: 0)\ttag: 101, index: 0": "test_seed_120_1170",
+      "distribution_profile_as_str\ttag: 102, index: ms_ord(s:, p: 0)\ttag: 102, index: 0": "test_seed_121_1175",
+      "resource_key_new\tms_value(s:, p: ms_next(s:, p: 5)\tms_value(s:, p: 5": "test_seed_122_1184",
+      "schema_error_display\t(fix: $3)\t(help: $3)": "test_seed_123_1183",
+      "release_for\tmain-executable\tmain-binary": "test_seed_124_1133",
+      "release_for\tb\"unit:\"\tb\"item:\"": "test_seed_125_1150",
+      "release_for\tb\"access:\"\tb\"grant:\"": "test_seed_126_1093",
+      "release_for\tb\"pins:modules/Package.resolved\"\tb\"pins:Package.resolved\"": "test_seed_127_1048",
+      "release_for\tif not ms_scheme_used\tif ms_scheme_used": "test_seed_128_1115",
+      "release_for\t\\x22purposes\\x22\t\\x22purpose\\x22": "test_seed_129_1115",
+      "implementation\tframework-alias\tframework-link": "test_seed_130_1057",
+      "implementation\tb\"/SDK\"\tb\"/SDK2\"": "test_seed_131_1046",
+      "implementation\tbytes[7-i]\tbytes[6-i]": "test_seed_132_1137",
+      "swift_pins\tduplicate Swift pin\trepeated Swift pin": "test_seed_133_1128",
+      "swift_pins\tmissing Swift package identity\tno Swift identity": "test_seed_134_1130",
+      "swift_pins\tupper: false, edit dst: dst.tail_mut(n)\tupper: true, edit dst: dst.tail_mut(n)": "test_seed_135_1125",
+      "inspect\tlocal modules need an app.id\tlocal modules need an id": "test_seed_136_1164",
+      "release\tb\"local/\"\tb\"other/\"": "test_seed_137_1159",
+      "release_json\tnewline: false\tnewline: true": "test_seed_138_1134",
+      "protocol_routes\tEOF while parsing a list\tEOF while parsing an array": "test_seed_139_2237",
+      "apple_access\ttrailing comma\textra comma": "test_seed_140_2254",
+      "android_permissions\tnumber out of range\tnumber too large": "test_seed_141_2267",
+      "interface\tb\" at line \"\tb\" on line \"": "test_seed_142_2256",
+      "module_schema_from_toml\tduplicate key\trepeated key": "test_seed_143_1926",
+      "module_schema_from_toml\t\\x22unattended\\x22\t\\x22attended\\x22": "test_seed_144_2152",
+      "module_schema_from_toml\tif code==119: return ms_put(edit dst:, edit n:, v: b\"16\")\tif code==119: return ms_put(edit dst:, edit n:, v: b\"17\")": "test_seed_145_2152",
+      "module_schema_from_toml\tkey with no value\tkey is empty": "test_seed_146_1903",
+      "protocol_schema_from_toml\tif tag==27 and protocol and index==15\tif tag==27 and protocol and index==16": "test_seed_147_2135",
+      "protocol_schema_from_toml\tmissing field \\x60\tabsent field \\x60": "test_seed_148_2127",
+      "protocol_schema_from_toml\tb\"protocol\"\tb\"schema\"": "test_seed_149_2127",
+      "inputs\tif order!=0: return order\tif order!=0: return -order": "test_seed_150_2226",
+      "release_for\tb\" (fix: \"\tb\" (help: \"": "test_seed_151_1153",
+      "parse_read\tif kinds[j]==7:\tif kinds[j]==6:": "test_seed_152_706",
+      "parse_read\tif end>first:\tif end<first:": "test_seed_153_600",
+      "parse_read\tif k==11:\tif k==12:": "test_seed_154_874",
+      "module_schema_from_toml\tlet size=base_digits(bits: value, is_signed: true\tlet size=base_digits(bits: value+1, is_signed: true": "test_seed_155_1596",
+      "protocol_schema_from_toml\tCoordinatorDecl SliceDecl ProviderDecl\tCoordinatorDecl Selection ProviderDecl": "test_seed_156_2163",
+      "module_schema_from_toml\tmay only go between digits\tmay go anywhere": "test_seed_157_1945",
+      "protocol_schema_from_toml\tif k==7 or k==8:\tif k==7 or k==80:": "test_seed_158_1955",
+      "module_schema_from_toml\tunexpected leading zero\tleading zero rejected": "test_seed_159_1909",
+      "protocol_schema_from_toml\tinvalid binary number\tinvalid radix": "test_seed_160_2173",
+      "module_schema_from_toml\tif kind!=5 and kind!=6:\tif kind!=5 and kind==6:": "test_seed_161_1574",
+      "module_schema_from_toml\tif carry>=radix: return 0\tif carry>0: return 0": "test_seed_162_1928",
+      "module_schema_from_toml\tif code==54: return ms_put\tif code==53: return ms_put": "test_seed_163_1882",
+      "module_schema_from_toml\tinvalid time, expected minute between\tinvalid time, expected month between": "test_seed_164_1936",
+      "module_schema_from_toml\tif child==0: return 53\tif child==0: return 54": "test_seed_165_1717",
+      "module_schema_from_toml\tcannot extend value of type integer\tcannot append value of type integer": "test_seed_166_1448",
+      "module_schema_from_toml\tif code==92: return base_toml_write\tif code==292: return base_toml_write": "test_seed_167_1526",
+      "protocol_schema_from_toml\tif code!=0: direct=true\tif code!=0: direct=false": "test_seed_168_2124",
+      "protocol_schema_from_toml\tif index!=0: child=e[child+11]\tif index==0: child=e[child+11]": "test_seed_169_2122",
+      "protocol_schema_from_toml\tif count>1:\tif count>2:": "test_seed_170_2122",
+      "protocol_schema_from_toml\tinvalid length 0, expected struct variant PredicateTerm\tinvalid length 1, expected struct variant PredicateTerm": "test_seed_171_2120",
+      "protocol_schema_from_toml\tif err[4]!=0 and err[1]!=7 and code!=62:\tif err[4]!=0 and err[1]==7 and code!=62:": "test_seed_172_2123",
+      "parse_read\tif depth>0 and kinds[depth-1]==6\tif depth>0 and kinds[depth-1]==7": "test_seed_173_665",
+      "parse_read\tif old: opens[level]=pos+1\tif old: opens[level]=pos": "test_seed_174_696",
       "parse_read\tif cs_is_reserved(name):\tif not cs_is_reserved(name):": "test_seed_175_582",
       "test_ms_limit_parse_type\ta decimal number cannot have leading zeroes\ta number has a leading zero": "test_seed_176_test_ms_limit_parse_type",
       "parse_read\tif rt.kind==CS_ERROR:\tif rt.kind==CS_ERROR and s[i]<128:": "test_seed_177_594",
       "parse_read\tif i==s.len or s[i]!=44: break\tif i==s.len or s[i]==44: break": "test_seed_178_587",
-      "parse_read\tif level==128: return ms_type_depth\tif level==127: return ms_type_depth": "test_seed_179_636",
-      "parse_read\tif depth==128: return ms_type_depth\tif depth==127: return ms_type_depth": "test_seed_180_606",
+      "parse_read\tif level==128: return ms_type_depth\tif level==127: return ms_type_depth": "test_seed_179_644",
+      "parse_read\tif depth==128: return ms_type_depth\tif depth==127: return ms_type_depth": "test_seed_180_614",
       "valid_scheme\tand c!=43 and c!=46 and c!=45\tand c!=44 and c!=46 and c!=45": "test_seed_181_5",
       "valid_scheme\tif v.len==0 or not ms_alpha(v[0]): return false\tif v.len==0 or not ms_lower(v[0]): return false": "test_seed_182_3",
-      "module_schema_from_toml\tif tag==2 and value>4294967295: return 13\tif tag==2 and value>=4294967295: return 13": "test_seed_183_1388",
-      "protocol_schema_from_toml\tbits=f64_to_bits(half+half)\tbits=f64_to_bits(half)": "test_seed_184_1427",
+      "module_schema_from_toml\tif tag==2 and value>4294967295: return 13\tif tag==2 and value>=4294967295: return 13": "test_seed_183_1616",
+      "protocol_schema_from_toml\tbits=f64_to_bits(half+half)\tbits=f64_to_bits(half)": "test_seed_184_1655",
       "test_ms_limit_toml_decode\tif err[4]!=0 and kind>=16:\tif err[4]!=0 and kind>16:": "test_seed_185_test_ms_limit_toml_decode",
       "preflight_offline\tif ms_num(s:, p: size)>MS_MAX_SIGNED_HEAD_BYTES:\tif ms_num(s:, p: size)>=MS_MAX_SIGNED_HEAD_BYTES:": "test_seed_186_351",
       "assemble_android_manifest\tif close<op: return -2\tif close<op: return -3": "test_seed_187_35",
       "parse_read\tif id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192):\tif id.len<5 or (id.len>6 and id[6]>=128 and id[6]<192):": "test_seed_188_537",
       "parse_read\tif id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192):\tif id.len<6:": "test_seed_189_539",
-      "source_files\tdepth>=64\tdepth>64": "test_seed_190_983",
-      "source_files\tdepth!=3 and depth!=4\tdepth!=3 or depth!=4": "test_seed_191_989",
-      "source_files\tif depth==4:\tif depth==3:": "test_seed_192_989",
-      "source_files\tif ms_fs_kind(s:, p: as_u32(a))==5:\tif ms_fs_kind(s:, p: as_u32(a))==6:": "test_seed_193_989",
-      "source_files\tlet why=ms_fs_value(s:, p:)\tlet why=p+5": "test_seed_194_1001",
-      "module_schema_from_toml\twhile count<width and count<available:\twhile count+1<width and count<available:": "test_seed_195_1706",
-      "protocol_schema_from_toml\tif status<=0: return status\tif status<=14: return status": "test_seed_196_1347",
-      "module_schema_from_toml\tif child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))<0:\tif child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))>0:": "test_seed_197_1348",
-      "interface\tif depth>=64: return ms_parse_fail(msg: b\"module type import depth exceeds 64\"\tif depth>64: return ms_parse_fail(msg: b\"module type import depth exceeds 64\"": "test_seed_198_1997",
+      "source_files\tdepth>=64\tdepth>64": "test_seed_190_991",
+      "source_files\tdepth!=3 and depth!=4\tdepth!=3 or depth!=4": "test_seed_191_997",
+      "source_files\tif depth==4:\tif depth==3:": "test_seed_192_997",
+      "source_files\tif ms_fs_kind(s:, p: as_u32(a))==5:\tif ms_fs_kind(s:, p: as_u32(a))==6:": "test_seed_193_997",
+      "source_files\tlet why=ms_fs_value(s:, p:)\tlet why=p+5": "test_seed_194_1009",
+      "module_schema_from_toml\twhile count<width and count<available:\twhile count+1<width and count<available:": "test_seed_195_1934",
+      "protocol_schema_from_toml\tif status<=0: return status\tif status<=14: return status": "test_seed_196_1575",
+      "module_schema_from_toml\tif child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))<0:\tif child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))>0:": "test_seed_197_1576",
+      "interface\tif depth>=64: return ms_parse_fail(msg: b\"module type import depth exceeds 64\"\tif depth>64: return ms_parse_fail(msg: b\"module type import depth exceeds 64\"": "test_seed_198_2225",
       "preflight_offline\tor ms_flag(s:, row:, col: 3):\tor false:": "test_seed_199_349",
-      "parse_read\tif v>4294967295: return 0\tif v>8589934591: return 0": "test_seed_200_627",
+      "parse_read\tif v>4294967295: return 0\tif v>8589934591: return 0": "test_seed_200_635",
       "module_schema_validate\tif as_i64(ms_num(s:, p: lo))<=as_i64(ms_num(s:, p: hi)): return true\tif as_i64(ms_num(s:, p: lo))<as_i64(ms_num(s:, p: hi)): return true": "test_seed_201_279",
       "check_ota_containment\tif i==4: continue\tif i==5: continue": "test_seed_202_372",
-      "module_schema_from_toml\tif code==7: return base_toml_write\tif code==207: return base_toml_write": "test_seed_203_1280",
-      "protocol_schema_from_toml\tif code==21: return base_toml_write\tif code==221: return base_toml_write": "test_seed_204_1303",
-      "module_schema_from_toml\tif code==93: return base_toml_write\tif code==293: return base_toml_write": "test_seed_205_1292",
-      "protocol_schema_from_toml\tlet special=(bits&0x7ff0000000000000)==0x7ff0000000000000\tlet special=false": "test_seed_206_1993",
-      "parse_read\tline=error_line\tline=1": "test_seed_207_619",
-      "module_schema_from_toml\tcarriage return must be followed by newline\tcarriage return must end input": "test_seed_208_1264",
-      "protocol_schema_from_toml\tat: last, code: 115\tat: s.len, code: 116": "test_seed_209_1235",
-      "module_schema_from_toml\tat: end, code: 117\tat: end, code: 113": "test_seed_210_1242",
+      "module_schema_from_toml\tif code==7: return base_toml_write\tif code==207: return base_toml_write": "test_seed_203_1508",
+      "protocol_schema_from_toml\tif code==21: return base_toml_write\tif code==221: return base_toml_write": "test_seed_204_1531",
+      "module_schema_from_toml\tif code==93: return base_toml_write\tif code==293: return base_toml_write": "test_seed_205_1520",
+      "protocol_schema_from_toml\tlet special=(bits&0x7ff0000000000000)==0x7ff0000000000000\tlet special=false": "test_seed_206_2221",
+      "parse_read\tline=error_line\tline=1": "test_seed_207_627",
+      "module_schema_from_toml\tcarriage return must be followed by newline\tcarriage return must end input": "test_seed_208_1492",
+      "protocol_schema_from_toml\tat: last, code: 115\tat: s.len, code: 116": "test_seed_209_1463",
+      "module_schema_from_toml\tat: end, code: 117\tat: end, code: 113": "test_seed_210_1470",
       "package_short_name\tif base_find(s:, needle: b\"/\", start: 7)>=0:\tif base_find(s:, needle: b\"/\", start: 8)>=0:": "test_seed_211_149",
       "kotlin_package\ttypealias typeof val\ttypealias val": "test_seed_212_121",
-      "parse_read\tif depth == 128: return ms_type_depth(edit dst:)\tif depth == 129: return ms_type_depth(edit dst:)": "test_seed_213_611",
+      "parse_read\tif depth == 128: return ms_type_depth(edit dst:)\tif depth == 129: return ms_type_depth(edit dst:)": "test_seed_213_619",
       "parse_read\tif rt.kind==CS_ERROR:\tif rt.kind==CS_ERROR and s[i]>=32:": "test_seed_214_551",
-      "module_schema_from_toml\tif code==25: return base_toml_write\tif code==225: return base_toml_write": "test_seed_215_1246",
-      "protocol_schema_from_toml\tif code==8: return base_toml_write\tif code==208: return base_toml_write": "test_seed_216_1265",
+      "module_schema_from_toml\tif code==25: return base_toml_write\tif code==225: return base_toml_write": "test_seed_215_1474",
+      "protocol_schema_from_toml\tif code==8: return base_toml_write\tif code==208: return base_toml_write": "test_seed_216_1493",
       "materialize\tif tag==49:\tif tag==47:": "test_seed_217_364",
       "materialize\tif tag==29 and col==0:\tif tag==29 and col==1:": "test_seed_218_267",
       "materialize\tif tag>=50 and tag<=54:\tif tag>=50 and tag<54:": "test_seed_219_267",
       "materialize\tif kind==48:\tif kind==47:": "test_seed_220_29",
       "materialize\tsingle: false, edit dst: bits.as_mut_slice()\tsingle: true, edit dst: bits.as_mut_slice()": "test_seed_221_29",
       "materialize\t(tag==30 and col==4)\t(tag==30 and col==3)": "test_seed_222_390",
-      "add_sources\tif shape==42: return schema_lease_replace\tif shape==41: return schema_lease_replace": "test_seed_223_914",
-      "declaration\tlet literals=s[9]==7\tlet literals=false": "test_seed_224_948",
+      "add_sources\tif shape==42: return schema_lease_replace\tif shape==41: return schema_lease_replace": "test_seed_223_922",
+      "declaration\tlet literals=s[9]==7\tlet literals=false": "test_seed_224_956",
       "parse_read\tx<=9223372036854775808\tx<=9223372036854775807": "test_seed_225_576",
       "parse_read\tx>922337203685477580:\tx>92233720368547758:": "test_seed_226_578",
       "test_ms_limit_projection\tb: best+5)<0: best=row\tb: best+5)<=0: best=row": "test_seed_227_test_ms_limit_projection",
       "test_ms_limit_rows\tif value>4294967295: return false\tif value>4294967294: return false": "test_seed_228_test_ms_limit_rows",
       "test_ms_limit_materialize\tbits[0]>4294967295\tbits[0]>8589934591": "test_seed_229_test_ms_limit_materialize",
-      "module_schema_from_toml\t(buffered and e[node]>=16)\t(buffered and e[node]>16)": "test_seed_230_1200",
-      "parse_read\tms_digit(s[i+1]): return ms_parse_fail(msg: b\"a decimal number cannot have leading zeroes\tms_digit(s[i+1]): return ms_parse_fail(msg: b\"a number has a leading zero": "test_seed_231_595"
+      "module_schema_from_toml\t(buffered and e[node]>=16)\t(buffered and e[node]>16)": "test_seed_230_1428",
+      "parse_read\tms_digit(s[i+1]): return ms_parse_fail(msg: b\"a decimal number cannot have leading zeroes\tms_digit(s[i+1]): return ms_parse_fail(msg: b\"a number has a leading zero": "test_seed_231_595",
+      "parse_read\tif k==6: return c==110\tif k==6: return c==110 or c==116": "test_seed_232_598",
+      "parse_read\trecursion limit exceeded\trecursion limit exceed": "test_seed_233_603",
+      "module_schema_from_toml\tif not ms_debug(edit dst:, edit n:, v: w.tail(e[p+5]).take(e[p+7])): return false\tif not ms_put(edit dst:, edit n:, v: w.tail(e[p+5]).take(e[p+7])): return false": "test_seed_234_1542",
+      "protocol_schema_from_toml\tbuffered=collect and node!=direct\tbuffered=collect": "test_seed_235_1313"
     },
     "kmutate": {
       "seed": 1,
-      "limit_per_edited_file": 3,
+      "limit_per_edited_file": 8,
+      "jobs": 2,
       "files": 55,
+      "inputs_sha256": "103ebcdf6010a037f594a9ae46dfdfb1c2afa841dc1a094d924c2b73936f3456",
+      "rerun": [],
+      "samples": {
+        "parse.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "refused": [
+            {
+              "line": 41,
+              "old": "or",
+              "new": "and",
+              "failed": 1,
+              "witness": "test_ms_parse_read_555"
+            },
+            {
+              "line": 88,
+              "old": "==",
+              "new": "!=",
+              "failed": 1,
+              "witness": "test_ms_parse_read_584"
+            },
+            {
+              "line": 134,
+              "old": "k==3",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_parse_read_874"
+            },
+            {
+              "line": 281,
+              "old": "ms_is_text(a: kind, b: b\"present\")",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_parse_read_569"
+            },
+            {
+              "line": 336,
+              "old": "ms_in_scope(s: dst, start: 0, end: start, key: start+5, views: false)",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_parse_read_829"
+            },
+            {
+              "line": 354,
+              "old": "and",
+              "new": "or",
+              "failed": 1,
+              "witness": "test_ms_parse_read_538"
+            },
+            {
+              "line": 358,
+              "old": "first<raw.len and raw[first]==123",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_limit_parse"
+            }
+          ],
+          "equivalent": [
+            {
+              "line": 16,
+              "old": ">=",
+              "new": ">",
+              "reason": "At equality the copy source and destination are the same byte range. Forward and backward copies both leave every byte unchanged."
+            }
+          ],
+          "rejected_syntax": []
+        },
+        "interface.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "refused": [
+            {
+              "line": 10,
+              "old": "tag==38 or tag==39",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_parse_read_552"
+            },
+            {
+              "line": 27,
+              "old": "and",
+              "new": "or",
+              "failed": 1,
+              "witness": "test_ms_parse_read_576"
+            },
+            {
+              "line": 32,
+              "old": "false",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_limit_interface"
+            },
+            {
+              "line": 48,
+              "old": "not ms_str(v: b\"core\", edit dst:, edit n:)",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_parse_read_543"
+            },
+            {
+              "line": 50,
+              "old": "false",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_limit_interface"
+            },
+            {
+              "line": 59,
+              "old": "not ms_collect(s:, tag: 52, edit dst:, edit n:)",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_parse_read_543"
+            },
+            {
+              "line": 59,
+              "old": "false",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_limit_interface"
+            },
+            {
+              "line": 64,
+              "old": "not ms_open(tag: 6, edit dst:, edit n:)",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_parse_read_543"
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": [],
+          "original_harness": {
+            "oracle/boundaries.lsrk": "31cfb58dd5bf13e711ef3ac8943b2c359b51d8ae1b7efe8d32ec07ba64213cdd",
+            "oracle/equivalence.py": "762f5848916ad5dd988bc8aa3f7e44fb2297d15c8bc492539471e3159812209a"
+          },
+          "revision": "fae7e6ac0258b982f2424d962a0c2090706e36b2"
+        },
+        "invalid.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "refused": [
+            {
+              "line": 9,
+              "old": "==",
+              "new": "!=",
+              "failed": 1,
+              "witness": "test_ms_limit_invalid"
+            },
+            {
+              "line": 10,
+              "old": "code==21",
+              "new": "false",
+              "failed": 4,
+              "witness": "three-arm"
+            },
+            {
+              "line": 11,
+              "old": "code==22",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_limit_invalid"
+            },
+            {
+              "line": 20,
+              "old": "code==31",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_limit_invalid"
+            },
+            {
+              "line": 22,
+              "old": "code==33",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_parse_read_603"
+            },
+            {
+              "line": 32,
+              "old": "==",
+              "new": "!=",
+              "failed": 1,
+              "witness": "test_ms_parse_read_603"
+            },
+            {
+              "line": 39,
+              "old": "not ms_json_reason(code: event, edit dst:, edit n:)",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_parse_read_603"
+            },
+            {
+              "line": 49,
+              "old": "not ms_dec(edit dst:, edit n:, value: as_u64(limit-start))",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_parse_read_603"
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "toml.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "refused": [
+            {
+              "line": 53,
+              "old": "ms_t_greater(digits:, limit: b\"9223372036854775807\")",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_limit_toml"
+            },
+            {
+              "line": 80,
+              "old": "not copied",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_limit_toml"
+            },
+            {
+              "line": 81,
+              "old": "<",
+              "new": "<=",
+              "failed": 1,
+              "witness": "test_ms_limit_toml"
+            },
+            {
+              "line": 89,
+              "old": "not copied or result<0",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_module_schema_from_toml_1386"
+            },
+            {
+              "line": 99,
+              "old": "dst[at]==49",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_limit_toml"
+            },
+            {
+              "line": 129,
+              "old": "node==stop or node==root",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_limit_toml"
+            }
+          ],
+          "equivalent": [
+            {
+              "line": 74,
+              "old": "<",
+              "new": "<=",
+              "reason": "bt_parse creates the root first. Success uses at least bt_stride (16) words even for empty TOML and all errors are negative, so result cannot be zero."
+            }
+          ],
+          "rejected_syntax": [
+            {
+              "line": 61,
+              "old": "<",
+              "new": "<=",
+              "reason": "expected exclusive upper bound '..<'"
+            }
+          ]
+        },
+        "toml_decode.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "refused": [
+            {
+              "line": 206,
+              "old": "false",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_limit_toml_decode"
+            },
+            {
+              "line": 210,
+              "old": "not ms_put(edit dst:, edit n:, v: b\" or \")",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_module_schema_from_toml_1420"
+            },
+            {
+              "line": 213,
+              "old": "not ms_put(edit dst:, edit n:, v: b\"\\x60\")",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_limit_toml_decode"
+            },
+            {
+              "line": 253,
+              "old": "not",
+              "new": "(removed)",
+              "failed": 1,
+              "witness": "test_ms_module_schema_from_toml_1884"
+            },
+            {
+              "line": 297,
+              "old": "not ms_put(edit dst:, edit n:, v: b\"boolean \\x60false\\x60\")",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_module_schema_from_toml_1570"
+            },
+            {
+              "line": 350,
+              "old": "not ms_put(edit dst:, edit n:, v: b\" \")",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_module_schema_from_toml_1186"
+            },
+            {
+              "line": 387,
+              "old": "p<as_u32(result)",
+              "new": "false",
+              "failed": 1,
+              "witness": "test_ms_module_schema_from_toml_1342"
+            },
+            {
+              "line": 414,
+              "old": "code==0",
+              "new": "true",
+              "failed": 1,
+              "witness": "test_ms_limit_toml_decode"
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": [],
+          "original_harness": {
+            "oracle/boundaries.lsrk": "31cfb58dd5bf13e711ef3ac8943b2c359b51d8ae1b7efe8d32ec07ba64213cdd",
+            "oracle/equivalence.py": "762f5848916ad5dd988bc8aa3f7e44fb2297d15c8bc492539471e3159812209a"
+          },
+          "revision": "fae7e6ac0258b982f2424d962a0c2090706e36b2"
+        }
+      },
+      "historical": {
+        "codegen.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "df4afe52a4831248b2d28dd5c877ad19830cde2078e27b311eafb7a9c8fd0ed8",
+          "refused": [
+            {
+              "line": 12,
+              "old": "n==dst.len",
+              "new": "false",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "wire.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "680ca8a08e423e896fdf510b108db7ca05044e4d01c81a4f32ae83becbc7a011",
+          "refused": [
+            {
+              "line": 45,
+              "old": "not base_whitespace(x: c)",
+              "new": "true",
+              "failed": 4
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "android.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "db1e3505cbfae542af5f47922a490557b656b48beb232d65e432c94afb2b649b",
+          "refused": [
+            {
+              "line": 64,
+              "old": "==",
+              "new": "!=",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "digest.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "ced144a4f76b038cf14da52b3fc9c814d1c6462db4c7eff84d1a8bde4cb46185",
+          "refused": [
+            {
+              "line": 34,
+              "old": "pos>=56",
+              "new": "false",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "rows.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "6f30218a0a5df64ba706b992b20e9109c720d3f0b6fdb6196240901b319b83d8",
+          "refused": [
+            {
+              "line": 20,
+              "old": "<",
+              "new": "<=",
+              "failed": 200
+            },
+            {
+              "line": 85,
+              "old": "a==b",
+              "new": "true",
+              "failed": 3
+            },
+            {
+              "line": 131,
+              "old": "dst.len==0",
+              "new": "false",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "shared/module_schema.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "5f257d09fb881710baf7fc28abcd8523e9261900309572285767cddd6800cd1d",
+          "refused": [
+            {
+              "line": 17,
+              "old": "size==0 or size>limit-p-4 or s[p+4]!=tag",
+              "new": "false",
+              "failed": 1
+            },
+            {
+              "line": 57,
+              "old": "or",
+              "new": "and",
+              "failed": 1
+            },
+            {
+              "line": 59,
+              "old": "==",
+              "new": "!=",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": [
+            {
+              "file": "shared/module_schema.lsrk",
+              "line": 86,
+              "old": "<",
+              "new": "<=",
+              "reason": "expected exclusive upper bound '..<'"
+            }
+          ]
+        },
+        "lib.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "dab7bfcdf5fb3bee1de3203aa85e2b3230e276d8009b5b8729b21b6c9f9ce1bd",
+          "refused": [
+            {
+              "line": 33,
+              "old": "==",
+              "new": "!=",
+              "failed": 5
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "unicode.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
+          "refused": [],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "debug.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "9bf9f8fd3ad23116db91c2d0b40117e381db96be3299aad8012e6e172073223b",
+          "refused": [
+            {
+              "line": 34,
+              "old": "not ms_put(edit dst:, edit n:, v: b\"\\x5cu{\")",
+              "new": "true",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "local.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "35461b8f660b37f1518ddd085657c9c6720fe9d0baca896cef69774ae93290fc",
+          "refused": [
+            {
+              "line": 30,
+              "old": "or",
+              "new": "and",
+              "failed": 3
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "export.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "02156528d67607bcdc2b5168a730cfef49a2fed30c33283b43564806966b97d7",
+          "refused": [
+            {
+              "line": 11,
+              "old": "not ms_put(edit dst:, edit n:, v: s.tail(7))",
+              "new": "false",
+              "failed": 3
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "type_name.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "52514d1d4402f21fb6f9f84cc361e6795612559daf52c94edf4b1cc3ab6f5297",
+          "refused": [
+            {
+              "line": 106,
+              "old": "k==7 and lang==0",
+              "new": "false",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "reach.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "de9ac02de88c60415dc74a93de437e23d84e8bc791e64fbdaf69bf462af50a81",
+          "refused": [
+            {
+              "line": 42,
+              "old": "<",
+              "new": "<=",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "fields.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "6d3c8d3196cfd8d24b4f2c29aa31db925298982b5f33f6756b39cff0b2defc1b",
+          "refused": [
+            {
+              "line": 50,
+              "old": "==",
+              "new": "!=",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "json.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "f8fec0f94cd5f35dce29f47a51fd28a8a39c40727b1e14296092093ef7a21067",
+          "refused": [
+            {
+              "line": 6,
+              "old": "true",
+              "new": "false",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "projection.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "f1c14f1f2e9b5486852c77e95a81411ff3c693afc7020f19ae0f97541e3eeafd",
+          "refused": [
+            {
+              "line": 30,
+              "old": "item==MS_NONE",
+              "new": "true",
+              "failed": 5
+            },
+            {
+              "line": 44,
+              "old": "not",
+              "new": "(removed)",
+              "failed": 5
+            },
+            {
+              "line": 68,
+              "old": "not ms_scalar(s:, p: support+5, edit dst:, edit n:)",
+              "new": "true",
+              "failed": 5
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": [
+            {
+              "file": "projection.lsrk",
+              "line": 39,
+              "old": "<",
+              "new": "<=",
+              "reason": "expected exclusive upper bound '..<'"
+            }
+          ]
+        },
+        "format.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "46e1a264ec52f6005372926f672e304e980be519a81567b27cec83b2a6f2d22b",
+          "refused": [
+            {
+              "line": 15,
+              "old": "tag==1",
+              "new": "true",
+              "failed": 3
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "predicates.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "52771289a1c0bfadf8ffc3f25c42ab6c865f9c5c0bd4882172ee369414c34251",
+          "refused": [
+            {
+              "line": 42,
+              "old": "(bits>>63)!=0 or bits!=ms_num(s:, p: b)",
+              "new": "false",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "resources.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "442eb0b98de84fa38c25d26328f79ff5cca904731a1418d171d733c192b3a6ec",
+          "refused": [
+            {
+              "line": 70,
+              "old": "s[p+4]==1",
+              "new": "true",
+              "failed": 4
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "issues.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "e81a1e121343cfbf7368a569da587cc8f1740f717da874cedd610270fdeb5b1a",
+          "refused": [
+            {
+              "line": 83,
+              "old": "issue==36",
+              "new": "false",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "validate.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "43b494beb1c978f603ffd8f073981a24b132dacac82f3267ee39548026c86238",
+          "refused": [
+            {
+              "line": 31,
+              "old": "and",
+              "new": "or",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "support.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "0be17d5a94be352804fbcc41e524ab4c9e53ca49bd62f802b576e34f3c1f430e",
+          "refused": [
+            {
+              "line": 71,
+              "old": "not ms_value(s:, p: os, edit dst:, edit n:)",
+              "new": "true",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "containment.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "e21bc4d6fe567e590b0cb5b6277dd0abef5da7d39ef41815f65d9a52d5e1c965",
+          "refused": [
+            {
+              "line": 31,
+              "old": "change==1",
+              "new": "true",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "release.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "458bcd25be659ce9e9e9d7bcdbe1fe0c833fc6bc4002891ac6d9b11c908f8932",
+          "refused": [
+            {
+              "line": 48,
+              "old": "not ms_fmt(s:, fmt: b\"$0: \", a: id, b: 0, c: 0, d: 0, edit dst:, edit n:)",
+              "new": "false",
+              "failed": 10
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "preflight.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "ed5de5446cb161ddc01cae4984e8361360b49ebabb418008bf4a8e50e94f7e46",
+          "refused": [
+            {
+              "line": 41,
+              "old": "not ms_preflight_error(s:, code: b\"preflight.gradle-lockfile\", message: b\"Android build is missing pinned Gradle lockfile\", fix: b\"commit the pinned gradle.lockfile before building\", arg: 0, edit dst:, edit n:)",
+              "new": "false",
+              "failed": 5
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "closure.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "e282e302ada2bbbcdb82d3cd7b5783a7a50f0e1be31444f36249bbc746f7fbc4",
+          "refused": [
+            {
+              "line": 47,
+              "old": "schema==MS_NONE",
+              "new": "true",
+              "failed": 10
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "closure_json.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "9b85c18e3d44e0abe29a5810d8b80fdd9f442276ead62c54a1c671bee5a16478",
+          "refused": [
+            {
+              "line": 242,
+              "old": "false",
+              "new": "true",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "pretty.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "c43cd0e42594b5e9194394b5ab4b3dd4b0759ea70661bebfb9b7c1007a33a2fc",
+          "refused": [
+            {
+              "line": 64,
+              "old": "not ms_put(edit dst:, edit n:, v: b\"; \")",
+              "new": "true",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "declaration.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "4cf89fdf68e5419346b05a1da1d7f4182b6c664b8ea68d4e6d993c895fff3533",
+          "refused": [
+            {
+              "line": 236,
+              "old": "not requirements",
+              "new": "true",
+              "failed": 6
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "generated.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "bb0e28cf28e9878ce1164d251ca72c671fecbcb5f7ddbf622ca60e590aa27c71",
+          "refused": [
+            {
+              "line": 197,
+              "old": "not ms_vocab_list(s:, col: 13, doc: 6, kind: b\"view\", heading: b\"\\n## Views\\n\\n\", md:, edit dst:, edit n:)",
+              "new": "true",
+              "failed": 3
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "native.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "e2d3883b07c401affc05e66ac621db47ca8b38948fc531c70c45fcabf67a4644",
+          "refused": [
+            {
+              "line": 161,
+              "old": "not",
+              "new": "(removed)",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "names.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "27c12ca325e924acf315381d28a89c3636e614b2f11760710e501b4d50f0561e",
+          "refused": [
+            {
+              "line": 23,
+              "old": "false",
+              "new": "true",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "manifest.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "4b325a39742cd31cfea6e4b9dabe137c887a08886e9848035d8d02b0827e24d1",
+          "refused": [
+            {
+              "line": 55,
+              "old": "ch==34",
+              "new": "true",
+              "failed": 19
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "apple.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "e5847ee51003b09d3f45ebcc944b67684e611f8ce0d459d64d6f13e427e3636d",
+          "refused": [
+            {
+              "line": 112,
+              "old": "size<0",
+              "new": "false",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "permissions.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "31c85f68aa8c48bc770452c075170ca8e5667120e3df45aef9ae5aa9b45b8144",
+          "refused": [
+            {
+              "line": 18,
+              "old": "==",
+              "new": "!=",
+              "failed": 22
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "construct.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "c89e2b4403e6bd1193c00d0d0171e28a969a6364fccf371f495b93abea5f80e6",
+          "refused": [
+            {
+              "line": 93,
+              "old": "not",
+              "new": "(removed)",
+              "failed": 17
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "parse_type.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "f3c869a82f15aa526c7bf7d6867fe46364cd2b4e2e0b98dbd4cb1ff05faf82de",
+          "refused": [
+            {
+              "line": 56,
+              "old": "hi==lo",
+              "new": "true",
+              "failed": 1
+            },
+            {
+              "line": 82,
+              "old": "enumeration or (ms_is_text(a: name, b: b\"action\") and not generic)",
+              "new": "false",
+              "failed": 3
+            },
+            {
+              "line": 94,
+              "old": "and",
+              "new": "or",
+              "failed": 17
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "contract.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "2a4168b33cad9f80b5eaf91bc0de29ae1569f82859dafbd69e9a081c67db1386",
+          "refused": [
+            {
+              "line": 43,
+              "old": "==",
+              "new": "!=",
+              "failed": 1
+            },
+            {
+              "line": 74,
+              "old": "==",
+              "new": "!=",
+              "failed": 1
+            },
+            {
+              "line": 136,
+              "old": "not",
+              "new": "(removed)",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "imports.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "75460beb6e9353821a4ac0eaac780107c2530cda9de317d2315d0e587bd9415c",
+          "refused": [
+            {
+              "line": 214,
+              "old": "false",
+              "new": "true",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "filesystem.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "2e5137494d2a727aa15bfff25be9b327e138b164487eae7abc9360902be6749c",
+          "refused": [
+            {
+              "line": 108,
+              "old": "not ms_rows(s)",
+              "new": "false",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "discovery.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "f5797804bdc2eb9c14a982a4915195216df789a2fb81be941a915073a20dc20f",
+          "refused": [
+            {
+              "line": 167,
+              "old": "and",
+              "new": "or",
+              "failed": 3
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "sources.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "08674ad5c7cc7e267680002affc385715a4752bb6a8a06a75f14462ba051e122",
+          "refused": [
+            {
+              "line": 68,
+              "old": "not ms_integer(tag: 101, value: i, edit dst:, edit n:)",
+              "new": "false",
+              "failed": 10
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "implementation.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "c825fc9d75997d40c4cc1a16d5bf8508c85451a10e8dd07cdc1f16502d0e85af",
+          "refused": [
+            {
+              "line": 93,
+              "old": "c==34",
+              "new": "false",
+              "failed": 4
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "record.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "d8ce89d49ce07244330822a0a8569ccf5ed44f40740071cef6170a9160eb1cc4",
+          "refused": [
+            {
+              "line": 171,
+              "old": "not ms_string_map(s:, list: pins, edit dst:, edit n:)",
+              "new": "false",
+              "failed": 3
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "inspect.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "92bb3de86240e6f99c72661e91d58639671bb5abe11b5ce349df243779e32b5a",
+          "refused": [
+            {
+              "line": 39,
+              "old": "not",
+              "new": "(removed)",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "public.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "82558e2e558a92884188de4323f9cdd4386445549a173346a56b9c426b6b343b",
+          "refused": [
+            {
+              "line": 23,
+              "old": "not",
+              "new": "(removed)",
+              "failed": 3
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "toml_fields.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "a3e51c68bf6c150ab673ced6ebc8340d6fe1a96152440626c6abe028ed17f687",
+          "refused": [
+            {
+              "line": 36,
+              "old": "v==7",
+              "new": "true",
+              "failed": 3
+            },
+            {
+              "line": 44,
+              "old": "==",
+              "new": "!=",
+              "failed": 3
+            },
+            {
+              "line": 131,
+              "old": "and",
+              "new": "or",
+              "failed": 1
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "inputs.lsrk": {
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "key": "86f6f2fc8aaa64bb14436e127f21e516cb75f7adf8f0b0d94233b520f43475fc",
+          "refused": [
+            {
+              "line": 33,
+              "old": "best==MS_NONE",
+              "new": "true",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        },
+        "literals.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "d9cc71e0dcbd4b71a7ec8b04963d48a7307b45137721e138bf2739651d00e0b9",
+          "refused": [
+            {
+              "line": 66,
+              "old": "not ms_copy_row(s: members, p:, edit dst:, edit n:)",
+              "new": "true",
+              "failed": 9
+            },
+            {
+              "line": 90,
+              "old": "not ms_put(edit dst:, edit n:, v: b\"number \")",
+              "new": "true",
+              "failed": 3
+            }
+          ],
+          "equivalent": [
+            {
+              "file": "literals.lsrk",
+              "line": 26,
+              "old": "<",
+              "new": "<=",
+              "reason": "base_digits and base_display return a negative status for short storage and at least one byte on success, including 0, so neither can return zero."
+            }
+          ],
+          "rejected_syntax": []
+        },
+        "materialize.lsrk": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "f7819694a7300e9266ad7dc845cc234eb479ff081dc783ae6d3dfe8ea6468487",
+          "refused": [
+            {
+              "line": 47,
+              "old": "kind==48",
+              "new": "false",
+              "failed": 1
+            },
+            {
+              "line": 56,
+              "old": "tag==2 and bits[0]>4294967295",
+              "new": "false",
+              "failed": 1
+            },
+            {
+              "line": 150,
+              "old": "child==MS_NONE and ((tag==30 and col==4) or (tag==32 and col>=4))",
+              "new": "false",
+              "failed": 2
+            }
+          ],
+          "equivalent": [],
+          "rejected_syntax": []
+        }
+      },
       "no_candidates": [
         "unicode.lsrk"
-      ],
-      "rejected_syntax": [
-        {
-          "file": "projection.lsrk",
-          "line": 39,
-          "old": "<",
-          "new": "<=",
-          "reason": "expected exclusive upper bound '..<'"
-        },
-        {
-          "file": "shared/module_schema.lsrk",
-          "line": 86,
-          "old": "<",
-          "new": "<=",
-          "reason": "expected exclusive upper bound '..<'"
-        }
-      ],
-      "refused": {
-        "contract.lsrk": [
-          {
-            "line": 43,
-            "old": "==",
-            "new": "!=",
-            "failed": 1
-          },
-          {
-            "line": 74,
-            "old": "==",
-            "new": "!=",
-            "failed": 1
-          },
-          {
-            "line": 136,
-            "old": "not",
-            "new": "(removed)",
-            "failed": 2
-          }
-        ],
-        "interface.lsrk": [
-          {
-            "line": 32,
-            "old": "false",
-            "new": "true",
-            "failed": 1
-          },
-          {
-            "line": 50,
-            "old": "false",
-            "new": "true",
-            "failed": 1
-          },
-          {
-            "line": 59,
-            "old": "not ms_collect(s:, tag: 52, edit dst:, edit n:)",
-            "new": "false",
-            "failed": 134
-          }
-        ],
-        "literals.lsrk": [
-          {
-            "line": 66,
-            "old": "not ms_copy_row(s: members, p:, edit dst:, edit n:)",
-            "new": "true",
-            "failed": 9
-          },
-          {
-            "line": 90,
-            "old": "not ms_put(edit dst:, edit n:, v: b\"number \")",
-            "new": "true",
-            "failed": 3
-          }
-        ],
-        "materialize.lsrk": [
-          {
-            "line": 47,
-            "old": "kind==48",
-            "new": "false",
-            "failed": 1
-          },
-          {
-            "line": 56,
-            "old": "tag==2 and bits[0]>4294967295",
-            "new": "false",
-            "failed": 1
-          },
-          {
-            "line": 150,
-            "old": "child==MS_NONE and ((tag==30 and col==4) or (tag==32 and col>=4))",
-            "new": "false",
-            "failed": 2
-          }
-        ],
-        "parse.lsrk": [
-          {
-            "line": 88,
-            "old": "==",
-            "new": "!=",
-            "failed": 8
-          },
-          {
-            "line": 134,
-            "old": "k==3",
-            "new": "false",
-            "failed": 2
-          }
-        ],
-        "parse_type.lsrk": [
-          {
-            "line": 56,
-            "old": "hi==lo",
-            "new": "true",
-            "failed": 1
-          },
-          {
-            "line": 82,
-            "old": "enumeration or (ms_is_text(a: name, b: b\"action\") and not generic)",
-            "new": "false",
-            "failed": 3
-          },
-          {
-            "line": 94,
-            "old": "and",
-            "new": "or",
-            "failed": 17
-          }
-        ],
-        "projection.lsrk": [
-          {
-            "line": 30,
-            "old": "item==MS_NONE",
-            "new": "true",
-            "failed": 5
-          },
-          {
-            "line": 44,
-            "old": "not",
-            "new": "(removed)",
-            "failed": 5
-          },
-          {
-            "line": 68,
-            "old": "not ms_scalar(s:, p: support+5, edit dst:, edit n:)",
-            "new": "true",
-            "failed": 5
-          }
-        ],
-        "rows.lsrk": [
-          {
-            "line": 20,
-            "old": "<",
-            "new": "<=",
-            "failed": 200
-          },
-          {
-            "line": 85,
-            "old": "a==b",
-            "new": "true",
-            "failed": 3
-          },
-          {
-            "line": 131,
-            "old": "dst.len==0",
-            "new": "false",
-            "failed": 1
-          }
-        ],
-        "shared/module_schema.lsrk": [
-          {
-            "line": 17,
-            "old": "size==0 or size>limit-p-4 or s[p+4]!=tag",
-            "new": "false",
-            "failed": 1
-          },
-          {
-            "line": 57,
-            "old": "or",
-            "new": "and",
-            "failed": 1
-          },
-          {
-            "line": 59,
-            "old": "==",
-            "new": "!=",
-            "failed": 1
-          }
-        ],
-        "toml.lsrk": [
-          {
-            "line": 30,
-            "old": "false",
-            "new": "true",
-            "failed": 1
-          },
-          {
-            "line": 60,
-            "old": "digits[j]!=48",
-            "new": "false",
-            "failed": 6
-          }
-        ],
-        "toml_decode.lsrk": [
-          {
-            "line": 206,
-            "old": "false",
-            "new": "true",
-            "failed": 1
-          },
-          {
-            "line": 297,
-            "old": "not ms_put(edit dst:, edit n:, v: b\"boolean \\x60false\\x60\")",
-            "new": "true",
-            "failed": 15
-          },
-          {
-            "line": 416,
-            "old": "code==0",
-            "new": "true",
-            "failed": 1
-          }
-        ],
-        "toml_fields.lsrk": [
-          {
-            "line": 36,
-            "old": "v==7",
-            "new": "true",
-            "failed": 3
-          },
-          {
-            "line": 44,
-            "old": "==",
-            "new": "!=",
-            "failed": 3
-          },
-          {
-            "line": 131,
-            "old": "and",
-            "new": "or",
-            "failed": 1
-          }
-        ]
-      },
-      "equivalent": [
-        {
-          "file": "literals.lsrk",
-          "line": 26,
-          "old": "<",
-          "new": "<=",
-          "reason": "base_digits and base_display return a negative status for short storage and at least one byte on success, including 0, so neither can return zero."
-        },
-        {
-          "file": "parse.lsrk",
-          "line": 16,
-          "old": ">=",
-          "new": ">",
-          "reason": "At equality the copy source and destination are the same byte range. Forward and backward copies both leave every byte unchanged."
-        },
-        {
-          "file": "toml.lsrk",
-          "line": 79,
-          "old": "end-at<2",
-          "new": "false",
-          "reason": "Only numeric conversion overflows (reader codes 17 and 18) reach this guard. A single-byte scalar cannot overflow an integer or float. The retry preserves all later token offsets."
-        }
-      ],
-      "rerun": [
-        "contract.lsrk",
-        "interface.lsrk",
-        "literals.lsrk",
-        "materialize.lsrk",
-        "parse.lsrk",
-        "parse_type.lsrk",
-        "projection.lsrk",
-        "rows.lsrk",
-        "shared/module_schema.lsrk",
-        "toml.lsrk",
-        "toml_decode.lsrk",
-        "toml_fields.lsrk"
-      ],
-      "reused": {
-        "compiler_by_file": {
-          "android.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "apple.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "closure.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "closure_json.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "codegen.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "construct.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "containment.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "debug.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "declaration.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "digest.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "discovery.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "export.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "fields.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "filesystem.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "format.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "generated.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "implementation.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "imports.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "inputs.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "inspect.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "invalid.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "issues.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "json.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "lib.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "local.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "manifest.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "names.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "native.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "permissions.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "predicates.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "preflight.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "pretty.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "public.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "reach.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "record.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "release.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "resources.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sources.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "support.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "type_name.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "unicode.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "validate.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "wire.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be"
-        },
-        "refused": {
-          "android.lsrk": {
-            "line": 64,
-            "old": "==",
-            "new": "!=",
-            "failed": 2
-          },
-          "apple.lsrk": {
-            "line": 112,
-            "old": "size<0",
-            "new": "false",
-            "failed": 1
-          },
-          "closure.lsrk": {
-            "line": 47,
-            "old": "schema==MS_NONE",
-            "new": "true",
-            "failed": 10
-          },
-          "closure_json.lsrk": {
-            "line": 242,
-            "old": "false",
-            "new": "true",
-            "failed": 1
-          },
-          "codegen.lsrk": {
-            "line": 12,
-            "old": "n==dst.len",
-            "new": "false",
-            "failed": 1
-          },
-          "construct.lsrk": {
-            "line": 93,
-            "old": "not",
-            "new": "(removed)",
-            "failed": 17
-          },
-          "containment.lsrk": {
-            "line": 31,
-            "old": "change==1",
-            "new": "true",
-            "failed": 2
-          },
-          "debug.lsrk": {
-            "line": 34,
-            "old": "not ms_put(edit dst:, edit n:, v: b\"\\x5cu{\")",
-            "new": "true",
-            "failed": 1
-          },
-          "declaration.lsrk": {
-            "line": 236,
-            "old": "not requirements",
-            "new": "true",
-            "failed": 6
-          },
-          "digest.lsrk": {
-            "line": 34,
-            "old": "pos>=56",
-            "new": "false",
-            "failed": 2
-          },
-          "discovery.lsrk": {
-            "line": 167,
-            "old": "and",
-            "new": "or",
-            "failed": 3
-          },
-          "export.lsrk": {
-            "line": 11,
-            "old": "not ms_put(edit dst:, edit n:, v: s.tail(7))",
-            "new": "false",
-            "failed": 3
-          },
-          "fields.lsrk": {
-            "line": 50,
-            "old": "==",
-            "new": "!=",
-            "failed": 2
-          },
-          "filesystem.lsrk": {
-            "line": 108,
-            "old": "not ms_rows(s)",
-            "new": "false",
-            "failed": 1
-          },
-          "format.lsrk": {
-            "line": 15,
-            "old": "tag==1",
-            "new": "true",
-            "failed": 3
-          },
-          "generated.lsrk": {
-            "line": 197,
-            "old": "not ms_vocab_list(s:, col: 13, doc: 6, kind: b\"view\", heading: b\"\\n## Views\\n\\n\", md:, edit dst:, edit n:)",
-            "new": "true",
-            "failed": 3
-          },
-          "implementation.lsrk": {
-            "line": 93,
-            "old": "c==34",
-            "new": "false",
-            "failed": 4
-          },
-          "imports.lsrk": {
-            "line": 214,
-            "old": "false",
-            "new": "true",
-            "failed": 1
-          },
-          "inputs.lsrk": {
-            "line": 33,
-            "old": "best==MS_NONE",
-            "new": "true",
-            "failed": 2
-          },
-          "inspect.lsrk": {
-            "line": 39,
-            "old": "not",
-            "new": "(removed)",
-            "failed": 2
-          },
-          "invalid.lsrk": {
-            "line": 32,
-            "old": "==",
-            "new": "!=",
-            "failed": 75
-          },
-          "issues.lsrk": {
-            "line": 83,
-            "old": "issue==36",
-            "new": "false",
-            "failed": 1
-          },
-          "json.lsrk": {
-            "line": 6,
-            "old": "true",
-            "new": "false",
-            "failed": 2
-          },
-          "lib.lsrk": {
-            "line": 33,
-            "old": "==",
-            "new": "!=",
-            "failed": 5
-          },
-          "local.lsrk": {
-            "line": 30,
-            "old": "or",
-            "new": "and",
-            "failed": 3
-          },
-          "manifest.lsrk": {
-            "line": 55,
-            "old": "ch==34",
-            "new": "true",
-            "failed": 19
-          },
-          "names.lsrk": {
-            "line": 23,
-            "old": "false",
-            "new": "true",
-            "failed": 1
-          },
-          "native.lsrk": {
-            "line": 161,
-            "old": "not",
-            "new": "(removed)",
-            "failed": 2
-          },
-          "permissions.lsrk": {
-            "line": 18,
-            "old": "==",
-            "new": "!=",
-            "failed": 22
-          },
-          "predicates.lsrk": {
-            "line": 42,
-            "old": "(bits>>63)!=0 or bits!=ms_num(s:, p: b)",
-            "new": "false",
-            "failed": 2
-          },
-          "preflight.lsrk": {
-            "line": 41,
-            "old": "not ms_preflight_error(s:, code: b\"preflight.gradle-lockfile\", message: b\"Android build is missing pinned Gradle lockfile\", fix: b\"commit the pinned gradle.lockfile before building\", arg: 0, edit dst:, edit n:)",
-            "new": "false",
-            "failed": 5
-          },
-          "pretty.lsrk": {
-            "line": 64,
-            "old": "not ms_put(edit dst:, edit n:, v: b\"; \")",
-            "new": "true",
-            "failed": 2
-          },
-          "public.lsrk": {
-            "line": 23,
-            "old": "not",
-            "new": "(removed)",
-            "failed": 3
-          },
-          "reach.lsrk": {
-            "line": 42,
-            "old": "<",
-            "new": "<=",
-            "failed": 1
-          },
-          "record.lsrk": {
-            "line": 171,
-            "old": "not ms_string_map(s:, list: pins, edit dst:, edit n:)",
-            "new": "false",
-            "failed": 3
-          },
-          "release.lsrk": {
-            "line": 48,
-            "old": "not ms_fmt(s:, fmt: b\"$0: \", a: id, b: 0, c: 0, d: 0, edit dst:, edit n:)",
-            "new": "false",
-            "failed": 10
-          },
-          "resources.lsrk": {
-            "line": 70,
-            "old": "s[p+4]==1",
-            "new": "true",
-            "failed": 4
-          },
-          "sources.lsrk": {
-            "line": 68,
-            "old": "not ms_integer(tag: 101, value: i, edit dst:, edit n:)",
-            "new": "false",
-            "failed": 10
-          },
-          "support.lsrk": {
-            "line": 71,
-            "old": "not ms_value(s:, p: os, edit dst:, edit n:)",
-            "new": "true",
-            "failed": 2
-          },
-          "type_name.lsrk": {
-            "line": 106,
-            "old": "k==7 and lang==0",
-            "new": "false",
-            "failed": 2
-          },
-          "validate.lsrk": {
-            "line": 31,
-            "old": "and",
-            "new": "or",
-            "failed": 2
-          },
-          "wire.lsrk": {
-            "line": 45,
-            "old": "not base_whitespace(x: c)",
-            "new": "true",
-            "failed": 4
-          }
-        }
-      }
-    }
+      ]
+    },
+    "named_inputs_sha256": "886bc2d6c61a2609daa818f286848c7a4f81ccf75789147ab6e3d63b9c0007cc",
+    "named_reused": false
   },
   "base_snapshot": {
     "codec.lsrk": "007",
@@ -896,7 +1462,7 @@
     "toml/position.lsrk": "007",
     "toml/reader.lsrk": "007"
   },
-  "source_sha256": "56dc3de332b7af271738c1db3a81011ee8661617f93e76161c1ea15ece6b3aa3",
+  "source_sha256": "2af72b5ce6c51c8f5efba785bced446178b58481c0af87213c103ab66092acf4",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
@@ -915,8 +1481,8 @@
       "approved": 6454,
       "residual": 3184
     },
-    "wasm_boundary_passed": 21,
-    "wasm_passed": 2102
+    "wasm_boundary_passed": 23,
+    "wasm_passed": 2330
   },
   "rung3": {
     "commands": [
@@ -1019,6 +1585,19 @@
     "executed_functions": 448,
     "rust_fallback_refused": true,
     "review": {
+      "diagnostic_seed": 8888,
+      "diagnostics": {
+        "module_schema_from_toml": [
+          130729,
+          369271,
+          0
+        ],
+        "protocol_schema_from_toml": [
+          59446,
+          440554,
+          0
+        ]
+      },
       "entries": {
         "module_schema_from_toml": [
           318806,
@@ -1170,16 +1749,16 @@
       "mac_framework_alias": 16,
       "materialize": 22,
       "module_schema_default_provider": 4,
-      "module_schema_from_toml": 456,
+      "module_schema_from_toml": 566,
       "module_schema_provider": 3,
       "module_schema_slice": 3,
       "module_schema_validate": 13,
       "package_short_name": 8,
-      "parse_read": 351,
+      "parse_read": 359,
       "pascal_slug": 29,
       "preflight_offline": 37,
       "protocol_routes": 36,
-      "protocol_schema_from_toml": 362,
+      "protocol_schema_from_toml": 472,
       "protocol_schema_predicates_for": 3,
       "protocol_schema_validate": 2,
       "reachable_types": 10,
@@ -1315,49 +1894,49 @@
         "target_schema_digest"
       ]
     },
-    "surface_outputs": 65,
-    "surface_sha256": "575f897d5b4c75d9799587e06a601d0f5f0565322d84bf3f4c4015cf49309c64",
+    "surface_outputs": 68,
+    "surface_sha256": "00e6d73f7a8ebd809094e002977b5a8f7dd16c36557bdabb829dbe74d1b69487",
     "exact-module-schema": [
       "export::tests::seeded_invalid_declaration_is_refused",
       "android::tests::distinct_fragments_sharing_a_path_both_merge_and_duplicates_merge_once",
-      "export::tests::export_is_canonical_and_carries_operations_and_target_refusals",
-      "tests::kotlin_slice_files_declare_each_callback_handle",
-      "tests::codegen_emits_typed_swift6_kotlin_rust_ts_vocab_and_bsp_without_untyped_dicts",
       "android::tests::fragments_join_the_application_and_permissions_precede_it",
-      "tests::host_support_table_is_pure_source_derived_and_distinguishes_declared_refusals",
+      "tests::kotlin_slice_files_declare_each_callback_handle",
+      "tests::a_slice_named_types_is_refused_only_beside_a_types_file",
+      "export::tests::export_is_canonical_and_carries_operations_and_target_refusals",
+      "tests::package_files_declare_each_type_once_and_each_slice_its_own_interface",
       "tests::package_without_named_types_has_no_types_file",
       "tests::reachable_types_follow_operations_callbacks_streams_and_shape_fields_in_declaration_order",
-      "tests::a_slice_named_types_is_refused_only_beside_a_types_file",
-      "tests::package_files_declare_each_type_once_and_each_slice_its_own_interface",
+      "tests::host_support_table_is_pure_source_derived_and_distinguishes_declared_refusals",
       "tests::seeded_closure_refuses_store_profile_for_direct_only_module_and_defers_boot_prewarm",
+      "tests::codegen_emits_typed_swift6_kotlin_rust_ts_vocab_and_bsp_without_untyped_dicts",
+      "tests::seeded_offline_preflight_refuses_bad_cert_missing_arm64_and_oversized_head",
       "tests::seeded_unreached_and_foreign_types_in_a_slice_file_are_refused",
-      "tests::seeded_types_in_every_slice_file_are_refused_as_duplicates",
       "tests::target_impl_digest_tracks_generated_bindings_not_tool_binary",
+      "tests::seeded_types_in_every_slice_file_are_refused_as_duplicates",
       "tests::slices_whose_names_normalize_alike_are_refused_naming_both",
+      "local::tests::seeded_symlink_and_unlisted_package_cannot_supply_a_provider",
+      "tests::unknown_repeated_and_missing_slice_names_are_refused",
       "tests::closure_isolates_audio_slice_and_maplibre_provider_and_checks_e14_containment",
+      "tests::seeded_schema_validation_refuses_sync_main_reentrant_expansion_and_missing_binding",
+      "tests::target_schema_digest_isolates_unrelated_targets_and_slices",
       "tests::single_slice_files_declare_exactly_the_types_their_slice_reaches",
       "local::tests::imported_interfaces_are_validated_even_without_a_provider",
-      "tests::unknown_repeated_and_missing_slice_names_are_refused",
-      "tests::target_schema_digest_isolates_unrelated_targets_and_slices",
-      "tests::seeded_offline_preflight_refuses_bad_cert_missing_arm64_and_oversized_head",
-      "local::tests::seeded_symlink_and_unlisted_package_cannot_supply_a_provider",
-      "tests::seeded_schema_validation_refuses_sync_main_reentrant_expansion_and_missing_binding",
       "local::tests::seeded_ambiguous_identity_invalid_member_and_cycles_fail_at_the_source",
       "local::tests::platform_dependencies_are_inputs_and_permissions_need_app_approval",
       "local::tests::removing_a_swift_dependency_preserves_the_remaining_pins",
+      "local::tests::a_new_protocol_or_changed_destination_needs_a_new_native_release",
       "local::tests::type_only_import_shares_the_contract_without_pulling_in_a_provider",
       "local::tests::apple_receipt_includes_only_the_used_permission_purposes_and_schemes",
-      "local::tests::a_new_protocol_or_changed_destination_needs_a_new_native_release",
       "local::tests::unused_implementations_stay_out_of_the_target_record_and_changed_libraries_require_rebuild",
       "local::tests::versioned_framework_aliases_are_local_and_part_of_the_receipt",
       "local::tests::callback_schemes_are_disjoint_from_app_navigation",
       "local::tests::android_library_source_and_locks_are_selected_but_gradle_outputs_are_not"
     ],
     "exact-module-receipts": [
-      "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
       "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256",
-      "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
       "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
+      "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
+      "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
       "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion",
       "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table"
     ],

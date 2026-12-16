@@ -1,0 +1,88 @@
+{
+  "budget.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "budget.lsrk": "1935380dab7727e444d8037202056eff0aac6292aac5289fb161407693df7a53",
+      "oracle/budget.lsrk": "d5d82440bc9f3a08dcefe3ca8201e23b80b76046d66d6417f213d1c0c4fb0bec",
+      "oracle/budget.tsv": "fd74868c7bc052f87c1bf05f356e65835529e6b86f3dab5235dac7c1b6255c96",
+      "oracle/budget_fast.py": "af082b22b379897288fbe43ea833d264d390f5d2679ef1f2d7a0b9eff5241279",
+      "vendor/game-data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb"
+    },
+    "table": "oracle/budget.tsv"
+  },
+  "chapters.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "chapters.lsrk": "9a194f90507fa3151108973e4aa1466107be13d93a7381d033a22cac3cb685d2",
+      "guide.lsrk": "012664058e6335c539853ebccc055a136a472be3e0c3ec609c04caa00b4801b3",
+      "oracle/faults": "34e1f9ccb7e68e745317a1b57a2aeed5f3ffbdd5214698b6daf5f04b08b98a99",
+      "oracle/mutations.tsv": "27154c7280f65057435bebb5c103d8b152154eeb4d147028a2b52fbd2e8b8c17",
+      "oracle/private.lsrk": "7102872deaae8a5ef242dce350cbd6fed13eff59a6e2be8501ba09a2e0afdad5",
+      "oracle/vectors.lsrk": "b16d1cf8dce4a2156ce08f2dec1b343d661fed2f0c5986faa51700afaad556fd",
+      "physics.lsrk": "a4e0982351a1fb15e0aa6b0cddaaaf170a36f659edd4b5d7addf74c164645cd7",
+      "vendor/game-data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb"
+    },
+    "table": "oracle/mutations.tsv"
+  },
+  "guide.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "chapters.lsrk": "9a194f90507fa3151108973e4aa1466107be13d93a7381d033a22cac3cb685d2",
+      "guide.lsrk": "012664058e6335c539853ebccc055a136a472be3e0c3ec609c04caa00b4801b3",
+      "oracle/faults": "34e1f9ccb7e68e745317a1b57a2aeed5f3ffbdd5214698b6daf5f04b08b98a99",
+      "oracle/mutations.tsv": "27154c7280f65057435bebb5c103d8b152154eeb4d147028a2b52fbd2e8b8c17",
+      "oracle/private.lsrk": "7102872deaae8a5ef242dce350cbd6fed13eff59a6e2be8501ba09a2e0afdad5",
+      "oracle/vectors.lsrk": "b16d1cf8dce4a2156ce08f2dec1b343d661fed2f0c5986faa51700afaad556fd",
+      "physics.lsrk": "a4e0982351a1fb15e0aa6b0cddaaaf170a36f659edd4b5d7addf74c164645cd7",
+      "vendor/game-data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb"
+    },
+    "table": "oracle/mutations.tsv"
+  },
+  "physics.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "chapters.lsrk": "9a194f90507fa3151108973e4aa1466107be13d93a7381d033a22cac3cb685d2",
+      "guide.lsrk": "012664058e6335c539853ebccc055a136a472be3e0c3ec609c04caa00b4801b3",
+      "oracle/faults": "34e1f9ccb7e68e745317a1b57a2aeed5f3ffbdd5214698b6daf5f04b08b98a99",
+      "oracle/mutations.tsv": "27154c7280f65057435bebb5c103d8b152154eeb4d147028a2b52fbd2e8b8c17",
+      "oracle/private.lsrk": "7102872deaae8a5ef242dce350cbd6fed13eff59a6e2be8501ba09a2e0afdad5",
+      "oracle/vectors.lsrk": "b16d1cf8dce4a2156ce08f2dec1b343d661fed2f0c5986faa51700afaad556fd",
+      "physics.lsrk": "a4e0982351a1fb15e0aa6b0cddaaaf170a36f659edd4b5d7addf74c164645cd7",
+      "vendor/game-data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb"
+    },
+    "table": "oracle/mutations.tsv"
+  },
+  "scene.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "fields.lsrk": "5e8a32b63cec35e514bfab7f52ed9733364983dd9de1d35faf8a2f2c687dcafc",
+      "oracle/edges.cjs": "6476c04c0026ca78b52eee550036e3e66ed22671e3a3c1889cdc9f36a6c3872f",
+      "oracle/edges.py": "b497f7d2e2d102a92f6fab51af5da319289d279206d563d82f2420df0b4dd2f8",
+      "oracle/fast.py": "af082b22b379897288fbe43ea833d264d390f5d2679ef1f2d7a0b9eff5241279",
+      "oracle/scene.lsrk": "6005f60e70b8dfbdbf76de4cf7d44e554aab654c1fdfcbe3597470f63f3fa5ba",
+      "oracle/scene.tsv": "7abe06feb26874defc320b6f74345418001a9f4725b5428e478eff619340043c",
+      "scene.lsrk": "9a472834f0673b290aaebd3c8bc64471912ef3a45f4a5519473bcc822b2bf001",
+      "vendor/game-data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb"
+    },
+    "table": "oracle/scene.tsv"
+  },
+  "shelf.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "oracle/shelf.lsrk": "5c773f3d1b3bb9dda7e0ac3524e18706dea73cc82443706dc10396d1ca44f6f5",
+      "oracle/shelf.tsv": "6fd74841bb182d343616383cb04af7966b054628c68c3f53096e39662fd088a1",
+      "oracle/shelf_fast.py": "bfc1d37a1cb51ece796a19ce21ac0f0e0e0de6dbfc7b363eed4ce7b850723cd5",
+      "physics.lsrk": "a4e0982351a1fb15e0aa6b0cddaaaf170a36f659edd4b5d7addf74c164645cd7",
+      "shelf.lsrk": "4c5c19aa8f6c3da03849df07204fbf7d88b47b620ecbb0476b7a51ad8fa206a4",
+      "shelf_types.lsrk": "34d1b3f5b2e19a9ab6f0739ab1f2f234fcb1288d31c096eff9afded7570d556a",
+      "vendor/game-data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb"
+    },
+    "table": "oracle/shelf.tsv"
+  }
+}

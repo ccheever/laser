@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session.lsrk	3	1	true	false	refused	10	return true
+session.lsrk	9	1	<=	<	refused	11	requires head.count<=rows.len
+session.lsrk	17	1	<	<=	refused	0	for i in 0..<s[1]:
+session.lsrk	20	1	!=	==	refused	10	if s[3]!=0: let _=cli_fw_mark(edit rows:,id: s[4])
+session.lsrk	20	1	s[3]!=0	false	refused	9	if s[3]!=0: let _=cli_fw_mark(edit rows:,id: s[4])
+session.lsrk	26	1	count==head.count	true	refused	8	if count==head.count: return true
+session.lsrk	26	1	true	false	refused	10	if count==head.count: return true
+session.lsrk	27	1	<	<=	refused	0	for i in 0..<s[0]:
+session.lsrk	30	1	<	<=	refused	0	for i in 0..<s[1]:
+session.lsrk	34	1	s[3]!=0	true	refused	13	if s[3]!=0: s[4]=rows[s[4]].mark-1
+session.lsrk	38	1	==	!=	refused	11	if item.mark==0: continue
+session.lsrk	39	1	!=	==	refused	8	if item.first!=used: data.copy(used,item.first,item.size)
+session.lsrk	39	1	item.first!=used	true	SURVIVED	16	if item.first!=used: data.copy(used,item.first,item.size)
+session.lsrk	45	1	true	false	refused	20	return true
+session.lsrk	52	1	<	<=	refused	10	if s.len<CLI_FW_KEYS: return 4
+session.lsrk	52	1	s.len<CLI_FW_KEYS	true	refused	9	if s.len<CLI_FW_KEYS: return 4
+session.lsrk	53	1	op>8 or s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64	false	refused	15	if op>8 or s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64: return 5
+session.lsrk	53	1	>	>=	refused	9	if op>8 or s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64: return 5
+session.lsrk	54	1	false	true	refused	15	let k=cli_fw_intern(edit head:,edit rows:,edit data:,edit table:,key:,raw: false)
+session.lsrk	55	1	<	<=	refused	12	if k<0: return k
+session.lsrk	57	1	<	<=	refused	8	if p<0: return p
+session.lsrk	59	1	j<0	true	refused	14	if j<0: return j
+session.lsrk	59	1	j<0	false	refused	16	if j<0: return j
+session.lsrk	61	1	answer==4	false	refused	11	if answer==4: return 4
+session.lsrk	61	1	answer==4	true	refused	11	if answer==4: return 4
+session.lsrk	68	1	false	true	refused	9	if s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or head.count>rows.len: return false
+session.lsrk	68	1	>	>=	refused	8	if s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or head.count>rows.len: return false
+session.lsrk	68	1	<	<=	refused	10	if s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or head.count>rows.len: return false
+session.lsrk	68	1	s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or head.count>rows.len	true	refused	6	if s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or head.count>rows.len: return false
+session.lsrk	68	1	s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or head.count>rows.len	false	refused	12	if s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or head.count>rows.len: return false
+session.lsrk	69	1	==	!=	refused	14	if op==10: return cli_checker_busy(s)
+session.lsrk	72	1	or	and	refused	12	if r.size!=key.len or not data.eq_at(r.first,key): continue
+session.lsrk	72	1	r.size!=key.len or not data.eq_at(r.first,key)	false	refused	17	if r.size!=key.len or not data.eq_at(r.first,key): continue
+session.lsrk	72	1	!=	==	refused	8	if r.size!=key.len or not data.eq_at(r.first,key): continue
+session.lsrk	72	1	r.size!=key.len or not data.eq_at(r.first,key)	true	refused	10	if r.size!=key.len or not data.eq_at(r.first,key): continue
+session.lsrk	73	1	op==11	false	refused	12	if op==11: return cli_checker_seen_failed(s:,key: i)
+session.lsrk	73	1	op==11	true	refused	10	if op==11: return cli_checker_seen_failed(s:,key: i)
+session.lsrk	73	1	==	!=	refused	7	if op==11: return cli_checker_seen_failed(s:,key: i)
+session.lsrk	74	1	op==12	true	refused	9	if op==12: return cli_checker_seen_passed(s:,key: i)
+session.lsrk	75	1	false	true	refused	10	return false

@@ -1,3 +1,4 @@
+from "plan_view.lsrk" import web_view_up, web_view_nodes, web_view_regions
 // Existing mounted ID names use exclusive ends, without delimiter bytes.
 @export_abi
 pub fn web_nodes_references(value: Slice[u8], single: bool, ids: Slice[u8], ends: Slice[u32]) -> u32:
@@ -150,32 +151,37 @@ pub fn web_nodes_mounted(site: u32, path, steps, views: Slice[u32]) -> i64:
 		found=as_i64(i)
 	return found
 
-// Walk parent nodes before region edges. Node and region pairs contain
-// parent+1 and arm+1. The arm table maps each arm to a region index.
-// A cycle has to revisit a node or an arm, so bound both independently.
+// Each traversal uses the shared zero-based plan indices. A node's
+// parent takes precedence over its arm. Keep intervening arms for scope.
+@export_abi
+pub fn web_nodes_parent(nodes, regions, arms: Slice[u32], site: u32) -> u32:
+	return web_view_up(nodes:, regions:, arms:, site:)
+
 @export_abi
 pub fn web_nodes_arms(site: u32, nodes, regions, arms: Slice[u32], edit dst: Slice[u32]) -> i64:
-	if nodes.len%2!=0 or regions.len%2!=0 or site>=nodes.len/2: return -3
-	var node=site+1
-	var arm: u32=0
+	let none=web_view_none()
+	let count=web_view_nodes(nodes)
+	if nodes.len%8!=0 or regions.len%10!=0 or site>=count: return -3
+	var node=site
+	var arm=none
 	var len: u32=0
-	var fuel=nodes.len/2
-	while node!=0 or arm!=0:
-		if node!=0:
-			if fuel==0 or node>nodes.len/2: return -3
+	var fuel=count
+	while node!=none or arm!=none:
+		if node!=none:
+			if fuel==0 or node>=count: return -3
 			fuel-=1
-			let at=(node-1)*2
-			node=nodes[at]
-			arm=nodes[at+1]
+			let at=node*8
+			node=nodes[at+1]
+			arm=nodes[at+2]
 		else:
-			if arm>arms.len or len>=arms.len: return -3
-			let region=arms[arm-1]
-			if region>=regions.len/2: return -3
+			if arm>=arms.len or len>=arms.len: return -3
+			let region=arms[arm]
+			if region>=web_view_regions(regions): return -3
 			if len>=dst.len: return -1
-			dst[len]=arm-1
+			dst[len]=arm
 			len+=1
-			node=regions[region*2]
-			arm=regions[region*2+1]
+			node=regions[region*10+1]
+			arm=regions[region*10+2]
 	for i in 0..<len/2:
 		let other=len-1-i
 		let saved=dst[other]
@@ -482,36 +488,36 @@ pub fn web_nodes_copies(source: Slice[u8], edit tape: Slice[u32], edit dst: Slic
 		limit=limit*2
 	return -1
 
-// Row handles are stored plus one. For lexical lowering a directly
-// attached arm takes precedence over the enclosing parent's arm.
+// Lexical lookup gives an explicit arm precedence over its parent.
+// Return arm+1, zero for no scope, or -3 for malformed references.
 @export_abi
 pub fn web_nodes_scope(parent, arm: u32, nodes: Slice[u32], arm_count: u32) -> i64:
-	if nodes.len%2!=0 or parent>nodes.len/2: return -3
+	let none=web_view_none()
 	var cursor=parent
 	var context=arm
-	var fuel=nodes.len/2
-	while context==0 and cursor!=0:
-		if fuel==0 or cursor>nodes.len/2: return -3
+	let count=web_view_nodes(nodes)
+	if nodes.len%8!=0 or (parent!=none and parent>=count): return -3
+	var fuel=count
+	while context==none and cursor!=none:
+		if fuel==0 or cursor>=count: return -3
 		fuel-=1
-		let i=2*(cursor-1)
-		cursor=nodes[i]
-		context=nodes[i+1]
-	if context>arm_count: return -3
-	return as_i64(context)
+		let i=8*cursor
+		cursor=nodes[i+1]
+		context=nodes[i+2]
+	if context==none: return 0
+	if context>=arm_count: return -3
+	return as_i64(context)+1
 
-// Assemble the six-column site facts consumed by web_idref_read.
-// Each node supplies its parent and arm. Region pairs use the same
-// representation. The caller supplies source-map origin handles,
-// navigation-key literal facts and each-region flags. Paths are
-// interned by site in the output store. Return used arm words.
+// Build visibility rows. Route owners stay one-based in the output.
+// RegionKind::Each is 2 in the shared regions table.
 @export_abi
-pub fn web_nodes_sites_build(nodes, regions, arms, loops, navigation, origins: Slice[u32], edit sites: Slice[u32], edit paths: Slice[u32]) -> i64:
-	if nodes.len%2!=0 or regions.len%2!=0: return -3
-	let count=nodes.len/2
-	if navigation.len!=count or origins.len!=count or loops.len!=regions.len/2: return -3
+pub fn web_nodes_sites_build(nodes, regions, arms, navigation, origins: Slice[u32], edit sites: Slice[u32], edit paths: Slice[u32]) -> i64:
+	if nodes.len%8!=0 or regions.len%10!=0: return -3
+	let count=web_view_nodes(nodes)
+	if navigation.len!=count or origins.len!=count: return -3
 	if sites.len/6<count: return -1
-	for r in 0..<loops.len:
-		if loops[r]>1: return -3
+	for r in 0..<web_view_regions(regions):
+		if regions[r*10]>2: return -3
 	var used: u32=0
 	for i in 0..<count:
 		let at=6*i
@@ -522,28 +528,18 @@ pub fn web_nodes_sites_build(nodes, regions, arms, loops, navigation, origins: S
 		var repeated: u32=0
 		for k in 0..<depth:
 			let region=arms[paths[used+k]]
-			if loops[region]!=0: repeated=1
+			if regions[region*10]==2: repeated=1
 			else: conditional=1
-		var cursor=i+1
+		var cursor=i
 		var owner: u32=0
-		var fuel=as_u64(count)+as_u64(arms.len)
-		var arm: u32=0
-		while cursor!=0 or arm!=0:
-			if fuel==0: return -3
+		var fuel=count
+		while cursor!=web_view_none():
+			if fuel==0 or cursor>=count or navigation[cursor]>1: return -3
 			fuel-=1
-			if cursor!=0:
-				if cursor>count or navigation[cursor-1]>1: return -3
-				if navigation[cursor-1]!=0:
-					owner=cursor
-					break
-				let b=(cursor-1)*2
-				cursor=nodes[b]
-				arm=nodes[b+1]
-			else:
-				if arm>arms.len or arms[arm-1]>=loops.len: return -3
-				let b=arms[arm-1]*2
-				cursor=regions[b]
-				arm=regions[b+1]
+			if navigation[cursor]!=0:
+				owner=cursor+1
+				break
+			cursor=web_view_up(nodes:, regions:, arms:, site: cursor)
 		sites[at]=owner
 		sites[at+1]=origins[i]
 		sites[at+2]=used

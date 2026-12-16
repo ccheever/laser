@@ -1,0 +1,164 @@
+// K owns both reader positions and the field path. The path length
+// distinguishes an unequal root (zero) from equality (GD_NONE).
+record GcToolsValue:
+	code: u32
+	why: u32
+	at: u32
+	ty: u64
+	tag: u32
+	depth: u32
+	x: u32
+	y: u32
+	index: u32
+	generation: u32
+	entity: bool
+
+fn gc_tools_value_result(a, b: GDReader, depth: u32) -> GcToolsValue:
+	var bad=a
+	if a.code==0: bad=b
+	return GcToolsValue(code: bad.code, why: bad.why, at: bad.at, ty: bad.ty, tag: bad.tag, depth:, x: a.written, y: b.written, index: 0, generation: 0, entity: false)
+
+fn gc_tools_show(edit r: GDReader, edit dst: Slice[u8], present: bool) -> bool:
+	if present: return gc_tools_gd_emit(edit r:, edit dst:, data: b"present")
+	return gc_tools_gd_emit(edit r:, edit dst:, data: b"absent")
+
+fn gc_tools_map(nodes: Slice[u64], p: u32) -> bool:
+	if nodes[p]!=15 or nodes[p+1]!=gd_fnv1a(b"exact.paged.map") or nodes[p+2]==0: return false
+	return nodes[p+8]==12 and nodes[p+16]==15 and nodes[p+18]>=2
+
+fn gc_tools_key(nodes: Slice[u64], root: u32, names, data: Slice[u8], present: bool, edit reader: GDReader, edit dst: Slice[u8]) -> bool:
+	if not gc_tools_gd_emit(edit r: reader, edit dst:, data: b"key "): return false
+	if not present: return gc_tools_gd_emit(edit r: reader, edit dst:, data: b"absent")
+	var b=gd_reader()
+	var dummy: FixedArray[u8,1]=fixed_new()
+	var path: FixedArray[u32,1]=fixed_new()
+	let n=gc_tools_gd_view(nodes:, names:, x: data, y: b"", edit a: reader, edit b:, edit left: dst, edit right: dummy.as_mut_slice(), edit path: path.as_mut_slice(), diff: false, root:)
+	return reader.code==0
+
+fn gc_tools_equal_text(a, b: GDReader, left, right: Slice[u8]) -> bool:
+	return a.written==b.written and left.eq_at(0,right.take(b.written))
+
+// Resource sequences compare shared elements before length. Map keys
+// form a text prefix retained only while walking their values. Each
+// frame stores both counts, current child, saved path and text length.
+fn gc_tools_resource(nodes: Slice[u64], names, x, y: Slice[u8], edit a, edit b: GDReader, edit left, edit right: Slice[u8], edit path: Slice[u32]) -> u32:
+	var stack: FixedArray[u32,462]=fixed_new()
+	var sp: u32=0
+	var depth: u32=0
+	var p: u32=0
+	var ha=as_u64(x.len)
+	var hb=as_u64(y.len)
+	while true:
+		let kind=nodes[p]
+		if kind==14:
+			let ra=gd_read(edit r: a, src: x, kind: 0)
+			if a.code!=0: return depth
+			let rb=gd_read(edit r: b, src: y, kind: 0)
+			if b.code!=0: return depth
+			if ra!=rb:
+				if ra==0:
+					let sa=gc_tools_gd_emit(edit r: a, edit dst: left, data: b"none")
+					let sb=gc_tools_gd_emit(edit r: b, edit dst: right, data: b"some")
+				else:
+					let sa=gc_tools_gd_emit(edit r: a, edit dst: left, data: b"some")
+					let sb=gc_tools_gd_emit(edit r: b, edit dst: right, data: b"none")
+				return depth
+			if ra!=0:
+				p+=8
+				continue
+		else if kind==12 or kind==13 or kind==15:
+			let start_a=a.pos
+			let start_b=b.pos
+			var n=as_u32(nodes[p+2])
+			var m=n
+			let map=gc_tools_map(nodes:, p:)
+			if kind==12 or map:
+				n=gd_length(edit r: a, src: x, count: true)
+				if a.code!=0: return depth
+				m=gd_length(edit r: b, src: y, count: true)
+				if b.code!=0: return depth
+			var item=p+8
+			if map: item+=8
+			if (kind<14 or map) and nodes[item+5]==0:
+				if as_u64(n)>ha:
+					let err=gd_error(edit r: a, code: 2, at: start_a, why: 10)
+					return depth
+				if as_u64(m)>hb:
+					let err=gd_error(edit r: b, code: 2, at: start_b, why: 10)
+					return depth
+				ha-=as_u64(n)
+				hb-=as_u64(m)
+			stack[sp]=p
+			stack[sp+1]=n
+			stack[sp+2]=m
+			stack[sp+3]=0
+			stack[sp+4]=item
+			stack[sp+5]=depth
+			stack[sp+6]=a.written
+			sp+=7
+		else:
+			let prefix=a.written
+			let found=gc_tools_gd_view(nodes:, names:, x:, y:, edit a:, edit b:, edit left: left.tail_mut(prefix), edit right: right.tail_mut(prefix), edit path: path.tail_mut(depth), diff: true, root: p)
+			if a.code!=0 or b.code!=0: return depth
+			if found!=GD_NONE:
+				a.written+=prefix
+				b.written+=prefix
+				return depth+found
+			a.written=prefix
+			b.written=prefix
+		while true:
+			if sp==0: return GD_NONE
+			let f=sp-7
+			let parent=stack.at(f)
+			let na=stack.at(f+1)
+			let nb=stack.at(f+2)
+			let i=stack.at(f+3)
+			let child=stack.at(f+4)
+			depth=stack.at(f+5)
+			a.written=stack.at(f+6)
+			b.written=a.written
+			if i>=na and i>=nb:
+				sp=f
+				continue
+			stack[f+3]=i+1
+			if path.len-depth<3:
+				a.code=8
+				return depth
+			if gc_tools_map(nodes:, p: parent):
+				let key=child+8
+				if not gc_tools_key(nodes:, root: key, names:, data: x, present: i<na, edit reader: a, edit dst: left): return depth
+				if not gc_tools_key(nodes:, root: key, names:, data: y, present: i<nb, edit reader: b, edit dst: right): return depth
+				if i>=na or i>=nb or not gc_tools_equal_text(a:, b:, left:, right:): return depth
+				if not gc_tools_gd_emit(edit r: a, edit dst: left, data: b": "): return depth
+				if not gc_tools_gd_emit(edit r: b, edit dst: right, data: b": "): return depth
+				path[depth]=0
+				path[depth+1]=i
+				path[depth+2]=1
+				depth+=3
+				p=as_u32(nodes[key+4])
+				break
+			p=child
+			path[depth]=i
+			if nodes[parent]==15:
+				path[depth]=as_u32(nodes[p+3])
+				stack[f+4]=as_u32(nodes[p+4])
+			depth+=1
+			if i>=na or i>=nb:
+				let l=gc_tools_show(edit r: a, edit dst: left, present: i<na)
+				let r=gc_tools_show(edit r: b, edit dst: right, present: i<nb)
+				return depth
+			break
+	return GD_NONE
+
+@export_abi
+pub fn gc_tools_value(shape, names, x, y: Slice[u8], edit nodes: Slice[u64], edit left, edit right: Slice[u8], edit path: Slice[u32]) -> GcToolsValue:
+	var a=gd_reader()
+	var b=gd_reader()
+	let schema=gd_shape_decode(src: shape, edit nodes:)
+	if schema.code!=0: return gc_tools_value_result(a: schema, b:, depth: 0)
+	if not gc_tools_labels(names:, nodes: as_u32(nodes[4])/8):
+		a.code=2
+		a.why=4
+		return gc_tools_value_result(a:, b:, depth: 0)
+	let depth=gc_tools_resource(nodes:, names:, x:, y:, edit a:, edit b:, edit left:, edit right:, edit path:)
+	return gc_tools_value_result(a:, b:, depth:)

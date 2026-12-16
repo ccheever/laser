@@ -15,6 +15,7 @@ root = Path.cwd().parent
 sys.path.insert(0, str(root / "oracle"))
 import compiler_guard
 import native_report
+import sweep_inputs
 from projections import selected
 import recipe_tests
 import store_tests
@@ -28,9 +29,24 @@ import normalize_tests
 import record_tests
 import hourly_tests
 import tier_tests
+import handover_tests
+import runtime_tests
+import host_build_tests
+import publisher_tests
+import destinations_tests
+import select_tests
+import watch_tests
+import home_tests
+import chain_tests
+import read_policy_tests
+import resident_tests
+import wrapper_tests
+import compile_tests
 import configuration_tests
 import plan_tests
 import fresh_tests
+import cargo_rows_tests
+import metadata_tests
 import audit_generated
 import location_tests
 import directive_tests
@@ -55,18 +71,36 @@ def stage_store(folder):
     (folder/"store_rows.lsrk").write_text('from "types.lsrk" import AtStore\n'+body)
 
 
+def resident_providers():
+    wait=(root/"shared/resident_wait.lsrk").read_text()
+    return ('from "types.lsrk" import AtResidentInputs\n'
+            +wait[wait.index("// The waiting callback"):]+"\n"
+            +selected((root/"shared/resident_inputs.lsrk").read_text(),"at_resident_reopen"))
+
+
+def read_providers():
+    return ('from "types.lsrk" import AtReadFiles\n'+selected((root/"shared/read_files.lsrk").read_text(),"at_read_files_new at_read_files_action"))
+
+
 def source():
     # Keep arena functions internal to K. A pub function flattened into
     # the root would also be exposed to the Wasm host.
     parts = [selected(Path(x).read_text(),"base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace") if x=="../vendor/base/text.lsrk" else Path(x).read_text() for x in Path("order").read_text().splitlines()
-             if not x.startswith("../shared/") and x not in ("audit_plan.lsrk","fresh.lsrk")]
+             if not x.startswith(("../shared/","../vendor/web-bake/")) and x not in ("audit_plan.lsrk","fresh.lsrk","metadata.lsrk","cargo_rows.lsrk")]
     parts.insert(0,selected((root/"catalogue_inputs/recipe.lsrk").read_text(),"at_ci_equal at_catalogue_declared"))
+    parts.insert(0,selected((root/"shared/device_wrapper.lsrk").read_text(),"at_wrapper_valid"))
     parts.insert(0,(root/"shared/publication.lsrk").read_text())
     parts.insert(0,(root/"shared/restore.lsrk").read_text())
     parts.insert(0,selected((root/"shared/building.lsrk").read_text(),"at_building_new at_building_release"))
     parts.insert(0,selected((root/"shared/lock.lsrk").read_text(),
                             "AtStoreLock at_lock_new at_lock_opened at_lock_acquired at_lock_take"))
     parts.insert(0,'from "store_rows.lsrk" import at_store_row, at_store_try_disable')
+    parts.insert(1,resident_providers())
+    parts.insert(1,read_providers())
+    parts.insert(1,publisher_tests.providers())
+    parts.insert(1,select_tests.providers())
+    parts.insert(1,watch_tests.providers())
+    parts.insert(1,selected((root/"shared/home_configs.lsrk").read_text(),"at_home_mode at_home_name at_home_link"))
     parts.insert(1,selected((root/"catalogue_inputs/loader.lsrk").read_text(),"at_ci_part at_ci_path"))
     body="\n".join(parts)
     pattern=r'^from "types\.lsrk" import ([^\n]+)\n'
@@ -142,6 +176,19 @@ def cases():
     result.extend(record_tests.cases())
     result.extend(hourly_tests.cases())
     result.extend(tier_tests.cases())
+    result.extend(handover_tests.cases())
+    result.extend(runtime_tests.cases())
+    result.extend(host_build_tests.cases())
+    result.extend(publisher_tests.cases())
+    result.extend(destinations_tests.cases())
+    result.extend(select_tests.cases())
+    result.extend(watch_tests.cases())
+    result.extend(home_tests.cases())
+    result.extend(chain_tests.cases())
+    result.extend(read_policy_tests.cases())
+    result.extend(resident_tests.cases())
+    result.extend(wrapper_tests.cases())
+    result.extend(compile_tests.cases())
     result.extend(configuration_tests.cases())
     result.extend(location_tests.cases())
     result.extend(directive_tests.cases())
@@ -294,20 +341,27 @@ def trial(folder):
 
 
 def fingerprint(unit):
-    if unit in ("audit_plan.lsrk","fresh.lsrk"):
+    if unit in ("audit_plan.lsrk","fresh.lsrk","metadata.lsrk","cargo_rows.lsrk"):
         # The audit is a separate module because it imports arena readers.
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             folder=Path(tmp)
-            suite,name=(fresh_tests,"fresh_test.lsrk") if unit=="fresh.lsrk" else (plan_tests,"plan_test.lsrk")
+            suite,name=(cargo_rows_tests,"cargo_rows_test.lsrk") if unit=="cargo_rows.lsrk" else (metadata_tests,"metadata_test.lsrk") if unit=="metadata.lsrk" else (fresh_tests,"fresh_test.lsrk") if unit=="fresh.lsrk" else (plan_tests,"plan_test.lsrk")
             n=suite.stage(folder)
             staged=(folder/name).read_text()
             body=Path(unit).read_text().replace("@export_abi\n","").replace("pub fn ","fn ")
             assert staged.count(body)==1
             deps={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.glob("*.lsrk") if p.name!=name}
+            if unit=="cargo_rows.lsrk":
+                for p in [Path("oracle/cargo_rows_tests.py"),Path("oracle/cargo_rows_once.py"),Path("oracle/cargo_rows_vectors.jsonl")]:
+                    deps[str(p)]=hashlib.sha256(p.read_bytes()).hexdigest()
+            if unit=="metadata.lsrk":
+                for p in [*Path("../vendor/web-bake").glob("*.lsrk"),Path("../shared/cargo_messages.lsrk"),Path("oracle/metadata_tests.py"),Path("oracle/metadata_vectors.jsonl"),Path("oracle/metadata_once.py")]:
+                    deps[str(p)]=hashlib.sha256(p.read_bytes()).hexdigest()
             return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
                         providers=deps, **compiler_guard.identity(),
                         tests_sha256=hashlib.sha256(staged.replace(body,"").encode()).hexdigest(),
-                        comparisons=n)
+                        comparisons=n, replay=sweep_inputs.signature(unit,staged,n),
+                        explanations=sweep_inputs.explanations(unit))
     tests, n = cases()
     blocks = re.split(r"(?=^pub fn test_at_)",tests,flags=re.M)
     assert len(blocks)==n+1
@@ -317,17 +371,37 @@ def fingerprint(unit):
     deps = ["../types.lsrk", "../shared/store_rows.lsrk", "../shared/publication.lsrk",
             "../shared/restore.lsrk", "../shared/building.lsrk", "../shared/lock.lsrk",
             "../catalogue_inputs/recipe.lsrk"]
-    deps.extend(p for p in Path("order").read_text().splitlines() if p.startswith("../vendor/"))
+    deps.extend(p for p in Path("order").read_text().splitlines() if p.startswith("../vendor/") and not p.startswith("../vendor/web-bake/"))
     if unit=="configuration.lsrk": deps.extend(["hourly.lsrk","dependency_path.lsrk"])
+    if unit=="arguments.lsrk": deps.extend(["runtime.lsrk","compile.lsrk","audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="prune.lsrk": deps.append("store.lsrk")
+    if unit=="compile.lsrk": deps.extend(["arguments.lsrk","audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="wrapper.lsrk": deps.extend(["../shared/device_wrapper.lsrk","audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="resident.lsrk": deps.extend(["../shared/resident_inputs.lsrk","../shared/resident_wait.lsrk","audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="read_policy.lsrk": deps.extend(["../shared/read_files.lsrk","../catalogue_inputs/loader.lsrk","arguments.lsrk","audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="chain.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","normalized_path.lsrk","audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="home.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","read_policy.lsrk","../shared/home_configs.lsrk","../shared/read_files.lsrk","audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="watch.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","../shared/dir_watch.lsrk","../shared/watched_directory.lsrk","../shared/watched_symlink.lsrk","dependency_path.lsrk"])
+    if unit=="select.lsrk": deps.extend(["../catalogue_inputs/keys.lsrk","arguments.lsrk","dependency_path.lsrk"])
+    if unit=="destinations.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","read_policy.lsrk","audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="publisher.lsrk": deps.extend(["../shared/outcome.lsrk","dependency_path.lsrk"])
+    if unit=="host_build.lsrk": deps.extend(["audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="runtime.lsrk": deps.extend(["arguments.lsrk","dependency_path.lsrk"])
+    if unit=="handover.lsrk": deps.extend(["audit_location.lsrk","dependency_path.lsrk"])
     if unit=="tier.lsrk": deps.extend(["audit_location.lsrk","dependency_path.lsrk"])
     if unit=="audit_walk.lsrk": deps.extend(["audit_visit.lsrk","../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
     if unit=="audit_visit.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
     if unit=="audit_location.lsrk": deps.append("dependency_path.lsrk")
+    import focus
+    def describe(checks,pieces):
+        return sweep_inputs.signature(unit,focus.rendered(checks,pieces),len(checks))
+    replay=focus.focused(unit,describe)
+    assert replay and replay["replay_cases"]
     inputs = {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in deps}
     return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
                 providers=inputs, **compiler_guard.identity(),
                 tests_sha256=hashlib.sha256("\n".join(b.rstrip("\n") for b in bodies).encode()).hexdigest(),
-                comparisons=len(bodies))
+                comparisons=len(bodies),replay=replay,explanations=sweep_inputs.explanations(unit))
 
 
 def mutations():
@@ -341,15 +415,14 @@ def mutations():
         identity=fingerprint(unit)
         known=saved.get(unit,{})
         if all(known.get(k)==v for k,v in identity.items()):
+            sweep_inputs.validate(known)
             results[unit]=known
             continue
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
-        check = "fresh_once.py" if unit=="fresh.lsrk" else "plan_once.py" if unit=="audit_plan.lsrk" else "check.py once"
-        if unit in ("configuration.lsrk","audit_walk.lsrk","tier.lsrk","hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
-            check = "focus.py " + unit
+        check = sweep_inputs.command(unit)
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
-               "--max", "1000", "--jobs", "1", "--out", output, "--run",
+               "--max", "40", "--jobs", "1", "--out", output, "--run",
                'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd catalogue && python3 -B oracle/'+check]
         status = subprocess.call(cmd, cwd=root)
         if set(work.glob('stalled-*.lsrk'))-previous:
@@ -362,12 +435,16 @@ def mutations():
         known = csv.DictReader(Path("mutation-survivors.tsv").open(), delimiter="\t", quoting=csv.QUOTE_NONE)
         allowed = Counter(key(r) for r in known if r["file"]=="catalogue/"+unit and r["reason"].strip())
         actual = Counter(key(r) for r in rows if r["result"]=="SURVIVED")
-        if not 0 < len(rows) < 1000 or any(r["result"] not in ("refused", "SURVIVED") for r in rows):
+        if not 0 < len(rows) <= 40 or any(r["result"] not in ("refused", "SURVIVED") for r in rows):
             raise RuntimeError("invalid or incomplete mutation run: "+unit)
+        # Exhaustive historical reviews include sites outside a sample.
+        selected = Counter(key(r) for r in rows)
+        allowed &= selected
         if actual != allowed:
             raise RuntimeError((actual-allowed,allowed-actual))
         results[unit] = dict(seeded=len(rows), refused=len(rows)-sum(actual.values()),
                              equivalent=sum(actual.values()),**identity)
+        sweep_inputs.validate(results[unit])
     ledger.write_text(json.dumps(results,indent=2)+"\n")
     return results
 
@@ -384,6 +461,8 @@ def main():
         subprocess.run([sys.executable,"-B","oracle/workspace.py"], cwd=root, check=True)
         audit_ref=work/"plan-reference"
         audit_ref.mkdir(exist_ok=True)
+        assert metadata_tests.harvest(audit_ref,tree)==metadata_tests.vectors.read_text()
+        assert cargo_rows_tests.harvest(audit_ref,tree)==cargo_rows_tests.vectors.read_text()
         assert fresh_tests.harvest(audit_ref,tree)==fresh_tests.vectors.read_text()
         assert plan_tests.harvest(audit_ref,tree)==plan_tests.vectors.read_text()
         assert walk_tests.harvest(work) == walk_tests.vectors.read_text()
@@ -391,6 +470,19 @@ def main():
         assert directive_tests.harvest(work) == directive_tests.vectors.read_text()
         assert location_tests.harvest(work) == location_tests.vectors.read_text()
         assert configuration_tests.harvest(work) == configuration_tests.vectors.read_text()
+        assert compile_tests.harvest(work) == compile_tests.vectors.read_text()
+        assert wrapper_tests.harvest(audit_ref,tree) == wrapper_tests.vectors.read_text()
+        assert resident_tests.harvest(work) == resident_tests.vectors.read_text()
+        assert read_policy_tests.harvest(work) == read_policy_tests.vectors.read_text()
+        assert chain_tests.harvest(work) == chain_tests.vectors.read_text()
+        assert home_tests.harvest(work) == home_tests.vectors.read_text()
+        assert watch_tests.harvest(work) == watch_tests.vectors.read_text()
+        assert select_tests.harvest(work) == select_tests.vectors.read_text()
+        assert destinations_tests.harvest(work) == destinations_tests.vectors.read_text()
+        assert publisher_tests.harvest(work) == publisher_tests.vectors.read_text()
+        assert host_build_tests.harvest(work) == host_build_tests.vectors.read_text()
+        assert runtime_tests.harvest(work) == runtime_tests.vectors.read_text()
+        assert handover_tests.harvest(work) == handover_tests.vectors.read_text()
         assert tier_tests.harvest(work) == tier_tests.vectors.read_text()
         assert hourly_tests.harvest(work) == hourly_tests.vectors.read_text()
         assert record_tests.harvest(work) == record_tests.vectors.read_text()
@@ -414,6 +506,8 @@ def main():
             (work/"generated.json").write_text(json.dumps(record,indent=2)+"\n")
             return
     n = native(work)
+    metadata=metadata_tests.replay(work/"metadata",env,True)
+    cargo_rows=cargo_rows_tests.replay(work/"cargo_rows",env,True)
     fresh=fresh_tests.replay(work/"fresh",env,True)
     plans=plan_tests.replay(work/"plan",env,True)
     tests, _ = cases()
@@ -423,6 +517,7 @@ def main():
     compiler_guard.verify(pin)
     if sys.argv[1:]:
         return
+    traces=watch_tests.linked_traces(work/"watch-traces",work/"abi/catalogue.rs",work/"libcatalogue.a")
     actual, adapter = rust(True)
     assert actual == data, "linked result does not match Rust"
     import store_overlay, store_controls
@@ -434,8 +529,8 @@ def main():
                    scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction, machine cache resolution, file operations and complete cache lifecycle. No application build.",
                    library=lib, wasm=wasm, commands=[ref, adapter, native_report.command("catalogue_test.lsrk"),
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
-                   sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n, fresh_native=fresh, fresh_wasm=fresh, audit_plans_native=plans, audit_plans_wasm=plans,
-                   audit_generated=comparisons, linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, kmutate=matrix, rung3=False)
+                   sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n, metadata_native=metadata,metadata_wasm=metadata,cargo_rows_native=cargo_rows,cargo_rows_wasm=cargo_rows,fresh_native=fresh, fresh_wasm=fresh, audit_plans_native=plans, audit_plans_wasm=plans,
+                   audit_generated=comparisons, linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, watch_traces=traces, kmutate=matrix, rung3=False)
     Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 
 

@@ -1,3 +1,5 @@
 file	line	was	became	source	reason
 boot.lsrk	37	>	>=	if not (h>one): h=one	Only h equal to positive one takes a different branch. Assigning that same f32 leaves identical bits. Both comparisons are false for NaN.
 targets.lsrk	52	>	>=	if mid>n: mid=n	Only mid equal to n takes a different branch. Reassigning n leaves the same unsigned index.
+scrub.lsrk	44	m>=as_u64(xs.len)	false	if m>=as_u64(xs.len): return 4294967295	Unreachable. Every probe starts with 0 <= lo < hi <= len. The midpoint lo + floor((hi - lo)/2) is strictly below hi.
+scrub.lsrk	47	bounds[0]>as_u64(xs.len)	false	if bounds[0]>as_u64(xs.len): return 4294967295	Unreachable. The lower bound begins at zero and only moves to a midpoint or to the current upper bound. Neither can exceed the original length.

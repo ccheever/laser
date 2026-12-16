@@ -1,3 +1,5 @@
+from "lower.lsrk" import cl_warning_rank_rank
+
 // Each call is advanced by the shared producer protocol. Text stages
 // 12..19 are parse, clocks, params, vars, data, use, profile, output.
 pub fn cli_compile(source: u32) -> CliCompileCall:
@@ -79,25 +81,54 @@ pub fn cli_driver_compile(mode, path, source: u32, mapped, verification_edit: bo
 	dst[5]=call.source
 	return call.stage
 
-// Publish the stable order of the warning leases, even on refusal.
-// Real row IDs stay in the supplied diagnostic store.
+// The only path effects are read and lower, in that order. Materialize
+// that prefix in K from the current completion, including empty refusals.
+// The host only retains the input text and the foreign producer result.
 @export_abi
-pub fn cli_driver_warning_order(ranks: Slice[u32], edit order: Slice[u32]) -> bool:
+pub fn cli_driver_path(mode: u32, supplied, mapped, verification, lowered, has_map: bool, completed, errors: u32, edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	return cli_driver_order(ranks:, limit: order.len, edit order:)
+	if mode==0: return 2
+	var source: u32=4294967295
+	if supplied: source=0
+	var history: FixedArray[u32,8]=fixed_new()
+	var n: u32=0
+	if completed!=0:
+		if completed!=10 and completed!=11: return 6
+		if completed==11 and not supplied:
+			history[0]=10
+			n=4
+		history[n]=completed
+		if completed==11 and not lowered and errors==0: history[n]=20
+		if not has_map: history[n+2]=4294967295
+		history[n+3]=errors
+		n+=4
+	return cli_driver_compile(mode:, path: 0, source:, mapped:, verification_edit: verification, replies: history.as_slice().take(n), edit dst:)
 
-fn cli_driver_order(ranks: Slice[u32], limit: u32, edit order: Slice[u32]) -> bool:
+// ID and message ends form a single text loan. Other fields are leases
+// on this producer's immutable output. A lease includes the complete span
+// (including the parser's private expression ID) and related locations.
+// Validate the whole batch before publishing any result, even on refusal.
+@export_abi
+pub fn cli_driver_warning_order(text: Slice[u8], ends: Slice[u32], edit order: Slice[u32]) -> i64:
 	facets no_gc, fuel
-	if order.len<ranks.len: return false
+	if ends.len%2!=0: return -2
+	let count=ends.len/2
+	if order.len<count: return -1
 	var rows: Arena[CliRankedWarning]=arena_new(0)
-	for i in 0..<ranks.len:
-		let row=cli_diagnostic(phase: 0, id: i, message: i, span: i, file: 4294967295, related: i)
-		let added=rows.len<limit and rows.push(CliRankedWarning(row: row, rank: ranks[i]))
-		if not added: return added
+	var start: u32=0
+	for i in 0..<count:
+		let middle=ends[i*2]
+		let end=ends[i*2+1]
+		if start>middle or middle>end or end>text.len: return -2
+		let rank=cl_warning_rank_rank(id: text.take(middle).tail(start), message: text.take(end).tail(middle))
+		if rank>3: return -2
+		let row=cli_diagnostic(phase: i, id: i, message: i, span: i, file: i, related: i)
+		if not rows.push(CliRankedWarning(row:, rank:)): return -1
+		start=end
+	if start!=text.len: return -2
 	var turn=cli_compile_path_all_warned(path: 0, mapped: false)
 	turn.stage=0
-	let sorted=cli_compile_warnings(turn:, edit rows:, first: 0, syntax_errors: false)
+	if not cli_compile_warnings(turn:, edit rows:, first: 0, syntax_errors: false): return -2
 	for j in 0..<rows.len:
-		let item=rows.at(j)
-		order[j]=item.row.id
-	return sorted
+		order[j]=rows.at(j).row.span
+	return as_i64(rows.len)

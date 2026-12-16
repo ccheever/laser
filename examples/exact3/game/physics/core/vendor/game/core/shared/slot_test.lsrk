@@ -1,0 +1,76 @@
+from "slot.lsrk" import GsByteSlot
+from "slot.lsrk" import gs_slot_address
+from "slot.lsrk" import gs_slot_claim
+from "slot.lsrk" import gs_slot_find
+from "slot.lsrk" import gs_slot_write
+from "slot.lsrk" import gs_slot_read
+from "slot.lsrk" import gs_slot_erase
+
+@export_abi
+pub fn test_gs_slot_storage() -> bool:
+	var bytes: Arena[u8]=arena_new(0)
+	let first=gs_slot_claim(edit bytes:, id: 22, rows: 64, stride: 2, limit: 192)
+	if first.id!=22 or first.rows!=64 or first.stride!=2 or first.base!=0 or first.end!=192: return false
+	let next=gs_slot_claim(edit bytes:, id: 7, rows: 512, stride: 2, limit: 1280)
+	if next.end!=1280 or next.base!=192 or bytes.len!=1280: return false
+	var value: FixedArray[u8, 2]=fixed_new()
+	value[0]=77
+	if gs_slot_read(edit bytes:, slot: first, row: 0, edit dst: value.as_mut_slice()) or value[0]!=77: return false
+	if gs_slot_write(edit bytes:, slot: first, row: 64, value: b"ab"): return false
+	if gs_slot_write(edit bytes:, slot: first, row: 0, value: b"t"): return false
+	if not gs_slot_write(edit bytes:, slot: first, row: 63, value: b"AB"): return false
+	if not gs_slot_write(edit bytes:, slot: next, row: 511, value: b"YZ"): return false
+	if not gs_slot_write(edit bytes:, slot: next, row: 510, value: b"xy"): return false
+	if not gs_slot_write(edit bytes:, slot: next, row: 0, value: b"12"): return false
+	if bytes.at(7)!=128 or bytes.at(190)!=65 or bytes.at(191)!=66: return false
+	if bytes.at(192)!=1 or bytes.at(255)!=192 or bytes.at(256)!=49 or bytes.at(1279)!=90: return false
+	if not gs_slot_read(edit bytes:, slot: first, row: 63, edit dst: value.as_mut_slice()): return false
+	if value[0]!=65 or value[1]!=66: return false
+	if not gs_slot_erase(edit bytes:, slot: next, row: 511): return false
+	if gs_slot_erase(edit bytes:, slot: next, row: 511): return false
+	if gs_slot_find(edit bytes:, slot: next, row: 512) or gs_slot_find(edit bytes:, slot: next, row: 511): return false
+	if not gs_slot_read(edit bytes:, slot: next, row: 510, edit dst: value.as_mut_slice()): return false
+	return value[0]==120 and value[1]==121 and bytes.at(255)==64
+
+@export_abi
+pub fn test_gs_slot_refusal() -> bool:
+	var bytes: Arena[u8]=arena_new(96)
+	let huge=gs_slot_claim(edit bytes:, id: 44, rows: 512, stride: 4294967295, limit: 4294967295)
+	if huge.rows!=0 or huge.end!=0 or bytes.len!=0: return false
+	let rejected=gs_slot_claim(edit bytes:, id: 33, rows: 64, stride: 1, limit: 128)
+	if rejected.rows!=0 or bytes.len!=0: return false
+	let empty=gs_slot_claim(edit bytes:, id: 10, rows: 512, stride: 0, limit: 64)
+	if empty.end!=64 or empty.rows!=512 or bytes.len!=64: return false
+	if not gs_slot_write(edit bytes:, slot: empty, row: 77, value: b""): return false
+	if not gs_slot_find(edit bytes:, slot: empty, row: 77): return false
+	if gs_slot_find(edit bytes:, slot: rejected, row: 0): return false
+	let stale=GsByteSlot(id: 10, base: 0, rows: 512, stride: 1, end: 64)
+	if gs_slot_write(edit bytes:, slot: stale, row: 0, value: b"a"): return false
+	let cut=gs_slot_claim(edit bytes:, id: 11, rows: 64, stride: 0, limit: 63)
+	return cut.rows==0 and bytes.len==64 and bytes.at(9)==32
+
+@export_abi
+pub fn test_gs_slot_offset() -> bool:
+	let bad: u64=18446744073709551615
+	if gs_slot_address(row: 63, rows: 64, offset: 128, stride: 8, size: 640)!=632: return false
+	if gs_slot_address(row: 511, rows: 512, offset: 64, stride: 1, size: 576)!=575: return false
+	if gs_slot_address(row: 511, rows: 512, offset: 64, stride: 0, size: 64)!=64: return false
+	if gs_slot_address(row: 64, rows: 64, offset: 64, stride: 0, size: 64)!=bad: return false
+	if gs_slot_address(row: 0, rows: 1, offset: 64, stride: 0, size: 64)!=bad: return false
+	if gs_slot_address(row: 0, rows: 64, offset: 63, stride: 0, size: 64)!=bad: return false
+	if gs_slot_address(row: 0, rows: 64, offset: 65, stride: 0, size: 64)!=bad: return false
+	return gs_slot_address(row: 0, rows: 64, offset: 64, stride: 1, size: 127)==bad
+
+@export_abi
+pub fn test_gs_slot_headers() -> bool:
+	var bytes: Arena[u8]=arena_new(0)
+	let first=gs_slot_claim(edit bytes:, id: 12, rows: 64, stride: 1, limit: 128)
+	if not gs_slot_write(edit bytes:, slot: first, row: 0, value: b"x"): return false
+	let foreign=GsByteSlot(id: 12, base: 0, rows: 128, stride: 0, end: 64)
+	if gs_slot_find(edit bytes:, slot: foreign, row: 0): return false
+	let beyond=GsByteSlot(id: 12, base: 0, rows: 512, stride: 1, end: 576)
+	if gs_slot_find(edit bytes:, slot: beyond, row: 0): return false
+	let reversed=GsByteSlot(id: 12, base: 1, rows: 64, stride: 1, end: 0)
+	if gs_slot_find(edit bytes:, slot: reversed, row: 0): return false
+	let bad: u64=18446744073709551615
+	return gs_slot_address(row: 0, rows: 512, offset: 64, stride: 1, size: 575)==bad

@@ -1,0 +1,7 @@
+// Manifest::read and CollectionPlan::account_partition must supply these
+// two independent observations before a signed-in candidate can exist.
+pub fn at_origin_repro_account(partition, manifest_ok: bool, auth: u32) -> u32:
+	if not partition: return 0
+	if not manifest_ok: return 2
+	if auth==0xffffffff: return 3
+	return 1

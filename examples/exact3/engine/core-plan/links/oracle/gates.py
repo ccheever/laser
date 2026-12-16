@@ -9,6 +9,11 @@ from harvest import copy_tree,install
 from replay import replay
 
 mutations=[
+    ("dispatch","render: 0, op:, forest:","render: 1, op:, forest:"),
+    ("dispatch","if status==1 and more","if status==1 or more"),
+    ("dispatch","if kind>2: return 0","if kind>=2: return 0"),
+    ("dispatch","if failed: return 8","if failed: return 6"),
+    ("dispatch","if edge==id: return 0","if edge==id: return 1"),
     ("links","dst[at+11+op]=selector|bit","dst[at+11+op]=selector^bit"),
     ("links","if dst.len<words: return words","if dst.len<=words: return words"),
     ("links","if generation!=row[0]","if generation==row[0]"),
@@ -29,6 +34,7 @@ mutations=[
     ("catalogue","return as_u32(CP_LINKS_KINDS[prop])","return 255"),
     ("catalogue","if tabbed and key.len","if not tabbed and key.len"),
     ("catalogue",'b"invalid "', 'b"Invalid "'),
+    ("columns","if n>data.len-at: return 1","if at+%n>data.len: return 1"),
     ("columns","if step==3 and reply==2","if step==3 and reply==1"),
     ("columns","if step!=5:","if step==5:"),
     ("columns","kind<4","kind<3"),
@@ -68,6 +74,8 @@ mutations=[
 def check(args,source,c):
     run,work,laser=c.run,c.work,c.laser
     assert args in ([],["differential"])
+    from sweeps import verify
+    c.evidence["sweeps"]=verify(c.types,c.evidence["compiler"])
     data=Path("oracle/vectors.tsv").read_text()
     c.evidence.update(vectors=dict(Counter(l.split("\t")[0] for l in data.splitlines())),
                       rows=len(data.splitlines()),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
@@ -76,7 +84,10 @@ def check(args,source,c):
     for f in Path('vendor/base').glob('*.lsrk'):
         shutil.copy(f,work)
     shutil.copy("vendor/base/libm/integral.lsrk",work)
-    for name in ["links","columns"]:
+    shared=c.types.parent/"shared/region_dispatch.lsrk"
+    shutil.copy(shared,work)
+    c.evidence["dispatch_sha256"]=hashlib.sha256(shared.read_bytes()).hexdigest()
+    for name in ["links","columns","dispatch"]:
         shutil.copy(name+".lsrk",work)
         run(1,laser,"build",name+".lsrk","--release","--lean","--emit-abi",name+"_abi",
             "--static-lib",name+"_abi/lib"+name+".a")
@@ -88,6 +99,8 @@ def check(args,source,c):
     log=run(2,"cargo","test",*c.cargo,"-p","exact-core-plan","--lib","cp_harvest","--","--nocapture",
             cwd=tree,probe="private plus original fixtures")
     actual+=log.split("BEGIN_LINKS\n",1)[1].split("END_LINKS\n",1)[0]
+    import dispatch
+    actual+=dispatch.harvest(c)
     # The platform columns are observations. Only libm defines the
     # arithmetic oracle, even when the two implementations disagree.
     def expected(text):

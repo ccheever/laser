@@ -1,23 +1,9 @@
 use cli_k as k;
-use std::collections::HashMap;
-
-#[derive(Default)]
-struct Text<'a> {
-    bytes: Vec<u8>,
-    ends: Vec<u32>,
-    ids: HashMap<&'a str,u32>,
-}
-
-impl<'a> Text<'a> {
-    fn intern(&mut self, word: &'a str) -> u32 {
-        if self.ends.is_empty() { self.ends.push(0); }
-        *self.ids.entry(word).or_insert_with(|| {
-            self.bytes.extend_from_slice(word.as_bytes());
-            self.ends.push(self.bytes.len().try_into().unwrap());
-            u32::try_from(self.ends.len()-2).unwrap()
-        })
-    }
-}
+// Standalone differential harness. The installed adapter uses the
+// combined crate's identical name_table binding.
+#[link(name="name_table",kind="static")]
+unsafe extern "C" {}
+#[path="abi/name_table.rs"] mod ids;
 
 impl Refused {
     pub(crate) fn hides(&self, e: &CompileError) -> bool {
@@ -32,27 +18,43 @@ impl Refused {
     pub(crate) fn join<T>(&self, result: Result<T, Vec<CompileError>>) -> Result<T, Vec<CompileError>> {
         let data = self.data_words.len();
         let syntax = self.errors.len();
-        let mut keys = vec![];
-        let mut strings = Text::default();
-        let mut paths = HashMap::new();
-        let later = result.as_ref().err().map(Vec::as_slice).unwrap_or_default();
-        let all: Vec<_> = self.data_words.iter().chain(&self.errors).chain(later).collect();
-        for e in &all {
-            let next = u32::try_from(paths.len()).unwrap();
-            let path = *paths.entry(&e.file).or_insert(next);
-            keys.extend([strings.intern(&e.id),strings.intern(&e.message),path,
-                e.span.source_id,e.span.line,e.span.col]);
+        let later=result.as_ref().err().map(Vec::as_slice).unwrap_or_default();
+        let all:Vec<_>=self.data_words.iter().chain(&self.errors).chain(later).collect();
+        let mut bytes=Vec::new();
+        let mut ends=vec![0];
+        for name in all.iter().flat_map(|e|[e.id.as_bytes(),e.message.as_bytes()])
+            .chain(self.hidden.iter().flat_map(|(_,h)|[h.name.as_bytes(),h.kind.as_bytes()])) {
+            bytes.extend_from_slice(name);
+            ends.push(u32::try_from(bytes.len()).unwrap());
         }
-        let mut flags = vec![0;later.len()];
+        let mut names=vec![0;ends.len()-1];
+        let mut scratch=vec![0;names.len()];
+        let count=ids::cli_import_ids(false,&bytes,&ends[1..],&mut names,&mut scratch).unwrap();
+        assert!(count>=0);
+        let mut raw=Vec::new();
+        let mut stops=Vec::new();
+        for e in &all {
+            if let Some(path)=&e.file {raw.extend_from_slice(path.as_os_str().as_encoded_bytes())}
+            stops.push(u32::try_from(raw.len()).unwrap());
+        }
+        let mut paths=vec![0;all.len()];
+        let count=ids::cli_import_ids(true,&raw,&stops,&mut paths,&mut scratch).unwrap();
+        assert!(count>=0);
+        let mut keys=Vec::new();
+        for (i,e) in all.iter().enumerate() {
+            let path=e.file.as_ref().map(|_|paths[i]).unwrap_or(u32::MAX);
+            keys.extend([names[2*i],names[2*i+1],path,e.span.source_id,e.span.line,e.span.col]);
+        }
+        let mut flags=vec![0;later.len()];
         if syntax>0 && !self.whole {
             let mut hidden=Vec::new();
-            for (source,h) in &self.hidden {
+            for (i,(source,h)) in self.hidden.iter().enumerate() {
                 let (first,last)=h.lines.unwrap_or_default();
-                hidden.extend([strings.intern(&h.name),strings.intern(&h.kind),
-                    h.component.is_some() as u32,h.lines.is_some() as u32,*source,first,last]);
+                let offset=2*(all.len()+i);
+                hidden.extend([names[offset],names[offset+1],h.component.is_some() as u32,
+                    h.lines.is_some() as u32,*source,first,last]);
             }
-            assert!(k::cli_import_suppression(&strings.bytes,&strings.ends,
-                &keys[(data+syntax)*6..],&hidden,&mut flags).unwrap());
+            assert!(k::cli_import_suppression(&bytes,&ends,&keys[(data+syntax)*6..],&hidden,&mut flags).unwrap());
         }
         let mut order = vec![0;all.len()];
         let n=k::cli_refused_join(data.try_into().unwrap(),syntax.try_into().unwrap(),

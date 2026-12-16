@@ -21,7 +21,7 @@ def records(path):
 def manifest():
     here=run.here
     group=here.parent
-    files=[group/'SOURCES.txt',group/'mutation-survivors.tsv',run.root/'oracle/focus.py']
+    files=[here/'sweep-prior.json',here/'sweep-ownership.json',group/'SOURCES.txt',group/'mutation-survivors.tsv',run.root/'oracle/focus.py']
     files+=list(here.glob('*.lsrk'))
     files+=[here/name for name in ('vectors.txt','run.py','mutations.tsv','faults.py',
                                     'sweeps.tsv','sweep-results.tsv')]
@@ -40,6 +40,14 @@ def manifest():
         assert counts==Counter(refused=int(r['refused']),SURVIVED=int(r['equivalent']))
     survivors=Counter((Path(r['file']).name,r['line']) for r in rows if r['result']=='SURVIVED')
     assert survivors==Counter((r['file'],r['line']) for r in records(group/'mutation-survivors.tsv'))
+    prior=json.loads((here/'sweep-prior.json').read_text())
+    previous=json.loads((here/'sweep-ownership.json').read_text())
+    assert previous['inputs']['environment/oracle/sweep-prior.json']==digest((here/'sweep-prior.json').read_bytes())
+    for name in set(units)-{'snapshot.lsrk','cells.lsrk'}:
+        source=digest((group/name).read_bytes())
+        assert previous['inputs']['environment/'+name]==source
+        if name not in ('env.lsrk','project.lsrk'):
+            assert prior['inputs']['environment/'+name]==source
     return dict(compiler_pin=os.environ['K_PIN'],cases=len(rows),
                 replay=digest((run.code()+'\n'+run.tests()).encode()),
                 inputs={str(p.relative_to(run.root)):digest(p.read_bytes()) for p in sorted(files)})

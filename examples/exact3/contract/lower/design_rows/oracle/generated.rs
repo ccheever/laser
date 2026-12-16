@@ -146,6 +146,102 @@ fn generation(
     );
 }
 
+// Feed provider answers independently in the order required by Rust's
+// judge, including failed ancestor reads and first-component errors.
+fn dialogue(seed: u32, name: &str, target: u32, ids: &[u8], expanded: bool, inherited: bool) {
+    let own = seed & 2 != 0;
+    let computed = seed & 8 != 0;
+    let numeric = seed & 256 != 0;
+    let within = &[0, 1, 2][..(seed as usize >> 10) % 4];
+    let mut expected = Vec::new();
+    if !inherited {
+        for &id in within {
+            expected.push((8, id));
+        }
+        if own {
+            expected.push((9, count(within.len())));
+        }
+        if own && matches!(name, "font" | "font-family") {
+            expected.push((if name == "font" { 2 } else { 3 }, 0));
+        } else if computed {
+            expected.push((5, 0));
+        } else if expanded {
+            for &id in ids {
+                expected.push((4, u32::from(id)));
+            }
+        } else {
+            expected.push((10, 0));
+            expected.push((if numeric { 6 } else { 7 }, 0));
+        }
+    }
+    let mut cursor = [0; 12];
+    let mut verdict = [u32::MAX];
+    let mut passed = [0];
+    let mut reply = vec![];
+    let mut want = u32::MAX - 1;
+    let mut received = false;
+    let fail = (seed >> 16) as usize % (expected.len() + 1);
+    let mut step = |reply: &[u64], cursor: &mut [u64]| {
+        k::cl_rows_ask(
+            1,
+            3,
+            0,
+            target,
+            inherited,
+            own,
+            computed,
+            name.as_bytes(),
+            within,
+            ids,
+            reply,
+            cursor,
+            &mut verdict,
+            &mut passed,
+        )
+        .unwrap()
+    };
+    for (i, (op, id)) in expected.into_iter().enumerate() {
+        assert_eq!(step(&reply, &mut cursor), op);
+        assert_eq!(cursor[3], i as u64);
+        assert_eq!(cursor[9], u64::from(id));
+        if op == 3 {
+            received = false;
+        }
+        assert_eq!(cursor[5], if received { 21 } else { u64::from(u32::MAX) });
+        let value = match op {
+            9 => 21,
+            10 => u64::from(numeric),
+            _ => u64::from(seed & 1),
+        };
+        let failed = i == fail && op != 10;
+        reply = vec![
+            u64::from(op),
+            i as u64,
+            value,
+            if failed { 9 } else { u64::from(u32::MAX) },
+            17,
+        ];
+        if failed {
+            want = if matches!(op, 8 | 9) {
+                u32::MAX - 2
+            } else {
+                17
+            };
+            break;
+        }
+        if matches!(op, 2 | 3) && value == 0 {
+            want = u32::MAX - 2;
+        }
+        if op == 9 {
+            received = true;
+        }
+    }
+    assert_eq!(step(&reply, &mut cursor), 11);
+    assert_eq!(verdict, [want]);
+    assert_eq!(passed, [u8::from(want == u32::MAX - 1)]);
+    assert_eq!(cursor[11], if want == 17 { 9 } else { u64::from(u32::MAX) });
+}
+
 fn sample(
     i: u32,
     seed: u32,
@@ -274,6 +370,7 @@ fn sample(
         1
     );
     assert_eq!(occurrence, [0, if whole { 0 } else { 2 }]);
+    dialogue(seed, name, target, &ids, expansion, answer);
     let op = if expansion { 4 } else { 7 };
     assert_eq!(
         k::cl_rows_judge(n, target, false, false, false, false, false).unwrap(),
@@ -311,6 +408,49 @@ fn sample(
             span,
         )
     };
+    // Observe the original class provider's lookup count, including
+    // shadowed duplicate names. A refused value must not publish an id.
+    let ident = || Expr::Ident(token.into(), span);
+    let (value, kind) = match i % 3 {
+        0 => (ident(), 8),
+        1 => (cond(ident(), ident()), 4),
+        _ => (s(token), 2),
+    };
+    let mut keys = [attr("Class", s("ignored")), attr("class", value)];
+    if seed & 4 != 0 {
+        keys[0] = attr("class", ident());
+    }
+    if seed & 16 != 0 {
+        keys[1].name = "Class".into();
+    }
+    let visits = std::cell::Cell::new(0);
+    let result = crate::class::rows(
+        &keys,
+        &|_| {
+            visits.set(visits.get() + 1);
+            Some(&[])
+        },
+        &[],
+    );
+    let expected = match result {
+        Ok(None) => 1,
+        Err(_) => 2,
+        Ok(Some(_)) => 2 + visits.get(),
+    };
+    let mut index = [u32::MAX];
+    let choice = k::cl_rows_font_class(
+        format!("{}{}", keys[0].name, keys[1].name).as_bytes(),
+        &[5, 10],
+        &[if seed & 4 != 0 { 8 } else { 2 }, kind],
+        &mut index,
+    )
+    .unwrap();
+    assert_eq!(choice, expected);
+    if choice >= 3 {
+        assert_eq!(index[0], u32::from(seed & 4 == 0));
+    } else {
+        assert_eq!(index[0], u32::MAX);
+    }
     let v = &mut file.components[0].view;
     let Node::Element {
         tag,
@@ -394,6 +534,63 @@ fn sample(
             ),
         ))
     }
+    // Keep most of the free combinations. Periodically force macOS
+    // and vary just one condition, where a different control name or
+    // role span is observable even if the warning count stays the same.
+    let edge = i % 64;
+    cx.roles.truncate(2);
+    if edge < 16 {
+        attrs.clear();
+        *tag = "select".into();
+        match edge {
+            0 | 1 => attrs.push(attr(
+                "appearance",
+                cond(
+                    s("none"),
+                    if edge == 0 {
+                        Expr::None(span)
+                    } else {
+                        s("NONE")
+                    },
+                ),
+            )),
+            2..=4 => {
+                *tag = "progress".into();
+                if edge != 3 {
+                    attrs.push(attr("value", Expr::Bool(edge == 2, span)));
+                }
+                attrs.push(attr("start", s(token)));
+            }
+            5 => cx
+                .roles
+                .push(("AccentColor".into(), Span::at(seed, 9, 3, 0))),
+            6 | 7 => attrs.push(attr(
+                if edge == 6 {
+                    "Accent-Color"
+                } else {
+                    "accent-color"
+                },
+                s("red"),
+            )),
+            8..=11 => attrs.push(attr(
+                "class",
+                s(["A\u{85}B", "A B", "A\u{200b}B", "A\u{a0}B"][(edge - 8) as usize]),
+            )),
+            12 | 13 => attrs.push(attr(if edge == 12 { "title" } else { "class" }, s("A"))),
+            14 | 15 => attrs.push(attr(
+                "accent-color",
+                cond(
+                    s("auto"),
+                    if edge == 14 {
+                        Expr::None(span)
+                    } else {
+                        s("red")
+                    },
+                ),
+            )),
+            _ => unreachable!(),
+        }
+    }
     let mut view = View::new(&file.styles);
     let [lo, hi] = view.attributes(attrs);
     let expected = roles::Rows::of(attrs, &file.styles);
@@ -415,7 +612,12 @@ fn sample(
     }
     assert_eq!(seen, len);
     cx.targets.clear();
-    if seed & 8 != 0 {
+    if edge < 16 {
+        cx.targets.push(Target {
+            name: "macos".into(),
+            from: vec![],
+        });
+    } else if seed & 8 != 0 {
         cx.targets.push(Target {
             name: select(
                 &[
@@ -520,9 +722,53 @@ fn wire(seed: u32, ordinal: u32) -> bool {
     }
     let n = k::cl_rows_measure(&[0, 8, 3], &[v, 0, v], key, &mut values).unwrap();
     assert_eq!(&values[..n as usize], expected);
-    let declared =
-        k::cl_rows_declared(&[0, 1, 2, 2, 1, 4], &[seed % 65536, seed % 2, 600, 0], key).unwrap();
-    assert_eq!(declared, if key == 1 { 2 } else { 1 });
+    let mut names = [0; 20];
+    let mut slots = [0; 28];
+    let mut book = [0; 3];
+    let mut exact = [0; 2];
+    let mut first = vec![b'F'];
+    first.extend(raw);
+    let mut second = first.clone();
+    second.make_ascii_lowercase();
+    let mut family = [first.as_slice(), second.as_slice()].concat();
+    let size = count(family.len());
+    family.resize(2 * family.len(), 0);
+    let generation = u64::from(seed) + 1;
+    assert_eq!(
+        k::cl_rows_catalog(
+            generation,
+            &[count(first.len()), 2, size, 4],
+            &[seed % 65536, seed % 2, 600, 0],
+            &mut family,
+            &mut names,
+            &mut slots,
+            &mut book,
+            &mut exact
+        )
+        .unwrap(),
+        3
+    );
+    let mut query = second.clone();
+    if key != 1 {
+        query[0] = b'G';
+    }
+    if seed & 1 == 0 {
+        query.make_ascii_uppercase();
+    }
+    let expected = [first, second]
+        .iter()
+        .position(|v| v.eq_ignore_ascii_case(&query));
+    family.extend(query);
+    let declared = k::cl_rows_declared(
+        generation,
+        &book,
+        &exact,
+        &mut family,
+        &mut names,
+        &mut slots,
+    )
+    .unwrap();
+    assert_eq!(declared, expected.map_or(1, |i| count(i) + 2));
     let lookup = k::cl_rows_class(
         b"",
         &[],
@@ -721,6 +967,7 @@ fn text_inputs() {
     let mut tested = 0;
     let mut invalid = 0u32;
     let mut tags = [false; 256];
+    let mut edges = [0u32; 16];
     for i in 0..1_000_000 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         if let Err(p) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -743,10 +990,15 @@ fn text_inputs() {
             );
             std::panic::resume_unwind(p);
         }
+        if let Some(n) = edges.get_mut((i % 64) as usize) {
+            *n += 1;
+        }
         tested += 1;
     }
     let tags = tags.iter().filter(|v| **v).count();
     assert_eq!(tags, 256);
     assert!(invalid > 0 && invalid < tested);
+    assert!(edges.iter().all(|n| *n > 0));
+    println!("design_rows control boundaries {edges:?}");
     println!("design_rows generated {tested} seed 71 invalid {invalid} tags {tags}");
 }

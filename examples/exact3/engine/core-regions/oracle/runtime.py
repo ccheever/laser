@@ -5,6 +5,52 @@ import re
 import subprocess
 
 
+TRACE = r"""
+    // Record each calling thread without a Rust allocation on its path,
+    // so allocation-counting tests observe only the adapter. The file is
+    // written once, when the process exits.
+    {
+        unsafe extern "C" {
+            fn getenv(name: *const std::ffi::c_char) -> *const std::ffi::c_char;
+            fn atexit(f: extern "C" fn()) -> std::ffi::c_int;
+        }
+        const SLOTS: usize = 4096;
+        static THREADS: [std::sync::OnceLock<std::thread::Thread>; SLOTS] =
+            [const { std::sync::OnceLock::new() }; SLOTS];
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        static REGISTER: std::sync::Once = std::sync::Once::new();
+        extern "C" fn dump() {
+            use std::io::Write;
+            let used = NEXT.load(std::sync::atomic::Ordering::SeqCst);
+            assert!(used <= SLOTS, "more than {SLOTS} threads called NAME");
+            let root = std::path::PathBuf::from(std::env::var_os("REGIONS_HITS").unwrap());
+            let mut file = std::fs::OpenOptions::new().create(true).append(true)
+                .open(root.join("NAME")).unwrap();
+            let exe = std::env::current_exe().unwrap();
+            let cwd = std::env::current_dir().unwrap();
+            for slot in &THREADS[..used] {
+                let thread = slot.get().unwrap();
+                let row = format!("{}\t{}\t{}\n", exe.display(), cwd.display(), thread.name().unwrap_or(""));
+                file.write_all(row.as_bytes()).unwrap();
+            }
+        }
+        std::thread_local! {
+            static SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+        }
+        if !SEEN.replace(true) {
+            REGISTER.call_once(|| {
+                assert!(!unsafe { getenv(c"REGIONS_HITS".as_ptr()) }.is_null());
+                assert_eq!(unsafe { atexit(dump) }, 0);
+            });
+            let at = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if at < SLOTS {
+                THREADS[at].set(std::thread::current()).unwrap();
+            }
+        }
+    }
+"""
+
+
 def instrument(abi):
     # Only the copy linked into the test adapter gets probes. The original
     # Rust tests, the generated native archive and release bench stay intact.
@@ -16,29 +62,26 @@ def instrument(abi):
         assert name not in seen
         seen.add(name)
         signature, body = prefix.split("\n", 1)
+        # Neither the skip test nor the trace may allocate through Rust:
+        # unchanged tests count allocations on their own thread.
         bypass = """
     static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *SKIP.get_or_init(|| std::env::var("REGIONS_SKIP").as_deref() == Ok("NAME")) {
-        std::fs::write(std::env::var_os("REGIONS_BYPASS").unwrap(), "NAME").unwrap();
+    if *SKIP.get_or_init(|| {
+        unsafe extern "C" {
+            fn getenv(name: *const std::ffi::c_char) -> *const std::ffi::c_char;
+        }
+        let value = unsafe { getenv(c"REGIONS_SKIP".as_ptr()) };
+        !value.is_null() && unsafe { std::ffi::CStr::from_ptr(value) }.to_bytes() == b"NAME"
+    }) {
+        static FLAG: std::sync::Once = std::sync::Once::new();
+        FLAG.call_once(|| std::fs::write(std::env::var_os("REGIONS_BYPASS").unwrap(), "NAME").unwrap());
         if std::env::var_os("REGIONS_SILENT_DEFAULT").is_some() {
             return Ok(Default::default());
         }
         return Err(LaserError::ContractViolation);
     }
 """.replace("NAME", name)
-        return signature + bypass + body + """
-    static SEEN: std::sync::Once = std::sync::Once::new();
-    SEEN.call_once(|| {
-        let root = std::path::PathBuf::from(std::env::var_os("REGIONS_HITS").unwrap());
-        use std::io::Write;
-        let mut file = match std::fs::File::create_new(root.join("NAME")) {
-            Ok(f) => f,
-            Err(e) if e.kind()==std::io::ErrorKind::AlreadyExists => return,
-            Err(e) => panic!("{e}"),
-        };
-        writeln!(file, "{}", std::env::current_exe().unwrap().display()).unwrap();
-        writeln!(file, "{}", std::thread::current().name().unwrap_or("")).unwrap();
-    });""".replace("NAME", name)
+        return signature + bypass + body + "\n" + TRACE.replace("NAME", name).rstrip("\n")
 
     code = re.sub(r"(?ms)^(pub fn (cr_\w+)\([^\n]*?\{\n(?:(?!^}).)*?LaserError::from_status\(st\)\?;)", trace, source)
     exports = set(re.findall(r"(?m)^pub fn (cr_\w+)\(", source))
@@ -94,10 +137,9 @@ def functions(report, work):
                 rung = 1
                 if stages or any("pub fn test_cr_" + c + "(" in vectors for c in cases):
                     rung = 2
-                # The second audit ran every unchanged caller with the
-                # binding defaulted. These five had no observable effect.
-                differential_only={"cr_binding","cr_fill","cr_cut","cr_held","cr_literal_argument"}
-                if name not in differential_only and any(stage.startswith("exact-core-") for stage in stages):
+                # A completed call alone does not demonstrate that an unchanged
+                # caller depends on the answer. Keep all independent audit caps.
+                if name in report["rung3"]["suite_defaults_rejected"] and name not in CAPS:
                     rung = 3
                 writer.writerow([file, name, rung, " ".join(stages), " ".join(cases)])
                 counts[rung] += 1
@@ -131,43 +173,95 @@ def coverage(report, rust):
             assert claims and claims <= bodies & reached, (row, claims - (bodies & reached))
     report["rust_lines"] = files
 
+CAPS = {"cr_binding", "cr_fill", "cr_cut", "cr_held", "cr_literal_argument",
+        "cr_outside", "cr_locate", "cr_publish"}
+# Keep the previous assertion challenges even for exports that also
+# have a witness in an unchanged test.
+DIRECT = {"cr_binding", "cr_cut", "cr_fill", "cr_schedule", "cr_cached",
+          "cr_freeze", "cr_publish", "cr_stage", "cr_locate", "cr_debit",
+          "cr_gate_walk", "cr_walk", "cr_outside"}
+
+
 def challenge(section, ws, work):
-    """Run one real caller per export with the binding returning before K."""
+    """Require an early refusal per binding. Give rung 3 only for a silent kill."""
     stages = section["completed_calls"]
     root = ws.parent / "hits"
     log = work / "skip"
     log.mkdir(exist_ok=True)
-    rejected = {}
-    for name in sorted(set().union(*stages.values())):
-        stage = next(k for k in ("app-modules", "exact-core-regions", "exact-core-products",
-                                  "exact-core-plan") if name in stages[k])
-        exe, test = (root/stage/name).read_text().splitlines()
-        path = root / ("without-" + name)
-        path.mkdir()
-        flag = path / "early-return"
-        env = dict(os.environ, REGIONS_SKIP=name, REGIONS_HITS=str(path), REGIONS_BYPASS=str(flag))
-        command = [exe]
-        cwd = Path.cwd()
-        if stage != "app-modules":
-            cwd = ws / "engine" / stage.removeprefix("exact-")
-            if test and test != "main":
-                command += ["--exact", test]
-        env.pop("REGIONS_SILENT_DEFAULT",None)
-        result = subprocess.run(command, cwd=cwd, env=env, capture_output=True, timeout=180)
-        (log/(name+".log")).write_bytes(result.stdout+result.stderr)
-        assert flag.exists() and flag.read_text()==name, (stage, name, test, result.stderr[-400:])
-        assert not (path/name).exists()
-        assert result.returncode != 0, ("bypass survived", name, stage, test)
-        rejected[name] = [stage, test, result.returncode]
-        if name in {"cr_binding", "cr_cut", "cr_fill", "cr_schedule",
-                    "cr_cached", "cr_freeze", "cr_publish", "cr_stage", "cr_locate",
-                    "cr_debit", "cr_gate_walk", "cr_walk"}:
-            assert stage=="app-modules"
-            flag.unlink()
+    controls = set()
+    early, assertions, witnesses, attempts = {}, {}, {}, {}
+    def callers(stage, name):
+        if name not in stages[stage]:
+            return []
+        rows = [line.split("\t") for line in (root/stage/name).read_text().splitlines()]
+        if stage == "app-modules":
+            exe, cwd, _ = rows[0]
+            return [(stage,exe,cwd,"main")]
+        # Main/build script invocations are not test cases. Only replay
+        # tests actually listed as passing by the corresponding cargo test.
+        suite = (work/(stage+".log")).read_text()
+        unique = {(stage,exe,cwd,test) for exe,cwd,test in rows
+                  if test and test!="main" and "test "+test+" ... ok" in suite}
+        return sorted(unique,key=lambda x: ("each_length" in x[3], x[3]))
+
+    def run(caller, name, mode, seq=0):
+        stage,exe,cwd,test=caller
+        app=stage=="app-modules"
+        command=[exe] if app else [exe,"--exact",test]
+        directory=root/f"{mode}-{name}-{seq}"
+        directory.mkdir()
+        flag=directory/"bypass"
+        env=dict(os.environ, REGIONS_HITS=str(directory))
+        for key in ("REGIONS_SKIP","REGIONS_BYPASS","REGIONS_SILENT_DEFAULT"):
+            env.pop(key,None)
+        # Run each selected test unfaulted in the identical working
+        # directory. Never attribute a fixture or launch error to a skip.
+        if caller not in controls:
+            base=subprocess.run(command,cwd=cwd,env=env,capture_output=True,timeout=600)
+            assert base.returncode==0 and (app or b"1 passed;" in base.stdout), (caller,base.stderr[-500:])
+            if app:
+                assert base.stdout==(work/"vectors.lsrk").read_bytes()
+            controls.add(caller)
+            (directory/name).unlink()
+        env.update(REGIONS_SKIP=name,REGIONS_BYPASS=str(flag))
+        if mode!="error":
             env["REGIONS_SILENT_DEFAULT"]="1"
-            wrong=subprocess.run(command,cwd=cwd,env=env,capture_output=True,timeout=180)
-            (log/(name+".default.log")).write_bytes(wrong.stdout+wrong.stderr)
-            assert flag.read_text()==name and not (path/name).exists()
+        result=subprocess.run(command,cwd=cwd,env=env,capture_output=True,timeout=600)
+        (log/directory.name).write_bytes(result.stdout+result.stderr)
+        assert flag.read_text()==name and not (directory/name).exists(), (caller,name,mode)
+        return result
+
+    for name in sorted(set().union(*stages.values())):
+        app=callers("app-modules",name)
+        suites=[callers(stage,name) for stage in ("exact-core-regions","exact-core-products","exact-core-plan")]
+        choices=app+[c for group in suites for c in group]
+        assert choices, ("no reproducible caller",name)
+        stage,_,_,test=choices[0]
+        result=run(choices[0],name,"error")
+        assert result.returncode!=0, ("bypass survived", name, stage, test)
+        early[name]=[stage,test,result.returncode]
+        if name in DIRECT:
+            wrong=run(app[0],name,"default")
             assert wrong.returncode!=0 and b"assertion" in wrong.stderr, (name,wrong.stderr[-500:])
-            section.setdefault("silent_defaults_rejected",{})[name]=wrong.returncode
-    section["early_returns_rejected"] = rejected
+            assertions[name]=wrong.returncode
+        # Try bounded numbers of small, independent tests. A miss costs
+        # a rung. Never substitute a successful vector run as suite proof.
+        if any(suites):
+            history=attempts[name]=[]
+            for group in suites:
+                for caller in group[:1 if name in CAPS else 5]:
+                    stage,_,_,test=caller
+                    result=run(caller,name,"suite",len(history))
+                    record=[stage,test,result.returncode]
+                    history.append(record)
+                    if result.returncode==101 and b"1 failed;" in result.stdout:
+                        witnesses[name]=record
+                        break
+                if name in witnesses:
+                    break
+        print("challenged",name,"suite" if name in witnesses else "no suite witness",flush=True)
+    assert set(early)==set().union(*stages.values())
+    assert set(assertions)==DIRECT
+    section.update(early_returns_rejected=early,silent_defaults_rejected=assertions,
+                   suite_default_attempts=attempts,suite_defaults_rejected=witnesses,
+                   independent_caps=sorted(CAPS),unfaulted_controls=len(controls))

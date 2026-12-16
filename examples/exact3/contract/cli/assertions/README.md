@@ -31,7 +31,7 @@ behind the target interface.
 | Constant assertions | `cli_assert_step` controls operand order, budget failures and diagnostics. `cli_constant` runs the shared scope and memo, `cli_payload_put` stores its values and `cli_report` publishes each diagnostic. K compares and formats typed prefix values, including NaNs. | Plan, evaluator, ABI conversion, host restrictions, trap details and conversion to public errors |
 | Scenarios | `cli_turn_step`, `cli_turn_binding` and `cli_turn_error` handle budgets, preconditions, arguments, action and expectation order, binding names and step errors. `cli_machine` drives the shared scenario and dispatches six VM operations. K also classifies effects, ranks lifted names, checks refinements, owns committed and staged slot bytes, compacts candidate snapshots, schedules derives, stores their values, commits or rolls back and renders changes. | AST walks, substitution, checking and lowering, VM steps and execution, argument conversion, conformance checks and error spans |
 | Previews | Event validation, option ordering and replacement, JSON quoting and number output, component selection and document writing | Syntax walk, fallback expression Debug, serde_json::Value conversion of result |
-| Why | `cli_why_step` orders read and overlay requests and handles partial recovery. K owns alias lookup, recovery text selection and primary and related file resolution. `cli_span_label` selects and renders the file and coordinates. `cli_why_select` checks bare, member and API queries. `cli_why_refs` collects sorted, distinct names from identifier and call events. `cli_link_index` and `cli_link_query` intern byte keys. `cli_component_links` builds and reads the shared provider and injector tables in declaration order. K also computes transitive readers, injection propagation, cycle handling and ordered deduplication. | Filesystem, graph and AST providers, event projection and view edges, caller searches and serde_json::Value assembly |
+| Why | `cli_why_step` orders read and overlay requests and handles partial recovery. K owns alias lookup, recovery text selection and primary and related file resolution. `cli_span_label` selects and renders the file and coordinates. `cli_why_select` checks bare, member and API queries. `cli_why_refs` collects sorted, distinct names from identifier and call events. `cli_link_index` and `cli_link_query` intern byte keys. `cli_component_links` builds both indexes once per query and publishes component IDs grouped by spelling in declaration order. K also computes transitive readers, injection propagation, cycle handling and ordered deduplication. | Filesystem, graph and AST providers, event projection and view edges, caller searches and serde_json::Value assembly |
 
 The [shared operations](seams.lsrk) and [query functions](provenance_pass.lsrk) import ten shared modules
 and the schema from the CLI lead. The build stages the exact originals
@@ -68,7 +68,10 @@ Wasm replay in Node, one million generated iterations, one early
 return per generated K binding, changed shared answers, targeted mutations, kmutate audits and both
 unmodified suites. It then runs the linked suite controls and the
 repository gate. The suite also changes each diagnostic producer’s ID and changes the file, provider list, route owner and slug after successful calls. It writes [evidence.json](evidence.json) and exits
-nonzero on failure, including the stock failures. Raw logs remain in
+nonzero on a comparison, control, build or gate failure. The suite
+gate requires equal test counts, failed names and panic locations.
+Both raw Cargo exits and the baseline failures remain in evidence.
+An equal nonempty failure set still prevents rung 3. Raw logs remain in
 `$CARGO_TARGET_DIR/assertions`. The two Cargo runs use the lead's
 scratch-copy and compiler helpers. Only the copy receives adapter edits.
 
@@ -81,9 +84,9 @@ See [the audit response](AUDIT-RESPONSE.md) for observed calls and limits.
 over a fixed mixed corpus and records paired checksums, timings and
 peak process RSS in [baseline.json](baseline.json).
 
-The 17 implementations and one local record file total 1,907 lines of K
-excluding unchanged vendors and the lead’s shared files. The top-level oracle has 3,736 lines of
-scaffolding excluding vectors and retained results. The adapter has 1,137
+The 17 implementations and one local record file total 1,935 lines of K
+excluding unchanged vendors and the lead’s shared files. The top-level oracle has 4,049 lines of
+scaffolding excluding vectors and retained results. The adapter has 1,144
 lines, including its installer. Generated bindings are build output. Numeric payloads
 cross the ABI as raw bits. The oracle compares NaNs by class and checks
 the language's NaN equality and the rendered diagnostics separately.
@@ -92,9 +95,13 @@ the language's NaN equality and the rendered diagnostics separately.
 
 The default check matches the current per-file replay against
 [recorded runs](oracle/retained.json) by SHA-256. It hashes the module,
-the generated K tests with their selected vector inputs and imported
-siblings. For typed payload arrays it also checks the Wasm probes.
-A changed input runs kmutate. Unchanged results keep their original
-compiler pin. To force a single sweep use `./check.sh audit links.lsrk`.
-Every default run still executes the targeted mutations and binding
-omissions against the current compiler.
+the compiler pin, the generated K tests with selected vector inputs,
+the replay scripts, the imported siblings and all vendored K files.
+For typed payload arrays it also checks the Wasm probes. A different
+pin invalidates the result even if the K text did not change.
+To force a single sweep use `./check.sh audit links.lsrk`.
+The fast command runs that module's tests as checked Wasm. Survivors
+go through the three-arm runner and any module-specific controls.
+The [targeted checks](oracle/targeted.py) also key on the particular
+edit and replay code. [Recorded refusals](oracle/targeted.json) name the failing tests. Binding omissions, substitutions and Rust-only
+answers run against the current binaries every time.

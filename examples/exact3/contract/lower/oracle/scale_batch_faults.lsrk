@@ -1,0 +1,85 @@
+from "scale_batch.lsrk" import ClScaleBatch, ClScaleInput, ClScaleValue, cl_scale_input, cl_scale_new, cl_scale_declare, cl_scale_lookup, cl_scale_by_column, cl_scale_distinct, cl_scale_location, cl_scale_message
+
+@export_abi
+pub fn cl_scale_batch_guard(op, value: u32) -> bool:
+  var span: u32=7
+  var kind: u32=1
+  if op==0: span=value
+  if op==1: kind=value
+  let item=cl_scale_input(generation: 17, span:, kind:)
+  return item.span==span and item.kind==kind and item.generation==17
+
+@export_abi
+pub fn cl_scale_batch_capacity() -> bool:
+  facets fuel
+  var batch=cl_scale_new(generation: 9)
+  var values: Arena[ClScaleValue]=arena_new(0)
+  var data: FixedArray[u8,512]=fixed_new()
+  var request: FixedArray[u8,64]=fixed_new()
+  var plan: FixedArray[u32,24]=fixed_new()
+  var replies: FixedArray[u32,6]=fixed_new()
+  var expr: FixedArray[u8,128]=fixed_new()
+  var scratch: FixedArray[u8,160]=fixed_new()
+  var css: FixedArray[u8,128]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var rows: FixedArray[u32,20]=fixed_new()
+  let none: u32=4294967295
+  if cl_scale_declare(edit batch:, generation: 8, name: b"bad", edit data: data.as_mut_slice()): return false
+  if not cl_scale_declare(edit batch:, generation: 9, name: b"extra", edit data: data.as_mut_slice()): return false
+  if cl_scale_lookup(batch:, generation: 8, name: b"extra", data: data.as_slice(), edit dst: dst.as_mut_slice())!=none: return false
+  if cl_scale_distinct(batch:, generation: 9, data: data.as_slice().take(batch.declared), edit rows: rows.as_mut_slice())!=0: return false
+  for i in 0..<14:
+    var item=cl_scale_input(generation: 9, span: 7, kind: 2)
+    var d: u32=512
+    var r: u32=64
+    var p: u32=24
+    var a: u32=6
+    var e: u32=128
+    var s: u32=160
+    var c: u32=128
+    if i==0: d=18
+    if i==1: d=49
+    if i==2: r=1
+    if i==3: p=3
+    if i==4: a=0
+    if i==5: e=3
+    if i==6: s=1
+    if i==7: c=3
+    if i==8: item.generation=8
+    if i==9: item.span=none
+    if i==10: item.kind=4
+    if i==11: item.span=42
+    if i==12: batch.count=1
+    let ok=cl_scale_by_column(edit batch:, item:, value: b"0px space.xs 4px #000", edit values:, edit data: data.as_mut_slice().take_mut(d), edit request: request.as_mut_slice().take_mut(r), edit plan: plan.as_mut_slice().take_mut(p), edit replies: replies.as_mut_slice().take_mut(a), edit expr: expr.as_mut_slice().take_mut(e), edit scratch: scratch.as_mut_slice().take_mut(s), edit css: css.as_mut_slice().take_mut(c))
+    if i==12: batch.count=0
+    if i==13:
+      if not ok or values.len!=1 or batch.count!=1: return false
+    else if ok or values.len!=0 or batch.end!=13 or batch.count!=0: return false
+    if batch.declared!=13 or not data.as_slice().eq_at(8,b"extra"): return false
+  let item=cl_scale_input(generation: 9, span: 8, kind: 3)
+  if not cl_scale_by_column(edit batch:, item:, value: b"", edit values:, edit data: data.as_mut_slice(), edit request: request.as_mut_slice(), edit plan: plan.as_mut_slice(), edit replies: replies.as_mut_slice(), edit expr: expr.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit css: css.as_mut_slice()): return false
+  var row=values.at(1)
+  if row.source!=row.columns or row.end!=row.columns or cl_scale_message(batch:, row:, data: data.as_slice().take(batch.end), name: b"gap", edit paint: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if not cl_scale_by_column(edit batch:, item:, value: b"0 0 calc(space.md - 9px) red", edit values:, edit data: data.as_mut_slice(), edit request: request.as_mut_slice(), edit plan: plan.as_mut_slice(), edit replies: replies.as_mut_slice(), edit expr: expr.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit css: css.as_mut_slice()): return false
+  row=values.at(2)
+  if row.column!=4 or row.bad_end!=row.end or row.status!=2: return false
+  let size=cl_scale_message(batch:, row:, data: data.as_slice().take(batch.end), name: b"gap", edit paint: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if size==0 or size==none: return false
+  if cl_scale_message(batch:, row:, data: data.as_slice().take(batch.end), name: b"gap", edit paint: scratch.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=none: return false
+  row.column=5
+  if cl_scale_message(batch:, row:, data: data.as_slice().take(batch.end), name: b"gap", edit paint: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=none: return false
+  if not cl_scale_by_column(edit batch:, item:, value: b"0 calc(space.md * space.lg) red", edit values:, edit data: data.as_mut_slice(), edit request: request.as_mut_slice(), edit plan: plan.as_mut_slice(), edit replies: replies.as_mut_slice(), edit expr: expr.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit css: css.as_mut_slice()): return false
+  row=values.at(3)
+  if row.status!=1 or cl_scale_message(batch:, row:, data: data.as_slice().take(batch.end), name: b"gap", edit paint: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())==none: return false
+  row=values.at(0)
+  row.item.generation=8
+  if cl_scale_message(batch:, row:, data: data.as_slice(), name: b"x", edit paint: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=none: return false
+  for i in 0..<3:
+    var size=batch.end
+    var gen: u64=9
+    if i==0: gen=8
+    if i==1: size-=1
+    if i==2: batch.declared=batch.end+1
+    if cl_scale_distinct(batch:, generation: gen, data: data.as_slice().take(size), edit rows: rows.as_mut_slice())!=none: return false
+    if cl_scale_location(batch:, generation: gen, data: data.as_slice().take(size), px: b"x", edit dst: dst.as_mut_slice())!=none: return false
+  return true

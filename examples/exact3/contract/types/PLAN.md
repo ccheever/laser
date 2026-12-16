@@ -29,28 +29,33 @@ Read [LEAD-NOTES.md](LEAD-NOTES.md) for decisions and integration issues.
 
 Use [shared.lsrk](shared.lsrk), SHA-256
 `8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a`.
-It is the only shared declaration file. Tagged integer records encode
+It defines the frozen layouts. Tagged integer records encode
 all shared sums. The comments fix tag numbers and payload meanings.
 The layouts are public projections. Validate IDs, flags, ranges, tags
 and tag-specific fields at entry. Private constructors and the arenas
 that establish validity stay inside their owner. The [API map](README.md)
 includes methods across Rust modules and re-exports.
 
-All 40 records and 153 fields passed a two-consumer native test at
-dc92ac9b and 378c10b8. The root check generates that test with oracle/schema.py.
-Use sibling imports for native modules unless their calls need an
-unsupported parameter or result. There is no need to join just to
-share CtTy, CtSpan, CtShapes or any other layout.
+On compiler 3214567e, `./check.sh imports` passed all 40 records
+and 153 fields of the frozen schema and the 13 public service
+records with 84 fields under [shared/](shared/). The [probe](oracle/schema.py)
+builds a reader and a client for each set. Each client passes its
+record to the reader, receives it back and checks every field.
+Native O3, ASan/UBSan, Pilot and Wasm passed. See [the results](oracle/imports.json).
 
-Stage the unmodified schema as a sibling and import each record by
-name, e.g. `from "shared.lsrk" import CtFrame`. Import the record in
-both the provider and its consumer when passing or returning one.
-Compiler 9d7587d8 retains support for these calls and multi-file Wasm builds.
-Keep sums, arena and handle calls in the same unit. The integration
-build joins the group manifests into one library in scratch so the
-driver can use a single generated ABI. Prefix with
-Ct, ct_, CT_ or test_ct_. Order private helpers before callers and
-tests last. File groups define no shared types outside this schema.
+Stage the original modules as siblings. Import the record from its
+defining module in both the provider and the client, including
+nested types. For example, `from "shared.lsrk" import CtFrame`.
+Shared records and borrowed arenas of these records can cross
+a K call. Keep the arena owner in the calling module. Pass a
+scalar ID for a handle and integer tags for sum choices, or keep
+the typed operation in its defining file. A single file cannot
+import two definitions of the same name. Use separate clients
+for the two CtSignature declarations. Keep the original names
+and layouts. See [BLOCKERS.md](BLOCKERS.md) for isolated examples.
+Prefix public names with Ct, ct_, CT_ or test_ct_. Order private
+helpers before callers and tests last.
+
 Use the unchanged syntax and plan schemas from vendor when a joined
 call consumes their rows. Do not join whole vendors with duplicate
 dependencies. Stage their one canonical provider per graph. The lead stages
@@ -64,9 +69,25 @@ another group.
 
 ## Assembly
 
-The root check builds the joined library and runs the lead and
-combined suites, then rebuilds each landed group in GROUPS.tsv
-order before publishing evidence.
+`./check.sh build` stages all landed groups in GROUPS.tsv order.
+It adds the Plan, route, branch and expansion inputs for the
+build-only graph. The expansion reader imports four syntax modules
+directly. The caller lends writable text and keeps a separate
+arena of diagnostic IDs with the normalized lease. On success
+read the errors in encounter order and continue with the surviving
+root. Discard both on a capacity or unsupported result. To preserve both sets of public layouts, only the staged
+flat source qualifies the two service names as CtSignatureRow and
+CtInputExpansion. Arena services stay public in their defining
+module and private in the staged root so a Wasm host never
+receives an arena. Neither defining file changes. The compiler
+verifies the native and Wasm targets with Lean. No test or Rust
+build runs in this mode.
+
+The full check also runs reference comparisons, the lead and
+combined suites and each independent group before publishing
+evidence. It keeps the original joined comparison and the newer
+provider experiment separate so both remain reproducible.
+
 Each group can list its production inputs in sources.txt in compiler
 order, one relative .lsrk path per line. Otherwise use the group's
 production .lsrk files in dependency order. Keep fixtures in oracle/.

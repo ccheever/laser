@@ -1,0 +1,211 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey
+from "owner.lsrk" import GcRenderOwner, gc_owner_empty, gc_owner_entity, gc_owner_instance, gc_owner_release
+from "runindex.lsrk" import GcRunRow, GcRunLink, GcRunIndex, gc_run_empty, gc_run_prepare, gc_run_declare, gc_run_drop
+
+@export_abi
+pub fn gc_runindex_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=4486 or dst.len!=54: return false
+	var state=gc_run_empty()
+	var rows: Arena[GcRunRow]=arena_new(0)
+	var nodes: Arena[GcRunLink]=arena_new(0)
+	var pool=gc_payload_pool(4096)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var key: FixedArray[u8, 4]=fixed_new()
+	var pos: u32=0
+	for turn in 0..<9:
+		if pos>4484: return false
+		if not gc_run_prepare(edit state:, edit nodes:, published: src[pos]!=0): return false
+		let count=as_u32(src[pos+1])
+		pos+=2
+		if count>(src.len-pos)/4: return false
+		var slots: u64=0
+		var births: u64=0
+		for i in 0..<count:
+			let scope=src[pos+1]
+			let high=as_u32(scope>>32)
+			let low=as_u32(scope)
+			var owner=gc_owner_empty()
+			if src[pos]==1:
+				owner=gc_owner_entity(index: high, generation: low)
+			else:
+				for j in 0..<4: key[j]=as_u8(src[pos+2]>>(j*8))
+				if pool.used>pool.limit or pool.used>bytes.len: return false
+				if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: owner, namespace: high, index: low, value: key.as_slice()): return false
+			if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+			let at=gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner:, look: src[pos+3])
+			if at>=rows.len or pool.used>bytes.len: return false
+			if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+			var row=rows.at(at)
+			slots=slots*%257+%as_u64(at)
+			births=births*%257+%row.born
+			row.born=as_u64((turn+1)*1000+i)
+			rows[at]=row
+			pos+=4
+		let base=turn*6
+		dst[base]=as_u64(state.used)
+		dst[base+1]=as_u64(rows.len)
+		dst[base+2]=0
+		dst[base+3]=0
+		if state.indexed: dst[base+2]=1
+		if state.same: dst[base+3]=1
+		dst[base+4]=slots
+		dst[base+5]=births
+	if pool.used>bytes.len: return false
+	if not gc_run_drop(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+	return pos==src.len and pool.used==0 and rows.len==0 and nodes.len==0
+
+@export_abi
+pub fn test_gc_runindex_work() -> bool:
+	var state=gc_run_empty()
+	var rows: Arena[GcRunRow]=arena_new(0)
+	var nodes: Arena[GcRunLink]=arena_new(0)
+	var pool=gc_payload_pool(0)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let owner=gc_owner_entity(index: 0, generation: 1)
+	for turn in 0..<2:
+		var count: u32=1000
+		if turn!=0: count=8000
+		if not gc_run_prepare(edit state:, edit nodes:, published: false): return false
+		let before=state.steps
+		for i in 0..<count:
+			if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+			if gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner:, look: as_u64(i))!=i: return false
+			if i==83 and (state.indexed or nodes.len!=0 or state.steps-before!=3486): return false
+			if i==84 and (not state.indexed or nodes.len!=85): return false
+		if state.steps-before>as_u64(count)*32 or state.steps==before: return false
+		if state.used!=count or nodes.len!=count or state.builds!=as_u64(turn+1): return false
+	let before=state.steps
+	if not gc_run_prepare(edit state:, edit nodes:, published: true): return false
+	for i in 0..<8000:
+		if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+		if gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner:, look: as_u64(i))!=i: return false
+	return state.same and not state.indexed and state.used==8000 and state.declared==8000 and state.steps==before and nodes.len==0
+
+@export_abi
+pub fn test_gc_runindex_slots() -> bool:
+	var state=gc_run_empty()
+	var rows: Arena[GcRunRow]=arena_new(0)
+	var nodes: Arena[GcRunLink]=arena_new(0)
+	var short: Arena[GcRunLink]=arena_new(1)
+	var tiny: Arena[GcRunRow]=arena_new(1)
+	var pool=gc_payload_pool(16)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let entity=gc_owner_entity(index: 2, generation: 99)
+	let bad: u32=4294967295
+	if gc_run_declare(edit state:, edit nodes:, edit rows: tiny, edit pool:, edit cells:, edit bytes:, owner: entity, look: 1)!=bad: return false
+	if state.used!=0 or state.declared!=0 or pool.used>bytes.len: return false
+	if gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner: gc_owner_empty(), look: 1)!=bad: return false
+	for i in 0..<84:
+		if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+		if gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner: entity, look: as_u64(i))!=i: return false
+	if state.used!=84 or rows.len!=84 or state.declared!=0 or pool.used>bytes.len: return false
+	if gc_run_declare(edit state:, edit nodes: short, edit rows:, edit pool:, edit cells:, edit bytes:, owner: entity, look: 1)!=bad: return false
+	if state.indexed or state.used!=84 or state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+	if gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner: entity, look: 1)!=1: return false
+	if state.used!=84 or nodes.len!=84 or not state.indexed: return false
+	if pool.used>pool.limit or pool.used>bytes.len: return false
+	var owner=gc_owner_empty()
+	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: owner, namespace: 2, index: 99, value: b"x"): return false
+	if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+	if gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner:, look: 1)!=84: return false
+	if pool.used>bytes.len or not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+	if pool.used!=1 or pool.used>bytes.len or state.used!=85: return false
+	if not gc_run_drop(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+	return rows.len==0 and nodes.len==0 and pool.used==0 and state.used==0 and state.root==4294967295
+@export_abi
+pub fn test_gc_runindex_shape() -> bool:
+	var state=gc_run_empty()
+	var rows: Arena[GcRunRow]=arena_new(0)
+	var nodes: Arena[GcRunLink]=arena_new(0)
+	var pool=gc_payload_pool(0)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let owner=gc_owner_entity(index: 0, generation: 1)
+	for turn in 0..<4:
+		if not gc_run_prepare(edit state:, edit nodes:, published: false): return false
+		for i in 0..<257:
+			var key=i
+			if turn==1: key=256-i
+			if turn==2: key=(i*127)%257
+			if turn==3: key=(i*131)%257
+			if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+			if gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner:, look: as_u64(key))!=i: return false
+		if nodes.len!=257 or state.root>=257 or nodes.at(state.root).height>11: return false
+		var seen: u32=0
+		for i in 0..<257:
+			let node=nodes.at(i)
+			var a: u32=0
+			var b: u32=0
+			if node.left!=4294967295:
+				if node.left>=257 or rows.at(node.left).look>=rows.at(i).look: return false
+				a=nodes.at(node.left).height
+				seen+=1
+			if node.right!=4294967295:
+				if node.right>=257 or rows.at(node.right).look<=rows.at(i).look: return false
+				b=nodes.at(node.right).height
+				seen+=1
+			if a>b+1 or b>a+1: return false
+			if a>b and node.height!=a+1: return false
+			if b>=a and node.height!=b+1: return false
+		if seen!=256: return false
+	return state.builds==4
+@export_abi
+pub fn test_gc_runindex_turns() -> bool:
+	var state=gc_run_empty()
+	var rows: Arena[GcRunRow]=arena_new(0)
+	var nodes: Arena[GcRunLink]=arena_new(0)
+	var pool=gc_payload_pool(0)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let owner=gc_owner_entity(index: 3, generation: 1)
+	for turn in 0..<2:
+		if not gc_run_prepare(edit state:, edit nodes:, published: false): return false
+		for i in 0..<85:
+			var key=i*2
+			if i==84: key=165
+			if turn!=0: key=166-key
+			if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+			if gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner:, look: as_u64(key))!=i: return false
+		if nodes.len!=85 or state.root!=31 or nodes.at(31).height!=7: return false
+		// 3486 reverse probes, 461 AVL build comparisons, then
+		// two seven-step searches for the inserted inner child.
+		if state.steps!=as_u64(turn+1)*3961: return false
+		let pivot=nodes.at(84)
+		if pivot.height!=2 or nodes.at(82).height!=1 or nodes.at(83).height!=1: return false
+		if turn==0 and (pivot.left!=82 or pivot.right!=83): return false
+		if turn==1 and (pivot.left!=83 or pivot.right!=82): return false
+	return true
+@export_abi
+pub fn test_gc_runindex_stale() -> bool:
+	var state=gc_run_empty()
+	if state.indexed or state.same or state.root!=4294967295: return false
+	if state.used!=0 or state.declared!=0 or state.builds!=0 or state.steps!=0: return false
+	var rows: Arena[GcRunRow]=arena_new(0)
+	var nodes: Arena[GcRunLink]=arena_new(0)
+	var pool=gc_payload_pool(8)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not rows.push(GcRunRow(owner: gc_owner_empty(), look: 0, born: 0)): return false
+	if not gc_run_drop(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+	if rows.len!=0 or pool.used!=0: return false
+	var key=gc_owner_empty()
+	if pool.used>pool.limit or pool.used>bytes.len: return false
+	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: key, namespace: 9, index: 0, value: b"x"): return false
+	var stale=key
+	if pool.used>bytes.len: return false
+	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: key): return false
+	if pool.used!=0: return false
+	if gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner: stale, look: 1)!=4294967295: return false
+	if state.used!=0 or rows.len!=0: return false
+	if not rows.push(GcRunRow(owner: stale, look: 1, born: 1)): return false
+	if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+	let entity=gc_owner_entity(index: 3, generation: 1)
+	if gc_run_declare(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:, owner: entity, look: 1)!=4294967295: return false
+	if state.used!=0 or pool.used>bytes.len: return false
+	if gc_run_drop(edit state:, edit nodes:, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+	return rows.len==1 and rows.at(0).born==1

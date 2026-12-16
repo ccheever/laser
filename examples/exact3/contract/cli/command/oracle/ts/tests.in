@@ -1,0 +1,32 @@
+pub fn test_cli_ts_capacity() -> bool:
+	var bytes: FixedArray[u8,8]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	var size: FixedArray[u32,1]=fixed_new()
+	if cli_command_ts_build(parts: 3, hex: b"494243300200", edit bytes: bytes.as_mut_slice().take_mut(5), edit err: err.as_mut_slice(), edit size: size.as_mut_slice())!=-1: return false
+	if cli_command_ts_build(parts: 3, hex: b"494243300100", edit bytes: bytes.as_mut_slice(), edit err: err.as_mut_slice().take_mut(0), edit size: size.as_mut_slice())!=-1: return false
+	if cli_command_ts_build(parts: 3, hex: b"494243300100", edit bytes: bytes.as_mut_slice(), edit err: err.as_mut_slice().take_mut(31), edit size: size.as_mut_slice())!=-1: return false
+	if cli_command_ts_build(parts: 3, hex: b"494243300100", edit bytes: bytes.as_mut_slice(), edit err: err.as_mut_slice().take_mut(32), edit size: size.as_mut_slice())!=-1: return false
+	if cli_command_ts_build(parts: 3, hex: b"0", edit bytes: bytes.as_mut_slice(), edit err: err.as_mut_slice().take_mut(2), edit size: size.as_mut_slice())!=-1: return false
+	return cli_command_ts_build(parts: 2, hex: b"", edit bytes: bytes.as_mut_slice(), edit err: err.as_mut_slice(), edit size: size.as_mut_slice().take_mut(0))==-1
+
+pub fn test_cli_ts_publication() -> bool:
+	var ids: FixedArray[u32,6]=fixed_new()
+	var side: FixedArray[u32,2]=fixed_new()
+	side[0]=4
+	side[1]=5
+	let full=CliBuiltTs(bundle: 1, manifest: 2, bytecode: 3)
+	let none: u32=4294967295
+	if cli_command_ts_publish(built: full, sidecars: side.as_slice(), declaration: 6, edit ids: ids.as_mut_slice().take_mut(5))!=-1: return false
+	if ids[0]!=0: return false
+	if cli_command_ts_publish(built: full, sidecars: side.as_slice(), declaration: 6, edit ids: ids.as_mut_slice())!=6: return false
+	for i in 0..<6:
+		if ids[i]!=i+1: return false
+	if cli_command_ts_publish(built: CliBuiltTs(bundle: 7,manifest: 8,bytecode: none), sidecars: side.as_slice(), declaration: none, edit ids: ids.as_mut_slice().take_mut(4))!=4: return false
+	if ids[0]!=7 or ids[1]!=8 or ids[2]!=4 or ids[3]!=5: return false
+	if cli_command_ts_publish(built: CliBuiltTs(bundle: none,manifest: 8,bytecode: 0), sidecars: side.as_slice(), declaration: none, edit ids: ids.as_mut_slice())!=-2: return false
+	return cli_command_ts_publish(built: CliBuiltTs(bundle: 1,manifest: none,bytecode: 0), sidecars: side.as_slice(), declaration: none, edit ids: ids.as_mut_slice())==-2
+
+pub fn test_cli_ts_overflow() -> bool:
+	if cli_ts_sidecar_count(sidecars: 4294967293, extra: 2, capacity: 4294967295)!=4294967295: return false
+	if cli_ts_sidecar_count(sidecars: 4294967294, extra: 2, capacity: 4294967295)!=-3: return false
+	return cli_ts_sidecar_count(sidecars: 4294967293, extra: 2, capacity: 4294967294)==-1

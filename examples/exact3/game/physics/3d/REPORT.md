@@ -8,10 +8,11 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 11 | 3,489 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 18 | 9,344 |
+| 2, partial source | 1 | 1,155 |
+| 1, partial source | 17 | 8,189 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 35 | 8,853 |
-| 0, no replay or port | 44 | 13,245 |
+| 1, replayed test files | 44 | 11,956 |
+| 0, no replay or port | 35 | 10,142 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -1165,3 +1166,480 @@ The kernel check refused 40 of 41 automated edits, with no timeouts.
 The remaining edit changes an initializer overwritten on both branches
 before it can be read. The ordinary, window and explicit source clients
 check registration state, a recursive call and release after an error.
+
+## Broad retry, neighbor and query results
+
+The local mirror still pointed at aa4e82d684 on December 16 at
+03:43 UTC. The 459 provider sources and update 7 were unchanged.
+Inventory checks 9,545 three-arm tests across 14 group reports.
+This includes fresh downstream checks of Terrain (837), Search
+(1,228) and Drift (480) with the bounded adjacency search.
+
+Broad matched all 673 vectors on native, Wasm and all three test
+builds. Both targets passed Lean with 3,341 approved sites and
+1,339 residual. All 26 adapter bypasses changed outputs. All 198
+targeted edits were refused, including the six query controls added
+after the earlier sweep. The first bypass run failed at probe.rs
+536:47 with `called Result::unwrap() on an Err value:
+Invalid("nonfinite scalar")`. The observer now records setup failures
+for the affected rows. The full rerun used identical stock vectors.
+
+The earlier adjacent sweep refused 66 of 75 edits with two timeouts.
+The bounded search and removal tests rejected seven follow-up edits
+including the stalled loops, both key shifts at each endpoint and
+the reversed copy index. Four equivalent edits are in the ledger.
+The direct adjacent suite passed four tests and both Lean checks.
+
+The query measurement in broad/query-bench.json compares two native
+K implementations. Across seven alternating pairs the median for
+512 queries fell from 18,609,056 to 397,708 ns with the same visits
+and checksum. Both process peak medians were 20,135,936 bytes.
+I reproduced both production digests in a scratch copy. An earlier
+attempt to reverse the join by text substitution hit AssertionError
+because the join changes arena visibility. The reproduction uses
+the original files and the ordinary join instead.
+
+The same native library passed all 11 overlap tests, 10 refresh
+tests and 10 topology tests including the originally ignored cases
+selected by the Broad projection. The Hulls dependent passed four
+with one ignored. The projection still uses Rust for the transaction
+surrounding the K calls. This run leaves the coverage rungs unchanged.
+
+The first shared mesh view sweep refused 106 of 143 edits. A new
+directory fixture distinguishes counts, a displaced cluster, the
+last incidence offset and an incomplete loan. It also verifies all
+fields of an invalid view and the one-word preconditions. The
+expanded follow-up refused 38 of 39 edits, including alternate
+operator positions on the original lines. At equal first and end
+positions the incident list is empty, so the remaining change from
+greater to greater-or-equal is equivalent. The ledger also covers
+six redundant header and extent checks in the original run. All
+five tests and all three guard checks passed, with 49 approved and
+nine residual sites for each target.
+
+The first batch group sweep refused 131 of 132 edits. The remaining
+change treated five words as a complete six-word entry. Reading a
+second group from eleven words now catches it. The three direct
+tests and three guard checks passed with 25 approved and zero
+residual sites on each target. Neither sweep timed out.
+
+## Cold cursor
+
+The observer added 24 traces with 23 operations each. Broad matched
+697 vectors on Wasm, optimized native, sanitized native, Pilot and
+the Rust projection. On both targets Lean approved 3,348 sites and
+left 1,347 residual checks. All 229 targeted changes were refused.
+All 28 projection bypasses changed outputs. Suppressing either the
+cold lookup or its reset changed each of the 24 new traces.
+
+The first inventory run after installing this source stopped with
+`AssertionError: No matching group verification for terrain`.
+The provider closure now includes the K cold cursor. Reports for
+the previous production digest do not certify this change.
+
+The fresh Terrain, Search and Drift runs passed 837, 1,228 and
+480 vectors respectively on Wasm and the three test configurations.
+Both targets verified. The inventory accepted 9,569 cases across
+the 14 groups. All 31 selected original Broad tests and four
+Hulls tests passed, with one ignored in Hulls.
+
+The neighbor sweep refused 27 of 28 automatic edits. The extra
+scratch slot is unused. The earlier incidence sweep refused 138
+of 145, with no timeouts. Four equivalent changes are in the
+ledger. The subtraction changed to addition can overflow for a
+very large loan, even though all ordinary call sites have six
+words available. Two other survivors change the sentinel on
+allocation failure. These three remain open for direct tests.
+
+The shared overlap sweep refused 40 of 43 edits. An exact lookup
+must reject a match on only one endpoint. The new one-sided cases
+reject the changed conjunction. Two unused mark values on the
+all-pairs callback are equivalent. All three tests passed, with
+12 approved and no residual sites on both targets.
+
+The shared pack store sweep refused 55 of 67 edits. The new
+four-lane test refuses all twelve remaining changes. It checks
+both orientations of a missing endpoint, refresh on prepare,
+retained slop on the other passes and four independent normal
+visits. The four direct tests passed on all arms and Wasm. Both
+Lean checks approved 738 sites with 143 residual. The shared events
+sweep refused all 41 edits. None of the three sweeps timed out.
+
+A replay of joint marks with four loops in one function failed
+the Wasm Lean gate (4,003 of 5,776 sites certified). The diagnostic
+was `replay.p3_tb_marked (function 735), declared on K line 10104:
+Lean cutpoint check failed. Function not proved. See loops on K
+lines 10116, 10120, 10134, 10136.` Loading a sample array and
+checking a returned prefix in separate helpers resolved this.
+The 833-case replay passed Wasm and all three test builds.
+
+The workspace sweep refused 76 of 77 edits. With no change in length,
+the reserve and shrink branches both leave the slots unchanged
+and return zero. No edit timed out.
+
+The first joint directory mutation run accepted `joint_changes`
+on all 793 vectors. The log ended with `p3_fault_8_probe_broad
+793` and `RuntimeError: unexpected exit status`. Permitting a
+repeated marked index spent three events in a two-event loan and
+still returned refusal. A new check submits the same repeated
+index to the known directory, where no event is requested.
+
+The December 16 sync at 04:24 UTC found the upstream port still
+at aa4e82d684 with unchanged compiler notes and vendor files.
+Shared links refused all 65 edits. Feature keys refused 65 of 67.
+One changed the pivot and kept a shrinking half-open interval. I
+interrupted a stalled Wasm process after the other changed the
+lower-bound advance from i+1 to i+0 (164 seconds in the sweep log).
+The harness counted the interruption as a refusal. The evidence
+records it as a timeout. The new 32-probe bound covers a u32
+length. The same zero advance now exits and fails the replay.
+All three direct tests passed with seven approved sites and no
+residual on both targets.
+
+The first 833-vector joint run reached the same masked duplicate
+as the 793-vector run (`p3_fault_8_probe_broad 833`, unexpected
+exit status). The first 989-vector native build reported E0308 at
+broadphase.rs 351 and 358, expected P3DirtyWalk, found &P3DirtyWalk.
+The generated binding accepts the 12-byte record by value. Both
+corrections are in the next projection.
+
+The joint directory pass matched 793 Rust, native, three-arm and
+Wasm cases. Lean approved 3,390 sites on each target with 1,361
+residual. All 257 targeted edits were refused. All 30 bypasses
+changed answers, including 31 differences each for known and live
+reads. The original Broad suites passed 11 tree, 10 refresh and
+10 topology tests. Hulls passed four with one ignored. Terrain,
+Search and Drift verified their vectors again. Inventory counted
+9,665 tests and the coverage rungs stayed unchanged.
+
+The first repair audit reported [LSR0002] expected parameter name,
+found `out` at K line 9024. Renaming the output parameter to
+result allowed all 1,149 Wasm cases to run and pass.
+
+The expanded Broad run matched 989 vectors on all three arms, Wasm
+and the native projection. Both Lean targets approved 3,412 sites
+with 1,385 residual. All 314 targeted edits were rejected. All 34
+adapter bypasses changed output. The 11 tree, 10 refresh and 10
+topology tests passed, along with four Hulls tests and one ignored.
+Terrain, Search and Drift verified their vectors. Inventory passed
+with 9,861 tests.
+
+Of seven survivors in the earlier incidence sweep, four preserve
+the answer as recorded in broad/mutation-survivors.tsv. Two returned
+the wrong status after an allocation failure. A changed subtraction
+could overflow on a large loan. New allocation and extent checks
+rejected incidence_push, incidence_commit and incidence_span.
+The old sweep remains a record of its original source.
+
+The first full repair test build printed [LSR0107] unknown method
+`take` for this receiver twice for the record slice. The fixture
+now lends an array of exactly two shape records. All 1,149 cases
+matched natively and on the three test arms and Wasm.
+
+The first standalone support fixture failed at probe.rs 1000 with
+`Capacity { field: "max_entity_slots", required: 1, limit: 0 }`.
+Its test World had no configured slots. The fixture now sets a
+64-slot limit before the first refresh.
+
+The shared feedback sweep rejected 33 of 37 edits with no timeouts.
+Changing one component at a time, copying six whole paths and
+using a 12-word destination for a two-path prefix now reject the
+four survivors. Both constants on the prefix check line were
+retested. All five follow-up edits failed the replay. The three
+control tests passed on all arms and Wasm. Both Lean checks
+approved 18 sites with four residual.
+
+With population and slot admission in K, 1,085 Broad cases passed
+on all three arms, Wasm and native. Both Lean checks approved 3,420
+sites and left 1,387 residual. All 339 targeted changes were refused.
+All 36 native bypasses changed results. Bypassing retirement changed
+107 vectors and bypassing installation changed 181. The 11 tree,
+10 refresh and 10 topology cases passed. Hulls passed four with one
+ignored. Terrain, Search and Drift verified again and inventory
+counted 9,957 tests.
+
+The first 1,213-case support audit failed with LSR0109 (expected
+constructor field root), LSR0105 (expected u64, found u32) and
+LSR1003 (P3SupportRow.indexed needs a fixed-width numeric type or
+ordinary numeric record). I put the fields in declaration order
+and passed flags in u32 cells at the slice boundary.
+
+All 56 shared visitor mutations were refused without timeouts.
+The work-list sweep reported 79 refusals and one surviving pivot.
+The recorded counts correct this to 78 refusals, one timeout
+and one equivalent edit. I interrupted the stalled Wasm instance
+after its lower-bound mutation advanced by zero. The log records
+170 seconds. A 32-probe version in scratch rejected the same
+mutation with `1 !== 0` and passed three direct tests on all arms
+and Wasm, with five approved and two residual sites per target.
+The bounded version still needs verification in the full Broad join.
+
+The 1,149-case mutation run accepted repair_owner. The log ended
+with `p3_fault_9_probe_broad 1149` and an unexpected exit status.
+The present child had root zero, the same value as the placeholder
+for the absent row. The added guard pairs root 42 with an absent
+row containing 77. Only 42 may join the two shape indices.
+
+The first support bypass run printed `P3_FAULT=owner` followed by
+`broadphase.rs:887:42: index out of bounds: the len is 0 but the
+index is 0`. The observer had requested a wake for a root that the
+bypass kept out of the index. The observer now schedules only
+installed roots and records missing slots explicitly. The stock
+1,213 answers were unchanged. The next 1,213-case build passed
+all three arms, Wasm, native and all 40 bypass checks. I interrupted
+the mutation phase because its staged replay predated the repair
+guard. The expanded 1,383-case replay with the guard matched the
+native projection. An independent pass rejected all 66 new repair,
+support and indexed-column mutations.
+
+Publication rejected 79 of 79 edits and the shared solver tables
+rejected 96 of 97. Neither timed out. The remaining edit counted
+eleven words per row. With 22 words there is only one complete
+twelve-word row. The new case rejects a source reference to row
+one in this loan and caught the mutation. Three direct tests passed
+on all arms and Wasm. Lean approved 35 sites with five residual
+on each target.
+
+The combined repair, support, work-list and input projection passed
+1,383 Rust vectors on all three arms, Wasm and native. Lean approved
+3,503 sites with 1,440 residual per target. All 405 targeted edits
+were refused. All 42 adapter bypasses changed results. Bypassing
+the column value comparison changed 41 answers and bypassing
+unchanged changed two. This build includes the 32-probe work-list
+search. All 46 shared discovery edits were refused with no timeout.
+
+The original suites passed 11 tree, 10 refresh and 10 topology
+tests. Hulls passed four tests with one ignored. Terrain, Search
+and Drift verified with the new source. Inventory counted 10,255
+tests with no rung changes.
+
+At 05:04 UTC on December 16 the mirror remained at aa4e82d684.
+The compiler notes were unchanged. All 459 vendored files matched
+their sources. The shared search callback refused all 28 edits.
+Flights refused 93 of 101. Five survivors read unused plane
+references. The new test stores invalid references in each unused
+slot and now rejects all five. The remaining three edits at equal
+flight limits are equivalent. Neither sweep timed out. The four
+flight tests passed on the three arms and Wasm, with 19 approved
+and two residual sites per Lean target.
+
+A known-directory mutation changed the binary search advance to
+zero. I interrupted the stalled Wasm instance. The runner reported
+71 refusals out of 73. The corrected sweep counts 70 refusals and
+one timeout of 161 seconds. A pivot change is equivalent on this
+original unbounded loop. The other survivor shifted an insertion
+at n+j instead of n-j. A scratch rebuild bounded the search to 32
+probes and inserted a fourth row before all three existing rows.
+Both the stalled and incorrectly shifting edits now fail replay
+with `1 !== 0`. Three direct tests passed on all arms and Wasm with
+19 approved and no residual sites on either target.
+
+The 1,415-case query and rebuild run passed native, Wasm and all
+three arms. Both Lean targets approved 3,509 sites with 1,445
+residual. All 420 targeted edits were refused and all 44 native
+bypasses changed answers. The original 11 tree, 10 refresh and
+10 topology tests passed. Hulls passed four with one ignored.
+Terrain, Search and Drift verified again. Inventory passed with
+10,287 tests. The rungs are unchanged.
+
+The first typed tree check reported LSR0105 at line 8005,
+`argument s of p3_tree_branch: expected SlabView[P3TreeSlot],
+found Slice[P3TreeSlot]`. I passed the individual slot where
+only one row was needed and kept the edit loan for operations
+on several rows. The release build and binding generation passed.
+I interrupted the first Wasm audit after finding a nonadvancing
+cursor in p3_tree_relist. That loop still compared a 64-bit end
+marker with 0xffffffff. The log ended with `RuntimeError: unexpected
+exit status`. Changing the comparison to the full sentinel allowed
+all 1,511 vectors to pass the Wasm audit.
+
+One of the 85 Fields mutations survived. Publishing a revised
+grid directory incorrectly left the previous pair marked cold.
+The revised test visits a pair, publishes again, observes the
+cleared flag and repeats the same pair before beginning another
+revision. The survivor now fails with exit 1. Three Fields tests
+passed on all three arms and Wasm. All three invalid inputs were
+refused. Both Lean targets approved 14 sites with one residual.
+
+## Saved pairs and tree boundaries
+
+All 1,511 Broad vectors passed on the three arms, Wasm and
+native bindings. The 96 new cases exercise saved pair refresh.
+All 442 targeted mutations were rejected and 46 native bypasses
+changed results. Both Lean targets approved 3,520 sites with
+1,446 residual. The original suites passed all 11 tree, 10 refresh
+and 10 topology tests. Hulls passed four with one ignored.
+Terrain, Search and Drift verified again. Inventory passed with
+10,383 tests. Retaining live roots still requires provider support.
+
+The separate tree mutation run stopped after 60 refusals at
+`[LSR0105] integer literal 18446744073709551615 does not fit u32`.
+The replacement for the parent link needed an explicit u64 type.
+The next focused check showed that node_stop survived (`1511`).
+I added a check for 0xfffffffffffffffe, a malformed cursor that
+must be refused even though it differs from the sentinel by one.
+
+The first direct wide-link run cycled while testing a slot index
+divided by three and then while testing the replacement of a leaf
+link with zero. Both scratch runs were interrupted, the first at 54
+seconds. These interruptions do not count as rejections. I moved
+direct link checks ahead of traversal. The next focused run rejected
+22 node and link edits. The complete rerun rejected all 449 edits.
+All 1,511 vectors passed on native bindings, optimized K, sanitized K,
+Pilot and Wasm. Each of 46 native bypasses changed results. The two
+Lean targets each approved 3,485 sites with 1,369 residual. The old
+packed representation had 112 more checked sites overall. The tree,
+refresh and topology suites passed 11, 10 and 10 tests respectively.
+Hulls passed four with one ignored. Terrain, Search and Drift verified
+again. The new tree still borrows its persistent backing arrays.
+
+An isolated rerun of the shared graph stopped during pack_store
+with `FileNotFoundError: rotation/join` because my scratch copy
+lacked the rotation source link. No aggregate pass from that run.
+The initial prediction sweep rejected 66 of 86, with no timeouts.
+It missed edits in the point reduction, endpoint comparisons, finite
+guards and angular trace. This remains a partial source file.
+
+## Sync with 9103dc16d5
+
+These totals include the Geometry and Mesh lane tables merged on
+December 16. Mesh now has partial rung 2 evidence. Nine more test
+files have rung 1 replays. Inventory from before this merge is
+historical until the provider closures are checked again. The
+compiler remains 3214567e. The 517 vendored files include 83 changes.
+The upstream blank line at the end of core/shared/fields.lsrk was
+preserved. The updated min and max refer to GM_RIGHT_TIE. The
+first joined verification and Broad audit both failed with LSR0102
+`unknown identifier GM_RIGHT_TIE`. Including the provider constant
+from math/shared/lerp.lsrk fixed the omission.
+
+With the pre-merge dependencies the 64-bit cache passed 1,511
+vectors on all three arms, native and Wasm. It rejected 461
+targeted edits. The native checks detected all 46 bypasses. Both
+Lean targets approved 3,499 sites with 1,359 residual. The tree,
+refresh and topology suites passed 11, 10 and 10 respectively.
+Hulls passed four with one ignored. These are staging results.
+
+The first persistent owner failed with `unsupported persistent
+local __ko14_P3ResidentTree_state_walk`. I separated the cursor
+fields. The first replay used the reserved name out and got
+LSR0002. After renaming it the native owner matched all 1,511
+rows and the portable replay passed all arms and Wasm. I stopped
+the superseded sweep after 168 targeted refusals. Terrain, Search
+and Drift had each reported `LSR0102 unknown K function
+p3_tree_store`. Terrain's path writer needs this exported helper.
+Restoring it allowed all three to pass on the earlier closure.
+
+The new scratch join includes the three Mesh exchange modules,
+the Geometry and Mesh groups and the staged persistent tree. It
+passed Lean for native64 and wasm32, with 4,791 approved and 1,950
+residual on each. Native C and release Wasm built. The first
+rotation recheck failed at the scratch partition assertion
+`rotation/friction.lsrk` because that group was a symlink.
+
+The new source patch, segment and batch checks passed three direct
+tests on the three arms and Wasm. Lean approved 30 sites and left 13
+residual on both targets. The shared rerun started before the new math
+constant had been imported. Its pack_store test entry was rejected
+with LSR0102 `unknown identifier GM_RIGHT_TIE`. That run stopped at
+the pack client. The isolated group recheck has since passed Packs.
+
+## Persistent tree and merged group inventory
+
+The new tree passed 1,511 vectors against Rust, the native projection,
+all three test arms and release Wasm. The checks refused 482 targeted
+edits and detected all 46 projection bypasses. Both Lean targets
+approved 3,623 sites and left 1,437 residual. The original tree,
+refresh and topology suites passed 11, 10 and 10 cases respectively.
+Hulls passed four with one ignored. The native owner holds three
+typed arenas between calls. Test accounting measures initialized
+capacity only. The earlier word-array timing and mutation reports
+belong to their original source digests.
+
+The new inventory checks 10,392 three-arm tests across 14 groups.
+It checks the native tree source separately from the portable join.
+The rotation recheck passed 634 vectors and 11 targeted edits in
+its isolated workspace. The direct Shared rerun is separate.
+
+In seven alternating samples of 512 single-hit queries over 4,096
+leaves, the native owner median was 355,558 ns versus 223,150 ns
+with the earlier packed array. Both made 25,088 visits and returned
+the same checksum. Both median process peaks were 19,927,040 bytes.
+The owner is slower on this host. The measurement includes changes
+to indices, layout and providers. It cannot isolate dispatch cost.
+
+The first expanded prediction sample failed the ordered-subsequence
+assertion. A torque input had replaced an old vector. I kept the
+original and added a new input. The first attempt to repeat two
+stride faults changed the digit in the identifier instead. The
+compiler reported LSR0102 for p4_mesh_vec and p2_mesh_vec. I
+corrected the edits to change the multiplication. The focused replay
+refused 21 prediction edits covering all 20 initial survivors and
+both signs of the two additions in the trace. It also refused ten
+edits in the staged wake and bound operation.
+
+## Shared rerun and next Broad probes
+
+After the math import fix, the isolated shared rerun passed 122
+tests across 38 modules on optimized native, sanitized native,
+Pilot and release Wasm. The test clients rejected 122 precondition
+violations and three changes to allocation failure handling. The sum
+of Lean counts over these separate clients was 1,377 approved and
+276 residual on each target. This sum counts reused providers more
+than once. The recorded file digests, pack join and search join all
+match this checkout. Geometry also compiled its native integration
+library with P3ResidentTree linked in.
+
+The first cold cursor sweep rejected 113 of 114 edits with no timeout.
+The comparison at cold.lsrk line 65 missed a buffer filled exactly to
+its end. The staged replay now passes a one-element view containing
+one live id. The proxy shape sample recorded 52 additional rows,
+including 14 successes, two nonfinite reaches and 36 sweep refusals
+with the bound and binary64 value. Wasm replay passed all 1,712
+rows in the staged build.
+
+## Bound changes
+
+The expanded replay passed 1,660 Rust, native, three-arm and Wasm
+comparisons. Coverage includes 133 bound changes, six point lists
+and eight isolated endpoint comparisons. It rejected all 513 seeded
+edits including the prediction retries. Native comparisons detected
+all 48 bypasses. Each Lean target approved 3,624 sites with 1,437
+residual. Tree, refresh and topology passed 11, 10 and 10 tests.
+Hulls passed four with one ignored. Terrain, Search and Drift passed
+837, 1,228 and 480 replays on this closure. Inventory passed 10,541
+three-arm checks across 14 groups.
+
+The initial prepare_origin edit went undetected in staging. Without
+a target, the fallback coordinate duplicated the current pose. New
+cases give the target a smaller coordinate than the current pose.
+The updated sample passed 1,716 comparisons on the three test arms
+and Wasm. The focused tests detected all 25 shape edits and the
+cold cursor comparison that the previous sweep missed.
+
+## Upstream 31a620780c and mutation controls
+
+The local mirror added no physics files. All 517 vendored K files
+match, and COMPILER.md still matches the Update 7 copy. The first
+native shape build reported Rust E0659, ambiguous publish in
+commit.rs. A uniquely named geometry binding fixed that collision
+in the disposable adapter. The native build matched all 1,716 rows.
+The classification probe passed 1,780 rows on the three test arms
+and Wasm and rejected its 22 focused edits.
+
+The sweep scripts still requested up to 150 edits despite the new
+40-edit limit in WORKAROUNDS.md. I terminated the unfinished family
+and source_views passes. The family driver exited 143. No completed
+source_views table was written, so its old recorder reported
+FileNotFoundError for changes.tsv. Neither interruption is a passing
+sweep. The earlier prediction and cold counts came from larger
+passes. Their findings are retained. Future passes use at most 40
+generated faults, start with fixed Wasm answers and stop each edit
+on its first failure.
+
+The seeded cache now checks the compiler, the replay, the scripts
+that select, compile and execute mutations, the production code,
+and a digest of the paths and bytes of every vendored K file. The
+cache control reran when the compiler pin, a provider, the runner
+or the vectors changed. The unchanged control reused its result.
+Older receipts lack the new keys and will run fresh.

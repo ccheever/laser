@@ -1,0 +1,81 @@
+use ash::vk::{self,Handle as _};
+use exact_gpu_device::Size;
+use std::{cell::RefCell,rc::Rc};
+type Result<T>=std::result::Result<T,vk::Result>;
+type Log=Rc<RefCell<Vec<[u64;16]>>>;
+fn emit(log:&Log,v:&[u64]){let mut a=[0;16];a[..v.len()].copy_from_slice(v);log.borrow_mut().push(a);}
+struct View{raw:vk::ImageView,log:Log}
+impl Drop for View {fn drop(&mut self){emit(&self.log,&[1804,self.raw.as_raw()]);}}
+struct Context{log:Log,fault:u64}
+impl Context{
+    fn color_view(&self,i:vk::Image,f:vk::Format)->Result<View>{
+        emit(&self.log,&[1801,i.as_raw(),f.as_raw() as u64]);
+        if self.fault==1801{return Err(vk::Result::ERROR_DEVICE_LOST);}
+        Ok(View{raw:vk::ImageView::from_raw(1<<44),log:self.log.clone()})
+    }
+}
+struct Encoder{cx:Context}
+impl Encoder{
+    fn barrier(&self,_:&[vk::BufferMemoryBarrier2],i:&[vk::ImageMemoryBarrier2])->u64{
+        let b=i[0];let r=b.subresource_range;
+        emit(&self.cx.log,&[1802,b.image.as_raw(),b.src_stage_mask.as_raw(),b.dst_stage_mask.as_raw(),
+            b.dst_access_mask.as_raw(),b.old_layout.as_raw() as u64,b.new_layout.as_raw() as u64,
+            b.src_queue_family_index as u64,b.dst_queue_family_index as u64,r.aspect_mask.as_raw() as u64,
+            r.level_count as u64,r.layer_count as u64,r.base_mip_level as u64,r.base_array_layer as u64,b.src_access_mask.as_raw()]);
+        7
+    }
+}
+struct PresentTransient{destination:Option<View>}
+enum PresentRotation{Deg0}
+struct PresentDrawer;
+impl PresentDrawer {
+    fn draw(&mut self,e:&Encoder,s:vk::Image,f:vk::Format,d:vk::ImageView,t:vk::Format,z:Size,r:PresentRotation)->Result<PresentTransient>{
+        emit(&e.cx.log,&[1803,s.as_raw(),f.as_raw() as u64,d.as_raw(),t.as_raw() as u64,z.width as u64,z.height as u64,r as u64]);
+        if e.cx.fault==1803{return Err(vk::Result::ERROR_DEVICE_LOST);}
+        Ok(PresentTransient{destination:None})
+    }
+}
+mod original{
+    use super::*;
+    include!("target_body.rs");
+    pub fn exercise(fault:u64){
+        let log=Log::default();
+        let enc=Encoder{cx:Context{log:log.clone(),fault}};
+        let mut held=Vec::new();
+        let target=Target{image:vk::Image::from_raw(u64::MAX),format:vk::Format::R8G8B8A8_SRGB,size:Size{width:7,height:9}};
+        let res=target.draw(&enc,&mut PresentDrawer,vk::Image::from_raw(1<<40),vk::Format::R8G8B8A8_UNORM,&mut held);
+        let mut q=[0u64;35];
+        q[1]=9;q[2]=1<<35;
+        q[7..13].copy_from_slice(&[u64::MAX,43,7,9,1<<40,37]);
+        let active=log.borrow().len();
+        let retained=held.len() as u64;
+        drop(held);
+        for (i,event) in log.borrow().iter().enumerate(){
+            if i==active {
+                let mut out=q;out[0]=1805;out[16]=retained;
+                assert_eq!(res,Ok(q[13]));
+                compare!(gv_record_step,q,out,0);
+                q=out;
+            }
+            let mut out=q;
+            out[0]=event[0];out[2]+=1;
+            out[17..32].copy_from_slice(&event[1..]);
+            match event[0] {
+                1802=>out[14]=q[6],
+                1803=>out[13]=q[6],
+                1804=>{out[15]=q[5];out[16]=0;}
+                _=>{}
+            }
+            compare!(gv_record_step,q,out,1);
+            q=out;
+            q[3]=q[1];q[4]=q[2];
+            q[5]=if event[0]==fault{res.unwrap_err().as_raw() as u32 as u64}else{0};
+            q[6]=match event[0]{1801=>1<<44,1802=>7,_=>0};
+        }
+        let mut out=q;out[0]=1;out[14]=0;
+        out[15]=res.err().map_or(0,|e|e.as_raw() as u32 as u64);
+        compare!(gv_record_step,q,out,if res.is_ok(){0}else{2});
+    }
+}
+#[test]
+fn leases(){for fault in [0,1801,1803]{original::exercise(fault)}}

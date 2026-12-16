@@ -8,3 +8,7 @@ publish.lsrk
 retention.lsrk
 step.lsrk
 messages.lsrk
+routing.lsrk
+debug_table.lsrk
+render.lsrk
+segments.lsrk

@@ -31,14 +31,9 @@ def audit(run):
     assert names and len(names)==impl.count('fn exact_gesture_')
     (root/'gestures.rs').write_text(impl)
     bindings=(d/"gestures.rs").read_text()
-    # Scalar exports and owner methods use different status decoders.
-    # Observe completion only after the generated decoder accepted it.
-    increment=' crate::CALLS.fetch_add(1,std::sync::atomic::Ordering::Relaxed);'
-    mark="LaserError::from_status(st)?;"
-    assert mark in bindings
-    bindings=bindings.replace(mark,mark+increment)
-    bindings,n=re.subn(r'^        status\((?:\(pair >> 32\) as u32|unsafe \{ method[0-9]+\(.*\) \})\)\?;',lambda m:m[0]+increment,bindings,flags=re.M)
-    assert n==bindings.count("pub fn r#") and n>0,n
+    from decisions import trace_bindings, decisions, replacements
+    from decisions import inject_answers, answer_checks
+    bindings=inject_answers(trace_bindings(bindings))
     # A genuine call whose result is discarded also has a completion.
     # Perturb only its result, after success. The second switch simulates
     # a forwarding layer that discards that result and recomputes in Rust.
@@ -55,8 +50,9 @@ def audit(run):
     shutil.copyfile(d/"gestures.rs.storage",root/"bindings.rs.storage")
     abi=d/"motion/abi"
     run(*cmd,"--cfg","adapted","--extern",f"exact_motion={abi}/libexact_motion.rlib","-Ldependency="+str(abi),"-Lnative="+str(d),"-lstatic=gestures","-o",root/"actual",env=dict(os.environ,GESTURE_BINDINGS=str(root/"bindings.rs")))
-    actual=run(root/"actual")
-    assert actual==expected,(expected,actual)
+    assert not decisions(root/"actual",expected,names)
+    answers=answer_checks(root/"actual",expected)
+    changes=replacements(run,cmd,root,names,expected,deps,quick,(rust/"apple/src/gestures.rs").read_text(),seeds)
     for name in names:
         p=subprocess.run([root/"actual"],capture_output=True,text=True,env=dict(os.environ,GESTURE_SKIP=name))
         assert (p.returncode==72 and "missing K completion "+name in p.stderr) or (name=="session_create" and p.returncode==73),(name,p.returncode,p.stderr)
@@ -76,7 +72,7 @@ def audit(run):
         ignored=observed(case,case)
         assert ignored==expected and ignored!=altered,case+" replacement escaped detection"
         controls[case]=dict(stock=before,changed=after,discard_refused=ignored!=altered)
-    return dict(refused=len(names),entries=names,reference=rows,result_controls=controls)
+    return dict(refused=len(names),entries=names,reference=rows,result_controls=controls,stock_replacements=changes,answer_changes=answers)
 
 if __name__=="__main__":
     print(audit(lambda *args,**kw:subprocess.check_output(args,text=True,**kw)))

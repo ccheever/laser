@@ -1,0 +1,48 @@
+// A profile list is NUL terminated. Prefix each mode at publication
+// time so a back-64 mode cannot silently refer to a back-8 product.
+fn at_forms_modes(prefix: Slice[u8], slot: u32, modes: Slice[u8], edit d: Slice[u8], start: u32) -> u32:
+	var p=start
+	var at: u32=0
+	for i in 0..<modes.len:
+		if modes[i]!=0: continue
+		p=at_devices_put(edit d:, p:, s: prefix)
+		p=at_forms_retained(slot:, edit d:, p:)
+		p=at_devices_put(edit d:, p:, s: b"-")
+		p=at_devices_put(edit d:, p:, s: modes.take(i+1).tail(at))
+		at=i+1
+	return p
+
+fn at_forms_dialog_modes(slot: u32, edit d: Slice[u8]) -> u32:
+	let prefix=b"dialogs-"
+	if slot%2==0: return at_forms_modes(prefix:, slot:, modes: b"release\x00", edit d:, start: 0)
+	var p: u32=0
+	if slot==1:
+		p=at_devices_put(edit d:, p:, s: b"input-holds-dialog-ack\x00input-dispatches-before-dialog-ack\x00stack-empties-dialog-stack-at-bridge\x00stack-sorts-dialog-stack\x00stack-dismisses-covered-dialog-directly\x00")
+	return at_forms_modes(prefix:, slot:, modes: b"control\x00presents-dialog-twice\x00drops-dialog-command\x00ignores-dialog-close\x00keeps-dialog-stack-private\x00presents-dialog-before-apply\x00walks-retained-dialog-nodes\x00wrong-base\x00", edit d:, start: p)
+
+fn at_forms_back_modes(slot: u32, edit d: Slice[u8]) -> u32:
+	let prefix=b"back-"
+	if slot%2==0: return at_forms_modes(prefix:, slot:, modes: b"release\x00", edit d:, start: 0)
+	var p: u32=0
+	if slot==1:
+		p=at_devices_put(edit d:, p:, s: b"pop-photo-seed\x00pop-backing-seed\x00back-8-replays-completed-back\x00")
+	return at_forms_modes(prefix:, slot:, modes: b"guard-control\x00walks-retained-back-guards\x00skips-guarded-pop-animation\x00rechecks-pop-content\x00duplicates-pop-attachment-check\x00pops-before-back-guard\x00", edit d:, start: p)
+
+@export_abi
+pub fn at_forms_profile(scenario,slot: u32, edit d: Slice[u8]) -> u32:
+	if scenario>=7 or slot>=at_forms_products(scenario): return at_devices_bad
+	if scenario<3:
+		if slot<4: return at_forms_dialog_modes(slot:, edit d:)
+		if slot<8: return at_forms_back_modes(slot: slot-4, edit d:)
+		return at_forms_modes(prefix: b"unselected-", slot: (slot-8)*2, modes: b"seed-development\x00development\x00", edit d:, start: 0)
+	if scenario==3:
+		var p: u32=0
+		if slot==0: p=at_devices_put(edit d:, p:, s: b"guard-only-premature-pop\x00guard-only-swipe\x00guard-only-no-animation\x00guard-only-stale-action\x00")
+		return at_forms_guard_name(slot:, edit d:, p:)
+	if scenario==4:
+		if slot==0: return at_devices_put(edit d:, p: 0, s: b"back-8-release\x00")
+		return at_devices_put(edit d:, p: 0, s: b"back-8-guard-control\x00pop-photo-seed\x00pop-backing-seed\x00")
+	if scenario==5:
+		if slot==0: return at_devices_put(edit d:, p: 0, s: b"moved-release\x00")
+		return at_devices_put(edit d:, p: 0, s: b"moved-development\x00moved-seed\x00")
+	return at_forms_modes(prefix: b"back-", slot: slot*2, modes: b"work-control\x00duplicates-pop-attachment-check\x00", edit d:, start: 0)

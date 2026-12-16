@@ -4,6 +4,9 @@ import os
 import json
 
 
+implementation = here / "core/retire.lsrk"
+
+
 def source():
     root = here / "vendor/layout"
     # Link the real FIFO and iterator operations without the unrelated
@@ -19,7 +22,7 @@ def source():
         drain[:drain.index("fn la_fragment_arena_release_lines(")],
         drain[drain.index("fn la_graph_complete("):drain.index("record LaGraphDrain:")],
     ))
-    unit += "\n" + (here / "core/retire.lsrk").read_text()
+    unit += "\n" + implementation.read_text()
     (scratch / "retire.lsrk").write_text(unit)
     return unit
 

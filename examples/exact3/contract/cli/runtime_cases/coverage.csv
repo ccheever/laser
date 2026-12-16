@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/behavior.rs,57,test,untouched,0,,runtime_cases
-contract/cli/tests/behavior/conditional_attribute_selection.rs,358,test,untouched,0,,runtime_cases
-contract/cli/tests/behavior/duo_lab.rs,69,test,untouched,0,,runtime_cases
-contract/cli/tests/it/calls.rs,1394,test,untouched,0,,runtime_cases
-contract/cli/tests/it/calls/values.rs,187,test,untouched,0,,runtime_cases
-contract/cli/tests/it/fns.rs,257,test,untouched,0,,runtime_cases
-contract/cli/tests/it/function_graph.rs,45,test,untouched,0,,runtime_cases
-contract/cli/tests/support/core_runner.rs,1357,test,untouched,0,,runtime_cases
-contract/cli/tests/support/test_kernel.rs,240,test,untouched,0,,runtime_cases
+contract/cli/tests/behavior.rs,56,test,replayed,2,scene.lsrk driver.lsrk,1 case. Rust supplies the revision. K follows region links and returns raw geometry.
+contract/cli/tests/behavior/conditional_attribute_selection.rs,357,test,replayed,2,oracle/selection.lsrk,8 cases. K seals 28 selection tables. Rust supplies lowering and typed map data.
+contract/cli/tests/behavior/duo_lab.rs,68,test,replayed,2,oracle/projection.lsrk vendor/syntax/lex/rows.lsrk,2 cases. K processes tokens and device steps and writes JSON. Rust supplies the outer parser.
+contract/cli/tests/it/calls.rs,1393,test,replayed,2,driver.lsrk preorder.lsrk lookup.lsrk oracle/engine.lsrk,41 cases. K requests compile stages and selects views and actions. Rust evaluates calls.
+contract/cli/tests/it/calls/values.rs,186,test,replayed,2,driver.lsrk preorder.lsrk lookup.lsrk oracle/engine.lsrk,10 cases. K samples viewport and locates text. Rust evaluates data.
+contract/cli/tests/it/fns.rs,256,test,replayed,2,driver.lsrk preorder.lsrk lookup.lsrk oracle/engine.lsrk,8 cases. K resolves names and text. Rust expands functions and evaluates derived values.
+contract/cli/tests/it/function_graph.rs,44,test,replayed,2,oracle/cycles.lsrk vendor/types/cycles.lsrk,2 cases. Seven ordered graphs through K cycle checks. Rust supplies expression walk.
+contract/cli/tests/support/core_runner.rs,1356,test,replayed,2,oracle/engine.lsrk vendor/engine/harness.lsrk vendor/viewport/sample.lsrk,Shared Rust fixture. K samples dimensions and selects dispatch results and command availability. Engine execution stays Rust.
+contract/cli/tests/support/test_kernel.rs,239,test,replayed,2,preorder.lsrk lookup.lsrk oracle/preorder.lsrk oracle/lookup.lsrk,Shared Rust fixture. K walks child links and finds ordered IDs and first text. Rust supplies typed style rows and layout.

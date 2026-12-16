@@ -1,0 +1,190 @@
+use ash::vk::{self, Handle as _};
+use exact_gpu_device::*;
+use std::collections::BTreeMap;
+use std::cell::RefCell;
+#[path="convert.rs"] mod cv;
+macro_rules! lap {($($x:tt)*)=>{}}
+type Stage=vk::PipelineStageFlags2;
+type Access=vk::AccessFlags2;
+type Layout=vk::ImageLayout;
+#[derive(Clone,Copy)]
+struct Scope(Stage,Access);
+include!("scope_flags.rs");
+#[derive(PartialEq)]
+enum Path {Legacy,Core}
+#[derive(Default)]
+struct Log(RefCell<Vec<u64>>);
+fn push(q:&mut Vec<u64>,args:&[u64]){let mut a=[0;7];a[..args.len()].copy_from_slice(args);q.extend(a);}
+fn pack(a:u32,b:u32)->u64{a as u64 | (b as u64)<<32}
+impl Log {
+    fn emit(&self,v:&[u64]){push(&mut self.0.borrow_mut(),v)}
+    fn attachment(&self,a:&vk::RenderingAttachmentInfo,depth:bool){
+        let mut words=[0;4];
+        if a.load_op==vk::AttachmentLoadOp::CLEAR {
+            // SAFETY: pass initializes the corresponding variant for a clear.
+            unsafe {if depth {words[0]=a.clear_value.depth_stencil.depth.to_bits();}
+                    else {words=a.clear_value.color.uint32;}}
+        }
+        self.emit(&[54,a.image_view.as_raw()-1,a.load_op.as_raw() as u64,a.store_op.as_raw() as u64,
+            pack(words[0],words[1]),pack(words[2],words[3]),a.resolve_image_view.as_raw()]);
+    }
+}
+mod resources {
+    use super::*;
+    pub type FxSet<T>=std::collections::HashSet<T>;
+    pub type FxMap<K,V>=std::collections::HashMap<K,V>;
+    pub struct View{pub desc:TextureDesc,pub texture_index:u32,pub base_mip:u32,pub id:u32}
+    impl View{
+        pub fn mip_size(&self)->Size{self.desc.size}
+        pub fn attachment(&self)->vk::ImageView{vk::ImageView::from_raw(self.id as u64+1)}
+    }
+}
+struct Image{desc:TextureDesc,levels:u32}
+impl Image{fn range(&self,b:u32,m:u32,_:u32,l:u32)->[u32;3]{[b,m,l]}}
+struct Binding{texture:u32,stages:Stage}
+struct Group{images:Vec<Binding>,buffers:Vec<(u32,Scope,bool)>}
+enum Object{Buffer(u32)}
+struct Resources<'a>(&'a [resources::View],Vec<Image>,Vec<Group>);
+impl Resources<'_>{
+    fn texture(&self,i:u32)->&Image{&self.1[i as usize]}
+    fn view(&self,i:u32)->&resources::View{&self.0[i as usize]}
+    fn group(&self,i:u32)->&Group{&self.2[i as usize]}
+    fn get(&self,_:Kind,i:u32)->Option<&Object>{(i!=6).then_some(&Object::Buffer(0))}
+    fn buffer(&self,_:u32)->&u32{&0}
+}
+struct Accesses<'a>(&'a Log);
+impl Accesses<'_>{
+    fn define(&mut self,_:&ffi::Encoder,_:&mut Counters,id:u32,_:&Image,[b,m,l]:[u32;3]){
+        self.0.emit(&[45,id as u64,b as u64,m as u64,l as u64]);
+    }
+    fn image(&mut self,id:u32,_:&Image,[b,m,l]:[u32;3],layout:Layout,s:Scope,write:bool){
+        if write { self.0.emit(&[46,id as u64,b as u64,layout.as_raw() as u64]); }
+        else { self.0.emit(&[51,id as u64,m as u64,l as u64,s.0.as_raw()]); }
+    }
+    fn buffer(&mut self,id:u32,_:&u32,s:Scope,_:bool){self.0.emit(&[50,id as u64,s.0.as_raw(),s.1.as_raw()]);}
+    fn flush(&mut self,_:&ffi::Encoder,_:&mut Counters){self.0.emit(&[44]);}
+    fn stored(&mut self,id:u32,_:&Image,b:u32,k:bool){self.0.emit(&[53,id as u64,b as u64,k as u64]);}
+}
+#[derive(Default)]
+struct Counters(u64,u64);
+impl Counters{fn group_lookups(&mut self,n:u64){self.0+=n} fn passes(&mut self,n:u64){self.1+=n}}
+mod ffi{
+    use super::*;
+    pub type Error=();
+    pub struct Profile{pub rendering:Path}
+    pub struct Context{pub profile:Profile}
+    pub struct Encoder{pub cx:Context,pub log:Log}
+    impl Encoder{
+        pub fn start_pass(&self,info:&vk::RenderingInfo){
+            // SAFETY: the original pass owns colors and depth throughout this call.
+            unsafe{
+                for i in 0..info.color_attachment_count{self.log.attachment(&*info.p_color_attachments.add(i as usize),false);}
+                if let Some(d)=info.p_depth_attachment.as_ref(){self.log.attachment(d,true);}
+            }
+            let e=info.render_area.extent;
+            self.log.emit(&[52,e.width as u64,e.height as u64,0]);
+        }
+        pub fn viewport(&self,v:vk::Viewport){let mut a=vec![17];a.extend([v.x,v.y,v.width,v.height,v.min_depth,v.max_depth].map(|x|x.to_bits() as u64)); self.log.emit(&a);}
+        pub fn scissor(&self,r:vk::Rect2D){self.log.emit(&[18,r.extent.width as u64,r.extent.height as u64]);}
+        pub fn end_pass(&self){self.log.emit(&[23]);}
+    }
+}
+mod legacy{
+    use super::*;
+    pub struct Passes<'a>(pub &'a Log);
+    impl Passes<'_>{
+        pub fn begin<'b>(&mut self,_:&ffi::Encoder,r:vk::Rect2D,colors:impl Iterator<Item=(vk::RenderingAttachmentInfo<'b>,(vk::Format,u32,Option<u32>))>,
+            depth:Option<(&(vk::RenderingAttachmentInfo,vk::Format),u32)>,_:vk::SampleCountFlags,_:&mut Counters)->Result<(),ffi::Error>{
+            for (a,_) in colors { self.0.attachment(&a,false); }
+            if let Some(((d,_),_))=depth{self.0.attachment(d,true);}
+            self.0.emit(&[52,r.extent.width as u64,r.extent.height as u64,1]);
+            Ok(())
+        }
+    }
+}
+// Inner draw state has its own differential in render.in.
+#[derive(Default)]
+struct RenderState;
+impl RenderState{fn command<T>(&mut self,_:&ffi::Encoder,_:&Resources,_:&T,_:&Command,_:&mut Counters){}}
+include!("pass_body.rs");
+fn run(desc:PassDesc,base:&TextureDesc,rest:&[Command],legacy:bool){
+    let views:Vec<_>=(0..12).map(|i|resources::View{desc:base.clone(),texture_index:i,base_mip:i%3,id:i}).collect();
+    let images=(0..12).map(|i|{
+        let mut desc=base.clone(); desc.layers=i%4;
+        Image{desc,levels:1+i%3}
+    }).collect();
+    let groups=[Stage::VERTEX_SHADER,Stage::FRAGMENT_SHADER].map(|s|Group{
+        buffers:vec![(5,Scope(s,Access::UNIFORM_READ),false),(6,Scope(s,Access::UNIFORM_READ),false)],
+        images:vec![Binding{texture:9,stages:s},Binding{texture:10,stages:s}]
+    });
+    let r=Resources(&views,images,groups.into());
+    let enc=ffi::Encoder{cx:ffi::Context{profile:ffi::Profile{rendering:if legacy{Path::Legacy}else{Path::Core}}},log:Log::default()};
+    let mut count=Counters::default();
+    let n=pass(&enc,&mut Accesses(&enc.log),&r,&desc,rest,&mut legacy::Passes(&enc.log),&mut count).unwrap();
+    let mut q=vec![0;12];
+    q[5]=base.size.width as u64;q[6]=base.size.height as u64;q[7]=legacy as u64;
+    for c in &desc.colors{
+        let i=c.view.index;
+        let (load,w)=match c.load{ColorLoad::Load=>(0,[0;4]),ColorLoad::Clear(v)=>(1,v.map(|s|s.value().to_bits()))};
+        push(&mut q,&[1,i as u64,r.view(i).base_mip as u64,load,(c.store==Store::Discard) as u64,pack(w[0],w[1]),pack(w[2],w[3])]);
+        if let Some(h)=c.resolve{push(&mut q,&[3,h.index as u64,r.view(h.index).base_mip as u64,0,1]);}
+    }
+    if let Some(d)=desc.depth{
+        let (load,w)=match d.load{DepthLoad::Load=>(0,0),DepthLoad::Clear(v)=>(1,v.value().to_bits())};
+        push(&mut q,&[2,d.view.index as u64,r.view(d.view.index).base_mip as u64,load,(d.store==Store::Discard) as u64,w as u64]);
+    }
+    for h in desc.reads{
+        let img=r.texture(h.index);
+        push(&mut q,&[4,h.index as u64,img.levels as u64,img.desc.layers as u64]);
+    }
+    for c in rest{
+        use Command::*;
+        match c{
+            EndRenderPass=>push(&mut q,&[23]),
+            SetBindGroup(_,h)=>{
+                let g=r.group(h.index);
+                push(&mut q,&[14,h.index as u64,(g.buffers.len()+g.images.len()) as u64]);
+                for &(id,s,_) in &g.buffers{
+                    push(&mut q,&[40,id as u64,s.0.as_raw(),s.1.as_raw(),r.get(Kind::Buffer,id).is_some() as u64]);
+                }
+                for b in &g.images{push(&mut q,&[41,b.texture as u64,b.stages.as_raw()]);}
+            }
+            SetVertexBuffer(_,h,..)=>push(&mut q,&[15,h.index as u64]),
+            SetIndexBuffer(h,..)=>push(&mut q,&[16,h.index as u64]),
+            DrawIndirect(h,_)=>push(&mut q,&[21,h.index as u64]),
+            DrawIndexedIndirect(h,_)=>push(&mut q,&[22,h.index as u64]),
+            _=>push(&mut q,&[13])
+        }
+    }
+    let trace=enc.log.0.into_inner();
+    q[0]=q.len() as u64;
+    let mut expected=q.clone();
+    q.resize(q.len()+trace.len(),0);
+    expected[1..5].copy_from_slice(&[(trace.len()/7) as u64,n as u64,count.0,count.1]);
+    expected.extend(trace);
+    compare!(gv_commands_scopes,q,expected,0);
+}
+#[test]
+fn passes(){
+    use Command::*;
+    fn h<T>(i:u32)->Handle<T>{Handle::new(i,1)}
+    for legacy in [true,false]{
+        for color in [[1.,0.,0.,1.],[0.,0.,1.,1.]]{
+            let frame=clear(color);
+            let CreateTexture(_,base)=&frame.commands[0] else{panic!()};
+            let BeginRenderPass(desc)=&frame.commands[2] else{panic!()};
+            run(desc.clone(),base,&frame.commands[3..],legacy);
+            let mut d=desc.clone();
+            d.colors[0].load=ColorLoad::Load; d.colors[0].store=Store::Discard;
+            d.colors[0].resolve=Some(h(1));
+            d.depth=Some(DepthAttachment{view:h(2),load:DepthLoad::Load,store:Store::Discard});
+            d.reads=vec![h(9),h(4),h(9),h(11)];
+            run(d.clone(),base,&[SetBindGroup(0,h(0)),SetBindGroup(1,h(0)),SetBindGroup(2,h(1)),SetBindGroup(3,h(0)),
+                SetVertexBuffer(0,h(3),0,4),SetVertexBuffer(1,h(3),0,4),SetIndexBuffer(h(3),IndexFormat::Uint16,0,4),
+                DrawIndirect(h(3),0),DrawIndexedIndirect(h(3),0),DrawIndexedIndirect(h(5),0),EndRenderPass],legacy);
+            d.colors.clear();
+            d.depth.as_mut().unwrap().load=DepthLoad::Clear(Scalar::new(0.25));
+            run(d,base,&[SetBindGroup(0,h(0)),EndRenderPass],legacy);
+        }
+    }
+}

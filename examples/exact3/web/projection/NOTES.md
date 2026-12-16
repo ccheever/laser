@@ -106,3 +106,10 @@ The smaller join of embed, chunks, sanitize, facts, images, active,
 nodes and projection automatically picks up shared. Its 16,833 lines
 contain exactly one definition each of web_projection_painted,
 web_active_walk, web_view_valid and web_assets_url_for.
+
+The eight-group subset omitted private dependencies in active. Add
+events, hooks and controls. With those 11 groups and the automatic shared
+peer, the lead assembler produced 23,086 lines. The unmodified result
+passed laser check on 8 modules with zero diagnostics under 3214567e.
+The previous complete-assembly conflict at aa4e82d684 is independent
+of this check.

@@ -3,12 +3,13 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "setup": {
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "$LASER --version",
       "rustc --version",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example environment"
     ],
     "base": {
       "snapshot": "007",
+      "vendored": "007",
       "files": {
         "INDEX.md": "44021e79261805a1c93dca24eaed5b99d9c6873f2e30855b80aa4c2dea532ee8",
         "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
@@ -44,13 +45,33 @@
         "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
       }
     },
+    "coverage": [
+      {
+        "rust_path": "kernel/style/src/style/cells.rs",
+        "rust_lines": "237",
+        "kind": "src",
+        "status": "complete",
+        "rung": "3",
+        "k_paths": "environment/cells.lsrk environment/comparison.lsrk environment/units.lsrk environment/typed.lsrk shared/linked/value.lsrk shared/linked/dimension.lsrk shared/comparison.lsrk shared/records.lsrk calc/value.lsrk shared/types.lsrk",
+        "notes": "K requests external Dimension resolution and owns row policy and both basis evaluations. Group overlay only."
+      },
+      {
+        "rust_path": "kernel/style/src/style/env.rs",
+        "rust_lines": "936",
+        "kind": "src",
+        "status": "partial",
+        "rung": "3",
+        "k_paths": "environment/env.lsrk environment/snapshot.lsrk environment/names.lsrk environment/session.lsrk environment/browser.lsrk environment/readers.lsrk environment/resolve.lsrk environment/project.lsrk shared/environment.lsrk shared/records.lsrk shared/props.lsrk shared/linked/dimension.lsrk shared/types.lsrk shared/comparison.lsrk",
+        "notes": "K lays out typed inset and font rows and publishes grid edits. Host calls std::sync::Mutex and std::env::var_os for EXACT_STRICT_LOCAL_INSETS and eprintln! or panic! for K diagnostics. Rust exposes Vec and String. Env::new and Rect::new lose const fn at the generated ABI. See BLOCKERS.md and the double NaN observation in research.md."
+      }
+    ],
     "vectors": {
       "count": 5241,
       "sha256": "2c954e1923cafcf1cfc14ea5f9329c203e9f3dac4262ceb7b04a8ff55a6783bc"
     }
   },
   "rung1": {
-    "sha256": "8540933c7e64eb86dfdb1af97c0688cb3f56549ca1889d4811db7bda701f3d1d",
+    "sha256": "df566a13a41393ed6b7dbc228201a674d0478eea9768707f7ff011c26bd35fe9",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/environment-run/style.lsrk --lean --target=native64 --json",
@@ -58,10 +79,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/environment-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/environment-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/environment-run/abi"
     ],
     "native64": {
-      "approved": 7371,
-      "residual": 3142,
-      "functions": 1354,
-      "verified": 784
+      "approved": 7431,
+      "residual": 3148,
+      "functions": 1368,
+      "verified": 796
     }
   },
   "rung2": {},
@@ -69,34 +90,7 @@
     "commands": [
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example environment",
       "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock --example bench -p exact-kernel-style",
-      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --example bench -p exact-kernel-style",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench"
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --example bench -p exact-kernel-style"
     ],
     "vectors": {
       "count": 5241,
@@ -108,134 +102,137 @@
   "failures": [],
   "group": "environment",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "release_lto": "false",
+  "memory_command": "time -f %M",
   "workload": "env update, parse, resolve, space and cell parse",
   "calls": 140000,
   "warmup": 7000,
   "samples": [
     {
       "stock": {
-        "ns": 89918096,
-        "peak_rss_bytes": 3145728
-      },
-      "integrated": {
-        "ns": 395524633,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 168379432,
-        "peak_rss_bytes": 2359296
-      }
-    },
-    {
-      "stock": {
-        "ns": 43566352,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 89813629,
-        "peak_rss_bytes": 3145728
-      },
-      "integrated": {
-        "ns": 353790082,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "control": {
-        "ns": 84291899,
-        "peak_rss_bytes": 2359296
-      },
-      "stock": {
-        "ns": 82384155,
-        "peak_rss_bytes": 3145728
-      },
-      "integrated": {
-        "ns": 482908063,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "control": {
-        "ns": 46052484,
-        "peak_rss_bytes": 3145728
-      },
-      "integrated": {
-        "ns": 635351042,
-        "peak_rss_bytes": 3145728
-      },
-      "stock": {
-        "ns": 81985307,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "integrated": {
-        "ns": 247295631,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 63033587,
-        "peak_rss_bytes": 2359296
-      },
-      "stock": {
-        "ns": 53511591,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "integrated": {
-        "ns": 324705159,
-        "peak_rss_bytes": 3145728
-      },
-      "stock": {
-        "ns": 60004028,
-        "peak_rss_bytes": 2359296
-      },
-      "control": {
-        "ns": 78007215,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "stock": {
-        "ns": 111884341,
-        "peak_rss_bytes": 3145728
-      },
-      "integrated": {
-        "ns": 300222295,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 111758292,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "stock": {
-        "ns": 113273847,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 128266814,
-        "peak_rss_bytes": 3145728
-      },
-      "integrated": {
-        "ns": 464749865,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "control": {
-        "ns": 152999203,
-        "peak_rss_bytes": 3145728
-      },
-      "stock": {
-        "ns": 71004522,
+        "ns": 42430116,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 412828810,
+        "ns": 163036871,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 42493511,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "stock": {
+        "ns": 39731386,
+        "peak_rss_bytes": 2359296
+      },
+      "control": {
+        "ns": 42534222,
+        "peak_rss_bytes": 3145728
+      },
+      "integrated": {
+        "ns": 123176622,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "control": {
+        "ns": 23021475,
+        "peak_rss_bytes": 2359296
+      },
+      "stock": {
+        "ns": 39074499,
+        "peak_rss_bytes": 2359296
+      },
+      "integrated": {
+        "ns": 159274634,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "control": {
+        "ns": 38417574,
+        "peak_rss_bytes": 2359296
+      },
+      "integrated": {
+        "ns": 162135659,
+        "peak_rss_bytes": 3145728
+      },
+      "stock": {
+        "ns": 45997761,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "integrated": {
+        "ns": 156468592,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 46588047,
+        "peak_rss_bytes": 2359296
+      },
+      "stock": {
+        "ns": 40860450,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "integrated": {
+        "ns": 155606569,
+        "peak_rss_bytes": 3145728
+      },
+      "stock": {
+        "ns": 39895972,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 47233745,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "stock": {
+        "ns": 42026120,
+        "peak_rss_bytes": 3145728
+      },
+      "integrated": {
+        "ns": 162747456,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 47788849,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "stock": {
+        "ns": 41761252,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 40812518,
+        "peak_rss_bytes": 3145728
+      },
+      "integrated": {
+        "ns": 153081008,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "control": {
+        "ns": 43831108,
+        "peak_rss_bytes": 3145728
+      },
+      "stock": {
+        "ns": 43818440,
+        "peak_rss_bytes": 3145728
+      },
+      "integrated": {
+        "ns": 173661208,
         "peak_rss_bytes": 3145728
       }
     }
@@ -250,7 +247,10 @@
       "1103101952",
       "3221225472"
     ],
-    108296929400000
+    108296929400000,
+    7,
+    7000,
+    140000
   ],
-  "paired_change_pct": 441.1389365393936
+  "paired_change_pct": 284.2479973422651
 }

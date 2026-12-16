@@ -1,6 +1,7 @@
 #[path="abi/input.rs"]
 #[allow(dead_code)]
 mod k;
+include!("zero.rs");
 mod stock {
     include!("sanitize.rs");
 }
@@ -12,6 +13,15 @@ fn main() {
     let mut output=[0;350];
     let mut r=[0;2];
     let mut count=0;
+    for low in [0.0f64,-0.0] {
+        for high in [0.0f64,-0.0] {
+            let maximum=std::hint::black_box(high).max(std::hint::black_box(low));
+            let expected=stock::sanitize_range_value(low,maximum,None,1.);
+            assert_eq!(k::ce_input_control(false,true,true,b"1",b"",b"",b"any",15|fields_zero::range(),
+                low.to_bits(),high.to_bits(),0,&mut r,&mut output).unwrap(),2);
+            assert_eq!(r[0],expected.to_bits(),"{high:?}.max({low:?})");
+        }
+    }
     for i in 0..1_000_000 {
         random^=random<<13;
         random^=random>>7;

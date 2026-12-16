@@ -25,8 +25,8 @@ existing shared directory unchanged.
 
 The root Rust integration needs the extra overlay and twelve probe rows
 above before it can attribute the new entries. The group-local adapter
-covers all 17 independently. The new shared graph at aa4e82d684 passed
-539 declarations and 58 replay families on each native arm with the group sources included.
+covers all 17 independently. The shared graph at 31a620780c passed
+555 declarations and 63 replay families on each native arm with the group sources included.
 
 ### holds.rs after STEER
 
@@ -82,5 +82,19 @@ gs_through_text in the adapter. K still calls all three. Names and paths
 are unbounded native strings referenced by ID, so the adapter needs no
 u32 conversion for a whole string. The group check adds two portable
 tests and two targeted mutations beyond the shared replay families.
-The archived mutation records are historical. The three new reports
-verify inputs before being included in evidence.
+All eight mutation results now have verified input hashes.
+
+
+### Independent audit follow-up
+
+The [audit response](AUDIT-RESPONSE.md) describes G1 through G4. The
+group now checks a fixed inventory of 17 entries and refuses a missing
+call before integration. The extra owner tests in oracle/review/lending.lsrk
+exercise a one-term writer and the whole-column writer with check disabled.
+Please include these boundaries when updating the shared owner suite.
+The ledger also checks that no other store ledger claims these paths.
+
+The shared vendor/data files codec.lsrk and types.lsrk predate
+GDReader.absolute and gd_advance in game/data. Please refresh them together
+at the next shared update. The group only calls the unchanged text and
+refusal functions. The three vendor/base files still match snapshot 007.

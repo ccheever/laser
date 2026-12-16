@@ -1,0 +1,80 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "groups": [
+    "lead",
+    "effects",
+    "text",
+    "motion",
+    "colours",
+    "media",
+    "views",
+    "navigation",
+    "dialogs",
+    "delta",
+    "flight",
+    "session",
+    "window",
+    "jni"
+  ],
+  "inputs": 149,
+  "build": {
+    "native": {
+      "approved": 4049,
+      "residual": 3113
+    },
+    "wasm32": {
+      "approved": 4049,
+      "residual": 3113
+    }
+  },
+  "commands": [
+    "cargo tree --offline --locked --workspace -i exact-android --depth 1",
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o fields.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip and AH_SKIP=pack_traits",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip and AH_SKIP=unpack_traits",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test fields_1246 field_hints_wire_projects and AH_SKIP=encode_field_hints",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib utf16_decoder_preserves and AH_SKIP=decode_utf16_strict",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_user_type",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_engine_text",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_post_complete",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile and AH_SKIP=on_composition_ended",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=is_placeholder",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=extract_entries_with",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back mark_back_incoming_matches_scene and AH_SKIP=mark_back_incoming",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=encode_entries_tail",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=decode_entries_tail",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=predictive_back_enabled",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=columns_disjoint_for_occlusion",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features back-to-first-tab --test predictive_back"
+  ],
+  "adapter": {
+    "passed": 178,
+    "failed": 0,
+    "ignored": 12,
+    "bypass_refused": [
+      "pack_traits",
+      "unpack_traits",
+      "encode_field_hints",
+      "decode_utf16_strict",
+      "on_user_type",
+      "on_engine_text",
+      "on_post_complete",
+      "on_composition_ended",
+      "is_placeholder",
+      "extract_entries_with",
+      "mark_back_incoming",
+      "encode_entries_tail",
+      "decode_entries_tail",
+      "predictive_back_enabled",
+      "columns_disjoint_for_occlusion"
+    ],
+    "back_to_first_tab": {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 1
+    }
+  }
+}

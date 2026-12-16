@@ -3,6 +3,17 @@
 pub(crate) fn checked_values<'a>(
     values: impl IntoIterator<Item = &'a contract_types::Ty>,
 ) -> (Vec<[u32; 2]>, Vec<u32>) {
+    let (shapes, types) = checked_shapes(values, None);
+    (
+        shapes.chunks_exact(3).map(|v| [v[1], v[2]]).collect(),
+        types,
+    )
+}
+
+pub(crate) fn checked_shapes<'a>(
+    values: impl IntoIterator<Item = &'a contract_types::Ty>,
+    ends: Option<&[u32]>,
+) -> (Vec<u32>, Vec<u32>) {
     use contract_syntax::IdCarrier;
     use contract_types::Ty;
     #[derive(Default)]
@@ -83,13 +94,30 @@ pub(crate) fn checked_values<'a>(
         .unwrap(),
         0
     );
-    (
-        roots
-            .into_iter()
-            .map(|i| [results[2 * i as usize], results[2 * i as usize + 1]])
-            .collect(),
-        types,
-    )
+    let single;
+    let ends = match ends {
+        Some(input) => input,
+        None => {
+            single = (1..=roots.len() as u32).collect::<Vec<_>>();
+            &single
+        }
+    };
+    let mut out = vec![0; 3 * ends.len()];
+    assert_eq!(
+        cl_ffi::ffi::cl_components_shapes(
+            1,
+            &types,
+            &results,
+            &roots,
+            ends,
+            &mut vec![0; roots.len()],
+            &mut vec![0; ends.len()],
+            &mut out
+        )
+        .unwrap(),
+        0
+    );
+    (out, types)
 }
 
 // Keep original spans in the host loan. The private extent of a

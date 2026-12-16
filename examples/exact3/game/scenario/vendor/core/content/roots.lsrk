@@ -17,13 +17,14 @@ fn gc_content_capture_args(setup, current: u32) -> GcArgumentState:
 @export_abi
 pub fn gc_content_argument_words(setup, current: Slice[u8], edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if setup.len!=4 or current.len!=4 or dst.len!=8: return false
-	let state=gc_content_capture_args(setup: setup.read_u32_le(0), current: current.read_u32_le(0))
+	if dst.len!=8: return false
+	let first=gc_wire_decode(tag: 2, src: setup)
+	let next=gc_wire_decode(tag: 2, src: current)
+	if first.code!=0 or next.code!=0: return false
+	let state=gc_content_capture_args(setup: as_u32(first.ty), current: as_u32(next.ty))
 	if state.limit==0: return false
-	for i in 0..<4:
-		dst[i]=as_u8(state.setup.value>>(i*8))
-		dst[i+4]=as_u8(state.current.value>>(i*8))
-	return true
+	let at=gc_wire_encode(tag: 2, bits: state.setup.value, edit dst:, at: 0)
+	return gc_wire_encode(tag: 2, bits: state.current.value, edit dst:, at:)==8
 
 // The sealed resource never offers a mutable loan. The checkpoint,
 // opened history and fork all claim the same allocation. Discard the

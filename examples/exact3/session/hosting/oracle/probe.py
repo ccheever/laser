@@ -11,7 +11,7 @@ def probe(run,build):
     (build/"probe.rs").write_text(src)
     bindings=(build/"hosting.rs").read_text()
     rejected=[]
-    for name in ["", "ses_host_candidate","ses_hosting_complete","ses_host_candidate_text","ses_hosting_path"]:
+    for name in ["", "ses_host_candidate","ses_host_launch_complete","ses_host_candidate_text","ses_hosting_path"]:
         code=bindings
         if name:
             i=bindings.index("{",bindings.index("pub fn "+name+"("))+1

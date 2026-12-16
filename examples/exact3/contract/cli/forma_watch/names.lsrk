@@ -1,0 +1,44 @@
+from "shared.lsrk" import CliWalk, CliBase
+from "digest.lsrk" import base_sha256
+from "text.lsrk" import base_validate
+
+fn cli_fw_initial(c: u8) -> bool:
+	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn cli_fw_word(c: u8) -> bool:
+	return cli_fw_initial(c) or c==45 or c==46 or (c>=48 and c<=57)
+
+// Ranges borrow the original UTF-8 value. Punctuation inside quotes and
+// digits at the start of a unit cannot start a reference.
+@export_abi
+pub fn cli_row_names(value: Slice[u8], edit spans: Slice[u32]) -> i64:
+	facets fuel
+	if base_validate(value)!=as_u64(value.len): return -2
+	var quote: u8=0
+	var pos: u32=0
+	var used: u32=0
+	while pos<value.len:
+		let c=value[pos]
+		if quote!=0:
+			if c==quote: quote=0
+			pos+=1
+			continue
+		if c==34 or c==39:
+			quote=c
+			pos+=1
+			continue
+		if not cli_fw_initial(c) or (pos>0 and cli_fw_word(value[pos-1])):
+			pos+=1
+			continue
+		let start=pos
+		pos+=1
+		var end=pos
+		while pos<value.len and cli_fw_word(value[pos]):
+			if value[pos]!=46: end=pos+1
+			pos+=1
+		if pos<value.len and value[pos]==40: continue
+		if spans.len-used<2: return -1
+		spans[used]=start
+		spans[used+1]=end
+		used+=2
+	return as_i64(used)

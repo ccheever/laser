@@ -1,0 +1,54 @@
+pub fn test_ci_queue_dispatch_order() -> bool:
+	facets fuel
+	var queue: FixedArray[u64,3]=fixed_new()
+	var issued: FixedArray[u32,1]=fixed_new()
+	var saved: FixedArray[AtRecipeExecution,3]=fixed_new()
+	var rows: FixedArray[AtCiReceipt,3]=fixed_new()
+	var state: FixedArray[u32,17]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3: ends[i]=i+1
+	let workers=at_catalogue_schedule(jobs: 3,names: b"abb",ends: ends.as_slice(),edit state: state.as_mut_slice())
+	if workers!=2: return false
+	let generation: u64=4294967300
+	if not at_catalogue_queue_new(generation:,workers:,edit queue: queue.as_mut_slice(),edit issued: issued.as_mut_slice()): return false
+	if queue[0]!=generation or queue[1]!=2 or queue[2]!=0 or issued[0]!=0: return false
+	if at_catalogue_dispatch(worker: 0,jobs: 3,queue: queue.as_slice(),edit issued: issued.as_mut_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice())!=1: return false
+	if saved[0].request.handle!=1 or saved[0].request.count!=2 or saved[0].request.op!=19: return false
+	if at_catalogue_dispatch(worker: 0,jobs: 3,queue: queue.as_slice(),edit issued: issued.as_mut_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice())!=0: return false
+	if at_catalogue_dispatch(worker: 1,jobs: 3,queue: queue.as_slice(),edit issued: issued.as_mut_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice())!=2: return false
+	if saved[1].request.handle!=0 or saved[1].request.count!=1 or saved[1].request.sequence!=2: return false
+	if at_catalogue_settle(worker: 0,generation:,sequence: 2,entry: 0,failed: false,edit queue: queue.as_mut_slice(),issued: issued.as_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if at_catalogue_settle(worker: 1,generation: 4,sequence: 2,entry: 0,failed: false,edit queue: queue.as_mut_slice(),issued: issued.as_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if at_catalogue_settle(worker: 1,generation:,sequence: 2,entry: 0,failed: true,edit queue: queue.as_mut_slice(),issued: issued.as_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
+	if queue[2]!=1 or saved[1].status!=3 or saved[1].payload!=4294967295: return false
+	if at_catalogue_settle(worker: 0,generation:,sequence: 1,entry: 1,failed: false,edit queue: queue.as_mut_slice(),issued: issued.as_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=1: return false
+	if at_catalogue_settle(worker: 0,generation:,sequence: 1,entry: 1,failed: false,edit queue: queue.as_mut_slice(),issued: issued.as_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if at_catalogue_dispatch(worker: 0,jobs: 3,queue: queue.as_slice(),edit issued: issued.as_mut_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice())!=0: return false
+	return issued[0]==2 and queue[2]==1 and rows[0].failed==1 and rows[1].owner==1
+
+pub fn test_ci_queue_zero_and_capacity() -> bool:
+	facets fuel
+	var queue: FixedArray[u64,3]=fixed_new()
+	var issued: FixedArray[u32,1]=fixed_new()
+	var saved: FixedArray[AtRecipeExecution,1]=fixed_new()
+	var rows: FixedArray[AtCiReceipt,2]=fixed_new()
+	var state: FixedArray[u32,12]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	for jobs in 0..<2:
+		let workers=at_catalogue_schedule(jobs: as_u64(jobs),names: b"zz",ends: ends.as_slice(),edit state: state.as_mut_slice())
+		if workers!=1 or not at_catalogue_queue_new(generation: 1,workers:,edit queue: queue.as_mut_slice(),edit issued: issued.as_mut_slice()): return false
+		if at_catalogue_dispatch(worker: 1,jobs: as_u64(jobs),queue: queue.as_slice(),edit issued: issued.as_mut_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice())!= -1: return false
+		if at_catalogue_dispatch(worker: 0,jobs: as_u64(jobs),queue: queue.as_slice(),edit issued: issued.as_mut_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice())!=1: return false
+		if saved[0].request.count!=as_u64(jobs): return false
+		if jobs==0 and (saved[0].status!=4 or saved[0].request.op!=0): return false
+		issued[0]=2
+		if at_catalogue_dispatch(worker: 0,jobs: as_u64(jobs),queue: queue.as_slice(),edit issued: issued.as_mut_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice())!= -1: return false
+		issued[0]=1
+		if at_catalogue_settle(worker: 0,generation: 1,sequence: 1,entry: 1,failed: false,edit queue: queue.as_mut_slice(),issued: issued.as_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+		if at_catalogue_settle(worker: 0,generation: 1,sequence: 1,entry: 0,failed: false,edit queue: queue.as_mut_slice(),issued: issued.as_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=1: return false
+		if at_catalogue_dispatch(worker: 0,jobs: as_u64(jobs),queue: queue.as_slice(),edit issued: issued.as_mut_slice(),edit saved: saved.as_mut_slice(),edit state: state.as_mut_slice())!= -1: return false
+		if issued[0]!=1: return false
+		rows[0]=AtCiReceipt(head: 0,previous: 0,owner: 0,failed: 0)
+	return true

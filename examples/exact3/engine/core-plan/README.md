@@ -105,7 +105,9 @@ each slot and finds the proposed router. Op 112 evaluates bounded
 mixed actions, including record construction, command arguments,
 text and list lengths, string searches and finite rounding. It reports
 original input loans for unchanged stores. K tracks the active action and
-last write PCs. Hook callbacks, larger actions and graph settlement
+last write PCs. Mounted actions and unsettled derives share a K body
+table with separate dense and sparse indexes. The original linked
+provider supplies typed step callbacks. Hook callbacks, larger actions and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
 cp_session_once. The owner reserves and publishes the selected
@@ -190,11 +192,13 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 5,120 lines and the index Rust adapter has 624. The
-session oracle has 14,150 lines and its adapter has 3,988 lines of Rust
-and 2,059 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 5,216 lines and the index Rust adapter has 624. The
+session oracle has 18,051 lines and its adapter has 4,838 lines of Rust
+and 2,227 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
-171 Rust lines. Shell launchers are separate. These counts
+171 Rust lines. The upstream host view is 72 Rust lines. The
+session receipt bridge adds 49 Rust lines and the compiler
+wrapper adds 10 Python lines. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -919,10 +923,10 @@ earn no source coverage.
 | `Session::take_did_reset` | `CpSession.send` 46 | session |
 | `Session::check_guards_all_tabs` | `cp_session_check_guards_all_tabs` | session |
 | `Session::guards_allow_all_tabs` | `cp_session_guards_allow_all_tabs` | session |
-| `Session::set_intrinsic_size` | `cp_session_set_intrinsic_size` | session |
-| `Session::set_intrinsic_sizes` | `cp_session_set_intrinsic_sizes` | session |
-| `Session::set_split_geometry` | `cp_session_set_split_geometry` | session |
-| `Session::set_covered_headers` | `cp_session_set_covered_headers` | session |
+| `Session::set_intrinsic_size` | `cp_session_layout_step` | session |
+| `Session::set_intrinsic_sizes` | `cp_session_layout_step` | session |
+| `Session::set_split_geometry` | `CpSession.send` 210 through 214 and `cp_table_panes` | session |
+| `Session::set_covered_headers` | `cp_session_layout_step` | session |
 | `Session::close_modal` | `CpSession.send` 7 | session |
 | `Session::observed_views` | `cp_session_observed_views` | session |
 | `Session::target` | `cp_session_target` | session |
@@ -930,11 +934,11 @@ earn no source coverage.
 | `Session::handler` | `cp_session_handler` | session |
 | `Session::handler_row` | `cp_session_site mode 3 and cp_session_handler` | session |
 | `Session::node_site` | `cp_session_site mode 0` | session |
-| `Session::dispatch` | `cp_session_forward` for component action resolution and caller selection, Rust for evaluation | session |
-| `Session::dispatch_at` | `cp_session_dispatch_at` | session |
-| `Session::dispatch_at_args` | `cp_session_dispatch_at_args` | session |
-| `Session::dispatch_control_event` | `cp_session_dispatch_control_event` | session |
-| `Session::dispatch_reorder_drop` | `cp_session_dispatch_reorder_drop` | session |
+| `Session::dispatch` | `cp_session_event_step`, `cp_session_payload` and `cp_session_forward` with typed evaluator loans | session |
+| `Session::dispatch_at` | `cp_session_event_step`, `cp_session_payload` and `cp_session_forward` with typed evaluator loans | session |
+| `Session::dispatch_at_args` | `cp_session_event_step`, `cp_session_payload` and `cp_session_forward` with typed evaluator loans | session |
+| `Session::dispatch_control_event` | `cp_session_event_step`, `cp_session_payload` and `cp_session_forward` with typed evaluator loans | session |
+| `Session::dispatch_reorder_drop` | `cp_session_event_step`, `cp_session_payload` and `cp_session_forward` with typed evaluator loans | session |
 | `Session::now` | `CpSession.send` 1 | session |
 | `Session::set_change_key` | `CpSession.send` 36 | session |
 | `Session::reschedule_live_due` | `CpSession.send` 53 and `cp_reschedule_live` | session |
@@ -1042,7 +1046,7 @@ earn no source coverage.
 | `Admitted::set_root_settings` | `cp_admitted_set_root_settings` | session |
 | `ActionHook` | `cp_action_hook dispatch` | session |
 | `ActionHook::markers` | `cp_action_hook_markers` | session |
-| `ActionHook::eval_marked` | `cp_session_overrides` for the pending snapshot, host callback for the marked body | session |
+| `ActionHook::eval_marked` | `cp_session_overrides` for the pending snapshot, CpSession.send 180 for the body, host callback for evaluation | session |
 | `ActionHook::commit_concluded` | `cp_action_hook_commit_concluded` | session |
 | `Session::open_modal` | `CpSession.send` 6 | session |
 | `Session::set_action_hook` | `cp_session_set_action_hook` | session |
@@ -1230,17 +1234,17 @@ earn no source coverage.
 | `Session::set_native_button_sizing` | `cp_session_set_native_button_sizing` | session |
 | `Session::set_layout_env_revision` | `cp_session_set_layout_env_revision` | session |
 | `Session::resize_roots` | `cp_session_resize_roots` | session |
-| `Session::set_modal_container_bounds` | `CpSession.send` 18 for the decision and proposed pair | session |
-| `Session::resize_session` | `cp_session_resize_session` | session |
-| `Session::resize_sample` | `cp_session_resize_sample` | session |
-| `Session::resize_sample_using` | `cp_session_resize_sample_using` | session |
-| `Session::resize_env_sample` | `cp_session_resize_env_sample` | session |
-| `Session::update_terminal_surface` | `cp_session_update_terminal_surface` | session |
-| `Session::refresh_terminal_sources` | `cp_session_refresh_terminal_sources` | session |
-| `Session::host_facts` | `cp_session_host_facts` | session |
-| `Session::set_window_page` | `cp_session_set_window_page` | session |
-| `Session::update_host_facts` | `cp_session_update_host_facts` | session |
-| `Session::set_time_context` | `cp_session_set_time_context` | session |
+| `Session::set_modal_container_bounds` | `CpSession.send` 198 through 202 and `cp_session_bound_reply` | session |
+| `Session::resize_session` | `cp_session_points`, `cp_session_resize_reply`, `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize`, `cp_session_resize_path` and `CpSession.send` 213 and 214 | session |
+| `Session::resize_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize`, `cp_session_resize_path` and `CpSession.send` 213 and 214 | session |
+| `Session::resize_sample_using` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize`, `cp_session_resize_path` and `CpSession.send` 213 and 214 | session |
+| `Session::resize_env_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize`, `cp_session_resize_path` and `CpSession.send` 213 and 214 | session |
+| `Session::update_terminal_surface` | `cp_session_host_change` | session |
+| `Session::refresh_terminal_sources` | `cp_session_host_change` | session |
+| `Session::host_facts` | `cp_session_host_change` | session |
+| `Session::set_window_page` | `cp_session_host_change` | session |
+| `Session::update_host_facts` | `cp_session_host_change` | session |
+| `Session::set_time_context` | `cp_session_time_open` and `cp_session_time_reply` | session |
 | `Session::taken` | `cp_session_taken` | session |
 | `Session::settle_receipt` | `cp_session_settle_receipt` | session |
 | `Session::reader` | `cp_session_reader` | session |

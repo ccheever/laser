@@ -1,3 +1,8 @@
+from "fields.lsrk" import GsAt
+from "fields.lsrk" import GsComponent
+from "fields.lsrk" import GsWatching
+from "fields.lsrk" import GsWatchedRow
+from "fields.lsrk" import GsWrote
 from "fields.lsrk" import GsCodec
 from "fields.lsrk" import GsHandle
 from "fields.lsrk" import GsRun
@@ -102,3 +107,111 @@ pub fn gs_page_visit(primary, fallback: Slice[u64], start, past: u32, skip: bool
 			span=GsSpan(first:, count: at-first)
 			return side
 	return 0
+
+// The caller assigns a nonzero key to each concrete TypeId in this schema.
+// Neither the public kind hash nor the list id is a type identity.
+pub fn gs_type_bind(edit keys: Arena[u64], edit kinds: Arena[GsComponent], key: u64, member: GsComponent, limit: u32) -> bool:
+	if key==0 or member.schema==0 or member.class>2 or keys.len!=kinds.len: return false
+	for i in 0..<keys.len:
+		let k=kinds.at(i)
+		if k.schema!=member.schema: return false
+		if keys.at(i)==key:
+			return k.id==member.id and k.list==member.list and k.index==member.index and k.class==member.class
+	if keys.len>=limit or not keys.push(key): return false
+	let stored=kinds.push(member)
+	if not stored: keys.pop()
+	return stored
+
+pub fn gs_type_resolve(edit keys: Arena[u64], edit kinds: Arena[GsComponent], key: u64, schema: u32, edit member: GsComponent) -> bool:
+	if keys.len!=kinds.len: return false
+	for i in 0..<keys.len:
+		if keys.at(i)==key:
+			let found=kinds.at(i)
+			if found.schema!=schema: return false
+			member=found
+			return true
+	return false
+
+// IDs index immutable entries. The byte bank is append-only until the last
+// reference to this registry has gone, including events already taken.
+fn gs_registry_append(edit bytes: Arena[u8], value: Slice[u8], limit: u32) -> bool:
+	for i in 0..<value.len:
+		if bytes.len>=limit or not bytes.push(value[i]): return false
+	return true
+
+fn gs_registry_rewind(edit bytes: Arena[u8], first: u32) -> bool:
+	let n=bytes.len-first
+	for i in 0..<n:
+		bytes.pop()
+	return false
+
+pub fn gs_at_intern(edit sites: Arena[GsAt], edit bytes: Arena[u8], file: Slice[u8], line, column, limit: u32) -> u32:
+	let none: u32=4294967295
+	if line==0 or column==0 or sites.len==none: return none
+	for i in 0..<sites.len:
+		let s=sites.at(i)
+		if s.line!=line or s.column!=column or s.file.count!=file.len: continue
+		if s.file.first>bytes.len or file.len>bytes.len-s.file.first: return none
+		var equal=true
+		for j in 0..<file.len:
+			if bytes.at(s.file.first+j)!=file[j]: equal=false
+		if equal: return i
+	let start=bytes.len
+	if start>limit: return none
+	let id=sites.len
+	let at=GsAt(file: GsSpan(first: start, count: file.len), line:, column:)
+	if gs_registry_append(edit bytes:, value: file, limit:) and sites.push(at): return id
+	let reset=gs_registry_rewind(edit bytes:, first: start)
+	return none
+
+pub fn gs_at_resolve(edit sites: Arena[GsAt], id: u32, edit at: GsAt) -> bool:
+	if id>=sites.len: return false
+	at=sites.at(id)
+	return true
+
+// Rows are sorted. Rust binary_search_by_key selects the last equal row.
+// The owner performs the whole-column check before calling this lookup,
+// except when a poisoned close must be skipped. Extra work repeats the
+// lookup and charges a second membership test at the caller.
+pub fn gs_watch_select(watch: GsWatching, rows: Slice[GsWatchedRow], index: u32, closing, poisoned, reads_poison, every: bool) -> u32:
+	let none: u32=4294967295
+	if watch.bits==0 or (closing and poisoned and not reads_poison): return none
+	let first=watch.rows.first
+	let count=watch.rows.count
+	if count==0 or first>rows.len or count>rows.len-first: return none
+	var lo=first
+	var hi=first+count
+	for step in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if rows[mid].index<=index:
+			lo=mid+1
+		else:
+			hi=mid
+	var slot=first
+	if lo>first and rows[lo-1].index==index:
+		slot=lo-1
+	else:
+		if not every: return none
+	if closing and rows[slot].present==0: return none
+	return slot
+
+// Publish only after both byte loans are copied. Preserve the queue and
+// its byte prefix if the budget or either allocation refuses the event.
+pub fn gs_wrote_publish(edit events: Arena[GsWrote], edit bytes: Arena[u8], component: u64, index, how, at, sites: u32, had, has: bool, before, after: Slice[u8], limit: u32) -> bool:
+	let none: u32=4294967295
+	if how>4 or at>=sites: return false
+	if (not had and before.len!=0) or (not has and after.len!=0): return false
+	let start=bytes.len
+	if start>limit or (had and start==none): return false
+	var left=GsSpan(first: none, count: before.len)
+	var right=GsSpan(first: none, count: after.len)
+	if had: left.first=start
+	if not gs_registry_append(edit bytes:, value: before, limit:):
+		return gs_registry_rewind(edit bytes:, first: start)
+	if has:
+		if bytes.len==none: return gs_registry_rewind(edit bytes:, first: start)
+		right.first=bytes.len
+	if gs_registry_append(edit bytes:, value: after, limit:):
+		if events.push(GsWrote(component:, index:, how:, before: left, after: right, at:)): return true
+	return gs_registry_rewind(edit bytes:, first: start)

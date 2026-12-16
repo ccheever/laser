@@ -53,6 +53,7 @@ fn requests() {
         file.components[0].view=vec![view];
         file.components[1]=c.clone();
         let (expanded,errors)=inline::expand_checked(&file,false);
+        staged_case(expanded.clone());
         let mut doc=Doc::new();
         let x=doc.put(&c);
         let args=[1,doc.put(&names),doc.row(1,0,&[]),doc.put(&s),0,doc.put(&gates),
@@ -97,6 +98,12 @@ fn requests() {
         let owned=vec![OwnedRow{name:"rows".into(),component:component.clone(),span:s,shown:None}];
         let mut errors=vec![];
         let early=early_states(&c,&owners,&owned,&mut errors);
+        let mut ex=Expanded{root:c.clone(),owners:owners.clone(),owned:owned.clone(),early:early.clone(),..Default::default()};
+        ex.state_instances=vec![0,1];
+        ex.requests.insert("rows".into(),(owner,u32::MAX));
+        ex.curried_args.insert("arg".into(),(id("a"),owner));
+        ex.region_instances.insert(u32::MAX,1);
+        expansion_case(ex);
         for op in [27,28] {
             let mut doc=Doc::new();
             let x=doc.put(&c);

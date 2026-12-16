@@ -1,7 +1,7 @@
 use exact_kernel_style::{
     clip::ClipPath,
     corner::{self, Corner, CornerShape},
-    shape::ShapeOutside,
+    shape::{BasicShape, ShapeLength, ShapeOutside, ShapeRadius},
     svg::Seg,
 };
 fn u(x: usize) -> u32 {
@@ -30,6 +30,71 @@ fn emit(tag: u32, status: u32, detail: u32, aux: u32, s: &str, answer: &str, mor
         print!("{c:02x}")
     }
     println!();
+}
+fn geometry(v: &BasicShape) -> Vec<u32> {
+    fn length(v: ShapeLength) -> [u32; 2] {
+        match v {
+            ShapeLength::Px(x) => [x.to_bits(), 0],
+            ShapeLength::Percent(x) => [x.to_bits(), 1],
+        }
+    }
+    fn radius(v: ShapeRadius) -> [u32; 2] {
+        match v {
+            ShapeRadius::Length(x) => length(x),
+            ShapeRadius::Closest => [0, 2],
+            ShapeRadius::Farthest => [0, 3],
+        }
+    }
+    let mut w = vec![];
+    match v {
+        BasicShape::None => w.extend([0, 0, 0, 0]),
+        BasicShape::Circle {
+            radius: r,
+            position,
+        } => {
+            w.extend([1, 0, 0, 0]);
+            w.extend(radius(*r));
+            w.extend(radius(ShapeRadius::Closest));
+            for p in position {
+                w.extend(length(*p))
+            }
+        }
+        BasicShape::Ellipse { radii, position } => {
+            w.extend([2, 0, 0, 0]);
+            for r in radii {
+                w.extend(radius(*r))
+            }
+            for p in position {
+                w.extend(length(*p))
+            }
+        }
+        BasicShape::Inset { edges, radius } => {
+            w.extend([3, 0, 0, 0]);
+            for p in edges {
+                w.extend(length(*p))
+            }
+            w.extend(length(*radius))
+        }
+        BasicShape::Polygon { points, evenodd } => {
+            w.extend([4, 0, *evenodd as u32, 0]);
+            for (x, y) in points.iter() {
+                w.extend(length(*x));
+                w.extend(length(*y))
+            }
+        }
+    }
+    w
+}
+fn payload(v: &ClipPath) -> Vec<u32> {
+    if let Some(id) = v.url() {
+        return id.bytes().map(u32::from).collect();
+    }
+    let mut w = vec![];
+    for (verb, args) in v.commands() {
+        w.extend([*verb as u32, u(args.len())]);
+        w.extend(args.iter().copied().map(float_bits));
+    }
+    w
 }
 fn sample(s: &str) {
     let a = CornerShape::check(s);
@@ -61,11 +126,19 @@ fn sample(s: &str) {
  "superellipse() takes a number, infinity or -infinity"=>4,
  _=>panic!("{e}")
  };
-            emit(0, status, 0, 0, s, "", &[])
+            emit(0, status, 0, 0, s, e, &[])
         }
     }
     match ShapeOutside::parse(s) {
-        Some(v) => emit(1, 1, v.is_none() as u32, 0, s, &v.css(), &[]),
+        Some(v) => emit(
+            1,
+            1,
+            v.is_none() as u32,
+            0,
+            s,
+            &v.css(),
+            &geometry(v.shape()),
+        ),
         None => emit(1, 0, 0, 0, s, "", &[]),
     }
     match ClipPath::parse(s) {
@@ -76,9 +149,17 @@ fn sample(s: &str) {
             u(v.commands().len()),
             s,
             &v.css(),
-            &[],
+            &payload(&v),
         ),
         None => emit(2, 0, 0, 0, s, "", &[]),
+    }
+}
+// Only NaN sign and payload may differ across targets.
+fn float_bits(value: f32) -> u32 {
+    if value.is_nan() {
+        f32::NAN.to_bits()
+    } else {
+        value.to_bits()
     }
 }
 fn draw(s: &str, a: [f32; 16], inner: bool) {
@@ -93,8 +174,8 @@ fn draw(s: &str, a: [f32; 16], inner: bool) {
     let mut words = a.map(f32::to_bits).to_vec();
     for seg in &path.0 {
         words.extend(match seg {
-            Seg::Move(x, y) => [1, x.to_bits(), y.to_bits()],
-            Seg::Line(x, y) => [2, x.to_bits(), y.to_bits()],
+            Seg::Move(x, y) => [1, float_bits(*x), float_bits(*y)],
+            Seg::Line(x, y) => [2, float_bits(*x), float_bits(*y)],
             Seg::Close => [4, 0, 0],
             _ => unreachable!(),
         })
@@ -102,7 +183,7 @@ fn draw(s: &str, a: [f32; 16], inner: bool) {
     emit(
         3,
         inner as u32,
-        corner::apple_radius_limit(a[2], a[3]).to_bits(),
+        float_bits(corner::apple_radius_limit(a[2], a[3])),
         u(path.0.len()),
         s,
         "",
@@ -110,6 +191,78 @@ fn draw(s: &str, a: [f32; 16], inner: bool) {
     );
 }
 fn main() {
+    corner::link();
+    assert!(CornerShape::default().is_round());
+    assert_eq!(
+        ShapeOutside::default(),
+        ShapeOutside::parse("none").unwrap()
+    );
+    assert_eq!(ClipPath::default(), ClipPath::parse("none").unwrap());
+    for (i, (name, code, source)) in corner::KEYWORDS.into_iter().enumerate() {
+        let words = match code {
+            Corner::Superellipse(x) => [x.to_bits(), 0],
+            Corner::AppleContinuous => [0, 1],
+        };
+        emit(4, u(i), 0, 0, name, source, &words)
+    }
+    emit(
+        5,
+        corner::APPLE_EXTENT.to_bits(),
+        corner::APPLE_ON_THE_WEB.0.to_bits(),
+        corner::APPLE_ON_THE_WEB.1.to_bits(),
+        "",
+        "",
+        &[],
+    );
+    let points = (0..64)
+        .map(|i| format!("{i} {i}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    sample(&format!("polygon({points})"));
+    sample(&format!("polygon({points}, 65 65)"));
+    sample(&format!("url(#{})", "ä".repeat(90)));
+    for (a, b) in [
+        ("circle()", "circle(at center)"),
+        ("inset(0)", "inset(-0)"),
+        ("polygon(1 2)", "polygon(2 1)"),
+        ("circle(5%)", "circle(5px)"),
+        ("url(#a)", "url(#b)"),
+        ("path('M0 0')", "path('M-0 0')"),
+        ("path('M0 0')", "path('M1 0')"),
+        ("none", "inset(0)"),
+    ] {
+        emit(
+            6,
+            (ShapeOutside::parse(a) == ShapeOutside::parse(b)) as u32,
+            (ClipPath::parse(a) == ClipPath::parse(b)) as u32,
+            0,
+            a,
+            b,
+            &[],
+        );
+    }
+    for s in [
+        "round round round round superellipse()",
+        "round round round round round superellipse(",
+        "round round round round round bad",
+        "superellipse(1e39) bad(",
+        "bad superellipse(",
+        "superellipse(1)superellipse(2)superellipse(3)superellipse(4)superellipse(5)",
+        "inset(0 round -1e-45px)",
+        "ellipse(-1e-45% 0)",
+        "ellipse(-0% 0)",
+        "circle(0 at center 1px)",
+        "polygon(nonzero, 1 2, 3 4 5)",
+        "polygon(evenodd, -0 +0, 5e-46 -1e-45)",
+        "path('M0 0\")",
+        "path(nonzero, 'M1 1L0')",
+        "path(evenodd, 'M0 0' 'L1 1')",
+        "path(bad, 'M0 0')",
+        "url(##)",
+        "url('#')",
+    ] {
+        sample(s)
+    }
     for s in include_str!("shapes_cases.inc").lines() {
         sample(s)
     }
@@ -205,6 +358,12 @@ fn main() {
         draw(word, a, true);
         a[4..12].copy_from_slice(&[2., 0., 7., 6., 8., 4., 0., 1.]);
         draw(word, a, true);
+    }
+    for r in [f32::INFINITY, f32::from_bits(0xffc01234), 12.000001, 96.00001] {
+        let mut a = [0.; 16];
+        a[2..6].copy_from_slice(&[200., 200., r, 1.]);
+        draw("round", a, false);
+        draw("-exact-continuous", a, false);
     }
     for r in [
         0., -1., 0.5, 10., 10.0001, 12., 12.01, 20., 59.99, 60., 60.01, 95., 96., 97., 512.,

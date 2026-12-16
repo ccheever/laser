@@ -1,0 +1,191 @@
+file	line	class	was	became	result	seconds	source
+windows.lsrk	8	1	or	and	refused	3	if final_window or raw.len<2: return raw.len
+windows.lsrk	8	1	<	<=	refused	2	if final_window or raw.len<2: return raw.len
+windows.lsrk	8	1	final_window or raw.len<2	true	refused	2	if final_window or raw.len<2: return raw.len
+windows.lsrk	8	1	final_window or raw.len<2	false	refused	1	if final_window or raw.len<2: return raw.len
+windows.lsrk	8	3	2	3	refused	1	if final_window or raw.len<2: return raw.len
+windows.lsrk	8	3	2	1	refused	2	if final_window or raw.len<2: return raw.len
+windows.lsrk	9	2	-	+	refused	2	let last=as_u32(raw.read_u16_le(raw.len-2))
+windows.lsrk	9	3	2	3	refused	2	let last=as_u32(raw.read_u16_le(raw.len-2))
+windows.lsrk	9	3	2	1	refused	2	let last=as_u32(raw.read_u16_le(raw.len-2))
+windows.lsrk	10	1	and	or	refused	2	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	1	last>=0xd800 and last<=0xdbff	true	refused	2	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	1	>=	>	refused	2	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	1	<=	<	refused	2	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	1	last>=0xd800 and last<=0xdbff	false	refused	2	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	2	-	+	refused	2	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	3	0xdbff	0xdc00	refused	2	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	3	2	1	refused	2	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	3	0xdbff	0xdbfe	refused	1	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	3	2	3	refused	2	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	3	0xd800	0xd7ff	refused	3	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	10	3	0xd800	0xd801	refused	2	if last>=0xd800 and last<=0xdbff: return raw.len-2
+windows.lsrk	19	1	!=	==	refused	2	if base_compare(a: text, b: sent)!=0: differences=differences|1
+windows.lsrk	19	1	base_compare(a: text, b: sent)!=0	false	refused	2	if base_compare(a: text, b: sent)!=0: differences=differences|1
+windows.lsrk	19	1	base_compare(a: text, b: sent)!=0	true	refused	2	if base_compare(a: text, b: sent)!=0: differences=differences|1
+windows.lsrk	19	2	|	&	refused	2	if base_compare(a: text, b: sent)!=0: differences=differences|1
+windows.lsrk	19	3	0	1	refused	1	if base_compare(a: text, b: sent)!=0: differences=differences|1
+windows.lsrk	19	3	1	0	refused	2	if base_compare(a: text, b: sent)!=0: differences=differences|1
+windows.lsrk	19	3	1	2	refused	2	if base_compare(a: text, b: sent)!=0: differences=differences|1
+windows.lsrk	20	1	!=	==	refused	2	if base_compare(a: text, b: applied)!=0: differences=differences|2
+windows.lsrk	20	1	base_compare(a: text, b: applied)!=0	false	refused	2	if base_compare(a: text, b: applied)!=0: differences=differences|2
+windows.lsrk	20	1	base_compare(a: text, b: applied)!=0	true	refused	2	if base_compare(a: text, b: applied)!=0: differences=differences|2
+windows.lsrk	20	2	|	&	refused	2	if base_compare(a: text, b: applied)!=0: differences=differences|2
+windows.lsrk	20	3	2	1	refused	2	if base_compare(a: text, b: applied)!=0: differences=differences|2
+windows.lsrk	20	3	2	3	refused	2	if base_compare(a: text, b: applied)!=0: differences=differences|2
+windows.lsrk	20	3	0	1	refused	3	if base_compare(a: text, b: applied)!=0: differences=differences|2
+windows.lsrk	21	1	!=	==	refused	2	if base_compare(a: held, b: applied)!=0: differences=differences|4
+windows.lsrk	21	1	base_compare(a: held, b: applied)!=0	true	refused	2	if base_compare(a: held, b: applied)!=0: differences=differences|4
+windows.lsrk	21	1	base_compare(a: held, b: applied)!=0	false	refused	2	if base_compare(a: held, b: applied)!=0: differences=differences|4
+windows.lsrk	21	2	|	&	refused	2	if base_compare(a: held, b: applied)!=0: differences=differences|4
+windows.lsrk	21	3	4	5	refused	1	if base_compare(a: held, b: applied)!=0: differences=differences|4
+windows.lsrk	21	3	4	3	refused	1	if base_compare(a: held, b: applied)!=0: differences=differences|4
+windows.lsrk	21	3	0	1	refused	2	if base_compare(a: held, b: applied)!=0: differences=differences|4
+windows.lsrk	31	1	>	>=	refused	2	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	1	or	and	refused	2	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	1	!=	==	refused	2	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	1	state.len!=8 or differences>7	true	refused	2	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	1	state.len!=8 or differences>7	false	refused	2	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	2	-	+	refused	0	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	3	8	9	refused	2	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	3	2	1	refused	2	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	3	2	3	refused	4	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	3	7	8	refused	2	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	3	8	7	refused	2	if state.len!=8 or differences>7: return -2
+windows.lsrk	31	3	7	6	refused	2	if state.len!=8 or differences>7: return -2
+windows.lsrk	32	1	state[5]>ceiling	true	refused	1	if state[5]>ceiling: return -2
+windows.lsrk	32	1	state[5]>ceiling	false	refused	2	if state[5]>ceiling: return -2
+windows.lsrk	32	1	>	>=	refused	2	if state[5]>ceiling: return -2
+windows.lsrk	32	2	-	+	refused	0	if state[5]>ceiling: return -2
+windows.lsrk	32	3	2	1	refused	2	if state[5]>ceiling: return -2
+windows.lsrk	32	3	2	3	refused	2	if state[5]>ceiling: return -2
+windows.lsrk	32	3	5	4	refused	2	if state[5]>ceiling: return -2
+windows.lsrk	32	3	5	6	refused	1	if state[5]>ceiling: return -2
+windows.lsrk	33	3	8	7	refused	2	var header: FixedArray[u64, 8]=fixed_new()
+windows.lsrk	33	3	8	9	refused	2	var header: FixedArray[u64, 8]=fixed_new()
+windows.lsrk	34	1	<	<=	refused	0	for i in 0..<4:
+windows.lsrk	34	3	4	3	refused	3	for i in 0..<4:
+windows.lsrk	34	3	4	5	refused	2	for i in 0..<4:
+windows.lsrk	35	3	1	2	refused	2	header[i]=1
+windows.lsrk	35	3	1	0	refused	2	header[i]=1
+windows.lsrk	36	2	+	-	refused	2	header[i+4]=state[i+4]
+windows.lsrk	36	2	+	-	refused	3	header[i+4]=state[i+4]
+windows.lsrk	36	3	4	5	refused	2	header[i+4]=state[i+4]
+windows.lsrk	36	3	4	3	refused	1	header[i+4]=state[i+4]
+windows.lsrk	36	3	4	5	refused	2	header[i+4]=state[i+4]
+windows.lsrk	36	3	4	3	refused	2	header[i+4]=state[i+4]
+windows.lsrk	37	1	header[4]==0	false	refused	2	if header[4]==0: header[3]=0
+windows.lsrk	37	1	==	!=	refused	1	if header[4]==0: header[3]=0
+windows.lsrk	37	1	header[4]==0	true	refused	1	if header[4]==0: header[3]=0
+windows.lsrk	37	3	3	2	refused	2	if header[4]==0: header[3]=0
+windows.lsrk	37	3	3	4	refused	2	if header[4]==0: header[3]=0
+windows.lsrk	37	3	0	1	refused	2	if header[4]==0: header[3]=0
+windows.lsrk	37	3	4	3	refused	1	if header[4]==0: header[3]=0
+windows.lsrk	37	3	0	1	refused	1	if header[4]==0: header[3]=0
+windows.lsrk	37	3	4	5	refused	2	if header[4]==0: header[3]=0
+windows.lsrk	38	1	and	or	refused	2	let full=op==1 and header[5]==ceiling
+windows.lsrk	38	1	==	!=	refused	2	let full=op==1 and header[5]==ceiling
+windows.lsrk	38	1	==	!=	refused	2	let full=op==1 and header[5]==ceiling
+windows.lsrk	38	3	5	4	refused	2	let full=op==1 and header[5]==ceiling
+windows.lsrk	38	3	1	2	refused	1	let full=op==1 and header[5]==ceiling
+windows.lsrk	38	3	5	6	refused	2	let full=op==1 and header[5]==ceiling
+windows.lsrk	38	3	1	0	refused	3	let full=op==1 and header[5]==ceiling
+windows.lsrk	39	1	full	false	refused	1	if full: header[5]=0
+windows.lsrk	39	1	full	true	refused	2	if full: header[5]=0
+windows.lsrk	39	3	5	6	refused	1	if full: header[5]=0
+windows.lsrk	39	3	5	4	refused	2	if full: header[5]=0
+windows.lsrk	39	3	0	1	SURVIVED	2	if full: header[5]=0
+windows.lsrk	40	3	1	2	SURVIVED	2	var live: FixedArray[u8, 1]=fixed_new()
+windows.lsrk	40	3	1	0	refused	0	var live: FixedArray[u8, 1]=fixed_new()
+windows.lsrk	41	3	1	2	SURVIVED	2	var sent: FixedArray[u8, 1]=fixed_new()
+windows.lsrk	41	3	1	0	refused	0	var sent: FixedArray[u8, 1]=fixed_new()
+windows.lsrk	42	3	1	0	refused	0	var applied: FixedArray[u8, 1]=fixed_new()
+windows.lsrk	42	3	1	2	SURVIVED	3	var applied: FixedArray[u8, 1]=fixed_new()
+windows.lsrk	43	3	1	0	refused	0	var held: FixedArray[u8, 1]=fixed_new()
+windows.lsrk	43	3	1	2	SURVIVED	2	var held: FixedArray[u8, 1]=fixed_new()
+windows.lsrk	44	3	1	2	refused	2	var value: FixedArray[u8, 1]=fixed_new()
+windows.lsrk	44	3	1	0	refused	0	var value: FixedArray[u8, 1]=fixed_new()
+windows.lsrk	45	3	1	2	refused	2	sent[0]=1
+windows.lsrk	45	3	1	0	refused	1	sent[0]=1
+windows.lsrk	45	3	0	1	refused	2	sent[0]=1
+windows.lsrk	46	3	2	1	refused	2	applied[0]=2
+windows.lsrk	46	3	2	3	refused	3	applied[0]=2
+windows.lsrk	46	3	0	1	refused	2	applied[0]=2
+windows.lsrk	47	3	0	1	refused	2	held[0]=3
+windows.lsrk	47	3	3	4	refused	2	held[0]=3
+windows.lsrk	47	3	3	2	refused	2	held[0]=3
+windows.lsrk	48	3	0	1	refused	2	value[0]=4
+windows.lsrk	48	3	4	5	refused	2	value[0]=4
+windows.lsrk	48	3	4	3	refused	2	value[0]=4
+windows.lsrk	49	1	and	or	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	1	==	!=	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	1	op==1 and (differences&1)==0	false	refused	1	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	1	op==1 and (differences&1)==0	true	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	1	==	!=	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	2	&	|	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	3	1	2	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	3	0	1	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	3	1	0	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	3	1	2	refused	1	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	3	1	0	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	3	1	2	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	3	0	1	refused	2	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	49	3	1	0	refused	1	if op==1 and (differences&1)==0: value[0]=1
+windows.lsrk	50	1	==	!=	refused	2	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	1	op==2 and (differences&2)==0	true	refused	2	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	1	==	!=	refused	2	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	1	and	or	refused	2	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	1	op==2 and (differences&2)==0	false	refused	2	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	2	&	|	refused	2	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	3	2	3	refused	1	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	3	0	1	refused	1	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	3	2	1	refused	2	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	3	2	3	refused	2	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	3	2	3	refused	2	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	3	0	1	refused	2	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	3	2	1	refused	1	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	50	3	2	1	refused	1	if op==2 and (differences&2)==0: value[0]=2
+windows.lsrk	51	1	(differences&4)==0	true	refused	2	if (differences&4)==0: held[0]=2
+windows.lsrk	51	1	(differences&4)==0	false	refused	2	if (differences&4)==0: held[0]=2
+windows.lsrk	51	1	==	!=	refused	2	if (differences&4)==0: held[0]=2
+windows.lsrk	51	2	&	|	refused	2	if (differences&4)==0: held[0]=2
+windows.lsrk	51	3	0	1	refused	2	if (differences&4)==0: held[0]=2
+windows.lsrk	51	3	4	3	refused	2	if (differences&4)==0: held[0]=2
+windows.lsrk	51	3	4	5	refused	2	if (differences&4)==0: held[0]=2
+windows.lsrk	51	3	0	1	refused	2	if (differences&4)==0: held[0]=2
+windows.lsrk	51	3	2	3	refused	2	if (differences&4)==0: held[0]=2
+windows.lsrk	51	3	2	1	refused	1	if (differences&4)==0: held[0]=2
+windows.lsrk	53	1	result_code<0	false	refused	1	if result_code<0: return result_code
+windows.lsrk	53	1	<	<=	refused	2	if result_code<0: return result_code
+windows.lsrk	53	1	result_code<0	true	refused	1	if result_code<0: return result_code
+windows.lsrk	53	3	0	1	refused	2	if result_code<0: return result_code
+windows.lsrk	54	3	0	1	refused	2	state[0]=as_u64(live[0])
+windows.lsrk	54	3	0	1	refused	2	state[0]=as_u64(live[0])
+windows.lsrk	55	3	1	0	refused	2	state[1]=as_u64(sent[0])
+windows.lsrk	55	3	0	1	refused	2	state[1]=as_u64(sent[0])
+windows.lsrk	55	3	1	2	refused	2	state[1]=as_u64(sent[0])
+windows.lsrk	56	3	0	1	refused	1	state[2]=as_u64(applied[0])
+windows.lsrk	56	3	2	1	refused	2	state[2]=as_u64(applied[0])
+windows.lsrk	56	3	2	3	refused	1	state[2]=as_u64(applied[0])
+windows.lsrk	57	3	0	1	refused	2	state[3]=as_u64(held[0])
+windows.lsrk	57	3	3	4	refused	2	state[3]=as_u64(held[0])
+windows.lsrk	57	3	3	2	refused	2	state[3]=as_u64(held[0])
+windows.lsrk	58	1	<	<=	refused	0	for i in 4..<8:
+windows.lsrk	58	3	8	9	refused	3	for i in 4..<8:
+windows.lsrk	58	3	8	7	refused	1	for i in 4..<8:
+windows.lsrk	60	1	full	true	refused	2	if full:
+windows.lsrk	60	1	full	false	refused	2	if full:
+windows.lsrk	61	3	5	6	refused	1	state[5]=ceiling
+windows.lsrk	61	3	5	4	refused	2	state[5]=ceiling
+windows.lsrk	62	1	result_code==1	true	refused	2	if result_code==1:
+windows.lsrk	62	1	result_code==1	false	refused	1	if result_code==1:
+windows.lsrk	62	1	==	!=	refused	1	if result_code==1:
+windows.lsrk	62	3	1	0	refused	1	if result_code==1:
+windows.lsrk	62	3	1	2	refused	2	if result_code==1:
+windows.lsrk	63	1	checked	false	refused	2	if checked: return 2
+windows.lsrk	63	1	checked	true	refused	2	if checked: return 2
+windows.lsrk	63	3	2	1	refused	2	if checked: return 2
+windows.lsrk	63	3	2	3	refused	2	if checked: return 2
+windows.lsrk	64	3	5	4	refused	2	state[5]=0
+windows.lsrk	64	3	5	6	refused	2	state[5]=0
+windows.lsrk	64	3	0	1	refused	2	state[5]=0

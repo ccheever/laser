@@ -66,9 +66,21 @@ def check_probes(binary,required,env):
     step['calls']=dict(Counter(fn for case,fn in visits))
     step['unreached_tests']=sorted(required-{case for case,fn in visits})
     step['reached_tests']=len(required)-len(step['unreached_tests'])
+    assert not step['unreached_tests'],step['unreached_tests']
+    def refusals(output):
+        return re.findall(r'^test (snapshot::\S+) \.\.\. FAILED$',output,re.M)
     for name in entries:
         for fault in ('skip','replace'):
             output=run(3,fault+'_'+name,args,cwd=cwd,exits=(101,),SNAPSHOT_FAULT=fault+'/'+name,**env)
-            refused=re.findall(r'^test (snapshot::\S+) \.\.\. FAILED$',output,re.M)
+            refused=refusals(output)
             assert refused and set(refused)<=required,output[-1000:]
             evidence['rungs']['3'][-1]['refused_by']=refused
+
+        # Repeat the same corrupted call, this time discarding it in favor
+        # of stock Rust. Its successful tests must fail the refusal gate.
+        output=run(3,'rust_'+name,args+['--nocapture'],cwd=cwd,SNAPSHOT_RUST=name,
+                   SNAPSHOT_FAULT='replace/'+name,**env)
+        markers=re.findall(r'SNAPSHOT_RUST (cli_\w+)',output)
+        assert set(markers)=={name} and not refusals(output),output[-1200:]
+        assert f'test result: ok. {len(required)} passed; 0 failed;' in output
+        evidence['rungs']['3'][-1].update(bypass_calls=len(markers),rejected_by='no failing snapshot test')

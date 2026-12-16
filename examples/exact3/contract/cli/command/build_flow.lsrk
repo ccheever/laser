@@ -1,0 +1,166 @@
+from "shared.lsrk" import CliRequest, CliCompletion
+from "options.lsrk" import cli_build_options, cli_args_valid
+
+// A synchronous view of the validated build options. All path fields
+// borrow offsets into the argument loan for the lifetime of this step.
+record CliBuildOperands:
+	input: u32
+	output: u32
+	flags: u32
+	overlay: u32
+	entry: u32
+	target: u32
+
+fn cli_build_operands(words: Slice[u32]) -> CliBuildOperands:
+	requires words.len>=8
+	return CliBuildOperands(input: words[0], output: words[1], flags: words[2], overlay: words[3], entry: words[4], target: words[7])
+
+// Each call reconstructs the command from immutable argv and appends
+// at most one ticket. The producer pins its result graph until op 0.
+// 30 stdin, 31 install overlay, 32 compile, 33 check target,
+// 34 local declaration probe, 35 module probe, 36 declaration generation,
+// 37 TS compilation, 38 compare declaration, 39 encode and map,
+// 40 publish, 41 refresh without a plan, 42 widget compilation,
+// 43 entry warnings, 44 entry publication. 45 requests the final report.
+// Negative producer results refuse. A probe supplies 0 (absent/unchanged)
+// or 1 (present/changed). No standalone probe owns an open file handle.
+@export_abi
+pub fn cli_build_step(args: Slice[u8], session, generation: u32, history: Slice[i64], edit ticket: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if ticket.len<10: return -1
+	if history.len%5!=0: return -2
+	var job: FixedArray[u32,8]=fixed_new()
+	let parse=cli_build_options(args:, edit dst: job.as_mut_slice())
+	if parse!=0: return parse
+	let absent: u32=4294967295
+	let row=cli_build_operands(job.as_slice())
+	let input=row.input
+	let output=row.output
+	let flags=row.flags
+	let entry=row.entry
+	let stdin=(flags&8)!=0
+	var path=input
+	var op: u32=32
+	if entry!=absent: op=35
+	else if stdin: op=30
+	var refusal: u32=0
+	var local=false
+	var module=false
+	var refresh=false
+	var declarations=false
+	let count=history.len/5
+	for i in 0..<count:
+		let at=i*5
+		if op==0 or history[at]!=as_i64(session) or history[at+1]!=as_i64(generation) or history[at+2]!=as_i64(i): return -2
+		if history[at+4]!=as_i64(op): return -2
+		let done=CliCompletion(session: session, generation: generation, sequence: i, result: history[at+3], errno: 0, mode: 0, size: 0, device: 0, inode: 0)
+		let value=done.result
+		path=input
+		if op==45:
+			if value!=0: return -2
+			op=0
+			continue
+		if value<0:
+			refusal=op
+			op=45
+			continue
+		if value>1: return -2
+		if op==30:
+			op=31
+			if row.overlay!=absent: path=row.overlay
+		else if op==31: op=32
+		else if op==32 and row.target!=absent:
+			op=33
+			path=row.target
+		else if op==32 or op==33:
+			op=34
+			if stdin: op=35
+		else if op==34:
+			local=value!=0
+			op=35
+		else if op==35:
+			module=value!=0
+			if entry!=absent:
+				if module:
+					refusal=35
+					op=45
+				else:
+					op=42
+					path=entry
+			else if module or local or output!=absent: op=36
+			else: op=39
+		else if op==36:
+			declarations=value!=0
+			if module and not declarations: return -2
+			if module: op=37
+			else if local and declarations: op=38
+			else: op=39
+		else if op==37:
+			if local: op=38
+			else: op=39
+		else if op==38:
+			refresh=value!=0
+			op=39
+		else if op==39:
+			if output!=absent:
+				op=40
+				path=output
+			else if refresh: op=41
+			else: op=45
+		else if op==42 and (flags&2)==0:
+			op=43
+			path=entry
+		else if op==42 or op==43:
+			op=44
+			path=output
+		else: op=45
+	var mode=flags
+	if module: mode=mode|64
+	if local: mode=mode|128
+	if refresh: mode=mode|256
+	if declarations: mode=mode|512
+	let req=CliRequest(session: session, generation: generation, sequence: count, op: op, handle: path, flags: mode, start: 0, length: 0, offset: 0)
+	ticket[0]=req.session
+	ticket[1]=req.generation
+	ticket[2]=req.sequence
+	ticket[3]=req.op
+	ticket[4]=req.handle
+	ticket[5]=req.flags
+	ticket[6]=req.start
+	ticket[7]=req.length
+	ticket[8]=refusal
+	ticket[9]=0
+	if refusal!=0: ticket[9]=1
+	return 0
+
+// Diagnostic strings come from the pinned report producer. A range
+// must end at a UTF-8 boundary. No JSON fragment can contain raw NUL.
+// Emit errors, then warnings unless the caller requested errors only.
+fn cli_build_rows(rows: Slice[u8], edit dst: Slice[u8], edit at: u32) -> bool:
+	facets no_gc, fuel
+	if not cli_args_valid(rows): return false
+	for i in 0..<rows.len:
+		if rows[i]==0:
+			if i==0 or rows[i-1]==0: return false
+			dst[at]=44
+		else: dst[at]=rows[i]
+		at+=1
+	return true
+
+@export_abi
+pub fn cli_build_report(errors, warnings: Slice[u8], errors_only: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var total=as_u64(errors.len)
+	if not errors_only: total+=as_u64(warnings.len)
+	var size=total+2
+	if total==0: size=3
+	if size>4294967295: return -3
+	if size>as_u64(dst.len): return -1
+	dst[0]=91
+	var at: u32=1
+	if not cli_build_rows(rows: errors, edit dst:, edit at:): return -2
+	if not errors_only and not cli_build_rows(rows: warnings, edit dst:, edit at:): return -2
+	if at>1: at-=1
+	dst[at]=93
+	dst[at+1]=10
+	return as_i64(size)
