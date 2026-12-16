@@ -29,6 +29,18 @@ mod example {
     }
 }
 
+// Even when the scalar bool path uses shared preparation, a record
+// with one bool must still exercise the general flat record converter.
+#[derive(Clone,Copy,Default,exact_game_core::Data)]
+struct Flag(bool);
+struct RecordGame;
+impl Game for RecordGame {
+    type Args=Flag;
+    fn registration()->Registration { Registration::new() }
+    fn setup(_:&mut World,_:&Flag) {}
+    fn tick(_:&mut World,_:&Input,_:&Flag) {}
+}
+
 fn main() {
     let sim=Sim::new::<Scene>((),3,Identity::default()).unwrap();
     let scene=sim.save();
@@ -46,5 +58,7 @@ fn main() {
         },
         Err(_)=>println!("refused"),
     }
+    let record=Sim::new::<RecordGame>(Flag(true),7,Identity::default()).unwrap().save();
+    println!("flat {}",Sim::load_reported::<RecordGame>(&record).is_ok());
     println!("reported {}",Sim::load_reported::<example::Example>(&bytes).is_ok());
 }

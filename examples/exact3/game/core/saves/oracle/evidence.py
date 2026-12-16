@@ -134,13 +134,13 @@ assert {'gc_saves_classes','classes_index','classes_slot','classes_name','gc_sav
 assert 'test save::save_loan_boundaries ... ok' in core
 assert digest(integration/'pages_stock.tsv')==digest(integration/'pages_integrated.tsv')
 assert digest(integration/'providers_stock.tsv')==digest(integration/'providers_integrated.tsv')
-assert len((integration/'providers_stock.tsv').read_text().splitlines())==6
+assert len((integration/'providers_stock.tsv').read_text().splitlines())==7
 assert digest(integration/'closed_stock.tsv')==digest(integration/'closed_integrated.tsv')
 assert len((integration/'closed_stock.tsv').read_text().splitlines())==3
 assert (integration/'migration-shape.log').read_text().strip()=='skip refused, replacement refused'
 evidence['rung3']=dict(handoff_sha256=digest(integration/"handoff_stock.tsv"),published_sha256=digest(integration/"published_stock.tsv"),decision_results=decisions,decision_sha256=digest(integration/"decisions_stock.tsv"),
                migration_shape_controls=4,result_faults=result_faults,release_checked=release[-1]['success'],head_results=head_results,
-               page_sha256=digest(integration/"pages_stock.tsv"),provider_rows=6,provider_sha256=digest(integration/'providers_stock.tsv'),
+               page_sha256=digest(integration/"pages_stock.tsv"),provider_rows=7,provider_sha256=digest(integration/'providers_stock.tsv'),
                closed_rows=3,closed_sha256=digest(integration/"closed_stock.tsv"),
                wide_rows=len(wide),wide_sha256=digest(integration/'wide_stock.tsv'),
                commands=['cargo check --offline --locked --release -p exact-game-core']+['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-drift']]+

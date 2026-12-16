@@ -175,7 +175,7 @@ The [group plan](../PLAN.md) determines the production order. The shared
 providers, base, reader, Events, Tree index and History Data wire helpers precede
 [join](join). The group has 1,976 K lines including the two Data
 record projections, plus 217 unchanged
-vendored Data lines. The oracle has 4,948 lines of scripts, Rust and K tests,
-excluding generated tables. The adapter has 2,610 lines of code. Neither count
+vendored Data lines. The oracle has 4,962 lines of scripts, Rust and K tests,
+excluding generated tables. The adapter has 2,611 lines of code. Neither count
 contributes to the K port. See [research](research.md) for failure history,
 the mutation sample and the performance baseline.

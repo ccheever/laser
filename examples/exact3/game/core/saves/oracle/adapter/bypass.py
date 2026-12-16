@@ -214,10 +214,11 @@ def check(out):
         if case=='providers':
             args=[str(out/'providers_integrated')]
             original=(out/'providers_stock.tsv').read_bytes().splitlines()
-            assert len(original)==6 and subprocess.check_output(args).splitlines()==original
+            assert len(original)==7 and subprocess.check_output(args).splitlines()==original
             changed=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='result_'+name)).splitlines()
             if name=='gc_saves_convert':
-                assert changed==original[:-1]+[b'reported false'], changed[-1]
+                assert original[-2:]==[b'flat true',b'reported true']
+                assert changed==original[:-2]+[b'flat false',b'reported true'],changed[-2:]
             elif name=='gc_saves_members':
                 assert original[1]==b'members true' and changed[1]==b'members false'
             else:
@@ -263,7 +264,7 @@ def check(out):
         rejected.append(name)
     args=[str(out/'providers_integrated')]
     control=(out/'providers_stock.tsv').read_bytes().splitlines()
-    assert control[-1]==b'reported true'
+    assert control[-2:]==[b'flat true',b'reported true']
     skip=subprocess.run(args,env=dict(os.environ,GC_SAVES_FAULT='migration_skip'),capture_output=True)
     assert skip.returncode and b'Fail(57902)' in skip.stderr
     replaced=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='migration_result')).splitlines()
@@ -271,7 +272,7 @@ def check(out):
     skip=subprocess.run(args,env=dict(os.environ,GC_SAVES_FAULT='wire_skip'),capture_output=True)
     assert skip.returncode and b'Fail(57903)' in skip.stderr
     replaced=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='wire_result')).splitlines()
-    assert replaced==control[:-1]+[b'reported false'],replaced[-1]
+    assert replaced==control[:-2]+[b'flat false',b'reported false'],replaced[-2:]
     (out/'migration-shape.log').write_text('skip refused, replacement refused\n')
     (out/'result-faults.json').write_text(json.dumps(rejected))
     proofs={}
