@@ -15,7 +15,7 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_path, at_catalogue_resident_text | One attempt owns its candidate directory and compiler request. |
 | CARGO_CONFIG_LOG | AT_CATALOGUE_CONFIG_LOG | The catalogue defines the log name once. |
 | ResidentInputs, marker, verify | AtResidentInputs, at_resident_hold, at_resident_reopen, at_resident_release | A resident retains the lock until verification finishes and the caller releases it. |
-| ReadFiles, with_cargo_home, watch, read, freeze_cargo_home, unchanged, configured | AtReadFiles, at_reads_open, at_reads_watch, at_catalogue_read_action, at_reads_freeze, at_catalogue_unchanged, at_catalogue_key_path and at_catalogue_key_lookup | The read job owns paths, watched identity, metadata, configuration order and snapshot handle. It releases descriptors on exit. |
+| ReadFiles, with_cargo_home, watch, read, freeze_cargo_home, unchanged, configured | AtReadFiles, at_home_candidate, at_chain_step, at_catalogue_read_action, at_freeze_step, at_catalogue_unchanged, at_catalogue_key_path and at_catalogue_key_lookup | The read job owns paths, watched identity, metadata, configuration order and snapshot handle. It releases descriptors on exit. |
 | host_commands, host_recipes, prepare_host, host_artifacts | at_catalogue_host_commands, at_catalogue_host_recipes, at_prebuild_host, at_catalogue_host_artifacts | The job retains three Cargo streams in recipe order. It publishes one complete AtHostInputs or the first error. |
 | DeviceWrapper, read, publish | AtDeviceWrapper, at_wrapper_bytes, at_wrapper_digest, at_catalogue_wrapper_step | The job owns input bytes, path and digest through rename or cleanup. |
 | requires_mac, prepare, read, prepare_host, device_cargo on a non-Unix target | at_catalogue_remote | K returns the environment failure for all entries without altering arguments or requesting a process. |
@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,300 Rust reference and probe lines, 1,536 Rust adapter lines and 4,195 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,395 Rust reference and probe lines, 1,666 Rust adapter lines and 4,448 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -256,3 +256,9 @@ The reads and complete_module sections of the root audit exercise the original d
 at_chain_step owns the component cursor and symlink budget. It requests metadata for every significant prefix even if a later parent component removes it. at_chain_path reuses the audit normalizer only up to that prefix. A symlink restarts traversal at the root after K joins its target to the unvisited suffix. Directory and file watches remain distinct. Following a forty-first link returns InvalidInput before requesting its target. The OS adapter carries Unix bytes and propagates any failed operation.
 
 The chain section of the root audit runs the original directory swap test. The separate reference replaces the current-directory query and filesystem observations. It exercises relative, rooted and non-UTF-8 targets, repeated separators, parents, cycles and multiple successive links.
+
+## Preserving Cargo home
+
+at_home_candidate walks the workspace's ancestors in order. The adapter canonicalizes each requested directory and lends the resulting paths for K component comparison. A matching ancestor is used directly. Otherwise K requests the private root, parent links, private home and nonconfiguration links. Even when the three shared locks do not exist, links preserve the original coordination points. K writes the captured configurations in discovery order, requests read-only mode and watches each result. Failure to list a directory or create a link is tolerated. Failure to create a directory, write, protect or watch a configuration ends the operation.
+
+The home section of the root audit removes and replaces the ancestor and freezing decisions independently. The full overlay uses the original devices test with the new reader and watcher traversal.

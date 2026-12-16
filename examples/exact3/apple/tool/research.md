@@ -635,3 +635,7 @@ A prefix match incorrectly accepts a loaded directory when only a descendant was
 ### Ordered symlink resolution
 
 Normalizing a whole path before watching it can bypass a directory that Rust had already visited. Replaying each prefix retains that observation and permits a parent component after a symlink to apply to its target. The request loop reuses the audit normalizer on bounded prefixes. This can take quadratic time in the number of components. The initial vector emitter offered only the final normalized length. Paths containing repeated separators or cancelled components exposed that error. The normalizer needs scratch space equal to its input, and a separate check verifies its negative size reply.
+
+### Cargo home isolation
+
+Copying the configuration bytes alone would change relative paths and silently split package cache locking. The original test constructs an external home, a nested workspace and an alias to a watched ancestor. The K path selection preserves all three cases. Missing lock files still need symlinks, since another Cargo process may create them later. Duplicate frozen configurations keep their observation order, including an empty payload. A synthetic read-directory failure skips only that enumeration.

@@ -13,6 +13,18 @@ import native_report
 
 
 def focused(unit):
+    if unit=="home.lsrk":
+        import home_tests
+        from projections import selected
+        return replay(list(home_tests.cases()),[
+            'from "types.lsrk" import AtReadFiles',
+            selected(Path("../shared/read_files.lsrk").read_text(),"at_read_files_new"),
+            selected(Path("../shared/home_configs.lsrk").read_text(),"at_home_mode at_home_name at_home_link"),
+            selected(Path("../catalogue_inputs/loader.lsrk").read_text(),"at_ci_part at_ci_path"),
+            selected(Path("dependency_path.lsrk").read_text(),"AtAuditAtom at_audit_last at_audit_path_emit"),
+            selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),
+            selected(Path("read_policy.lsrk").read_text(),"at_cat_parent_length"),
+            Path(unit).read_text()])
     if unit=="chain.lsrk":
         import chain_tests
         from projections import selected

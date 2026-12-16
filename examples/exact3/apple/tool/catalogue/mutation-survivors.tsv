@@ -83,3 +83,8 @@ catalogue/chain.lsrk	23	0	1	A resolved target or cwd join always starts with a s
 catalogue/chain.lsrk	36	0	1	The preceding loop is unconditional and all exits return directly.
 catalogue/chain.lsrk	47	leaf.parent==0	false	When the parent offset is zero, the alternate expression emits an empty prefix followed by the same slash, target and suffix.
 catalogue/chain.lsrk	47	0	1	An absolute normalized prefix has parent offset zero or at least two. Falling through at zero emits an empty prefix and the same slash followed by the target and suffix.
+catalogue/home.lsrk	32	0	1	The home mode checks only whether the slot is absent. Both values mark a present home.
+catalogue/home.lsrk	33	0	1	The temporary snapshot slot is not used in the home mode.
+catalogue/home.lsrk	33	0	1	The directory watch slot is unused by the home mode.
+catalogue/home.lsrk	33	0	1	The configuration slot is unused by the home mode.
+catalogue/home.lsrk	34	0	1	Both ancestor tokens mark the presence of a pinned path. The actual path is supplied separately.

@@ -1579,3 +1579,9 @@ The initial adapter build reported "expected item after doc comment" and "couldn
 The joined 491-source graph passed with 15,899 approved and 9,005 residual sites, 858 Wasm exports and five calls. The standalone suite passed 1,199 main tests, 85 planner checks and 60 receipt checks on the three native arms and Wasm. A million generated cases per reader matched. The first chain run failed cases 7, 10–16, 18 and 22 among others because the test buffer was too short for the original path. Correcting that allocation yielded 65 passing reference traces and a protocol check. Of 159 mutations, 154 were refused and five are equivalent.
 
 The original directory swap test detected both a skipped traversal and a replaced request. Substitution of the Rust traversal passed in both runs. Nineteen ordinary invocations passed in the full overlay. See catalogue/oracle/chain-check.json and joined-chain.json.
+
+## Frozen Cargo home on 3214567e
+
+The joined 492-source graph passed with 15,932 approved and 9,017 residual sites, 865 Wasm exports and five calls. The expanded standalone suite passed 1,237 main tests, 85 planner checks and 60 receipt checks on each native arm and Wasm. Each generated reader matched Rust on a million inputs. A protocol test for an invalid directory-entry result outside enumeration caught one of the six initial survivors on replay. Of 260 seeded faults, 255 were refused and five change unused or equivalent temporary slot IDs.
+
+The actual Cargo directory swap test rejected both bypasses of ancestor discovery and both bypasses of home freezing. All four Rust substitutions passed. Twenty-one ordinary invocations passed in the linked overlay. See catalogue/oracle/home-check.json and joined-home.json. The 36 reference traces use filesystem doubles. Live results cover macOS.
