@@ -55,20 +55,26 @@ def apply(dest):
                    (self.border_style_bottom,self.border_width_bottom),(self.border_style_left,self.border_width_left)];
         std::array::from_fn(|i|{
             let (style,w)=sides[i];
-            let tag=match style{ BorderStyle::None=>0,BorderStyle::Hidden=>1,BorderStyle::Solid=>2,
-                BorderStyle::Inset=>3,BorderStyle::Dotted=>4,BorderStyle::Dashed=>5 };
+            let tag=style_tag(style);
             f32::from_bits(laser_style::ks_fx_width(tag,i as u32,w,'''+cell+''',scale.is_some(),scale.unwrap_or_default()).unwrap())
         })'''
     forward('border',[
         ('impl StyleProps','border_widths(',widths(False)),
         ('impl StyleProps','border_widths_in(',widths(True)),
+        ('impl StyleProps','border_colors(','''let sides=[
+            (self.border_style_top, self.border_color_top),
+            (self.border_style_right, self.border_color_right),
+            (self.border_style_bottom, self.border_color_bottom),
+            (self.border_style_left, self.border_color_left)];
+        std::array::from_fn(|i|paint_side(sides[i].0,i as u32,sides[i].1,current))'''),
+        ('','shade(', 'paint_side(BorderStyle::Inset,u32::from(!shadowed),Some(value),value)'),
         ('','inset_color(','Color(laser_style::ks_fx_shade(color.map_or(0,|c|c.0),color.is_some(),shadowed).unwrap())'),
         ('','inset_shade(','inset_color(Some(c),shadowed)')
     ])
     path=root/'border.rs'
     s=path.read_text()
-    a=s.index('let lum =')
-    b=s.index('exact_color::Wide {',a)
-    path.write_text(s[:a]+'assert!(laser_style::ks_fx_wide(shadowed,&mut c).unwrap());\n                '+s[b:])
+    # Remove dead Rust algorithms from the overlay.
+    path.write_text(s[:s.index("/// `color_utils::")]+'\n'+
+                    (here/'adapter/border.inc').read_text()+'\n'+s[s.index('#[cfg(test)]'):])
     import runpy
     runpy.run_path(str(here/'adapter/links.py'))['install'](root,forward)

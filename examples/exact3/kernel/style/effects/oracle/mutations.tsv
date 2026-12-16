@@ -72,3 +72,8 @@ legacyRetry	state[15]=2	state[15]=0
 layerColor	rows[at+9]=as_u32(color.bits>>32)	rows[at+9]=0
 layerSpan	rows[at+5]=state[11]	rows[at+5]=state[12]
 layerCount	if n>=rows.len/10	if n>rows.len/10
+insetSide	let shadowed=side==0 or side==3	let shadowed=side==0 or side==1
+insetFallback	if reply.tag==7: return base	if reply.tag==7: return reply
+insetProfile	if base.tag==6: return base	if base.tag==5: return base
+insetPair	as_u32(base.bits>>32)	as_u32(base.bits)
+insetAlpha	wide[at+3]	wide[at+2]

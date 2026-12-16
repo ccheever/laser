@@ -104,3 +104,11 @@ short-output test retries two transparent layers with one color slot.
 The first grouped edit parameter only made the first slice writable.
 Spelling edit on each slice eliminated LSR0105. The 149 tests passed
 on the three native and interpreter arms after that correction.
+
+[observed] Stock Rust rejected the first HDR assertion in
+check_sides. Linear Rec. 2100 white converted to linear sRGB at
+[4.000000000000005, 3.9999999999999964, 4.0]. The comparison now
+checks every output bit against the converted source half. This
+retains the out-of-gamut test, including the negative green channel
+on the Display P3 half. The 151 focused tests and both copies of
+the vector example passed with the side adapter.

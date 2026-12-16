@@ -4,3 +4,4 @@ paint.lsrk
 border.lsrk
 links.lsrk
 layers.lsrk
+sides.lsrk

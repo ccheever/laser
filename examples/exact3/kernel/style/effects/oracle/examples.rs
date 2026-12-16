@@ -215,6 +215,36 @@ fn color_test() {
         }
     }
 }
+fn check_sides() {
+    let mut s = StyleProps::default();
+    s.border_style_top = BorderStyle::Inset;
+    s.border_style_right = BorderStyle::Inset;
+    s.border_style_bottom = BorderStyle::Inset;
+    s.border_style_left = BorderStyle::Inset;
+    let current = ColorValue::Fixed(Color(0xff0000ff));
+    let painted = s.border_colors(current);
+    assert_eq!(painted[0], ColorValue::Fixed(Color(0x9a9a9aff)));
+    assert_eq!(painted[1], ColorValue::Fixed(Color(0xeeeeeeff)));
+    assert_eq!(painted[0], painted[3]);
+    assert_eq!(painted[1], painted[2]);
+    s.border_style_left = BorderStyle::Solid;
+    s.border_color_top = ColorValue::parse_light_dark("CanvasText");
+    s.border_color_right = Some(ColorValue::Profiled(42));
+    s.border_color_bottom = st::wide::parse_wide(
+        "light-dark(color(display-p3 1 0 0), color(rec2100-linear 4 4 4))",
+    );
+    let colors = s.border_colors(current);
+    assert_eq!(colors[0], ColorValue::LightDark(Color(0x545454ff), Color(0xabababff)));
+    assert_eq!(colors[1], ColorValue::Profiled(42));
+    let ColorValue::Wide(id) = colors[2] else { panic!("lost wide color") };
+    let value = st::wide::wide(id).unwrap();
+    assert!(value.light.c[1] < 0.);
+    let Some(ColorValue::Wide(original)) = s.border_color_bottom else { panic!("missing source") };
+    let source = st::wide::wide(original).unwrap().dark.unwrap();
+    assert_eq!(value.dark.unwrap().c.map(f64::to_bits), source.linear_srgb().map(f64::to_bits));
+    assert_eq!(colors[3], current);
+}
+
 fn main() {
     assert_eq!(BackdropFilter::check("none").unwrap_err(),
         "`backdrop-filter` is not linked into this artifact (LLP 1053.000 §2)");
@@ -295,5 +325,7 @@ fn main() {
             }
         }
     }
+    check_sides();
     color_test();
 }
+

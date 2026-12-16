@@ -1,0 +1,58 @@
+// External requests use tag 7 for a fallback, 8 for a wide lookup.
+// Event 1 supplies a fallback. Event 2 supplies a newly interned wide
+// shade, or the absence tag if the registry could not retain it.
+@export_abi
+fn ks_fx_border(style,side: u32,authored,current: KsPackedColor,event: u32,reply: KsPackedColor) -> KsPackedColor:
+	let bad=KsPackedColor(tag: 9,bits: 0)
+	if style>5 or side>3: return bad
+	if authored.tag!=7 and not ks_color_valid(authored): return bad
+	if style!=3:
+		if authored.tag!=7: return authored
+		if not ks_color_valid(current): return bad
+		return current
+	let shadowed=side==0 or side==3
+	var base=authored
+	if base.tag==7:
+		return KsPackedColor(tag: 0,bits: as_u64(ks_fx_shade(rgba: 0,present: false,shadowed:)))
+	if base.tag==6: return base
+	if base.tag==4:
+		if event==0: return KsPackedColor(tag: 8,bits: base.bits)
+		if event==2:
+			if reply.tag==7: return base
+			if not ks_color_valid(reply): return bad
+			return reply
+		if event==3: return KsPackedColor(tag: 7,bits: 0)
+	if base.tag>1:
+		if event==0: return KsPackedColor(tag: 7,bits: 0)
+		if event!=1 or not ks_color_valid(reply): return bad
+		base=reply
+		if base.tag>1: return base
+	let light=ks_fx_shade(rgba: as_u32(base.bits),present: true,shadowed:)
+	var dark: u32=0
+	if base.tag==1:
+		dark=ks_fx_shade(rgba: as_u32(base.bits>>32),present: true,shadowed:)
+	return ks_color_pack(tag: base.tag,a: light,b: dark,c: 0,d: 0)
+
+@export_abi
+fn ks_fx_inset_css(side: u32,wide: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if side>3 or (wide.len!=5 and wide.len!=10): return 0
+	var p: u64=0
+	if wide.len==10: p=num_bytes(edit dst:,pos: p,s: b"light-dark(")
+	for i in 0..<wide.len/5:
+		let at=5*i
+		if wide[at+4]>17: return 0
+		let v=ColorTriple(x: f64_from_bits(wide[at]),y: f64_from_bits(wide[at+1]),z: f64_from_bits(wide[at+2]))
+		let linear=color_to_linear_srgb(space: as_u32(wide[at+4]),v:)
+		var rgb: FixedArray[f64,3]=fixed_new()
+		rgb[0]=linear.x
+		rgb[1]=linear.y
+		rgb[2]=linear.z
+		if not ks_fx_wide(shadowed: side==0 or side==3,edit rgb: rgb.as_mut_slice()): return 0
+		let shade=ColorWide(x: rgb[0],y: rgb[1],z: rgb[2],alpha: f64_from_bits(wide[at+3]),space: COLOR_LINEAR,missing: 0)
+		var text: FixedArray[u8,160]=fixed_new()
+		let n=color_css(v: shade,edit output: text.as_mut_slice())
+		if n==0: return 0
+		if i!=0: p=num_bytes(edit dst:,pos: p,s: b", ")
+		p=num_bytes(edit dst:,pos: p,s: text.as_slice().take(n))
+	if wide.len==10: p=num_byte(edit dst:,pos: p,c: 41)
+	return p

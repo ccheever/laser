@@ -9,6 +9,7 @@ def tests():
     text=(here/'replay.lsrk').read_text()
     text+='\n'+(here/'links.lsrk').read_text()
     text+='\n'+(here/'layers.lsrk').read_text()
+    text+='\n'+(here/'sides.lsrk').read_text()
     marker='if not ks_fx_check_paint'
     text=text.replace(marker, 'if not ks_fx_check_layers(kind: m-10,s:,r: body.tail(a+b).take(c),w:): return false\n\t\t\t'+marker)
     for i in range(0,len(vectors),24):

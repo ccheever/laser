@@ -11,11 +11,15 @@ def install(root,integrated):
     web=web.replace('target_arch = "wasm32"','all()')
     (path/'fx_web.rs').write_text(web)
     s=(path/'border.rs').read_text()
-    a=s.index('let mut c = w.linear_srgb();')+len('let mut c = w.linear_srgb();')
-    b=s.index('exact_color::Wide {',a)
+    if integrated:
+        components='assert!(laser_style::ks_fx_wide(shadowed,&mut c).unwrap());'
+    else:
+        a=s.index('let mut c = w.linear_srgb();')+len('let mut c = w.linear_srgb();')
+        b=s.index('exact_color::Wide {',a)
+        components=s[a:b]
     with (path.parent/'style.rs').open('a') as f:
         f.write('\n#[doc(hidden)] pub mod fx_web;\n')
-        f.write('#[doc(hidden)] pub fn ks_fx_components(mut c:[f64;3],shadowed:bool)->[f64;3]{\n'+s[a:b]+'c\n}\n')
+        f.write('#[doc(hidden)] pub fn ks_fx_components(mut c:[f64;3],shadowed:bool)->[f64;3]{\n'+components+'c\n}\n')
     # Log real color requests and replies in the fixed-vector example.
     # The observer returns the unmodified option and is off otherwise.
     import re

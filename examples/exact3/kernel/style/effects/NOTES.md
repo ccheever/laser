@@ -80,3 +80,14 @@ the unpublished prefix and restart. Keep rows and colors live until
 the final read. Success returns row tag 19, 21, 27 or 29 for box,
 glyph, palette or width with the count in bits. ks_fx_layer projects
 a row, using 8 for absent color and 7 for bad index.
+
+## Border color events
+
+ks_fx_border takes style in STYLES order, clockwise side from zero,
+authored color (7 if absent), current color, event 0 and an empty
+reply. Response 7 requests the source fallback as event 1. Response
+8 requests a wide lookup. Send event 3 if missing. Otherwise send
+the halves as five u64 words each (component bits, alpha bits and
+space) to ks_fx_inset_css. Ask the wide registry to intern that CSS.
+Event 2 supplies the new color or absence at capacity. Tag 9 is
+a malformed input. All other replies are finished packed colors.

@@ -19,10 +19,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/effects-run/abi/slice.rs -Lnative=$CARGO_TARGET_DIR/effects-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/effects-run/abi"
     ],
     "native64": {
-      "approved": 630,
-      "residual": 387,
-      "functions": 134,
-      "verified": 69
+      "approved": 1000,
+      "residual": 483,
+      "functions": 226,
+      "verified": 145
     }
   },
   "rung2": {
@@ -30,7 +30,7 @@
       "$LASER test $CARGO_TARGET_DIR/effects-run/slice.lsrk --json",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/effects-run/abi --extern=laser_style=$CARGO_TARGET_DIR/effects-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/effects-run/abi --extern=laser_style=$CARGO_TARGET_DIR/effects-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/effects-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example effects"
     ],
-    "passed": 149,
+    "passed": 151,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
