@@ -60,6 +60,23 @@ fn main() {
         let i=exact_kernel_style::generated::SYMBOL_ROLES.iter().position(|s| *s==stock::role(name)).unwrap();
         println!("R\t{name}\t{i}");
     }
+    let mut seed=119u32;
+    let roles=exact_kernel_style::generated::SYMBOL_ROLES;
+    let mut checked=0;
+    for _ in 0..std::env::var("GALLERY_COUNT").ok().map(|s|s.parse::<usize>().unwrap()).unwrap_or(1_000_000) {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let mut prop=roles[(seed>>8) as usize%roles.len()].to_string();
+        match seed%5 {
+            0=>prop.push(char::from_u32(seed%0x110000).unwrap_or('\u{fffd}')),
+            1=>prop=prop.replace('.',"_"),
+            2=>prop=prop.replace('_',"."),
+            3=>prop.push_str("\0\n"),
+            _=>{},
+        }
+        assert_eq!(adapted::role(&prop),stock::role(&prop),"{prop:?}");
+        checked+=1;
+    }
+    eprintln!("seed 119 roles {checked}");
     for (name,source) in include!("fixtures.in") {
         let file=contract_syntax::parse(source).unwrap_or_else(|e|panic!("{name}: {e:?}"));
         actions(&file);
@@ -93,5 +110,6 @@ fn actions(file:&File) {
 mod bridge {
     pub use super::{sinks as inert,handler,tree};
     pub mod actions;
+    pub mod bindings;
 }
 #[path="adapted.rs"] mod adapted;

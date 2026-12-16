@@ -85,12 +85,12 @@ def main():
     if sys.argv[1:]==['bench']:
         import capture
         capture.events(repo,work)
-        for m in ('inert','handler','actions','previews','options','inspection'):
+        for m in ('inert','handler','actions','bindings','previews','options','inspection'):
             build(m)
         capture.prepare(rust,work,repo)
         capture.preview(rust,work,repo)
         capture.inspection(rust,work,repo)
-        rustc('inert_cases','inert_cases','-Lnative=.','-lstatic=handler','-lstatic=inert','-lstatic=actions',
+        rustc('inert_cases','inert_cases','-Lnative=.','-lstatic=handler','-lstatic=inert','-lstatic=actions','-lstatic=bindings',
               deps=('contract_syntax','contract_types','exact_kernel_style','contract_lower'))
         rustc('preview_cases','preview_cases','-Lnative=.','-lstatic=options','-lstatic=previews',deps=('contract_syntax','serde_json'))
         rustc('view_cases','view_cases','-Lnative=.','-lstatic=inspection',deps=('contract_syntax','serde_json','exact_kernel_style'))
@@ -115,17 +115,22 @@ def main():
     from retained import checked_audit
     from integration import suites
     capture.events(repo,work)
-    for name in ('inert','handler','actions','previews','options'):
+    for name in ('inert','handler','actions','bindings','previews','options'):
         build(name)
     capture.prepare(rust,work,repo)
-    rustc('inert_cases','inert_cases','-Lnative=.','-lstatic=handler','-lstatic=inert','-lstatic=actions',
+    rustc('inert_cases','inert_cases','-Lnative=.','-lstatic=handler','-lstatic=inert','-lstatic=actions','-lstatic=bindings',
           deps=('contract_syntax','contract_types','exact_kernel_style','contract_lower'))
     lines=run(2,'inert',['./inert_cases']).splitlines(keepends=True)
+    seed=[s for s in lines if s.startswith('seed 119 roles ')]
+    assert len(seed)==1 and int(seed[0].split()[3])>=1000000
+    evidence['rungs']['2'][-1]['seeded_roles']=int(seed[0].split()[3])
+    lines.remove(seed[0])
     graph=''.join(s for s in lines if s[0].isdigit())
     actions=''.join(s for s in lines if not s[0].isdigit())
     transcript('inert/graph',graph)
     assert actions==(oracle/'inert/actions.tsv').read_text()
     evidence['rungs']['2'][-1]['role_and_action_cases']=len(actions.splitlines())
+    replay('bindings',batch.bindings(graph,actions))
     capture.preview(rust,work,repo)
     rustc('preview_cases','preview_cases','-Lnative=.','-lstatic=options','-lstatic=previews',deps=('contract_syntax','serde_json'))
     options=run(2,'previews',['./preview_cases'])
@@ -174,7 +179,7 @@ def main():
     replay('placement',vectors.placement(paths))
     from negative import controls
     controls()
-    for name in ('cells','catalog','inert','handler','actions','previews','options','gallery','inspection','generate','placement'):
+    for name in ('cells','catalog','inert','handler','actions','bindings','previews','options','gallery','inspection','generate','placement'):
         checked_audit(name)
     from joins import run_audits
     run_audits()

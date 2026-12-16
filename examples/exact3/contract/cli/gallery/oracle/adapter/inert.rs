@@ -1,6 +1,6 @@
 use contract_syntax::{Component,File};
 use std::collections::HashSet;
-use super::bridge::{actions as act,handler,inert,tree::Tree};
+use super::bridge::{actions as act,bindings,handler,inert,tree::Tree};
 
 fn signature(c:&Component,file:&File,prop:&str)->Vec<u32>{
     let mut t=Tree::new(&file.components,Some(file));
@@ -13,55 +13,69 @@ fn signature(c:&Component,file:&File,prop:&str)->Vec<u32>{
     sig
 }
 
-fn write(mut f: impl FnMut(&mut [u8])->i64)->String {
-    let mut dst=vec![0;128];
-    loop {
-        let n=f(&mut dst);
-        if n==-1 && dst.len()<u32::MAX as usize {
-            dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize),0);
-            continue;
-        }
-        dst.truncate(n.try_into().unwrap());
-        return String::from_utf8(dst).unwrap();
-    }
-}
-
 #[derive(Default)]
 pub(super) struct Inert {
     pairs:Vec<u32>,
     starts:Vec<u32>,
-    order:Vec<u32>,
     names:Vec<String>,
+    declarations:String,
 }
 
 impl Inert {
     pub(super) fn new<'a>(components: impl IntoIterator<Item=&'a Component>,file:&File,
                           taken:&mut HashSet<String>)->Self {
-        let mut s=Self::default();
-        s.starts.push(0);
+        let mut tree=Tree::new(&file.components,Some(file));
+        let mut queries=Vec::new();
         for c in components {
+            let key=tree.id(&c.name);
             for p in &c.props {
-                s.pairs.extend(signature(c,file,&p.name));
-                s.starts.push(s.pairs.len().try_into().unwrap());
+                queries.extend([key,tree.id(&p.name)]);
             }
         }
-        s.order.resize(s.starts.len(),0);
-        let n=act::cli_inert_new(&s.pairs,&s.starts,&mut s.order).unwrap();
-        s.order.truncate(n.try_into().unwrap());
-        s.names.resize(s.starts.len(),String::new());
-        // Names are reserved in encounter order before sorted publication.
-        let mut first=s.order.clone();
-        first.sort_unstable();
-        for i in first {
-            let stem=write(|dst|act::cli_inert_stem(s.signature(i),dst).unwrap());
-            s.names[i as usize]=super::unique(&stem,taken);
+        let count=queries.len()/2;
+        let mut starts=vec![0;count+1];
+        let mut pairs=vec![0;count];
+        let grow=|size:usize| {
+            let n=size.max(1).saturating_mul(2).min(u32::MAX as usize);
+            assert!(n>size);
+            n
+        };
+        loop {
+            let n=bindings::cli_inert_collect(&tree.words,&tree.offsets,&tree.text,&queries,
+                                               &mut pairs,&mut starts).unwrap();
+            if n!=-1 { pairs.truncate(n.try_into().unwrap()); break; }
+            pairs.resize(grow(pairs.len()),0);
         }
-        s
-    }
-
-    fn signature(&self,i:u32)->&[u32] {
-        let n=i as usize;
-        &self.pairs[self.starts[n] as usize..self.starts[n+1] as usize]
+        let mut names=vec![String::new();count];
+        let mut bytes=Vec::new();
+        let mut ends=Vec::new();
+        for key in taken.iter() {
+            bytes.extend_from_slice(key.as_bytes());
+            ends.push(bytes.len().try_into().unwrap());
+        }
+        let prefix=bytes.len();
+        let initial=ends.len();
+        ends.resize(initial+count,0);
+        bytes.resize(prefix.saturating_add(128).min(u32::MAX as usize),0);
+        let mut ids=vec![0;count];
+        let mut order=vec![0;count];
+        let mut out=vec![0;128];
+        let n=loop {
+            let n=bindings::cli_inert_publish(&pairs,&starts,initial.try_into().unwrap(),
+                            &mut bytes,&mut ends,&mut order,&mut ids,&mut out).unwrap();
+            if n!=-1 {break u64::try_from(n).unwrap();}
+            if bytes.len()<u32::MAX as usize {bytes.resize(grow(bytes.len()),0);}
+            out.resize(grow(out.len()),0);
+        };
+        let mut pos=prefix;
+        for (id,&end) in ids.into_iter().zip(&ends[initial..]).take((n>>32) as usize) {
+            let name=std::str::from_utf8(&bytes[pos..end as usize]).unwrap().to_owned();
+            taken.insert(name.clone());
+            names[id as usize]=name;
+            pos=end as usize;
+        }
+        out.truncate(n as u32 as usize);
+        Self{pairs,starts,names,declarations:String::from_utf8(out).unwrap()}
     }
 
     pub(super) fn action(&self,c:&Component,file:&File,prop:&str)->String {
@@ -71,10 +85,7 @@ impl Inert {
     }
 
     pub(super) fn declarations(&self)->String {
-        self.order.iter().map(|&i| {
-            let name=&self.names[i as usize];
-            write(|dst|act::cli_inert_declarations(name.as_bytes(),self.signature(i),dst).unwrap())
-        }).collect()
+        self.declarations.clone()
     }
 }
 

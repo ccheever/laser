@@ -333,3 +333,20 @@ on input 0xffe3b294. The host returned 0xfffc765280000000 and K returned
 fixed it. The 17 inspection replays include both infinities, a subnormal
 and the original failure. This is a tested arm64 result. Other targets
 must repeat the comparison before adoption.
+
+## Inert name publication
+
+[observed] The adapter previously rebuilt a syntax tree for every
+initial signature, sorted a clone of the order in Rust, and called
+back into K for each stem and declaration. One collect call now borrows
+the tree and one publication call stores reservations in a K arena,
+chooses suffixes and assembles the complete declaration text. Both can
+retry if the host publication loan is short. The collision prefix and
+all first occurrences are checked against the unmodified Inert methods.
+The reduced run reproduced 102 graph cases and 115 role or action
+records plus 512 generated roles. Eight batch replays passed in all
+four modes. Lean rejected the single large publication function at
+its loop cutpoints. Splitting reservation from rendering verified.
+The syntax projection still depends on the host file and its node
+types. The fixed internal buffers cover the closed provider roster,
+which allows at most eight explicit and six event parameters.

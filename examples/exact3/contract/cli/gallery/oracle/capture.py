@@ -6,6 +6,7 @@ import shutil
 
 def prepare(rust,work,repo):
     (work/'bridge').mkdir(exist_ok=True)
+    shutil.copyfile(work/'abi/bindings.rs',work/'bridge/bindings.rs')
     shutil.copyfile(work/'abi/actions.rs',work/'bridge/actions.rs')
     shutil.copyfile(repo/'oracle/adapter/inert.rs',work/'adapted.rs')
     src=rust/'contract/cli'

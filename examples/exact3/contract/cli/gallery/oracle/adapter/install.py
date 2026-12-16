@@ -27,7 +27,7 @@ def install(src,work):
 """+text[end:]
     abi=src/'abi'
     abi.mkdir(exist_ok=True)
-    modules=['catalog','inert','handler','actions','previews']
+    modules=['catalog','inert','handler','actions','bindings','previews']
     preview=src/'previews.rs'
     options=(here/'preview_options.rs').read_text()
     body=replace(preview.read_text(),'parse_preview_options',options)
@@ -44,7 +44,7 @@ def install(src,work):
     preview.write_text(body+'\nuse cli_k::{previews as kpreview,options as koptions};\n')
     shutil.copyfile(here/'inert.rs',src/'gallery/inert.rs')
     shutil.copyfile(here/'tree.rs',abi/'tree.rs')
-    (abi/'mod.rs').write_text('pub use cli_k::{inert,actions,handler};\npub mod tree;\n')
+    (abi/'mod.rs').write_text('pub use cli_k::{inert,actions,bindings,handler};\npub mod tree;\n')
     for name in ('literal','unique','line_of'):
         text=replace(text,name,'')
     start=text.index('    let fields: Vec<&[u8]> = listed.stdout')

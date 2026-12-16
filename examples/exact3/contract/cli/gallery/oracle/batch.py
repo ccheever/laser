@@ -55,3 +55,77 @@ def options(rows):
             lines+=[f'if {name}[{j}]!={v}: return false' for j,v in enumerate(values)]
         code+=test('options_'+str(i),lines)
     return code.replace('\tfacets no_gc, fuel\n','')
+
+
+def bindings(graph,actions):
+    code='from "bindings.lsrk" import cli_inert_collect, cli_inert_publish\n'
+    trees={}
+    for line in graph.splitlines():
+        c,p,t,o,s,r=line.split('\t')
+        trees.setdefault((t,o,s),[]).append((int(c),int(p),json.loads(r)[3]))
+    for i,(key,rows) in enumerate(trees.items()):
+        if i and not any(r[2] for r in rows): continue
+        tree,offsets,text=map(json.loads,key)
+        query=[]
+        packed=[]
+        starts=[0]
+        for c,p,sig in rows:
+            query.extend([c,p])
+            packed+=sig
+            starts.append(len(packed))
+        lines=words('tree',tree)+words('offsets',offsets)+words('q',query)
+        lines+=[f'var starts: FixedArray[u32, {len(starts)}]=fixed_new()',
+                f'var pairs: FixedArray[u32, {max(1,len(packed))}]=fixed_new()']
+        call=f'cli_inert_collect(tree: tree.as_slice(), offsets: offsets.as_slice(), text: {literal(text)}, queries: q.as_slice(), edit pairs: pairs.as_mut_slice(), edit starts: starts.as_mut_slice())'
+        lines+=[f'if {call}!={len(packed)}: return false']
+        for name,values in [('starts',starts),('pairs',packed)]:
+            lines+=[f'if {name}[{j}]!={v}: return false' for j,v in enumerate(values)]
+        for buf,n in [('starts',len(starts)),('pairs',len(packed))]:
+            if n:
+                short=call.replace(buf+'.as_mut_slice()',buf+f'.as_mut_slice().take_mut({n-1})')
+                lines+=[f'if {short}!=-1: return false']
+        odd=call.replace('q.as_slice()','q.as_slice().take(1)')
+        lines+=[f'if {odd}!=-2: return false']
+        code+=test('collect_'+str(i),lines)
+    for i,row in enumerate(actions.splitlines()):
+        if not row.startswith('A\t'): continue
+        sigs,labels,decl=map(json.loads,row.split('\t')[1:])
+        if not decl and i!=next(j for j,r in enumerate(actions.splitlines()) if r.startswith('A\t')): continue
+        starts=[0]
+        pairs=[]
+        for sig in sigs:
+            pairs+=sig
+            starts.append(len(pairs))
+        ids=[j for j,label in enumerate(labels) if label!='noop' and labels.index(label)==j]
+        order=[labels.index(d.split('(')[0].split()[-1]) for d in decl.splitlines()]
+        assert sorted(order)==ids
+        prefix=b'noop_boolnoop_bool_2'
+        text=prefix
+        ends=[9,len(prefix)]
+        for j in ids:
+            text+=labels[j].encode()
+            ends.append(len(text))
+        dst=decl.encode()
+        n=len(ids)
+        lines=words('pairs',pairs)+words('starts',starts)
+        lines+=[f'var ids: FixedArray[u32, {max(1,n)}]=fixed_new()',
+                f'var order: FixedArray[u32, {max(1,n)}]=fixed_new()',
+                f'var ends: FixedArray[u32, {len(ends)}]=fixed_new()',
+                f'var names: FixedArray[u8, {len(text)}]=fixed_new()',
+                f'var dst: FixedArray[u8, {max(1,len(dst))}]=fixed_new()',
+                'ends[0]=9','ends[1]=20','let prefix='+literal(prefix),
+                'for j in 0..<20:','\tnames[j]=prefix[j]']
+        call=f'cli_inert_publish(pairs: pairs.as_slice().take({len(pairs)}), starts: starts.as_slice(), taken: 2, edit names: names.as_mut_slice(), edit ends: ends.as_mut_slice(), edit order: order.as_mut_slice(), edit ids: ids.as_mut_slice(), edit dst: dst.as_mut_slice())'
+        for buf,limit in [('names',len(text)),('ends',len(ends)),('order',n),('ids',n),('dst',len(dst))]:
+            if n:
+                short=call.replace(buf+'.as_mut_slice()',buf+f'.as_mut_slice().take_mut({limit-1})')
+                lines+=[f'if {short}!=-1: return false']
+        lines+=[f'if {call}!={(n<<32)+len(dst)}: return false']
+        for name,values in [('ids',ids),('order',order),('ends',ends)]:
+            lines+=[f'if {name}[{j}]!={v}: return false' for j,v in enumerate(values)]
+        if dst: lines+=[f'if not dst.as_slice().eq_at(0,{literal(dst)}): return false']
+        lines+=[f'if not names.as_slice().eq_at(0,{literal(text)}): return false']
+        lines+=[f'if {call.replace("taken: 2","taken: 999")}!=-2: return false',
+                'ends[1]=999',f'if {call}!=-2: return false']
+        code+=test('publish_'+str(i),lines)
+    return code.replace('\tfacets no_gc, fuel\n','')
