@@ -1577,3 +1577,23 @@ corrected the edits to change the multiplication. The focused replay
 refused 21 prediction edits covering all 20 initial survivors and
 both signs of the two additions in the trace. It also refused ten
 edits in the staged wake and bound operation.
+
+## Shared rerun and next Broad probes
+
+After the math import fix, the isolated shared rerun passed 122
+tests across 38 modules on optimized native, sanitized native,
+Pilot and release Wasm. The test clients rejected 122 precondition
+violations and three changes to allocation failure handling. The sum
+of Lean counts over these separate clients was 1,377 approved and
+276 residual on each target. This sum counts reused providers more
+than once. The recorded file digests, pack join and search join all
+match this checkout. Geometry also compiled its native integration
+library with P3ResidentTree linked in.
+
+The first cold cursor sweep rejected 113 of 114 edits with no timeout.
+The comparison at cold.lsrk line 65 missed a buffer filled exactly to
+its end. The staged replay now passes a one-element view containing
+one live id. The proxy shape sample recorded 52 additional rows,
+including 14 successes, two nonfinite reaches and 36 sweep refusals
+with the bound and binary64 value. Wasm replay passed all 1,712
+rows in the staged build.
