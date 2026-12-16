@@ -100,3 +100,47 @@ frame's command count, written and retained byte totals, epoch,
 queue length and next block row. An initialized loan holds 36 bytes
 per slot. Rebuild asks once per level before publishing that level.
 No queue operation stores a pixel buffer.
+
+## Integrated timing rule
+
+Use the Pool registration from tests/mips.rs. Time 2,048 warm
+write_layer_mip and upload calls with a 16-byte payload, checking
+the returned bytes, command count and completion on every iteration.
+Run three warmups and 21 rotating triples of shipping Rust, the
+combined K renderer and a second Rust control. The matched algorithm
+here is the stock public write and immediate upload. Report the paired
+median and bootstrap interval against the first Rust arm and the
+control noise. Exclude compilation, process startup, device execution
+and registration. Keep the optimized packing comparison separate.
+
+## Paired measurements at 3214567e
+
+[observed] The packing triples in packing-current.csv have medians
+of 9.160 ms stock, 5.317 ms K and 0.239 ms checked specialized Rust.
+The paired K changes are −42.3% [−62.4%, −41.9%] and +1,979.0%
+[+1,821.5%, +2,291.3%]. Both Rust arms and K received the same input
+and produced digest 4543511953642580211. The section uses a 16 KiB
+source and 16 KiB reusable destination, with no per-call buffer growth.
+
+[observed] upload-current.csv has medians of 262,750 ns stock,
+345,167 ns combined K and 263,083 ns stock control for 2,048
+operations. K took 30.3% longer [2.6%, 41.6%]. The Rust repeat
+changed by −6.5% [−22.4%, 0.4%]. All 63 timed invocations produced
+digest 8081711091366233088. Both queues held four 36-byte regions
+after warmup. Both kept 168 producer bytes and published 16 payload
+bytes and one command per iteration. These are payload and capacity
+measurements. Allocator metadata, peak RSS, temporary binding costs
+and GPU memory remain unmeasured.
+
+[inferred] The repeated call crosses multiple FFI boundaries, including
+the renderer and registration slots of other groups. This comparison
+cannot isolate the queue cost. No parity or adoption claim. In a
+separate profiling pass, measure dispatch, loan checks, row copy and
+compaction separately, then rerun the same end-to-end triples. The
+contiguous queue still shifts live rows after a partial drain. No
+performance case yet for a new queue primitive.
+
+The explicit prefix workaround and alternatives are in mutable-rows.rfc.md.
+Keep the current loan model. Shared dependencies are the lead's
+gpu/device helpers and storage's imported game-data tree. No new
+external crate, generated Rust table or local math implementation.

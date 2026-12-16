@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sampler.lsrk	10	1	==	!=	refused	1	if kind==0 or kind==3:
+sampler.lsrk	10	1	kind==0 or kind==3	true	refused	1	if kind==0 or kind==3:
+sampler.lsrk	10	1	or	and	refused	1	if kind==0 or kind==3:
+sampler.lsrk	10	1	kind==0 or kind==3	false	refused	1	if kind==0 or kind==3:
+sampler.lsrk	10	1	==	!=	refused	0	if kind==0 or kind==3:
+sampler.lsrk	10	3	0	1	refused	1	if kind==0 or kind==3:
+sampler.lsrk	10	3	3	4	refused	1	if kind==0 or kind==3:
+sampler.lsrk	10	3	3	2	refused	1	if kind==0 or kind==3:
+sampler.lsrk	11	3	0	1	refused	1	a=0
+sampler.lsrk	12	3	0	1	refused	1	m=0
+sampler.lsrk	13	1	!=	==	refused	1	if kind!=2: n=1
+sampler.lsrk	13	1	kind!=2	true	refused	1	if kind!=2: n=1
+sampler.lsrk	13	1	kind!=2	false	refused	1	if kind!=2: n=1
+sampler.lsrk	13	3	1	0	refused	1	if kind!=2: n=1
+sampler.lsrk	13	3	1	2	refused	1	if kind!=2: n=1
+sampler.lsrk	14	1	kind==3	true	refused	1	if kind==3: compare=1
+sampler.lsrk	14	1	kind==3	false	refused	1	if kind==3: compare=1
+sampler.lsrk	14	1	==	!=	refused	1	if kind==3: compare=1
+sampler.lsrk	14	3	3	2	refused	1	if kind==3: compare=1
+sampler.lsrk	16	1	status!=0	false	refused	1	if status!=0: return as_u64(status)
+sampler.lsrk	16	1	status!=0	true	refused	1	if status!=0: return as_u64(status)
+sampler.lsrk	16	1	!=	==	refused	0	if status!=0: return as_u64(status)
+sampler.lsrk	16	3	0	1	refused	1	if status!=0: return as_u64(status)
+sampler.lsrk	17	2	|	&	refused	0	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	2	|	&	refused	0	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	2	<<	>>	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	2	<<	>>	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	2	<<	>>	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	2	<<	>>	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	2	|	&	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	2	|	&	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	2	<<	>>	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	3	8	7	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	3	10	9	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	3	12	13	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	3	8	9	refused	1	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	17	3	11	12	refused	0	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+sampler.lsrk	18	2	<<	>>	refused	1	return (as_u64(binding)<<32)|as_u64(fields)
+sampler.lsrk	18	2	|	&	refused	1	return (as_u64(binding)<<32)|as_u64(fields)
+sampler.lsrk	18	3	32	31	refused	1	return (as_u64(binding)<<32)|as_u64(fields)

@@ -40,7 +40,7 @@ for ledger in root.glob('*/coverage.csv'):
 sys.path[:0] = [str(root/'oracle'), str(root/'oracle/adapter')]
 import join
 import overlay
-import bypass
+import pool
 
 commands = []
 def run(*args, cwd=work, label=None, env=None):
@@ -56,8 +56,15 @@ def run(*args, cwd=work, label=None, env=None):
 
 join.work = work
 graph = join.join(join.manifest()[0])
-tree, digest = overlay.prepare(run,work,rust,target,laser,trace=True)
+timing = sys.argv[1:]==['bench']
+stock = pool.compile_pool(run,work,rust,os.environ.copy(),'stock')
+tree, digest = overlay.prepare(run,work,rust,target,laser,trace=not timing)
 os.environ['CARGO_TARGET_DIR'] = str(target/'assets-integration')
+joined = pool.compile_pool(run,work,tree,os.environ.copy(),'joined')
+if timing:
+    pool.bench(work,stock,joined)
+    sys.exit()
+pool_routes = pool.check(work,stock,joined)
 game = tree/'game'
 base = ['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core']
 print('Running both suites',flush=True)
@@ -90,7 +97,14 @@ for name,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^succes
     for entry in entries.intersection(re.findall(r'ENTERED (rc_\w+)',body)):
         routes.setdefault(entry,[]).append(('ADAPTER:' in body, name))
 exe = Path(re.search(r'Running tests/suite.rs \((.*)\)',trace)[1])
-witnesses = {}
+witnesses = pool_routes
+unit = Path(re.search(r'Running unittests src/lib.rs \((.*exact_game_render_core-[0-9a-f]+)\)',log)[1])
+control = 'seeded_sorted_vector_geometry_reaches_is_refused'
+assert 'test result: ok. 1 passed' in run(unit,control,cwd=game/'render-core')
+negative = subprocess.run([unit,control],env=dict(os.environ,RC_CHECK_CALL='rc_assets_cache'),
+                          cwd=game/'render-core',text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+assert negative.returncode and 'BYPASSED rc_assets_cache' in negative.stdout and 'test result: FAILED' in negative.stdout
+witnesses['rc_assets_cache']=control
 for entry,choices in sorted(routes.items()):
     for _,name in sorted(choices):
         p = subprocess.run([exe,'--exact',name,'--test-threads=1'],cwd=game/'render-core',
@@ -106,6 +120,7 @@ report = dict(commands=commands,archive_sha256=digest,source_sha256=graph['sha25
               lean={arch:{k:v for k,v in graph[arch].items() if k!='residuals_by_function'}
                     for arch in ('native64','wasm32')})
 (work/'integration.json').write_text(json.dumps(report,indent=2)+'\n')
+assert set(witnesses)==entries,sorted(entries-witnesses.keys())
 evidence = assets/'evidence.json'
 data = json.loads(evidence.read_text())
 data['rungs']['3'] = report

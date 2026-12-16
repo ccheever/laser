@@ -352,6 +352,8 @@ pub fn test_rc_assets_queue() -> bool:
 	if rc_assets_commit(edit rows: q.as_mut_slice(),used: 1,done: 0,prior: 0,next: 2,total: 3)!=0: return false
 	if rc_assets_commit(edit rows: q.as_mut_slice(),used: 1,done: 0,prior: 2,next: 1,total: 3)!=0xffffffff: return false
 	if q[0].row!=2: return false
+	if rc_assets_drain(edit rows: q.as_mut_slice(),used: 3,done: 0)!=3: return false
+	if rc_assets_drain(edit rows: q.as_mut_slice(),used: 0,done: 0)!=0: return false
 	if rc_assets_drain(edit rows: q.as_mut_slice(),used: 4,done: 1)!=0xffffffff: return false
 	if rc_assets_drain(edit rows: q.as_mut_slice(),used: 1,done: 2)!=0xffffffff: return false
 	if rc_assets_rebuild(edit rows: q.as_mut_slice(),used: 1,limit: 4,slot: 1,array: 1,mip: 0,width: 1,height: 1,layers: 1,widest: 1)!=0xffffffffffffffff: return false

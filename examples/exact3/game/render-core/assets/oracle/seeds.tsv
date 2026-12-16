@@ -25,7 +25,7 @@ done	plan[7]=1	plan[7]=0
 copy	dst[at+j]=src[offset+j]	dst[at+j]=0
 upload	dst[offset+j]=src[at+j]	dst[offset+j]=0
 lookup	rows[mid].key<key	rows[mid].key<=key
-cache_move	rows[dst]=rows[dst-1]	rows[dst]=rows[dst]
+cache_move	let moves=used-lo	let moves=used-used
 invalidate	status==2 or status==4	status==2
 arrival	as_u64(first+count)	as_u64(first)
 promotion	if ids.len<2: return 16	if ids.len<3: return 16

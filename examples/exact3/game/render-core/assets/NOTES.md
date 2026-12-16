@@ -13,3 +13,13 @@ No change to types.lsrk is needed.
 
 The group manifest counts the empty terminal row. The assigned brief
 counts newlines. Please accept either convention after checking the pin.
+
+The updated assets/mutation-survivors.tsv contains six equivalent
+edits. Merge those rows into the root survivor list on adoption.
+The live index uses gd_pack and gd_op supplied through storage/index.lsrk
+and the storage adapter's Index<T>. The lead's ordered RcReach rows
+are a checked control. Please preserve the AVL implementation or an
+equivalent bound for descending inserts in tests/unit/reaches.rs.
+The K adapter also needs the world and overlay scope sets, nested
+backing for the registration's geometry and the producer pixel
+and typed device command interfaces. A scalar seat alone is insufficient.

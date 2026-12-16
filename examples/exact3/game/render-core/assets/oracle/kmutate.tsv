@@ -1,4 +1,84 @@
 file	line	was	became	result	reason
+assets/cache.lsrk	10	>	>=	refused	-
+assets/cache.lsrk	10	or	and	refused	-
+assets/cache.lsrk	10	used>rows.len or first>elements or count>elements-first	true	refused	-
+assets/cache.lsrk	10	>	>=	refused	-
+assets/cache.lsrk	10	or	and	refused	-
+assets/cache.lsrk	10	>	>=	refused	-
+assets/cache.lsrk	10	used>rows.len or first>elements or count>elements-first	false	refused	-
+assets/cache.lsrk	14	<	<=	refused	-
+assets/cache.lsrk	15	lo>=hi	true	refused	-
+assets/cache.lsrk	15	>=	>	refused	-
+assets/cache.lsrk	15	lo>=hi	false	refused	-
+assets/cache.lsrk	17	rows[mid].key<key	true	refused	-
+assets/cache.lsrk	17	rows[mid].key<key	false	refused	-
+assets/cache.lsrk	17	<	<=	refused	-
+assets/cache.lsrk	19	lo<used and rows[lo].key==key	true	refused	-
+assets/cache.lsrk	19	and	or	refused	-
+assets/cache.lsrk	19	==	!=	refused	-
+assets/cache.lsrk	19	lo<used and rows[lo].key==key	false	refused	-
+assets/cache.lsrk	20	publish and rows[lo].value!=value	false	refused	-
+assets/cache.lsrk	20	publish and rows[lo].value!=value	true	refused	-
+assets/cache.lsrk	20	and	or	refused	-
+assets/cache.lsrk	22	not	(removed)	refused	-
+assets/cache.lsrk	22	not publish	false	refused	-
+assets/cache.lsrk	22	not publish	true	refused	-
+assets/cache.lsrk	23	==	!=	refused	-
+assets/cache.lsrk	23	used==rows.len	true	refused	-
+assets/cache.lsrk	25	<	<=	refused	-
+assets/cache.lsrk	35	==	!=	refused	-
+assets/cache.lsrk	35	==	!=	refused	-
+assets/cache.lsrk	35	status==2 or status==4	false	refused	-
+assets/cache.lsrk	35	or	and	refused	-
+assets/cache.lsrk	35	status==2 or status==4	true	refused	-
+assets/cache.lsrk	40	not enabled	false	refused	-
+assets/cache.lsrk	40	not enabled	true	refused	-
+assets/cache.lsrk	40	not	(removed)	refused	-
+assets/cache.lsrk	41	or	and	refused	-
+assets/cache.lsrk	41	which>1 or count>0xffffffff-first	false	refused	-
+assets/cache.lsrk	41	>	>=	refused	-
+assets/cache.lsrk	41	which>1 or count>0xffffffff-first	true	refused	-
+assets/cache.lsrk	41	>	>=	refused	-
+assets/views.lsrk	14	state.many==0	false	refused	-
+assets/views.lsrk	15	>	>=	refused	-
+assets/views.lsrk	21	not	(removed)	refused	-
+assets/views.lsrk	23	<	<=	refused	-
+assets/views.lsrk	23	ids.len<2	true	refused	-
+assets/views.lsrk	24	state.one<view	true	refused	-
+assets/views.lsrk	24	<	<=	SURVIVED	The preceding equality arm handles the same view. Only unequal ids reach this comparison.
+assets/views.lsrk	34	!=	==	refused	-
+assets/views.lsrk	37	ids[i]>=view	false	refused	-
+assets/views.lsrk	40	add	true	refused	-
+assets/views.lsrk	42	==	!=	refused	-
+assets/views.lsrk	54	not	(removed)	refused	-
+assets/views.lsrk	54	and	or	refused	-
+assets/views.lsrk	55	state.count==1	true	refused	-
+assets/views.lsrk	55	state.count==1	false	refused	-
+assets/views.lsrk	63	not	(removed)	refused	-
+assets/views.lsrk	63	==	!=	refused	-
+assets/views.lsrk	64	>=	>	refused	-
+assets/views.lsrk	64	not tracking or cursor>=state.count	true	refused	-
+assets/views.lsrk	65	==	!=	refused	-
+assets/views.lsrk	65	==	!=	refused	-
+assets/views.lsrk	65	and	or	refused	-
+assets/views.lsrk	66	or	and	refused	-
+assets/views.lsrk	66	state.many!=1 or state.count>ids.len	false	refused	-
+assets/views.lsrk	74	>	>=	refused	-
+assets/views.lsrk	75	==	!=	refused	-
+assets/views.lsrk	75	not emits or overlay or geometry==0xffffffff	false	refused	-
+assets/views.lsrk	80	rows[i]==key	true	refused	-
+assets/views.lsrk	80	==	!=	refused	-
+assets/views.lsrk	80	rows[i]==key	false	refused	-
+assets/views.lsrk	81	rows[i]<key	false	refused	-
+assets/views.lsrk	83	used==rows.len	true	refused	-
+assets/views.lsrk	95	not tracking	false	refused	-
+assets/views.lsrk	96	a>=old.len	false	refused	-
+assets/views.lsrk	96	a>=old.len	true	refused	-
+assets/views.lsrk	97	>=	>	refused	-
+assets/views.lsrk	99	>=	>	refused	-
+assets/views.lsrk	99	b>=now.len or old[a]<now[b]	true	refused	-
+assets/views.lsrk	110	not start	false	refused	-
+assets/views.lsrk	111	phase==1 and recorded and not every	true	refused	-
 assets/geometry.lsrk	4	tag<4	false	refused	-
 assets/geometry.lsrk	4	<	<=	refused	-
 assets/geometry.lsrk	5	tag<=5	true	refused	-
@@ -39,46 +119,6 @@ assets/geometry.lsrk	77	<	<=	refused	-
 assets/geometry.lsrk	82	==	!=	refused	-
 assets/geometry.lsrk	82	width==4	false	refused	-
 assets/geometry.lsrk	85	true	false	refused	-
-assets/layers.lsrk	5	blocks==0	true	refused	-
-assets/layers.lsrk	11	<=	<	refused	-
-assets/layers.lsrk	15	>=	>	refused	-
-assets/layers.lsrk	15	>=	>	refused	-
-assets/layers.lsrk	16	not	(removed)	refused	-
-assets/layers.lsrk	18	false	true	refused	-
-assets/layers.lsrk	18	!=	==	refused	-
-assets/layers.lsrk	18	!=	==	refused	-
-assets/layers.lsrk	18	w.x%b!=0 or w.y%b!=0	false	refused	-
-assets/layers.lsrk	19	w.width%b!=0 and w.x+w.width!=cols	true	refused	-
-assets/layers.lsrk	19	!=	==	refused	-
-assets/layers.lsrk	20	w.height%b!=0 and w.y+w.height!=rows	true	refused	-
-assets/layers.lsrk	20	false	true	refused	-
-assets/layers.lsrk	20	and	or	refused	-
-assets/layers.lsrk	22	and	or	refused	-
-assets/layers.lsrk	32	plan.len<8 or w.width==0	true	refused	-
-assets/layers.lsrk	32	<	<=	refused	-
-assets/layers.lsrk	32	plan.len<8 or w.width==0	false	refused	-
-assets/layers.lsrk	43	w.row<total	true	refused	-
-assets/layers.lsrk	43	<	<=	refused	-
-assets/layers.lsrk	45	<	<=	refused	-
-assets/layers.lsrk	52	length<room	false	refused	-
-assets/layers.lsrk	52	<	<=	SURVIVED	When length equals room the difference is zero. The preceding assignment already stored zero for the remaining credit.
-assets/layers.lsrk	56	true	false	refused	-
-assets/layers.lsrk	67	or	and	refused	-
-assets/layers.lsrk	67	w.row>total or n>total-w.row	true	refused	-
-assets/layers.lsrk	67	w.row>total or n>total-w.row	false	refused	-
-assets/layers.lsrk	67	>	>=	refused	-
-assets/layers.lsrk	68	==	!=	refused	-
-assets/layers.lsrk	69	mip_base>0xffffffff or stride>0xffffffff or pitch==0 or pitch>stride	false	refused	-
-assets/layers.lsrk	69	>	>=	refused	-
-assets/layers.lsrk	71	x+pitch>stride	true	refused	-
-assets/layers.lsrk	74	first	false	refused	-
-assets/layers.lsrk	78	false	true	refused	-
-assets/layers.lsrk	82	>	>=	refused	-
-assets/layers.lsrk	82	end>as_u64(src.len) or bytes>as_u64(dst.len)	false	refused	-
-assets/layers.lsrk	82	end>as_u64(src.len) or bytes>as_u64(dst.len)	true	refused	-
-assets/layers.lsrk	84	bytes>as_u64(src.len) or end>as_u64(dst.len)	false	refused	-
-assets/layers.lsrk	84	>	>=	refused	-
-assets/layers.lsrk	89	upload	true	refused	-
 assets/sampler.lsrk	10	==	!=	refused	-
 assets/sampler.lsrk	10	kind==0 or kind==3	true	refused	-
 assets/sampler.lsrk	10	or	and	refused	-
@@ -119,3 +159,83 @@ assets/sampler.lsrk	17	11	12	refused	-
 assets/sampler.lsrk	18	<<	>>	refused	-
 assets/sampler.lsrk	18	|	&	refused	-
 assets/sampler.lsrk	18	32	31	refused	-
+assets/layers.lsrk	5	blocks==0	true	refused	-
+assets/layers.lsrk	11	<=	<	refused	-
+assets/layers.lsrk	15	>=	>	refused	-
+assets/layers.lsrk	15	>=	>	refused	-
+assets/layers.lsrk	16	not	(removed)	refused	-
+assets/layers.lsrk	18	false	true	refused	-
+assets/layers.lsrk	18	!=	==	refused	-
+assets/layers.lsrk	18	!=	==	refused	-
+assets/layers.lsrk	18	w.x%b!=0 or w.y%b!=0	false	refused	-
+assets/layers.lsrk	19	w.width%b!=0 and w.x+w.width!=cols	true	refused	-
+assets/layers.lsrk	19	!=	==	refused	-
+assets/layers.lsrk	20	w.height%b!=0 and w.y+w.height!=rows	true	refused	-
+assets/layers.lsrk	20	false	true	refused	-
+assets/layers.lsrk	20	and	or	refused	-
+assets/layers.lsrk	22	and	or	refused	-
+assets/layers.lsrk	32	plan.len<8 or w.width==0	true	refused	-
+assets/layers.lsrk	32	<	<=	refused	-
+assets/layers.lsrk	32	plan.len<8 or w.width==0	false	refused	-
+assets/layers.lsrk	43	w.row<total	true	refused	-
+assets/layers.lsrk	43	<	<=	refused	-
+assets/layers.lsrk	45	<	<=	refused	-
+assets/layers.lsrk	52	length<room	false	refused	-
+assets/layers.lsrk	52	<	<=	SURVIVED	When length equals room the difference is zero. The preceding assignment already stored zero for the remaining credit.
+assets/layers.lsrk	56	true	false	refused	-
+assets/layers.lsrk	67	or	and	refused	-
+assets/layers.lsrk	67	w.row>total or n>total-w.row	true	refused	-
+assets/layers.lsrk	67	w.row>total or n>total-w.row	false	refused	-
+assets/layers.lsrk	67	>	>=	refused	-
+assets/layers.lsrk	68	==	!=	refused	-
+assets/layers.lsrk	69	mip_base>0xffffffff or stride>0xffffffff or pitch==0 or pitch>stride	false	refused	-
+assets/layers.lsrk	69	>	>=	refused	-
+assets/layers.lsrk	71	x+pitch>stride	true	refused	-
+assets/layers.lsrk	74	first	false	refused	-
+assets/layers.lsrk	78	false	true	refused	-
+assets/layers.lsrk	82	>	>=	refused	-
+assets/layers.lsrk	82	end>as_u64(src.len) or bytes>as_u64(dst.len)	false	refused	-
+assets/layers.lsrk	82	end>as_u64(src.len) or bytes>as_u64(dst.len)	true	refused	-
+assets/layers.lsrk	84	bytes>as_u64(src.len) or end>as_u64(dst.len)	false	refused	-
+assets/layers.lsrk	84	>	>=	refused	-
+assets/layers.lsrk	89	upload	true	refused	-
+assets/queue.lsrk	7	mips	true	refused	-
+assets/queue.lsrk	8	installed	true	refused	-
+assets/queue.lsrk	18	bytes>prior	false	refused	-
+assets/queue.lsrk	18	>	>=	SURVIVED	Choosing either operand on equality returns the same minimum budget.
+assets/queue.lsrk	25	!=	==	refused	-
+assets/queue.lsrk	25	false	true	refused	-
+assets/queue.lsrk	27	!=	==	refused	-
+assets/queue.lsrk	33	used>=rows.len or w.row!=0 or w.width==0 or w.height==0	true	refused	-
+assets/queue.lsrk	33	used>=rows.len or w.row!=0 or w.width==0 or w.height==0	false	refused	-
+assets/queue.lsrk	33	or	and	refused	-
+assets/queue.lsrk	42	==	!=	refused	-
+assets/queue.lsrk	42	>	>=	refused	-
+assets/queue.lsrk	42	or	and	refused	-
+assets/queue.lsrk	42	limit>rows.len or used>limit or width==0 or height==0 or widest==0 or layers==0	false	refused	-
+assets/queue.lsrk	42	==	!=	refused	-
+assets/queue.lsrk	42	or	and	refused	-
+assets/queue.lsrk	42	or	and	refused	-
+assets/queue.lsrk	45	>	>=	refused	-
+assets/queue.lsrk	45	needed>as_u64(limit)	true	refused	-
+assets/queue.lsrk	48	<	<=	refused	-
+assets/queue.lsrk	51	>	>=	SURVIVED	At an exact strip boundary the assignment stores the width already present.
+assets/queue.lsrk	60	writer.count==0xffffffff or size>0xffffffff-writer.length	true	refused	-
+assets/queue.lsrk	60	or	and	refused	-
+assets/queue.lsrk	60	writer.count==0xffffffff or size>0xffffffff-writer.length	false	refused	-
+assets/queue.lsrk	60	false	true	refused	-
+assets/queue.lsrk	61	as_u64(size)>0xffffffffffffffff-writer.written	true	refused	-
+assets/queue.lsrk	71	or	and	refused	-
+assets/queue.lsrk	71	>=	>	refused	-
+assets/queue.lsrk	71	used>rows.len or done>=used or rows[done].row!=prior	false	refused	-
+assets/queue.lsrk	72	or	and	refused	-
+assets/queue.lsrk	76	==	!=	refused	-
+assets/queue.lsrk	76	next==total	true	refused	-
+assets/queue.lsrk	82	>	>=	refused	-
+assets/queue.lsrk	82	used>rows.len or done>used	false	refused	-
+assets/queue.lsrk	84	done!=0	false	refused	-
+assets/queue.lsrk	84	done!=0	true	SURVIVED	At zero retired rows the loop copies each initialized row to itself under an exclusive loan. The live prefix and all fields are identical.
+assets/queue.lsrk	85	<	<=	refused	-
+assets/queue.lsrk	90	wrote and not still	true	refused	-
+assets/queue.lsrk	90	wrote and not still	false	refused	-
+assets/queue.lsrk	90	not	(removed)	refused	-

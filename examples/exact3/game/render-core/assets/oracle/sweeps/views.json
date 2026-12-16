@@ -1,0 +1,9 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests": "c48e02365aab002d68ab7fcb6e86e4f0c6c76010e8845300003027fc1c0216ab",
+  "source": "f12712b6e8c02eeab6e9878d1e27b97d52b2a2479d56147268951d43ceb34de0",
+  "command": "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix > tests.lsrk && sed \"/^from /d\" views.lsrk >> tests.lsrk && cat suffix >> tests.lsrk && \"$LASER\" build tests.lsrk --target=wasm32 --lean -o tests.wasm && node wasm.js",
+  "runner": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+  "result": "de4e7d63b2358c618623cece0d231265cbcaba3f6a0096629ad537c48459c050"
+}
