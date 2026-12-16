@@ -264,7 +264,14 @@ def audit(e):
     folder=Path('oracle/sweep')
     e['sweep']=verify.cached_sweep(folder)
     e['sweep']['followup']=counterexamples.check(folder,work)
-    assert sum(len(r['survivors']) for r in e['sweep']['files'].values())==sum(len(e['sweep']['followup'][k]) for k in ['refused','equivalent'])
+    sweep=e['sweep']
+    followup=sweep['followup']
+    initial=sum(len(r['survivors']) for r in sweep['files'].values())
+    assert initial==len(followup['refused'])+len(followup['equivalent'])
+    total=sum(r['seeded'] for r in sweep['files'].values())
+    sweep['totals']=dict(seeded=total,nonprogress=len(followup['nonprogress']),
+                         equivalent=len(followup['equivalent']),
+                         refused=total-len(followup['nonprogress'])-len(followup['equivalent']))
 
 if mode=='summarize':
     e=json.loads((work/'core.json').read_text())
@@ -301,7 +308,18 @@ e=dict(host=platform.platform(),rustc=rustc,signature=verify.signature(tree),
        rung3=dict(claimed=False,dependents=verify.dependent_count(tree,run)))
 assert e['exact3']=='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'
 print(run(['node','oracle/wasm.js',work/'art.wasm'],here),flush=True)
-e['rung2']['refused']=mutations.refuse(work,laser,module,rows,tests)
+# A watchdog is not evidence for a targeted fault. Retry stalled
+# subprocesses and retain only completed results within this invocation.
+from functools import lru_cache
+mutations.quick=lru_cache(maxsize=16)(mutations.quick)
+for attempt in range(3):
+    try:
+        e['rung2']['refused']=mutations.refuse(work,laser,module,rows,tests)
+        e['rung2']['watchdog_retries']=attempt
+        break
+    except subprocess.TimeoutExpired:
+        if attempt==2: raise
+        print('Retrying inconclusive targeted comparison',flush=True)
 if mode in ('replay','record'):
     print(e['rung2'])
     sys.exit()

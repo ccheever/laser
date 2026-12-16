@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-lifetime.lsrk	10	1	!=	==	refused	2	if base_validate(input)!=as_u64(input.len): return lo_artifacts_complete(edit state:,status: 1,code: 7,start: 0,n: 0)
-lifetime.lsrk	17	1	state[16]==60	false	refused	2	if state[16]==60:
-lifetime.lsrk	33	1	state[16]==0	false	refused	2	if state[16]==0:
-lifetime.lsrk	53	1	<	<=	SURVIVED	2	if at<log.len:
-lifetime.lsrk	78	1	>=	>	SURVIVED	2	if used>=dst.len: return LO_ARTIFACTS_NONE
-lifetime.lsrk	87	1	or	and	SURVIVED	3	if total.len!=5 or run.len!=5 or total[0]>1 or total[1]>1 or run[0]>1 or run[1]>1: return 2
-lifetime.lsrk	90	1	checked	false	SURVIVED	3	if checked:
-lifetime.lsrk	97	1	==	!=	refused	2	if run[0]==0:
+lifetime.lsrk	9	1	state[16]==0	true	refused	5	if state[16]==0:
+lifetime.lsrk	33	1	==	!=	refused	4	if action==2:
+lifetime.lsrk	76	1	pos<log.len	true	SURVIVED	4	if pos<log.len:
+lifetime.lsrk	81	1	used>=dst.len	true	refused	5	if used>=dst.len: return LO_ARTIFACTS_NONE
+lifetime.lsrk	90	1	or	and	refused	4	if w.len%6!=0 or part==0 or part>=w.len/6: return 2
+lifetime.lsrk	93	1	or	and	refused	5	if w[2]>0xffffffff or w[p+2]>0xffffffff or w[3]>0xffffffff or w[p+3]>0xffffffff: return 2
+lifetime.lsrk	96	1	result!=2 or checked or docs	false	refused	5	if result!=2 or checked or docs: return result
+lifetime.lsrk	96	1	!=	==	refused	5	if result!=2 or checked or docs: return result

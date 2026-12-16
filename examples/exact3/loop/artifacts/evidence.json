@@ -1,19 +1,19 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "signature": "d1dc794979445d9ec6c3ca6c204fa502416903b1906c1a29f3b724ba293b2ee1",
+  "signature": "136b29034ced2ea1e353294749d6cb36b3a4e72c534dbba3ac9eea0494d9700b",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rung1": {
     "native": {
       "command": "laser build artifacts.lsrk --release --lean --json --emit-abi abi --static-lib libart.a",
-      "approved": 1245,
-      "residual": 908
+      "approved": 1332,
+      "residual": 1098
     },
     "wasm": {
       "command": "laser build artifacts.lsrk --release --lean --json --target=wasm32 -o art.wasm",
-      "approved": 1245,
-      "residual": 908
+      "approved": 1332,
+      "residual": 1098
     }
   },
   "rung2": {
@@ -115,6 +115,7 @@
         99
       ]
     ],
+    "watchdog_retries": 0,
     "counterexamples": [
       "stock",
       "adapted"
@@ -148,26 +149,10 @@
       "lo_artifacts_plan",
       "lo_artifacts_private_targets"
     ],
-    "pending": "indexed Cargo and tool-path suites",
-    "completed_filters": [
-      "hourly::artifact_tests::",
-      "hourly::artifacts::"
-    ],
-    "stock": {
-      "passed": 32,
-      "failed": [
-        "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo"
-      ]
-    },
-    "adapted": {
-      "passed": 32,
-      "failed": [
-        "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo"
-      ]
-    }
+    "pending": "indexed stock and adapted runs"
   },
   "sweep": {
-    "signature": "db78193e7e530db6b4add6e4d8a41a2758d682e408b25549b3a639926036cb41",
+    "signature": "0fc319509ed19cc8689cf51015ab1e977eb3902827725b7dd4a3f948cc146de5",
     "command": "kmutate FILE --root . --max 8 --jobs 1 --run 'python3 -B oracle/quick.py'",
     "files": {
       "count.lsrk": {
@@ -177,8 +162,10 @@
       },
       "workspaces.lsrk": {
         "seeded": 8,
-        "refused": 8,
-        "survivors": []
+        "refused": 7,
+        "survivors": [
+          "39"
+        ]
       },
       "steps.lsrk": {
         "seeded": 8,
@@ -197,18 +184,13 @@
       },
       "evidence.lsrk": {
         "seeded": 8,
-        "refused": 7,
-        "survivors": [
-          "28"
-        ]
+        "refused": 8,
+        "survivors": []
       },
       "chain.lsrk": {
         "seeded": 8,
-        "refused": 6,
-        "survivors": [
-          "12",
-          "12"
-        ]
+        "refused": 8,
+        "survivors": []
       },
       "cargo.lsrk": {
         "seeded": 8,
@@ -217,56 +199,116 @@
       },
       "key.lsrk": {
         "seeded": 8,
-        "refused": 7,
-        "survivors": [
-          "17"
-        ]
+        "refused": 8,
+        "survivors": []
       },
       "discovery.lsrk": {
         "seeded": 8,
-        "refused": 5,
-        "survivors": [
-          "110",
-          "111",
-          "120"
-        ]
+        "refused": 8,
+        "survivors": []
       },
       "guard.lsrk": {
         "seeded": 8,
-        "refused": 5,
+        "refused": 6,
         "survivors": [
-          "13",
           "49",
           "55"
         ]
       },
       "lifetime.lsrk": {
         "seeded": 8,
-        "refused": 4,
+        "refused": 7,
         "survivors": [
-          "53",
-          "78",
-          "87",
-          "90"
+          "76"
         ]
       },
       "plan.lsrk": {
         "seeded": 8,
-        "refused": 7,
-        "survivors": [
-          "110"
-        ]
+        "refused": 8,
+        "survivors": []
       },
       "targets.lsrk": {
         "seeded": 8,
-        "refused": 6,
-        "survivors": [
-          "50",
-          "51"
-        ]
+        "refused": 8,
+        "survivors": []
       }
     },
     "followup": {
+      "slow_rechecked": [
+        [
+          "chain.lsrk",
+          12,
+          ">",
+          ">=",
+          1
+        ],
+        [
+          "chain.lsrk",
+          65,
+          "==",
+          "!=",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          19,
+          "!=",
+          "==",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          28,
+          "n!=LO_ARTIFACTS_NONE",
+          "false",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          63,
+          "or",
+          "and",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          72,
+          "not",
+          "(removed)",
+          1
+        ],
+        [
+          "evidence.lsrk",
+          75,
+          "==",
+          "!=",
+          1
+        ],
+        [
+          "runs.lsrk",
+          154,
+          "false",
+          "true",
+          1
+        ]
+      ],
+      "nonprogress": [
+        [
+          "count.lsrk",
+          70,
+          "start<log.len"
+        ],
+        [
+          "evidence.lsrk",
+          10,
+          "i<log.len"
+        ],
+        [
+          "workspaces.lsrk",
+          16,
+          "i<text.len"
+        ]
+      ],
       "equivalent": [
         [
           "guard.lsrk",
@@ -281,114 +323,29 @@
           "false"
         ]
       ],
-      "script_sha256": "b6fff8a46730f70400d65d526f42b1f4dde90891bd6829379b4506451f96a590",
+      "script_sha256": "b59e19e1882f4452ebfc07e8751637729ab03db382756ff9b4ded8461e7e087e",
       "refused": [
         [
-          "chain.lsrk",
-          12,
-          ">",
-          ">=",
-          1
-        ],
-        [
-          "chain.lsrk",
-          12,
-          "s.len>dst.len-n",
-          "false",
-          1
-        ],
-        [
-          "discovery.lsrk",
-          110,
-          "==",
-          "!=",
-          1
-        ],
-        [
-          "discovery.lsrk",
-          111,
-          "or",
-          "and",
-          1
-        ],
-        [
-          "discovery.lsrk",
-          120,
-          "or",
-          "and",
-          2
-        ],
-        [
-          "evidence.lsrk",
-          28,
-          "n!=LO_ARTIFACTS_NONE",
-          "false",
-          1
-        ],
-        [
-          "guard.lsrk",
-          13,
-          "n>=dst.len",
-          "false",
-          1
-        ],
-        [
-          "key.lsrk",
-          17,
-          ">=",
-          ">",
-          1
-        ],
-        [
           "lifetime.lsrk",
-          53,
-          "<",
-          "<=",
+          76,
+          "pos<log.len",
+          "true",
           1
         ],
         [
-          "lifetime.lsrk",
-          78,
-          ">=",
-          ">",
-          1
-        ],
-        [
-          "lifetime.lsrk",
-          87,
-          "or",
-          "and",
-          5
-        ],
-        [
-          "lifetime.lsrk",
-          90,
-          "checked",
+          "workspaces.lsrk",
+          39,
+          "path.len>0xffffffff-25",
           "false",
-          1
-        ],
-        [
-          "plan.lsrk",
-          110,
-          "pos==LO_ARTIFACTS_NONE",
-          "false",
-          1
-        ],
-        [
-          "targets.lsrk",
-          50,
-          "<",
-          "<=",
-          1
-        ],
-        [
-          "targets.lsrk",
-          51,
-          ">",
-          ">=",
           1
         ]
       ]
+    },
+    "totals": {
+      "seeded": 112,
+      "nonprogress": 3,
+      "equivalent": 2,
+      "refused": 107
     }
   }
 }

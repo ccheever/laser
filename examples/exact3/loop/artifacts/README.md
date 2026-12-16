@@ -52,7 +52,7 @@ The local core and summarize modes split that work when running the
 two suites separately. Summarize checks the installed adapter files,
 test sources, vectors, compiler and K hashes before reading the logs.
 Neither mode alone gives a clean run. The graph probe is separate from
-the lead's combined check. See NOTES.md for the staging changes.
+the lead's combined check. See NOTES.md for staging details.
 
 Use bash check.sh bench for paired release measurements of libtest_count.
 Keep shipping Rust. There is no dependent of exact-loop at this pin.
@@ -87,7 +87,7 @@ The fourteen implementation files total 1,526 lines before vendoring.
 The Rust adapter fragments use 424 lines including the 35-line contract,
 with 147 lines of Python installation code. The separate Rust oracle and
 benchmark total 150 lines. Additional harness code includes 67 lines of
-K protocol tests and 347 lines of JavaScript. These counts exclude
+K protocol tests and 352 lines of JavaScript. These counts exclude
 compiler output and fixture data. No test or adapter code contributes
 to coverage.
 
@@ -95,6 +95,6 @@ For a fresh bounded sweep, use python3 -B oracle/sweep.py from this
 directory with TMPDIR under the scratch target. Results go to
 $CARGO_TARGET_DIR/artifacts/sweep2. Inspect the unchanged-copy controls,
 all TSV files and the fingerprint before refreshing oracle/sweep.
-The default check verifies the signature and retests the recorded
-survivors using oracle/regression.js. Run the optional joined graph
+The default check verifies the signature and checks surviving faults
+with oracle/boundary.js and the length probe in oracle/capacity.py. Run the optional joined graph
 with python3 -B oracle/graph.py in the same environment.

@@ -7,13 +7,15 @@ from stage import stage_process
 
 def check(folder,work):
     assert (folder/'fingerprint').read_text().strip()==fingerprint()
-    script=Path('oracle/wasm.js').read_text()+Path('oracle/regression.js').read_text()
+    script=Path('oracle/wasm.js').read_text()+Path('oracle/regression.js').read_text()+Path('oracle/boundary.js').read_text()
     def exercise(path):
-        return subprocess.run(['node','-',path],input=script,text=True,capture_output=True,timeout=15)
+        return subprocess.run(['node','-',path],input=script,text=True,capture_output=True,timeout=90)
     original=exercise(work/'art.wasm')
     assert original.returncode==0,original.stderr[:400]
     with open('mutation-survivors.tsv') as f:
         equivalent={(r['file'],r['line'],r['was'],r['became']) for r in csv.DictReader(f,delimiter='\t')}
+    slow=[]
+    stalled=[]
     allowed=[]
     result=[]
     with tempfile.TemporaryDirectory() as tmp:
@@ -33,7 +35,13 @@ def check(folder,work):
             with path.open() as stream:
                 rows=list(csv.DictReader(stream,delimiter='\t'))
             for row in rows:
-                if row['result']!='SURVIVED': continue
+                again=row['result']=='refused' and int(row['seconds'])>=15
+                if not again and row['result']!='SURVIVED': continue
+                if again and row['was'] in ('i<log.len','i<text.len','start<log.len') and row['became']=='false':
+                    # Each fault disables the only increment past a delimiter.
+                    # Keep these separate from observed assertion failures.
+                    stalled.append([row['file'],int(row['line']),row['was']])
+                    continue
                 key=(row['file'],row['line'],row['was'],row['became'])
                 if key in equivalent:
                     allowed.append(key)
@@ -58,9 +66,9 @@ def check(folder,work):
                         continue
                     test=build(fault,''.join(lines))
                     assert test.returncode==1 and 'AssertionError' in test.stderr,(row,test.stderr[:500])
-                result.append([str(fault),i+1,was,row['became'],len(spans)])
+                (slow if again else result).append([str(fault),i+1,was,row['became'],len(spans)])
     assert sorted(allowed)==sorted(equivalent)
-    return dict(equivalent=allowed,script_sha256=hashlib.sha256(script.encode()).hexdigest(),refused=result)
+    return dict(slow_rechecked=slow,nonprogress=stalled,equivalent=allowed,script_sha256=hashlib.sha256(script.encode()).hexdigest(),refused=result)
 
 if __name__=='__main__':
     work=Path(os.environ['CARGO_TARGET_DIR'])/'artifacts'

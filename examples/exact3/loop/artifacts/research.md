@@ -165,7 +165,7 @@ Rust test. Replacing it with a newline restored the independent stock
 and adapted regression. The early sweep ran while sources were being
 edited and had invalid controls. Only the frozen source sweep counts.
 
-[observed] The bounded sweep sampled eight sites from each of fourteen
+[observed] The pre-merge bounded sweep sampled eight sites from each of fourteen
 files. Its quick stage reported 95 rejections and 17 survivors. The
 15-second Node watchdog is inside the comparison command, so a timeout
 also appears as a nonzero exit. Three rows taking 18 seconds (count 71,
@@ -197,7 +197,7 @@ stat check and the five or tokens in the result-shape check. The added
 checks cover member selection, NUL quoting, a full separator buffer,
 canonicalization, a non-file stat, audit CR handling, malformed rows,
 checked overflow, reply capacity, and the boundary of a pooled job.
-The original 112 samples stay in oracle/sweep. The recorded signature
+The original 112 samples remain in the f4bc35ab0e commit. The recorded signature
 covers the compiler version, joined code, vendor tree and fast-stage
 inputs. The follow-up reruns from source with its own comparison script.
 
@@ -224,3 +224,39 @@ that copy. No language change is needed. The size-guard test isolates
 the pre-allocation block after UTF-8 validation and supplies path
 lengths near the u32 limit. It checks the actual condition without
 requiring an allocation of four GiB.
+
+
+## Shared revision verification
+
+[observed] The latest graph assembled all seven landed groups using
+the lead's imports. The scratch build verified 7,226 sites and left
+6,822 residual per target. The 89-record, 503-field probe passed on
+the three test arms and Wasm. This proves that the modules link and
+the records cross. The common check stops at the inventory overlap
+before launching group checks.
+
+[observed] A new sweep with the updated compiler inputs and the previous
+regressions built into the fast command tried 112 faults. The fast
+command exited nonzero on 108. Three removed the only step past a
+delimiter and are separately classified as nonprogress. The eight
+other slow nonzero results were repeated with a longer limit. All
+eight produced assertions. Of the four survivors, two were equivalent
+short-buffer returns and the other two failed added tests. One test
+keeps a final lone CR in successful doc output. The other executes
+the actual size condition in isolation, as described above. The
+bounded total is 107 observed check failures including that scalar
+probe, three nonprogress faults and two equivalent changes.
+
+[observed] A targeted-fault run on the shared computer exceeded its
+15-second Node limit. A fresh full core run passed all 12 targeted
+comparisons with actual assertion failures and all 21 contract bypasses.
+The first adapter binary was stopped after 34 original cases to switch
+to the shared implementation. Its results are separate from the
+subsequent indexed run. The current overlay retains four Rust warnings
+about now-unused imports, variables and selector helpers.
+
+[observed] The paired release rerun in oracle/sharedbench.json measured
+a median K/Rust ratio of 9.34 with range 8.25 to 9.71. Median absolute
+drift between Rust controls was 2.34%. The 11,136-byte shared input
+and allocation behavior are unchanged. The original Rust remains the
+shipping implementation.
