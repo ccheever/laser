@@ -23,7 +23,7 @@ mod location;
 mod table;
 
 type Response = (V, Vec<u32>, usize);
-const CHECK_WORDS: usize = 1 << 26;
+const ABI_WORDS: usize = u32::MAX as usize;
 
 fn capacity() -> CheckError {
     let mut dst = [0u8; 128];
@@ -33,7 +33,10 @@ fn capacity() -> CheckError {
 
 fn try_wire(req: V, saved: &[u32], limit: usize) -> Result<Response, CheckError> {
     let src = serde_json::to_vec(&req).unwrap();
-    let mut words = (src.len() * 24 + saved.len() + 1024).clamp(2048, limit);
+    // Keep the starting estimate modest for large tables. Retry up to the
+    // full ABI range, including the final non-power-of-two increment.
+    let estimate = src.len().saturating_mul(24).min(1 << 26);
+    let mut words = estimate.saturating_add(saved.len()).saturating_add(1024).clamp(2048, limit);
     if saved.len() > limit || src.len() > u32::MAX as usize {
         return Err(capacity());
     }
@@ -60,13 +63,12 @@ fn try_wire(req: V, saved: &[u32], limit: usize) -> Result<Response, CheckError>
         if words == limit {
             return Err(capacity());
         }
-        words = (words * 2).min(limit);
+        words = words.saturating_mul(2).min(limit);
     }
 }
-// Infallible Rust signatures have no refusal variant. Permit the full
-// ABI range here instead of applying the check/publication budget.
+// Infallible signatures require a representable loan and host memory.
 fn wire(req: V, saved: &[u32]) -> Response {
-    try_wire(req, saved, u32::MAX as usize).expect("infallible route call exceeded ABI memory")
+    try_wire(req, saved, ABI_WORDS).expect("infallible route call exceeded ABI memory")
 }
 
 fn decode<T: DeserializeOwned>(v: V) -> T {
@@ -176,7 +178,7 @@ impl Table {
             .collect()
     }
     pub fn check(&self) -> Result<(), CheckError> {
-        let (v, _, _) = try_wire(json!({"op":"check","table":self}), &[], CHECK_WORDS)?;
+        let (v, _, _) = try_wire(json!({"op":"check","table":self}), &[], ABI_WORDS)?;
         decode::<Option<CheckError>>(v).map_or(Ok(()), Err)
     }
     pub fn matches(&self, a: &str) -> Option<Match> {
@@ -252,7 +254,7 @@ impl CheckedTable {
         let (v, image, n) = try_wire(
             json!({"op":"publish","table":table,"checked":true,"indexed":indexed}),
             &[],
-            CHECK_WORDS,
+            ABI_WORDS,
         )?;
         work.checks.fetch_add(image[8] as usize, Ordering::Relaxed);
         work.visits.fetch_add(n, Ordering::Relaxed);
@@ -284,7 +286,7 @@ fn transition(t: &Table, r: Router, step: V) -> (Router, Option<Refusal>) {
     match try_wire(
         json!({"op":"run","table":t,"router":r,"steps":[step]}),
         &[],
-        CHECK_WORDS,
+        ABI_WORDS,
     ) {
         Ok((v, _, _)) => decode::<Vec<_>>(v).remove(0),
         Err(e) => (r, Some(Refusal { message: e.message })),
@@ -331,7 +333,7 @@ pub fn validate_restored(t: &Table, r: &Router) -> Result<(), Refusal> {
     let (v, _, _) = try_wire(
         json!({"op":"validate","router":r,"table":t}),
         &[],
-        CHECK_WORDS,
+        ABI_WORDS,
     )
     .map_err(|e| Refusal { message: e.message })?;
     decode::<Option<Refusal>>(v).map_or(Ok(()), Err)
