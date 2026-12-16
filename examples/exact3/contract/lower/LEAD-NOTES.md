@@ -2008,3 +2008,33 @@ include the wide counts, nested folded origins and both Publication
 settings. Use shared/cli_sites.lsrk and the generation and ownership
 rules in EXPORTS.md. Keep the source and span tables alive with the
 compiled plan until all leases are released.
+
+## Builder admission after the Plan publication
+
+### expressions, attributes and components
+
+Use shared/admission.lsrk and the staging instructions in EXPORTS.md.
+For cl_checked_emit call cl_admit_pending on the active region with its
+actual builder handle, body and visit. The returned PlanCode contains
+the offset and length in the builder's interned byte pool. No replay or
+second commit is needed in this K job. Use cl_admit_code directly for
+a completed cl_typed_emit outside a checked region. Continue to append
+branch fragments through Asm. A fragment cannot be interned as a body.
+
+### collections, vocabulary and styles
+
+Call cl_admit_bindings once per ClBindingBatch with the original cell
+arena, generation, code pool and mutable Plan tables, cells and
+capacity. Use the resulting PlanRange for attachment. Discard a failed
+builder. The combined Rust adapter shares the expression group's
+interning entry with collections and passes the source graph function
+pairs selected by the K function index. These are separate adapter
+projections. Keep the live K builder and host-backed overlay distinct.
+
+### entry
+
+The published Plan modules are in vendor/plan/shared, including
+plan_builder_save. Use the first PlanError on refusal. On success
+retain only the appended range of the destination and seal the sites
+lease against that plan handle. The checked Plan producer and
+account-specific callback still have to supply the inputs.

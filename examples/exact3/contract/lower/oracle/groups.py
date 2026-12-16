@@ -5,7 +5,7 @@ import csv,fcntl,hashlib,json,os,re,shutil
 from parity_report import parity_report
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
-from shared import PLAN_ROWS, CHECKED_MODULES, shared_checks
+from shared import PLAN_ROWS, CHECKED_MODULES, builder_sources, shared_checks
 
 def entries(root, name):
     manifest=root/name
@@ -131,7 +131,9 @@ def assemble():
                 raise ValueError(f'{path}: duplicate {symbol} from {names[symbol]}')
             names[symbol]=path
         bodies.append(body)
-    return '\n'.join(bodies),[str(p.relative_to(src)) for p in paths]
+    source='\n'.join(bodies)
+    modules,suffix=builder_sources(src,source)
+    return source+'\n'+suffix,[str(p.relative_to(src)) for p in paths+modules]
 
 def stamp(path):
     if not path.is_file():

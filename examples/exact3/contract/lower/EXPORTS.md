@@ -796,3 +796,42 @@ all of its loans on one generation.
   state[3] the zero-based receipt ID. Status 0 declines sharing or
   acknowledges cancellation. Retry or cancel an active body on 2.
   Discard an invalid transaction on 5.
+
+## Builder admission for expressions and bindings
+
+Use [shared/admission.lsrk](shared/admission.lsrk) with
+[checked_job](shared/checked_job.lsrk), [typed](shared/typed.lsrk),
+[bindings](shared/bindings.lsrk) and the published Plan modules
+[records](vendor/plan/shared/records.lsrk),
+[builder](vendor/plan/shared/builder.lsrk),
+[rows](vendor/plan/shared/rows.lsrk) and
+[tables](vendor/plan/shared/tables.lsrk). Stage the four Plan files
+unchanged under their basenames. After stage_bindings and
+stage_expressions, run stage_admission from [oracle/shared.py](oracle/shared.py)
+to import the identical Plan records in the assembler and use Plan's
+row and table siblings for bindings. See the [direct consumer](shared/admission_test.lsrk).
+
+* `cl_admit_code` takes the checked body arena, emitted bytes, generation,
+  scope, visit and body ID, then the active builder's mutable byte pool,
+  body index and links. Use Plan's `Arena[PlanText]` for the index.
+  A completed body goes through `plan_builder_code` once. The result
+  is a PlanCode and its offset becomes the committed code ID. Identical
+  bodies share an offset. Fragments, stale keys and repeat commits
+  return the reserved offset.
+* For a body emitted by `cl_checked_emit`, call `cl_admit_pending`
+  with the checked job, regions, bodies and bytes, generation, builder,
+  region, visit, body and the same three builder stores. It checks the
+  active scope and releases the pending body only after successful
+  interning. This completes admission. Do not commit the body again.
+* `cl_admit_bindings` reads one ClBindingBatch and its private cells,
+  checks the generation and code ranges against the builder pool and
+  calls `plan_builder_bindings` with the ordered PlanBindingsRow values.
+  Pass the mutable tables, cells and capacity from `plan_builder_new`.
+  Use the returned PlanRange exactly once to attach that range.
+  Do not append those bindings again through a node constructor.
+  A reserved start signals failure. Discard the private builder after
+  a builder failure since Plan may have appended a prefix.
+
+Use the same generation for all stores. Plan owns string and type
+reservation and final validation. See [Plan's interface](../../plan/EXPORTS.md)
+for `plan_builder_str`, the type constructors and `plan_builder_save`.

@@ -3,13 +3,62 @@ import hashlib
 import re
 import runpy
 import shutil
-from cli import check_cli, reachable, stage_cli
+from cli import check_cli, declarations, reachable, stage_cli
 from parity_report import parity_report
 from join import import_records, joined, library
 
 
 # Plan's typed tables and constructors are private to its source join.
 PLAN_ROWS=('plan/types','plan/schema/wire','plan/schema/rows','plan/generated/typed')
+
+
+def private(body):
+    return re.sub(r'^pub ', '', body, flags=re.M)
+
+
+def normalized(body):
+    return re.sub(r'^ *//[^\n]*', '', private(body), flags=re.M).strip()
+
+
+def stage_admission(work):
+    """The assembler and row codec predate Plan's shared record module."""
+    _,records=declarations((work/'records.lsrk').read_text().expandtabs(2))
+    for module in ('expressions','bindings'):
+        path=work/(module+'.lsrk')
+        header,parts=declarations(path.read_text())
+        common=parts.keys() & records.keys()
+        for key in common:
+            if normalized(parts[key])!=normalized(records[key]):
+                raise ValueError(f'{module} differs from Plan record {key}')
+        body=''.join(v for k,v in parts.items() if k not in common)
+        used=set(re.findall(r'\bPlan\w+',body))
+        imports=''.join(f'from "records.lsrk" import {k}\n' for k in sorted(common & used))
+        if module=='bindings':
+            layout=parts['PLAN_LAYOUT_BINDINGS'].splitlines()[0]
+            assert layout in (work/'tables.lsrk').read_text().splitlines()
+            imports=('from "records.lsrk" import PlanBytes, PlanTable, PlanBindingKind, PlanBindingsRow, PlanCode\n'
+                     'from "rows.lsrk" import plan_rows_new, plan_rows_fits\n'
+                     'from "tables.lsrk" import plan_bindings_append, plan_bindings_read\n')
+            body=layout+'\n'+body[body.index('pub record ClBindingBatch:'):]
+        path.write_text(imports+header+body)
+
+
+def builder_sources(src, source):
+    """Match the common declarations of the assembler and published builder."""
+    modules=[src/'vendor/plan/shared'/(key+'.lsrk') for key in ('records','builder')]
+    text='\n'.join(joined(path).expandtabs(2) for path in modules)
+    roots=[]
+    for line in (src/'shared/admission.lsrk').read_text().splitlines():
+        if line.startswith('from "builder.lsrk" import '):
+            roots.extend(line.split(' import ')[1].split(', '))
+    assert roots
+    _,active=declarations(source)
+    _,selected=declarations(reachable(text,roots))
+    for name in selected.keys() & active.keys():
+        if normalized(selected[name])!=normalized(active[name]):
+            raise ValueError(f'Plan builder disagrees with joined declaration {name}')
+    suffix='\n'.join(private(body) for key,body in selected.items() if key not in active)
+    return modules,suffix
 
 
 def stage_bindings(src, work):
@@ -94,6 +143,9 @@ def shared_checks(run, src, work, laser):
     for key in CHECKED_MODULES:
         module=src/'vendor'/(key+'.lsrk')
         shutil.copyfile(module,work/module.name)
+    for key in ('records','builder','rows','tables'):
+        path=src/'vendor/plan/shared'/(key+'.lsrk')
+        shutil.copyfile(path,work/path.name)
     stage_expressions(src,work)
     stage_inherit(src,work)
     stage_scan(src,work)
@@ -109,6 +161,7 @@ def shared_checks(run, src, work, laser):
     for path in folder.glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)
     stage_bindings(src,work)
+    stage_admission(work)
     stage_cli(src,work)
     params=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
     (work/'params.lsrk').write_text(reachable(import_records(params),['cl_motion_tokens_and_var_tokens']))
