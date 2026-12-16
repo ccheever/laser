@@ -1,0 +1,6 @@
+// PLAN Graph must populate the transitive import walk, including
+// partially resolved imports. The shared graph is a container only.
+from "graph.lsrk" import cli_graph_base_in
+
+pub record CliProbeImportWalk:
+	entry_path: u32
