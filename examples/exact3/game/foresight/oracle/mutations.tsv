@@ -56,6 +56,9 @@ if n==0xffffffff: return n	if true: return n
 if n==0xffffffff: return n	if n!=0xffffffff: return n
 samples+=row.samples	samples+=row.pages
 if first==count: first=0	if first!=count: first=0
+if now<=before: return prior	if false: return prior
+if ok: state[3]+=1	if true: state[3]+=1
+parallel: par,after: true	parallel: par,after: false
 src.len-p<12	src.len-p<11
 if candidates>as_u64(limit)	if candidates>=as_u64(limit)
 as_u64(index)+as_u64(workers)	as_u64(index)+1

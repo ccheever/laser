@@ -531,3 +531,30 @@ pub fn test_fs_jobs() -> bool:
 	if fs_next_job(index: 0,workers: 0,count: 5)!=0xffffffff: return false
 	if fs_next_job(index: 0xfffffffc,workers: 2,count: 0xffffffff)!=0xfffffffe: return false
 	return fs_next_job(index: 0xfffffffe,workers: 2,count: 0xffffffff)==0xffffffff
+
+pub fn test_fs_observation_completion() -> bool:
+	// Page counters saturate on subtraction, including a reset.
+	if fs_charge(prior: 7,before: 4,now: 3)!=7: return false
+	if fs_charge(prior: 7,before: 4,now: 4)!=7: return false
+	if fs_charge(prior: 7,before: 4,now: 5)!=8: return false
+	var state: FixedArray[u64,10]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	state[6]=1
+	state[7]=1
+	state[8]=2
+	// A missing observation advances the tick but consumes no sample.
+	state[0]=3
+	if fs_resume(edit state: state.as_mut_slice(),offsets: none,order: none,now: 2,ok: false)!=4: return false
+	if state[1]!=1 or state[3]!=0: return false
+	// A final sample may fill both budgets exactly without truncating.
+	state[0]=3
+	state[1]=0
+	if fs_resume(edit state: state.as_mut_slice(),offsets: none,order: none,now: 2,ok: true)!=4: return false
+	if state[1]!=1 or state[3]!=1: return false
+	// One page more cuts the branch even at the end of the horizon.
+	state[0]=3
+	state[1]=0
+	state[3]=0
+	if fs_resume(edit state: state.as_mut_slice(),offsets: none,order: none,now: 3,ok: false)!=5: return false
+	return state[1]==1 and state[3]==0
