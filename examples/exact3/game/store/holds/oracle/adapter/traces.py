@@ -57,11 +57,8 @@ def collect(work,path,traces):
     data['commands'].update(delivery['commands'])
     data['delivery']={k:delivery[k] for k in ['tests','arms','wasm_tests','proof','source_sha256']}
     audit=Path('holds/audit.json')
-    if audit.exists():
-        result=json.loads(audit.read_text())
-        current=runpy.run_path('holds/oracle/sweep.py')['inputs']()
-        if all(result.get(k)==v for k,v in current.items()):
-            data['audit']=result
+    validate=runpy.run_path('holds/oracle/sweep.py')['validate']
+    data['audit']=validate(json.loads(audit.read_text()))
     Path('holds/evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 
 

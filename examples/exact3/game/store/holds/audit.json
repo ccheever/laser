@@ -1,17 +1,21 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "inputs_sha256": "2f1ca9134ae82ad752e3382e938a5c0b5e794adbb07d86d252a6be65e33980f4",
+  "archive_sha256": "4f2a4682d487b10509497827aa7e2e79c30d79350a28cc8917210857f70af3e0",
+  "files_sha256": {
+    "holds/owner.lsrk": "5638dcf015caaa6b3686aa1d6417e05ac8fa74fd38ea4e9e43e91027ae2bfd7f",
+    "holds/guard.lsrk": "84dad4a53c57b70180952cb57abf5856fe0ce434bcaf9b90321d1b547bb9b355",
+    "holds/notice.lsrk": "0ce0354b93da77005c943a5eafd3b788cbcc8a842ff0292f2545fc2335c5cc3c"
+  },
   "command": "./check.sh audit",
   "seed": 1,
   "maximum": 40,
+  "fast": true,
   "files": {
-    "holds/bounded.lsrk": {
+    "holds/owner.lsrk": {
       "seeded": 40,
       "refused": 40,
-      "equivalent": [],
-      "sha256": "f33aa6085a1978cf9db44db7ad8f49445634f9b2e922ad9244075b0d3e8e523f",
-      "origin": "oracle/initial-audit.json"
+      "equivalent": []
     },
     "holds/guard.lsrk": {
       "seeded": 40,
@@ -25,69 +29,42 @@
         ]
       ]
     },
-    "holds/location.lsrk": {
-      "seeded": 36,
-      "refused": 34,
+    "holds/notice.lsrk": {
+      "seeded": 40,
+      "refused": 35,
       "equivalent": [
         [
-          "holds/location.lsrk",
-          "10",
-          "10",
-          "11"
+          "holds/notice.lsrk",
+          "12",
+          "23",
+          "24"
         ],
         [
-          "holds/location.lsrk",
-          "11",
-          "10",
-          "11"
-        ]
-      ]
-    },
-    "holds/owner.lsrk": {
-      "seeded": 40,
-      "refused": 40,
-      "equivalent": []
-    },
-    "holds/presence.lsrk": {
-      "seeded": 40,
-      "refused": 40,
-      "equivalent": [],
-      "sha256": "b7e998cc3fdd67825025e113266b098c7fae7f9959dc4d541570eb4d5284affb",
-      "origin": "oracle/initial-audit.json"
-    },
-    "holds/refusal.lsrk": {
-      "seeded": 40,
-      "refused": 38,
-      "equivalent": [
-        [
-          "holds/refusal.lsrk",
-          "49",
-          "n==GS_NONE",
-          "false"
+          "holds/notice.lsrk",
+          "27",
+          ">",
+          ">="
         ],
         [
-          "holds/refusal.lsrk",
-          "77",
-          "code==485",
+          "holds/notice.lsrk",
+          "27",
+          "i>start",
+          "true"
+        ],
+        [
+          "holds/notice.lsrk",
+          "35",
+          "<",
+          "<="
+        ],
+        [
+          "holds/notice.lsrk",
+          "35",
+          "start<n",
           "true"
         ]
-      ],
-      "sha256": "10840ba72c38252c0d64412f81704b033a8b1be7fe8a449f260ae5dbf7776bdc",
-      "origin": "oracle/initial-audit.json"
-    },
-    "holds/stack.lsrk": {
-      "seeded": 40,
-      "refused": 39,
-      "equivalent": [
-        [
-          "holds/stack.lsrk",
-          "51",
-          "or",
-          "and"
-        ]
-      ],
-      "sha256": "b32c9b7dccff508e8335d613457275d124e6964de8f813375fb9fa4fb8d72f18",
-      "origin": "oracle/initial-audit.json"
+      ]
     }
-  }
+  },
+  "historical": "holds/oracle/review/history.json"
 }
