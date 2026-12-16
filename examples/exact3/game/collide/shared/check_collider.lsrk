@@ -1,0 +1,93 @@
+from "collider.lsrk" import CoShape, CoCollider, co_sphere, co_capsule, co_box, co_collider_new, co_collider_sensor, co_collider_at, co_collider_on, co_collider_touches, co_collider_find, co_collider_store, co_collider_remove, co_collider_allows, co_collider_trigger
+
+pub fn test_column() -> bool:
+	var rows: FixedArray[CoCollider,2]=fixed_new()
+	var generations: FixedArray[u32,2]=fixed_new()
+	var mask: FixedArray[u64,1]=fixed_new()
+	generations[1]=5
+	let id: u64=0x500000041
+	let v=co_collider_new(co_sphere(0x80000000))
+	if not co_collider_store(edit rows: rows.as_mut_slice(),generations: generations.as_slice(),edit present: mask.as_mut_slice(),first: 64,id:,value: v): return false
+	let i=co_collider_find(rows: rows.as_slice(),generations: generations.as_slice(),present: mask.as_slice(),first: 64,id:)
+	return i==1 and rows[i].shape.radius==0x80000000
+
+pub fn test_shapes() -> bool:
+	let s=co_sphere(0x7fc12345)
+	if s.tag!=0 or s.radius!=0x7fc12345 or s.half_height!=0 or s.half_x!=0 or s.half_y!=0 or s.half_z!=0: return false
+	let sphere=co_collider_new(s)
+	if sphere.on!=1 or sphere.touches!=0xffffffff or sphere.sensor!=0: return false
+	if sphere.offset_x!=0 or sphere.offset_y!=0 or sphere.offset_z!=0: return false
+	let capsule=co_collider_sensor(co_capsule(radius: 2,half_height: 3))
+	let q=capsule.shape
+	if q.tag!=1 or q.radius!=2 or q.half_height!=3 or q.half_x!=0 or q.half_y!=0 or q.half_z!=0: return false
+	if capsule.sensor!=1 or capsule.on!=1 or capsule.touches!=0xffffffff: return false
+	let box=co_box(half_x: 4,half_y: 5,half_z: 6)
+	if box.tag!=2 or box.radius!=0 or box.half_height!=0 or box.half_x!=4 or box.half_y!=5 or box.half_z!=6: return false
+	let shifted=co_collider_at(c: capsule,x: 0x80000000,y: 1,z: 0xffc12345)
+	let row=co_collider_on(c: shifted,mask: 0x80000000)
+	let other=co_collider_touches(c: sphere,mask: 0x80000000)
+	if row.offset_x!=0x80000000 or row.offset_y!=1 or row.offset_z!=0xffc12345: return false
+	if row.on!=0x80000000 or row.touches!=0xffffffff or row.sensor!=1 or row.shape.half_height!=3: return false
+	if other.touches!=0x80000000 or other.on!=1 or other.sensor!=0 or other.shape.radius!=s.radius: return false
+	if not co_collider_allows(a: row,b: other) or not co_collider_trigger(a: other,b: row): return false
+	let off=co_collider_on(c: other,mask: 0)
+	if co_collider_allows(a: row,b: off) or co_collider_allows(a: off,b: row): return false
+	if not co_collider_trigger(a: row,b: off) or not co_collider_trigger(a: off,b: row): return false
+	if co_collider_trigger(a: sphere,b: sphere): return false
+	return not co_collider_trigger(a: row,b: co_collider_touches(c: off,mask: 0))
+
+pub fn test_page_edges() -> bool:
+	var rows: FixedArray[CoCollider,65]=fixed_new()
+	var generations: FixedArray[u32,65]=fixed_new()
+	var present: FixedArray[u64,2]=fixed_new()
+	let first: u32=0xffffffbf
+	let id: u64=0xffffffffffffffff
+	generations[64]=0xffffffff
+	let g=generations.as_slice()
+	let on=co_collider_new(co_sphere(7))
+	let alt=co_collider_sensor(co_box(half_x: 42,half_y: 2,half_z: 3))
+	present[0]=1
+	if co_collider_find(rows: rows.as_slice(),generations: g,present: present.as_slice(),first:,id:)!=65: return false
+	if not co_collider_store(edit rows: rows.as_mut_slice(),generations: g,edit present: present.as_mut_slice(),first:,id:,value: on): return false
+	if not co_collider_store(edit rows: rows.as_mut_slice(),generations: g,edit present: present.as_mut_slice(),first:,id: 0xfffffffe,value: alt): return false
+	if present[0]!=0x8000000000000001 or present[1]!=1: return false
+	if co_collider_find(rows: rows.as_slice(),generations: g,present: present.as_slice(),first:,id: 0xffffffbf)!=0: return false
+	if co_collider_find(rows: rows.as_slice(),generations: g,present: present.as_slice(),first:,id: 0xffffffbe)!=65: return false
+	if co_collider_find(rows: rows.as_slice(),generations: g,present: present.as_slice(),first:,id: 0xfffffffe)!=63: return false
+	if co_collider_find(rows: rows.as_slice(),generations: g,present: present.as_slice(),first:,id:)!=64: return false
+	if co_collider_find(rows: rows.as_slice(),generations: g,present: present.as_slice().take(1),first:,id:)!=65: return false
+	if co_collider_find(rows: rows.as_slice(),generations: g.take(64),present: present.as_slice(),first:,id: 0xffffffbf)!=65: return false
+	if co_collider_find(rows: rows.as_slice(),generations: g,present: present.as_slice(),first:,id: 0xffffffff)!=65: return false
+	if co_collider_store(edit rows: rows.as_mut_slice(),generations: g,edit present: present.as_mut_slice(),first:,id: 0xffffffff,value: alt): return false
+	if co_collider_remove(generations: g,edit present: present.as_mut_slice(),first:,id: 0xffffffff): return false
+	if rows[64].shape.radius!=7 or present[1]!=1: return false
+	if not co_collider_store(edit rows: rows.as_mut_slice(),generations: g,edit present: present.as_mut_slice(),first:,id:,value: alt): return false
+	if rows[64].shape.half_x!=42 or rows[64].sensor!=1: return false
+	if not co_collider_remove(generations: g,edit present: present.as_mut_slice(),first:,id: 0xfffffffe): return false
+	if co_collider_remove(generations: g,edit present: present.as_mut_slice(),first:,id: 0xfffffffe): return false
+	return present[0]==1 and present[1]==1
+
+pub fn test_invalid_write() -> bool:
+	var rows: FixedArray[CoCollider,1]=fixed_new()
+	var generations: FixedArray[u32,1]=fixed_new()
+	var present: FixedArray[u64,1]=fixed_new()
+	let g=generations.as_slice()
+	var c=co_collider_new(co_capsule(radius: 7,half_height: 1))
+	if co_collider_store(edit rows: rows.as_mut_slice(),generations: g,edit present: present.as_mut_slice(),first: 0,id: 1,value: c): return false
+	c.sensor=2
+	if co_collider_store(edit rows: rows.as_mut_slice(),generations: g,edit present: present.as_mut_slice(),first: 0,id: 0,value: c): return false
+	c.sensor=1
+	var bad=co_sphere(9)
+	bad.tag=3
+	c.shape=bad
+	if co_collider_store(edit rows: rows.as_mut_slice(),generations: g,edit present: present.as_mut_slice(),first: 0,id: 0,value: c): return false
+	if present[0]!=0 or rows[0].on!=0: return false
+	return co_collider_find(rows: rows.as_slice(),generations: g,present: present.as_slice(),first: 0,id: 1)==1
+
+@export_abi
+pub fn run_column_tests() -> u32:
+	if not test_column(): return 1
+	if not test_shapes(): return 2
+	if not test_page_edges(): return 3
+	if not test_invalid_write(): return 4
+	return 0
