@@ -27,6 +27,7 @@ def run(*cmd, cwd=root, expect=0):
 
 def modules():
     shutil.copy("types.lsrk",scratch)
+    shutil.copy("queue_types.lsrk",scratch)
     shutil.copy("window_types.lsrk",scratch)
     for name in ['number.lsrk','fields.lsrk']:
         shutil.copy(Path('vendor/base/007')/name,scratch/name)
@@ -222,7 +223,7 @@ assert trials>=1_000_000
 masks,requests,refusals=map(int,re.search(r'CONVERSIONS (\d+) (\d+) (\d+)',random).groups())
 assert masks>=1_000_000 and requests>=1_000_000 and 0<refusals<requests
 diff.update(texture_masks=masks,buffer_masks=masks,feature_requests=requests,feature_refusals=refusals)
-diff.update(batch_model=trials,query_model=trials,query_rows=trials,window_candidates=trials,bias_pairs=trials*2,directory_find=trials,directory_edit=trials,window_setup=trials,acquire_errors=trials,native_diagnostics=trials,nonempty_diagnostics=formatted,error_spans=trials,timestamp_pairs=trials,unpad=trials,copy=trials,native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
+diff.update(batch_model=trials,query_model=trials,query_rows=trials,queue_operations=trials,window_candidates=trials,bias_pairs=trials*2,directory_find=trials,directory_edit=trials,window_setup=trials,acquire_errors=trials,native_diagnostics=trials,nonempty_diagnostics=formatted,error_spans=trials,timestamp_pairs=trials,unpad=trials,copy=trials,native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
 save()
 controls={
     'diagnostic':('if not error or base_validate(message)','if error or base_validate(message)'),

@@ -253,6 +253,7 @@ fn seeded_comparisons() {
             quoted += 1;
         }
     }
+    generated_queue(samples as usize);
     println!("RANDOM {samples} {accepted} {quoted} {formatted}");
 }
 
@@ -387,4 +388,44 @@ fn generated_directory<const N: usize>(mut x: u64, i: u32) {
         keys.as_flattened(),
         "changed bytes {i} {key:?} {remove} {space}"
     );
+}
+
+// Use the original VecDeque operations as a reference. Repeated IDs have
+// distinct payloads so a correct ID cannot mask a stale physical slot.
+fn generated_queue(trials: usize) {
+    use crate::k;
+    let mut expected = std::collections::VecDeque::new();
+    let mut state = [0; 11];
+    let mut rows = Vec::new();
+    let mut slots = Vec::new();
+    let mut x = 0x4a30b7a8u32;
+    k::wg_open(&mut state, 1, 0).unwrap();
+    for payload in 0..trials {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        if x % 17 == 0 {
+            expected.make_contiguous().reverse();
+            k::wg_reverse(&mut rows, state[8] as _, state[7] as _).unwrap();
+        } else if x & 1 == 0 && expected.len() < 64 {
+            let id = (x % 13) as u64;
+            k::wg_stage(&mut state, true).unwrap();
+            if k::wg_start(&mut state, &mut rows, id, false).unwrap() == 3 {
+                let n = k::wg_compact(&mut state, &mut rows).unwrap() as usize;
+                if n == rows.len() {
+                    rows.push(Default::default());
+                    slots.push(None);
+                }
+                assert_eq!(k::wg_start(&mut state, &mut rows, id, false).unwrap(), 1);
+            }
+            assert!(slots[state[10] as usize].replace(payload).is_none(), "occupied {payload}");
+            expected.push_back((id, payload));
+            k::wg_stage(&mut state, false).unwrap();
+        } else {
+            let got = k::wg_next(&mut state, &rows, false).unwrap();
+            let item = (got != u32::MAX).then(|| (state[3], slots[state[10] as usize].take().unwrap()));
+            assert_eq!(item, expected.pop_front(), "queue trace {payload}");
+        }
+        assert_eq!(expected.len(), state[7] as usize);
+    }
 }

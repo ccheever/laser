@@ -233,7 +233,7 @@ def install(src):
     submit(src)
     copy(here/'store.rs',src)
     p=src/'lib.rs'
-    s=replace(p.read_text(),'collections::{BTreeMap, VecDeque}', 'collections::VecDeque')
+    s=replace(p.read_text(),'    collections::{BTreeMap, VecDeque},', '')
     s=s.replace('BTreeMap','store::Store')
     p.write_text(s+'\nmod store;\n')
     p=src/'submit.rs'

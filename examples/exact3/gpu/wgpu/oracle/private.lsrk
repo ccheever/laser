@@ -87,8 +87,8 @@ pub fn test_wg_upload_state() -> bool:
 	return b[3]==0 and b[2]==3 and not wg_retain(free: 1, flight: 3, keep: false)
 
 fn wg_cancel_trace(first, second, third, a, b, c, last: u64) -> bool:
-	var state: FixedArray[u64, 10]=fixed_new()
-	var ids: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 11]=fixed_new()
+	var ids: FixedArray[WgQueued, 2]=fixed_new()
 	if not wg_open(edit session: state.as_mut_slice(), generation: 1, caps: 501): return false
 	if state[0]!=1 or state[1]!=501: return false
 	if wg_start(edit session: state.as_mut_slice(), edit ids: ids.as_mut_slice(), id: first, signaled: false)!=0: return false
@@ -106,8 +106,8 @@ fn wg_cancel_trace(first, second, third, a, b, c, last: u64) -> bool:
 	return state[7]==0 and state[8]==0 and last==0 and state[2]==1
 
 pub fn test_wg_session() -> bool:
-	var s: FixedArray[u64, 10]=fixed_new()
-	var ids: FixedArray[u64, 2]=fixed_new()
+	var s: FixedArray[u64, 11]=fixed_new()
+	var ids: FixedArray[WgQueued, 2]=fixed_new()
 	if not wg_open(edit session: s.as_mut_slice(), generation: 8, caps: 2): return false
 	if not wg_picture(edit session: s.as_mut_slice(), index: 4294967295, generation: 8): return false
 	if s[4]!=4294967296 or s[5]!=8: return false
@@ -397,12 +397,12 @@ pub fn test_wg_recover() -> bool:
 	return wg_pre_poll(web: true, signaled: true)
 
 pub fn test_wg_cancel_stage() -> bool:
-	var s: FixedArray[u64,10]=fixed_new()
-	var ids: FixedArray[u64,1]=fixed_new()
+	var s: FixedArray[u64,11]=fixed_new()
+	var ids: FixedArray[WgQueued,1]=fixed_new()
 	s[6]=1
 	s[9]=3
 	s[7]=1
-	ids[0]=4
+	ids[0]=WgQueued(id: 4, slot: 1)
 	if wg_cancel(edit session: s.as_mut_slice(), ids: ids.as_slice())!=1 or s[3]!=3: return false
 	if wg_cancel(edit session: s.as_mut_slice(), ids: ids.as_slice())!=2 or s[3]!=4: return false
 	return wg_cancel(edit session: s.as_mut_slice(), ids: ids.as_slice())==0
@@ -454,12 +454,12 @@ pub fn test_wg_meter() -> bool:
 	return true
 
 pub fn test_wg_reverse_tail() -> bool:
-	var s: FixedArray[u64,10]=fixed_new()
-	var ids: FixedArray[u64,3]=fixed_new()
+	var s: FixedArray[u64,11]=fixed_new()
+	var ids: FixedArray[WgQueued,3]=fixed_new()
 	s[7]=2
 	s[8]=1
-	ids[1]=8
-	ids[2]=9
+	ids[1]=WgQueued(id: 8, slot: 2)
+	ids[2]=WgQueued(id: 9, slot: 3)
 	if wg_next(edit session: s.as_mut_slice(), ids: ids.as_slice(), reverse: true)!=2 or s[3]!=9 or s[8]!=1: return false
 	if wg_next(edit session: s.as_mut_slice(), ids: ids.as_slice(), reverse: false)!=1 or s[3]!=8: return false
 	return s[7]==0 and s[8]==0
@@ -551,3 +551,22 @@ pub fn test_wg_record_pass() -> bool:
 	counts[0]=0
 	counts[1]=1
 	return not wg_record_pass(edit rows: rows.as_mut_slice(), edit counts: counts.as_mut_slice(), id: 12, slot: 1)
+
+pub fn test_wg_frame_slots() -> bool:
+	var s: FixedArray[u64,11]=fixed_new()
+	var rows: FixedArray[WgQueued,3]=fixed_new()
+	if not wg_reverse(edit rows: rows.as_mut_slice(), first: 3, count: 0): return false
+	if wg_reverse(edit rows: rows.as_mut_slice(), first: 1, count: 3): return false
+	s[6]=1
+	for i in 0..<3:
+		if wg_start(edit session: s.as_mut_slice(), edit ids: rows.as_mut_slice(), id: as_u64(i), signaled: false)!=1 or s[10]!=as_u64(i): return false
+	s[6]=0
+	if wg_next(edit session: s.as_mut_slice(), ids: rows.as_slice(), reverse: false)!=0 or s[10]!=0: return false
+	if not wg_reverse(edit rows: rows.as_mut_slice(), first: 1, count: 2): return false
+	if wg_compact(edit session: s.as_mut_slice(), edit ids: rows.as_mut_slice())!=2: return false
+	s[6]=1
+	if wg_start(edit session: s.as_mut_slice(), edit ids: rows.as_mut_slice(), id: 99, signaled: false)!=1 or s[10]!=0: return false
+	s[6]=0
+	if wg_next(edit session: s.as_mut_slice(), ids: rows.as_slice(), reverse: false)!=0 or s[10]!=2 or s[3]!=2: return false
+	if wg_next(edit session: s.as_mut_slice(), ids: rows.as_slice(), reverse: false)!=1 or s[10]!=1 or s[3]!=1: return false
+	return wg_next(edit session: s.as_mut_slice(), ids: rows.as_slice(), reverse: false)==2 and s[10]==0 and s[3]==99

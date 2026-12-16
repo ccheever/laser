@@ -4,7 +4,7 @@ def surfaces(src):
     p=src/'surfaces.rs'
     s=p.read_text()
     s=body(s,'surface_edit(','''
-        let code=k::wg_surface_edit(self.staged.is_some(), !self.waiting.is_empty(),
+        let code=k::wg_surface_edit(self.staged.is_some(), self.state[7]!=0,
             self.surfaces.contains_key(&id),attached).unwrap();
         match code {0=>Ok(()),_=>Err(reason(code,id.0,""))}''')
     s=body(s,'canvas_step<','''
