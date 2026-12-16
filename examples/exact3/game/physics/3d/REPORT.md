@@ -1160,3 +1160,8 @@ The new skip-by-two control can actually omit a match. I stopped
 a second intermediate mutation run containing the original edit
 with `KeyboardInterrupt` after the native comparison. Neither run
 is counted as a complete mutation pass.
+
+The kernel check refused 40 of 41 automated edits, with no timeouts.
+The remaining edit changes an initializer overwritten on both branches
+before it can be read. The ordinary, window and explicit source clients
+check registration state, a recursive call and release after an error.
