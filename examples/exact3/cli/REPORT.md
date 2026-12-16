@@ -2,6 +2,27 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 23:44 Pacific
+
+All 249 selected sources joined on the pinned compiler. Neither
+target had a pending group. Native and Wasm each have 11,905
+approved sites and 6,244 residual checks. All 55 shared module
+tests passed per backend across 19 modules. The target results
+are recorded in joined-targets.json. The web publication peer
+passed four tests per backend and four Wasm calls with prepared
+handles supplied by the test. See dev/web-peer.json.
+
+The watch spelling comparison passed nine additional filesystem
+steps plus the previous 247 steps and two embedded tests. All four
+new directed changes were refused. The sweep refused 35 changes,
+then refused all five remaining changes with seven additional ABI
+tests. The expanded Wasm control passed 3,317 calls. The combined
+dev suite, all-group replay and full paired run are in progress.
+
+The local upstream merge at 23:36 was current. npm run check
+exhausted its 60-second budget during the budget scan and reported
+ETIMEDOUT for all four children. Standalone checks are in progress.
+
 ## December 15, 23:36 Pacific
 
 The Apple provider join passed the four additional interactive tests

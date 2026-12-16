@@ -225,6 +225,10 @@ def main(mode):
                 shutil.copyfile(evidence,root/group/'evidence.json')
     report['joined']=build(work,rows,overlay if overlay.is_dir() else root)
     print('Shared records:',report['shared']['tests'],'Joined:',report['joined'],flush=True)
+    # Preserve the full-suite report when only checking the target join.
+    (root/'joined-targets.json').write_text(json.dumps({
+        k: report[k] for k in ('compiler','exact3','joined')
+    },indent=2)+'\n')
     if mode=='all':
         (root/'joined.json').write_text(json.dumps(report,indent=2)+'\n')
     if ok:
