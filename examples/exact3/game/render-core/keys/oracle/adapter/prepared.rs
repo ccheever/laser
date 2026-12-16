@@ -35,7 +35,7 @@
         assert!(
             k::rc_key_commit(self.identity, self.slots.len() as u64, state.renderer, state.slots as u64).unwrap()
                 && k::rc_renderer_commit_shader_keys(
-                    self.identity, self.slots.len().try_into().unwrap(), state, &image, &mut output,
+                    self.identity, self.slots.len().try_into().unwrap(), &state, &image, &mut output,
                 ).unwrap(),
             "shader keys prepared for another renderer's registrations; fix: prepare them on this renderer, after its last producer"
         );

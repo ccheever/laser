@@ -103,6 +103,8 @@ fn main(){
     }
     for text in [
         "fn effect() {}","fn other(){}","",
+        "fn effect(){ builtin(effect); }","effect(); fn effect(){}",
+        "const x=1; struct S{const y=0; x:f32,} fn effect(){}",
         "fn effect() {} fn", "fn effect(){ var local=3; }", "fn effect(){} effect",
         "fn effect(){} alias x = a(effect:T);","fn effect(){} override x = a(effect:T);",
         "alias T = f32; var<private> a:T; override b:T; const g=1.; fn effect() -> T { return a+b+g; }",
@@ -236,6 +238,11 @@ fn preparations() {
             r.add(Own("second",&[2]));
         }
         let mut keys=r.shader_table(text_key).unwrap();
+        if i==0 {
+            for (name,words) in [("other-clear",vec![]),(PIXEL_CLEAR,vec![0])] {
+                keys.0.insert(Selection{name:name.into(),words},Row::new(ShaderKey([45;32]),"other"));
+            }
+        }
         if i&1!=0 {
             keys.0.insert(Selection{name:PIXEL_CLEAR.into(),words:vec![]}, Row::new(ShaderKey([121;32]),"clear"));
         }

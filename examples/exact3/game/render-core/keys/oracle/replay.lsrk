@@ -9,7 +9,10 @@ fn rc_case_shader(v: Slice[u8]) -> bool:
 	if k>5000 or k==0: return false
 	if rc_assemble(text: src,timed:,edit dst: dst.as_mut_slice().take_mut(k-1))!=as_u64(k): return false
 	if dst[0]!=0: return false
-	if rc_assemble(text: src,timed:,edit dst: dst.as_mut_slice().take_mut(k))!=as_u64(k): return false
+	if timed:
+		if rc_shader_assemble_with_time(text: src,edit dst: dst.as_mut_slice().take_mut(k))!=as_u64(k): return false
+	else:
+		if rc_shader_assemble(text: src,edit dst: dst.as_mut_slice().take_mut(k))!=as_u64(k): return false
 	if not dst.as_slice().eq_at(0,expected): return false
 	if rc_shader_origin(held: expected,source: expected,suffix: src)!=as_i64(v.read_u32_le(4)): return false
 	if rc_shader_origin(held: src,source: expected,suffix: src)!=-1: return false
@@ -25,7 +28,8 @@ fn rc_case_hash(v: Slice[u8]) -> bool:
 	let src=v.tail(12).take(n)
 	let key=v.tail(16+n).take(32)
 	var dst: FixedArray[u8,32]=fixed_new()
-	if rc_text_digest(src)!=h: return false
+	let row=rc_row_new(key: 17,text: src)
+	if row.key!=17 or row.text!=h: return false
 	if rc_text_key(text: src,edit dst: dst.as_mut_slice().take_mut(31)): return false
 	if not rc_text_key(text: src,edit dst: dst.as_mut_slice()): return false
 	if not dst.as_slice().eq_at(0,key): return false
@@ -40,9 +44,11 @@ fn rc_case_hash(v: Slice[u8]) -> bool:
 fn rc_case_bundle(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let s=v.tail(8).take(v.read_u32_le(4))
-	let end=rc_bundle_end(s)
+	var table=RcShaderKeys(root: 1,count: 2)
+	let end=rc_shader_keys_decode(s:,edit table:)
 	if end!=v.read_u32_le(0): return false
-	if end==0: return true
+	if end==0: return table.root==1 and table.count==2
+	if table.root!=12 or table.count!=s.read_u32_le(8): return false
 	var pos: u32=12
 	let count=s.read_u32_le(8)
 	for i in 0..<count:
@@ -89,7 +95,7 @@ fn rc_case_packed(v: Slice[u8]) -> bool:
 	for i in 0..<8:
 		a[i]=v.read_u32_le(4+4*i)
 		b[i]=v.read_u32_le(36+4*i)
-	if rc_snippet_pack(slots: 3,steps:,before: a.as_slice(),now: b.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if rc_shader_snippet_pack(slots: 3,steps:,before: a.as_slice(),now: b.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
 	if not v.eq_at(104,dst.as_slice()): return false
 	if not rc_snippet_blend(slots: 3,phase: v.read_u32_le(0),steps:,src: dst.as_slice(),edit dst: result.as_mut_slice()): return false
 	for i in 0..<8:
@@ -227,6 +233,10 @@ fn rc_case_builder(v: Slice[u8]) -> bool:
 		stop+=e
 		if gd_copy(edit dst: live.as_mut_slice(),at: 0,src: dst.as_slice().take(n))!=n: return false
 	let end=rc_table_builder_table(live.as_slice().take(n))
+	dst[0]=0
+	if rc_shader_keys_encode(image: live.as_slice().take(n),edit dst: dst.as_mut_slice().take_mut(end-1))!=end or dst[0]!=0: return false
+	if rc_shader_keys_encode(image: live.as_slice().take(n),edit dst: dst.as_mut_slice().take_mut(end))!=end: return false
+	if not v.eq_at(at+4,dst.as_slice().take(end)): return false
 	if end!=v.read_u32_le(at) or not v.eq_at(at+4,live.as_slice().take(end)): return false
 	at+=4+end
 	return stop==v.read_u32_le(at) and v.eq_at(at+4,err.as_slice().take(stop))
@@ -364,6 +374,7 @@ pub fn test_rc_prepare_invalid() -> bool:
 	if rc_renderer_prepare_shader_keys(renderer: 8,slots: 0,table: b"",answers: b"",edit state:,edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
 	if rc_renderer_prepare_shader_keys(renderer: 8,slots: 0,table: bad,answers: b"",edit state:,edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
 	if rc_renderer_commit_shader_keys(renderer: 8,slots: 0,state:,image: table,edit dst: dst.as_mut_slice()): return false
+	if rc_renderer_commit_shader_keys(renderer: 8,slots: 0,state:,image: b"EXGSKEY1\x00\x00\x00\x00x",edit dst: dst.as_mut_slice().take_mut(1)): return false
 	state.pixel=1
 	if rc_renderer_commit_shader_keys(renderer: 8,slots: 0,state:,image: table,edit dst: dst.as_mut_slice().take_mut(0)): return false
 	state.pixel=0
@@ -373,3 +384,22 @@ pub fn test_rc_prepare_invalid() -> bool:
 	state.keys=1
 	if rc_renderer_commit_shader_keys(renderer: 8,slots: 0,state:,image: table,edit dst: dst.as_mut_slice().take_mut(0)): return false
 	return dst[0]==0
+
+pub fn test_rc_keys_api() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	if rc_shader_assemble(text: b"\xff",edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	if rc_shader_assemble_with_time(text: b"\xff",edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	var words: FixedArray[u32,4]=fixed_new()
+	if rc_shader_snippet_pack(slots: 1,steps: b"\x02",before: words.as_slice(),now: words.as_slice(),edit dst: dst.as_mut_slice())!=5: return false
+	let empty=b"EXGSKEY1\x00\x00\x00\x00"
+	let _=rc_bundle_begin(count: 1,edit dst: dst.as_mut_slice())
+	let one=dst.as_slice().take(60)
+	if rc_shader_keys_key(table: one,query: empty)!=0: return false
+	if rc_shader_keys_key(table: one,query: one.take(59))!=0: return false
+	if rc_shader_keys_key(table: one.take(59),query: one)!=0: return false
+	if rc_shader_keys_key(table: one,query: one)!=20: return false
+	// Compare a longer all-zero word list with its exact prefix.
+	let a=b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	let b=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	return rc_keys_compare(a:,b:)==1

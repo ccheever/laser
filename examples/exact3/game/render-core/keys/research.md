@@ -1,4 +1,10 @@
-# Keys experiment
+# Shader key ownership
+
+## Inherited experiment at 03cc742837
+
+This section preserves the lead’s initial findings. Later sections report
+the current implementation. The historical measurements and mutation
+receipts can be read at that revision.
 
 The wire format sorts names as UTF-8 and selection words as u32. The
 pair 1 and 256 catches a bytewise word comparison. Each row's fixed
@@ -43,7 +49,7 @@ prebuilt string (239.59 to 246.54% more). The control reserves output
 capacity and copies strings with known UTF-8. K calls the generated
 binding twice to query length and then fill a zeroed Vec. The adapter
 also validates the UTF-8 it receives. Profile those costs before
-considering adoption. The results are in oracle/paired.csv.
+considering adoption. The initial results are in oracle/paired.csv at that revision.
 
 The release generator uses seed 849153312. It checked one million
 tables, of which 380,634 decoded and 619,366 failed. It checked one
@@ -74,7 +80,7 @@ Unicode row. The public Rust map still supplies the ABI input. Re-encoding
 it at each lookup adds linear work. Avoid this when preparing a batch.
 
 The initial assembly baseline on 3214567e repeated the same 21 pairs
-(oracle/paired.csv). K took 41.12% less time than shipping Rust and
+(oracle/paired.csv at e1ae874726). K took 41.12% less time than shipping Rust and
 179.87% more than the flat control. A separate run of the three-arm
 benchmark executable reached 2,244,608 bytes maximum resident size
 under /usr/bin/time -l. That includes startup and all arms. It cannot
@@ -128,3 +134,59 @@ diagnostics compare all bytes including stale text and non-ASCII names.
 The 22 native and Wasm tests matched. K prepares at most a u32 byte
 image. The public facade and the session outside this group still
 need the Rust map between calls.
+
+
+## Shared declarations and provider boundaries
+
+The updated K uses RcShaderSnippet, RcPreparedKeys, RcRow and
+RcShaderKeys from the frozen schema. Imports refer to types.lsrk and
+the lead strips them only in the scratch join. This leaves the digest,
+binary codec, UTF-8 and manifest functions in their existing provider
+order. The lead's base text file matched snapshot 007 byte for byte.
+The new code uses no private copies of the directory or layout graph
+examples. Their reserve-before-publication discipline also works for
+these much smaller linear tables.
+
+The slot snapshot and static metadata use generated record bindings.
+A large read-only RcPreparedKeys arrives by reference, unlike a small
+numeric record that can arrive by value. The first joined compile
+failed at keyed.rs:115 with E0308, expected &RcPreparedKeys, found
+RcPreparedKeys. The corrected adapter borrows the snapshot. Two early
+development runs that edited a running shell script ended in shell
+errors after the differential (line 11, p.py command not found and
+line 13, syntax error near unexpected token right parenthesis).
+Those runs do not count as passing checks.
+
+The mutation sweep found two missing scope contexts and a token at
+offset zero. Additional Rust cases include an ordinary builtin call,
+a nested declaration in a structure and an early use of effect.
+The scanner is deliberately exercised outside well-formed WGSL. Naga
+remains a test dependency. Other additions exercise names that resemble
+pixel-clear, a word-list prefix containing zero, invalid query counts,
+truncated images and a mismatched prepared payload length. The independent
+edge replay checks an empty field name, a missing second length, malformed
+diagnostic queries and an eight-byte diagnostic arena. That final test
+rebuilds the same writer with a bounded arena in the test module only.
+
+## Timing and memory
+
+Use 3,000 plain and timed assemblies alternately, one fixed producer
+string, rotating arm order and three warmups. The statistic is the
+median of 21 paired percentage changes, using the group runner's
+10,000 bootstrap resamples. Compare with optimized shipping Rust and
+a Rust control with a prebuilt prelude. Each sample must have checksum
+236869. Raw values are in oracle/paired.csv. In this shared-machine
+run K took 47.12% less time than shipping Rust (95% interval 46.96%
+to 89.46% less), and 219.37% more time than flat Rust (207.26% to
+225.47% more). Some Rust samples took tens of milliseconds, so this
+is a noisy baseline. Do not infer a shipping advantage.
+
+Each arm was then run in a separate process. Peak resident size was
+2,228,224 bytes for shipping Rust, 2,113,536 for K and 2,129,920 for
+flat Rust (oracle/memory.csv). The same executable includes startup
+and binding costs. It constructs the base string in all three modes.
+These measurements do not isolate allocations or measure the integrated
+renderer. K assembly borrows output and allocates no heap. The host
+queries the size, allocates the exact result and checks UTF-8. For the
+builder, two passes plus a fresh table for each insertion can become
+quadratic. Measure repeated inserts and lookups before adoption.
