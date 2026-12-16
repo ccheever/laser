@@ -43,8 +43,12 @@ adapter in the scratch copy. The same test-only caller compares typed
 carriers, a staged publication, refusal paths and cleanup on both sides.
 The harness removes that caller and runs the original provenance tests,
 a generated differential example, the full web package and a dependent.
-A failing package gives a nonzero exit after evidence and negative
-controls are written. Linux test processes cannot open Internet sockets.
+The check fails on new test failures, incomplete builds or a failed
+control. `./check.sh compare` repeats the final comparison from the
+recorded suite outputs. In evidence.json, `stock_gate.passed` means
+all observed failures reproduced in stock. `stock_gate.suites_passed`
+requires both suites to pass. The former alone cannot earn rung 3.
+Linux test processes cannot open Internet sockets.
 The harness keeps the reference and the test source files unchanged.
 
 Run `./check.sh rung2` to check the direct replays, native build,
@@ -123,11 +127,11 @@ Keep the shipping Rust build. See [research](research.md),
 
 ## Scaffolding
 
-The adapter has 962 Rust lines including fields.rs and 430 Python
+The adapter has 962 Rust lines including fields.rs and 481 Python
 lines for installation, integration and failure comparison. Rust
 harvesting, differential tests and diagnostic probes have 1191 lines.
 The benchmark adds 49 Rust lines. The remaining Python scripts total
-979 lines. K test helpers have 472 lines and the two JavaScript helpers
+1013 lines. K test helpers have 472 lines and the two JavaScript helpers
 have 31. Generated ABI declarations, the test-only sources, dependency
 copies and scaffolding are excluded from coverage.
 

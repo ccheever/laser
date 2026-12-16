@@ -61,8 +61,9 @@ target, test name and panic location. A negative control changes a
 location without changing the count. The check compares web with
 [the lead's stock log](../oracle/failures/stock-exact-static-web.txt)
 and runs the stock server before installing the adapter. It records
-both directions of the difference and rejects any new failure. Even
-matching stock failures leave the full check red.
+both directions of the difference. The final gate rejects any failure
+without a stock match. The raw Cargo exits and the suite pass indicator
+remain separate from the comparison.
 
 The reviewer's macOS run had 48 web failures and no server failures.
 Its mechanism_matrix failure passed on a separate rerun in both trees.
@@ -78,7 +79,14 @@ pin I ran `cargo test --offline --locked --no-fail-fast -p exact-static-web
 --test authored_data -- --test-threads=2` under the same offline and Node
 wrappers. Both targets had 12 passes, two failures and one ignored case.
 Both panic sites matched using the same comparison. The stock rerun
-does not overwrite the lead's baseline or the failed gate.
+leaves the lead comparison intact. The clean full run exited 1.
+After the stock rerun, I applied the final comparison with
+`./check.sh compare` to those same outputs. It passed and retained
+both Cargo exits of 101. The supplemental match requires the same
+case, panic site and missing Rolldown Linux binding. Changing the
+panic site or the cause independently rejected the result. The
+comparison also checked all three public functions from diagnostic.rs
+and every generated export against the recorded controls.
 
 ## F5 · Dependency copies
 

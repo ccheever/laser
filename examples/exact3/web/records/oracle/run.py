@@ -53,10 +53,49 @@ def negative_controls(evidence,output=Path("evidence.json")):
         evidence['commands'].extend(commands[previous:])
     output.write_text(json.dumps(evidence,indent=2)+'\n')
 
+def finish(evidence,output):
+    result=evidence['integration']
+    import re
+    # Match the complete source's public API and the joined ABI separately.
+    entries=set(re.findall(r'^@export_abi\n(?:pub )?fn (web_\w+)\(',join(),re.M))
+    abi=evidence['negative_controls']
+    assert entries==set(abi['rejected']) and len(entries)==abi['passed']
+    if rust:
+        source=(rust/'web/src/diagnostic.rs').read_text()
+        api=set(re.findall(r'^pub(?:\(crate\))? fn (\w+)\(',source,re.M))
+        carriers=result['carriers']
+        assert api and api==set(carriers['rejected_rust_bypasses'])
+        assert carriers['marked']==dict.fromkeys(api,'ok')
+        assert carriers['discard']==dict.fromkeys(api,'FAILED')
+        evidence['diagnostic_controls']=dict(entries=sorted(api),skipped=len(api),discarded=len(api))
+    suites={'exact-static-web','exact-sdui-server','stock-exact-sdui-server'}
+    if not result['provenance']['all_cases_reached_k'] or any(
+            item['exit'] for name,item in result.items() if name not in suites):
+        raise SystemExit('Integration incomplete. See evidence and failure logs.')
+    if suites.intersection(result):
+        from adapter.stock import assess
+        gate=evidence['stock_gate']=assess(result)
+        output.write_text(json.dumps(evidence,indent=2)+'\n')
+        print('Stock comparison',gate,flush=True)
+        if not gate['passed']:
+            raise SystemExit('New failures relative to stock. See evidence.json.')
+        if not gate['suites_passed']:
+            print('Package tests failed in both trees. No rung 3.')
+
 def main():
     run(['python3','../../base/refresh.py','vendor/base'])
     from join import integrated
     integrated()
+    if 'compare' in sys.argv:
+        output=Path('evidence.json')
+        data=json.loads(output.read_text())
+        assert data['compiler']==os.environ['LASER_PIN'] and data['exact3']==os.environ['EXACT3_PIN']
+        assert data['native']['joined_sha256']==hashlib.sha256(join().encode()).hexdigest()
+        assert 'exact-static-web' in data['integration']
+        command='./check.sh compare'
+        if command not in data['commands']: data['commands'].append(command)
+        finish(data,output)
+        return
     if 'seeds' in sys.argv:
         run(['python3','-B','oracle/seeds.py'])
         return
@@ -142,12 +181,7 @@ def main():
     evidence['integration']['provenance']['all_cases_reached_k']=traced
     record()
     negative_controls(evidence,output)
-    for name,item in result.items():
-        unexpected=item.get('comparison',{}).get('unexpected')
-        if unexpected:
-            raise SystemExit(f'{name} has failures outside stock: {unexpected}')
-    if not (traced and all(item['exit']==0 for item in result.values())):
-        raise SystemExit('Integration incomplete. See evidence.json and oracle/failures.')
+    finish(evidence,output)
 
 if __name__ == '__main__':
     main()

@@ -114,7 +114,8 @@
     "$TMPDIR/negative web_records_source",
     "$TMPDIR/negative web_records_source_message",
     "$TMPDIR/negative web_records_stage",
-    "$TMPDIR/negative web_records_table"
+    "$TMPDIR/negative web_records_table",
+    "./check.sh compare"
   ],
   "native": {
     "ir_hash": "f64721f7cd912a057f3f96e9bbc6194270bf847e1c3944380cd40c9bf1cc6863",
@@ -2104,5 +2105,39 @@
       "web_records_stage",
       "web_records_table"
     ]
+  },
+  "stock_gate": {
+    "passed": true,
+    "suites_passed": false,
+    "supplemental": "oracle/failures/stock-authored_data.txt",
+    "packages": {
+      "exact-static-web": {
+        "primary_matches": 50,
+        "supplemental_matches": [
+          {
+            "target": "tests/authored_data.rs",
+            "test": "every_browser_fixture_script_parses_without_a_browser",
+            "panic": "web/tests/authored_data.rs:663:5:"
+          }
+        ],
+        "unexpected": [],
+        "exit": 101
+      },
+      "exact-sdui-server": {
+        "primary_matches": 1,
+        "supplemental_matches": [],
+        "unexpected": [],
+        "exit": 101
+      }
+    }
+  },
+  "diagnostic_controls": {
+    "entries": [
+      "compiler_refusal",
+      "refusal",
+      "usage"
+    ],
+    "skipped": 3,
+    "discarded": 3
   }
 }

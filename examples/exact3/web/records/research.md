@@ -284,7 +284,9 @@ at sdui/server/tests/sdui_demo_e2e.rs line 305 on the sandbox listener
 bind to 127.0.0.1. The Linux offline wrapper refuses Internet sockets
 before use. The [stock server](oracle/failures/stock-exact-sdui-server.txt)
 failed at the same location and gave the same totals. The earlier dependent rustdoc failure on exact_vector did
-not recur. The full command exits nonzero. No row meets rung 3.
+not recur. The clean run exited 1 before the supplemental
+control. The final comparison passed on the saved results. Both Cargo
+commands exited 101. No row meets rung 3.
 
 The final replay verifies the test and mutation harness against the
 same production library. It checks the source, compiler, host, Rust version, vectors and

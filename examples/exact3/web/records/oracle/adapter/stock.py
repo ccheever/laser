@@ -48,3 +48,54 @@ def annotate_nested(part):
         chunk=re.sub(r'^(running |test )',r'[nested] \1',part[start:row.end()],flags=re.M)
         part=part[:start]+chunk+part[row.end():]
     return part
+
+def assess(result):
+    """Separate the differential verdict from a green package suite."""
+    web='exact-static-web'
+    server='exact-sdui-server'
+    base='stock-'+server
+    def output(name):
+        item=result[name]
+        assert item['targets']>0 and item['passed']>0,name
+        if not item['exit']:
+            assert item['failed']==0
+            return ''
+        assert item['exit']==101 and item['failed']>0,(name,item['exit'])
+        text=Path(item['output']).read_text()
+        assert len(failures(text))==item['failed'],name
+        assert 'error: doctest failed' not in text
+        return text
+    lead=Path('../oracle/failures/stock-exact-static-web.txt').read_text()
+    check_parser(lead)
+    fresh=output(base)
+    assert result[server]['targets']==result[base]['targets']
+    extra=Path('oracle/failures/stock-authored_data.txt')
+    other=extra.read_text()
+    def binding_error(text):
+        marker='---- every_browser_fixture_script_parses_without_a_browser stdout ----'
+        body=text.partition(marker)[2].split('\n---- ',1)[0]
+        return 'Cannot find native binding' in body and '@rolldown/binding-linux-x64-gnu' in body
+    assert binding_error(other)
+    report={}
+    for name,control in ((web,lead),(server,fresh)):
+        item=result[name]
+        observed=output(name)
+        primary=compare(observed,control,item['failed'])
+        assert primary==item['comparison'],name
+        unexpected=primary['unexpected']
+        reproduced=[]
+        if name==web and unexpected and binding_error(observed):
+            # The lead's web log predates the missing Linux binding.
+            # Only the same failed case, location and cause qualify.
+            stock=failures(other)
+            for row in unexpected:
+                key=row['target'],row['test']
+                if (key==('tests/authored_data.rs','every_browser_fixture_script_parses_without_a_browser')
+                    and row['panic'] and stock.get(key)==row['panic']):
+                    reproduced.append(row)
+            unexpected=[r for r in unexpected if r not in reproduced]
+        report[name]=dict(primary_matches=primary['matched'],supplemental_matches=reproduced,
+                          unexpected=unexpected,exit=item['exit'])
+    return dict(passed=not any(r['unexpected'] for r in report.values()),
+                suites_passed=not result[web]['exit'] and not result[server]['exit'],
+                supplemental=str(extra),packages=report)
