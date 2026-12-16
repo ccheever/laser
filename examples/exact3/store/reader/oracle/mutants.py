@@ -3,17 +3,17 @@ vectors (oracle/regression.py) to refuse it. Rows: file, text, replacement,
 and `escaped` in a fourth field when the text and replacement spell a tab or
 newline as \\t or \\n (for a condition whose own line is not unique).
 A row whose third field is marked `slow` must fail or exceed --timeout."""
-import os, re, shutil, subprocess, sys, tempfile
+import concurrent.futures, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 table = Path(sys.argv[1])
 timeout = int(sys.argv[2]) if len(sys.argv) > 2 else 900
+# Two seeded copies run at once (MUTANTS_JOBS); results print in table order.
+jobs = int(os.environ.get('MUTANTS_JOBS', '2'))
 here = Path.cwd()
-refused = 0
-survivors = []
-for row in table.read_text().splitlines():
-    if not row.strip():
-        continue
+
+
+def seed(row):
     fields = row.split('\t')
     name, old, new = fields[:3]
     if fields[3:4] == ['escaped']:
@@ -35,12 +35,20 @@ for row in table.read_text().splitlines():
         except subprocess.TimeoutExpired:
             survived = False
             reason = f'timeout after {timeout} s'
-    if survived:
-        survivors.append(f'{name}: {old.strip()!r} -> {new.strip()!r}')
-        print('MUTATION ACCEPTED', name, old.strip())
-        continue
-    refused += 1
-    print('mutation refused', name, old.strip().replace('\n', ' / '), f'({reason})')
+    return name, old, new, survived, reason
+
+
+rows = [row for row in table.read_text().splitlines() if row.strip()]
+refused = 0
+survivors = []
+with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+    for name, old, new, survived, reason in pool.map(seed, rows):
+        if survived:
+            survivors.append(f'{name}: {old.strip()!r} -> {new.strip()!r}')
+            print('MUTATION ACCEPTED', name, old.strip(), flush=True)
+            continue
+        refused += 1
+        print('mutation refused', name, old.strip().replace('\n', ' / '), f'({reason})', flush=True)
 print(refused, 'seeded faults refused by the committed vectors')
 if survivors:
     sys.exit('accepted: ' + '; '.join(survivors))
