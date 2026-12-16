@@ -96,6 +96,19 @@ directory and removal loan need paging. The async review retains
 marks, heap storage, graph holds, checkpoints and solver and scene
 continuations in Rust. See coverage.csv and NOTES.md for each row.
 
+## Clean run on 3214567e
+
+The full check on the dc3a1267ea archive passed in 557.46 seconds.
+Each target approved 8,028 of 14,232 sites with 6,204 residual.
+All 294 replay cases passed on three arms and Wasm. Both Cargo
+overlays passed 115 layout and 65 grid tests and matched five
+example outputs each. The combined job matched 49 private rows,
+three example panics, four crossed-profile observations and 219
+polls in 100 mixed turns. It rejected 87 skips, 136 changes after
+successful calls and 89 pairs of bypass controls. Of the 136 changes,
+29 produced different normal observations and 107 failed at the
+specified consumer. The snapshot check passed in the worktree.
+
 # Transaction group response to the third independent audit
 
 The reviewer tested 0b618a2e6 with transaction commit 00bb87652 and
