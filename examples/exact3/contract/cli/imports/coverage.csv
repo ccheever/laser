@@ -8,5 +8,5 @@ contract/cli/src/sources/packages.rs,261,src,partial,1,packages.lsrk metadata.ls
 contract/cli/src/sources/refused.rs,170,src,partial,1,refused.lsrk,K filters and joins. Rust interns strings and paths and marshals payloads.
 contract/cli/src/sources/uses.rs,1116,src,partial,1,uses.lsrk fix_walk.lsrk,K owns fix adjacency and the reached set and write mask plus scope order and edit application. Rust Loader supplies scope maps and builds UseFix and resolves imports.
 contract/cli/tests/it/library_rules.rs,790,test,replayed,1,library.lsrk home.lsrk packages.lsrk,All seven cases call K in the native adapter. Rust owns lowering and the rule assertions.
-contract/cli/tests/it/members.rs,567,test,partial,1,members.lsrk member_join.lsrk,18 of 19 cases call K. a_members_file_formats_as_a_component_does runs only the syntax formatter.
+contract/cli/tests/it/members.rs,567,test,replayed,1,members.lsrk member_join.lsrk name_table.lsrk vendor/formatter/format/session.lsrk vendor/formatter/format/layout.lsrk,18 cases enter K in the CLI trace. The unchanged formatter test runs separately through K cs_format and cs_fmt_layout for both inputs.
 contract/cli/tests/it/use.rs,526,test,replayed,1,uses.lsrk member_join.lsrk helpers.lsrk,All 12 cases call K in the native adapter. Rust retains fixture setup and the rest of the compiler.

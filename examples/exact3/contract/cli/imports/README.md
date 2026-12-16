@@ -83,7 +83,7 @@ stream fields beyond one u32 loan. This rules out production adoption.
 
 ## Evidence scope
 
-The test harness has 568 lines of Rust and 1158 lines of Python outside
+The test harness has 568 lines of Rust and 1253 lines of Python outside
 the adapter. The adapter has 334 Rust lines and 255 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,
@@ -91,7 +91,8 @@ the shell entry point and all K. None count toward port coverage.
 
 The case trace in [entries.json](oracle/entries.json) is the set of calls
 observed per test, independent of Cargo's pass count. The formatting
-case in members.rs calls only the separate syntax crate. The all-arm
+case in members.rs calls only the separate syntax crate. The check
+also runs this exact case separately with the syntax formatter adapter. The all-arm
 vectors contain specific operations from fixtures and generated inputs.
 They do not encode whole compiler runs. The entry probes enumerate installed calls, run each generated binding
 with an unchanged result, then invert its scalar return after the FFI.
@@ -126,3 +127,12 @@ The check can reuse its scratch index only after restoring the eight
 source files, checking the archive inventory, file modes, symlinks
 and bytes, and verifying the complete index. A mismatch triggers
 the lead's fresh stock setup. Both Cargo suites run in either case.
+
+The syntax formatter join uses the vendored lex, tree and format
+files with the syntax group's shared declarations and CST builder.
+oracle/formatter.py compares the joined source with the producer's
+join before building. It uses the syntax group's unchanged adapter
+installer to connect the pinned parser and typed document codec.
+The line counts above exclude that external installer and codec.
+The formatter-only case is a separate Rust test binary and adds no
+hits to the native CLI trace. checks.csv counts that trace only.

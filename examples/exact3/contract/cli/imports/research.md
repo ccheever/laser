@@ -241,3 +241,17 @@ Large manifests requiring segmented loans remain unresolved. No
 claim covers unsupported sizes. The metadata sample refused 36
 changes. Four preserve results for a validated token or persistent
 EOF or error state. The ledger gives their individual arguments.
+
+## The members formatter case
+
+[observed] The integration merge brought the syntax formatter, closing
+the previously missing interface. The test never calls the CLI. The
+same Rust test body, including both assertions, compiles against the
+original library and against a separate copy with the formatter group's
+adapter. Both the members block and the component exercise cs_format
+and cs_fmt_layout. A source identity shortcut would also satisfy these
+two assertions. A third source with missing spaces changes under the
+stock formatter. The check compares this output, then requires failure
+on bypass of format, drive, layout and token comparison. The Rust
+parser remains a provider. This closes the test-input replay row
+without claiming a complete import operation or a clean crate suite.

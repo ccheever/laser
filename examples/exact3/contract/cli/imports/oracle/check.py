@@ -78,6 +78,8 @@ def core():
     table_check(1_000_000)
     from meta_check import check as metadata_check
     metadata_check(1_000_000)
+    from formatter import check as format_check
+    format_check()
     controls()
     diagnostic_controls()
 
@@ -92,6 +94,10 @@ def compare(stock, adapted, trace):
     for case,entries in required.items():
         if not set(entries)<=set(trace['calls'][case]):
             failures.append('missing calls for '+case)
+    covered={case for case,entries in trace['calls'].items() if entries}
+    covered.add(evidence['formatter']['case'])
+    if covered!=set(trace['calls']): failures.append('missing assigned K replay')
+    evidence['assigned_replayed']=len(covered)
     for kind in ('contract','dependent'):
         before=Counter(stock[kind]['failures'])
         after=Counter(adapted[kind]['failures'])

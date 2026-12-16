@@ -1,5 +1,0 @@
-from "fmt.lsrk" import cs_format
-
-// This test calls only the syntax formatter. It never invokes the CLI.
-pub fn cli_repro_format(edit dst: Slice[u8]) -> i64:
-	return cs_format(src: b"members App\n  state picked = 0\n  action pick(x: option<string>)\n    picked = 1\n",edit dst:)
