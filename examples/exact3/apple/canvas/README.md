@@ -35,27 +35,27 @@ The list decoder validates structurally before validating operands
 within each list. It publishes offsets for borrowed records or K-owned
 commands with exact bit payloads. The frame publisher constructs one
 ordered command arena, row views and surface-qualified errors. A bad row
-rolls back only its own commands. Rust lends the raw buffers and keeps
-the exported copies pinned for the C frame lifetime. The tool's private
+rolls back only its own commands. A detached K owner retains
+the revision loan, metadata and ranges after session teardown. Rust
+keeps the C command and diagnostic buffers and typed scene pinned. The tool's private
 Record view reads only operands at K-published offsets.
 
 The width planner copies each validated run from the same slab that
 apple/src/text.rs gives the shaper. It selects Unicode breaks, projects
-style indices and subranges, issues tracked requests, appends the hyphen
+style indices and subranges, selects and tracks each request, appends the hyphen
 when requested and computes the final f32 result. Rust lends the actual
 style records and executes platform measurements.
 
-The persistent K worker owns the recorder queue, pending publication key
+The persistent K worker owns session registration, the recorder queue, the pending publication key
 and five counters. K validates roster strings and registration, manages
 wake holds and decides how to handle each posted event and turn verdict.
 The adapter keeps the live loader, plan projection, engine, typed events,
 carrier, scoped acknowledgements, displayed identity and scene objects.
 It still dispatches requests, handles some session errors and releases
-physical holds. The portable revision loan tests exercise the shared
-session and scene protocol separately. See [research](research.md).
+physical holds. A second native driver tests the detached owner independently of Cargo. See [research](research.md).
 
-Local scaffolding has 1,138 lines directly under oracle/ (Python, Rust
-and K, including generation and measurement) and 311 in oracle/adapter/.
+Local scaffolding has 1,525 lines directly under oracle/ (Python, Rust
+and K, including generation and measurement) and 372 in oracle/adapter/.
 Counts exclude vectors, generated bindings, shared Apple scripts and
 the shell entry point. No scaffolding counts as ported code.
 
@@ -73,8 +73,8 @@ owner changes or is freed. The host converts pointers at the call boundary.
 | commands::Command { op, operands }, lower | AppleDrawCommand, lower | A row owns all six bit patterns per command. Discard on failure |
 | min_content::advance, width | advance, width | Measurement owns text, boundaries, style indices, parts and maximum. Platform lends one shape result at a time |
 | Interim, SessionDrawing, create | AppleSession, AppleDrawing, create | CoreDrawing owns engine capabilities. Drawing holds worker, receiver, pending pair, recorder FIFO and counters. Worker releases the retained wake |
-| RowInfo, take | AppleRowInfo, take, publish | One publication transfers a scene and ordered rows to the frame |
-| scene, row, row_error, free | scene, row, row_error, free, publish | Frame owns commands and error bytes until release |
+| RowInfo, take | AppleRowInfo, take, publish, AppleCanvasWorker.lend and store | One publication transfers a scene and ordered rows to the frame |
+| scene, row, row_error, free | AppleCanvasWorker.scene, read, release | Frame owns commands and error bytes until release |
 | settle | AppleCanvasWorker.check and settle | Drawing keeps both acknowledgements until an exact accepted settlement |
 | appearance, test_node | appearance, test_node | Engine owns theme and lookup. Session owns error |
 | work, apply_drawing | AppleCanvasWorker.work, apply_drawing | Drawing owns five counters. Snapshot owns the displayed scene |

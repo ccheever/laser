@@ -14,7 +14,7 @@ Apple tool's private replay import and generated header loop.
 
 No shared record change requested. The direct imports use frames, hooks,
 labels, retirements, revisions, sessions and wakes. The native owner
-joins only the executable frame and retirement modules. The seven
+joins the executable frame, retirement, session and revision modules. The eight
 interfaces remain in use even after a coverage row leaves the waiting
 list.
 
