@@ -81,7 +81,7 @@ def run():
         for name in sorted(probes):
             outcomes[name]=observe(exe,name)
             print(name,outcomes[name],flush=True)
-        changed=set(re.findall(r"pub fn (at_catalogue_\w+)\(",Path("projection.lsrk").read_text()+Path("storage.lsrk").read_text()+Path("watch.lsrk").read_text()))
+        changed=set(re.findall(r"pub fn (at_catalogue_\w+)\(",Path("queue.lsrk").read_text()+Path("projection.lsrk").read_text()+Path("storage.lsrk").read_text()+Path("watch.lsrk").read_text()))
         assert changed<=set(probes)
         replacements={name:observe(exe,name,"AT_CI_REPLACE") for name in sorted(changed)}
         assert "pass" not in replacements.values(),replacements

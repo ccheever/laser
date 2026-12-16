@@ -95,13 +95,16 @@ file states from scalar observations and stores the result by watch slot.
 
 ## Execution and publication
 
-execution.py connects the producer to entries, claims, replies and
+execution.py connects the producer to entries, dispatch, settlement and
 outcome publication. K chooses the target directory argument and
 checks completion identity before accepting the next claim. A worker
 lends its private outcomes for validation. The totals cover each entry
-once. A zero-job request can still invoke the Rust callback on a serial
-path. The shared protocol refuses a zero share. The adapter preserves
-that Rust behavior outside operation 19. See NOTES.md for the cases.
+once. The adapter lends a dispatch log, control words and a receipt
+table. K checks idleness and offers a task before releasing the lock,
+then finishes and records the reply after reacquiring it. On a
+rejected offer the adapter drops the batch. Serial zero-share calls
+use a K status-4 path outside operation 19. The host invokes the same
+callback for all accepted requests. See NOTES.md for the cases.
 
 host.rs packs each complete decoded Cargo object and its string paths
 in stream order. K chooses the executable and library handles. The

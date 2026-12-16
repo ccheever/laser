@@ -32,15 +32,9 @@ are private to this group's adapter interface. Each is declared once in
 its owning K module. Use at_catalogue_walk for the borrowed Cargo graph
 and at_catalogue_scope for the primary and optional parent source owner.
 
-At aa4e82d684 the 424-source join fails with LSR0102 for NumDecimal,
-NumWidth and num_exact. The failure persists without catalogue_inputs.
-Please reconcile vendor/engine/core_plan/native/vendor/native0.lsrk
-and its num/records.lsrk with canvas/vendor/num/{records,decimal}.lsrk
-in the root join. The 409-source join excluding canvas passes. Both
-consumers now use the 16-word snapshot 007 reader. This group imports
-007/toml/reader.lsrk in cargo_config.lsrk so the join does not apply
-the old 13-word prefix. Please retire that exception when the old
-reader is gone everywhere.
+At 9103dc16d5 the join includes 503 files across 14 groups with
+16,710 Lean approvals. This supersedes the earlier numeric vendor
+collision. Keep the 16-word snapshot 007 reader for cargo_config.lsrk.
 
 ### Runner and publication
 
@@ -52,17 +46,32 @@ failed payload once. Ordered receipts feed per-worker outcome arenas.
 The verification decision precedes commit. Totals are private until
 every entry appears once and the expected count matches.
 
-The execute provider needs a way to represent the Rust single-group
-zero-job case. In run(&[entry], 0, execute), Rust invokes execute once
-with zero. The same holds for multiple entries sharing a directory.
-at_recipe_execute_begin returns status 4 without op 19. We respect
-that refusal and keep a serial host compatibility branch for those
-original cases. Empty and multigroup zero-job cases run no callbacks.
-The generated differential covers these cases. Scoped callback and
-opaque result lifetimes remain Rust responsibilities. Entry byte
-storage still needs a persistent loan across the producer and runner.
-At present the carrier retains the Rust arguments, path and key and
-lends the K entry table for scheduling and generation substitution.
+queue.lsrk now imports AtRecipeQueue and all four operations from
+shared/recipe_queue.lsrk. With the mutex held, K checks idle before
+taking a ticket, computes the share and offers the ticket. The worker
+can hold one outstanding request. A failed offer discards the private
+batch. The host runs the callback outside the lock. K consumes its
+completion and publishes the receipt under the same lock. Cancellation
+prevents new work and still permits outstanding replies.
+
+Two extensions would help. Please support a serial zero-share request
+and completion with no op 19. Rust calls execute with zero jobs when
+there is one entry or all entries share a directory. The provider
+refuses a zero share, so K uses at_recipe_execute_begin with status 4,
+checks the reply and closes the ticket locally. Empty and multigroup
+zero-job cases run no callbacks. Also please accept a mutable borrowed
+task slice and an issued count in idle, offer and finish. Rebuilding
+the arena from the dispatch log at each transition costs quadratic
+copying. The ABI refuses the bool in a queue slab (LSR1003). K uses
+three scalar words for generation, worker count and cancellation.
+
+The shared form cannot retain a scoped Rust closure or caller-defined
+result T. A complete host boundary needs a callback handle with a
+lifetime bounded by the worker join and a move-once payload handle
+whose owner drops every unpublished result on failure. Rust still
+owns those values, threads, synchronization and entry argument
+storage. The carrier lends the entry table for scheduling and
+generation substitution.
 
 ### Discovery jobs
 

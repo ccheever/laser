@@ -7,6 +7,14 @@ fn at_ci_probe_jobs(){
     }).collect();
     let serial=recipe_runner::run(&entries,1,|e,_|Ok(e.key.clone())).unwrap();
     assert_eq!(serial,["0","1","2"]);
+    let same_dir=[&entries[0],&entries[2]];
+    let serial_zero:Vec<_>=same_dir.iter().map(|e|Entry {
+        args:strings(&["--target-dir","a"]),archive:PathBuf::new(),key:e.key.clone(),
+    }).collect();
+    assert_eq!(recipe_runner::run(&serial_zero,0,|e,n|Ok((e.key.clone(),n))).unwrap(),
+               [("0".to_owned(),0),("2".to_owned(),0)]);
+    let none=recipe_runner::run(&entries,0,|_,_|->Result<()>{panic!("unexpected zero-job worker")}).unwrap();
+    assert!(none.is_empty());
     let failed=recipe_runner::run(&entries,2,|_,_|Err::<(),_>("deliberate refusal".into()));
     assert_eq!(failed.unwrap_err().to_string(),"deliberate refusal");
     let n=std::thread::available_parallelism().unwrap().get();

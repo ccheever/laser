@@ -238,5 +238,15 @@
         "key": "7c6ba4c0331c94847b112d89a6016139553461065aefd0320799e7d7e40de6d6"
       }
     ]
+  },
+  "sdk": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --ignored build::catalogue::inputs::metadata_tests::",
+    "exit": 0,
+    "passed": 12,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 456,
+    "failed_tests": []
   }
 }

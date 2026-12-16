@@ -20,7 +20,7 @@ Archive stream positions and worker budgets are u64. One job owns each mutable s
 | archive_command | launch, directory_config, assignment, AtArchiveCommand | K selects the launcher, insertion point and both TOML values. Rust holds arguments, constructs Command and sets its environment. |
 | run_recipe_command, run_recipe_output | output, completion, command | The host executes at the chosen cwd and provides process observations. K selects the error class, converts lossy UTF-8, trims success text and composes both diagnostics. |
 | cargo, job_limit, jobs_for | cargo, limit, jobs, job_value, core_error | K parses the environment value and encodes a share. The host counts cores, reads the environment and sets the Command. |
-| run | entries, schedule, next, share, claim, reply, complete, publish, AtCiReceipt | K selects entry directories, manages worker queues and request identities, cancels and selects the first worker error. Rust lends synchronized storage, runs callbacks and moves opaque results by ticket. See NOTES.md for the serial zero-job exception. |
+| run | entries, schedule, queue_new, dispatch, settle, publish, AtRecipeQueue, AtCiReceipt | K selects entry directories, manages worker queues and request identities, cancels and selects the first worker error. Rust lends synchronized storage, runs callbacks and moves opaque results by ticket. See NOTES.md for the serial zero-job exception. |
 | publish_with_compiler outcomes | audit, totals | K selects verification and checks worker and entry order. The producer lends hit and bypass observations. |
 | archive_recipes, rust_archive_args, rust_archive_in | recipe, archive, part | K selects the arguments, emits length-prefixed bytes and identifies each borrowed continuation. Rust constructs the returned strings. |
 | catalogue_flags, push_rustflags | flags, cfg, token, rustflags | K owns the seven token texts, their order and the configuration syntax. Rust interns the returned bytes. |
@@ -103,7 +103,7 @@ eight extra UTF-8 window cases. A seeded generator runs 5.4 million
 comparisons. It covers both archive builders, catalogue flags and
 rustflags on selected tokens and independent lists.
 
-For this revision the full check seeds watch.lsrk and storage.lsrk
+For this revision the full check seeds projection.lsrk and queue.lsrk
 and runs the targeted regressions for these two edited modules.
 A change to other implementations or their vectors invalidates
 their earlier measurements. Evidence separates live results from historical
@@ -127,3 +127,9 @@ For the lock projection comparison run python3 -B oracle/projection_bench.py
 with the same W and RUST_TREE after a full check. The command builds
 the locked TOML crate offline, compares all projected bytes and measures
 nine rotated pairs. See oracle/projection-pairs.json.
+
+
+After the full check, python3 -B oracle/queue_bench.py times the
+linked queue and original Rust runner using the same 50 entries.
+The nine alternating pairs include callback and result ownership.
+See oracle/queue-pairs.json for wall time and peak process RSS.

@@ -75,7 +75,7 @@ exactly the test named above. See previous_archive_audit.results.whole_replay in
 The archive repair ran kmutate on archive.lsrk and recipe.lsrk
 and executed the targeted changes for both. The subsequent discovery
 steering limits live sweeps to edited K modules. The current pair is
-watch.lsrk and storage.lsrk. It runs a new sweep for
+projection.lsrk and queue.lsrk. It runs a new sweep for
 any other file whose source or replay changed. Unchanged files retain
 their recorded pins under historical. They contribute nothing to
 the live totals. New fingerprints include the compiler, replay source,

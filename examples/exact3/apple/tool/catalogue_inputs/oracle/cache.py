@@ -6,7 +6,7 @@ import mutate
 index=Path('oracle/mutation-pins.json')
 def signature(name):
     body=mutate.body(name)
-    if name in ('batch','handoff','watch','payload','execution','host','storage','projection'):
+    if name in ('batch','handoff','watch','payload','execution','host','storage','projection','queue'):
         import join
         for path in join.providers():
             # The archive writer includes only base_toml_write.
@@ -35,7 +35,7 @@ def refresh(w,files,compiler):
     for name in files:
         prior=pins.get(name,{})
         rows=[r for r in records if r['file']==name+'.lsrk']
-        if (name in ('projection',) or not rows or prior.get('rows')!=digest(rows)
+        if (name in ('projection','queue') or not rows or prior.get('rows')!=digest(rows)
             or prior.get('sha256')!=signature(name)
             or ('key' in prior and prior['key']!=fingerprint(name,prior['pin']))):
             current.append(name)
