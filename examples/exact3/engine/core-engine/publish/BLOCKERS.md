@@ -87,9 +87,8 @@ typed installation closures, native producer, covered header set,
 foreign command payloads and session effects. K holds descriptors,
 refusal history, covered cache and flight state. The current projection
 loan arena retains one descriptor per offer. A bounded reuse protocol
-and typed providers are needed. NOTES.md requests the shared loans. The line counts
-above give the scope of the affected files, not a count of untouched
-lines or an estimate of how much a compiler change would finish.
+and typed providers are needed. NOTES.md requests the shared loans.
+The line counts above give the scope of the affected files.
 
 ## Other harness failures resolved during the port
 
@@ -133,3 +132,7 @@ in input.rs and lib.rs (E0599). Both scratch sites now query K. The
 joint projection build originally routed CeProjectionSizes calls to
 the queue's host::Session, causing six E0599 errors in image_sizes.rs.
 A separate sizes module and archive restored all 17 scoped cases.
+
+The first delayed command probe tried take_whole_revision and got
+E0599. That path requires canvas-draw. The default probe now produces
+the second revision by pressing a button through failure_tests::Host.

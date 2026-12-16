@@ -138,6 +138,9 @@ on the fixture error. See [blockers](BLOCKERS.md).
 * `./check.sh projection` links the sibling projection provider into
   a separate scratch bridge. It runs 17 scoped cases, checks the
   publication traces and records the projection calls in projection.json.
+* After the default build, `./check.sh commands` runs five delayed
+  command histories in another scratch tree. It compares ordered payloads
+  against stock and requires the K flight operations in the adapted run.
 * After projection, `./check.sh answers` substitutes an incorrect
   queue settlement and projection result in the scratch binding.
   It requires the original Rust test to pass with the real result and
@@ -150,6 +153,6 @@ The local implementation totals 989 K lines in rows.lsrk,
 publisher.lsrk and publish.lsrk. Sibling providers and unchanged
 vendor files are dependencies. The adapter totals 692 Rust and
 231 Python lines. Other oracle support including check.sh totals
-398 Rust, 773 Python, 788 K, 16 shell and 14 JavaScript lines.
+448 Rust, 820 Python, 788 K, 17 shell and 14 JavaScript lines.
 Reproductions add 21 K and nine shell lines. Counts use wc -l and
 exclude generated bindings, test inputs and stock Rust bodies.

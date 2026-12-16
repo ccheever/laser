@@ -382,3 +382,15 @@ measurement. Peak memory and the projection arena are unmeasured.
 [inferred] Keep shipping Rust. Receipt parity remains unresolved,
 the publication control is noisy and no integrated engine speedup
 has been established. Neither production row qualifies for adoption.
+
+[observed] The separate commands probe runs a fresh Host in each of
+five histories, first on stock Rust and then on the same source with
+the bridge. It uses the original opening, button press and revision
+APIs. Refusing the first scene dropped Blur. An empty second batch
+left Blur for the earlier receipt. A newer nonempty batch delivered
+FocusWindow and HideWindow in order and displaced Blur. Refusing that
+batch released neither command. A mismatched receipt drained a later
+ExitFullscreen and left Blur for its own receipt. Repeated drains
+were empty. All five histories matched. The adapted trace included
+add, resolve, available, freeze, matches and take. This is an extra
+probe outside the counts of unmodified Rust tests.
