@@ -7,6 +7,28 @@ bindings. Tests and adapter modules are private to the group.
 
 ## For the lead
 
+Use the new ClEntryMemo session per lowerer. Domains 0 and 1 retain
+prop and style code ranges. Domain 2 stores type IDs. Separate sessions
+of the same type hold derive IDs and membership of the combined canvas
+target set. The Rust per-component canvas scan is still upstream.
+On a miss the builder produces the range, then the owner stores it.
+ClEntryCapture has separate sessions for opaque path bytes and UTF-8
+candidates with a strict flag. A short read publishes the required
+size and leaves the cursor unchanged. All new private row types are
+local. The new batch selector consumes the existing ClDiagnostic
+projection and returns a group and original index per retained error.
+
+Please publish a generation-bound resolver from ClDesignScan.rows
+to the captured ClRow and ClLeft stores alongside the retained Forma
+payload. The existing public scan fields and commit operation preserve
+the handles. The integrated design pass still creates their contents
+in Rust. The entry job also needs the checked expansion producer
+and the existing ClElementStep populated from the active occurrence.
+The examples under [repro](repro/) hold the exact inputs or ownership
+boundary. For the two persistent owners the group driver stages
+private helpers with the selected owner and emits separate native
+libraries. The plan-wide library uses the normal sources.txt order.
+
 No change to the frozen records. Keep row zero available as the empty
 range for context vectors and a default Left. Use CL_NONE for None.
 ClLowerOptions.stop and ClLowerCx.stop hold the optional ClStopMode
@@ -59,7 +81,7 @@ The disposable adapter uses a compiler wrapper for its generated Rust
 bindings. It uses a separate Cargo target
 to isolate adapters with overlapping dependencies.
 
-At 31a620780c the 642-file source from groups.assemble followed by
+In the previous six-file entry build at 31a620780c the 642-file source from groups.assemble followed by
 import_records fails at collections/session.lsrk and metrics.lsrk.
 The first missing constructor is plan_builder_empty. The full diagnostic
 is in [the join log](oracle/combined-failure.log). In groups.build_join,
@@ -86,6 +108,6 @@ three modules matched the scratch check byte for byte and that check
 reported zero diagnostics. The script runs the additional Lean check.
 The changes are for the lead's assembly step only.
 
-The [verified scratch assembly](oracle/join_probe.json) certified
-36,711 of 58,388 sites on 3214567e. The extra three sites in each
+The [updated 645-file scratch assembly](oracle/join_probe.json) certified
+36,748 of 58,450 sites on 3214567e. The extra three sites in each
 params fragment listed in that report count qualified names.

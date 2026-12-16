@@ -1,34 +1,58 @@
 # Entry blockers
 
-Integration revision 31a620780c has no contract/lower/elements
-directory. The lead's PLAN.md forbids claiming successful lowering
-from a placeholder reply. The frozen interface and shared job and
-Plan helpers work for the implemented callbacks. The unmodified suites
-still require the Rust producers listed below.
+The ledger assigns 3,622 lines to eight unfinished files. The counts
+below cover whole files held below complete or replayed. Several
+functions within each source file are already running in K. The
+dependency boundaries follow [PLAN.md](../PLAN.md) and
+[NEEDS.md](../NEEDS.md).
 
-* cx.rs has K option, stop and drain logic. The actual row, Left,
-  declared view, design scan and retention payloads still live in Rust
-  during an integrated invocation. The design and asset visitors must
-  populate owned K stores in the same generation for full replacement.
-* entry.rs needs general checked selective and inline expansions,
-  component preparation, typed carried rows, real element and warning
-  visitors, account finalization and CollectionPlan validation/encoding.
-  The checked lease alone cannot run these operations.
-* lib.rs needs checked declarations, expression and type lookup,
-  actual builder table writers and the elements dispatcher. Package
-  merge and reference decisions need the materialized Forma walk.
-* attr_cuts.rs and its legacy and press modules require the complete
-  attribute, vocabulary and mapped element walk. The press module also
-  contains a parser-only rejection. llp1245_regressions.rs needs that
-  walk, the Forma dial checks, state owners and reveal resolution.
-  llp1254_001_data_and_svg.rs needs the type refusal, static data,
-  SVG arm hoist and real element publication. All five run in a mixed
-  adapter. Their full K replay is blocked.
+| File under contract/lower | Lines | First unavailable producer needed for this file | K input |
+|---|---:|---|---|
+| src/lib.rs | 1,273 | Prepare a checked element and its ordered child visits against the active Plan builder. The elements group is absent at 31a620780c. | [Nested prose](repro/lib.lsrk) |
+| src/entry.rs | 617 | Supply a checked expansion after component admission, including a fresh inline expansion on fallback. | [App with action and nested controls](repro/entry.lsrk) |
+| src/cx.rs | 153 | Resolve the captured design rows and retained scan against the generation that created them. | [Two scans reusing row numbers](repro/cx.lsrk) |
+| tests/attr_cuts.rs | 548 | Publish a checked list element and its attribute rows in an encoded Plan. | [List](repro/attr_cuts.lsrk) |
+| tests/attr_cuts/legacy.rs | 190 | Publish the legacy tint binding on the actual owner element. | [Tint](repro/legacy.lsrk) |
+| tests/attr_cuts/press.rs | 172 | Attach the selected active class contribution to a button in the live builder. | [Class scale](repro/press.lsrk) |
+| tests/llp1245_regressions.rs | 544 | Carry component state into the selected conditional arm of a checked list header. | [Header](repro/llp1245.lsrk) |
+| tests/llp1254_001_data_and_svg.rs | 125 | Publish a conditional SVG child as checked static vector arms with sites. | [Icon](repro/llp1254.lsrk) |
 
-These are producer boundaries in contract/lower/NEEDS.md and PLAN.md.
-No compiler defect required a Rust substitute.
+Seven repros contain an actual source and expected Plan digest from
+[fixtures.tsv](oracle/fixtures.tsv). They take a named Web lowering
+operation that fills 64 ASCII hex bytes with SHA-256 of Plan.encode().
+The context repro takes a resolver for two distinct design rows with
+the same index in independent generations. Run `laser check` on a
+file alone to see LSR0105 requesting the concrete call. These are
+open integration examples. The missing target is a producer dependency.
+The compiler behaved as documented. A scratch caller with a rejecting
+target type-checked each signature. No stand-in supplies successful
+output or earns coverage.
+
+## Owner binding length
+
+[owner_length.lsrk](repro/owner_length.lsrk) isolates a separate
+compiler limitation on Laser 3214567e. Build a copy in scratch with
+`laser build owner_length.lsrk --release --lean --owner ClReproLength --emit-abi abi --static-lib liblength.a`.
+The generated Rust method contains
+`if arg_bytes.len() > i32::MAX as usize { return Err(Error::Bounds); }`
+before passing a u32 length. The ordinary slice ABI uses u32::try_from.
+This affects a single key or capture payload in lib.rs and cx.rs.
+The two rows overlap those in the table. No multi-gigabyte allocation
+was needed to inspect this check. There is no wide-field streaming path
+in the current owner adapter. The flat diagnostic projection also
+requires u32 offsets within each individual pool.
 
 ## Friction
+
+* The first batch tests failed with LSR1003 because the empty view
+  kept a shared borrow across row initialization. A distinct one-word
+  buffer supplies the empty slice. LSR0105 also rejected an edit of
+  `order.as_mut_slice().take(19)` because take returns a read loan.
+  The short-output case now uses an actual 19-word destination. A
+  mutable prefix operation would express this without a second array.
+* The generated owner binding length check above prevents the natural
+  u32 slice interface. Use the same length conversion for ordinary
+  calls and owner methods.
 
 * In a test, `var out: FixedArray[u32,1]=fixed_new()` produced
   `[LSR0002] expected binding name; found \`out\``. Used `indices`.
@@ -47,7 +71,7 @@ No compiler defect required a Rust substitute.
   for internal imports would let the group request the needed names
   without reassembling the library.
 
-## Aggregate build
+## Earlier aggregate build before the three owner and diagnostic files
 
 At 31a620780c with compiler 3214567e the unmodified root assembly
 does not apply collections/oracle/linked.py parent(source, work).
@@ -111,4 +135,7 @@ check combined.lsrk (3 modules): OK (256272.25 ms, 0 diags, 12530/37855 checks d
 
 The same three modules passed `laser verify combined.lsrk --lean`
 on 3214567e. Lean certified 36,711 of 58,388 sites with 21,677 checks
-retained. The verified source hashes are in entry/oracle/join_probe.json.
+retained. These numbers describe the earlier six-file entry build. The current
+645-file scratch verification on the same pin certified 36,748 of
+58,450 sites with 21,702 retained. Its source hashes are in
+entry/oracle/join_probe.json.

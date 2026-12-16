@@ -21,14 +21,18 @@ in the port environment, with RUST_TREE pointing at the pinned checkout.
 | lower_with_collection_port_captured, lower_with_collection_port_finalizing_account | cl_lower_with_collection_port_captured, cl_lower_with_collection_port_finalizing_account | Origin owns finalization and encoding. Caller supplies account operation |
 | lower_for_port_tier, lower_with_sites, lower_body, finish_lower_result | cl_lower_for_port_tier, cl_lower_with_sites, cl_lower_body, cl_finish_lower_result | One checked generation lends input, owns pending builder, releases on rejection or cancellation |
 | Lowerer, DeclaredFont, FontUse, IMPLIED, style_row, prop_row | ClLowerer, ClDeclaredFont, ClFontUse, CL_IMPLIED, cl_style_row, cl_prop_row | Job owns indices, assembly, scope and element work frames. Builder owns committed rows |
+| Lowerer.fixed, ty_ids, static_data_derives, canvas_targets | ClEntryMemo, cl_entry_memo_access | K stores sorted rows and key bytes. Fixed style misses use base_float. Independent sessions separate derive IDs and combined canvas names. |
+| LowerCx.icon_paths and candidates | ClEntryCapture, cl_entry_capture_step | Per-field K byte and row arenas own pending output until a successful drain. |
+| finish_lower_result with separate sources | cl_entry_batches | K selects from three pools. Caller retains the original Plan and diagnostic payloads. |
 | BASE_SCALE, MAX_REFUSALS, Vec<LowerError>::from | CL_BASE_SCALE, CL_MAX_REFUSALS, cl_err_one | Program tables and job diagnostic storage |
 | package_line | cl_package_line | Pure band lookup |
 | with_package_designs, join_package_designs | cl_with_package_designs, cl_join_package_designs | Design owner merges into application store and transfers result |
 | package_references | cl_package_references | Design owner borrows folding and parameter identities, returns ordered errors |
 
 The public modules and re-exports from other files keep the K names and
-owners in the [crate table](../README.md). All records use the frozen
-[declarations](../types.lsrk). A suspended job holds IDs into its generation.
+owners in the [crate table](../README.md). Shared projections use the frozen
+[declarations](../types.lsrk). Private owner rows live next to their operations.
+A suspended job holds IDs into its generation.
 No borrow across a call is stored in the job. Traps discard private state
 and lose the exact charge. No adapter or oracle counts toward the port.
 
@@ -37,13 +41,20 @@ and lose the exact charge. No adapter or oracle counts toward the port.
 Use `./check.sh fast` to replay the committed vectors and private tests
 without Rust. The default `./check.sh` builds the unmodified reference
 offline and checks the stock corpus, K replay, mutations and integrated
-suites. `./check.sh sweep` renews the separate compiler-bound mutation
-archive. `./check.sh bench` prints paired package lookup samples and
+suites. For a changed owner or diagnostic file run
+`./check.sh focused memo`, `./check.sh focused capture` or
+`./check.sh focused batches`. Each runs the three test arms, a Wasm
+replay and a reduced comparison with 4,096 generated inputs. Use
+`./check.sh sweep NAME` with that same stem for a changed leaf. The
+fast stage runs Wasm alone. The six-file archive is checked against
+the original compiler, program, shared prefix, vectors and tests.
+`./check.sh bench` prints paired package lookup samples and
 the combined process peak RSS in the host's getrusage units.
 
 The entry ABI covers the component predicates, options, stop and drain
 operations, package_line, hole and provenance guards, expansion choices,
-row depth and description-list context, and final refusal ordering.
+row depth and description-list context, fixed constants and name
+indices, raw path and expression capture, and final refusal ordering.
 The adapter calls the K evaluator in styles for keyframes::constant.
 The Rust test programs, public signature types and physical typed
 payloads remain in the overlay. The adapter exposes the two Rust const
@@ -73,14 +84,15 @@ uses a 512 KiB Wasm test stack for its 256 KiB output loan.
 
 ## Counting the work
 
-The six production files in [sources.txt](sources.txt) total 344 lines.
+The nine production files in [sources.txt](sources.txt) total 512 lines.
 The following scaffolding is excluded. Counts are physical lines.
 
 | Purpose | Rust | Python | K | JavaScript | Shell |
 |---|---:|---:|---:|---:|---:|
-| Harness, tests and benchmark | 221 | 475 | 317 | 24 | 9 |
-| Disposable adapter, including fault probes | 109 | 193 | 0 | 0 | 0 |
+| Harness, tests and benchmark | 467 | 688 | 412 | 24 | 9 |
+| Disposable adapter, including fault probes | 244 | 284 | 0 | 0 | 0 |
 
+The separate repro directory contains 63 lines of K outside the build.
 The adapter also stages a 14-line pack fragment from the lead's
 error adapter and 213 lines of graph and fold projection from styles
 before removing tracing and adjusting imports. Generated bindings

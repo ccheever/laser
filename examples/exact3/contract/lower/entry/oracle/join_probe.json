@@ -6,7 +6,7 @@
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "command": "laser verify combined.lsrk --lean",
-  "files": 642,
+  "files": 645,
   "qualified": {
     "params/vendor/kernel_flat.lsrk": 3,
     "params/kernel.lsrk": 3
@@ -14,9 +14,9 @@
   "helper": "collections/oracle/linked.py parent",
   "sha256": {
     "api.lsrk": "eda3d96062a135e4c001d90937e1aed678d488c56743065e8f66b530c7b38dc9",
-    "combined.lsrk": "2119bab9313fac0d9c3907d1b825aaf09872bda7678f418cae975c07765ef019",
+    "combined.lsrk": "bd74a9a79c49242d865a5c307a485f12695b4024dedf5228d4766b44a98a6b7d",
     "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
   },
-  "approved": 36711,
-  "residual": 21677
+  "approved": 36748,
+  "residual": 21702
 }

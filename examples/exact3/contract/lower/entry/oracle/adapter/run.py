@@ -6,6 +6,15 @@ sys.path.insert(0,str(here.parent))
 from link import prefix,import_records
 
 def integrate(work,tree,run,laser):
+    def suite(folder,package):
+        out=run('cargo','test','--offline','--locked','-p',package,'--','--show-output',cwd=folder)
+        counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',out)
+        total=[sum(map(int,col)) for col in zip(*counts)]
+        cases=sorted(re.findall(r'^test (.+?) \.\.\. (ok|ignored)\b',out,re.M))
+        assert cases and total[0]>0 and total[1]==0 and len(cases)==sum(total)
+        return total,cases,out
+    os.environ['RUST_TEST_THREADS']='2'
+    stock={p:suite(tree,p)[:2] for p in ('contract-lower','exact-engine-origin')}
     overlay=work/'rust'
     os.environ['CARGO_TARGET_DIR']=str(Path(os.environ['CARGO_TARGET_DIR'])/'entry-adapter')
     shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
@@ -57,23 +66,24 @@ os.execvp(a[0],a)
     os.environ.update(RUSTC_WRAPPER=str(wrapper),RUST_TEST_THREADS='2',
                       RUSTDOCFLAGS=f'-L dependency={work} --extern cl_ffi={work}/libcl_ffi.rlib')
     report={'fold_sha256':hashlib.sha256(fold.encode()).hexdigest()}
-    for package,expected in [('contract-lower',[205,0,3]),('exact-engine-origin',[177,0,2])]:
+    for package,(expected,original) in stock.items():
         path=work/package
         path.mkdir()
         os.environ['ENTRY_TRACE']=str(path)
-        out=run('cargo','test','--offline','--locked','-p',package,'--','--show-output',cwd=overlay)
-        counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',out)
-        total=[sum(map(int,col)) for col in zip(*counts)]
-        assert total==expected,total
+        total,cases,out=suite(overlay,package)
+        assert total==expected and cases==original,(total,set(cases)^set(original))
         names=''.join(f.read_text() for f in path.iterdir()).splitlines()
         calls={k:names.count(k) for k in sorted(set(names))}
         assert set(calls)<=set(keys),set(calls)-set(keys)
         assert calls['cl_cx_open'] and calls['cl_entry_batches']
         if package=='contract-lower':
+            assert calls['cl_entry_memo'] and calls['cl_entry_capture']
             n=int(re.search(r'constant oracle: (\d+) cases, 0 mismatches',out)[1])
             assert n>=1960 and calls['cl_styles_fold']>=n
             report['constant_inputs']=n
-        report[package]=dict(passed=total[0],ignored=total[2],calls=calls)
+        report[package]=dict(passed=total[0],ignored=total[2],stock=expected,matched_names=len(cases),calls=calls)
         print(package,report[package],flush=True)
     report['refused']=controls(root,keys,run,work)
+    report['entries']=keys
+    assert len(report['refused'])==3*len(keys)
     return report

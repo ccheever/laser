@@ -5,6 +5,114 @@
   },
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+  "owned": {
+    "memo": {
+      "campaign": {
+        "sha256": "3fb266ee8a87ce3d5f817af51139786cc00dd6ebeaec2e16619cb637bae13930",
+        "results": {
+          "memo.lsrk": {
+            "refused": 38,
+            "SURVIVED": 2
+          }
+        },
+        "command": [
+          "kmutate",
+          "memo.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--fast",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py memo fast",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py memo full"
+        ]
+      },
+      "lean": {
+        "approved": 98,
+        "residual": 99
+      },
+      "tests": 2,
+      "wasm": 2,
+      "generated": 1000000,
+      "summary": "fixed 1000000, hits 203232, type replacements 1000000",
+      "sha256": "16a470d2e6e65ce632078c38b01c830094a7680fdd9e1864e5d36d3af3fbffd1"
+    },
+    "batches": {
+      "campaign": {
+        "sha256": "b0bbe778f466104212fc8390a0cf7f30699b81a89e32ba03fbc08ad9c87aa2ee",
+        "results": {
+          "batches.lsrk": {
+            "refused": 40
+          }
+        },
+        "command": [
+          "kmutate",
+          "batches.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--fast",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py batches fast",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py batches full"
+        ]
+      },
+      "lean": {
+        "approved": 37,
+        "residual": 25
+      },
+      "single_pool_comparisons": 1000000,
+      "tests": 2,
+      "wasm": 2,
+      "generated": 1000000,
+      "summary": "batches 1000000, refusals 969000, byte probes 1000000",
+      "sha256": "c10872317033a38b3c8b811b91780922cf1516b88921298830a06639f3820d76"
+    },
+    "capture": {
+      "campaign": {
+        "sha256": "d31af561912539defc0385f1bb36374ee7a1ccd3ffca6e03d1225b62d43dd0c3",
+        "results": {
+          "capture.lsrk": {
+            "refused": 40
+          }
+        },
+        "command": [
+          "kmutate",
+          "capture.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--fast",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py capture fast",
+          "--run",
+          "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py capture full"
+        ]
+      },
+      "lean": {
+        "approved": 12,
+        "residual": 8
+      },
+      "tests": 1,
+      "wasm": 1,
+      "generated": 1000000,
+      "summary": "paths 1000000, candidates 1000000, invalid UTF-8 247782",
+      "sha256": "865de00139140d49c17db0ff91d31fdcb9853ec6a177271bb01d7c3ffe7330fa"
+    },
+    "child": "child 1000000, invalid UTF-8 159101"
+  },
+  "base": {
+    "snapshot": "007",
+    "files": 19
+  },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -69,15 +177,23 @@
     "contract-lower": {
       "passed": 205,
       "ignored": 3,
+      "stock": [
+        205,
+        0,
+        3
+      ],
+      "matched_names": 208,
       "calls": {
         "cl_component_tier_compiles_defs": 6,
         "cl_cx_open": 791,
         "cl_cx_stops": 47488,
+        "cl_entry_batches": 791,
+        "cl_entry_capture": 824,
         "cl_entry_child": 44076,
         "cl_entry_gate": 2346,
+        "cl_entry_memo": 37119,
         "cl_entry_prepare": 791,
         "cl_entry_revisit": 791,
-        "cl_finish_lower_result": 791,
         "cl_styles_class_find": 1038,
         "cl_styles_fold": 2050,
         "cl_styles_fold_grow": 2,
@@ -87,47 +203,95 @@
     "exact-engine-origin": {
       "passed": 177,
       "ignored": 2,
+      "stock": [
+        177,
+        0,
+        2
+      ],
+      "matched_names": 179,
       "calls": {
         "cl_cx_open": 332,
         "cl_cx_stops": 4931,
+        "cl_entry_batches": 332,
+        "cl_entry_capture": 332,
         "cl_entry_child": 3271,
         "cl_entry_gate": 997,
+        "cl_entry_memo": 9305,
         "cl_entry_prepare": 332,
-        "cl_entry_revisit": 332,
-        "cl_finish_lower_result": 332
+        "cl_entry_revisit": 332
       }
     },
     "refused": [
       "skip_cl_component_tier_compiles_defs",
       "replace_cl_component_tier_compiles_defs",
+      "replay_cl_component_tier_compiles_defs",
       "skip_cl_component_tier_compiles_frames",
       "replace_cl_component_tier_compiles_frames",
+      "replay_cl_component_tier_compiles_frames",
       "skip_cl_cx_drain",
       "replace_cl_cx_drain",
+      "replay_cl_cx_drain",
       "skip_cl_cx_open",
       "replace_cl_cx_open",
+      "replay_cl_cx_open",
       "skip_cl_cx_stops",
       "replace_cl_cx_stops",
+      "replay_cl_cx_stops",
+      "skip_cl_entry_batches",
+      "replace_cl_entry_batches",
+      "replay_cl_entry_batches",
+      "skip_cl_entry_capture",
+      "replace_cl_entry_capture",
+      "replay_cl_entry_capture",
       "skip_cl_entry_child",
       "replace_cl_entry_child",
+      "replay_cl_entry_child",
       "skip_cl_entry_gate",
       "replace_cl_entry_gate",
+      "replay_cl_entry_gate",
+      "skip_cl_entry_memo",
+      "replace_cl_entry_memo",
+      "replay_cl_entry_memo",
       "skip_cl_entry_prepare",
       "replace_cl_entry_prepare",
+      "replay_cl_entry_prepare",
       "skip_cl_entry_revisit",
       "replace_cl_entry_revisit",
-      "skip_cl_finish_lower_result",
-      "replace_cl_finish_lower_result",
+      "replay_cl_entry_revisit",
       "skip_cl_package_line",
       "replace_cl_package_line",
+      "replay_cl_package_line",
       "skip_cl_styles_class_find",
       "replace_cl_styles_class_find",
+      "replay_cl_styles_class_find",
       "skip_cl_styles_fold",
       "replace_cl_styles_fold",
+      "replay_cl_styles_fold",
       "skip_cl_styles_fold_grow",
       "replace_cl_styles_fold_grow",
+      "replay_cl_styles_fold_grow",
       "skip_cl_styles_fold_next",
-      "replace_cl_styles_fold_next"
+      "replace_cl_styles_fold_next",
+      "replay_cl_styles_fold_next"
+    ],
+    "entries": [
+      "cl_component_tier_compiles_defs",
+      "cl_component_tier_compiles_frames",
+      "cl_cx_drain",
+      "cl_cx_open",
+      "cl_cx_stops",
+      "cl_entry_batches",
+      "cl_entry_capture",
+      "cl_entry_child",
+      "cl_entry_gate",
+      "cl_entry_memo",
+      "cl_entry_prepare",
+      "cl_entry_revisit",
+      "cl_package_line",
+      "cl_styles_class_find",
+      "cl_styles_fold",
+      "cl_styles_fold_grow",
+      "cl_styles_fold_next"
     ],
     "fixtures": {
       "cases": 34,
@@ -163,6 +327,28 @@
     "$LASER test fault.lsrk --json",
     "$LASER test fault.lsrk --json",
     "cargo test --offline --locked -p contract-lower --test capture_attr_cuts --test capture_llp1245_regressions --test capture_llp1254_001_data_and_svg -- --test-threads=1",
+    "$LASER test test.lsrk --json",
+    "python3 -B trial.py memo fast",
+    "$LASER verify memo.lsrk --lean",
+    "$LASER build memo.lsrk --release --lean --owner ClEntryMemo --emit-abi memo_abi --static-lib libmemo.a",
+    "rustc --edition=2024 -O -C panic=abort driver.rs [Cargo dependencies] -o driver",
+    "./driver 1000000",
+    "$LASER test test.lsrk --json",
+    "python3 -B trial.py batches fast",
+    "$LASER verify batches.lsrk --lean",
+    "$LASER build batches.lsrk --release --lean --emit-abi batches_abi --static-lib libbatches.a",
+    "rustc --edition=2024 -O -C panic=abort legacy.rs [Cargo dependencies] -o legacy",
+    "./legacy 1000000",
+    "$LASER test test.lsrk --json",
+    "python3 -B trial.py capture fast",
+    "$LASER verify capture.lsrk --lean",
+    "$LASER build capture.lsrk --release --lean --owner ClEntryCapture --emit-abi capture_abi --static-lib libcapture.a",
+    "rustc --edition=2024 -O -C panic=abort driver.rs [Cargo dependencies] -o driver",
+    "./driver 1000000",
+    "rustc --edition=2024 -O -C panic=abort child.rs [Cargo dependencies] -o child",
+    "./child 1000000",
+    "cargo test --offline --locked -p contract-lower -- --show-output",
+    "cargo test --offline --locked -p exact-engine-origin -- --show-output",
     "$LASER build fold.lsrk --release --lean --static-lib libfold.a --emit-abi fold_abi",
     "cargo test --offline --locked -p contract-lower -- --show-output",
     "cargo test --offline --locked -p exact-engine-origin -- --show-output",
