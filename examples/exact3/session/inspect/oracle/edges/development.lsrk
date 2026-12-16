@@ -21,4 +21,5 @@ pub fn test_ses_inspect_edge_development_join() -> bool:
 	var site=SesInspectMount(component: 4, start: 3, end: 7, declared: 1, ordinal: 2, instance: 1, use_id: 0, named: 0, left: 7, right: 9, verify: 0, published: 0)
 	if ses_inspect_try_mount(site:, room: 16)!=2: return false
 	site.named=1
+	if ses_inspect_mount(bytes:, plan: b"abc", file: b"a", revision: b"old", caller: b"x", site:, owners: owners.as_slice(), edit index: index.as_mut_slice(), edit places: places.as_mut_slice())!=-21: return false
 	return ses_inspect_mount(bytes:, plan: b"abc", file: b"a", revision: b"old", caller: b"b", site:, owners: owners.as_slice(), edit index: index.as_mut_slice(), edit places: places.as_mut_slice())==-20
