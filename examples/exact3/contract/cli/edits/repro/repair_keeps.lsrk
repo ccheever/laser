@@ -1,0 +1,5 @@
+// The timer test passes the compiled plan to the runner.
+from "driver.lsrk" import cli_compile
+
+pub record CliProbeTimerPlan:
+	gated_timer_source: u32
