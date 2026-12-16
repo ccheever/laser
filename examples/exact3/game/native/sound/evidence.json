@@ -36,7 +36,7 @@
     {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 52,
+      "passed": 54,
       "failed": 0
     },
     {
@@ -50,49 +50,55 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 51,
+      "passed": 53,
       "failed": 1
     },
     {
       "command": "$LASER test fault1.lsrk --json",
       "exit": 1,
-      "passed": 48,
+      "passed": 50,
       "failed": 4
     },
     {
       "command": "$LASER test fault2.lsrk --json",
       "exit": 1,
-      "passed": 50,
+      "passed": 52,
       "failed": 2
     },
     {
       "command": "$LASER test fault3.lsrk --json",
       "exit": 1,
-      "passed": 50,
+      "passed": 52,
       "failed": 2
     },
     {
       "command": "$LASER test fault4.lsrk --json",
       "exit": 1,
-      "passed": 51,
+      "passed": 53,
       "failed": 1
     },
     {
       "command": "$LASER test fault5.lsrk --json",
       "exit": 1,
-      "passed": 51,
+      "passed": 53,
       "failed": 1
     },
     {
       "command": "$LASER test fault6.lsrk --json",
       "exit": 1,
-      "passed": 51,
+      "passed": 53,
       "failed": 1
     },
     {
       "command": "$LASER test fault7.lsrk --json",
       "exit": 1,
-      "passed": 51,
+      "passed": 53,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault8.lsrk --json",
+      "exit": 1,
+      "passed": 53,
       "failed": 1
     },
     {
@@ -116,6 +122,14 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-native-sound --test turn_trace",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
       "command": "rustc --edition=2021 constants.rs -L . -lstatic=port -o constants",
       "exit": 0
     },
@@ -136,6 +150,14 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-native-sound --test turn_trace",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-native-sound --test ring",
       "exit": 101,
       "passed": 0,
@@ -147,29 +169,32 @@
       ]
     }
   ],
-  "fields": "8499fcffa24cc62895c76ca7b91c34e229f2f7eb25f082c61cb80a4e23356b18",
+  "fields": "3bda553e54b9dc7ed14b95183e94a4c2351bfd4dd7813d59f016a7749b680304",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "0a940d4a11c7053fe93f936dee006606b5ab41cbb113205764d87a8a07df1d13",
+  "source": "a287ce4ad1bcf57fc398dfbc02bd317569d7d6cc520658ce31d7decdea7e8655",
   "lean": {
-    "approved": 273,
-    "residual": 109
+    "approved": 293,
+    "residual": 123
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rust_test_threads": 1,
   "alsa_runtime": "1.2.11",
   "vectors": "613662e81277863aab2f2a94474050179c6710d346d8c272c8fc55cb80031a63",
-  "three_arm": 52,
-  "wasm": 52,
-  "mutations": 8,
+  "three_arm": 54,
+  "wasm": 54,
+  "mutations": 9,
   "generated_cases": {
     "header": 1000000,
     "queue": 8192,
-    "mix": 8192
+    "mix": 8192,
+    "turns": 1024
   },
   "held": "441f6fad72b036ac\nsound a2d1e411cb24e07c 480000 frames at 48000 Hz",
   "adapter_calls": [
     "ns_accept",
     "ns_action",
+    "ns_advance",
     "ns_begin",
     "ns_call",
     "ns_capacity",
@@ -183,6 +208,7 @@
     "ns_keep",
     "ns_launch",
     "ns_mix",
+    "ns_notice",
     "ns_offer",
     "ns_open",
     "ns_pause_error",

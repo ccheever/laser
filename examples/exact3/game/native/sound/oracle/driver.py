@@ -1,4 +1,6 @@
 import fcntl
+env['RUST_TEST_THREADS']='1'
+e['rust_test_threads']=int(env['RUST_TEST_THREADS'])
 game=work.parent/'game'
 crate=game/rel
 lib=crate/'src/lib.rs'
@@ -55,13 +57,15 @@ def integrated():
     if dep: args+=['-p',dep]
     stock=cargo(*args,baseline=True)
     control=held()
+    turns=turn_trace()
     install()
     observe()
     candidate=cargo(*args,baseline=True)
     sample=held()
+    compare_turns(turns)
     assert sample==control and sample.strip()
     e["held"]=sample.strip()
-    require_calls('ns_push ns_pop ns_send ns_recv ns_begin ns_complete ns_worker ns_launch ns_mix ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
+    require_calls('ns_push ns_pop ns_send ns_recv ns_advance ns_notice ns_complete ns_worker ns_launch ns_mix ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
     assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())
@@ -116,3 +120,17 @@ def differential():
     (crate/'build.rs').unlink()
 def held():
     return run('cargo','run','--offline','--locked','-p',package,'--example','sounding','--','--held','--ticks','600','--hash',cwd=game)
+
+def turn_trace():
+    trace=work/'turns.trace'
+    trace.unlink(missing_ok=True)
+    file=crate/'tests/turn_trace.rs'
+    shutil.copy(oracle/file.name,file)
+    assert cargo('--test','turn_trace')['passed']==1
+    file.unlink()
+    return trace.read_text().splitlines()
+def compare_turns(control):
+    observed=turn_trace()
+    assert len(control)==len(observed)>0
+    for a,b in zip(control,observed): assert a==b,(a,b)
+    e['generated_cases']['turns']=len(control)

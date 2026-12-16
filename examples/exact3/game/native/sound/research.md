@@ -29,6 +29,12 @@ The full check runs the fixed edits in oracle/mutations.json. The separate kmuta
 | system.lsrk | 18 | 18 | 0 |
 | device.lsrk | 33 | 32 | 1 |
 | worker.lsrk | 40 | 40 | 0 |
-fifo.lsrk had 40 refusals in 40 attempts. The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
+fifo.lsrk had 40 refusals in 40 attempts. turns.lsrk had 40 refusals in 40 attempts. The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
 Both arms passed 37 sound tests and 22 guide tests with one device test ignored. Generated comparisons covered 1,000,000 headers, 8,192 queue events and 8,192 mix inputs including signed zeros, infinities, NaNs and a subnormal. Compare by bits except for NaN payloads, which are compared by class. The sweep checks invalid entry contracts separately from the 52 passing K and wasm tests. Successful ABI entries are observed during the integrated run. Missing an entire entry is detectable, although this cannot prove that each call site uses its result.
+
+## Consumer turns
+
+The new check separately compares 1,024 seeded world turns with changing sample rates, losses and deferred opens. Both runs agreed on the callback counters, output format, refusal and reopen counts, ticks and digest. All 32 combinations of the two drains, suspension, lateness and silence flags are exercised. The final run passed 54 K tests per build including wasm32, 59 Rust tests per arm with one ignored, and rejected nine fixed edits.
+
+An earlier stock run failed seeded_three_storage_that_grows_in_a_burst_is_refused with steady [3, 0], burst [17, 0], reopened [29, 0] and ticks 169. The adapter passed. The assertion comparing the two suites stopped that run. Repeating with RUST_TEST_THREADS=1 for both suites passed. This still exercises the concurrent callback and world threads. A single run does not establish the cause of the earlier failure.

@@ -59,6 +59,9 @@ def test(src, name='suite', mutant=False):
 
 parts=(root/'order').read_text().split()
 src='\n'.join((root/p).read_text() for p in parts)
+# Native imports precede declarations even when joining multiple entry files.
+lines=src.splitlines(keepends=True)
+src=''.join(sorted(lines,key=lambda line:not line.startswith('from "fields.lsrk"')))
 fields=root/'fields.lsrk'
 shutil.copyfile(fields,work/'fields.lsrk')
 e['fields']=hashlib.sha256(fields.read_bytes()).hexdigest()

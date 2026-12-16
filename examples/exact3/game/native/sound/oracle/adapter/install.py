@@ -94,9 +94,6 @@ s=replace(s,'            if generation != self.generation','\n        }\n       
                 _=>unreachable!()
             }''')
 s=s.replace('let held = queue.commands.saturating_sub(queue.link.done.load(Relaxed));','let done=queue.link.done.load(Relaxed);').replace('match held + n <= ROOM','match k::ns_hand(queue.commands,done,n).unwrap()')
-s=s.replace('self.queue.is_none() && self.retry == 0 && !suspended','k::ns_open(self.queue.is_some(),self.retry,suspended).unwrap()')
-s=s.replace('self.retry.saturating_sub(1)','k::ns_retry(self.retry).unwrap()')
-s=s.replace('sim.tick().0 + late','k::ns_end(sim.tick().0,late!=0).unwrap()')
 s=s.replace('if on {\n            self.counts','let op=k::ns_suspend(on,self.queue.is_some()).unwrap();\n        if op&1!=0 {\n            self.counts')
 s=s.replace('if self.queue.is_some() {\n            self.output.pause','if op&2!=0 {\n            self.output.pause')
 lib.write_text(s)
@@ -124,9 +121,19 @@ s=replace(s,'        if sent {','\n    }','''        match k::ns_sent(&mut self.
             _=>unreachable!()
         }''')
 s=s.replace('let why = queue.link.refused.get().filter(|_| !queue.silenced)?;','let why=queue.link.refused.get()?;').replace('queue.silenced = true;','if !k::ns_silenced(&mut self.state).unwrap(){return None}')
-s=s.replace('k::ns_open(self.queue.is_some(),self.retry,suspended)','k::ns_begin(&mut self.state,suspended)').replace('self.retry = k::ns_retry(self.retry).unwrap();','')
 s=s.replace('let rate = self.queue.as_ref()?.rate?;','if self.state[3]!=2{return None}let rate=self.state[4] as u32;')
 s=s.replace('Some(format!("sound {digest:016x} {frames} frames at {rate} Hz"))','''let mut b=[0;80];
         let n=k::ns_finish(digest,frames,rate,&mut b).unwrap();
         Some(String::from_utf8(b[..n as usize].to_vec()).unwrap())''')
+lib.write_text(s)
+s=replace(s,'        self.hz = sim.world().hz();','\n    }',(oracle/'adapter/take.rs').read_text())
+s=replace(s,'    "the window found no sound output','\n}', '''    notice(true,"")
+}
+
+fn notice(absent:bool,reason:&str)->String{
+    let mut dst=vec![0;reason.len()+128];
+    let len=k::ns_notice(absent,reason.as_bytes(),&mut dst).unwrap();
+    dst.truncate(len as usize);
+    String::from_utf8(dst).unwrap()''')
+s=s.replace('Some(format!("the window\'s sound fell silent: {why}"))','Some(notice(false,&why.to_string()))')
 lib.write_text(s)
