@@ -43,3 +43,7 @@ oracle/adapter/reads.lsrk	115	1	not la_simple_tree_new(edit m:, edit h:, identit
 oracle/adapter/reads.lsrk	117	1	not k.present	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 journal.lsrk	115	1	not ok	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
 journal.lsrk	118	1	<	<=	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+pages.lsrk	49	1	true	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+pages.lsrk	85	1	false	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+calcs.lsrk	24	1	false	true	refused	3214567e49a7c269f30b969994aa3e2fde1541a2
+calcs.lsrk	30	1	not la_calcs_put(edit program: program.as_mut_slice(), index: i, tag: code&255, arity: code>>8, literal: la_tree_literal(src:, i: i*5+1))	false	refused	3214567e49a7c269f30b969994aa3e2fde1541a2

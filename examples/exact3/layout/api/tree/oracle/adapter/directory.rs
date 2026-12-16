@@ -51,3 +51,15 @@ impl SimpleTree {
         keys
     }
 }
+
+fn slot_image(directory:&[u64],index:u32)->[u64;80] {
+    let mut image=[0;80];
+    image[..24].copy_from_slice(&directory[..24]);
+    image[24..].copy_from_slice(&directory[24+56*index as usize..][..56]);
+    image
+}
+fn return_slot(directory:&mut [u64],index:u32,image:&[u64;80]){
+    let (header,page)=slot_page(directory,index);
+    header[2]=image[2];
+    page.copy_from_slice(&image[24..]);
+}

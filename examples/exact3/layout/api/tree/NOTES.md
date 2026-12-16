@@ -147,9 +147,16 @@ For the integrated job the provider imports shared/leaves.lsrk. Its
 K stack owns member depth and returns the transfer or retire action to
 the typed provider. The provider lends each saved source a slot at its
 undo ordinal. Dynamic MeasureLeaf objects still require a Rust view.
-The stock journal exposes only the membership bit for absence. A
-persistent LaLeafSave on the txn side is needed to validate the original
-depth of an absent ticket independently of that journal's exclusivity.
+The linked field record now retains the complete LaLeafSave, even for
+absence, and checks rollback depth against the live provider. Change
+both saved.style accesses in shared/node_journal.lsrk to
+saved.fields.styles to match txn/owners/capture.lsrk. The group join
+applies those two member path changes in scratch. The linked K owner
+uses one row per boxed field record, tied to the job heap identity,
+transaction number, undo ordinal and serial. To enforce order across
+all records the outer transaction must lend a shared journal arena
+and its current count. Rust currently pops that stack. Commit drains
+the provider separately after dropping the field records.
 
 State writing now needs full typed BoxStyle and TextStyle debug fields,
 including optional nested grid, column, calc, flex and typography values
@@ -176,12 +183,13 @@ The packed tree keeps identity, turn and packed key in reserved words
 53..55 of the removed row, which it clears on recovery. Commit with only
 a private heap cannot independently check an external tree identity.
 
-AncestorUndo remains open in SEAMS.tsv. Please publish one resumable
-record carrying the pending bitmap edit with its parent and child,
-the old and new refusal, dependency, hint and keyword contributions,
-and each walk's next key. The job must lend it to tree and txn without
-reconstructing Rust walks after the field or row exchange. For the
-linked job, the typed child vector, refusal bitmap, cached anonymous
-style and displaced Rc values still need a shared view provider. The
-style-change classifier also needs the full calc and grid structures.
-The parent compiler receipt now matches the group compiler.
+The group joins shared/ancestors.lsrk with txn/rollback.lsrk.
+The linked K cursor saves and resumes dependency and keyword walks one
+typed page at a time. The shared owner checks the entire directory
+count against a single slice. Please add absolute page requests for
+the bitmap, refusal child, ordinal and parent and a persistent arena
+across polls. The linked adapter still assembles these two walks,
+classifies nested style changes and supplies typed views. A contiguous
+LaRemovedSave also needs a paged child and rewind buffer for counts
+above floor((2^32 - 1 - 68) / 5). Slot save and restore now use the
+full index range independently of that child limit.

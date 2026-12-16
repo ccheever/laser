@@ -45,12 +45,15 @@ def check_calls(src):
         "la_tree_calc_pop":"header[0]^=1",
         "la_tree_page_insert":"result[0]^=16",
         "la_tree_page_write":"dst[0]=65",
-        "la_tree_capture_hold":"dst[10]^=8",
+        "la_tree_ancestor_page":"data[31]=0",
+        "la_tree_node_push":"wire[10]^=8",
+        "la_tree_node_push.ordinal":"meta[2]^=1",
+        "la_tree_node_take":"if !retire {wire[11]^=1}",
         "la_tree_restore_ticket":"m[24+56*index as usize+11]^=1",
         "la_tree_remove_save":"h[5]^=8",
         "la_tree_remove_save.ordinal":"if parent!=0 {h[4]^=1}",
         "la_tree_remove_child":"if restore {child[2]^=8}",
-        "la_tree_remove_finish":"if restore {m[24+56*(h[2] as u32 as usize)+12]^=1}",
+        "la_tree_remove_finish":"if restore {m[36]^=1}",
     }
     for symbol,change in replacements.items():
         end=patched.index("    Ok(out_ret)",patched.index("pub fn "+symbol.split(".")[0]+"("))
