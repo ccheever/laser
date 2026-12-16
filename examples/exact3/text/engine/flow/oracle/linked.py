@@ -59,6 +59,12 @@ def integrated():
         print(package, actual, flush=True)
     results["hourly"] = suite(run, scratch / "stock", "exact-text", hourly=True)
     assert suite(linked_run, dest, "exact-text", True, True) == results["hourly"]
+    results["supplemental_values"] = supplemental(dest, linked_run)
+    results["native"] = runtime_calls.audit(["flow"])
+    return results
+
+
+def supplemental(dest, linked_run):
     traces = []
     for workspace, invoke in ((scratch / "stock", run), (dest, linked_run)):
         lib = workspace / "text/engine/src/lib.rs"
@@ -72,9 +78,7 @@ def integrated():
         finally:
             lib.write_bytes(original)
     assert traces[0] == traces[1]
-    results["supplemental_values"] = len(traces[0])
-    results["native"] = runtime_calls.audit(["flow"])
-    return results
+    return len(traces[0])
 
 
 def bench(source):

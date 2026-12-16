@@ -1,6 +1,6 @@
 {
-  "passed_per_arm": 5,
-  "wasm": 5,
+  "passed_per_arm": 6,
+  "wasm": 6,
   "commands": [
     "$LASER test guard_tests.lsrk --target=native64 --native-timeout-ms 3600000 --json",
     "$LASER build guard_tests.lsrk --target=wasm32 --lean --release -o guard.wasm",

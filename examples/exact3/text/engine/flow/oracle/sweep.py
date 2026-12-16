@@ -32,7 +32,7 @@ def replay(name):
     source = source.replace(old, fragment(flow))
     if name in ("paragraph", "publish", "views"):
         source += "\n" + (flow / "oracle/boundaries.lsrk").read_text()
-    if name == "access":
+    if name in ("items", "access"):
         source += "\n" + (flow / "oracle/access_bounds.lsrk").read_text()
     path.write_text(source)
     laser = os.environ["LASER"]

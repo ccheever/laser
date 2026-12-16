@@ -9,3 +9,6 @@ pub fn test_te_flow_width_changes() -> bool:
 		if pair!=(as_u64(width)<<32): return false
 		if te_flow_raw_plan(byte: 0, cp:, kind: 0, flag: 0, start: 0, end: width, style: 0)!=as_u64(cp): return false
 	return te_flow_raw_plan(byte: 0, cp: 0xdfff, kind: 0, flag: 0, start: 0, end: 3, style: 0)==0xffffffffffffffff
+
+pub fn test_te_item_surrogate_end() -> bool:
+	return te_items_push(kind: 8, payload: 0xdfff)==-2 and te_items_push(kind: 8, payload: 0xe000)==0xe000

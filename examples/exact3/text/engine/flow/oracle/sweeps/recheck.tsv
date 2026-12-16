@@ -26,23 +26,16 @@ publish	7	not allocation.ok	false	4	refused
 owner	12	false	true	38	refused
 owner	12	not columns.push(entry)	false	6	refused
 owner	56	result<0	false	5	refused
-items	18	>	>=	9	refused
-items	18	>	>=	29	refused
 views	95	false	true	32	refused
 access	8	<	<=	6	refused
 access	9	<	<=	6	refused
 access	32	<=	<	37	refused
 whitespace	61	needs<0	false	4	refused
-store	33	false	true	25	refused
-store	50	false	true	27	refused
-store	76	>=	>	6	refused
-store	90	or	and	22	refused
-store	90	or	and	35	refused
-store	90	and	or	47	refused
-store	93	scalar==-2 or bytes.len>limit	false	4	refused
-store	93	or	and	15	refused
-store	115	false	true	181	refused
-store	137	or	and	19	refused
-store	137	or	and	35	refused
-store	160	<	<=	6	refused
-store	37	at<end	false	8	timeout
+store	36	>=	>	7	refused
+store	59	!=	==	15	refused
+store	80	bytes.len>limit or count>limit-bytes.len	false	4	refused
+store	88	state.state!=1 or item.len!=8	false	4	refused
+store	144	or	and	19	refused
+store	144	or	and	34	refused
+store	161	cp<2048	false	4	refused
+items	44	>	>=	64	refused

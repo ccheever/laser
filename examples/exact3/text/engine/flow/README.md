@@ -13,6 +13,13 @@ in the reference.
   then compares the unchanged engine, balance and typeset tests against
   stock. The results live in [guards.json](guards.json) and
   [evidence.json](evidence.json). The last probe is supplemental.
+* `./check.sh generated` isolates the million-case comparison and the
+  per-entry call controls run by the main check. See
+  [generated.json](generated.json). Positive IDs skip a call, negative
+  IDs replace its result. Both use a deliberately wrong answer.
+* `./check.sh join` also builds the lead's current full join and runs
+  the combined adapters with both supplemental probes. See
+  [joined.json](joined.json).
 * `./check.sh bench` prints matched Cow timings and peak requested
   memory, with raw values in [bench.json](bench.json).
 * After the main check, `./check.sh sweep` runs kmutate with seed 1
@@ -23,6 +30,15 @@ in the reference.
   `./check.sh recheck` replays the original surviving changes
   against the expanded tests. See [the report](REPORT.md).
 
+## Scaffolding
+
+Line counts exclude the parent's shared harness, generated code and
+reports. The Rust adapter fragments have 487 lines. Other local oracle
+Rust totals 831 lines. The K fixtures have 774 lines. Python staging,
+comparison, controls and mutation drivers total 1,095 lines and the
+shell entry has 33. These are all excluded from ported line counts.
+The ten implementation modules total 1,243 K lines.
+
 ## Owners and projection
 
 * The linked TeItemsOwner owns UTF-8, item ranges, the open stack,
@@ -31,7 +47,8 @@ in the reference.
   An internal allocation failure can invalidate the session. Drop
   unpublished work after a trap. The item payload is a row ID for a
   box or an atomic. Bidi supplies a virtual control batch whose
-  source range is the insertion point. Every full page and the last tail have a K release record.
+  source range is the insertion point. Every full page and the last
+  tail have a K release record.
   On deferred retirement the layout arena requests one Rust page at a
   time. The K owner checks its ID and count, advances the FIFO and
   checks the final empty probe. The Rust iterator keeps the K session
@@ -47,7 +64,10 @@ in the reference.
   Properties bits 0 through 4 indicate sources, styles, paint positions,
   out-of-flow places and byte indices. The session refuses reads before
   completion. A repeated finish invalidates the session. Drop it to
-  release storage, including on cancellation.
+  release storage, including on cancellation. The collector builds the
+  ten-word descriptor for whitespace from the shared item and atomic
+  tables. The first eight entries match the ingest metadata, followed
+  by the start and limit of the UTF-8 loan.
 * The adapter keeps typed Rust projections for borrowed strings,
   Items slices and the public Flow vectors. It mirrors new rows into
   the contiguous view when already initialized. Layout owns live box

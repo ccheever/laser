@@ -98,3 +98,13 @@ A new wider window protocol would need to preserve open item IDs,
 UTF-16 offsets, the partial scalar and lookahead across windows,
 and carry u64 positions into the final public view. The current
 published item and column records only store u32 endpoints.
+
+### Joint native audit
+
+The lead's te_witness_native exercises the cell glyphless test but
+misses ItemKind::glyphless_interval. The unchanged suites do not invoke
+that public method. To include it in the aggregate runtime audit, add
+`values.push(crate::items::ItemKind::Tab.glyphless_interval() as u32);`
+to oracle/call_probe.rs before the TE_NATIVE print. This group runs
+its existing stock-versus-integrated te_record_flow probe as well as
+the lead's probe in check.sh join. Both keep all original tests intact.
