@@ -35,7 +35,7 @@ impl<T: LayoutTree> LayoutJob<T> {
 }
 
 struct Workspace {
-    state: [u64; 27],
+    state: [u64; 28],
     stack: Vec<u64>,
     meta: Vec<u64>,
     pool: Vec<u64>,
@@ -72,7 +72,7 @@ impl ReceiptDiffJob {
     fn over(arena: &FragmentArena, base: Option<FragmentId>, root: FragmentId, live: &[u32]) -> Self {
         let named: Vec<u32> = [base.map_or(w::NONE, |v| v.0), root.0].into_iter().chain(live.iter().copied()).collect();
         let view = w::project(arena, &named, false);
-        let mut state = [0; 27];
+        let mut state = [0; 28];
         state[26] = WINDOW;
         k::la_scene_job(&mut state, 0, base.map_or(w::NONE, |v| view.local(v.0)), view.local(root.0)).unwrap();
         for (i, &word) in state[..2].iter().enumerate() {

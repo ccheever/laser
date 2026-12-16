@@ -93,6 +93,8 @@ SEEDS=[
     ("drain","receipt_diff_job_keep","j.flushed=count","j.flushed=0"),
     ("request_sizes","scene_reserve","top+1024>as_u64(pool)","top+1023>as_u64(pool)"),
     ("request_sizes","scene_window","return 34359738368|window","return 30064771072|window"),
+    ("slot_reuse","scene_take","j.free=p/4+1","j.free=0"),
+    ("slot_reuse","scene_unmatched","if j.free!=0: j.free=as_u32(pending[p])","if j.free!=0: j.free=0"),
 ]
 
 

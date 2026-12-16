@@ -119,9 +119,10 @@ record LaReceiptDiffJob:
 	request: u64
 	flushed: u32
 	cap: u32
+	free: u32
 
 fn la_receipt_diff_job_new(base, root: u32) -> LaReceiptDiffJob:
-	return LaReceiptDiffJob(base:, root:, initial: true, finished: false, depth: 0, live: 0, heap: 0, count: 0, tail: 0, chunks: 0, collected: 0, consumed: 0, used: 0, refused: false, direct: false, elastic: false, resume: 0, request: 0, flushed: 0, cap: 4294967295)
+	return LaReceiptDiffJob(base:, root:, initial: true, finished: false, depth: 0, live: 0, heap: 0, count: 0, tail: 0, chunks: 0, collected: 0, consumed: 0, used: 0, refused: false, direct: false, elastic: false, resume: 0, request: 0, flushed: 0, cap: 4294967295, free: 0)
 
 fn la_scene_emit(edit j: LaReceiptDiffJob, rows: Slice[u64], edit ops: Slice[u64], tag: u64, v: LaSceneVisit) -> void:
 	facets fuel
@@ -217,6 +218,9 @@ fn la_scene_take(edit j: LaReceiptDiffJob, rows, patches: Slice[u64], edit stack
 		else: b=other
 	let key=la_scene_key_page_key_slot(la_scene_key(rows:, id: v.id))
 	let _=la_pages_remove(edit meta:, edit pool:, key:)
+	// A taken slot heads the free list, which links one-based slot numbers.
+	pending[p]=as_u64(j.free)
+	j.free=p/4+1
 	j.live=j.live-1
 	let _=la_scene_compare(edit j:, rows:, patches:, edit stack:, edit ops:, a:, b:)
 
@@ -228,12 +232,14 @@ fn la_scene_unmatched(edit j: LaReceiptDiffJob, rows, patches: Slice[u64], edit 
 		let _=la_scene_take(edit j:, rows:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit ops:, p:, other: v, old:)
 		return
 	p=j.used*4
+	if j.free!=0: p=(j.free-1)*4
 	let key=la_scene_key_page_key_slot(la_scene_key(rows:, id: v.id))
 	let reply=la_pages_insert(edit meta:, edit pool:, key:, value: p)
 	if reply!=0 or p+4>pending.len or j.heap>=heap.len:
 		j.refused=true
 		return
-	j.used=j.used+1
+	if j.free!=0: j.free=as_u32(pending[p])
+	else: j.used=j.used+1
 	pending[p]=2
 	if old: pending[p]=1
 	pending[p+1]=la_graph_pair(hi: v.parent, lo: v.id)
@@ -426,10 +432,11 @@ fn la_receipt_diff_job_drop(j: LaReceiptDiffJob, edit s: Slice[u64]) -> u32:
 	return j.chunks
 
 fn la_scene_job_read(s: Slice[u64]) -> LaReceiptDiffJob:
-	var j=LaReceiptDiffJob(base: as_u32(s[0]), root: as_u32(s[1]), initial: s[2]!=0, finished: s[3]!=0, depth: as_u32(s[4]), live: as_u32(s[5]), heap: as_u32(s[6]), count: as_u32(s[7]), tail: as_u32(s[8]), chunks: as_u32(s[9]), collected: as_u32(s[10]), consumed: as_u32(s[11]), used: as_u32(s[15]), refused: s[16]!=0, direct: false, elastic: false, resume: 0, request: 0, flushed: 0, cap: 4294967295)
+	var j=LaReceiptDiffJob(base: as_u32(s[0]), root: as_u32(s[1]), initial: s[2]!=0, finished: s[3]!=0, depth: as_u32(s[4]), live: as_u32(s[5]), heap: as_u32(s[6]), count: as_u32(s[7]), tail: as_u32(s[8]), chunks: as_u32(s[9]), collected: as_u32(s[10]), consumed: as_u32(s[11]), used: as_u32(s[15]), refused: s[16]!=0, direct: false, elastic: false, resume: 0, request: 0, flushed: 0, cap: 4294967295, free: 0)
 	if s.len>=27:
 		j.flushed=as_u32(s[25])
 		j.cap=as_u32(s[26])
+	if s.len>=28: j.free=as_u32(s[27])
 	return j
 
 fn la_scene_job_write(edit s: Slice[u64], j: LaReceiptDiffJob) -> void:
@@ -448,6 +455,7 @@ fn la_scene_job_write(edit s: Slice[u64], j: LaReceiptDiffJob) -> void:
 	s[15]=as_u64(j.used)
 	s[16]=la_graph_bit(j.refused)
 	if s.len>=27: s[25]=as_u64(j.flushed)
+	if s.len>=28: s[27]=as_u64(j.free)
 
 // Lifecycle requests also identify the holds for the arena bridge.
 // Commands 0..3 select new, keep, kept and drop.

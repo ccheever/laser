@@ -113,7 +113,7 @@ def elastic(v, small):
         budgets=[4294967295] if direct else (COLD if cold else WARM)
         name="d" if direct else "e"
         cap=132 if small and not direct else 4294967295
-        out+=f"""	var {name}s: FixedArray[u64, 27]=fixed_new()
+        out+=f"""	var {name}s: FixedArray[u64, 28]=fixed_new()
 	{name}s[26]={cap}
 	var {name}budgets: FixedArray[u64, {len(budgets)}]=fixed_new()
 """+"".join(f"\t{name}budgets[{i}]={b}\n" for i,b in enumerate(budgets) if b)+f"""	var {name}stack: FixedArray[u64, {8*n+8}]=fixed_new()
