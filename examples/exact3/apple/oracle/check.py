@@ -52,6 +52,11 @@ def prepare():
 def restore():
     source=Path(os.environ['RUST_TREE']).resolve()
     assert not (source/'apple/build.rs').exists()
+    # An interrupted snapshot replay can leave a gestures-only example
+    # in this shared scratch workspace. Cargo auto-discovers it by default.
+    for file in ('shot_vectors.rs','projection.inc','snapshot_cases.inc','apple_generate.rs'):
+        if not (source/'apple/examples'/file).exists():
+            (tree/'apple/examples'/file).unlink(missing_ok=True)
     apple_units.restore(source,root,tree)
     (tree/'apple/build.rs').unlink(missing_ok=True)
     for name in ['src/lib.rs','src/links.rs','src/revision.rs','src/accessibility.rs','src/identifiers.rs','link_table.rs','src/snapshot.rs','src/observation.rs']:
