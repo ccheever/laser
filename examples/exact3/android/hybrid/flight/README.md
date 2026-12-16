@@ -1,5 +1,40 @@
 # Publication flight
 
+## Interface and ownership
+
+The session supplies storage to one K writer. The writer owns the
+publication identity, next sequence, recovery bit, fault switches and
+retry cursor. The theme owner may queue a refresh. Delta owns the
+frame until publication and keeps its completed prefix frozen until
+settlement. The helper's returned byte copy belongs to its caller.
+The engine and scene supply revisions and apply results. Feature
+owners release their caches when requested. Session teardown drops
+the storage and any outstanding loan together.
+
+| Rust item in flight.rs | K counterpart | State or effect |
+|---|---|---|
+| FlightState, Idle, InFlight | AhFlightState, AhFlightKind | Seven public fields in frozen declaration order. Zero initializes Idle. |
+| FlightState::is_in_flight | ah_flight_is_in_flight | Read kind |
+| FlightState::seq | ah_flight_seq | Read current sequence or zero |
+| Session::flight_state | ah_flight_state | Borrow the current header |
+| Session::in_flight_seq | ah_flight_step 10 | Read current sequence |
+| Session::has_pending_revision | ah_flight_has_pending_revision | Borrow theme, recovery and dialog flags |
+| Session::invalidate_encoder_caches | ah_flight_invalidate_encoder_caches | Order per-feature retirement |
+| Session::acknowledge_delta | ah_flight_acknowledge_delta | Match identity before engine or local settlement |
+| Session::refuse_delta | ah_flight_refuse_delta | Invalidate and schedule recovery |
+| Session::acknowledge_in_flight | ah_flight_step 5 | Use live identity for settlement |
+| Session::take_delta | ah_flight_take_delta | Select revision and lend frame |
+| Session::take_and_acknowledge_delta | ah_flight_copy and ah_flight_step | Copy before settlement |
+| Session::set_seed_eager_ack_for_test | ah_flight_step 6 | Store eager switch |
+| Session::set_seed_skip_encoder_reset_on_refuse_for_test | ah_flight_step 7 | Store reset switch |
+
+The table describes the target. See [coverage.csv](coverage.csv) for
+verified scope. The baseline workload is one million live sequence
+queries per sample. Alternate optimized Rust and K, discard the first
+pair, verify each checksum and retain all nine measured pairs. Compare
+the median and the size of the live inputs. The K time includes its ABI.
+
+
 The session lends the seven words of AhFlightState in declaration
 order, followed by its last issued sequence number, queued theme,
 whole recovery and the two fault switches for eager acknowledgement
