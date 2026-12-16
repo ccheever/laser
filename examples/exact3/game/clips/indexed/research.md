@@ -24,13 +24,20 @@ The workload is 4,000 linear samples of 64 nodes, summing the last rotation w bi
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 95.85 | 83.38–115.49 | 9984–11520 |
-| K | 243.49 | 184.84–294.23 | 9984–11520 |
+| Rust | 46.99 | 39.85–57.19 | 9984–10752 |
+| K | 110.14 | 106.69–120.99 | 9984–11520 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 117 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed both WebAssembly groups. The suite rejected 17 source mutations. Lean approved 780 sites with 515 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The package has no local tests. Clips passed 99 tests and ignored four. No ignored result counts toward parity.
+[Evidence](evidence.json) records 117 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed both WebAssembly groups. The matching three-arm receipt records 17 refused source mutations. Lean approved 780 sites with 515 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The package has no local tests. Clips passed 99 tests and ignored four. No ignored result counts toward parity.
 
 ## Generated comparisons
 
 The seeded run compared 3,000,006 results across 3 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 2 skipped calls.
+
+
+## Adapter result controls
+
+The unmodified tests and generated comparisons run first. An additional scratch binary builds the original Rust body and the adapter together. For each binding, [the control](oracle/answers.py) observes the successful call, changes one scalar or output buffer and requires a different public result or a failed reference assertion. A second run catches the changed operation and returns the original Rust scenario result. The control must reject this fallback even though the completed K call was observed. Each process selects exactly one binding from the same instrumented build.
+
+This proves dependence on the selected output for the exercised inputs. It does not show that every individual output field is consumed. The original workspace checks integer overflow in both development and release. The standalone Rust comparisons also enable overflow checks. Timing results omit the trace and fault hooks.

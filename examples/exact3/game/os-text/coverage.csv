@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/os-text/src/apple_ffi.rs,633,src,complete,2,apple.lsrk,K owns face rows and UTF offsets plus shaping and bitmap decisions. Only CoreFoundation CoreText and CoreGraphics calls and object lifetimes stay in Rust. Scripted host differential.
+game/os-text/src/apple_ffi.rs,633,src,complete,2,apple.lsrk,K owns face rows and UTF offsets plus shaping and bitmap decisions. Only CoreFoundation CoreText and CoreGraphics calls and object lifetimes stay in Rust. Scripted host differential. The 256-face limit and failed retain were tested on the scripted host only.
 game/os-text/src/decode.rs,199,src,complete,2,decode.lsrk,EXSL and EXOG codecs
 game/os-text/src/fallback.rs,399,src,complete,2,fallback.lsrk engine.lsrk,Shaping and pixels
 game/os-text/src/lib.rs,326,src,complete,2,engine.lsrk session.lsrk,K chooses and replaces backend slots and schedules shaping and document layout. Host holds opaque handles
