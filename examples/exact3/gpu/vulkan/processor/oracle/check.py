@@ -12,6 +12,7 @@ import integration
 
 sys.path.insert(0, "../oracle")
 import fault_run
+import faults
 import group as g
 
 s = g.S / "typed"
@@ -112,6 +113,7 @@ def main():
     stats["replay"] = replay(entries)
     assert set(stats["native"]["tests"]) <= stats["native"]["calls"].keys()
     stats["suite"] = integration.compare(g, stage, s, bindings, stats["native"]["tests"])
+    stats["mutations"] = faults.campaign(s, sources)
     stats["commands"] = g.commands
     data["observations"] = stats
     Path("evidence.json").write_text(json.dumps(data, indent=2)+"\n")

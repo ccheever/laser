@@ -78,7 +78,9 @@ fn record_boundaries() {
     let mut b = block.clone();
     b.times=[0.,0.,0.];
     b.derived();
-    for k in 0..24 {
+    b.times = [3., 2., 0.];
+    b.derived();
+    for k in 0..28 {
         let mut b = block.clone();
         let mut process = Process {most:Some(1), counting:Some([true,true]), capacities:vec![Some(1), Some(5)]};
         let mut held = true;
@@ -106,6 +108,10 @@ fn record_boundaries() {
             20 => {b.cores=vec![(0,1),(1,1)]; b.capacity=Some(3.); b.changes=1;}
             21 => {b.counted=[None;2]; process.counting=None;}
             22 => {b.cores=vec![(0,2)]; b.changes=1; b.capacity=Some(1.);}
+            23 => b.cores.clear(),
+            24 => b.capacity=None,
+            25 => process.capacities[1]=None,
+            26 => b.cores=vec![(1,1),(1,1)],
             _ => {}
         }
         let set = Set {process:"a".into(),workload:"x".into(),held,executor:"vulkan".into(),blocks:vec![]};

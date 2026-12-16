@@ -66,3 +66,14 @@ separate harvest stage keeps the Rust bodies for comparison. Live drain
 time changed from run to run. The derived-value loan now carries only
 its actual inputs (CPU, wall and optional MHz). The record check still
 consumes every parsed drain time.
+
+## Mutation findings
+
+The first 40 changes per new unit exposed four missing tests. Disabling
+negative off-time clamping, skipping the capacity-presence comparison
+or dropping the held core histogram check survived for record.lsrk.
+Starting in the flags field survived for observations.lsrk. Added
+negative off-time, absent evidence in both directions, an empty held
+histogram, a repeated held core and an orphan flag token. The repeated
+campaign refused all 80 changes. The separate inherited numeric sweep
+keeps its historical compiler and its two equivalent changes.
