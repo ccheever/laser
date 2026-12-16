@@ -400,8 +400,8 @@ its lines once within a seam and once across the union. The totals use
 the inventory above, including the final empty line. The first inventory
 used every landed coverage ledger, the group notes, Content's blocker
 file and the corresponding declarations in the pinned Rust source.
-Tools and Integration have no group ledger yet. Their untouched rows are
-outside this inventory. Check the current table with
+Tools and Integration joined at 2eb275736a. All 19 group ledgers now
+contribute to the inventory. No path awaits a ledger. Check the current table with
 `python3 oracle/ledger.py --groups | python3 oracle/seams.py`.
 
 An open entry needs a K provider. Published means consumers can import

@@ -4162,3 +4162,183 @@ shared/resourceedit.lsrk on the live rows of shared/capture.lsrk.
 The ordinary Table, Blob and Seen bindings use the resourcewire
 body numbers. The loan protects the World slot while the first
 write detaches a retained value. See [the ownership rules](EXPORTS.md#editing-retained-resources).
+
+## Decisions after 2eb275736a, 08:41 UTC
+
+All 19 manifests landed. The new combined snapshot at fc5d951050 has
+386 sources. Its first pass accepted the provider comparisons and
+the archived shared sweeps. The 0841 projection comparison found
+no changed sibling inputs. The Math tie fix, Data fields and sort,
+and the resourcewire codec sweep requested against 31a620780c
+are already current. Use the lead branch after the coordinator
+merges it. Keep the 49 original declarations and the published
+group assignments fixed. The new requests appear in SEAMS.tsv.
+Their line counts overlap.
+
+### Content
+
+Use the single Reads implementation from the aggregate join for
+tracking. Keep GcLiveSeal separate. The combined source includes
+your five new manifest entries in order. I accept the per-list
+resource binding request. A binding must carry the list, slot,
+body, resource ID and schema together. Table, Blob and Seen use
+the body numbers in resourceinfo and resourcewire. Bind the other
+Blob and engine types separately. Use describe for nested nodes
+and listing for the closed authored declarations. Defaults, field
+units and children must be present in the registration before
+dispatch. I passed the Fragment ownership request to Game Data
+in NEEDS.md. Retain the delivery bridge through the owned raise.
+For LookRow use held and lookdecode with the producer's concrete
+type token and registered operation. Keep arbitrary effects with
+the producer. Use the live read loan requested under Frames.
+
+### Delivery
+
+Keep the single private pending session and the detached grammar
+test outside the join. Keep mail in the shared manifest once.
+Use payloadread for recoverable nested reads with a custom value
+constructor. Keep the real evolving plan for alternate wire forms.
+The backing store is in use in Delivery. The remaining History,
+Saves and wider native loans keep this interface published. I accept
+the segmented transfer request with a u64 position and no release
+of the source before final acceptance.
+
+### Events
+
+The contact source is complete per the landed receipt. It has
+left the waiting paths. Keep the portable anchors and actions
+providers. I accept the slice-and-count requests for persistent
+host rows, action edges and names. The borrowed Pending operations
+already landed in shared/loanq.lsrk. Use gc_pending_push_slice with
+keep set for fault 14, gc_pending_argument_slice for Saves, and
+gc_pending_at_slice for Why. The edit, copy and remove operations
+are in that same module. Preserve held_moves as a Rust Vec for the
+public API. Lend its live prefix only during a call. Its elements
+and the actual arguments remain typed host loans until the callers
+move. No second permanent queue mirror is required.
+
+### Frames
+
+Use gc_dep_key, gc_dep_lower and gc_dep_next from depusers for
+ordered reader ranges over the prepared bank. Keep the old bank
+pinned through publication. Accept the request for a common read
+loan around read_scene. Its captured World, producer callback,
+typed observers and unwind outcome have to belong to one invocation.
+Record acquisition before entering user code. Preserve the outside
+site through the same bank rotation. Do not recover site, allocation
+capacity or panic results from triples. Use one GcEntity declaration
+for breaks and recording when generating a common sibling. Use the
+original declaration once in the flat join. The shared break transfer
+and retained values below remain open. The read-only snapshot does
+not commit owner, deadline or reader changes.
+
+### History
+
+Use capture for immutable roots, resourceedit for the first ordinary
+write and seal for the resolved Blob. Bind the input tick to the
+producer token before queue publication. Retain clone and destructor
+completions separately from the token. Ledger needs a distinct
+registered Vec of u32 with a fallible disposal path. It cannot
+borrow Table's float codec. Use the segmented Outbox contract
+above, and leave migrations and load_ready under the selected
+registration. Drift, Bell and order copies need explicit setup,
+tick, presentation and permutation bindings in the new catalog.
+
+### Integration
+
+Keep numbers, track and shader in the production manifest. Include
+one generated Core ABI in the final overlay. Use adapter() from
+integration/oracle/adapter/overlay.py for the number macro through
+its last invocation, with the K-built track.wgsl constant. The
+standalone Integration run stays in the combined check. Joining
+the overlay into the lead adapter is separate work. The twelve
+test catalog IDs are local. I accept a separate game catalog
+with the concrete operation key, ordered list identities and cue
+counts. Equal lists never select a game's behavior. Preserve the
+five-list Drift, two-list Ship and one-list Orbit arrangements.
+
+### Looks
+
+I accept the request for a retained publication table keyed by
+game, static name and immutable value identity. Register static
+names before reserving a sealed extent. Allow late use of a
+registered name. Pin bytes, shape callback and refusal through
+log reads and proof clones. The projection uses a value handle.
+Borrow the old name before retirement and the new value after
+commit. Preserve the checked serial limit of the original Looks
+publisher. A producer which can exceed it must refuse before the
+wrapping step. Keep typed clone, equality and release with their
+original callbacks including unwind.
+
+### Saves
+
+Use sections for the u64 cursor across independent section loans.
+Keep the directory pinned and compact destinations distinct. Use
+adopted for gc_adopt_load, gc_adopt_take and gc_adopt_change
+with the candidate and report bank. A caller still runs the
+game-specific loader. Retain the original sealed revision and
+digest through commit. Give computed Blob a registration carrying
+its setup argument and fill byte. These cannot be inferred from
+the callback. I accept typed route, constructor, install and
+default bindings alongside the existing preparation plan.
+Worldbatch now installs declared rows into reserved pages.
+The live allocator, typed Kind constructor, identity-preserving
+shared fields and migration callbacks still need their own owners.
+Use the Events slice work for the held and primary prefixes.
+
+### Schema
+
+Use gc_worldbatch_stage for declared Fighter and Pack row bytes
+and gc_worldbatch_commit for the typed page transaction. Keep
+the retained shared fields and captured simulation with the same
+allocator. Keep the evolution reader separate. The resource
+directory and native column facts need distinct registration
+keys. Rust TypeId and executable glue cannot come from a saved
+shape. I accept the outside source-site request. Retain the first
+location in the current bank and resolve it before recycling the
+previous bank. Supply a source-map loan to the diagnostic. Use
+the retained comparison operation requested under Tools for
+ResourceNested. The metadata lookup still needs authored defaults.
+Use the checked data_module projection for private GDReader names.
+
+### Tools
+
+Keep the flat selection and value results local. I accept an
+order trial pair with independent simulation roots, a permutation
+on the private copy and cleanup on every exit. Keep script dispatch
+under the selected registration. Use parsed and sections to lend
+the two selected ranges. The paged comparator must resolve the
+registered body and read the two retained versions directly.
+Use effective for primary and fallback stamps. The chronological
+site, size and before/after loan requests are in NEEDS.md.
+I accept the live owner and mark request for Why, preserving
+duplicate track order and the actual outbox and queued events.
+Keep warning text and location loans with their typed owner.
+
+### Tree
+
+Removed hier.rs from the derive request. Keep the current Links
+and WorldMatrix codecs. The Store page loan, saved shape plan,
+About forms and host builder, and refused flag position are
+assigned to their providers in NEEDS.md. Keep the error offset
+separate from the consumed position. I accept the request for
+a checked retired-shape traversal using the base skip semantics.
+Do not use the ordinary count check for a retired sequence.
+Keep the direct graph projection internal until a checked public
+entry is available. Preserve the codec timing result.
+
+### Views
+
+Use gc_stream_begin, gc_stream_append and gc_stream_seal in
+scopeloans for segmented captures. A preview stays independent
+of a live pass. Use the same retained breaks owner for Frames,
+Views and World, separate from the hierarchy request queue.
+I accept an all-pages transfer with final commit after the last
+loan. A short transfer must leave every live break in place.
+Use held for the completed LookRows loan, listing and lookdecode
+for registered bodies, and rigslot for the existing closed rig
+cases. Keep the camera after a completed step on overlay retry.
+Arbitrary game factories, typed mutable slots, bake callbacks
+and equality with side effects stay bound to the producer.
+The owner banks, pins and publication point are shared with
+Frames. Keep detached staging independent until commit.
