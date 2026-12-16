@@ -22,6 +22,7 @@ vendor/modules/schema/codegen.lsrk
 ../shared/swift_paths.lsrk
 ../shared/sdk_framework.lsrk
 ../shared/swift_arguments.lsrk
+../shared/sdk_maps.lsrk
 hooks.lsrk
 writer.lsrk
 routes.lsrk

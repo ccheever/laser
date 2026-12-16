@@ -30,6 +30,16 @@ ordered inputs. Tree validation, framework alias handling, plist and vtool
 inspection and the resident::copy_dir effect still need a typed filesystem
 and inspection job. These remain Rust responsibilities in frameworks.rs.
 
+### SDK graph
+
+The adapter retains opaque, immutable graph bytes across clones. K reads
+the three map spans through AtGraph, selects one successor and publishes
+all categories in declaration order into fresh storage. An unsuccessful
+selection cannot replace the old bytes. Frameworks read the framework
+slot of this graph. Resource copying still needs the resident copy_dir
+job with containment checks and error results. Publication checks and
+host error formatting remain in the SDK adapter.
+
 ### Earlier join notes
 
 No shared declaration change requested. The 267-source combined

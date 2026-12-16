@@ -1,25 +1,39 @@
-// Three ordered path lists in one immutable publication. Empty bytes
-// mean a default graph. Only a successful insertion publishes a successor.
-pub record AtPackagesSdk:
-	packages: u32
-	frameworks: u32
-	bundles: u32
+from "types.lsrk" import AtGraph, AtSpan
+from "../shared/package_graph.lsrk" import at_package_graph_add, at_package_graph_find
+from "../shared/discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_release
+from "../shared/sdk_maps.lsrk" import at_sdk_map_slot, at_sdk_map_publish
 
-fn at_packages_sdk_rows(s: Slice[u8], edit graph: AtPackagesSdk) -> bool:
+// Borrow a single version of the immutable graph through its final read.
+// The adapter keeps the original bytes intact across clones and retries.
+fn at_packages_sdk_rows(s: Slice[u8], edit spans: Slice[AtSpan]) -> bool:
 	facets fuel
-	let frameworks=ms_end(s:, p: 0)
-	if frameworks==0: return false
-	let bundles=ms_end(s:, p: frameworks)
-	if bundles==0 or ms_end(s:, p: bundles)!=s.len: return false
-	graph.packages=0
-	graph.frameworks=frameworks
-	graph.bundles=bundles
-	return true
+	var p: u32=0
+	for i in 0..<3:
+		let end=ms_end(s:, p:)
+		if end==0: return false
+		spans[i]=AtSpan(start: p+4, length: end-p-4)
+		p=end
+	return p==s.len
 
-fn at_packages_sdk_slot(graph: AtPackagesSdk, kind: u8) -> u32:
-	if kind==0: return graph.packages
-	if kind==1: return graph.frameworks
-	return graph.bundles
+fn at_packages_sdk_graph(s: Slice[u8], spans: Slice[AtSpan], edit rows: Arena[AtGraph]) -> bool:
+	facets fuel
+	var handles: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3:
+		handles[i]=i
+	let job=AtDiscoveryBytes(generation: 1, used: s.len, count: 3, live: 1)
+	return at_package_graph_add(edit rows:, job:, generation: 1, spans:, bytes: s, handles: handles.as_slice())
+
+// A fresh output graph starts with three empty maps. Each publication
+// appends a new span after reserving its outer frame length in the loan.
+fn at_packages_sdk_append(category: u32, frames: Slice[u8], edit graph: AtGraph, edit job: AtDiscoveryBytes, edit spans: Slice[AtSpan], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let pos=job.used
+	if pos>dst.len or dst.len-pos<4: return false
+	job.used+=4
+	if not at_sdk_map_publish(edit graph:, category:, edit job:, generation: 2, edit spans:, edit bytes: dst, frames:): return false
+	let span=spans[at_sdk_map_slot(graph:, category:)]
+	if span.start!=pos+4 or span.length!=frames.len: return false
+	return at_packages_close_field(pos:, n: span.start+span.length, edit dst:)
 
 fn at_packages_conflict(kind: u8, s, store: Slice[u8], pos: u32, edit dst: Slice[u8], edit n: u64) -> bool:
 	facets fuel
@@ -41,12 +55,16 @@ fn at_packages_conflict(kind: u8, s, store: Slice[u8], pos: u32, edit dst: Slice
 
 fn at_packages_sdk_publish(kind: u8, s, previous: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	var graph=AtPackagesSdk(packages: 0, frameworks: 0, bundles: 0)
-	if not at_packages_sdk_rows(s: previous, edit graph:): return AT_PACKAGES_INVALID
-	let pos=at_packages_sdk_slot(graph:, kind:)
+	var rows: Arena[AtGraph]=arena_new(0)
+	var spans: FixedArray[AtSpan,3]=fixed_new()
+	if not at_packages_sdk_rows(s: previous, edit spans: spans.as_mut_slice()): return AT_PACKAGES_INVALID
+	if not at_packages_sdk_graph(s: previous, spans: spans.as_slice(), edit rows:): return AT_PACKAGES_INVALID
+	let idx=at_package_graph_find(rows:, packages: 0)
+	if idx==MS_NONE: return AT_PACKAGES_INVALID
+	let graph=rows.at(idx)
+	let current=spans[at_sdk_map_slot(graph:, category: as_u32(kind))]
 	let path=s.tail(4).take(s.read_u32_le(0))
-	let size=previous.read_u32_le(pos)
-	let store=previous.tail(pos+4).take(size)
+	let store=previous.tail(current.start).take(current.length)
 	var conflict: FixedArray[u32,1]=fixed_new()
 	let required=at_packages_sdk_select(store:, path:, edit dst: dst.take_mut(0), edit duplicate: conflict.as_mut_slice())
 	if required==AT_PACKAGES_INVALID: return required
@@ -61,17 +79,25 @@ fn at_packages_sdk_publish(kind: u8, s, previous: Slice[u8], edit dst: Slice[u8]
 		return as_i64(n)
 	let total=as_i64(previous.len)+5+as_i64(path.len)
 	if total>as_i64(dst.len): return -total
-	dst[0]=0
-	n=1
-	let _=at_packages_append(edit dst:, edit n:, v: previous.take(pos))
-	let start=pos+5
-	let wrote=at_packages_sdk_select(store:, path:, edit dst: dst.tail_mut(start), edit duplicate: conflict.as_mut_slice())
+	var selected: Arena[u8]=arena_new(0)
+	let need=as_u32(-required)
+	for i in 0..<need:
+		if not selected.push(0): return AT_PACKAGES_INVALID
+	let wrote=at_packages_sdk_select(store:, path:, edit dst: selected.as_mut_slice(), edit duplicate: conflict.as_mut_slice())
 	if wrote!= -required: return AT_PACKAGES_INVALID
-	let end=start+as_u32(wrote)
-	let _=at_packages_close_field(pos: pos+1, n: end, edit dst:)
-	n=as_u64(end)
-	let _=at_packages_append(edit dst:, edit n:, v: previous.tail(pos+4+size))
-	return as_i64(n)
+	var job=AtDiscoveryBytes(generation: 2, used: 1, count: 3, live: 1)
+	var result=AtGraph(packages: 0, frameworks: 1, bundles: 2)
+	var output: FixedArray[AtSpan,6]=fixed_new()
+	dst[0]=0
+	for i in 0..<3:
+		let old=spans[at_sdk_map_slot(graph:, category: i)]
+		if i==as_u32(kind):
+			if not at_packages_sdk_append(category: i, frames: selected.as_slice(), edit graph: result, edit job:, edit spans: output.as_mut_slice(), edit dst:): return AT_PACKAGES_INVALID
+		else:
+			if not at_packages_sdk_append(category: i, frames: previous.tail(old.start).take(old.length), edit graph: result, edit job:, edit spans: output.as_mut_slice(), edit dst:): return AT_PACKAGES_INVALID
+	let end=job.used
+	if not at_discovery_bytes_release(edit job:, generation: 2): return AT_PACKAGES_INVALID
+	return as_i64(end)
 
 @export_abi
 pub fn at_packages_sdk_store(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
@@ -85,7 +111,11 @@ pub fn at_packages_sdk_store(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64
 		return at_packages_sdk_publish(kind: mode, s:, previous: s.tail(next), edit dst:)
 	if mode>5: return AT_PACKAGES_INVALID
 	if s.len==0: return 0
-	var graph=AtPackagesSdk(packages: 0, frameworks: 0, bundles: 0)
-	if not at_packages_sdk_rows(s:, edit graph:): return AT_PACKAGES_INVALID
-	let pos=at_packages_sdk_slot(graph:, kind: as_u8(as_u32(mode)-3))
-	return at_packages_parts(a: s.tail(pos+4).take(s.read_u32_le(pos)), b: b"", c: b"", edit dst:)
+	var rows: Arena[AtGraph]=arena_new(0)
+	var spans: FixedArray[AtSpan,3]=fixed_new()
+	if not at_packages_sdk_rows(s:, edit spans: spans.as_mut_slice()): return AT_PACKAGES_INVALID
+	if not at_packages_sdk_graph(s:, spans: spans.as_slice(), edit rows:): return AT_PACKAGES_INVALID
+	let idx=at_package_graph_find(rows:, packages: 0)
+	if idx==MS_NONE: return AT_PACKAGES_INVALID
+	let span=spans[at_sdk_map_slot(graph: rows.at(idx), category: as_u32(mode)-3)]
+	return at_packages_parts(a: s.tail(span.start).take(span.length), b: b"", c: b"", edit dst:)
