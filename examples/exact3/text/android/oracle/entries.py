@@ -40,7 +40,7 @@ use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 static CALLS: AtomicUsize = AtomicUsize::new(0);
 fn tick() { CALLS.fetch_add(1, Relaxed); }
 pub fn calls() -> usize { CALLS.load(Relaxed) }
-pub fn checked_len(n:usize) -> u32 { length(n) }
+
 """)
 
 def hashes():
@@ -57,13 +57,13 @@ def challenge(src,out,run,flags,client,exe):
     alt=src/'changed'
     alt.mkdir(exist_ok=True)
     needle='if marks[i]!=0 and not reply.push(i)'
-    code=source.owner()
+    code=source.native_owner()
     assert code.count(needle)==1
     path=alt/'owned.lsrk'
     path.write_text(code.replace(needle,'if i!=1 and marks[i]!=0 and not reply.push(i)'))
     run(os.environ['LASER'],'build',path,'--owner','TaSession','--release','--lean','--emit-abi',alt,'--static-lib',alt/'libowned.a')
     import shutil
-    for name in ['android.rs','jni_owner.rs','jni.rs','lib.rs','boundary.rs']:
+    for name in ['android.rs','jni_owner.rs','jni.rs','lib.rs','parts.rs','boundary.rs']:
         shutil.copyfile(src/name,alt/name)
     binding=alt/'owned.rs'
     binding.write_text(binding.read_text().replace('status((pair >> 32) as u32)?;', 'status((pair >> 32) as u32)?; crate::tick();'))
@@ -79,7 +79,7 @@ def challenge(src,out,run,flags,client,exe):
     path=alt/'lib.rs'
     code=path.read_text()
     before='let mut v = vec![17,'
-    result='boundaries: r[end..].iter().map(|&i| i as usize).collect(),'
+    result=re.search(r'boundaries: wide\.unwrap_or_else\(.*?\),',code,re.S)[0]
     assert code.count(before)==code.count(result)==1
     path.write_text(code.replace(before,"""let mut stock = ans.clone().unwrap_or_default();
         stock.retain(|&i| text.is_char_boundary(i));

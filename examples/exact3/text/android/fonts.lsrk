@@ -36,7 +36,8 @@ fn ta_grow(edit names: Arena[u32]) -> bool:
 		for i in 0..<names[pos]:
 			hash=ta_mix(hash:, byte: names[pos+2+i])
 		var slot=hash%(cap*2)
-		while names[2+cap+slot]!=0:
+		for probe in 0..<cap:
+			if names[2+cap+slot]==0: break
 			slot=(slot+1)%(cap*2)
 		names[2+cap+slot]=id+1
 	return true
@@ -178,13 +179,15 @@ fn ta_resolve(edit faces: Arena[u32], stacks: Arena[u32], base, weight: u32) -> 
 			let n=stacks[pos+1]
 			if stacks[pos]==custom.index:
 				found=true
-				stack=stacks[pos+2]!=0
+				stack=stacks[pos+2]==1
 				if stack and not ta_append(edit key:, value: b"stack:"): return TA_NONE
 				for i in 0..<n:
 					if not key.push(as_u8(stacks[pos+3+i])): return TA_NONE
 				default_weight=weight
 				if weight<100: default_weight=100
 				if weight>900: default_weight=900
+				// A paged key already includes the requested style.
+				if stacks[pos+2]==2: return ta_intern(edit names: faces, key: key.as_slice(), weight: default_weight)
 				break
 			pos+=n+3
 	if not found:

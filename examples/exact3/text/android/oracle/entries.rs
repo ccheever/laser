@@ -258,11 +258,6 @@ fn main() {
             eprintln!("{info}")
         }
     }));
-    assert_eq!(ta_adapter::checked_len(u32::MAX as usize), u32::MAX);
-    if usize::BITS > 32 {
-        assert!(catch_unwind(|| ta_adapter::checked_len(1usize << 32)).is_err());
-        assert!(catch_unwind(|| ta_adapter::checked_len(usize::MAX)).is_err());
-    }
     let mode = std::env::args().nth(1).unwrap();
     match mode.as_str() {
         "boundaries" => {

@@ -3,11 +3,30 @@
 use exact_layout::{
     BidiLevel, FeatureSetId, FontId, FontMetrics, Lang, Script, ShapeRequest, Shaper,
 };
-use std::time::Instant;
+use std::{
+    alloc::{GlobalAlloc, Layout, System},
+    sync::atomic::{AtomicUsize, Ordering::Relaxed},
+    time::Instant,
+};
+struct Counting;
+static BYTES: AtomicUsize = AtomicUsize::new(0);
+static CALLS: AtomicUsize = AtomicUsize::new(0);
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+        CALLS.fetch_add(1, Relaxed);
+        BYTES.fetch_add(l.size(), Relaxed);
+        unsafe { System.alloc(l) }
+    }
+    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+        unsafe { System.dealloc(p, l) }
+    }
+}
+#[global_allocator]
+static HEAP: Counting = Counting;
 
 macro_rules! implementation {
     ($name:ident, $api:ident) => {
-        fn $name(n: usize) -> (u128, Vec<(String, u16)>) {
+        fn $name(n: usize) -> (u128, usize, Vec<(String, u16)>) {
             use $api::{
                 AndroidShaper, AndroidShaperBridge, HostGlyph, HostShapeRequest, HostShapedRun,
             };
@@ -49,6 +68,7 @@ macro_rules! implementation {
                 script: Script(0),
                 lang: Lang(0),
             };
+            BYTES.store(0, Relaxed);
             let start = Instant::now();
             for i in 1..=n {
                 let run = a.shape(&q);
@@ -62,18 +82,32 @@ macro_rules! implementation {
                 }
             }
             assert_eq!(a.bridge.0, n);
-            (start.elapsed().as_nanos(), a.fonts.faces().to_vec())
+            (
+                start.elapsed().as_nanos(),
+                BYTES.load(Relaxed),
+                a.fonts.faces().to_vec(),
+            )
         }
     };
 }
 implementation!(stock, exact_text_android);
 implementation!(port, ta_adapter);
 fn main() {
+    let mut first = 0;
     for n in [1000, 2000, 4000, 8000] {
-        let (rust, a) = stock(n);
-        let (k, b) = port(n);
+        let (rust, rb, a) = stock(n);
+        let (k, kb, b) = port(n);
         assert_eq!(a.len(), n + 1);
         assert_eq!(a, b);
-        println!("{n} {rust} {k} {}", a.len());
+        // The adapter's allocated bytes reveal a full-catalogue transfer
+        // independently of scheduling noise. Allow slack for Vec growth.
+        if first == 0 {
+            first = kb;
+        }
+        assert!(
+            kb <= 2 * first * (n / 1000),
+            "superlinear transfer: {kb} bytes at {n}"
+        );
+        println!("{n} {rust} {k} {} {rb} {kb}", a.len());
     }
 }

@@ -51,6 +51,8 @@ def test(code):
     return {k:r[k] for k in ('arms','passed','failed')}
 
 def main():
+    if mode=='pages': print(wasm.build(out,laser,False)); return
+    if mode=='page-replay': print(test(source.page_checks(source.native_owner())+fixtures.sessions()+source.join('oracle/recovery'))); return
     if mode=='recover': print(test(source.checks(source.owner())+fixtures.sessions()+source.join('oracle/recovery'))); return
     if mode=='jni-replay': print(test(jni.replay())); return
     if mode=='jni' and all((out/file).exists() for file in ['libandroid.a','libowned.a','owned.rs','android.rs']):
@@ -59,10 +61,10 @@ def main():
         print(jni.comparison(tree,out,run,rust(),10000))
         return
     if mode not in ('check','build','bench','harvest','codec','replay','jni','entries'):
-        raise SystemExit('usage: check.sh [build|bench|replay|codec|wasm|harvest|jni|jni-replay|entries|recover]')
+        raise SystemExit('usage: check.sh [build|bench|replay|codec|wasm|harvest|jni|jni-replay|entries|recover|pages|page-replay]')
     src=source.portable()
     if mode=='codec': print(test(source.private(src)+source.join('session').split('\n\tfn step(')[0]+suite()+fixtures.replay())); return
-    if mode=='replay': print(test(source.checks(source.owner())+suite()+fixtures.replay()+fixtures.sessions()+source.join('oracle/recovery'))); return
+    if mode=='replay': print(test(source.page_checks(source.native_owner())+suite()+fixtures.replay()+fixtures.sessions()+source.join('oracle/recovery'))); return
     path=out/'android.lsrk'
     path.write_text(src)
     e['rung1']={'commands':['laser verify android.lsrk --lean --json','laser build android.lsrk --release --lean --emit-abi . --static-lib libandroid.a']}
@@ -72,7 +74,7 @@ def main():
     e['rung1'].update(approved=a,residual=t-a)
     run(laser,'build',path,'--release','--lean','--emit-abi',out,'--static-lib',out/'libandroid.a')
     owned=out/'owned.lsrk'
-    owned.write_text(source.owner())
+    owned.write_text(source.native_owner())
     run(laser,'build',owned,'--owner','TaSession','--release','--lean','--emit-abi',out,'--static-lib',out/'libowned.a')
     v=json.loads(run(laser,'verify',owned,'--lean','--json'))
     assert v['ok'] and v['lean_certify_ok']
@@ -114,7 +116,7 @@ def main():
     if mode=='harvest': jni.harvest(tree,out,run,rust(),True); return
     tests=suite()
     e['rung2']=dict(commands=['cargo build --release --offline --locked -p exact-text-android -p exact-text',
-                                'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --pilot-fuel 200000000 --json'],**test(source.checks(source.owner())+tests+fixtures.replay()+fixtures.sessions()+source.join('oracle/recovery')))
+                                'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json'],**test(source.page_checks(source.native_owner())+tests+fixtures.replay()+fixtures.sessions()+source.join('oracle/recovery')))
     mutant=out/'mut.lsrk'
     mutant.write_text(src.replace('if not rtl:', 'if rtl:')+tests)
     m=subprocess.run([laser,'test',mutant,'--json'],cwd=out,capture_output=True,text=True)
@@ -135,11 +137,11 @@ def main():
     e['rung2']['commands']+=['rustc -O oracle/fixtures.rs && ./fixtures','laser test mut.lsrk --json']
     print('Checking native generated inputs and bypasses')
     e['rung2']['native']=native.generated(tree,out,run,rust())
-    e['rung2']['commands']+=['rustc -O oracle/scale.rs && ./scale','rustc -O oracle/generated.rs && ./generated','rustc -O oracle/fixtures.rs against adapter and bypass builds']
+    e['rung2']['commands']+=['rustc -O oracle/scale.rs && ./scale','rustc -O --cfg ta_small_pages oracle/pages.rs && ./pages','rustc -O oracle/generated.rs && ./generated','rustc -O oracle/fixtures.rs against adapter and bypass builds']
     print(e['rung2']['native'])
     print('Checking JNI table requests, completions and bypasses')
     e['rung2']['jni']=dict(**test(jni.replay()),**jni.comparison(tree,out,run,rust(),1000000))
-    e['rung2']['commands']+=['laser test replay.lsrk --pilot-fuel 200000000 --json (JNI traces)',
+    e['rung2']['commands']+=['laser test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json (JNI traces)',
         'rustc -O oracle/jni.rs with stock jni.rs and --cfg compare, jni_compare 1000000',
         'oracle/jni.py mutations (laser test on JNI controls)']
     print(e['rung2']['jni'])
@@ -165,7 +167,7 @@ def main():
         dest.mkdir(exist_ok=True)
         if names==['semantic']: return mutations.semantic(dest,laser)
         return mutations.sweep(dest,laser,names)
-    groups=[['semantic'],['cache','clusters','codec','fonts'],['grapheme','session','shape']]
+    groups=[['semantic'],['cache','clusters','codec','fonts','parts'],['grapheme','session','shape']]
     assert sorted(groups[1]+groups[2])==sorted(p.stem for p in Path('.').glob('*.lsrk'))
     with ThreadPoolExecutor(max_workers=2) as workers:
         targeted,first,second=workers.map(witnesses,groups)
@@ -173,8 +175,9 @@ def main():
     e['rung2']['kmutate']={'recorded_and_retested':{**first,**second,'jni/bridge':jni.sweep()},
         'receipts':json.loads(Path('oracle/mutations/pins.json').read_text()),
         'jni_sampling':"kmutate jni/bridge.lsrk --root . --timeout 90 --run 'TA_SUFFIX=auditj ./check.sh jni-replay' --out jni.tsv",
-        'session_sampling':"kmutate session.lsrk --root . --timeout 90 --jobs 2 --run 'TA_SUFFIX=as$$ ./check.sh recover' --out session.tsv",
-        'sampling':'kmutate FILE.lsrk --root . --timeout 45 --run ./check.sh <codec for clusters and codec, wasm for other files> --out FILE.tsv',
+        'session_sampling':"kmutate FILE.lsrk --root . --max 40 --jobs 2 --timeout 150 --fast 'TA_SUFFIX=ws$$ ./check.sh wasm' --run 'TA_SUFFIX=rs$$ ./check.sh recover' for cache, session, grapheme and shape",
+        'paged_sampling':"kmutate FILE.lsrk --root . --max 40 --jobs 2 --timeout 100 --fast 'TA_SUFFIX=wp$$ ./check.sh pages' --run 'TA_SUFFIX=rp$$ ./check.sh page-replay' for parts and fonts",
+        'sampling':'kmutate FILE.lsrk --root . --timeout 45 --run ./check.sh codec for clusters and codec',
         'details':'Raw sweep results in oracle/mutations. Rebuild every non-equivalent survivor with added witnesses.'}
     receipts=e['rung2']['kmutate']['receipts']
     assert receipts.keys()==e['sha256'].keys()

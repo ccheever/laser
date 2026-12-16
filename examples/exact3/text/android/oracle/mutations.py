@@ -20,7 +20,7 @@ def changed(row,occurrence):
     else:
         pieces=old.split(was)
         lines[line]=was.join(pieces[:occurrence+1])+now+was.join(pieces[occurrence+1:])
-    src=source.owner()
+    src=source.native_owner()
     assert src.count(before)==1
     return src.replace(before,''.join(lines))
 
@@ -41,6 +41,7 @@ def sweep(out,laser,names):
         repeated=set()
         for row in cases:
             assert row['file']==name+'.lsrk'
+            assert Path(row['file']).read_text().splitlines()[int(row['line'])-1].strip()==row['source']
             if row['result']=='refused':
                 refused+=1
                 continue
@@ -103,7 +104,19 @@ def inputs(file,pin):
     group='jni' if file.startswith('jni/') else 'session' if file=='session.lsrk' else (
         'codec' if file in ('clusters.lsrk','codec.lsrk') else 'wasm')
     paths=[Path(file),*map(Path,tests[group]),*Path('vendor').glob('*/*.lsrk')]
+    if group in ('wasm','session'):
+        paged=file in ('parts.lsrk','fonts.lsrk')
+        # Bind both the actual joined source and the replay drivers.
+        # The core sweep uses the same session corpus as the extended one.
+        paths+=list(map(Path,tests['wasm']+tests['session']+[
+            'check.sh','oracle/source.py','oracle/fixtures.py','oracle/wasm.py','oracle/gate.py']))
+        if paged: paths.append(Path('oracle/pages.lsrk'))
+        paths=sorted(set(paths))
+
     digest=hashlib.sha256(pin.encode())
+    if group in ('wasm','session'):
+        joined=source.page_checks(source.native_owner()) if paged else source.checks(source.owner())
+        digest.update(hashlib.sha256(joined.encode()).digest())
     for p in sorted(paths):
         digest.update(str(p).encode()+b'\0'+hashlib.sha256(p.read_bytes()).digest())
     return digest.hexdigest()

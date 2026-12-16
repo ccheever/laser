@@ -13,34 +13,39 @@ mod owner {
 use owner::host::Session;
 include!("boundary.rs");
 pub mod jni;
+include!("parts.rs");
 
 fn new_session() -> RefCell<Session> {
     let mut session = Session::new(1).unwrap();
     session.create(0).unwrap();
     RefCell::new(session)
 }
-// Positions outside the loan map to the same out-of-range sentinel.
-// Lengths are different: they must be exactly representable.
-fn length(n: usize) -> u32 {
-    u32::try_from(n).expect("length outside K slice range")
-}
+// Each local index is relative to a bounded loan. Wide positions use
+// the page methods and retain their original u64 offset.
 fn index(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
 fn string(bytes: &[u32]) -> String {
     String::from_utf8(bytes.iter().map(|x| u8::try_from(*x).unwrap()).collect()).unwrap()
 }
-pub struct Utf16Map(RefCell<Session>);
+pub struct Utf16Map(RefCell<Session>, Vec<MapPage>);
 impl Default for Utf16Map {
     fn default() -> Self {
-        Self(new_session())
+        Self(new_session(), vec![])
     }
 }
 impl Utf16Map {
     pub fn fill(&mut self, text: &str) {
+        if text.len() > PAGE {
+            return self.fill_pages(text);
+        }
+        self.1.clear();
         assert!(self.0.get_mut().fill(0, text.as_bytes()).unwrap())
     }
     fn at(&self, kind: u32, i: usize) -> usize {
+        if !self.1.is_empty() {
+            return self.page_offset(kind, i);
+        }
         self.0.borrow_mut().offset(0, kind, index(i)).unwrap() as usize
     }
     pub fn unit_len(&self) -> usize {
@@ -97,6 +102,7 @@ pub struct AndroidFonts {
     // Read-only projections for methods returning references into self.
     faces: Vec<(String, u16)>,
     langs: Vec<String>,
+    fields: Fields,
 }
 impl Default for AndroidFonts {
     fn default() -> Self {
@@ -116,12 +122,14 @@ impl AndroidFonts {
         r
     }
     fn sync(&mut self) {
-        let data = self.step(&[7, length(self.faces.len())], "", &[]);
+        let data = self.step(&[7, index(self.faces.len())], "", &[]);
         let mut rest = &data[1..];
         while !rest.is_empty() {
             let end = 2 + rest[0] as usize;
-            self.faces
-                .push((string(&rest[2..end]), u16::try_from(rest[1]).unwrap()));
+            self.faces.push((
+                self.fields.project(&rest[2..end]),
+                u16::try_from(rest[1]).unwrap(),
+            ));
             rest = &rest[end..];
         }
     }
@@ -130,22 +138,33 @@ impl AndroidFonts {
             session: Rc::new(new_session()),
             faces: vec![],
             langs: vec![String::new()],
+            fields: Fields::default(),
         };
         f.step(&[0], "", &[]);
         f.sync();
         f
     }
     pub fn intern(&mut self, key: &str, w: u16) -> u32 {
-        let id = self.step(&[1, w.into()], key, &[])[0];
+        let token = self.fields.token(key);
+        let id = self.step(&[1, w.into()], &token, &[])[0];
         self.sync();
         id
     }
     pub fn register_custom_stack(&mut self, stack: u16, members: Vec<String>) {
+        if members.iter().map(String::len).sum::<usize>() + members.len() + 24 > PAGE
+            || members.first().is_some_and(|m| m.starts_with('\0'))
+        {
+            return self.register_pages(stack, members);
+        }
+        if let Some(old) = self.fields.stems.get_mut(stack as usize) {
+            *old = None
+        }
         let mut v = vec![3, stack.into()];
-        v.extend(members.iter().map(|s| length(s.len())));
+        v.extend(members.iter().map(|s| s.len() as u32));
         self.step(&v, &members.concat(), &[]);
     }
     pub fn resolve_font(&mut self, base: FontId, size: f32, weight: u16) -> FontId {
+        self.prepare(base.0, weight.into());
         let r = self.step(&[2, base.0, size.to_bits(), weight.into()], "", &[]);
         self.sync();
         FontId(r[0]).at_size(f32::from_bits(r[1]))
@@ -160,7 +179,8 @@ impl AndroidFonts {
         &self.faces[..count as usize]
     }
     pub fn lang(&mut self, tag: &str) -> Lang {
-        let id = self.step(&[4], tag, &[])[0];
+        let token = self.fields.token(tag);
+        let id = self.step(&[4], &token, &[])[0];
         if id as usize == self.langs.len() {
             self.langs.push(tag.into())
         }
@@ -227,9 +247,13 @@ impl<B: AndroidShaperBridge> AndroidShaper<B> {
     }
     fn run(&mut self, mut v: Vec<u32>, text: &str) -> Vec<u32> {
         self.bind();
+        self.fonts
+            .prepare(v[1], if v[0] == 12 { v[5] } else { 400 });
         let mut r = self.fonts.step(&v, text, &[]);
         if r[0] == 1 {
             let end = 8 + r[7] as usize;
+            let face = self.fonts.fields.project(&r[8..end]);
+            let lang = self.fonts.fields.project(&r[end..]);
             let host = self.callback(|bridge| {
                 bridge.shape_run(&HostShapeRequest {
                     context: &text[r[1] as usize..r[2] as usize],
@@ -238,22 +262,23 @@ impl<B: AndroidShaperBridge> AndroidShaper<B> {
                     weight: u16::try_from(r[5]).unwrap(),
                     rtl: r[6] != 0,
                     size: f32::from_bits(v[2]),
-                    face_key: &string(&r[8..end]),
-                    lang_tag: &string(&r[end..]),
+                    face_key: &face,
+                    lang_tag: &lang,
                 })
             });
             let mut keys = vec![];
             v[0] += 1;
             for g in host.glyphs {
+                let key = self.fonts.fields.token(&g.face_key);
                 v.extend([
                     g.id,
                     g.advance.to_bits(),
                     g.x_offset.to_bits(),
                     g.y_offset.to_bits(),
                     g.utf16_index,
-                    length(g.face_key.len()),
+                    key.len() as u32,
                 ]);
-                keys.extend_from_slice(g.face_key.as_bytes());
+                keys.extend_from_slice(key.as_bytes());
             }
             r = self.fonts.step(&v, text, &keys);
         }
@@ -263,21 +288,23 @@ impl<B: AndroidShaperBridge> AndroidShaper<B> {
 }
 impl<B: AndroidShaperBridge> Shaper for AndroidShaper<B> {
     fn shape(&mut self, q: &ShapeRequest<'_>) -> ShapedRun {
-        let r = self.run(
-            vec![
-                10,
-                q.font.0,
-                q.font.size().to_bits(),
-                q.lang.0,
-                q.features.0,
-                q.level.0.into(),
-                index(q.context.start),
-                index(q.context.end),
-                index(q.target.start),
-                index(q.target.end),
-            ],
-            q.paragraph,
-        );
+        let v = vec![
+            10,
+            q.font.0,
+            q.font.size().to_bits(),
+            q.lang.0,
+            q.features.0,
+            q.level.0.into(),
+            index(q.context.start),
+            index(q.context.end),
+            index(q.target.start),
+            index(q.target.end),
+        ];
+        let r = if q.paragraph.len() > PAGE {
+            self.shape_parts(q, v)
+        } else {
+            self.run(v, q.paragraph)
+        };
         let glyphs = r[3..]
             .chunks_exact(5)
             .map(|g| Glyph {
@@ -296,6 +323,9 @@ impl<B: AndroidShaperBridge> Shaper for AndroidShaper<B> {
         }
     }
     fn fallback(&mut self, text: &str, s: &FontStyle, lang: Lang) -> Vec<(Range<usize>, FontId)> {
+        if text.len() > PAGE {
+            return self.fallback_parts(text, s, lang);
+        }
         let r = self.run(
             vec![
                 12,
@@ -313,11 +343,13 @@ impl<B: AndroidShaperBridge> Shaper for AndroidShaper<B> {
             .collect()
     }
     fn metrics(&mut self, font: FontId) -> FontMetrics {
+        self.fonts.prepare(font.0, 400);
         let mut v = vec![14, font.0, font.size().to_bits()];
         let mut r = self.fonts.step(&v, "", &[]);
         if r[0] == 2 {
+            let face = self.fonts.fields.project(&r[2..]);
             let m = self.callback(|bridge| {
-                bridge.font_metrics(&string(&r[2..]), font.size(), u16::try_from(r[1]).unwrap())
+                bridge.font_metrics(&face, font.size(), u16::try_from(r[1]).unwrap())
             });
             v[0] = 15;
             v.extend(
@@ -347,19 +379,24 @@ impl<B: AndroidShaperBridge> Shaper for AndroidShaper<B> {
         }
     }
     fn word_boundaries(&mut self, text: &str, lang: Lang) -> Option<Segmentation> {
-        let q = self.fonts.step(&[16, lang.0], text, &[]);
-        let ans = self.callback(|bridge| {
-            bridge.word_boundaries(text, &string(&q[1..]))
-        });
+        let loan = if text.len() > PAGE { "" } else { text };
+        let q = self.fonts.step(&[16, lang.0], loan, &[]);
+        let tag = self.fonts.fields.project(&q[1..]);
+        let ans = self.callback(|bridge| bridge.word_boundaries(text, &tag));
         let mut v = vec![17, lang.0, ans.is_some() as u32];
-        v.extend(ans.into_iter().flatten().map(index));
-        let r = self.fonts.step(&v, text, &[]);
+        let wide = if text.len() > PAGE {
+            ans.map(|positions| self.fonts.marks(text, &positions))
+        } else {
+            v.extend(ans.into_iter().flatten().map(index));
+            None
+        };
+        let r = self.fonts.step(&v, loan, &[]);
         if r[0] == 0 {
             return None;
         }
         let end = 2 + r[1] as usize;
         Some(Segmentation {
-            boundaries: r[end..].iter().map(|&i| i as usize).collect(),
+            boundaries: wide.unwrap_or_else(|| r[end..].iter().map(|&i| i as usize).collect()),
             provider: string(&r[2..end]),
             version: self.bridge.provider_version(),
         })
