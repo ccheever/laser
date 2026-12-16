@@ -1,5 +1,5 @@
 {
-  "sha256": "6a5b76ca3ac58f08cf83b45ff7be928306d4ed0b1d58ff9b7f7afc62ede68b8c",
+  "sha256": "0e8f36631bd5d262cb960a473088f1a1673626d165ead1633c91e2c011329dbd",
   "trace": "94c1cf7ecdf4d2757a2591c37ca5884fce516c43caa18f35424ab65d1f1f20c3",
   "ops": [
     0,
@@ -58,7 +58,7 @@
   "wasm": {
     "calls": 6,
     "names": 198,
-    "bytes": 312569,
+    "bytes": 318174,
     "private": 6
   }
 }

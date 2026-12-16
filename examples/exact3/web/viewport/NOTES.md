@@ -202,3 +202,13 @@ outgoing calls of each selected row. Apply successful replacements in
 that same order. Rust still constructs literals and updates the live
 Plan. The additional host arrays cost eight bytes per code occurrence
 and eighteen bytes per derive before Vec capacity and allocator costs.
+
+## For the lead, round 2
+
+At aa4e82d684 the group join reports nine conflicting route declarations
+between bindings and routing, plus web_split_stack in history and split.
+See oracle/audit/round2/conflicts.json. The twelve groups in subset.json
+verify together. The viewport adapter now reads shapes and timers from
+the checkout. It uses web_shapes_json, the plan view and the wide
+wall-time entry through the owners' bridges. No shared type change is
+needed for those calls.

@@ -69,6 +69,58 @@ endings and quotes. The growth tests exercise the transition past
 No physical 4 GiB allocation, allocator failure or browser playback was
 tested. The host still needs room for the input and finished String.
 
+## Independent mutations and updated checks
+
+The seed-1 sweep covered topology.lsrk, viewport_parts.lsrk and
+viewport_bake.lsrk. Initially 110 changes were rejected and ten survived.
+The new tests cover the accessibility sample, raw script characters,
+nonzero Boolean constants, failure propagation, empty end spans, malformed
+comparison records, inconsistent output lengths and rejected code ranges.
+See oracle/round2_regressions.lsrk and oracle/audit/round2/initial.
+
+The final sweep rejected 118 of 120 with zero timeouts. The two survivors
+at viewport_parts.lsrk lines 12 and 63 test for zero on paths where a
+successful result has emitted at least two quotes or a nonempty input
+and operator. Both are explained in mutation-survivors.tsv. All nine
+seed-1879 samples and all 14 individual error-code changes were rejected.
+The other eleven implementation files retain their historical results
+under their own compiler pins. peers.lsrk has only imports.
+
+Both clean checkouts ran the complete Rust comparison. The initial
+checkout 144e2ca9f8 recorded 44 stock and 43 linked failures. Only the
+stock mechanism matrix failed for navigation-listener+design-mode.
+The gate returned 1 and the full evidence is under
+oracle/audit/round2/initial. The same test passed on both sides at
+1cdc9bec90. Keep the earlier discrepancy open as an intermittent result.
+
+The refreshed Rust-free run replayed 1,110 tests plus 12 fixture checks
+on optimized native, ASan/UBSan and Pilot. Wasm replayed 1,073 vectors
+and 198 names. The boundary recheck also ran the six repeated inputs
+and 59 private checks. The compiler reported 1,010 approved sites and
+415 residual checks on each target, up from 946 and 403 before the new
+functions. The independent release test compared one million generated
+graphs and caught both a skip and a stock answer replacement.
+
+## Final result at 1cdc9bec90
+
+The clean detached check and the separate comparison both exited 0.
+They used compiler 3214567e, Rust fa6a2bcc, rustc 1.100.1 and the macOS
+26.5 SDK. The Cargo targets were warm. This does not measure the time
+needed for an empty Cargo cache. The final run took about 40 minutes.
+
+| Suite | Passed | Failed | Ignored | Difference from stock |
+|---|---:|---:|---:|---|
+| Web | 1,041 | 43 | 250 | None |
+| Routes | 86 | 5 | 21 | None |
+| Viewport capture | 28 | 1 | 1 | None |
+
+The 12,964 captured calls selected the same 910 records. The bypass
+made 54,182 writer calls over the 14 required operations. The ignored
+control passed explicitly. The two pages and five engine frames matched.
+The browser needs playwright-core. The differential result leaves
+topology complete at rung 2, three sources partial there and three test
+rows replayed. No test suite failure was waived for promotion.
+
 # Earlier audit on 335a4d45
 
 The independent audit found gaps in the tests. Its 1,120,198 direct
