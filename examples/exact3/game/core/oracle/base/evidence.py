@@ -209,7 +209,8 @@ def shared_checks():
     for provider, minimum in [('kind', 4), ('banks', 4), ('versions', 3), ('detached', 4),
                               ('fetch', 3), ('effective', 2), ('meter', 3)]:
         assert reports[provider]['three_arm'] >= minimum
-    for provider, minimum in [('shapes', 5), ('values', 4), ('diagnostics', 2)]:
+    for provider, minimum in [('shapes', 8), ('values', 6), ('diagnostics', 3),
+                              ('fields', 2), ('sort', 3)]:
         assert reports[provider]['three_arm'] >= minimum
     assert reports['loan']['three_arm'] >= 3
     assert reports['slot']['three_arm'] >= 4
@@ -250,10 +251,11 @@ def data_checks():
     names = verified('data.lsrk', 'data/tests.json')
     counts = read('data/shared/replay.json')
     assert counts == dict(gdsequal=576, schema=264, evolution=512, convert=72, pathname=12,
-                          slot=17, gdsvalue=565, gdsfragment=10, gdsdecode=20)
-    assert sum(n.startswith('test_gds_bad_') for n in names) == 14
-    assert len(names) == 36 and text('data/wasm.log') == f'wasm32 {len(names)} passed'
-    return dict(vectors=counts, three_arm=len(names), wasm=len(names), altered=14,
+                          slot=17, gdsvalue=565, gdsfragment=10, gdsdecode=20,
+                          gdssort=216, gdsfields=27, sort=28)
+    assert sum(n.startswith('test_gds_bad_') for n in names) == 22
+    assert len(names) == 48 and text('data/wasm.log') == f'wasm32 {len(names)} passed'
+    return dict(vectors=counts, three_arm=len(names), wasm=len(names), altered=22,
                 source_sha256=digest('data/data.lsrk'), wasm_sha256=digest('data/data.wasm'))
 
 

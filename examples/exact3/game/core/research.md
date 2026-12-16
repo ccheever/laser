@@ -2780,3 +2780,22 @@ the re-saved Sim and its acceptance callback on success. Both targets
 matched 450 words. The native client refused skip and replacement.
 All three tests passed on three native arms and Wasm. Lean approved
 54/82 per target and the sweep refused 70/70 edits without timeouts.
+
+### Data provider change at aa4e82d684
+
+The first combined check at 01cf81d94c refused the previous copy of
+shared/records.lsrk. The provider appended four records. Its shape,
+value and diagnostic bodies were unchanged. Core now checks the
+extended client tests and imports the field and sort modules and
+their tests byte for byte. The join isolates the two new modules'
+private copies by the same name projection as the older modules.
+
+The fresh Rust harvest then failed Data's committed comparison.
+All 2,814 existing sampled controls matched in order, and the extra
+243 were exactly 216 gdssort and 27 gdsfields rows. The Data commit
+left oracle/golden.txt unchanged. Core checks the digest of all
+3,057 sampled rows and runs the provider's original golden check
+against all 2,814 old controls while that exact file is present.
+A refreshed provider file is compared to the whole stream. Changing
+one byte in each of schema, gdssort and gdsfields refused the input
+in three independent probes. The replay still uses the full harvest.

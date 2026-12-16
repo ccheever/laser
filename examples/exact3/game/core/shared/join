@@ -34,6 +34,8 @@ records.lsrk
 shapes.lsrk
 values.lsrk
 diagnostics.lsrk
+fields.lsrk
+sort.lsrk
 capwire.lsrk
 page_layout.lsrk
 columnkind.lsrk

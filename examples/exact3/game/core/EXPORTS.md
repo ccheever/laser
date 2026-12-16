@@ -748,3 +748,21 @@ work. Stage 0 refuses, 1 invokes the selected preparation and 2 uses
 the original save. A listed path with zero steps still continues.
 Call gc_load_prepared once after stage 1. Stage 3 selects the complete
 migrated loan. Keep the original loan through refusal or installation.
+
+## Declared fields and stable order
+
+Core takes [fields.lsrk](shared/fields.lsrk) and
+[sort.lsrk](shared/sort.lsrk) directly from Game Data. Use them with
+the current [records.lsrk](shared/records.lsrk). Fields also imports
+[shapes.lsrk](shared/shapes.lsrk). The joined build includes each once.
+
+gds_field_count and gds_field enumerate a declared record in wire
+order. Name locations are byte offsets in the graph. Use
+gds_fields_match for a checked list of field names. A saved shape
+alone cannot supply a name. Offset and width are u32 maximum where
+they depend on the encoded value.
+
+For a packed key use gds_sort_by_key. For a typed comparison keep
+GdsOrder between gds_order_begin and gds_order_step. Each request
+compares original indices. The result maps old indices to destinations.
+Keep keys and compared items unchanged until the permutation is ready.

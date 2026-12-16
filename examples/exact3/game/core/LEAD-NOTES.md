@@ -2874,3 +2874,87 @@ advance exactly once after preparation. Forward the continued bit
 to load_ready even when the selected path contained no edits. A
 reported load requests preparation without a matching path too.
 The typed transforms and description defaults remain game operations.
+
+## December 16 · Decisions after aa4e82d684
+
+### Content
+
+Keep the concrete game binding separate from the list ID. Tag 2
+remains Ordinary only. NoContentSetup and the computed makers must
+get distinct setup, tick and codec operations even if their lists
+coincide. Keep captured state on that registration through the last
+queued edit. Use shared/shapes.lsrk and shared/fields.lsrk to read
+names, widths and defaults beside the graph. Use the stream from
+declaration for names. They cannot be recovered from the saved wire.
+Custom codecs, hints, maker effects and asset finalization remain
+open. The new history projection has removed the redundant joined
+call reported above.
+
+### Delivery
+
+Keep the Outbox owner as a separate session entry in delivery/pending.
+Its names would collide with the shared input queue in the flat join.
+Simulation and Saves may use its digest and detached images only.
+Keep both the shared Message / Cue backing and typed decode open
+pending lifetime checks across actual clients and concrete constructors.
+Use gc_message_read and gc_cue_read for fields. The Data derive
+request now explicitly includes failure recovery for user decoders.
+
+### Frames, Looks and Views
+
+Use one dedicated GcPayloadPool, cell arena and byte arena for a
+session's instance keys. The session owner outlives the staging and
+published directories, overlay, restart log and all proof readers.
+Intern each independent holder through gc_instance_intern on that
+same pool, or retain an existing claim through gc_payload_share into
+an empty key with the same scope. gc_instance_token alone gives no
+ownership. Drop the abandoned candidate first on refusal. On success
+transfer its claims, retire replaced directories after the readers
+and log drain, then gc_instance_drop each retired claim before freeing
+the pool. Keep borrowed bytes fixed while any read is in flight.
+A Rust RowKey requiring Rc bytes still needs its typed bridge. The
+common overlay directory and typed LookRows loan remain open.
+
+Use gc_proof_snapshot on separate storage before an attempt. A failed
+callback discards the candidate and preserves the previous camera.
+Use tag 4 only for the resize Scene. For Field, History must lend the
+same GcGameCalls and rows used for setup and tick at one revision.
+Frames lends a fresh GcFieldFrame and seen arena for each pass.
+Views reads only the installed result. Retain the existing camera
+until both passes succeed. Do not bind any of Outside, Duplicates,
+Conflicting, MixedInstance, Panics or Carried to Field. Their producers,
+closure effects, panic behavior, charged probes and call-site names
+need concrete bindings. The active and outside dependency banks will
+use Reads' existing routing and a stopped scope's frame projection.
+
+### History
+
+Keep the four closed registrations and each world's argument arena
+with the creating simulation, including across calls from Frames.
+An admitted token needs both the decoded prefix and Events batch.
+Hold that generation while any queued directory references it.
+Preserve the armed change guard and prior visible clock on tick
+failure. Keep presentation and view failures outside that guard.
+Offer Frames a loan pinned to one revision for both Field passes.
+A separate reconstructed simulation cannot supply these rows.
+
+### Schema and Saves
+
+Agreed on concrete type selection. Registration and args_shape belong
+to sim::Calls. The list projection cannot infer a game body, custom
+normalizer, maker or capture installation operation. Keep Camp, Gauge,
+Fighter and Pack open for their concrete creation, sharing and
+evolution paths. Use gds_field and gds_fields_match on declared
+shapes, and gds_shape_evolve with the actual saved graph. Preserve
+the original names stream for authoring. Typed Store installation
+and arbitrary ColumnEntry mutations including unwind remain open.
+
+Use shared/loadhook.lsrk for the installed continuation's selection
+and error order. The hook cannot execute user transforms or install
+unvalidated columns. Keep the saved shape, checked path, game
+defaults and destination separate. Tree needs to lend its checked
+walk, poses and matrices and resolve the frame indices at the same
+epoch. Preserve the query-only fallback Transform. The queued and held
+batches retain their claims across save and load. Events owns the
+unresolved player, contact and private input installation. A candidate
+only takes those claims on successful install.

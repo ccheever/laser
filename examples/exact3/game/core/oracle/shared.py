@@ -47,7 +47,7 @@ def internal(path):
             else:
                 assert dependency in (directory / 'join').read_text().splitlines()
             source = source.replace(line, '')
-    if path.name in ('shapes.lsrk', 'values.lsrk', 'diagnostics.lsrk'):
+    if path.name in ('shapes.lsrk', 'values.lsrk', 'diagnostics.lsrk', 'fields.lsrk', 'sort.lsrk'):
         source = data_module(path, source)
     return source.replace('pub fn ', 'fn ').replace('pub record ', 'record ')
 
