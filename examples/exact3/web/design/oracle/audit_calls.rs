@@ -88,6 +88,8 @@ fn audit_shape_pair_and_refusal() {
 
 #[test]
 fn audit_literal_and_graph() {
+    assert!(retained(true).starts_with("function retainedRegion(id,key,"));
+    assert!(retained(false).starts_with("function(id,key,"));
     let design = "forma starter\n\ntheme\n  ui.tint = #123456\n";
     let parsed = exact_forma::parse(design).ok().unwrap();
     let name = &parsed.tokens.first().unwrap().name;
@@ -99,5 +101,6 @@ fn audit_literal_and_graph() {
     std::fs::write(&entry, source).unwrap();
     std::fs::write(app.join("app.json"), include_str!("../tests/routes/history-app.json")).unwrap();
     let host = Design::read(&app).unwrap();
+    assert_eq!(host.launch_copy().source(), source);
     assert_eq!(host.source_overlays(), [(entry, source.to_owned())]);
 }
