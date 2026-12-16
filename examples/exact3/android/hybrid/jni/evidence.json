@@ -51,6 +51,13 @@
       "ah_jni_window_intent",
       "ah_jm_complete@16",
       "ah_jni_string@2",
+      "ah_transfer_start@3",
+      "ah_transfer_complete@7",
+      "ah_transfer_complete@11",
+      "ah_transfer_complete@12",
+      "ah_jni_notice@4",
+      "ah_jni_notice@5",
+      "ah_jni_throw@2",
       "ah_jni_select@1",
       "ah_jni_select@2",
       "ah_jni_select@3",
@@ -215,19 +222,19 @@
         "jni::calls::ah_vm_schedule"
       ],
       "ah_jni_publish": [
-        "jni::calls::ah_vm_lease",
         "jni::calls::ah_vm_bytes",
         "jni::calls::ah_vm_lookup",
-        "jni::calls::ah_vm_handles",
         "jni::calls::ah_vm_policy",
-        "jni::calls::ah_vm_paragraph",
-        "jni::calls::ah_vm_schedule",
-        "jni::calls::ah_vm_routes",
-        "jni::calls::ah_vm_text",
         "jni::calls::ah_vm_projection",
+        "jni::calls::ah_vm_routes",
+        "jni::calls::ah_vm_schedule",
         "jni::calls::ah_vm_strings",
-        "jni::calls::ah_vm_layout",
         "jni::calls::ah_vm_gesture_delivery",
+        "jni::calls::ah_vm_handles",
+        "jni::calls::ah_vm_text",
+        "jni::calls::ah_vm_lease",
+        "jni::calls::ah_vm_layout",
+        "jni::calls::ah_vm_paragraph",
         "jni::calls::ah_vm_numbers",
         "jni::calls::ah_vm_launch",
         "jni::calls::ah_vm_palette",
@@ -311,6 +318,27 @@
         "jni::calls::ah_vm_paragraph"
       ],
       "ah_jni_string@2": [
+        "jni::calls::ah_vm_strings"
+      ],
+      "ah_transfer_start@3": [
+        "jni::calls::ah_vm_palette"
+      ],
+      "ah_transfer_complete@7": [
+        "jni::calls::ah_vm_palette"
+      ],
+      "ah_transfer_complete@11": [
+        "jni::calls::ah_vm_palette"
+      ],
+      "ah_transfer_complete@12": [
+        "jni::calls::ah_vm_palette"
+      ],
+      "ah_jni_notice@4": [
+        "jni::calls::ah_vm_palette"
+      ],
+      "ah_jni_notice@5": [
+        "jni::calls::ah_vm_palette"
+      ],
+      "ah_jni_throw@2": [
         "jni::calls::ah_vm_strings"
       ],
       "ah_jni_select@1": [
@@ -809,6 +837,13 @@
     "AH_SKIP=ah_jni_window_intent exact_android ah_vm_numbers",
     "AH_SKIP=ah_jm_complete@16 exact_android ah_vm_paragraph",
     "AH_SKIP=ah_jni_string@2 exact_android ah_vm_strings",
+    "AH_SKIP=ah_transfer_start@3 exact_android ah_vm_palette",
+    "AH_SKIP=ah_transfer_complete@7 exact_android ah_vm_palette",
+    "AH_SKIP=ah_transfer_complete@11 exact_android ah_vm_palette",
+    "AH_SKIP=ah_transfer_complete@12 exact_android ah_vm_palette",
+    "AH_SKIP=ah_jni_notice@4 exact_android ah_vm_palette",
+    "AH_SKIP=ah_jni_notice@5 exact_android ah_vm_palette",
+    "AH_SKIP=ah_jni_throw@2 exact_android ah_vm_strings",
     "AH_SKIP=ah_jni_select@1 exact_android ah_vm_policy",
     "AH_SKIP=ah_jni_select@2 exact_android ah_vm_policy",
     "AH_SKIP=ah_jni_select@3 exact_android ah_vm_policy",

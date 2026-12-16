@@ -40,6 +40,11 @@ Arc<ExactApp>, boot_in_app, install_jni, open_ibc_carrier and navigation
 providers, plus a VM-owned waker reference. AhWindowHook returns
 options and has no engine or carrier reference.
 
+No new raw loan variant is needed for the byte and integer paths.
+The JNI adapter executes the requested table calls. The raw tests
+refuse replacements of both word read completions, both refusal
+formats and the exception path after FindClass.
+
 ## Remaining ownership
 
 * jni.rs still binds JNI symbols, coordinates engine entry, constructs
@@ -143,5 +148,12 @@ Full check after window.rs on 3214567e passed 200 reference and 199 adapter
 tests with 12 ignored. Both targets recorded 849 approved and 459 residual.
 The harness checked 11 million-case comparisons, 371 vectors, 10 joined
 and 8 focused tests, 54 bypass and stock controls and 39 directed edits.
+The mutation reports have 410 refusals and 3 documented equivalents.
+Joined package passed 185 with 12 ignored and rejected 36 provider bypasses.
+
+Full check after raw.rs on 3214567e passed 200 reference and 199 adapter
+tests with 12 ignored. Both targets recorded 849 approved and 459 residual.
+The harness checked 11 million-case comparisons, 371 vectors, 10 joined
+and 8 focused tests, 61 bypass and stock controls and 39 directed edits.
 The mutation reports have 410 refusals and 3 documented equivalents.
 Joined package passed 185 with 12 ignored and rejected 36 provider bypasses.

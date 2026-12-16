@@ -275,6 +275,11 @@ def install(pkg,oracle):
 
 OP_BYPASSES={"ah_jm_complete@16":("0","exact_android","ah_vm_paragraph"),
              "ah_jni_string@2":("0","exact_android","ah_vm_strings")}
+# Test real exception, read and release paths independently of the first call.
+for name in ("ah_transfer_start@3","ah_transfer_complete@7","ah_transfer_complete@11",
+             "ah_transfer_complete@12","ah_jni_notice@4","ah_jni_notice@5"):
+    OP_BYPASSES[name]=("0","exact_android","ah_vm_palette")
+OP_BYPASSES["ah_jni_throw@2"]=("0","exact_android","ah_vm_strings")
 for op in range(1,8):
     OP_BYPASSES["ah_jni_select@"+str(op)]=("0","exact_android","ah_vm_policy")
 
