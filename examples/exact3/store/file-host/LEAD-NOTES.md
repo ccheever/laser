@@ -202,6 +202,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/names.rs` | [`shared/medium.lsrk`](shared/medium.lsrk) | Use medium_find and medium_change for each inode charge and release. Use medium_sync for counted barriers. A pinned inode retains its allocation. |
 | `src/native/names.rs` | [`shared/name_latch.lsrk`](shared/name_latch.lsrk) | Use latch_issue before the operation. Use latch_finish for latch and optionally after the host return. Forward a requested failure to Names::fail. |
 | `src/fault.rs` | [`shared/fault_trace.lsrk`](shared/fault_trace.lsrk) | Use trace_begin and trace_call for the recorded file operations and injection ordinal. Keep the faults provider responsible for the operation payload. |
+| `src/fault.rs` | [`shared/observer.lsrk`](shared/observer.lsrk) | Use observer_bind and observer_take for the scoped callback slot. Call observer_end on return and on scope exit. A nested observation cannot borrow a busy slot. |
 
 ### identity
 
@@ -220,6 +221,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/disk.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
 | `src/disk.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
 | `src/disk.rs` | [`shared/fault_trace.lsrk`](shared/fault_trace.lsrk) | Use trace_begin and trace_call for the recorded file operations and injection ordinal. Keep the faults provider responsible for the operation payload. |
+| `src/disk.rs` | [`shared/observer.lsrk`](shared/observer.lsrk) | Use observer_bind and observer_take for the scoped callback slot. Call observer_end on return and on scope exit. A nested observation cannot borrow a busy slot. |
 
 ### handles
 

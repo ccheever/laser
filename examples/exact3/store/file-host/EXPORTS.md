@@ -232,3 +232,9 @@ Use latch_issue before the operation. Use latch_finish for latch and optionally 
 [`shared/fault_trace.lsrk`](shared/fault_trace.lsrk) exports `trace_begin`, `trace_call`.
 
 Use trace_begin and trace_call for the recorded file operations and injection ordinal. Keep the faults provider responsible for the operation payload.
+
+### Observer
+
+[`shared/observer.lsrk`](shared/observer.lsrk) exports `ObserverSlot`, `observer_empty`, `observer_bind`, `observer_take`, `observer_end`.
+
+Use observer_bind and observer_take for the scoped callback slot. Call observer_end on return and on scope exit. A nested observation cannot borrow a busy slot.
