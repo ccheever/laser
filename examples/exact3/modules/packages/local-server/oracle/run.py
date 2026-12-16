@@ -35,15 +35,23 @@ def mirror():
             stage.rename(dst)
     return dst
 pkg='exact-pkg-local-server'
-def limits():
+def limits(checked=True):
     dest=mirror()
     ex=dest/'modules/packages/local-server/examples'
     ex.mkdir(exist_ok=True)
     shutil.copyfile(root/'oracle/limits.rs',ex/'limits.rs')
-    run('cargo','build','--locked','--offline','-p',pkg,'--example','limits',cwd=dest)
+    profile='profile.dev.package.'+pkg+'.'
+    run('cargo','build','--locked','--offline','-p',pkg,'--example','limits',
+        '--config',profile+'overflow-checks='+str(checked).lower(),
+        '--config',profile+'debug-assertions='+str(not checked).lower(),cwd=dest)
     log=run(target/'debug/examples/limits')
     lines=[x for x in log.splitlines() if x.startswith('ls_check_reducer(')]
-    assert lines and any('tag: 4,' in x for x in lines) and any('tag: 5,' in x for x in lines),log
+    assert lines,log
+    if checked:
+        assert any('tag: 4,' in x for x in lines) and any('tag: 5,' in x for x in lines),log
+    else:
+        assert all('tag: 4,' not in x and 'tag: 5,' not in x for x in lines),log
+        assert any('assigned: 39999, next: 0)' in x for x in lines),log
     return ''.join(x+'\n' for x in lines)
 
 def harvest():
@@ -72,16 +80,27 @@ def harvest():
     shutil.copyfile(root/'oracle/main.rs',base/'examples/harvest.rs')
     run('cargo','build','--locked','--offline','-p',pkg,'--example','harvest',cwd=dest)
     return run(target/'debug/examples/harvest')+limits()
+def spelling():
+    run('rustc','-O','--edition=2021','--cfg','verify',root/'oracle/spelling.rs',
+        '-L',work,'-lstatic=local','-o','check-spelling')
+    table,count=run(work/'check-spelling').splitlines()
+    assert table==(root/'spelling.lsrk').read_text().splitlines()[0]
+    assert int(count)==0x110000-0x800
+    print('Unicode scalar spellings',count,flush=True)
+    return int(count)
+
 def generate():
     dest=mirror()
     ex=dest/'modules/packages/local-server/examples'
     shutil.copyfile(root/'oracle/generate.rs',ex/'generate.rs')
+    shutil.copyfile(root/'oracle/stream.rs',ex/'stream.inc')
     shutil.copyfile(root/'oracle/ffi_inputs.rs',ex/'ffi_inputs.inc')
     env['K_BINDINGS']=str(work/'abi/local.rs')
+    scalars=spelling()
     run('cargo','rustc','--offline','--locked','-p',pkg,'--example','generate','--','-C','opt-level=3','-L',work,'-lstatic=local',cwd=dest)
     count,reverse,ffi=map(int,run(target/'debug/examples/generate').split())
     assert count>=1_000_000 and ffi>=1_000_000
-    return count,reverse,ffi
+    return count,reverse,ffi,scalars
 exec((root/'oracle/integration.py').read_text())
 exec((root/'oracle/swift.py').read_text())
 if sys.argv[1:]==['swift']:
@@ -196,10 +215,10 @@ private=total-len(answers.splitlines())
 assert private>0
 portable=wasm(program(answers))
 assert portable==total
-count,reverse,ffi=generate()
+count,reverse,ffi,scalars=generate()
 evidence['rung2']=dict(vectors=total-private,private=private,
     arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=count,reverse_query_pairs=reverse,
-    readiness_comparisons=count,ffi_iterations=ffi)
+    readiness_comparisons=count,ffi_iterations=ffi,debug_scalars=scalars,streamed_queries=count)
 evidence['rung3']=integrate()
 assert evidence['rung3']['generated_abi']['rows']==ffi
 evidence['dependent_hourly']=swift_check()

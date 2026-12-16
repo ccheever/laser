@@ -76,16 +76,26 @@ response.lsrk	42	1	==	!=	refused	if status==400: return ls_put(edit dst:, at: n,
 response.lsrk	46	1	not	(removed)	refused	if not ls_header(k:, v:): return 0
 schema.lsrk	9	3	0	1	refused	return ls_put(edit dst:, at: 0, data: LS_DESCRIPTOR)
 schema.lsrk	14	3	0	1	refused	return ls_put(edit dst:, at: 0, data: b"{\"listeners\":{},\"nextId\":1}")
-server.lsrk	28	1	ok	false	refused	if ok:
-server.lsrk	54	1	pending	false	refused	if pending: return 4
-server.lsrk	67	1	empty	true	refused	if empty: return 6
-server.lsrk	91	1	==	!=	refused	if tag==3: pos=ls_put(edit dst:, at: pos, data: nonce)
+server.lsrk	22	1	phase==1 or phase==3	true	refused	if phase==1 or phase==3:
+server.lsrk	28	1	ok	true	refused	if ok:
+server.lsrk	76	1	>	>=	refused	if tag<1 or tag>3 or words.len<6: return false
+server.lsrk	80	1	size>as_u64(dst.len)	false	refused	if size>as_u64(dst.len): return false
 server.lsrk	106	1	index==0	false	refused	if index==0: return 256+ls_put(edit dst: key, at: 0, data: b"host")
-session.lsrk	19	1	count+1>=ids.len	true	refused	if count+1>=ids.len: return 0
-session.lsrk	57	1	p==1	false	refused	if p==1:
-session.lsrk	61	1	or	and	refused	if (p==5 or p==6 or p==8) and failed:
-session.lsrk	73	1	directory	true	refused	if directory: return 448
-session.lsrk	118	1	state[1]<headers	true	refused	if state[1]<headers:
+session.lsrk	13	1	ids.len==0 or ids[0]>=as_u64(ids.len)	false	refused	if ids.len==0 or ids[0]>=as_u64(ids.len): return 0
+session.lsrk	32	1	op==0	true	refused	if op==0: return session[0]
+session.lsrk	59	1	not exists	true	refused	if not exists: next=3
+session.lsrk	60	1	p==4 and failed	true	refused	if p==4 and failed: return 15
+session.lsrk	91	1	not wrap and id==18446744073709551615	true	refused	if not wrap and id==18446744073709551615: return 5
+spelling.lsrk	19	1	==	!=	refused	if tag==2: n=ls_debug_add(s: b"InvalidPipeName(", edit dst:)
+spelling.lsrk	30	1	or	and	refused	if c==0 or c==9 or c==10 or c==13 or c==34 or c==92:
+spelling.lsrk	30	1	==	!=	refused	if c==0 or c==9 or c==10 or c==13 or c==34 or c==92:
+spelling.lsrk	43	1	true	false	refused	n=as_u32(base_padded(x: as_u64(c), hex: true, upper: false, width: 0, at: n+3, edit dst:))
+spelling.lsrk	50	1	tag!=0	false	refused	if tag!=0:
+stream.lsrk	12	1	present	false	refused	if present: return 5
+stream.lsrk	23	1	==	!=	refused	if c==38 or (field==1 and c==61):
+stream.lsrk	35	1	<	<=	refused	if a<16 and b<16:
+stream.lsrk	44	1	<	<=	refused	for unit in 0..<n:
+stream.lsrk	50	1	==	!=	refused	if end==0:
 transport.lsrk	70	1	==	!=	refused	else if result==0: next=4
 transport.lsrk	70	1	result==0	true	refused	else if result==0: next=4
 transport.lsrk	75	1	p==5	true	refused	else if p==5:

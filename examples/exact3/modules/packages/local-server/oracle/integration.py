@@ -24,6 +24,7 @@ def integrate():
         traced=re.sub(r'pub fn (ls_\w+)\([^{}]*\) -> Result<[^{}]*\{(?:.*?LaserError::from_status\(st\)\?;)',mark,abi,flags=re.S)
         assert traced.count('K_CALL ')==abi.count('pub fn ls_')
         (work/'traced.rs').write_text(traced+'\n'+(root/'oracle/entry_trace.rs').read_text())
+        shutil.copyfile(root/'oracle/stream.rs',base/'src/stream.inc')
         for src in sorted((root/'oracle/adapter').glob('*.rs')):
             contents=src.read_text()
             if src.name=='ffi.rs':
@@ -95,6 +96,7 @@ def integrate():
         return result
     try:
         stats=reference_batch(base,dest,ref)
+        wrapped=limits(False)
         install()
         generated=adapter_batch(base,dest,stats)
         install()
@@ -115,6 +117,10 @@ def integrate():
         boundary=limits()
         assert (root/'oracle/vectors.txt').read_text().endswith(boundary)
         results['reducer_limit_cases']=len(boundary.splitlines())
+        assert limits(False)==wrapped
+        assert len(wrapped.splitlines())==len(boundary.splitlines())
+        results['wrapping_limit_cases']=len(wrapped.splitlines())
+        results['wrapping_limits']=wrapped.splitlines()
         results['rust_only_port_refused']=port_bypass(base)
         # A bypass at one K binding per source module. Execute the five
         # original tests in a second build of the disposable mirror only.
@@ -148,6 +154,7 @@ def integrate():
         results['wrong_answers_refused'],results['branch_substitutions']=result_controls(base,dest)
         return results
     finally:
+        (base/'src/stream.inc').unlink(missing_ok=True)
         for p in (root/'oracle/adapter').glob('*.rs'):
             shutil.copyfile(ref/'src'/p.name,base/'src'/p.name)
         (base/'build.rs').unlink(missing_ok=True)

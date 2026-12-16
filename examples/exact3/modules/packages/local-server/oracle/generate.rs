@@ -6,6 +6,7 @@ use exact_pkg_local_server::{self as ls, callback as cb, LocalServerError};
 use std::net::{IpAddr, SocketAddr};
 
 include!("ffi_inputs.inc");
+include!("stream.inc");
 fn check_map(
     map: &std::collections::BTreeMap<String, String>,
     count: i64,
@@ -34,6 +35,9 @@ fn check_path(path: &str, origin: u32, answer: Result<String, LocalServerError>,
         Ok(x) => assert_eq!(x, path),
         Err(LocalServerError::InvalidArgument(msg)) => {
             let quoted = format!("{path:?}");
+            let mut escaped = vec![0;path.len()*6+32];
+            let end=k::ls_debug(0,path.as_bytes(),true,true,&mut escaped).unwrap();
+            assert_eq!(&escaped[..end as usize],quoted.as_bytes(),"{path:?}");
             let n = k::ls_callback_text(
                 code,
                 quoted.as_bytes(),
@@ -58,6 +62,15 @@ fn reverse_query() -> usize {
     let mut rows = vec![0; (s.len() / 2 + 1) * 3];
     let n = k::ls_query(s.as_bytes(), &mut vec![0; s.len()], &mut buf, &mut rows).unwrap();
     check_map(&map, n, &buf, &rows, s.as_bytes());
+    assert_eq!(stream_query(&s,64*1024,false).unwrap().unwrap(),map);
+    for tail in ["%E2%82%AC", "%F0%9F", "%A", "é", "=v&dup&a&dup&a"] {
+        let long=format!("{}{}&end=x", "k".repeat(65530),tail);
+        let expected=cb::parse_query_params(&long);
+        for width in 65530..=65536 {
+            let got=stream_query(&long,width,true).unwrap().map_err(cb::DuplicateQueryKey);
+            assert_eq!(got,expected,"split {width} {tail:?}");
+        }
+    }
     map.len()
 }
 
@@ -261,7 +274,10 @@ fn main() {
             q.push_str("&state=n")
         }
         let n = k::ls_query(q.as_bytes(), &mut tmp, &mut buf, &mut rows).unwrap();
-        match cb::parse_query_params(&q) {
+        let expected=cb::parse_query_params(&q);
+        let streamed=stream_query(&q,16+i as usize%29,true).unwrap().map_err(cb::DuplicateQueryKey);
+        assert_eq!(streamed,expected,"streamed query {q:?}");
+        match expected {
             Ok(map) => check_map(&map, n, &buf, &rows, q.as_bytes()),
             Err(e) => {
                 assert!(n < 0, "{q:?}");
