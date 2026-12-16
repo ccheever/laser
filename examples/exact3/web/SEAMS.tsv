@@ -14,6 +14,6 @@ engine	object	web/src/snapshot.rs,web/src/head.rs,web/src/native_route.rs,web/sr
 brotli	object	web/src/sdui.rs,web/src/sdui/stream.rs,web/src/sdui/webview.rs,web/src/output_measure.rs	1626	open
 version-sets	storage	web/src/bindings.rs	1494	open
 write-graph	object	web/src/address_check.rs,web/src/visit_writes.rs	907	open
-style-parts	payload	web/src/binding-styles.rs,web/src/viewport_pointer.rs	821	open
+style-parts	payload	web/src/binding-styles.rs,web/src/viewport_pointer.rs	821	published
 world-state	storage	web/src/world.rs,web/src/preview.rs	740	open
 wasm-parse	object	web/src/drawing_module.rs,web/src/motion.rs	559	open

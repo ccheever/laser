@@ -16,7 +16,8 @@ evidence = dict(compiler_pin=env.get('K_PIN') or env['LASER_PIN'], host=platform
                 files={}, failures=[])
 commands = evidence['commands'] = []
 # Each shared file with the test file beside it.
-FILES = {'plan_view.lsrk': 'tests.lsrk', 'file_map.lsrk': 'file_map_tests.lsrk'}
+FILES = {'plan_view.lsrk': 'tests.lsrk', 'file_map.lsrk': 'file_map_tests.lsrk',
+         'style_parts.lsrk': 'style_parts_tests.lsrk'}
 # (label, good, bad): the good text occurs exactly once in its file.
 FAULTS = {'plan_view.lsrk': [
     ('containing parent', 'p=regions[r*WEB_VIEW_REGION+1]', 'p=regions[r*WEB_VIEW_REGION+2]'),
@@ -51,6 +52,24 @@ FAULTS = {'plan_view.lsrk': [
     ('valid order', '!=-1: return false', '==1: return false'),
     ('span end', 'return off<=size and len<=size-off', 'return off<=size'),
     ('stored size', 'n+=8+', 'n+=4+'),
+], 'style_parts.lsrk': [
+    ('live bound', 'if style>65535: return false', 'if style>65536: return false'),
+    ('static kind', 'id: WEB_STYLE_STATIC, text:)', 'id: WEB_STYLE_LINK, text:)'),
+    ('static count', 'if css[r].id==WEB_STYLE_STATIC: n+=1', 'if css[r].id>=WEB_STYLE_STATIC: n+=1'),
+    ('live count', 'if css[r].id<=65535: n+=1', 'if css[r].id<65535: n+=1'),
+    ('nth step', '\t\t\tseen+=1', '\t\t\tseen+=2'),
+    ('link last', 'if css[r].id==WEB_STYLE_LINK: found=r', 'if css[r].id==WEB_STYLE_LINK and found==WEB_STYLE_NONE: found=r'),
+    ('text length', 'if c.len!=want.len or', 'if c.len<want.len or'),
+    ('declare bit', 'declared[w]|(as_u64(1)<<as_u64(style%64))', 'declared[w]|(as_u64(1)<<as_u64(style%63))'),
+    ('declared test', '&1)==1', '&1)==0'),
+    ('paint index', 'let at=web_style_static_count(css:)', 'let at=css.len'),
+    ('paint bound', 'if part>1 or k>=paint.len/2', 'if part>2 or k>=paint.len/2'),
+    ('load id', '\t\tif id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK: return false\n', ''),
+    ('load length', '\t\tif n>flat.len-at: return false\n\t\tif id>', '\t\tif n>flat.len: return false\n\t\tif id>'),
+    ('store size', 'if as_u64(at)+8+as_u64(c.len)>as_u64(dst.len): return -1', 'if as_u64(at)+8+as_u64(c.len)>=as_u64(dst.len): return -1'),
+    ('store span', 'if not web_style_span(off: c.text, len: c.len, size: bytes.len): return -2', 'if not web_style_span(off: c.text, len: 0, size: bytes.len): return -2'),
+    ('stored size', 'n+=8+as_u64(css[r].len)', 'n+=4+as_u64(css[r].len)'),
+    ('span end', 'return off<=size and len<=size-off', 'return off<=size and len<size-off'),
 ]}
 
 

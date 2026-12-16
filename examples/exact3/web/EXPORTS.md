@@ -62,3 +62,41 @@ vendored module does, never as part of a root.
 | `web_files_load(edit index, edit bytes, flat) -> bool` | Inserts a flat list in order, so a later path wins (`extend`, `append`). |
 | `web_files_store(index, bytes, edit dst) -> i64` | Writes the flat list in map order: the byte count, -1 when `dst` is short, -2 for a span outside the arena. |
 | `web_files_stored_len(index) -> u64` | The size `web_files_store` needs. |
+
+## shared/style_parts.lsrk
+
+Web's style `Parts` (web/src/binding-styles.rs) held in K. resource.rs
+(the resources group) creates it and reads it back, and
+binding-styles.rs (the bindings group) fills it. The root that owns the
+storage declares four arenas and lends them to each call:
+`var css: Arena[WebStyleCss]=arena_new()`, `var bytes: Arena[u8]`,
+`var tokens: Arena[WebFile]` and `var paint: Arena[u32]`. It also passes
+the StyleMask words as `edit declared: Slice[u64]`.
+
+`css` keeps one row per string in push order. `id` is
+`web_style_static()` (65536) for a `static_css` entry, `web_style_link()`
+(65537) for `link_ink`, and otherwise the `live_css` style id. Static and
+live strings each keep their own order. `tokens` is file_map.lsrk's map
+over the same byte pool. Like file_map.lsrk, this file joins as a side
+module, and a root crosses the host boundary with flat lists:
+`web_style_load` and `web_style_store` for css, `web_files_load` and
+`web_files_store` for tokens. shared/adapter/style_parts.rs provides
+`flat`, `unflat`, `split`, `paint_words` and `paint_pairs`.
+
+| Record or function | Rust |
+| --- | --- |
+| `pub record WebStyleCss: id, text, len: u32` | One CSS string: its kind or live style id, and its span in the pool. |
+| `web_style_add_static(edit css, edit bytes, text) -> bool` | `static_css.push(text)` |
+| `web_style_add_live(edit css, edit bytes, style, text) -> bool` | `live_css.push((style, text))`; refuses a style above 65535 |
+| `web_style_set_link(edit css, edit bytes, text) -> bool` | `link_ink = Some(text)` (the static push beside it is a separate call) |
+| `web_style_static_count(css)`, `web_style_live_count(css) -> u32` | `static_css.len()`, `live_css.len()` |
+| `web_style_static_row(css, k)`, `web_style_live_row(css, k)`, `web_style_link_row(css) -> u32` | the row of `static_css[k]`, `live_css[k]`, `link_ink`; 4294967295 when absent |
+| `web_style_id(css, r)`, `web_style_len(css, r) -> u32`, `web_style_text_is(css, bytes, r, want) -> bool` | read a row |
+| `web_style_token(edit tokens, edit bytes, name, value) -> bool` | `tokens.insert(name, value)` |
+| `web_style_declare(edit declared, style) -> bool`, `web_style_declared(declared, style) -> bool` | `declared.set(style)`, `declared.has(style)`: bit `style%64` of word `style/64` |
+| `web_style_paint(edit paint, css, site) -> bool` | `paint_parts.push((site, static_css.len()))` |
+| `web_style_paint_count(paint)`, `web_style_paint_at(paint, k, part) -> u32` | `paint_parts.len()`, `paint_parts[k].0` (part 0) and `.1` (part 1) |
+| `web_style_load(edit css, edit bytes, flat) -> bool`, `web_style_store(css, bytes, edit dst) -> i64`, `web_style_stored_len(css) -> u64` | the host crossing: per row, the id and length as u32 LE, then the text; store returns -1 when dst is short and -2 for a span outside the pool |
+
+Every append returns false when storage refuses or the pool would pass
+4 GiB. The rows are then as they were before the call.
