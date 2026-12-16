@@ -73,10 +73,10 @@
   ],
   "extended": {
     "lean": {
-      "approved": 825,
-      "total": 1201,
+      "approved": 858,
+      "total": 1234,
       "residual": 376,
-      "sha256": "47b0244e8a075e6fe4bc06bb7405498aee49090216afdd500f4c9e6551a3c9e6"
+      "sha256": "5a6c3452e3259a4976d77c8f16f00ac19ab9968531b1a8aff058c983470da90b"
     },
     "native": {
       "cases": [
@@ -99,6 +99,7 @@
         "windows::fixtures::boundary::seeded_simulated_fence_signals_when_its_present_finished",
         "windows::fixtures::front::front_pairs",
         "windows::fixtures::front::saved_acquisition",
+        "windows::fixtures::host::holds_and_attachments",
         "windows::fixtures::host::host_faults",
         "windows::handoff::image_and_slot_rows",
         "windows::lists::enumerate_calls",
@@ -137,9 +138,10 @@
         "gv_windows_context",
         "gv_windows_pixels",
         "gv_windows_past",
-        "gv_windows_front"
+        "gv_windows_front",
+        "gv_windows_host"
       ],
-      "sha256": "269f6f6f56bd3ef828ba6e0e0f86801e19f645a9a60e793e0ac85bc5ed377301",
+      "sha256": "6c3b216f5f18be21c02587e0900367f838a3853b2ac043bf2437247feefbd9f9",
       "rust_substitutions_refused": [
         "pre_transform",
         "from_transform",
@@ -152,8 +154,8 @@
       ]
     },
     "replay": {
-      "vectors": 1587,
-      "tests": 196,
+      "vectors": 1621,
+      "tests": 200,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -161,10 +163,10 @@
       ]
     },
     "wasm": {
-      "tests": 196,
-      "approved": 2221,
-      "total": 2691,
-      "residual": 470
+      "tests": 200,
+      "approved": 2280,
+      "total": 2752,
+      "residual": 472
     },
     "integration": {
       "rung": 3,
@@ -880,6 +882,40 @@
         "fast_refused": 40,
         "full_runs": 0,
         "equivalent": []
+      },
+      "host.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "host.lsrk": "5f41a2e6f5b630c208a1cc43c07e1bc5978531c284e31ae52d84a91314c26d3b",
+          "tests": "2fb5b844c262f0d2512eebe8cbf1a88bae5ab1dbee486854e72ab404c968e617",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "host.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat host.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat host.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "2441d12278cd04e72db44bfc522669e7f51eb79c5c1d17031fe35d135593c3b3",
+        "seeded": 40,
+        "refused": 40,
+        "fast_refused": 40,
+        "full_runs": 0,
+        "equivalent": []
       }
     },
     "commands": [
@@ -989,6 +1025,10 @@
       },
       {
         "command": "GV_BYPASS=gv_windows_front $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_windows_host $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
         "exit": 101
       },
       {

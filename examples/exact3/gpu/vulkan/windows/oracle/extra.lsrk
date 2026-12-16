@@ -816,3 +816,17 @@ pub fn test_gv_windows_front_maximum() -> bool:
 	q[2]=4294967295
 	q[4]=4294967295
 	return gv_windows_front(edit q: q.as_mut_slice())==0 and q[11]==4294967295 and q[4]==4294967296
+pub fn test_gv_windows_host_limits() -> bool:
+	var short: FixedArray[u64,15]=fixed_new()
+	if gv_windows_host(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,16]=fixed_new()
+	q[1]=10
+	if gv_windows_host(edit q: q.as_mut_slice())!=4: return false
+	q[0]=1
+	q[1]=2
+	if gv_windows_host(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	if gv_windows_host(edit q: q.as_mut_slice())!=4: return false
+	q[0]=3
+	q[1]=0
+	return gv_windows_host(edit q: q.as_mut_slice())==4

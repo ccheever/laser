@@ -59,7 +59,7 @@ def stage(crate):
         boundary=boundary.replace("pub fn check_releases(","pub fn stock_check_releases(")
         body=body.replace("// BOUNDARY",boundary+Path("oracle/lifetime.in").read_text())
         host=(support/"host_window.rs").read_text()
-        body=body.replace("// HOST FAULTS",host[host.index("#[derive"):host.index("    pub fn attach_test_window")]+"}")
+        body=body.replace("// HOST FAULTS",host[host.index("#[derive"):])
         front=(src/"surface_tests.rs").read_text()
         body=body.replace("// FRONT",front[front.index("pub(super) struct FrontImage"):front.index("/// A native window")])
         angles=(support/"surface_rotation.rs").read_text()

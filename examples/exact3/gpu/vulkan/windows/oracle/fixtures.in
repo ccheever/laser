@@ -62,17 +62,68 @@ mod fixtures {
         #[derive(Default)]
         struct Trace{faults:Vec<(Point,vk::Result,u32)>,held:Option<(u64,u32)>}
         struct Context{trace:RefCell<Trace>}
-        struct VulkanDevice{cx:Context,completed:u64}
+        struct VulkanDevice{cx:Context,completed:u64,rejected:bool,observed:[u64;8]}
         // HOST FAULTS
+        use exact_gpu_device::{Format,SurfaceId};
+        enum Attachment {Window,Renewal}
+        struct Native{extent:Cell<Option<vk::Extent2D>>}
+        impl Context{
+            fn headless(&self)->Result<Native,vk::Result>{Ok(Native{extent:Cell::new(None)})}
+        }
+        impl VulkanDevice{
+            fn check_attach(&self,_:SurfaceId,_:Size,_:Format)->Result<(),String>{
+                if self.rejected{Err("injected".into())}else{Ok(())}
+            }
+            fn attach_created(&mut self,id:SurfaceId,size:Size,format:Format,native:Result<Native,vk::Result>,attachment:Attachment)->Result<bool,String>{
+                let extent=native.unwrap().extent.get().unwrap();
+                self.observed=[id.0 as u64,size.width as u64,size.height as u64,
+                    crate::convert::format(format).as_raw() as u64,extent.width as u64,extent.height as u64,
+                    matches!(attachment,Attachment::Renewal) as u64,1];
+                Ok(true)
+            }
+        }
+        #[test]
+        fn holds_and_attachments(){
+            let mut d=VulkanDevice{cx:Context{trace:Default::default()},completed:0,rejected:false,observed:[0;8]};
+            for completed in [0,1,1<<45,u64::MAX]{
+                d.completed=completed;
+                for hold in [true,false]{
+                    d.hold_test_completion(hold);
+                    let mut q=[99u64;16];q[0]=1;q[1]=hold as u64;q[2]=completed;
+                    let mut e=q;
+                    let (serial,count)=d.cx.trace.borrow().held.unwrap_or_default();
+                    e[8]=serial;e[9]=count as u64;
+                    compare!(gv_windows_host,q,e,0);
+                }
+            }
+            for rejected in [false,true]{
+                for renewal in [false,true]{
+                    for w in [0,8,123,u32::MAX]{
+                        let mut q=[99u64;16];
+                        q[..8].copy_from_slice(&[2,renewal as u64,57,w as u64,42,700,13,rejected as u64]);
+                        d.rejected=rejected;d.observed=[99;8];
+                        let result=d.attach_test_window(SurfaceId(57),Size{width:w,height:42},Size{width:700,height:13},renewal);
+                        let mut e=q;e[8..].copy_from_slice(&d.observed);
+                        compare!(gv_windows_host,q,e,if result.is_ok(){0}else{2});
+                    }
+                }
+            }
+        }
+
         #[test]
         fn host_faults(){
-            let mut d=VulkanDevice{cx:Context{trace:Default::default()},completed:5};
+            let mut d=VulkanDevice{cx:Context{trace:Default::default()},completed:5,rejected:false,observed:[0;8]};
             use Fault::*;
             for f in [AcquireLost,AcquireTimeout,PresentLost,PresentDeviceLost,AcquireOutdated,
                 PresentOutdated,CreateSurfaceLost,AttachLost,CreateChainLost,AttachTimeout]{
                 d.test_window_fault(f);
                 let (point,result,n)=d.cx.trace.borrow_mut().faults.pop().unwrap();
                 assert_eq!(n,1);
+                let mut q=[99u64;16];q[0]=0;q[1]=f as u64;
+                let mut e=q;
+                e[8]=match point{Point::Acquire=>29,Point::Present=>30,Point::Headless=>1,Point::Support=>23,Point::CreateChain=>27};
+                e[9]=raw(result);e[10]=n as u64;
+                compare!(gv_windows_host,q,e,0);
                 match point{
                     Point::Acquire=>completion(1,1,result,0),
                     Point::Present=>completion(2,1,result,0),
