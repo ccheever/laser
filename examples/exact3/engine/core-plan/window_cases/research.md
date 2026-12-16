@@ -189,3 +189,29 @@ infinities, NaNs, simultaneous invalid inputs and overlapping pins. The
 checks offset finiteness before viewport validity. Both return the same
 public error and no successful query emits a NaN. The probes check the
 status and charged work before any success fields.
+
+## Replay driver mutation sweep
+
+[observed] I ran kmutate on the group's only K file as an additional
+check of the fixture. The command joins the temporary copy of the
+driver with the index and tests the small committed cases. It flips a
+bit in each response field of a second query and requires the failure
+to identify the damaged field and call ordinal. Two more inputs check
+the index allocation refusals at 2^30 + 1 and 2^32 - 1.
+
+[observed] The first sweep rejected 34 of 40 faults. One survivor
+forced incremental updates for every edit, skipping the rebuild that
+checks whether the root is finite. I added a damaged two-leaf snapshot
+whose finite heights overflow when summed. The original driver returns
+3. The second sweep of the same 40 sites caught that change. The
+unchanged copy passed 22 checks. kmutate exited 1 with 35 refusals,
+five survivors and zero timeouts. Its [report](oracle/sweep.json) and
+[raw rows](oracle/mutations.tsv) preserve the result.
+
+[inferred] Four remaining changes perform extra full rebuilds. For
+valid physical snapshots both paths use the same pairwise operation,
+including child order. The setup cost differs but the query resets its
+counters before returning any work. The fifth change affects equality
+at an unreachable segment count. See [the reasons](mutation-survivors.tsv).
+The sweep sampled 40 of 205 possible edits. The group owns no production
+implementation file and makes no sweep claim for sibling owners.
