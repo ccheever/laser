@@ -36,7 +36,7 @@
     {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 57,
+      "passed": 59,
       "failed": 0
     },
     {
@@ -50,67 +50,73 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 56,
-      "failed": 1
+      "passed": 57,
+      "failed": 2
     },
     {
       "command": "$LASER test fault1.lsrk --json",
       "exit": 1,
-      "passed": 53,
+      "passed": 55,
       "failed": 4
     },
     {
       "command": "$LASER test fault2.lsrk --json",
       "exit": 1,
-      "passed": 55,
+      "passed": 57,
       "failed": 2
     },
     {
       "command": "$LASER test fault3.lsrk --json",
       "exit": 1,
-      "passed": 55,
+      "passed": 57,
       "failed": 2
     },
     {
       "command": "$LASER test fault4.lsrk --json",
       "exit": 1,
-      "passed": 56,
+      "passed": 58,
       "failed": 1
     },
     {
       "command": "$LASER test fault5.lsrk --json",
       "exit": 1,
-      "passed": 56,
+      "passed": 58,
       "failed": 1
     },
     {
       "command": "$LASER test fault6.lsrk --json",
       "exit": 1,
-      "passed": 56,
+      "passed": 58,
       "failed": 1
     },
     {
       "command": "$LASER test fault7.lsrk --json",
       "exit": 1,
-      "passed": 56,
+      "passed": 58,
       "failed": 1
     },
     {
       "command": "$LASER test fault8.lsrk --json",
       "exit": 1,
-      "passed": 56,
+      "passed": 58,
       "failed": 1
     },
     {
       "command": "$LASER test fault9.lsrk --json",
       "exit": 1,
-      "passed": 56,
+      "passed": 58,
       "failed": 1
     },
     {
       "command": "$LASER test fault10.lsrk --json",
       "exit": 1,
-      "passed": 56,
+      "passed": 58,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault11.lsrk --json",
+      "exit": 1,
+      "passed": 58,
       "failed": 1
     },
     {
@@ -137,6 +143,14 @@
       "command": "cargo test --offline --locked -p exact-game-native-sound --test turn_trace",
       "exit": 0,
       "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-native-sound --test ring_trace",
+      "exit": 0,
+      "passed": 1,
       "failed": 0,
       "ignored": 0,
       "failures": []
@@ -170,6 +184,14 @@
       "failures": []
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-native-sound --test ring_trace",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
       "command": "rustc --edition=2021 -O platform.rs -L . -lstatic=port -o platform",
       "exit": 0
     },
@@ -189,27 +211,28 @@
       ]
     }
   ],
-  "fields": "b0f715334f179d594e7a342528e8dcc8107c47e28c05de5e89d663a362aece64",
+  "fields": "81778ae3742ed8443edde64e376e95731dd7207e1288b8a07bc7fe1badf3a274",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "e618dcce17cb07dbc458eb92fab6f6c4d67135e9a4449ac8b80d61fc5755af5a",
+  "source": "98b0444627e1be9bb357dc05279368b2b447b9a3037c5e088d41999e7332ec5a",
   "lean": {
-    "approved": 316,
-    "residual": 153
+    "approved": 319,
+    "residual": 173
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rust_test_threads": 1,
   "alsa_runtime": "1.2.11",
   "vectors": "613662e81277863aab2f2a94474050179c6710d346d8c272c8fc55cb80031a63",
-  "three_arm": 57,
-  "wasm": 57,
-  "mutations": 11,
+  "three_arm": 59,
+  "wasm": 59,
+  "mutations": 12,
   "generated_cases": {
     "header": 1000000,
     "queue": 8192,
     "mix": 8192,
     "loss": 256,
     "turns": 1024,
+    "ring": 8192,
     "platform": 8192
   },
   "held": "441f6fad72b036ac\nsound a2d1e411cb24e07c 480000 frames at 48000 Hz",
@@ -222,6 +245,7 @@
     "ns_builder",
     "ns_call",
     "ns_capacity",
+    "ns_claim",
     "ns_commands",
     "ns_complete",
     "ns_count",
@@ -241,7 +265,9 @@
     "ns_platform_error",
     "ns_pop",
     "ns_progress",
+    "ns_publish",
     "ns_push",
+    "ns_receive",
     "ns_record",
     "ns_recv",
     "ns_retry",

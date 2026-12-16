@@ -8,15 +8,9 @@ def module(name):
 
 p,r=module('ring')
 r=r.replace('n.max(1)','crate::k::ns_capacity(n.try_into().unwrap()).unwrap() as usize')
-r=r.replace('at % self.slots.len()','crate::k::ns_slot(at as u64,self.slots.len() as u32).unwrap() as usize')
-r=replace(r,'        if sent -','        if reserves {','''        let action=crate::k::ns_send(sent as u64,ring.taken.load(Ordering::Acquire) as u64,ring.slots.len() as u32,
-            ring.is(Seed::Waits),ring.is(Seed::FreesClosing),Arc::strong_count(&self.0)==1).unwrap();
-        if action==0 {return Err(value)}
-        if action==3 {return Ok(())}
-        let (reserves,mut during)=(action==2,Some(during));
-''')
-r=r.replace('if taken == ring.sent.load(Ordering::Acquire)','if !crate::k::ns_recv(taken as u64,ring.sent.load(Ordering::Acquire) as u64).unwrap()')
-r=r.replace('ring.spins.fetch_add(1, Ordering::Relaxed) < SPINS','crate::k::ns_spin(ring.spins.fetch_add(1, Ordering::Relaxed)).unwrap()')
+r=replace(r,'    fn slot(&self,','\n}', '')
+r=replace(r,'        let ring = &*self.0;', '\n    }', (oracle/'adapter/send.rs').read_text())
+r=replace(r,'        let ring = &*self.0;', '\n    }', (oracle/'adapter/recv.rs').read_text())
 p.write_text(r)
 p,h=module('handoff')
 h=replace(h,'    let mut r = Reader','\n}', '    crate::k::ns_commands(bytes).unwrap()')

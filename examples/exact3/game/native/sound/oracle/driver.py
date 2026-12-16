@@ -58,15 +58,17 @@ def integrated():
     stock=cargo(*args,baseline=True)
     control=held()
     turns=turn_trace()
+    ordering=ring_trace()
     install()
     observe()
     candidate=cargo(*args,baseline=True)
     sample=held()
     compare_turns(turns)
+    compare_ring(ordering)
     platforms()
     assert sample==control and sample.strip()
     e["held"]=sample.strip()
-    require_calls('ns_push ns_pop ns_send ns_recv ns_advance ns_notice ns_complete ns_worker ns_loss ns_platform ns_builder ns_platform_error ns_launch ns_block ns_progress ns_mix ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
+    require_calls('ns_push ns_pop ns_claim ns_publish ns_receive ns_advance ns_notice ns_complete ns_worker ns_loss ns_platform ns_builder ns_platform_error ns_launch ns_block ns_progress ns_mix ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
     assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())
@@ -151,3 +153,17 @@ def platforms():
     (work/'platform.rs').write_text(template.replace('// METHODS','\n'.join(bodies)))
     run('rustc','--edition=2021','-O','platform.rs','-L','.','-lstatic=port','-o','platform')
     e.setdefault('generated_cases',{})['platform']=int(run('./platform'))
+
+def ring_trace():
+    trace=work/'ring.trace'
+    trace.unlink(missing_ok=True)
+    file=crate/'tests/ring_trace.rs'
+    shutil.copy(oracle/file.name,file)
+    assert cargo('--test','ring_trace')['passed']==1
+    file.unlink()
+    return trace.read_text().splitlines()
+def compare_ring(control):
+    observed=ring_trace()
+    assert len(control)==len(observed)>0
+    for a,b in zip(control,observed): assert a==b,(a,b)
+    e.setdefault('generated_cases',{})['ring']=len(control)

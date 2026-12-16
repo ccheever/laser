@@ -28,8 +28,9 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as work:
     imports=[line for line in imports if any(name in body for name in line.split("import ")[1].split(", "))]
     path.write_text('\n'.join(imports)+'\n'+'\n'.join(v for k,v in functions.items() if k in used))
     subprocess.run([os.environ['LASER'],'test',path],check=True)
-    if sys.argv[1] in ('turns.lsrk','fifo.lsrk','block.lsrk'):
-        probes=Path('oracle/block_contracts.lsrk' if sys.argv[1]=='block.lsrk' else 'oracle/turn_contracts.lsrk' if sys.argv[1]=='turns.lsrk' else 'oracle/contracts.lsrk').read_text()
+    contracts={'fifo.lsrk':'contracts','turns.lsrk':'turn_contracts','block.lsrk':'block_contracts','publish.lsrk':'publish_contracts'}
+    if sys.argv[1] in contracts:
+        probes=Path('oracle',contracts[sys.argv[1]]+'.lsrk').read_text()
         path.write_text(path.read_text()+'\n'+probes)
         for name in re.findall(r'pub fn (invalid_\w+)',probes):
             p=subprocess.run([os.environ['LASER'],'run',path,'--entry',name],capture_output=True,text=True)

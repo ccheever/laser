@@ -27,3 +27,9 @@ pub record NsBlock:
 	taken: u64
 	done: u64
 	step: u32
+
+pub record NsPublish:
+	step: u32
+	early: bool
+	cursor: u64
+	slot: u32

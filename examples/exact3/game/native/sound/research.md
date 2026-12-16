@@ -29,7 +29,7 @@ The full check runs the fixed edits in oracle/mutations.json. The separate kmuta
 | system.lsrk | 18 | 18 | 0 |
 | device.lsrk | 33 | 32 | 1 |
 | worker.lsrk | 40 | 40 | 0 |
-fifo.lsrk had 40 refusals in 40 attempts. turns.lsrk had 40 refusals in 40 attempts. platform.lsrk had 39 refusals in 40 attempts. block.lsrk had 40 refusals in 40 attempts. The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
+fifo.lsrk had 40 refusals in 40 attempts. turns.lsrk had 40 refusals in 40 attempts. platform.lsrk had 39 refusals in 40 attempts. block.lsrk had 40 refusals in 40 attempts. publish.lsrk had 40 refusals in 40 attempts. The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
 Both arms passed 37 sound tests and 22 guide tests with one device test ignored. Generated comparisons covered 1,000,000 headers, 8,192 queue events and 8,192 mix inputs including signed zeros, infinities, NaNs and a subnormal. Compare by bits except for NaN payloads, which are compared by class. The sweep checks invalid entry contracts separately from the 52 passing K and wasm tests. Successful ABI entries are observed during the integrated run. Missing an entire entry is detectable, although this cannot prove that each call site uses its result.
 
@@ -46,3 +46,9 @@ The harness extracts the two start methods and replaces only their CPAL services
 ## Callback ordering
 
 A suspended fill skips the receive and render phases. A normal fill drains every packet, returns its spent storage, renders with the computed stride, and conditionally publishes the refusal before releasing credit and publishing statistics. The K test exercises each combination of refusal, suppression, previous publication and backlog. Three invalid entries exercise the contracts separately. The original quiet test and its three seeded cases passed in both full suites. The 1,024 world turn traces agreed. There were 57 passing tests in each K build and 11 rejected fixed faults.
+
+## Ring handoff
+
+The full comparison used 8,192 operations at eight capacities including zero, a one-slot ring and non-powers of two. Boxed values exercise moves and failed sends. The oracle also receives during the publication callback. The first sweep allowed a zero write capacity through the entry contract. Adding a separate invalid write probe caught that relaxation. The final sweep rejected all 40 edits. Both original ring cases failed when receive was replaced with the empty response. The finite interleavings tested here do not prove the absence of races. Slot counts beyond the u32 ABI and generic destruction remain outside the claim.
+
+The final run passed 59 tests on each K build, 59 sound and guide tests on each integration arm with one ignored, and rejected 12 fixed edits.
