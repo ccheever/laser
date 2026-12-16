@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/component_factories.rs,767,src,complete,2,factories.lsrk,Factory scheduling and scope facts plus style and finite guards. Host forwards ordered callbacks and publishes requested deltas
+web/src/component_factories.rs,767,src,complete,2,factories.lsrk segments.lsrk,Factory scheduling and scope facts plus style and finite guards. Host forwards ordered callbacks and publishes requested deltas
 web/src/markup-row.rs,589,src,partial,2,rows.lsrk bake.lsrk cache.lsrk row/project.lsrk,K projects exact-plan values and emits baked row keys. Rust supplies parsed syntax and derive answers and stores documents
 web/src/markup.rs,297,src,partial,2,bindings.lsrk markup.lsrk metrics.lsrk links.lsrk,Binding selection and presentation plus scheme and plain relative link decisions. Rust resolves remaining URLs and supplies lowering facts
 web/src/shapes.rs,634,src,partial,2,writer.lsrk views.lsrk environment.lsrk shapes.lsrk column.lsrk kept.lsrk sites.lsrk candidates.lsrk literal_data.lsrk,Shared plan child and handler lookup plus JSON literals and record publication in K. Rust supplies expression text and binding IDs and walks list ancestry
 web/src/shapes_tests.rs,326,test,replayed,2,oracle/vectors.tsv,All six cases traced
-web/src/view-arms.rs,182,src,complete,2,arms.lsrk,Request stream and scope decisions plus declaration and census deltas. External callbacks forwarded by host
+web/src/view-arms.rs,182,src,complete,2,arms.lsrk segments.lsrk,Request stream and scope decisions plus declaration and census deltas. External callbacks forwarded by host
 web/tests/root-markup.rs,197,test,replayed,2,oracle/vectors.tsv,All four cases traced including the control diagnostic
 web/tests/row-markup.rs,168,test,replayed,2,oracle/vectors.tsv,All four row refusal cases traced

@@ -12,8 +12,10 @@ Exact3 checkout and run `./check.sh`. It uses Cargo offline with the
 lockfile. It stages isolated copies in CARGO_TARGET_DIR/shapes-work,
 traces the assigned cases, checks the committed bytes, exercises native
 and Wasm builds, seeds mutations and runs the linked web and
-exact-web-routes-check suites. An integration failure stays red even when
-the stock rerun fails at the same location. See [research](research.md)
+exact-web-routes-check suites. The regression check rejects new failures,
+missing control results and different panic sites or first diagnostics.
+The separate integration_passed field requires both suites to pass.
+Only that stronger result can support rung 3. See [research](research.md)
 for the experiment and [handoff](NOTES.md) for dependencies.
 
 | Command | Scope |
@@ -23,10 +25,11 @@ for the experiment and [handoff](NOTES.md) for dependencies.
 | `./repro/check.sh` | Three probes for unresolved dependencies and a Rust URL control |
 | `./check.sh differential` | Fresh Rust traces, exact vector comparison, Lean builds, Wasm, Rust and K bypass checks and joined checks |
 | `./check.sh dependencies` | Repeat the generated comparison, byte-for-byte vector harvest, joined checks and 17 assigned linked cases after a sibling change |
-| `./check.sh joined` | Assemble using the lead's joiner with chunks, bindings, sanitize and Markdown, then compare factory spans and numeric style selection |
+| `./check.sh joined` | Assemble using the lead's joiner with chunks, controls, hooks, events, active, bindings, sanitize and Markdown, then compare factory spans and numeric style selection |
 | `./check.sh bench` | Nine alternating pairs per workload for declarations, arms and factory definitions plus Rust/Rust controls |
 | `./check.sh projection` | One million plan Value comparisons, K and Wasm replay, bypass and mutation checks |
 | `./check.sh project-bench` | 400 baked records with the direct and encoded Rust inputs in alternating pairs |
+| `python3 -B oracle/wide.py` | Compare a paged 16,385-parameter callback with shipping Rust and a single-buffer Rust writer |
 | `./check.sh pages` | Nine pairs of identical library test processes for linked and stock web, including page publication and startup |
 | `python3 -B oracle/audit.py` | Validate recorded samples, sweep changed files with seed 41 and two jobs, and test survivors |
 | `./check.sh capture` | Explicitly regenerate vectors from Rust and run the differential checks |
@@ -113,6 +116,30 @@ An omitted TestId differs from an explicit null. The original Rust test
 can inspect a record through a test-only lazy Value. Neither the sorting
 key nor the page data depends on that view.
 
+## Wide replies and result use
+
+A K output slice is at most u32::MAX bytes. A factory or arm reply may
+exceed it even if no string field does. Operation 72 takes a kind, the
+low and high words of a token offset, a page width and kind-specific
+counts or request words. The page starts with + if another pull is
+needed and . on the last pull. The ordinary bridge pulls 16,384 tokens
+at a time. It expands each complete handle before appending the next
+page. K supplies the delimiters, action argument numbers, schedule and
+application order. The host stores the final String.
+
+A comma list preserves its first two elements and a K-joined tail,
+keeping the 0, 1, 2 and larger layout cases distinct. The caller knows
+the three scope lengths for arms and the property and action counts
+for uses. Operations 46 and 68–70 also accept indirect large fields.
+Empty JSON fields stay empty for the omitted-value decisions.
+
+The linked test adapter records a completion at return and another
+byte on the first comparison, read or move into an owned result.
+Ignoring the returned wrapper leaves only the completion. The check
+also selects each vector operation in turn, calls K, drops its reply
+and uses the recorded Rust answer. The bytes still agree. Missing
+reads make the control fail.
+
 ## Vector contract
 
 Each tab-separated row holds the opcode, decimal fact words, decimal
@@ -144,6 +171,8 @@ distinct from the uninstrumented stock controls.
 | 63 | Query and sorted source fields to H for a hit or I for an insertion, followed by the zero-based index |
 | 64 | Trimmed reference to A for a plain relative URL or Q for general resolution |
 | 65 | Previous bytes and a name fragment to the escaped suffix with inline script protection |
+| 66–70 | Plan candidates, JSON literals, records, groups and property signatures |
+| 72 | Wide name lists, forwarded or direct curry expressions and ordered callback requests |
 
 In 10 the bits above the release flag in word 22 extend word 14. In 23
 the bits above the flat flag in word 7 extend word 8. Both are declaration

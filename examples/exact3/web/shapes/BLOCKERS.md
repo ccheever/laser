@@ -47,12 +47,16 @@ Slice[u8] inputs. The first unlabeled attempt produced
 
 ### Field sizes
 
-The JS field handle path in oracle/adapter/bridge.rs addresses large
-strings on the two complete rows. The ABI still accepts one u32-sized
-slice for packed metadata and for each unexpanded output draft.
-The partial inputs, such as an aggregate row content cache, still have
-a u32 byte-store limit. Their sources and publication state need a
-paged owner to remove that limit.
+The earlier draft cap in the two complete rows was real. Long lists
+can exceed a u32 output slice even with empty field values. The bridge
+now pulls numbered pages for lists, curried arguments and request
+streams. Each page contains whole handles. The caller retains all
+wide payloads and the final String. Cases near and above 2^32 seek to
+the relevant window directly. The check does not allocate a 4 GiB
+String. The separate metadata slice still has u32 addressing. The
+partial rows still need support for wide input stores such as a whole
+plan value or a Markdown content cache. The JSON and baked entry writers
+now use handles for large opaque fields.
 
 ### JSON scratch
 
@@ -141,9 +145,9 @@ publisher. The URL join is the unresolved external parser.
 The brief prohibits installing the missing playwright-core dependency
 and changing other groups or stock fixtures. Preserve full-suite and
 stock outcomes separately. See REPORT.md and oracle/failures for the
-gate status. The first npm check timed out during
-LLP validation on 3214567e. All four checks passed independently and
-the final aggregate check passed in 42.17 seconds.
+gate status. The regression gate compares failing test names, panic sites and
+first diagnostic lines on stock. Rung 3 still requires clean Cargo
+results for both packages.
 
 ### Mutation of a function parameter call
 
