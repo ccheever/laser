@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 loop/src/checks/tests/apple_trace.rs,278,test,untouched,0,,Revision fixtures
-loop/src/hourly/apple_trace.rs,408,src,untouched,0,,Interface specified
+loop/src/hourly/apple_trace.rs,408,src,partial,1,message.lsrk,Diagnostics and shlex quoting only
 loop/src/hourly/apple_trace_tests.rs,241,test,untouched,0,,Includes guard and scheduler tests
 loop/tests/apple_trace_refresh.rs,115,test,untouched,0,,Requires macOS

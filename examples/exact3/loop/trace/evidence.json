@@ -1,0 +1,29 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "native": {
+      "command": "laser build trace.lsrk --release --lean --json --static-lib libtrace.a --emit-abi abi",
+      "approved": 81,
+      "residual": 45
+    },
+    "wasm": {
+      "command": "laser build trace.lsrk --release --lean --json --target=wasm32 -o trace.wasm",
+      "approved": 81,
+      "residual": 45
+    }
+  },
+  "oracle": "cargo run --offline --locked --release -p exact-loop --example trace -- record",
+  "differential": {
+    "command": "laser test test.lsrk --json",
+    "vectors": 489,
+    "tests": 21,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  }
+}
