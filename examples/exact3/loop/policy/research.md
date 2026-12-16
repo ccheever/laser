@@ -38,9 +38,11 @@ default stack trapped in bt_path with the test arrays.
 The TOML projection includes Owners and ownership Unit as schemas 6
 and 11. Reuse avoids a second schema interpreter. The adapter exposes
 Rust public fields and serde derives for compatibility. K parses the
-documents and checks owner paths. The invalid-path formatter currently
-escapes common controls, quotes and backslashes. It lacks Rust's entire
-Unicode debug table. Shared rows use the sorted TOML value renderer for
+documents and checks owner paths. The initial invalid-path formatter missed some
+Unicode controls and combining marks. The K implementation now looks
+up str Debug's escape boundary table by binary search. The table is
+committed as data and checked against the pinned Rust compiler by
+oracle/escapes.rs. Shared rows use the sorted TOML value renderer for
 identity and retain raw lines separately. The renderer is a proxy for
 Rust Debug. It needs additional evidence for unusual nested values,
 float spellings and date/time values. All successful raw text loans
@@ -53,3 +55,49 @@ surrounding queue, admission, timing and gate implementations are still
 Rust. The thin adapter writes a per-entry trace and deliberately stops
 at each disabled entry in a separate run. A panic here detects reachability,
 while the vector mutations test sensitivity to wrong answers.
+
+## Capture and replay
+
+The archive has no .git. The harness creates a disposable index from
+the archive and verifies the four original test files byte for byte
+before each selected cargo invocation. The control installs the two
+unmodified source files. A separate instrumented build renames stock
+methods, wraps them, and records the exact results including submitted
+text, package requests and response order. Extra test functions probe
+the boundary. The adapter starts from the original sources again and
+replaces their method bodies. Nothing is installed into the pin.
+
+oracle/owners.jsonl holds the added owner probes. oracle/pieces.jsonl
+started with the piece probes and now includes the captured queue
+calls to both modules, sorted and deduplicated by entire record. The
+capture may ask for the bytes of an unused fixture to preserve its
+input. Only the test capture does that. All 52 distinct revisions
+exercise both raw bytes and the split plan, observe and finish calls.
+The separate Git scalar probe feeds the exact union result and the
+Rust duplicate-key message into base_toml. It is the only one of
+the 24 growth cases with no production policy call. The other 23
+run through the native adapter. This evidence covers policy inputs
+only. The neighboring groups own the enclosing queue behavior.
+
+During the wider replay, laser_test_lo_policy_pieces_shared_119
+returned false on Wasm. The generated test for a table with no shared
+rows passed the one-element backing array as a whole. Projecting
+its actual zero length fixed the harness. All 301 exports then agreed.
+
+The vendored base number, fields and text files match snapshot 007.
+The five TOML files match base/toml at integration. The production
+order omits the original 13-word piece-table parser and uses parse16.
+The vendor copy of the original parser remains available for diffing.
+The local helpers cover path components, formatted path diagnostics,
+typed Unit measurement, sorted row matching, framing, and ordered
+permission and ceiling publication. No platform math is needed.
+
+The native differential generator uses seed 0x5ed3b64d. One million
+cases per operation compared owner parsing, replay bounds, validation,
+ceilings and public transitions. Respectively 580881, 461616, 461616,
+461616 and 731047 were refusals. Each accepted document is checked
+including shared fields or ceiling values. Every Unicode scalar
+(1112064 total) was also used in a TOML escape following a leading
+slash, comparing the complete invalid-path error with Owners::parse.
+This covers Unicode formatting on the native build. It does not
+exercise all combinations of malformed TOML on all targets.

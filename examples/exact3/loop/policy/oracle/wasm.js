@@ -6,10 +6,16 @@ let count = 0
 for (const name of Object.keys(api)) {
   if (!name.startsWith('laser_test_lo_policy_')) continue
   mem[ptr] = 0
-  const rc = api[name](ptr)
+  let rc
+  try {
+    rc = api[name](ptr)
+  } catch (error) {
+    console.error(name, error)
+    process.exit(1)
+  }
   if (rc || mem[ptr] !== 1) {
     console.error(name,rc,mem[ptr])
-    process.exitCode = 1
+    process.exit(1)
   }
   count++
 }

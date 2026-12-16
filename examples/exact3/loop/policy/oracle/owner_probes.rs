@@ -36,6 +36,14 @@ fn policy_owner_vectors() {
         let doc = simple.replace("leaf", path);
         emit(json!(["parse", doc, Owners::parse(&doc)]));
     }
+    for path in [
+        "/\\u0001\\u007F\\u0080\\u00A0",
+        "/\\u0300\\u200D\\U0001F600",
+        "/\\n\\t\\r\\u0000\\\\\\\"",
+    ] {
+        let doc = format!("[[owner]]\npath=\"{path}\"\nowner='one'");
+        emit(json!(["parse", doc, Owners::parse(&doc)]));
+    }
     for owner in ["", " ", "\u{3000}", "\u{a0}", "\u{200b}", "x y"] {
         let doc = simple.replace("one", owner);
         emit(json!(["parse", doc, Owners::parse(&doc)]));

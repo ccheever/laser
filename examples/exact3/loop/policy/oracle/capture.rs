@@ -1,4 +1,4 @@
-fn record_policy(data: serde_json::Value) {
+pub(crate) fn record_policy(data: serde_json::Value) {
     use std::io::Write;
     if let Ok(path) = std::env::var("LO_POLICY_RECORD") {
         let line = format!("{}\n", data);
@@ -20,10 +20,6 @@ pub(crate) fn check_transition_with_changed(
     changed: &[String],
 ) -> Result<(), String> {
     let answer = stock_transition(before, after, message, inputs, changed);
-    if std::thread::current()
-        .name()
-        .unwrap_or("")
-        .starts_with("pieces::")
     {
         let files: Vec<_> = inputs
             .iter()
@@ -131,4 +127,16 @@ fn apple_union_input() {
         .unwrap_err()
         .to_string();
     record_policy(serde_json::json!(["apple", text, err]));
+}
+
+pub fn validate(s: &str) -> Result<(), String> {
+    let v = exact_piece_table::validate(s);
+    record_policy(serde_json::json!(["validate", s, &v]));
+    v
+}
+
+pub fn ceilings(s: &str) -> Result<BTreeMap<String, usize>, String> {
+    let v = exact_piece_table::ceilings(s);
+    record_policy(serde_json::json!(["ceilings", s, &v]));
+    v
 }

@@ -45,8 +45,15 @@ def piece(row):
         body+=f'\tlet n=lo_policy_bounds(file: {file}, s: {text}, {scratch}, edit bounds: bounds.as_mut_slice(), {end})\n'
         for i,v in enumerate(answer.get('Ok',[541]*3)):
             body+=f'\tif bounds[{i}]!={v}: return false\n'
-    elif op=='public':
-        body+=f'\tlet n=pt_run(op: 3, before: {lit(xs[0])}, after: {lit(xs[1])}, message: b"", retired: b"", files: b"", {scratch}, {end})\n'
+    elif op in ['public','validate','ceilings']:
+        mode={'validate':1,'ceilings':2,'public':3}[op]
+        old=lit(xs[0] if mode==3 else '')
+        body+=f'\tlet n=pt_run(op: {mode}, before: {old}, after: {lit(xs[-1])}, message: b"", retired: b"", files: b"", {scratch}, {end})\n'
+        if mode==2 and 'Ok' in answer:
+            def frame(s):
+                return s.replace('\x02','\x022').replace('\0','\x020')
+            pairs=''.join(f'{frame(k)}\0{v}\0' for k,v in sorted(answer['Ok'].items()))
+            return body+f'\treturn n=={len(pairs.encode())} and dst.as_slice().eq_at(0,{lit(pairs)})\n'
     else:
         assert op=='revision'
         a,z,msg,files,changed=xs
@@ -70,13 +77,13 @@ def piece(row):
     return body+check(answer)
 
 def tests():
-    for i,line in enumerate(Path('oracle/pieces.jsonl').read_text().splitlines()):
-        row=json.loads(line)
-        yield f'pub fn test_lo_policy_{row[0]}_{i}() -> bool:\n\tfacets no_gc, fuel\n'+piece(row)
-
-    for i,line in enumerate(Path('oracle/owners.jsonl').read_text().splitlines()):
-        row=json.loads(line)
-        yield f'pub fn test_lo_policy_{row[0]}_{i}() -> bool:\n\tfacets no_gc, fuel\n'+owner(row)
+    for name in ['pieces','owners']:
+        cases=enumerate(Path('oracle',name+'.jsonl').read_text().splitlines())
+        # Exercise nonempty tables before an empty-table loop fault can hang.
+        for i,line in sorted(cases, key=lambda x:'source lines exceed ceiling' not in x[1]):
+            row=json.loads(line)
+            replay=owner if row[0] in ('parse','shared','auth','coverage') else piece
+            yield f'pub fn test_lo_policy_{name}_{row[0]}_{i}() -> bool:\n\tfacets no_gc, fuel\n'+replay(row)
 
 def project(table,pool):
     if not table: return []
@@ -90,6 +97,8 @@ def owner(row):
     body=loans
     if op=='parse':
         body+='\tvar rows: FixedArray[u32,2048]=fixed_new()\n'
+        if len(table)>1024:
+            body=body.replace('2048','16384')
         body+=f'\tlet n=lo_policy_parse(s: {lit(table)}, edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: b.as_mut_slice(), edit table: t.as_mut_slice(), {end})\n'
         if 'Ok' in answer:
             p=Pack()
@@ -104,7 +113,7 @@ def owner(row):
     p=Pack()
     v=project(table,p)
     if op=='shared':
-        return array('spec',v[2+3*v[0]:])+f'\treturn (lo_policy_shared(specs: spec.as_slice(), text: {lit(p.data)}, file: {lit(xs[0])})!=LO_POLICY_NONE)=={str(answer).lower()}\n'
+        return array('spec',v[2+3*v[0]:])+f'\treturn (lo_policy_shared(specs: spec.as_slice().take({3*v[1]}), text: {lit(p.data)}, file: {lit(xs[0])})!=LO_POLICY_NONE)=={str(answer).lower()}\n'
     if op=='coverage':
         names=[p.put(x) for x in xs[0]]
         body+=array('paths',v[2:2+v[0]])+array('names',names)
@@ -127,10 +136,11 @@ def auth(row):
         args.extend([int('Err' in v),data.put(next(iter(v.values())))])
     args.extend([2,0,2,0])
     calls=[(2,'')] if asked else []
-    for name,old in requests:
+    for name,old,*actual in requests:
         op=3 if old else 4
         calls.append((op,name))
-        args[2*op:2*op+2]=[int(name!='pkg'),data.put('leaf/' if old else 'leaf/n//')]
+        value=actual[0] if actual else (('leaf/' if old else 'leaf/n//') if name=='pkg' else None)
+        args[2*op:2*op+2]=[int(value is None),data.put(value or '')]
     desc=[]
     value=''
     for r in reply:

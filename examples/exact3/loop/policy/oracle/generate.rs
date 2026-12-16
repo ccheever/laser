@@ -158,5 +158,30 @@ fn main() {
             errors[mode as usize + 1] += bad as u32;
         }
     }
-    println!("{{\"inputs\":{total:?},\"refusals\":{errors:?}}}");
+    let mut unicode = 0;
+    for n in 0..=0x10ffffu32 {
+        if char::from_u32(n).is_none() {
+            continue;
+        }
+        let doc = format!("[[owner]]\npath=\"/\\U{n:08X}\"\nowner='o'");
+        let expected = Owners::parse(&doc).unwrap_err();
+        let code = k::lo_policy_parse(
+            doc.as_bytes(),
+            &mut events,
+            &mut raw,
+            &mut rows,
+            &mut b,
+            &mut t,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(
+            code,
+            (1 << 32) + expected.len() as u64,
+            "{doc:?} {expected}"
+        );
+        assert_eq!(string(&dst, code as u32 as u64), expected, "{doc:?}");
+        unicode += 1;
+    }
+    println!("{{\"inputs\":{total:?},\"refusals\":{errors:?},\"path_scalars\":{unicode}}}");
 }

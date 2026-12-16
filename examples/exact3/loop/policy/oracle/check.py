@@ -93,7 +93,7 @@ def replay():
 
 def test(source,fail=False):
     (work/'replay.lsrk').write_text(source+'\n'+replay())
-    result=json.loads(run([laser,'test','replay.lsrk','--json','--native-timeout-ms','3600000'],fail=fail))
+    result=json.loads(run([laser,'test','replay.lsrk','--json','--native-timeout-ms','3600000','--pilot-fuel','200000000'],fail=fail))
     if fail: assert result['failed']>0
     else: assert result['ok'] and result['passed'] and len(result['arms'])==3
     return result
@@ -139,6 +139,10 @@ ev=dict(host=platform.platform(),laser=run([laser,'--version']).strip(),
         rustc=run(['rustc','--version']).strip(), exact3=os.environ.get('EXACT3_PIN') or run(['git','rev-parse','HEAD'],tree).strip())
 assert os.getenv('K_PIN','') in ev['laser'] and ev['rustc'].startswith('rustc 1.100.1 ')
 assert ev['exact3']=='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'
+run(['rustc','--edition=2021','-O',root/'oracle/escapes.rs'])
+escaped=run(['./escapes'])
+assert escaped in source
+ev['debug_table_bytes']=escaped.count('\\x')
 ev['vendor']=vendors()
 ev['workspace']=metadata()
 ev['lean']=build()
@@ -154,13 +158,13 @@ ev['oracle']=rows()
 if mode=='k':
     assert (suite.dest/'.git').is_dir()
 else:
-    ev['selected']=suite.compare()
+    ev['selected']=suite.compare(mode=='capture')
 ev['tree']=indexed.tree(work,laser,run,mode)
 print(ev['tree'],flush=True)
 checked=test(source)
 ev['tests']=checked['passed']
 ev['arms']=checked['arms']
-ev['command']='laser test replay.lsrk --json --native-timeout-ms 3600000'
+ev['command']='laser test replay.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 200000000'
 ev['queries']=len(Path('oracle/rows').read_text().splitlines())-2
 ev['vectors']=Counter(json.loads(line)[0] for name in ['owners','pieces']
                       for line in Path('oracle',name+'.jsonl').read_text().splitlines())

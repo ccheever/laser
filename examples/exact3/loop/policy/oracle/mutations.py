@@ -24,3 +24,8 @@ faults.update({
     'deduplication': ('if dedup and j>0', 'if false and j>0'),
     'merged permissions': ('table: merged, text:', 'table: main, text:'),
 })
+faults.update({
+    'Unicode path diagnostic': ('else if lo_policy_escaped(codepoint):', 'else if false:'),
+    'hex digit': ('hex[c/divisor%16]', 'hex[c/divisor%15]'),
+    'ordered observations': ('t[owner+15]+=lines', 't[owner+15]+=lines+1'),
+})

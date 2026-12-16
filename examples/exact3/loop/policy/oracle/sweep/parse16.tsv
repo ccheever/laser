@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+parse16.lsrk	25	1	at>0 and s[at-1]==91	false	refused	9	else if at>0 and s[at-1]==91: p.err=7
+parse16.lsrk	25	1	at>0 and s[at-1]==91	true	refused	7	else if at>0 and s[at-1]==91: p.err=7
+parse16.lsrk	27	1	end>at and s[at]==48 and end-at>1	true	refused	7	else if end>at and s[at]==48 and end-at>1:
+parse16.lsrk	43	1	!=	==	refused	7	if s[at+i]!=max[i]: return s[at+i]>max[i]
+parse16.lsrk	79	1	n==0	true	refused	7	if n==0: return 0
+parse16.lsrk	107	1	or	and	refused	6	if x==61 or x==10 or x==44 or x==91 or pt_space_byte(x): break
+parse16.lsrk	107	1	or	and	refused	6	if x==61 or x==10 or x==44 or x==91 or pt_space_byte(x): break
+parse16.lsrk	141	1	or	and	refused	9	if first<at and (s[first]==39 or s[first]==34):
+parse16.lsrk	145	1	pt_at(s:, i: at, v: b"true") or pt_at(s:, i: at, v: b"false")	false	refused	6	if pt_at(s:, i: at, v: b"true") or pt_at(s:, i: at, v: b"false"):
+parse16.lsrk	147	1	s[at]==102	false	refused	5	if s[at]==102: p.err=19

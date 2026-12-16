@@ -20,9 +20,13 @@ def install(kind):
     if kind=='adapter': adapt()
     if kind=='capture':
         traces.write_text('')
-        with (sources/'owners.rs').open('a') as f: f.write('\n'+Path('oracle/owner_probes.rs').read_text())
+        f=sources/'owners.rs'
+        f.write_text(f.read_text().replace('fn authorize(', 'fn stock_authorize(')
+            .replace('fn shared_file(', 'fn stock_shared_file(')
+            .replace('fn parse(', 'fn stock_parse(')+'\n'+Path('oracle/observed.rs').read_text()+
+            '\n'+Path('oracle/owner_probes.rs').read_text())
         f=sources/'pieces.rs'
-        f.write_text(f.read_text().replace('ceilings, transition, validate','ceilings, validate')
+        f.write_text(f.read_text().replace('pub use exact_piece_table::{ceilings, transition, validate};','')
             .replace('fn check_transition_with_changed(','fn stock_transition(')
             .replace('fn replay_bounds(','fn stock_bounds(')+'\n'+Path('oracle/capture.rs').read_text())
     for name in ['src/pieces/tests.rs','src/queue/tests/growth.rs','src/queue/owner_coverage_tests.rs','tests/pieces.rs']:
@@ -81,12 +85,16 @@ def bypass():
     return dict(calls={k:len(v) for k,v in hits.items()},bypasses=disabled,
                 without_policy=sorted(growth-set(sum(hits.values(),[]))))
 
-def compare():
+def compare(refresh=False):
     base.mkdir(exist_ok=True)
     tests=suite('stock')
     captured=suite('capture')
     assert all(v=='ok' and captured.get(k)==v for k,v in tests.items())
     assert all(v=='ok' for v in captured.values())
+    if refresh:
+        shutil.copyfile(base/'owners', 'oracle/owners.jsonl')
+        unique=sorted(set(traces.read_bytes().splitlines()))
+        Path('oracle/pieces.jsonl').write_bytes(b'\n'.join(unique)+b'\n')
     assert (base/'owners').read_bytes()==Path('oracle/owners.jsonl').read_bytes()
     assert sorted(set(traces.read_bytes().splitlines()))==Path('oracle/pieces.jsonl').read_bytes().splitlines()
     adapted=suite('adapter')

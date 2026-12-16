@@ -164,3 +164,49 @@ fn lo_policy_test_stream(data: Slice[u8], files: Slice[u64], selected: Slice[u32
 		observed[i*4+3]=o[1]
 		if not ok: break
 	return true
+
+pub fn test_lo_policy_invalid_capacity() -> bool:
+	facets no_gc, fuel
+	if lo_policy_valid(data: b"a", word: 2): return false
+	var events: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u8,128]=fixed_new()
+	var rows: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let s=b"[[owner]]\npath='x'\nowner='o'"
+	let n=base_toml(s:, edit events: events.as_mut_slice(), edit text: raw.as_mut_slice())
+	if n<0: return false
+	return lo_policy_schema(s:, events: events.as_slice(), text: raw.as_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())==~as_u64(0)
+
+fn lo_policy_test_plan(before, after, data: Slice[u8], files, changed: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var t: FixedArray[u64,512]=fixed_new()
+	var raw: FixedArray[u8,64]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var events: FixedArray[u32,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var sel: FixedArray[u32,1]=fixed_new()
+	return lo_policy_transition(plan: true, before:, after:, message: b"", data:, files:, changed:, edit selected: sel.as_mut_slice(), edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_lo_policy_invalid_inventory() -> bool:
+	facets no_gc, fuel
+	var files: FixedArray[u64,4]=fixed_new()
+	let empty=files.as_slice().take(0)
+	return lo_policy_test_plan(before: b"", after: b"", data: b"", files: files.as_slice().take(1), changed: empty)==LO_POLICY_ERROR
+
+pub fn test_lo_policy_long_source() -> bool:
+	facets no_gc, fuel
+	var files: FixedArray[u64,4]=fixed_new()
+	let name=b"leaf/abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz.rs"
+	files[0]=as_u64(name.len)
+	files[1]=~as_u64(0)
+	let s=b"[[piece]]\npath='leaf'\nceiling=1\n"
+	return lo_policy_test_plan(before: s, after: s, data: name, files: files.as_slice(), changed: files.as_slice().take(0))==~as_u64(0)
+
+pub fn test_lo_policy_retirement_capacity() -> bool:
+	facets no_gc, fuel
+	var changes: FixedArray[u64,1]=fixed_new()
+	let name=b"\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02/x"
+	changes[0]=as_u64(name.len)
+	let s=b"[[piece]]\npath=\"\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\"\nceiling=1\n"
+	return lo_policy_test_plan(before: s, after: b"", data: name, files: changes.as_slice().take(0), changed: changes.as_slice())==~as_u64(0)
