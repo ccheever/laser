@@ -633,6 +633,8 @@ pub fn test_web_data_refusal_fields() -> bool:
 	let extra=b"{\x22x\x22:[null,{\x22id\x22:9}],\x22id\x22:\x22i\x22,\x22x\x22:0,\x22detail\x22:\x22d\x22}"
 	if web_data_refusal(line: extra, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
 	if fields[4]!=PLAN_NONE or not text.as_slice().eq_at(0,b"id"): return false
+	var short_fields: FixedArray[u32,5]=fixed_new()
+	if web_data_refusal(line: extra, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: short_fields.as_mut_slice())!=1: return false
 	let seq=b"[\x22i\x22,\x22d\x22,\x22s\x22]"
 	if web_data_refusal(line: seq, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
 	if not text.as_slice().eq_at(0,b"ids") or fields[4]!=2 or fields[5]!=1: return false
