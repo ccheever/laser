@@ -17,6 +17,41 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/restore.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="check":
+            _,text,name,prop,value,host,result=row
+            failed={"location":1,"entry":2,"compile":3,"ok":0}[result[0]]
+            ops={1:[1,5],2:[1,2,5],3:[1,2,3,4,5],0:[1,2,3,6]}[failed]
+            s+=f"""
+pub fn test_ses_edit_preflight_{i}() -> bool:
+"""
+            step=0
+            for op in ops:
+                error=failed!=0 and step>=failed
+                s+=f"\tif ses_edit_preflight(previous: {step},failed: {b(error)})!={op}: return false\n"
+                step=op
+            s+="\treturn true\n"
+            continue
+        if row[0]=="dispatch":
+            _,mode,after,staged,result=row
+            fresh=mode!=2
+            design=fresh and staged is not None
+            if result[0]=="ok":
+                assert result[1]==("app.contract" if mode==0 else "other.contract")
+                assert dict(result[2])["app.contract"]==after
+                if staged is not None:
+                    assert dict(result[2])["app.forma"]==staged
+            failed=result[0]=="error"
+            ops=([1] if fresh else [])+([2] if design else [])+[4294967299,5 if failed else 4]
+            s+=f"""
+pub fn test_ses_edit_dispatch_{i}() -> bool:
+"""
+            step=0
+            for op in ops:
+                error=step==3 and failed
+                s+=f"\tif ses_edit_dispatch(fresh: {b(fresh)},design: {b(design)},previous: {step},failed: {b(error)},errors: {int(error)})!={op}: return false\n"
+                step=op&0xffffffff
+            s+="\treturn true\n"
+            continue
         if row[0]=="compile_range":
             _,path,file,after,original,line,col,end_col,result=row
             if result is not None:

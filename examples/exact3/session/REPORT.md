@@ -212,6 +212,10 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
+* The 1,083-vector build matched the stock adapter output and passed
+  1,159 tests under O3, ASan/UBSan, Pilot and wasm32. It adds 27
+  mapped compilations and 14 preflights. The mapped comparison uses
+  real compiler outputs and checks the compiled source images.
 * The editing adapter matched 1,042 stock answers through 67
   generated entries. All 67 omissions and 67 substitutions were rejected.
   Ten generated families matched a million cases each. All 1,116

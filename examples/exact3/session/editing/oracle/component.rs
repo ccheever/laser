@@ -24,6 +24,7 @@ include!("restore_cases.rs");
 include!("apply_cases.rs");
 include!("recorded_cases.rs");
 include!("locate_cases.rs");
+include!("check_cases.rs");
 #[cfg(not(adapted))]
 include!("derives.rs");
 include!("literal_input.rs");
@@ -115,7 +116,7 @@ fn numbers() {
 }
 
 pub fn cases() {
-    mapped();
+    mapped_records();
     domain_cases();
     style_cases();
     literal_cases();
@@ -126,6 +127,7 @@ pub fn cases() {
     restore_cases();
     apply_cases();
     location_cases();
+    check_cases();
     instructions();
     numbers();
     for count in [1, 3, 50, 400] {

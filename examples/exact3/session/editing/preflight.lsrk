@@ -1,0 +1,16 @@
+// One location, one entry guard and one plain compilation. A failed
+// compile needs translation before it can return a source refusal.
+// Failed lookups and entry checks already carry the final diagnostic.
+@export_abi
+pub fn ses_edit_preflight(previous: u32, failed: bool) -> u32:
+	if previous==0:
+		if failed: return 0
+		return 1
+	if previous==1 or previous==2:
+		if failed: return 5
+		return previous+1
+	if previous==3:
+		if failed: return 4
+		return 6
+	if previous==4 and failed: return 5
+	return 0

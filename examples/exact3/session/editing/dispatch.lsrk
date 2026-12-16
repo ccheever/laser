@@ -1,0 +1,23 @@
+// Fresh sessions receive the held source overlays, then the optional
+// design. A borrowed session already has both. The upper word of the
+// compile request enables development provenance. On refusal the upper
+// word of the error request selects the first diagnostic.
+@export_abi
+pub fn ses_edit_dispatch(fresh, design: bool, previous: u32, failed: bool, errors: u32) -> u64:
+	if previous==3:
+		if failed:
+			if errors==0: return 0
+			return 5
+		if errors!=0: return 0
+		return 4
+	if failed or errors!=0: return 0
+	if previous==0:
+		if fresh: return 1
+		if design: return 0
+	else if previous==1:
+		if not fresh: return 0
+		if design: return 2
+	else if previous==2:
+		if not fresh or not design: return 0
+	else: return 0
+	return 4294967299

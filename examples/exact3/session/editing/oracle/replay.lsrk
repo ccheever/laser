@@ -1466,3 +1466,21 @@ pub fn test_ses_edit_range_bad() -> bool:
 	if ses_edit_compile_range(path: b"a",file: b"b",after: b"abc",source: b"",known: true,present: false,line: 1,col: 1,end_col: 2,edit position: position.as_mut_slice()): return false
 	if ses_edit_compile_range(path: b"a",file: b"a",after: b"\xff",source: b"",known: true,present: false,line: 1,col: 1,end_col: 2,edit position: position.as_mut_slice()): return false
 	return ses_edit_compile_range(path: b"a",file: b"./a",after: b"abc",source: b"",known: false,present: false,line: 1,col: 1,end_col: 2,edit position: position.as_mut_slice())==false
+
+pub fn test_ses_edit_dispatch_invalid() -> bool:
+	if ses_edit_dispatch(fresh: false,design: true,previous: 0,failed: false,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: false,design: false,previous: 1,failed: false,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: false,design: true,previous: 2,failed: false,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: false,previous: 2,failed: false,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: true,previous: 1,failed: true,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: true,previous: 2,failed: false,errors: 1)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: true,previous: 3,failed: true,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: true,previous: 3,failed: false,errors: 1)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: true,previous: 4,failed: false,errors: 0)!=0: return false
+	return ses_edit_dispatch(fresh: true,design: true,previous: 3,failed: true,errors: 17)==5
+
+pub fn test_ses_edit_preflight_invalid() -> bool:
+	if ses_edit_preflight(previous: 0,failed: true)!=0: return false
+	if ses_edit_preflight(previous: 4,failed: false)!=0: return false
+	if ses_edit_preflight(previous: 5,failed: true)!=0: return false
+	return ses_edit_preflight(previous: 6,failed: false)==0

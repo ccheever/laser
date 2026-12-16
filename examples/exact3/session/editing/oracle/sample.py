@@ -16,6 +16,8 @@ prefixes={
     "capture": ("index","calls","capture"),
     "header": ("header",),
     "compile_range": ("range",),
+    "preflight": ("preflight",),
+    "dispatch": ("dispatch",),
     "publication": ("overlay",),
     "place": ("place","relative"),
     "proof": ("proof",),

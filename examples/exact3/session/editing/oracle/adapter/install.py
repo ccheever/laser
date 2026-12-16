@@ -17,6 +17,7 @@ def install(tree):
     edited=edited[:edited.index("impl Refusal {")]+Path("oracle/adapter/notice.rs").read_text()+edited[edited.index("pub(crate) struct SelectedSite"): ]
     site=Path("oracle/adapter/site_input.rs").read_text()+Path("oracle/adapter/site.rs").read_text()
     edited=edited[:edited.index("pub(crate) fn selected_site(")]+site+edited[edited.index("/// A checked edit of one source file"):]
+    edited=edited[:edited.index("pub(crate) fn check_target<")]+Path("oracle/adapter/preflight.rs").read_text()+edited[edited.index("pub(crate) fn locate<"):]
     edited=edited[:edited.index("fn locate_in_with<")]+Path("oracle/adapter/locate.rs").read_text()+edited[edited.index("impl Edit {"):]
     edited=edited[:edited.index("/// Replay an already admitted edit")]+Path("oracle/adapter/recorded.rs").read_text()+edited[edited.index("fn nodes("):]
     target=Path("oracle/adapter/expression.rs").read_text()+Path("oracle/adapter/target.rs").read_text()
@@ -173,6 +174,9 @@ def prepare_calls(tree):
     cases+='    for attr in ["opacity=(0.5)","opacity=alpha","opacity=0.5","opacity=alpha+1"]{let text=format!(r#"component App\n  state alpha = 1\n  view\n    text "A" testId="target" {attr}\n"#);apply_case(&text,"opacity",Some("0.75"),None);apply_case(&text,"opacity",None,None);}\n}\n'
     (examples/"apply_cases.rs").write_text(cases)
     (examples/"location_types.rs").write_text(parent[parent.index("pub struct Edit {"):parent.index("fn literal(")])
+    (examples/"check_adapter.rs").write_text(parent[parent.index("pub fn check<'"):parent.index("pub(crate) fn check_target<")]+Path("oracle/adapter/preflight.rs").read_text())
+    (examples/"stock_check.rs").write_text(parent[parent.index("pub fn check<'"):parent.index("pub(crate) fn locate<'")])
+    (examples/"check_cases.rs").write_text(Path("oracle/check_cases.rs").read_text())
     (examples/"stock_locate.rs").write_text(parent[parent.index("fn locate_in_with<'"):parent.index("fn declaration_at(")])
     (examples/"locate_adapter.rs").write_text(Path("oracle/adapter/locate.rs").read_text())
     locate=Path("oracle/locate_cases.rs").read_text()+"fn location_cases(){\n"
@@ -264,6 +268,8 @@ def publication(source,live):
           +Path("oracle/adapter/overlay.rs").read_text()
           +source[source.index("    let compiled = compiler(&edit.entry, texts);",compile):end])
     body=Path("oracle/adapter/compile_range.rs").read_text()+Path("oracle/adapter/place.rs").read_text()+plan
+    body+=Path("oracle/adapter/dispatch.rs").read_text()
+    end=source.index("/// The authored value addressed",end)
     if live:
         return source[:start]+body+source[end:]
     helper=Path("oracle/adapter/failure.rs").read_text().split("fn edit_failure(")[0]
@@ -275,7 +281,7 @@ def prepare_publication(tree):
     source=(tree/"session/src/edit.rs").read_text()
     item=source[source.index("pub struct Edit {"):source.index("pub(crate) struct StyleTarget")]
     start=source.index("impl Edit {")
-    methods=source[start:source.index("/// Compile the candidate at the app's original entry",start)]
+    methods=source[start:source.index("/// The authored value addressed",start)]
     (examples/"edit_item.rs").write_text(item)
     (examples/"stock_publication.rs").write_text(methods)
     (examples/"publication.rs").write_text(Path("oracle/publication.rs").read_text())

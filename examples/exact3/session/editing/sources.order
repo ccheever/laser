@@ -104,3 +104,5 @@ vendor/forma/edit/declarations.lsrk
 vendor/forma/edit/packet.lsrk
 restore.lsrk
 compile_range.lsrk
+dispatch.lsrk
+preflight.lsrk

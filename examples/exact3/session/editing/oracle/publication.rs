@@ -30,6 +30,7 @@ pub fn cases() {
     let sources = Sources::read(dir.path()).unwrap();
     let entry = dir.path().canonicalize().unwrap().join("app.contract");
     let other = entry.with_file_name("other.contract");
+    mapped_cases(&entry, &other, &sources);
     for candidate in [&entry, &other] {
         let edit = Edit {
             path: candidate.clone(),
@@ -321,4 +322,88 @@ pub fn generated() -> usize {
         count += 1;
     }
     count
+}
+
+fn mapped_cases(entry: &Path, other: &Path, sources: &Sources) {
+    let source = "component App\n  view\n    column testId=\"scale\" padding=\"space.md\"\n      text \"Label\" testId=\"dial\" color=\"ink\"\n";
+    let good = "forma bound\ndials\n  accent: color = #111111\ntheme\n  ink = accent\n  space.md: length = 12px\n";
+    let design = entry.with_extension("forma");
+    std::fs::write(&design, good).unwrap();
+    for after in [
+        source,
+        "component App\n  view\n    text \"A\"\n",
+        "component App\n  view\n    column unknown=9 second=2\n",
+    ] {
+        let edit = Edit {
+            path: entry.into(),
+            before: String::new(),
+            after: after.into(),
+            diff: vec![],
+            at: Span::point(1, 1),
+            cut: 0..0,
+            argument_replacement: None,
+            declaration: None,
+            entry: entry.into(),
+            overlays: vec![(entry.into(), "invalid old source".into())],
+            sources: sources.clone(),
+        };
+        for staged in [None, Some(good), Some("forma broken\ntheme\n  ink =\n")] {
+            let overlay = staged.map(|text| (design.as_path(), text));
+            for mode in 0..3 {
+                let texts = vec![(entry.to_owned(), after.to_owned())];
+                let reply = match mode {
+                    0 => {
+                        if staged.is_some() {
+                            mapped_with_design(&edit, overlay)
+                        } else {
+                            mapped(&edit)
+                        }
+                    }
+                    1 => {
+                        if staged.is_some() {
+                            mapped_source_with_design(entry, other.into(), texts, overlay)
+                        } else {
+                            mapped_source(entry, other.into(), texts)
+                        }
+                    }
+                    _ => {
+                        let mut session = contract::CompileSession::new();
+                        session.set_contract_overlays(texts);
+                        if let Some(text) = staged {
+                            session.set_design_overlay(Some((design.clone(), text.into())));
+                        }
+                        mapped_source_in(&mut session, entry, other.into())
+                    }
+                };
+                let result = match reply {
+                    Ok(compiled) => {
+                        let (_, map) = compiled
+                            .plan::<(exact_plan::Plan, contract::SourceMap)>()
+                            .unwrap();
+                        let items = map
+                            .compiled_sources()
+                            .map(|(p, text)| (p.file_name().unwrap().to_string_lossy(), text))
+                            .collect::<Vec<_>>();
+                        json!([
+                            "ok",
+                            compiled.path.file_name().unwrap().to_string_lossy(),
+                            items
+                        ])
+                    }
+                    Err(e) => json!([
+                        "error",
+                        e.pass,
+                        e.id,
+                        e.message
+                            .replace(entry.parent().unwrap().to_str().unwrap(), "<app>"),
+                        e.span.line,
+                        e.span.col,
+                        e.span.end_col
+                    ]),
+                };
+                println!("{}", json!(["dispatch", mode, after, staged, result]));
+            }
+        }
+    }
+    std::fs::remove_file(design).unwrap();
 }

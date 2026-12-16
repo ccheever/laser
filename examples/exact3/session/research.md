@@ -908,3 +908,13 @@ explicit token with the same spelling exercise different outcomes.
 Contract source positions use byte columns. The returned diagnostic
 reports a character column. A two-byte initial letter on the second
 line reveals an accidental conversion in either direction.
+
+### Preflight and held overlays
+
+An invalid source can produce a Compile refusal during the initial
+lookup. Using the refusal variant alone would incorrectly attribute
+two syntax errors to the final preflight. The harness independently
+queries location and entry admission on the same captured bytes.
+The mapped comparison includes a duplicate overlay at the edited
+path, a broken staged design, an unrelated publication path and a
+borrowed session. Only the fixture root is normalized in diagnostics.
