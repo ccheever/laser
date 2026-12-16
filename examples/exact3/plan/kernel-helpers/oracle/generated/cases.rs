@@ -40,6 +40,49 @@ pub fn run() {
     b.icon("x", "star", "0 0 1 1", "path", "image");
     b.str("-exact-platform-color(ios labelColor, red)");
     let p = b.plan();
+    // Theme tokens a face can name, under names that are not identifiers
+    // (a hex spelling, a space, '#', the empty name, a synthetic name)
+    // and with values padded by U+3000, plain or handled (audit finding 2).
+    let names = ["x", "#fff", "a b", "", "red", "lime", "tint(1)", "a#b", "Canvas", "ink"];
+    let values = [
+        ["red", "blue", "green", "red", "blue", "nonsense", "#123456", "#0f0", "lime", "red"],
+        [
+            "\u{3000}red\u{3000}",
+            " blue ",
+            "\u{3000}green",
+            "red\u{3000}",
+            "\tblue",
+            "\u{3000}",
+            "#123456\u{3000}",
+            "\u{3000}#0f0",
+            " lime",
+            "\u{3000}light-dark(red, blue)\u{3000}",
+        ],
+        [
+            "\u{3000}color(--rec709 0.1 0.2 0.3)\u{3000}",
+            "color(display-p3 1 0 0)",
+            " color(--rec709 0 0 0)",
+            "light-dark(red, blue)",
+            "\u{3000}color(display-p3 0 1 0)",
+            "-exact-label",
+            "Canvas",
+            "\u{3000}Canvas",
+            "var(--exact-separator)",
+            "-exact-platform-color(ios labelColor, red)",
+        ],
+    ];
+    let themed: Vec<_> = values
+        .iter()
+        .map(|row| {
+            let mut b = PlanBuilder::new(SCHEMA_DIGEST, 1);
+            b.str("-exact-platform-color(ios labelColor, red)");
+            for (j, (name, value)) in names.iter().zip(row).enumerate() {
+                b.theme_entry(name, if j == 9 { "LinkText" } else { "" }, value);
+            }
+            b.node(0, None, None, 0, &[], &[], None);
+            b.finish().unwrap()
+        })
+        .collect();
     let mut context = String::new();
     for i in 0..1_000_000 {
         macro_rules! compare {
@@ -310,14 +353,31 @@ pub fn run() {
             stock::bridge::role_colour(&color),
             bridge::role_colour(&color)
         );
+        // Every other case names a token of a themed plan, padded.
+        let table = &themed[r.next() % themed.len()];
+        let token = format!("{space}{}{}", r.pick(&names), r.pick(&["", " ", "\u{3000}"]));
+        let (paint_plan, face) = if i % 2 == 0 { (p, color.clone()) } else { (table, token.clone()) };
+        {
+            // face_color under a bound theme of the same tokens.
+            let row = &values[r.next() % values.len()];
+            let _scope = exact_kernel_style::style::theme::declarations(
+                names.iter().zip(row).map(|(n, v)| (*n, *v, false)),
+            );
+            compare!(
+                themed_face_color,
+                &token,
+                stock::decorations::face_color(&token),
+                decorations::face_color(&token)
+            );
+        }
         let json = r.damaged(format!(
-            r#"[{{"color":"{color}","backgroundColor":"{c}","x":{x},"value":{nested}}}]"#
+            r#"[{{"color":"{face}","backgroundColor":"{c}","x":{x},"value":{nested}}}]"#
         ));
         macro_rules! paint {
             ($f:path) => {{
                 let mut bad = vec![];
                 let value = $f(
-                    p,
+                    paint_plan,
                     PropId::AtomFaces,
                     PropValue::Str(json.as_str().into()),
                     &mut bad,

@@ -1,4 +1,7 @@
 use crate::{Read, k, views};
+// K reads each reply once: the host passes only what K has not read,
+// and on a request to grow (5 for q and dst, 6 for t) it resends from
+// the position K returns.
 fn walk<'a>(
     mode: u32,
     roots: &[u32],
@@ -7,27 +10,48 @@ fn walk<'a>(
     block: impl Fn(ViewId) -> Option<bool>,
 ) -> (Vec<u8>, Vec<u32>, u32) {
     let mut w = views::begin(roots);
+    let mut q = vec![0; 64 + 17 * 16];
+    let mut t = vec![0; 256];
     let mut dst = vec![0; 32];
-    let mut q = vec![0; 320];
     loop {
-        let r = k::kh_walk(mode, &w.0, &mut q, &mut dst).unwrap();
+        let r = k::kh_walk(mode, &w.0, &mut q, &mut t, &mut dst).unwrap();
         let id = r as u32;
         match r >> 32 {
-            0 => return (w.0, dst, id),
-            1 => views::node(&mut w, id, node(id).as_ref()),
-            2 => views::reply(&mut w, 2, id, parent(id)),
-            3 => views::reply(&mut w, 3, id, block(id).map(u32::from)),
+            0 => return (t, dst, id),
+            1 => {
+                w.0.clear();
+                views::node(&mut w, id, node(id).as_ref())
+            }
+            2 => {
+                w.0.clear();
+                views::reply(&mut w, 2, id, parent(id))
+            }
+            3 => {
+                w.0.clear();
+                views::reply(&mut w, 3, id, block(id).map(u32::from))
+            }
             5 => {
-                q.resize(q.len() * 2, 0);
-                dst.resize(dst.len() * 2, 0);
+                w.0.drain(..id as usize);
+                grow(&mut q);
+                grow(&mut dst);
+            }
+            6 => {
+                w.0.drain(..id as usize);
+                grow(&mut t);
             }
             _ => panic!("invalid K request"),
         }
     }
 }
+// K's slices have u32 lengths; a walk that needs more stops here.
+fn grow<T: Copy + Default>(v: &mut Vec<T>) {
+    let n = v.len().saturating_mul(2).min(u32::MAX as usize);
+    assert!(n > v.len(), "K walk scratch exceeds u32::MAX entries");
+    v.resize(n, T::default());
+}
 pub fn head_of<'a>(roots: Vec<ViewId>, node: impl Fn(ViewId) -> Option<HeadNode<'a>>) -> Head {
-    let (p, v, _) = walk(0, &roots, node, |_| None, |_| None);
-    let text = |i: usize| (v[i] != 0).then(|| Read(&p[v[i] as usize..]).string());
+    let (t, v, _) = walk(0, &roots, node, |_| None, |_| None);
+    let text = |i: usize| (v[i] != 0).then(|| Read(&t[v[i] as usize..]).string());
     Head {
         title: text(0),
         description: text(1),
