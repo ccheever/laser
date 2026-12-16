@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/state/data.rs,869,src,untouched,0,,interface only
+engine/core-plan/src/state/delivered.rs,466,src,untouched,0,,interface only
+engine/core-plan/src/state/guards.rs,396,src,untouched,0,,interface only
+engine/core-plan/src/state/scheduled.rs,118,src,untouched,0,,interface only
+engine/core-plan/src/state/terminal_reload.rs,346,src,untouched,0,,interface only
