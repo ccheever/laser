@@ -49,7 +49,8 @@ bash oracle/base/capability.sh "$out"
 bash oracle/base/lerp.sh "$out"
 bash oracle/base/until.sh "$out"
 bash oracle/base/compare.sh "$out"
-cat "$out/gc.lsrk" base/{roll_at,shared_tests,chance_tests,section_tests}.lsrk \
+cat "$out/gc.lsrk" base/{roll_at,shared_tests,chance_tests,section_tests,data_text_tests}.lsrk \
+    "$g/../data/tests/"{text,km_text}.lsrk \
     oracle/base/blocks.lsrk > "$out/tests.lsrk"
 cd "$out"
 python3 "$g/oracle/base/replay.py" | tee replay.log

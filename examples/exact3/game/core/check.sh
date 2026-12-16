@@ -54,10 +54,18 @@ if [[ ${1:-check} == build ]]; then
     exit 0
 fi
 [[ -f checks ]] || exit 1
+check_group() {
+    local dir="$GC_ROOT/$1"
+    if [[ $1 == schema ]]; then
+        python3 "$GC_ROOT/oracle/schema.py" "$out" || return 1
+        dir="$out/schema-tree/game/core/schema"
+    fi
+    cd "$dir" && bash check.sh
+}
 while IFS= read -r group; do
     echo "Checking $group"
     touch "$group.started"
-    if (cd "$GC_ROOT/$group" && bash check.sh) > "$group-check.log" 2>&1 &&
+    if (check_group "$group") > "$group-check.log" 2>&1 &&
        verify_compiler >> "$group-check.log" 2>&1 &&
        python3 "$GC_ROOT/oracle/base/receipts.py" "$group" >> "$group-check.log" 2>&1; then
         tail -10 "$group-check.log"

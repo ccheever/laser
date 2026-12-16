@@ -37,6 +37,8 @@ def capture(root: Path, work: Path, group: str):
     # Some checks publish in the group. Others leave their result in the
     # private build tree. That tree belongs to just one combined run.
     source = root / group / 'evidence.json'
+    if group == 'schema':
+        source = work / 'schema-tree/game/core/schema/evidence.json'
     prefix = 'core_world.' if group == 'world' else group + '.'
     if group == 'history':
         prefix = 'history'

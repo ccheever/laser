@@ -2362,3 +2362,19 @@ of the original Store trait.
 The joined build in core.OOmC7B5a passed on both targets with
 7,384/13,262 checks approved and 5,878 residual checks per target.
 The production Wasm module occupies 572,062 bytes.
+
+### Separate the private Schema reader from the production reader
+
+On 3214567e the b60fa6fb0a combined run passed Delivery but Schema's
+private replay rejected duplicate base_digits. It imports both
+base_digits and base_scalar. Generate the same shared text implementation
+with only those identifiers scoped, and compare the generated source to
+the vendor files on every build. The next replay reached GDReader.absolute
+in the current game/data/slots.lsrk. The production Delivery reader predates
+that field. Supply the record and codec from the same Game Data revision
+to Schema's private checks through base/schema.join. Capture Schema's fresh
+evidence from that private tree. No assertions, answers or compiler flags
+change. The first 12 focused native text checks passed on all three arms.
+The joined build in core.BiBJg31u passed on both targets with
+7,384/13,262 checks approved and 5,878 residual checks per target.
+The production Wasm module occupies 572,078 bytes.

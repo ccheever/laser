@@ -2502,3 +2502,15 @@ src/tests/present_prepare.rs retain
 the Fragile countdown across callback invocations, including a failed
 attempt. Test that an empty box does not decrement it and the
 retry observes the same retained declaration.
+
+### Schema and Delivery
+
+The joined check supplies Schema with base/schema.join as its private
+base/data.join. Its extra fixtures read game/data/slots.lsrk and need
+the same revision of GDReader and gd_reader. To run that setup in isolation
+use `python3 oracle/schema.py "$out"` from Core with a fresh absolute
+scratch directory, then run `bash check.sh` in
+`$out/schema-tree/game/core/schema`. For standalone Schema use base/schema.join
+in audit.join instead of base/data.join. The public Delivery reader and
+the production manifest keep their existing layouts. The two Base names
+that the extra fixtures define are scoped in base/data_text.lsrk.
