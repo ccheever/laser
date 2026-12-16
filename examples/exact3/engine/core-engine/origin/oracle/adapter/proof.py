@@ -7,32 +7,38 @@ switching just its adapter method to the stock body must lose that hit.
 from pathlib import Path as P
 import re, os
 
-def guard(sources, tree, pkg, rust, wrong):
+def guard(sources, tree, pkg, rust, modules):
     names=[]
-    for module, seeded in wrong.items():
+    for module in modules:
         path=tree/pkg/"src"/(module+".rs")
         s=path.read_text()
         stock=(rust/pkg/"src"/(module+".rs")).read_text()
         for name in re.findall(r"^    pub fn (\w+)\b",stock,re.M):
-            if name in seeded: continue
             names.append(name)
             pattern=r"^    pub fn "+name+r"\b.*?\{(.*?)^    }"
             body=re.search(pattern,stock,re.M|re.S)[1]
             m=re.search(pattern,s,re.M|re.S)
             choose=f'\n        if std::env::var("ORIGIN_STOCK").as_deref()==Ok("{name}") {{'
             s=s[:m.start(1)]+choose+body+'        } else {'+m[1]+'        }\n'+s[m.end(1):]
+        if module=="origin_hooks":
+            # Make the opaque iterator of call_turns concrete in this probe
+            # so the stock call_turn_heads and the adapted slice agree.
+            s=s.replace("use exact_core_plan::ActionHook;", "use exact_core_plan::{ActionHook, MAX_CLOCK};")
+            s=s.replace("fn call_turns(&self, from: u64) -> impl Iterator<Item = &Turn> + '_",
+                        "fn call_turns(&self, from: u64) -> std::slice::Iter<'_, Turn>")
         path.write_text(s)
-    assert len(names)+sum(map(len,wrong.values()))==57
+    assert len(set(names))==len(names)==57
     bindings=tree/pkg/"ce-bindings/lib.rs"
     sources[bindings]=s=bindings.read_text()
     for name in names:
-        symbol={"image_nodes":"origin_preorder","field_edit_queued":"origin_pending"}.get(name,name)
+        symbol={"image_nodes":"origin_preorder","scrollable":"origin_preorder",
+                "reload_terminal_plan":"origin_resume","field_edit_queued":"origin_pending"}.get(name,name)
         pattern=r"^pub fn ce_"+symbol+r"\(.*?^}"
         m=re.search(pattern,s,re.M|re.S)
         assert m,name
         mark='LaserError::from_status(st)?;'
         assert mark in m[0],name
-        cond="if images " if name=="image_nodes" else ""
+        cond={"image_nodes":"if images ","scrollable":"if !images "}.get(name,"")
         code=f'{mark}\n    {cond}{{ super::HITS.with(|all| all.borrow_mut().insert("{name}")); }}'
         s=s[:m.start()]+m[0].replace(mark,code)+s[m.end():]
     s+="""
@@ -40,6 +46,8 @@ std::thread_local! {
     static HITS: std::cell::RefCell<std::collections::BTreeSet<&'static str>> = Default::default();
 }
 pub fn require_hit(name:&str) {
+    // Wrong-return controls must fail independently on the trace or fixture.
+    if std::env::var_os("ORIGIN_SKIP").is_some() { return; }
     HITS.with(|all| assert!(all.borrow().contains(name), "missing K call to {}", name));
 }
 """

@@ -168,7 +168,7 @@ pub fn test_ce_origin_stage_retry() -> bool:
 		let first=ce_origin_cycle(edit stage:s,ok:true,canonical:b"")
 		if i==0 and first!=2: return false
 		if i!=0 and first!=1: return false
-		if ce_origin_cycle(edit stage:s,ok:true,canonical:b"")!=3: return false
+		if ce_origin_cycle(edit stage:s,ok:true,canonical:b"")!=3 or s.target!=0: return false
 		if i==1:
 			if ce_origin_cycle(edit stage:s,ok:false,canonical:b"")!=6: return false
 			if ce_origin_cycle(edit stage:s,ok:true,canonical:b"")!=0: return false

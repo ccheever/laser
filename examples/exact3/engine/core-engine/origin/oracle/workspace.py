@@ -44,7 +44,11 @@ def harvest(run):
     boundary.unlink(missing_ok=True)
     capture.unlink(missing_ok=True)
     os.environ["ORIGIN_CAPTURE"]=str(capture)
-    run("cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture",cwd=tree)
+    from adapter.proof import native
+    cmd=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture"]
+    run(*cmd,cwd=tree)
+    result=run("env",native,*cmd,"native_observation",cwd=tree)
+    assert "test native_observation ... ok" in result
     return capture.read_text()
 
 def bench(run):

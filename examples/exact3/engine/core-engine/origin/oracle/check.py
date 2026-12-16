@@ -146,6 +146,7 @@ def main():
         workspace.strings(run,stage)
         workspace.numbers(run,stage)
         vec=workspace.harvest(run)
+        stage['stock_native_observation']=True
         path=P("oracle/capture.tsv")
         if "record" in sys.argv:
             path.write_text(vec)
