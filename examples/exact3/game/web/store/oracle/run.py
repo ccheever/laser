@@ -82,7 +82,7 @@ def native():
     archive=work/("libtiny"+c.name+".a")
     archive.unlink(missing_ok=True)
     shutil.copyfile(obj.group(1),work/"port.o")
-    run(shutil.which("llvm-ar") or "ar","rcs",archive,work/"port.o")
+    run("llvm-ar" if shutil.which("llvm-ar") else "ar","rcs",archive,work/"port.o")
     env["TINY_ABI"]=str(abi/(c.name+".rs"))
     build(body(),c.name)
 
@@ -130,12 +130,36 @@ def integrate(libs):
     adapter=P("oracle/adapter/lib.rs")
     rustlib(name,adapter,libs)
     if hasattr(c,"prepare"): c.prepare(globals(),libs)
+    if hasattr(c,"skip"):
+        assert harvest(libs)==stock,"adapter changed the Rust answers"
+        counts["adapter_replays"]=len(getattr(c,"variants",[[]]))
+        before,after=c.skip
+        source=adapter.read_text()
+        assert before in source
+        fault=work/"skip.rs"
+        fault.write_text(source.replace(before,after,1))
+        skipped=dict(libs)
+        skipped.pop(name)
+        skipped_path=work/"bypass"
+        skipped_path.mkdir(exist_ok=True)
+        rlib=skipped_path/("lib"+name+".rlib")
+        rustc(fault,rlib,skipped,["--crate-type=rlib","--crate-name",name],True)
+        skipped[name]=rlib
+        assert harvest(skipped)!=stock,"adapter bypass survived"
+        counts["adapter_bypass_refused"]=1
     for path in c.tests:
         env["CARGO_MANIFEST_DIR"]=str(root/rel)
         exe=work/"suite"
         rustc(root/path,exe,libs,["--test"])
         assert tests(path,run(exe))>0
     if hasattr(c,"extra"): c.extra(globals(),libs)
+
+def harvest(libs):
+    outputs=[]
+    for flags in getattr(c,"variants",[[]]):
+        rustc("oracle/harvest.rs",work/"oracle",libs,flags)
+        outputs.append(run(work/"oracle"))
+    return "".join(outputs)
 
 paths=set()
 version=run(laser,"--version").strip()
@@ -166,8 +190,7 @@ if mode!="replay":
     libs=deps() if c.packages else {}
     env["CARGO_MANIFEST_DIR"]=str(root/rel)
     if hasattr(c,"prepare_source"): c.prepare_source(root,work,env)
-    rustc("oracle/harvest.rs",work/"oracle",libs)
-    stock=run(work/"oracle")
+    stock=harvest(libs)
     if mode=="record":
         if vectors.exists(): raise RuntimeError("Refuse to replace recorded answers")
         vectors.write_text(stock)
