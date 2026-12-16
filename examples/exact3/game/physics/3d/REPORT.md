@@ -6,12 +6,12 @@ The files are under laser/examples/exact3/game/physics/3d.
 
 | Highest evidence in this checkout | Files | Rust lines |
 |---|---:|---:|
-| 2, complete source | 10 | 3,431 |
+| 2, complete source | 11 | 3,489 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 19 | 9,402 |
+| 1, partial source | 18 | 9,344 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 31 | 7,903 |
-| 0, no replay or port | 48 | 14,195 |
+| 1, replayed test files | 35 | 8,853 |
+| 0, no replay or port | 44 | 13,245 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -839,3 +839,20 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 3 sites and retained 0.
 Wasm rejected 3 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Native Broad projection on Update 7
+
+All 31 selected original tests passed, including the ignored
+overlap and restore cases. The ten refresh cases include one
+in the Broad source, two expansion cases, three fallback cases
+and four restore cases. The other suites contribute eleven
+overlap cases and ten topology cases. Hulls passed four with one
+ignored. The adapter and production hashes match the 484-vector
+build. Four more test files now have replay evidence. In particular
+the expansion cases run K on the proxy inputs during refresh while
+Rust still owns the child expansion.
+
+The incomplete combined output from the old pin is archived in
+`shared/interrupted-335a4d45.json`. It records the Rotation, Terrain
+and Rows failures and five pending groups. The older complete files
+remain separate from current per-group results.
