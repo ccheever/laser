@@ -6,31 +6,31 @@
   "sdk": null,
   "wire_sha256": "41748ad3dda93f1680f93d635cd5d569b7df469ecb8120da71b1e04208e39d72",
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source": "437773f9b1ef61d57565573e6e5c95e59f4e1524d347139531715d4d8e34fc29",
+  "source": "f8f7638b7820519ac955c6c0f74122ce8e78652533c1d7b955a67aefe1c5a51a",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "targets": {
       "native64": {
-        "approved": 688,
-        "residual": 365
+        "approved": 919,
+        "residual": 534
       },
       "wasm32": {
-        "approved": 688,
-        "residual": 365
+        "approved": 919,
+        "residual": 534
       }
     }
   },
   "rung2": {
     "command": "./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)",
-    "tests": 213,
-    "vectors": 166,
-    "wasm": 213,
+    "tests": 234,
+    "vectors": 180,
+    "wasm": 234,
     "wasm_physics": 26,
-    "mutants": 47,
+    "mutants": 52,
     "edges": {
-      "tests": 24,
-      "wasm": 24,
-      "mutants": 6,
+      "tests": 35,
+      "wasm": 35,
+      "mutants": 8,
       "command": "./check.sh edges"
     },
     "large_action_bytes": "4294967382",
@@ -45,6 +45,8 @@
       "identity_write",
       "signed_arg",
       "display",
+      "cap_read",
+      "fragment",
       "decode_unit",
       "encode_unit",
       "decode_bool",
@@ -59,13 +61,13 @@
       "encode_f64"
     ],
     "generated_per_entry": 1000000,
-    "imports": 237
+    "imports": 269
   },
   "rung3": {
     "physics": 26,
     "command": "cargo test --offline --locked -p <package> in adapter scratch copy",
     "content": "Content wasm32 probe passed 1",
-    "required_entries": 23,
+    "required_entries": 24,
     "bypasses_rejected": [
       "gc_history_admit",
       "gc_history_apply_next",
@@ -77,6 +79,7 @@
       "gc_history_effect",
       "gc_history_encode",
       "gc_history_equal",
+      "gc_history_fragment",
       "gc_history_frame",
       "gc_history_keep_input",
       "gc_history_preview",
