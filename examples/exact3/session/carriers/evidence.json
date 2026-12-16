@@ -188,7 +188,32 @@
       "ses_carrier_command",
       "ses_carrier_spawned"
     ],
-    "callback_events": 44
+    "callback_events": 44,
+    "startup_sweep": {
+      "path": "oracle/km/startup.inputs.json",
+      "sha256": "c760e047094c9b4db0347d6bafb92153fd3fe3a1c11fecae6e5e4a59090998e8",
+      "refused": 40,
+      "sample": "oracle/km/startup-3214567e.tsv"
+    },
+    "receipt_replay": {
+      "command": "./check.sh replay",
+      "directed_sha256": "ae1d08522a9f3d6002e2e20d13251b59d5d1a11e2d451749eb37f6824699faff",
+      "commands": [
+        "rustc -Awarnings --edition=2021 -O wake.rs -L. -lstatic=carrier -o wake",
+        "./wake",
+        "rustc -Awarnings --edition=2021 trace.rs -o trace",
+        "./trace",
+        "$LASER test tests.lsrk --pilot-fuel 200000000 --json",
+        "$LASER build tests.lsrk --lean --release --target=wasm32 -o tests.wasm",
+        "node $GROUP/oracle/wasm.js tests.wasm",
+        "rustc --edition=2021 -O compare.rs -L. -lstatic=carrier -o compare",
+        "./compare",
+        "rustc --edition=2021 -Awarnings baseline.rs",
+        "./baseline",
+        "rustc --edition=2021 -Awarnings smoke.rs -L. -lstatic=carrier",
+        "./smoke"
+      ]
+    }
   },
   "isolated": {
     "pipe": {

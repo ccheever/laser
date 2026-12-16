@@ -49,7 +49,8 @@ downloads are attempted. Only unfiltered parent test binaries receive
 
 - `./check.sh build` verifies and builds native and wasm32 without Exact3.
 - `./check.sh replay` recomputes the committed vectors, compares all test
-  arms and runs the generated message and mutation checks. It writes
+  arms, runs the generated comparisons and checks the sweep receipt.
+  Both omission and replacement probes run on each replay. It writes
   evidence.json. Only `./check.sh record` refreshes the vectors.
 - `./check.sh` also copies the workspace to a disposable carrier_oracle
   directory under the target. It runs an example against both versions,
@@ -66,11 +67,22 @@ downloads are attempted. Only unfiltered parent test binaries receive
   See oracle/pipe-shared.txt and oracle/pipe-shared-opt.txt.
 - `./check.sh bench` prints seven raw pairs for the wake workload.
 
+## Mutation inputs
+
+The startup sample and the directed batch have a receipt in
+oracle/km/startup.inputs.json. Each replay verifies the pin, joined
+providers, vendor bytes, test generators, vectors and raw sweep.
+A change to the directed faults or their generator reruns the batch.
+A stale startup sample fails the check. Set SES_STARTUP to the absolute
+path of ../types.lsrk and TMPDIR to private scratch. To measure startup
+use `kmutate startup.lsrk --root . --max 40 --jobs 2 --run 'python3 oracle/mutate.py' --out OUTPUT.tsv`.
+Review all survivors before recording a new sample.
+
 ## Size
 
 The four implementation files total 607 lines, excluding the unchanged
 base text provider. Scaffolding includes 711 lines of Rust oracle code,
-770 of Rust adapter code, 255 of Python harness code, 536 of Python
+770 of Rust adapter code, 309 of Python harness code, 536 of Python
 adapter and probe code, 448 of K test helpers and 15 of JavaScript.
 Generated ABI bindings, frozen data, scripts and scaffolding earn no
 ported lines.

@@ -108,11 +108,19 @@ def suite():
     compact=re.sub(r"@export_abi\npub fn test_ses_carrier_trace_(6|7)\(\) -> bool:\n\treturn ses_c_trace\([^\n]*\)\n","",code)
     from faults import batch, rejected
     seeded, faults = batch(compact)
-    (build/"seeds.lsrk").write_text(seeded)
-    result=json.loads(run(laser,"test","seeds.lsrk","--pilot-fuel","200000000",
-                          "--native-timeout-ms","3600000","--json",expect=False))
-    stage["rejected"]=rejected(result,faults)
-    stage["fault_tests"]={key:result[key] for key in ("passed","failed","arms")}
+    from sweep import verify, directed
+    stage["startup_sweep"]=verify(pin)
+    cached=directed(seeded)
+    if cached is None:
+        (build/"seeds.lsrk").write_text(seeded)
+        result=json.loads(run(laser,"test","seeds.lsrk","--pilot-fuel","200000000",
+                              "--native-timeout-ms","3600000","--json",expect=False))
+        stage["rejected"]=rejected(result,faults)
+        stage["fault_tests"]={key:result[key] for key in ("passed","failed","arms")}
+    else:
+        assert cached["rejected"]==[label for label,_ in faults]
+        stage.update(rejected=cached["rejected"],fault_tests=cached["fault_tests"])
+        stage["directed_replay"]=cached["sha256"]
     from adapter.probe import probe
     stage["adapter_skips"],stage["adapter_replacements"],stage["callback_events"]=probe(tree,build,run)
     assert subprocess.check_output([laser,"--version"],text=True).strip()==version

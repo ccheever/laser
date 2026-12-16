@@ -128,7 +128,7 @@ exec /usr/bin/sandbox-exec -f "$CARRIER_PROFILE" "$@"
         for package in ("exact-session","exact-session-host-engine","exact-engine-js-carrier"):
             result=execute(phase,package,"test","--no-fail-fast","-p",package,"--","--test-threads=1")
             success &= result["exit"]==0 and result.get("passed",0)>0
-        for group,args in [("caltrain",["--lib","--test","calls_cli","--","--ignored","caltrain_"]),
+        for group,args in [("caltrain",["--no-fail-fast","--lib","--test","calls_cli","--","--ignored","caltrain_"]),
                            ("hourly",["--test","calls_cli","--","--ignored","hourly_the_built_carrier_reaches_home"])]:
             result=execute(phase,group,"test","-p","exact-session",*args)
             success &= result["exit"]==0 and result.get("passed",0)>0

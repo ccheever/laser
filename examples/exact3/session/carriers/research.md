@@ -312,3 +312,22 @@ oracle/pipe-shared-opt.txt. The full set of carrier test inputs ran
 through K, including both pending sizes and the seeded admissions.
 This supports replay at rung 1. The different deadline results do not
 establish differential or integrated success.
+
+### Reproducing the controls
+
+oracle/km/startup.inputs.json records SHA-256 digests of the startup
+sample, all assembled sources, providers, vectors and their readers.
+The receipt also binds the directed test program, its generator and
+the edit list. The second portable run refused a stale pin in preflight
+and a changed directed program missed the cache. The verified replay
+repeated all portable tests, vector comparisons, generated inputs and
+adapter controls. It agreed with the uncached run. No samples from a
+different compiler count toward these results.
+
+The integration check now continues through both Caltrain targets
+even when the library target fails. The stock Cargo run stopped at
+the library target. Running its unmodified calls_cli binary separately
+with --ignored caltrain_ under the same lane guard failed at
+session/tests/support/mod.rs:42 with Operation not permitted. The
+fixture unconditionally writes to /tmp. The hourly invocation failed
+at the same line.

@@ -81,6 +81,12 @@ revised counter uses the failure list immediately preceding each
 summary. It checks the name count against the failed total separately
 for parent targets and filtered children.
 
-The joined library built natively and for Wasm. Root k-only stopped
-with "transport has no joined vector renderer". As transport suggests,
-include transport in the oracle/render.py tuple in oracle/suite.py cases().
+The eight-group library built on both targets. The integration update
+at aa4e82d684 registers transport. The expanded join now fails at
+origin/policy.lsrk calling ses_under_root(root:, dir: path) against
+transport/directories.lsrk. The latter takes edit scan, root, dir,
+root_end, dir_end and available and returns a status code. Please
+coordinate the full-window call with the origin and transport writers.
+After 46 shared tests pass, k-only stops at "selection has no joined
+vector renderer". Register selection/oracle/render.py replay() in
+oracle/suite.py cases() and check the later groups in GROUPS.tsv too.
