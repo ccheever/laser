@@ -9,7 +9,7 @@ def exercise(work,abi):
     cases=[]
     for line in Path('oracle/vectors.jsonl').read_text().splitlines():
         name,*args=json.loads(line)
-        if name in ('builder','scope'):
+        if name in ('builder','scope','resource_scope'):
             params=','.join(('&' if isinstance(x,list) else '')+str(x) for x in args)
             cases.append(f'{name}(&fault,{params});')
     assert cases
@@ -22,7 +22,7 @@ def exercise(work,abi):
     subprocess.run(command,check=True,env=dict(os.environ,SNAPSHOT_ABI=str(abi),SNAPSHOT_CASES=str(source)))
     subprocess.run([program],check=True)
     refused=[]
-    for kind,reason in [('binding','scope'),('operation','operation')]:
+    for kind,reason in [('binding','scope'),('operation','operation'),('tail','resource'),('resource','resource'),('mutation','mutation')]:
         for action in ('omit','replace'):
             name=action+'-'+kind
             result=subprocess.run([program,name],text=True,capture_output=True)

@@ -63,6 +63,10 @@ path = "lib.rs"
     if 'helpers' in parts and 'viewport' in parts:
         shutil.copy('oracle/adapter/adapter_helpers.rs',source/'helpers.rs')
         shutil.copy('oracle/viewport.rs',source/'viewport.rs')
+    body=body.replace('const_derives: RefCell<Vec<Option<Value>>>',
+                      'const_derives: super::OnceCell<RefCell<super::Payloads<Value>>>')
+    body=body.replace('let const_derives = RefCell::new(vec![None; n]);',
+                      'let const_derives = super::OnceCell::new();')
     index.write_text(body+'\n'+Path('oracle/rows.rs').read_text())
     if {'builder','snapshot','harness'}.issubset(parts):
         attach(source)
@@ -88,10 +92,6 @@ def attach(source):
     text=splice(text,'    fn frames(&self)',"impl Scope for DevScope",snippet('scope'))
     text=splice(text,'    fn cut(&self','/// Snapshot node id',snippet('locals'))
     text=splice(text,'        for (key, core_nodes) in core_entries','        if !live_overrides.is_empty()',snippet('pairs'))
-    text=splice(text,'        if let Some(v) = self.component_arg_val(index)', '    fn resource(&mut self',snippet('derive'))
-    text=text.replace('exact_core_eval::lower(plan.code(code))?.into()', 'index::lower(plan.code(code))?')
-    text=splice(text,'    fn resource(&mut self' ,'    fn resource_failure(',snippet('resource_scope')+'\n')
-    text=splice(text,'    fn mutation(&mut self','    fn executable(',snippet('mutation_scope')+'\n')
     text=splice(text,'            if let Some((pending, _failed, current, value, failure))','        let mut pending_mutations',snippet('live_resource'))
     text=text.replace('impl DevStyleSnapshot {',snippet('names')+'\n'+'impl DevStyleSnapshot {',1)
     for field in ['slots','derives','resources']:
@@ -101,7 +101,8 @@ def attach(source):
         call=f'snapshot_name(self.plan.{field}.iter().map(|s|({owned},self.plan.str(s.name))),name,{root})'
         text=re.sub(re.escape(start)+r'[^\n]+?== name\)',lambda m:call,text)
     from . import mount
-    f.write_text(mount.snapshot(text,splice,snippet))
+    from . import evaluation
+    f.write_text(evaluation.attach(mount.snapshot(text,splice,snippet),splice,snippet))
 
     f=source/'builder.rs'
     text=splice(f.read_text().replace('slots_by_owner.get(&arm)','slots_by_owner.get(arm.0 as usize)'), 'let idx = if matches!(subject' ,'if let Some(arm)', '''let tag = if matches!(subject, Value::Bool(true)) { 1 } else { 2 };

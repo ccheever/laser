@@ -28,16 +28,25 @@ token reads. Without those providers the bridge still evaluates and
 converts bindings and drives the recursive walk. The omitted conversion
 control cannot establish K ownership yet. Keep builder.rs partial.
 
-The shared tables hold u32 references. They do not provide a retained
-exact-plan Value and Code store, including typed row keys and argument
-code, or an EvalState with resource tails and exact-core-eval Scope/run
-returning the original trap and reads. The image's tree and roots need
-exact-kernel-style StyleTree apply, roots, node lookup, properties and
-release. Those Rust objects still back the adapter. K owns the links,
-bindings, view allocation, tuples, token spans, collections, region set,
-journal order, pair lookup and publication. Rust materializes borrowed
-results on demand. The live reader still supplies committed slots, route
-launch and scene properties. Keep mod.rs partial at rung 2.
+The 1,353-line mod.rs uses shared/evaluation.lsrk and
+shared/scope_cache.lsrk directly in mount.lsrk. Both constructors
+install CeEvalState. Its slots, resources, tail cells, mutations,
+root handles, nested jobs and read log are in K. The plan retains a
+separate K cache for constants. Each execution lends just the requested
+plan and root cells to ce_derive_choose alongside its own K extra table.
+ce_eval_begin selects the indexed, foreign or speculative path.
+ce_eval_complete chooses fallback, return or propagation. The five
+published seams need no field changes.
+
+Keep mod.rs partial. The remaining calls need exact-core-eval run and
+Scope with a borrowed CeDevScope, the original trap including pc,
+and a typed Value result. A K plan provider must retain Code and Value
+handles, including String, Option, Record and List projections, shared
+constants and release. Resource failure records still need conversion
+to the three typed fields. The live session and route launcher still
+supply committed inputs. The tree needs apply, roots, node and property
+loans, and release. Without these, the adapter must retain Rust payloads
+and issue evaluator callbacks.
 
 The parent ledger now omits all five style_snapshot rows. This directory
 owns their 2,639 lines. No shared declaration changes requested.

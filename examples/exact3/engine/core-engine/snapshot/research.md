@@ -263,3 +263,28 @@ lookup may expose it. Substituting success at the caller fails on all
 three builds. The same fixture runs in the owner's Wasm mutation check.
 Mutant outputs have separate directories so concurrently checked copies
 cannot overwrite one another's source or module.
+
+## Shared evaluation state
+
+The native adapter now uses the K job stack for the key probe, lookup,
+fallback, indexed or foreign steps, execution and completion. The stack
+retains its high-water capacity. A returned job frees its position even
+on a failed callback. ce_eval_inner suppresses nested reads. A fresh
+execution creates its temporary program table on the first derive.
+Its two staging arenas grow to the largest requested same-plan index
+and hold only borrowed handles. Separate plan and snapshot owners retain
+the actual cache entries. The local handles share a u32 ABI. Only Rust
+can currently dereference Value and Step. This adds crossings and a
+linear zero fill on a first derive. The existing index baseline does
+not measure this cost.
+
+The owner replay passed 13 three-arm tests, including stock resource
+answers and read opcodes, overlapping jobs, missing and high indices,
+and failed reads and writes. The native adapter matched 571 results on
+the two embedded fixtures and repeated route boots with the same index.
+Skipping evaluation, replacing the lookup with NONE and skipping a run
+each produced a stock mismatch. The generated ABI also rejected omitted
+and replaced resource, mutation and tail reads. The adapted library
+passed 94 cases with four ignored. The first separate comparison failed
+with E0463 because its rustc search path listed only rlib output
+directories. Using every Cargo artifact directory resolved the failure.

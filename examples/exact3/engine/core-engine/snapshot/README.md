@@ -20,7 +20,7 @@ storage. Keep the old snapshot until its reader releases it.
 | SsrNode | checked tree handle | Reader borrows from snapshot |
 | DevStyleSnapshot | CeDevStyleSnapshot | Snapshot owns tree, sites, frames, tokens, modes, collections, journal, evaluation and bidirectional maps |
 | Builder, DevSlotLink | ce_snapshot_build_* | Unpublished traversal stack, frame chain, caller links and style commands |
-| DevFrame, EvalState, DevScope | ce_snapshot_scope_* | Snapshot owns lexical values and root cache. One evaluation owns temporary code and reads |
+| DevFrame, EvalState, DevScope | CeDevFrame, CeEvalState, CeDevScope, CeEvaluation in CeSnapshotMount | Snapshot owns lexical values and root cache. One evaluation owns temporary code and reads |
 | ChildItem, PkFind | ce_snapshot_index_* | Plan owns stable adjacency and field/key descriptors |
 | static_resources, viewport_record, row_keys_for | ce_snapshot_* | Snapshot owns resource rows and canonical keys |
 
@@ -114,6 +114,15 @@ No separate Rust test file belongs to this assignment.
 The native differential also links the generated host interface directly.
 It replays the harvested scope queries and tree walks through the owner
 and rejects skipped and replaced binding and operation handles.
+
+The snapshot imports the shared evaluation and scope_cache providers.
+Each plan retains a K table of constant handles. Each snapshot keeps
+its own K root cache, slots, resource cells, sparse tails, mutation
+state and clock. A call owns temporary program handles and uses a
+separate table for speculative key steps. The K job selects the next
+request, switches back to the caller on a miss, and returns a value
+or error handle. Nested derive reads bypass the outer K read stream.
+Rust supplies the external evaluator and typed arguments to requests.
 
 The native adapter creates a CeSnapshotMount session for each live or static
 snapshot. Its K arenas retain the frame chain and binding payload handles,

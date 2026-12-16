@@ -105,7 +105,7 @@ def source(part):
         def flatten(body):
             return re.sub(r'^from .+ import .+\n','',body,flags=re.M)
         providers='\n'.join(flatten((types.parent/'shared'/name).read_text()) for name in
-                            ['frames.lsrk','views.lsrk','projection_store.lsrk'])
+                            ['frames.lsrk','views.lsrk','projection_store.lsrk','evaluation.lsrk','scope_cache.lsrk'])
         providers=providers.replace('pub fn ','fn ')
         mount=flatten(Path('mount.lsrk').read_text())
     if part=='mount':
@@ -139,7 +139,7 @@ def tests(part):
     text = Path('oracle/'+part+'_test.lsrk').read_text()
     text=Path('oracle/common.lsrk').read_text()+'\n'+text
     labels = {
-        'mount':{},
+        'mount':{'resource_scope':'inputs values opcodes'},
         'harness':{'dispatch':'live known by_name expected','landing':'live due expected'},
         'snapshot':{'resource_scope':'inputs values opcodes','scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},
         'builder':{'builder':'d r sub expected paths list region pairs'},
@@ -182,7 +182,13 @@ def build(part):
 
 
 mutations={
-    'mount':[('wrong slot tail','dst[0]=link.prev','dst[0]=head'),
+    'mount':[('skip tail','return ce_tail_read(edit rows:tails,index:id,part:,no:2,none:4)','return 0'),
+             ('skip eval begin','pk:,scratch:2','pk:0,scratch:2'),
+             ('replace eval result','dst[3]=job.answer','dst[3]=job.program'),
+             ('nested reads','if inner: scope=ce_eval_inner(scope)','if not inner: scope=ce_eval_inner(scope)'),
+             ('discard local steps','program:handle)','program:1)'),
+             ('wrong cache','dst[1]=result.handle','dst[1]=result.cache'),
+             ('wrong slot tail','dst[0]=link.prev','dst[0]=head'),
              ('skip operation','return ce_builder_op(builder:builders.at(0),edit ops:,handle:)','return true'),
              ('replace operation','dst[i]=ops.at(delivered+i)','dst[i]=ops.at(i)'),
              ('discard typed key','keys[left]=f.key_value','keys[left]=f.key_text'),
@@ -242,7 +248,7 @@ def skip_entries(code):
         return m[1]+'\treturn '+('false' if m[2]=='bool' else '0')+'\n'
     if 'owner CeSnapshotMount:' in code:
         def omit(m):
-            return m[1]+'\t\treturn '+('false' if m[2]=='bool' else '0')+'\n'
+            return m[1]+'\t\treturn '+dict(bool='false',f64='0.0').get(m[2],'0')+'\n'
         return re.sub(r'(?m)^(\tfn [^\n]+ -> (\w+):\n)(?:\t\t[^\n]*\n)+',omit,code)
     skipped,count=re.subn(r'(?m)^(@export_abi\npub fn [^\n]+ -> (\w+):\n)(?:\t[^\n]*\n)+',stub,code)
     assert count==code.count('@export_abi') and count>0
@@ -366,7 +372,7 @@ def main():
     report=dict(k_sha256=hashlib.sha256(source('joined').encode()).hexdigest(),
                 vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
                 host=platform.platform(),rustc=run('rustc','--version').strip(),
-                compiler=os.environ.get('K_PIN') or os.environ.get('LASER_PIN') or run('git','-C',Path(laser).resolve().parent,'rev-parse','HEAD').strip(),
+                compiler=re.search(r'git=([0-9a-f]{40})',run(laser,'--version'))[1],
                 exact3=pin.read_text().strip() if pin.exists() else run('git','rev-parse','HEAD',cwd=rust).strip(),
                 source_sha256=digest.hexdigest(),vectors=len(vectors.read_text().splitlines()),
                 rungs={1:one,2:two})

@@ -170,3 +170,48 @@ fn builder(
 }
 
 include!(env!("SNAPSHOT_CASES"));
+
+// Replay the ResourcePart values and read opcodes recorded by stock DevScope.
+fn resource_scope(fault: &str, input: &[u32], values: &[u32], opcodes: &[u32]) {
+    let mut s = projection();
+    assert!(s.hold(0, 0, 0, 0.0).unwrap());
+    let value = input[0] * 5;
+    let failure = input[2] * 12;
+    assert!(s
+        .add_resource(0, value, failure, false, input[1] != 0, input[3] != 0)
+        .unwrap());
+    if input[4] != 0 && fault != "omit-tail" {
+        assert!(s.put_tail(0, 0, 6, 7, 8, 9, 10).unwrap());
+    }
+    let mutation = if input[6] != 0 && input[7] == 0 {
+        11
+    } else {
+        0
+    };
+    assert!(s.add_mutation(0, input[5] != 0, mutation).unwrap());
+    for (part, &op) in opcodes.iter().enumerate() {
+        let mut reply = if fault == "omit-resource" {
+            0
+        } else {
+            s.resource(0, 0, part as u32).unwrap()
+        };
+        if fault == "replace-resource" || (part >= 4 && fault == "replace-tail") {
+            reply = (reply & !0xffff_ffff) | 4;
+        }
+        let expected = (u64::from(op) << 32) | u64::from(values[part] + 1);
+        assert_eq!(reply, expected, "stock resource mismatch at {part}");
+    }
+    for query in 0..3 {
+        let h = if fault == "omit-mutation" {
+            0
+        } else {
+            s.mutation(0, 0, query).unwrap()
+        };
+        let reply = if fault == "replace-mutation" { 2 } else { h };
+        let expected = match (query, values[9 + query as usize]) {
+            (2, 3) => 11,
+            (_, v) => v + 2,
+        };
+        assert_eq!(reply, expected, "stock mutation mismatch at {query}");
+    }
+}
