@@ -279,46 +279,46 @@ lib.lsrk	18	1	index==8	false	refused	3	if index==8: return GR_MAX_CAPSULE_TEXT
 lib.lsrk	18	1	==	!=	refused	5	if index==8: return GR_MAX_CAPSULE_TEXT
 lib.lsrk	18	1	index==8	true	refused	9	if index==8: return GR_MAX_CAPSULE_TEXT
 lib.lsrk	18	3	8	9	refused	5	if index==8: return GR_MAX_CAPSULE_TEXT
-payload.lsrk	7	1	kind<=2 or kind==5	false	refused	5	if kind<=2 or kind==5:
-payload.lsrk	11	1	kind==2	false	refused	5	if kind==2:
-payload.lsrk	11	1	kind==2	true	refused	8	if kind==2:
-payload.lsrk	14	1	==	!=	refused	6	if kind==4 or kind==5:
-payload.lsrk	14	1	==	!=	refused	6	if kind==4 or kind==5:
-payload.lsrk	14	1	kind==4 or kind==5	true	refused	3	if kind==4 or kind==5:
+payload.lsrk	7	1	kind<=2 or kind==5	true	refused	8	if kind<=2 or kind==5:
+payload.lsrk	7	1	kind<=2 or kind==5	false	refused	6	if kind<=2 or kind==5:
+payload.lsrk	11	1	kind==2	true	refused	5	if kind==2:
+payload.lsrk	11	1	kind==2	false	refused	4	if kind==2:
+payload.lsrk	14	1	==	!=	refused	8	if kind==4 or kind==5:
+payload.lsrk	14	1	==	!=	refused	7	if kind==4 or kind==5:
+payload.lsrk	14	1	or	and	refused	9	if kind==4 or kind==5:
+payload.lsrk	17	1	kind==6	false	refused	8	if kind==6:
 payload.lsrk	17	1	==	!=	refused	4	if kind==6:
-payload.lsrk	17	1	kind==6	false	refused	2	if kind==6:
-payload.lsrk	20	1	kind==7	true	refused	5	if kind==7:
+payload.lsrk	17	1	kind==6	true	refused	10	if kind==6:
 payload.lsrk	20	1	==	!=	refused	4	if kind==7:
-payload.lsrk	23	1	or	and	refused	4	if kind==3 or kind==7:
-payload.lsrk	23	1	kind==3 or kind==7	false	refused	5	if kind==3 or kind==7:
-payload.lsrk	23	1	kind==3 or kind==7	true	refused	4	if kind==3 or kind==7:
-payload.lsrk	31	1	row.ray!=0	false	refused	7	if row.ray!=0:
-payload.lsrk	31	1	!=	==	refused	3	if row.ray!=0:
-payload.lsrk	46	1	q.code==2	true	refused	4	if q.code==2:
-payload.lsrk	46	1	q.code==2	false	refused	7	if q.code==2:
-payload.lsrk	47	1	==	!=	refused	9	if src.read_u32_le(start+9)==4 or q.at>start+13: q.code=9
-payload.lsrk	47	1	>	>=	refused	8	if src.read_u32_le(start+9)==4 or q.at>start+13: q.code=9
-payload.lsrk	47	1	src.read_u32_le(start+9)==4 or q.at>start+13	false	refused	4	if src.read_u32_le(start+9)==4 or q.at>start+13: q.code=9
-payload.lsrk	48	1	>=	>	refused	7	if q.code>=5 and q.code<=7:
-payload.lsrk	48	1	<=	<	refused	8	if q.code>=5 and q.code<=7:
-payload.lsrk	48	1	q.code>=5 and q.code<=7	false	refused	7	if q.code>=5 and q.code<=7:
-payload.lsrk	51	1	q.code==5	true	refused	7	if q.code==5: q.ty=17533732182600729999
-payload.lsrk	51	1	==	!=	refused	3	if q.code==5: q.ty=17533732182600729999
-payload.lsrk	52	1	==	!=	refused	3	if q.code==6: q.ty=230576590181802929
-payload.lsrk	52	1	q.code==6	true	refused	4	if q.code==6: q.ty=230576590181802929
+payload.lsrk	20	1	kind==7	false	refused	5	if kind==7:
+payload.lsrk	23	1	kind==3 or kind==7	true	refused	3	if kind==3 or kind==7:
+payload.lsrk	23	1	==	!=	refused	5	if kind==3 or kind==7:
+payload.lsrk	31	1	row.ray!=0	true	refused	1	if row.ray!=0:
+payload.lsrk	31	1	row.ray!=0	false	refused	5	if row.ray!=0:
+payload.lsrk	46	1	q.code==2	true	refused	1	if q.code==2:
+payload.lsrk	47	1	==	!=	refused	6	if src.read_u32_le(start+9)==4 or q.at>start+13: q.code=9
+payload.lsrk	47	1	>	>=	refused	7	if src.read_u32_le(start+9)==4 or q.at>start+13: q.code=9
+payload.lsrk	47	1	src.read_u32_le(start+9)==4 or q.at>start+13	true	refused	16	if src.read_u32_le(start+9)==4 or q.at>start+13: q.code=9
+payload.lsrk	48	1	>=	>	refused	9	if q.code>=5 and q.code<=7:
+payload.lsrk	48	1	<=	<	refused	7	if q.code>=5 and q.code<=7:
+payload.lsrk	48	1	q.code>=5 and q.code<=7	true	refused	5	if q.code>=5 and q.code<=7:
+payload.lsrk	48	1	q.code>=5 and q.code<=7	false	refused	4	if q.code>=5 and q.code<=7:
+payload.lsrk	51	1	q.code==5	true	refused	8	if q.code==5: q.ty=17533732182600729999
+payload.lsrk	51	1	==	!=	refused	5	if q.code==5: q.ty=17533732182600729999
+payload.lsrk	52	1	==	!=	refused	1	if q.code==6: q.ty=230576590181802929
 payload.lsrk	52	1	q.code==6	false	refused	3	if q.code==6: q.ty=230576590181802929
+payload.lsrk	52	1	q.code==6	true	refused	6	if q.code==6: q.ty=230576590181802929
 payload.lsrk	61	1	offset>src.len	false	refused	5	if offset>src.len:
-payload.lsrk	61	1	>	>=	refused	7	if offset>src.len:
-payload.lsrk	65	1	and	or	refused	8	if offset==12 and count>src.len-offset:
-payload.lsrk	65	1	offset==12 and count>src.len-offset	true	refused	2	if offset==12 and count>src.len-offset:
-payload.lsrk	65	1	==	!=	refused	2	if offset==12 and count>src.len-offset:
-payload.lsrk	65	1	>	>=	refused	4	if offset==12 and count>src.len-offset:
-payload.lsrk	71	1	state.left==0	true	refused	4	if state.left==0: break
-payload.lsrk	73	1	not gc_events_event(src:, edit r:, slots: contacts)	false	refused	7	if not gc_events_event(src:, edit r:, slots: contacts): return gr_payload_error(src:, start:, reader: r, state:)
-payload.lsrk	73	1	not gc_events_event(src:, edit r:, slots: contacts)	true	refused	3	if not gc_events_event(src:, edit r:, slots: contacts): return gr_payload_error(src:, start:, reader: r, state:)
-payload.lsrk	78	1	and	or	refused	7	if state.left==0 and state.at!=src.len: state.code=8
-payload.lsrk	78	1	state.left==0 and state.at!=src.len	true	refused	4	if state.left==0 and state.at!=src.len: state.code=8
-payload.lsrk	78	1	!=	==	refused	9	if state.left==0 and state.at!=src.len: state.code=8
+payload.lsrk	61	1	>	>=	refused	1	if offset>src.len:
+payload.lsrk	65	1	and	or	refused	6	if check_count and offset==12 and count>src.len-offset:
+payload.lsrk	65	1	and	or	refused	3	if check_count and offset==12 and count>src.len-offset:
+payload.lsrk	65	1	check_count and offset==12 and count>src.len-offset	true	refused	5	if check_count and offset==12 and count>src.len-offset:
+payload.lsrk	65	1	==	!=	refused	5	if check_count and offset==12 and count>src.len-offset:
+payload.lsrk	65	1	>	>=	refused	21	if check_count and offset==12 and count>src.len-offset:
+payload.lsrk	73	1	not gc_events_event(src:, edit r:, slots: contacts)	false	refused	9	if not gc_events_event(src:, edit r:, slots: contacts): return gr_payload_error(src:, start:, reader: r, state:)
+payload.lsrk	73	1	not gc_events_event(src:, edit r:, slots: contacts)	true	refused	1	if not gc_events_event(src:, edit r:, slots: contacts): return gr_payload_error(src:, start:, reader: r, state:)
+payload.lsrk	78	1	state.left==0 and state.at!=src.len	true	refused	3	if state.left==0 and state.at!=src.len: state.code=8
+payload.lsrk	78	1	!=	==	refused	1	if state.left==0 and state.at!=src.len: state.code=8
 recorder.lsrk	5	1	latched!=0	true	refused	8	if latched!=0: return latched
 recorder.lsrk	7	1	not same	true	refused	7	if not same: return 960
 recorder.lsrk	7	1	not	(removed)	refused	3	if not same: return 960
