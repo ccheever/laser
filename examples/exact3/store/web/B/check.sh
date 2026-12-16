@@ -3,7 +3,7 @@ set -euo pipefail
 if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
     source "$LANE_ROOT/lane-env.sh"
 fi
-cd "$(dirname "$0")"
+cd "$(dirname "${BASH_SOURCE[0]}")"
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
     CARGO_TARGET_DIR=$(mktemp -d)
 fi

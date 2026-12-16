@@ -58,39 +58,6 @@ def integrated(tree, d, run, env):
     return dict(targets=targets, cases=sorted(cases))
 
 
-def controls(d, run, env):
-    import subprocess as sp
-    # Mutate generated Rust in scratch only. Avoid a non-advancing
-    # successful cursor by using the ABI's actual exhaustion result.
-    text = (d/"rows.rs").read_text()
-    entries = re.findall(r"^pub fn (sw_rows_\w+)\(", text, re.M)
-    adapter = Path("oracle/adapter/rows.rs").read_text()
-    assert set(entries) == set(re.findall(r"k::(sw_rows_\w+)\(", adapter))
-    result = []
-    for entry in [None] + entries:
-        binding = d / "control.rs"
-        source = text
-        if entry:
-            value = "u32::MAX" if entry in ["sw_rows_at", "sw_rows_next", "sw_rows_seek"] else "Default::default()"
-            start = text.index("{", text.index("pub fn " + entry + "("))
-            end = text.index("\n}", start)
-            source = text[:start] + "{ Ok(" + value + ")" + text[end:]
-        binding.write_text(source)
-        env["ROW_BINDINGS"] = str(binding)
-        exe = d / "control"
-        run("rung3", "rustc", "--edition=2021", "--test", "oracle/adapter/control.rs",
-            "-Lnative="+str(d), "-lstatic=rows", "-o", exe)
-        if entry is None:
-            assert "test agreement ... ok" in run("rung3", exe)
-        else:
-            p = sp.run([exe], capture_output=True, timeout=30)
-            assert p.returncode and b"test agreement ... FAILED" in p.stdout, entry
-            result.append(entry)
-    print("Refused adapter bypasses", len(result), flush=True)
-    env["ROW_BINDINGS"] = str(d/"rows.rs")
-    return result
-
-
 def answers(log):
     # The ignored table also prints timings. Keep all deterministic lines,
     # including work counts, refused laws and measured live/peak bytes.

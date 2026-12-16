@@ -11,7 +11,8 @@ import shutil
 import subprocess as sp
 import sys
 
-from integrate import comparison, controls, integrated
+from integrate import comparison, integrated
+from controls import controls
 from seeds import seeded, sweep
 
 base = Path.cwd()
@@ -148,7 +149,7 @@ def check():
         return
     proof["rung3"].update(integrated(tree, d, run, env))
     proof["rung2"]["history"] = comparison(tree, d, run, env)
-    proof["rung3"]["bypasses_refused"] = controls(d, run, env)
+    proof["rung3"].update(controls(d, run, env))
     proof["rung2"]["commands"].extend(["python3 -B oracle/seeds.py", "./check.sh sweep"])
     proof["rung2"]["seeds_refused"] = seeded(d)
     proof["rung2"]["kmutate"] = sweep(d, files, False)

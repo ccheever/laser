@@ -12,6 +12,19 @@ include!(env!("ROW_SOURCE"));
 #[path = "rows.rs"]
 mod adapter;
 
+thread_local! {
+    static SEEN: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    static NEXT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn called(bit: u32) {
+    SEEN.set(SEEN.get() | (1 << bit));
+}
+
+fn step() -> usize {
+    NEXT.replace(NEXT.get() + 1)
+}
+
 #[test]
 fn agreement() {
     let mut rust = rows::Rows::default();
@@ -67,4 +80,5 @@ fn agreement() {
         port.apply(key, value);
         assert_eq!(observe!(rust), observe!(port));
     }
+    assert_eq!(SEEN.get(), k::EXPECTED, "missing K call");
 }
