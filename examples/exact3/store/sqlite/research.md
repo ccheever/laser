@@ -268,3 +268,12 @@ runtime check stays enabled. The nine placement pairs in
 oracle/paired-3214567e.csv give medians of 4.101 ms for Rust and 5.306 ms
 for K, with zero allocated bytes. The placement operation is unchanged.
 The benchmark excludes the new transaction and message operations.
+
+The full Linux run passed 341 cases per native arm and rejected 90
+explicit changes. All 11 million generated comparisons matched. Each
+of the 37 direct entries had a witness for a bypass and a changed
+successful result. The three stock observations passed. The unmodified
+release and debug suites passed 56 and 62 tests respectively plus
+one and two separately run ignored cases. The six serial schema cases,
+including all timing assertions, passed in 949.23 seconds on CPU 76.
+The dependent checks and extra schedules retained their earlier counts.
