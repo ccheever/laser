@@ -37,5 +37,5 @@ the current seat. A slot id alone never authorizes a draw.
 
 The inherited oracle contains 156 Rust vector lines, 45 extraction lines,
 102 K replay lines, 76 benchmark lines and 154 adapter lines. These are
-scaffolding. The ledger uses the shared inventory convention of including
-each terminal empty row (4,728 rows across 4,719 physical lines).
+scaffolding. The ledger uses the brief's 4,719 physical lines.
+The shared inventory adds one empty terminal row per file.

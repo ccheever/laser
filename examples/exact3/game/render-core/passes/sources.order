@@ -1,3 +1,5 @@
+vendor/base/merge.lsrk
+vendor/passes.lsrk
 batch.lsrk
 lit.lsrk
 pixel.lsrk

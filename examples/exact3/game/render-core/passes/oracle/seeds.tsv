@@ -19,3 +19,4 @@ depth	if w>0.0: bits	if w<0.0: bits
 translation	ends[i+3]	ends[i+2]
 holds	tick and phase	tick or phase
 merge	ordinary==count and fitted==0	ordinary==count or fitted==0
+blend_order	base_merge(keys:,order: 0	base_merge(keys:,order: 1

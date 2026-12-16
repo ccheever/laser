@@ -30,3 +30,10 @@ pub fn rc_merge_depth(count,ordinary,fitted: u32, reads: bool) -> u32:
 	if reads or (fitted!=0 and fitted!=ordinary): return 1
 	if fitted==0: return 2
 	return 3
+
+// Non-spatial ordering uses depth alone. Equal keys stay in producer,
+// batch and instance traversal order. The caller retains the source rows.
+@export_abi
+pub fn rc_blend_order(keys: Slice[u64], edit order, edit scratch: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return base_merge(keys:,order: 0,edit p: order,edit work: scratch)

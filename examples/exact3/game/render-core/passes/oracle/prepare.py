@@ -95,6 +95,12 @@ def phases(s):
             order.moving.is_some_and(|x|x.1==phase),now.eq(order.batches.iter().copied())).unwrap()''')
     s=s.replace('        let (mut drawn, mut moving) = (Vec::new(), false);','''        let (mut drawn, mut moving) = (Vec::new(), false);
         let words=matrix.map(f32::to_bits);''')
+    s=splice(s,'                exact_game_core::data::shared_sort_by_key_with(&mut drawn', '            }\n            #[cfg(debug_assertions)]', '''                let keys: Vec<_> = drawn.iter().map(|row|u64::from(row.0)).collect();
+                let mut order=vec![0;drawn.len()];
+                let mut work=vec![0;drawn.len()];
+                assert!(k::rc_blend_order(&keys,&mut order,&mut work).unwrap());
+                drawn=order.into_iter().map(|i|drawn[i as usize]).collect();
+''')
     return splice(s,'                moving |= before.translation','                drawn.push((key', '''                let (a,z)=(before.translation,after.translation);
                 let ends=[a.x,a.y,a.z,z.x,z.y,z.z].map(f32::to_bits);
                 let pair=k::rc_blended_depth(&words,&ends,phase.to_bits()).unwrap();

@@ -29,3 +29,20 @@ again. Keep checked entry points for dynamic callers. Compare a
 batch operation with a single pair and the inlined Rust expression,
 including the cost of packing, the first moving bit and signed-zero
 ties. The local-only lane leaves Astra 6.3, Fable and Neon open.
+
+## Stable depth order
+
+The initial slice compares 75 non-spatial traversals with the pinned
+shared_sort_by_key, including equal, descending and seeded duplicate keys.
+The same-depth tie must preserve traversal order. The K implementation
+borrows the unmodified base 007 merge utility. Two u32 work arrays and
+one u64 key array cost 16 bytes per instance, plus the result rows. The
+adapter allocates those arrays on a cache miss. Its spatial path still
+needs canonical owner comparison. See oracle/vectors.txt for the complete
+permutations. The scratch provider copy in vendor/passes.lsrk is identical
+to the lead's contract. No schema was generated.
+
+The new baseline uses the same depth-key workload as the original run
+above. The paired median change is +16.44% versus shipping (+16.37 to
++21.60) and −2.09% versus flat Rust (−2.18 to −1.92). The likely costs of
+packing and crossing the ABI remain unmeasured. Keep shipping Rust.

@@ -8,6 +8,27 @@ fn row(name: &str, v: Vec<u32>) {
     println!()
 }
 fn main() {
+    let mut seed = 0x57ab1eu32;
+    for n in [0, 1, 2, 3, 4, 5, 9, 13, 16, 17, 31, 32, 33, 63, 64] {
+        for style in 0..5 {
+            let mut data = vec![n];
+            let mut rows: Vec<_> = (0..n).map(|i| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let key = match style {
+                    0 => i,
+                    1 => u32::MAX - i,
+                    2 => seed % 4,
+                    3 => 0x80000000,
+                    _ => seed,
+                };
+                data.push(key);
+                (key, i)
+            }).collect();
+            exact_game_core::data::shared_sort_by_key(&mut rows, |d| d.0 as u64);
+            data.extend(rows.iter().map(|row| row.1));
+            row("blend_order", data);
+        }
+    }
     for i in 0..64u32 {
         let bit = |n: u32| i & (1 << n) != 0;
         let b = CheckedBatch {

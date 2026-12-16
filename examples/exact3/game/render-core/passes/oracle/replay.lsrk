@@ -100,3 +100,21 @@ fn rc_case_depth(v: Slice[u8]) -> bool:
 	if rc_merge_depth(count: 3,ordinary: 2,fitted: 2,reads: true)!=1: return false
 	if rc_merge_depth(count: 3,ordinary: 2,fitted: 0,reads: false)!=2: return false
 	return rc_merge_depth(count: 3,ordinary: 2,fitted: 2,reads: false)==3
+
+fn rc_case_blend_order(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=v.read_u32_le(0)
+	var keys: FixedArray[u64,64]=fixed_new()
+	var order: FixedArray[u32,64]=fixed_new()
+	var work: FixedArray[u32,64]=fixed_new()
+	for i in 0..<n: keys[i]=as_u64(v.read_u32_le(4+i*4))
+	let input=keys.as_slice().take(n)
+	if n!=0:
+		order[0]=100
+		if rc_blend_order(keys: input,edit order: order.as_mut_slice().take_mut(n-1),edit scratch: work.as_mut_slice()): return false
+		if rc_blend_order(keys: input,edit order: order.as_mut_slice(),edit scratch: work.as_mut_slice().take_mut(n-1)): return false
+		if order[0]!=100: return false
+	if not rc_blend_order(keys: input,edit order: order.as_mut_slice().take_mut(n),edit scratch: work.as_mut_slice().take_mut(n)): return false
+	for i in 0..<n:
+		if order[i]!=v.read_u32_le(4+(n+i)*4): return false
+	return true
