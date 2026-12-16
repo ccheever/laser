@@ -27,3 +27,4 @@ axis_short	if m.len<16 or r>3: return false	if m.len<16 or r>3: return true
 surface_only	if query[8]==2: return 0	if false: return 0
 schema_offset	code=code*10+	code=code*11+
 list_separator	src: b", ")	src: b". ")
+zero_divisor	return 274	return 272

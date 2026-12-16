@@ -85,7 +85,8 @@ pub fn rc_view_build(src: Slice[u32], edit m: Slice[u32]) -> u32:
 			t.x=rc_away(t.x/step)*step
 			t.y=rc_away(t.y/step)*step
 		if src[36]!=0:
-			if width==0 or height==0 or src[31]<width or src[32]<height: return 272
+			if src[31]<width or src[32]<height: return 272
+			if width==0 or height==0: return 274
 			var k=src[31]/width
 			if src[32]/height<k: k=src[32]/height
 			m[18]=width*k

@@ -339,6 +339,12 @@ pub fn test_rc_values_receipt_limits() -> bool:
 	if rc_receipt_part(tag: 8,bits: 0,size: 0,edit dst: dst.as_mut_slice())!=0: return false
 	if rc_receipt_part(tag: 7,bits: 0x7ff8000000000001,size: 0,edit dst: dst.as_mut_slice())!=9: return false
 	if dst[0]!=7 or dst.as_slice().read_u64_le(1)!=0x7ff8000000000001: return false
+	for tag in 3..<7:
+		if tag!=3 and tag!=6: continue
+		for offset in 0..<3:
+			let size=as_u64(0xffffffff)+as_u64(offset)
+			if rc_receipt_part(tag:,bits: 0,size:,edit dst: dst.as_mut_slice())!=261: return false
+			if as_u32(dst[0])!=tag or as_u64(dst.as_slice().read_u32_le(1))!=(size&0xffffffff): return false
 	if rc_receipt_part(tag: 3,bits: 0,size: 4294967297,edit dst: dst.as_mut_slice())!=261: return false
 	return dst[0]==3 and dst.as_slice().read_u32_le(1)==1
 

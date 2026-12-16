@@ -26,6 +26,7 @@ fn lens_failure(code:u32, c:&[u32])->! {
         (5,_)=>("shift.y",14,"a finite shift.y offset"),
         _=>unreachable!(),
     };
+    if cfg!(all(target_arch="wasm32",not(debug_assertions))) { panic!("E0001") }
     panic!("lens {field}={}: use {repair}",f32::from_bits(c[i]))
 }
 
@@ -45,6 +46,7 @@ impl ViewMath{
             0=>(),
             272=>crate::refusal::raise_pixel_fit(crate::refusal::pixel_fit(req[34],req[35],req[31],req[32])),
             273=>crate::refusal::pixel_perspective(),
+            274=>panic!("attempt to divide by zero"),
             code @ 2..=5=>lens_failure(code,&req),
             code @ 12..=15=>lens_failure(code-10,&req[15..]),
             22..=25=>{camera_at(now,before,phase);unreachable!()},
