@@ -18,3 +18,4 @@ front.lsrk
 host.lsrk
 route.lsrk
 pictures.lsrk
+queries.lsrk

@@ -96,4 +96,67 @@ mod owners {
             }
         }
     }
+    use std::collections::BTreeMap;
+    // FORMAT SNAPSHOTS
+    #[test]
+    fn usage_snapshots(){
+        for supported in [0,1]{
+            for usage in [1,2,4]{
+                for (needed,sample) in [(1024,1),(2048,1),(0,4),(0,8)]{
+                    for code in [0,-4]{
+                        let none=u32::MAX as u64;
+                        let mut q=[0u64;100];
+                        q[0]=1;q[12]=27;q[13]=2;q[14]=code as u32 as u64;
+                        q[31]=9;q[32]=2;q[33]=17;q[35]=3;
+                        q[37..54].copy_from_slice(&[9,22,17,29,37,none,none,none,1,0,0,0,0,0,usage,needed,sample]);
+                        q[54..64].fill(99);
+                        q[64..76].copy_from_slice(&[37,1,17,1024,11,5,512,256,3,6,1<<40,supported]);
+                        q[76..88].copy_from_slice(&[37,2,17,1024,11,1,384,192,9,7,1<<33,1]);
+                        q[88..].copy_from_slice(&[44,1,32,2048,45,9,128,64,5,4,1<<32,1]);
+                        let mut table=Formats::default();
+                        for row in q[64..].chunks_exact(12){
+                            let f=vk::Format::from_raw(row[0] as i32);
+                            let u=vk::ImageUsageFlags::from_raw(row[1] as u32);
+                            table.features.insert(f,vk::FormatProperties{
+                                linear_tiling_features:vk::FormatFeatureFlags::from_raw(row[2] as u32),
+                                optimal_tiling_features:vk::FormatFeatureFlags::from_raw(row[3] as u32),
+                                buffer_features:vk::FormatFeatureFlags::from_raw(row[4] as u32),
+                            });
+                            if row[11]!=0{
+                                table.images.insert((f,u),vk::ImageFormatProperties{
+                                    sample_counts:vk::SampleCountFlags::from_raw(row[5] as u32),
+                                    max_extent:vk::Extent3D{width:row[6] as u32,height:row[7] as u32,depth:1},
+                                    max_array_layers:row[8] as u32,max_mip_levels:row[9] as u32,max_resource_size:row[10],
+                                });
+                            }
+                        }
+                        let mut e=q;e[54..64].fill(0);
+                        let f=vk::Format::R8G8B8A8_UNORM;
+                        let u=vk::ImageUsageFlags::from_raw(usage as u32);
+                        let mut status=2;
+                        {
+                            let a=table.features[&f];
+                            e[54..57].copy_from_slice(&[a.linear_tiling_features.as_raw() as u64,
+                                table.optimal(f).as_raw() as u64,a.buffer_features.as_raw() as u64]);
+                        }
+                        if let Some(b)=table.images.get(&(f,u)){
+                            e[57..64].copy_from_slice(&[b.sample_counts.as_raw() as u64,b.max_extent.width as u64,
+                                b.max_extent.height as u64,b.max_array_layers as u64,b.max_mip_levels as u64,b.max_resource_size,1]);
+                            if table.optimal(f).contains(vk::FormatFeatureFlags::from_raw(needed as u32))
+                                && b.sample_counts.intersects(vk::SampleCountFlags::from_raw(sample as u32)){
+                                let cx=Rc::new(ffi::Context);
+                                let mut s=Surface{chain:None,retired:None,native:Rc::new(ffi::NativeSurface),size:Size{width:17,height:29},
+                                    format:Format::Rgba8Unorm,convert:false,status:SurfaceStatus::Rebuild,read:None};
+                                if s.replace(&cx,s.size,&ffi::Configuration(17,code)).is_ok(){
+                                    e[42]=s.chain.unwrap().chain.0 as u64;e[46]=3;status=0
+                                }else{super::wsi::observe(&mut e)}
+                                e[45]=s.status as u64;
+                            }
+                        }
+                        compare!(gv_windows_probe,q,e,status);
+                    }
+                }
+            }
+        }
+    }
 }

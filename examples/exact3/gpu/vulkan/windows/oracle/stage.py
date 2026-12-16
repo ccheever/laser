@@ -47,6 +47,8 @@ def stage(crate):
         timing=(support/"timing_script.rs").read_text()
         boundary="mod timing {"+timing[:timing.index("#[test]")]+"} use timing::TimingScript;\n"+boundary
         present=(src.parent/"present.rs").read_text()
+        limits=(src.parent/"preflight/limits.rs").read_text()
+        body=body.replace("// FORMAT SNAPSHOTS",limits[limits.index("#[derive(Default)]"):limits.index("const VERTEX_FORMATS")])
         body=body.replace("// SURFACE ROWS",present[present.index("struct Slot {"):present.index("#[derive(Clone, Copy)]\npub(super) struct Picture")])
         body=body.replace("// SLOT ACQUIRE",present[present.index("    fn acquire("):present.index("    // The queue idle")])
         body=body.replace("// REPLACE SURFACE",present[present.index("    fn replace("):present.index("    pub fn touched(")])

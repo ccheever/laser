@@ -62,6 +62,8 @@ def campaigns(old):
         deps = {'surface.lsrk':['windows.lsrk'],'window.lsrk':['effects.lsrk'],'draw.lsrk':['effects.lsrk'],'xlib.lsrk':['effects.lsrk']}.get(unit,[])
         if b'gv_windows_outcome(' in files[unit] and unit!='route.lsrk':
             deps=['route.lsrk']
+        if unit=='queries.lsrk':
+            deps=['live.lsrk','route.lsrk']
         inputs = {k:files[k] for k in [unit,*deps]}
         inputs.update({p:v for p,v in imports.items() if p.encode() in b''.join(inputs.values())})
         if 'native_result.lsrk' in inputs:
@@ -69,8 +71,9 @@ def campaigns(old):
         inputs['tests'] = faults.test_exports(tests)
         inputs['wasm.cjs'] = Path('../oracle/wasm.cjs').read_bytes()
         cmds = faults.commands("cat " + " ".join([*deps,unit] if unit in ("window.lsrk","draw.lsrk","xlib.lsrk") else [unit,*deps]) + " tests > mutated.lsrk && ")
-        if deps==['route.lsrk']:
-            cmds = faults.commands(f"(grep -h '^from ' {unit} route.lsrk | sort -u && grep -hv '^from ' {unit} route.lsrk && cat tests) > mutated.lsrk && ")
+        if 'route.lsrk' in deps:
+            group=' '.join([unit,*deps])
+            cmds = faults.commands(f"(grep -h '^from ' {group} | sort -u && grep -hv '^from ' {group} && cat tests) > mutated.lsrk && ")
         cache = scratch/(unit+'.json')
         prior = json.loads(cache.read_text()) if cache.exists() else old.get(unit)
         if prior and faults.matches(key, prior, inputs, cmds):
