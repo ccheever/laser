@@ -23,6 +23,9 @@ and protocol routes. The shared record alone cannot supply those bytes.
 A manifest backend rejection without a pull-parser error tag has no
 equivalent serde diagnostic. The adapter refuses publication in that case.
 
-The other open rows need BufferSet and Buffer alternate sequence/object
-forms with serde error offsets and formatter results with the original
-path and span or failure.
+Fmt consumes XcliFormatCompletion with slot 1 retaining a diagnostic.
+The span loan uses line, col, end_col and source_id in Contract order.
+The format_source_at provider and the diagnostic display and JSON
+materialization remain external. No new fields are needed for this call.
+
+The overlay row still needs exact serde rejection offsets.

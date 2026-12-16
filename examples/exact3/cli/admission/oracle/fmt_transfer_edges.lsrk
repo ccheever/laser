@@ -1,0 +1,23 @@
+pub fn test_xcli_format_completion() -> bool:
+	facets fuel
+	let b=b"....\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x05\x00\x00\x00\x07\x00\x00\x00"
+	var info: FixedArray[u32,9]=fixed_new()
+	var row=XcliFormatCompletion(formatted: 0,diagnostic: 1,source: 4,span: 8)
+	if xcli_format_completion(row:,b:,edit info: info.as_mut_slice()): return false
+	info[0]=1
+	info[4]=1
+	for n in 0..<b.len:
+		if xcli_format_completion(row:,b: b.take(n),edit info: info.as_mut_slice()): return false
+	if not xcli_format_completion(row:,b:,edit info: info.as_mut_slice()): return false
+	if info[0]!=3 or info[4]!=1 or info[5]!=1 or info[6]!=2 or info[7]!=3 or info[8]!=5: return false
+	info[0]=1
+	row.source=0
+	if not xcli_format_completion(row:,b:,edit info: info.as_mut_slice()) or info[5]!=0: return false
+	info[0]=1
+	row.formatted=4
+	if xcli_format_completion(row:,b:,edit info: info.as_mut_slice()): return false
+	row.span=0
+	row.diagnostic=0
+	if xcli_format_completion(row:,b: b.take(7),edit info: info.as_mut_slice()): return false
+	if not xcli_format_completion(row:,b: b.take(8),edit info: info.as_mut_slice()): return false
+	return info[0]==2 and info[4]==1 and info[5]==0 and info[6]==0 and info[7]==0 and info[8]==0

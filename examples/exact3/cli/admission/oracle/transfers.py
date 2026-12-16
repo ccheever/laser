@@ -40,5 +40,5 @@ def check(name, sweep):
         return subprocess.call(command,cwd=tmp,shell=True)
 
 if __name__=='__main__':
-    for group in (sys.argv[1:] or ['check','module']):
+    for group in (sys.argv[1:] or ['check','module','fmt']):
         if check(group,os.getenv('XCLI_SWEEP')): sys.exit(1)

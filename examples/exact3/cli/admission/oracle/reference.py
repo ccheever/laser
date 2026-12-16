@@ -5,7 +5,7 @@ import json, os, shutil
 def install(oracle,target):
     source=target.read_text()
     tests=source[source.index('#[cfg(test)]'):]
-    target.write_text((oracle/'adapter/fmt.rs').read_text()+'\n'+tests)
+    target.write_text((oracle/'adapter/loan.rs').read_text()+'\n'+(oracle/'adapter/fmt.rs').read_text()+'\n'+tests)
 
 def compare(run,oracle,w,capture=False):
     parse=Path('parse/oracle/adapter/parse.rs').read_text()
