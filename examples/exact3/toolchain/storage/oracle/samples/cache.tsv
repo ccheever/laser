@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+storage/cache.lsrk	7	1	>	>=	SURVIVED	11	requires id>0
+storage/cache.lsrk	9	1	(v[1]&73)!=0	false	refused	1	if (v[1]&73)!=0: mode=1
+storage/cache.lsrk	9	1	(v[1]&73)!=0	true	refused	1	if (v[1]&73)!=0: mode=1
+storage/cache.lsrk	18	1	held.len!=8 or pinned.len!=8	true	refused	1	if held.len!=8 or pinned.len!=8: return false
+storage/cache.lsrk	18	1	false	true	refused	1	if held.len!=8 or pinned.len!=8: return false
+storage/cache.lsrk	20	1	!=	==	refused	1	if held[6]!=pinned[6] or held[7]!=pinned[7]: id=2
+storage/cache.lsrk	20	1	or	and	refused	1	if held[6]!=pinned[6] or held[7]!=pinned[7]: id=2
+storage/cache.lsrk	20	1	!=	==	refused	1	if held[6]!=pinned[6] or held[7]!=pinned[7]: id=2
+storage/cache.lsrk	20	1	held[6]!=pinned[6] or held[7]!=pinned[7]	false	refused	1	if held[6]!=pinned[6] or held[7]!=pinned[7]: id=2
+storage/cache.lsrk	27	1	>	>=	refused	1	return valid and elapsed>3600 and name.len>=6 and name[0]==46 and name.eq_at(name.len-6,b".stage")
+storage/cache.lsrk	27	1	and	or	refused	1	return valid and elapsed>3600 and name.len>=6 and name[0]==46 and name.eq_at(name.len-6,b".stage")
+storage/cache.lsrk	27	1	and	or	refused	1	return valid and elapsed>3600 and name.len>=6 and name[0]==46 and name.eq_at(name.len-6,b".stage")
+storage/cache.lsrk	27	1	>=	>	refused	1	return valid and elapsed>3600 and name.len>=6 and name[0]==46 and name.eq_at(name.len-6,b".stage")
+storage/cache.lsrk	27	1	and	or	refused	1	return valid and elapsed>3600 and name.len>=6 and name[0]==46 and name.eq_at(name.len-6,b".stage")
+storage/cache.lsrk	31	1	executable	true	refused	1	if executable: return 493
+storage/cache.lsrk	36	1	<	<=	refused	1	if dst.len<2: return false
+storage/cache.lsrk	36	1	dst.len<2	false	refused	1	if dst.len<2: return false
+storage/cache.lsrk	36	1	dst.len<2	true	refused	1	if dst.len<2: return false
+storage/cache.lsrk	36	1	false	true	refused	1	if dst.len<2: return false
+storage/cache.lsrk	39	1	r<0	false	refused	1	if r<0:
+storage/cache.lsrk	50	1	p>b.len or b.len-p<4	true	refused	1	if p>b.len or b.len-p<4: return 0xffffffff
+storage/cache.lsrk	50	1	p>b.len or b.len-p<4	false	refused	1	if p>b.len or b.len-p<4: return 0xffffffff
+storage/cache.lsrk	50	1	>	>=	SURVIVED	9	if p>b.len or b.len-p<4: return 0xffffffff
+storage/cache.lsrk	52	1	>	>=	refused	1	if n>b.len-p-4: return 0xffffffff
+storage/cache.lsrk	52	1	n>b.len-p-4	false	refused	1	if n>b.len-p-4: return 0xffffffff
+storage/cache.lsrk	61	1	<	<=	refused	1	while a<held.len:
+storage/cache.lsrk	63	1	x==0xffffffff	true	refused	1	if x==0xffffffff: return 0xffffffffffffffff
+storage/cache.lsrk	64	1	==	!=	refused	1	if b==pinned.len: return 0x100000000|as_u64(a)
+storage/cache.lsrk	64	1	b==pinned.len	true	refused	1	if b==pinned.len: return 0x100000000|as_u64(a)
+storage/cache.lsrk	64	1	b==pinned.len	false	refused	1	if b==pinned.len: return 0x100000000|as_u64(a)
+storage/cache.lsrk	66	1	==	!=	refused	1	if y==0xffffffff: return 0xffffffffffffffff
+storage/cache.lsrk	66	1	y==0xffffffff	false	refused	1	if y==0xffffffff: return 0xffffffffffffffff
+storage/cache.lsrk	68	1	cmp<0	true	refused	1	if cmp<0: return 0x100000000|as_u64(a)
+storage/cache.lsrk	69	1	>	>=	refused	1	if cmp>0:
+storage/cache.lsrk	69	1	cmp>0	true	refused	1	if cmp>0:
+storage/cache.lsrk	70	1	==	!=	refused	1	if absent==0: absent=0x200000000|as_u64(b)
+storage/cache.lsrk	70	1	absent==0	true	refused	1	if absent==0: absent=0x200000000|as_u64(b)
+storage/cache.lsrk	70	1	absent==0	false	refused	1	if absent==0: absent=0x200000000|as_u64(b)
+storage/cache.lsrk	74	1	==	!=	refused	1	if b<pinned.len and absent==0: return 0x200000000|as_u64(b)
+storage/cache.lsrk	74	1	b<pinned.len and absent==0	true	refused	1	if b<pinned.len and absent==0: return 0x200000000|as_u64(b)

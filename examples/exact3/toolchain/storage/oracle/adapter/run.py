@@ -28,12 +28,41 @@ marker_bound marker_encode marker_decode cache_digest
 """.split()}
 
 
+def check_overlay(path=None):
+    reviewed = json.loads((HERE/'adapter/reviewed.json').read_text())
+    overlay = path or HERE/'overlay.py'
+    if hashlib.sha256(overlay.read_bytes()).hexdigest()!=reviewed.pop('overlay.py'):
+        raise ValueError('changed storage overlay.py')
+    return reviewed
+
+
+def overlay_control(work,base):
+    # Keep the K call but return the original located body. Confirm
+    # this concrete generator edit fails the same pre-install gate.
+    stock = (base/'src/local.rs').read_text()
+    begin = stock.index('{',stock.index('pub fn located('))
+    body = stock[begin+1:stock.index('\n}',begin)]
+    source = (HERE/'overlay.py').read_text()
+    call = 'crate::xtc::xtc_local_located(origin.as_bytes()).unwrap()'
+    assert source.count(call)==1
+    altered = source.replace(call,'let _ = '+call+';'+json.dumps(body)[1:-1].replace(chr(39),chr(92)+chr(39)))
+    compile(altered,'overlay.py','exec')
+    test = work/'fallback-overlay.py'
+    test.write_text(altered)
+    try:
+        check_overlay(test)
+    except ValueError as error:
+        assert str(error)=='changed storage overlay.py'
+        return True
+    raise AssertionError('overlay fallback accepted')
+
+
 def bind(work, base):
+    reviewed = check_overlay()
     src = base/'src'
     install(base)
     # A Rust fallback in a caller can preserve both the result and call
     # log. Check the actual emitted callers, including unexercised paths.
-    reviewed = json.loads((HERE/'adapter/reviewed.json').read_text())
     assert set(reviewed)=={'local.rs','cache.rs','installer.rs','xtc_storage.rs','xtc_resolver.rs'}
     for file,digest in reviewed.items():
         assert hashlib.sha256((src/file).read_bytes()).hexdigest()==digest, 'changed storage caller '+file
@@ -70,7 +99,9 @@ fn xtc_call_log(name:&str) {
     (src/'xtc.rs').write_text(bindings)
     # The lead's per-entry early-return control links a library named xtc.
     shutil.copyfile(work/'libstorage.a', work/'libxtc.a')
-    return fingerprint, probe(work, src/'xtc.rs', ENTRIES, fingerprint)
+    controls = probe(work, src/'xtc.rs', ENTRIES, fingerprint)
+    controls['overlay_sha256']=hashlib.sha256((HERE/'overlay.py').read_bytes()).hexdigest()
+    return fingerprint, controls
 
 
 def suite(work, tree, package, leg, env, fingerprint):
@@ -113,6 +144,43 @@ def integrated(work, report):
         run_suites(work,report)
 
 
+def settle(work,tree,leg,env,fingerprint):
+    # Keep the supplemental call counts separate from the unmodified
+    # test inventory. Both builds exercise the original lib.rs::settle.
+    lib = tree/'toolchain/src/lib.rs'
+    original = lib.read_bytes()
+    fixture = (HERE/'settle.rs').read_bytes()
+    data = work/(leg+'-settle.json')
+    data.unlink(missing_ok=True)
+    log = work/(leg+'-settle.log')
+    symbols = log.with_suffix('.calls')
+    symbols.write_text('')
+    cmd = ['cargo','test','--offline','--locked','-p','exact-toolchain','--lib',
+           'storage_audit_settle_without_archive','--','--exact']
+    try:
+        lib.write_bytes(original+b'\n'+fixture)
+        with log.open('w') as output:
+            r = subprocess.run(cmd,cwd=tree,env=dict(env,XTC_SYMBOLS=str(symbols),XTC_SETTLE=str(data)),
+                               stdout=output,stderr=subprocess.STDOUT)
+        assert r.returncode==0 and data.exists(),log.read_text()[-1800:]
+    finally:
+        lib.write_bytes(original)
+    answers = json.loads(data.read_text())
+    assert len(answers)==8 and answers[0] is None and all(answers[1:])
+    item = dict(leg=leg,command=' '.join(cmd),cases=len(answers),
+                answers_sha256=hashlib.sha256(data.read_bytes()).hexdigest(),
+                fixture_sha256=hashlib.sha256(fixture).hexdigest())
+    if leg=='overlay':
+        assert data.read_bytes()==(work/'stock-settle.json').read_bytes(),answers
+        hits = audit(symbols,ENTRIES,fingerprint)['symbols']
+        assert hits.get('xtc_admit_step',0)>0,hits
+        item['symbols']=hits
+    else:
+        assert not symbols.read_bytes()
+    print(leg,'supplementary settle cases',len(answers),flush=True)
+    return item
+
+
 def run_suites(work, report):
     tree = work/'workspace'
     if tree.exists(): shutil.rmtree(tree)
@@ -132,6 +200,7 @@ def run_suites(work, report):
     report['status'] = 'incomplete'
     for leg in ['stock','overlay']:
         if leg=='overlay':
+            report['overlay_fallback_rejected']=overlay_control(work,tree/'toolchain')
             fingerprint, report['binding_controls'] = bind(work,tree/'toolchain')
         for package in ['exact-toolchain','exact-cli']:
             row = suite(work,tree,package,leg,env,fingerprint)
@@ -144,6 +213,7 @@ def run_suites(work, report):
                 assert row['symbols'], 'overlay ran without K'
                 for key in ('exit','passed','failed','ignored','failures','cases_sha256'):
                     assert original[package][key]==row[key], (package,key,original[package][key],row[key])
+        report.setdefault('supplementary_settle',[]).append(settle(work,tree,leg,env,fingerprint))
     reached = {name for row in report['commands'] for name in row.get('symbols',{})}
     report['unreached'] = sorted(ENTRIES-reached)
     # The stock crate has no call to archive-free admission. All other
