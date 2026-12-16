@@ -50,3 +50,5 @@ symbols::LINKED	entry_parsers	ks_symbols_linked
 stroke::Parse	entry_parsers	ks_stroke_parse
 svg::resolve_property	geometry	ks_svg_resolve_property
 svg::dash_scale	geometry	ks_svg_dash_scale
+AnimationRange::resolver	arc_ranges	ks_range_resolver
+RangeName::opposite_zero	arc_ranges	ks_range_opposite_zero

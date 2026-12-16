@@ -161,10 +161,10 @@ corner::LINKED	callback	kernel/style/src/corner.rs	325	published
 exact_svg_parse::Affine	payload	kernel/style/src/svg/shape.rs,kernel/style/src/svg/transform.rs	314	open
 SymbolPalette	storage	kernel/style/src/style/symbols.rs,kernel/style/src/style/wide/marks.rs	305	published
 svg::MarkerRef	storage	kernel/style/src/svg/mod.rs	304	published
-AnimationRange::resolver	callback	kernel/style/src/timeline/range.rs	288	open
+AnimationRange::resolver	callback	kernel/style/src/timeline/range.rs	288	published
 RangeEdge	payload	kernel/style/src/timeline/range.rs	288	published
 RangeName::name	payload	kernel/style/src/timeline/range.rs	288	published
-RangeName::opposite_zero	callback	kernel/style/src/timeline/range.rs	288	open
+RangeName::opposite_zero	callback	kernel/style/src/timeline/range.rs	288	published
 svg::FilterFn	payload	kernel/style/src/svg/filter.rs	274	published
 BackdropFilter	storage	kernel/style/src/style/backdrop.rs,kernel/style/src/style/finite.rs	265	published
 ViewTimelineInset	payload	kernel/style/src/style/finite.rs,kernel/style/src/timeline/scroll.rs	264	published

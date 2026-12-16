@@ -528,6 +528,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### timelines
 
 - From `animation` import `ks_timeline_grammar` for `timeline::Grammar`.
+- From `arc_ranges` import `ks_range_resolver` for `AnimationRange::resolver`, `ks_range_opposite_zero` for `RangeName::opposite_zero`.
 
 ### tree
 

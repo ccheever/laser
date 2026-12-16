@@ -1111,3 +1111,22 @@ select unity. `ks_svg_dash_path` writes these segments into caller
 storage. It returns the segment count, 0xfffffffe on short buffers
 and 0xffffffff for an incomplete path. Reject those errors before
 scaling. Existing parsed paths can be measured directly.
+
+## Named range callbacks
+
+Select `arc_ranges`. Pass five words from timeline parser mode 4,
+or use `ks_range_read` inside a linked parser. `ks_range_resolver`
+accepts the whole interval, one five-word measurement per named
+call and an availability bit per call. Each measurement holds start,
+size, port, first inset and last inset as binary64 bits. A repeated
+name still consumes two calls. The low and high nibbles of the result
+identify the names in order. All ones means an error. The two output
+words hold the final start and end.
+
+For a custom source, call `ks_range_request` for edges 0 and 1 and
+answer every nonzero name. Give `ks_range_replies` the whole pair,
+then one pair per edge and a presence bit per edge. In both paths,
+`ks_range_opposite_zero` accepts the four binary64 results for min
+and max of (+0, -0) and (-0, +0), in that order. Empty input selects
+IEEE minimumNumber and maximumNumber. The resulting mask is reusable
+across the session. Reject all ones.

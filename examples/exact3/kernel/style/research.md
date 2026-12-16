@@ -2144,3 +2144,23 @@ and an exact fit exercise both bounds. The cubic from zero through
 (1,0) and (0,0) to (1999998,0) has polygon length 2000000 and chord
 1999998. Its difference is exactly the subdivision tolerance.
 The fast stage refused all forty on the revised vectors.
+
+## Named ranges and zero signs
+
+The range client records the Rust resolver's call sequence as well
+as both output bit patterns. The first generator refused every parse
+until it linked the timeline grammar. It now links before parsing.
+Ten declarations with four presence masks exercise no names, one
+name on either edge, two names, repeated names, different answers
+to the same name, absent answers and end clamping. The default K
+resolver takes measurements by call number and uses the timeline
+group's range math. Applications with a custom resolver can still
+respond separately to the two requests.
+
+Two extra cases check all sixteen sign masks, valid and invalid zero
+probes, truncated replies and absent measurements. All 42 tests pass
+native O3, ASan plus UBSan, Pilot and Node Wasm. Always using the
+first geometry failed eleven. Dropping the second input bound check
+survived with nine words because the inner function also checked
+its input. An empty measurement slice with only the second name
+available exposed the bad slice start. All forty faults now fail fast.
