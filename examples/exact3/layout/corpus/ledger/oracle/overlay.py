@@ -26,9 +26,8 @@ def install(src,original):
     }.items(): s=replace(s,name,call)
     s=s[:s.index('#[derive(Default)]\nstruct Summary')]+read('summary')+'\n'+s[s.index("/// A document's layout shape"):]
     s=s[:s.index('fn distinct(')]+s[s.index('fn path('):]
-    s=s[:s.index('            summary.shapes.push')]+s[s.index('            if set == Set::HeldOut && recoverable'):]
-    s=s.replace('summary.count(seed, family, RECOVERABLE, &document);','summary.push(&document,&digest,None);')
-    s=s.replace('summary.add(seed, family, &outcome, &document);','summary.push(&document,&digest,Some(&outcome));')
+    i=s.index("fn run(corpus:")
+    s=s[:i]+read('replay_set')+s[s.index('fn ledger_difference(',i):]
     s=s[:s.index('pub fn verify()')]+read('publication')+'\n'+s[s.index('#[cfg(test)]\nmod tests'):]
     (src/'ledger.rs').write_text(bridge['replace_methods'](s))
     s=(original/'shape.rs').read_text()
@@ -86,3 +85,20 @@ def install(src,original):
     s=s.replace('let rows = declarations(corpus);','let rows = crate::lc_ledger::declarations(corpus);')
     s=s.replace('let document = parse(html, &rows)?;', 'let document = crate::lc_ledger::parse_table(html, &rows)?;')
     p.write_text(s)
+    s=s.replace('let mut checked = 0;', 'let mut state = [0;2];').replace('let mut failures = Vec::new();','let mut failures = String::new();')
+    i=s.index('        match result {')
+    p.write_text(s[:i]+'''        let reply = crate::lc_ledger::text(128, |dst| {
+            crate::lc::lc_representatives_reply(seed.as_bytes(), result.as_ref().err().map_or("",String::as_str).as_bytes(),result.is_err(),&mut state,dst).unwrap()
+        });
+        failures.push_str(&reply);
+    }
+    if state[1]==0 { Ok(state[0] as usize) } else { Err(failures) }
+'''+s[s.index('\n}',i):])
+    s=main.read_text()
+    i=s.index('fn main()')
+    main.write_text(s[:i]+'''fn main() {
+    let result=run(&std::env::args().skip(1).collect::<Vec<_>>());
+    let code=lc::lc_main_status(if result.is_ok() {10} else {11}).unwrap();
+    if let Err(error)=result { eprintln!("{error}"); }
+    if code!=0 { std::process::exit(code); }
+'''+s[s.index('\n}',i):])

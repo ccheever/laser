@@ -67,6 +67,10 @@ def extra():
     return stats
 
 faults={
+    'stop':('if op==11: return 1','if op==11: return 0'),
+    'details':('b"expected refusal "', 'b"expected "'),
+    'finish':('if rows[8*i]==0:', 'if rows[8*i]!=0:'),
+    'replies':('if state[1]!=0:', 'if state[1]==0:'),
     'declarations':('if cmp<0:', 'if cmp>0:'),
     'winner':('return counts[a]>counts[b]','return counts[a]<counts[b]'),
     'batch':('state[3]+=state[2]-at','state[3]+=state[2]'),
@@ -125,5 +129,7 @@ else:
         path=folder.parent/'evidence.json'
         report=json.loads(path.read_text())
         report['mutations']=challenge()
+        from vendor import check_base
+        report['base']=check_base()
         report['commands']=COMMANDS
         path.write_text(json.dumps(report,indent=2)+'\n')

@@ -5,7 +5,7 @@ use crate::{
     ledger::Outcome,
     ranges::Corpus,
 };
-fn details(out: &Outcome) -> (u32, [i32; 8], &str) {
+pub(crate) fn details(out: &Outcome) -> (u32, [i32; 8], &str) {
     let mut row = [0; 8];
     let (tag, reason) = match out {
         Outcome::Matched => (0, ""),

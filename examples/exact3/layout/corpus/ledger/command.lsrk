@@ -53,3 +53,10 @@ pub fn lc_run(action: u32, payload, sequence, value: u64, failed: bool, edit sta
 	state[3]=op
 	state[0]=sequence+1
 	return size
+
+// Process boundary. Write the diagnostic before exiting with this code.
+@export_abi
+pub fn lc_main_status(op: u64) -> i32:
+	if op==10: return 0
+	if op==11: return 1
+	return -2

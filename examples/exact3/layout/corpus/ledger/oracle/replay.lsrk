@@ -427,3 +427,51 @@ pub fn test_lc_representatives_truncated_property() -> bool:
 	var ends: FixedArray[u32, 1]=fixed_new()
 	var v: FixedArray[i32, 6]=fixed_new()
 	return lc_representatives_declarations(props: p.as_slice(), boundaries: lens.as_slice(), edit x: x.as_mut_slice(), edit stack: stack.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit keys: keys.as_mut_slice(), edit ends: ends.as_mut_slice(), edit values: v.as_mut_slice())==-2
+
+pub fn test_lc_main_status() -> bool:
+	return lc_main_status(op: 11)==1 and lc_main_status(op: 10)==0 and lc_main_status(op: 1)==-2
+
+pub fn test_lc_ledger_accept() -> bool:
+	facets fuel
+	var d: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=lc_ledger_accept(seed: 17000, set_id: 0, tag: 3, recovered: false, row: b"refused\tbad", reason: b"bad", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let msg=b"seed 17000: expected refusal grid-line, got refused\tbad"
+	if d[0]!=3 or n!=as_i64(msg.len) or not dst.as_slice().eq_at(0,msg): return false
+	let a=lc_ledger_accept(seed: 6500, set_id: 1, tag: 5, recovered: true, row: b"", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if a!=0 or d[0]!=1: return false
+	let b=lc_ledger_accept(seed: 6000, set_id: 0, tag: 0, recovered: false, row: b"matched", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let line=b"6000\twrapping\tmatched\n"
+	return d[0]==2 and b==as_i64(line.len) and dst.as_slice().eq_at(0,line)
+
+pub fn test_lc_ledger_finish() -> bool:
+	facets fuel
+	var count: FixedArray[u32, 1]=fixed_new()
+	var matches: FixedArray[u64, 500]=fixed_new()
+	var rows: FixedArray[u32, 4000]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	rows[0]=5
+	rows[16]=1
+	let n=lc_ledger_finish(corpus: 1, set_id: 1, rows: rows.as_slice(), summary: b"summary\n", detail: b"secret", edit matches: matches.as_mut_slice(), edit count: count.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let expected=b"summary\n# matched seeds (first and last of each run)\n6501\t6501\n6503\t6999\n"
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected) and count[0]==498 and matches[1]==6503
+
+pub fn test_lc_representatives_reply() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 80]=fixed_new()
+	for i in 0..<3:
+		let n=lc_representatives_reply(seed: b"20", error: b"bad", failed: i!=1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<0 or (i==1 and n!=0): return false
+	return state[0]==1 and state[1]==1 and dst.as_slice().eq_at(0,b"\ncluster of seed 20: bad")
+
+pub fn test_lc_ledger_expected_reason() -> bool:
+	facets fuel
+	var d: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=lc_ledger_accept(seed: 17500, set_id: 1, tag: 3, recovered: false, row: b"refused\tgrid-line", reason: b"grid-line", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=0 or d[0]!=2: return false
+	let m=lc_ledger_accept(seed: 17500, set_id: 1, tag: 0, recovered: false, row: b"matched", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if m!=0 or d[0]!=2: return false
+	let a=lc_ledger_accept(seed: 6500, set_id: 1, tag: 3, recovered: false, row: b"refused\tother", reason: b"other", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return a==0 and d[0]==2
