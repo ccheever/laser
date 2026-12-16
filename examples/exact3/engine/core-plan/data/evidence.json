@@ -33,25 +33,87 @@
         "exit": 0
       },
       {
+        "command": "cargo test --offline --locked -p exact-core-plan --lib cp_data_vectors -- --nocapture --test-threads=1",
+        "exit": 0,
+        "passed": 5
+      },
+      {
         "command": "$LASER test replay.lsrk --json",
         "exit": 0,
-        "passed": 17,
+        "passed": 37,
         "failed": 0
+      },
+      {
+        "command": "$LASER build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node wasm.js replay.wasm 37",
+        "exit": 0,
+        "passed": 37
       },
       {
         "command": "$LASER test replay.lsrk --json",
         "exit": 1,
-        "passed": 8,
-        "failed": 9,
+        "passed": 26,
+        "failed": 11,
         "mutation": [
           "as_u64(index)*2",
           "as_u64(index)*3"
+        ]
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 34,
+        "failed": 3,
+        "mutation": [
+          "error==1 or error==2",
+          "error==3 or error==2"
+        ]
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 36,
+        "failed": 1,
+        "mutation": [
+          "d==64",
+          "d==63"
+        ]
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 36,
+        "failed": 1,
+        "mutation": [
+          "and same_held and same_reply",
+          "and same_held and not same_reply"
+        ]
+      },
+      {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 1,
+        "passed": 36,
+        "failed": 1,
+        "mutation": [
+          "separator=38",
+          "separator=63"
         ]
       }
     ],
     "3": []
   },
   "vectors": {
-    "cell": 220
+    "cell": 262,
+    "step": 3,
+    "cutoff": 16,
+    "url": 120,
+    "reserve": 8,
+    "landing": 12,
+    "table": 1,
+    "types": 196,
+    "depth": 3
   }
 }

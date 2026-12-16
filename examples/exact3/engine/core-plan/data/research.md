@@ -38,3 +38,22 @@ existing location and base declarations. The group build projects
 the same definitions from unchanged local copies. The first expanded
 replay had eight private tests and nine address batches. This is
 insufficient evidence for whole-file equivalence.
+
+## Differential results before integration
+
+The reference runner adds tests only in a disposable copy. It runs five
+probes with one test thread to preserve vector order. The 621 lines
+include one type table. The remaining 620 carry results. The 16 queue
+cases include the 12 authored cutoffs and four successful drains.
+The probe supplies the fixture's provider actions and budget. Rust
+writes the mutation slot even on a refused continuation. A successful
+continuation adds the user slot in sorted order. A denied initial
+settlement leaves the old time. Depth 64 passed and 65 failed. The 120
+redirect cases include Unicode, duplicate fragments, existing query
+strings and self redirects. The landing cases use two list layouts
+and three lengths. This does not harvest every crate fixture.
+
+All 37 test batches passed on the three native arms and wasm32.
+The five seeded changes failed 11, 3, 1, 1 and 1 batches respectively.
+The stock census failed at line 1. The wider sweep and paired adapter
+run are separate checks. No test-file ownership is claimed.
