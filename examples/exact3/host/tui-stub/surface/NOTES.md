@@ -16,3 +16,11 @@ To refresh the lead build include table before the terminal sources,
 combine their imports at the top and copy shared.lsrk beside types.lsrk
 in all scratch builds. The new image and surface functions take TermKey
 slices. Existing frame parsing and validation are unchanged.
+
+For Plan mismatch diagnostics the next joint dependency set needs
+plan/values/format.lsrk, its exact-num formatting dependencies and
+Unicode helpers available in both the production and focused joins.
+The adapter currently rebuilds a Plan value only on that error path.
+The runtime audit observed all 16 K exports through the harness.
+The default tests exercised 15, with tui_surface_mount reached by
+the separate VM harness only.

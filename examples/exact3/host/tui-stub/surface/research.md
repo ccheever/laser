@@ -274,3 +274,26 @@ The adapter currently materializes all source names and parameter IDs
 even on an early hit. Borrowing those columns for a plan generation
 would require the plan owner to manage their lifetime. No integrated
 throughput or replacement claim follows from this workload.
+
+## Final verification and ownership
+
+The group check validated 19 provider files. The final archive
+approved 966 sites and kept 431 checks. All 32 cases passed on each
+of O3, ASan/UBSan, Pilot and Wasm. The stock harvest matched the 251
+vector assertions. Seven million generated comparisons passed. All
+38 targeted faults failed a replay test. The 15 stock test names
+matched the adapted 15. The default tests called 15 K exports. The
+live harness covered all 16 including the mount filter and refused
+all 16 per-entry bypasses. See [evidence](evidence.json).
+
+The parent replay passed 82 cases per native arm. Running the parent's
+groups.joined with the root argument set to None built the seven-group
+archive and passed 78 joint probes per native arm and 78 on Wasm.
+This validates the join against the parent's existing vendors. It
+does not run all sibling checks. Its stale provider comparison still
+needs the lead's update. No Rust files were changed in the reference.
+The network feature tests were outside the offline default run.
+
+Both rows remain partial at rung 2. See [blockers](BLOCKERS.md).
+The absence of a reverse dependency was checked with locked offline
+Cargo metadata. No other crate's test suite can count at this pin.
