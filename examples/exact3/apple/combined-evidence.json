@@ -1,12 +1,20 @@
 {
   "provider_pins": {
-    "revision": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+    "revisions": {
+      "lead": "31a620780c4b0c06eb3d764921f419b799b909e1",
+      "snapshot": "31a620780c4b0c06eb3d764921f419b799b909e1",
+      "canvas": "31a620780c4b0c06eb3d764921f419b799b909e1",
+      "session": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653"
+    },
     "groups": {
+      "lead": {
+        "plan/semantics/topology.lsrk": "30773e6a4862e6c00674335999d425b44508522c65f85f61a75329d349bbe9bc"
+      },
       "snapshot": {
-        "scene/pixel_grid.lsrk": "5fd5b9f9af41feb10b5a7c29ea375e04be5fc78fdb47e50e25d32e844190af84"
+        "scene/pixel_grid.lsrk": "5217644d3c003057577cfbc65f52d8ced87d93cfbcd60922cae22c11805cd533"
       },
       "canvas": {
-        "canvas/list.lsrk": "cea79e8a5a059e099903a1239a9ae55c6d7c0fc68367350664c5e6a30103b3a5"
+        "num/text.lsrk": "7bf4f7191bc6653c1c9744fddb94b34690c4de9321bd162b94d956fe452f6225"
       },
       "session": {
         "location/url.lsrk": "3b99bf815aa0d5a56f7c28642e4a86cd995c2bcb4e66846d2b401925cc666af3",
@@ -35,10 +43,10 @@
       "verified_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "observations": {
         "vectors": 253,
-        "wasm": 275,
+        "wasm": 285,
         "native": {
           "ok": true,
-          "passed": 275,
+          "passed": 285,
           "failed": 0,
           "pilot_fuel": 200000000,
           "fuel_exhausted": 0,
@@ -48,13 +56,13 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 15400.975,
+          "elapsed_ms": 19409.266,
           "test_report_version": 2,
           "entry_errors": 0
         },
         "lean": {
-          "approved": 1110,
-          "residual": 1121
+          "approved": 1171,
+          "residual": 1171
         },
         "bypass": {
           "apple_snapshot_apply": "exit",
@@ -70,6 +78,8 @@
           "apple_snapshot_place": "vectors",
           "apple_snapshot_presentation": "vectors",
           "apple_snapshot_render": "exit",
+          "apple_snapshot_tables": "vectors",
+          "apple_snapshot_uikit": "vectors",
           "branches_span": "vectors",
           "branches_stage": "exit"
         },
@@ -92,6 +102,8 @@
           "apple_snapshot_place": 138,
           "apple_snapshot_presentation": 45,
           "apple_snapshot_render": 19,
+          "apple_snapshot_tables": 138,
+          "apple_snapshot_uikit": 64,
           "branches_span": 138,
           "branches_stage": 42
         },
@@ -109,6 +121,8 @@
           "apple_snapshot_place": "vectors",
           "apple_snapshot_presentation": "exit",
           "apple_snapshot_render": "exit",
+          "apple_snapshot_tables": "exit",
+          "apple_snapshot_uikit": "vectors",
           "branches_span": "vectors",
           "branches_stage": "exit"
         },
@@ -126,14 +140,16 @@
           "apple_snapshot_place": "no observed dependence",
           "apple_snapshot_presentation": "no observed dependence",
           "apple_snapshot_render": "no observed dependence",
+          "apple_snapshot_tables": "no observed dependence",
+          "apple_snapshot_uikit": "no observed dependence",
           "branches_span": "no observed dependence",
           "branches_stage": "no observed dependence"
         },
         "controls": {
-          "adapter_calls": 15,
-          "bypass": 15,
-          "replace": 15,
-          "fallback": 15
+          "adapter_calls": 17,
+          "bypass": 17,
+          "replace": 17,
+          "fallback": 17
         },
         "faults": {
           "variants": [
@@ -221,15 +237,73 @@
               "ranks[j]<ranks[i]",
               "ranks[j]>ranks[i]",
               240
+            ],
+            [
+              "as_i64(b)-48",
+              "as_i64(b)-47",
+              247
+            ],
+            [
+              "(bits>>1)|(bits&1)",
+              "bits>>1",
+              247
+            ],
+            [
+              "edge*64.0",
+              "edge*32.0",
+              253
+            ],
+            [
+              "for j in 0..<n:\n\t\t\tlet q=8+8*j",
+              "for j in 1..<n:\n\t\t\tlet q=8+8*j",
+              249
+            ],
+            [
+              "and (rows[at+2]&8)!=0",
+              "and (rows[at+2]&4)!=0",
+              213
+            ],
+            [
+              "if ids.len>dst.len/3: return 36",
+              "if ids.len>dst.len/3: return 0",
+              248
+            ],
+            [
+              "supplied+%1",
+              "supplied+1",
+              250
+            ],
+            [
+              "n>1 and key[0]==48",
+              "n>2 and key[0]==48",
+              248
+            ],
+            [
+              "bits|0x0008000000000000",
+              "bits",
+              253
             ]
           ],
-          "refused": 17
+          "refused": 26,
+          "audit": {
+            "M1": "test_apple_seed17_offset_sticky",
+            "M2": "test_apple_seed18_offset_sticky",
+            "M3": "test_apple_seed19_pixel_boundary",
+            "M4": "test_apple_seed20_first_sibling",
+            "M5": "test_apple_seed21_shot_213",
+            "M6": "test_apple_seed22_offset_key_limits",
+            "M7": "test_apple_seed23_base_boundary",
+            "M8": "test_apple_seed24_offset_key_limits",
+            "M9": "test_apple_seed25_pixel_boundary"
+          }
         },
         "mutations": {
-          "files": 17,
-          "trials": 197,
-          "refused": 193,
-          "historical": 12
+          "files": 18,
+          "trials": 349,
+          "refused": 341,
+          "historical": 13,
+          "current_trials": 200,
+          "current_refused": 195
         },
         "stock_full": {
           "exit": 101,
@@ -270,9 +344,15 @@
           "misses": 937439
         },
         "offset_documents": {
-          "total": 1000000,
-          "accepted": 729752,
-          "refused": 270248
+          "total": 1062501,
+          "accepted": 792253,
+          "refused": 270248,
+          "rounding": 62501
+        },
+        "catalogue": {
+          "tables": 18,
+          "tiers": 5796,
+          "membership": 126
         }
       },
       "archives": [
@@ -282,83 +362,87 @@
       "status": "passed"
     },
     "gestures": {
-      "lead_boundaries": 3,
-      "lead_wasm_controls": [
-        "normal append",
-        "allocation failure and retry",
-        "cue allocation failure",
-        "commit row allocation failure"
-      ],
       "mutation_source": {
         "reused": true,
         "files": {
           "bridge": {
-            "inputs": "2a6732933f0525adb7415b46d65725211536a6d5af34c299a4534fe18d2512b6",
-            "result": "cedf49908939319948bcf98d65ba9ea1469e7271b002dc5430cc779cc1c5d9e4",
+            "inputs": "63e6327df89d9879d6a2e445b6ff60315983f5bbc7331ee723c64915d259ae68",
+            "result": "6f2eb685edfc733020aac8c777721f635bd11c08e512b9212d676b1ad0e403a1",
             "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
             "seed": 43,
-            "limit": 24
+            "limit": 40
           },
           "queues": {
-            "inputs": "3a3928e1efe75eef1e36ae88872481aecd6f873caaa999998b98174f4939d9eb",
-            "result": "16c9e0923af0481319c5316fe83d7edb2dadf5c8056b5acb8675ce155b96a473",
+            "inputs": "071a540cd98625ed88d228507f2a3c1faad189aea9073e6fb516ad22df3f199a",
+            "result": "92f88ab4074d938e6d7720ef4dd38ac5a4a221c64add579d48e75bb394dab8d1",
             "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
             "seed": 43,
-            "limit": 24
+            "limit": 24,
+            "previous_inputs": "fc888c3bca0f762557f7e2c9eb21916d26078f009f465984c61831d7ae0f9fcc"
           },
           "snapshot": {
-            "inputs": "12eadea7ecba49b722c8b1e6062f4fb99b78f839b683fa216d940e5e230e792f",
-            "result": "1395ba5040589ba6d179356418b1c2a0ee2a543342f05b06a143ceb7ff87a1e5",
+            "inputs": "17220e1d162380746fc2afc3bfc6ff16479128081aed0ddacbd2df2278723e3a",
+            "result": "b1c40a31364276ca3124cb4ca9f7a7e75f144999ccc69e311fa984e0d395dbd8",
             "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
             "seed": 43,
-            "limit": 24
+            "limit": 24,
+            "previous_inputs": "388ff70aff68d3855263592b039e99549622c43b47c8c0647236c1478558cd87"
           },
           "reorder": {
-            "inputs": "94b0db94cce48dfcf01debccb672a7aa73c56381c4406e379677d00fefb79f9f",
-            "result": "167ce1be89842a58219e129101c173a7f9b1fbd7d01785ce032dd0ae0abd8da2",
+            "inputs": "fb3275d81befec53dfe393fcceb55c3916ed840352223b28c793bc798029d057",
+            "result": "ba4b1f675ad6ed0a888fa639ecb8ae4893732fae8e838cafbcd74f59889006fd",
             "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
             "seed": 43,
-            "limit": 24
+            "limit": 24,
+            "previous_inputs": "479aee057dfc06e7caf543105bdb169433aa900db0f0fd91332ddb701fcae185"
           },
           "payload": {
-            "inputs": "e1669e56c5010c1e51dc98e49f5ec460d72447f25db067029f80afb5f704dae6",
-            "result": "92ed8c6f72a5fe0cc2e01d0e5c6a424ecab446899460ac247806594caae18e85",
+            "inputs": "446e07ec804ba23c5af610662adaf1b802c42930a1da12f37188c757fc227513",
+            "result": "ce12ba1879032f56058c00c1251a1841d18295144525daab6b74137afa45be4f",
             "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
             "seed": 43,
-            "limit": 24
+            "limit": 24,
+            "previous_inputs": "6a7910dbcc0ad0e8c43fc65da710bdb4003885c3140b7516aa1eef7d1d028797"
           },
           "store": {
-            "inputs": "9d46facc952555d9ea9788bb0af24822fabe3fb38501096d221c01a6b5f9ee7f",
-            "result": "5f0512288fbf330df27a9ce91fd9e7f2ba2b4ae5583d38938a0a985d70edef5c",
+            "inputs": "1ab5a340d023b7aa08459529365957e38f3ffef1d2ddf05a5d1e7eecb8339144",
+            "result": "4d99598d41336de948639cf20320e41e82de1fbf12ae92189577bb4306dbb969",
             "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
             "seed": 43,
-            "limit": 24
+            "limit": 40
           }
         },
         "group_runner": [],
         "seed": 43,
-        "limit": 24
+        "limits": {
+          "bridge": 40,
+          "queues": 24,
+          "snapshot": 24,
+          "reorder": 24,
+          "payload": 24,
+          "store": 40
+        }
       },
       "refreshed_native_dependency": "exact-motion",
       "test_linker": "Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
       "command": "bash ./check.sh",
-      "exit": 1,
+      "exit": 0,
       "verified_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "build": {
-        "approved": 254,
-        "residual": 123,
-        "sha256": "f7d4f3db06df616e5ab2daf48a5b76afb5515c6320097f915df4f075d6d76dd7",
+        "approved": 296,
+        "residual": 136,
+        "sha256": "2dbc514104756d7c8020e0b084fe7952532b8f5fb1c7047ab4c59ef4bc5d4ffe",
         "owner": {
           "name": "AppleGestureStore",
-          "approved": 254,
-          "total": 377
+          "approved": 296,
+          "total": 432
         }
       },
       "replay": {
         "vectors": 191,
         "native": {
           "ok": true,
-          "passed": 220,
+          "passed": 221,
           "failed": 0,
           "pilot_fuel": 5000000,
           "fuel_exhausted": 0,
@@ -368,7 +452,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 4421.488,
+          "elapsed_ms": 6822.172,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -376,18 +460,6 @@
               "path": "$TMPDIR/traces.lsrk",
               "status": "complete",
               "tests": [
-                {
-                  "name": "test_gesture_lead_exact_queues",
-                  "status": "passed"
-                },
-                {
-                  "name": "test_gesture_lead_publication",
-                  "status": "passed"
-                },
-                {
-                  "name": "test_gesture_lead_visitor_bounds",
-                  "status": "passed"
-                },
                 {
                   "name": "test_gesture_reserve",
                   "status": "passed"
@@ -490,6 +562,22 @@
                 },
                 {
                   "name": "test_gesture_bounded_commit_bytes",
+                  "status": "passed"
+                },
+                {
+                  "name": "test_gesture_event_rows",
+                  "status": "passed"
+                },
+                {
+                  "name": "test_gesture_storage_edges",
+                  "status": "passed"
+                },
+                {
+                  "name": "test_gesture_clock_zero",
+                  "status": "passed"
+                },
+                {
+                  "name": "test_gesture_idle_target_edges",
                   "status": "passed"
                 },
                 {
@@ -1264,10 +1352,10 @@
           ]
         },
         "wasm32": {
-          "passed": 220,
-          "bytes": 108490,
-          "approved": 1377,
-          "residual": 211
+          "passed": 221,
+          "bytes": 133746,
+          "approved": 1446,
+          "residual": 241
         },
         "adapted_rows": 191,
         "skip_adapter": {
@@ -1335,6 +1423,137 @@
               "changed": "take_commits (1, [(1025, 17, 1025)])",
               "discard_refused": true
             }
+          },
+          "stock_replacements": {
+            "refused": 23,
+            "missing": {
+              "session_create": [
+                "session_create"
+              ],
+              "session_free": [
+                "session_free"
+              ],
+              "register_dsl": [
+                "register_dsl",
+                "registration"
+              ],
+              "scroll_arbitration": [
+                "scroll_arbitration"
+              ],
+              "step_pointer": [
+                "plan_batch",
+                "step_pointer"
+              ],
+              "advance": [
+                "advance",
+                "plan_batch"
+              ],
+              "next_deadline": [
+                "next_deadline"
+              ],
+              "detach_node": [
+                "detach_node",
+                "motion_reply"
+              ],
+              "sample_transform": [
+                "sample_transform"
+              ],
+              "handoff_bounds": [
+                "handoff_bounds"
+              ],
+              "observe_style": [
+                "observe_style"
+              ],
+              "take_haptics": [
+                "drain_cues"
+              ],
+              "take_commits": [
+                "clear_commits"
+              ],
+              "reorder_autoscroll": [
+                "reorder_autoscroll"
+              ],
+              "reorder_lifted": [
+                "clock",
+                "publish_loans"
+              ],
+              "reorder_sibling_offsets": [
+                "reorder_sibling_offsets"
+              ],
+              "reorder_available_actions": [
+                "reorder_available_actions"
+              ],
+              "reorder_step_action": [
+                "reorder_step_action"
+              ],
+              "reorder_cancel": [
+                "motion_reply",
+                "reorder_cancel"
+              ],
+              "reorder_reject_hold": [
+                "motion_reply",
+                "reorder_reject_hold"
+              ],
+              "reorder_sync_snapshot": [
+                "visit_plan"
+              ],
+              "reorder_step_pointer": [
+                "reorder_step_pointer"
+              ],
+              "reorder_refresh": [
+                "reorder_refresh"
+              ]
+            }
+          },
+          "answer_changes": {
+            "register_dsl": {
+              "stock": "register_dsl 1",
+              "changed": "register_dsl 0"
+            },
+            "observe_style": {
+              "stock": "observe_style true",
+              "changed": "observe_style false"
+            },
+            "next_deadline": {
+              "stock": "next_deadline -1.0",
+              "changed": "next_deadline 42.0"
+            },
+            "sample_transform": {
+              "stock": "sample_transform true",
+              "changed": "sample_transform false"
+            },
+            "handoff_bounds": {
+              "stock": "handoff_bounds false",
+              "changed": "handoff_bounds true"
+            },
+            "reorder_step_pointer": {
+              "stock": "reorder_step_pointer 0",
+              "changed": "reorder_step_pointer 1"
+            },
+            "reorder_refresh": {
+              "stock": "reorder_refresh true",
+              "changed": "reorder_refresh false"
+            },
+            "reorder_autoscroll": {
+              "stock": "reorder_autoscroll false",
+              "changed": "reorder_autoscroll true"
+            },
+            "reorder_sibling_offsets": {
+              "stock": "reorder_sibling_offsets false",
+              "changed": "reorder_sibling_offsets true"
+            },
+            "reorder_available_actions": {
+              "stock": "reorder_available_actions 0",
+              "changed": "reorder_available_actions 1"
+            },
+            "step_pointer": {
+              "stock": "step_pointer 0",
+              "changed": "step_pointer 1"
+            },
+            "advance": {
+              "stock": "advance 0",
+              "changed": "advance 1"
+            }
           }
         },
         "generated": {
@@ -1343,59 +1562,76 @@
           "valid_utf8": 730480,
           "registered": 168477,
           "byte_values": 256,
+          "float_rows": 319,
           "seed": "0x69a41b2d"
         }
       },
       "mutations": {
-        "bridge": 24,
+        "bridge": 40,
         "queues": 24,
         "snapshot": 24,
         "reorder": 24,
         "payload": 24,
-        "store": 24
+        "store": 40
       },
       "mutation_provenance": {
         "bridge": {
-          "inputs": "2a6732933f0525adb7415b46d65725211536a6d5af34c299a4534fe18d2512b6",
-          "result": "cedf49908939319948bcf98d65ba9ea1469e7271b002dc5430cc779cc1c5d9e4",
+          "inputs": "63e6327df89d9879d6a2e445b6ff60315983f5bbc7331ee723c64915d259ae68",
+          "result": "6f2eb685edfc733020aac8c777721f635bd11c08e512b9212d676b1ad0e403a1",
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "seed": 43,
-          "limit": 24
+          "limit": 40
         },
         "queues": {
-          "inputs": "3a3928e1efe75eef1e36ae88872481aecd6f873caaa999998b98174f4939d9eb",
-          "result": "16c9e0923af0481319c5316fe83d7edb2dadf5c8056b5acb8675ce155b96a473",
+          "inputs": "071a540cd98625ed88d228507f2a3c1faad189aea9073e6fb516ad22df3f199a",
+          "result": "92f88ab4074d938e6d7720ef4dd38ac5a4a221c64add579d48e75bb394dab8d1",
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "seed": 43,
-          "limit": 24
+          "limit": 24,
+          "previous_inputs": "fc888c3bca0f762557f7e2c9eb21916d26078f009f465984c61831d7ae0f9fcc"
         },
         "snapshot": {
-          "inputs": "12eadea7ecba49b722c8b1e6062f4fb99b78f839b683fa216d940e5e230e792f",
-          "result": "1395ba5040589ba6d179356418b1c2a0ee2a543342f05b06a143ceb7ff87a1e5",
+          "inputs": "17220e1d162380746fc2afc3bfc6ff16479128081aed0ddacbd2df2278723e3a",
+          "result": "b1c40a31364276ca3124cb4ca9f7a7e75f144999ccc69e311fa984e0d395dbd8",
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "seed": 43,
-          "limit": 24
+          "limit": 24,
+          "previous_inputs": "388ff70aff68d3855263592b039e99549622c43b47c8c0647236c1478558cd87"
         },
         "reorder": {
-          "inputs": "94b0db94cce48dfcf01debccb672a7aa73c56381c4406e379677d00fefb79f9f",
-          "result": "167ce1be89842a58219e129101c173a7f9b1fbd7d01785ce032dd0ae0abd8da2",
+          "inputs": "fb3275d81befec53dfe393fcceb55c3916ed840352223b28c793bc798029d057",
+          "result": "ba4b1f675ad6ed0a888fa639ecb8ae4893732fae8e838cafbcd74f59889006fd",
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "seed": 43,
-          "limit": 24
+          "limit": 24,
+          "previous_inputs": "479aee057dfc06e7caf543105bdb169433aa900db0f0fd91332ddb701fcae185"
         },
         "payload": {
-          "inputs": "e1669e56c5010c1e51dc98e49f5ec460d72447f25db067029f80afb5f704dae6",
-          "result": "92ed8c6f72a5fe0cc2e01d0e5c6a424ecab446899460ac247806594caae18e85",
+          "inputs": "446e07ec804ba23c5af610662adaf1b802c42930a1da12f37188c757fc227513",
+          "result": "ce12ba1879032f56058c00c1251a1841d18295144525daab6b74137afa45be4f",
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "seed": 43,
-          "limit": 24
+          "limit": 24,
+          "previous_inputs": "6a7910dbcc0ad0e8c43fc65da710bdb4003885c3140b7516aa1eef7d1d028797"
         },
         "store": {
-          "inputs": "9d46facc952555d9ea9788bb0af24822fabe3fb38501096d221c01a6b5f9ee7f",
-          "result": "5f0512288fbf330df27a9ce91fd9e7f2ba2b4ae5583d38938a0a985d70edef5c",
+          "inputs": "1ab5a340d023b7aa08459529365957e38f3ffef1d2ddf05a5d1e7eecb8339144",
+          "result": "4d99598d41336de948639cf20320e41e82de1fbf12ae92189577bb4306dbb969",
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "seed": 43,
-          "limit": 24
+          "limit": 40,
+          "bounded_owner": {
+            "passed": 3,
+            "sha256": "84c76073e633dd555376d8b09554101b3d79d16ac63938918da902795c270bc4",
+            "approved": 306,
+            "residual": 136,
+            "commands": [
+              "$LASER build limited.lsrk --release --lean --target=wasm32 -o limits.wasm --json",
+              "node oracle/wasm.mjs limits.wasm"
+            ],
+            "command": "python3 -B oracle/limits.py",
+            "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+          }
         }
       },
       "shared": {
@@ -1403,9 +1639,7 @@
         "reorder": "c62fe8fbac8b36371234804e8a5d80a6cd2219c80844259d5c3c7a8a2037df41",
         "hooks": "513a9ac67f5e6f6052993caa62d8f8f6c0b0483b461e519544caaa15cdbbe760"
       },
-      "failures": [
-        "integrated Full Cargo suites did not pass"
-      ],
+      "failures": [],
       "nonrefused": [],
       "integration": {
         "focused": {
@@ -1537,7 +1771,16 @@
               "ignored": 0
             }
           ],
-          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (217428719) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (217428729) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:"
+          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (221528420) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (221528430) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:",
+          "failed_tests": [
+            "applier_and_swift_stay_within_their_ceilings",
+            "source_limits_and_session_ownership_hold"
+          ]
+        },
+        "stock-suite": {
+          "exit": 101,
+          "combined": {},
+          "diagnostics": "error[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:105:56\n   --> apple/images/src/input_order_tests.rs:105:51\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:194:33\n   --> apple/images/src/input_order_tests.rs:194:28\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:252:63\n   --> apple/images/src/input_order_tests.rs:252:58\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:336:60\n   --> apple/images/src/input_order_tests.rs:336:55\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:420:64\n   --> apple/images/src/input_order_tests.rs:420:59\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:498:56\n   --> apple/images/src/input_order_tests.rs:498:51\nerror[E0502]: cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable\n   --> apple/images/src/navigation_tests.rs:127:13\nerror: could not compile `exact-apple-images` (lib test) due to 7 previous errors"
         },
         "stock-contract": {
           "exit": 101,
@@ -1546,14 +1789,71 @@
             "failed": 2,
             "ignored": 0
           },
-          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (217430984) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (217430985) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED"
+          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (221606423) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (221606424) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED",
+          "failed_tests": [
+            "applier_and_swift_stay_within_their_ceilings",
+            "source_limits_and_session_ownership_hold"
+          ]
+        },
+        "stock_parity": {
+          "compiler_errors": [
+            [
+              "E0308",
+              "mismatched types",
+              "apple/images/src/input_order_tests.rs:105:56"
+            ],
+            [
+              "E0308",
+              "mismatched types",
+              "apple/images/src/input_order_tests.rs:194:33"
+            ],
+            [
+              "E0308",
+              "mismatched types",
+              "apple/images/src/input_order_tests.rs:252:63"
+            ],
+            [
+              "E0308",
+              "mismatched types",
+              "apple/images/src/input_order_tests.rs:336:60"
+            ],
+            [
+              "E0308",
+              "mismatched types",
+              "apple/images/src/input_order_tests.rs:420:64"
+            ],
+            [
+              "E0308",
+              "mismatched types",
+              "apple/images/src/input_order_tests.rs:498:56"
+            ],
+            [
+              "E0502",
+              "cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable",
+              "apple/images/src/navigation_tests.rs:127:13"
+            ]
+          ],
+          "failed_tests": [
+            "applier_and_swift_stay_within_their_ceilings",
+            "source_limits_and_session_ownership_hold"
+          ]
         }
+      },
+      "lead_client": {
+        "native": 3,
+        "wasm32": 3,
+        "allocation_controls": [
+          "normal append",
+          "allocation failure and retry",
+          "cue allocation failure",
+          "commit row allocation failure"
+        ]
       },
       "archives": [
         "apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/libgestures.a",
         "apple-gestures/3214567e49a7c269f30b969994aa3e2fde1541a2/motion/abi/libmotion.a"
       ],
-      "status": "failed"
+      "status": "passed"
     },
     "text": {
       "sample_driver": {
@@ -1579,7 +1879,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 1367.821,
+          "elapsed_ms": 1001.879,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -3343,11 +3643,7 @@
       "status": "passed"
     },
     "canvas": {
-      "sample_driver": {
-        "sample_release": "aa4e82d684",
-        "sample_driver": "87b269999113f90fc2ec08173551a47381483b529db6b824179218f669d25d29",
-        "executed_driver": "b3dffa049efbbe5e559a26aadcb59e758782ab72b797e131c9fec5026c1ff860"
-      },
+      "sample_driver": null,
       "command": "bash ./check.sh",
       "exit": 0,
       "verified_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -3366,7 +3662,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 892.466,
+          "elapsed_ms": 1389.545,
           "test_report_version": 2,
           "entry_errors": 0
         },
@@ -3389,9 +3685,10 @@
         "generated": {
           "segment": 1000000,
           "validate": 1000000,
-          "sealed_lists": 1000255,
+          "list_batches": 2000257,
           "drawers": 1000000,
-          "widths": 1000000
+          "widths": 1000000,
+          "surfaces": 1000000
         },
         "rung3": false,
         "full_lean": {
@@ -3401,17 +3698,17 @@
               "residual": 25
             }
           },
-          "approved": 436,
-          "residual": 270
+          "approved": 444,
+          "residual": 271
         },
         "extended": {
-          "count": 211,
+          "count": 217,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm": 211
+          "wasm": 217
         },
         "worker_traces": 1024,
         "pump_traces": 1024,
@@ -3421,9 +3718,11 @@
             "width",
             "records",
             "validate",
-            "lower"
+            "preflight",
+            "lower",
+            "surfaces"
           ],
-          "stock_refused": 5,
+          "stock_refused": 7,
           "entries": [
             "records",
             "refusal",
@@ -3450,6 +3749,8 @@
             "shown_identity_same",
             "field_edit_queued",
             "drawing_only",
+            "surfaces",
+            "preflight",
             "width",
             "advance",
             "offer",
@@ -3458,8 +3759,8 @@
             "hyphen",
             "next"
           ],
-          "skipped": 32,
-          "replaced": 32
+          "skipped": 34,
+          "replaced": 34
         },
         "owner_controls": {
           "stock_substitutions": [
@@ -3839,7 +4140,10 @@
               ]
             }
           }
-        }
+        },
+        "preflight_batches": 2000257,
+        "record_lists": 4001255,
+        "multi_list_batches": 1000001
       },
       "archives": [
         "apple-unit-canvas/libapple_canvas.a",
@@ -3866,7 +4170,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 1066.978,
+          "elapsed_ms": 884.172,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -4547,7 +4851,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 797.987,
+          "elapsed_ms": 1256.439,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -5778,7 +6082,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 2200.892,
+          "elapsed_ms": 2217.593,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -8333,7 +8637,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 737.616,
+          "elapsed_ms": 746.741,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -8882,21 +9186,21 @@
       "markdown": 22
     },
     "coalesced": 291,
-    "exports": 771,
-    "sha256": "84f365dcc4aff767ba533135bb3cab5d898f8b8d817b5055c8b9166e78f622e2",
+    "exports": 776,
+    "sha256": "aa5af7183b4073d8b53cea9d324a7c5cc03b71510f2b6a1b3a4bf0e34f851b14",
     "native64": {
       "file": "libjoined.a",
-      "bytes": 1385552,
+      "bytes": 1392216,
       "verification": "lean4",
-      "approved": 11932,
-      "residual": 8857
+      "approved": 12044,
+      "residual": 8920
     },
     "wasm32": {
       "file": "joined.wasm",
-      "bytes": 1125511,
+      "bytes": 1130103,
       "verification": "lean4",
-      "approved": 11932,
-      "residual": 8857
+      "approved": 12044,
+      "residual": 8920
     }
   },
   "imports": {
@@ -8948,7 +9252,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 1830.917,
+      "elapsed_ms": 3015.743,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -10012,19 +10316,16 @@
       "untouched": 2
     },
     "by_rung": {
-      "2": 44,
-      "1": 1,
+      "2": 45,
       "0": 2
     },
     "rust_lines_by_rung": {
-      "2": 14110,
-      "1": 1500,
+      "2": 15610,
       "0": 311
     },
     "unreported": []
   },
   "failed": [
-    "gestures",
     "lead",
     "native"
   ],

@@ -999,3 +999,24 @@ file. All six fingerprints and all 176 refused rows matched before the
 full rerun. No lead K or vector input changed. Only the accessibility
 sample has a matching local lead receipt on this pin. Other historical
 lead sweeps retain their recorded compiler and scope.
+
+### Combined rerun with the new group clients
+
+The next shared revision, 6af607bf61, changed only feedback files.
+I applied the lead bundle through 8e5f261f5b to a disposable local
+port/exact3 mirror, then cloned the mirror. The guarded release build
+took 76.300 seconds. All 20 archives and both final binaries matched
+the cold build, including the five additional export names. The
+coordinator's shared branch was unchanged by the experiment.
+
+The separate full run took 26 minutes 47.86 seconds. The group reports
+account for 3,131 cases per backend. The record relay adds 33, shared
+module clients add 22 and session providers add seven. Repeating the
+shared clients under one import root contributes no extra cases.
+The comparison returned 0 with matching stock failures. The two default
+Cargo runs and both unfiltered image builds returned 101. The matched
+compiler errors include line and column, error code and message. All 50
+focused joint tests passed on each side. Suppressing the snapshot visitor
+and suppressing the gesture consumer each failed only the targeted
+session test. The [report](REPORT.md) records the independent Canvas
+and source-contract blockers and the current ledger.
