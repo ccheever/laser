@@ -102,7 +102,10 @@ Laser. Both compile the same production K source with Lean. A clean
 local clone of port/exact3 at aa4e82d684, fast-forwarded locally to
 a294c7b232, ran `./check.sh build` in 10 seconds. Cargo, rustc and
 Node were unavailable and the Rust tree was absent. A cold run of
-the driver took 12 seconds. The shared integration ref remains under
+the driver took 12 seconds. With those same tools blocked, a repeat on
+a7a57627e6 took 127 seconds including a process startup delay. It
+reproduced the build capture byte for byte. The clone stayed clean
+and passed the audit. The shared integration ref remains under
 the coordinator's control.
 
 The native archive and wasm32 module expose the same 210 functions.
@@ -116,6 +119,15 @@ job tests and record round trips in the full check. The [study](research.md)
 records 16 negative controls and the two compiler diagnostics.
 
 ## Verification
+
+The [compile-only tests](oracle/test_build.py) passed the two-call
+case and rejected 14 failed compiler outcomes and two invalid joins.
+All eight [mutation driver tests](oracle/test_sweeps.py) passed. No
+new mutation sweep ran. During a host delay on a7a57627e6 the budgets
+passed, then `npm run check` reported ETIMEDOUT in the caps tests,
+issues and references and exited 1 at 60.07 seconds. The standalone
+reference check passed for 337 documents, 2,371 references and 66,380
+files, with zero errors or unchecked entries.
 
 The earlier combined check ran from a clean archive of
 c22aa7543e with Laser 3214567e, Lean and rustc 1.100.1. The

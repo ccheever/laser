@@ -2408,6 +2408,16 @@ empty target and compiler caches took 12 seconds. The joined source
 and Wasm bytes matched. These are individual wall times on the shared
 machine. They measure the compile command only.
 
+[observed] A third clean build on a7a57627e6 took 127 seconds.
+During the delay the shell, a native linker, a Rust test binary
+and Node showed no CPU time across repeated readings. They resumed.
+The guarded build and the full check produced identical grid.lsrk
+and grid.wasm bytes. Both native archives contained the same
+131,328-byte object, SHA-256
+`3fc8b4298e04e3feb5ce0488d68ce8775871ea942b1720d538a349a23c9d7325`.
+The symbol table names `__.SYMDEF SORTED` and `__.SYMDEF` accounted
+for the eight-byte difference in archive sizes.
+
 [observed] In scratch, simulated tool failures, negative JSON status,
 missing Lean verification, invalid site totals, absent files and
 bad headers each stopped both targets. The Wasm branch also rejected
