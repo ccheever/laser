@@ -161,3 +161,47 @@ probe. The probe compares the bundle, module, selected graph, missing entry
 and constant against the unmodified crate. The constant is read at build
 time. Cargo still builds the dependency graph specified by the original
 manifest. The final adapter never references the Rust compiler library.
+
+## Integration and measurement
+
+The K-only adapter passed the unchanged crate test and all 34 enabled
+Android Session tests with the ibex-carrier feature. Its JVM test was
+ignored by the original suite. The worker runs doubleLen twice to check
+both bytecode execution and counter reset. As a supplemental check,
+`cargo test --offline --locked --no-fail-fast -p exact-apple-session --features ibex-carrier --test ibex_carrier -- --test-threads=1`
+passed all five tests with the same K-only adapter. This selected target
+does not cover the separate Swift source checks that failed above.
+
+The final measurement executable ran the same benchmark driver as
+`./check.sh bench`. The seven raw triples are in bench.json. Per 20,000
+admissions, median elapsed time was 31.94 ms in Rust, 58.93 ms in K
+and 38.33 ms in the Rust repeat. Median process peak RSS in bytes was
+2,211,840, 2,097,152 and 2,195,456 respectively. K took longer on this
+run. Both optimized paths include the check of the local binding. K gets
+a prepared length-prefixed local, Rust a prepared tuple, and the K arm
+initializes its scratch arrays on each iteration. The process includes
+both linked implementations. Scheduling noise on the shared machine was
+substantial. An earlier batch had medians of 13.20, 16.07 and 14.85 ms.
+These data are a baseline for admission only.
+
+## Repository checks
+
+The combined npm run check reported `Gate exceeded its 60-second budget.`
+and `4 check(s) failed in 60.20s.` The caps tests, issues and LLP
+references reported ETIMEDOUT. All four standalone commands succeeded.
+The cap scan inspected seven categories, caps.test.mjs passed 22/22,
+issue format passed and ref-check checked 2,306 references in 337 LLP
+documents with zero errors and zero unchecked. The Wasm build report
+lacks the native portable_k object. An early collector stopped on
+`KeyError: 'portable_k'` after Node succeeded. The check now reads the
+available Wasm approval count and records residuals for the native build.
+
+## Final evidence
+
+The full check passed with 138 vectors and 239 tests on each native arm,
+Pilot and Wasm. Native Lean approved 1,124 sites with 756 residual runtime
+checks. The Wasm replay build had 1,737 approvals. Generated comparisons
+matched on one million cases per public method including 116,955 admitted
+bundles and 2,000 exact byte comparisons. The run reused the staged Rust
+copy in scratch via JIC_STAGE. A clean run creates the stage under the
+target directory. This is one partial file at rung 3.
