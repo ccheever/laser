@@ -134,8 +134,9 @@ Discard unpublished work on a trap. Its charge is unknown.
   The host supplies the Cargo paths and performs file I/O.
 - Form bytes start at zero. Cache word zero gives the count, followed
   by up to 96 u32 offsets. A cache may only accompany its checked bytes.
-  op_describe also fills the typed view used by the adapter. op_call is
-  private to that trusted adapter. Use op_execute for untrusted packets.
+  op_describe also fills the typed view used by the adapter. The public
+  op_call entry trusts the checked packet and matching cache. Keep both
+  unchanged across callbacks. Use op_execute for untrusted packets.
 - A value uses two u64 words. Tag 1 holds a UTF-8 offset in the low
   32 bits and length in the high 32. Tag 2 holds signed integer bits
   and tag 3 a Boolean. The form and borrowed strings share a byte pool.
@@ -146,7 +147,9 @@ Discard unpublished work on a trap. Its charge is unknown.
   the instruction index plus one (zero for header), 16–19 the limit,
   20–31 the bound or expected type and 32–63 the observed value.
   Status 19 means insufficient storage, 20 malformed input and 21
-  a snapshot error. Requests 22 and 23 suspend for a key or field.
+  a snapshot error. Check the low byte for an indexed refusal. For
+  example, op_append returns 0x113 when the first instruction cannot
+  fit after the header. Requests 22 and 23 suspend for a key or field.
 - Policy words hold mode (evaluate, preview, authorized preview, verify,
   commit), nonce-present flag, nonce, ceiling, row and field limits,
   collection restriction flag and optional allowlist. Receipts use a
