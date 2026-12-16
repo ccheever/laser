@@ -82,3 +82,85 @@ diagnostic location conversion, filesystem calls and command effects.
 Two diagnostic mutants omit an operation and change its ID separately.
 Neither the incomplete providers nor the inferred large-packet and
 name limits qualify for full parity. No shipping Rust was changed.
+
+## Second audit at 31a620780c
+
+The reviewer confirmed the eight rows as claimed. Four production
+files remain partial, two generation fixtures are replayed, and the
+icon and motion fixtures still run outside the conversion path.
+
+### F1 and the text tie-break
+
+The replay includes oracle/cases/sort.lsrk. A single pair is accepted
+with missing 0 or 1. A non-boolean flag, including 2 with fields a, x,
+b, y, must return -2. Two pairs with flag 1 must also fail. Reversing
+the text order of pairs with identical names tests both heap orders.
+The new tests refused M2 and M6 by name in check.sh guards. This
+covers the secondary key before the generated walk comparisons.
+
+### F2 and the read budget
+
+oracle/cases/export.lsrk pins the exact budget, one and two bytes past
+it, a difference of 2^63 and one greater, u64::MAX and the left bound
+on both sides of i64::MAX. Dropping the rejection and wrapping the
+subtraction failed test_cli_fe_charge_overrun. The production read
+loop uses take(left + 1). The wider tests exercise the public K entry.
+
+### F3 and integration
+
+The reviewer did not finish the adapted Cargo comparison or the
+per-binding controls. The adapter now has three additional bindings
+for wide fields, sorting and pruning. A direct run passed 28 controls
+and failed all 28 individual bypasses. The routing test discovers the
+binding set from the installed adapter. The comparison checks named
+failures, inventory, ignored tests and recovery. Only strict also
+requires clean suite exits. Neither result raises a row to rung 3
+when there are stock failures.
+
+### Width limits and ownership
+
+The adapter previously passed the complete text and accumulated
+directory packet through u32. At 2^32 bytes the former cannot enter
+the generated binding. At 2^32 aggregate bytes the old walk cannot
+publish the field ends, and the export packet could panic on conversion.
+The audit inferred these cases without allocating such a file.
+
+The walk now lends large texts in 64 KiB scalar-aligned windows, keeps
+the original storage by the K row index, and restores it before ordering.
+K compares equal names by text even when the first different byte lies
+after several windows. The command path can have 10,000 files, each
+contributing at most 64 KiB plus its bounded OS name and two offsets to
+the walk slab. The CLI plan path also uses windows for large sources.
+The baseline path filters and orders packets of at most 4,096 entries
+and performs global descending ordering and pin-aware retention in K.
+Output growth stops at u32::MAX instead of requesting 2^32. The
+unchanged small-packet ABI is exercised separately. The unrelated
+writer and JSON packet limits are still recorded in BLOCKERS.md.
+
+The CSS and selector helpers are private definitions in two module
+scopes. The lead's stage_sources.py extracts both bodies from css.lsrk.
+There is one authoring source. Keeping the private definitions in those
+scopes follows the published join and introduces no second native export.
+The snapshot check compares all vendored base bytes with the newest
+snapshot. STALE-BASE.tsv listed no path for this group.
+
+
+### Why the two original stock totals differ
+
+| Run | Reported host | Passed | Failed | Ignored | compile_cost |
+|---|---|---:|---:|---:|---|
+| Lane d4ca98c7f4 | macOS 27.2.1 arm64 | 2,294 | 116 | 2 | failed |
+| Independent audit 31a620780c | shared Darwin arm64 | 2,295 | 115 | 2 | passed |
+
+Both ran the unmodified Rust package. The reviewer reported no other
+difference and did not report a machine ID or successful counter value.
+The host descriptions do not establish distinct physical hardware.
+tests/compile_cost.rs checks the minimum process instruction count
+across five warm compile_path calls against a per-program ceiling.
+It separately requires the doubled-work control to fail. The lane
+measured 33,872,010 for notes against 33,762,858, an excess of 109,152.
+The audit pass means its ordinary run stayed within the ceiling.
+This is an instruction count, not a wall-time limit. The evidence
+cannot attribute the difference to machine load or a particular CPU.
+The check now records three independent invocations of that same
+binary with --nocapture. These diagnostics do not change suite results.

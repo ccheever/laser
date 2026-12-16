@@ -587,3 +587,71 @@ issue format twice. Both combined runs timed out at 60.01 seconds
 during reference checking. Standalone ref-check passed with 337 LLP
 documents, 2,371 references in 66,344 files and no errors or unchecked
 references. The combined gate remains unresolved.
+
+## Second audit and segmented inputs at 6a88df40d0
+
+[observed] The audit of 31a620780c confirmed all eight original
+classifications. The missing flag, secondary key and wider charge
+cases now live in the replay as well as the targeted faults. The
+reviewer could not observe the adapted suite finish, so the comparison
+continues through target inventory recovery and the per-binding control
+and bypass tests. See AUDIT-RESPONSE.md for finding IDs.
+
+### Data ownership
+
+[observed] The ABI accepts u32 slice lengths. Passing a complete String
+of length 2^32 would have failed before K ran. A directory-wide packet
+also made offsets depend on all prior file contents. The new adapter
+lends UTF-8 windows at scalar boundaries. K returns the next absolute
+position, checks range arithmetic before advancing and orders by byte
+windows. The test sent 4,294,967,297 bytes through the actual generated
+binding using a reused 64 KiB window, without allocating a 4 GiB file.
+The generated comparison exercised one million orders, retention
+decisions and valid or malformed text windows, including offsets near
+2^32 and i64::MAX. An OS fixture compares the Rust original with the
+adapted walk on large bodies with equal normalized names. It compares
+a common prefix that spans multiple windows and includes a split
+multibyte scalar in a separate single-file case.
+
+[observed] The baseline path sends at most 4,096 OS entries per packet.
+The result IDs stay local to that packet. The split path uses K to
+order the selected rows globally by timestamp and basename, skip the
+pin and retain the correct number of other files. Scratch controls use
+page sizes 1, 3, 16, 56 and 57 with a pinned, missing or absent name.
+The host owns the backing buffers and moves rows in K's requested
+order. cli_fe_order owns both merge cursors, the run width, the field,
+the comparison offset and the instruction to exchange output buffers.
+
+[inferred] The wide path can still run out of memory under host
+allocation pressure, as can Rust. It keeps the original Strings,
+two usize index buffers of N elements and a temporary Option per row.
+The normal walk still reconstructs the shared arena for file decisions.
+The segmented path does not remove limits in other writer, JSON and
+diagnostic packets. A K interface that could consume a list of
+disjoint immutable windows directly could avoid the repeated ABI
+round trips. The group contract forbids retaining arena pointers
+across effects. There is no need to change shared record layouts.
+
+### Timing and retained capacity
+
+[observed] samples.txt uses 15 paired rounds, alternating order, with a
+second optimized Rust control in every round. The new workload reads
+four JSON files larger than two 64 KiB windows with a name tie after
+normalization. The walk workload still reads a directory of 16 small
+files 20 times per sample. The ratios are medians of the paired ratios
+and the intervals bootstrap those pairs. The last two columns measure
+capacity of published results only. They exclude the additional
+buffers described above, OS caches and allocator metadata.
+
+| Workload | Rust ms | K ms | K/Rust (95%) | Control/Rust (95%) | Capacity sum Rust/K | Largest Rust/K |
+|---|---:|---:|---|---|---|---|
+| camel | 2.734 | 3.918 | 1.376 (1.345 to 1.436) | 1.000 (0.993 to 1.003) | 1600/4731 | 64/153 |
+| screaming | 4.229 | 6.489 | 1.470 (1.164 to 1.551) | 0.983 (0.912 to 1.404) | 1720/4731 | 64/153 |
+| parts | 1.902 | 3.996 | 2.513 (1.139 to 6.027) | 0.891 (0.450 to 1.526) | 524560/524560 | 524560/524560 |
+| walk | 5.976 | 7.124 | 1.143 (1.053 to 1.528) | 1.079 (0.992 to 1.196) | 1638/1638 | 1638/1638 |
+| cascade | 0.381 | 1.209 | 3.314 (3.088 to 3.347) | 0.995 (0.977 to 1.050) | 784/1536 | 556/512 |
+| retry | 0.368 | 1.026 | 2.779 (2.734 to 2.806) | 1.013 (0.992 to 1.029) | 4725/4662 | 3526/3362 |
+
+[inferred] The shared machine contributes substantial uncertainty,
+especially for large file reads. All six intervals favor Rust. Retain
+Rust. No integrated speed or memory parity is established.
