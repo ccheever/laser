@@ -209,30 +209,106 @@ added probes refused 35 of 37 origin changes, 40 of 40 filter
 changes, 38 of 40 paint changes and 39 of 40 geometry changes.
 There were no timeouts or unexpected survivors.
 
+## Adoption of published style services
+
+[observed] The SVG ledger reopened mod, filter, shape, length and
+transform in descending assigned size. The earlier overlay borrowed
+Rust color and environment services. On compiler 3214567e the
+[published client](published.lsrk) imports the shared records and
+functions from one generated sibling. The lead's selector supplies
+paint, effect_link, geometry, projection, validation, calculation
+and insets. It omits fifteen frozen records that its callbacks do
+not reference. The selector in [join.py](oracle/join.py) includes
+their original declarations exactly once in the generated sibling.
+The joined production build already has all fifteen.
+
+[observed] The shared color functions accept raw theme entries,
+color rows and string pools. Roles, colors and calc supply their
+own K adapters in the disposable workspace. The Rust host retains
+registry lifetimes, publishes usage notes and lends scoped values.
+K selects overrides, light and dark results, references and wire
+text. A filter reader gets raw web and link flags. The shared
+picker applies the grammar policy, including denial before linking
+on web builds. An unlinked filter, a malformed byte and a short
+output are separate probes.
+
+[observed] Geometry projects PropList values and nine held dimension
+handles into shared snapshots. K selects the property and axis, checks
+the range, resolves the value and writes the path. A KsSpan indexes
+the seven-word path transport. The vertex reader preserves both raw
+coordinates and refuses invalid ranges before writing the KsVec2.
+A writable window of an imported record array initially produced
+LSR0107. A single edited record carries the result. The separate
+wide registration probe uses a nonzero generation to exercise both
+halves of a comparison key.
+
+[observed] The calc owner first substitutes a detached text entry.
+Its K adapter requests the existing dynamic row service for fallback
+units that need the owning row. K resolves numeric trees by full
+identity and uses the SVG basis independently of the environment.
+For constructed segment indices the shared dimension check admits
+only coordinates below 16. The environment provider can read the
+full u8 grid. Tests cover columns 0, 15, 16, 254 and 255 in 255
+columns and an ellipse with fallback text in its horizontal radius.
+
+[observed] The first draft of the imported module had three
+equivalent survivors. A redundant early wide fallback was also
+performed by the resolver. Every successful snapshot write stored
+tag 28. A span starting at the end could have no readable index.
+The version with shared row handles and typed points sampled a
+different set of changes. Removing the missing-key check survived
+because the subsequent resolver rejected an empty tree. Supplying
+an absent property with a stale registration exposed that change.
+The [final sweep](oracle/published.json) refused 40 of 40 changes.
+An unchanged-copy failure on an intermediate test revealed an old
+TSV could be read from scratch. The driver now unlinks it first
+and rejects incomplete or invalidated test reports. The four older
+sweeps predate this join and are historical. The 101 seeded checks
+were refreshed for the current focused program.
+
+[observed] The parent command stopped in oracle/groups.py with
+`AssertionError: storage`. The group join reconstructed the twelve
+assigned paths in a scratch copy from the aggregate ledger. The
+first combined stock example also emitted the math counters in
+the middle of the output, causing `SyntaxError: invalid syntax`
+on the next paint record. The reference now writes the counters
+at the end of main. The parent example checks the 41 supplemental
+records internally so its stdout still carries the original vector
+stream. The SVG run records both sets.
+
+[observed] I also installed the parent adapters in their normal
+order outside the failing ledger step. I created a disposable
+integrated workspace using oracle/check.py's workspace and
+prepare_generator helpers, then called overlay with tracing and
+writers.install with integrated=True. The already installed calc
+and registry providers were reused. With the SVG build's static
+archive and generated Rust bindings, the release SVG example
+reproduced the 2,082-vector stream and asserted the other 41
+answers. Running the following command there with the same
+RUSTFLAGS passed 147 style unit tests, 6 grammar and recursion
+tests and 30 exact-svg-file unit tests. No cases were filtered
+or ignored. This was an additional integration probe outside
+the default group run.
+
+```
+cargo test --release --offline --locked -p exact-kernel-style -p exact-svg-file --lib --tests
+```
+
 ## Ownership and limitations
 
-[observed] The eleven K files use the lead's existing vendor selector
-for exact-num, exact-color, exact-schema and exact-svg-parse.
-The motion conversion publishes one row per absolute command and
-uses no motion engine algorithms. No private vendor copies or shared
-declaration changes were needed. The local URL byte writer in
-filter_text.lsrk implements the unquoted fragment behavior needed
-from cssparser. K controls the order of writes, required counts,
-retries and refusal. Callers lend slices. They abandon short output
-and keep the source bytes until requested strings have been copied.
-Rust allocates the public Vec, String and Box mirrors in this overlay.
-
-[observed] The environment and property owners supply reads. A
-resolved comparison is projected into the shared comparison pool
-and evaluated by K at the selected basis. The SVG overlay calls
-the surrounding style services for substitution, authored colors,
-gradient color text, appearance and effects linking. The adapter
-converts color replies to shared tags and payloads. K decides
-fallback, plain color admission, receiver and serialization.
-The lead owns replacement of these adjacent services in a complete
-crate run. Large inputs near the u32 slice limit and allocation
-exhaustion were not exercised. The seeded checks and sampled inputs
-do not exhaust the input space.
+[observed] Twelve SVG K modules use the lead's providers for exact-num,
+exact-color, exact-schema and exact-svg-parse. The local URL byte
+writer implements cssparser's unquoted fragment behavior. Motion
+conversion publishes absolute commands without motion engine logic.
+K controls ordering, counts, retries, resolution and refusal. The
+caller owns input loans, discards short buffers and materializes
+public Vec, String and Box mirrors. Rust retains thread-local state,
+registry references and the dynamic row service outside SVG. The
+parent still owns integration of these adjacent services. No test
+allocated a near-u32::MAX slice or forced host allocation failure.
+The extra integration records run through the native Rust overlay.
+The portable replay uses the 2,082 fixed vectors and separate K
+tests of the imported interfaces.
 
 ## Timing and memory
 
@@ -240,15 +316,17 @@ do not exhaust the input space.
 samples with seven outputs checked per program, 7,000 warmup calls
 and 140,000 measured calls. Peak RSS is from the system time tool.
 The control repeats the release Rust executable. The K executable
-uses the focused library without tracing. Durations and memory
+uses the joined style library without tracing. Durations and memory
 below are medians. Changes are medians of paired ratios.
 
 | Workload | Rust ms | K ms | Control ms | K change | Control change | Rust / K / control peak MiB |
 |---|---:|---:|---:|---:|---:|---|
-| Transform origin parse and CSS | 40.13 | 57.39 | 38.56 | +37.64% | −15.64% | 1.50 / 2.25 / 1.50 |
-| Ordered fallbacks | 32.49 | 30.86 | 32.98 | −9.49% | −9.11% | 1.50 / 1.50 / 1.50 |
+| Transform origin parse and CSS | 64.27 | 180.59 | 81.31 | +179.93% | +40.14% | 1.50 / 2.25 / 1.50 |
+| Ordered fallbacks | 84.37 | 70.06 | 80.18 | +16.06% | −17.68% | 1.50 / 2.25 / 1.50 |
 
-[inferred] The fallback difference is comparable to the control
-variation. Origin parsing and serialization were slower and used
-more resident memory in this run. The experiment includes adapter
-costs and does not isolate parser cost or imply a shipping decision.
+[inferred] Origin parsing and serialization were slower and used
+more resident memory in this run. The same Rust executable in the
+control varied considerably. The median of paired ratios can have
+a different sign from the ratio of separate medians, as in the
+fallback run. This shared-machine experiment includes the adapter
+and does not isolate parser cost or imply a shipping decision.
