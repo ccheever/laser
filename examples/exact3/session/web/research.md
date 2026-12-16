@@ -516,3 +516,52 @@ the previous sample receipts and the old rendered tests plus their input
 vectors by SHA-256. The six added tests exercise the new projections and
 the remaining ownership boundaries. See repro/browser.lsrk for the two
 external operations that prevent the full browser fixture run.
+
+The first overlay sweep refused 39/40 changes. An unconditional lookup
+also marked a match on the design path. The final overlay rows stayed
+the same because design replacement skips the first row regardless.
+The replay now checks the returned match bytes after source and design
+operations on the same storage.
+
+## Verification on the integrated Update 7 tree
+
+The second merge took origin/port/exact3 to 03cc742837. Its session
+notes still require the checked compiler views. The new shared design
+name index does not supply the missing builder. The following results
+use K 3214567e and unmodified Exact3 fa6a2bcc, rustc 1.100.1 on macOS
+arm64. The isolated k-only run also passed with the lane and build
+variables unset and the Rust tree pointed at a missing path.
+
+* Lean approved 1,160 sites and left 815 residual checks. The joined
+  source has 239 declarations and no duplicates. Five byte comparisons
+  use dynamic needles, including ses_index_same. There is one signed
+  wide slice and no f32. The scan's maximum primitive array count is
+  608 bytes per function. sw_payload has 544 bytes of primitive arrays
+  and another 104 bytes in five 16-byte and three 8-byte record slots.
+  This accounts for explicit arrays only.
+* All 392 vectors matched, including 294 adapter rows. Of one million
+  generated payloads, 53,600 decoded to unit answers. Of one million
+  generated path cases, 799,611 replaced source text and 200,389 used
+  design overlays. The previous million-case groups also passed,
+  including 402,088 invalid replies and 254,465 refused splices.
+* All 39 tests passed separately on native O3, ASan/UBSan, Pilot and
+  Wasm. The check rejected 82 named faults. Two reviewer equivalences
+  passed. All 14 adapter probes made observable differences. Nine build
+  records exposed 17 key fields and 13 statuses. The receipt, key and
+  status substitution controls detected all three Rust fallbacks.
+* The new samples refused 40/40 overlay changes and 37/40 payload
+  changes. The ten unchanged implementations retained 394/400 from
+  335a4d45. The nine survivors have documented equivalence arguments.
+  No timeout counted as a refusal.
+* The binaries listed 68 web units, three conformance cases, ten CLI
+  cases and nine Studio board tests. Six linked units passed and three
+  intentionally bypassed units failed. No full browser or board run.
+* The benchmark and check have the same source hash and pins. Eleven
+  pairs of 100,000 owned receipts had medians of 3,696,917 ns in Rust
+  and 3,206,959 ns through K. Both sides returned capacities of 64,
+  64, 69 and 69 bytes. K also used a 96-byte staging array.
+
+The staged repository gate passed after each implementation commit's
+changes. One final rerun hit the global 60-second budget during LLP
+metadata validation with "spawnSync python3 ETIMEDOUT" after all
+22 budget regressions and the issue check passed. Retried unchanged.

@@ -115,7 +115,7 @@ failures when build and lookup are bypassed.
 * `./check.sh audit` runs only the fresh kmutate samples.
 
 There are 1,027 authored K implementation lines and two lines of generated
-role data. The harness has 2,573 lines directly under oracle. The local
+role data. The harness has 2,575 lines directly under oracle. The local
 adapter has 1,741 lines and the vendored session sources adapter adds 577. The four
 [executable boundary examples](repro/) add 34 lines. Harness, adapter
 and example lines receive no Rust coverage credit.

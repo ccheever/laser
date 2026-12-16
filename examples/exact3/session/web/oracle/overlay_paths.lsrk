@@ -31,8 +31,10 @@ pub fn test_sw_overlay_paths() -> bool:
 	if sw_overlay_paths(design: false,paths: paths.as_slice(),pool:,target: b"y",edit matches: flags.as_mut_slice().take_mut(2),edit rows: rows.as_mut_slice())!=-2: return false
 	if sw_overlay_paths(design: false,paths: paths.as_slice(),pool:,target: b"z",edit matches: flags.as_mut_slice(),edit rows: rows.as_mut_slice())!=-1: return false
 	if sw_overlay_paths(design: false,paths: paths.as_slice(),pool:,target: b"y",edit matches: flags.as_mut_slice().take_mut(3),edit rows: rows.as_mut_slice())!=3: return false
+	if flags[0]!=0 or flags[1]!=1 or flags[2]!=0: return false
 	if rows[0]!=1 or rows[1]!=1 or rows[2]!=2 or rows[3]!=0 or rows[4]!=3 or rows[5]!=3: return false
 	if sw_overlay_paths(design: true,paths: paths.as_slice(),pool:,target: b"y",edit matches: flags.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
+	if flags[0]!=0 or flags[1]!=0 or flags[2]!=0: return false
 	if rows[0]!=2 or rows[1]!=2 or rows[2]!=3 or rows[3]!=3: return false
 	paths[0]=SesSourcePath(start: 7,size: 0)
 	return sw_overlay_paths(design: false,paths: paths.as_slice(),pool:,target: b"y",edit matches: flags.as_mut_slice(),edit rows: rows.as_mut_slice())==-1
