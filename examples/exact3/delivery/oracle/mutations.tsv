@@ -152,3 +152,12 @@ assets	if part==4 and ch>=128	if part==3 and ch>=128
 assets	op==1 and actual!=length	op==1 and actual==length
 assets	done==3 and not value	false
 assets	if done==2:	if true:
+store	rows[kept]=blob	rows[at]=blob
+store	if present and actual==blob.bytes	if present or actual==blob.bytes
+store	if automated and present:	if automated or present:
+store	pos: p,v: seq)	pos: p,v: epoch)
+store	digests: owner,slot: 0	digests: digest,slot: 0
+store	pos: p,v: entry)	pos: p,v: 0)
+store	if left[i]!=right[i]	if left[i]==right[i]
+handoff	rows[j[2]]=rows[j[1]]	rows[j[2]]=rows[j[2]]
+handoff	if done==1 and count==0	if done==1 and count!=0

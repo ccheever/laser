@@ -105,6 +105,23 @@ can conceal more decisions in Rust. Follow such requests through to the
 nested controllers in files.lsrk, handoff.lsrk and startup.lsrk before
 assigning ownership. Some commands still terminate in Rust helpers.
 
+### Passing the repair list between modules
+
+Declare the row once in [blob_rows.lsrk](blob_rows.lsrk). Both staging
+and inspection import DelBlob. A digest occupies four little-endian words
+and the final word holds the expected byte length. Lend the array to K
+as an editable slice. The read cursor stays ahead of or level with the
+write cursor. K can thus keep a row by moving it into the retained prefix
+without overwriting a future input. Never filter the list again in the
+driver. Staging keeps bad index entries for repair. Inspection returns
+absent or invalid blobs and aborts on other read failures. See the
+[real file cases](oracle/store.rs) and [generated comparisons](oracle/adapter/store_audit.rs).
+
+K also writes the signed stage body, both checkpoint headers and
+quarantine filenames. Rust still decodes checkpoints and encodes the
+trust body. In the integration overlay a separate binding for each K
+library projects the common row into digest bytes and a byte count.
+
 ### Directory and collection
 
 The directory driver holds a file or path slot for each handle. K specifies
@@ -133,13 +150,13 @@ separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 2,771 |
+| Local K | 2,887 |
 | Generated K data | 1 constant containing 1,831 range boundaries |
 | Unchanged vendor K | 1,790 |
-| Driver Rust | 3,652 |
-| Driver Python | 655 |
-| Integration and timing helpers | 683 Rust and 534 Python |
-| Remaining oracle and runner | 1,224 Rust, 1,882 K, 573 Python, 11 JavaScript and 9 shell |
+| Driver Rust | 3,675 |
+| Driver Python | 668 |
+| Integration and timing helpers | 781 Rust and 547 Python |
+| Remaining oracle and runner | 1,295 Rust, 2,083 K, 600 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -178,7 +195,7 @@ Captured libtest output is checked against its summary counts.
 On macOS the Swift mutation subprocess driver runs and is recorded
 separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust across 15 operations, including windowed paths, prefix lookups and
+Rust across 22 operations, including windowed paths, prefix lookups and
 multi-batch unions. A separate million seeks go through Asset::seek itself. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
 the generators and research.md for their reference boundaries.
 The native check also compares both case mappings and the exact Format-7
@@ -212,9 +229,10 @@ and runs the committed answers and private checks on Lean-checked Wasm
 with the development build profile. Use the filename stem as suite name
 except for `directory.lsrk` (collection) and `wire.lsrk` (host).
 The 13 unchanged K files in vendor belong to their dependency ports.
-The sample inventory covers the 17 delivery implementations in this directory.
+The sample inventory covers the 17 executable delivery files in this directory. The two clients include
+the declaration-only blob_rows.lsrk in their input fingerprints.
 
 ```bash
 export LASER_STD="$PWD/../../../std"
-kmutate directory.lsrk --root . --run './check.sh sample collection'
+kmutate directory.lsrk --root . --max 40 --jobs 2 --fast './check.sh sample collection' --run './check.sh k collection'
 ```

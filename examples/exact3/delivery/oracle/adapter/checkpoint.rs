@@ -33,7 +33,7 @@
                     3=>{
                         stage=record::Checkpoint::read::<Stage>(&self.root.join("stage.json"),record::STAGE_BYTES)?;
                         present=stage.is_some();
-                        matching=stage.as_ref().is_some_and(|(s,_)|s.id==id);
+                        matching=stage.as_ref().is_some_and(|(s,_)|same_release(s.id,id));
                         epoch=stage.as_ref().map_or(0,|(s,_)|s.epoch);
                     },
                     4=>self.check_stage_trust(boot.as_ref().unwrap(),&trust.as_ref().unwrap().0,&stage.as_ref().unwrap().0)?,

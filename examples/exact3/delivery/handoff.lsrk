@@ -1,3 +1,5 @@
+from "blob_rows.lsrk" import DelBlob
+
 // Bridge output keeps the same digest order as missing_blobs. The host
 // supplies the manifest digest followed by one digest per length.
 @export_abi
@@ -56,21 +58,31 @@ pub fn del_reuse(done: u32,present,matched: bool) -> u32:
   if done==3 and present: return 5
   return done+1
 
-// Scan the sorted index once, including after a missing file. Only digest
-// and length errors can be repaired. Reject other verification failures.
-@export_abi
-pub fn del_inspect(edit j: Slice[u32],done,status,n: u32) -> u32:
+// An empty manifest finishes as soon as the index is available.
+fn del_inspect_request(done,count: u32) -> u32:
   facets no_gc
-  if j.len!=2 or done!=j[0] or done>4: return 7
-  var op=done+1
-  if done==1 and n==0: op=5
-  if done==2 and status==1: op=4
-  if done==3 and status==0: op=2
-  if done==4 or (done==3 and status==0):
-    j[1]+=1
-    op=2
-    if j[1]==n: op=5
-  if status>1: op=6
+  if done==1 and count==0: return 5
+  return done+1
+
+// A missing file, a bad length or a digest mismatch retains this row.
+// A failed open or verification aborts before exposing the partial list.
+// The caller converts just the completed prefix back into public Blobs.
+@export_abi
+pub fn del_inspect(edit j: Slice[u32],edit rows: Slice[DelBlob],done,status: u32) -> u32:
+  facets no_gc
+  if j.len!=3 or done!=j[0] or done>3: return 7
+  var op=del_inspect_request(done:,count: rows.len)
+  if status>1:
+    op=6
+  else:
+    if (done==2 and status==1) or done==3:
+      if j[1]>=rows.len or j[2]>j[1]: return 7
+      if status==1:
+        rows[j[2]]=rows[j[1]]
+        j[2]+=1
+      j[1]+=1
+      op=2
+      if j[1]==rows.len: op=5
   j[0]=op
   return op
 

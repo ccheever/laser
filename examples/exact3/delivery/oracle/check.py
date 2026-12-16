@@ -78,6 +78,20 @@ def check_calls(name,text):
 
 def materialize(name,stem,text):
     if name in ("faults","evolution"): text=text.expandtabs(2)
+    dependency=""
+    if name in ("store","handoff"):
+        # Imports must name siblings. Use a distinct directory per join so
+        # concurrent workers never rewrite a module under another build.
+        # Keep imports first, then the wire helpers before their callers.
+        declaration='from "blob_rows.lsrk" import DelBlob\n'
+        assert text.count(declaration)==1
+        text=declaration+text.replace(declaration,"")
+        path=work/(stem+".lsrk")
+        dest=path.parent/("rows_"+name)
+        dest.mkdir(exist_ok=True)
+        dependency=Path("blob_rows.lsrk").read_text()
+        (dest/"blob_rows.lsrk").write_text(dependency)
+        stem=str(dest/path.stem)
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",text,re.M)
     assert len(names)==len(set(names)), [n for n in names if names.count(n)>1]
     src = work / (stem+".lsrk")
@@ -87,7 +101,7 @@ def materialize(name,stem,text):
         src=src.with_suffix(".lsr")
         std=Path(os.environ["LASER_STD"]) if "LASER_STD" in os.environ else root.parents[2]/"std"
         src.write_text((std/"sha256.lsr").read_text()+"\n"+((std/"utf8.lsr").read_text() if name=="trust" else "")+"\n"+beam)
-    check_calls(name,src.read_text())
+    check_calls(name,dependency+"\n"+src.read_text())
     return src
 
 
@@ -121,6 +135,8 @@ def check(name, sources):
     commands = report["rung1"]["commands"]
     raw = "\n".join(Path(x+".lsrk").read_text() for x in sources)
     def source(stem,text): return materialize(name,stem,text)
+    if name in ("store","handoff"):
+        report["rung1"]["imports"]={"blob_rows.lsrk":hashlib.sha256(Path("blob_rows.lsrk").read_bytes()).hexdigest()}
     src = source(name,raw)
     proof = json.loads(run(laser, "verify", src, "--lean", "--json"))
     assert proof["ok"] and proof["lean_certify_ok"]
@@ -162,7 +178,7 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["vendor/base/007/text","wire","faults"], "evolution":["vendor/base/007/text","tables/debug_ranges","wire","evolution"], "transfer":["vendor/crypto/sha256","vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
+modules = {"faults": ["vendor/base/007/text","wire","faults"], "evolution":["vendor/base/007/text","tables/debug_ranges","wire","evolution"], "transfer":["vendor/crypto/sha256","vendor/trust/lib","transfer"], "record":["record"],"store":["wire","store"], "boot":["boot"], "collection":["directory","collection"],
     "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/crypto/sha256","vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519","vendor/trust/threshold","vendor/trust/epoch","vendor/trust/release","vendor/trust/verify"],
     "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 if entry[:1] in (["replay"],["sample"],["k"]):
@@ -249,7 +265,13 @@ else:
     collection=(rust/"delivery/src/collection.rs").read_text()
     start=collection.index("fn digest_name(")
     (work/"digest_name.rs").write_text(collection[start:collection.index("\n}",start)+2])
-    compile_rs("vectors",*libs,env=dict(os.environ,DIGEST_NAME=str(work/"digest_name.rs"),DIRECTORY=str(work/"directory_probe.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
+    # Use the pinned private serde implementations for all three records.
+    rec=(rust/"delivery/src/record.rs").read_text()
+    types=work/"store_types.rs"
+    types.write_text(
+        rec[rec.rindex("#[derive",0,rec.index("pub(crate) struct Stage {")):
+            rec.index("\n}",rec.index("pub(crate) struct TrustCheckpoint {"))+2]+"\n")
+    compile_rs("vectors",*libs,env=dict(os.environ,STORE_TYPES=str(types),DIGEST_NAME=str(work/"digest_name.rs"),DIRECTORY=str(work/"directory_probe.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
                                        COMMON=str(rust / "delivery/tests/common/mod.rs")))
     # Only a full check creates proof data. Retain the completed module
     # run for diagnosing a failure in the later native integration.

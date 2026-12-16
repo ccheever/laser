@@ -6,6 +6,7 @@ use stock::{Error, Result};
 include!(env!("PRIVATE_ORACLE"));
 
 mod audit;
+mod store_audit;
 struct BootId(u64);
 
 struct Seed(u64);
@@ -261,4 +262,5 @@ fn main() {
     println!("{indexes:?}");
     println!("{counts:?}");
     println!("{accepted:?}");
+    println!("{:?}",store_audit::exercise(1_000_000));
 }

@@ -1,0 +1,8 @@
+// The four words preserve the original SHA-256 bytes in little-endian order.
+// K moves the entire value when it compacts an ordered manifest index.
+pub record DelBlob:
+  d0: u64
+  d1: u64
+  d2: u64
+  d3: u64
+  bytes: u64

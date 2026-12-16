@@ -10,17 +10,25 @@ def bindings(work,modules):
         source=work/(module+".rs")
         code+=f'#[link(name="{module}",kind="static")] unsafe extern "C" {{}}\n'
         code+=f'pub mod {module} {{ mod abi {{ include!("{source}"); }} pub use abi::LaserError;\n'
+        if module in ("store","handoff"):
+            code+="pub use abi::DelBlob;\n"
         for name,params,result in re.findall(r"^pub fn ((?:del_|trust_|base_)\w+)\(([^)]*)\) -> (Result<[^\n]*?>) \{",source.read_text(),re.M):
             args=",".join(arg.split(":")[0] for arg in params.split(","))
             reply=f'r.map(|v|super::flip("{name}",v))' if name in NAMES else "r"
             outputs=[arg.split(":")[0] for arg in params.split(",") if "&mut [" in arg]
             change="!v" if result.startswith("Result<bool,") else "if mode==2 {if v==0 {1} else {0}} else if v==99 {0} else {99}"
-            damage="".join(f"{arg}.fill(0);" for arg in outputs)
+            damage="".join(f"{arg}.fill(Default::default());" for arg in outputs)
             kind=result.split("<")[1].split(",")[0]
             value="replay::<1>()[0]!=0" if kind=="bool" else f"{kind}::from_le_bytes(replay())"
             store="__recorded.push(*v as u8);" if kind=="bool" else "__recorded.extend(v.to_le_bytes());"
             restore=""
             for arg,element in re.findall(r"(\w+): &mut \[(\w+)\]",params):
+                if element=="DelBlob":
+                    fields=re.findall(r"^    pub (\w+): u64,$",source.read_text().split("pub struct DelBlob {")[1].split("}")[0],re.M)
+                    assert len(fields)==5
+                    store+="for x in "+arg+".iter(){"+''.join(f"__recorded.extend(x.{field}.to_le_bytes());" for field in fields)+"}"
+                    restore+="for x in "+arg+".iter_mut(){"+''.join(f"x.{field}=u64::from_le_bytes(replay());" for field in fields)+"}"
+                    continue
                 store+=f"for x in {arg}.iter() {{ __recorded.extend(x.to_le_bytes()); }}"
                 restore+=f"for x in {arg}.iter_mut() {{ *x={element}::from_le_bytes(replay()); }}"
             code+=f"""#[track_caller]

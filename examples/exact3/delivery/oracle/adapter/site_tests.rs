@@ -81,10 +81,10 @@ fn audit_reply_flag_use() {
 fn audit_reply_checkpoint() {
     let dir=tempfile::tempdir().unwrap();
     let path=dir.path().join("checkpoint");
-    write_checkpoint(&path,&7u64,b"1").unwrap();
+    write_checkpoint(&path,b"7",b"1").unwrap();
     let reply=document::<u64>(1,&path,1024,None,None,|_|[0;32]).unwrap();
     assert_eq!(reply.decoded,Some(7));
-    assert!(write_checkpoint(&path,&"a".repeat(CHECKPOINT_BYTES),b"1").is_err());
+    assert!(write_checkpoint(&path,&serde_json::to_vec(&"a".repeat(CHECKPOINT_BYTES)).unwrap(),b"1").is_err());
 }
 // module boot
 #[test]

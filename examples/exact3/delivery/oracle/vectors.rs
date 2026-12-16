@@ -13,6 +13,7 @@ mod host;
 mod trust;
 mod collection;
 #[path="boot.rs"] mod boot_oracle;
+include!(env!("STORE_TYPES"));
 mod store;
 #[allow(dead_code)]
 mod common { include!(env!("COMMON")); }

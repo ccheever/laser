@@ -305,14 +305,14 @@ files, including the case of a successful rename followed by failed sync.
 
 | Component | Lines | What the count includes |
 | --- | ---: | --- |
-| Local K | 2,771 | Handwritten product files |
+| Local K | 2,887 | Handwritten product files |
 | Generated K data | 1 | Unicode Debug range constant |
 | Borrowed K | 1,790 | Trust, SHA-256, SHA-512 and base 007 text |
-| Driver Rust | 3,652 | Includes both delivery and trust fragments |
-| Driver Python | 655 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 1,217 | 683 Rust, 534 Python under adapter |
-| Remaining oracle and runner | 3,699 | 1,224 Rust, 1,882 K, 573 Python, 11 JavaScript and 9 shell |
-| Matching original delivery lines | 2,068 | Of 4,404 physical source lines |
+| Driver Rust | 3,675 | Includes both delivery and trust fragments |
+| Driver Python | 668 | Installer plus inline Rust replacements |
+| Integration and timing helpers | 1,328 | 781 Rust, 547 Python under adapter |
+| Remaining oracle and runner | 3,998 | 1,295 Rust, 2,083 K, 600 Python, 11 JavaScript and 9 shell |
+| Matching original delivery lines | 2,060 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
 The two matching-line estimates use exact ordered blocks from Python
@@ -550,7 +550,7 @@ Ordered contract comparisons advance one or both cursors on each step.
 
 ## Paired timing and memory
 
-[observed] [Current samples](oracle/paired.txt) on 3214567e and Rust
+[observed] Samples at ed5c086bf8 on 3214567e and Rust
 1.100.1 gave median elapsed times of 12.808 ms Rust, 7.017 ms K and
 12.810 ms Rust control. The combined process peaked at 45,112 KiB.
 Every run admitted 40,000 of 140,000 keys. The first historical run
@@ -576,7 +576,7 @@ excluded. The K run here includes all remaining Rust work.
 The median within-pair increase was 15.182 ms. The wait4 high-water
 mark can include memory inherited from the Python launcher before exec.
 These equal readings cannot resolve the memory used by delivery itself.
-A [separate Linux measurement](oracle/linux-rss.csv) with GNU time
+A separate Linux measurement at that revision with GNU time
 (`command time -f %M` on each release executable) measured 1,536 KiB
 for the combined telemetry run. Rust measured 2,304 KiB three times.
 The mixed arm measured 2,304 KiB twice and 3,072 KiB once. Each launch
@@ -597,7 +597,7 @@ unchecked thread-safety assertion. The complete owner and diagnostics
 are in the lane's BLOCKERS.md. A compiler-supported transferable owner
 would address this separate storage issue.
 
-## Checked result
+## Checked result before moving the store rows
 
 [observed] The full check at 3ed1867bc7 on compiler 3214567e
 covered the two audit gaps. It passed 555 tests per Laser arm, 552
@@ -654,7 +654,7 @@ recorded six of the eight exports in files.lsrk. The Apple dependent
 and the supplemental signed bundle test reached the other two,
 del_bundle and del_lookup. The host row remains partial.
 
-## Final signed comparison
+## Signed comparison before moving the store rows
 
 [observed] 1,404 compared schedules passed. The runner paired one
 successful signed journey and one callback cancellation with 701
@@ -674,3 +674,81 @@ directory, collection and asset implementations use caller-supplied
 storage and primitive host requests. The other seven source rows remain
 partial at rung 2. In particular a request to read a manifest can still
 reach a Rust JSON decoder outside these three files.
+
+## Store rows and checkpoint writers on 3214567e
+
+[observed] After the merge at eb226e467b, the unchanged baseline passed
+on Linux. Lean approved 2,394 sites with 1,232 residuals. The 503 vectors
+contributed to 581 tests on each native and Pilot arm, 578 on Wasm.
+All 154 fixed changes failed. Both Cargo suites passed 126 with one
+ignored. There were 15 million generated comparisons plus one million
+live seeks, 122 omission checks, 153 challenged sites, six reply probes
+and 1,404 matched schedules. Seven needed multiple directory orders.
+The program previously recorded 675 refusals in 680 mutation samples.
+
+[observed] The new store and handoff modules import one DelBlob record.
+Each uses a single borrowed array and compacts a prefix in place. The
+repair filter now sees the actual length. On an unsuccessful lookup
+it keeps the row for repair. Inspection distinguishes missing and
+corrupt data from fatal errors. The driver no longer pushes answers
+onto a second list. The Rust fixture keeps the old file descriptor open
+while staging again, so inode reuse cannot hide a replacement.
+
+The release comparison checks the sequence and digest. K emits the
+quarantine filename, signed stage and stage and trust checkpoint headers.
+The authenticated timestamp and targets limits bound the signed output.
+Header bytes reach the existing K frame writer. The trust body, receipt,
+envelope and manifest still use Rust codecs. This prevents a promotion.
+
+[observed] Seven additional native comparisons use a million inputs each.
+Three compare K bytes with the pinned private Rust serializers. Two
+compare with Rust equality and formatting. Two simulate file completions
+and compare the ordered kept rows against Rust filters. Those last two
+are model comparisons. The stock store vectors exercise actual files.
+No new entry takes floating-point arguments.
+
+[observed] The first vector build duplicated digest_hex and imports
+(E0428 and E0252). Reusing the existing prelude fixed both. A zero-length
+fixed array failed LSR0102. The native generator supplies a real empty
+slice. The first sampled changes left eight survivors in store and three
+in handoff. New tests include stale activation, exact-fit buffers,
+short digests, empty inspections, invalid completions and floor equality.
+Both final samples refused 40/40 with the fast command. The other
+15 samples retain their original pins. Total refused was 676/680.
+
+[observed] Integration initially failed E0308 in audit_reply_checkpoint
+because its inputs still had the former generic type. It now supplies
+the same serialized number and oversized string. The first two retries
+failed the live-call check for record.rs:77 in the root-prefix revocation
+case. Activation and staging had bypassed selection. Restoring selection
+only in activation missed that case again. Both now call selection before
+comparing IDs. The targeted test passed normally, failed with the changed
+reply and lost its marker with replay. The full runner resumed after
+validating all completed module fingerprints and rebuilt integration.
+
+[observed] The store revision repeated the nine alternating signed
+pairs on Linux. Median elapsed time was 21.825 ms for Rust and 31.125 ms
+for the mixed build. The median paired difference was 9.348 ms.
+The mixed build took longer in 9 of nine pairs. The median wait4
+peak was 43,008 KiB for Rust and 43,008 KiB for the mixed build.
+The telemetry, K and Rust control medians were 12.365, 5.980 and
+12.080 ms. Separate GNU time samples in fresh stores gave Rust
+peaks of 2,304, 2,304, 2,304 KiB and mixed peaks of
+2,304, 2,304, 2,304 KiB. Combined telemetry peaked at 1,536 KiB.
+The noise and retained Rust prevent any claim of K parity.
+
+[observed] The full store check at 3214567e49 built 17 modules.
+Lean approved 2,465 sites and left 1,278 runtime checks.
+Rust regenerated 537 vectors. Native O3, ASan/UBSan and Pilot
+passed 621 tests each. Wasm passed 618. All 163 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 127 single omissions and
+6 targeted reply changes. Across 130 consumers, all 158 live sites
+passed and every changed reply failed. Rust replay lost all 158 markers
+(152 tests passed, 6 failed). Generated comparisons matched
+22,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 11 cases with multiple directory orders and
+1 matched closedir panic.

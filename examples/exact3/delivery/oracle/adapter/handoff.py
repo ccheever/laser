@@ -58,7 +58,7 @@ impl Delivery{
             match delivery_k::handoff::del_quarantine(&mut index,count,error.is_some(),matched).unwrap(){
                 1=>match self.read_quarantine(index[0]){
                     Ok(item)=>{
-                        matched=id==Some(item.release);
+                        matched=id.is_some_and(|wanted|same_release(item.release,wanted));
                         if id.is_none(){out.push(item);}
                     },
                     Err(e)=>error=Some(e)

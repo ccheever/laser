@@ -1,3 +1,5 @@
+from "blob_rows.lsrk" import DelBlob
+
 // Stage and activate use independent continuations. A command borrows the
 // indicated handle until the matching completion arrives. Closing the job
 // releases all remaining handles. The host never chooses the next command.
@@ -14,11 +16,21 @@ fn del_next(edit job: Slice[u64], op: u32) -> u32:
   job[0]=as_u64(op)
   return op
 
+// The kept prefix never overtakes the cursor. Errors and absent receipts
+// need the same repair as a recorded byte length different from the manifest.
+fn del_repair_row(edit rows: Slice[DelBlob],at,kept: u32,present: bool,actual: u64) -> bool:
+  requires kept<=at and at<rows.len
+  facets no_gc
+  let blob=rows[at]
+  if present and actual==blob.bytes: return false
+  rows[kept]=blob
+  return true
+
 // job = request, existing release, repair count, cursor, epoch, selection.
 // Root verification completion has a prefix bit even on failure. Persisting
 // a verified prefix can itself fail. Never proceed to targets on that path.
 @export_abi
-pub fn del_stage(edit job: Slice[u64],done: u32,failed: bool,a,b: u64) -> u32:
+pub fn del_stage(edit job: Slice[u64],edit rows: Slice[DelBlob],done: u32,failed: bool,a,b: u64) -> u32:
   facets no_gc
   if job.len!=6 or job[0]!=as_u64(done) or done>40: return DEL_BAD_REPLY
   if failed:
@@ -34,12 +46,15 @@ pub fn del_stage(edit job: Slice[u64],done: u32,failed: bool,a,b: u64) -> u32:
     if a==0: next=23
   if done==19:
     job[3]=0
-    if a==0: next=24
+    job[2]=0
+    if rows.len==0: next=24
   if done==20:
+    if job[3]>=as_u64(rows.len) or job[2]>job[3]: return DEL_BAD_REPLY
+    if del_repair_row(edit rows:,at: as_u32(job[3]),kept: as_u32(job[2]),present: a!=0,actual: b):
+      job[2]+=1
     job[3]+=1
-    if a==0: job[2]+=1
-    if job[3]<b: next=20
-    if job[3]==b and job[2]==0: next=24
+    if job[3]<as_u64(rows.len): next=20
+    if job[3]==as_u64(rows.len) and job[2]==0: next=24
   if done==21: job[3]=0
   if done==22:
     job[3]+=1
@@ -137,3 +152,84 @@ pub fn del_receipt_error(compat: bool,status: u32) -> u32:
   facets no_gc
   if compat and (status==1 or status==2): return 4
   return status
+
+// Only authenticated targets and automated timestamps reach publication.
+// An unsolicited timestamp for a signed head must never enter the receipt.
+fn del_byte_list(data: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+  facets no_gc, fuel
+  var p=del_copy(edit dst:,pos:,data: b"[")
+  for i in 0..<data.len:
+    if i!=0: p=del_copy(edit dst:,pos: p,data: b",")
+    p=del_decimal(edit dst:,pos: p,v: as_u64(data[i]))
+  return del_copy(edit dst:,pos: p,data: b"]")
+
+@export_abi
+pub fn del_signed_stage(automated,present: bool,stamp,targets: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=del_copy(edit dst:,pos: 0,data: b"{\x22timestamp\x22:")
+  if automated and present:
+    p=del_byte_list(data: stamp,edit dst:,pos: p)
+  else:
+    p=del_copy(edit dst:,pos: p,data: b"null")
+  p=del_copy(edit dst:,pos: p,data: b",\x22targets\x22:")
+  p=del_byte_list(data: targets,edit dst:,pos: p)
+  p=del_copy(edit dst:,pos: p,data: b"}")
+  if p>dst.len: return 0
+  return p
+
+// The generic checkpoint writer has exactly two callers. Preserve serde's
+// field order and lower-case hashes. The caller lends a 384-byte header.
+@export_abi
+pub fn del_stage_header(epoch,seq,root,size: u64,manifest,trust: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if manifest.len!=32 or trust.len!=32: return 0
+  var p=del_copy(edit dst:,pos: 0,data: b"{\x22epoch\x22:")
+  p=del_decimal(edit dst:,pos: p,v: epoch)
+  p=del_copy(edit dst:,pos: p,data: b",\x22id\x22:{\x22sequence\x22:")
+  p=del_decimal(edit dst:,pos: p,v: seq)
+  p=del_copy(edit dst:,pos: p,data: b",\x22manifest_sha256\x22:\x22")
+  p=del_json_hash(edit dst:,p:,digests: manifest,slot: 0)
+  p=del_copy(edit dst:,pos: p,data: b"\x22},\x22root_version\x22:")
+  p=del_decimal(edit dst:,pos: p,v: root)
+  p=del_copy(edit dst:,pos: p,data: b",\x22manifest_bytes\x22:")
+  p=del_decimal(edit dst:,pos: p,v: size)
+  p=del_copy(edit dst:,pos: p,data: b",\x22trust_sha256\x22:\x22")
+  p=del_json_hash(edit dst:,p:,digests: trust,slot: 0)
+  p=del_copy(edit dst:,pos: p,data: b"\x22}")
+  if p>dst.len: return 0
+  return p
+
+@export_abi
+pub fn del_trust_header(owner,digest: Slice[u8],root,floor,time: u64,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if owner.len!=32 or digest.len!=32: return 0
+  var p=del_copy(edit dst:,pos: 0,data: b"{\x22owner\x22:\x22")
+  p=del_json_hash(edit dst:,p:,digests: owner,slot: 0)
+  p=del_copy(edit dst:,pos: p,data: b"\x22,\x22digest\x22:\x22")
+  p=del_json_hash(edit dst:,p:,digests: digest,slot: 0)
+  p=del_copy(edit dst:,pos: p,data: b"\x22,\x22root_version\x22:")
+  p=del_decimal(edit dst:,pos: p,v: root)
+  p=del_copy(edit dst:,pos: p,data: b",\x22targets_floor\x22:")
+  p=del_decimal(edit dst:,pos: p,v: floor)
+  p=del_copy(edit dst:,pos: p,data: b",\x22time_floor\x22:")
+  p=del_decimal(edit dst:,pos: p,v: time)
+  p=del_copy(edit dst:,pos: p,data: b"}")
+  if p>dst.len: return 0
+  return p
+
+@export_abi
+pub fn del_quarantine_name(entry: u64,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=del_copy(edit dst:,pos: 0,data: b"quarantine-")
+  p=del_decimal(edit dst:,pos: p,v: entry)
+  p=del_copy(edit dst:,pos: p,data: b".json")
+  if p>dst.len: return 0
+  return p
+
+@export_abi
+pub fn del_release_equal(seq,other: u64,left,right: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if seq!=other or left.len!=32 or right.len!=32: return false
+  for i in 0..<32:
+    if left[i]!=right[i]: return false
+  return true
