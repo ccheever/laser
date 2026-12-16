@@ -97,7 +97,7 @@ requests, public candidate coordinates, overlay ordering, mapped
 site exclusions, compiled literal admission, static test IDs, style
 lookup and ordinary property cuts now run in K. The adapter still
 relies on the parser, attribute removal and structural equality, CSS
-validation, compilation and live selection. Whole input replay for edit_tests.rs
+validation, compilation and live source graph operations. Whole input replay for edit_tests.rs
 remains outstanding. The borrowed ABI limits a single image or
 projection to u32::MAX elements. The host cannot split a larger image
 across calls without retaining offsets and syntax leases across pages.

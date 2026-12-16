@@ -22,6 +22,7 @@ prefixes={
     "style": ("style",),
     "literal": ("bound",),
     "component": ("candidates",),
+    "selected_site": ("site",),
     "notice": ("notice","held"),
     "argument": ("arg",),
     "spelling": ("arg","spelling"),

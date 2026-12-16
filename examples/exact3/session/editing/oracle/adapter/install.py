@@ -15,6 +15,8 @@ def install(tree):
     edited=edited[:edited.index("fn expectation_refusal(")]+Path("oracle/adapter/spelling.rs").read_text()+edited[edited.index("use ses_bindings as k;"):]
     edited=edited[:edited.index("fn literal(")]+Path("oracle/adapter/value.rs").read_text()+edited[edited.index("fn style_text("):]
     edited=edited[:edited.index("impl Refusal {")]+Path("oracle/adapter/notice.rs").read_text()+edited[edited.index("pub(crate) struct SelectedSite"): ]
+    site=Path("oracle/adapter/site_input.rs").read_text()+Path("oracle/adapter/site.rs").read_text()
+    edited=edited[:edited.index("pub(crate) fn selected_site(")]+site+edited[edited.index("/// A checked edit of one source file"):]
     target=Path("oracle/adapter/expression.rs").read_text()+Path("oracle/adapter/target.rs").read_text()
     edited=edited[:edited.index("impl Targets {")]+target+edited[edited.index("type SourceFiles"):]
     edited=(edited[:edited.index("/// Keep the compiler's repair.")]+Path("oracle/adapter/failure.rs").read_text()
@@ -50,6 +52,13 @@ def prepare(tree):
     (examples/"stock_notice.rs").write_text(parent[parent.index("impl Refusal {"):parent.index("pub(crate) struct SelectedSite")])
     (examples/"notice_cases.rs").write_text(Path("oracle/notice_cases.rs").read_text())
     (examples/"notice_adapter.rs").write_text(Path("oracle/adapter/notice.rs").read_text())
+    lib=(tree/"session/src/lib.rs").read_text()
+    (examples/"site_digest.rs").write_text(lib[lib.index("pub(crate) fn digest("):lib.index("pub enum Started")])
+    (examples/"site_types.rs").write_text(parent[parent.index("pub(crate) struct SelectedSite"):parent.index("pub(crate) fn selected_site(")])
+    (examples/"stock_site.rs").write_text(parent[parent.index("pub(crate) fn selected_site("):parent.index("/// A checked edit of one source file")])
+    (examples/"site_input.rs").write_text(Path("oracle/adapter/site_input.rs").read_text())
+    (examples/"site_adapter.rs").write_text(Path("oracle/adapter/site.rs").read_text())
+    (examples/"site_cases.rs").write_text(Path("oracle/site_cases.rs").read_text())
     (examples/"compiler.rs").write_text(Path("oracle/compiler.rs").read_text())
     (examples/"ranges.rs").write_text(Path("oracle/ranges.rs").read_text())
 

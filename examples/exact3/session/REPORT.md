@@ -21,7 +21,7 @@ run the group checks in dependency order. The last aggregate in evidence.json pr
 ## Shared K interfaces
 
 [SEAMS.tsv](SEAMS.tsv) tracks 44 interfaces in descending order of
-affected lines. Sixteen have a production caller and 28 are published
+affected lines. Seventeen have a production caller and 27 are published
 for adoption. [EXPORTS.md](EXPORTS.md) covers 40 new records and
 139 functions across 43 K modules. The existing Carried.sent map
 belongs to carriers/channel.lsrk. The original 49 layouts are unchanged.
@@ -212,6 +212,14 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
+* The selected-site adapter matched 743 answers. The newest standalone
+  replay passed 800 cases on native O3, ASan/UBSan, Pilot and wasm32.
+  It adds 21 source and caller cases, 24 diagnostic captures and six
+  mounted, absent or stale answers. The original edit-only Rust run
+  passed 31 cases. Its first instrumented build failed with E0425 on
+  note_edit_call. The generated bindings are nested inside ffi, so the
+  recorder now uses a crate-qualified path. The current targeted seed
+  sweep is in progress.
 * Editing matched 692 stock cases through generated bindings.
   All 745 K tests passed under native O3, ASan/UBSan, Pilot and wasm32.
   The two additional syntax consumers passed three cases apiece and

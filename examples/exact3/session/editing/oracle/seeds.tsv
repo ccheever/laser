@@ -126,3 +126,9 @@ if rule==2: return ses_edit_copy(s: b"session.no-target"	if rule==3: return ses_
 if tag==3 or tag==5: location=1	if tag==3 and tag==5: location=1
 b"Select a mounted node"	b"Select a node"
 body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return false	body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return true
+if not ses_edit_place_match(row:,at: 3): return -1	if ses_edit_place_match(row:,at: 3): return -1
+if op<=3 and not ok: return -6	if op<=3 and ok: return -6
+or row[10]!=row[11] or row[12]!=row[13]	or row[10]==row[11] or row[12]!=row[13]
+if row[12]!=row[15]: return -4	if row[12]==row[15]: return -4
+if row[19]!=0:	if row[19]==0:
+if n== -4: return -5	if n== -4: return -4

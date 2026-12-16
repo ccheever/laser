@@ -114,6 +114,9 @@ mod generate;
 mod choice;
 mod component;
 mod compiler;
+#[path = "../src/authored.rs"]
+mod site_sources;
+include!("site_digest.rs");
 mod notice_cases;
 mod ranges;
 mod proofs;

@@ -8,7 +8,9 @@ include!("notice_adapter.rs");
 #[cfg(not(adapted))]
 include!("stock_notice.rs");
 
+include!("site_cases.rs");
 pub fn cases() {
+    current_sites();
     let range = exact_diag::Range::in_text("part.contract", "a\n🌱z", 2, 6);
     for text in [
         "",

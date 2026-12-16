@@ -379,3 +379,21 @@ origins, compares the present spelling and checks the untouched prefix
 and suffix. Only code 9 requests syntax proof. A failed proof returns
 -7 with no published diff. The two proof outcomes and retry on short
 diff storage are replayed with each accepted edit.
+
+## Revalidating the selected site
+
+The host interns file names, ordered row keys and optional use IDs
+once per site request. Use ID zero has a nonzero handle and remains
+distinct from absence. K checks the supplied declaration before
+asking for the source graph. It verifies the presented revision before
+resolving a held identity. Only the matching place, keys and use may
+advance. The shared SesSite capture selects the held caller or the
+revision of the mapped caller. The adapter returns the original
+source identity for a held caller, including its saved slice.
+
+The 21 captured cases include a missing caller, unresolved declaration,
+stale revision, identity mismatch, changed component use, empty and
+missing labels and maximum node number. They compare the diagnostic
+ID and message or the label and selected row. The Rust comparison also
+checks the complete place, revision and selected caller. Resolving a
+source revision still calls the authored graph.

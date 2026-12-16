@@ -149,6 +149,9 @@ results -1 through -5 denote changed declaration, missing revision,
 changed use, missing caller and no capacity. ses_site_revalidate sets
 the held reference only for a matching revision. ses_site_latest finds
 the newest matching place.
+Editing routes graph reads, held identity resolution and caller lookup
+through ses_edit_site_step. The result uses the shared site capture.
+The held caller retains its original source slice.
 
 ## Style requests
 

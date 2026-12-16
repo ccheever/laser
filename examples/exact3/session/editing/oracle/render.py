@@ -17,6 +17,14 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="site":
+            _,index,fields,failed,error,label,(success,text,detail)=row
+            pack=lambda seq: lit(b"".join(int(x).to_bytes(4,"little") for x in seq))
+            s+=f"""
+pub fn test_ses_edit_site_{index}() -> bool:
+	return ses_edit_site_case(row: {pack(fields)},failed: {failed},error: {lit(error)},label: {lit(label)},success: {b(success)},expected: {lit(text)},detail: {pack(detail) if success else lit(detail)})
+"""
+            continue
         if row[0]=="held":
             _,tag,reason=row
             s+=f"""

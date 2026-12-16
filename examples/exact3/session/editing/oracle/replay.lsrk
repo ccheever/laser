@@ -1043,3 +1043,46 @@ pub fn test_ses_edit_notice_bad() -> bool:
 	if ses_edit_diagnostic(tag: 0,text: b"",edit ends: fields.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
 	if ses_edit_diagnostic(tag: 7,text: b"",edit ends: fields.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
 	return ses_edit_diagnostic(tag: 1,text: b"\xff",edit ends: fields.as_mut_slice(),edit dst: dst.as_mut_slice())== -2
+
+fn ses_edit_site_case(row: Slice[u8], failed: u32, error, label: Slice[u8], success: bool, expected, detail: Slice[u8]) -> bool:
+	var words: FixedArray[u32,21]=fixed_new()
+	if not ses_edit_unpack(src: row,edit dst: words.as_mut_slice()): return false
+	var result: FixedArray[u32,4]=fixed_new()
+	var op: u32=0
+	var answer: i64=0
+	for i in 0..<6:
+		answer=ses_edit_site_step(row: words.as_slice(),op:,ok: op==0 or op!=failed,edit result: result.as_mut_slice())
+		if answer<0 or answer==6: break
+		if answer<=as_i64(op) or answer>5: return false
+		op=as_u32(answer)
+	if (answer==6)!=success: return false
+	var text: FixedArray[u8,512]=fixed_new()
+	var code: i64=0
+	if failed==0:
+		code=ses_edit_site_text(code: answer,row: words.as_slice(),text: label,edit dst: text.as_mut_slice())
+	else:
+		code=ses_edit_site_text(code: answer,row: words.as_slice(),text: error,edit dst: text.as_mut_slice())
+	if code<0: return false
+	if success:
+		if code!=as_i64(expected.len) or not text.as_slice().eq_at(0,expected): return false
+		for i in 0..<4:
+			if result[i]!=detail.read_u32_le(i*4): return false
+		return true
+	var fields: FixedArray[u32,10]=fixed_new()
+	var diag: FixedArray[u8,1024]=fixed_new()
+	let n=ses_edit_diagnostic(tag: as_u32(as_u64(code)>>32),text: text.as_slice().take(as_u32(code)),edit ends: fields.as_mut_slice(),edit dst: diag.as_mut_slice())
+	if n<0 or fields[2]!=expected.len or fields[3]-fields[2]!=detail.len: return false
+	return diag.as_slice().eq_at(0,expected) and diag.as_slice().eq_at(fields[2],detail)
+
+pub fn test_ses_edit_site_short() -> bool:
+	var words: FixedArray[u32,21]=fixed_new()
+	var result: FixedArray[u32,4]=fixed_new()
+	var text: FixedArray[u8,16]=fixed_new()
+	if ses_edit_site_step(row: words.as_slice().take(20),op: 0,ok: true,edit result: result.as_mut_slice())!= -7: return false
+	if ses_edit_site_step(row: words.as_slice(),op: 0,ok: true,edit result: result.as_mut_slice().take_mut(3))!= -7: return false
+	if ses_edit_site_step(row: words.as_slice(),op: 6,ok: true,edit result: result.as_mut_slice())!= -7: return false
+	if ses_edit_site_step(row: words.as_slice(),op: 3,ok: true,edit result: result.as_mut_slice())!= -7: return false
+	if ses_edit_site_step(row: words.as_slice(),op: 1,ok: false,edit result: result.as_mut_slice())!= -6: return false
+	if ses_edit_site_text(code: -5,row: words.as_slice(),text: b"",edit dst: text.as_mut_slice())!= -1: return false
+	if ses_edit_site_text(code: 0,row: words.as_slice(),text: b"",edit dst: text.as_mut_slice())!= -2: return false
+	return ses_edit_site_text(code: 6,row: words.as_slice().take(0),text: b"",edit dst: text.as_mut_slice())== -2
