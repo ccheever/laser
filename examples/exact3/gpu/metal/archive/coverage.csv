@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/archive.rs,557,src,partial,3,gm_archive.lsrk,K owns archive encoding and validation plus locked publication and discard order. Rust owns descriptor collection and staging. Contiguous ABI lengths are u32.
-gpu/metal/src/archive_tests.rs,823,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/archive.rs,557,src,partial,3,gm_archive.lsrk gm_revision.lsrk gm_stream.lsrk ../shared/gm_callbacks.lsrk,K owns cache admission and serializer outcomes plus saved-file reuse and archive encoding and validation and locked publication and discard order. Rust owns descriptor collection and staging. Larger inputs use a u64 count and 64 KiB windows.
+gpu/metal/src/archive_tests.rs,823,test,replayed,3,gm_archive.lsrk gm_revision.lsrk ../shared/gm_callbacks.lsrk ../shared/gm_keys.lsrk ../shared/gm_visitors.lsrk,All cases use K archive operations in isolated processes. Sixteen also use K variant lookup. Lock controls track the publisher thread.
 gpu/metal/examples/bake_matched_manifest.rs,31,example,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/examples/matched_manifest.rs,25,example,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/examples/matched_metal.rs,32,example,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/tests/registration.rs,416,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/registration.rs,416,test,replayed,3,gm_archive.lsrk ../queue/gm_queue.lsrk ../shared/gm_callbacks.lsrk ../shared/gm_keys.lsrk ../shared/gm_visitors.lsrk,All five cases submit through K command preflight. Four reach K variant selection. Rust owns the registration transaction and catalogue.

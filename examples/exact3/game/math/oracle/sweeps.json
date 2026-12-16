@@ -1,0 +1,485 @@
+{
+  "assembly": {
+    "inputs": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "shaders/assembly.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--fast",
+        "bash oracle/assembly.sh fast",
+        "--run",
+        "bash oracle/assembly.sh native"
+      ],
+      "hashes": {
+        "vendor/game-data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+        "vendor/game-data/codec.lsrk": "62cbc787d5ddf71c1bd2a18c08c657446d6b76ddb868b4b40d2c789584a23515",
+        "vendor/game-data/digest.lsrk": "014cbc124ccfedf0b5e6f6468d09384efb340dd8e2c4eb23033ba3c7f34d4831",
+        "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+        "build.sh": "e1fde91d8083f74aed2e7e15aefa30010edc666eb599af86eeb02fe8996f4547",
+        "types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+        "shader_fns.lsrk": "085220386c0367fcb3b4f208f0e6237c131f1018b4d9ff650e0d59bcc5518323",
+        "shaders/expand.lsrk": "9ce197072648388e6a2e763f0d976d49e3f88a308d41d6d54dc2a57edd4ac8c2",
+        "shaders/definitions.lsrk": "a9f7ef6652e81c89a21c70ba3a26139c8ed246b3c70b31a4ea59d87f291487cf",
+        "windows.lsrk": "1b2e3b2f4dff9c061cd34d77957e8a301a365b647ad7a97eeeaaaf8d04daf1ad",
+        "shaders/assembly.lsrk": "060da0e79e7363b4ddbe15b53116e6b8958943c9c6133b4fa3da82b16284700a",
+        "oracle/assembly.sh": "54afb8b2b7584ed3b9ae279ae6bf5632ba1b9d9a3e4603ca9856e4aacf43ff8f",
+        "oracle/assembly.mjs": "724868cf10bbde24f49e7545a3571f62d81dcc5e1669f1d43cfffc3c97215446",
+        "oracle/assembly-bytes.lsrk": "bcc410b0977d748a60030fbede827052eb05eed078a764d4f4a7af4ecb921035",
+        "tests/assembly.lsrk": "c8efb9d1f2e4f93dcb0fe14db5d690aad4439c70f8391309b9cb54f16a37dd40",
+        "mutation-survivors.tsv": "4cdf1168d365095096782924faa9e78e0d337b4ef408bcf6734b0cc9c65eafd2"
+      }
+    },
+    "seeded": 40,
+    "refused": 38,
+    "equivalent": [
+      [
+        "shaders/assembly.lsrk",
+        "17",
+        "4096",
+        "4097"
+      ],
+      [
+        "shaders/assembly.lsrk",
+        "17",
+        "4096",
+        "4095"
+      ]
+    ]
+  },
+  "named": {
+    "inputs": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "hashes": {
+        "vendor/game-data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+        "vendor/game-data/codec.lsrk": "62cbc787d5ddf71c1bd2a18c08c657446d6b76ddb868b4b40d2c789584a23515",
+        "vendor/game-data/digest.lsrk": "014cbc124ccfedf0b5e6f6468d09384efb340dd8e2c4eb23033ba3c7f34d4831",
+        "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+        "oracle/mutate.py": "ff31f7053a51879441ab6b3006efa225016897906294f49328a5d3b9995f2f6c",
+        "oracle/replay-wasm.mjs": "5832a15fbe1363df68e0e353c3f585418db904fb96b4a7b267c287b206d930e1",
+        "generated/fixtures.lsrk": "fe68b300745595e04166440f05d8c76c5c7e2092027483a155319171a927cdfb",
+        "generated/norm.bin": "167d7f0dc37c74e0ab1e440c61629cb2db849fae2d95620b9c0e16785e0825d4",
+        "generated/mix.bin": "26716cba06fd3e4d54507cc2cd33ddee26c86f0e1346363dcf818e1da5e33ad5",
+        "generated/roots.bin": "814a3959725c77252026e1148b478926d77f463309c012bcc56118e37f4be027",
+        "generated/cases.bin": "c4bab01bc43a08a730d24dfccf2b2db98d1cd1e0ca743d53127acabdc2b8f198",
+        "generated/scalars.bin": "1126ddb33fe36c397fa54e90fd930efe35fdeeda2a810c063c9114be90b1c626"
+      }
+    },
+    "control": {
+      "passed": 23,
+      "overflow": 4,
+      "streams": 5
+    },
+    "refused": {
+      "M1": {
+        "failed": "test_gm_fixture_small",
+        "status": 0
+      },
+      "M2": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "M2-negative": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "M3": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "M4a": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "M4b": {
+        "failed": "test_gm_reversed_span",
+        "status": 1
+      },
+      "M5a": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "M5b": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "M6": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "M7": {
+        "failed": "gm_exact_colour_channel",
+        "status": 0
+      },
+      "M9": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "M8": {
+        "failed": "three-arm fixtures",
+        "count": 7
+      },
+      "M13": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "M16": {
+        "failed": "gm_replay_scalars",
+        "status": 0
+      },
+      "F2": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_lerp": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_sin": {
+        "failed": "test_gm_fixture_small",
+        "status": 0
+      },
+      "gm_cos": {
+        "failed": "test_gm_fixture_small",
+        "status": 0
+      },
+      "gm_tan": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_asin": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_exp": {
+        "failed": "test_gm_fixture_small",
+        "status": 0
+      },
+      "gm_ln": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_log2": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_floor": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_ceil": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_round": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_sqrt": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_atan2": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_powf": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v2_add": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v2_sub": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v2_mul": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v2_scale": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v2_div": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v2_neg": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v2_unit": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v2_lerp": {
+        "failed": "test_gm_fixture_small",
+        "status": 0
+      },
+      "gm_v2_dot": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v2_length": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v2_length_squared": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v3_sub": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v3_add": {
+        "failed": "test_gm_fixture_small",
+        "status": 0
+      },
+      "gm_v3_mul": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v3_scale": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v3_div": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v3_neg": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v3_unit": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v3_lerp": {
+        "failed": "test_gm_fixture_small",
+        "status": 0
+      },
+      "gm_v3_dot": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v3_length": {
+        "failed": "test_gm_quarter_turn",
+        "status": 0
+      },
+      "gm_v2_rotate": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_v3_length_squared": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_axis": {
+        "failed": "test_gm_fixture_small",
+        "status": 0
+      },
+      "gm_cross": {
+        "failed": "test_gm_fixture_small",
+        "status": 0
+      },
+      "gm_columns": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_q_normalize": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_q_inverse": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_q_mul": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_q_dot": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_q_lerp": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_q_length": {
+        "failed": "test_gm_vector_ends",
+        "status": 0
+      },
+      "gm_transform": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_admitted": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_compose": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_between": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_pose_lerp": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_between_unsigned": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_between_as_given": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_weight": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_keeps_bits": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_colour": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_channel": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_pose_mix": {
+        "failed": "gm_replay_cases",
+        "status": 0
+      },
+      "gm_f32": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_select": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_u32": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_min": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_max": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_near_scale": {
+        "failed": "test_gm_near_table",
+        "status": 0
+      },
+      "gm_typed_length": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_typed": {
+        "failed": "test_gm_fixture_shader",
+        "status": 0
+      },
+      "gm_length": {
+        "failed": "test_gm_joined_room",
+        "status": 0
+      },
+      "gm_joined": {
+        "failed": "test_gm_joined_room",
+        "status": 0
+      },
+      "gm_shader_fns": {
+        "failed": "test_gm_shader_generation",
+        "status": 0
+      },
+      "N1": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "N1-max": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "N3": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "N6": {
+        "failed": "test_gm_joined_room",
+        "status": 1
+      },
+      "gm_shape": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_field": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_about": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_encode": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_decode": {
+        "failed": "test_gm_refusal_progress",
+        "status": 0
+      },
+      "gm_array_f32": {
+        "failed": "test_gm_fixture_small",
+        "status": 0
+      },
+      "gm_array_u8": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_array_q": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "gm_array_pose": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "short-typed": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "utf8": {
+        "failed": "test_gm_fixture_audit",
+        "status": 0
+      },
+      "past-end": {
+        "failed": "test_gm_span_refusal",
+        "status": 0
+      },
+      "partial-row": {
+        "failed": "test_gm_refusal_progress",
+        "status": 0
+      }
+    }
+  }
+}

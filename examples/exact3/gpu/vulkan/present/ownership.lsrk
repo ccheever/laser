@@ -1,0 +1,44 @@
+// Snapshot one chain and its surface, or revoke a pending acquisition
+// for the test scheduler. Header: live and retired native identities,
+// status, last, readable, pending, slot, image, revoke, image counts.
+// Follow with three (semaphore,last,acquired) rows, then one
+// (finished,pending fence) pair per image, current before retired.
+// Results: status flags, acquired flag, pending semaphore/index,
+// both fence masks, handle pair, last, readable, slot pairs and signals.
+@export_abi
+pub fn gv_present_account(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<37 or q[9]>64 or q[10]>64: return 3
+	let n=as_u32(q[9])
+	let retired=as_u32(q[10])
+	let base=20+2*(n+retired)
+	if base+17+n>q.len: return 3
+	if q[5]!=0 and (q[6]>=3 or q[7]>=q[9] or q[0]==0): return 4
+	if q[8]!=0 and q[5]!=0:
+		let s=as_u32(q[6])
+		q[12+3*s]=18446744073709551615
+		q[5]=0
+		q[6]=0
+		q[7]=0
+	if q[2]==1: q[base]=1
+	if q[2]==2: q[base+1]=1
+	q[base+7]=q[0]
+	q[base+8]=q[1]
+	for i in 0..<retired:
+		if q[21+2*(n+i)]!=0: q[base+6]=q[base+6] | (as_u64(1)<<i)
+	if q[0]==0: return 0
+	q[base+9]=q[3]
+	q[base+10]=q[4]
+	for i in 0..<3:
+		let at=11+3*i
+		let slot=GvAcquireSlot(semaphore: q[at], fence: 0, acquired: as_u32(q[at+2]), last: q[at+1])
+		q[base+11+2*i]=slot.semaphore
+		q[base+12+2*i]=slot.last
+		if slot.acquired!=0: q[base+2]=1
+		if q[5]!=0 and q[6]==as_u64(i):
+			q[base+3]=slot.semaphore
+			q[base+4]=q[7]
+	for i in 0..<n:
+		q[base+17+i]=q[20+2*i]
+		if q[21+2*i]!=0: q[base+5]=q[base+5] | (as_u64(1)<<i)
+	return 1

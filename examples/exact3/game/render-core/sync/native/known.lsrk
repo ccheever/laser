@@ -1,0 +1,83 @@
+// Keep separate ordered prefixes for entities and instances. The entity
+// key uses both index and generation. Instance keys hold pool claims.
+fn rc_sync_compare(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], instance: bool, a,b: RcInstanceLook) -> u32:
+	facets no_gc, fuel
+	if instance: return rc_instance_compare(edit cells:,edit bytes:,left: a,right: b)
+	if a.key.claim.kind<b.key.claim.kind: return 1
+	if a.key.claim.kind>b.key.claim.kind: return 3
+	if a.look<b.look: return 1
+	if a.look>b.look: return 3
+	return 2
+
+// Caller retains candidate for the search. Retain again for insertion
+// so a duplicate or a failed growth can drop the candidate normally.
+// 0 refusal, 1 unchanged, 2 inserted, 3 removed.
+fn rc_sync_known_edit(edit rows: Arena[RcInstanceLook], edit used: u32, edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], instance: bool, candidate: RcInstanceLook, add: bool) -> u32:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	var lo: u32=0
+	var hi=used
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let order=rc_sync_compare(edit cells:,edit bytes:,instance:,a: rows.at(mid),b: candidate)
+		if order==0: return 0
+		if order==2:
+			if add: return 1
+			if instance:
+				var old=rows.at(mid)
+				if not rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: old): return 0
+			for i in mid+1..<used:
+				let next=rows.at(i)
+				rows[i-1]=next
+			used-=1
+			rows[used]=rc_instance_vacant()
+			return 3
+		if order==1:
+			lo=mid+1
+		else:
+			hi=mid
+	if not add: return 1
+	if used==rows.len:
+		if not rows.push(rc_instance_vacant()): return 0
+	var fresh=candidate
+	if instance:
+		fresh=rc_instance_vacant()
+		if not rc_instance_hold(edit cells:,edit row: fresh,source: candidate.key,look: candidate.look): return 0
+	var cursor=used
+	while cursor>lo:
+		let prior=rows.at(cursor-1)
+		rows[cursor]=prior
+		cursor-=1
+	rows[lo]=fresh
+	used+=1
+	return 2
+
+fn rc_sync_known(edit rows: Arena[RcInstanceLook], edit used: u32, edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], instance: bool, hi,lo: u32, key: Slice[u8], look: u64, add: bool) -> u32:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	var source=gc_instance_empty(namespace: hi,index: lo)
+	if instance:
+		if not gc_instance_intern(edit pool:,edit cells:,edit bytes:,edit dst: source,key:): return 0
+	let candidate=RcInstanceLook(key: source,look:)
+	let status=rc_sync_known_edit(edit rows:,edit used:,edit pool:,edit cells:,edit bytes:,instance:,candidate:,add:)
+	if instance:
+		let released=gc_instance_drop(edit pool:,edit cells:,edit bytes:,edit key: source)
+	return status
+
+fn rc_sync_known_row(entities,instances: Arena[RcInstanceLook], ne,ni: u32, edit cells: Arena[GcPayloadCell], index: u64, edit dst: Slice[u64]) -> bool:
+	if dst.len!=4 or index>=as_u64(ne)+as_u64(ni): return false
+	var row=rc_instance_vacant()
+	if index<as_u64(ne):
+		row=entities.at(as_u32(index))
+		dst[0]=1
+		dst[2]=0
+	else:
+		row=instances.at(as_u32(index-as_u64(ne)))
+		let cell=gc_payload_find(edit cells:,root: row.key.claim)
+		if cell.claims==0: return false
+		dst[0]=2
+		dst[2]=as_u64(cell.size)
+	dst[1]=row.key.claim.kind
+	dst[3]=row.look
+	return true

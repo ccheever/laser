@@ -23,15 +23,22 @@ with tempfile.TemporaryDirectory(dir=parent) as tmp:
     shutil.copyfile(root/"view_index.lsrk",Path.cwd()/"view_index.lsrk")
     shutil.copyfile(root/"vendor/base/text.lsrk", "text.lsrk")
     results = {}
-    for mode, code in [("control", source), ("fault", source.replace(guard, "if false: return -3"))]:
+    count = "let n=(s.len-12)/40"
+    assert source.count(count)==1
+    for mode, code in [("control", source), ("fault", source.replace(guard, "if false: return -3")),
+                       ("ancestor_fault",source.replace(count,"let n=(s.len+12)/40"))]:
         Path("bake.lsrk").write_text(code)
         subprocess.run([env["LASER"], "build", "bake.lsrk", "--release", "--lean",
                         "--static-lib", "libbake.a", "--emit-abi", "abi"],
                        stdout=sys.stderr, check=True)
         subprocess.run(["cc", "-O2", "-Iabi", root/"oracle/limits.c", "libbake.a",
                         "-lm", "-o", "limits"], check=True)
-        text = subprocess.check_output(["./limits"], text=True)
+        text = subprocess.check_output(["./limits"] + (["ancestor"] if mode=="ancestor_fault" else []), text=True)
         results[mode] = [list(map(int, row.split())) for row in text.splitlines()]
+    ancestor=results["control"].pop(0)
+    assert ancestor == [4294967292,0,-1] and results["fault"].pop(0)==ancestor
+    assert results["ancestor_fault"] != [ancestor], results
+    results["ancestor_control"]=[ancestor]
     assert results["control"] == [[4294967290, 0, -1], [4294967291, 0, -3]], results
     assert results["fault"][0] == results["control"][0], results
     assert results["fault"][1] != results["control"][1], results

@@ -1,0 +1,102 @@
+from "shared.lsrk" import GvError
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_lost, gv_native_outcome, gv_native_find, gv_native_store
+from "context.lsrk" import GvContextLease, gv_context_find, gv_context_store, gv_context_observe, gv_context_can_release
+from "validation_view.lsrk" import GvBindingView
+from "pass_bindings.lsrk" import GvPassBinding, gv_pass_bindings_find, gv_pass_bindings_store, gv_pass_bindings_rebind
+from "format_properties.lsrk" import GvFormatSnapshot, gv_format_properties_find, gv_format_properties_store, gv_format_properties_allows
+from "view_lease.lsrk" import GvViewLease, gv_view_lease_find, gv_view_lease_store, gv_view_lease_release
+from "transient_image.lsrk" import GvTransientAllocation, gv_transient_image_find, gv_transient_image_store, gv_transient_image_take
+from "pass_cache.lsrk" import GvPassCacheRow, gv_pass_cache_find
+
+// Native loss is recorded once per device. A timeout also loses a batch
+// but does not signal a native ERROR_DEVICE_LOST observation.
+fn gv_objects_observe(edit device: GvContextLease, point: u32, e: GvError, text_len: u32) -> GvNativeOutcome:
+	requires point<40
+	let result=gv_native_outcome(point:, e:, n: text_len)
+	if e.kind==2:
+		let _=gv_context_observe(edit row: device, result: e.native)
+	return result
+
+// One pending operation owns its outcomes. Tickets at the same injection
+// site use distinct loans. Never replace another generation's loss cell.
+fn gv_objects_capture(edit contexts: Arena[GvContextLease], edit outcomes: Arena[GvNativeOutcome], generation, point: u32, e: GvError, text_len: u32) -> u32:
+	facets fuel
+	if point>=40: return 2
+	let at=gv_context_find(rows: contexts, generation:)
+	if at==contexts.len: return 4
+	var device=contexts.at(at)
+	let result=gv_objects_observe(edit device:, point:, e:, text_len:)
+	if not gv_native_store(edit rows: outcomes, row: result): return 3
+	contexts[at]=device
+	return 0
+
+// The preflight owner lends its format reply with this exact usage.
+fn gv_objects_image_supported(edit formats: Arena[GvFormatSnapshot], reply: GvFormatSnapshot, required, sample: u32) -> u32:
+	facets fuel
+	if reply.supported>1: return 2
+	if not gv_format_properties_store(edit rows: formats, item: reply): return 3
+	let at=gv_format_properties_find(rows: formats, format: reply.format, usage: reply.usage)
+	if not gv_format_properties_allows(row: formats.at(at), required:, sample:): return 2
+	return 0
+
+// Reuse a previous validation only for the same handle generation and
+// slice. The group index and binding number are separate namespaces.
+fn gv_objects_bind_view(edit bindings: Arena[GvPassBinding], pass_id, space, whole: u32, view: GvBindingView) -> u32:
+	facets fuel
+	if view.error!=0: return view.error
+	let at=gv_pass_bindings_find(rows: bindings, pass_id:, space:, slot: view.binding)
+	if at<bindings.len:
+		var old=bindings.at(at)
+		let _=gv_pass_bindings_rebind(edit row: old, resource: view.handle, generation: view.generation, offset: view.offset, length: view.bytes, whole:)
+		bindings[at]=old
+		return old.checked
+	let row=GvPassBinding(pass_id:, space:, slot: view.binding, resource: view.handle, generation: view.generation, offset: view.offset, length: view.bytes, whole:, checked: 0)
+	if not gv_pass_bindings_store(edit rows: bindings, item: row): return 3
+	return 0
+
+// Borrow the current framebuffer handle by cache rank. A lease stores
+// the handle itself because eviction can change the rank later.
+fn gv_objects_hold_view(edit leases: Arena[GvViewLease], cache: Arena[GvPassCacheRow], rank: u64, item: GvViewLease) -> u32:
+	facets fuel
+	let pos=gv_pass_cache_find(rows: cache, kind: 1, identity: rank)
+	if pos==cache.len or item.held!=1: return 4
+	let fb=cache.at(pos)
+	if fb.handle==0: return 4
+	let at=gv_view_lease_find(rows: leases, descriptor: item.descriptor)
+	if at<leases.len:
+		let previous=leases.at(at)
+		if previous.held!=0: return 4
+	var loan=item
+	loan.framebuffer=fb.handle
+	if not gv_view_lease_store(edit rows: leases, item: loan): return 3
+	return 0
+
+fn gv_objects_drop_view(edit leases: Arena[GvViewLease], descriptor, completed: u64) -> bool:
+	facets fuel
+	let at=gv_view_lease_find(rows: leases, descriptor:)
+	if at==leases.len: return false
+	var row=leases.at(at)
+	if not gv_view_lease_release(edit row:, completed:): return false
+	leases[at]=row
+	return true
+
+fn gv_objects_keep_transient(edit images: Arena[GvTransientAllocation], item: GvTransientAllocation) -> bool:
+	facets fuel
+	if item.image==0 or item.memory==0 or item.dedicated>1: return false
+	let at=gv_transient_image_find(rows: images, identity: item.identity)
+	if at<images.len:
+		let old=images.at(at)
+		if old.image!=0 or old.memory!=0: return false
+	return gv_transient_image_store(edit rows: images, item:)
+
+fn gv_objects_release_transient(edit images: Arena[GvTransientAllocation], leases: Arena[GvViewLease], identity: u64) -> u64:
+	facets fuel
+	let at=gv_transient_image_find(rows: images, identity:)
+	if at==images.len: return 0
+	for i in 0..<leases.len:
+		let row=leases.at(i)
+		if row.held!=0 and (row.source==identity or row.destination==identity): return 0
+	var allocation=images.at(at)
+	let handle=gv_transient_image_take(edit row: allocation)
+	images[at]=allocation
+	return handle

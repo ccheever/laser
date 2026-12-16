@@ -322,7 +322,7 @@ impl Port {
         &self,
         pending: bool,
         failed: bool,
-        value: &super::Value,
+        value: Option<&super::Value>,
         stand_in: impl FnOnce() -> &'a super::Value,
     ) -> bool {
         use super::Value;
@@ -345,6 +345,7 @@ impl Port {
             0 => false,
             1 => true,
             2 => {
+                let value = value.expect("pending value");
                 let other = stand_in();
                 if let (Value::Number(a), Value::Number(b)) = (value, other) {
                     decide(1, a.to_bits(), b.to_bits(), &[]) == 1
@@ -356,7 +357,7 @@ impl Port {
                     decide(2, a.len() as u64, 0, text.as_bytes()) == 1
                 } else {
                     let answer = native::ffi::cp_session_other(
-                        &mut value.to_bytes(), &mut other.to_bytes(),
+                        &mut live_bytes(value), &mut live_bytes(other),
                     ).unwrap();
                     assert!(answer <= 1);
                     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
@@ -546,23 +547,28 @@ impl Port {
         opaque: &mut Vec<&'static str>,
         work_items: &mut usize,
     ) {
+        let flags = options.force_opaque_seed as u64
+            | (options.omit_first_slot_seed as u64) << 1
+            | (options.quadratic_rescan_seed as u64) << 2;
+        let router = state.and(plan.router).map_or(0, |id| id.0 as u64 + 1);
+        let count = state.map_or(0, |_| u32::try_from(plan.slots.len()).unwrap());
         let mut bytes = Vec::new();
-        let mut ends = Vec::new();
-        if let Some(state) = state {
-            for i in 0..plan.slots.len() {
-                if plan.router != Some(exact_plan::SlotsId(i as u32)) {
-                    bytes.extend_from_slice(&state.graph.slots[i].value.to_bytes());
-                }
-                ends.push(bytes.len() as u64);
-            }
+        let mut ends = Vec::with_capacity(count as usize);
+        loop {
+            let pick = native::ffi::cp_session_next_slot(count, ends.len() as u32, router, flags).unwrap();
+            if pick == 0 { break; }
+            assert!(pick <= count as u64);
+            let i = pick as usize - 1;
+            ends.resize(i, bytes.len() as u64);
+            bytes.extend_from_slice(&live_bytes(&state.unwrap().graph.slots[i].value));
+            ends.push(bytes.len() as u64);
         }
+        ends.resize(count as usize, bytes.len() as u64);
         let max_bytes = 29 + ends.len() * 12 + bytes.len();
         let mut msg = vec![0; 3 + max_bytes.div_ceil(8)];
         msg[1] = state.map_or(0, |s| s.settled_ms.to_bits());
-        msg[2] = options.force_opaque_seed as u64
-            | (options.omit_first_slot_seed as u64) << 1
-            | (options.quadratic_rescan_seed as u64) << 2;
-        msg[3] = state.and(plan.router).map_or(0, |id| id.0 as u64 + 1);
+        msg[2] = flags;
+        msg[3] = router;
         assert_eq!(
             self.0
                 .borrow_mut()
@@ -692,36 +698,16 @@ impl Port {
     pub(super) fn canonical_cells(
         &self,
         plan: &super::Plan,
-        state: &super::State,
-        enabled: bool,
+        bytes: &[u8],
+        facts: &[u64],
         omit: bool,
         out: &mut Vec<u8>,
         work: &mut usize,
     ) {
-        use exact_core_eval::ResourcePart;
-        let mut bytes = Vec::new();
-        let mut facts = Vec::new();
-        if let Some(data) = state.data.as_ref().filter(|_| enabled) {
-            facts.extend([plan.resources.len() as u64, plan.mutations.len() as u64]);
-            for i in 0..plan.resources.len() {
-                facts.push(plan.pagination(exact_plan::ResourcesId(i as u32)).is_some() as u64);
-                for part in [ResourcePart::Value, ResourcePart::Pending, ResourcePart::Failed, ResourcePart::Current] {
-                    bytes.extend_from_slice(&state.graph.slots[data.cell(i, part)].value.to_bytes());
-                    facts.push(bytes.len() as u64);
-                }
-            }
-            for i in 0..plan.mutations.len() {
-                let base = state.mutation_start + i * 2;
-                for cell in [base, base + 1] {
-                    bytes.extend_from_slice(&state.graph.slots[cell].value.to_bytes());
-                    facts.push(bytes.len() as u64);
-                }
-            }
-        }
         let max_bytes = 17 + bytes.len() + 8 * plan.resources.len();
         let mut msg = vec![0; 3 + max_bytes.div_ceil(8)];
         msg[1] = omit as u64;
-        assert_eq!(self.0.borrow_mut().send(0, 63, &bytes, &facts, &mut msg).unwrap(), 0);
+        assert_eq!(self.0.borrow_mut().send(0, 63, bytes, facts, &mut msg).unwrap(), 0);
         let size = usize::try_from(msg[0]).unwrap();
         assert!(size <= max_bytes);
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
@@ -829,7 +815,7 @@ pub(super) fn invoke(
                 let frames = if extra.is_empty() { &mut stack[..] } else { &mut extra[..] };
                 let n = native::ffi::cp_session_param(
                     name.as_bytes(), param.ty.0, &table.rows, &table.fields, &table.names,
-                    &mut arg.to_bytes(), frames,
+                    &mut live_bytes(arg), frames,
                 ).unwrap();
                 if n != u32::MAX - 7 { break n; }
                 let size = frames.len() * 2;

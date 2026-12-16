@@ -132,3 +132,32 @@ All seven implementation files including the ABI were resampled with
 [the list](mutation-survivors.tsv). The two 30-second timeouts at
 registry.lsrk lines 38 and 48 prevent cursor progress. They are excluded
 from the failure count.
+
+## Round 4
+
+F1 exposed a blind spot in the entry counters. Calling K and returning
+a separately computed answer advanced the counter. The full check now
+runs 12 clean probes over 2 entries, then replays each probe in a fresh
+process against a separately instrumented archive. It changes one
+logical status or output after the K function succeeds. Each invocation
+must observe the injected reply and produce a different public answer.
+A crash, a missing call or the original answer fails this control.
+A scratch maintain that called K and ignored its answer failed with
+`adapter ignored laser_sm_call`.
+
+F2 concerns cost. The README now states the quadratic total for opening
+n distinct directories and records the reviewer's measurements at
+100,000 and 640,000 calls. The directory algorithm is unchanged.
+
+get_many now sends separate bounded requests. It preserves order,
+misses, duplicates, key error precedence and the original length of a
+too-long key. The 513-key comparison covers a hit in the second part
+and errors on both sides of the first split. This removes the limit
+on the packed key list. The registry itself still uses a single u32
+address space and can return Full when its reservation exceeds it.
+
+The joined K, tests and vectors are unchanged. The earlier per-file
+kmutate sweeps retain their recorded pins. The separate seeded checks
+on 3214567e rejected 17 edits in the frozen replay and 9 in the three-arm
+suite. The full check verifies their input hashes and compiler pin in
+evidence.json. A change invalidates reuse and reruns the seeds.

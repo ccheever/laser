@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+text/oracle/owner.lsrk	18	1	la_text_offer(edit store:, data:, n: count, hash:, supplied:, edit s:)	true	refused	3	if la_text_offer(edit store:, data:, n: count, hash:, supplied:, edit s:): return true
+text/oracle/owner.lsrk	19	1	false	true	refused	3	if not la_line_valid(data:, count:): return false
+text/oracle/owner.lsrk	25	1	goal==0	true	refused	5	if goal==0: return false
+text/oracle/owner.lsrk	26	1	<	<=	refused	3	while store.len<goal:
+text/oracle/owner.lsrk	26	1	store.len<goal	false	refused	3	while store.len<goal:
+text/oracle/owner.lsrk	27	1	not	(removed)	refused	3	if not store.push(0): return false
+text/oracle/owner.lsrk	34	1	!=	==	refused	3	if tree.len!=0 and tree[4]!=0: next=tree[4]
+text/oracle/owner.lsrk	34	1	and	or	refused	4	if tree.len!=0 and tree[4]!=0: next=tree[4]
+text/oracle/owner.lsrk	37	1	tree.len<goal	false	refused	4	while tree.len<goal:
+text/oracle/owner.lsrk	45	1	leaf==0	false	refused	5	if leaf==0: return 0
+text/oracle/owner.lsrk	45	1	==	!=	refused	3	if leaf==0: return 0
+text/oracle/owner.lsrk	47	1	not	(removed)	refused	3	if not la_line_hold_current(hold:, arena: identity, tree:, store:): return 0
+text/oracle/owner.lsrk	52	1	op==2	false	SURVIVED	8	if op==2:
+text/oracle/owner.lsrk	52	1	==	!=	refused	3	if op==2:
+text/oracle/owner.lsrk	54	1	==	!=	refused	3	if leaf==0: return 0
+text/oracle/owner.lsrk	54	1	leaf==0	false	SURVIVED	9	if leaf==0: return 0
+text/oracle/owner.lsrk	66	1	at<part.len	false	refused	4	while at<part.len:
+text/oracle/owner.lsrk	66	1	<	<=	refused	3	while at<part.len:
+text/oracle/owner.lsrk	68	1	as_u32(next)==0xffffffff	true	refused	3	if as_u32(next)==0xffffffff: return 0
+text/oracle/owner.lsrk	71	1	<	<=	refused	0	for i in 0..<part.len:
+text/oracle/owner.lsrk	72	1	not	(removed)	refused	3	if not bytes.push(part[i]): return 0
+text/oracle/owner.lsrk	78	1	start>bytes.len or dst.len>bytes.len-start	false	refused	4	if start>bytes.len or dst.len>bytes.len-start: return 0
+text/oracle/owner.lsrk	79	1	<	<=	refused	0	for i in 0..<dst.len: dst[i]=bytes[start+i]
+text/oracle/owner.lsrk	90	1	not bytes.push(dst[j])	false	refused	3	if not bytes.push(dst[j]): return 0
+text/oracle/owner.lsrk	90	1	not bytes.push(dst[j])	true	refused	3	if not bytes.push(dst[j]): return 0
+text/oracle/owner.lsrk	98	1	==	!=	refused	4	if op==5:
+text/oracle/owner.lsrk	98	1	op==5	false	refused	3	if op==5:
+text/oracle/owner.lsrk	100	1	pending!=0	true	refused	4	if pending!=0:
+text/oracle/owner.lsrk	104	1	==	!=	refused	4	if leaf==0: return LA_LINE_NONE
+text/oracle/owner.lsrk	104	1	leaf==0	true	refused	4	if leaf==0: return LA_LINE_NONE
+text/oracle/owner.lsrk	107	1	refs>1	true	refused	3	if refs>1:
+text/oracle/owner.lsrk	108	1	not	(removed)	refused	3	if not la_line_view_begin(edit view:, hold:, arena: identity, tree:, edit store:): return LA_LINE_NONE
+text/oracle/owner.lsrk	108	1	not la_line_view_begin(edit view:, hold:, arena: identity, tree:, edit store:)	false	refused	3	if not la_line_view_begin(edit view:, hold:, arena: identity, tree:, edit store:): return LA_LINE_NONE
+text/oracle/owner.lsrk	111	1	true	false	refused	4	let p=la_line_hold_release(edit hold:, arena: identity, edit tree:, edit store:, reserved: true)
+text/oracle/owner.lsrk	112	1	!=	==	refused	4	let reading=view.block!=0
+text/oracle/owner.lsrk	114	1	not	(removed)	refused	6	if not la_line_view_end(edit view:, arena: identity, edit store:): return LA_LINE_NONE
+text/oracle/owner.lsrk	118	1	la_line_find(tree:, id:)!=0	true	refused	3	if la_line_find(tree:, id:)!=0: return 0
+text/oracle/owner.lsrk	119	1	reading	false	refused	4	if reading: return 2
+text/oracle/owner.lsrk	134	1	bytes.len!=0	false	refused	3	if bytes.len!=0: return false
+text/oracle/owner.lsrk	134	1	bytes.len!=0	true	refused	3	if bytes.len!=0: return false

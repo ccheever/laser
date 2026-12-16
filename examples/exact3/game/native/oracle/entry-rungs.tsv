@@ -1,0 +1,120 @@
+entry	module	credited_rung	rust_scope	observed_packages	observed_examples
+gn_account	ledger.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound	-
+gn_acquire	events.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound	-
+gn_action	actions.lsrk	3	src/reload.rs	exact-game-native	-
+gn_action_text	actions.lsrk	3	src/reload.rs	exact-game-native	-
+gn_admit	events.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound	-
+gn_admit_bundle	admission.lsrk	3	examples/wharf-metal.rs	-	wharf-metal-pin
+gn_advance_tick	animation.lsrk	1	-	-	-
+gn_animation	atlas.lsrk	1	-	-	-
+gn_apply	events.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound	-
+gn_archive	notices.lsrk	1	-	-	-
+gn_asset_error	assets.lsrk	1	-	-	-
+gn_atlas	atlas.lsrk	1	-	-	-
+gn_batch	ledger.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound	-
+gn_blob	store.lsrk	3	src/durable.rs	exact-game-native	-
+gn_bundle	bundle.lsrk	3	examples/support/bundle.rs	exact-game-native	drift-metal drift-metal-directory wharf-metal wharf-metal-directory wharf-metal-pin live-atlas
+gn_bundle_error	bundle.lsrk	3	examples/support/bundle.rs	exact-game-native	drift-metal-directory wharf-metal-directory
+gn_button	pointer.lsrk	3	src/window.rs	exact-game-native	-
+gn_capture	capture.lsrk	3	src/held.rs	exact-game-native exact-game-native-sound exact-game-guide	drift lantern-field wharf drift-metal wharf-metal
+gn_choice	display.lsrk	3	src/chosen.rs	exact-game-native	-
+gn_choice_line	choice.lsrk	3	src/chosen.rs	exact-game-native	-
+gn_command_finish	command.lsrk	3	src/lib.rs	exact-game-native exact-game-native-sound	drift lantern-field wharf drift-metal wharf-metal
+gn_command_token	command.lsrk	3	src/lib.rs	exact-game-native exact-game-native-sound	drift lantern-field wharf drift-metal wharf-metal
+gn_cursor	pointer.lsrk	3	src/window/pointer.rs	exact-game-native	-
+gn_default_store	names.lsrk	3	src/start.rs	exact-game-native	-
+gn_demand	pointer.lsrk	3	src/window/pointer.rs	exact-game-native	-
+gn_device_prefix	polling.lsrk	1	-	-	-
+gn_display_poll	display.lsrk	3	src/display.rs	exact-game-native	-
+gn_display_same	display.lsrk	3	src/display.rs	exact-game-native	-
+gn_displays	display.lsrk	3	src/lib.rs	exact-game-native	drift lantern-field wharf
+gn_drop	pointer.lsrk	3	src/window/pointer.rs	exact-game-native	-
+gn_edit_preview	preview.lsrk	1	-	-	-
+gn_editor	gates.lsrk	3	examples/live-atlas.rs	-	live-atlas
+gn_editor_resize	stages.lsrk	1	-	-	-
+gn_editor_step	stages.lsrk	1	-	-	-
+gn_editor_timeout	atlas.lsrk	1	-	-	-
+gn_envelope	envelope.lsrk	3	src/held.rs	exact-game-native	-
+gn_file_name	names.lsrk	3	src/durable.rs	exact-game-native	-
+gn_finished	finish.lsrk	1	-	-	-
+gn_fixture	launch.lsrk	3	examples/drift.rs examples/lantern-field.rs examples/wharf.rs examples/support/drift_baked.rs examples/support/wharf_baked.rs	exact-game-native	drift lantern-field wharf drift-metal drift-metal-directory wharf-metal wharf-metal-directory wharf-metal-pin
+gn_fixture_next	launch.lsrk	3	examples/drift.rs examples/lantern-field.rs examples/wharf.rs examples/support/drift_baked.rs examples/support/wharf_baked.rs	exact-game-native	drift lantern-field wharf drift-metal drift-metal-directory wharf-metal wharf-metal-directory wharf-metal-pin
+gn_frame_hash	publication.lsrk	3	src/held.rs	exact-game-native exact-game-native-sound exact-game-guide	drift lantern-field wharf drift-metal wharf-metal
+gn_gate	gates.lsrk	3	examples/drift-metal.rs examples/drift-vulkan.rs examples/live-atlas.rs examples/wharf-metal.rs examples/wharf-vulkan.rs	exact-game-native	drift-metal drift-metal-directory drift-vulkan wharf-metal wharf-metal-directory wharf-metal-pin wharf-vulkan live-atlas
+gn_gpu_notice	submission.lsrk	3	src/display.rs	exact-game-native	-
+gn_grab	pointer.lsrk	3	src/window/pointer.rs	exact-game-native	-
+gn_groups	groups.lsrk	3	src/held.rs	exact-game-native	-
+gn_held_draw	capture.lsrk	3	src/held.rs	exact-game-native exact-game-native-sound exact-game-guide	drift lantern-field wharf drift-metal wharf-metal
+gn_held_png	png.lsrk	3	src/held.rs	exact-game-native	-
+gn_ink	atlas.lsrk	1	-	-	-
+gn_issue	transaction.lsrk	3	src/durable.rs	exact-game-native	-
+gn_json_string	reload.lsrk	3	src/reload.rs	exact-game-native	-
+gn_json_value	reload.lsrk	3	src/reload.rs	exact-game-native	-
+gn_key	keys.lsrk	3	src/window.rs	exact-game-native	-
+gn_key_next	keys.lsrk	3	src/window.rs	exact-game-native	-
+gn_key_reset	keys.lsrk	3	src/window.rs	exact-game-native	-
+gn_launch	events.lsrk	3	src/lib.rs	exact-game-native	drift-metal wharf-metal
+gn_list	store.lsrk	3	src/durable.rs	exact-game-native	-
+gn_logical_name	names.lsrk	3	src/durable.rs	exact-game-native	-
+gn_metal_admit	screen.lsrk	3	src/metal.rs	exact-game-native	-
+gn_metal_notice	notices.lsrk	3	src/metal.rs	exact-game-native	-
+gn_metal_restart	pacing.lsrk	3	src/metal.rs	exact-game-native	-
+gn_metrics	metrics.lsrk	3	src/held.rs	exact-game-native	-
+gn_motion	pointer.lsrk	3	src/window/pointer.rs	exact-game-native	-
+gn_observe	turn.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound exact-game-guide	drift lantern-field wharf drift-metal wharf-metal
+gn_open	store.lsrk	3	src/durable.rs	exact-game-native	-
+gn_os_error	writer.lsrk	3	src/durable.rs	exact-game-native	-
+gn_owner	publication.lsrk	3	src/held.rs	exact-game-native	-
+gn_palette	groups.lsrk	3	src/held.rs	exact-game-native	-
+gn_parts	envelope.lsrk	3	src/held.rs	exact-game-native	-
+gn_pending	polling.lsrk	1	-	-	-
+gn_poll_surface	polling.lsrk	1	-	-	-
+gn_premultiply	shelf.lsrk	1	-	-	-
+gn_prepare	screen.lsrk	1	-	-	-
+gn_present	submission.lsrk	3	src/display.rs	exact-game-native	-
+gn_press	pointer.lsrk	3	src/window/pointer.rs	exact-game-native	-
+gn_preview	atlas.lsrk	1	-	-	-
+gn_publish	publication.lsrk	3	src/held.rs	exact-game-native exact-game-native-sound	drift lantern-field wharf drift-metal wharf-metal
+gn_publish_demand	ledger.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound	-
+gn_quantiles	timing.lsrk	1	-	-	-
+gn_quote	reload.lsrk	3	src/held.rs src/reload.rs	exact-game-native	-
+gn_record_path	shelf.lsrk	1	-	-	-
+gn_recover	display.lsrk	3	src/display.rs	exact-game-native	-
+gn_register	launch.lsrk	3	examples/drift.rs examples/lantern-field.rs examples/wharf.rs examples/support/drift_baked.rs examples/support/wharf_baked.rs	exact-game-native	drift lantern-field wharf drift-metal wharf-metal
+gn_reload_decode	names.lsrk	3	src/reload.rs	exact-game-native	-
+gn_reload_hold	reload.lsrk	3	src/reload.rs	exact-game-native	-
+gn_reload_limit	names.lsrk	3	src/reload.rs	exact-game-native	-
+gn_reload_op	reload.lsrk	3	src/reload.rs	exact-game-native	-
+gn_reply	submission.lsrk	3	src/display.rs	exact-game-native	-
+gn_report_float	publication.lsrk	3	src/held.rs	exact-game-native	-
+gn_report_limit	publication.lsrk	3	src/held.rs	exact-game-native	-
+gn_resize_preview	preview.lsrk	1	-	-	-
+gn_restore	restore.lsrk	3	src/start.rs	exact-game-native exact-game-native-sound exact-game-guide	drift lantern-field wharf drift-metal wharf-metal
+gn_script	script.lsrk	3	src/held.rs	exact-game-native	-
+gn_shelf	shelf.lsrk	1	-	-	-
+gn_shelf_origin	shelf.lsrk	1	-	-	-
+gn_side_period	pacing.lsrk	3	src/window.rs	exact-game-native	-
+gn_source_file	shelf.lsrk	1	-	-	-
+gn_start_coded	names.lsrk	1	-	-	-
+gn_start_session	restore.lsrk	3	src/start.rs	exact-game-native exact-game-native-sound exact-game-guide	drift lantern-field wharf drift-metal wharf-metal
+gn_stop_ends	events.lsrk	3	src/window.rs	exact-game-native	-
+gn_store_order	store.lsrk	3	src/durable.rs	exact-game-native	-
+gn_stored_error	malformed.lsrk	3	src/start.rs	exact-game-native	-
+gn_surface_fault	polling.lsrk	1	-	-	-
+gn_target	display.lsrk	1	-	-	-
+gn_temporary	transaction.lsrk	3	src/durable.rs	exact-game-native	-
+gn_turn	turn.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound	-
+gn_verify_edit	atlas.lsrk	1	-	-	-
+gn_visible	publication.lsrk	3	src/held.rs	exact-game-native	-
+gn_vk_refusal	refusal.lsrk	1	-	-	-
+gn_vulkan_due	display.lsrk	1	-	-	-
+gn_vulkan_measured	screen.lsrk	1	-	-	-
+gn_wait	events.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound	-
+gn_wharf_key	wharf.lsrk	3	examples/support/wharf_keys.rs	exact-game-native	wharf wharf-metal
+gn_wharf_pin	examples.lsrk	1	-	-	-
+gn_wharf_vulkan_pin	manifest.lsrk	1	-	-	-
+gn_wheel	pointer.lsrk	3	src/window/pointer.rs	exact-game-native	-
+gn_work	capture.lsrk	3	src/held.rs	exact-game-native	-
+gn_world_deadline	pacing.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound	-
+gn_world_nanos	pacing.lsrk	3	src/world.rs	exact-game-native exact-game-native-sound	-
+gn_write	writer.lsrk	1	-	-	-

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pipeline.lsrk	4	1	dry	true	refused	1	if dry: tag=2
+pipeline.lsrk	4	1	dry	false	refused	1	if dry: tag=2
+pipeline.lsrk	4	3	2	1	refused	1	if dry: tag=2
+pipeline.lsrk	4	3	2	3	refused	1	if dry: tag=2
+pipeline.lsrk	5	1	!=	==	refused	0	if samples!=0: tag+=1
+pipeline.lsrk	5	1	samples!=0	false	refused	1	if samples!=0: tag+=1
+pipeline.lsrk	5	1	samples!=0	true	refused	0	if samples!=0: tag+=1
+pipeline.lsrk	5	3	1	2	refused	1	if samples!=0: tag+=1
+pipeline.lsrk	10	1	back	false	refused	0	if back: return 2
+pipeline.lsrk	10	1	back	true	refused	1	if back: return 2
+pipeline.lsrk	11	1	front	false	refused	1	if front: return 1
+pipeline.lsrk	11	1	front	true	refused	1	if front: return 1
+pipeline.lsrk	11	3	1	0	refused	1	if front: return 1
+pipeline.lsrk	12	3	0	1	refused	0	return 0
+pipeline.lsrk	16	1	not	(removed)	refused	1	return write and not (depth_only and dry)
+pipeline.lsrk	16	1	and	or	refused	1	return write and not (depth_only and dry)
+pipeline.lsrk	16	1	and	or	refused	0	return write and not (depth_only and dry)
+pipeline.lsrk	20	1	post	false	refused	0	if post: return installed
+pipeline.lsrk	20	1	post	true	refused	0	if post: return installed
+pipeline.lsrk	21	1	or	and	refused	0	return (all or empty or named) and role
+pipeline.lsrk	21	1	or	and	refused	0	return (all or empty or named) and role
+pipeline.lsrk	21	1	and	or	refused	1	return (all or empty or named) and role
+pipeline.lsrk	24	1	or	and	refused	0	if level>=32 or (n>>level)==0: return 1
+pipeline.lsrk	24	1	==	!=	refused	0	if level>=32 or (n>>level)==0: return 1
+pipeline.lsrk	24	1	>=	>	refused	1	if level>=32 or (n>>level)==0: return 1
+pipeline.lsrk	24	1	level>=32 or (n>>level)==0	true	refused	1	if level>=32 or (n>>level)==0: return 1
+pipeline.lsrk	24	1	level>=32 or (n>>level)==0	false	refused	1	if level>=32 or (n>>level)==0: return 1
+pipeline.lsrk	24	2	>>	<<	refused	1	if level>=32 or (n>>level)==0: return 1
+pipeline.lsrk	24	3	32	33	refused	0	if level>=32 or (n>>level)==0: return 1
+pipeline.lsrk	24	3	1	0	refused	1	if level>=32 or (n>>level)==0: return 1
+pipeline.lsrk	25	2	>>	<<	refused	1	return n>>level
+pipeline.lsrk	30	1	level>32 or extent.len<2	true	refused	0	if level>32 or extent.len<2: return 0xffffffffffffffff
+pipeline.lsrk	30	1	>	>=	refused	0	if level>32 or extent.len<2: return 0xffffffffffffffff
+pipeline.lsrk	30	1	level>32 or extent.len<2	false	refused	0	if level>32 or extent.len<2: return 0xffffffffffffffff
+pipeline.lsrk	30	1	or	and	refused	0	if level>32 or extent.len<2: return 0xffffffffffffffff
+pipeline.lsrk	30	1	<	<=	refused	1	if level>32 or extent.len<2: return 0xffffffffffffffff
+pipeline.lsrk	30	3	2	1	refused	0	if level>32 or extent.len<2: return 0xffffffffffffffff
+pipeline.lsrk	30	3	2	3	refused	1	if level>32 or extent.len<2: return 0xffffffffffffffff
+pipeline.lsrk	32	1	<	<=	refused	0	for i in 0..<level:
+pipeline.lsrk	37	3	1	2	refused	1	extent[1]=rc_level_side(n: height,level:)

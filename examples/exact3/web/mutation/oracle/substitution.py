@@ -29,6 +29,7 @@ def controls(tree,reference):
             if name=='script':
                 original=original.replace('host::mutation_sends(plan)?','host::original_sends(plan)?')
             branch=f'selected.as_deref()==Ok("{name}")'
+            if name in ('resource_gate','keyed_gate'): branch+=' || selected.as_deref()==Ok("both_gates")'
             if name=='arithmetic': branch+=' || selected.as_deref()==Ok("guarded")'
             body=f'''    k::trace("method@{name}");
     let selected=std::env::var("MUTATION_ORIGINAL");
@@ -93,6 +94,19 @@ def examine(folder,methods):
                 break
         assert name in restore,(name,cases)
     assert methods and not missing,missing
+    # Repeat the audit's combined substitution on every observed gate case.
+    # All assertions should still pass and every gate call should disappear.
+    gates={}
+    for (case,op),n in data.items():
+        if op!='gate':continue
+        result,trial=invoke(folder,tests,case,'MUTATION_ORIGINAL','both_gates')
+        assert not result.returncode and '1 passed' in result.stdout and 'stock body ' in result.stdout,case
+        original=Counter({k:v for k,v in data.items() if k[0]==case})
+        assert original-returns(trial)==Counter({(case,op):n}) and not returns(trial)-original,case
+        try:call_audit.verify(returns(trial),original)
+        except AssertionError:gates[case]=n
+        else:raise AssertionError(('accepted gate substitution',case))
+    assert gates
     changed={}
     for name in sorted({op for _,op in data}):
         case=min((case for case,op in data if op==name),key=lambda c:(costs[c],c))
@@ -102,7 +116,7 @@ def examine(folder,methods):
         changed[name]=case
     assert set(restore)==set(methods) and set(changed)=={op for _,op in expected}
     assert all(result['missing'] for result in restore.values())
-    result=dict(registered=methods,unobserved=missing,stock_rejected=restore,post_call_rejected=changed,
+    result=dict(both_gates=gates,registered=methods,unobserved=missing,stock_rejected=restore,post_call_rejected=changed,
         command='MUTATION_ORIGINAL=method or MUTATION_AFTER=entry linked_test --exact case --nocapture')
     (folder/'result.json').write_text(json.dumps(result,indent=2)+'\n')
     print('substitution',len(methods),len(restore),missing,len(changed),flush=True)

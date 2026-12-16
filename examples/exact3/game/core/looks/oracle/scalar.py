@@ -49,3 +49,7 @@ def check(game,work,rlib,deps):
     raw = subprocess.check_output([work/'scalar'],text=True)
     assert raw and raw==(here/'scalar.txt').read_text()
     return len(raw.splitlines())
+
+def extensions():
+    return ''.join(internal(core/'shared'/(part+'.lsrk'))+'\n'
+                   for part in ('pieces','track','pubshape'))

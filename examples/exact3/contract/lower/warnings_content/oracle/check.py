@@ -82,11 +82,9 @@ def replay(rows):
 def parity(source, tests, name="suite", failure=False):
     path=work/(name+".lsrk")
     path.write_text(source+"\n"+tests)
-    log=run([laser,"test",path.name,"--pilot-fuel","200000000"],failure=failure)
-    print(log[-400:],flush=True)
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
+    import test_report
+    total,_=test_report.replay(run,laser,path.name,failure=failure,logfile=work/(name+".json"))
     assert total==tests.count("pub fn test_cl_wc_")+len(re.findall(r"^(?:pub )?fn test_\w+\(",source,re.M))>0
-    assert (passed<total)==failure
     return total
 
 def coverage(tree):
@@ -151,7 +149,11 @@ def main():
     base=root/"vendor/base"
     snapshots=root.parents[2]/"base/snapshot"
     snapshot=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
-    assert (base/"SNAPSHOT").read_text().strip()==snapshot.name
+    num="num/records.lsrk"
+    num_copy=root/"vendor"/num
+    assert digest(num_copy)=="72c896d56d31b4acf50c93c06acbe8516a075534c78ca0b020ec7190bac735d3"
+    if (root.parents[2]/num).exists():
+        assert num_copy.read_bytes()==(root.parents[2]/num).read_bytes()
     vendored=sorted(p for p in base.rglob("*") if p.is_file() and p.name!="SNAPSHOT")
     assert vendored
     for path in vendored:
@@ -205,7 +207,10 @@ def main():
     print(native,flush=True)
     probes=bypass.verify(run,work,oracle,extra)
     print(f"{len(refused)} visitor faults and {len(probes)} skipped calls rejected",flush=True)
-    if mode not in ("check","record"): return
+    if mode not in ("check","record"):
+        import campaign
+        campaign.verify(pin)
+        return
     random,text=generated.compare(run,tree,work,source,laser,oracle)
     scoped=count_check.compare(run,tree,work,oracle)
     styles=style_stress.compare(run,tree,work,oracle)
@@ -218,9 +223,11 @@ def main():
     assert digest(compiler)==tool_hash and digest(checker)==lean_hash, "tools changed during check"
     assert source==library.join(work), "input changed during check"
     assert all(digest(work/Path(m).name)==h for m,h in shared_hashes.items()), "shared service changed during check"
-    evidence=dict(occurrences_sha256=shared_hashes['shared/occurrences.lsrk'],shared_sha256=shared_hashes,rust_pin=env["EXACT3_PIN"],compiler=pin,laser_version=version,rustc=rustc,
+    import campaign
+    sample=campaign.verify(pin)
+    evidence=dict(mutation_sample=sample,occurrences_sha256=shared_hashes['shared/occurrences.lsrk'],shared_sha256=shared_hashes,rust_pin=env["EXACT3_PIN"],compiler=pin,laser_version=version,rustc=rustc,
         host=platform.platform(),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
-        compiler_sha256=tool_hash,checker_sha256=lean_hash,base_snapshot=snapshot.name,base_files=len(vendored),schema_sha256=digest(local),vectors_sha256=digest(vectors),visitors_sha256=digest(visitors),
+        compiler_sha256=tool_hash,checker_sha256=lean_hash,base_snapshot=snapshot.name,base_files=len(vendored),num_records_sha256=digest(num_copy),schema_sha256=digest(local),vectors_sha256=digest(vectors),visitors_sha256=digest(visitors),
         harvest=control,added_fixtures=fixtures,coverage=inventory,ledger_sha256=digest(root/"coverage.csv"),
         captured_calls=len((work/"live.tsv").read_text().splitlines()),
         rung1=dict(approved=approved,residual=sites-approved),

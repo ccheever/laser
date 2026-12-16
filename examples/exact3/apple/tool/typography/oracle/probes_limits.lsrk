@@ -1,0 +1,34 @@
+pub fn test_at_typography_bad_text() -> bool:
+	facets fuel
+	var b: FixedArray[u8,1]=fixed_new()
+	b[0]=99
+	if at_typography_edit(source: b"\xff", anchor: b"", replacement: b"\xff", first: true, edit dst: b.as_mut_slice())!=-1: return false
+	if at_typography_edit(source: b"\xff", anchor: b"x", replacement: b"", first: true, edit dst: b.as_mut_slice())!=-3: return false
+	if at_typography_edit(source: b"x", anchor: b"\x80", replacement: b"", first: false, edit dst: b.as_mut_slice())!=-3: return false
+	if at_typography_edit(source: b"x", anchor: b"x", replacement: b"\xf0\x80", first: true, edit dst: b.as_mut_slice())!=-3: return false
+	if at_typography_edit(source: b"x", anchor: b"y", replacement: b"aa", first: false, edit dst: b.as_mut_slice())!=-1: return false
+	if at_typography_edit(source: b"x", anchor: b"x", replacement: b"aa", first: false, edit dst: b.as_mut_slice())!=-2: return false
+	return b[0]==99
+
+pub fn test_at_typography_swift_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,96]=fixed_new()
+	for index in 16..<18:
+		let n=at_typography_swift(index:, files: b"a\x00", output: b"out", edit dst: dst.as_mut_slice())
+		if n==0 or n>=96: return false
+		for i in 0..<96: dst[i]=73
+		for cap in 0..<n:
+			if at_typography_swift(index:, files: b"a\x00", output: b"out", edit dst: dst.as_mut_slice().take_mut(cap))!=0xffffffff: return false
+		for i in 0..<96:
+			if dst[i]!=73: return false
+		if at_typography_swift(index:, files: b"a\x00", output: b"out", edit dst: dst.as_mut_slice().take_mut(n))!=n: return false
+		if dst[n]!=73 or dst[n-1]!=0: return false
+	return at_typography_swift(index: 0xffffffff, files: b"", output: b"", edit dst: dst.as_mut_slice())==0xffffffff
+
+pub fn test_at_typography_first_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,3]=fixed_new()
+	if at_typography_edit(source: b"xx", anchor: b"x", replacement: b"yz", first: true, edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"yzx"): return false
+	if at_typography_edit(source: b"xx", anchor: b"x", replacement: b"yz", first: false, edit dst: dst.as_mut_slice())!=-2: return false
+	return dst.as_slice().eq_at(0,b"yzx")

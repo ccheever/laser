@@ -1,0 +1,69 @@
+pub fn test_gv_queue_renew_limits() -> bool:
+	facets fuel
+	var q: FixedArray[u64, 22]=fixed_new()
+	if gv_queue_renew(edit q: q.as_mut_slice().take_mut(9))!=3: return false
+	if gv_queue_renew(edit q: q.as_mut_slice())!=4: return false
+	q[0]=7
+	q[1]=1
+	q[2]=4294967295
+	if gv_queue_renew(edit q: q.as_mut_slice())!=2 or q[6]!=3: return false
+	q[2]=0
+	q[3]=4294967295
+	if gv_queue_renew(edit q: q.as_mut_slice())!=2 or q[6]!=4: return false
+	q[3]=0
+	q[6]=0
+	q[4]=2
+	if gv_queue_renew(edit q: q.as_mut_slice().take_mut(21))!=3: return false
+	if gv_queue_renew(edit q: q.as_mut_slice())!=4: return false
+	q[5]=1
+	if gv_queue_renew(edit q: q.as_mut_slice())!=3: return false
+	q[4]=1
+	if gv_queue_renew(edit q: q.as_mut_slice())!=4: return false
+	q[15]=8
+	q[5]=2
+	q[16]=8
+	if gv_queue_renew(edit q: q.as_mut_slice())!=4: return false
+	q[16]=5
+	for i in 0..<17:
+		if i==4 or i==5 or (i>=6 and i<=9) or i==14: continue
+		let prior=q[i]
+		q[i]=4294967296
+		if gv_queue_renew(edit q: q.as_mut_slice())!=4 or q[6]!=0: return false
+		q[i]=prior
+	q[13]=4294967295
+	if gv_queue_renew(edit q: q.as_mut_slice())!=4: return false
+	q[13]=4
+	q[11]=2
+	if gv_queue_renew(edit q: q.as_mut_slice())!=2 or q[8]!=0 or q[6]!=5: return false
+	q[11]=0
+	return gv_queue_renew(edit q: q.as_mut_slice())==0 and q[14]==4 and q[9]==2
+
+pub fn test_gv_queue_end_pending() -> bool:
+	facets fuel
+	var flights: Arena[GvFlightEntry]=arena_new(0)
+	var faults: Arena[GvQueuedFault]=arena_new(0)
+	var source=GvUpdateCallback(source: 1, run: 33, request: 0, thread: 44, untaken: 0, terminal: 0, posted: 0)
+	var lease=GvContextLease(generation: 7, instance: 8, physical: 9, device: 10, queue: 11, family: 12, profile: 13, properties: 14, compiler: 15, memory: 16, idle: 0, lost: 0)
+	if not faults.push(GvQueuedFault(ordinal: 9, serial: 55, submission: 66, command: 7, reason_start: 0, reason_count: 1, published: 0)): return false
+	var f=GvFlightEntry(serial: 11, submission: 33, encoder: 1, passes: 0, leases: 0, transfers: 0, timestamps: 0, completed: 1)
+	if not flights.push(f): return false
+	f.completed=0
+	f.serial=55
+	if not flights.push(f): return false
+	for i in 0..<5:
+		var native: i32=0
+		if i==0: native=2
+		if i==1: native=-4
+		if i==2: lease.idle=1
+		if i==3: lease.idle=0
+		let error=gv_native_error(kind: 2, native:, a: 0, b: 0)
+		let closure=GvNativeOutcome(point: 1, error:, text_len: 0)
+		let result=gv_queue_end_generation(edit lease:, flights:, edit faults:, edit source:, closure:, joined: i!=3)
+		if result.prefix!=1 or result.release!=(i==4) or result.post!=(i==0) or result.observed!=(i==1): return false
+		let old=faults.at(0)
+		if old.published!=1: return false
+	let other=gv_native_error(kind: 3, native: 0, a: 77, b: 0)
+	let refused=GvNativeOutcome(point: 1, error: other, text_len: 4)
+	let kept=gv_queue_end_generation(edit lease:, flights:, edit faults:, edit source:, closure: refused, joined: true)
+	if kept.release or kept.post or kept.observed or kept.prefix!=1: return false
+	return source.request==33 and lease.lost==1

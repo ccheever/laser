@@ -1,0 +1,173 @@
+// The prefix and each synthesized Arguments shape are separate lexer
+// sessions. Contract reports a lexical error before a grammar error.
+fn ms_contract_scan(s: Slice[u8], free: u32, prefix: bool, edit line: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,8]=fixed_new()
+	var i: u32=0
+	var row: u32=1
+	var prev: u32=CS_NONE
+	while i<s.len:
+		if prefix and s.len-i>=3 and s[i]==13 and s[i+1]==13 and s[i+2]==10:
+			i+=1
+			continue
+		let rt=cs_raw_next(src: s, start: i, line: row, col: 1, index: false, edit stack: stack.as_mut_slice())
+		line=row
+		if rt.kind==CS_EOL: row+=1
+		if rt.kind==CS_ERROR:
+			var n: u32=0
+			if not ms_put(edit dst:, edit n:, v: b"unexpected \x60"): return -1
+			if not ms_put(edit dst:, edit n:, v: s.tail(i).take(rt.end-i)): return -1
+			if not ms_put(edit dst:, edit n:, v: b"\x60"): return -1
+			return -3-as_i64(n)
+		if rt.kind==CS_STRING:
+			let v=cs_string(src: s, rt:, start: free, edit dst:)
+			if v.value==CS_NONE: return -1
+			if v.status!=0:
+				let e=cs_string(src: s, rt:, start: 0, edit dst:)
+				if e.value==CS_NONE: return -1
+				return -3-as_i64(e.value)
+		if rt.kind==CS_NUMBER or rt.kind==CS_UNIT:
+			let stop=cs_unit_start(src: s, start: i, end: rt.end)
+			if stop-i>1 and s[i]==48 and ms_digit(s[i+1]): return ms_parse_fail(msg: b"a decimal number cannot have leading zeroes; write the decimal value without leading zeroes (10 for decimal ten, 8 for octal 010)", edit dst:)
+			let num=s.tail(i).take(stop-i)
+			if num.len>308 or ms_char(s: num, i: 0, c: 101)<num.len or ms_char(s: num, i: 0, c: 69)<num.len:
+				let value=base_read_decimal(s: num, single: false)
+				if value.status!=0 or (value.bits>>52)==2047:
+					var n: u32=0
+					if not ms_put(edit dst:, edit n:, v: b"\x60"): return -1
+					if not ms_put(edit dst:, edit n:, v: num): return -1
+					if not ms_put(edit dst:, edit n:, v: b"\x60 is too large for a number, whose largest is about 1.8e308"): return -1
+					return -3-as_i64(n)
+		if rt.kind==CS_HEX:
+			let len=rt.end-i-1
+			var color=len==3 or len==4 or len==6 or len==8
+			for j in i+1..<rt.end:
+				if base_nibble(as_u32(s[j]))==16: color=false
+			let part=prev==CS_IDENT and len>0 and (cs_alpha(s[i+1]) or s[i+1]==95)
+			if not color and not part: return ms_parse_fail(msg: b"unexpected \x60#\x60: a hex color is \x60#\x60 and 3, 4, 6 or 8 hex digits (\x60#1f9d62\x60), and a comment starts with \x60//\x60", edit dst:)
+		prev=rt.kind
+		i=rt.end
+	return 0
+
+fn ms_contract_at(s: Slice[u8], i: u32, msg: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if i==s.len or (s.len-i>=2 and s.eq_at(i,b"//")): return ms_parse_detail(msg:, v: b"end of line", edit dst:)
+	return ms_contract_token(s:, start: i, msg:, edit dst:)
+
+fn ms_declaration_error(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let msg=b"expected \x60routes\x60, \x60font\x60, \x60sound\x60, \x60type\x60, \x60enum\x60, \x60data\x60, \x60style\x60, \x60decoration\x60, \x60atom\x60, \x60keyframes\x60, \x60timeline\x60, \x60color-profile\x60, \x60theme\x60, \x60fn\x60, \x60source\x60, \x60use\x60, \x60component\x60, or \x60members\x60, found "
+	if s[0]==32:
+		let i=ms_space(s:, i: 0)
+		if i<s.len and (s[i]==47 or s[i]==60 or s[i]==63 or s[i]==43 or s[i]==45):
+			return ms_parse_fail(msg: b"an indented line that starts with an operator continues the line above, and a declaration is one line: if the line above is an expression, wrap the whole expression in parentheses, as in \x60derive label = (done\n    ? \x22Done\x22\n    : \x22Open\x22)\x60", edit dst:)
+		return ms_parse_detail(msg:, v: b"an indented block", edit dst:)
+	return ms_contract_token(s:, start: 0, msg:, edit dst:)
+
+fn ms_use_ident(s: Slice[u8], i: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let end=ms_contract_name(s:, at: i)
+	if end==i: return ms_contract_at(s:, i:, msg: b"expected a name, found ", edit dst:)
+	let word=s.tail(i).take(end-i)
+	if cs_is_reserved(word):
+		let count=cs_reserved_message(w: word, edit dst:)
+		if count==CS_NONE: return -1
+		return -3-as_i64(count)
+	return as_i64(end)
+
+// Keep aliases as token slices. A path may immediately follow "from".
+// The name list is written before the path, then rotated into wire order.
+fn ms_reverse_bytes(edit dst: Slice[u8], start, end: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<(end-start)/2:
+		let tmp=dst[start+i]
+		dst[start+i]=dst[end-1-i]
+		dst[end-1-i]=tmp
+	return true
+
+fn ms_use_row(s: Slice[u8], edit line: u32, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	let start=n
+	if not ms_open(tag: 38, edit dst:, edit n:): return -1
+	let names=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return -1
+	var i=ms_space(s:, i: 0)
+	let group=i<s.len and s[i]==123
+	if group: i=ms_space(s:, i: i+1)
+	while true:
+		if group and i<s.len and s[i]==125: break
+		let j=ms_use_ident(s:, i:, edit dst:)
+		if j<0: return j
+		let item=n
+		if not ms_open(tag: 7, edit dst:, edit n:): return -1
+		if not ms_str(v: s.tail(i).take(as_u32(j)-i), edit dst:, edit n:): return -1
+		i=ms_space(s:, i: as_u32(j))
+		let end=ms_contract_name(s:, at: i)
+		if end-i==2 and s.eq_at(i,b"as"):
+			i=ms_space(s:, i: end)
+			let alias=ms_use_ident(s:, i:, edit dst:)
+			if alias<0: return alias
+			if not ms_str(v: s.tail(i).take(as_u32(alias)-i), edit dst:, edit n:): return -1
+			i=ms_space(s:, i: as_u32(alias))
+		else:
+			if not ms_defaults(kinds: b"0", edit dst:, edit n:): return -1
+		let entry=ms_close(edit dst:, start: item, n:)
+		if i==s.len or s[i]!=44: break
+		i=ms_space(s:, i: i+1)
+	if group:
+		if i==s.len or s[i]!=125: return ms_contract_at(s:, i:, msg: b"expected \x60}\x60, found ", edit dst:)
+		i=ms_space(s:, i: i+1)
+	for j in 0..<i:
+		if s[j]==10: line+=1
+	let end=ms_contract_name(s:, at: i)
+	if end-i!=4 or not s.eq_at(i,b"from"): return ms_contract_at(s:, i:, msg: b"expected \x60from\x60, found ", edit dst:)
+	i=ms_space(s:, i: end)
+	if i==s.len or s[i]!=34: return ms_contract_at(s:, i:, msg: b"expected a file path in quotes, found ", edit dst:)
+	let closed=ms_close(edit dst:, start: names, n:)
+	let path=n
+	if not ms_open(tag: 1, edit dst:, edit n:): return -1
+	let limit=cs_raw_string_end(src: s, start: i)
+	let rt=CsRawToken(kind: CS_STRING, start: i, end: limit, line: 1, col: 1)
+	let parsed=cs_string(src: s, rt:, start: n, edit dst:)
+	if parsed.value==CS_NONE: return -1
+	if parsed.status!=0: return -2
+	n=parsed.value
+	let after=ms_space(s:, i: limit)
+	if after<s.len and not (s.len-after>=2 and s.eq_at(after,b"//")): return ms_trailing_token(s:, i: after, edit dst:)
+	let sealed=ms_close(edit dst:, start: path, n:)
+	let a=ms_reverse_bytes(edit dst:, start: names, end: path)
+	let b=ms_reverse_bytes(edit dst:, start: path, end: n)
+	let c=ms_reverse_bytes(edit dst:, start: names, end: n)
+	let done=ms_close(edit dst:, start:, n:)
+	return 0
+
+fn ms_type_end(msg: Slice[u8], term: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if term==44: return ms_parse_detail(msg:, v: b"\x60,\x60", edit dst:)
+	if term==10: return ms_parse_detail(msg:, v: b"end of line", edit dst:)
+	return ms_parse_detail(msg:, v: b"\x60}\x60", edit dst:)
+
+fn ms_shape_stop(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len:
+		if s[i]==125: return i
+		if s.len-i>=2 and s.eq_at(i,b"//"):
+			i=ms_char(s:, i:, c: 10)
+		else if s[i]==34:
+			i=cs_raw_string_end(src: s, start: i)
+		else:
+			i+=1
+	return i
+
+fn ms_synthetic_close(s: Slice[u8], i: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let next=ms_space(s:, i: i+1)
+	if next==s.len: return ms_parse_fail(msg: b"expected end of line, found \x60}\x60", edit dst:)
+	return ms_contract_token(s:, start: next, msg: b"expected end of line, found ", edit dst:)
+
+fn ms_trailing_token(s: Slice[u8], i: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if s[i]==61 and cs_match_operator(src: s, pos: i)==1:
+		return ms_parse_fail(msg: b"expected end of line, found \x60=\x60; \x60==\x60 compares, and only a statement assigns", edit dst:)
+	return ms_contract_token(s:, start: i, msg: b"expected end of line, found ", edit dst:)

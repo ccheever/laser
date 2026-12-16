@@ -107,3 +107,10 @@ pub fn test_ses_launch_drain() -> bool:
 		if i<12 and ses_launch_drain(step:i,closing:false)!=i+1: return false
 	if ses_launch_drain(step:12,closing:false)!=0: return false
 	return ses_launch_drain(step:14,closing:true)==0
+
+pub fn test_ses_launch_wait_day() -> bool:
+	if ses_launch_wait(admitted:true,within:86399999,fits:true)!=0: return false
+	if ses_launch_wait(admitted:true,within:86400000,fits:true)!=0: return false
+	if ses_launch_wait(admitted:true,within:86400001,fits:true)!=2: return false
+	if ses_launch_wait(admitted:true,within:86400000,fits:false)!=2: return false
+	return ses_launch_wait(admitted:false,within:86400000,fits:true)==1

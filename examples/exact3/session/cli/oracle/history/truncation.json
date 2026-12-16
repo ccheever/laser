@@ -1,0 +1,8 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source": "4d29b51211682553c474157f2624285a493c9f97885a3991c639114903370714",
+  "sample": "71460f937454d1fb7b398f10ad7e65f0be16dc5af0907853eecd1f1d6d2a1ebc",
+  "failures": [
+    "test_ses_cli_work_2"
+  ]
+}

@@ -1,0 +1,39 @@
+fn rc_test_checked(deferred: u8) -> RcCheckedBatch:
+	return RcCheckedBatch(pipeline: 3,geometry: 2,indexed: 1,first: 0,count: 3,base_vertex: 0,spans: 0,span_count: 1,clips: 0,clip_count: 1,scope: 0,deferred:)
+
+pub fn test_rc_phase_fit() -> bool:
+	var h: FixedArray[RcRegistrationState,2]=fixed_new()
+	h[0]=RcRegistrationState(renderer: 7,owner: 0,flags: 0)
+	h[1]=RcRegistrationState(renderer: 7,owner: 1,flags: 0)
+	var short: Arena[RcRegistrationState]=arena_new(1)
+	if rc_phase_resolve(edit rows: short,headers: h.as_slice(),renderer: 7,slot: 0): return false
+	if not rc_phase_fit(headers: h.as_slice(),renderer: 7,slot: 0): return false
+	if not rc_phase_fit(headers: h.as_slice(),renderer: 7,slot: 1): return false
+	if rc_phase_fit(headers: h.as_slice(),renderer: 8,slot: 1): return false
+	if rc_phase_fit(headers: h.as_slice(),renderer: 7,slot: 2): return false
+	h[1]=h[0]
+	return not rc_phase_fit(headers: h.as_slice(),renderer: 7,slot: 1)
+
+pub fn test_rc_phase_partition() -> bool:
+	let header=RcRegistrationState(renderer: 7,owner: 1,flags: 0)
+	var rows: FixedArray[RcCheckedBatch,32]=fixed_new()
+	var ids: FixedArray[u32,32]=fixed_new()
+	for i in 0..<32: rows[i]=rc_test_checked(deferred: as_u8(1-i%2))
+	if rc_phase_partition(header:,renderer: 7,producer: 1,input: rows.as_slice(),edit ids: ids.as_mut_slice())!=16: return false
+	for i in 0..<16:
+		if ids[i]!=i*2+1 or ids[16+i]!=2*i: return false
+	for i in 0..<5:
+		var row=rc_test_checked(deferred: 0)
+		if i==0: row.spans=1
+		if i==1: row.clips=1
+		if i==2: row.clip_count=2
+		if i==3: row.deferred=2
+		if i==4: row.indexed=2
+		rows[31]=row
+		if rc_phase_partition(header:,renderer: 7,producer: 1,input: rows.as_slice(),edit ids: ids.as_mut_slice())!=0xffffffff: return false
+		if ids[0]!=1: return false
+	rows[31]=rc_test_checked(deferred: 0)
+	if rc_phase_partition(header:,renderer: 8,producer: 1,input: rows.as_slice(),edit ids: ids.as_mut_slice())!=0xffffffff: return false
+	if rc_phase_partition(header:,renderer: 7,producer: 0,input: rows.as_slice(),edit ids: ids.as_mut_slice())!=0xffffffff: return false
+	if rc_phase_partition(header:,renderer: 7,producer: 1,input: rows.as_slice(),edit ids: ids.as_mut_slice().take_mut(31))!=0xffffffff: return false
+	return true

@@ -1,22 +1,26 @@
-let mut previous=u32::MAX;
-    let mut remaining=None;
-    loop{
+let mut state=[u32::MAX;3];
+    let mut font=None;
+    loop {
         let bytes=r.clone().bytes(r.remaining().min(10))?;
-        let (status,d)=crate::ln::read(bytes,&style.mask.words,remaining.is_none(),previous);
+        let mut d=[0;6];
+        let status=laser_style::ks_len_advance(bytes,&style.mask.words,font.is_some(),&mut state,&mut d).unwrap();
         r.bytes(d[0] as usize)?;
-        match status{
+        match status {
             0=>return Err(DecodeError::InvalidRelativeLength),
             4=>return Err(crate::ln::failure(d[5],r.remaining())),
-            1=>remaining=Some(d[1]),
-            2|3=>{
+            1=>continue,
+            2=>{
                 let id=StyleId::from_bit(d[1]).unwrap();
-                let pair=if status==3{(Unit::FontMath(crate::style::Comparison::decode_font(r,id)?),1.)}
-                    else{(crate::ln::unit(d[2],d[3]),f32::from_bits(d[4]))};
-                style.relative.put(id,Some(pair));
-                previous=d[1];
-                remaining=Some(remaining.unwrap()-1);
+                let unit=font.take().unwrap_or_else(||crate::ln::unit(d[2],d[3]));
+                style.relative.put(id,Some((unit,f32::from_bits(d[4]))));
             }
-            _=>unreachable!()
+            3=>{
+                let id=StyleId::from_bit(d[1]).unwrap();
+                let expression=crate::style::Comparison::decode_font(r,id)?;
+                crate::ln::register(&expression);
+                font=Some(Unit::FontMath(expression));
+            }
+            6=>return Ok(()),
+            _=>unreachable!(),
         }
-        if remaining==Some(0){return Ok(())}
     }

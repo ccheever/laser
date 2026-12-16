@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 adapter=Path(__file__).resolve().parent
 
 def install(lower):
@@ -11,13 +12,17 @@ def install(lower):
         s=s[:i]+body+'\n'+s[j:]
     assert s.count('err, values::numeric_literal, LowerError') == 1
     s=s.replace('err, values::numeric_literal, LowerError','err, LowerError')
-    cut('fn is_virtual_list','impl Lowerer', (adapter/'flow.rs').read_text())
+    writer=(adapter.parents[2]/'shared/collection_args.lsrk').read_text()
+    ids=sorted(set(re.findall(r'part: b"(lower-[a-z-]+)"',writer)))
+    assert ids
+    intern='\n            '.join(f'"{name}" => "{name}",' for name in ids)
+    cut('fn is_virtual_list','impl Lowerer', (adapter/'flow.rs').read_text().replace('/* collection IDs */',intern))
     cut('        let key = |t: &Ty|','        if !keys', '''        let item=list_kind(&ty);
         let keys=k::cl_bind_keep_mounted(item!=0,item).unwrap();''')
     cut('        // Reorder is','        let mut own = attrs.to_vec();',(adapter/'check.inc').read_text())
     cut('    /// `reorderdrop`','    // Component uses','')
     cut('    // Component uses','    /// Main-axis padding',(adapter/'nested.inc').read_text())
-    cut('fn point_margin','fn window_margin',(adapter/'theme.rs').read_text())
+    cut('fn point_margin','fn declarations(',(adapter/'theme.rs').read_text())
     cut('        let (ends, sides) =', '    fn inset_value', '''        for a in attrs {
             let mask=k::cl_col_inset(a.name.as_bytes(),row).unwrap();
             if mask==0 {continue}
@@ -36,16 +41,10 @@ def install(lower):
     }''')
     cut('        for a in attrs {\n            let allowed =',None,'''        let result=k::cl_col_flow(&words(attrs),container,horizontal).unwrap();
         if result==0{return Ok(())}
-        let a=&attrs[(result>>32) as usize];
-        err("lower-collection-flow",message(result as u32,horizontal,&a.name,"","",0,0),a.span)
+        let site=attrs[0].span;
+        self.collection_report(0,result,horizontal,0,0,attrs,site,site,"","")
     }
 }''')
-    cut('        if points < 0.0 {','    };\n    if let StyleValue::Number', '''        match k::cl_col_margin(0,points.to_bits()).unwrap(){
-            0=>Ok(WindowMargin::Points(points as f32)),
-            1=>Err("is negative"),
-            2=>Err("is outside the range of layout lengths"),
-            _=>unreachable!()
-        }''')
     cut('                if sides.has(id)', '                let val_span', '''                let side=match id{
                     StyleId::MarginTop=>0,StyleId::MarginRight=>1,StyleId::MarginBottom=>2,StyleId::MarginLeft=>3,_=>unreachable!()
                 };

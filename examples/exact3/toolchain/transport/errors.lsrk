@@ -25,7 +25,7 @@ fn xtc_store_remedy(file, dirs: bool, edit dst: Slice[u8]) -> u64:
 // A general client-build failure carries the platform's error verbatim.
 // On Linux an empty trust store also identifies selected CA sources.
 @export_abi
-pub fn xtc_http_error(kind: u32, linux, file: bool, general, display, dirs, label: Slice[u8], edit reason: Slice[u8], edit remedy: Slice[u8], edit lengths: Slice[u64]) -> u32:
+pub fn xtc_http_error(kind: u32, linux, queried, file: bool, general, display, dirs, label: Slice[u8], edit reason: Slice[u8], edit remedy: Slice[u8], edit lengths: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if lengths.len<2: return 255
 	let tag=xtc_error_class(kind)
@@ -39,6 +39,11 @@ pub fn xtc_http_error(kind: u32, linux, file: bool, general, display, dirs, labe
 	else if tag==20: p=xtc_wire_add(edit dst: reason,p:,s: b"configure a valid HTTPS origin URL")
 	else:
 		if linux and general.len>=30 and general.eq_at(0,b"No CA certificates were loaded"):
+			// Ask the host for both variables only on the empty-store path.
+			if not queried:
+				lengths[0]=xtc_wire_add(edit dst: reason,p: 0,s: b"SSL_CERT_FILE")
+				lengths[1]=xtc_wire_add(edit dst: remedy,p: 0,s: b"SSL_CERT_DIR")
+				return 22
 			var present=false
 			for i in 0..<dirs.len:
 				if dirs[i]!=58: present=true

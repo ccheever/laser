@@ -1,0 +1,87 @@
+// One operation owns the loan until terminal status. Header words are
+// mode, generation, ticket, request opcode, echoed generation and ticket,
+// raw result, target, count, want views, want fences, first error,
+// completed requests, phase, native chain, cancellation. Follow with the
+// slot and image fence handles in native order, zero for no wait.
+// Modes: 1 create parts, 2 finish chain, 3 wait/reset reacquired image,
+// 4 release (retired then current). Request target is a row for allocation
+// and the native handle for synchronization or destruction.
+fn gv_present_issue(edit q: Slice[u64], code: u32, target: u64) -> u32:
+	let req=GvRequest(generation: as_u32(q[1]), ticket: q[2]+1, operation: 2560+code, target:, first: q[14], second: 0, start: 0, count: 0)
+	q[2]=req.ticket
+	q[3]=as_u64(req.operation)
+	q[7]=req.target
+	q[13]=1
+	return 1
+
+fn gv_present_done(edit q: Slice[u64]) -> u32:
+	q[3]=0
+	q[7]=0
+	q[13]=2
+	if q[11]!=0 or q[15]!=0: return 2
+	return 0
+
+// Releasing an opaque chain also releases its unpublished parts. No
+// handle becomes current until every construction request has succeeded.
+fn gv_present_part(edit q: Slice[u64], prior: u64) -> u32:
+	if prior==2567: return gv_present_done(edit q:)
+	if q[11]!=0 or q[15]!=0:
+		if q[14]==0: return gv_present_done(edit q:)
+		let chain=q[14]
+		return gv_present_issue(edit q:, code: 7, target: chain)
+	var i=q[7]
+	if prior==2562: return gv_present_issue(edit q:, code: 3, target: i)
+	if prior==2563 and q[10]!=0: return gv_present_issue(edit q:, code: 4, target: i)
+	if prior==2565: return gv_present_issue(edit q:, code: 6, target: i)
+	if prior==2566:
+		if i==2: return gv_present_done(edit q:)
+		return gv_present_issue(edit q:, code: 5, target: i+1)
+	if prior==2563 or prior==2564: i+=1
+	if i>=q[8]: return gv_present_issue(edit q:, code: 5, target: 0)
+	if q[9]!=0: return gv_present_issue(edit q:, code: 2, target: i)
+	return gv_present_issue(edit q:, code: 3, target: i)
+
+@export_abi
+pub fn gv_present_effect(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<16: return 3
+	let mode=q[0]
+	if mode<1 or mode>4 or q[1]>4294967295 or q[8]>4294967295: return 4
+	if (mode==2 or mode==4) and q[8]>as_u64(q.len-16): return 3
+	let prior=q[3]
+	if q[13]==0:
+		if prior!=0 or q[12]!=0 or q[7]!=0 or q[11]!=0: return 4
+		// Reserve tickets before the first irreversible effect, including
+		// a possible final rollback. Refuse instead of wrapping a ticket.
+		var budget=q[8]+1
+		if mode==1: budget=q[8]*3+7
+		if mode==3: budget=2
+		if q[2]>18446744073709551615-budget: return 3
+	else:
+		if q[13]!=1 or q[4]!=q[1] or q[5]!=q[2]: return 4
+		let answer=GvCompletion(generation: as_u32(q[4]), ticket: q[5], native: as_i32(as_u32(q[6])), status: 0, value: 0, count: 0)
+		q[12]+=1
+		if answer.native!=0 and q[11]==0: q[11]=q[6]
+	if mode==1: return gv_present_part(edit q:, prior:)
+	if q[11]!=0: return gv_present_done(edit q:)
+	if mode==3:
+		let fence=q[14]
+		if q[15]!=0 or fence==0 or prior==2570: return gv_present_done(edit q:)
+		if prior==2568: return gv_present_issue(edit q:, code: 10, target: fence)
+		return gv_present_issue(edit q:, code: 8, target: fence)
+	if prior==2569: return gv_present_done(edit q:)
+	// Count nonempty rows, so a sparse fence list needs no host cursor.
+	var seen: u64=0
+	let n=as_u32(q[8])
+	for i in 0..<n:
+		let handle=q[16+i]
+		if handle==0: continue
+		if seen==q[12]:
+			if mode==4: return gv_present_issue(edit q:, code: 11, target: handle)
+			if q[15]!=0: return gv_present_done(edit q:)
+			return gv_present_issue(edit q:, code: 8, target: handle)
+		seen+=1
+	if mode==2 and q[9]!=0 and q[15]==0:
+		let chain=q[14]
+		return gv_present_issue(edit q:, code: 9, target: chain)
+	return gv_present_done(edit q:)

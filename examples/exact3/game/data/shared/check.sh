@@ -3,15 +3,16 @@
 # crate (gd.lsrk) and fresh Rust vectors (vectors.txt).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${S:?}" "${LASER:?}"
+: "${S:?}" "${LASER:?}" "${RUST_TREE:?}"
 mkdir -p "$S/shared-gen"
 python3 shared/vendor.py "$S/gd.lsrk" "$S/shared-gen"
 for f in shared/api/*.lsrk; do cmp "shared/${f##*/}" "$S/shared-gen/${f##*/}"; done
 python3 shared/oracle/replay.py
 (cd shared && for t in *_test.lsrk; do "$LASER" test "$t" --target=native64; done) | tee "$S/shared-tests.log"
 "$LASER" test "$S/shared/suite.lsrk" --target=native64 | tee "$S/shared-replay.log"
+./shared/oracle/fuzz.sh
 python3 shared/oracle/mutate.py | tee "$S/shared-mutants.log"
-for m in shapes values diagnostics sort fields; do
+for m in shapes migrate values diagnostics sort fields; do
   for target in native64 wasm32; do
     (cd shared && "$LASER" verify "$m.lsrk" --target="$target" --lean --json) > "$S/shared-$m-$target.json"
     python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1].rsplit("/",1)[1],d["lean_approved_sites"],"approved of",d["lean_total_sites"]); assert d["lean_certify_ok"]' "$S/shared-$m-$target.json"

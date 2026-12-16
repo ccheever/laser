@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/lib.rs,484,src,partial,2,numbers.lsrk track.lsrk shader.lsrk,Data and order and defaults plus shader. Rust owns derives and gated imports
-game/core/tests/games/mod.rs,360,test,partial,2,oracle/catalog.lsrk oracle/games.lsrk,All twelve list catalogs plus Bell ring paths and Double. Rust retains other callbacks
-game/core/tests/measure_lists.rs,87,test,replayed,2,oracle/lists.lsrk,Full byte and Small lists both sizes on native K. Prefixes on three arms. Save and load use the compact adapter
-game/core/tests/slice.rs,1320,test,partial,2,oracle/games.lsrk numbers.lsrk,Bell policies and Double and roll addresses. All 34 run under adapter but Rust retains generic simulation and trait probes
-game/core/tests/suite.rs,136,test,replayed,2,oracle/registered.lsrk,All twelve registration scenarios from actual Cargo listings. Stock and adapter Bun launcher unavailable
+game/core/src/lib.rs,484,src,partial,2,numbers.lsrk track.lsrk shader.lsrk debug.lsrk,Number codec and order and defaults and Debug plus shader. Rust retains StructuralPartialEq and arbitrary Hasher and conditional public exports
+game/core/tests/games/mod.rs,360,test,partial,2,oracle/catalog.lsrk oracle/games.lsrk oracle/callbacks/rows.lsrk oracle/callbacks/step.lsrk,Twelve catalogs and Double and Bell and Ship setup and Orbit motion and Tuned speed. Shared registration lacks typed game dispatch for World and Present
+game/core/tests/measure_lists.rs,87,test,replayed,2,oracle/lists.lsrk,Byte and Small lists at both sizes plus one million generated comparisons per list. Rust supplies Instant and the Sim save and load host
+game/core/tests/slice.rs,1320,test,partial,2,oracle/games.lsrk numbers.lsrk oracle/flight/rows.lsrk oracle/flight/step.lsrk,Drift movement through 600 ticks plus Bell and Double and chance. Rust retains the full Sim and save graph and compile-time trait probes
+game/core/tests/suite.rs,136,test,replayed,2,oracle/registered.lsrk,All twelve registration scenarios from actual Cargo listings. Host filesystem and process launch remain external. Bun unavailable

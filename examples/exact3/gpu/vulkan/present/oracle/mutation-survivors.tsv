@@ -1,0 +1,3 @@
+file	line	was	became	source	reason
+timing.lsrk	92	op==4 or op==5	true	else if op==4 or op==5:	The loop body independently guards every edit by op==4 or op==5. Other operations can only read already bounded rows.
+picture.lsrk	18	>=	>	if q[7]>=3 or q[8]>=q[3]: return 4	An index equal to the count fits u32. The shared gv_swapchain_hold rejects it with the same status before the loan is edited.

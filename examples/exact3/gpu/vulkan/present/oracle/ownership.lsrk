@@ -1,0 +1,39 @@
+pub fn test_gv_present_account_capacity() -> bool:
+	var short: FixedArray[u64,36]=fixed_new()
+	if gv_present_account(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,229]=fixed_new()
+	q[0]=1
+	q[9]=64
+	q[147]=1
+	if gv_present_account(edit q: q.as_mut_slice())!=1: return false
+	if q[153]!=9223372036854775808: return false
+	q[10]=1
+	if gv_present_account(edit q: q.as_mut_slice())!=3: return false
+	q[10]=65
+	if gv_present_account(edit q: q.as_mut_slice())!=3: return false
+	q[10]=0
+	q[9]=65
+	if gv_present_account(edit q: q.as_mut_slice())!=3: return false
+	q[9]=1
+	q[5]=1
+	q[6]=3
+	if gv_present_account(edit q: q.as_mut_slice())!=4: return false
+	q[6]=2
+	q[7]=1
+	if gv_present_account(edit q: q.as_mut_slice())!=4: return false
+	q[7]=0
+	q[0]=0
+	return gv_present_account(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_present_sparse_retired() -> bool:
+	var q: FixedArray[u64,240]=fixed_new()
+	q[1]=400
+	q[10]=64
+	q[147]=1
+	if gv_present_account(edit q: q.as_mut_slice())!=0: return false
+	if q[154]!=9223372036854775808: return false
+	q[10]=65
+	if gv_present_account(edit q: q.as_mut_slice())!=3: return false
+	q[10]=0
+	q[9]=65
+	return gv_present_account(edit q: q.as_mut_slice())==3

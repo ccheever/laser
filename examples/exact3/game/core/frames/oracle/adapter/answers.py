@@ -16,6 +16,8 @@ source = Path('observed.rs').read_text()
 # These are test-only Rust answers for the specific inputs in probes.rs.
 # For records, replace the observed decision and leave other fields alone.
 answers = {
+    'piece': '((a,x).cmp(&(b,y)) as i32 + 2) as u32',
+    'outside_due': 'prior < tick && tick <= now',
     'pair': '((left_namespace,left_index,left).cmp(&(right_namespace,right_index,right)) as i32 + 2) as u32',
     'cleanup': 'u32::from(drops && index < count)',
     'decide': 'if turns<groups { 2 } else { 1 }',

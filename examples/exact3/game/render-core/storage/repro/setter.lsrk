@@ -1,0 +1,2 @@
+pub fn rc_writing(edit row: Slice[u8], encode: fn(Slice[u8]) -> u32) -> u32:
+	return encode(row)

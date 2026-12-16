@@ -1,10 +1,6 @@
 {
-  "surfaces": "6c8932a872607015224a05559d482c679bcbc88d26a2c948bfabe09d3b4dee46",
   "view": "037b53fd4c6eb54edfd669d8f072cfb73a585e72231052d4845598be93efcac9",
-  "prior_driver": {
-    "revision": "03cc742837",
-    "sha256": "27ed7e4cb9e01bd42718c38818f0a9237b51b4143119592af1411cf00227e41d"
-  },
-  "surface_slots": "083029c342c3be4feb832121c2c98294204fcf4c0a86afa0dc8462f8ac03b9da",
-  "surface_actions": "faf033ba570102ef837e48a22ca5680c1b8b571f21c3fc19671e0404e95e59c7"
+  "surfaces": "6c665dce57f805660f88e3d0cbc101d1babbbbfcbe38dc5ce3e17280d09928a5",
+  "surface_slots": "f367967cb36cfb1792884e2492d50418073867c20b4bbaf2a748ee1df22b3a7f",
+  "surface_actions": "5bb317fe094f57eb9334190b670e4fc1fcf1cefbb36e35480cee56d4d597843f"
 }

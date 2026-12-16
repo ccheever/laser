@@ -558,6 +558,9 @@ fn substitution_cases() {
     }
 }
 fn entry_cases() {
+    let live = "var(--exact-keyboard-inset-bottom)";
+    assert_eq!(q::live_owner(live).as_deref(), Some(live));
+    assert_eq!(q::live_owner("12px"), None);
     assert_eq!(
         q::sub_comparison("min(50%, 4px)", Some(6.)),
         Some(3f64.to_bits())

@@ -1,0 +1,40 @@
+@export_abi
+fn test_ks_inset_and_none_boundaries() -> bool:
+	facets fuel
+	var words: FixedArray[u64,130]=fixed_new()
+	if ks_shape_outside_parse(s: b"inset(1px round closest-side)",edit dst: words.as_mut_slice())!=0: return false
+	if ks_shape_outside_parse(s: b"inset(1px round farthest-side)",edit dst: words.as_mut_slice())!=0: return false
+	if ks_shape_outside_parse(s: b"inset(1px round 0)",edit dst: words.as_mut_slice())!=7: return false
+	if ks_shape_outside_is_none(words.as_slice().take(2)): return false
+	words[0]=0
+	if not ks_shape_outside_is_none(words.as_slice().take(2)): return false
+	if ks_shape_outside_is_none(words.as_slice().take(3)): return false
+	words[1]=1
+	return not ks_shape_outside_is_none(words.as_slice().take(2))
+
+@export_abi
+fn test_ks_bad_byte_precedes_unclosed_function() -> bool:
+	facets fuel
+	var words: FixedArray[u64,4]=fixed_new()
+	if ks_corner_shape_check(s: b"\xff(",edit values: words.as_mut_slice())!=3: return false
+	return ks_corner_shape_check(s: b"x(",edit values: words.as_mut_slice())==1
+
+@export_abi
+fn test_ks_clip_span_boundaries() -> bool:
+	facets fuel
+	var clip=KsClipPath(tag: 1,url: 1,rule: 0,commands: 2,shape: 0)
+	let full=ks_clip_path_url(clip:,id: b"#id")
+	if full.first!=1 or full.count!=2: return false
+	clip.url=3
+	clip.commands=0
+	let end=ks_clip_path_url(clip:,id: b"#id")
+	if end.first!=3 or end.count!=0: return false
+	clip.tag=2
+	clip.commands=2
+	var rows: FixedArray[u32,14]=fixed_new()
+	rows[7]=99
+	let invalid=ks_clip_command_at(clip:,rows: rows.as_slice(),index: 1)
+	if invalid.letter!=0 or invalid.first!=0 or invalid.count!=0: return false
+	rows[7]=1
+	let valid=ks_clip_command_at(clip:,rows: rows.as_slice(),index: 1)
+	return valid.letter==77 and valid.first==12 and valid.count==2

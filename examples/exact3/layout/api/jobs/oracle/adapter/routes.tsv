@@ -5,6 +5,7 @@ la_jobs_access	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tr
 la_jobs_action	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	3
 la_jobs_admit	adapter	job::cold::jobs_audit::bounded_directories	1	1	0
 la_jobs_answer_route	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	0	3
+la_jobs_ask_probe	adapter	job::cold::configured_jobs_audit::cache_hits_require_the_solver_that_answered_each_question	1	0	1
 la_jobs_attempt	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	1
 la_jobs_await	fixtures	a_large_reply_is_checked_across_slices_before_it_can_be_reused	1	1	false
 la_jobs_batch_result	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
@@ -18,8 +19,12 @@ la_jobs_can_pool	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	tr
 la_jobs_cancelled	adapter	job::cold::jobs_audit::cold_root_and_cancellation	1	0	1
 la_jobs_capacity	adapter	job::cold::jobs_audit::bounded_directories	1	0	5
 la_jobs_capture	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
+la_jobs_capture_probe	adapter	job::cold::configured_jobs_audit::cache_hits_require_the_solver_that_answered_each_question	1	0	1
 la_jobs_changed	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	[0, 1, 9, 3, 0]
 la_jobs_close	adapter	job::cold::jobs_audit::bounded_directories	2	0	true
+la_jobs_cold_append	adapter	job::cold::jobs_audit::seed_and_drain	1	0	1
+la_jobs_cold_cut	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	1
+la_jobs_cold_next	adapter	job::cold::jobs_audit::seed_and_drain	1	0	1
 la_jobs_compare	adapter	job::cold::jobs_audit::reuse_equal_allocations	1	0	1
 la_jobs_complete	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	true
 la_jobs_credit	adapter	job::cold::jobs_audit::credit_and_exhaustion	1	0	3
@@ -36,6 +41,9 @@ la_jobs_factory	adapter	job::cold::jobs_audit::bounded_directories	1	1	0
 la_jobs_finish	adapter	job::cold::jobs_audit::bounded_directories	1	0	2
 la_jobs_finish_call	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	0	true
 la_jobs_finish_plan	adapter	job::cold::jobs_audit::provisional_precedence	1	0	6
+la_jobs_font_capabilities	fixtures	deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order	1	0	7
+la_jobs_font_fallback	fixtures	deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order	1	0	[1, 0, 3, 0, 1098907648]
+la_jobs_font_metrics	fixtures	deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order	1	0	[1090519040, 1073741824, 0, 1090519040, 0, 3221225472, 1090519040]
 la_jobs_glyph_end	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	2
 la_jobs_grow	adapter	job::cold::jobs_audit::bounded_directories	1	0	1
 la_jobs_hold	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	1	false
@@ -44,6 +52,7 @@ la_jobs_inline_allowed	fixtures	two_tree_stores_answer_the_same_documents_and_ch
 la_jobs_inline_slot	adapter	job::cold::jobs_audit::cache_owner	1	1	0
 la_jobs_limit	adapter	job::cold::jobs_audit::bounded_directories	1	0	3074
 la_jobs_lines	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
+la_jobs_load_transfer	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
 la_jobs_metric	adapter	job::cold::jobs_audit::reuse_equal_allocations	2	0	1
 la_jobs_mutability	adapter	job::cold::jobs_audit::busy_before_exhaustion_and_writes_before_panic	1	2	0
 la_jobs_nested	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	0	1
@@ -53,16 +62,19 @@ la_jobs_open	adapter	job::cold::jobs_audit::bounded_directories	1	1	0
 la_jobs_overlay_put	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	1
 la_jobs_overlay_view	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	true
 la_jobs_owners	fixtures	a_large_reply_is_checked_across_slices_before_it_can_be_reused	1	3	1
+la_jobs_patch_fragment	adapter	job::cold::jobs_audit::cold_selection	1	1	0
 la_jobs_patched	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	1	false
 la_jobs_pending	adapter	job::cold::jobs_audit::bounded_directories	1	0	6
 la_jobs_poll_release	adapter	job::cold::jobs_audit::release_requires_credit	1	0	26
 la_jobs_pool	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	1	0
 la_jobs_pop	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	0	2
 la_jobs_post	adapter	job::cold::jobs_audit::bounded_directories	1	0	1
+la_jobs_prev_serial	adapter	job::cold::jobs_audit::cold_selection	1	0	true
 la_jobs_probe	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	true
 la_jobs_push	adapter	job::cold::jobs_audit::bounded_directories	1	1	0
 la_jobs_queue	adapter	job::cold::jobs_audit::bounded_directories	1	1	0
 la_jobs_queue_grow	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	1	0
+la_jobs_read_frame	adapter	job::cold::jobs_audit::frame_loan	1	0	1
 la_jobs_rehash	adapter	job::cold::jobs_audit::bounded_directories	1	0	2
 la_jobs_release_limit	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	0	32
 la_jobs_reply	adapter	job::cold::jobs_audit::bounded_directories	1	3	0
@@ -75,6 +87,8 @@ la_jobs_root_mode	adapter	job::cold::jobs_audit::cold_root_and_cancellation	1	0	
 la_jobs_root_prev	exact-layout-columns	a_container_removed_10_000_times_leaves_no_record_behind	2	0	1
 la_jobs_root_ready	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	1	false
 la_jobs_route	adapter	job::cold::jobs_audit::bounded_directories	1	5	0
+la_jobs_save_frame	adapter	job::cold::jobs_audit::frame_loan	1	0	1
+la_jobs_save_step	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	0	1
 la_jobs_scope	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	true
 la_jobs_seed_solver	adapter	job::cold::jobs_audit::seed_and_drain	1	1	0
 la_jobs_service	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	1	0
@@ -88,10 +102,12 @@ la_jobs_stage	adapter	job::cold::jobs_audit::seed_and_drain	1	0	true
 la_jobs_stage_mark	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	2	1
 la_jobs_standing	adapter	job::cold::jobs_audit::bounded_directories	1	1	0
 la_jobs_start_post	adapter	job::cold::jobs_audit::standing_text_boundary	1	0	[2, 0]
+la_jobs_store_transfer	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
 la_jobs_take_capture	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
 la_jobs_text_frame	fixtures	a_large_reply_is_checked_across_slices_before_it_can_be_reused	1	0	1
 la_jobs_ticket_batch	adapter	job::cold::jobs_audit::bounded_directories	1	0	true
 la_jobs_top	adapter	job::cold::jobs_audit::bounded_directories	1	1	0
+la_jobs_transient	adapter	job::cold::jobs_audit::cold_selection	1	1	0
 la_jobs_truncate	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	[0, 1]
 la_jobs_turn	adapter	job::cold::jobs_audit::bounded_directories	1	0	3
 la_jobs_tx_inline	fixtures	two_tree_stores_answer_the_same_documents_and_charge_the_same_work	1	1	false

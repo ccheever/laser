@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+widths.lsrk	57	1	rows.len>dst.len or rows.len>0xffffffff-scan.count	true	refused	1	if rows.len>dst.len or rows.len>0xffffffff-scan.count: return false
+widths.lsrk	57	1	false	true	refused	1	if rows.len>dst.len or rows.len>0xffffffff-scan.count: return false
+widths.lsrk	57	1	rows.len>dst.len or rows.len>0xffffffff-scan.count	false	refused	1	if rows.len>dst.len or rows.len>0xffffffff-scan.count: return false
+widths.lsrk	59	1	<	<=	refused	0	for j in 0..<rows.len:
+widths.lsrk	70	1	!=	==	refused	1	if not te_measure_cell(edit row: v.as_mut_slice(), text: c.text!=0, space:, removed: space and c.trailing==0): return false
+widths.lsrk	70	1	not te_measure_cell(edit row: v.as_mut_slice(), text: c.text!=0, space:, removed: space and c.trailing==0)	true	refused	1	if not te_measure_cell(edit row: v.as_mut_slice(), text: c.text!=0, space:, removed: space and c.trailing==0): return false
+widths.lsrk	70	1	not	(removed)	refused	1	if not te_measure_cell(edit row: v.as_mut_slice(), text: c.text!=0, space:, removed: space and c.trailing==0): return false
+widths.lsrk	70	1	false	true	SURVIVED	3	if not te_measure_cell(edit row: v.as_mut_slice(), text: c.text!=0, space:, removed: space and c.trailing==0): return false
+widths.lsrk	70	1	and	or	refused	1	if not te_measure_cell(edit row: v.as_mut_slice(), text: c.text!=0, space:, removed: space and c.trailing==0): return false
+widths.lsrk	73	1	!=	==	refused	1	let edge=c.left!=0.0 or c.right!=0.0
+widths.lsrk	73	1	!=	==	refused	1	let edge=c.left!=0.0 or c.right!=0.0
+widths.lsrk	73	1	or	and	refused	1	let edge=c.left!=0.0 or c.right!=0.0
+widths.lsrk	74	1	!=	==	refused	1	let first=te_trim_first(cp: c.cp, collapses: c.collapses!=0, place: c.place!=0, leading:, edges: edge, i: 0, next: 1)
+widths.lsrk	75	1	!=	==	refused	1	let last=te_trim_last(cp: c.cp, trailing: c.trailing, forced: c.forced!=0, empty: c.empty!=0, bare: c.bare!=0, source: c.source!=0, undecorated: c.undecorated!=0, edges: edge, end:, previous: scan.last)
+widths.lsrk	75	1	!=	==	refused	1	let last=te_trim_last(cp: c.cp, trailing: c.trailing, forced: c.forced!=0, empty: c.empty!=0, bare: c.bare!=0, source: c.source!=0, undecorated: c.undecorated!=0, edges: edge, end:, previous: scan.last)
+widths.lsrk	75	1	!=	==	refused	1	let last=te_trim_last(cp: c.cp, trailing: c.trailing, forced: c.forced!=0, empty: c.empty!=0, bare: c.bare!=0, source: c.source!=0, undecorated: c.undecorated!=0, edges: edge, end:, previous: scan.last)
+widths.lsrk	76	1	!=	==	refused	1	if first!=0: scan.trim_front=1
+widths.lsrk	76	1	first!=0	true	refused	1	if first!=0: scan.trim_front=1
+widths.lsrk	77	1	last!=end	false	refused	1	if last!=end: scan.trim_back=1
+widths.lsrk	77	1	!=	==	refused	1	if last!=end: scan.trim_back=1
+widths.lsrk	78	1	==	!=	refused	1	if c.text==0 or c.cp==173: scan.complex=1
+widths.lsrk	78	1	==	!=	refused	1	if c.text==0 or c.cp==173: scan.complex=1
+widths.lsrk	79	1	!=	==	refused	1	let action=te_prepare_spaces(text: c.text!=0, preserve: c.preserve!=0, forced: c.forced!=0, adjacent: scan.limit!=0 and scan.limit==i, prev_text: scan.text!=0, same_style: scan.style==c.style, same_level: scan.level==c.level, prev_space: scan.cp==32, same_item: c.same_item!=0)
+widths.lsrk	79	1	==	!=	refused	1	let action=te_prepare_spaces(text: c.text!=0, preserve: c.preserve!=0, forced: c.forced!=0, adjacent: scan.limit!=0 and scan.limit==i, prev_text: scan.text!=0, same_style: scan.style==c.style, same_level: scan.level==c.level, prev_space: scan.cp==32, same_item: c.same_item!=0)
+widths.lsrk	79	1	!=	==	refused	1	let action=te_prepare_spaces(text: c.text!=0, preserve: c.preserve!=0, forced: c.forced!=0, adjacent: scan.limit!=0 and scan.limit==i, prev_text: scan.text!=0, same_style: scan.style==c.style, same_level: scan.level==c.level, prev_space: scan.cp==32, same_item: c.same_item!=0)
+widths.lsrk	79	1	!=	==	refused	1	let action=te_prepare_spaces(text: c.text!=0, preserve: c.preserve!=0, forced: c.forced!=0, adjacent: scan.limit!=0 and scan.limit==i, prev_text: scan.text!=0, same_style: scan.style==c.style, same_level: scan.level==c.level, prev_space: scan.cp==32, same_item: c.same_item!=0)
+widths.lsrk	79	1	!=	==	refused	1	let action=te_prepare_spaces(text: c.text!=0, preserve: c.preserve!=0, forced: c.forced!=0, adjacent: scan.limit!=0 and scan.limit==i, prev_text: scan.text!=0, same_style: scan.style==c.style, same_level: scan.level==c.level, prev_space: scan.cp==32, same_item: c.same_item!=0)
+widths.lsrk	79	1	!=	==	refused	1	let action=te_prepare_spaces(text: c.text!=0, preserve: c.preserve!=0, forced: c.forced!=0, adjacent: scan.limit!=0 and scan.limit==i, prev_text: scan.text!=0, same_style: scan.style==c.style, same_level: scan.level==c.level, prev_space: scan.cp==32, same_item: c.same_item!=0)
+widths.lsrk	79	1	and	or	SURVIVED	2	let action=te_prepare_spaces(text: c.text!=0, preserve: c.preserve!=0, forced: c.forced!=0, adjacent: scan.limit!=0 and scan.limit==i, prev_text: scan.text!=0, same_style: scan.style==c.style, same_level: scan.level==c.level, prev_space: scan.cp==32, same_item: c.same_item!=0)
+widths.lsrk	82	1	action!=2	false	refused	1	if action!=2:
+widths.lsrk	87	1	action!=0	false	refused	1	if action!=0: scan.limit=end
+widths.lsrk	87	1	action!=0	true	refused	4	if action!=0: scan.limit=end
+widths.lsrk	99	1	true	false	refused	1	return true
+widths.lsrk	106	1	flags.len>scan.count	false	refused	1	if flags.len>scan.count: return false
+widths.lsrk	106	1	false	true	refused	1	if flags.len>scan.count: return false
+widths.lsrk	106	1	>	>=	refused	4	if flags.len>scan.count: return false
+widths.lsrk	108	1	>	>=	refused	1	while n>0:
+widths.lsrk	108	1	n>0	false	refused	1	while n>0:
+widths.lsrk	111	1	==	!=	refused	1	if flags[n]==0: scan.first=scan.count
+widths.lsrk	111	1	flags[n]==0	true	refused	1	if flags[n]==0: scan.first=scan.count

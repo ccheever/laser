@@ -6,10 +6,22 @@ fn ea_image_row(rows: Slice[u64], index: u32) -> EaImageSize:
 	let dims=rows[i+5]
 	return EaImageSize(session: rows[i], revision: rows[i+1], node: as_u32(rows[i+2]), generation: as_u32(rows[i+3]), source:, width: f32_from_bits(as_u32(dims)), height: f32_from_bits(as_u32(dims>>32)))
 
-// The caller lends 3*slots+1 words. Open addressing uses 2*slots+1
+// Extend a short loan with a local arena. No handle crosses the ABI.
+fn ea_work_get(work: Slice[u32], extra: Arena[u32], i: u32) -> u32:
+	facets no_gc
+	if i<work.len: return work[i]
+	return extra.at(i-work.len)
+
+fn ea_work_put(edit work: Slice[u32], edit extra: Arena[u32], i, value: u32) -> unit:
+	facets no_gc
+	if i<work.len: work[i]=value
+	else:
+		let stored=extra.set(i-work.len, value)
+
+// Reuse a loan of 3*slots+1 words when available. Open addressing uses 2*slots+1
 // buckets and the final slots hold one pending report per live image.
 // A hash collision never establishes identity. Compare the full key.
-fn ea_image_bucket(row: EaImageSize, live: Slice[u64], bytes: Slice[u8], work: Slice[u32]) -> u32:
+fn ea_image_bucket(row: EaImageSize, live: Slice[u64], bytes: Slice[u8], work: Slice[u32], extra: Arena[u32]) -> u32:
 	facets no_gc, fuel
 	let buckets=2*(live.len/6)+1
 	var h=as_u64(row.node)*2654435761+as_u64(row.generation)
@@ -18,7 +30,7 @@ fn ea_image_bucket(row: EaImageSize, live: Slice[u64], bytes: Slice[u8], work: S
 		h=((h&0xffffffff)^as_u64(bytes[a.start+i]))*16777619
 	var pos=as_u32(h%as_u64(buckets))
 	for i in 0..<buckets:
-		let slot=work[pos]
+		let slot=ea_work_get(work:, extra:, i: pos)
 		if slot==0: return pos
 		let current=ea_image_row(rows: live, index: slot-1)
 		let b=current.source
@@ -36,14 +48,17 @@ pub fn ea_image_sizes(session, revision: u64, native_button_sizing: bool, report
 	let header=EaImageBatch(session:, revision:, native_button_sizing:)
 	if reports.len%6!=0 or live.len%6!=0: return EA_APP_REFUSED
 	let buckets=2*slots+1
-	if work.len<buckets+slots: return EA_QUEUE_FULL
-	for k in 0..<buckets+slots: work[k]=0
+	var extra: Arena[u32]=arena_new(0)
+	for k in 0..<buckets+slots:
+		if k<work.len: work[k]=0
+		else if not extra.push(0): return EA_QUEUE_FULL
 	for j in 0..<slots:
 		if live[j*6+2]>4294967295 or live[j*6+3]>4294967295: return EA_APP_REFUSED
 		let row=ea_image_row(rows: live, index: j)
 		if ea_observation_text(value: bytes, offset: row.source.start, count: row.source.count)!=EA_ACCEPTED: return EA_APP_REFUSED
-		let bucket=ea_image_bucket(row:, live:, bytes:, work:)
-		if work[bucket]==0: work[bucket]=j+1
+		let bucket=ea_image_bucket(row:, live:, bytes:, work:, extra:)
+		if ea_work_get(work:, extra:, i: bucket)==0:
+			let inserted=ea_work_put(edit work:, edit extra:, i: bucket, value: j+1)
 	if total==0: return EA_IDLE
 	var result=EA_DROPPED
 	for i in 0..<total:
@@ -57,22 +72,22 @@ pub fn ea_image_sizes(session, revision: u64, native_button_sizing: bool, report
 		else:
 			if r.source.count==0 or not ea_finite(r.width) or not ea_finite(r.height) or r.width<=0.0 or r.height<=0.0: return EA_APP_REFUSED
 		if r.revision==0 or r.revision>header.revision: continue
-		let bucket=ea_image_bucket(row: r, live:, bytes:, work:)
-		if work[bucket]==0: continue
-		let index=work[bucket]-1
+		let bucket=ea_image_bucket(row: r, live:, bytes:, work:, extra:)
+		if ea_work_get(work:, extra:, i: bucket)==0: continue
+		let index=ea_work_get(work:, extra:, i: bucket)-1
 		if clear and r.source.count!=0:
 			if index>=captions.len or captions[index]==0: return EA_APP_REFUSED
 		let prev=ea_image_row(rows: live, index: index)
-		let pending=work[buckets+index]
+		let pending=ea_work_get(work:, extra:, i: buckets+index)
 		if pending!=0:
 			let prior=ea_image_row(rows: reports, index: pending-1)
 			if prior.width!=r.width or prior.height!=r.height: return EA_APP_REFUSED
-		work[buckets+index]=i+1
+		let stored=ea_work_put(edit work:, edit extra:, i: buckets+index, value: i+1)
 		if result==EA_DROPPED: result=EA_IDLE
 		if prev.width!=r.width or prev.height!=r.height: result=EA_ACCEPTED
 	if result!=EA_ACCEPTED: return result
 	for index in 0..<slots:
-		let pending=work[buckets+index]
+		let pending=ea_work_get(work:, extra:, i: buckets+index)
 		if pending!=0:
 			let r=ea_image_row(rows: reports, index: pending-1)
 			live[index*6+5]=as_u64(f32_to_bits(r.width))|(as_u64(f32_to_bits(r.height))<<32)

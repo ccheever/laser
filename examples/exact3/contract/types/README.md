@@ -515,10 +515,10 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 3709 |
+| Rust harvesters | 3735 |
 | Rust adapter including 37 lines for constant extraction | 1863 |
 | Rust benchmarks and allocator meter | 1048 |
 | Rust producer and live checker fixtures | 915 |
-| Python runners | 2977 |
+| Python runners | 3058 |
 | K replay helpers and private state tests | 1268 |
 | Shell entry and Node Wasm runners | 29 + 302 |

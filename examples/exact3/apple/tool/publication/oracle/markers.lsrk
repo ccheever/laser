@@ -1,0 +1,210 @@
+pub fn test_markers_0() -> bool:
+	return at_publication_markers(symbols: b"T _exact_snapshot_create\n", binary: b"", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==-11
+pub fn test_markers_1() -> bool:
+	return at_publication_markers(symbols: b"T _exact_snapshot_admits_canvas\n", binary: b"", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==11
+pub fn test_markers_2() -> bool:
+	return at_publication_markers(symbols: b"alternate_development_sites\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==5
+pub fn test_markers_3() -> bool:
+	return at_publication_markers(symbols: b"alternate_development_sites\x0d\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==5
+pub fn test_markers_4() -> bool:
+	return at_publication_markers(symbols: b"alternate_development_sites\x0d", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==0
+pub fn test_markers_5() -> bool:
+	return at_publication_markers(symbols: b"alternate_development_sites\x09", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==0
+pub fn test_markers_6() -> bool:
+	return at_publication_markers(symbols: b"alternate_development_sites", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==5
+pub fn test_markers_7() -> bool:
+	return at_publication_markers(symbols: b"alternate_development_sitesx", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==0
+pub fn test_markers_8() -> bool:
+	return at_publication_markers(symbols: b"alternate_development_sites\x0d\x0d\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==0
+pub fn test_markers_9() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==1
+pub fn test_markers_10() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xff--open-own-url\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==2
+pub fn test_markers_11() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xffownURL\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==3
+pub fn test_markers_12() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xfforg.exact.launch\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==4
+pub fn test_markers_13() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==5
+pub fn test_markers_14() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xffaccessibility automation entry unavailable\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==6
+pub fn test_markers_15() -> bool:
+	return at_publication_markers(symbols: b"revisionWork\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==7
+pub fn test_markers_16() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==8
+pub fn test_markers_17() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xfforg.exact.skeleton\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==9
+pub fn test_markers_18() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xffexact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==10
+pub fn test_markers_19() -> bool:
+	return at_publication_markers(symbols: b"exact_snapshot_admits_canvas\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==11
+pub fn test_markers_20() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x00")==0
+pub fn test_markers_21() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-1
+pub fn test_markers_22() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xffownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-2
+pub fn test_markers_23() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-3
+pub fn test_markers_24() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-4
+pub fn test_markers_25() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-5
+pub fn test_markers_26() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-6
+pub fn test_markers_27() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-7
+pub fn test_markers_28() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nrevisionWork\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-8
+pub fn test_markers_29() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-9
+pub fn test_markers_30() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-10
+pub fn test_markers_31() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==-11
+pub fn test_markers_32() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x01\x01\x01\x01\x01\x01")==0
+pub fn test_markers_33() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==1
+pub fn test_markers_34() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\n", binary: b"\xffownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==-2
+pub fn test_markers_35() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==-3
+pub fn test_markers_36() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==4
+pub fn test_markers_37() -> bool:
+	return at_publication_markers(symbols: b"revisionWork\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==-5
+pub fn test_markers_38() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00accessibility automation entry unavailable\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==6
+pub fn test_markers_39() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==-7
+pub fn test_markers_40() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nrevisionWork\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==-8
+pub fn test_markers_41() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.skeleton\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==9
+pub fn test_markers_42() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==10
+pub fn test_markers_43() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==11
+pub fn test_markers_44() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nrevisionWork\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x00\x00\x00\x00\x00\x00\x00")==0
+pub fn test_markers_45() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==1
+pub fn test_markers_46() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\n", binary: b"\xffownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==-2
+pub fn test_markers_47() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==-3
+pub fn test_markers_48() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==4
+pub fn test_markers_49() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==5
+pub fn test_markers_50() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00accessibility automation entry unavailable\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==6
+pub fn test_markers_51() -> bool:
+	return at_publication_markers(symbols: b"revisionWork\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==0
+pub fn test_markers_52() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==-8
+pub fn test_markers_53() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.skeleton\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==9
+pub fn test_markers_54() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==10
+pub fn test_markers_55() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==11
+pub fn test_markers_56() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x00\x00\x00\x00\x00\x00")==0
+pub fn test_markers_57() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==1
+pub fn test_markers_58() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xff--open-own-url\x00", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==2
+pub fn test_markers_59() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xffownURL\x00", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==3
+pub fn test_markers_60() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xfforg.exact.launch\x00", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==4
+pub fn test_markers_61() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==5
+pub fn test_markers_62() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xffaccessibility automation entry unavailable\x00", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==6
+pub fn test_markers_63() -> bool:
+	return at_publication_markers(symbols: b"revisionWork\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==0
+pub fn test_markers_64() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==8
+pub fn test_markers_65() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xfforg.exact.skeleton\x00", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==9
+pub fn test_markers_66() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xffexact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==10
+pub fn test_markers_67() -> bool:
+	return at_publication_markers(symbols: b"exact_snapshot_admits_canvas\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==11
+pub fn test_markers_68() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x01\x00\x00\x00\x00\x00\x00")==0
+pub fn test_markers_69() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==-1
+pub fn test_markers_70() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xffownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==-2
+pub fn test_markers_71() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==-3
+pub fn test_markers_72() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==-4
+pub fn test_markers_73() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==5
+pub fn test_markers_74() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==-6
+pub fn test_markers_75() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nrevisionWork\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==0
+pub fn test_markers_76() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==-8
+pub fn test_markers_77() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==-9
+pub fn test_markers_78() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==-10
+pub fn test_markers_79() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nsceneDidBecomeActive\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==-11
+pub fn test_markers_80() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nsceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00ownURL\x00org.exact.launch\x00accessibility automation entry unavailable\x00org.exact.skeleton\x00exact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x01\x01\x01\x01\x01\x01\x01\x01")==0
+pub fn test_markers_81() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==-1
+pub fn test_markers_82() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\n", binary: b"\xff--open-own-url\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==2
+pub fn test_markers_83() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\n", binary: b"\xffownURL\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==3
+pub fn test_markers_84() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\n", binary: b"\xfforg.exact.launch\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==4
+pub fn test_markers_85() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_session_development_sites\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==5
+pub fn test_markers_86() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\n", binary: b"\xffaccessibility automation entry unavailable\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==6
+pub fn test_markers_87() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nrevisionWork\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==7
+pub fn test_markers_88() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nsceneDidBecomeActive\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==8
+pub fn test_markers_89() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\n", binary: b"\xfforg.exact.skeleton\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==9
+pub fn test_markers_90() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\n", binary: b"\xffexact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==10
+pub fn test_markers_91() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_snapshot_admits_canvas\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==11
+pub fn test_markers_92() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x01\x00\x00\x00\x00\x00")==0
+pub fn test_markers_93() -> bool:
+	return at_publication_markers(symbols: b"exact_host_create\nexact_snapshot_admits_canvas\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==1
+pub fn test_markers_94() -> bool:
+	return at_publication_markers(symbols: b"exact_snapshot_admits_canvas\n", binary: b"\xff--open-own-url\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==2
+pub fn test_markers_95() -> bool:
+	return at_publication_markers(symbols: b"exact_snapshot_admits_canvas\n", binary: b"\xffownURL\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==3
+pub fn test_markers_96() -> bool:
+	return at_publication_markers(symbols: b"exact_snapshot_admits_canvas\n", binary: b"\xfforg.exact.launch\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==4
+pub fn test_markers_97() -> bool:
+	return at_publication_markers(symbols: b"exact_session_development_sites\nexact_snapshot_admits_canvas\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==5
+pub fn test_markers_98() -> bool:
+	return at_publication_markers(symbols: b"exact_snapshot_admits_canvas\n", binary: b"\xffaccessibility automation entry unavailable\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==6
+pub fn test_markers_99() -> bool:
+	return at_publication_markers(symbols: b"revisionWork\nexact_snapshot_admits_canvas\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==7
+pub fn test_markers_100() -> bool:
+	return at_publication_markers(symbols: b"sceneDidBecomeActive\nexact_snapshot_admits_canvas\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==8
+pub fn test_markers_101() -> bool:
+	return at_publication_markers(symbols: b"exact_snapshot_admits_canvas\n", binary: b"\xfforg.exact.skeleton\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==9
+pub fn test_markers_102() -> bool:
+	return at_publication_markers(symbols: b"exact_snapshot_admits_canvas\n", binary: b"\xffexact-launch-mark\x00", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==10
+pub fn test_markers_103() -> bool:
+	return at_publication_markers(symbols: b"", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==-11
+pub fn test_markers_104() -> bool:
+	return at_publication_markers(symbols: b"exact_snapshot_admits_canvas\n", binary: b"\xff", sites: b"exact_session_development_sites", flags: b"\x00\x00\x00\x00\x00\x00\x00\x01")==0

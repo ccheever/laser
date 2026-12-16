@@ -1,3 +1,6 @@
 file	line	was	became	reason
 window/naming.lsrk	34	src.len-i>=4 and src.read_u32_le(i)==run	false	A complete group of identical validated bytes can also run through four scalar iterations. Each leaves the count saturated at 65.
 window/naming.lsrk	34	>=	>	With exactly four remaining bytes the scalar loop handles the last word. It still sees every differing byte.
+window/refusal.lsrk	11	32	33	The longest location label uses 16 bytes. Its two header words and length need 19 words in total. The extra word is never read.
+window/refusal.lsrk	11	32	31	Every published location reason fits in 19 words including the header and length. Removing the last word leaves all results unchanged.
+window/refusal.lsrk	12	2	3	Starting the temporary reason one word later leaves enough space for every label. The copy reads from the returned offset and never exposes it.

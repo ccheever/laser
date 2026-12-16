@@ -1,42 +1,62 @@
 # Expressions audit response
 
-The audit confirmed three source rows and found six gaps in the checks.
-The other three source rows stay partial. The [coverage table](coverage.csv)
-names their remaining Rust work. The audit found no incorrect output.
+The second review confirmed dataset-format.rs, expr_script.rs and
+number_rows.rs at rung 2. It reported no incorrect answers. Three
+source files remain partial and three Rust test files are replayed.
+[Coverage](coverage.csv) lists the retained Rust work.
 
-| Finding | Change | How to check |
+## Round 2
+
+| Finding | Change | Verification |
 | --- | --- | --- |
-| F1. A literal base snapshot blocked a clean checkout | Reproduced the failure on 007. Refreshed all six base files and checked num, plan and engine copies against the integrated peers. The selected stdlib parser must still equal the source selection. | The standalone join compares the complete vendor file set with the newest snapshot by bytes and reports the matched snapshot for each file. |
-| F2. Stale joined Lean counts | Assemble the current web sources, including active's walk and its private lookup dependency. The joined tests now distinguish lower's own test from the generated paint cases. | The default check verifies both targets, rebuilds both releases and writes the observed counts under `joined`. |
-| F3. Accepted mutations | K replay and Wasm now test flat and non-flat reads, in-range and exhausted depth, call ids 62 and 63, pending resource, Return and truncated bytecode. The K boolean check also covers payloads 1 and 2. | `./check.sh mutate scope page` uses the reviewer's seed. The Wasm probe reads the changed file from the mutation copy. The pin ledger preserves previous results on unchanged sources. Partial files remain sampled. |
-| F4. Incomplete bypass coverage | Enumerate every group ABI export from the implementation files in order, plus the two provider controls. Each generated binding can return default success without executing K. | The unchanged Cargo reference must pass. Each individual skip must print its own marker and fail the comparison. The check records the rejected names in `rung2.bypass_rejected`. |
-| F5. Linker selection | Prepend the pinned Rust linker directory even when the system already has wasm-ld. Make a versioned link for clang under the check's work directory. | The check links the native and Wasm artifacts on Linux. The macOS host was unavailable for a direct rerun. |
-| F6. Handwritten evidence and literal counts | The check derives its invocation from argv, records the repository commands and exits, and counts each successful field or program comparison after checking all CSS bytes. | Run `./check.sh`. Compare `evidence.json` with `oracle/check-parts.txt` and the generated comparison counters. Integration and repository failures are retained. |
+| G1. A file hash alone reused results across compilers | [The sweep](oracle/audit.py) checks the compiler pin, seed, sample size, source, assembled K including imported modules, vendored files, vectors, scripts, focused probes and result bytes. It checks the source line for each reported change. | Run `./check.sh mutate`. A legacy record has no matching input manifest. Each invalid entry runs kmutate on a fresh copy with a development Wasm check first, then release Wasm with Lean for survivors. One worker seeds at most 40 faults per file. [Pins](mutation-pins.json) and [results](mutation-results.tsv) retain the measurements. |
+| G2. Joined evidence described an older set of peers | Rebuilt on the integrated tree with lower, facts, sanitize, edits, active and expressions. This also includes the new K window and map functions. | The default check compares the original build inputs against the sweep assemblies and records both targets under `joined` in [evidence.json](evidence.json). The joined replay ran 184 paint tests and one lower test, with 7,068 approvals and 3,691 residual checks on each target. The Linux Wasm run made 3,547 calls. |
+| G3. Empty helpers and text-only generated inputs | [The generator](oracle/generated.rs) requests real Parsed helper definitions from the reference plan. It creates all eight leaf kinds and adds zero, one or two option wrappers. It compares returned bytes, omission and rejection with Rust. | The check asserts coverage and records measured nonempty helper calls, the leaf-by-depth matrix and actual wire tag counts under `rung2.generated`. One million scripts carried helpers and one million dataset values covered all eight tags. The fixed vectors still cover empty helpers. |
+| G4. Stale num copy | The previous response overstated the peer checks. I reproduced the new guard's failure on the missing NumAction record, then refreshed the file. | [The join](oracle/join.py) checks six base files against the newest snapshot, 15 complete peer files against num, engine/stdlib and plan, and the parser and display selections against checked stdlib and num sources. The check records the hashes under `rung1`. |
 
-## Shared plan and active walk
+## Boundary observations
 
-The adapter now converts the plan using the lead's shared adapter.
-[plan_inputs.lsrk](plan_inputs.lsrk) imports the plan queries and
-active walk. K chooses visible roots, expands resource pages and handlers,
-and determines runtime dependencies and recovery. K also scans color
-properties in the shared string pool. The harness exercises short
-workspaces, suppressed arms, router exclusion, cyclic and nested reads,
-status text, region keys and arguments. Its native control also compares
-a compiled contract with a resource, action and live dataset against
-the unmodified Rust functions.
+The Rust harness now records script insertion results and catches the
+reference panic for a short or split prefix. It records flattened outer
+reads from Scope, including the shift equal to frame count. It obtains
+policy limits and resource masks from the Rust tables and decoder.
+The same [vectors](oracle/vectors.tsv) drive K and Wasm. Separate K
+tests cover malformed ABI inputs with no Rust representation.
 
-The original constant evaluator, ordinary dataset map and paint effects,
-layout lowering and snapshot publication still run in Rust. The new
-tables expose code and plan rows. They do not supply evaluation results
-or source ranges for expressions. [Notes for the lead](NOTES.md) specify
-the missing data. No row is promoted on the strength of the new tables.
+The 21 insertion and outer-read tests passed on the unchanged source.
+Dropping the prefix validation (N4) failed one insertion case. Refusing
+the equal shift (N8) failed six outer-read cases. Both changes failed
+on optimized native, ASan/UBSan and Pilot. The earlier R1, R2, R3 and
+N9 limits now have Rust-derived answers. R4 remains equivalent because
+neither fixed anchor overlaps itself.
 
-The reruns rejected all 42 scope and all 42 page mutations, including
-the three changes in F3. All 45 bypass controls in F4 failed as
-required. The full check ran the initial Wasm probes. A subsequent
-[Wasm replay](oracle/wasm-replay.json) records the additional boundary
-checks against the same builds. The [mutation ledger](mutation-results.tsv)
-covers 401 changes across 19 files. The [review](mutation-survivors.tsv)
-explains the nine surviving generated changes and a separate manual
-change. Results for 14 unchanged files retain their earlier compiler
-pin in [the manifest](mutation-pins.json).
+The three complete adapters send long fields through bounded UTF-8
+windows. [K](chunk.lsrk) decides which script field comes next and
+how many bytes it consumed, preserves unfinished hooks for the next
+window and tracks matches across windows. Dataset text checks each
+window for NUL. A refusal discards the accumulated output. The common
+buffer growth helper caps the last allocation at the ABI limit.
+[Native controls](oracle/probes.rs) force 48-byte windows and inputs
+larger than the normal 1 MiB window. The Wasm probe tries each hook
+split. A single 4 GiB allocation was not tested.
+
+## Earlier findings and remaining work
+
+* F1 and F2 are covered by G4 and G2.
+* F3's three named mutations were rejected in the first repair. The
+  second audit confirmed all three. The new harvest replaces the
+  hand-coded reference answers for those cases.
+* F4 now covers all 45 group exports and two provider calls. Each
+  deliberate skip must print its own marker and fail a reference
+  assertion. The unmodified control must pass first.
+* F5 selects the Rust toolchain linker ahead of the system linker.
+  The reviewer confirmed this on macOS. My rerun used Linux.
+* F6 records the actual invocation, measured case counts, component
+  exits and repository gate in the default check.
+
+The adapter now calls K to select outer read edges, classify printer
+instructions and emit stepped page calls. K also decodes, deduplicates
+and sorts ordinary dataset maps. Rust retains general expression
+lowering, action transactions, constant call evaluation, ordinary
+field admission and paint effects, layout and snapshot publication.
+[Notes for the lead](NOTES.md) specify the remaining interfaces.

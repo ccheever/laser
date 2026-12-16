@@ -11,13 +11,15 @@
   "retained": true,
   "sha256": {
     "game/web/store/check.sh": "23226c482a47c4c747563183dad5cf355148afdd41a74a2d30d5219c24960640",
-    "game/web/store/oracle/adapter/lib.rs": "8d9a308b8370e0f3b311f67245ea6b7c0cb081d796629334b4fca5724921ce81",
-    "game/web/store/oracle/audit.py": "0f2b220f09bd6805175f842cd876db60bb6de38ba60c63d98479e0126a1d1baf",
+    "game/web/store/oracle/adapter/lib.rs": "ed77b4edc72c9035b127f554787b34b170cd476eefe4228e9b4445928f400be4",
+    "game/web/store/oracle/audit.py": "01b9987a8bb739b0fb9418e560cf2886cc0757de44e5f4b985bc3e6109a0f09a",
     "game/web/store/oracle/bench.rs": "6058a35a84a0bbaf7ab43a49e0aef3c3e490901fb5298710e522f73ed5e7b663",
     "game/web/store/oracle/config.py": "304051cae3472982ab95efe7fb7d140f12df6aa6c49cb4246a4fe07d58db54ea",
+    "game/web/store/oracle/entries.txt": "8a091e17680569ca08135e10946be9f05f2e58c01fa3ec34a469aee77a2a3c1b",
     "game/web/store/oracle/harvest.rs": "63d62fc21835bed78780b5f1eecbc5d20c17600dc08d783ef3cd6ae06ddad9ae",
     "game/web/store/oracle/mutations.tsv": "b9ebfbf7cf2897af6534ec74e46ba5996ffa67bbfd0e333cd2bbab437f25e4bf",
     "game/web/store/oracle/replay.mjs": "a3036dc6ba68d2b30906a0847e75e2340d67c9430f79ab05183f3a5db4dae9f8",
+    "game/web/store/oracle/results.py": "f4c822379d5b36ffe8fbcc857d466f85eaa9b57d7a5a1dcae5fd3fc7c78d32e3",
     "game/web/store/oracle/run.py": "b0a5da23d329ada92220799126bda202e10a06da218cc775c0248c53c28fff00",
     "game/web/store/oracle/timing.rs": "d47eeb92717894f97551e3e3a43349552744555506f07668807e7ae1a1461d11",
     "game/web/store/oracle/vectors.lsrk": "8eeba5dd12474b23f988e32e46d5b95c8e0b7972b89092333c3147723e384813",
@@ -25,5 +27,5 @@
     "game/web/store/vendor/session/live.lsrk": "617ae545726c2744b15f15b9d457b7bf3464e5b33ec0adcda87c2d7d154bc3f8",
     "game/web/store/vendor/web/session.lsrk": "a817e0e9abc83e4cefc6f37bf97ad73a380f7cfe26edb2c68d9058d743dbb497"
   },
-  "fingerprint": "57e066f0a7344576ed111aa89e7c6b4fe761474dd33208b7706b796c9adf0153"
+  "fingerprint": "811bcbd7c567e1b67915a9eb03d6bf61525235eefd13503b8ee65837276d76a3"
 }

@@ -37,6 +37,50 @@ derive::call with that scope, scope.values, shapes environment and a
 census.view_functions.compute API interning the result on that same
 publication. The active walker covers none of these provider calls.
 
+### style-parts at 06dee02a0b (Update 7)
+
+We agree with LEAD-NOTES: shared/style_parts.lsrk frees nothing in
+viewport_pointer.rs, and this group does not import it. The Rust never
+builds, reads or splits `Parts`. Lines 285–301 are the remaining style
+Rust. For each written Style binding they call `render` three times, once
+per derive sample (fine, coarse, none). The consumer is
+web_viewport_pointer_emit op 21 in pointer.lsrk, which already receives
+the three declaration texts. These four operations are missing:
+
+1. **Patch.** `exact_plan_kernel_helpers::bridge::set_binding_style(&mut
+   StyleProps, &binding, &Value, plan)` run under
+   `exact_kernel_style::style::theme::recorded`. Requested K form:
+   `web_style_patch(view: WebPlan, binding: u32, value: Slice[u8], edit
+   patch: Slice[u8]) -> i64`. `value` uses exact-plan's canonical
+   encoding (the same one as `web_expr_constant`). The result is the patch
+   length, or a negative number when `set_binding_style` returns Err. The
+   number of recorded theme names must come back with it, for example as
+   `edit themed: Slice[u32]` with one word. The patch must hold the
+   binding's StyleId and its `RowValue`. Owners are exact-plan-kernel-helpers
+   and exact-kernel-style. No K port of either has landed.
+2. **root_value over the patch.** styles' `web_styles_root(id, percent,
+   reads)` exists. Its arguments come from `Dimension::has_percent` and
+   from `LengthReads::of` over a Compare's CSS. Needed: a K function
+   that derives them from the patch bytes in (1), or
+   `web_styles_root_value(patch) -> bool`.
+3. **paired_shadow over the patch.** `web_styles_paired(colors)` exists
+   over pre-classified paint tags. Needed: `web_styles_paired_shadow(patch)
+   -> bool`, which reads StyleId::BoxShadow's RowValue from the patch.
+4. **declaration over the patch.** `styles::declaration(&StyleProps, id,
+   &web::plan::Plan) -> Result<String,String>`. styles has
+   `web_styles_print` and `web_styles_value` over unpacked (kind, x, y,
+   text) words, and they read `plan.facts.motion.enabled()` and
+   `motion_style_declaration` for transforms. Needed: `web_styles_declaration(patch,
+   id: u32, motion: bool, edit dst: Slice[u8]) -> i64`, or the unpacking
+   rule from patch to those words, so that viewport can make the call itself.
+
+Once (1)–(4) exist, viewport moves `render` into K: it refuses a nonzero
+theme count, root_value, paired_shadow, a missing trailing `;` and an
+interior `;`, and it strips the suffix. The row still also needs the
+mutable Plan operation in the paragraph above, which installs literal
+expressions, splits visible else arms and reassigns arm and derive
+spans. That operation belongs to the exact-plan owner, not to styles.
+
 ## Assembly
 
 WebViewport can retain the field mask and

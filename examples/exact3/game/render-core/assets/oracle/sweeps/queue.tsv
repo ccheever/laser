@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+queue.lsrk	9	1	installed	true	refused	1	if installed: return 0
+queue.lsrk	14	1	or	and	refused	1	return external or queued!=0
+queue.lsrk	28	1	!=	==	refused	1	if left[i]!=right[i]: return false
+queue.lsrk	29	1	true	false	refused	1	return true
+queue.lsrk	33	1	used>=rows.len or w.row!=0 or w.width==0 or w.height==0	false	refused	1	if used>=rows.len or w.row!=0 or w.width==0 or w.height==0: return false
+queue.lsrk	33	1	or	and	refused	1	if used>=rows.len or w.row!=0 or w.width==0 or w.height==0: return false
+queue.lsrk	42	1	limit>rows.len or used>limit or width==0 or height==0 or widest==0 or layers==0	true	refused	1	if limit>rows.len or used>limit or width==0 or height==0 or widest==0 or layers==0: return 0xffffffffffffffff
+queue.lsrk	42	1	==	!=	refused	1	if limit>rows.len or used>limit or width==0 or height==0 or widest==0 or layers==0: return 0xffffffffffffffff
+queue.lsrk	42	1	or	and	refused	1	if limit>rows.len or used>limit or width==0 or height==0 or widest==0 or layers==0: return 0xffffffffffffffff
+queue.lsrk	42	1	>	>=	refused	1	if limit>rows.len or used>limit or width==0 or height==0 or widest==0 or layers==0: return 0xffffffffffffffff
+queue.lsrk	45	1	needed>as_u64(limit)	true	refused	1	if needed>as_u64(limit): return needed
+queue.lsrk	51	1	span>widest	true	refused	1	if span>widest: span=widest
+queue.lsrk	51	1	span>widest	false	refused	1	if span>widest: span=widest
+queue.lsrk	51	1	>	>=	SURVIVED	4	if span>widest: span=widest
+queue.lsrk	64	1	true	false	refused	1	return true
+queue.lsrk	70	1	next<=prior or next>total	true	refused	1	if next<=prior or next>total: return 0xffffffff
+queue.lsrk	70	1	<=	<	refused	1	if next<=prior or next>total: return 0xffffffff
+queue.lsrk	74	1	==	!=	refused	1	if next==total: return done+1
+queue.lsrk	79	1	used>rows.len or done>used	false	refused	1	if used>rows.len or done>used: return 0xffffffff
+queue.lsrk	79	1	>	>=	refused	1	if used>rows.len or done>used: return 0xffffffff
+queue.lsrk	81	1	!=	==	refused	1	if done!=0:
+queue.lsrk	86	1	wrote and not still	true	refused	1	if wrote and not still: return epoch+%1
+queue.lsrk	86	1	wrote and not still	false	refused	1	if wrote and not still: return epoch+%1
+queue.lsrk	111	1	!=	==	refused	1	if job.room>bound or job.kind!=0: return 3
+queue.lsrk	111	1	or	and	refused	1	if job.room>bound or job.kind!=0: return 3
+queue.lsrk	113	1	not rc_layer_plan(w:,fmt:,room: job.room,whole:,edit plan: plan.as_mut_slice())	false	refused	1	if not rc_layer_plan(w:,fmt:,room: job.room,whole:,edit plan: plan.as_mut_slice()): return 3
+queue.lsrk	114	1	==	!=	refused	1	if plan[0]==0:
+queue.lsrk	114	1	plan[0]==0	true	refused	1	if plan[0]==0:
+queue.lsrk	115	1	job.room==bound	false	refused	1	if job.room==bound: return 2
+queue.lsrk	115	1	==	!=	refused	1	if job.room==bound: return 2
+queue.lsrk	129	1	!=	==	refused	1	if mips and w.mip!=0: job.kind=2
+queue.lsrk	135	1	false	true	refused	1	if job.kind==0 or job.kind>2: return false
+queue.lsrk	135	1	>	>=	refused	1	if job.kind==0 or job.kind>2: return false
+queue.lsrk	138	1	n==0xffffffff	false	refused	1	if n==0xffffffff: return false
+queue.lsrk	138	1	n==0xffffffff	true	refused	1	if n==0xffffffff: return false
+queue.lsrk	154	1	job.kind!=0 or job.done>used	false	refused	1	if job.kind!=0 or job.done>used: return RcAssetsClose(count: 0xffffffff,epoch:)
+queue.lsrk	154	1	or	and	refused	1	if job.kind!=0 or job.done>used: return RcAssetsClose(count: 0xffffffff,epoch:)
+queue.lsrk	154	1	!=	==	refused	1	if job.kind!=0 or job.done>used: return RcAssetsClose(count: 0xffffffff,epoch:)
+queue.lsrk	156	1	!=	==	refused	1	let value=rc_assets_epoch(epoch:,wrote: job.wrote!=0,still:)
+queue.lsrk	161	1	not rc_assets_enqueue(edit rows:,used:,w:)	true	refused	1	if not rc_assets_enqueue(edit rows:,used:,w:): return RcAssetsClose(count: 0xffffffff,epoch:)

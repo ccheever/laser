@@ -1,0 +1,10 @@
+pub record RcOrderEntry:
+	sort: u64
+	owner: u32
+	part: u32
+	slot: u32
+
+pub fn rc_chunk() -> u32:
+	facets no_gc
+	var entries: FixedArray[RcOrderEntry,512]=fixed_new()
+	return entries[0].slot

@@ -1,4 +1,5 @@
 include!("svg_reference.inc");
+include!("published.inc");
 fn emit(kind: u32, s: &str, t: &str, r: &[u8], w: &[u32]) {
     print!("svg ");
     for byte in [
@@ -275,6 +276,12 @@ fn main() {
         }
     }
     viewport_cases();
+    origin_values();
+    filter_values();
+    paint_values();
+    geometry_values();
+    provider_values();
+    published();
 }
 
 fn viewport_cases() {
@@ -377,6 +384,382 @@ fn viewport_cases() {
                     vp.coord(None, 0.25, 71.).to_bits(),
                 ],
             )
+        }
+    }
+}
+fn origin_values() {
+    let center = D::Percent(50.);
+    let css = TransformOrigin::default();
+    let svg = TransformOrigin::SVG;
+    for o in [
+        css,
+        svg,
+        TransformOrigin {
+            x: center.clone(),
+            y: D::Points(50.),
+        },
+        TransformOrigin {
+            x: D::Points(50.),
+            y: center,
+        },
+        TransformOrigin {
+            x: D::Calc(-25., 2.),
+            y: D::Calc(40., -8.),
+        },
+        TransformOrigin {
+            x: D::Points(-0.),
+            y: D::Auto,
+        },
+        TransformOrigin {
+            x: D::Points(f32::INFINITY),
+            y: D::Percent(1.),
+        },
+        TransformOrigin {
+            x: D::Auto,
+            y: D::Calc(2., f32::NEG_INFINITY),
+        },
+        TransformOrigin {
+            x: D::Viewport(
+                exact_kernel_style::style::ViewportUnit::ALL[0],
+                f32::INFINITY,
+            ),
+            y: D::Auto,
+        },
+    ] {
+        let mut words = vec![];
+        for d in [&o.x, &o.y] {
+            let (tag, x, y) = match *d {
+                D::Auto => (0, 0., 0.),
+                D::Points(v) => (2, v, 0.),
+                D::Percent(v) => (3, v, 0.),
+                D::Calc(p, v) => (4, p, v),
+                D::Viewport(_, v) => (8, v, 0.),
+                _ => unreachable!(),
+            };
+            words.extend([tag, x.to_bits(), y.to_bits()]);
+        }
+        let (x, y) = o.resolve(30., 75.);
+        let (p, q) = o.point((4., -7., 30., 75.));
+        words.extend([
+            o.centred() as u32,
+            o.is_finite() as u32,
+            x.to_bits(),
+            y.to_bits(),
+            p.to_bits(),
+            q.to_bits(),
+        ]);
+        emit(18, "", "", &[], &words);
+    }
+}
+fn filter_values() {
+    use filter::{FilterFn::*, FilterList};
+    let controls: String = (0..=127u8).map(char::from).collect();
+    for list in [
+        FilterList::default(),
+        FilterList(vec![Url(controls.into()), Url("深()\"'\\\x7f".into())]),
+        FilterList(vec![
+            Blur(-0.),
+            Brightness(0.5),
+            Contrast(2.),
+            Grayscale(0.25),
+            HueRotate(-12.),
+            Invert(1.),
+            Opacity(0.),
+            Saturate(7.),
+            Sepia(0.125),
+        ]),
+        FilterList(vec![
+            DropShadow(1., -2., 3., None),
+            DropShadow(
+                0.,
+                2.,
+                4.,
+                Some(exact_kernel_style::ColorValue::Fixed(
+                    exact_kernel_style::Color(0x12345678),
+                )),
+            ),
+        ]),
+        FilterList(vec![Blur(f32::INFINITY), Opacity(f32::NAN)]),
+        FilterList::parse("url('#soft shade')").unwrap(),
+    ] {
+        for wire in [false, true] {
+            let mut words = vec![wire as u32, list.is_finite() as u32, list.is_none() as u32];
+            let mut text = String::new();
+            for f in &list.0 {
+                let start = text.len() as u32;
+                let scalar = |k, x: f32| [k, x.to_bits(), 0, 0];
+                words.extend(match *f {
+                    Url(ref id) => {
+                        text.push_str(id);
+                        scalar(1, 0.)
+                    }
+                    Blur(x) => scalar(2, x),
+                    Brightness(x) => scalar(3, x),
+                    Contrast(x) => scalar(4, x),
+                    DropShadow(x, y, b, c) => {
+                        if let Some(c) = c {
+                            let p = Paint::Color(c);
+                            text.push_str(&if wire { p.wire() } else { p.css() });
+                        }
+                        [5, x.to_bits(), y.to_bits(), b.to_bits()]
+                    }
+                    Grayscale(x) => scalar(6, x),
+                    HueRotate(x) => scalar(7, x),
+                    Invert(x) => scalar(8, x),
+                    Opacity(x) => scalar(9, x),
+                    Saturate(x) => scalar(10, x),
+                    Sepia(x) => scalar(11, x),
+                });
+                words.extend([start, text.len() as u32]);
+            }
+            emit(
+                19,
+                &text,
+                &if wire { list.wire() } else { list.css() },
+                &[],
+                &words,
+            );
+        }
+    }
+}
+fn paint_values() {
+    use exact_kernel_style::{Color, ColorValue};
+    let current = ColorValue::LightDark(Color(9), Color(10));
+    for (i, p) in [
+        Paint::default(),
+        Paint::CurrentColor,
+        Paint::BLACK,
+        Paint::Url("p".into(), PaintFallback::default()),
+        Paint::Url("p".into(), PaintFallback::None),
+        Paint::Url("p".into(), PaintFallback::CurrentColor),
+        Paint::Url(
+            "p".into(),
+            PaintFallback::Color(ColorValue::Fixed(Color(1))),
+        ),
+        Paint::WHITE,
+        Paint::Color(ColorValue::Fixed(Color(0))),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let kind = if i < 7 { i as u32 + 1 } else { 3 };
+        let f = p.fallback();
+        let fallback = match f {
+            None => 0,
+            Some(Paint::None) => 1,
+            Some(Paint::CurrentColor) => 2,
+            Some(Paint::Color(_)) => 3,
+            _ => unreachable!(),
+        };
+        let color = p.resolve(current, false);
+        let dark = p.resolve(current, true);
+        let receiver = if color.is_none() {
+            0
+        } else if color != dark {
+            1
+        } else {
+            2
+        };
+        emit(
+            20,
+            "",
+            &f.map(|v| v.css()).unwrap_or_default(),
+            &[],
+            &[
+                kind,
+                fallback,
+                receiver,
+                color.map_or(0, |x| x.0),
+                dark.map_or(0, |x| x.0),
+            ],
+        );
+    }
+    for id in [None, Some(""), Some("abc"), Some("深")] {
+        let m = MarkerRef(id.map(Into::into));
+        let got = m.url();
+        emit(
+            21,
+            id.unwrap_or(""),
+            got.unwrap_or(""),
+            &[],
+            &[
+                id.is_some() as u32,
+                got.is_some() as u32,
+                got.unwrap_or("").len() as u32,
+            ],
+        );
+    }
+    for text in [
+        "#0000",
+        "#ff0000",
+        "#00112233",
+        "transparent",
+        "junk",
+        "light-dark(#123,#456)",
+        "url(#a) #ff0000",
+        "url(#a) none",
+        "url(#a) currentcolor",
+    ] {
+        let value = Paint::parse(text);
+        if text.starts_with("url") {
+            paint(text);
+            continue;
+        }
+        let (tag, a, b) = match value {
+            Some(Paint::Color(ColorValue::Fixed(c))) => (0, c.0, 0),
+            Some(Paint::Color(ColorValue::LightDark(c, d))) => (1, c.0, d.0),
+            None => (7, 0, 0),
+            _ => unreachable!(),
+        };
+        emit(22, text, "", &[], &[tag, a, b]);
+    }
+    let [a, b, c] = PaintOrder::default().0;
+    emit(
+        23,
+        "",
+        "",
+        &[],
+        &[DashArray::MAX as u32, u32::from_le_bytes([a, b, c, 0])],
+    );
+}
+fn geometry_values() {
+    use exact_kernel_style::{NodeType, StyleProps};
+    let env = Env::default();
+    let vp = Viewport {
+        width: 80.,
+        height: 60.,
+        env: &env,
+    };
+    let mut style = StyleProps::default();
+    style.x = D::Points(3.);
+    style.y = D::Percent(10.);
+    style.width = D::Percent(75.);
+    style.height = D::Points(20.);
+    style.cx = D::Percent(50.);
+    style.cy = D::Points(15.);
+    style.r = D::Percent(10.);
+    style.ry = D::Points(4.);
+    let mut props = PropList::new();
+    for (id, value) in [
+        (PropId::X1, "10%"),
+        (PropId::Y1, "bad"),
+        (PropId::X2, "5"),
+        (PropId::Y2, "25%"),
+    ] {
+        props.set(id, value.into());
+    }
+    for (node, text, rx, tag, used) in [
+        (NodeType::SvgPath, "M2 3 L4 5 L", D::Auto, 0, None),
+        (NodeType::SvgPath, "L2 3", D::Auto, 0, None),
+        (NodeType::SvgPolygon, "", D::Auto, 0, None),
+        (NodeType::SvgPolygon, "1,2", D::Auto, 0, None),
+        (NodeType::SvgPolyline, "1,2", D::Auto, 0, None),
+        (NodeType::SvgPolyline, "1,2 5,6", D::Auto, 0, None),
+        (NodeType::SvgPolygon, "1,2 5,6 7,8", D::Auto, 0, None),
+        (NodeType::SvgCircle, "", D::Auto, 0, None),
+        (NodeType::SvgLine, "", D::Auto, 0, None),
+        (NodeType::SvgRect, "", D::Auto, 0, None),
+        (NodeType::SvgRect, "", D::Points(-1.), 2, Some(-1.)),
+        (NodeType::SvgRect, "", D::Calc(0., -2.), 4, Some(-2.)),
+        (NodeType::SvgRect, "", D::Percent(25.), 3, Some(20.)),
+        (NodeType::SvgEllipse, "", D::Points(-1.), 2, Some(-1.)),
+        (NodeType::SvgEllipse, "", D::Calc(0., -2.), 4, Some(-2.)),
+        (NodeType::SvgEllipse, "", D::Points(0.), 2, Some(0.)),
+        (
+            NodeType::SvgEllipse,
+            "",
+            D::parse_calc("min(10%, 12px)").unwrap(),
+            9,
+            Some(8.),
+        ),
+        (NodeType::Svg, "", D::Auto, 0, None),
+        (NodeType::SvgViewport, "", D::Auto, 0, None),
+    ] {
+        style.rx = rx;
+        props.set(PropId::D, text.into());
+        props.set(PropId::Points, text.into());
+        let mut words = vec![
+            node as u32,
+            tag,
+            used.is_some() as u32,
+            (used.unwrap_or_default() as f32).to_bits(),
+            vp.d(style.r.clone()).to_bits(),
+        ];
+        words.extend(shape_words(geometry(node, &props, &style, vp)));
+        emit(24, text, "", &[], &words);
+    }
+    for text in ["", "M0 0 L3 4 Z", "M0 0 C0 1 1 1 1 0"] {
+        let path = parse_d(text);
+        let mut props = PropList::new();
+        for authored in [
+            None,
+            Some(0.),
+            Some(-1.),
+            Some(2.),
+            Some(1.25),
+            Some(f64::INFINITY),
+            Some(f64::NAN),
+        ] {
+            if let Some(v) = authored {
+                props.set(PropId::PathLength, PropValue::Float(v));
+            }
+            let raw = authored.unwrap_or_default().to_bits();
+            let mut words = vec![
+                raw as u32,
+                (raw >> 32) as u32,
+                dash_scale(&path, &props).to_bits(),
+            ];
+            words.extend(shape_words(Some(path.clone())));
+            emit(25, text, "", &[], &words);
+        }
+    }
+}
+fn provider_values() {
+    use transform::*;
+    let a = translate(2., -3.);
+    let b = scale(2., 4.);
+    let product = mul(a, b);
+    let point = apply(product, (3., 4.));
+    let mut words = vec![
+        is_identity(IDENTITY) as u32,
+        is_identity(product) as u32,
+        point.0.to_bits(),
+        point.1.to_bits(),
+    ];
+    for m in [a, b, product, invert(product).unwrap(), rotate(0.)] {
+        words.extend(m.map(f32::to_bits));
+    }
+    emit(26, "", "", &[], &words);
+    for s in [
+        "none",
+        "translate(3 5) scale(2 3)",
+        "matrix(1 2 3 4 5 6)",
+        "rotate(0)",
+        "skewX(0)",
+        "bad",
+    ] {
+        let Some(list) = TransformList::parse(s) else {
+            emit(27, s, "", &[], &[]);
+            continue;
+        };
+        let mut words = vec![list.0.len() as u32, list.is_finite() as u32];
+        words.extend(list.matrix().map(f32::to_bits));
+        for f in &list.0 {
+            words.extend(f.matrix().map(f32::to_bits));
+        }
+        emit(27, s, &list.css(), &[], &words);
+    }
+    for text in ["", "0 0 0 1", "-1 -2 8 16"] {
+        for preserve in ["", "none", "xMidYMin slice", "xMaxYMid meet"] {
+            let matrix = view_box_transform(view(text), Some(preserve), 40., 20.);
+            let words = matrix.map(|m| m.map(f32::to_bits));
+            emit(
+                28,
+                text,
+                preserve,
+                &[],
+                words.as_ref().map_or(&[][..], |w| &w[..]),
+            );
         }
     }
 }

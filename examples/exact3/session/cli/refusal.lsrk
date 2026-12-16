@@ -1,0 +1,122 @@
+// 0..8 mirror the session API Code order. 9 is an engine verdict,
+// 10 a changed reply owner, 11 a conflict, 12 a missing target,
+// 13 a missing app. Only the request to a named host sets a host fact.
+fn ses_cli_id(kind: u32, at: u64, edit dst: Slice[u8]) -> u64:
+	if kind==0: return ses_cli_put(at:,s: b"session.not-running",edit dst:)
+	if kind==1 or kind==2: return ses_cli_put(at:,s: b"cli.internal",edit dst:)
+	if kind==3: return ses_cli_put(at:,s: b"session.unknown-checkpoint",edit dst:)
+	if kind==4: return ses_cli_put(at:,s: b"session.not-reproduced",edit dst:)
+	if kind==5: return ses_cli_put(at:,s: b"session.wait-missed",edit dst:)
+	if kind==6: return ses_cli_put(at:,s: b"cli.host-unsupported",edit dst:)
+	if kind==11: return ses_cli_put(at:,s: b"session.conflicting-arguments",edit dst:)
+	if kind==12: return ses_cli_put(at:,s: b"session.no-target",edit dst:)
+	if kind==13: return ses_cli_put(at:,s: b"session.no-app",edit dst:)
+	return ses_cli_put(at:,s: b"session.refused",edit dst:)
+
+fn ses_cli_class(kind: u32) -> u32:
+	if kind==1 or kind==2: return 4
+	if kind==0 or kind==3 or kind==6 or kind==11 or kind==13: return 2
+	return 1
+
+fn ses_cli_table(at: u64, index: u32, names: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var start: u32=0
+	var k: u32=0
+	for i in 0..<names.len:
+		if names[i]!=124: continue
+		if k==index: return ses_cli_put(at:,s: names.tail(start).take(i-start),edit dst:)
+		k+=1
+		start=i+1
+	return as_u64(dst.len)+1
+
+fn ses_cli_reason(at: u64, kind: u32, number: u64, detail: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var n=at
+	if kind==0: return ses_cli_put(at:,s: b"no session runs for this app",edit dst:)
+	if kind==1 or kind==2: n=ses_cli_put(at:,s: b"the session failed: ",edit dst:)
+	if kind==9:
+		n=ses_cli_put(at:,s: detail,edit dst:)
+		n=ses_cli_put(at: n,s: b": the engine answered ",edit dst:)
+		return ses_cli_table(at: n,index: as_u32(number),names: MODEL_VERDICTS,edit dst:)
+	if kind==10:
+		n=ses_cli_put(at:,s: b"answering ",edit dst:)
+		n=ses_cli_count(at: n,count: number,edit dst:)
+		return ses_cli_put(at: n,s: b": the request's owner lease has changed",edit dst:)
+	if kind==12:
+		n=ses_cli_put(at:,s: b"no node has test id \x60",edit dst:)
+		n=ses_cli_put(at: n,s: detail,edit dst:)
+		return ses_cli_put(at: n,s: b"\x60",edit dst:)
+	if kind==13: return ses_cli_put(at:,s: b"no app.contract in the current directory",edit dst:)
+	return ses_cli_put(at: n,s: detail,edit dst:)
+
+fn ses_cli_title(at: u64, kind: u32, edit dst: Slice[u8]) -> u64:
+	if kind==0: return ses_cli_put(at:,s: b"Open the app's first URL",edit dst:)
+	if kind==1 or kind==2: return ses_cli_put(at:,s: b"Report this defect",edit dst:)
+	if kind==10: return ses_cli_put(at:,s: b"Discard the old reply. List the current request and answer its release.",edit dst:)
+	let n=ses_cli_put(at:,s: b"Read the rule for ",edit dst:)
+	return ses_cli_id(kind:,at: n,edit dst:)
+
+fn ses_cli_size(at: u64, size: u32, edit dst: Slice[u8]) -> u64:
+	if at+4<=as_u64(dst.len):
+		for i in 0..<4: dst[as_u32(at)+i]=as_u8(size>>(8*i))
+	return at+4
+
+fn ses_cli_argv(at: u64, kind, id_size: u32, named: bool, host: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var n=ses_cli_put(at:,s: b"\x05\x00\x00\x00exact",edit dst:)
+	if kind==0: return ses_cli_put(at: n,s: b"\x04\x00\x00\x00open\x01\x00\x00\x00/",edit dst:)
+	if kind==1 or kind==2: return ses_cli_put(at: n,s: b"\x07\x00\x00\x00version\x06\x00\x00\x00--json",edit dst:)
+	if kind==10:
+		n=ses_cli_put(at: n,s: b"\x08\x00\x00\x00requests",edit dst:)
+		if not named: return n
+		n=ses_cli_size(at: n,size: host.len,edit dst:)
+		return ses_cli_put(at: n,s: host,edit dst:)
+	n=ses_cli_put(at: n,s: b"\x07\x00\x00\x00explain",edit dst:)
+	n=ses_cli_size(at: n,size: id_size,edit dst:)
+	return ses_cli_id(kind:,at: n,edit dst:)
+
+// The first nine words match the close record. Four more text ends
+// describe expected, actual, host and fact. The final word carries
+// their presence bits, preserving even a named zero-length host.
+@export_abi
+pub fn ses_cli_refused(kind: u32, number: u64, detail: Slice[u8], named: bool, host: Slice[u8], edit words: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if kind>13 or (kind==9 and number>21) or words.len!=14: return -2
+	if not named and host.len!=0: return -2
+	if base_validate(detail)!=as_u64(detail.len) or base_validate(host)!=as_u64(host.len): return -2
+	let msg=ses_cli_id(kind:,at: 0,edit dst:)
+	let lost=ses_cli_reason(at: msg,kind:,number:,detail:,edit dst:)
+	let doc=ses_cli_put(at: lost,s: b"Nothing ran.",edit dst:)
+	let prefix_end=ses_cli_put(at: doc,s: b"diag/REFERENCE.md#",edit dst:)
+	let fix=ses_cli_id(kind:,at: prefix_end,edit dst:)
+	let argv=ses_cli_title(at: fix,kind:,edit dst:)
+	let expected=ses_cli_argv(at: argv,kind:,id_size: as_u32(msg),named:,host:,edit dst:)
+	var actual=expected
+	var flags: u32=0
+	if kind==9:
+		actual=ses_cli_put(at: expected,s: b"Accepted",edit dst:)
+		flags=3
+	if kind==13:
+		actual=ses_cli_put(at: expected,s: b"an app directory",edit dst:)
+		flags=1
+	var owner=actual
+	if kind==9: owner=ses_cli_table(at: actual,index: as_u32(number),names: MODEL_FIXES,edit dst:)
+	var fact=owner
+	var end=owner
+	if kind==6 and named:
+		fact=ses_cli_put(at: owner,s: host,edit dst:)
+		end=ses_cli_put(at: fact,s: b"the session holds no host by this name",edit dst:)
+		flags=12
+	if end>as_u64(dst.len): return -1
+	var row=diagnostic_new(id: ses_cli_span(start: 0,end: msg),class: ses_cli_class(kind:),severity: 1,message: ses_cli_span(start: msg,end: lost))
+	row.lost=ses_cli_span(start: lost,end: doc)
+	row.doc=ses_cli_span(start: doc,end: fix)
+	row.fix=ses_cli_span(start: fix,end: argv)
+	row.argv=ses_cli_span(start: argv,end: expected)
+	if kind==0: row.applicability=2
+	if kind==10: row.applicability=1
+	let written=ses_cli_row(row:,edit words:)
+	words[9]=as_u32(actual)
+	words[10]=as_u32(owner)
+	words[11]=as_u32(fact)
+	words[12]=as_u32(end)
+	words[13]=flags
+	return as_i64(end)

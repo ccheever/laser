@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owner.lsrk	13	1	!=	==	refused	0	return regular.len!=0 or emergency.len!=0
+owner.lsrk	13	1	or	and	refused	1	return regular.len!=0 or emergency.len!=0
+owner.lsrk	16	1	false	true	refused	0	if queue.mode!=0: return false
+owner.lsrk	16	1	queue.mode!=0	true	refused	0	if queue.mode!=0: return false
+owner.lsrk	17	1	urgent	false	refused	0	if urgent: return te_selection_push(edit values: emergency, index:)
+owner.lsrk	31	1	>=	>	refused	0	if index>=queue.count: return 0xffffffff
+owner.lsrk	31	1	index>=queue.count	false	refused	0	if index>=queue.count: return 0xffffffff
+owner.lsrk	31	1	index>=queue.count	true	refused	0	if index>=queue.count: return 0xffffffff
+owner.lsrk	32	1	queue.mode==1	true	refused	0	if queue.mode==1: return regular.at(index)
+owner.lsrk	32	1	==	!=	refused	0	if queue.mode==1: return regular.at(index)
+owner.lsrk	53	1	and	or	refused	0	let found=at<greedy.len and greedy.at(at)==byte
+owner.lsrk	53	1	<	<=	refused	0	let found=at<greedy.len and greedy.at(at)==byte
+owner.lsrk	55	1	==	!=	refused	0	if action==0: return true
+owner.lsrk	55	1	action==0	true	refused	1	if action==0: return true
+owner.lsrk	55	1	action==0	false	refused	0	if action==0: return true
+owner.lsrk	63	1	index>=greedy.len	true	refused	0	if index>=greedy.len: return 0
+owner.lsrk	63	1	index>=greedy.len	false	refused	0	if index>=greedy.len: return 0
+owner.lsrk	63	1	>=	>	refused	0	if index>=greedy.len: return 0
+owner.lsrk	67	1	or	and	refused	0	if index==0 or index>points.len or dst.len<3: return false
+owner.lsrk	67	1	index==0 or index>points.len or dst.len<3	false	refused	0	if index==0 or index>points.len or dst.len<3: return false
+owner.lsrk	67	1	==	!=	refused	0	if index==0 or index>points.len or dst.len<3: return false
+owner.lsrk	67	1	<	<=	refused	0	if index==0 or index>points.len or dst.len<3: return false
+owner.lsrk	67	1	or	and	refused	0	if index==0 or index>points.len or dst.len<3: return false
+owner.lsrk	67	1	false	true	refused	0	if index==0 or index>points.len or dst.len<3: return false
+owner.lsrk	72	1	true	false	refused	0	return true
+owner.lsrk	75	1	index==0	false	refused	0	if index==0: return 0
+owner.lsrk	75	1	index==0	true	refused	1	if index==0: return 0
+owner.lsrk	76	1	index>points.len	false	refused	0	if index>points.len: return 0xffffffff
+owner.lsrk	76	1	>	>=	refused	0	if index>points.len: return 0xffffffff
+owner.lsrk	82	1	or	and	refused	0	if right>points.len or left>=right: return 0
+owner.lsrk	82	1	>	>=	refused	0	if right>points.len or left>=right: return 0
+owner.lsrk	82	1	>=	>	refused	0	if right>points.len or left>=right: return 0
+owner.lsrk	82	1	right>points.len or left>=right	true	refused	1	if right>points.len or left>=right: return 0
+owner.lsrk	83	1	ready	true	refused	0	if ready:
+owner.lsrk	84	1	te_pair_ready(edit pair:, left:, right:)	false	refused	0	if te_pair_ready(edit pair:, left:, right:): return 1
+owner.lsrk	87	1	left!=0	true	refused	0	if left!=0: before=points.at(left-1).lookahead
+owner.lsrk	92	1	!=	==	refused	0	if pair.pending!=0: return false
+owner.lsrk	92	1	pair.pending!=0	true	refused	0	if pair.pending!=0: return false
+owner.lsrk	99	1	index>=chosen.len	false	refused	0	if index>=chosen.len: return 0
+owner.lsrk	99	1	index>=chosen.len	true	refused	0	if index>=chosen.len: return 0

@@ -200,6 +200,7 @@ fn intl_convert(kind: u32, seconds: i64, edit fields: Slice[u32]) -> bool:
 	if end<=start or day<start: return false
 	let total=as_u32(end-start)
 	var rest=as_u32(day-start)
+	fields[14]=rest+1
 	var bits: u32=0
 	if kind==2 or kind==4 or kind==14: bits=intl_lunar(kind:, year: low)
 	var m: u32=1
@@ -218,6 +219,9 @@ fn intl_convert(kind: u32, seconds: i64, edit fields: Slice[u32]) -> bool:
 		else:
 			if m>7: fields[3]=m-2
 		if m>=7: m-=1
+	// ICU's LeapStatus::Base: the ordinal month before a leap month.
+	fields[11]=0
+	if leap!=0 and m+1==leap: fields[11]=1
 	if leap!=0 and m>=leap:
 		m-=1
 		fields[3]=m-1
@@ -275,12 +279,18 @@ fn intl_japanese(eras, names: Slice[u8], edit fields: Slice[u32]) -> bool:
 	let keys=table.tail(2).take(size)
 	for i in 0..<count+2:
 		let row=intl_row(data: keys, i:)
-		if row==0: return false
+		// The load validated the codes: no row means past the last.
+		if row==0: break
 		let first=as_u32(row)
 		if base_compare(a: key, b: keys.tail(first).take(as_u32(row>>32)-first))==0:
 			fields[0]=i
 			return true
-	return false
+	// A code without a name: ICU writes the code itself. Slots 12 and
+	// 13 hold its offset in the era table and its length.
+	fields[0]=INTL_NONE
+	fields[12]=found+6
+	fields[13]=n
+	return true
 
 fn intl_era_width(data: Slice[u8], d: u32, numeric: bool) -> u32:
 	facets no_gc, fuel

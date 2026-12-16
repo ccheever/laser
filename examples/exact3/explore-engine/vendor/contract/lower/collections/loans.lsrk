@@ -1,0 +1,55 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
+from "lexical.lsrk" import ct_scope_create, ct_scope_child, ct_scope_edit
+from "scope_walk.lsrk" import ClScopeWalk, cl_walk_open, cl_walk_resolve
+from "inferred.lsrk" import CtInferred, ct_ty_find
+
+// The caller lends all lexical frames in outer-to-inner order. The
+// three words per declaration are spelling, Ref variant and index.
+// Its ordinal is the handle of its checked Ty in the borrowed directory.
+@export_abi
+pub fn cl_col_lookup(generation, query: u32, frames, names: Slice[u32], edit scopes, edit bindings, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if generation==0 or generation==CL_NONE or query==CL_NONE: return CL_NONE
+  if frames.len%2!=0 or names.len%3!=0 or dst.len<3 or scopes.len<7: return CL_NONE
+  if not ct_scope_create(edit scopes:, generation:): return CL_NONE
+  var scope: u32=0
+  var first: u32=0
+  for i in 0..<frames.len/2:
+    let kind=frames[i*2]
+    let end=frames[i*2+1]
+    if kind>1 or end<first or end>names.len/3: return CL_NONE
+    scope=ct_scope_child(edit scopes:, generation:, parent: scope, kind:)
+    if scope>=4294967293: return CL_NONE
+    for j in first..<end:
+      if not ct_scope_edit(edit scopes:, edit bindings:, generation:, scope:, position: j-first, name: names[j*3], kind: names[j*3+1], index: names[j*3+2], ty: j): return CL_NONE
+    first=end
+  if first!=names.len/3: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  let visit=cl_occ_add(edit rows: visits, generation: as_u64(generation), node: 0, parent: CL_NONE, scope:)
+  if visit==CL_NONE: return CL_NONE
+  let walk=cl_walk_open(generation:, component: scope)
+  if not cl_walk_resolve(walk:, scopes:, bindings:, edit visits:, name: query, visit:): return 2
+  let found=visits.at(visit)
+  dst[0]=found.ref_kind
+  dst[1]=found.ref_id
+  dst[2]=found.type_id
+  return 1
+
+// Read one checked type. Lists accept one optional layer on the key.
+// Return the normal key tags plus one so a skipped call never looks like
+// a valid non-list. A checked Unknown differs from an absent result.
+@export_abi
+pub fn cl_col_key(types: Slice[u32], generation, id: u32, list: bool) -> u32:
+  if types.len<3: return CL_NONE
+  var ty=ct_ty_find(types:, generation:, ty: id)
+  if ty.status!=2: return CL_NONE
+  if list:
+    if ty.tag!=8 and ty.tag!=9: return 1
+    ty=ct_ty_find(types:, generation:, ty: ty.first)
+    if ty.tag==7: ty=ct_ty_find(types:, generation:, ty: ty.first)
+    if ty.status!=2: return CL_NONE
+  if ty.tag==0 or ty.tag==4: return 2
+  if ty.tag==3: return 3
+  if ty.tag==5: return 4
+  if ty.tag==12: return 5
+  return 6

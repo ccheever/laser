@@ -15,6 +15,8 @@ pub fn test_intl_load_limits() -> bool:
 	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"\xff", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=4: return false
 	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"", attr: b"\xff", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=4: return false
 	if intl_insert(src: b"EXICU02\x00\x00\x01", hash: 1, singleton: false, insert: false, has: false, checksum: 0, locale: b"", attr: b"", data: b"", edit dst: bytes.as_mut_slice())!= -2: return false
+	// A first payload past the end refuses before the other 2^32-1.
+	if intl_insert(src: b"EXICU02\x00\xff\xff\xff\xff\x0f\x05", hash: 1, singleton: false, insert: false, has: false, checksum: 0, locale: b"", attr: b"", data: b"", edit dst: bytes.as_mut_slice())!= -2: return false
 	return true
 
 @export_abi
@@ -142,11 +144,33 @@ pub fn test_intl_subtags() -> bool:
 	if not intl_valid_part(src: b"AT\x00", pos: 0, kind: 2): return false
 	return intl_locale(tag: b"en-t-en-xyz", all_unicode: false, edit key: key.as_mut_slice())==0
 
+// A list payload whose end joiner "+" has the special case dfa with
+// alternative "&", listing "a" and "" (n=2) or "a" (n=1).
+fn intl_dfa_list(dfa: Slice[u8], n: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: FixedArray[u8, 720]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_copy(edit dst: p.as_mut_slice(), edit w:, data: b"\x00\x00\x00\x01+\x01\x01"): return -100
+	p[w.at]=as_u8(128|(dfa.len&127))
+	p[w.at+1]=as_u8(dfa.len>>7)
+	w.at+=2
+	if not intl_copy(edit dst: p.as_mut_slice(), edit w:, data: dfa): return -100
+	if not intl_copy(edit dst: p.as_mut_slice(), edit w:, data: b"\x01&\x01\x00"): return -100
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	return intl_list(data: p.as_slice().take(w.at), text: b"a", ends: ends.as_slice().take(n), edit dst:)
+
 @export_abi
 pub fn test_intl_sparse() -> bool:
 	facets no_gc, fuel
-	if intl_matches(dfa: b"", text: b""): return false
-	var d: FixedArray[u8, 642]=fixed_new()
+	// A ten-byte transition table at 316, the start kind at 326, the
+	// anchored text start at 634 and the special ranges at 650, read as
+	// regex-automata 0.4 sparse.rs State::from, next and next_eoi and
+	// icu_list lazy_automaton.rs step them. The probe's dfa-start lines
+	// compare the same paths with Rust on the shipped DFAs.
+	if intl_matches(dfa: b"", text: b"")!=0: return false
+	var d: FixedArray[u8, 682]=fixed_new()
 	var w=IntlCursor(at: 0, err: 0)
 	if not intl_copy(edit dst: d.as_mut_slice(), edit w:, data: b"rust-regex-automata-dfa-sparse"): return false
 	d[32]=255
@@ -154,23 +178,49 @@ pub fn test_intl_sparse() -> bool:
 	d[36]=2
 	d[312]=10
 	d[586]=6
+	// State 0: one transition (EOI's) over every class to state 8.
+	d[316]=1
+	d[319]=255
+	d[320]=8
+	// Match states are 8..8: the EOI step from the start matches.
+	d[658]=8
+	d[662]=8
+	if intl_matches(dfa: d.as_slice(), text: b"")!=1: return false
+	// The list writes the alternative when the last item matches.
+	var got: FixedArray[u8, 8]=fixed_new()
+	if intl_dfa_list(dfa: d.as_slice(), n: 2, edit dst: got.as_mut_slice())!=2 or got[1]!=38: return false
+	// State::next never takes the last transition, so a byte goes dead.
+	if intl_matches(dfa: d.as_slice(), text: b"a")!=0: return false
+	d[658]=9
+	d[662]=9
+	if intl_matches(dfa: d.as_slice(), text: b"")!=0: return false
+	// A start at 8 decodes a count of zero: next_eoi indexes past it.
 	d[634]=8
-	d[325]=128
-	if true:
-		if not intl_matches(dfa: d.as_slice(), text: b""): return false
+	if intl_matches(dfa: d.as_slice(), text: b"")!=2: return false
+	// ICU panics on the joiner it writes (-10), and only there.
+	if intl_dfa_list(dfa: d.as_slice(), n: 2, edit dst: got.as_mut_slice())!= -10: return false
+	if intl_dfa_list(dfa: d.as_slice(), n: 1, edit dst: got.as_mut_slice())!=1: return false
+	// Starts at 9 and 10 leave fewer than two bytes for the count.
 	d[634]=9
-	d[326]=128
-	if true:
-		if intl_matches(dfa: d.as_slice(), text: b""): return false
-	d[634]=1
-	if true:
-		if intl_matches(dfa: d.as_slice(), text: b""): return false
-	d[317]=1
-	d[321]=8
-	if true:
-		if not intl_matches(dfa: d.as_slice(), text: b""): return false
+	if intl_matches(dfa: d.as_slice(), text: b"")!=2: return false
+	d[634]=10
+	if intl_matches(dfa: d.as_slice(), text: b"x")!=2: return false
+	// An unanchored-only table has no anchored start to decode.
+	d[326]=1
+	if intl_matches(dfa: d.as_slice(), text: b"")!=0: return false
+	d[326]=0
+	// The match flag needs four bytes of pattern count after the
+	// targets; the accelerator length must fit what remains.
+	d[634]=0
+	d[317]=128
+	if intl_matches(dfa: d.as_slice(), text: b"")!=2: return false
+	d[317]=0
+	d[324]=2
+	if intl_matches(dfa: d.as_slice(), text: b"")!=2: return false
+	d[324]=1
+	if intl_matches(dfa: d.as_slice(), text: b"")!=0: return false
 	d[0]=0
-	return not intl_matches(dfa: d.as_slice(), text: b"")
+	return intl_matches(dfa: d.as_slice(), text: b"")==0
 
 @export_abi
 pub fn test_intl_joiners() -> bool:
@@ -336,7 +386,7 @@ pub fn test_intl_calendar_edges() -> bool:
 	if intl_sui(kind: 2, year: 2104)!=56814251: return false
 	if intl_year_start(kind: 10, year: 1503)!=775489: return false
 	if intl_year_start(kind: 14, year: 1302)!=688045: return false
-	var fields: FixedArray[u32, 11]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	if not intl_convert(kind: 3, seconds: 0-62135596800+103604*86400+as_i64(360)*86400, edit fields: fields.as_mut_slice()): return false
 	if fields[2]!=13: return false
 	let eras: Slice[u8]=b"\x16\x01\x00\x00\x00\x01\x01X\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
@@ -354,7 +404,7 @@ pub fn test_intl_calendar_edges() -> bool:
 pub fn test_intl_date_edges() -> bool:
 	facets no_gc, fuel
 	var plan: FixedArray[u64, 16]=fixed_new()
-	var fields: FixedArray[u32, 11]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	var dst: FixedArray[u8, 12]=fixed_new()
 	var tmp: FixedArray[u8, 12]=fixed_new()
 	plan[2]=as_u64(8)<<32
@@ -386,8 +436,13 @@ pub fn test_intl_currency_bounds() -> bool:
 	var aux: FixedArray[u8, 24]=fixed_new()
 	var result_bytes: FixedArray[u8, 24]=fixed_new()
 	if intl_precision(fractions: b"\x03USD\x00\x02", code: b"CAD")!=256: return false
+	// One key and no values, with a complete default after them.
+	if intl_precision(fractions: b"\x03USD\x00\x02\x00\x00\x00", code: b"USD")!=256: return false
 	if intl_precision(fractions: b"\x00\x00", code: b"CAD")!=256: return false
-	if intl_precision(fractions: b"\x03\xffSD\x02\x01\x00\x02", code: b"CAD")!=2: return false
+	if intl_precision(fractions: b"\x03\xffSD\x02\x01\x00\x02\x00\x00\x00", code: b"CAD")!=2: return false
+	// A default FractionInfo needs its Rounding; R50 packs at bit 9.
+	if intl_precision(fractions: b"\x03\xffSD\x02\x01\x00\x02", code: b"CAD")!=256: return false
+	if intl_precision(fractions: b"\x00\x00\x02\x03\x00\x00", code: b"CAD")!=(2|(3<<9)): return false
 	if intl_money_digits(bits: 0, precision: 2, minimum: 257, maximum: 0, edit dst: dst.as_mut_slice())!= -2: return false
 	if intl_currency_pattern(essentials: b"\x04\x01\x00\x02\x03\x00\x02\x00\x00", symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
 	let essentials: Slice[u8]=b"\x09\x02\x00\x02\x00\x02\x03\x04\x05-\x00\x01\x01\x01\x00"
@@ -398,7 +453,7 @@ pub fn test_intl_currency_bounds() -> bool:
 	if intl_currency_sample(essentials:, symbols: INTL_TEST_SYMBOLS, value: b"1", code: b"USD", symbol: b"\x02\x00\xff", negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
 	if intl_currency_pattern(essentials: b"\x05\x01\x00\x02\x03\xff\x00\x00\x00\x00", symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
 	if intl_replace(sample: b"X1Y", nan: true, edit dst: dst.as_mut_slice())!=5: return false
-	return intl_currency(essentials:, fractions: b"\x00\x00\x00", symbol: b"", code: b"USD", symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, compact: b"\x00", rules: INTL_TEST_EMPTY, bits: 0x40c3880000000000, minimum: 256, maximum: 256, edit rendered: aux.as_mut_slice(), edit sample: tmp.as_mut_slice(), edit tmp: dst.as_mut_slice(), edit dst: result_bytes.as_mut_slice())==10
+	return intl_currency(essentials:, fractions: b"\x00\x00\x00\x00\x00\x00", symbol: b"", code: b"USD", symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, compact: b"\x00", rules: INTL_TEST_EMPTY, bits: 0x40c3880000000000, minimum: 256, maximum: 256, edit rendered: aux.as_mut_slice(), edit sample: tmp.as_mut_slice(), edit tmp: dst.as_mut_slice(), edit dst: result_bytes.as_mut_slice())==10
 
 @export_abi
 pub fn test_intl_validate_rows() -> bool:
@@ -596,7 +651,7 @@ pub fn test_intl_offset_boundaries() -> bool:
 pub fn test_intl_era_bounds() -> bool:
 	facets no_gc, fuel
 	if intl_year_start(kind: 14, year: 1600)!=793648: return false
-	var fields: FixedArray[u32, 11]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	fields[1]=1000
 	if not intl_convert(kind: 1, seconds: 0, edit fields: fields.as_mut_slice()): return false
 	if fields[10]!=1 or fields[1]!=456: return false
@@ -746,7 +801,7 @@ pub fn test_intl_refusal_order() -> bool:
 pub fn test_intl_field_boundaries() -> bool:
 	facets no_gc, fuel
 	var plan: FixedArray[u64, 16]=fixed_new()
-	var fields: FixedArray[u32, 11]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	var dst: FixedArray[u8, 12]=fixed_new()
 	var w=IntlCursor(at: 0, err: 0)
 	if intl_name(data: b"\x03\x01\x00a", n: 1, tagged: false, edit dst: dst.as_mut_slice(), edit w:): return false
@@ -783,7 +838,7 @@ pub fn test_intl_field_boundaries() -> bool:
 pub fn test_intl_zone_error_flow() -> bool:
 	facets no_gc, fuel
 	var plan: FixedArray[u64, 16]=fixed_new()
-	var fields: FixedArray[u32, 11]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	var index: FixedArray[u32, 2]=fixed_new()
 	var dst: FixedArray[u8, 12]=fixed_new()
 	var date: FixedArray[u8, 12]=fixed_new()
@@ -936,7 +991,7 @@ pub fn test_intl_cache_payload_end() -> bool:
 @export_abi
 pub fn test_intl_dates_cycle_end() -> bool:
 	facets no_gc, fuel
-	var fields: FixedArray[u32, 11]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	if not intl_civil(seconds: 951782400, edit fields: fields.as_mut_slice()): return false
 	if fields[1]!=2000 or fields[2]!=2 or fields[4]!=29: return false
 	if not intl_civil(seconds: 951868800, edit fields: fields.as_mut_slice()): return false
@@ -1038,7 +1093,7 @@ pub fn test_intl_compact_promotion() -> bool:
 pub fn test_intl_dates_padded_year() -> bool:
 	facets no_gc, fuel
 	var plan: FixedArray[u64, 16]=fixed_new()
-	var fields: FixedArray[u32, 11]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	var dst: FixedArray[u8, 24]=fixed_new()
 	plan[2]=as_u64(8)<<32
 	fields[10]=1
@@ -1100,7 +1155,7 @@ pub fn test_intl_dates_plan_variants() -> bool:
 pub fn test_intl_dates_malformed() -> bool:
 	facets no_gc, fuel
 	var plan: FixedArray[u64, 16]=fixed_new()
-	var fields: FixedArray[u32, 11]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	var dst: FixedArray[u8, 8]=fixed_new()
 	var w=IntlCursor(at: 0, err: 0)
 	if intl_name(data: b"", n: 0, tagged: false, edit dst: dst.as_mut_slice(), edit w:): return false
@@ -1201,3 +1256,99 @@ pub fn test_intl_relative_choice() -> bool:
 	if intl_interpolate(data:, value: b"1", rules: INTL_TEST_EMPTY, rendered: b"1", edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"1a"): return false
 	if intl_interpolate(data: b"", value: b"1", rules: INTL_TEST_EMPTY, rendered: b"1", edit dst: dst.as_mut_slice())!= -2: return false
 	return intl_relative(data: b"\x00\x00\x00\x00", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", bits: 0, auto: false, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+@export_abi
+pub fn test_intl_case_full_end() -> bool:
+	facets no_gc, fuel
+	// icu_casemap exceptions.rs get_fullmappings_slot_for_kind slices
+	// the remaining string with get(i2..i3): a mapping may end exactly at
+	// the end of the row. Lower "a" is 0..1 and upper "BC" 1..3 of the
+	// three bytes after the index characters 1, 1, 3.
+	if intl_full(ex: b"\x00\x80\x01\x01\x03aBC", upper: true)!=(as_u64(6)|(as_u64(8)<<32)): return false
+	if intl_full(ex: b"\x00\x80\x01\x01\x03aBC", upper: false)!=(as_u64(5)|(as_u64(6)<<32)): return false
+	// Past the end, or empty, there is no mapping.
+	if intl_full(ex: b"\x00\x80\x01\x01\x04aBC", upper: true)!=0: return false
+	return intl_full(ex: b"\x00\x80\x01\x03\x03aBC", upper: true)==0
+
+@export_abi
+pub fn test_intl_missing_leap_month() -> bool:
+	facets no_gc, fuel
+	// ICU's lossy month output is the month code. Hebrew Adar I, the
+	// sixth month of a leap year (fields[3] 16), is M05L; a Chinese or
+	// Dangi leap month (fields[3] 12 and up) is its ordinal with L.
+	var fields: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	fields[2]=6
+	fields[3]=16
+	if not intl_missing_name(k: 0, fields: fields.as_slice(), cal: 6, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=4 or not dst.as_slice().eq_at(0, b"M05L"): return false
+	w.at=0
+	if not intl_missing_name(k: 0, fields: fields.as_slice(), cal: 2, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=4 or not dst.as_slice().eq_at(0, b"M06L"): return false
+	w.at=0
+	fields[3]=7
+	if not intl_missing_name(k: 0, fields: fields.as_slice(), cal: 6, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.at==3 and dst.as_slice().eq_at(0, b"M06")
+
+@export_abi
+pub fn test_intl_fixed_zone_offsets() -> bool:
+	facets no_gc, fuel
+	// icu_time zone/mod.rs TimeZone::with_offset: utc and gmt are zero,
+	// utce01..utce14 east and utcw01..utcw12 west, matched as whole ids
+	// (TinyAsciiStr allows any ASCII); another offset is a mismatch.
+	if intl_fixed_mismatch(id: b"utcw05", offset: 0-18000): return false
+	if not intl_fixed_mismatch(id: b"utcw05", offset: 0-14400): return false
+	if intl_fixed_mismatch(id: b"utce14", offset: 50400): return false
+	if not intl_fixed_mismatch(id: b"utce14", offset: 46800): return false
+	if not intl_fixed_mismatch(id: b"utcw12", offset: 0): return false
+	if intl_fixed_mismatch(id: b"utcw13", offset: 0): return false
+	if intl_fixed_mismatch(id: b"utce15", offset: 0): return false
+	if intl_fixed_mismatch(id: b"utce00", offset: 3600): return false
+	if intl_fixed_mismatch(id: b"utcw0:", offset: 0): return false
+	if intl_fixed_mismatch(id: b"utce0<", offset: 0): return false
+	if intl_fixed_mismatch(id: b"utcx05", offset: 0): return false
+	if not intl_fixed_mismatch(id: b"gmt", offset: 3600): return false
+	return not intl_fixed_mismatch(id: b"utc", offset: 0) and not intl_fixed_mismatch(id: b"usnyc", offset: 0)
+
+@export_abi
+pub fn test_intl_zone_trie_case() -> bool:
+	facets no_gc, fuel
+	// IANA names use ICU's ignore-case ZeroTrie; metazone periods are
+	// keyed by the BCP-47 id, whose bytes ICU compares exactly.
+	if intl_zt_search(data: b"abc", at: 0, n: 3, ch: 66, fold: false)!=INTL_NONE: return false
+	if intl_zt_search(data: b"abc", at: 0, n: 3, ch: 66, fold: true)!=1: return false
+	return intl_zt_search(data: b"aBc", at: 0, n: 3, ch: 66, fold: false)==1
+
+@export_abi
+pub fn test_intl_era_width_order() -> bool:
+	facets no_gc, fuel
+	// One packed pattern: a wide era field (G, length 4) before a
+	// numeric year (y). The numeric probe looks past the era for the
+	// year; the names probe takes the era's width (attribute 5).
+	let data: Slice[u8]=b"\x00\x09\x01\x00\x00\x80\x00\x04\x80\x20\x01"
+	if intl_era_width(data:, d: 0, numeric: true)!=1: return false
+	if intl_era_width(data:, d: 0, numeric: false)!=5: return false
+	// A literal U+0005 is text, not a narrow era.
+	return intl_era_width(data: b"\x00\x06\x01\x00\x00\x00\x00\x05", d: 0, numeric: false)==3
+
+@export_abi
+pub fn test_intl_missing_month_room() -> bool:
+	facets no_gc, fuel
+	// The month code fallback refuses each destination one byte short.
+	var fields: FixedArray[u32, 16]=fixed_new()
+	fields[2]=5
+	fields[3]=4
+	var dst: FixedArray[u8, 4]=fixed_new()
+	for n in 0..<3:
+		var w=IntlCursor(at: 0, err: 0)
+		if intl_missing_name(k: 2, fields: fields.as_slice(), cal: 0, edit dst: dst.as_mut_slice().take_mut(n), edit w:): return false
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_missing_name(k: 2, fields: fields.as_slice(), cal: 0, edit dst: dst.as_mut_slice().take_mut(3), edit w:): return false
+	if w.at!=3 or not dst.as_slice().eq_at(0, b"M05"): return false
+	fields[3]=16
+	w=IntlCursor(at: 0, err: 0)
+	if intl_missing_name(k: 2, fields: fields.as_slice(), cal: 2, edit dst: dst.as_mut_slice().take_mut(3), edit w:): return false
+	w=IntlCursor(at: 0, err: 0)
+	if not intl_missing_name(k: 2, fields: fields.as_slice(), cal: 2, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.at==4 and dst.as_slice().eq_at(0, b"M05L")

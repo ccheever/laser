@@ -226,7 +226,14 @@ pub fn project(text: &str) -> Option<u64> {
     e.titlebar_area=Some(r);
     e.regions=Some([[5.,6.,7.,8.];5]);
     e.local=Some([9.,10.,11.,12.]);
-    parsed(text)?.value(&e,None).map(f64::to_bits)
+    let n=parsed(text)?;
+    let v=n.value(&e,None).map(f64::to_bits);
+    // Compare the cell reader's projection against a single leaf.
+    if matches!(n,Node::Env(_)) {
+        let w=sample_cell(&n,&e);
+        assert_eq!(v,w);
+    }
+    v
 }
 
 pub fn resolve(text: &str) -> u64 {
@@ -266,4 +273,22 @@ pub fn grid_edge(count: usize) -> (Option<u64>, Option<String>) {
     let css = "env(viewport-segment-width 1 0, 7px)";
     let n = parsed("calc(env(viewport-segment-width 1 0))").unwrap();
     (n.value(&e, None).map(f64::to_bits), substitute::substitute(css, &e))
+}
+pub fn live_owner(text: &str) -> Option<String> {
+    let c = Comparison::substitution(text, StyleId::Width);
+    match c.resolve_substituted(&Env::new(0.,0.,0.,0.))? {
+        Dimension::Compare(v) => { let mut s=String::new(); v.css(&mut s); Some(s) },
+        _ => None,
+    }
+}
+
+pub fn wire_ids(text: &str) -> Vec<(bool, usize)> {
+    let bytes = fallback(text);
+    let no_percent = StyleId::ALL.into_iter().find(|row| row.refuses_percent()).unwrap();
+    [StyleId::Width, no_percent].into_iter().map(|row| {
+        let start = Comparison::substitution("before marker", row).identity();
+        let accepted = Comparison::decode(&mut Reader::new(&bytes), row).is_ok();
+        let end = Comparison::substitution("after marker", row).identity();
+        (accepted, end - start)
+    }).collect()
 }

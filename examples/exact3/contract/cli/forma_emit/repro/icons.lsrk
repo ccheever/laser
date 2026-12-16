@@ -1,2 +1,2 @@
-// contract::compile_path and icon layout needs this planned entry from ../driver.
-from "provider.lsrk" import cli_compile_path
+// cli_compile_path now creates a request. The app still needs its producer.
+from "provider.lsrk" import cli_compile_file_once

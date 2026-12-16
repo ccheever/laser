@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+products.lsrk	16	1	true	false	refused	5	while true:
+products.lsrk	19	1	tag>=16	true	refused	3	if tag>=16: return lo_artifacts_span(start: st[0],n: tag)
+products.lsrk	26	1	or	and	refused	4	if tag==1 or tag==3: stack[st[1]-1]=nodes.len
+products.lsrk	26	1	==	!=	refused	3	if tag==1 or tag==3: stack[st[1]-1]=nodes.len
+products.lsrk	48	1	<	<=	SURVIVED	7	if item<nodes.len and nodes.at(item).tag==6: return nodes.at(item).text
+products.lsrk	62	1	arr>=nodes.len or nodes.at(arr).tag!=1	true	refused	3	if arr>=nodes.len or nodes.at(arr).tag!=1: return false
+products.lsrk	80	1	false	true	refused	3	return false
+products.lsrk	90	1	!=	==	refused	3	if error!=0: return error
+products.lsrk	105	1	lo_artifacts_doctests(nodes:,data:,obj: i)	true	refused	3	if lo_artifacts_doctests(nodes:,data:,obj: i): return 2
+products.lsrk	111	1	or	and	SURVIVED	9	if end>dst.len or end==LO_ARTIFACTS_NONE or at>end or end-at<4: return LO_ARTIFACTS_NONE
+products.lsrk	125	1	start>=keys.len	false	refused	2	if start>=keys.len: break
+products.lsrk	130	1	n>dst.len or dst.len-n<4	false	SURVIVED	6	if n>dst.len or dst.len-n<4: return LO_ARTIFACTS_NONE
+products.lsrk	139	1	n>dst.len or dst.len-n<4	true	refused	3	if n>dst.len or dst.len-n<4: return LO_ARTIFACTS_NONE
+products.lsrk	142	1	and	or	SURVIVED	7	if authors<nodes.len and nodes.at(authors).tag==1:
+products.lsrk	158	1	<	<=	SURVIVED	8	while i<version.len and version[i]!=46 and version[i]!=45: i+=1
+products.lsrk	158	1	i<version.len and version[i]!=46 and version[i]!=45	false	refused	2	while i<version.len and version[i]!=46 and version[i]!=45: i+=1
+products.lsrk	158	1	and	or	refused	0	while i<version.len and version[i]!=46 and version[i]!=45: i+=1
+products.lsrk	182	1	==	!=	refused	2	if cmp==0:
+products.lsrk	230	1	parent>0 and manifest[parent-1]!=47	false	refused	3	while parent>0 and manifest[parent-1]!=47: parent-=1
+products.lsrk	244	1	run	true	refused	3	if run:
+products.lsrk	248	1	!=	==	refused	3	if t>=nodes.len or nodes.at(t).tag!=6: return 0x300000000
+products.lsrk	248	1	or	and	refused	3	if t>=nodes.len or nodes.at(t).tag!=6: return 0x300000000
+products.lsrk	258	1	==	!=	refused	5	if dst[i]==45: dst[i]=95
+products.lsrk	263	1	data.len<line.len	false	SURVIVED	9	if data.len<line.len: return LO_ARTIFACTS_GROW
+products.lsrk	269	1	not	(removed)	refused	3	if reason.count!=17 or not data.eq_at(reason.start,b"compiler-artifact"): return as_u64(at)
+products.lsrk	271	1	item>=nodes.len or nodes.at(item).tag!=6	true	refused	3	if item>=nodes.len or nodes.at(item).tag!=6: return as_u64(at)
+products.lsrk	282	1	not	(removed)	refused	3	if only or (run and not bin) or (not run and not test): return as_u64(at)
+products.lsrk	282	1	and	or	refused	3	if only or (run and not bin) or (not run and not test): return as_u64(at)
+products.lsrk	304	1	or	and	SURVIVED	8	if answer==LO_ARTIFACTS_GROW or answer==0xffffffff: return LO_ARTIFACTS_NONE
+products.lsrk	305	1	(answer>>32)!=0	false	refused	1	if (answer>>32)!=0: return as_u32(answer>>32)
+products.lsrk	306	1	as_u32(answer)>n	true	refused	3	if as_u32(answer)>n: count+=1
+products.lsrk	309	1	<	<=	SURVIVED	10	if i<log.len: i+=1
+products.lsrk	310	1	and	or	refused	3	if count==0 and run and not only: return 4
+products.lsrk	324	1	at>dst.len or dst.len-at<4	false	SURVIVED	9	if at>dst.len or dst.len-at<4: return LO_ARTIFACTS_NONE
+products.lsrk	324	1	<	<=	SURVIVED	10	if at>dst.len or dst.len-at<4: return LO_ARTIFACTS_NONE
+products.lsrk	330	1	==	!=	refused	2	if n==LO_ARTIFACTS_NONE: return n
+products.lsrk	333	1	==	!=	refused	2	if n==LO_ARTIFACTS_NONE: return n
+products.lsrk	370	1	code==18	true	SURVIVED	6	if code==18: n=lo_artifacts_put(edit dst:,at: 0,s: b"EOF while parsing a string")
+products.lsrk	376	1	==	!=	SURVIVED	9	if code==24: n=lo_artifacts_put(edit dst:,at: 0,s: b"expected value")
+products.lsrk	377	1	code==25	true	SURVIVED	8	if code==25: n=lo_artifacts_put(edit dst:,at: 0,s: b"invalid escape")

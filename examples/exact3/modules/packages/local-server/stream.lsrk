@@ -1,0 +1,66 @@
+// The public str API can exceed the u32 workspace of the sorted decoder.
+// Small queries use that decoder. Otherwise consume one field fragment.
+// 0 choose, 1 key, 2 value, 3 finish the map request. Results 3..6
+// request an entry, discard an empty key, report duplicate or publish.
+// Lend at least 16 bytes unless final. tmp needs one byte per input
+// byte, dst three. Step returns consumed, written and destination field.
+@export_abi
+pub fn ls_piece(phase: u32, final, present: bool, s: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8], edit step: Slice[u32]) -> u32:
+	facets fuel
+	if phase==0 and final: return 0
+	if phase==3:
+		if present: return 5
+		return 6
+	var field: u32=1
+	if phase==2: field=2
+	step[2]=field
+	var next=field
+	var n: u32=0
+	var i: u32=0
+	var starts: FixedArray[u32,4]=fixed_new()
+	while i<s.len:
+		var c=s[i]
+		if c==38 or (field==1 and c==61):
+			next=3
+			if c==61: next=2
+			i+=1
+			break
+		if c==37 and not final and s.len-i<3: break
+		starts[n%4]=i
+		i+=1
+		if c==43: c=32
+		else if c==37 and s.len-i>=2:
+			let a=base_nibble(as_u32(s[i]))
+			let b=base_nibble(as_u32(s[i+1]))
+			if a<16 and b<16:
+				c=as_u8(a*16+b)
+				i+=2
+		tmp[n]=c
+		n+=1
+	if next==field and final: next=3
+	var pos: u32=0
+	var written: u32=0
+	// One or more bytes per scalar, even for malformed percent encodings.
+	for unit in 0..<n:
+		if pos>=n: break
+		let decoded=base_scalar(s: tmp.take(n), at: pos)
+		let c=as_u32(decoded)
+		let end=as_u32(decoded>>32)
+		if c==0xffffffff:
+			if end==0:
+				// A truncated suffix spans at most three decoded bytes.
+				// Leave it in the input until its next byte is available.
+				if next==field:
+					i=starts[pos%4]
+					break
+				written=base_emit(edit dst:, at: written, x: 65533)
+				break
+			pos+=end
+			written=base_emit(edit dst:, at: written, x: 65533)
+		else:
+			written=base_emit(edit dst:, at: written, x: c)
+			pos=end
+	step[0]=i
+	step[1]=written
+	if next==3 and not present and (field==2 or written==0): return 4
+	return next

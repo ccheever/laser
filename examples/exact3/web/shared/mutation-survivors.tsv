@@ -56,3 +56,6 @@ style_parts.lsrk	210	1	<	<=	web_style_store checks that the whole row fits (line
 style_parts.lsrk	210	2	-	+	web_style_store checks that the whole row fits (line 226) before writing, so the guard is unreachable.
 style_parts.lsrk	214	2	>>	<<	Byte 3 of a written word is zero for every id (at most 65537) and every length below 16 MiB, and v<<24 has a zero low byte too.
 style_parts.lsrk	228	3	1	2	web_style_put_word cannot fail after the size check on line 226, so the returned code is unreachable.
+plan_view_more.lsrk	162	1	>=	>	Equivalent: after>=nr only skips a loop that is empty anyway. With after>=nr, start=after+1>nr and `for r in start..<nr` runs no step, so NONE is returned either way; after+1 cannot overflow because after==NONE is handled first.
+plan_view_more.lsrk	162	1	after>=nr	false	Equivalent: after>=nr only skips a loop that is empty anyway. With after>=nr, start=after+1>nr and `for r in start..<nr` runs no step, so NONE is returned either way; after+1 cannot overflow because after==NONE is handled first.
+plan_view_more.lsrk	178	1	>=	>	Equivalent: as for line 162, a start past nu leaves `for u in start..<nu` empty and the function returns NONE either way.

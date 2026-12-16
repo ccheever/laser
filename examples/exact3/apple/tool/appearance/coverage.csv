@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/tests/appearance.rs,1075,test,partial,1,observations.lsrk ../selection/styles.lsrk ../selection/rulings.lsrk,K checks admission and failure prefixes. Rust retains JSON arrays and device calls. UIKit and hit testing need a simulator.
+apple/tool/tests/appearance/paint.rs,255,test,partial,1,paint.lsrk observations.lsrk ../selection/styles.lsrk,K compares decoded census counts and colours. Rust supplies JSON fields and owns the unobserved mounted layer reads.
+apple/tool/tests/appearance/paint_pixels.rs,470,test,partial,1,pixels.lsrk corner.lsrk raster.lsrk ../devices/commands.lsrk,Frame retries and RGB comparisons on cropped regions plus blur thresholds. PNG and live captures remain host work.
+apple/tool/tests/appearance/solid_direct_corner_radius.rs,237,test,partial,1,metrics.lsrk,Compiled both programs and replayed the four Swift predicates with synthetic layer values. No live layer.
+apple/tool/tests/box_shadow.rs,76,test,replayed,1,../selection/styles.lsrk ../selection/transforms.lsrk,All four original builds call K selection. Products and Swift compilation remain Rust and Xcode.
+apple/tool/tests/coretext_measure_parity.rs,412,test,partial,1,metrics.lsrk,Compiled three programs. Baseline bits and exit ordering checked. UILabel and Dynamic Type matrix require an isolated simulator.
+apple/tool/tests/text_styles.rs,433,test,partial,1,style.lsrk observations.lsrk ../selection/hints.lsrk ../selection/rulings.lsrk,K compares decoded fields and state references. Rust retains JSON and resident I/O. The product built with linked selection. UIKit mutation reads remain blocked.
+apple/tool/tests/video_object_fit.rs,137,test,replayed,2,video.lsrk,Original source and both removals plus all Swift fit calls. Runtime is a direct Swift helper outside the Rust tool API.

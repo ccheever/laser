@@ -1,0 +1,63 @@
+// Admit one decoded tree only if its CSS parses back to the same
+// preorder pairs. A short staging area requests an entirely fresh
+// projection. The original tree and reader cursor are never edited.
+@export_abi
+fn ks_calc_checked(tree: Slice[u64],linked: bool,edit levels: Slice[u32],edit work: Slice[u64],edit css: Slice[u8],edit raw: Slice[u64],edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if levels.len<tree.len/2 or work.len<=tree.len/2: return 2
+	if not ks_calc_limits(nodes: tree,edit levels:): return 0
+	let bytes=ks_comparison_css(tree:,edit frames: work,edit dst: css)
+	if bytes==0: return 0
+	if bytes>as_u64(css.len): return 2
+	let parsed=ks_calc_parse(s: css.take(as_u32(bytes)),mode: 0,limited: false,linked:,edit tree: raw)
+	if parsed==0xffffffff: return 2
+	if (parsed>>32)==0: return 0
+	let reduced=ks_calc_simplify(tree: raw.take(as_u32(parsed>>32)*2),edit work:,edit dst:)
+	if reduced==0xffffffff: return 2
+	if reduced!=tree.len/2: return 0
+	for j in 0..<tree.len:
+		if tree[j]!=dst[j]: return 0
+	return 1
+
+// High word selects tree, text, short read, excessive string length
+// or invalid UTF-8. Low word is committed cursor advance. Only a
+// complete text requests the row owner's dimension conversion.
+@export_abi
+fn ks_calc_entry(s: Slice[u8],edit detail: Slice[u32]) -> u64:
+	if detail.len<2: return 0xffffffffffffffff
+	detail[0]=1
+	detail[1]=0
+	if s.len==0: return 0x200000000
+	if s[0]!=9: return 0
+	detail[0]=4
+	detail[1]=s.len-1
+	if s.len<5: return 0x200000001
+	let n=s.read_u32_le(1)
+	detail[0]=n
+	detail[1]=s.len-5
+	if n>16777216: return 0x300000005
+	if n>s.len-5: return 0x200000005
+	let end=as_u64(n)+5
+	if not num_utf8(s.tail(5).take(n)): return 0x400000000+end
+	return 0x100000000+end
+
+@export_abi
+fn ks_calc_text_accept(text,key: Slice[u8],row: u32) -> bool:
+	if row>65535 or key.len<7 or key.len-7!=text.len: return false
+	if key[0]!=9 or key.read_u32_le(1)!=text.len: return false
+	if as_u32(key.read_u16_le(key.len-2))!=row: return false
+	return key.eq_at(5,text)
+
+// One immutable snapshot per environment projection. All operations
+// on it borrow the same stored pairs until retirement.
+@export_abi
+fn ks_calc_snapshot(key: u64,tree,ctx: Slice[u64],edit data: Slice[u64],edit stack: Slice[u64]) -> bool:
+	facets fuel
+	var pool=ks_comparison_new()
+	let n=ks_comparison_insert(edit pool:,edit data:,key:,tree:)
+	if n==0 or n>as_u64(data.len): return false
+	let view=ks_comparison_find(pool:,data:,key:)
+	if view.key==0: return false
+	let valid=ks_calc_value(tree: data.tail(view.first).take(view.words),ctx:,edit stack:)
+	let retired=ks_comparison_remove(edit pool:,edit data:,key:)
+	return valid and retired

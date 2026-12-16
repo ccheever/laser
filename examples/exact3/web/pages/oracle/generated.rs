@@ -1,5 +1,5 @@
 // Supplemental grammar stress. The private reference functions are
-// included verbatim. The other comparators are independent Rust models.
+// included verbatim. Decision fragments call fixture providers.
 include!(env!("LEAVES"));
 include!(env!("BINDINGS"));
 
@@ -8,6 +8,7 @@ mod publication;
 mod table;
 
 mod width {
+    use crate::ffi as k;
     include!(env!("WIDTH"));
 }
 
@@ -21,10 +22,56 @@ fn skip(name: &str) -> bool {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("decisions") {
+        println!("{:?}", decisions::run());
+        return;
+    }
     let max = u32::MAX as usize;
-    assert_eq!(width::end(max - 1, 1).unwrap(), u32::MAX);
-    assert!(width::end(max, 1).is_err());
-    assert!(width::end(usize::MAX, 1).is_err());
+    assert_eq!(width::grow(max / 2 + 1), u32::MAX as usize);
+    let docs = ["/é", "/é文", "/é", "/x?a"].map(|s| (s.to_string(), String::new()));
+    for cold in [false, true] {
+        for independent in [false, true] {
+            let input = b"[{}]".to_vec();
+            let (bytes, ends) = width::pack(docs.iter().map(|x| x.0.as_str())).unwrap();
+            let mut reference = [0; 1024];
+            let n =
+                ffi::web_pages_prepend(&input, &bytes, &ends, 9, cold, independent, &mut reference)
+                    .unwrap();
+            for bound in [1, 140, 280, 4096] {
+                assert_eq!(
+                    width::prepend(input.clone(), &docs, 9, cold, independent, bound),
+                    reference[..n as usize]
+                );
+            }
+        }
+    }
+    for chunk in [1, 2, 3, 4, 7, 32] {
+        let seen = ["/é", "/é文"].map(String::from);
+        assert_eq!(width::wide_entry(&seen, "/é", [2, 2], chunk), 0);
+        assert_eq!(width::wide_entry(&seen, "/a", [2, 2], chunk), -1);
+        assert_eq!(width::wide_entry(&seen, "/a", [2, 3], chunk), 1);
+        let data = [
+            "é", "é文", "é", "", "é🦀", "é文", "a", "a\0", "aa", "文", "🦀", "",
+        ];
+        let (bytes, ends) = width::ranked(&data, chunk);
+        let unpack = |i: usize| &bytes[ends[i] as usize..ends[i + 1] as usize];
+        for i in 0..data.len() {
+            for j in 0..data.len() {
+                assert_eq!(unpack(i).cmp(unpack(j)), data[i].cmp(data[j]));
+            }
+        }
+        let old = ["/x", "/é/1", "/a", "/x", "/y"].map(String::from);
+        assert_eq!(
+            width::lost(
+                &old,
+                &["/y".into()],
+                &["/a".into()],
+                &["/é/:id".into()],
+                Some(chunk)
+            ),
+            [0, 3]
+        );
+    }
     assert_eq!(
         width::pack(["a", "", "é"].into_iter()).unwrap().1,
         [0, 1, 1, 3]

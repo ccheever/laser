@@ -1,0 +1,60 @@
+from "types.lsrk" import RcPassTarget
+from "registered.lsrk" import RcRegistrationState
+from "passes.lsrk" import RcPassHooks, rc_pass_hooks, rc_post_install
+from "partition.lsrk" import rc_phase_fit
+from "post.lsrk" import rc_post_retire, rc_post_variant
+
+// Only the actual registered post producer can supply a replacement schedule.
+@export_abi
+pub fn rc_post_bind(headers: Slice[RcRegistrationState], renderer: u64, slot: u32, lit,multi: bool) -> RcPassHooks:
+	var hooks=rc_pass_hooks()
+	if rc_phase_fit(headers:,renderer:,slot:):
+		let installed=rc_post_install(edit hooks:,lit:,multi:)
+	return hooks
+
+@export_abi
+pub fn rc_post_finish(bits: u32) -> bool:
+	requires bits<64
+	return rc_post_retire(named: (bits&1)!=0,still_named: (bits&2)!=0,post: (bits&4)!=0,empty: (bits&8)!=0,multi: (bits&16)!=0,missing: (bits&32)!=0)
+
+// The first matching pair wins, including when its linear id is zero.
+@export_abi
+pub fn rc_post_pick(pairs: Slice[u64], id: u32, encoded_only,linear: bool) -> u64:
+	for i in 0..<pairs.len:
+		if (pairs[i]>>32)==as_u64(id):
+			return rc_post_variant(id:,variant: as_u32(pairs[i]&0xffffffff),pair: true,encoded_only:,linear:)
+	return as_u64(id)
+
+@export_abi
+pub fn rc_post_phase(bits: u32) -> bool:
+	let phase=f32_from_bits(bits)
+	return phase>=0.0 and phase<=1.0
+
+// Validate the complete loan before writing any name. Name ids are local
+// to the combined old and new schedule and never escape this comparison.
+@export_abi
+pub fn rc_post_intern(edit rows: Slice[RcPassTarget], ends: Slice[u32], bytes: Slice[u8]) -> bool:
+	if ends.len!=rows.len: return false
+	var start=0
+	for i in 0..<rows.len:
+		if ends[i]<start or ends[i]>bytes.len: return false
+		if rows[i].tag>3 or (rows[i].tag==0 and ends[i]!=start): return false
+		start=ends[i]
+	if start!=bytes.len: return false
+	start=0
+	for i in 0..<rows.len:
+		if rows[i].tag==0:
+			rows[i].name=0
+			continue
+		let size=ends[i]-start
+		let name=bytes.tail(start).take(size)
+		var id=i+1
+		var prior=0
+		for j in 0..<i:
+			if rows[j].tag!=0 and ends[j]-prior==size and bytes.eq_at(prior,name):
+				id=rows[j].name
+				break
+			prior=ends[j]
+		rows[i].name=id
+		start=ends[i]
+	return true

@@ -16,7 +16,7 @@ impl Validator<'_> {
         commands.push(if indexed{Command::DrawIndexed(unit(),0,unit())}else{Command::Draw(unit(),unit())});
         let f=Frame{commands,bytes:vec![]};
         let bytes=encode(&f);
-        let mut w=import_k(self.table.base,&bytes);
+        let mut w=import_k(self.table.base,&bytes,2);
         assert_eq!(k::gd_begin(&mut w,&bytes,false,false,false).unwrap(),0);
         for _ in 1..f.commands.len(){assert_eq!(k::gd_step(&mut w).unwrap(),0);}
         w.truncate(w[0] as usize);

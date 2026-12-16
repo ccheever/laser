@@ -1,21 +1,19 @@
 ## For the lead
 
-The root ledger is now the sole source for the twelve storage paths.
-Keep the storage owner at the crate root in oracle/groups.py and
-oracle/shared.py. The storage CSV holds only a header for the loop in
-oracle/check.py that opens every writer's file. The storage check
-rejects duplicate paths. Please use newline counts for the root rows
-when next editing them. The pin has 2,231 newlines across all twelve.
+The twelve paths now live in storage/coverage.csv. The aggregate
+collector uses that source. Please regenerate the parent CSV after
+taking the new group rows. The runner verifies the 2,231 newlines
+against Rust and checks all group ledgers for repeated claims.
 
-For build/validate.rs, the K generator emits the entire Rust method.
-In the storage overlay, the generated method is replaced with the
-domain.inc dispatcher. K decides the masked rule order and first error
-in ks_style_props_validate_domain. Finite checks, typed child calls
-and error construction are runtime responsibilities under the partial
-src/generated.rs row. Please distinguish that runtime boundary from
-the completed generator when next editing the root note. Include the
-storage sources from SOURCES.txt in the generated and viewport path
-lists as appropriate.
+### build.rs
+
+The K host entry now calls ks_build_file_start and ks_build_file_requests
+from build_files. It publishes the path and request together only after
+the path fits. The Rust host executes the requested I/O and retries the
+same completion on short space. The published file protocol still has
+no way to transport the parser's first error offset, expected kind,
+field and reason. Those must be preserved while skipping unknown values.
+A rejected raw schema currently has just one failure code.
 
 Use the checked build sizes in storage/oracle/space.inc before allocating
 the schema image. At a source length of 429,496,728 the image still
@@ -23,6 +21,18 @@ fits the binding. At 429,496,729 it requires 4,294,967,300 bytes.
 Provide a segmented image, including a way to resolve offsets across
 segments, before accepting larger schemas. The storage adapter now
 refuses that request before allocating or narrowing a column length.
+
+### src/lib.rs
+
+The group binds the three typed message sites after the roles and
+colors overlays. The dispatch provider renders them and requests the
+lock, partial writes, retries, newline and release. The OS lock and
+write calls are host operations. The public diagnostic function also
+accepts arbitrary Rust fmt::Arguments. Kind 3 accepts only the resulting
+UTF-8. It has no representation for borrowed format arguments, formatter
+flags, user Display callbacks or their errors. Rust must still render
+opaque dynamic arguments. Messages longer than a u32 span would need a
+streaming interface. Preserve the lock across those callbacks.
 
 ### src/generated.rs
 

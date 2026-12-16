@@ -13,6 +13,10 @@ from mutation_families import audit_families, families
 cases = tests((oracle/'vectors.tsv').read_text())
 audit_families((oracle.parent/'sources.txt').read_text().splitlines(), cases)
 suite = prefix_code()+body_code()+replay({k: cases[k] for k in families[sys.argv[1]]})
+if sys.argv[2:]==['--fast']:
+    from mutation_wasm import fixed_vectors
+    fixed_vectors(suite)
+    sys.exit(0)
 suite = suite.replace('pub fn test_cl_styles_', '@export_abi\npub fn test_cl_styles_')
 names = re.findall(r'^(?:pub )?fn (test_\w+)\(',suite,re.M)
 assert names

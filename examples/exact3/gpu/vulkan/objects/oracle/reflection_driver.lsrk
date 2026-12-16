@@ -1,10 +1,12 @@
 fn gv_objects_fixture_module(stage, start, count, ordinal: u32) -> GvObjectsModule:
-	return GvObjectsModule(stage:, name: GvSpan(start:, count:), code: GvSpan(start: ordinal, count: 1), native: 4294967300+as_u64(ordinal), x: 8, y: 4, z: 2)
+	let entry=GvEntryView(generation: 3, name: start, name_bytes: count, stage:, interface: 0, interface_count: 0, local_x: 8, local_y: 4, local_z: 2, bindings: 0, binding_count: 0, vertices: 0, vertex_count: 0, layouts: 0, layout_count: 0, error: 0)
+	return GvObjectsModule(entry:, code: GvSpan(start: ordinal, count: 1), native: 4294967300+as_u64(ordinal))
 
 @export_abi
 pub fn gv_objects_reflection_trace(edit q: Slice[u64]) -> u32:
 	facets fuel
 	var registry: Arena[GvShaderEntry]=arena_new(0)
+	var directories: Arena[GvReflectionView]=arena_new(0)
 	var modules: Arena[GvObjectsModule]=arena_new(0)
 	var names: Arena[u8]=arena_new(0)
 	var words: Arena[u32]=arena_new(0)
@@ -16,13 +18,13 @@ pub fn gv_objects_reflection_trace(edit q: Slice[u64]) -> u32:
 	entries[4]=gv_objects_fixture_module(stage: 1, start: 8, count: 0, ordinal: 4)
 	var code: FixedArray[u32, 5]=fixed_new()
 	for i in 0..<5: code[i]=17+i
-	let status=gv_objects_register(edit registry:, edit modules:, edit names:, edit words:, key: 9, generation: 3, capabilities: 42, entries: entries.as_slice(), text: b"main2\xce\xb1\x0a", code: code.as_slice())
+	let status=gv_objects_register(edit registry:, edit directories:, edit modules:, edit names:, edit words:, key: 9, generation: 3, capabilities: 42, entries: entries.as_slice(), text: b"main2\xce\xb1\x0a", code: code.as_slice())
 	if status!=0: return status
 	var frame: FixedArray[u8, 24]=fixed_new()
 	for i in 0..<24: frame[i]=as_u8(q[6+i])
 	var idx: u32=0
 	let span=GvSpan(start: as_u32(q[1]), count: as_u32(q[2]))
-	let found=gv_objects_entry(registry:, modules:, names:, key: 9, generation: 3, stage: as_u32(q[0]), frame: frame.as_slice().take(as_u32(q[3])), request: span, edit selected: idx)
+	let found=gv_objects_entry(registry:, directories:, modules:, names:, key: 9, generation: 3, stage: as_u32(q[0]), frame: frame.as_slice().take(as_u32(q[3])), request: span, edit selected: idx)
 	if found==0:
 		let row=modules.at(idx)
 		q[4]=row.native

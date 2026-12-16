@@ -1,0 +1,4 @@
+// Host witness for a simulator build. A missing stamp stops both links.
+// Run this with the empty observation from the unavailable catalogue.
+pub fn at_link_guard_input(stamp, expected: Slice[u8]) -> bool:
+	return expected.len==64 and stamp.len==64 and stamp.eq_at(0,expected)

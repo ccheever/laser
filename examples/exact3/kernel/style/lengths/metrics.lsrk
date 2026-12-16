@@ -1,8 +1,12 @@
+from "records.lsrk" import KsMetricColumn
+from "api.lsrk" import KsPaintRow, ks_paint_row, ks_metrics_override, ks_color_pack
+
 // Metric indices and column ordinals are the schema's. Published
 // typed references never cross the slice boundary.
 @export_abi
 fn ks_len_column(stored: u32,neutral: bool) -> u32:
-	if stored>=1 and stored<=5: return stored
+	let current=KsMetricColumn(column: stored)
+	if stored>=1 and stored<=5: return current.column
 	if neutral: return 3
 	return 0
 
@@ -94,3 +98,46 @@ fn ks_len_capped(basis,n: f32,edit dst: Slice[u8]) -> u64:
 	p=num_bytes(edit dst:,pos: p,s: b"rem, ")
 	p=num_float(edit dst:,pos: p,bits: f64_to_bits(f32_to_f64(n)),mode: 0,frac: 0)
 	return num_bytes(edit dst:,pos: p,s: b"px)")
+
+// A missing metric is distinct from a known metric that unsets a row.
+// id=SC_NONE asks for the original static text without conversions.
+// 5 and 6 project the two static role strings after an override probe.
+@export_abi
+fn ks_len_select(metric,column,id: u32,overridden: bool,edit number: Slice[f64]) -> u32:
+	if column>5 or number.len==0: return SC_NONE
+	let row=sc_row(key: b"metrics",i: metric)
+	if row==0 or (sc_metric_kind(row)&3)!=0: return SC_NONE
+	let cell=sc_value(p: row,column:)
+	if id==SC_NONE:
+		if cell.tag==1: return 2
+		return 0
+	if overridden:
+		let name=sc_child(p: row,i: 0)
+		let role=ks_len_override(column:,name: SC_ROM.tail(name+5).take(sc_len(name)))
+		if role!=0: return 4+role
+	if cell.tag==0:
+		number[0]=cell.number
+		return 1
+	if cell.tag!=1 or cell.text==0: return 0
+	let s=SC_ROM.tail(cell.text+5).take(sc_len(cell.text))
+	return ks_len_written(id:,tag: 1,value: 0.0,s:,edit dst: number)
+
+// Resolve the role spelling once against the same catalogue used by
+// the shared override selector. A missing role needs no session probe.
+@export_abi
+fn ks_len_probe(column: u32,name: Slice[u8]) -> u32:
+	facets fuel
+	let choice=ks_len_override(column:,name:)
+	if choice==1: return ks_role(b"-exact-secondary-grouped-background")
+	if choice==2: return ks_role(b"-exact-separator")
+	return SC_NONE
+
+@export_abi
+fn ks_len_role_answer(column: u32,name: Slice[u8],role,tag,a,b,c,d: u32,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if role>255 or tag>6: return 0
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	let color=ks_color_pack(tag:,a:,b:,c:,d:)
+	if color.tag==7: return 0
+	rows[0]=ks_paint_row(tag: 2,id: role,value: color)
+	return ks_metrics_override(column:,name:,rows: rows.as_slice(),edit dst:)

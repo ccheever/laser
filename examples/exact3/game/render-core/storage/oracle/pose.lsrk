@@ -108,10 +108,10 @@ fn rc_replay_endpoints(v: Slice[u8]) -> bool:
 		for i in 0..<10:
 			a[i]=r.read_u32_le(4+(i<<2))
 			b[i]=r.read_u32_le(44+(i<<2))
-		if not rc_pose_admit(src: a.as_slice(),edit dst: output.as_mut_slice()): return false
+		if not rc_pose_admit(src: a.as_slice(),negative: false,edit dst: output.as_mut_slice()): return false
 		for i in 0..<10:
 			if output[i]!=r.read_u32_le(84+(i<<2)): return false
-		if not rc_pose_mix(before: a.as_slice(),now: b.as_slice(),phase: r.read_u32_le(0),edit dst: output.as_mut_slice()): return false
+		if not rc_pose_mix(before: a.as_slice(),now: b.as_slice(),phase: r.read_u32_le(0),negative: false,edit dst: output.as_mut_slice()): return false
 		for i in 0..<10:
 			if output[i]!=r.read_u32_le(124+(i<<2)): return false
 		offset+=164
@@ -261,11 +261,11 @@ pub fn test_rc_pose_buffers() -> bool:
 	src[10]=0xaabbccdd
 	let ten=src.as_slice().take(10)
 	let nine=src.as_slice().take(9)
-	if rc_pose_admit(src: nine,edit dst: result.as_mut_slice()): return false
-	if rc_pose_admit(src: src.as_slice(),edit dst: result.as_mut_slice()): return false
-	if rc_pose_admit(src: ten,edit dst: result.as_mut_slice().take_mut(9)): return false
-	if rc_pose_mix(before: nine,now: ten,phase: 0,edit dst: result.as_mut_slice()): return false
-	if rc_pose_mix(before: ten,now: nine,phase: 0,edit dst: result.as_mut_slice()): return false
+	if rc_pose_admit(src: nine,negative: false,edit dst: result.as_mut_slice()): return false
+	if rc_pose_admit(src: src.as_slice(),negative: false,edit dst: result.as_mut_slice()): return false
+	if rc_pose_admit(src: ten,negative: false,edit dst: result.as_mut_slice().take_mut(9)): return false
+	if rc_pose_mix(before: nine,now: ten,phase: 0,negative: false,edit dst: result.as_mut_slice()): return false
+	if rc_pose_mix(before: ten,now: nine,phase: 0,negative: false,edit dst: result.as_mut_slice()): return false
 	let fallback=rc_pose_value(src: nine)
 	if f32_to_bits(fallback.q.w)!=0x3f800000 or f32_to_bits(fallback.t.x)!=0: return false
 	if rc_pose_encode(src: ten,edit dst: dst.as_mut_slice())!=1: return false

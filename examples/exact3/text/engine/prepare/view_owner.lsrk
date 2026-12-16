@@ -1,0 +1,75 @@
+from "flow.lsrk" import TeFlowSlot, te_slots_append, te_slots_at, te_slot_scalar, te_slot_place
+from "columns.lsrk" import TeCellColumn, te_column_push, te_column_find
+from "levels.lsrk" import TeLevelRow, te_level_add, te_level_get
+from "runs.lsrk" import TeRunRange, te_run_add, te_run_containing
+from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
+from "discretionary.lsrk" import TeDiscretionary, te_hyphen_add, te_hyphen_find
+
+// One query borrows a snapshot. Public Rc::get_mut callers can change
+// the underlying paragraph between queries. No cached offsets survive it.
+owner TePrepareView:
+	cells: Arena[TeFlowSlot]=arena_new(0)
+	columns: Arena[TeCellColumn]=arena_new(0)
+	levels: Arena[TeLevelRow]=arena_new(0)
+	hyphens: Arena[TeDiscretionary]=arena_new(0)
+	runs: Arena[TeRunRange]=arena_new(0)
+	breaks: Arena[TeBreakEntry]=arena_new(0)
+	lo: u32=0
+	hi: u32=0
+	best: u32=0
+	mid: u32=0xffffffff
+
+	fn add(cell, end, following: u32, width: f64) -> bool:
+		if following>3: return false
+		let id=hyphens.len
+		return te_hyphen_add(edit rows: hyphens, cell:, end:, width:, glyphs: id, following:)
+
+	fn find(start, end, count: u32) -> u32:
+		facets no_gc, fuel
+		if start>end or end>count: return hyphens.len
+		return te_hyphen_find(rows: hyphens, start:, end:, count:)
+
+	// The caller rebases a contiguous cell window at zero. Only the
+	// two compared bidi entries need to cross into the level arena.
+	fn level(original, resolved, value: u32) -> bool:
+		return te_level_add(edit rows: levels, original:, resolved:, level: value)
+
+	fn changed(base: u32) -> bool:
+		if base>1: return false
+		return te_level_get(rows: levels, base:, index: 0)!=te_level_get(rows: levels, base:, index: 1)
+
+	fn scan(byte, limit, source, stop, style, packed: u32) -> u64:
+		facets no_gc, fuel
+		if not te_column_push(edit rows: columns, byte:, limit:, source_start: source, source_end: stop, style:): return 0xffffffffffffffff
+		if not te_slots_append(edit rows: cells, byte:, packed:): return 0xffffffffffffffff
+		let i=te_column_find(rows: columns, byte: as_u64(byte))
+		let c=te_slots_at(rows: cells, index: i)
+		let tag=c.packed>>24
+		let flags=as_u32(te_slot_place(row: c))|(as_u32(tag==1)<<1)
+		return (as_u64(columns.at(i).style)<<32)|as_u64(te_slot_scalar(row: c))|(as_u64(flags)<<24)
+
+	// Verify the selected run and let K search its logical clusters.
+	fn run(start, end, byte, kind, count: u32) -> bool:
+		if kind>3: return false
+		if not te_run_add(edit rows: runs, start:, end:, run: 0): return false
+		best=start
+		hi=count
+		return te_break_store(edit rows: breaks, byte: as_u64(byte), kind:, lookahead: 0, restart: 0)
+
+	// High word 0 requests a key. High word 1 carries the answer.
+	fn cluster(key: u32) -> u64:
+		facets no_gc, fuel
+		if breaks.len==0: return 0xffffffffffffffff
+		let b=breaks.at(te_break_lower(rows: breaks, byte: 0))
+		let r=te_run_containing(rows: runs, byte: as_u64(b.byte))
+		if r>=runs.len: return 0xffffffffffffffff
+		if mid!=0xffffffff:
+			if key<=b.byte:
+				lo=mid+1
+				best=key
+			else: hi=mid
+		if lo>=hi:
+			mid=0xffffffff
+			return 0x100000000|as_u64(best)
+		mid=lo+(hi-lo)/2
+		return as_u64(mid)

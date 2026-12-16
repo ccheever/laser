@@ -37,7 +37,9 @@ mod backend {
                 dst.truncate(usize::try_from(written).ok()?);
                 return Some(dst)
             }
-            dst.resize(dst.len().checked_mul(2)?,0);
+            let next=dst.len().saturating_mul(2).min(u32::MAX as usize);
+            if next==dst.len(){return None}
+            dst.resize(next,0);
         }
     }
     pub fn location(url:&str)->String {
@@ -46,7 +48,12 @@ mod backend {
             let mut arena=vec![0;size];
             let mut out=vec![0;size];
             let n=k::ea_location_of(url.as_bytes(),&mut arena,&mut out).unwrap();
-            if n== -1 {size*=2;continue}
+            if n== -1 {
+                let next=size.saturating_mul(2).min(u32::MAX as usize);
+                assert!(next>size,"location exceeds u32 ABI");
+                size=next;
+                continue
+            }
             out.truncate(n.try_into().unwrap());
             return String::from_utf8(out).unwrap()
         }

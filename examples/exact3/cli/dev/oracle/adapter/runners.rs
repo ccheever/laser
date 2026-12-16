@@ -225,7 +225,7 @@ impl IosRunner {
         let mut pending = None;
         let mut pid = 0;
         loop {
-            op = k::xcli_ios(task, op, error.is_none(), has, pid, &mut self.state).unwrap();
+            op = k::xcli_dev_ios(task, op, error.is_none(), has, pid, &mut self.state).unwrap();
             has = false;
             match op {
                 1 => match Resident::preflight(&label(64), &self.app) {

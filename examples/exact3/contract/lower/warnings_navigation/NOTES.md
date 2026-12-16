@@ -3,7 +3,9 @@
 The joined entry is `cl_warnings_navigation(w, t, op, edit d, edit r)`.
 Use `sources.txt` after the foundation and syntax prelude in
 `oracle/join_wn.py`. Deduplicate vendor files already joined. There is no
-change to shared records. Rust installation is `oracle/adapter/install.py`
+change to shared records. The private syntax/tree/spelling.lsrk now
+matches the parent copy. Join it once. The Back visitor uses
+cs_tree_case_eq and cs_one_spelling_edit directly. Rust installation is `oracle/adapter/install.py`
 function `install(lower)`, where lower is the scratch contract/lower/src.
 Alias your generated bindings as wn_ffi in warnings/forward.rs in a
 combined build. The instrumentation in stage and test is standalone only.
@@ -42,6 +44,11 @@ warning decisions, state closures or text come from those producers.
 The result is the number of nine-word rows. Read two half-open byte
 ranges for ID and message, then the five span words. CL_NONE means
 discard and retry with more space. CL_NONE minus one rejects malformed
-input or operation. No cross-call state. Keep parent order, deduplication,
+input or operation. For an invalid operation 7 resource identity after
+successful rows, r[0] temporarily carries the preceding row count.
+Restore its usual zero start before reading the prefix and propagating
+the panic. CL_NONE there requests more space to recover that prefix.
+The parent can ignore that word when discarding all output.
+No cross-call state. Keep parent order, deduplication,
 suppression and cap. Keep the checked generation alive through the
 last call. A caller can free the two result buffers after publication.

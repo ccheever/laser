@@ -719,7 +719,7 @@ traversal and memo decisions. Rust still owns the pointer map and
 recursive materialization. The [measurements](oracle/bench-branches-update7.txt)
 show a regression for both the section and the integrated workloads.
 
-### Final status at compiler 3214567e
+### Earlier status before the checked expansion refresh
 
 All 12 independent group checks and the lead check passed. The
 later provider comparisons passed separately. The final open file
@@ -756,7 +756,7 @@ The Rust projection keeps the wide index for the panic, before
 modifying or detaching a frame. This fixes invalid host indices.
 It does not establish support for storing more than a u32 count
 of frames or passing a larger-than-u32 loan. The driver stays
-partial. The expansion failures above remain reproducible with
+partial. The remaining stateful child failure below is reproducible with
 `./check.sh expansion`.
 
 ### Checked expansion at 9103dc16d5
@@ -804,3 +804,51 @@ a child that calls another action. Nested local calls, lifted
 actions, slots, injected declarations and hygiene under local
 binders remain outside the published input. Rust still supplies
 that pass and the final hygienic expansion in the Cargo run.
+
+
+### Remaining adoption limits on December 16
+
+The full run passed on 3214567e and integration 31a620780c still
+marks `types_expansion` partial. Reproduce the stateful child above
+with `./check.sh expansion`. Rust retains the prepass and hygienic
+expansion, the syntax lifetime, recursive type and scope objects,
+parts of expression inference and the ternary pointer map.
+The [current measurements](oracle/bench-driver-audit.txt) reproduce
+the performance gap with `./check.sh bench-joined` and
+`./check.sh bench-expansion`. The action workload took 400.91%
+longer in the joined checker and plain expansion took 300.81%
+longer. Independent review remains open under the lane brief.
+
+### File-wide action cycle in an unused child
+
+Run `python3 -B oracle/action_cycle.py` from the crate directory
+after sourcing the lane environment. This standalone reproducer
+exits zero when it observes the gap. It adds no passing case to
+the port totals.
+
+```
+component App:
+  view:
+    text "ok"
+component Child:
+  state n = 0
+  action again:
+    again()
+  view:
+    text n
+```
+
+Replace `again()` on line 7 with `n = 1` for the control.
+[The Rust probe](oracle/action_cycle.rs) checks both forms with
+`inline::calls::expand_file` and `contract_types::check`. Both
+accept the control. Both refuse the cycle with `syntax-call-cycle`
+at source 47, line 7, column 5. App never instantiates Child.
+
+[The K probe](oracle/action_cycle.py) reads those same source bytes.
+It verifies that the second declaration has an action and the draft
+is live. On both inputs `cs_expand_actions` returns 3 on the draft.
+After `cs_expand_checked` publishes the root with one instance,
+`cs_expand_actions` returns 0 and there are no diagnostics. Native
+O3, ASan/UBSan, Pilot and Wasm agree. This explains why applying
+the action pass only to the published root would lose a refusal.
+The joined Cargo checker still uses Rust for the file-wide pass.

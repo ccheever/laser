@@ -1,0 +1,251 @@
+from "pull.lsrk" import base_pull, base_read_number
+from "json.lsrk" import base_unquote
+from "radix.lsrk" import base_padded, base_hex4_strict
+
+// A page is a byte window into read_to_string's already valid UTF-8.
+// Keep up to 11 unconsumed bytes for an escape pair in the next window.
+// All document coordinates and accumulated decimal counts are wide.
+// The caller appends emitted bytes, discarding the old ID on reset.
+pub record SesOriginPage:
+	lines: u64
+	column: u64
+	at: u32
+	emitted: u32
+	reset: u32
+	pending: u32
+	inside: u32
+	want: u32
+	quoted: u32
+	key: u32
+	size: u32
+	number: u32
+	value: u64
+	scale: i64
+	exponent: i64
+	minus: u32
+	full: u32
+
+fn ses_origin_keybyte(edit p: SesOriginPage, byte: u8) -> bool:
+	if p.size<4:
+		p.size+=1
+		if p.size<4: p.key=p.key*256+as_u32(byte)
+	return p.size<=4
+
+// Parse one escape in isolation with the same reader and unquoter.
+// The first quote is synthetic. The last quote is omitted on truncation.
+fn ses_origin_escape(edit p: SesOriginPage, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var width: u32=2
+	if s.len>=2 and s[1]==117:
+		width=6
+		if s.len>=6:
+			let x=base_hex4_strict(s:,at: 2)
+			if x>=55296 and x<56320: width=12
+	var bytes: FixedArray[u8,14]=fixed_new()
+	var state: FixedArray[u32,135]=fixed_new()
+	var decoded: FixedArray[u8,4]=fixed_new()
+	bytes[0]=34
+	var n: u32=1
+	for j in 0..<width:
+		if j>=s.len: break
+		bytes[n]=s[j]
+		n+=1
+	if width<=s.len:
+		bytes[n]=34
+		n+=1
+	let tag=base_pull(s: bytes.as_slice().take(n),edit state: state.as_mut_slice())
+	if tag!=6:
+		p.at+=state[0]-1
+		return tag
+	let count=base_unquote(s: bytes.as_slice().take(n),start: 0,edit next: state.as_mut_slice(),edit dst: decoded.as_mut_slice())
+	for j in 0..<as_u32(count):
+		if p.quoted==1 and not ses_origin_keybyte(edit p:,byte: decoded[j]): return 36
+		if p.quoted==3:
+			dst[p.emitted]=decoded[j]
+			p.emitted+=1
+	p.at+=width
+	return 0
+
+// The number itself is immaterial to /app/id. Retain serde's leading
+// significand and decimal scale to decide its finite range at token end.
+fn ses_origin_end_number(edit p: SesOriginPage) -> u32:
+	let mode=p.number
+	p.number=0
+	if mode==1 or mode==4 or mode==6 or mode==7: return 26
+	if p.value==0: return 0
+	var scale=p.scale%4294967296
+	if scale>2147483647: scale-=4294967296
+	if scale < -2147483648: scale+=4294967296
+	if p.minus==1: scale-=p.exponent
+	else: scale+=p.exponent
+	if scale>308: return 27
+	if scale<=288: return 0
+	var buf: FixedArray[u8,32]=fixed_new()
+	let n=base_padded(x: p.value,hex: false,upper: false,width: 0,at: 0,edit dst: buf.as_mut_slice())
+	buf[as_u32(n)]=101
+	let end=base_padded(x: as_u64(scale),hex: false,upper: false,width: 0,at: as_u32(n)+1,edit dst: buf.as_mut_slice())
+	var state: FixedArray[u32,8]=fixed_new()
+	let result=base_read_number(s: buf.as_slice().take(as_u32(end)),start: 0,edit state: state.as_mut_slice())
+	if result==27: return 27
+	return 0
+
+// 1 first digit, 2 leading zero, 3 integer, 4 point, 5 fraction,
+// 6 exponent marker, 7 exponent sign, 8 exponent digits.
+fn ses_origin_digit(edit p: SesOriginPage, c: u8) -> u32:
+	let mode=p.number
+	if c>=48 and c<=57:
+		p.at+=1
+		if mode==2: return 26
+		let d=as_u64(c)-48
+		if mode>=6:
+			p.number=8
+			if p.exponent<=2147483647:
+				p.exponent=p.exponent*10+as_i64(d)
+				if p.exponent>2147483647 and p.minus==0 and p.value!=0: return 27
+			return 0
+		if mode>=4: p.number=5
+		else if mode==1 and d==0: p.number=2
+		else: p.number=3
+		if mode==4: p.full=0
+		if p.full!=0 or p.value>(18446744073709551615-d)/10:
+			p.full=1
+			if mode<=3: p.scale+=1
+		else:
+			p.value=p.value*10+d
+			if mode>=4: p.scale-=1
+		return 0
+	if c==46 and (mode==2 or mode==3): p.number=4
+	else if (c==69 or c==101) and (mode==2 or mode==3 or mode==5): p.number=6
+	else if mode==6 and (c==43 or c==45):
+		p.number=7
+		if c==45: p.minus=1
+	else:
+		let error=ses_origin_end_number(edit p:)
+		if error==26: p.at+=1
+		return error
+	p.at+=1
+	return 0
+
+// Feed base_pull a short grammar window with the current container
+// encoded at byte 0 or 1. Separators are held through intervening space.
+// Strings and numbers have a separate resumable scan for their contents.
+fn ses_origin_event(edit p: SesOriginPage, edit stack: Slice[u32], s: Slice[u8]) -> u32:
+	requires stack.len>=135
+	var token: FixedArray[u8,9]=fixed_new()
+	token[0]=91
+	token[1]=123
+	var n: u32=2
+	if p.pending!=0:
+		token[2]=as_u8(p.pending)
+		n+=1
+		p.pending=0
+	let start=n
+	var numeric=false
+	if s.len>0:
+		let c=s[0]
+		if c==34:
+			token[n]=34
+			token[n+1]=34
+			n+=2
+		else if c==45 or (c>=48 and c<=57):
+			numeric=true
+			token[n]=48
+			n+=1
+		else:
+			for j in 0..<5:
+				if j>=s.len: break
+				token[n]=s[j]
+				n+=1
+	stack[0]=2
+	let tag=base_pull(s: token.as_slice().take(n),edit state: stack)
+	if tag>=16:
+		if stack[0]>start: p.at+=stack[0]-start
+		return tag
+	if tag==0: return 0
+	let depth=stack[1]
+	if tag==1 or tag==3:
+		stack[7+depth]=0
+		if tag==3: stack[7+depth]=1
+	if tag==5:
+		p.quoted=1
+		p.key=0
+		p.size=0
+	else if tag==6: p.quoted=2
+	if p.want!=0:
+		p.reset=1
+		p.emitted=0
+		if p.want==1:
+			p.inside=0
+			if tag==3: p.inside=1
+		else if tag==6: p.quoted=3
+		p.want=0
+	if tag==4 and depth==1: p.inside=0
+	if numeric:
+		p.number=1
+		p.value=0
+		p.exponent=0
+		p.scale=0
+		p.full=0
+		p.minus=0
+		if s[0]==45: p.at+=1
+	else if p.quoted!=0: p.at+=1
+	else: p.at+=stack[0]-start
+	return 0
+
+fn ses_origin_scan(edit p: SesOriginPage, edit stack: Slice[u32], s: Slice[u8], last: bool, edit dst: Slice[u8]) -> u32:
+	requires stack.len>=135 and dst.len>=s.len
+	facets fuel
+	p.at=0
+	p.emitted=0
+	p.reset=0
+	while p.at<s.len:
+		let i=p.at
+		if not last and s.len-i<12: return 1
+		let c=s[i]
+		if p.quoted!=0:
+			if c==92:
+				let err=ses_origin_escape(edit p:,s: s.tail(i),edit dst:)
+				if err!=0: return err
+				continue
+			p.at+=1
+			if c<32: return 29
+			if c==34:
+				if p.quoted==1:
+					if stack[1]==1 and p.size==3 and p.key==0x617070: p.want=1
+					if stack[1]==2 and p.inside==1 and p.size==2 and p.key==0x6964: p.want=2
+				p.quoted=0
+			else if p.quoted==1 and not ses_origin_keybyte(edit p:,byte: c): return 36
+			else if p.quoted==3:
+				dst[p.emitted]=c
+				p.emitted+=1
+		else if p.number!=0:
+			let error=ses_origin_digit(edit p:,c:)
+			if error!=0: return error
+		else if c==32 or c==9 or c==10 or c==13: p.at+=1
+		else if p.pending==0 and stack[1]>0 and ((c==44 and stack[2]==1) or (c==58 and stack[2]==3)):
+			p.pending=as_u32(c)
+			p.at+=1
+		else:
+			let err=ses_origin_event(edit p:,edit stack:,s: s.tail(i))
+			if err!=0: return err
+	if not last: return 1
+	if p.quoted!=0: return 18
+	if p.number==1 or p.number==4 or p.number==6 or p.number==7: return 19
+	if p.number!=0:
+		let err=ses_origin_end_number(edit p:)
+		if err!=0: return err
+	return ses_origin_event(edit p:,edit stack:,s: b"")
+
+// Code 1 asks for another page at 'at'. Code 0 commits the ID.
+// The remaining codes are base JSON errors, positioned across pages.
+@export_abi
+pub fn ses_origin_page(edit p: SesOriginPage, edit stack: Slice[u32], s: Slice[u8], last: bool, edit dst: Slice[u8]) -> u32:
+	requires stack.len>=135 and dst.len>=s.len and (last or s.len>=12)
+	facets fuel
+	let result=ses_origin_scan(edit p:,edit stack:,s:,last:,edit dst:)
+	for j in 0..<p.at:
+		if s[j]==10:
+			p.lines+=1
+			p.column=0
+		else: p.column+=1
+	return result

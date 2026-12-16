@@ -1,0 +1,6 @@
+// The published device stream reports the size of the written prefix.
+// A recording continuation still needs its indexed, immutable operands.
+from "command.lsrk" import GdStream, gd_stream_size
+@export_abi
+pub fn gv_commands_written(s: GdStream) -> u64:
+	return gd_stream_size(s)

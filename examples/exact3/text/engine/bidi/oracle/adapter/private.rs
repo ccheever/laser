@@ -30,6 +30,6 @@ async fn restore_breaks(found:Vec<CssBreak>,visible:&Visible,original:&[usize],f
         assert_eq!(b.after_lookahead,BreakState::default());
         assert!(job.inject(0,b.byte.try_into().unwrap(),b.kind as u32).unwrap());
     }
-    while job.restore(0).unwrap()==1 {checkpoint().await;}
+    loop {match job.restore(0).unwrap(){0=>break,1=>checkpoint().await,_=>panic!("restore refused")}}
     Restored{breaks:export(&mut job),cells_read:job.reads(0).unwrap() as usize}
 }

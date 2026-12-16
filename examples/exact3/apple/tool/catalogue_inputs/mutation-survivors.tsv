@@ -1,5 +1,13 @@
 file	line	change	reason
-jobs.lsrk	22	> to >=	At equality n and cores have the same value.
+jobs.lsrk	22	> to >=	At equality the clamp returns cores and the fallthrough returns n, which is the same value.
 archive.lsrk	133	< to <=	Index 31 is set to level 3 unconditionally on the following line.
 storage.lsrk	167	path.start>bytes.len or path.length>bytes.len-path.start to false	The penultimate key is made locally from start=bytes.len and length=bytes.len-start after successful append. The only remaining operation can append the canonical key or return early. Neither field comes from a caller and the arena never shrinks.
 projection.lsrk	41	count<0 to false	Only a parsed 16-word table node with successful at_lock_project_package reaches this render. base_toml_render returns a negative value only for a truncated node or a non-table document. A short destination returns a nonnegative required size.
+command.lsrk	14	>= to >	Only outcomes 1 and 2 reach this point. Both contain nonempty literal diagnostic text, so the writer returns a positive or negated positive length, never zero.
+command.lsrk	14	0 to 1	For both failure classes size is a nonzero signed diagnostic length. Testing size >= 1 and size >= 0 has the same result.
+loader.lsrk	27	a==0 to false	The root part b is nonzero here. An exhausted path part a has length zero, so the following length comparison rejects it against any nonempty root part.
+loader.lsrk	73	ends[0]==0 to true	With strip set, the first component is equal to itself and is skipped. The sole survivor index therefore cannot be zero.
+scope.lsrk	14	false to true	The first matching root unconditionally assigns apple before the variable is read. No match returns immediately.
+scope.lsrk	15	false to true	The first matching root unconditionally assigns exact before the variable is read. No match returns immediately.
+schedule.lsrk	48	< to <=	At equality jobs and the representable group count have the same value. Both paths return count.
+graph.lsrk	72	slot>=capacity to false	The table has 2*n+1 buckets and at most n occupied buckets. A linear probe must encounter an empty bucket or a matching key before exhaustion. A zero capacity is rejected before insertion.

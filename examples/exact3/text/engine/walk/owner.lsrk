@@ -1,0 +1,163 @@
+// One immutable prepared projection per invocation. A new session owns
+// slot zero. The Rust producer lends compact values only while loading.
+from "flow.lsrk" import TeFlowSlot, te_slot, te_slots_append, te_slots_at
+from "columns.lsrk" import TeCellColumn, te_column_find
+from "mapped_sources.lsrk" import te_mapped_column_push
+from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
+from "prepared_refs.lsrk" import TeCoreLease, te_core_publish, te_core_acquire, te_core_drop
+from "safety.lsrk" import TeRunSafety, TeSafetyWord, te_word_append, te_safety, te_safety_at
+from "visitor.lsrk" import TeWalkVisit, TeVisitedRange, te_walk_open, te_visit_line
+from "shape_wait.lsrk" import TeShapeWait, te_wait_new, te_wait_reply, te_wait_cancel
+from "prepared.lsrk" import te_filter_break
+from "ends.lsrk" import TeEndCursor, te_end_open, te_end_read, te_end_tick
+from "paint_state.lsrk" import TePaintTrim, te_paint_trim, te_paint_take, te_paint_cancel
+
+// SafeBits is indexed by logical cluster, including on RTL runs.
+// The producer lends either its distinct clusters or projected glyph keys.
+fn te_walk_safe(words: Arena[TeSafetyWord], row: TeRunSafety, keys: Slice[u32], byte, first, end: u32) -> bool:
+	if byte==first or byte==end: return true
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if keys[mid]<byte: lo=mid+1
+		else: hi=mid
+	return lo<keys.len and keys[lo]==byte and te_safety_at(words:, row:, idx: as_u64(lo))
+
+owner TeWalkOwner:
+	cells: Arena[TeFlowSlot]=arena_new(0)
+	columns: Arena[TeCellColumn]=arena_new(0)
+	breaks: Arena[TeBreakEntry]=arena_new(0)
+	cores: Arena[TeCoreLease]=arena_new(0)
+	visited: Arena[TeVisitedRange]=arena_new(0)
+	visit: TeWalkVisit=TeWalkVisit(cell: 0, count: 0, width: 0, estimated: 0, mode: 0)
+	wait: TeShapeWait=TeShapeWait(ticket: 0, action: 0, reply: 0, phase: 3)
+	height: i32=0
+	size: u32=0
+	stage: u32=0
+
+	fn cell(byte, limit, packed, first, last, style: u32) -> bool:
+		if stage!=0: return false
+		let row=TeCellColumn(byte:, limit:, source_start: first, source_end: last, style:)
+		if not te_mapped_column_push(edit rows: columns, row:) or not te_slots_append(edit rows: cells, byte:, packed:):
+			stage=3
+			return false
+		size=limit
+		return true
+
+	fn point(byte, kind: u32) -> bool:
+		if stage!=0 or kind>3 or byte>size: return false
+		return te_break_store(edit rows: breaks, byte: as_u64(byte), kind:, lookahead: 0xffffffff, restart: 0xffffffff)
+
+	fn open(n, bytes, count, start, mode: u32) -> bool:
+		if stage!=0 or n!=cells.len or bytes!=size or count!=breaks.len or start>=n or mode>3: return false
+		if not te_core_publish(edit rows: cores, core: 0): return false
+		if te_core_acquire(edit rows: cores, slot: 0)!=0: return false
+		visit=te_walk_open(mode==2)
+		visit.cell=start
+		stage=1
+		return true
+
+	// Requests with two offsets use a and b in source order. Only the
+	// filter request reads the style flags, one byte per paragraph style.
+	fn read(phase, a, b, filter: u32, styles: Slice[u8], edit dst: Slice[u32]) -> bool:
+		if stage!=1 or dst.len!=3: return false
+		if phase==TE_WALK_HINT or phase==TE_WALK_SEARCH or phase==TE_WALK_BREAK or phase==TE_WALK_WINNER:
+			if a>=breaks.len: return false
+			let entry=breaks.at(a)
+			if phase==TE_WALK_HINT or phase==TE_WALK_SEARCH:
+				dst[0]=entry.byte
+				if phase==TE_WALK_HINT:
+					let pos=te_break_lower(rows: breaks, byte: as_u64(entry.byte))
+					if pos>0: dst[1]=breaks.at(pos-1).byte
+				return true
+			var flags: u8=0
+			if filter==2 and entry.kind==2:
+				let last=te_column_find(rows: columns, byte: as_u64(entry.byte))
+				if last==0: return false
+				let style=columns.at(last-1).style
+				if style>=styles.len: return false
+				flags=styles[style]
+			let kind=te_filter_break(kind: entry.kind, filter:, anywhere: (flags&1)!=0, break_word: (flags&2)!=0)
+			if kind!=4: dst[0]=entry.byte
+			dst[1]=kind
+			return true
+		if phase==TE_WALK_SOURCE:
+			if a>=b or b>columns.len: return false
+			dst[0]=columns.at(a).byte
+			dst[1]=columns.at(a).source_start
+			dst[2]=columns.at(b-1).source_end
+			return true
+		if phase==TE_WALK_INDEX:
+			dst[0]=te_column_find(rows: columns, byte: as_u64(a))
+			dst[1]=te_column_find(rows: columns, byte: as_u64(b))
+			return true
+		if phase!=TE_WALK_BEGIN and phase!=TE_WALK_OFFSET and phase!=TE_WALK_NEWLINE and phase!=TE_WALK_BOUNDARY: return false
+		dst[0]=size
+		if a<cells.len: dst[0]=te_slots_at(rows: cells, index: a).byte
+		if phase==TE_WALK_BOUNDARY:
+			dst[1]=size
+			if b<cells.len: dst[1]=te_slots_at(rows: cells, index: b).byte
+		return true
+
+	// The prepared plain-prefix header excludes positions, places and
+	// discretionary hyphens. The cursor still owns the final fit bound.
+	fn trim(start, end, leading, trailing: u32, edit dst: Slice[u32]) -> bool:
+		if stage!=1 or start>end or end>cells.len or leading<start or trailing>end or dst.len!=2: return false
+		var first=leading
+		if first>end: first=end
+		var fit=trailing
+		if fit<first: fit=first
+		var paint=te_paint_trim(first:, end:)
+		var cursor=te_end_open(start:, first:, fit:, end:, placed: false, positions: false, soft: false, paragraph: end==cells.len)
+		while cursor.phase!=3:
+			let ask=te_end_read(cursor)
+			var row=te_slot(index: 0, byte: 0, packed: 0)
+			if ask>0: row=te_slots_at(rows: cells, index: ask-1)
+			if te_end_tick(edit s: cursor, row:, trimmed: 0)<0:
+				let cancelled=te_paint_cancel(edit job: paint)
+				return false
+		if not te_paint_take(edit job: paint, cursor:): return false
+		dst[0]=paint.first
+		dst[1]=paint.fit
+		return true
+
+	fn safe(run, tag: u32, bits: u64, heap: Slice[u64], keys: Slice[u32], byte, first, end: u32) -> i32:
+		if stage!=1 or tag>3: return -1
+		var words: Arena[TeSafetyWord]=arena_new(0)
+		for i in 0..<heap.len:
+			if not te_word_append(edit words:, bits: heap[i]): return -1
+		let row=te_safety(run:, tag:, inline_bits: bits, first: 0, count: heap.len)
+		return as_i32(te_walk_safe(words:, row:, keys:, byte:, first:, end:))
+
+	// One pending refit per start. The shaper owns the actual payload.
+	fn refit(start, phase, reply: u32) -> i32:
+		if stage!=1 or start!=visit.cell or start>=cells.len: return -1
+		if phase==TE_WALK_JOB:
+			if wait.phase==0 or (wait.phase==2 and wait.ticket==start): return -1
+			wait=te_wait_new(ticket: start, action: 1)
+		else if phase!=TE_WALK_POLL or wait.phase!=0: return -1
+		if reply==1: return 1
+		if reply==2 and te_wait_cancel(edit job: wait): return 2
+		if reply!=0 or not te_wait_reply(edit job: wait, ticket: start, reply: start): return -1
+		return 0
+
+	fn deliver(first, next: u32, used, dy: i32, exact: bool) -> bool:
+		if stage!=1 or next>cells.len or wait.phase==0: return false
+		let id=visit.count
+		if not te_visit_line(edit walk: visit, edit rows: visited, id:, start: first, next:, used:, exact:): return false
+		height=lu_add(a: height, b: dy)
+		return true
+
+	fn close(cancelled: bool, edit dst: Slice[u32]) -> bool:
+		if stage!=1 or dst.len!=5: return false
+		if wait.phase==0 and (not cancelled or not te_wait_cancel(edit job: wait)): return false
+		if te_core_drop(edit rows: cores, slot: 0, owner: false)!=1: return false
+		if te_core_drop(edit rows: cores, slot: 0, owner: true)!=2: return false
+		stage=2
+		dst[0]=visit.cell
+		dst[1]=visit.count
+		dst[2]=as_u32(visit.width)
+		dst[3]=as_u32(height)
+		dst[4]=visit.estimated
+		return true

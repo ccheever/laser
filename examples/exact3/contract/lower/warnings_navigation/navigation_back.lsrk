@@ -16,11 +16,15 @@ fn cl_warnings_navigation_back(w: Slice[u32], t: Slice[u8], root:u32, edit d: Sl
         if id!=0:
           if w[id]!=30 or cl_wn_same(w:, t:, a:id, b:name): return 0
           if not ambiguous:
-            let step=cs_suggestion_step(name:t.tail(w[name+3]).take(w[name+4]), word:t.tail(w[id+3]).take(w[id+4]), previous:t.tail(w[near+3]).take(w[near+4]), second:pass==1, have:near!=0, done:false)
-            if step==1: near=id
-            if step==2:
-              near=0
-              ambiguous=true
+            let wanted=t.tail(w[name+3]).take(w[name+4])
+            let word=t.tail(w[id+3]).take(w[id+4])
+            var fits=cs_tree_case_eq(a:word, b:wanted)
+            if pass==1: fits=cs_one_spelling_edit(a:wanted, b:word)
+            if fits:
+              if near!=0 and not cl_wn_same(w:, t:, a:near, b:id):
+                near=0
+                ambiguous=true
+              else: near=id
         let tid=cl_wn_get(w:, t:, i:i, key:b"testId")
         if w[tid]==30 and cl_wn_same(w:, t:, a:tid, b:name): test=true
       i+=12

@@ -27,3 +27,5 @@ seed	not parent_only	parent_only
 marker	fresh or republished	fresh and republished
 judge	early!=removing	early==removing
 directory	directory and	directory or
+unnamed	if not present: return 1	if not present: return 2
+reserved	b".stage"): return 2	b".stage"): return 0

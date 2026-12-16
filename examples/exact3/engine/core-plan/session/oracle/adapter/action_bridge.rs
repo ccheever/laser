@@ -17,13 +17,14 @@ pub(super) fn scalar_action(
             _ => (2,0),
         }
     }
-    let mut tags = [0u8;768];
-    let mut initial = [0u64; 256];
-    let mut args = [0u64; 512];
     let n = plan.slots.len();
-    if n == 0 || n > initial.len() || params.len() + action.writes.len as usize > args.len() {
+    let writes_len = action.writes.len as usize;
+    if !native::ffi::cp_session_projection(n as u64, params.len() as u64, writes_len as u64).unwrap() {
         return false;
     }
+    let mut tags = vec![0u8;n+params.len()];
+    let mut initial = vec![0u64;n];
+    let mut args = vec![0u64;params.len()+writes_len];
     for (i, bits) in initial[..n].iter_mut().enumerate() {
         let slot = &state.graph.slots[i];
         (tags[i], *bits) = if slot.cell.is_none() { (2,0) } else { project(&slot.value) };
@@ -46,17 +47,13 @@ pub(super) fn scalar_action(
         plan.actions.len() as u64,
         action.params.len.into(),
         params.len() as u64,
+        0,
     ];
     let mut stores = [0u64; 768];
-    let tags = &tags[..n+params.len()];
-    let mixed = tags.iter().any(|&tag| tag != 0);
-    let status = if mixed {
-        native::ffi::cp_session_scalars(plan.code(action.body), tags, &initial[..n],
-                                       &args[..used], &mut msg, &mut stores)
-    } else {
-        native::ffi::cp_session_intents(plan.code(action.body), &initial[..n],
-                                       &args[..used], &mut msg, &mut stores)
-    }.unwrap();
+    let status = native::ffi::cp_session_projected(
+        plan.code(action.body), &tags, &initial, &args, &mut msg, &mut stores,
+    ).unwrap();
+    let mixed = msg[4]!=0;
     if status != 0 {
         return false;
     }
@@ -81,42 +78,44 @@ pub(super) fn scalar_action(
     true
 }
 
-// K retains primitives and bounded plan values. It controls the position and lifetime
+// K retains primitives and live plan values. It controls the position and lifetime
 // of each loan in the public view.
 #[cfg(not(exact_core_no_std))]
 impl Port {
-    pub(super) fn set_direct(&self, slot: super::SlotsId, value: &super::Value)
-        -> (usize, core::cell::OnceCell<super::Value>) {
+    pub(super) fn set_direct(&self, writes: &[(super::SlotsId,super::Value)],
+                             state: Option<&mut super::State>) {
         use super::Value;
-        let (kind, bits) = match value {
-            Value::Number(x) => (1, x.to_bits()),
-            Value::Bool(v) => (2, u64::from(*v)),
-            Value::Unit => (3, 0),
-            Value::Option(None) => (4, 0),
-            _ => (0, 0),
-        };
-        let mut msg = [0; 10];
-        msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
         let mut bytes=Vec::new();
-        let mut pooled=false;
-        if kind==0 && pack_loan(Loan::Node(value), &mut bytes, 65536) {
-            let code=self.0.borrow_mut().send(0,118,&bytes,&[],&mut msg).unwrap();
-            match code {
-                0=>pooled=true,
-                12=>(), // The persisted plan format refuses nonfinite children.
-                _=>panic!("pending payload status {code}"),
+        let mut pairs=Vec::with_capacity(writes.len()*2);
+        for (slot,value) in writes {
+            let (kind, bits) = match value {
+                Value::Number(x) => (1u64, x.to_bits()),
+                Value::Bool(v) => (2, u64::from(*v)),
+                Value::Unit => (3, 0),
+                Value::Option(None) => (4, 0),
+                _ => {
+                    let start=bytes.len();
+                    assert!(pack_nodes(Loan::Node(value), &mut bytes, u32::MAX as usize-start, true));
+                    (5,(bytes.len()-start) as u64)
+                }
+            };
+            pairs.extend([(kind<<32)|u64::from(slot.0),bits]);
+        }
+        let mut msg=vec![0;writes.len()+1];
+        assert_eq!(self.0.borrow_mut().send(0,229,&bytes,&pairs,&mut msg).unwrap(),0);
+        let trace=std::env::var_os("CP_TRACE_NUMBERS").is_some();
+        let mut state=state;
+        for (i,&update) in msg[1..1+msg[0] as usize].iter().enumerate() {
+            let pending=&mut state.as_mut().unwrap().pending_direct_slots;
+            let at=update as u32 as usize;
+            if trace { std::eprintln!("K direct {} at {at}",writes[i].0.0); }
+            let view=core::cell::OnceCell::new();
+            match update>>32 {
+                1=>{assert_eq!(at,pending.len()); pending.push(view);}
+                0=>pending[at]=view,
+                _=>unreachable!(),
             }
         }
-        if !pooled {
-            msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
-            assert_eq!(self.call(116, &mut msg), 0);
-        }
-        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-            std::eprintln!("K direct {} at {}", slot.0, msg[0]);
-        }
-        let view = core::cell::OnceCell::new();
-        if kind==0 && !pooled { let _ = view.set(value.clone()); }
-        (msg[0] as usize, view)
     }
 
     fn pending_payload(&self, id: u32, borrow: bool) -> super::Value {
@@ -125,7 +124,7 @@ impl Port {
             words[0]=id.into();
             assert_eq!(self.0.borrow_mut().send(0,119,&[],&[],&mut words).unwrap(),0);
             let len=words[0] as usize;
-            assert!(len>0 && len<=65536);
+            assert!(len>0 && len<=u32::MAX as usize);
             if len>(words.len()-1)*8 {
                 words.resize(1+len.div_ceil(8),0);
                 continue;
@@ -135,12 +134,11 @@ impl Port {
                 let purpose=if borrow {"borrowed"} else {"payload"};
                 std::eprintln!("K {purpose} {id} {bytes:?}");
             }
-            return super::Value::from_bytes(&bytes).unwrap();
+            return runtime_view(&bytes);
         }
     }
 
-    // Only exceptional loans use the borrowed view here. K
-    // returns primitives with their exact bits, including signed zero.
+    // K returns primitives with their exact bits, including signed zero.
     pub(super) fn prepend_direct(
         &self, view: &[core::cell::OnceCell<super::Value>], writes: &mut Vec<(super::SlotsId, super::Value)>,
     ) {
@@ -153,9 +151,9 @@ impl Port {
             std::eprintln!("K prefix {words:?}");
         }
         let mut merged = Vec::with_capacity(view.len() + writes.len());
-        for (i, row) in words[1..].chunks_exact(2).enumerate() {
+        for row in words[1..].chunks_exact(2) {
             let v = match row[0]>>32 {
-                0 => view[i].get().unwrap().clone(),
+                0 => unreachable!(),
                 1 => Value::Number(f64::from_bits(row[1])),
                 2 => Value::Bool(row[1] != 0),
                 3 => Value::Unit,
@@ -188,7 +186,7 @@ impl Port {
             3 => Value::Unit,
             4 => Value::Option(None),
             5 => self.pending_payload(id.0, true),
-            _ => unreachable!("missing exceptional loan"),
+            _ => unreachable!("missing pending value"),
         }))
     }
 }
@@ -236,14 +234,65 @@ enum Loan<'a> {
     Literal(&'a str),
 }
 
-fn pack_loan<'a>(mut loan:Loan<'a>, dst:&mut Vec<u8>, limit:usize) -> bool {
+pub(super) fn live_bytes(value:&super::Value)->Vec<u8> {
+    let mut bytes=Vec::new();
+    assert!(pack_nodes(Loan::Node(value), &mut bytes, u32::MAX as usize, true));
+    bytes
+}
+
+fn pack_loan(loan:Loan<'_>, dst:&mut Vec<u8>, limit:usize) -> bool {
+    pack_nodes(loan, dst, limit, false)
+}
+
+// The host supplies typed constructors for K's postorder instructions.
+fn runtime_view(bytes:&[u8])->super::Value {
     use super::Value;
-    let mut parents=[None;32];
-    let mut cursor=[0u64;35];
+    let mut dst=vec![0;32];
+    let len=native::ffi::cp_session_runtime_view(bytes,&mut dst).unwrap() as usize;
+    assert_ne!(len,0);
+    if len>dst.len() {
+        dst.resize(len,0);
+        assert_eq!(native::ffi::cp_session_runtime_view(bytes,&mut dst).unwrap() as usize,len);
+    }
+    let mut built=Vec::new();
+    for row in dst[..len].chunks_exact(2) {
+        let bits=row[1];
+        let value=match row[0] {
+            1=>Value::Number(f64::from_bits(bits)),
+            2=>Value::Bool(bits!=0),
+            3=>{
+                let at=(bits>>32) as usize;
+                Value::str(core::str::from_utf8(&bytes[at..at+bits as u32 as usize]).unwrap())
+            }
+            4=>Value::Unit,
+            5=>Value::NONE,
+            6=>Value::some(built.pop().unwrap()),
+            7=>Value::list(built.split_off(built.len()-bits as usize)),
+            8=>Value::record(built.split_off(built.len()-bits as usize)),
+            _=>unreachable!(),
+        };
+        built.push(value);
+    }
+    assert_eq!(built.len(),1);
+    built.pop().unwrap()
+}
+
+fn pack_nodes(mut loan:Loan<'_>, dst:&mut Vec<u8>, limit:usize, live:bool) -> bool {
+    use super::Value;
+    // Keep ordinary trees on the stack. A deeper live loan
+    // grows only when the writer requests another parent frame.
+    let mut inline=[None;66];
+    let mut walk=[0u64;69];
+    let mut grown:Option<(Vec<Option<Loan<'_>>>,Vec<u64>)>=None;
     let start=dst.len();
     let mut space=limit.min(64);
     dst.resize(start+space,0);
     loop {
+        let (parents,cursor)=match grown.as_mut() {
+            Some((parents,cursor))=>(parents.as_mut_slice(),cursor.as_mut_slice()),
+            None if live=>(&mut inline[..],&mut walk[..]),
+            None=>(&mut inline[..32],&mut walk[..35]),
+        };
         let mut text:&[u8]=&[];
         let (tag,bits)=match loan {
             Loan::Arguments(items)=>(6,items.len() as u64),
@@ -260,7 +309,21 @@ fn pack_loan<'a>(mut loan:Loan<'a>, dst:&mut Vec<u8>, limit:usize) -> bool {
             },
         };
         parents[cursor[1] as usize]=Some(loan);
-        match native::ffi::cp_session_pack_value(tag,bits,text,&mut dst[start..],&mut cursor).unwrap() {
+        let last=cursor.len()-1;
+        let result=if live {
+            native::ffi::cp_session_pack_live(tag,bits,text,&mut dst[start..],cursor)
+        } else {
+            native::ffi::cp_session_pack_value(tag,bits,text,&mut dst[start..],cursor)
+        };
+        match result.unwrap() {
+            7 if live=>{
+                let width=parents.len()*2;
+                let mut next=vec![None;width];
+                let mut frames=vec![0;width+3];
+                next[..parents.len()].copy_from_slice(parents);
+                frames[..cursor.len()].copy_from_slice(cursor);
+                grown=Some((next,frames));
+            }
             0=>{
                 dst.truncate(start+cursor[0] as usize);
                 return true;
@@ -274,8 +337,8 @@ fn pack_loan<'a>(mut loan:Loan<'a>, dst:&mut Vec<u8>, limit:usize) -> bool {
                     _=>unreachable!(),
                 });
             }
-            6 if cursor[34]>space as u64 && cursor[34]<=limit as u64=>{
-                space=limit.min((space*2).max(cursor[34] as usize));
+            6 if cursor[last]>space as u64 && cursor[last]<=limit as u64=>{
+                space=limit.min(space.saturating_mul(2).max(cursor[last] as usize));
                 dst.resize(start+space,0);
             }
             _=>{
@@ -294,9 +357,14 @@ pub(super) fn value_action(
     use super::{SlotsId,Value};
     let row=&plan.actions[id.0 as usize];
     let code=plan.code(row.body);
-    let mut keys=[0u64;768];
     let mut used=row.writes.len as usize;
-    if used>256 {return false;}
+    if used>u32::MAX as usize-512 {return false;}
+    let mut inline=[0u64;768];
+    let mut extended;
+    let keys=if used+512<=inline.len() {&mut inline[..]} else {
+        extended=vec![0u64;used+512];
+        &mut extended[..]
+    };
     state.session_port.as_ref().unwrap().declaration_page(id, &mut keys[..used]);
     let mut input=Vec::new();
     let mut stores=[0;768];
@@ -363,8 +431,9 @@ pub(super) fn value_action(
                 // Keep the original Rc children and their row identities.
                 source.clone()
             } else {
-                let Ok(value)=Value::from_bytes(&output[begin..end]) else {return false};
-                value
+                let wire=&output[begin..end];
+                if !native::ffi::cp_session_restore(wire).unwrap() {return false;}
+                runtime_view(wire)
             };
             if entry[0]>>63!=0 {
                 let name=(entry[0]>>16) as u32;

@@ -14,10 +14,12 @@ import check
 import compiler_guard
 import drivers
 import integration
+import hook_vectors
 import mutations
 import plan
 import platforms
 import replay
+import targets
 from adapter import answers
 
 group = Path("controls")
@@ -67,18 +69,11 @@ def both(name, source, tests, count):
 
 
 def portable(source):
-    extra = [json.loads(line) for line in fixtures.read_text().splitlines()]
-    rows = replay.inputs() + extra
-    tests = replay.replay(rows) + (group / "oracle/limits.lsrk").read_text()
-    cases = both("replay", source, tests, len(rows) + 1)
-    count, typed = plan.fixtures()
-    for row in extra:
-        wire = b"".join(bytes([event]) + bytes(12) for event in row["events"])
-        typed += f"\npub fn test_at_plan_{count}() -> bool:\n"
-        typed += f"\treturn at_plan_fixture(wire: {replay.literal(wire)}, expected: {str(row['commit']).lower()})\n"
-        count += 1
+    checks, tests = hook_vectors.hooks()
+    cases = both("replay", source, tests, checks)
+    count, typed = hook_vectors.tables()
     tables = both("tables", plan.program(), typed, count)
-    return dict(vectors=len(rows), cases=cases, borrowed_and_materialized=tables), tests
+    return dict(vectors=checks - 1, cases=cases, borrowed_and_materialized=tables), tests
 
 
 def inventory():
@@ -88,10 +83,24 @@ def inventory():
     if sorted(paths) != sorted(row["rust_path"] for row in rows):
         raise ValueError("coverage differs from controls assignment")
     for row in rows:
+        for item in row["k_paths"].split():
+            path = (group / item).resolve()
+            path.relative_to(Path.cwd())
+            if not path.is_file():
+                raise ValueError(f"missing K source {item} for {row['rust_path']}")
         rust = Path(os.environ["RUST_TREE"]) / row["rust_path"]
         if len(rust.read_bytes().splitlines()) != int(row["rust_lines"]):
             raise ValueError(rust)
-    return dict(files=len(rows), lines=sum(int(row["rust_lines"]) for row in rows))
+    table = check.inventory.coverage_path("controls")
+    if table != group / "coverage.csv":
+        raise ValueError(f"lead selected {table}")
+    root = Path("coverage.csv")
+    duplicates = []
+    if root.exists():
+        duplicates = [r["rust_path"] for r in csv.DictReader(root.read_text().splitlines())
+                      if r["rust_path"] in paths]
+    return dict(files=len(rows), lines=sum(int(row["rust_lines"]) for row in rows),
+                selected=str(table), duplicate_parent_rows=duplicates)
 
 
 def main():
@@ -114,12 +123,13 @@ def main():
         drivers.gestures(both, False)
         compiler_guard.verify(identity)
         return
-    report = dict(**identity, exact3_pin=os.environ["EXACT3_PIN"], host=platform.platform(),
+    target = targets.rust_os()
+    report = dict(**identity, target_os=target, exact3_pin=os.environ["EXACT3_PIN"], host=platform.platform(),
                   rustc=check.run(["rustc", "--version"]).strip(), inventory=inventory(), dependencies=deps,
                   rung1=build, rung2=result, rung3=dict(claimed=False))
     try:
         result["rust"] = harvest()
-        result["s2"] = drivers.textarea(both, True)
+        result["s2"] = drivers.textarea(both, True, target)
         result["gestures"] = drivers.gestures(both, True)
         directed = mutations.directed(source, tests)
         result["seeds"] = directed["refused"]
@@ -128,7 +138,7 @@ def main():
         result["survey"] = mutations.survey()
         result["answer_checks"] = answers.verify(source)
         result["platforms"] = platforms.probe()
-        report["rung3"] = integration.integrate()
+        report["rung3"] = integration.integrate(target)
         compiler_guard.verify(identity)
     except Exception as exc:
         report["error"] = str(exc).replace(str(work), "$AT_WORK")

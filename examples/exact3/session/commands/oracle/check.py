@@ -1,9 +1,9 @@
 import os, platform, json, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
-from render import replay
+from rows import replay
 
 mode=sys.argv[1] if len(sys.argv)>1 else "all"
-if mode not in ("all","record","capture","portable","replay","k-only","bench","suffix","generated","probes"):
+if mode not in ("all","record","capture","portable","replay","k-only","bench","suffix","generated","probes","quick"):
     raise SystemExit("unknown commands check mode")
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(parents=True,exist_ok=True)
@@ -116,18 +116,32 @@ def main():
         print(report["bench"])
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
-    if mode in ("all","record","generated","portable"):
+    if mode in ("all","record","generated","portable","quick"):
         source=Path("oracle/vectors.rs").read_text().replace("fn main(){","fn main(){ generated(); return;")
+        from adapter.install import project
+        code=project((tree/"session/src/cli.rs").read_text())
+        bridge=code[code.index("fn record(id:"):code.index("fn app(")]
+        bridge+=Path("oracle/adapter/projections.rs").read_text()+Path("oracle/adapter/time.rs").read_text()
+        bridge+=code[code.index("fn first_refusal("):code.index("fn work_ids(")]
+        (work/"row_bridge.rs").write_text(bridge)
+        shutil.copyfile("oracle/row_inputs.rs",work/"row_inputs.rs")
         (work/"generated.rs").write_text(source+"\n"+Path("oracle/generated.rs").read_text())
         run(*args,"generated.rs","-Lnative=.","-lstatic=commands","-Aunreachable_code")
-        report["generated"]=json.loads(run("./generated"))
+        report["generated"]=json.loads(run("./generated","2000" if mode=="quick" else "1000000"))
         print(report["generated"],flush=True)
         if mode=="generated": return
-    if mode in ("all","record","probes","portable"):
+    if mode in ("all","record","probes","portable","quick"):
         from adapter.probes import control
         report["controls"]=control(work,tree,run)
         print(len(report["controls"]["entries"]),"binding controls passed",flush=True)
         if mode=="probes": return
+    if mode=="quick" and os.environ.get("SES_CLI_LINK")=="1":
+        from adapter.install import install
+        copy=work/"session-quick"
+        shutil.copytree(tree,copy,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+        install(copy,work)
+        os.environ["CARGO_PROFILE_DEV_DEBUG"]="0"
+        run("cargo","build","--offline","--locked","-p","exact-session",cwd=copy)
     tests=replay()
     (work/"suite.lsrk").write_text(body+"\n"+tests)
     d=json.loads(run(laser,"test","suite.lsrk","--pilot-fuel","50000000","--json"))
@@ -142,12 +156,14 @@ def main():
     report[phase]["wasm"]=wasm
     print(report[phase],flush=True)
     if mode in ("all","record","portable"):
-        from mutate import sweep
+        from sweep import sweep
         changes=report["mutations"]=sweep()
         refused=sum(r["refused"] for r in changes.values())
         sampled=sum(r["sampled"] for r in changes.values())
-        assert refused==sampled>0
-        print(refused,"mutations rejected",flush=True)
+        from equivalence import equivalents
+        reviewed=report["equivalent_mutations"]=equivalents(changes)
+        assert refused+len(reviewed)==sampled>0
+        print(refused,"mutations rejected,",len(reviewed),"equivalent",flush=True)
         if mode=="portable":
             (target/"commands-portable.json").write_text(json.dumps(report,indent=2)+"\n")
             return

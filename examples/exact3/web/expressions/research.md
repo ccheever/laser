@@ -428,3 +428,51 @@ The repository gate exceeded 60 seconds. All four component runs
 passed independently, including 22 cap tests and 2,371 references
 across 337 documents. [The check log](oracle/check-parts.txt) and
 [the generated evidence](evidence.json) retain the failing exits.
+
+## Second audit on the integrated tree at 31a620780c
+
+The compiler is 3214567e. The first peer validation stopped at the
+missing NumAction definition in vendor/num/records.lsrk. After copying
+the owner's file, the check compared all six base files and sixteen
+other dependencies, including the extracted number parser. The Linux
+build now includes the window writer and ordinary map spans. Each
+target had 1,565 approved sites and 683 residual checks standalone.
+The joined results rose to 7,068 and 3,691. The fixed replay passed
+1,267 tests on each arm. The joined paint replay passed 184 cases and
+one peer test. The Wasm artifacts passed 3,009 and 3,547 calls.
+
+The reference now provides 1,253 vectors. The 26 additions exercise
+script insertion and its panic boundary, shifting lexical frames,
+invalid policy identifiers and status reads. The original case for
+the final legal stdlib id comes from the existing policy enumeration.
+On the 21 insertion and outer-read tests, the unchanged code passed,
+the N4 mutant failed one and the N8 mutant failed six on all three
+arms. These tests would previously have required Wasm to detect the
+changes.
+
+The generated Rust run compared one million inputs for each of twenty
+entries. All one million scripts used the nonempty definitions from a
+plan requiring Parsed. The eight-by-three matrix counts the generated
+leaf and the extra wrappers. Wire tags are counted separately after
+unwrapping one Some. For example, two wrappers on a number give tag 7.
+The number payload is a random bit pattern including both NaN signs.
+The exact returned string is the reference. The turn comparison had
+152,335 successes and 847,665 refusals. All 47 independent bypasses
+were detected. All 21 focused cases reached K with 58,434 calls,
+including 762 outer reads and 426 policy queries. Ordinary map spans
+and stepped calls have separate reference probes. These two bindings
+had no hits in the 21-test trace.
+
+The K window writer never accepts an incomplete hook at the end of a
+nonfinal slice. The adapter presents its remaining bytes again at the
+start of the next window. K counts matches across windows. A second
+hit or a missing final match discards the accumulated bytes. The script
+writer chooses prefix, provider order and suffix with a field cursor.
+The host splits only at UTF-8 boundaries. In a separate native run,
+2,308 comparisons passed across 35-, 48-, 63- and 128-byte windows.
+The default controls also cross the 1 MiB production window. I did
+not allocate a single 4 GiB string.
+
+The paired 500-rewrite benchmark recorded medians of 18.36 ms for K
+and 0.95 ms for Rust with 12,164 KiB combined Linux peak RSS. This
+measurement includes active builds on the shared machine.

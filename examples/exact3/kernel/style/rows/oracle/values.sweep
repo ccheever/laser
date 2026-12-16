@@ -1,0 +1,42 @@
+1103ef4bf58fe5a55a57fb0a3eb95104363fbb2d27665082ba6d84f344e5ddad
+file	line	class	was	became	result	seconds	source
+values.lsrk	8	1	!=	==	refused	5	if v.tag!=0 and v.tag!=2: return 0xffffffffffffffff
+values.lsrk	8	1	and	or	refused	4	if v.tag!=0 and v.tag!=2: return 0xffffffffffffffff
+values.lsrk	8	1	!=	==	refused	5	if v.tag!=0 and v.tag!=2: return 0xffffffffffffffff
+values.lsrk	21	1	id==94	true	refused	4	if id==94:
+values.lsrk	25	1	or	and	refused	3	if s.len<2 or not s.eq_at(s.len-2,b"px"): return 4294967296
+values.lsrk	25	1	s.len<2 or not s.eq_at(s.len-2,b"px")	false	refused	3	if s.len<2 or not s.eq_at(s.len-2,b"px"): return 4294967296
+values.lsrk	29	1	v.tag!=0	false	refused	5	else if v.tag!=0: return 4294967296
+values.lsrk	29	1	!=	==	refused	4	else if v.tag!=0: return 4294967296
+values.lsrk	30	1	not	(removed)	refused	3	if not ks_rows_single(bits) or f32_from_bits(bits)<0.0: return 4294967296
+values.lsrk	34	1	not	(removed)	refused	3	if not valid or n<0.0: return 8589934592
+values.lsrk	35	1	not valid	false	refused	8	else if not valid: return 12884901888
+values.lsrk	46	1	and	or	refused	5	if v.tag==1 and id==235: return 2
+values.lsrk	48	1	==	!=	refused	4	if v.tag==1:
+values.lsrk	49	1	id==60	false	refused	3	if id==60: return 3
+values.lsrk	65	1	==	!=	refused	5	if v.tag==3:
+values.lsrk	68	1	==	!=	refused	3	if v.tag==0 or v.tag==2:
+values.lsrk	68	1	or	and	refused	4	if v.tag==0 or v.tag==2:
+values.lsrk	68	1	==	!=	refused	5	if v.tag==0 or v.tag==2:
+values.lsrk	83	1	==	!=	refused	3	if step==1:
+values.lsrk	83	1	step==1	false	refused	5	if step==1:
+values.lsrk	89	1	ks_rows_intrinsic(id)	false	refused	4	if ks_rows_intrinsic(id):
+values.lsrk	93	1	sc_ci(a: s,b: b"max-content")	false	refused	3	if sc_ci(a: s,b: b"max-content"): return d
+values.lsrk	95	1	sc_ci(a: s,b: b"fit-content")	true	refused	3	if sc_ci(a: s,b: b"fit-content"): return d
+values.lsrk	95	1	sc_ci(a: s,b: b"fit-content")	false	refused	5	if sc_ci(a: s,b: b"fit-content"): return d
+values.lsrk	118	1	refuses and percent	true	refused	5	if refuses and percent: return 0
+values.lsrk	119	1	not	(removed)	refused	4	if math and not env: return 2
+values.lsrk	126	1	(tag>=3 and tag<=6) or tag==25	true	refused	4	if (tag>=3 and tag<=6) or tag==25: return 4294967296
+values.lsrk	126	1	==	!=	refused	5	if (tag>=3 and tag<=6) or tag==25: return 4294967296
+values.lsrk	128	1	>=	>	refused	3	if tag>=14 and tag<=23:
+values.lsrk	129	1	phase==0	false	refused	3	if phase==0: return 12884901888
+values.lsrk	135	1	phase==2	true	refused	5	if phase==2: return 25769803776
+values.lsrk	136	1	phase==3	true	refused	3	if phase==3: return 30064771072
+values.lsrk	147	1	true	false	refused	5	if tag==0: return true
+values.lsrk	149	1	tag==2	true	refused	4	if tag==2: return f32_from_bits(bits)/100.0<=0.0
+values.lsrk	150	1	==	!=	refused	5	if tag==29: return bits==0
+values.lsrk	156	1	==	!=	refused	9	if tag==0: return v
+values.lsrk	158	1	tag==2	true	refused	4	if tag==2: v.tag=2
+values.lsrk	159	1	==	!=	refused	3	if tag==1 or tag==2: v.bits=f64_to_bits(f32_to_f64(f32_from_bits(bits)))
+values.lsrk	159	1	==	!=	refused	3	if tag==1 or tag==2: v.bits=f64_to_bits(f32_to_f64(f32_from_bits(bits)))
+values.lsrk	159	1	or	and	refused	4	if tag==1 or tag==2: v.bits=f64_to_bits(f32_to_f64(f32_from_bits(bits)))

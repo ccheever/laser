@@ -32,9 +32,13 @@ record through a sibling call. Keep larger arrays in caller storage. Import thos
 and public helpers directly instead of joining their declarations.
 Use scalar and slice interfaces at the external ABI. Shared sums use the numeric tags documented there, in Rust
 declaration order. Private state with invariants stays in its module.
-Join files in dependency order only for private helpers, sums, owner methods and exports requiring a single ABI. Include
-shared declarations once, ahead of those bodies, when joining. Never
-join a second copy of a dependency's types. See [the record import
+Join files in dependency order for private helpers, sums, owner
+methods and exports requiring a single ABI. Keep the certified
+diagnostic reader with its reachable callees. On 3214567e a caller
+cannot certify no_alloc across that import. The lead recorded a
+two-file reproducer under Friction in BLOCKERS.md. Stage each shared
+declaration file once and import it by name. Never join a second
+copy of a dependency's types. See [the record import
 trial](../../../llp/0040.001.000-native-record-imports.rfc.md).
 
 * A table loan is immutable. Bytes 0..3 are reserved. XcliGrammar starts
@@ -103,16 +107,31 @@ for harvesting every case even where a case invokes another group.
 The downstream process check uses exact-session-verify's cli test via
 EXACT_VERIFY_TEST_BINARY. No Cargo package depends directly on exact-cli.
 
+The supplemental transfer file now has 21 records and 86 fields.
+XcliTransferPage and XcliBufferError extend the prior set of 19.
+The original 13 types and all previously published transfers keep
+their layouts.
+See EXPORTS.md for the ownership and lifetime of each result.
+
 ## Combined check
 
 The root check reads GROUPS.tsv in dependency order. Each landed group's
 check runs sequentially in a private workspace. The manual runs through
 the root driver even after a group failure. A failure remains nonzero.
-Use ./check.sh join to exercise shared records and the native and Wasm
-builds without Cargo. For the single binding file, give the group a
+Run `./check.sh build` for the two release builds alone. The driver
+reads each group in table order, stages its imports and joins the
+implementations in a temporary directory. Both the native archive
+and wasm32 module must build with Lean. Missing groups and failed
+verification stop the build. This path runs no probes, tests or
+Cargo commands and leaves the evidence files unchanged.
+
+Use `./check.sh join` to add the shared record and module tests and
+refresh `joined-targets.json`. For the single binding file, give the group a
 join.list of relative K paths in dependency order. Use imports to list
 one provider filename followed by its imported symbols per line. Direct
 imports in K also work for the staged shared and base modules. Absent
 a manifest, the driver tries the top-level K implementation files in
-name order. Keep independent providers in their own modules. The joined
-build records its actual list and pending directories in joined.json.
+name order. Include every top-level group file that declares
+`@export_abi`. The driver rejects missing exports even when the only
+caller is the host. Keep independent providers in their own modules. The full
+check records source paths and group results in joined.json.

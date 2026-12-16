@@ -118,14 +118,9 @@ wide::Holder	storage	kernel/style/src/style/roles/session.rs,kernel/style/src/st
 wide::Keep	storage	kernel/style/src/style/roles/session.rs,kernel/style/src/style/wide/reclaim.rs	780	published
 theme::Entry	payload	kernel/style/src/style/theme.rs,kernel/style/src/style/theme/typeface.rs	757	published
 wide::Table	map	kernel/style/src/style/wide.rs,kernel/style/src/style/wide/reclaim.rs	740	published
-exact_svg_parse::Path	storage	kernel/style/src/clip.rs,kernel/style/src/corner.rs,kernel/style/src/svg/shape.rs	721	open
 border::color_publication	callback	kernel/style/src/style/border.rs,kernel/style/src/style/profiled.rs,kernel/style/src/style/wide.rs	690	published
 control::metric_lookup	callback	kernel/style/src/control.rs,kernel/style/src/style/metrics.rs	656	published
-BasicShape	storage	kernel/style/src/clip.rs,kernel/style/src/shape.rs	651	published
 GlyphShadow	payload	kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	593	published
-effects::Effects	object	kernel/style/src/clip.rs,kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	541	published
-effects::grammar_link	callback	kernel/style/src/clip.rs,kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	541	published
-effects::picker	callback	kernel/style/src/clip.rs,kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	541	published
 Monospace	object	kernel/style/src/mono_text.rs	537	published
 exact_schema::text::Paragraph	payload	kernel/style/src/mono_text.rs	537	open
 exact_schema::text::TextRun	payload	kernel/style/src/mono_text.rs	537	open
@@ -155,9 +150,9 @@ svg::resolve_property	callback	kernel/style/src/svg/length.rs,kernel/style/src/s
 AnimationRange	payload	kernel/style/src/style/finite.rs,kernel/style/src/timeline/range.rs	338	published
 RotateAxis	payload	kernel/style/src/style/space.rs	333	published
 space::Parsers	callback	kernel/style/src/style/space.rs	333	published
-CornerShape	payload	kernel/style/src/corner.rs	325	published
-corner::KEYWORDS	storage	kernel/style/src/corner.rs	325	published
-corner::LINKED	callback	kernel/style/src/corner.rs	325	published
+effects::Effects	object	kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	322	published
+effects::grammar_link	callback	kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	322	published
+effects::picker	callback	kernel/style/src/style/effects.rs,kernel/style/src/svg/filter.rs	322	published
 exact_svg_parse::Affine	payload	kernel/style/src/svg/shape.rs,kernel/style/src/svg/transform.rs	314	open
 SymbolPalette	storage	kernel/style/src/style/symbols.rs,kernel/style/src/style/wide/marks.rs	305	published
 svg::MarkerRef	storage	kernel/style/src/svg/mod.rs	304	published
@@ -176,8 +171,6 @@ decorations::Resolved	storage	kernel/style/src/decorations.rs	260	published
 decorations::Span	payload	kernel/style/src/decorations.rs	260	published
 roles::Installed	storage	kernel/style/src/style/roles/session.rs	257	published
 roles::unbound	callback	kernel/style/src/style/roles/session.rs	257	published
-ClipPath	payload	kernel/style/src/clip.rs	219	published
-ClipPath::commands	storage	kernel/style/src/clip.rs	219	published
 wide::available	callback	kernel/style/src/style/wide.rs	217	published
 backdrop::Parse	callback	kernel/style/src/style/backdrop.rs	215	published
 TimelineName	storage	kernel/style/src/timeline/scroll.rs	214	published
@@ -186,6 +179,7 @@ exact_svg_parse::TransformList	payload	kernel/style/src/style/finite.rs,kernel/s
 svg::TransformOrigin	payload	kernel/style/src/style/finite.rs,kernel/style/src/svg/transform.rs	187	published
 control::Range	payload	kernel/style/src/control.rs	180	published
 control::limit_text_borrow	payload	kernel/style/src/control.rs	180	published
+exact_svg_parse::Path	storage	kernel/style/src/svg/shape.rs	177	open
 exact_svg_parse::ViewBox	payload	kernel/style/src/svg/shape.rs	177	open
 svg::dash_scale	callback	kernel/style/src/svg/shape.rs	177	published
 svg::polyline	storage	kernel/style/src/svg/shape.rs	177	published
@@ -204,3 +198,9 @@ fmt::Arguments	callback	kernel/style/src/lib.rs	66	published
 stderr::lock_and_write	callback	kernel/style/src/lib.rs	66	published
 exact_schema::SnapAlign	payload	kernel/style/src/style/snap.rs	45	open
 StyleProps::typed_equality	callback	kernel/style/src/generated.rs	31	published
+BasicShape	storage		0	adopted
+CornerShape	payload		0	adopted
+corner::KEYWORDS	storage		0	adopted
+corner::LINKED	callback		0	adopted
+ClipPath	payload		0	adopted
+ClipPath::commands	storage		0	adopted

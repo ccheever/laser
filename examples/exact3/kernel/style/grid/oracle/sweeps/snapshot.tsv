@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grid/snapshot.lsrk	11	1	tag==0 or tag>13	false	refused	2	if tag==0 or tag>13: return false
+grid/snapshot.lsrk	14	1	<=	<	refused	2	else if tag<=3 or tag==8 or tag==9:
+grid/snapshot.lsrk	14	1	or	and	refused	2	else if tag<=3 or tag==8 or tag==9:
+grid/snapshot.lsrk	15	1	(value&0x7fffffff)>=0x7f800000	true	refused	2	if (value&0x7fffffff)>=0x7f800000: return false
+grid/snapshot.lsrk	15	1	false	true	refused	2	if (value&0x7fffffff)>=0x7f800000: return false
+grid/snapshot.lsrk	16	1	true	false	refused	2	return true
+grid/snapshot.lsrk	20	1	not finite	true	refused	2	if not finite: return false
+grid/snapshot.lsrk	21	1	or	and	refused	2	return events.len==0 or ks_grid_allowed(events)
+grid/snapshot.lsrk	25	1	as_u32(events[i])==7	true	refused	2	if as_u32(events[i])==7:
+grid/snapshot.lsrk	27	1	key<flags.len and (flags[key]&2)!=0	true	refused	2	if key<flags.len and (flags[key]&2)!=0: return true
+grid/snapshot.lsrk	27	1	true	false	refused	2	if key<flags.len and (flags[key]&2)!=0: return true
+grid/snapshot.lsrk	27	1	<	<=	refused	2	if key<flags.len and (flags[key]&2)!=0: return true
+grid/snapshot.lsrk	39	1	tag==12	false	refused	6	if tag==12: continue
+grid/snapshot.lsrk	40	1	tag==10	true	refused	2	if tag==10:
+grid/snapshot.lsrk	67	1	n>events.len	false	refused	2	if n>events.len: return n
+grid/snapshot.lsrk	74	1	==	!=	refused	2	if tag==8 or tag==9: p=num_bytes(edit dst:,pos: p,s: b"fit-content(")
+grid/snapshot.lsrk	74	1	==	!=	refused	2	if tag==8 or tag==9: p=num_bytes(edit dst:,pos: p,s: b"fit-content(")
+grid/snapshot.lsrk	77	1	tag==3	true	refused	2	else if tag==3: p=num_bytes(edit dst:,pos: p,s: b"fr")
+grid/snapshot.lsrk	79	1	==	!=	refused	2	if tag==8 or tag==9: p=num_byte(edit dst:,pos: p,c: 41)
+grid/snapshot.lsrk	79	1	tag==8 or tag==9	true	refused	2	if tag==8 or tag==9: p=num_byte(edit dst:,pos: p,c: 41)
+grid/snapshot.lsrk	79	1	or	and	refused	2	if tag==8 or tag==9: p=num_byte(edit dst:,pos: p,c: 41)
+grid/snapshot.lsrk	79	1	==	!=	refused	2	if tag==8 or tag==9: p=num_byte(edit dst:,pos: p,c: 41)
+grid/snapshot.lsrk	94	1	==	!=	refused	2	if events.len==0: return num_bytes(edit dst:,pos: 0,s: b"none")
+grid/snapshot.lsrk	101	1	>	>=	refused	6	if tag==0 or tag>13: return 0
+grid/snapshot.lsrk	101	1	==	!=	refused	2	if tag==0 or tag>13: return 0
+grid/snapshot.lsrk	101	1	or	and	refused	2	if tag==0 or tag>13: return 0
+grid/snapshot.lsrk	104	1	!=	==	refused	6	else if prev!=0 and prev!=11 and prev!=10 and tag!=12: p=num_byte(edit dst:,pos: p,c: 32)
+grid/snapshot.lsrk	106	1	value>=spans.len	false	refused	2	if value>=spans.len: return 0
+grid/snapshot.lsrk	109	1	start>data.len or width>data.len-start	false	refused	2	if start>data.len or width>data.len-start: return 0
+grid/snapshot.lsrk	111	1	tag==13	false	refused	6	if tag==13:
+grid/snapshot.lsrk	112	1	prev!=13	false	refused	7	if prev!=13: p=num_byte(edit dst:,pos: p,c: 91)
+grid/snapshot.lsrk	112	1	!=	==	refused	6	if prev!=13: p=num_byte(edit dst:,pos: p,c: 91)
+grid/snapshot.lsrk	116	1	not num_utf8(text)	true	refused	6	if not num_utf8(text): return 0
+grid/snapshot.lsrk	116	1	not num_utf8(text)	false	refused	2	if not num_utf8(text): return 0
+grid/snapshot.lsrk	119	1	tag==12	true	refused	2	else if tag==12: p=num_byte(edit dst:,pos: p,c: 41)
+grid/snapshot.lsrk	121	1	==	!=	refused	2	else if tag==4: p=num_bytes(edit dst:,pos: p,s: b"auto")
+grid/snapshot.lsrk	125	1	!=	==	refused	2	if pair!=0:
+grid/snapshot.lsrk	127	1	pair==0	true	refused	2	if pair==0: p=num_byte(edit dst:,pos: p,c: 41)
+grid/snapshot.lsrk	130	1	pair!=0	false	refused	2	if pair!=0: return 0
+grid/snapshot.lsrk	131	1	prev==13	false	refused	7	if prev==13: p=num_byte(edit dst:,pos: p,c: 93)

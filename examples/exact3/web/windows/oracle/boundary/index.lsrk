@@ -1,0 +1,110 @@
+pub fn test_web_windows_boundary_root() -> bool:
+	facets fuel
+	let x: u32=0xffffffff
+	var rows: FixedArray[u32,8]=fixed_new()
+	var regions: FixedArray[u32,5]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var windowsOut: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	if web_window_index(pairs: regions.as_slice(),component: b"",edit rows: rows.as_mut_slice())!= -1: return false
+	if web_window_index(pairs: regions.as_slice().take(2),component: b"xx",edit rows: rows.as_mut_slice())!= -1: return false
+	if web_window_index(pairs: regions.as_slice().take(2),component: b"\x00",edit rows: rows.as_mut_slice())!=4: return false
+	rows[1]=x
+	rows[2]=1
+	rows[4]=x
+	rows[7]=5
+	regions[3]=1
+	regions[4]=x
+	for i in 0..<10:
+		var status: i32= -1
+		if i==3: status=1
+		if i==4: rows[3]=1
+		if i==5:
+			rows[3]=0
+			regions[3]=0
+			status=0
+		if i==6:
+			regions[3]=1
+			regions[2]=1
+		if i==7:
+			regions[2]=0
+			arms[0]=1
+		if i==8:
+			arms[0]=0
+			rows[2]=0
+			status=0
+		if i==9:
+			rows[2]=1
+			rows[6]=1
+			status=0
+		let result=web_window_root(site: 0,arm: x,rows: rows.as_slice(),regions: regions.as_slice().take(5-web_windows_test_bit(i==1)),arms: arms.as_slice(),edit ids: ids.as_mut_slice().tail_mut(web_windows_test_bit(i==2)),edit result: windowsOut.as_mut_slice().tail_mut(web_windows_test_bit(i==0)))
+		if result!=status: return false
+		if i==3 and (windowsOut[0]!=0 or windowsOut[1]!=0 or windowsOut[2]!=5): return false
+	return true
+
+pub fn test_web_windows_boundary_walk() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,12]=fixed_new()
+	var regions: FixedArray[u32,5]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,8]=fixed_new()
+	regions[4]=0xffffffff
+	rows[2]=1
+	for i in 0..<12:
+		var status: i64= -2
+		if i==3: status= -1
+		if i==4: rows[3]=1
+		if i==5:
+			rows[3]=0
+			regions[2]=2
+		if i==6:
+			regions[2]=1
+			regions[3]=1
+		if i==7:
+			regions[3]=0
+			status=0
+		if i==8:
+			regions[2]=0
+			rows[2]=0
+			rows[3]=1
+			status= -1
+		if i==9: status=2
+		if i==10: rows[3]=0
+		if i==11:
+			rows[3]=1
+			rows[7]=1
+			rows[8]=1
+			rows[11]=2
+			status=8
+		var n: u32=4
+		if i==1: n=3
+		if i==11: n=12
+		var skip: u32=0
+		if i==8: skip=7
+		if i==9: skip=6
+		let result=web_window_walk(root: 0,arm: web_windows_test_bit(i==0),rows: rows.as_slice().take(n),regions: regions.as_slice().take(5-web_windows_test_bit(i==2)),arms: arms.as_slice(),edit ids: ids.as_mut_slice().tail_mut(2*web_windows_test_bit(i==3)),edit dst: dst.as_mut_slice().tail_mut(skip))
+		if result!=status: return false
+	return true
+
+pub fn test_web_windows_boundary_extra_child() -> bool:
+	facets fuel
+	let x: u32=0xffffffff
+	var rows: FixedArray[u32,12]=fixed_new()
+	var regions: FixedArray[u32,10]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	var result: FixedArray[u32,3]=fixed_new()
+	regions[3]=1
+	regions[4]=x
+	rows[1]=x
+	rows[5]=x
+	rows[6]=1
+	rows[8]=x
+	if web_window_root(site: 0,arm: x,rows: rows.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),edit ids: ids.as_mut_slice(),edit result: result.as_mut_slice())!=0: return false
+	if web_window_root(site: 0,arm: x,rows: rows.as_slice().tail(4).take(4),regions: regions.as_slice(),arms: arms.as_slice(),edit ids: ids.as_mut_slice(),edit result: result.as_mut_slice())!=0: return false
+	rows[1]=0
+	rows[2]=1
+	rows[3]=1
+	regions[8]=1
+	return web_window_walk(root: 0,arm: 0,rows: rows.as_slice().take(4),regions: regions.as_slice(),arms: arms.as_slice(),edit ids: ids.as_mut_slice(),edit dst: result.as_mut_slice())== -2

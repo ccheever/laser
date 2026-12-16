@@ -1,0 +1,56 @@
+pub fn test_lo_cli_defaults() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 27]=fixed_new()
+	var spans: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	for i in 23..<27:
+		state[i]=LO_CLI_EMPTY
+	let plain=b"/cwd.cache/exact3/gatemain"
+	let n=lo_cli_paths(args: b"", state: state.as_slice(), cwd: b"/cwd", home: b"", cache: b"", deny: b"", flags: 0, edit dst: dst.as_mut_slice(), edit spans: spans.as_mut_slice())
+	if n!=plain.len or not dst.as_slice().eq_at(0,plain) or spans[2]!=LO_CLI_EMPTY or spans[3]!=lo_cli_span(at: plain.len-4,size: 4): return false
+	let home=b"/cwd/h/.cache/exact3/gate/h/.config/exact3/privacy-deny.txtmain"
+	if lo_cli_paths(args: b"", state: state.as_slice(), cwd: b"/cwd", home: b"/h/", cache: b"", deny: b"", flags: 1, edit dst: dst.as_mut_slice(), edit spans: spans.as_mut_slice())!=home.len or not dst.as_slice().eq_at(0,home): return false
+	let overridden=b"/cwd\xffCACHEdenyDO"
+	state[26]=2
+	if lo_cli_paths(args: b"DO", state: state.as_slice(), cwd: b"/cwd", home: b"/h", cache: b"\xffCACHE", deny: b"deny", flags: 7, edit dst: dst.as_mut_slice(), edit spans: spans.as_mut_slice())!=overridden.len or not dst.as_slice().eq_at(0,overridden): return false
+	if spans[0]!=4 or spans[1]!=0x400000006 or spans[2]!=0xa00000004 or spans[3]!=0xe00000002: return false
+	state[17]=2
+	state[23]=1
+	state[24]=0
+	state[25]=1
+	let relative=b"D/cwd//cwd/DDO"
+	if lo_cli_paths(args: b"DO", state: state.as_slice(), cwd: b"/cwd", home: b"", cache: b"", deny: b"", flags: 0, edit dst: dst.as_mut_slice(), edit spans: spans.as_mut_slice())!=relative.len or not dst.as_slice().eq_at(0,relative): return false
+	state[17]=3
+	state[24]=2
+	let queue=b"//x//x"
+	return lo_cli_paths(args: b"/x", state: state.as_slice(), cwd: b"/cwd", home: b"", cache: b"", deny: b"", flags: 0, edit dst: dst.as_mut_slice(), edit spans: spans.as_mut_slice())==queue.len and dst.as_slice().eq_at(0,queue)
+
+pub fn test_lo_cli_path_bounds() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 27]=fixed_new()
+	var a: FixedArray[u64, 4]=fixed_new()
+	var d: FixedArray[u8, 4]=fixed_new()
+	for i in 23..<27:
+		s[i]=1
+	a[0]=7
+	for i in 0..<7:
+		var words: u32=27
+		var size: u32=4
+		var flags: u32=0
+		var cap: u32=4
+		if i==0: words=26
+		if i==1: size=3
+		if i==2: flags=8
+		if i==3: s[26]=2
+		if i==4:
+			s[26]=1
+			cap=3
+		if i==5: flags=7
+		if i==6: s[26]=0
+		let n=lo_cli_paths(args: b"a", state: s.as_slice().take(words), cwd: b"", home: b"", cache: b"", deny: b"", flags:, edit dst: d.as_mut_slice().take_mut(cap), edit spans: a.as_mut_slice().take_mut(size))
+		if i<4 and n!=0xffffffff: return false
+		if i<=4 and a[0]!=7: return false
+		if (i==4 or i==5) and n!=4: return false
+		if i==5 and a[0]!=1: return false
+		if i==6 and n!=3: return false
+	return lo_cli_paths(args: b"a", state: s.as_slice(), cwd: b"", home: b"x", cache: b"", deny: b"", flags: 0, edit dst: d.as_mut_slice(), edit spans: a.as_mut_slice())==0xffffffff

@@ -100,7 +100,7 @@ impl LocalServerNativeHost {
         Self::default()
     }
     pub fn is_destroyed(&self) -> bool {
-        ls_native(&mut self.state.clone(), 0, 0, 0).unwrap() != 0
+        ls_native(&mut self.state.clone(), 0, 0, 0, false).unwrap() != 0
     }
     pub fn active_listener_count(&self) -> usize {
         ls_native(
@@ -108,6 +108,7 @@ impl LocalServerNativeHost {
             1,
             self.session.active_listener_count() as u64,
             self.servers.count(),
+            false,
         )
         .unwrap() as usize
     }
@@ -148,7 +149,7 @@ impl LocalServerNativeHost {
         match ls_preflight(host.as_bytes(), path.as_bytes(), nonce.is_empty(), true).unwrap() {
             0 => self.call(d, c, owner, Operation::new(3, 0, host, path, nonce)),
             5 => {
-                let (code, message) = door_text(1, 0, &format!("{host:?}"), "");
+                let (code, message) = door_text(1, 0, &crate::debug_text(0, host), "");
                 Err(DoorError::Custom { code, message })
             }
             6 => {
@@ -335,7 +336,7 @@ impl LocalServerNativeHost {
                 2 => closed_tcp = self.session.close_listener(id),
                 3 => match LoopbackOAuthServer::bind(host, 0, path, nonce) {
                     Ok(s) => {
-                        id = crate::issued(ls_native(&mut self.state, 2, 0, 0).unwrap());
+                        id = crate::issued(|wrap| ls_native(&mut self.state, 2, 0, 0, wrap).unwrap());
                         value = Json::Object(op.fields(true, id, &s.redirect_uri()).collect());
                         server = Some(s);
                     }
@@ -353,9 +354,9 @@ impl LocalServerNativeHost {
                     let e = error.take().unwrap();
                     let (code, message) = match e {
                         LocalServerError::NonLoopbackRefused(h) => {
-                            door_text(1, 0, &format!("{h:?}"), "")
+                            door_text(1, 0, &crate::debug_text(0, &h), "")
                         }
-                        e => door_text(2, 0, &format!("{host:?}"), &format!("{e:?}")),
+                        e => door_text(2, 0, &crate::debug_text(0, host), &debug_error(&e)),
                     };
                     let (r, w) = d.deliver_reply_waking(c, req, &Err(code.clone()));
                     ready = w;
@@ -371,7 +372,7 @@ impl LocalServerNativeHost {
                     self.refused_oauth.push(s.local_addr());
                 }
                 9 => {
-                    crate::issued(ls_native(&mut self.state, 3, 0, 0).unwrap());
+                    crate::issued(|wrap| ls_native(&mut self.state, 3, 0, 0, wrap).unwrap());
                     self.servers.put(id, server.take().unwrap());
                 }
                 10 => return (Err(accepted.unwrap_err()), ready),
@@ -380,4 +381,17 @@ impl LocalServerNativeHost {
             }
         }
     }
+}
+
+fn debug_error(error: &LocalServerError) -> String {
+    use LocalServerError::*;
+    let (tag, s) = match error {
+        NonLoopbackRefused(s) => (1, s.as_str()),
+        InvalidPipeName(s) => (2, s.as_str()),
+        InvalidSocketPath(s) => (3, s.as_str()),
+        Destroyed => (4, ""),
+        InvalidArgument(s) => (5, s.as_str()),
+        Io(s) => (6, s.as_str()),
+    };
+    crate::debug_text(tag, s)
 }

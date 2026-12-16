@@ -1,5 +1,241 @@
-file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
-role.lsrk	40	39	0	1	0	1
-platform.lsrk	40	37	0	3	1	2
-session.lsrk	40	37	0	3	3	0
-report.lsrk	40	36	0	4	3	1
+file	line	class	was	became	result	seconds	source
+role.lsrk	3	1	s.len!=sc_len(p)	true	refused	2	if s.len!=sc_len(p): return false
+role.lsrk	5	1	color_lower(as_u32(s[i]))!=color_lower(as_u32(SC_ROM[p+5+i]))	false	refused	2	if color_lower(as_u32(s[i]))!=color_lower(as_u32(SC_ROM[p+5+i])): return false
+role.lsrk	5	1	!=	==	refused	2	if color_lower(as_u32(s[i]))!=color_lower(as_u32(SC_ROM[p+5+i])): return false
+role.lsrk	12	1	>	>=	refused	2	return name.len>0 and ks_role_upper(name[0])
+role.lsrk	16	1	not num_utf8(name) or not num_utf8(ios) or not num_utf8(macos)	false	refused	2	if not num_utf8(name) or not num_utf8(ios) or not num_utf8(macos): return 0
+role.lsrk	16	1	not	(removed)	refused	2	if not num_utf8(name) or not num_utf8(ios) or not num_utf8(macos): return 0
+role.lsrk	16	1	or	and	refused	3	if not num_utf8(name) or not num_utf8(ios) or not num_utf8(macos): return 0
+role.lsrk	16	1	not	(removed)	refused	2	if not num_utf8(name) or not num_utf8(ios) or not num_utf8(macos): return 0
+role.lsrk	18	1	ks_role_css(name)	true	refused	2	if ks_role_css(name): bits=1
+role.lsrk	19	1	or	and	refused	2	if sc_eq(a: name,b: b"AccentColor") or sc_eq(a: name,b: b"LinkText") or (bits==0 and sc_eq(a: ios,b: b"@tint")): bits=bits|2
+role.lsrk	20	1	sc_eq(a: ios,b: b"@tint")	false	refused	2	if sc_eq(a: ios,b: b"@tint"): bits=bits|4
+role.lsrk	20	1	sc_eq(a: ios,b: b"@tint")	true	refused	2	if sc_eq(a: ios,b: b"@tint"): bits=bits|4
+role.lsrk	21	1	sc_eq(a: macos,b: b"@tint")	false	refused	2	if sc_eq(a: macos,b: b"@tint"): bits=bits|8
+role.lsrk	22	1	>=	>	refused	2	if (ios.len>=5 and ios.eq_at(0,b"@tint")) or (macos.len>=5 and macos.eq_at(0,b"@tint")): bits=bits|16
+role.lsrk	22	1	(ios.len>=5 and ios.eq_at(0,b"@tint")) or (macos.len>=5 and macos.eq_at(0,b"@tint"))	true	refused	2	if (ios.len>=5 and ios.eq_at(0,b"@tint")) or (macos.len>=5 and macos.eq_at(0,b"@tint")): bits=bits|16
+role.lsrk	22	1	or	and	refused	2	if (ios.len>=5 and ios.eq_at(0,b"@tint")) or (macos.len>=5 and macos.eq_at(0,b"@tint")): bits=bits|16
+role.lsrk	37	1	variable	true	refused	2	if variable:
+role.lsrk	45	1	ks_word(text: s,first: 0,end: 7,pattern: b"-exact-")	true	refused	2	if ks_word(text: s,first: 0,end: 7,pattern: b"-exact-"): start=7
+role.lsrk	53	1	!=	==	refused	2	if start!=0:
+role.lsrk	53	1	start!=0	false	refused	2	if start!=0:
+role.lsrk	57	1	and	or	refused	2	found=(system and ks_role_eq(s:,p: name)) or (sc_len(alias)>0 and ks_role_eq(s:,p: alias))
+role.lsrk	58	1	found	false	refused	2	if found:
+role.lsrk	58	1	found	true	refused	2	if found:
+role.lsrk	59	1	web and not ks_role_web(row)	true	refused	2	if web and not ks_role_web(row): return KS_ROLE_NONE
+role.lsrk	59	1	and	or	refused	2	if web and not ks_role_web(row): return KS_ROLE_NONE
+role.lsrk	68	1	<	<=	refused	2	while i<s.len:
+role.lsrk	70	1	not base_whitespace(as_u32(c))	true	refused	2	if not base_whitespace(as_u32(c)):
+role.lsrk	71	1	==	!=	refused	2	if n==word.len or color_lower(as_u32(c))!=as_u32(word[n]): return false
+role.lsrk	71	1	n==word.len or color_lower(as_u32(c))!=as_u32(word[n])	true	refused	2	if n==word.len or color_lower(as_u32(c))!=as_u32(word[n]): return false
+role.lsrk	71	1	!=	==	refused	2	if n==word.len or color_lower(as_u32(c))!=as_u32(word[n]): return false
+role.lsrk	74	1	==	!=	refused	2	return n==word.len
+role.lsrk	78	1	not num_utf8(text)	true	refused	2	if not num_utf8(text): return KS_ROLE_NONE
+role.lsrk	81	1	and	or	refused	3	if s.len>=20 and ks_word(text: s,first: 0,end: 19,pattern: b"var(--exact-accent,") and s[s.len-1]==41:
+role.lsrk	81	1	>=	>	SURVIVED	2	if s.len>=20 and ks_word(text: s,first: 0,end: 19,pattern: b"var(--exact-accent,") and s[s.len-1]==41:
+role.lsrk	81	1	==	!=	refused	2	if s.len>=20 and ks_word(text: s,first: 0,end: 19,pattern: b"var(--exact-accent,") and s[s.len-1]==41:
+role.lsrk	100	1	not num_utf8(name)	true	refused	2	if not num_utf8(name): return 0
+role.lsrk	102	1	sc_eq(a: name,b: b"AccentColor")	true	refused	2	if sc_eq(a: name,b: b"AccentColor"): return ks_append(edit dst:,pos: p,word: b"accent")
+role.lsrk	105	1	i>0 and ks_role_upper(name[i])	false	refused	2	if i>0 and ks_role_upper(name[i]): p=num_byte(edit dst:,pos: p,c: 45)
+role.lsrk	105	1	and	or	refused	2	if i>0 and ks_role_upper(name[i]): p=num_byte(edit dst:,pos: p,c: 45)
+role.lsrk	105	1	>	>=	refused	2	if i>0 and ks_role_upper(name[i]): p=num_byte(edit dst:,pos: p,c: 45)
+session.lsrk	12	1	i>=initial and at!=0	false	refused	2	if i>=initial and at!=0:
+session.lsrk	12	1	i>=initial and at!=0	true	refused	2	if i>=initial and at!=0:
+session.lsrk	31	1	==	!=	refused	2	if (entries[i]&255)==id: return i
+session.lsrk	41	1	second!=entries.len	false	refused	2	if second!=entries.len: return second
+session.lsrk	53	1	!=	==	refused	2	if ids.len!=tags.len or tags.len!=bits.len or keys.len!=ids.len: return bad
+session.lsrk	54	1	<	<=	refused	2	if entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len: return bad
+session.lsrk	54	1	<	<=	refused	2	if entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len: return bad
+session.lsrk	54	1	!=	==	refused	2	if entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len: return bad
+session.lsrk	54	1	entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len	false	refused	2	if entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len: return bad
+session.lsrk	55	1	<	<=	refused	0	for i in 0..<ids.len:
+session.lsrk	57	1	or	and	refused	2	if ids[i]>255 or not ks_color_valid(c): return bad
+session.lsrk	57	1	ids[i]>255 or not ks_color_valid(c)	true	refused	2	if ids[i]>255 or not ks_color_valid(c): return bad
+session.lsrk	57	1	not	(removed)	refused	2	if ids[i]>255 or not ks_color_valid(c): return bad
+session.lsrk	59	1	c.tag==2	false	refused	2	if c.tag==2: target=as_u32(c.bits)
+session.lsrk	62	1	n==0xffffffff	false	refused	2	if n==0xffffffff: return bad
+session.lsrk	81	1	old.len==0	false	refused	2	if old.len==0: return false
+session.lsrk	82	1	old.len!=keys.len	true	refused	2	if old.len!=keys.len: return true
+session.lsrk	82	1	old.len!=keys.len	false	refused	2	if old.len!=keys.len: return true
+session.lsrk	83	1	or	and	refused	2	if tags.len!=keys.len or bits.len!=keys.len or oldtags.len!=old.len or oldbits.len!=old.len: return false
+session.lsrk	84	1	<	<=	refused	0	for i in 0..<old.len:
+session.lsrk	85	1	old[i]!=keys[i] or oldtags[i]!=tags[i] or oldbits[i]!=bits[i]	true	refused	2	if old[i]!=keys[i] or oldtags[i]!=tags[i] or oldbits[i]!=bits[i]: return true
+session.lsrk	85	1	or	and	refused	2	if old[i]!=keys[i] or oldtags[i]!=tags[i] or oldbits[i]!=bits[i]: return true
+session.lsrk	85	1	!=	==	refused	2	if old[i]!=keys[i] or oldtags[i]!=tags[i] or oldbits[i]!=bits[i]: return true
+session.lsrk	105	1	live.len!=handles.len or order.len<live.len	false	refused	2	if live.len!=handles.len or order.len<live.len: return 0xffffffff
+session.lsrk	109	1	==	!=	refused	2	if handles[i]==target or (installing and live[i]==0): continue
+session.lsrk	109	1	and	or	refused	2	if handles[i]==target or (installing and live[i]==0): continue
+session.lsrk	109	1	or	and	refused	2	if handles[i]==target or (installing and live[i]==0): continue
+session.lsrk	112	1	installing	true	refused	2	if installing:
+session.lsrk	121	1	bound	false	refused	2	if bound: return 0x100000000
+session.lsrk	124	1	<	<=	refused	0	for i in 0..<live.len:
+session.lsrk	125	1	==	!=	refused	2	if live[i]==0: continue
+session.lsrk	125	1	live[i]==0	true	refused	2	if live[i]==0: continue
+session.lsrk	126	1	newest!=0	true	refused	2	if newest!=0: warning=0x200000000
+session.lsrk	137	1	incoming	true	refused	2	if incoming: slot=2
+session.lsrk	145	1	not	(removed)	refused	2	if not num_utf8(file): return 0
+session.lsrk	148	1	not available	false	refused	2	if not available: return action
+session.lsrk	152	1	end<start or end>files.len	true	refused	2	if end<start or end>files.len: return 0
+session.lsrk	152	1	end<start or end>files.len	false	SURVIVED	2	if end<start or end>files.len: return 0
+session.lsrk	153	1	as_u32(sites[i])==line and end-start==file.len and files.eq_at(start,file)	false	refused	2	if as_u32(sites[i])==line and end-start==file.len and files.eq_at(start,file): return action
+session.lsrk	153	1	and	or	refused	2	if as_u32(sites[i])==line and end-start==file.len and files.eq_at(start,file): return action
+platform.lsrk	2	1	>=	>	refused	2	return (c>=48 and c<=57) or (c>=97 and c<=122) or ks_role_upper(c)
+platform.lsrk	2	1	or	and	refused	2	return (c>=48 and c<=57) or (c>=97 and c<=122) or ks_role_upper(c)
+platform.lsrk	2	1	>=	>	refused	2	return (c>=48 and c<=57) or (c>=97 and c<=122) or ks_role_upper(c)
+platform.lsrk	6	1	>=	>	SURVIVED	2	if name.len>=6 and name.eq_at(0,b"named:"):
+platform.lsrk	6	1	and	or	refused	2	if name.len>=6 and name.eq_at(0,b"named:"):
+platform.lsrk	7	1	<	<=	refused	0	for i in 6..<name.len:
+platform.lsrk	9	1	not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32	true	refused	2	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+platform.lsrk	11	1	or	and	refused	2	if name.len<=5 or name[0]<97 or name[0]>122 or not name.eq_at(name.len-5,b"Color"): return false
+platform.lsrk	21	1	not	(removed)	refused	2	if start>text.len or (start==0 and not num_utf8(text)): return 0
+platform.lsrk	21	1	or	and	refused	2	if start>text.len or (start==0 and not num_utf8(text)): return 0
+platform.lsrk	23	1	text.len-i<KS_PLATFORM_CALL.len	false	refused	2	if text.len-i<KS_PLATFORM_CALL.len: return 0
+platform.lsrk	23	1	text.len-i<KS_PLATFORM_CALL.len	true	refused	2	if text.len-i<KS_PLATFORM_CALL.len: return 0
+platform.lsrk	24	1	text.eq_at(i,KS_PLATFORM_CALL)	true	refused	2	if text.eq_at(i,KS_PLATFORM_CALL):
+platform.lsrk	30	1	depth==0	false	refused	2	if depth==0: return as_u64(i)|(as_u64(j+1)<<32)
+platform.lsrk	41	1	base_whitespace(as_u32(c))	false	refused	2	if base_whitespace(as_u32(c)): break
+platform.lsrk	54	1	sc_eq(a: key,b: b"macos")	false	refused	2	if sc_eq(a: key,b: b"macos"):
+platform.lsrk	56	1	not sc_eq(a: key,b: b"ios")	true	refused	2	else if not sc_eq(a: key,b: b"ios"): return false
+platform.lsrk	57	1	fields[at+1]!=0	true	refused	2	if fields[at+1]!=0: return false
+platform.lsrk	75	1	false	true	refused	2	if split==SVG_BAD: return false
+platform.lsrk	84	1	v==0	false	refused	2	if v==0: return false
+platform.lsrk	84	1	==	!=	refused	2	if v==0: return false
+platform.lsrk	84	1	v==0	true	refused	2	if v==0: return false
+platform.lsrk	92	1	n==0	false	refused	2	if n==0: continue
+platform.lsrk	92	1	n==0	true	refused	2	if n==0: continue
+platform.lsrk	92	1	==	!=	refused	2	if n==0: continue
+platform.lsrk	93	1	==	!=	refused	2	if i==0: p=num_bytes(edit dst:,pos: p,s: b"ios ")
+platform.lsrk	94	1	i==1	true	refused	2	if i==1: p=num_bytes(edit dst:,pos: p,s: b"macos ")
+platform.lsrk	111	1	fields.len<9 or not num_utf8(text)	false	refused	2	if fields.len<9 or not num_utf8(text): return -1
+platform.lsrk	114	1	<=	<	SURVIVED	2	if s.len<=KS_PLATFORM_CALL.len or not s.eq_at(0,KS_PLATFORM_CALL) or s[s.len-1]!=41: return -1
+platform.lsrk	114	1	or	and	refused	2	if s.len<=KS_PLATFORM_CALL.len or not s.eq_at(0,KS_PLATFORM_CALL) or s[s.len-1]!=41: return -1
+platform.lsrk	114	1	!=	==	refused	2	if s.len<=KS_PLATFORM_CALL.len or not s.eq_at(0,KS_PLATFORM_CALL) or s[s.len-1]!=41: return -1
+platform.lsrk	121	1	text[i]==40	true	refused	2	if text[i]==40: depth+=1
+platform.lsrk	121	1	==	!=	refused	2	if text[i]==40: depth+=1
+platform.lsrk	122	1	==	!=	refused	2	if text[i]==41: depth-=1
+platform.lsrk	132	1	>=	>	refused	2	if count>=1024: return 0xffffffff
+platform.lsrk	148	1	cursor>=1280 or not num_utf8(ios) or not num_utf8(mac)	false	refused	2	if cursor>=1280 or not num_utf8(ios) or not num_utf8(mac): return -1
+platform.lsrk	162	1	lengths.len>1024 or cursor>lengths.len	false	refused	2	if lengths.len>1024 or cursor>lengths.len: return 0xffffffff
+platform.lsrk	162	1	>	>=	refused	2	if lengths.len>1024 or cursor>lengths.len: return 0xffffffff
+platform.lsrk	162	1	lengths.len>1024 or cursor>lengths.len	true	refused	2	if lengths.len>1024 or cursor>lengths.len: return 0xffffffff
+platform.lsrk	168	1	lengths[i]==candidate.len	true	refused	2	if lengths[i]==candidate.len: return i|0x80000000
+report.lsrk	15	1	<	<=	refused	0	for i in 0..<changes.len:
+report.lsrk	18	1	<	<=	refused	2	if key<limit or (key>=512 and key<2560):
+report.lsrk	18	1	<	<=	refused	2	if key<limit or (key>=512 and key<2560):
+report.lsrk	21	1	<	<=	refused	0	for i in 0..<old.len:
+report.lsrk	26	1	(state[base]>>32)==1 or (state[base+1]>>32)==1	true	refused	2	if (state[base]>>32)==1 or (state[base+1]>>32)==1: continue
+report.lsrk	27	1	ks_report_tint(sc_child(p: rows,i: key>>1))	true	refused	2	if ks_report_tint(sc_child(p: rows,i: key>>1)):
+report.lsrk	27	1	ks_report_tint(sc_child(p: rows,i: key>>1))	false	refused	2	if ks_report_tint(sc_child(p: rows,i: key>>1)):
+report.lsrk	30	1	false	true	refused	2	var changed=false
+report.lsrk	34	1	>=	>	refused	2	if n>=old.len or old[n]!=value: changed=true
+report.lsrk	34	1	true	false	refused	3	if n>=old.len or old[n]!=value: changed=true
+report.lsrk	37	1	or	and	refused	2	if changed or n!=old.len: return as_u64(n)|0x100000000
+report.lsrk	43	1	c.tag==2	false	refused	2	if c.tag==2: return c.bits<as_u64(sc_len(sc_group(b"colors")))
+report.lsrk	43	1	c.tag==2	true	refused	2	if c.tag==2: return c.bits<as_u64(sc_len(sc_group(b"colors")))
+report.lsrk	44	1	==	!=	refused	2	return c.tag==3 and c.bits<as_u64(platforms) and c.bits<1024
+report.lsrk	44	1	<	<=	refused	2	return c.tag==3 and c.bits<as_u64(platforms) and c.bits<1024
+report.lsrk	44	1	and	or	refused	2	return c.tag==3 and c.bits<as_u64(platforms) and c.bits<1024
+report.lsrk	50	1	c.tag==3	true	refused	2	if c.tag==3: id+=256
+report.lsrk	50	1	c.tag==3	false	refused	2	if c.tag==3: id+=256
+report.lsrk	50	1	==	!=	refused	2	if c.tag==3: id+=256
+report.lsrk	52	1	dark	false	refused	2	if dark: word=word|0x100000000
+report.lsrk	52	1	dark	true	refused	2	if dark: word=word|0x100000000
+report.lsrk	59	1	!=	==	refused	2	if keys.len!=tags.len or tags.len!=bits.len: return 0
+report.lsrk	59	1	!=	==	refused	2	if keys.len!=tags.len or tags.len!=bits.len: return 0
+report.lsrk	59	1	keys.len!=tags.len or tags.len!=bits.len	true	refused	3	if keys.len!=tags.len or tags.len!=bits.len: return 0
+report.lsrk	61	1	<	<=	refused	0	for i in 0..<keys.len:
+report.lsrk	62	1	as_u64(keys[i])==key	true	refused	2	if as_u64(keys[i])==key:
+report.lsrk	71	1	>	>=	SURVIVED	2	if keys.len>2560 or keys.len!=tags.len or tags.len!=bits.len: return invalid
+report.lsrk	71	1	or	and	SURVIVED	2	if keys.len>2560 or keys.len!=tags.len or tags.len!=bits.len: return invalid
+report.lsrk	71	1	keys.len>2560 or keys.len!=tags.len or tags.len!=bits.len	true	refused	2	if keys.len>2560 or keys.len!=tags.len or tags.len!=bits.len: return invalid
+report.lsrk	71	1	or	and	SURVIVED	2	if keys.len>2560 or keys.len!=tags.len or tags.len!=bits.len: return invalid
+report.lsrk	71	1	keys.len>2560 or keys.len!=tags.len or tags.len!=bits.len	false	SURVIVED	2	if keys.len>2560 or keys.len!=tags.len or tags.len!=bits.len: return invalid
+report.lsrk	72	1	or	and	refused	2	if old.len<keys.len or kinds.len!=values.len or ids.len!=kinds.len: return invalid
+report.lsrk	73	1	<	<=	refused	0	for i in 0..<keys.len:
+report.lsrk	75	1	!=	==	refused	2	if c.tag!=0 or c.bits>0xffffffff: return invalid
+report.lsrk	75	1	c.tag!=0 or c.bits>0xffffffff	true	refused	2	if c.tag!=0 or c.bits>0xffffffff: return invalid
+report.lsrk	75	1	>	>=	SURVIVED	2	if c.tag!=0 or c.bits>0xffffffff: return invalid
+report.lsrk	79	1	>	>=	refused	2	if n>ids.len or n>next.len: return as_u64(n)|0x200000000
+report.lsrk	79	1	n>ids.len or n>next.len	true	refused	2	if n>ids.len or n>next.len: return as_u64(n)|0x200000000
+report.lsrk	79	1	>	>=	refused	2	if n>ids.len or n>next.len: return as_u64(n)|0x200000000
+report.lsrk	83	1	not ks_color_set(edit table:,edit tags: kinds,edit payloads: values,at: i,value: c)	false	refused	2	if not ks_color_set(edit table:,edit tags: kinds,edit payloads: values,at: i,value: c): return invalid
+resolve.lsrk	11	1	false	true	SURVIVED	2	return ks_role_flat(input: b"AccentColor",web: false)
+resolve.lsrk	16	1	or	and	refused	2	return sc_is(p: sc_child(p: row,i: 2),s: b"@tint") or sc_is(p: sc_child(p: row,i: 3),s: b"@tint")
+resolve.lsrk	20	1	or	and	refused	2	if c.tag!=2 or c.bits>255: return 0
+resolve.lsrk	23	1	sc_is(p: sc_child(p: row,i: 0),s: b"fill")	false	refused	3	if sc_is(p: sc_child(p: row,i: 0),s: b"fill"): return 2
+resolve.lsrk	28	1	ks_style_roles_role_of(id)==0	true	refused	2	if ks_style_roles_role_of(id)==0: return KsPackedColor(tag: 0,bits: 0)
+resolve.lsrk	33	1	and	or	refused	2	if not restore and next.tag==2 and next.bits==as_u64(ks_style_roles_accent()): return current
+resolve.lsrk	33	1	not	(removed)	refused	2	if not restore and next.tag==2 and next.bits==as_u64(ks_style_roles_accent()): return current
+resolve.lsrk	38	1	or	and	refused	2	if c.tag!=2 or c.bits>255: return ks_role_absent()
+resolve.lsrk	40	1	row==0 or not ks_role_web(row)	false	refused	2	if row==0 or not ks_role_web(row): return ks_role_absent()
+resolve.lsrk	45	1	false	true	refused	2	let scope=ks_style_roles_authored_accent(current:,next:,restore: false)
+resolve.lsrk	47	1	==	!=	refused	2	if painted.tag==7: return c
+resolve.lsrk	47	1	painted.tag==7	true	refused	2	if painted.tag==7: return c
+resolve.lsrk	47	1	painted.tag==7	false	refused	3	if painted.tag==7: return c
+resolve.lsrk	52	1	or	and	refused	2	if c.tag!=2 or c.bits>255 or ks_style_roles_tint(as_u32(c.bits)) or replacement.tag==7: return c
+resolve.lsrk	52	1	!=	==	refused	2	if c.tag!=2 or c.bits>255 or ks_style_roles_tint(as_u32(c.bits)) or replacement.tag==7: return c
+resolve.lsrk	52	1	==	!=	refused	2	if c.tag!=2 or c.bits>255 or ks_style_roles_tint(as_u32(c.bits)) or replacement.tag==7: return c
+resolve.lsrk	57	1	or	and	refused	2	if c.tag!=2 or c.bits>255: return ks_role_absent()
+resolve.lsrk	57	1	>	>=	refused	2	if c.tag!=2 or c.bits>255: return ks_role_absent()
+resolve.lsrk	61	1	and	or	refused	2	if id!=accent and ks_style_roles_tint(id) and design.tag!=7:
+resolve.lsrk	61	1	id!=accent and ks_style_roles_tint(id) and design.tag!=7	false	refused	2	if id!=accent and ks_style_roles_tint(id) and design.tag!=7:
+resolve.lsrk	61	1	!=	==	refused	2	if id!=accent and ks_style_roles_tint(id) and design.tag!=7:
+resolve.lsrk	64	1	!=	==	refused	2	if candidate.tag!=2: return candidate
+resolve.lsrk	66	1	ks_style_roles_tint(as_u32(candidate.bits))	false	refused	2	if ks_style_roles_tint(as_u32(candidate.bits)):
+resolve.lsrk	67	1	id==accent	false	refused	2	if id==accent: return ks_role_absent()
+resolve.lsrk	67	1	id==accent	true	refused	2	if id==accent: return ks_role_absent()
+resolve.lsrk	68	1	design.tag!=7 and (design.tag!=2 or not ks_style_roles_tint(as_u32(design.bits)))	false	refused	2	if design.tag!=7 and (design.tag!=2 or not ks_style_roles_tint(as_u32(design.bits))): return design
+resolve.lsrk	68	1	or	and	refused	2	if design.tag!=7 and (design.tag!=2 or not ks_style_roles_tint(as_u32(design.bits))): return design
+resolve.lsrk	73	1	n>=32768	true	refused	2	if n>=32768: n-=65536
+resolve.lsrk	73	1	>=	>	refused	2	if n>=32768: n-=65536
+resolve.lsrk	81	1	and	or	refused	2	if c.tag==2 and replacement.tag!=7: v=replacement
+resolve.lsrk	81	1	c.tag==2 and replacement.tag!=7	true	refused	2	if c.tag==2 and replacement.tag!=7: v=replacement
+resolve.lsrk	81	1	!=	==	refused	2	if c.tag==2 and replacement.tag!=7: v=replacement
+resolve.lsrk	82	1	==	!=	refused	2	if v.tag==2: return ks_style_roles_role_pair(id: as_u32(v.bits),neutral:)
+resolve.lsrk	83	1	==	!=	refused	2	if v.tag==3 or v.tag==4:
+resolve.lsrk	83	1	v.tag==3 or v.tag==4	true	refused	3	if v.tag==3 or v.tag==4:
+resolve.lsrk	84	1	not	(removed)	refused	2	if not ready: return v
+resolve.lsrk	85	1	<=	<	refused	2	if registry.tag<=1: return registry
+resolve.lsrk	85	1	registry.tag<=1	true	refused	2	if registry.tag<=1: return registry
+resolve.lsrk	87	1	v.tag==5	false	refused	2	if v.tag==5:
+resolve.lsrk	91	1	v.tag==6	false	refused	2	if v.tag==6: return KsPackedColor(tag: 0,bits: 0)
+css.lsrk	11	1	c.tag!=1	false	refused	2	if c.tag!=1: return num_bytes(edit dst:,pos: at,s: b"transparent")
+css.lsrk	27	1	v.tag!=2	false	refused	2	if v.tag!=2: return v
+css.lsrk	27	1	v.tag!=2	true	refused	2	if v.tag!=2: return v
+css.lsrk	31	1	(not wire and ks_role_web(row)) or ks_style_roles_tint(id)	true	refused	2	if (not wire and ks_role_web(row)) or ks_style_roles_tint(id): return v
+css.lsrk	31	1	(not wire and ks_role_web(row)) or ks_style_roles_tint(id)	false	refused	2	if (not wire and ks_role_web(row)) or ks_style_roles_tint(id): return v
+css.lsrk	31	1	not	(removed)	SURVIVED	2	if (not wire and ks_role_web(row)) or ks_style_roles_tint(id): return v
+css.lsrk	33	1	or	and	refused	2	if next.tag==7 or (next.tag==2 and next.bits==v.bits): return v
+css.lsrk	33	1	next.tag==7 or (next.tag==2 and next.bits==v.bits)	true	refused	2	if next.tag==7 or (next.tag==2 and next.bits==v.bits): return v
+css.lsrk	35	1	live and not wire	false	refused	2	if live and not wire: property[0]=id+1
+css.lsrk	42	1	row==0	true	refused	2	if row==0: return num_bytes(edit dst:,pos: at,s: b"transparent")
+css.lsrk	48	1	named	true	refused	2	if named:
+css.lsrk	48	1	named	false	refused	2	if named:
+css.lsrk	54	1	named	true	refused	2	if named: p=num_byte(edit dst:,pos: p,c: 41)
+css.lsrk	56	1	not	(removed)	refused	2	if not wire and sc_is(p: name,s: b"AccentColorText"):
+css.lsrk	67	1	or	and	refused	2	if not num_utf8(web) or not num_utf8(canonical) or not num_utf8(external): return -1
+css.lsrk	76	1	==	!=	refused	2	else if c.tag==3:
+css.lsrk	76	1	c.tag==3	true	refused	2	else if c.tag==3:
+css.lsrk	78	1	web.len!=0	false	refused	2	else if web.len!=0: p=num_bytes(edit dst:,pos: p,s: web)
+css.lsrk	78	1	!=	==	refused	2	else if web.len!=0: p=num_bytes(edit dst:,pos: p,s: web)
+css.lsrk	80	1	c.tag>=4 and c.tag<=6	false	refused	2	else if c.tag>=4 and c.tag<=6:
+css.lsrk	84	1	!=	==	refused	2	if property!=0: p=num_byte(edit dst:,pos: p,c: 41)
+css.lsrk	89	1	and	or	refused	2	return masked and overridden
+css.lsrk	99	1	next	true	refused	2	if next: state=state|2
+css.lsrk	105	1	not num_utf8(text)	false	refused	2	if not num_utf8(text): return -1
+css.lsrk	108	1	index==0	false	refused	2	if index==0:
+css.lsrk	108	1	==	!=	refused	2	if index==0:
+css.lsrk	115	1	text.len-i<17	false	refused	2	if text.len-i<17: break
+css.lsrk	116	1	text.eq_at(i,b"color-scheme:dark") or (text.len-i>=18 and text.eq_at(i,b"color-scheme:light"))	true	refused	2	if text.eq_at(i,b"color-scheme:dark") or (text.len-i>=18 and text.eq_at(i,b"color-scheme:light")):
+css.lsrk	116	1	and	or	refused	2	if text.eq_at(i,b"color-scheme:dark") or (text.len-i>=18 and text.eq_at(i,b"color-scheme:light")):
+css.lsrk	116	1	text.eq_at(i,b"color-scheme:dark") or (text.len-i>=18 and text.eq_at(i,b"color-scheme:light"))	false	refused	2	if text.eq_at(i,b"color-scheme:dark") or (text.len-i>=18 and text.eq_at(i,b"color-scheme:light")):
+css.lsrk	117	1	started	false	refused	2	if started: p=num_byte(edit dst:,pos: p,c: 44)
+css.lsrk	129	1	cursor>=count	true	refused	2	if cursor>=count: return 0
+css.lsrk	129	1	>=	>	SURVIVED	2	if cursor>=count: return 0
+css.lsrk	141	1	ks_style_roles_overridden_canvas_text(keys)	true	refused	2	if ks_style_roles_overridden_canvas_text(keys):
+css.lsrk	145	1	ks_role_said(keys:,name: b"AccentColor")	false	refused	2	if ks_role_said(keys:,name: b"AccentColor"):
+css.lsrk	148	1	ks_role_said(keys:,name: b"Highlight") or ks_role_said(keys:,name: b"HighlightText")	true	refused	2	if ks_role_said(keys:,name: b"Highlight") or ks_role_said(keys:,name: b"HighlightText"):
+css.lsrk	154	1	not num_utf8(value)	true	refused	2	if not num_utf8(value): return -1
+css.lsrk	167	1	sc_is(p: name,s: b"CanvasText")	false	refused	2	if sc_is(p: name,s: b"CanvasText"):
+css.lsrk	169	1	sc_is(p: name,s: b"Canvas")	false	refused	2	if sc_is(p: name,s: b"Canvas"): p=num_bytes(edit dst:,pos: p,s: b"background-color:var(--exact-canvas);")
+css.lsrk	170	1	sc_is(p: name,s: b"AccentColor")	false	refused	2	if sc_is(p: name,s: b"AccentColor"):

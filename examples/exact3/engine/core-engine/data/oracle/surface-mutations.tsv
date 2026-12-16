@@ -1,6 +1,6 @@
 file	line	class	was	became	result	seconds	source
 surface.lsrk	14	1	q.len==0	false	refused	1	if q.len==0: return 0
-surface.lsrk	18	1	and	or	SURVIVED	1	requires start<=end and end<=bytes.len
+surface.lsrk	18	1	and	or	SURVIVED	2	requires start<=end and end<=bytes.len
 surface.lsrk	18	1	<=	<	refused	1	requires start<=end and end<=bytes.len
 surface.lsrk	22	1	>	>=	refused	1	if row.target<last or row.target>row.text or row.text>end: return false
 surface.lsrk	22	1	>	>=	refused	1	if row.target<last or row.target>row.text or row.text>end: return false
@@ -9,7 +9,7 @@ surface.lsrk	22	1	<	<=	refused	1	if row.target<last or row.target>row.text or ro
 surface.lsrk	28	1	true	false	refused	1	return true
 surface.lsrk	31	1	<=	<	refused	1	return slots<=0xffffffff and need<=0xffffffff
 surface.lsrk	37	1	or	and	refused	1	if not ce_state_utf8(target) or not ce_state_utf8(text): return 0xffffffffffffffff
-surface.lsrk	37	1	not	(removed)	refused	2	if not ce_state_utf8(target) or not ce_state_utf8(text): return 0xffffffffffffffff
+surface.lsrk	37	1	not	(removed)	refused	1	if not ce_state_utf8(target) or not ce_state_utf8(text): return 0xffffffffffffffff
 surface.lsrk	37	1	not ce_state_utf8(target) or not ce_state_utf8(text)	true	refused	1	if not ce_state_utf8(target) or not ce_state_utf8(text): return 0xffffffffffffffff
 surface.lsrk	41	1	q.len!=0	false	refused	1	if q.len!=0:
 surface.lsrk	41	1	!=	==	refused	1	if q.len!=0:
@@ -26,8 +26,8 @@ surface.lsrk	50	1	>	>=	refused	1	if slots>as_u64(q.len) or need>as_u64(bytes.len
 surface.lsrk	50	1	slots>as_u64(q.len) or need>as_u64(bytes.len)	false	refused	1	if slots>as_u64(q.len) or need>as_u64(bytes.len): return (slots<<32)|need
 surface.lsrk	51	1	as_u64(end)+len>as_u64(bytes.len)	true	refused	1	if as_u64(end)+len>as_u64(bytes.len):
 surface.lsrk	52	1	not	(removed)	refused	1	if not ce_data_move_surface(edit q:,edit bytes:,count:,start:,end:): return 0xffffffffffffffff
-surface.lsrk	52	1	not ce_data_move_surface(edit q:,edit bytes:,count:,start:,end:)	true	refused	2	if not ce_data_move_surface(edit q:,edit bytes:,count:,start:,end:): return 0xffffffffffffffff
-surface.lsrk	52	1	not ce_data_move_surface(edit q:,edit bytes:,count:,start:,end:)	false	refused	2	if not ce_data_move_surface(edit q:,edit bytes:,count:,start:,end:): return 0xffffffffffffffff
+surface.lsrk	52	1	not ce_data_move_surface(edit q:,edit bytes:,count:,start:,end:)	true	refused	1	if not ce_data_move_surface(edit q:,edit bytes:,count:,start:,end:): return 0xffffffffffffffff
+surface.lsrk	52	1	not ce_data_move_surface(edit q:,edit bytes:,count:,start:,end:)	false	refused	1	if not ce_data_move_surface(edit q:,edit bytes:,count:,start:,end:): return 0xffffffffffffffff
 surface.lsrk	58	1	<	<=	refused	0	for i in 0..<text.len:
 surface.lsrk	68	1	>=	>	refused	1	if count>=q.len: return 0xffffffff
 surface.lsrk	68	1	count>=q.len	true	refused	1	if count>=q.len: return 0xffffffff
@@ -37,5 +37,5 @@ surface.lsrk	71	1	spans.len<=n	true	refused	1	if spans.len<=n: return 0xffffffff
 surface.lsrk	73	1	all	false	refused	1	if all:
 surface.lsrk	73	1	all	true	refused	1	if all:
 surface.lsrk	75	1	!=	==	refused	1	if status!=0: return 0xffffffff
-surface.lsrk	75	1	status!=0	false	SURVIVED	1	if status!=0: return 0xffffffff
+surface.lsrk	75	1	status!=0	false	SURVIVED	2	if status!=0: return 0xffffffff
 surface.lsrk	75	1	status!=0	true	refused	1	if status!=0: return 0xffffffff

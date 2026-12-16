@@ -1,0 +1,623 @@
+{
+  "inputs": "5c67e9360b8c6d9494c54331afcbedc7ed828e5c95180f5f3430629f0cabf4a6",
+  "results": [
+    {
+      "site": "if tag>8: return -3",
+      "mutation": "if tag>9: return -3",
+      "witness": "test_web_regions_probe_tag9",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if end<0: return -3",
+      "mutation": "if false: return -3",
+      "witness": "test_web_regions_literal_marker",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if end<0: return -3",
+      "mutation": "if false: return -3",
+      "witness": "test_web_regions_literal_marker",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if not web_regions_valid(kernel) or not web_regions_valid(capture):",
+      "mutation": "if not web_regions_valid(kernel) and not web_regions_valid(capture):",
+      "witness": "test_web_regions_boot_failures",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if hints.len==0: count=0",
+      "mutation": "if hints.len<=1: count=0",
+      "witness": "test_web_regions_loader_1",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if redirects or not press:",
+      "mutation": "if redirects and not press:",
+      "witness": "test_web_regions_boot161",
+      "arm": "wasm32"
+    },
+    {
+      "site": "start: as_u32(first)+needle.len",
+      "mutation": "start: as_u32(first)+1",
+      "witness": "test_web_regions_empty_matches",
+      "arm": "wasm32"
+    },
+    {
+      "site": "let bits=as_u64(lo)|(as_u64(hi)<<32)",
+      "mutation": "let bits=as_u64(hi)|(as_u64(lo)<<32)",
+      "witness": "test_web_regions_values34",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if pos==dst.len: return -1",
+      "mutation": "if pos>dst.len: return -1",
+      "witness": "test_web_regions_limits",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if s.len>dst.len-pos:",
+      "mutation": "if s.len>=dst.len-pos:",
+      "witness": "test_web_regions_limits",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if cells>0 and",
+      "mutation": "if cells>1 and",
+      "witness": "test_web_regions_values33",
+      "arm": "wasm32"
+    },
+    {
+      "site": "let limit=as_u64(kernel.len)*6+2",
+      "mutation": "let limit=as_u64(kernel.len)*6",
+      "witness": "test_web_regions_empty_kernel",
+      "arm": "wasm32"
+    },
+    {
+      "site": "or depth>=30",
+      "mutation": "or depth>=2",
+      "witness": "test_web_regions_nested_markers",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if level.object and level.left%2==0 and tag!=3:",
+      "mutation": "if false:",
+      "witness": "test_web_regions_object_key",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if lo>values.len/3:",
+      "mutation": "if lo>values.len/3+1:",
+      "witness": "test_web_regions_count_before_capacity",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if detail.len==0: return -1",
+      "mutation": "if false: return -1",
+      "witness": "test_web_regions_no_detail",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if n<0: return false",
+      "mutation": "if n<0: return true",
+      "witness": "test_web_regions_decimal_capacity",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if c!=32 and c!=9 and c!=13: last=pos",
+      "mutation": "if c!=32 or c!=9 and c!=13: last=pos",
+      "witness": "test_web_regions_trim_compact",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if values.len%3!=0: return -3",
+      "mutation": "if false: return -3",
+      "witness": "test_web_regions_incomplete_cell",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if i==available or not buf.push(0): return false",
+      "mutation": "if i==available or not buf.push(0): return true",
+      "witness": "test_web_regions_quote_short",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if as_u64(available)>bound:",
+      "mutation": "if false:",
+      "witness": "test_web_regions_quote_short",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if n<0: return false",
+      "mutation": "if false: return false",
+      "witness": "test_web_regions_quote_short",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if direct<0: return 5",
+      "mutation": "if direct<0: return 6",
+      "witness": "test_web_regions_guard_vm",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if inactive: return as_i64(top)",
+      "mutation": "if inactive: return as_i64(count)",
+      "witness": "test_web_regions_pending_views",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if authored<2: return false",
+      "mutation": "if authored<=2: return false",
+      "witness": "test_web_regions_publication_facts",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if end-p>=6 and ops[p+3]==12",
+      "mutation": "if end-p<6 and ops[p+3]==12",
+      "witness": "test_web_regions_name_projection",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if needs<0: return 8",
+      "mutation": "if needs<=0: return 8",
+      "witness": "test_web_regions_draft_stages",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if spans[i*3]!=4: continue",
+      "mutation": "if spans[i*3]==4: continue",
+      "witness": "test_web_regions_router_derive",
+      "arm": "wasm32"
+    },
+    {
+      "site": "selected: as_u8((flags>>0)&1)",
+      "mutation": "selected: as_u8((flags>>1)&1)",
+      "witness": "test_web_regions_custom1",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if detail==5 and",
+      "mutation": "if detail==6 and",
+      "witness": "test_web_regions_diagnostic40",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if cells%3==0 and",
+      "mutation": "if cells%3!=0 and",
+      "witness": "test_web_regions_values33",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if not prop or not href:",
+      "mutation": "if not prop and not href:",
+      "witness": "test_web_regions_scalar_decisions",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if not dynamic:",
+      "mutation": "if dynamic:",
+      "witness": "test_web_regions_stack_bounds",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if digest.len<44:",
+      "mutation": "if digest.len<=44:",
+      "witness": "test_web_regions_map399",
+      "arm": "wasm32"
+    },
+    {
+      "site": "pos+=43",
+      "mutation": "pos+=42",
+      "witness": "test_web_regions_chunk398",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12",
+      "mutation": "if ops[p+3]!=33 and ops[p+4]!=16 or ops[p+6]!=12",
+      "witness": "test_web_regions_near_direct",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if not web_regions_put(edit dst:, edit pos:, s: href):",
+      "mutation": "if true:",
+      "witness": "test_web_regions_scalar_href",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if i<as_i64(at): return -3",
+      "mutation": "if i<=as_i64(at): return -3",
+      "witness": "test_web_regions_loader_0",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if i>=0 and i<as_i64(at):",
+      "mutation": "if false:",
+      "witness": "test_web_regions_overlap_104",
+      "arm": "wasm32"
+    },
+    {
+      "site": "needle.len)>=0",
+      "mutation": "needle.len)>99999",
+      "witness": "test_web_regions_loader_3",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if mask!=0:",
+      "mutation": "if mask==0:",
+      "witness": "test_web_regions_boot41",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if close.len>script.len or",
+      "mutation": "if close.len>script.len and",
+      "witness": "test_web_regions_bad_continuation",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if not web_regions_put(edit dst:, edit pos:, s: b\";\"): return -1",
+      "mutation": "if web_regions_put(edit dst:, edit pos:, s: b\";\"): return -1",
+      "witness": "test_web_regions_continuation413",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if not web_regions_valid(paths):",
+      "mutation": "if false:",
+      "witness": "test_web_regions_bad_continuation",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if i+1==n or ops[p+5]",
+      "mutation": "if i+1==n and ops[p+5]",
+      "witness": "test_web_regions_projection_boundary",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if ops.len%3!=0: return false",
+      "mutation": "if ops.len%3==0: return false",
+      "witness": "test_web_regions_projection_boundary",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if writers.at(id)!=0 and writers.at(id)!=doc:",
+      "mutation": "if true:",
+      "witness": "test_web_regions_access_sets",
+      "arm": "wasm32"
+    },
+    {
+      "site": "and ops[4]==23 and ops[7]==2",
+      "mutation": "or ops[4]==23 and ops[7]==2",
+      "witness": "test_web_regions_reject_similar_press",
+      "arm": "wasm32"
+    },
+    {
+      "site": "return shells>=8",
+      "mutation": "return shells>8",
+      "witness": "test_web_regions_share254",
+      "arm": "wasm32"
+    },
+    {
+      "site": "ops[12]!=21",
+      "mutation": "ops[12]==21",
+      "witness": "test_web_regions_direct460",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if c==95: c=47",
+      "mutation": "if c==95: c=48",
+      "witness": "test_web_regions_sri235",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if kind==0 or (template",
+      "mutation": "if kind==1 or (template",
+      "witness": "test_web_regions_selection",
+      "arm": "wasm32"
+    },
+    {
+      "site": "regionRows=[",
+      "mutation": "regionRowz=[",
+      "witness": "test_web_regions_rows429",
+      "arm": "wasm32"
+    },
+    {
+      "site": "s$n=v;break;",
+      "mutation": "s$n=v;break",
+      "witness": "test_web_regions_scalar469",
+      "arm": "wasm32"
+    },
+    {
+      "site": "if not changed: break",
+      "mutation": "if changed: break",
+      "witness": "test_web_regions_timer_closure",
+      "arm": "wasm32"
+    },
+    {
+      "site": "navigation.addEventListener('navigate',regionDoor)",
+      "mutation": "navigation.addEventListener('navigate',wrongDoor)",
+      "witness": "test_web_regions_boot41",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif not web_regions_put(edit dst:, edit pos:, s: b\";\"): return -1",
+      "mutation": "\t\tif true: return -1",
+      "witness": "test_web_regions_scroll_capture",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif not web_regions_put(edit dst:, edit pos:, s: b\"const params=Object.fromEntries(paramNames.map((n,i)=>[n,leaf[4][i]]));for(const i of [\"): return false",
+      "mutation": "\t\tif not web_regions_put(edit dst:, edit pos:, s: b\"const params=Object.fromEntries(paramNames.map((n,i)=>[n,leaf[4][i]]));for(const i of [\"): return true",
+      "witness": "test_web_regions_bound_parent_list",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\t\tif i>0 and not web_regions_put(edit dst:, edit pos:, s: b\", \"): return false",
+      "mutation": "\t\t\tif i>0 and  web_regions_put(edit dst:, edit pos:, s: b\", \"): return false",
+      "witness": "test_web_regions_bound_parent_list",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif size<0: return size",
+      "mutation": "\t\tif false: return size",
+      "witness": "test_web_regions_stack_escape",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif not web_regions_put(edit dst:, edit pos:, s: b\"{\"): return -1",
+      "mutation": "\t\tif true: return -1",
+      "witness": "test_web_regions_module_pairs",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif flags>63 or rows.len%7!=0: return -3",
+      "mutation": "\tif flags>=63 or rows.len%7!=0: return -3",
+      "witness": "test_web_regions_turn_boundary",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif last>end: return -3",
+      "mutation": "\tif false: return -3",
+      "witness": "test_web_regions_turn_boundary",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif literal and (dynamic or needs): return 6",
+      "mutation": "\tif literal or (dynamic or needs): return 6",
+      "witness": "test_web_regions_empty_drafts",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif literal: return 7",
+      "mutation": "\t\tif true: return 7",
+      "witness": "test_web_regions_empty_drafts",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif not stack or not press:",
+      "mutation": "\t\tif false:",
+      "witness": "test_web_regions_empty_drafts",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\t\tif query and exact: return 4",
+      "mutation": "\t\t\tif query or exact: return 4",
+      "witness": "test_web_regions_empty_drafts",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\treturn joined and not covered and not dynamic and not split",
+      "mutation": "\treturn joined or not covered and not dynamic and not split",
+      "witness": "test_web_regions_cover_table",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\treturn joined and not covered and not dynamic and not split",
+      "mutation": "\treturn joined and not covered or not dynamic and not split",
+      "witness": "test_web_regions_cover_table",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\treturn joined and not covered and not dynamic and not split",
+      "mutation": "\treturn joined and not covered and not dynamic or not split",
+      "witness": "test_web_regions_cover_table",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif route>=samples.len: return -3",
+      "mutation": "\t\tif false: return -3",
+      "witness": "test_web_regions_sample_extent",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif route>=samples.len: return -3",
+      "mutation": "\t\tif route>samples.len: return -3",
+      "witness": "test_web_regions_sample_extent",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif ops[p]!=12 or ops[p+1]!=field: continue",
+      "mutation": "\t\tif true: continue",
+      "witness": "test_web_regions_fragment_operand",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif ops[p]!=12 or ops[p+1]!=field: continue",
+      "mutation": "\t\tif ops[p]==12 or ops[p+1]!=field: continue",
+      "witness": "test_web_regions_fragment_operand",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif ops[p]!=12 or ops[p+1]!=field: continue",
+      "mutation": "\t\tif ops[p]!=12 or ops[p+1]==field: continue",
+      "witness": "test_web_regions_fragment_operand",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif ops[p-3]==33 and ops[p-2]==16: return true",
+      "mutation": "\t\tif ops[p-3]==33 and ops[p-2]==16: return false",
+      "witness": "test_web_regions_fragment_operand",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif nodes.len%2!=0 or arms.len%3!=0: return -3",
+      "mutation": "\tif false: return -3",
+      "witness": "test_web_regions_empty_frames",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif off>bodies.len or count>bodies.len-off or count%3!=0: return -3",
+      "mutation": "\t\tif off>=bodies.len or count>bodies.len-off or count%3!=0: return -3",
+      "witness": "test_web_regions_empty_derive",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif off>bodies.len or count>bodies.len-off or count%3!=0: return -3",
+      "mutation": "\t\tif off>bodies.len or count>=bodies.len-off or count%3!=0: return -3",
+      "witness": "test_web_regions_empty_derive",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\treturn input and flags>=0 and (flags&2)==0",
+      "mutation": "\treturn input or flags>=0 and (flags&2)==0",
+      "witness": "test_web_regions_defer_gate",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\treturn input and flags>=0 and (flags&2)==0",
+      "mutation": "\treturn input and flags>=0 or (flags&2)==0",
+      "witness": "test_web_regions_defer_gate",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif cold and events[i]==13: continue",
+      "mutation": "\t\tif cold or events[i]==13: continue",
+      "witness": "test_web_regions_handler_filter",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif not pending.push(0): return false",
+      "mutation": "\tif not pending.push(0): return true",
+      "witness": "test_web_regions_pending_budget",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\t\tif not pending.push(row): return false",
+      "mutation": "\t\t\tif not pending.push(row): return true",
+      "witness": "test_web_regions_pending_budget",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif not literal: return false",
+      "mutation": "\t\tif  literal: return false",
+      "witness": "test_web_regions_literal_branch",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif params!=0 or (event!=0 and event!=6 and not unbound): return false",
+      "mutation": "\tif false: return false",
+      "witness": "test_web_regions_press_event",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif kind==1:",
+      "mutation": "\tif false:",
+      "witness": "test_web_regions_tint_binding",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif b<quiet.len and (a==kept.len or quiet[b]<kept[a]):",
+      "mutation": "\t\tif b<quiet.len and (a!=kept.len or quiet[b]<kept[a]):",
+      "witness": "test_web_regions_merge_runs",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif values[i]==2: continue",
+      "mutation": "\t\tif false: continue",
+      "witness": "test_web_regions_non_boolean",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tvar index=false",
+      "mutation": "\tvar index=true",
+      "witness": "test_web_regions_unindexed_route",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\t\tif not web_regions_format(edit dst:, edit pos:, fmt: b\"function turn(body){const saved=s$n;try{body();if(s$n!==saved)render();return 'Accepted';}catch(error){s$n=saved;turn.error=error;return 'CommitRefused';}}\", id: rows[0], index: 0, text: b\"\"): return -1",
+      "mutation": "\t\t\tif true: return -1",
+      "witness": "test_web_regions_scalar_modes",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif literal or urls.len!=0:",
+      "mutation": "\tif literal and urls.len!=0:",
+      "witness": "test_web_regions_scalar_modes",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif literal or urls.len!=0:",
+      "mutation": "\tif literal or urls.len==0:",
+      "witness": "test_web_regions_scalar_modes",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\trc=web_regions_turn(rows: slots, staged: literal or staged, edit dst:, edit pos:)",
+      "mutation": "\trc=web_regions_turn(rows: slots, staged: literal and staged, edit dst:, edit pos:)",
+      "witness": "test_web_regions_scalar_modes",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif rc<0: return rc",
+      "mutation": "\tif false: return rc",
+      "witness": "test_web_regions_scalar_modes",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif op==9 or op==10 or op==11 or op==47: return 0",
+      "mutation": "\t\tif op==9 and op==10 or op==11 or op==47: return 0",
+      "witness": "test_web_regions_scalar_restricted_ops",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif op==9 or op==10 or op==11 or op==47: return 0",
+      "mutation": "\t\tif op==9 or op==10 and op==11 or op==47: return 0",
+      "witness": "test_web_regions_scalar_restricted_ops",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif op==9 or op==10 or op==11 or op==47: return 0",
+      "mutation": "\t\tif op==9 or op==10 or op==11 and op==47: return 0",
+      "witness": "test_web_regions_scalar_restricted_ops",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif n<0: return false",
+      "mutation": "\tif false: return false",
+      "witness": "test_web_regions_short_field",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\t\tif not web_regions_put(edit dst:, edit pos:, s: b\",\\\"notfound\\\":true\"): return -1",
+      "mutation": "\t\t\tif  web_regions_put(edit dst:, edit pos:, s: b\",\\\"notfound\\\":true\"): return -1",
+      "witness": "test_web_regions_publish_fallback",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\t\tif not web_regions_put(edit dst:, edit pos:, s: b\",\\\"notfound\\\":true\"): return -1",
+      "mutation": "\t\t\tif not web_regions_put(edit dst:, edit pos:, s: b\",\\\"found\\\":true\"): return -1",
+      "witness": "test_web_regions_publish_fallback",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\t\tif i!=0 and not web_regions_put(edit dst:, edit pos:, s: b\",\"): return false",
+      "mutation": "\t\tif i!=0 and  web_regions_put(edit dst:, edit pos:, s: b\",\"): return false",
+      "witness": "test_web_regions_second_path_pair",
+      "arm": "wasm32"
+    },
+    {
+      "site": "\tif metrics.len!=0 and metrics.len!=5: return -3",
+      "mutation": "\tif false: return -3",
+      "witness": "test_web_regions_bad_metric_count",
+      "arm": "wasm32"
+    }
+  ]
+}

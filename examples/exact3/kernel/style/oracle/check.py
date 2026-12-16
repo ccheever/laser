@@ -238,6 +238,14 @@ def production(landed):
     return runpy.run_path("shared/vendor.py")["extend"](source,body)
 
 
+def group_diagnostics(entries, folder):
+    """Keep the traceback and changed inputs without the machine-specific work path."""
+    for name, entry in entries.items():
+        if entry["check"]=="failed":
+            log=(folder/(name+".log")).read_text(errors="replace")
+            entry["output"]=log.replace(str(folder),"$CARGO_TARGET_DIR/ks-build")[-8192:]
+
+
 def check():
     global stage
     from snapshot import validate
@@ -261,6 +269,7 @@ def check():
     groups_ran = report["groups"] = {}
     landed = prepare(work, groups_ran, not (standalone or bench or scope))
     errors = [name for name,item in groups_ran.items() if item["check"]=="failed"]
+    group_diagnostics(groups_ran, work)
     import shared
     stage['seams']=shared.waiting()
     stage['shared_imports']=shared.imports(work,run,laser,arms,not standalone and not bench)
@@ -361,6 +370,9 @@ def check():
         assert stage["stock"]==stage["overlay"]
         assert all(stage["parse_calls"]["exact-kernel-style"].values())
         assert sum(stage["parse_calls"]["exact-svg-file"].values())>0
+        inherited=cargo("integrated","run","-p","exact-kernel-style","--example","typed_inherited",env=env)
+        assert inherited==Path("shared/oracle/equivalence.txt").read_text()
+        stage["inherited_child_pairs"]=len(inherited.splitlines())
         stage["adapter_replay"] = adapter_replay(env)
         import regressions
         stage["regressions"]=regressions.audit(cargo,run,work,env)
@@ -368,7 +380,7 @@ def check():
         stage["files"]+=["tests/grammar_and_recursion.rs","src/lib.rs (diagnostic)"]
         writers.compare(cargo,"integrated",stage,env)
         stage["tree_sessions"]=runpy.run_path("tree/oracle/sessions.py")["compare"](cargo,work,env)
-        probes=["harvest","errors","mask_cases","copy_cases","diff_cases","relative_cases","generator"]
+        probes=["harvest","errors","mask_cases","copy_cases","diff_cases","relative_cases","generator","typed_inherited"]
         for directory in writers.entries():
             probes.append(directory.parent.name)
             stage["files"].extend(row["rust_path"]+" (see group coverage)" for row in csv.DictReader(open(directory.parent/"coverage.csv")) if row["status"]!="untouched")

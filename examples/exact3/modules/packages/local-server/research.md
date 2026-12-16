@@ -104,13 +104,12 @@ in the repeated five-fault sample. That first scan used up to five faults per fi
 
 See baseline.json for raw samples.
 
-Eight alternating pairs of 800,000 Host checks accepted 500,000 inputs
-per arm. Median time per call was 49.34 ns for Rust and 42.86 ns for K
-including the binding. Rust ranged from 34.59 to 377.67 ns and K from
-21.59 to 170.84 ns. K took less time in seven of eight pairs. Peak RSS
-ranged from 1,872 to 1,888 KiB for both, including process startup.
-Scheduling varied considerably. These samples measure this predicate
-only. They cannot predict server throughput or worker stack use.
+All eight alternating pairs accepted 500,000 of 800,000 inputs per
+arm. Median time per call and range were 470.76 ns (225.84–702.07)
+for Rust and 251.19 ns (180.27–342.05) for K including the binding.
+K took less time in 6 pairs. Peak RSS was 1,872–1,888 KiB for Rust
+and 1,872 KiB for K, including process startup. The shared machine
+was heavily loaded. This measures the Host predicate only.
 
 ## First integrated run before STEER
 
@@ -346,7 +345,7 @@ caller's leases or captured callbacks across calls. Large variable
 payloads remain in lent slices. The exported callback probe still fails
 with LSR0105. The other three probes still fail with LSR0101.
 
-## Current evidence
+## Before the Linux audit of a7e197cf44
 
 The December 15 rerun before edits passed 314 cases on update 7 with
 448 Lean approvals and 388 retained checks. I refreshed door owner and
@@ -420,3 +419,73 @@ across the recorded dynamic paths were rejected. See
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the scope of those tests.
 Windows and unsupported OS effects were simulated. No live WSAPoll
 or new Linux audit is claimed.
+
+## Independent audit and current evidence
+
+The Linux review of a7e197cf44 confirmed the coverage table. It found
+no different result on 174 edge comparisons and refused ten independent
+K edits. A8 and A9 escaped because the generated comparison used the
+original crate and direct K calls. The [response](AUDIT-RESPONSE.md)
+describes the new adapter comparison and the platform exception.
+
+A clean archive of bac5c9a093 passed 317 cases and the expanded ABI
+checks before I returned to the partial files. The 146 source file
+hashes agreed before and after. I regenerated 30 mutation results
+for the six changed programs, retaining pins on unchanged selections.
+
+### Work on the partial files
+
+* lib.rs and server.rs previously projected a K overflow result to a
+  panic even when Rust would wrap. The new K operations can resume in
+  wrapping mode. The initial checked attempt neither mutates state nor
+  publishes a result on overflow. The host probe is made only then,
+  using the overflow setting of that very build. The six examples
+  agreed under each of two opposite profile configurations. Both
+  checked the caller-visible state, including after caught panics.
+* callback.rs and server.rs previously supplied Rust Debug spellings.
+  spelling.lsrk renders strings and all six error variants. The
+  generated scalar transition table and all 1,112,064 scalar outputs
+  matched the pinned compiler. The driver lends bounded UTF-8 chunks.
+* Public query input used to require a single threefold expansion.
+  stream.lsrk now consumes bounded windows on large queries. Four
+  offsets suffice to rewind any incomplete decoded suffix. The
+  integrated driver translates a K entry request to the caller's
+  BTreeMap. K chooses empty-key handling, refusal or publication.
+  The old parser still handles small inputs and HTTP callbacks.
+  Both paths matched Rust on 1,000,000 generated queries. I also
+  compared 207,360 split cases in scratch. The generator tests the
+  real transition near 64 KiB. I did not allocate a 4 GiB input.
+
+Open serde traits for OAuthCallbackHit and LoopbackHttpRequest, the
+typed ModuleSchema and JSON map projections and the borrowed live
+ModuleDoor still need Rust. The complete door packet, worker rule
+and assembled diagnostics still have u32 workspace limits. Keep these
+three rows partial. The Linux review predates these changes.
+
+### Misses and verification
+
+The first C create control fired through the enclosing JNI wrapper.
+The standalone C controls now run after the five JNI entries. A
+profile build exposed an extra bool passed to ls_destroy. Removing
+it preserved the four-argument teardown protocol. The K parser
+rejected the name `out` with LSR0002. I renamed it `written`.
+Two deliberately broken decoder loops stopped progressing. I stopped
+those scans, gave the truncated suffix an explicit exit and bounded
+iterations by the input byte count. Neither interrupted scan is
+credited. A leading comment in stream.lsrk changed the selected
+formatter hash. I repeated that scan against the final program.
+
+The final clean run used 27de92c15b on macOS arm64.
+Lean approved 514 sites and retained 414 checks. All 291 vectors
+and 32 private cases passed on O3, ASan/UBSan, Pilot and Wasm.
+Port inversion broke 52 cases and treating a colon as a port digit
+broke 3. The archive verified 147 refusals on 16 current
+programs. The second set of changed programs was address, effects,
+session, server, spelling and stream. Every file keeps its measured pin.
+
+The original 40 local tests passed, 35 with K calls, reaching 68 of
+71 external bindings. The five remaining cases are the original
+Rust-only negative controls. Auth-session passed eight cases with
+calls in three. Its Swift test passed separately. A1, five skipped
+bindings, 47 targeted changes, 245 dynamic substitutions and 11
+generated ABI controls were refused. No live Windows run was made.

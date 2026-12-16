@@ -520,10 +520,22 @@ still builds, the default check continues through foundation and the
 adapter. It saves results in scratch as partial.json if a group failed,
 leaving published evidence unchanged.
 
+For a random sweep pass only changed file stems to
+`oracle/mutate.sh` for foundation or `styles/oracle/mutate.sh` for
+styles. Each uses one job and at most 40 faults per file. The
+first stage compiles the dependencies of that file's recorded
+vector blocks to Wasm. Survivors also run the original family
+checks. Each scratch directory records the input hashes and pin.
+
 Run `./check.sh foundation` to repeat the foundation tests on a new
 compiler without waiting for the group drivers. It includes Rust
 capture, generated inputs, bypass and mutation checks, and native
-and Wasm replay. It writes only a scratch `foundation.json`.
+and Wasm replay. Each seeded fault builds a replay from the current
+K and Rust answers. A [named refusal](oracle/foundation-refusals.json)
+can be reused when the compiler, checker, source files, scripts,
+vectors and entire generated mutant match. Unmatched edits require
+fresh named test failures. The run writes `foundation.json` and
+`foundation-refusals.json` to scratch.
 
 For a focused replay run `./check.sh adapter`. This tests the record
 imports, builds the full joined library and runs the same adapter
@@ -539,20 +551,22 @@ The command checks each path against the pinned tree and [partition](GROUPS.tsv)
 It counts unpublished groups as untouched and follows the brief's newline
 split when a group uses physical lines. Each checked-in row has one writer.
 
-Excluded scaffolding at 513a16a27 plus the lead changes below is
-counted by physical lines in directly held source and driver files.
-Data, generated bindings and constant projections are excluded.
+Run `python3 -B oracle/scaffolding.py` from the checkout to reproduce
+the physical line counts below. The harness rows include tracked
+sources in oracle directories and the check.sh drivers. Adapter
+subdirectories have separate rows. Rust includes .inc fragments.
+Shared K tests are the lead's direct sibling tests. The table excludes
+vendored sources, data files and generated build output. None of these
+lines contributes to the Rust coverage totals.
 
-| Directory | Rust | Python | K | JavaScript | Shell including check.sh |
-|---|---:|---:|---:|---:|---:|
-| oracle | 824 | 927 | 220 | 36 | 26 |
-| oracle/adapter | 267 | 772 | 0 | 0 | 0 |
-| tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
-| tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
-| styles/oracle | 9,071 | 1,926 | 2,637 | 13 | 27 |
-| styles/oracle/adapter | 4,015 | 432 | 0 | 0 | 0 |
-| values/oracle | 1,758 | 335 | 350 | 13 | 8 |
-| values/oracle/adapter | 2,077 | 240 | 0 | 0 | 0 |
+| Scope | Rust | Python | K | JavaScript | Shell | C |
+|---|---:|---:|---:|---:|---:|---:|
+| Lead harness | 987 | 2,495 | 3,295 | 109 | 59 | 0 |
+| Lead adapter | 267 | 692 | 0 | 0 | 0 | 0 |
+| Group harnesses | 49,094 | 18,179 | 21,543 | 501 | 440 | 8 |
+| Group adapters | 37,168 | 5,574 | 0 | 0 | 0 | 0 |
+| Shared K tests | 0 | 0 | 6,097 | 0 | 0 | 0 |
+| Total | 87,516 | 26,940 | 30,935 | 610 | 499 | 8 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory

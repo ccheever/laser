@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+detail.lsrk	25	1	or	and	refused	5	if d.x==GD_NONE or d.y==GD_NONE: d.status=18
+detail.lsrk	68	1	decoded.status!=GC_BLOCK_OK	true	refused	6	if decoded.status!=GC_BLOCK_OK: return GD_NONE
+detail.lsrk	68	1	decoded.status!=GC_BLOCK_OK	false	refused	5	if decoded.status!=GC_BLOCK_OK: return GD_NONE
+detail.lsrk	117	1	==	!=	refused	5	if pick.status==2:
+detail.lsrk	120	1	==	!=	refused	6	if pick.status!=0 or tag==0: return d
+detail.lsrk	121	1	==	!=	refused	5	if tag==2: return gc_tools_literal(q: d, a: b"\x22one schema\x22", b: b"\x22another schema\x22", edit x:, edit y:)
+detail.lsrk	152	1	option.len<=width	true	refused	6	if option.len<=width:
+detail.lsrk	174	1	tag==10	true	refused	5	if tag==10:
+detail.lsrk	204	1	section==2	false	refused	5	if section==2: return gd_copy(edit dst:, at: 0, src: b"Schema")
+detail.lsrk	209	1	==	!=	refused	6	if section==9: return gd_copy(edit dst:, at: 0, src: b"Input")

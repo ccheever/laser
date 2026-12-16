@@ -1,0 +1,56 @@
+from "retirement.lsrk" import TeReleasePage, TeReleaseHead, te_retire_page, te_retire_front, te_retire_commit
+from "prepared_refs.lsrk" import TeCoreLease, te_core_publish, te_core_acquire, te_core_drop
+from "shape_wait.lsrk" import TeShapeWait, te_wait_reply, te_wait_cancel
+from "shared.lsrk" import TePrepared, TeRequest, TeReply
+
+// Retire a chain of pushed Items pages. The last page may be exactly
+// full. Keep the head private until the whole list can be handed off.
+fn te_prepare_retire(edit pages: Arena[TeReleasePage], count: u32) -> bool:
+	facets no_gc, fuel
+	let first=pages.len
+	var left=count
+	while left>256:
+		if not te_retire_page(edit rows: pages, id: pages.len, count: 256, last: false): break
+		left-=256
+	if left<=256:
+		if te_retire_page(edit rows: pages, id: pages.len, count: left, last: true): return true
+	while pages.len>first:
+		pages.pop()
+	return false
+
+fn te_prepare_drain(count: u32) -> u32:
+	facets no_gc, fuel
+	var pages: Arena[TeReleasePage]=arena_new(0)
+	if not te_prepare_retire(edit pages:, count:): return 0xffffffff
+	if pages.len<=8: return 0
+	var head=TeReleaseHead(next: 0)
+	while head.next<pages.len:
+		let id=te_retire_front(rows: pages, head:)
+		let slot=head.next
+		if not te_retire_commit(rows: pages, edit head:, slot:, id:): return 0xffffffff
+	let visits=head.next
+	if visits>=0xffffffff: return 0xffffffff
+	return visits+1
+
+// Resolve one isolated-shape reply under the paragraph's generation.
+fn te_prepare_reply(edit wait: TeShapeWait, request: TeRequest, reply: TeReply) -> bool:
+	if request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation: return false
+	return te_wait_reply(edit job: wait, ticket: request.payload, reply: reply.payload)
+
+fn te_prepare_abort(edit wait: TeShapeWait) -> bool:
+	return te_wait_cancel(edit job: wait)
+
+fn te_prepare_publish(edit leases: Arena[TeCoreLease], core, settings: u32) -> TePrepared:
+	let slot=leases.len
+	if core<0xffffffff:
+		if settings!=0xffffffff and te_core_publish(edit rows: leases, core:):
+			return TePrepared(core: slot, settings:, filter: 0)
+	return TePrepared(core: 0xffffffff, settings: 0xffffffff, filter: 0)
+
+fn te_prepare_from_core(edit leases: Arena[TeCoreLease], slot, settings, filter: u32) -> TePrepared:
+	if filter<=2 and settings!=0xffffffff and te_core_acquire(edit rows: leases, slot:)!=0xffffffff:
+		return TePrepared(core: slot, settings:, filter:)
+	return TePrepared(core: 0xffffffff, settings: 0xffffffff, filter: 0)
+
+fn te_prepare_release(edit leases: Arena[TeCoreLease], view: TePrepared, owner: bool) -> u32:
+	return te_core_drop(edit rows: leases, slot: view.core, owner:)

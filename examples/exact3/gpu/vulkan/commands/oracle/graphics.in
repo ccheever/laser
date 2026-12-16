@@ -1,0 +1,174 @@
+use ash::vk::{self, Handle as _};
+use std::{cell::RefCell,rc::Rc};
+use crate::trace::Seed;
+#[derive(Clone,Copy,PartialEq)]
+enum Path {Legacy,Core}
+struct Trace{seed:Seed}
+impl Trace{
+    fn barriers<'a>(&self,b:&[vk::BufferMemoryBarrier2<'a>],i:&[vk::ImageMemoryBarrier2<'a>])->(Vec<vk::BufferMemoryBarrier2<'a>>,Vec<vk::ImageMemoryBarrier2<'a>>){(b.to_vec(),i.to_vec())}
+}
+struct Profile{barriers:Path,rendering:Path,vertex_binding:Path}
+struct Extensions{sync:Option<Sink>,rendering:Option<Sink>,vertices:Option<Sink>,indices:Option<Sink>}
+struct Context{profile:Profile,extensions:Extensions,trace:RefCell<Trace>,raw:Sink}
+impl Context{fn sampler(&self,_:&vk::SamplerCreateInfo){}}
+struct Buffer(u64);
+impl Buffer{fn raw(&self)->vk::Buffer{vk::Buffer::from_raw(self.0)}}
+struct Image(u64);
+impl Image{fn raw(&self)->vk::Image{vk::Image::from_raw(self.0)}}
+struct Encoder{cmd:u64,cx:Context,legacy:u64}
+macro_rules! native {($($x:tt)*)=>{}}
+include!("graphics_calls.rs");
+#[derive(Clone)]
+struct Sink(u64,Rc<RefCell<Vec<u64>>>);
+impl Encoder{
+    fn new(cmd:u64,mode:u64,enabled:u64,legacy:u64)->Self{
+        let log=Rc::default();
+        let ext=(enabled!=0).then(||Sink(1,Rc::clone(&log)));
+        let p=if mode==0{Path::Legacy}else{Path::Core};
+        Self{cmd,legacy,cx:Context{profile:Profile{barriers:p,rendering:p,vertex_binding:p},
+            extensions:Extensions{sync:ext.clone(),rendering:ext.clone(),vertices:ext.clone(),indices:ext},
+            raw:Sink(0,log),trace:RefCell::new(Trace{seed:Seed::Plain})}}
+    }
+    fn legacy_barriers(&self,b:&[vk::BufferMemoryBarrier2],i:&[vk::ImageMemoryBarrier2])->u64{
+        self.cx.raw.barriers(self.cmd,20,0,0,b,i);
+        self.legacy
+    }
+}
+fn range(r:vk::ImageSubresourceRange)->[u64;5]{
+    [r.aspect_mask.as_raw(),r.base_mip_level,r.level_count,r.base_array_layer,r.layer_count].map(u64::from)
+}
+fn sub(w:&[u64])->vk::ImageSubresourceRange{
+    vk::ImageSubresourceRange{aspect_mask:vk::ImageAspectFlags::from_raw(w[0] as u32),base_mip_level:w[1] as u32,
+        level_count:w[2] as u32,base_array_layer:w[3] as u32,layer_count:w[4] as u32}
+}
+impl Sink{
+    fn push(&self,t:u64,c:u64,w:&[u64]){
+        let mut q=self.1.borrow_mut();
+        assert!(q.is_empty());
+        q.extend([t,self.0,c]);q.extend(w);q.resize(11,0);
+    }
+    fn cmd_fill_buffer(&self,c:u64,b:vk::Buffer,o:u64,n:u64,x:u32){self.push(1,c,&[b.as_raw(),o,n,x as u64])}
+    fn cmd_clear_color_image(&self,c:u64,i:vk::Image,l:vk::ImageLayout,v:&vk::ClearColorValue,r:&[vk::ImageSubresourceRange]){
+        // SAFETY: zero_image initializes the uint32 variant.
+        assert_eq!(unsafe{v.uint32},[0;4]);
+        let mut w=vec![i.as_raw(),l.as_raw() as u64];w.extend(range(r[0]));self.push(2,c,&w)
+    }
+    fn cmd_clear_depth_stencil_image(&self,c:u64,i:vk::Image,l:vk::ImageLayout,v:&vk::ClearDepthStencilValue,r:&[vk::ImageSubresourceRange]){
+        assert_eq!((v.depth.to_bits(),v.stencil),(0,0));
+        let mut w=vec![i.as_raw(),l.as_raw() as u64];w.extend(range(r[0]));self.push(21,c,&w)
+    }
+    fn cmd_begin_rendering(&self,c:u64,v:&vk::RenderingInfo){self.push(3,c,&[v.view_mask as u64])}
+    fn cmd_begin_render_pass(&self,c:u64,v:&vk::RenderPassBeginInfo,s:vk::SubpassContents){self.push(23,c,&[v.framebuffer.as_raw(),s.as_raw() as u64])}
+    fn cmd_end_render_pass(&self,c:u64){self.push(24,c,&[])}
+    fn cmd_end_rendering(&self,c:u64){self.push(4,c,&[])}
+    fn cmd_bind_vertex_buffers(&self,c:u64,s:u32,b:&[vk::Buffer],o:&[u64]){self.push(25,c,&[s as u64,b[0].as_raw(),o[0]])}
+    fn cmd_bind_vertex_buffers2(&self,c:u64,s:u32,b:&[vk::Buffer],o:&[u64],n:Option<&[u64]>,stride:Option<&[u64]>){
+        assert!(stride.is_none());self.push(5,c,&[s as u64,b[0].as_raw(),o[0],n.unwrap()[0]])
+    }
+    fn cmd_bind_index_buffer(&self,c:u64,b:vk::Buffer,o:u64,k:vk::IndexType){self.push(26,c,&[b.as_raw(),k.as_raw() as u64,o])}
+    fn cmd_bind_index_buffer2(&self,c:u64,b:vk::Buffer,o:u64,n:u64,k:vk::IndexType){self.push(6,c,&[b.as_raw(),k.as_raw() as u64,o,n])}
+    fn cmd_set_viewport(&self,c:u64,s:u32,v:&[vk::Viewport]){
+        let v=v[0];let mut w=vec![s as u64];
+        w.extend([v.x,v.y,v.width,v.height,v.min_depth,v.max_depth].map(|f|f.to_bits() as u64));self.push(37,c,&w)
+    }
+    fn cmd_set_blend_constants(&self,c:u64,v:&[f32;4]){self.push(38,c,&v.map(|f|f.to_bits() as u64))}
+    fn cmd_set_scissor(&self,c:u64,s:u32,v:&[vk::Rect2D]){
+        let v=v[0];self.push(39,c,&[s as u64,v.offset.x as u32 as u64,v.offset.y as u32 as u64,v.extent.width as u64,v.extent.height as u64])
+    }
+    fn cmd_bind_pipeline(&self,c:u64,b:vk::PipelineBindPoint,p:vk::Pipeline){self.push(40,c,&[b.as_raw() as u64,p.as_raw()])}
+    fn cmd_bind_descriptor_sets(&self,c:u64,b:vk::PipelineBindPoint,l:vk::PipelineLayout,s:u32,d:&[vk::DescriptorSet],o:&[u32]){
+        assert!(o.is_empty());self.push(41,c,&[b.as_raw() as u64,l.as_raw(),s as u64,d[0].as_raw()])
+    }
+    fn cmd_pipeline_barrier2(&self,c:u64,v:&vk::DependencyInfo){
+        assert!(v.p_next.is_null() && v.memory_barrier_count==0);
+        // SAFETY: the two slices passed to DependencyInfo are live during dispatch.
+        unsafe{self.barriers(c,0,v.s_type.as_raw(),v.dependency_flags.as_raw(),
+            std::slice::from_raw_parts(v.p_buffer_memory_barriers,v.buffer_memory_barrier_count as usize),
+            std::slice::from_raw_parts(v.p_image_memory_barriers,v.image_memory_barrier_count as usize))}
+    }
+    fn barriers(&self,c:u64,op:u64,ty:i32,flags:u32,b:&[vk::BufferMemoryBarrier2],i:&[vk::ImageMemoryBarrier2]){
+        let mut q=self.1.borrow_mut();
+        q.extend([op,self.0,c,ty as u64,flags as u64,b.len() as u64,i.len() as u64]);
+        macro_rules! fields {($r:ident)=>{{
+            assert!($r.p_next.is_null());
+            q.extend([$r.s_type.as_raw() as u64,$r.src_stage_mask.as_raw(),$r.src_access_mask.as_raw(),
+                $r.dst_stage_mask.as_raw(),$r.dst_access_mask.as_raw(),$r.src_queue_family_index as u64,$r.dst_queue_family_index as u64]);
+        }}}
+        for r in b{fields!(r);q.extend([r.buffer.as_raw(),r.offset,r.size])}
+        for r in i{fields!(r);q.extend([r.image.as_raw(),r.old_layout.as_raw() as u32 as u64,r.new_layout.as_raw() as u32 as u64]);q.extend(range(r.subresource_range))}
+    }
+}
+fn barrier(mode:u64,ext:u64,nb:usize,ni:usize,mut seed:u64){
+    let enc=Encoder::new(seed,mode,ext,seed>>48);
+    let mut q=vec![mode,ext,seed,nb as u64,ni as u64,enc.legacy];
+    q.resize(14,u64::MAX);
+    let mut bs=vec![];
+    let mut images=vec![];
+    for j in 0..nb+ni{
+        let at=q.len();
+        for k in 0..if j<nb{9}else{14}{
+            seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            q.push(if k==4||k==5||(j>=nb && k>=7){seed as u32 as u64}else{seed});
+        }
+        let w=&q[at..];
+        macro_rules! scope {($r:expr)=>{$r.src_stage_mask(vk::PipelineStageFlags2::from_raw(w[0])).src_access_mask(vk::AccessFlags2::from_raw(w[1]))
+            .dst_stage_mask(vk::PipelineStageFlags2::from_raw(w[2])).dst_access_mask(vk::AccessFlags2::from_raw(w[3]))
+            .src_queue_family_index(w[4] as u32).dst_queue_family_index(w[5] as u32)}}
+        if j<nb{bs.push(scope!(vk::BufferMemoryBarrier2::default()).buffer(vk::Buffer::from_raw(w[6])).offset(w[7]).size(w[8]))}
+        else{images.push(scope!(vk::ImageMemoryBarrier2::default()).image(vk::Image::from_raw(w[6])).old_layout(vk::ImageLayout::from_raw(w[7] as i32))
+            .new_layout(vk::ImageLayout::from_raw(w[8] as i32)).subresource_range(sub(&w[9..])))}
+    }
+    let count=enc.barrier(&bs,&images);
+    let log=enc.cx.raw.1.borrow();
+    let end=q.len();
+    q.resize(end+log.len()-7,u64::MAX);
+    let mut out=q.clone();
+    out[6..13].copy_from_slice(&log[..7]);out[13]=count;
+    out[end..].copy_from_slice(&log[7..]);
+    compare!(gv_commands_barriers,q,out,0);
+}
+
+fn graphics(op:u64,mode:u64,ext:u64,mut seed:u64,edge:usize){
+    let enc=Encoder::new(seed,mode,ext,0);
+    let mut q=[u64::MAX;21];
+    q[..4].copy_from_slice(&[op,mode,ext,seed]);
+    for (i,w) in q[4..10].iter_mut().enumerate(){
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        *w=match (op,i){
+            (2,1..)|(3,0)|(5,0)|(9,_)|(11,1)=>seed as u32 as u64,
+            (6,1)=>seed%2,
+            (7|8,_) if edge<8=>[0,0x80000000,1,0x80000001,0x7f800000,0xff800000,0x7fc00000,0x7f7fffff][(i+edge)%8],
+            (7|8,_)=>seed as u32 as u64,
+            _=>seed,
+        };
+    }
+    if op==2{q[5]=edge as u64%4}
+    let [a,b,c,d,_,_]:[u64;6]=q[4..10].try_into().unwrap();
+    let [x,y,width,height,min_depth,max_depth]=[a,b,c,d,q[8],q[9]].map(|w|f32::from_bits(w as u32));
+    match op{
+        1=>enc.zero_buffer(&Buffer(a)),
+        2=>enc.zero_image(&Image(a),sub(&q[5..])),
+        3 if mode==0=>enc.start_legacy_pass(&vk::RenderPassBeginInfo::default().framebuffer(vk::Framebuffer::from_raw(a))),
+        3=>enc.start_pass(&vk::RenderingInfo::default().view_mask(a as u32)),
+        4=>enc.end_pass(),
+        5=>enc.bind_vertex(a as u32,&Buffer(b),c,d),
+        6=>enc.bind_index(&Buffer(a),vk::IndexType::from_raw(b as i32),c,d),
+        7=>enc.viewport(vk::Viewport{x,y,width,height,min_depth,max_depth}),
+        8=>enc.blend_constants([x,y,width,height]),
+        9=>enc.scissor(vk::Rect2D{offset:vk::Offset2D{x:a as i32,y:b as i32},extent:vk::Extent2D{width:c as u32,height:d as u32}}),
+        10=>enc.bind_pipeline(vk::Pipeline::from_raw(a)),
+        _=>enc.bind_set(vk::PipelineLayout::from_raw(a),b as u32,vk::DescriptorSet::from_raw(c)),
+    }
+    let mut out=q;out[10..].copy_from_slice(&enc.cx.raw.1.borrow());
+    compare!(gv_commands_graphics,q,out,0);
+}
+#[test]
+fn arguments(){
+    for mode in 0..2{
+        for ext in 0..2{
+            for op in 1..=11{graphics(op,mode,ext,u64::MAX-op,2)}
+            graphics(2,mode,ext,37,3);
+            for (nb,ni) in [(0,0),(1,0),(0,1),(3,2)]{barrier(mode,ext,nb,ni,u64::MAX)}
+        }
+    }
+}

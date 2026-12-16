@@ -22,7 +22,7 @@ for method,change in [('registered','if out_ret != 0 { settings[0] += 1; }'),
                       ('look_error','if out_ret != 0 { dst[0] ^= 1; }'),
                       ('record_look','if out_ret == 1 { *entries.last_mut().unwrap() ^= 1; }'),
                       ('style_rows','if !data.is_empty() { data.fill(0); }'),
-                      ('style_read','out_ret = 0;'),
+                      ('decode_style','out_ret = 0;'),
                       ('owned_digest','out_ret = 42;')]:
     start=src.index('pub fn gc_content_'+method+'(')
     end=src.index('\n}',start)
@@ -83,7 +83,7 @@ for method in ordinary registered resource_info look_error; do
     echo "Detected replacement of $method"
 done
 
-for method in style_rows style_read; do
+for method in style_rows decode_style; do
     if CONTENT_SUBSTITUTE="$method" ./reference > "$method.rows" 2> "$method.log"; then
         echo "The presentation accepted an erased $method output" >&2
         exit 1

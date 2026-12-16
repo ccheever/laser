@@ -190,7 +190,9 @@ fn prepare(
                         c.payload = 1;
                     }
                     Err(e) => {
-                        c.status = k::ses_launch_compile_status(e.id.as_bytes()).unwrap();
+                        c.status =
+                            k::ses_launch_compile_status(&e.id.as_bytes()[..e.id.len().min(22)])
+                                .unwrap();
                         failure = Some(e.to_string());
                     }
                 }

@@ -80,16 +80,19 @@ fn ordered(i: usize, items: Vec<Edit>) {
     );
 }
 
-fn split(i: usize, new: u16) {
+fn split(i: usize, new: u16, count: u16) {
     let mut rows = Rows::default();
     let mut data = Vec::new();
-    for n in 0u16..256 {
+    for n in 0u16..count {
         let k = (2 * n).to_be_bytes();
         data.extend(k);
         rows.apply(&k, None);
     }
     let key = new.to_be_bytes();
+    let start = data.len();
+    let before = rows.work[3].get();
     rows.apply(&key, Some(&[17, 22]));
+    let moves = rows.work[3].get() - before;
     data.extend(key);
     data.extend([17, 22]);
     let want: Vec<_> = rows
@@ -99,17 +102,21 @@ fn split(i: usize, new: u16) {
     codecs::case("split", i);
     println!("\tvar h: FixedArray[u32, 2048]=fixed_new()\n\tvar l: FixedArray[u32, 4]=fixed_new()\n\tvar c: FixedArray[u32, 6]=fixed_new()\n\tvar p: FixedArray[u32, 6]=fixed_new()");
     println!(
-        "\tlet data={}\n\tlet want={}\n\tlet key={}\n\tl[1]=256",
+        "\tlet data={}\n\tlet want={}\n\tlet key={}\n\tl[1]={count}",
         literal(&data),
         literal(&want),
         literal(&key)
     );
-    println!("\tfor j in 0..<256:\n\t\th[4*j+1]=2*j\n\t\th[4*j+2]=2\n\t\th[4*j+3]=SW_NONE");
+    println!("\tfor j in 0..<{count}:\n\t\th[4*j+1]=2*j\n\t\th[4*j+2]=2\n\t\th[4*j+3]=SW_NONE");
     println!("\tlet at=sw_test_seek(leaves: l.as_slice().take(2), rows: h.as_slice(), data:, key:, after: false, edit c: c.as_mut_slice())");
     println!("\tvar same=false\n\tif at!=SW_NONE: same=sw_rows_get(key:, found: data.tail(2*at).take(2))");
     println!("\tlet n=sw_rows_plan(edit p: p.as_mut_slice(), leaves: l.as_slice().take(2), leaf: c[3], place: c[4], same:)");
-    println!("\tvar row: FixedArray[u32, 4]=fixed_new()\n\trow[1]=512\n\trow[2]=2\n\trow[3]=2");
+    println!("\tvar row: FixedArray[u32, 4]=fixed_new()\n\trow[1]={start}\n\trow[2]=2\n\trow[3]=2");
     println!("\tif not sw_rows_link(edit p: p.as_mut_slice(), edit leaves: l.as_mut_slice().take_mut(2*n), edit handles: h.as_mut_slice().take_mut(1024*n), row: row.as_slice(), same:, lose: false): return false");
+    println!(
+        "\tif p[5]!={moves} or n!={}: return false",
+        want.len().div_ceil(512)
+    );
     println!("\tvar ends: FixedArray[u32, 4]=fixed_new()\n\tends[2]=n\n\tvar lo: u32=0\n\tvar hi: u32={}",want.len()/2);
     println!("\twhile lo<hi:\n\t\tlet reverse=(lo+hi)%3==0\n\t\tlet index=sw_rows_next(edit ends: ends.as_mut_slice(), leaves: l.as_slice().take(2*n), reverse:)\n\t\tif index==SW_NONE: return false\n\t\tvar pos=lo\n\t\tif reverse:\n\t\t\thi-=1\n\t\t\tpos=hi\n\t\telse:\n\t\t\tlo+=1\n\t\tlet offset=h[index*4+1]\n\t\tif data.read_u16_le(offset)!=want.read_u16_le(2*pos): return false");
     println!("\treturn sw_rows_next(edit ends: ends.as_mut_slice(), leaves: l.as_slice().take(2*n), reverse: false)==SW_NONE");
@@ -154,7 +161,45 @@ fn puts() {
     println!("\treturn n==0");
 }
 
+fn existing(repeat: bool) {
+    let mut t = Rows::default();
+    let mut gather = |key: u8, value: Option<u8>| {
+        let i = t.room(1 + usize::from(value.is_some()));
+        t.buffers[i].push(key);
+        t.buffers[i].extend(value);
+        t.gather(i, 1, value.map(|_| 1));
+    };
+    if repeat {
+        gather(b'b', Some(b'1'));
+        gather(b'a', None);
+        t.order();
+    } else {
+        t.apply(b"m", Some(b"1"));
+        let i = t.room(2);
+        t.buffers[i].extend(b"a2");
+        t.gather(i, 1, Some(1));
+    }
+    t.order();
+    let edits = t
+        .range(Bound::Unbounded, Bound::Unbounded)
+        .collect::<Vec<_>>();
+    let want: Vec<u8> = edits
+        .iter()
+        .flat_map(|(k, v)| [k[0], v.map_or(0, |v| v[0])])
+        .collect();
+    if repeat {
+        assert_eq!(t.get(b"b"), Some(Some(b"1".as_slice())));
+    } else {
+        let _ = (t.get(b"m"), t.get(b"a"));
+    }
+    codecs::case("existing", usize::from(repeat));
+    println!("\treturn sw_b_existing(repeat: {repeat}, data: {}, want: {}, puts: {}, max_key: {}, compares: {}, moves: {})",
+             literal(&t.buffers[0]), literal(&want), t.put_bytes, t.max_key(), t.work[2].get(), t.work[3].get());
+}
+
 pub fn tests() {
+    existing(false);
+    existing(true);
     probes();
     replay_inputs();
     ordered(
@@ -179,8 +224,10 @@ pub fn tests() {
         .into_iter()
         .enumerate()
     {
-        split(i, key);
+        split(i, key, 256);
     }
+    split(8, 255, 255);
+    split(9, 511, 255);
     for (i, seq) in [
         vec![1, 2, 3, 4],
         vec![1, 1, 1, 1],

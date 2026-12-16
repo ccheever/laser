@@ -182,6 +182,9 @@ if mode!='replay':
         f.write("use crate::q;\n"+fmt.replace('&Desc,',"&View<'_>,"))
         display=Path('oracle/adapter/display.rs').read_text()
         f.write(display.replace('fn shape(desc: &Desc,',"fn display(desc: &View<'_>,"))
+        f.write("use crate::opt;\n"+render[render.index('fn hints('):render.index('pub(crate) fn fields(')].replace('&Desc,',"&View<'_>,"))
+        block=render[render.rindex('            Some(format!('):render.rindex('        })')]
+        f.write("fn block(ty:&str,key:&str,file:&str,fields:&str)->String{"+block.replace('Some(format!(', 'format!(').replace('&files[file].0','file').strip()[:-1]+"}\n")
     private+='fn render_string(input:&str)->String{'+render[render.index('            let mut s = String::from'):render.index('        Node::Option(item)')].replace('r.str()?','input')
     dev=(src/'development.rs').read_text()
     private+='fn command_result(topic:&str,tag:u32,checked:Vec<u8>)->String{'+dev[dev.index('    let bytes = variant.tag'):dev.index('    let topic = q')].replace('variant.tag','tag').replace('checked.bytes','checked')+'let topic=q(topic);'+dev[dev.index('    format!',dev.index('    let topic = q')):dev.index('#[cfg(all(test')]
@@ -247,6 +250,8 @@ if mode!='replay':
     assert expansions>=1000000
     controls=int(run("./probe","gencontrols"))
     assert controls>=1000000
+    metadata=int(run('./probe','genmeta'))
+    assert metadata>=1000000
     projections=int(run("./probe","genprojection"))
     assert projections>=1000000
     panels=int(run("./probe","genpanel"))
@@ -261,7 +266,7 @@ if mode!='replay':
     assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['keyed','colors','bounds','reports','controls','types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
+    for name in ['meta','keyed','colors','bounds','reports','controls','types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=(vectors_dir/(name+'.hex'))
         if mode=='record': file.write_text(data)
@@ -282,7 +287,7 @@ tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('
 lexical=(vectors_dir/'lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('keyed','st_keyed'),('colors','st_colors'),('bounds','st_bounds'),('reports','st_reports'),('controls','st_controls'),('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('meta','st_meta'),('keyed','st_keyed'),('colors','st_colors'),('bounds','st_bounds'),('reports','st_reports'),('controls','st_controls'),('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=(vectors_dir/(name+'.hex')).read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
@@ -304,6 +309,9 @@ mutants=[
     ('grammar', '\tif tags[h]==ST_WORD_TAG:', '\tif true:'),
     ('grammar', '\t\t\t\tif close==ST_NONE: return 2\n\t\t\tif tok!=ST_END: p.i+=1', '\t\t\t\tif false: return 2\n\t\t\tif tok!=ST_END: p.i+=1'),
     ('edits', '\t\tif start>end or end>past or past>text.len: return -2', '\t\tif start>=end or end>past or past>text.len: return -2'),
+    ('meta', 'frame.source!=0 and raw', 'frame.source!=0 or raw'),
+    ('meta', 'else if walk.step==3:', 'else if true:'),
+    ('meta', 'if end<start or end>pool.len: return -2\n\t\tif i!=0 and not st_emit', 'if end<=start or end>pool.len: return -2\n\t\tif i!=0 and not st_emit'),
     ('keyed','return a<b\n\nfn st_sift','return a>b\n\nfn st_sift'),
     ('keyed','cmp==0 and upper','cmp==0 and not upper'),
     ('keyed','if duplicate and mode!=2:', 'if duplicate and mode==2:'),
@@ -384,6 +392,6 @@ integrated['inventory']=inventory(root,out/'tree',integrated)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),vendors=vendors,commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,wasm_artifact=wasm_artifact,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(generated_edits=edit_total,edit_outcomes=edit_counts,lexer_limits=dict(count=len(large_lex),runs=large_lex),generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,mutation_status=mutation_status,rejected=mutations)})
+           2:dict(generated_edits=edit_total,edit_outcomes=edit_counts,lexer_limits=dict(count=len(large_lex),runs=large_lex),generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,metadata=metadata,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,mutation_status=mutation_status,rejected=mutations)})
 (out/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

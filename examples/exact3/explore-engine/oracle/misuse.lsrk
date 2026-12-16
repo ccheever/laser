@@ -62,11 +62,14 @@ pub fn test_ee_arm() -> bool:
 	return ee_holds(due: 0, serial: 7, saved: 9223372036854775808, id: 7)
 
 pub fn test_ee_bad_text() -> bool:
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=2
+	ends[1]=4
 	var dst: FixedArray[u8, 16]=fixed_new()
 	dst[0]=99
 	if ee_controls(app: 0, names: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
 	if ee_policy_text(tag: 2, edit dst: dst.as_mut_slice())!=25 or dst[0]!=99: return false
-	if ee_state_key(inputs: b"a\x00b\x00", edit dst: dst.as_mut_slice())!=3: return false
+	if ee_state_key(inputs: b"a\x00b\x00", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=3: return false
 	if dst[1]!=10 or dst[2]!=98: return false
 	var slot: FixedArray[u64, 3]=fixed_new()
 	if ee_slot(name: b"p65536", text: b"1", edit pair: slot.as_mut_slice()): return false

@@ -1,3 +1,7 @@
+mod loans {
+    use super::k;
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/splice.rs"));
+}
 mod k {
     include!(env!("LANE_ABI"));
 }
@@ -10,7 +14,7 @@ mod reader {
     include!(concat!(env!("EXACT_ORACLE"), "/adapter/reader.rs"));
 }
 use exact_session_host::{read_reply, splice_range, stage::Stage};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 // Oracle only. Stored is private and flattens the public Lease.
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Stored {
@@ -152,6 +156,11 @@ fn main() {
         );
         let a = format!("{name}\né{x}");
         let b = format!("{name}ê{x}");
+        assert_eq!(loans::range(&a, &b), splice_range(&a, &b));
+        assert_eq!(
+            loans::changed(&a, &b),
+            exact_session_host::BuildInput::changed("x", &a, &b).map(|v| v.range.unwrap())
+        );
         let span = k::host_splice(a.as_bytes(), b.as_bytes()).unwrap();
         assert_eq!(
             (span >> 32) as usize..span as u32 as usize,

@@ -4,7 +4,6 @@ use crate::process::{command_output, shell, Output};
 use crate::units::{Unit, Units};
 use serde_json::Value;
 use std::{
-    collections::HashMap,
     path::Path,
     time::{Duration, Instant},
 };
@@ -99,71 +98,32 @@ fn problem(code: u32, id: &str, log: &str) -> String {
     render(|dst| k::lo_cli_problem(code, id.as_bytes(), log.as_bytes(), dst).unwrap())
 }
 
-fn project(ids: &[String], check: bool, units: &[Unit]) -> Vec<u8> {
-    let mut data = vec![
-        (check as u64) + 2 * u64::from(cfg!(cli_checked)),
-        ids.len() as u64,
-        units.len() as u64,
-    ];
-    let mut text = String::new();
-    let base = 8 * (3 + ids.len() + 5 * units.len());
-    for id in ids {
-        data.push(span(&mut text, base, id));
-    }
-    for u in units {
-        for s in [
-            Some(&u.id),
-            u.prepare.as_ref(),
-            Some(&u.check),
-            u.source.as_ref(),
-        ] {
-            data.push(s.map_or(u64::MAX, |s| span(&mut text, base, s)));
-        }
-        data.push(u.gate() as u64);
-    }
-    let mut input: Vec<u8> = data.into_iter().flat_map(u64::to_le_bytes).collect();
-    input.extend(text.as_bytes());
+fn project(ids: &[String], check: bool, units: &Units) -> Vec<u8> {
+    let (catalog, mut text, _) = units.cli_catalog();
+    let requested: Vec<_> = ids
+        .iter()
+        .map(|id| {
+            let start = u32::try_from(text.len()).unwrap();
+            text.extend_from_slice(id.as_bytes());
+            (u64::from(start) << 32) | u64::from(u32::try_from(id.len()).unwrap())
+        })
+        .collect();
+    let flags = u64::from(check) | (u64::from(cfg!(cli_checked)) << 1);
+    let mut words = vec![0; 3 + ids.len() + 5 * units.units.len()];
+    let count = k::lo_cli_project(&catalog, &text, &requested, flags, &mut words).unwrap();
+    assert_eq!(count, words.len() as u64);
+    let mut input: Vec<_> = words.into_iter().flat_map(u64::to_le_bytes).collect();
+    input.extend(text);
     input
 }
 
-fn edit(raw: &str, file: &str, id: &str, state: &[u64]) -> Result<String, String> {
-    let mut events = vec![0u32; 256];
-    let mut text = vec![0; raw.len()];
-    let mut dst = vec![0; raw.len()];
-    loop {
-        let n = k::lo_cli_document(
-            raw.as_bytes(),
-            file.as_bytes(),
-            id.as_bytes(),
-            &state[21..28],
-            &mut events,
-            &mut text,
-            &mut dst,
-        )
-        .unwrap();
-        if n == u64::MAX {
-            return Err(problem(21, id, ""));
-        }
-        if n == u64::MAX - 1 {
-            let capacity = (events.len() * 2).min(u32::MAX as usize);
-            assert!(capacity > events.len());
-            events.resize(capacity, 0);
-        } else if n > dst.len() as u64 {
-            dst.resize(n as usize, 0);
-        } else {
-            dst.truncate(n as usize);
-            return Ok(String::from_utf8(dst).unwrap());
-        }
+fn grow<T: Default + Clone>(loan: &mut Vec<T>, requested: u64) {
+    if requested > loan.len() as u64 {
+        loan.resize(
+            u32::try_from(requested).expect("K loan size") as usize,
+            T::default(),
+        );
     }
-}
-
-fn report(selection: bool, option: u64, rows: Vec<String>, errors: Vec<String>) -> Value {
-    let mut text = String::new();
-    let r: Vec<_> = rows.iter().map(|s| span(&mut text, 0, s)).collect();
-    let e: Vec<_> = errors.iter().map(|s| span(&mut text, 0, s)).collect();
-    let bytes =
-        render(|dst| k::lo_cli_report(selection, option, text.as_bytes(), &r, &e, dst).unwrap());
-    serde_json::from_str(&bytes).unwrap()
 }
 
 pub fn measure(root: &Path, ids: &[String], check: bool) -> Result<Value, String> {
@@ -171,10 +131,34 @@ pub fn measure(root: &Path, ids: &[String], check: bool) -> Result<Value, String
         return Err(problem(16, "", ""));
     }
     let units = Units::load_measuring(root)?;
-    let input = project(ids, check, &units.units);
+    let input = project(ids, check, &units);
     let mut state = vec![0; 36 + ids.len() + units.units.len()];
-    let mut files = HashMap::new();
-    let (mut loads, mut failures, mut measurements) = (Vec::new(), Vec::new(), Vec::new());
+    // Loans grow to sizes requested by K. The host retains no file map,
+    // load strings, published measurement list or failure list.
+    let mut index = vec![0u64; 7];
+    let mut pending = vec![];
+    let mut events = vec![0; 256];
+    let mut decoded = vec![];
+    let mut draft = vec![];
+    let mut book = vec![0u64; 11];
+    let mut data = vec![];
+    let mut dst = vec![];
+    let mut collect = |state: &[u64], raw: &[u8], success: bool| loop {
+        match k::lo_cli_batch(&input, state, raw, success, &mut book, &mut data, &mut dst).unwrap()
+        {
+            0 => {
+                break (state[0] == 0)
+                    .then(|| serde_json::from_slice(&dst[..book[9] as usize]).unwrap())
+            }
+            3 => {
+                grow(&mut data, book[8]);
+                grow(&mut dst, book[9]);
+                let words = book[10];
+                grow(&mut book, words);
+            }
+            _ => panic!("invalid measurement projection"),
+        }
+    };
     let mut reply = Vec::new();
     let mut error = None;
     loop {
@@ -201,7 +185,7 @@ pub fn measure(root: &Path, ids: &[String], check: bool) -> Result<Value, String
                 .unwrap();
                 return Err(problem(state[15] as u32, id, ""));
             }
-            return Ok(report(false, check as u64, measurements, failures));
+            return Ok(collect(&state, &[], true).unwrap());
         }
         reply = completion(&state);
         let result = (|| -> Result<(), String> {
@@ -214,14 +198,8 @@ pub fn measure(root: &Path, ids: &[String], check: bool) -> Result<Value, String
                     )?;
                 }
                 21 => {
-                    if state[20] == 0 {
-                        loads.clear();
-                    }
-                    loads.push(
-                        crate::process::capture(root, &["uptime"], &[], None)?
-                            .trim()
-                            .to_string(),
-                    );
+                    let raw = crate::process::capture(root, &["uptime"], &[], None)?;
+                    collect(&state, raw.as_bytes(), true);
                 }
                 22 => {
                     let reader = &units.units[state[19] as usize];
@@ -239,32 +217,52 @@ pub fn measure(root: &Path, ids: &[String], check: bool) -> Result<Value, String
                     })?;
                     reply[1] = o.cpu_ms;
                     reply[5] = o.success as u64;
-                    if !o.success {
-                        failures.push(problem(22, &units.units[state[18] as usize].id, &o.log));
-                    }
+                    collect(&state, o.log.as_bytes(), o.success);
                 }
-                23 | 24 => {
-                    let row = &units.units[state[30] as usize];
-                    if state[4] == 24 {
-                        let file = row.source.as_ref().unwrap();
-                        let raw =
-                            std::fs::read_to_string(root.join(file)).map_err(|e| e.to_string())?;
-                        let doc = files.entry(file).or_insert(raw);
-                        *doc = edit(doc, file, &row.id, &state)?;
+                23..=25 => {
+                    if state[4] != 23 {
+                        let row = &units.units[state[30] as usize];
+                        let path = root.join(row.source.as_deref().unwrap());
+                        let raw = if state[4] == 24 {
+                            std::fs::read_to_string(&path).map_err(|e| e.to_string())?
+                        } else {
+                            String::new()
+                        };
+                        loop {
+                            match k::lo_cli_pending(
+                                &input,
+                                &state,
+                                raw.as_bytes(),
+                                &mut index,
+                                &mut pending,
+                                &mut events,
+                                &mut decoded,
+                                &mut draft,
+                            )
+                            .unwrap()
+                            {
+                                0 => break,
+                                3 => {
+                                    grow(&mut draft, index[2]);
+                                    grow(&mut decoded, index[3]);
+                                    grow(&mut events, index[4]);
+                                    grow(&mut pending, index[5]);
+                                    let words = index[6];
+                                    grow(&mut index, words);
+                                }
+                                21 => return Err(problem(21, &row.id, "")),
+                                _ => panic!("invalid draft projection"),
+                            }
+                        }
+                        if state[4] == 25 {
+                            let span = index[1];
+                            let bytes = &pending[(span >> 32) as usize..][..span as u32 as usize];
+                            std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+                            reply[5] = bytes.len() as u64;
+                            return Ok(());
+                        }
                     }
-                    let mut text = String::new();
-                    let mut w = vec![span(&mut text, 0, &row.id)];
-                    w.extend(loads.iter().map(|s| span(&mut text, 0, s)));
-                    w.extend(&state[21..28]);
-                    measurements.push(render(|dst| {
-                        k::lo_cli_measurement(text.as_bytes(), &w, dst).unwrap()
-                    }));
-                }
-                25 => {
-                    let file = units.units[state[30] as usize].source.as_ref().unwrap();
-                    let raw = files[file].to_string();
-                    std::fs::write(root.join(file), &raw).map_err(|e| e.to_string())?;
-                    reply[5] = raw.len() as u64;
+                    collect(&state, &[], true);
                 }
                 _ => unreachable!(),
             }
@@ -299,33 +297,49 @@ pub(crate) fn selection_report(units: &mut Units, margin: Option<u64>) -> Result
     let (_, failures) = units.budget_report_for(Some(&mut rows));
     let mut text = String::new();
     let mut words = Vec::new();
-    for (path, ms, _) in &rows {
+    let mut bounds = vec![0u32];
+    for (path, ms, ids) in &rows {
         words.extend([span(&mut text, 0, path), *ms]);
+        for &j in ids {
+            let unit = &units.units[j];
+            words.extend([
+                span(&mut text, 0, &unit.id),
+                span(&mut text, 0, &unit.check),
+                unit.measured_ms.is_some() as u64,
+                unit.measured_ms.unwrap_or_default(),
+            ]);
+        }
+        bounds.push(u32::try_from(words.len()).unwrap());
     }
+    let errors: Vec<_> = failures.iter().map(|s| span(&mut text, 0, s)).collect();
+    let mut keys = vec![0; rows.len() * 2];
     let mut indices = vec![0; rows.len()];
-    assert!(k::lo_cli_sort(text.as_bytes(), &words, &mut indices).unwrap());
-    let selections: Vec<_> = indices
-        .into_iter()
-        .map(|i| {
-            let (path, ms, ids) = &rows[i as usize];
-            let mut data = String::new();
-            let mut w = vec![span(&mut data, 0, path), *ms];
-            for &j in ids {
-                let u = &units.units[j];
-                w.extend([
-                    span(&mut data, 0, &u.id),
-                    span(&mut data, 0, &u.check),
-                    u.measured_ms.is_some() as u64,
-                    u.measured_ms.unwrap_or_default(),
-                ]);
-            }
-            render(|dst| k::lo_cli_selection(data.as_bytes(), &w, dst).unwrap())
-        })
-        .collect();
+    let mut spans = vec![0; rows.len()];
+    let mut scratch = vec![];
+    let bytes = render(|dst| loop {
+        let n = k::lo_cli_selections(
+            state[16],
+            text.as_bytes(),
+            &words,
+            &bounds,
+            &errors,
+            &mut keys,
+            &mut indices,
+            &mut spans,
+            &mut scratch,
+            dst,
+        )
+        .unwrap();
+        assert_ne!(n, u64::MAX);
+        if n >> 32 == 0 {
+            break n as u32;
+        }
+        grow(&mut scratch, n >> 32);
+    });
     let reply = completion(&state);
     assert_eq!(
         k::lo_cli_step(1, 3, &input, &mut state, &mut [], &reply).unwrap(),
         0
     );
-    Ok(report(true, state[16], selections, failures))
+    Ok(serde_json::from_str(&bytes).unwrap())
 }

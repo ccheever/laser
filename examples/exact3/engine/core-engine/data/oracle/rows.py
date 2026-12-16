@@ -42,12 +42,29 @@ fn main() {
     run('rustc','--edition=2021','-O','rows.rs','-L','.','-lstatic=rows','-o','rows',cwd=root)
     run('./rows',cwd=root)
     report['row_import']=dict(modules=b['modules'],approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
+    shutil.copy('header_batch.lsrk',root)
+    results=report['header_batch']={}
+    for target,flags in [('native64',['--static-lib','libbatch.a']),('wasm32',['-o','batch.wasm'])]:
+        b=json.loads(run(laser,'build','header_batch.lsrk','--release','--lean','--target='+target,*flags,'--json',cwd=root))
+        if target=='native64': assert b['modules']==3
+        else: assert b['module']=='header_batch'
+        results[target]=dict(approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
+    tests=Path('oracle/headers_tests.lsrk').read_text().replace('pub fn test_', '@export_abi\npub fn test_')
+    (root/'sibling.lsrk').write_text(imports+'\nfrom "header_batch.lsrk" import ce_data_headers\n\n'+tests)
+    suite=json.loads(run(laser,'test','sibling.lsrk','--json',cwd=root))
+    entry,=suite['entries']
+    assert suite['ok'] and not suite['entry_errors'] and len(suite['arms'])==3
+    assert entry['status']=='complete' and all(t['status']=='passed' for t in entry['tests'])
+    run(laser,'build','sibling.lsrk','--lean','--release','--target=wasm32','-o','sibling.wasm',cwd=root)
+    results['wasm_tests']=int(run('node',Path('../oracle/wasm_test.js').resolve(),'sibling.wasm',cwd=root))
+    results['passed']=suite['passed']
+    assert results['wasm_tests']==results['passed']==report['imported_headers']==3
 
 def shared(tmp,laser,run,report,program):
     root=tmp/'shared-import'
     root.mkdir(exist_ok=True)
     shutil.copy('../types.lsrk',root)
-    for name in ('conditional','services','journal_store','facts_update'):
+    for name in ('conditional','loans','services','journal_store','facts_update'):
         shutil.copy(Path('../shared',name+'.lsrk'),root)
     state=Path('../state/state.lsrk').read_text()
     i=state.index('fn ce_publication_new(')

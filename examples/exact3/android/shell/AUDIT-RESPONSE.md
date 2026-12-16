@@ -6,7 +6,93 @@ The [gate record](evidence.json) identifies the compiler, Rust toolchain,
 host, replay results and runtime calls. The coordinator assigns any
 independent review credit.
 
-## Update 7 on 3214567e49
+## Independent audit on 3214567e49
+
+The clean archive of 67c16e5ead passed K-only, the full check and
+the benchmark. The 242 shell tests and 80 dependent tests matched
+by name between stock and mixed builds. The extra Darwin fixture
+passed the 30 original thermal tests. The [research notes](research.md)
+give the current counts and timings. Subsequent sections about older
+audits describe the checks as they existed at those revisions.
+
+### R3-1. A10 and the equivalent extent substitution
+
+Both adapters could execute K and return the Rust computation. Both
+edits passed the old public check. The new check changes the two validity
+flags in both directions. A separate successful derive changes all nine
+destination words. The caller must observe the changed flag and exact
+words. Replacing just the flag or just the first pixel word separately
+failed the corresponding assertion. A10 now fails with `derive discarded the changed K flag` and
+the extent substitution fails with `valid_extent discarded the changed K
+result`. Each entry also has a million comparisons against the pin.
+
+The public probe builds thirteen stock-answer substitutions separately,
+including A3, A10, extent, clock reads with deterministic host replies
+and registration. Every control must compile and reach its intended
+assertion. The JNI probe likewise checks changed, insets and report_to
+individually. The integration command refused A11 at the changed
+entry's ash_view_reason check and A13 at the status entry's ash_target
+check. In both cases the perturbation no longer affected the substituted
+answer. The view_reports row now names the retained insets_entry!
+argument packing. N1 remains covered by the signed Debug comparison.
+
+### R3-2. An installed Metal launcher can lack its compiler
+
+The check now compiles a temporary kernel and links the resulting
+library before starting the dependent build. Both tools must exit
+successfully and produce nonempty outputs. A test launcher that
+satisfied --find failed this preflight with the missing-toolchain
+diagnostic. The real tools compiled and linked the same probe.
+F5 remains unverified on Linux. Darwin host fixtures exercise the
+clock and thermal protocols but cannot establish ALSA or fd behavior.
+
+### R3-3. Old compiler and missing sweep inputs
+
+Renewed all 35 implementation samples with the current compiler and
+replay driver, including all 21 previously reused from 335a4d45.
+The gate checks the compiler pin and SHA-256 of all vendored files,
+schema, scripts used to run the replay, individual sources, selected
+transitive programs and the complete ledger. In isolated copies, an
+old pin and single-file changes to vendor, schema, each driver or the
+ledger invalidated all modules. Edits to a clock vector, a clock test
+and clock.lsrk each invalidated just clock. The normal check reads
+the ledger. Explicit renewal runs only the invalidated modules with
+two jobs and a 40-fault ceiling. The fast stage checks actual vector
+results in WebAssembly before native replay of possible survivors.
+
+### R12. Overflow settings outside the pinned workspace
+
+The reference checks overflow in both workspace profiles. With checks
+explicitly disabled, the old adapter still panicked at (18446744073,
+709551616) where the reference returned zero. Releasing a held gamepad
+button with usize::MAX spare likewise panicked where Rust returned false.
+Both mismatches reproduced in the new profile fixture before the fix.
+
+K now writes an optional second timestamp word with the wrapped answer
+and retains the checked word on failure. The gamepad overflow reply
+leaves state unchanged and refuses the event after a wrapping addition.
+The adapter invokes the host overflow operation selected by K to honor
+the caller's compilation settings. `oracle/profiles.rs` compares values,
+panic payloads, device lists, count and subsequent operations in all
+four combinations of overflow checks and debug assertions.
+
+### Additional checks and coverage
+
+I repeated K1 through K9 from the audit against this revision. Each
+failed a vector in the fast stage. The affected groups were targets
+(K1, K9), host_calls (K2, K3, K5), activity (K4, K6), rectangles (K7)
+and clock (K8). The four base files match snapshot 007 byte for byte.
+No stale copy was listed for this crate.
+
+The input port now keeps directory occupancy, ordered scans, backing
+sizes and branch release in K. Rust keeps the Arc children alive and
+performs allocation. This row remains partial. The clock and input
+changes each invalidated only their own sample. Both new 40-fault
+samples were fully refused. The final ledger has 1,239 entries, 1,223
+refused, 16 equivalent and zero timeouts, all under the current pin.
+The older input equivalences remain documented for earlier samples.
+
+## Earlier work on Update 7
 
 Five sources are complete. Twelve have partial K implementations and
 the Rust module facade remains untouched. Rung 3 covers each path

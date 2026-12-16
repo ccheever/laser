@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from faults import instrument
 
 source = Path(sys.argv[1]).resolve()
 id = os.environ['id']
@@ -18,14 +19,7 @@ audit.mkdir(exist_ok=True)
 code = Path(id, id + '.c').read_text()
 symbols = sorted(set(re.findall(r'fn (laser_\w+)\(', source.read_text())))
 assert symbols
-prefix = '#include <stdint.h>\n#include <string.h>\n'
-getter = 'uint64_t audit_hits(const char *name) {\n'
-for symbol in symbols:
-    prefix += f'static _Thread_local uint64_t hits_{symbol};\n'
-    getter += f'if (!strcmp(name, "{symbol}")) return hits_{symbol};\n'
-    code, n = re.subn(r'^uint32_t ' + symbol + r'\(.*\) \{', r'\g<0> ++hits_' + symbol + ';', code, flags=re.M)
-    assert n == 1, symbol
-(audit/'calls.c').write_text(prefix + getter + 'return UINT64_MAX;\n}\n' + code)
+(audit/'calls.c').write_text(instrument(code, symbols))
 
 
 def run(*cmd):
@@ -48,4 +42,14 @@ probes = [line.split()[1] for line in log.splitlines() if line.startswith('check
 assert set(probes) == set(symbols), (symbols, probes)
 counts = {label:int(count) for tag,label,count in map(str.split, log.splitlines()) if tag=='generated'}
 assert counts and min(counts.values()) >= 1_000_000, counts
-Path(id+'-calls.json').write_text(json.dumps(dict(entries=symbols, probes=len(probes), generated=counts)))
+# Each child restores the clean prefix of operations, changes only the
+# selected reply and exits before the generated families. A trap fails us.
+refused = []
+for index, symbol in enumerate(probes, 1):
+    lines = subprocess.check_output(['audit/compare', str(index)], text=True, timeout=30).splitlines()
+    assert lines[-1] == f'changed {index} {symbol}', lines[-2:]
+    refused.append(symbol)
+assert sorted(set(refused)) == symbols
+print(id, len(refused), 'changed answers across', len(symbols), 'entries')
+Path(id+'-calls.json').write_text(json.dumps(dict(entries=symbols, probes=len(probes),
+    changed=len(refused), entries_refused=len(set(refused)), generated=counts)))

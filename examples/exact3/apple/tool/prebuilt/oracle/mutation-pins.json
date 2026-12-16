@@ -1,0 +1,164 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "files": {
+    "commit.lsrk": {
+      "source": "2fd2eda098d8b0374b2a5e7a02953cde5e666cda722a312a1159b7a6eea8a9f4",
+      "result": "45c7b307789276c0ec6b50c7a094c08300743b2153b25f3c8a601c7772e95ed9",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "recipe.lsrk": {
+      "source": "cd65bf2ad102d2b8f5afb3b0e4d27d65c6c76599360a136781cf211366bab2e5",
+      "result": "95f1fdb767d3bd8598acddfee69f563f9c80de25779ae406389a22ce82138886",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "registry.lsrk": {
+      "source": "badff48dcdd435ff36ec5f6536f9d791af15fcf5525e369f76168efdb45de16b",
+      "result": "21cc4c269f46c9b5ce554a00e8d5fc11db11089e7d45547aa9719adff3ecbf4c",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "identity.lsrk": {
+      "source": "78f0677f0cb9d2d2f6c4d40d9f976e8ba744a334b65ca5b4ab63273985118220",
+      "result": "b3531cf70c945e7a70e83ad4641e901f2fe86a28256485b76ca300385dd1908b",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "lease.lsrk": {
+      "source": "0df496e6aa2671aca9a4a24f398b26706f6f4d5abd42b7d79a3ecedac55ad7cc",
+      "result": "964694e1e55e490e6527b89d7a8d86f5ba54c71c8d835099adbf8725e032344b",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "prepare.lsrk": {
+      "source": "a37597f797123721ad2138f784702cad4cc67d77e02c0a065d0919037f4be742",
+      "result": "df8bc01990bf3081ed50af44dd6abe224f0b85711f04dd235a238dcdfd664114",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "hooks.lsrk": {
+      "source": "b33ff61b120f1d803b80979ece66bf241e7b14b3587ec69479f8306c8ed4c59a",
+      "result": "deefd7dc5baf9b595c11f345833e4d58aff9f0734b6dd3a126c3b2a280ae285e",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "dev_host.lsrk": {
+      "source": "431be988e0fbe831967bb81dcc0f83d2c8beaeec98ce59d74be0e6562592c713",
+      "result": "1d56d5a306a0a6527ffbe9feb918a836770faf7942a935cc03a62c77fe492833",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "stamp.lsrk": {
+      "source": "7093154fcf8b825118ffdc0b9db006025596a8939926c003b4312212186eaaf4",
+      "result": "f26aae57106ee77ed46166fc28c7d61c5eddf18b3bcbe9ded7781b5d242ab236",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "wire.lsrk": {
+      "source": "c04208e2d442e56e1288134c79242ef19829beeb617e27f894c5a867b231788a",
+      "result": "ebedc5d9418c0e5ac49d5d2049a54b34e3a15643604c95535302815276098ac5",
+      "faults": 2,
+      "shared": "6f014820cd31ce7c281f4a8698f7f87761b4c82f5642beb8776fff5392824d6c",
+      "tests": "89cb79babbdffe1f36c6aebc53db0a3ee349c5da1c58b7cab3e030aae62be912"
+    },
+    "manifest.lsrk": {
+      "source": "231a4ee8f7c873f4c662ecb546deba5dd484f17652a2a2010a8b2131a48431c6",
+      "result": "86eef3acd172d3e9a460e3371d107b434e8c33027af891c2442dd6b7e12a3488",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "ledger.lsrk": {
+      "source": "b9132b2b398f8a979a103b0946df08bd2cb79270f003b72ac51ecb00f2ce150d",
+      "result": "4f940ac7e8a9fc9facd0aa8cc2019fa2fc6c39b15c1cb2612535941d31443723",
+      "faults": 2,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    },
+    "metadata.lsrk": {
+      "source": "0cfb06d40a033be5b03edb1de985ff0ded7c6a55a5078f41612ad36afc93e982",
+      "result": "02c491361c3a7183ae14a95beb6c920e372cdcffa912242fda7053096cdb377b",
+      "faults": 8,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "9294bf09df8ebada285726f24465902edaabd907cc186cbf1cbaf58dc487b6e4",
+      "vectors": "1c96f77345af604bbf77f7db31cc1853c68984e52e52159bdc69eaaa4d7f1f48",
+      "providers": "22eb2c7188b2b5d8710de31c0fae88a14f822c39b8258659f9bf5f193b700738",
+      "fast": "TMPDIR=\"$PWD\" python3 -B oracle/fixed.py metadata"
+    },
+    "environment.lsrk": {
+      "source": "400fb6b623026a8065a0be1b22416a59fb9a2697e55f953acd5f4724b7851bdb",
+      "result": "02799ae9441804bc15733099bde3aa2f0ec9e47133d6d3d3f4248ed240f1dcc9",
+      "faults": 8,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "d7de5ae3a7efa1cca6ef99bb0ccc9229ad543e77b04be15a984b66390626ed75",
+      "vectors": "7177291322b73a4ef0cb3c070d1a050d0cd184df2a631bbf3993f0d099728dd7",
+      "providers": "22eb2c7188b2b5d8710de31c0fae88a14f822c39b8258659f9bf5f193b700738",
+      "fast": "TMPDIR=\"$PWD\" python3 -B oracle/fixed.py environment"
+    },
+    "holder.lsrk": {
+      "source": "1c1fc0e6cc04ff2b5942a3815766f4cd89a2d594b754ae633bf98b7536d2fc76",
+      "result": "8dc034d8597efa7b3b83c572d99d52990c7d56105612982db2f934c78fb63256",
+      "faults": 8,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "cf59b1fe82ad8855a9ea3fa1bb42bc289cb9933844467cfc7a07ef94790f518e",
+      "vectors": "5fba6bbc6879185b5046646d40955407aa765de34a051bb0c7e8c9a59d77a347",
+      "providers": "22eb2c7188b2b5d8710de31c0fae88a14f822c39b8258659f9bf5f193b700738",
+      "fast": "TMPDIR=\"$PWD\" python3 -B oracle/fixed.py holder"
+    },
+    "diagnostic.lsrk": {
+      "source": "2e873cb9b52c4c3dffca38b30439eb6f23ccf85b18cba9ea89ff91d56ba5ba83",
+      "result": "f78d078cedd8e05f628d8f55a1bf737c7067fe8417236d21a482c13f0aa44725",
+      "faults": 8,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "10abf18ad2efb35c18ac0cc0335d1b650507cc4d53b9b837ed7d29b3c2cbdd6f",
+      "vectors": "ae539d3b5a3623a55296876ece3ba9841d42c0fb566c574665fb859f32ed2caf",
+      "providers": "22eb2c7188b2b5d8710de31c0fae88a14f822c39b8258659f9bf5f193b700738",
+      "fast": "TMPDIR=\"$PWD\" python3 -B oracle/fixed.py diagnostic"
+    },
+    "oracle/stages.lsrk": {
+      "source": "b2b48582bfec7ad6bbf529756188789faea3fdaa6121bb0c778c7bf6e8a115d1",
+      "result": "7852395fd7ed69a94a81db1a51352328e18777e9c22756f30e2148067c7bca7b",
+      "faults": 12,
+      "shared": "ab270ba8a730a344c0729f602f6c67761e9c650731d65f2ac1de3810b0489a42",
+      "tests": "6d72d4f09a57803d3e4b6b5a610d89aebb2da14ea2fcfda076e99ac1d9a311f6",
+      "vectors": "0dc6379c27e20e69ac4b1bf70c314485f0b01f8630d23c8c6e1516893fb950df"
+    }
+  },
+  "scripts": {
+    "oracle/check.py": "312b9a5307d558ee61d316ef4bf8f04003edfc3b73de17d8e35512e25db1e516",
+    "oracle/join.py": "f395e074ed063fa867ce605ee59d6352248acb205817ab805509e63f2cc379ae",
+    "oracle/fixed.py": "5f92c3d7710f9f7e9b029e6570b5e52d68b85c56cfff6ccc579dd6418602b329",
+    "oracle/vectors.py": "456179c8d68a521c4598b657355d5d3b33ba356786b800874484ce494bcbf6df",
+    "oracle/hooks.py": "0c05df3364027299ca3dc13dbcd9b891ffcef402ddb67dade74b2e2c302391be",
+    "oracle/pack.py": "f0f8ee9ed714c7e6a7975f09d03c49afdf8ef117dca2df68ae3150628e05e420",
+    "oracle/sdk.py": "54fb291cf8a2b7cd26929ecbf2d8fa74fba2689132289e90653c46919f64b1b1",
+    "oracle/replay.py": "6dc0f86b0ba68959dc86225bebf4a3c81551a7bffdb69eef93bac71117a6c3a8",
+    "oracle/sweep.py": "d0f704f99f7ec18ac09e6b047e1df40fa17bfcba617ea4ad16e887c3bfd855ae",
+    "oracle/survey_cases.py": "1eedb09d444157ab1b844792893ec2aa764dbfec9fa5bbb151853c546e5afff6",
+    "oracle/pins.py": "00151cd27dfaff03a42d240321daa2642c5a8b736c0da49e5ad337cce5e83ef1",
+    "oracle/wasm.js": "cce52c1b516744b28caf999692370aa2bb6be3fa93d0600a24856d03f7bb4c3c",
+    "order": "57c1fc97108ebbbaa766b01b567ce99515a96cb1ff82b4c2893f41d45f34d40c"
+  }
+}

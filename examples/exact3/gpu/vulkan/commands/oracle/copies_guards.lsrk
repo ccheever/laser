@@ -1,0 +1,37 @@
+pub fn test_gv_commands_regions_bounds() -> bool:
+	var a: FixedArray[u64,16]=fixed_new()
+	if gv_commands_regions(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,17]=fixed_new()
+	q[0]=6
+	q[3]=1
+	if gv_commands_regions(edit q:q.as_mut_slice())!=2: return false
+	q[0]=12
+	if gv_commands_regions(edit q:q.as_mut_slice())!=2: return false
+	q[0]=7
+	q[3]=4294967296
+	if gv_commands_regions(edit q:q.as_mut_slice())!=3: return false
+	for i in 8..<12:
+		q[0]=as_u64(i)
+		q[3]=0
+		if gv_commands_regions(edit q:q.as_mut_slice())!=2: return false
+		q[3]=2
+		if gv_commands_regions(edit q:q.as_mut_slice())!=2: return false
+		q[3]=1
+		if gv_commands_regions(edit q:q.as_mut_slice())!=3: return false
+	return true
+
+pub fn test_gv_commands_regions_one_short() -> bool:
+	var a: FixedArray[u64,23]=fixed_new()
+	a[0]=7
+	a[3]=1
+	if gv_commands_regions(edit q:a.as_mut_slice())!=3: return false
+	var b: FixedArray[u64,43]=fixed_new()
+	b[0]=8
+	b[3]=1
+	if gv_commands_regions(edit q:b.as_mut_slice())!=3: return false
+	b[0]=11
+	if gv_commands_regions(edit q:b.as_mut_slice())!=3: return false
+	var c: FixedArray[u64,51]=fixed_new()
+	c[0]=10
+	c[3]=1
+	return gv_commands_regions(edit q:c.as_mut_slice())==3

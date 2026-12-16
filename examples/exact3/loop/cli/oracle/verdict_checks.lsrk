@@ -1,0 +1,74 @@
+pub fn test_lo_cli_verdict() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 4]=fixed_new()
+	var m: FixedArray[u64, 4]=fixed_new()
+	var t: FixedArray[u64, 10]=fixed_new()
+	var rows: FixedArray[u64, 8]=fixed_new()
+	var slots: FixedArray[u32, 2]=fixed_new()
+	var totals: FixedArray[u64, 6]=fixed_new()
+	var dst: FixedArray[u8, 400]=fixed_new()
+	c[0]=250
+	c[1]=2
+	c[2]=3
+	c[3]=0x3fc0000000000000
+	m[0]=3
+	m[1]=7
+	m[2]=2
+	t[0]=1
+	t[1]=0x3fc0000000000000
+	t[3]=3
+	t[4]=10
+	t[5]=1
+	t[7]=0x3fd0000000000000
+	let line=b"a b used 7 ms processor time (declared 2 ms). Run scripts/gate measure 'a b'\n"
+	let all=b"a b used 7 ms processor time (declared 2 ms). Run scripts/gate measure 'a b'\nlanded: 250 ms, 2 units run, 3 units reused, 1 budget misses (gate and integration 125 ms, push 125 ms)\n  a: 375 ms, of which prerequisite steps 3 ms; estimated waiting 10 ms\n"
+	for i in 0..<13:
+		var cap: u32=400
+		var width: u32=8
+		var cs: u32=4
+		var ms: u32=3
+		var ts: u32=10
+		var slots_n: u32=2
+		if i==1: cap=1
+		if i==2: cap=all.len
+		if i==4: width=7
+		if i==5: cs=3
+		if i==6: ms=4
+		if i==7: ts=9
+		if i==8: slots_n=1
+		if i==9: m[0]=4
+		if i==10:
+			m[0]=3
+			c[0]=124
+		if i==11:
+			c[0]=250
+			c[1]=0
+		if i==12:
+			c[1]=1
+			m[1]=6
+			slots_n=0
+		let n=lo_cli_queue(text: b"a b", counters: c.as_slice().take(cs), misses: m.as_slice().take(ms), times: t.as_slice().take(ts), landed: i!=3, checked: true, edit rows: rows.as_mut_slice().take_mut(width), edit slots: slots.as_mut_slice().take_mut(slots_n), edit totals: totals.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(cap))
+		if i<3:
+			if n!=all.len or not dst.as_slice().eq_at(0,all): return false
+		else if i==3:
+			if n!=line.len or not dst.as_slice().eq_at(0,line): return false
+		else if i==11:
+			if n!=104 or not dst.as_slice().eq_at(0,b"landed: 250 ms, 0 units run, 3 units reused, 1 budget misses (gate and integration 125 ms, push 125 ms)\n"): return false
+		else if n!=0xffffffff: return false
+	return lo_cli_endline(edit dst: dst.as_mut_slice(), n: 0xffffffff, size: 1)==0xffffffff
+
+pub fn test_lo_cli_three_costs() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 4]=fixed_new()
+	var t: FixedArray[u64, 15]=fixed_new()
+	var rows: FixedArray[u64, 12]=fixed_new()
+	var slots: FixedArray[u32, 3]=fixed_new()
+	var totals: FixedArray[u64, 9]=fixed_new()
+	var dst: FixedArray[u8, 400]=fixed_new()
+	c[1]=3
+	for i in 0..<3:
+		t[i*5]=lo_cli_span(at: i, size: 1)
+		t[i*5+2]=0x3f40624dd2f1a9fc
+	let result=lo_cli_queue(text: b"abc", counters: c.as_slice(), misses: t.as_slice().take(0), times: t.as_slice(), landed: true, checked: true, edit rows: rows.as_mut_slice(), edit slots: slots.as_mut_slice(), edit totals: totals.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let want=b"landed: 0 ms, 3 units run, 0 units reused, 0 budget misses (gate and integration 0 ms, push 0 ms)\n  a: 1 ms, of which prerequisite steps 0 ms; estimated waiting 0 ms\n  b: 1 ms, of which prerequisite steps 0 ms; estimated waiting 0 ms\n  c: 1 ms, of which prerequisite steps 0 ms; estimated waiting 0 ms\n"
+	return result==want.len and dst.as_slice().eq_at(0,want)

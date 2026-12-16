@@ -1,5 +1,78 @@
 # Response to the independent Markdown audit
 
+## December 16. Common dispatch and the 128-bank limit
+
+This section supersedes the capacity finding in the December 15 review.
+The old adapter returned an empty string on split case 15 of the
+[staging comparison](oracle/staged.rs). The reference began with
+repeated lines of text. The test uses 1,024 words per bank and 23
+bytes per field window to reach the exact branch on this machine.
+
+The adapter no longer produces an answer when a loan is full. K computes
+the next loan, controls promotion, and continues a staged request through
+[pg_step](paged/runtime.lsrk). K keeps the directory, instruction pointer,
+call frames, operands, page number and output bounds. Rust provides
+zeroed Vec storage through the native allocator, lends slices and
+converts the published results to public Rust types. K also emits
+decimal fields and the private configuration syntax. Provider::name
+uses K on every call, with static Rust storage for the returned borrow.
+The [native contract](README.md#continuing-beyond-128-banks) documents
+the state layout and how to resume a miss.
+
+The full pre-change run on 31a620780c and compiler 3214567e49 used a
+fresh Cargo target. It passed in 30 minutes 50 seconds. The standalone
+build passed with the Rust tree unset. See [the baseline](oracle/baseline-10.json).
+
+### Differential evidence
+
+* Native, forced checks with ASan/UBSan and Wasm matched 84,872 captured
+  calls, 198,656 generated vectors from 65,536 documents and 1,107 extra
+  Rust boundaries. All 203 tracked canonical entries ran. The capture
+  audit matched 93 test names, 42 operations and 2,215 batches across
+  32 shards. Pilot ran 81,276 original inputs and 3,596 smaller companions.
+  All four reader tests, 81 boundary batches and 55 private checks passed.
+* Each wide parser matched 72,586 committed cases. The continuation
+  matched all 72,540 staged calls with 67,704 page changes. Video
+  accounts for the difference. The promotion, resume and short-frame
+  tests passed under native optimization, sanitizers, Pilot and Wasm32.
+* Lean approved 1,972 of 4,580 sites in md, 3,042 of 4,458 in mw,
+  3,142 of 5,251 in mx including mp, and 104 of 205 in pg. Residual
+  counts were 2,608, 1,416, 2,109 and 101 respectively.
+* The original gate refused all 52 named faults and 96 saved regressions
+  on the current compiler. The new gate verified 65 input hashes and
+  located all 52 failing records in fresh Rust outputs. Both new files
+  received 40 faults with two jobs. Of the 80 edits, 74 failed the
+  fast stage, one more failed the new short-frame test and the five
+  remaining edits are [equivalent](mutation-survivors.tsv).
+
+### Integration and coverage
+
+The full run passed in 16 minutes 49 seconds. The Rust-free build
+passed in 17 seconds with the same compiler and all four joined K
+digests. [Evidence](evidence.json) contains the 33 gate commands and
+the observed counts. Both integration probes recorded operation 5.
+
+All 90 stock test names and three llp-terminal cases passed. Three
+adapter boundary tests, eight large tests, 14 size tests, 27 staged
+results and four overflow profiles passed. The Unicode comparison
+checked 1,112,064 scalars. The generator checked one million inputs per
+typed entry and raw UTF-8 pair, plus one million generated wire styles
+forced through the continuation. The Piece comparisons use bit patterns
+for both floats. The adapter controls rejected five skipped calls, all
+30 stock substitutions after a completed K call, the direct JSON
+writer and two input-dependent shortcuts.
+
+All 12 source files are complete at rung 3 (5,202 lines) and all six
+test files are replayed at rung 3 (3,396 lines). The change raises
+lib.rs by 88 lines. Dense comparisons run to 256 MB and the field
+tests use real 4 GiB inputs. The multi-terabyte transition is tested
+with reduced bank widths. Host allocation and Wasm address space remain
+resource constraints. No rung 4 claim is made.
+
+## Earlier reviews
+
+The entries below report the limits and results at their own revisions.
+
 ## Freeze review, December 15, compiler update 7
 
 This is the later review labelled Round 4. The fourth-review section

@@ -1,0 +1,52 @@
+// Selection is split at the package, effect, motion and font calls.
+// Successful rows contain source paths in append order. A rejected row
+// carries the error and sets the high bit instead of publishing a host.
+@export_abi
+pub fn at_link_hosts(stage: u32, canvas, resident, dynamic: bool, facts: u32, edit flags: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if stage>4 or flags.len==0: return -1
+	var b: Arena[u8]=arena_new(0)
+	var bits: u32=0
+	if stage==0:
+		if canvas and (facts&1)!=0:
+			bits=0x80000000
+			if not at_link_add(edit b:, s: b"plans combining Canvas and <video> are not yet supported on Apple"): return -1
+		else if not canvas and (resident or (facts&1)!=0):
+			bits=1
+			if not at_link_source(edit b:, path: b"apple/video/VideoView.swift"): return -1
+			if resident or (facts&2)!=0:
+				if not at_link_source(edit b:, path: b"apple/video/PlaybackControls.swift"): return -1
+	else if stage==1:
+		bits=facts&31
+		if (bits&1)!=0 and not at_link_source(edit b:, path: b"apple/native-views/NativeViewHost.swift"): return -1
+		if (bits&2)!=0 and not at_link_source(edit b:, path: b"apple/swift/Select.swift"): return -1
+		if (bits&4)!=0 and not at_link_source(edit b:, path: b"apple/swift/Slider.swift"): return -1
+		if (bits&8)!=0 and not at_link_source(edit b:, path: b"apple/swift/Switch.swift"): return -1
+		if (bits&16)!=0 and not at_link_source(edit b:, path: b"apple/swift/DatePicker.swift"): return -1
+	else if stage==2:
+		if canvas and (facts&1)!=0:
+			bits=0x80000000
+			if not at_link_add(edit b:, s: b"plans combining Canvas and native glass/materials are not yet supported on Apple"): return -1
+		else if not canvas and (resident or (facts&1)!=0):
+			bits=1
+			if not at_link_source(edit b:, path: b"apple/glass/GlassHost.swift"): return -1
+	else if stage==3:
+		if canvas and (facts&1)!=0:
+			bits=0x80000000
+			if not at_link_add(edit b:, s: b"plans combining Canvas and pull-to-refresh are not yet supported on Apple"): return -1
+		else if canvas and (facts&2)!=0:
+			bits=0x80000000
+			if not at_link_add(edit b:, s: b"plans combining Canvas and native UITabBarController are not yet supported on Apple"): return -1
+		else if not canvas:
+			if resident or dynamic or (facts&1)!=0:
+				bits=1
+				if not at_link_source(edit b:, path: b"apple/refresh/RefreshHost.swift"): return -1
+			if resident or (facts&2)!=0:
+				bits=bits|2
+				if not at_link_source(edit b:, path: b"apple/tabs/TabBarHost.swift"): return -1
+	else if resident or dynamic or (facts&7)!=0:
+		bits=1
+		if not at_link_source(edit b:, path: b"apple/fonts/FontsHost.swift"): return -1
+	let n=at_ordering_publish(s: b.as_slice(), edit dst:)
+	if n>=0: flags[0]=bits
+	return n

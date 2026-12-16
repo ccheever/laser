@@ -1,0 +1,41 @@
+pub fn test_gv_queue_generation_guards() -> bool:
+	var q: FixedArray[u64, 21]=fixed_new()
+	if gv_queue_close(edit q: q.as_mut_slice().take_mut(20))!=3: return false
+	if gv_queue_recover(edit q: q.as_mut_slice().take_mut(14))!=3: return false
+	if gv_queue_retry(edit q: q.as_mut_slice().take_mut(2))!=3: return false
+	if gv_queue_close(edit q: q.as_mut_slice())!=4: return false
+	q[0]=1
+	q[1]=0xfffffffffffffffd
+	if gv_queue_close(edit q: q.as_mut_slice())!=3: return false
+	q[1]=0xfffffffffffffffc
+	if gv_queue_close(edit q: q.as_mut_slice())!=1: return false
+	if gv_queue_close(edit q: q.as_mut_slice())!=4: return false
+	q[3]=1
+	q[4]=q[1]-1
+	if gv_queue_close(edit q: q.as_mut_slice())!=4: return false
+	q[4]=q[1]
+	if gv_queue_recover(edit q: q.as_mut_slice())!=4: return false
+	q[3]=2
+	if gv_queue_close(edit q: q.as_mut_slice())!=4: return false
+	q[3]=1
+	if gv_queue_close(edit q: q.as_mut_slice())!=1: return false
+	return q[2]==2818 and q[1]==0xfffffffffffffffe
+
+pub fn test_gv_queue_generation_limits() -> bool:
+	var q: FixedArray[u64, 21]=fixed_new()
+	q[0]=1
+	q[8]=1
+	q[9]=4294967296
+	q[13]=4294967296
+	if gv_queue_recover(edit q: q.as_mut_slice())!=3: return false
+	if gv_queue_close(edit q: q.as_mut_slice())!=3: return false
+	q[9]=4294967295
+	q[13]=4294967295
+	q[1]=0xfffffffffffffffd-4294967295
+	if gv_queue_recover(edit q: q.as_mut_slice())!=3: return false
+	if gv_queue_close(edit q: q.as_mut_slice())!=3: return false
+	q[1]-=1
+	if gv_queue_recover(edit q: q.as_mut_slice())!=1: return false
+	q[1]-=1
+	q[2]=0
+	return gv_queue_close(edit q: q.as_mut_slice())==1

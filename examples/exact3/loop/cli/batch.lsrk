@@ -1,0 +1,100 @@
+from "text.lsrk" import base_scalar, base_whitespace
+
+fn lo_cli_trim(raw: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var first=raw.len
+	var end=raw.len
+	while i<raw.len:
+		let scalar=base_scalar(s: raw, at: i)
+		if as_u32(scalar)==0xffffffff: return LO_CLI_EMPTY
+		if not base_whitespace(as_u32(scalar)):
+			if first==raw.len: first=i
+			end=as_u32(scalar>>32)
+		i=as_u32(scalar>>32)
+	return lo_cli_span(at: first, size: end-first)
+
+// The book holds used bytes, row and error counts, five load spans,
+// then requested bytes, scratch size and word count. Measurements and
+// failures have separate, bounded regions. A retry has no published row.
+@export_abi
+pub fn lo_cli_batch(input: Slice[u8], state: Slice[u64], raw: Slice[u8], success: bool, edit book: Slice[u64], edit data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len<24 or state.len<36 or book.len<11: return 15
+	let ids=input.read_u64_le(8)
+	let rows=input.read_u64_le(16)
+	let words=as_u64(input.len)/8-3
+	if ids>words or rows>(words-ids)/5: return 15
+	if book[0]>as_u64(data.len) or book[1]>rows or book[2]>5*ids: return 15
+	let required=11+rows+5*ids
+	if required>as_u64(book.len):
+		book[10]=required
+		return 3
+	let start=as_u32(book[0])
+	let errors=11+as_u32(rows)
+	if state[0]==0:
+		let n=lo_cli_report(selection: false, option: input.read_u64_le(0)&1, text: data, rows: book.tail(11).take(as_u32(book[1])), errors: book.tail(errors).take(as_u32(book[2])), edit dst:)
+		if n==0: return 15
+		book[9]=as_u64(n)
+		if n>dst.len: return 3
+		return 0
+	let tag=state[4]
+	if tag==21:
+		if state[20]>=5: return 15
+		let load=lo_cli_trim(raw:)
+		if load==LO_CLI_EMPTY: return 15
+		let len=as_u32(load)
+		let end=as_u64(start)+as_u64(len)
+		if end>as_u64(data.len):
+			book[8]=end
+			return 3
+		for i in 0..<len:
+			data[start+i]=raw[as_u32(load>>32)+i]
+		book[3+as_u32(state[20])]=lo_cli_span(at: start,size: len)
+		book[0]=end
+		return 0
+	if tag<22 or tag>24: return 15
+	if tag==22 and success: return 0
+	var row=state[30]
+	if tag==22: row=state[18]
+	if row>=rows: return 15
+	let id=lo_cli_unit(input:, row: as_u32(row), field: 0)
+	if not lo_cli_valid(text: input, span: id): return 15
+	let name=input.tail(as_u32(id>>32)).take(as_u32(id))
+	var at=start
+	var n: u32=0
+	if tag==22:
+		if book[2]>=ids*5: return 15
+		n=lo_cli_problem(code: 22, id: name, log: raw, edit dst:)
+	else:
+		if book[1]>=rows: return 15
+		if name.len>data.len-start:
+			book[8]=as_u64(start)+as_u64(name.len)
+			return 3
+		at=lo_cli_put(edit dst: data, at: start, s: name)
+		var w: FixedArray[u64, 13]=fixed_new()
+		w[0]=lo_cli_span(at: start,size: name.len)
+		for i in 0..<5:
+			w[i+1]=book[3+i]
+		for i in 0..<7:
+			w[6+i]=state[21+i]
+		n=lo_cli_measurement(text: data, w: w.as_slice(), edit dst:)
+	if n==0: return 15
+	if n>dst.len:
+		book[9]=as_u64(n)
+		return 3
+	let end=as_u64(at)+as_u64(n)
+	if end>as_u64(data.len):
+		book[8]=end
+		return 3
+	for i in 0..<n:
+		data[at+i]=dst[i]
+	let span=lo_cli_span(at:,size: n)
+	if tag==22:
+		book[errors+as_u32(book[2])]=span
+		book[2]+=1
+	else:
+		book[11+as_u32(book[1])]=span
+		book[1]+=1
+	book[0]=end
+	return 0

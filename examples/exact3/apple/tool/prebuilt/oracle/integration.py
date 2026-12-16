@@ -17,6 +17,12 @@ def suite(w, package, args, name):
         counts+=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',section)[-1:]
     result=dict(command=' '.join(cmd),exit=code if counts else code or 1,passed=sum(int(x[0]) for x in counts),
         failed=sum(int(x[1]) for x in counts),ignored=sum(int(x[2]) for x in counts))
+    result['failure_names']=[]
+    if result['failed']:
+        names=text.rsplit('\nfailures:\n',1)[-1].split('\ntest result:',1)[0]
+        result['failure_names']=sorted(re.findall(r'^    (\S+)$',names,re.M))
+    result['complete']=bool(counts) and len(result['failure_names'])==result['failed'] and (
+        (code==0 and not result['failed']) or (code==101 and result['failed']>0))
     if code or not counts:
         failure=text.split('\nfailures:\n',1)[-1] if counts else text[-5000:]
         result['output']=failure.replace(str(workspace.tree),'$TREE').replace(str(w),'$WORK')
@@ -27,3 +33,10 @@ def suite(w, package, args, name):
 
 def focused(w):
     return suite(w,'exact-apple-tool',['--lib','build::prebuilt::','--','--test-threads=1','--skip','device_inputs::'],'focused')
+
+def compare(stock,linked):
+    # Never credit a helper process, a compile error, or a truncated test log.
+    if not stock['complete'] or not linked['complete']: return False
+    if not stock['passed'] or not linked['passed']: return False
+    if stock['failure_names']!=linked['failure_names']: return False
+    return all(stock[k]==linked[k] for k in ('passed','failed','ignored','exit'))

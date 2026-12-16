@@ -1,0 +1,39 @@
+file	line	class	was	became	result	seconds	source
+text/oracle/span.lsrk	5	1	<=	<	refused	1	return lo<=start and end<=hi and hi<=length
+text/oracle/span.lsrk	5	1	and	or	refused	1	return lo<=start and end<=hi and hi<=length
+text/oracle/span.lsrk	5	1	and	or	refused	1	return lo<=start and end<=hi and hi<=length
+text/oracle/span.lsrk	5	1	<=	<	refused	1	return lo<=start and end<=hi and hi<=length
+text/oracle/span.lsrk	5	1	<=	<	refused	1	return lo<=start and end<=hi and hi<=length
+text/oracle/span.lsrk	11	1	start>end or end>length	false	refused	1	if start>end or end>length: return false
+text/oracle/span.lsrk	11	1	start>end or end>length	true	refused	1	if start>end or end>length: return false
+text/oracle/span.lsrk	11	1	false	true	refused	1	if start>end or end>length: return false
+text/oracle/span.lsrk	11	1	or	and	refused	1	if start>end or end>length: return false
+text/oracle/span.lsrk	11	1	>	>=	refused	1	if start>end or end>length: return false
+text/oracle/span.lsrk	11	1	>	>=	refused	1	if start>end or end>length: return false
+text/oracle/span.lsrk	12	1	and	or	refused	1	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	1	!=	==	refused	1	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	1	!=	==	refused	0	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	2	&	|	refused	1	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	2	&	|	refused	1	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	3	128	129	refused	1	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	3	128	129	refused	1	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	3	192	193	refused	1	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	3	128	127	refused	2	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	3	192	193	refused	1	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	3	192	191	refused	1	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	3	192	191	refused	1	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	12	3	128	127	refused	0	return (first&192)!=128 and (last&192)!=128
+text/oracle/span.lsrk	18	1	>=	>	refused	1	requires dst.len>=3
+text/oracle/span.lsrk	18	3	3	2	SURVIVED	1	requires dst.len>=3
+text/oracle/span.lsrk	18	3	3	4	refused	1	requires dst.len>=3
+text/oracle/span.lsrk	19	1	length==0	false	refused	1	if length==0: return false
+text/oracle/span.lsrk	19	1	==	!=	refused	1	if length==0: return false
+text/oracle/span.lsrk	19	1	false	true	refused	1	if length==0: return false
+text/oracle/span.lsrk	19	1	length==0	true	refused	1	if length==0: return false
+text/oracle/span.lsrk	19	3	0	1	refused	1	if length==0: return false
+text/oracle/span.lsrk	20	3	0	1	refused	1	dst[0]=length
+text/oracle/span.lsrk	21	3	1	0	refused	1	dst[1]=as_u64(face)
+text/oracle/span.lsrk	21	3	1	2	refused	1	dst[1]=as_u64(face)
+text/oracle/span.lsrk	22	3	2	3	refused	1	dst[2]=as_u64(size)
+text/oracle/span.lsrk	22	3	2	1	refused	1	dst[2]=as_u64(size)
+text/oracle/span.lsrk	23	1	true	false	refused	1	return true

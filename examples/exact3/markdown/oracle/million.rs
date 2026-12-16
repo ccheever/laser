@@ -69,10 +69,27 @@ fn check(i: usize, s: &str, x: u32, y: u32, seed: u32, cfg: &str, bytes: &[u8], 
         stock::segments_with_fences(s, n),
         port::segments_with_fences(s, n)
     );
-    same!(stock::pieces(s), port::pieces(s));
-    let q = stock::pieces_with(s, &a);
-    let t = port::pieces_with(s, &b);
-    same!(q, t);
+    macro_rules! pieces {
+        ($a:expr,$b:expr) => {{
+            let (q, t) = ($a, $b);
+            same!(q, t);
+            for (left, right) in q.iter().zip(&t) {
+                assert_eq!(left.scale.to_bits(), right.scale.to_bits());
+                assert_eq!(left.indent.to_bits(), right.indent.to_bits());
+            }
+            (q, t)
+        }};
+    }
+    pieces!(stock::pieces(s), port::pieces(s));
+    let (mut q, mut t) = pieces!(stock::pieces_with(s, &a), port::pieces_with(s, &b));
+    assert_eq!(stock::spoken(&q), port::spoken(&t));
+    let bits = [0, 0x80000000, 0x7f800000, 0xff800000, 0x7fc0ab01, 1, seed];
+    for (j, (left, right)) in q.iter_mut().zip(&mut t).enumerate() {
+        left.scale = f32::from_bits(bits[(i + j) % bits.len()]);
+        left.indent = f32::from_bits(bits[(i + j + 1) % bits.len()]);
+        right.scale = left.scale;
+        right.indent = left.indent;
+    }
     assert_eq!(stock::spoken(&q), port::spoken(&t));
     same!(stock::reply_runs(s), port::reply_runs(s));
     same!(stock::selection(s, r), port::selection(s, p));

@@ -80,3 +80,20 @@ pub fn eo_envelope(prefix: Slice[u8]) -> u32:
 	if prefix.eq_at(4,b"\x0c\xdd\x76\xd4\xe2\x0e\xad\xf6"): return 1
 	if prefix.eq_at(4,b"\x4b\x96\x3e\x02\xbb\x7d\xf7\xe9"): return 2
 	return 0
+
+// A product stores only its selection word. Resolve all host function
+// slots from that word in one pass, including the captured page reader.
+pub record EoBindings:
+	mapped: u32
+	window: u32
+	ranked: u32
+	projected: u32
+	paging: u32
+
+@export_abi
+pub fn eo_bind(tags: u32) -> EoBindings:
+	var projected: u32=0
+	if (tags&8)!=0: projected=1+((tags>>5)&1)
+	var paging: u32=0
+	if (tags&16)!=0: paging=1+((tags>>6)&1)
+	return EoBindings(mapped: tags&1, window: (tags>>1)&1, ranked: (tags>>2)&1, projected:, paging:)

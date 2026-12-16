@@ -1,0 +1,160 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Darwin arm64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 20,
+    "total": 26,
+    "residual": 6,
+    "sha256": "c0d2d622b57dae3144e7475ef28d1e5f3cd2803e6383dae78be0e54cc9c10b0b"
+  },
+  "paired_ns": [
+    [
+      1994125,
+      4744625,
+      7198625,
+      7485167,
+      1907666
+    ],
+    [
+      1967834,
+      4884500,
+      11805000,
+      7271167,
+      1865250
+    ],
+    [
+      2499958,
+      4925250,
+      9021459,
+      5812542,
+      2513583
+    ],
+    [
+      11103417,
+      9839250,
+      18289042,
+      11249250,
+      4304125
+    ],
+    [
+      1932500,
+      8878458,
+      13292583,
+      17206208,
+      4706416
+    ],
+    [
+      3997708,
+      4840500,
+      12619875,
+      17153958,
+      2736042
+    ],
+    [
+      2787375,
+      5740625,
+      11891833,
+      9517833,
+      2139000
+    ],
+    [
+      2018083,
+      4845375,
+      17916375,
+      8380459,
+      2657250
+    ],
+    [
+      3374875,
+      8718000,
+      9662083,
+      7070500,
+      1910958
+    ],
+    [
+      2094541,
+      4884042,
+      13413583,
+      7408125,
+      1873708
+    ],
+    [
+      1866417,
+      7361541,
+      12975584,
+      7129791,
+      1824583
+    ],
+    [
+      2038875,
+      4842542,
+      9023334,
+      13107750,
+      1804834
+    ]
+  ],
+  "workload": "128 passes over all frames of seeds 0..127",
+  "columns": [
+    "rust",
+    "prepacked_k",
+    "fresh_loan_k",
+    "reused_loan_k",
+    "rust_repeat"
+  ],
+  "storage": {
+    "frames": 447,
+    "typed_bytes": 1719296,
+    "prepacked_bytes": 336672,
+    "reused_bytes": 2672
+  },
+  "ratios_to_rust": {
+    "prepacked_k": {
+      "median": 2.37720329863739,
+      "low": 0.8861461296103713,
+      "high": 4.59428615782665
+    },
+    "fresh_loan_k": {
+      "median": 4.345981649355129,
+      "low": 1.6471543849969787,
+      "high": 8.877917806155644
+    },
+    "reused_loan_k": {
+      "median": 3.724310040030298,
+      "low": 1.013134064945953,
+      "high": 8.903600517464424
+    },
+    "rust_repeat": {
+      "median": 0.9212184702291196,
+      "low": 0.38763967884841216,
+      "high": 2.4354028460543335
+    }
+  },
+  "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --manifest-path $S/gpu/Cargo.toml --release -p exact-gpu-vulkan --test gv_corpus --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/43517bd4dbf10ab9/out/gv_corpus-43517bd4dbf10ab9 --test-threads=1 --nocapture bench_work",
+      "exit": 0
+    }
+  ]
+}

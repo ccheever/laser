@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+splice.lsrk	6	3	0	1	refused	0	var cut: u32=0
+splice.lsrk	7	1	<	<=	refused	0	for i in 0..<src.len:
+splice.lsrk	8	1	src.len-i>=4 and src.eq_at(i,b">,\n}")	true	refused	0	if src.len-i>=4 and src.eq_at(i,b">,\n}"):
+splice.lsrk	8	1	and	or	refused	0	if src.len-i>=4 and src.eq_at(i,b">,\n}"):
+splice.lsrk	8	1	src.len-i>=4 and src.eq_at(i,b">,\n}")	false	refused	0	if src.len-i>=4 and src.eq_at(i,b">,\n}"):
+splice.lsrk	8	1	>=	>	refused	0	if src.len-i>=4 and src.eq_at(i,b">,\n}"):
+splice.lsrk	8	2	-	+	refused	0	if src.len-i>=4 and src.eq_at(i,b">,\n}"):
+splice.lsrk	8	3	4	3	refused	0	if src.len-i>=4 and src.eq_at(i,b">,\n}"):
+splice.lsrk	8	3	4	5	refused	0	if src.len-i>=4 and src.eq_at(i,b">,\n}"):
+splice.lsrk	9	2	+	-	refused	0	cut=i+3
+splice.lsrk	9	3	3	2	refused	0	cut=i+3
+splice.lsrk	9	3	3	4	refused	0	cut=i+3
+splice.lsrk	12	1	!=	==	refused	1	if cut!=0: n+=as_u64(field.len)
+splice.lsrk	12	1	cut!=0	true	refused	0	if cut!=0: n+=as_u64(field.len)
+splice.lsrk	12	1	cut!=0	false	refused	0	if cut!=0: n+=as_u64(field.len)
+splice.lsrk	12	3	0	1	refused	0	if cut!=0: n+=as_u64(field.len)
+splice.lsrk	13	1	n>as_u64(dst.len)	true	refused	0	if n>as_u64(dst.len): return n
+splice.lsrk	13	1	n>as_u64(dst.len)	false	refused	0	if n>as_u64(dst.len): return n
+splice.lsrk	13	1	>	>=	refused	0	if n>as_u64(dst.len): return n
+splice.lsrk	14	3	0	1	refused	0	var at=gd_copy(edit dst:,at: 0,src: src.take(cut))
+splice.lsrk	15	1	cut!=0	false	refused	0	if cut!=0: at=gd_copy(edit dst:,at:,src: field)
+splice.lsrk	15	1	cut!=0	true	refused	1	if cut!=0: at=gd_copy(edit dst:,at:,src: field)
+splice.lsrk	15	1	!=	==	refused	0	if cut!=0: at=gd_copy(edit dst:,at:,src: field)
+splice.lsrk	15	3	0	1	refused	0	if cut!=0: at=gd_copy(edit dst:,at:,src: field)

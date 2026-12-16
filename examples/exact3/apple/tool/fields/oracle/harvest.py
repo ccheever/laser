@@ -12,7 +12,11 @@ def simulator(work,rust,run,libs):
     shutil.copyfile(src/"simulator.rs",d/"simulator.rs")
     for path in (src/"simulator").glob("*.rs"):
         text=path.read_text()
-        if path.name=="fixtures.rs": text+="\n"+Path("oracle/simulator.rs").read_text()
+        if path.name=="fixtures.rs":
+            schema=(src/"simulator/schema.rs").read_text()
+            first=schema.index("    let sequences = (0..n)")
+            pairs=schema[first:schema.index("    compare_schema_sequences",first)]
+            text+="\n"+Path("oracle/simulator.rs").read_text().replace("// PAIR_ITERATOR",pairs)
         if path.name=="products.rs":
             def piece(first,last,start=0):
                 i=text.index(first,start)

@@ -1,0 +1,41 @@
+from "types.lsrk" import AtBuildAction, AtSpan
+
+// inputs indexes the caller's AtSwiftLinkInputs table. sources addresses
+// its ordered source handles. A lock transfers to the job until release.
+pub record AtLinkJob:
+	generation: u64
+	inputs: u32
+	action: AtBuildAction
+	sources: AtSpan
+	lock: u32
+	product: u32
+	failure: u32
+	phase: u32
+
+pub fn at_link_begin(generation: u64, inputs: u32, action: AtBuildAction, sources: AtSpan, lock: u32) -> AtLinkJob:
+	return AtLinkJob(generation:, inputs:, action:, sources:, lock:, product: 0xffffffff, failure: 0xffffffff, phase: 0)
+
+pub fn at_link_submit(edit job: AtLinkJob, generation: u64, source_count: u32, testing: bool) -> bool:
+	if generation!=job.generation or job.phase!=0 or job.lock==0xffffffff or job.inputs==0xffffffff: return false
+	if job.action.tag>11 or (job.action.tag==7 and not testing): return false
+	if job.sources.start>source_count or job.sources.length>source_count-job.sources.start: return false
+	job.phase=1
+	return true
+
+// A compile-only reply can lack a product. A failed link cannot publish one.
+pub fn at_link_complete(edit job: AtLinkJob, generation: u64, product, failure: u32) -> bool:
+	if generation!=job.generation or job.phase!=1: return false
+	if product!=0xffffffff and failure!=0xffffffff: return false
+	job.product=product
+	job.failure=failure
+	job.phase=2
+	return true
+
+// The holder must report cancellation of an in-flight link as a failure
+// before releasing the output lock. Repeated releases return no handle.
+pub fn at_link_release(edit job: AtLinkJob, generation: u64) -> u32:
+	if generation!=job.generation or job.phase==1: return 0xffffffff
+	let handle=job.lock
+	job.lock=0xffffffff
+	job.phase=3
+	return handle

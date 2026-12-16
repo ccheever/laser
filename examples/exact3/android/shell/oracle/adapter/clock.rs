@@ -25,11 +25,19 @@ impl LaunchClock {
 
 #[cfg(any(target_os = "android", target_os = "linux"))]
 fn stamp_ns(seconds: u64, nanos: u64) -> u64 {
-    let mut stamp = [0];
+    let mut stamp = [0; 2];
     match ash::ash_nanos(seconds, nanos, &mut stamp).unwrap() {
         0 => stamp[0],
-        1 => panic!("attempt to multiply with overflow"),
-        2 => panic!("attempt to add with overflow"),
+        // K selects the overflow operation and supplies the wrapped answer.
+        // A host overflow raises the profile's own panic when checks are on.
+        1 => {
+            let _ = std::hint::black_box(u64::MAX) * 2;
+            stamp[1]
+        }
+        2 => {
+            let _ = std::hint::black_box(u64::MAX) + 1;
+            stamp[1]
+        }
         _ => unreachable!(),
     }
 }

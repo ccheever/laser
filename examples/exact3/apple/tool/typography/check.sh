@@ -4,13 +4,34 @@ cd "$(dirname "$0")"
 if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
     source "$LANE_ROOT/lane-env.sh"
 fi
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-}/rust}"
-export TMPDIR="${CARGO_TARGET_DIR:?}/typography"
-mkdir -p "$TMPDIR"
-if [[ ${1:-} == integration ]]; then exec python3 -B oracle/adapter/linked.py "${@:2}"; fi
-if [[ ${1:-} == swift ]]; then exec python3 -B oracle/probes.py; fi
-if [[ ${1:-} == sweep ]]; then exec python3 -B oracle/sweeps.py; fi
-if [[ ${1:-} == device ]]; then exec python3 -B oracle/adapter/device.py; fi
-if [[ ${1:-} == isolate ]]; then exec python3 -B oracle/adapter/isolate.py; fi
-if [[ ${1:-} == join ]]; then exec python3 -B oracle/join.py; fi
-exec python3 -B oracle/check.py "$@"
+export CARGO_PROFILE_RELEASE_LTO=false CARGO_NET_OFFLINE=true
+export PYTHONDONTWRITEBYTECODE=1
+unset PYTHONOPTIMIZE
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    CARGO_TARGET_DIR=$(mktemp -d)
+fi
+mkdir -p "$CARGO_TARGET_DIR"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)"
+export TMPDIR="$CARGO_TARGET_DIR/typography" LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+export TYPO_OUT="$TMPDIR/results"
+mkdir -p "$TYPO_OUT" "$LASER_CACHE_DIR"
+case ${1:-} in
+    build|replay|sweep|bench|join) ;;
+    *)
+        if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then RUST_TREE="$LANE_ROOT/rust"; fi
+        RUST_TREE=${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE to the pinned checkout}}
+        export RUST_TREE="$(cd "$RUST_TREE" && pwd -P)"
+        ;;
+esac
+case ${1:-} in
+    integration) exec python3 -B oracle/adapter/linked.py "${@:2}" ;;
+    swift|sweep|device|isolate|join)
+        case $1 in
+            swift) driver=probes ;;
+            sweep) driver=sweeps ;;
+            join) driver=join ;;
+            *) driver=adapter/$1 ;;
+        esac
+        exec python3 -B "oracle/$driver.py" ;;
+    *) exec python3 -B oracle/check.py "$@" ;;
+esac

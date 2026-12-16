@@ -3,3 +3,9 @@ props.lsrk
 controls.lsrk
 edits.lsrk
 mono.lsrk
+projection.lsrk
+named.lsrk
+fonts.lsrk
+values.lsrk
+policy.lsrk
+offsets.lsrk

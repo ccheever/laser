@@ -1,0 +1,31 @@
+// Changed and both settlement lists have independent membership bits.
+// Each caller lends the published prefix plus space for the largest append.
+// A zero result refuses the loan without touching either slice.
+@export_abi
+pub fn rc_spatial_queue(edit pending: Slice[u32], edit ids: Slice[u32], used,index,slot: u32) -> u64:
+	if index>=pending.len or slot>2 or used>ids.len: return 0
+	let old=pending[index]
+	let next=rc_pending(bits: old,slot:,set: true)
+	if old==next: return 0x100000000|as_u64(used)
+	if used==ids.len: return 0
+	ids[used]=index
+	pending[index]=next
+	return 0x100000000|as_u64(used+1)
+
+@export_abi
+pub fn rc_spatial_settle(edit pending: Slice[u32], due: Slice[u32], now: u32, edit changed: Slice[u32], used: u32) -> u64:
+	facets no_gc, fuel
+	if now>1 or used>changed.len or due.len>changed.len-used: return 0
+	let slot=now+1
+	for j in 0..<due.len:
+		if due[j]>=pending.len: return 0
+	var count=used
+	for j in 0..<due.len:
+		let index=due[j]
+		let old=rc_pending(bits: pending[index],slot:,set: false)
+		let next=rc_pending(bits: old,slot: 0,set: true)
+		if old!=next:
+			changed[count]=index
+			count+=1
+		pending[index]=next
+	return 0x100000000|as_u64(count)

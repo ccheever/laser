@@ -14,6 +14,7 @@ use contract_certify_validator::{
 };
 use std::ffi::{c_char, c_void, CString};
 include!("project.inc");
+include!("arb.inc");
 #[path = "../src/farkas.rs"]
 mod reference;
 
@@ -34,10 +35,19 @@ fn sl<T>(v: &mut [T]) -> Sl {
 
 // The adapter's protocol: double the workspaces on a refusal, double only
 // the cache when K reports it full.
+// `fuzz LIB TOTAL SEED wrap`, built with the `wrap` profile (overflow-checks
+// off), compares every entry with request cell 78 set: where the debug
+// build panics on an i128 overflow, Rust and K both wrap.
+static WRAP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 fn k_run(run: RunFn, input: &[u8], cache: &mut Vec<u8>) -> Result<Vec<u8>, String> {
+    let mut input = input.to_vec();
+    if WRAP.load(std::sync::atomic::Ordering::Relaxed) {
+        input[312] = 1;
+    }
+    let input = &input[..];
     let mut cap = input.len().max(4096);
     loop {
-        if cache.len() < cap {
+        if cache.is_empty() {
             cache.resize(cap, 0);
         }
         let (mut h, mut check) = (vec![0u32; cap], vec![0u32; cap]);
@@ -73,6 +83,79 @@ fn k_run(run: RunFn, input: &[u8], cache: &mut Vec<u8>) -> Result<Vec<u8>, Strin
             return Err("K refused every workspace".into());
         }
     }
+}
+
+// -0.0, both infinities, NaN with either sign, subnormals and the smallest
+// normal, and an exact tie between two shortest decimals (Rust rounds it
+// up), written over number literals of a parsed component.
+const SPECIAL: [f64; 10] = [-0.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN, -f64::NAN, 5e-324, -5e-324, 2.2250738585072014e-308, 0.0, 1125899906842624.25];
+fn special_expr(e: &mut contract_syntax::Expr, r: &mut Rng) -> usize {
+    use contract_syntax::Expr as E;
+    match e {
+        E::Number(n, _) if r.chance(2) => {
+            *n = SPECIAL[r.below(SPECIAL.len())];
+            1
+        }
+        E::Some(x, _) | E::Unary(_, x, _) | E::Member(x, _, _) | E::NamedArg(_, x, _) | E::Typed(x, _, _) => special_expr(x, r),
+        E::Binary(_, a, b, _) => special_expr(a, r) + special_expr(b, r),
+        E::Ternary(a, b, c, _) => special_expr(a, r) + special_expr(b, r) + special_expr(c, r),
+        E::List(xs, _) | E::Call(_, xs, _) => xs.iter_mut().map(|x| special_expr(x, r)).sum(),
+        _ => 0,
+    }
+}
+fn special_stmts(body: &mut [contract_syntax::Stmt], r: &mut Rng) -> usize {
+    use contract_syntax::Stmt as S;
+    let mut n = 0;
+    for s in body {
+        n += match s {
+            S::Let { expr, .. } | S::Assign { expr, .. } => special_expr(expr, r),
+            S::Command { args, .. } | S::Send { args, .. } => args.iter_mut().map(|x| special_expr(x, r)).sum(),
+            S::If { cond, then, otherwise, .. } => special_expr(cond, r) + special_stmts(then, r) + special_stmts(otherwise, r),
+            S::Call { args, body, .. } => args.iter_mut().map(|x| special_expr(x, r)).sum::<usize>() + special_stmts(body, r),
+            _ => 0,
+        };
+    }
+    n
+}
+fn special_component(c: &mut Component, r: &mut Rng) -> usize {
+    let mut n = 0;
+    for b in c.states.iter_mut().chain(c.derives.iter_mut()) {
+        n += special_expr(&mut b.expr, r);
+    }
+    for a in &mut c.actions {
+        n += a.requires.iter_mut().map(|q| special_expr(&mut q.expr, r)).sum::<usize>();
+        n += special_stmts(&mut a.body, r);
+    }
+    for p in &mut c.properties {
+        for l in &mut p.lines {
+            if let PropertyForm::Expr(e) = &mut l.form {
+                n += special_expr(e, r);
+            }
+        }
+    }
+    n
+}
+
+// Request op 5: K renders the Debug text the CacheKey hashes from the
+// adapter's tape; it must equal format!("{:?}") byte for byte.
+fn debug_text(run: RunFn, kind: u32, tape: Vec<u8>, want: String, seed: u64, i: usize) {
+    let mut t = Tape::new(5);
+    t.cells[65] = kind;
+    t.raw = tape;
+    let got = k_run(run, &t.finish(), &mut vec![]);
+    if got.as_ref() != Ok(&want.as_bytes().to_vec()) {
+        fail(&format!("debug text kind {kind}"), seed, i, &want, want.as_bytes(), &got);
+    }
+}
+fn debug_component(run: RunFn, c: &Component, seed: u64, i: usize) {
+    let mut tape = vec![];
+    c.put(&mut tape);
+    debug_text(run, 0, tape, format!("{c:?}"), seed, i);
+}
+fn debug_property(run: RunFn, p: &PropertyDecl, seed: u64, i: usize) {
+    let mut tape = vec![];
+    p.put(&mut tape);
+    debug_text(run, 1, tape, format!("{p:?}"), seed, i);
 }
 
 fn word(d: &mut Vec<u8>, n: usize) {
@@ -618,16 +701,37 @@ fn main() {
         std::mem::transmute(f)
     };
     std::panic::set_hook(Box::new(|_| {}));
+    if args.next().as_deref() == Some("wrap") {
+        let wraps = std::panic::catch_unwind(|| std::hint::black_box(i128::MAX) + std::hint::black_box(1)).is_ok();
+        assert!(wraps, "`fuzz ... wrap` needs a build without overflow checks");
+        WRAP.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     let mut g = Gen { r: Rng(seed), names: vec![], after: false };
     let (mut props, mut reqs, mut docs, mut systems) = (0usize, 0usize, 0usize, 0usize);
     let (mut programs, mut rejected, mut checked, mut hits, mut rust_panics) = (0usize, 0usize, 0usize, 0usize, 0usize);
     let (mut accepted, mut refused, mut decoded) = (0usize, 0usize, 0usize);
+    let (mut debugs, mut parsed_debugs, mut specials) = (0usize, 0usize, 0usize);
     let mut certs: Vec<Vec<u8>> = vec![];
     let mut reasons = std::collections::BTreeMap::<String, usize>::new();
-    while props < total || reqs < total || docs < total || systems < total {
+    while props < total || reqs < total || docs < total || systems < total || debugs < total {
+        // Seeded values reach every variant and field of the 49 types the
+        // CacheKey's Debug text covers; components stay shallow to bound size.
+        if debugs < total {
+            for _ in 0..32 {
+                debugs += 1;
+                let s = g.r.next();
+                if debugs % 4 == 0 {
+                    let c = Component::arb(&mut ArbRng::new(s, 1 + (s >> 60) as u32 % 3), 0);
+                    debug_component(run, &c, seed, debugs);
+                } else {
+                    let p = PropertyDecl::arb(&mut ArbRng::new(s, 1 + (s >> 60) as u32 % 6), 0);
+                    debug_property(run, &p, seed, debugs);
+                }
+            }
+        }
         if props < total || reqs < total {
             let (src, params) = g.program();
-            let f = match quiet(|| contract_syntax::parse(&src)) {
+            let mut f = match quiet(|| contract_syntax::parse(&src)) {
                 Ok(Ok(f)) => f,
                 other => {
                     if rejected < 3 && std::env::var_os("CC_FUZZ_VERBOSE").is_some() {
@@ -637,12 +741,22 @@ fn main() {
                     continue;
                 }
             };
+            // Source cannot spell NaN or an infinity: a quarter of the
+            // programs get special floats written into their number literals.
+            if g.r.chance(4) {
+                specials += special_component(&mut f.components[0], &mut g.r);
+            }
             let Ok(Ok(e)) = quiet(|| contract_syntax::inline::expand(&f)) else {
                 rejected += 1;
                 continue;
             };
             programs += 1;
             let c = &f.components[0];
+            if programs % 8 == 0 {
+                parsed_debugs += 1 + c.properties.len();
+                debug_component(run, c, seed, programs);
+                c.properties.iter().for_each(|p| debug_property(run, p, seed, programs));
+            }
             for a in &c.actions {
                 if a.requires.is_empty() || reqs >= total {
                     continue;
@@ -676,7 +790,9 @@ fn main() {
             // One session per program; each property runs twice, the second
             // time usually from the cache.
             let mut session = CertifySession::with_step_limit(limit);
-            let mut cache = vec![];
+            // Half the sessions start K's cache at one bucket, so records
+            // fill it and K asks for it to grow (4294967293).
+            let mut cache = if g.r.chance(2) { vec![0; 256] } else { vec![] };
             for round in 0..2 * (props < total) as usize {
                 for p in &c.properties {
                     props += 1;
@@ -759,7 +875,8 @@ fn main() {
     for (r, n) in top.iter().take(12) {
         eprintln!("  unknown {n:>8}  {r}");
     }
+    let mode = if WRAP.load(std::sync::atomic::Ordering::Relaxed) { "without overflow checks" } else { "with overflow checks" };
     println!(
-        "certify fuzz: {props} property certifications ({checked} checked, {hits} cache hits) from {programs} programs ({rejected} rejected by the parser), {reqs} requires_discharged, {docs} certificate documents ({decoded} decoded: {accepted} validated, {refused} refused), {systems} linear systems ({rust_panics} Rust panics), 0 differences"
+        "certify fuzz {mode}: {props} property certifications ({checked} checked, {hits} cache hits) from {programs} programs ({rejected} rejected by the parser), {reqs} requires_discharged, {docs} certificate documents ({decoded} decoded: {accepted} validated, {refused} refused), {systems} linear systems ({rust_panics} Rust panics), {debugs} debug texts of seeded values (and {parsed_debugs} of parsed ones), {specials} special floats in number literals, 0 differences"
     );
 }

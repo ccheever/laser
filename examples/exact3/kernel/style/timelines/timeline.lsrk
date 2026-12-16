@@ -1,3 +1,23 @@
+from "api.lsrk" import KsGrammar, ks_grammar_new, ks_timeline_link, ks_timeline_is_linked, ks_timeline_grammar
+
+const KS_TIME_CLOCK: Slice[u8]=b"-exact-clock("
+const KS_TIME_KIND: Slice[u8]=b"exact LLP 1055.002"
+
+// Publish a complete immutable session. The host only synchronizes
+// publication and transports this record to subsequent calls.
+@export_abi
+fn ks_time_publish() -> KsGrammar:
+	var state=ks_grammar_new()
+	if not ks_timeline_link(edit state:): return ks_grammar_new()
+	return state
+
+@export_abi
+fn ks_time_read(state: KsGrammar,mode: u32,s: Slice[u8],edit v: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	// A getter on stored CSS is independent of public grammar linking.
+	if mode==6: return ks_timeline_parse(mode:,s:,linked: false,edit v:,edit dst:)
+	return ks_timeline_grammar(state:,kind: mode,css: s,edit values: v,edit dst:)
+
 // mode 0 drag, 1 animation, 2 scope, 3 scroll name, 4 range,
 // 5 view inset, 6 stored anonymous value. v is scratch until success.
 fn ks_timeline_letter(c: u8) -> bool:
@@ -16,7 +36,7 @@ fn ks_timeline_dashed(s: Slice[u8]) -> bool:
 @export_abi
 fn ks_animation_timeline_clock(s: Slice[u8]) -> KsSpan:
 	let none=KsSpan(first: 0,count: 0)
-	if s.len<15 or not s.eq_at(0,b"-exact-clock(") or s[s.len-1]!=41: return none
+	if s.len<15 or not s.eq_at(0,KS_TIME_CLOCK) or s[s.len-1]!=41: return none
 	let span=ks_shape_trim(s.tail(13).take(s.len-14))
 	let first=13+span.first
 	if span.count==0 or not ks_timeline_letter(s[first]): return none
@@ -25,7 +45,7 @@ fn ks_animation_timeline_clock(s: Slice[u8]) -> KsSpan:
 
 @export_abi
 fn ks_animation_timeline_name(s: Slice[u8]) -> bool:
-	return s.len>=2 and s.eq_at(0,b"--")
+	return s.len>=2 and s.eq_at(0,b"--") and num_utf8(s)
 
 fn ks_drag_timeline_parse(s: Slice[u8],edit v: Slice[u64]) -> KsSpan:
 	let invalid=KsSpan(first: 0,count: 0xffffffff)
@@ -66,7 +86,9 @@ fn ks_scope_names(s: Slice[u8],edit dst: Slice[u8]) -> i64:
 @export_abi
 fn ks_timeline_scope_scopes(tag: u32,names,name: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not num_utf8(name): return false
 	if tag!=2: return tag==1
+	if not num_utf8(names): return false
 	var start: u32=0
 	while true:
 		var end=start
@@ -82,6 +104,14 @@ fn ks_timeline_scope_scopes(tag: u32,names,name: Slice[u8]) -> bool:
 fn ks_timeline_css(mode: u32,v: Slice[u64],text: Slice[u8],edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if v.len<5 or mode>6: return -1
+	if mode<=3 and not num_utf8(text): return -1
+	if mode==0 and (v[0]>1 or v[1]>1): return -1
+	if mode==1 and v[0]>4: return -1
+	if mode==2 and v[0]>2: return -1
+	if mode==3 and v[0]>1: return -1
+	if mode==4 and (v[0]>1 or (v[0]==1 and ks_animation_range(v).start==KS_TIME_NONE)): return -1
+	if mode==5 and (v[3]>KS_TIME_AUTO or v[4]>KS_TIME_AUTO): return -1
+	if mode==6 and ks_anonymous(v).tag==KS_TIME_NONE: return -1
 	var p: u64=0
 	if mode==4: p=ks_animation_range_css(v:,edit dst:)
 	else if mode==5: p=ks_inset_css(v:,pos: 0,edit dst:)
@@ -100,7 +130,7 @@ fn ks_timeline_css(mode: u32,v: Slice[u64],text: Slice[u8],edit dst: Slice[u8]) 
 @export_abi
 fn ks_timeline_parse(mode: u32,s: Slice[u8],linked: bool,edit v: Slice[u64],edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if not linked or mode>6 or v.len<5: return -1
+	if (not linked and mode!=6) or mode>6 or v.len<5: return -1
 	if mode==6 and (s.len==0 or s[s.len-1]!=41 or s[0]==45): return -1
 	for i in 0..<5:
 		v[i]=0
@@ -122,7 +152,7 @@ fn ks_timeline_parse(mode: u32,s: Slice[u8],linked: bool,edit v: Slice[u64],edit
 			let clock=ks_animation_timeline_clock(t)
 			if clock.count!=0:
 				v[0]=2
-				var p=num_bytes(edit dst:,pos: 0,s: b"-exact-clock(")
+				var p=num_bytes(edit dst:,pos: 0,s: KS_TIME_CLOCK)
 				p=num_bytes(edit dst:,pos: p,s: t.tail(clock.first).take(clock.count))
 				p=num_byte(edit dst:,pos: p,c: 41)
 				return ks_shape_size(p:,cap: dst.len)

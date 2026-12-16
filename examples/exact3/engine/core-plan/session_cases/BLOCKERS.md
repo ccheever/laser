@@ -32,17 +32,19 @@ The fixture only needs 8,192 heap words. With that smaller bound the
 same assertions and both mutations pass. A frame-size estimate during
 verification would have saved a build. No compiler change is required.
 
-## Missing providers
+## Remaining test limitation
 
-The closed route-font inspection calls the styles and admission groups.
-The four original inputs and Rust answers are in oracle/font.tsv.
-The group lacks cp_guard_calls, cp_names_text_style and a closed-style
-admission provider. The published session style loan is for a different
-operation. PLAN.md reserves production logic for the defining groups.
+The route-font providers landed at the latest integration. All four
+variants now run through K. See AUDIT-RESPONSE.md for the Rust inputs.
 
-The other case only measures the Rust layout of MountedRegion and
-Prepared on 64-bit targets. It has no call to a K body. Both Rust runs
-pass the size assertions. No synthetic K layout is assumed.
+The remaining test measures the Rust layout of MountedRegion and
+Prepared on 64-bit targets. The Rust types in state.rs at lines 64 and
+1000 contain the live instances, trees, boxed programs and candidate
+payloads. The K counterparts in types.lsrk at lines 349 and 570 carry
+provider handles. Their storage cannot establish the two size_of results
+for the Rust types. The unmodified Rust tests check 344 and 328 bytes
+in debug builds, or 328 and 312 in release. This lane runs the debug
+assertions in both package comparisons. The test has no K call.
 
 ## Repository checks
 
@@ -95,5 +97,18 @@ limit. The fixture and its accounting are unchanged.
 At aa4e82d684, running `python3 -B oracle/ledger.py --all` from
 core-plan stops at line 50 with
 `AssertionError: (PosixPath('clocks/coverage.csv'), PosixPath('clocks/session/live_store.lsrk'))`.
-The named source is under session/. See NOTES.md for the path handling
-request. No changes were made to the clocks group or the parent.
+The named source is under session/. The parent resolved sibling paths
+in the merge through 31a620780c. All 115 rows now validate.
+
+
+## Audit rerun
+
+The external reviewer reported `No space left on device` during
+Cargo builds and the first portable run. The second portable attempt
+passed. No K answer discrepancy was reported. The initial probe after
+our integration merge hit `IndexError: list index out of range` at
+the old preflight marker. The session adapter now calls invoke and
+uses a numeric write verdict. The observer follows those calls directly.
+The first isolated regions pilot used the old working directory and
+reported `regions.lsrk: No such file or directory`. Passing the current
+build directory to the pilot fixed it.

@@ -1,0 +1,10 @@
+// plan::Value as read by engine/core-engine input.rs: Number(f64), Bool(bool), Unit and text.
+sum Value:
+	Number(n: f64)
+	Bool(b: bool)
+	Unit
+pub fn truthy(v: Value) -> bool:
+	match v:
+		Value.Number(n: x): return x != 0.0
+		Value.Bool(b: b): return b
+		Value.Unit: return false

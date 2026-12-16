@@ -1,3 +1,4 @@
+from "views.lsrk" import ClViewRow, cl_view_add, cl_view_next
 from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
 
 // Targets are ranges of original names and descriptions. Keep the first
@@ -187,3 +188,27 @@ pub fn cl_style_hosts_undrawn(text: Slice[u8], targets, nodes, attrs, exprs, spa
     if cursor==CL_NONE: return CL_NONE
     warnings[i*3+2]=cursor
   return count
+
+// The provider lends one child count per preorder node. Branch lists
+// can be concatenated here because style hosts inherit only SVG scope.
+@export_abi
+pub fn cl_style_hosts_parents(roots: u32, widths: Slice[u32], edit nodes: Slice[u32]) -> bool:
+  facets fuel
+  if nodes.len%5!=0 or nodes.len/5!=widths.len: return false
+  var tree: Arena[ClViewRow]=arena_new(0)
+  let generation=as_u64(widths.len)+1
+  let root=cl_view_add(edit rows: tree, generation:, source: 0, scope: 0, kind: 13, width: roots)
+  if root!=0: return false
+  for i in 0..<widths.len:
+    if cl_view_add(edit rows: tree, generation:, source: i, scope: 0, kind: 0, width: 0)==CL_NONE: return false
+    if cl_view_add(edit rows: tree, generation:, source: i, scope: 0, kind: 13, width: widths[i])==CL_NONE: return false
+  if tree.at(root).limit!=tree.len: return false
+  var cursor=CL_NONE
+  for i in 0..<widths.len:
+    cursor=cl_view_next(rows: tree, generation:, root:, cursor:, descend: true, lists: false)
+    if cursor==CL_NONE: return false
+    let row=tree.at(cursor)
+    let parent=tree.at(row.parent).parent
+    nodes[i*5]=CL_NONE
+    if parent!=CL_NONE: nodes[i*5]=tree.at(parent).source
+  return true

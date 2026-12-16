@@ -1,7 +1,7 @@
 use ash::vk::{self,Handle as _};
 use exact_gpu_device::Size;
 use std::{cell::RefCell,rc::Rc};
-type Result<T>=std::result::Result<T,vk::Result>;
+type Result<T,E=vk::Result>=std::result::Result<T,E>;
 type Log=Rc<RefCell<Vec<[u64;16]>>>;
 fn emit(log:&Log,v:&[u64]){let mut a=[0;16];a[..v.len()].copy_from_slice(v);log.borrow_mut().push(a);}
 struct View{raw:vk::ImageView,log:Log}
@@ -11,7 +11,7 @@ impl Context{
     fn color_view(&self,i:vk::Image,f:vk::Format)->Result<View>{
         emit(&self.log,&[1801,i.as_raw(),f.as_raw() as u64]);
         if self.fault==1801{return Err(vk::Result::ERROR_DEVICE_LOST);}
-        Ok(View{raw:vk::ImageView::from_raw(1<<44),log:self.log.clone()})
+        Ok(View{raw:vk::ImageView::from_raw(if i.as_raw()==u64::MAX{1<<44}else{(1<<44)+i.as_raw()}),log:self.log.clone()})
     }
 }
 struct Encoder{cx:Context}
@@ -38,15 +38,15 @@ impl PresentDrawer {
 mod original{
     use super::*;
     include!("target_body.rs");
-    pub fn exercise(fault:u64){
+    pub fn exercise(fault:u64,image:u64,src:u64,format:vk::Format,width:u32,height:u32){
         let log=Log::default();
         let enc=Encoder{cx:Context{log:log.clone(),fault}};
         let mut held=Vec::new();
-        let target=Target{image:vk::Image::from_raw(u64::MAX),format:vk::Format::R8G8B8A8_SRGB,size:Size{width:7,height:9}};
-        let res=target.draw(&enc,&mut PresentDrawer,vk::Image::from_raw(1<<40),vk::Format::R8G8B8A8_UNORM,&mut held);
+        let target=Target{image:vk::Image::from_raw(image),format,size:Size{width,height}};
+        let res=target.draw(&enc,&mut PresentDrawer,vk::Image::from_raw(src),vk::Format::R8G8B8A8_UNORM,&mut held);
         let mut q=[0u64;35];
         q[1]=9;q[2]=1<<35;
-        q[7..13].copy_from_slice(&[u64::MAX,43,7,9,1<<40,37]);
+        q[7..13].copy_from_slice(&[image,format.as_raw() as u64,width as u64,height as u64,src,37]);
         let active=log.borrow().len();
         let retained=held.len() as u64;
         drop(held);
@@ -70,7 +70,7 @@ mod original{
             q=out;
             q[3]=q[1];q[4]=q[2];
             q[5]=if event[0]==fault{res.unwrap_err().as_raw() as u32 as u64}else{0};
-            q[6]=match event[0]{1801=>1<<44,1802=>7,_=>0};
+            q[6]=match event[0]{1801 if fault==1801=>1<<44,1801=>log.borrow()[2][3],1802=>7,_=>0};
         }
         let mut out=q;out[0]=1;out[14]=0;
         out[15]=res.err().map_or(0,|e|e.as_raw() as u32 as u64);
@@ -78,4 +78,62 @@ mod original{
     }
 }
 #[test]
-fn leases(){for fault in [0,1801,1803]{original::exercise(fault)}}
+fn leases(){for fault in [0,1801,1803]{original::exercise(fault,u64::MAX,1<<40,vk::Format::R8G8B8A8_SRGB,7,9)}}
+
+mod retirement {
+    use super::*;
+    use std::collections::VecDeque;
+    use exact_gpu_device::TextureUsage;
+    include!("target_body.rs");
+    struct Trace;
+    impl Trace{fn hold_completion(&self)->bool{false}}
+    #[derive(PartialEq)]
+    enum Path{Legacy,Core}
+    struct Profile{rendering:Path}
+    struct Completion{through:u64,trace:RefCell<Trace>,profile:Profile}
+    impl Completion{fn completed(&self,s:u64)->Result<bool>{Ok(s<=self.through)}}
+    struct Flight{serial:u64,resources:[u64;5],_present_held:Vec<PresentTransient>}
+    struct ViewDesc{usage:TextureUsage}
+    struct Resource{id:u64,desc:ViewDesc}
+    enum Object{TextureView(Resource)}
+    struct Empty;
+    impl Empty{fn retire(&self,_:u64){}fn evict(&self,_:u64){}fn retired(&self,_:u64){}}
+    struct Queue{returned:Vec<[u64;5]>,cx:Completion,flight:VecDeque<Flight>,completed:u64,retired:VecDeque<(u64,Object)>,passes:Empty,counters:Empty}
+    impl Queue{fn complete_front(&mut self){let f=self.flight.pop_front().unwrap();self.completed=f.serial;self.returned.push(f.resources)}}
+    include!("reap.rs");
+    pub fn drain(seed:u64,n:usize,complete:usize){
+        let first=seed>>8;
+        let through=first+complete as u64;
+        let mut queue=Queue{returned:vec![],cx:Completion{through,trace:RefCell::new(Trace),profile:Profile{rendering:Path::Core}},
+            flight:VecDeque::new(),completed:first,retired:VecDeque::new(),passes:Empty,counters:Empty};
+        let log=Log::default();
+        let enc=Encoder{cx:Context{log:log.clone(),fault:0}};
+        let mut q=vec![n as u64,through,u64::MAX];
+        for i in 0..n{
+            let serial=first+i as u64+1;
+            let mut held=Vec::new();
+            let target=Target{image:vk::Image::from_raw(serial),format:vk::Format::R8G8B8A8_SRGB,size:Size{width:2,height:2}};
+            target.draw(&enc,&mut PresentDrawer,vk::Image::from_raw(1<<40),vk::Format::R8G8B8A8_UNORM,&mut held).unwrap();
+            let dest=held[0].destination.as_ref().unwrap().raw.as_raw();
+            let resources=[seed.wrapping_add(i as u64),serial+17,serial+31,serial+47,serial+59];
+            let [submission,descriptor,pool,source,framebuffer]=resources;
+            q.extend([serial,submission,descriptor,pool,source,dest,framebuffer,1,0,0,0,0,0,0]);
+            queue.flight.push_back(Flight{serial,resources,_present_held:held});
+        }
+        log.borrow_mut().clear();
+        queue.reap().unwrap();
+        let mut out=q.clone();
+        out[2]=(n-queue.flight.len()) as u64;
+        for (i,e) in log.borrow().iter().enumerate(){
+            assert_eq!(e[0],1804);
+            out[10+i*14]=0;
+            out[11+i*14]=e[1];
+            out[12+i*14..17+i*14].copy_from_slice(&queue.returned[i]);
+        }
+        compare!(gv_commands_view_retire,q,out,0);
+    }
+}
+#[test]
+fn view_lifetimes(){
+    for n in 0..=4{for done in 0..=n{retirement::drain(u64::MAX-4096,n,done)}}
+}

@@ -19,7 +19,7 @@ def inputs(lane):
                    and p.suffix in ('.lsrk','.rs','.py','.js','.sh','.toml','.lock','.csv','.tsv','.txt')
                    and p.name not in ('coverage.csv','GROUPS.tsv','cases.tsv','SEAMS.tsv','NEEDS.tsv'))
     files += sorted(Path('.').glob('*/checks.json'))
-    files.extend([Path('oracle/verified-faults.json'), Path('shared/groups/callbacks-audit.json'),
+    files.extend([Path('base/component-audit.json'), Path('oracle/verified-faults.json'), Path('shared/groups/callbacks-audit.json'),
                   Path('shared/groups/operations-audit.json'), Path('index/oracle/edits-audit.json')])
     result = {str(p): digest(p) for p in files}
     rust = lane/'rust/game'

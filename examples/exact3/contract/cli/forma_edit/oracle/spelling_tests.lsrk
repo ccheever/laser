@@ -1,0 +1,10 @@
+
+
+pub fn test_cli_fe_spelling_flags() -> bool:
+	var r: FixedArray[u32,13]=fixed_new()
+	var d: FixedArray[u32,2]=fixed_new()
+	for i in 10..<13:
+		r[i]=3
+		if cli_param_names(s: b"",rows: r.as_slice(),edit choices: d.as_mut_slice())!=-2: return false
+		r[i]=0
+	return cli_param_names(s: b"",rows: r.as_slice(),edit choices: d.as_mut_slice())==2

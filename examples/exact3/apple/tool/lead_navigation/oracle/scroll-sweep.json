@@ -1,0 +1,433 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 74,
+    "seed": 1,
+    "limit": 40,
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "48954e17ec390d9b31c4bb1f3e84d05818cb000fbc043c3a4cb3db0a0f80fd75",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "scroll.lsrk": "f89d16064fee8f24285b861d578e623e4646271508ab46703c2a0d2a1ff48fde",
+      "tests": "6da3ae462368a2a481c620b96962d8b1e8bbbea34d59b9f27e55df497afb0b09",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "drivers": {
+      "navigation/oracle/scroll_check.py": "2822bd64f2a40f527041e597c243d6e2d97e6aeae6f6fa9b7561fd37c57b0ac3",
+      "navigation/oracle/scroll.jsonl": "96352bbe8b30d73556f9e27d8e3c8f90517dd05045bad1d4ce848d4d07534f73",
+      "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
+      "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+    }
+  },
+  "rows": [
+    {
+      "file": "scroll.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if route>=3: return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "route>=3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if route>=3: return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "route==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if route==1: p=at_devices_put(edit d:, p:, s: b\"many\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "route==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if route==1: p=at_devices_put(edit d:, p:, s: b\"many\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "route==2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if route==2: p=at_devices_put(edit d:, p:, s: b\"strips\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if scenario==1: p=at_devices_put(edit d:, p:, s: b\"scroll-inset-extra-write\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode>2 or (not development and slot!=0): return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode>2 or (not development and slot!=0): return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "mode>2 or (not development and slot!=0)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode>2 or (not development and slot!=0): return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode>2 or (not development and slot!=0): return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "mode==2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot!=0: return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "slot!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot!=0: return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==1:"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "mode==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==1:"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "mode==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==1:"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "slot>1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot>1: return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "slot>1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot>1: return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not development: return at_devices_put(edit d:, p:, s: b\"release\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "slot==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==0: return at_devices_put(edit d:, p:, s: b\"control\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==0: return at_devices_put(edit d:, p:, s: b\"control\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "mode==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==1: return at_devices_put(edit d:, p:, s: b\"retained-scroll-reselection\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==1: return at_devices_put(edit d:, p:, s: b\"retained-scroll-reselection\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "slot==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==2: return at_devices_put(edit d:, p:, s: b\"chrome-zero-scroll\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==2: return at_devices_put(edit d:, p:, s: b\"chrome-zero-scroll\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==3: return at_devices_put(edit d:, p:, s: b\"late-scroll-covered-first-frame\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "slot==4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==4: return at_devices_put(edit d:, p:, s: b\"late-scroll-eager-tab\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==4: return at_devices_put(edit d:, p:, s: b\"late-scroll-eager-tab\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "48",
+      "class": "1",
+      "was": "not at_devices_arg(template) or not at_devices_arg(origin) or origin.len==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_devices_arg(template) or not at_devices_arg(origin) or origin.len==0: return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": "base_find(s: template, needle: mark, start: end)>=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if base_find(s: template, needle: mark, start: end)>=0: return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "if base_find(s: template, needle: mark, start: end)>=0: return at_devices_bad"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "index==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if index==1: return at_devices_put(edit d:, p: 0, s: b\"late-scroll-3\\x00/page/home/1\\x00hold\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "65",
+      "class": "1",
+      "was": "index==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if index==0: p=at_devices_put(edit d:, p:, s: b\"late-scroll-0\\x00/page/home/0\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "66",
+      "class": "1",
+      "was": "index==2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if index==2: p=at_devices_put(edit d:, p:, s: b\"late-scroll-5\\x00/page/detail/1\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "66",
+      "class": "1",
+      "was": "index==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if index==2: p=at_devices_put(edit d:, p:, s: b\"late-scroll-5\\x00/page/detail/1\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "index==3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if index==3: p=at_devices_put(edit d:, p:, s: b\"late-scroll-8\\x00/page/other/1\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "index==3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if index==3: p=at_devices_put(edit d:, p:, s: b\"late-scroll-8\\x00/page/other/1\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if index==3: p=at_devices_put(edit d:, p:, s: b\"late-scroll-8\\x00/page/other/1\\x00\")"
+    },
+    {
+      "file": "scroll.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "index==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if index==2: p=at_devices_put(edit d:, p:, s: b\"abort\\x00/page/home/1\\x00\")"
+    }
+  ],
+  "refused": 39
+}

@@ -101,6 +101,24 @@ fn main() {
     g[at + 60..at + 64].fill(0);
     let row = exact_cli::operation("help").unwrap();
     let mut sample = vec![];
+    for depth in 79..=82 {
+        let src = vec!["x"; depth].join(".") + "=1";
+        let n = k::xcli_build_table(
+            src.as_bytes(),
+            true,
+            &mut tape,
+            &mut bytes,
+            &mut failure,
+            &mut dst,
+        )
+        .unwrap();
+        let span = pinned::span(&src).unwrap_or(u32::MAX as usize..u32::MAX as usize);
+        let (status, want) = pinned::answer(&src);
+        assert!(n >= 4);
+        assert_eq!(word(&dst, 0), status);
+        assert_eq!(&dst[4..n as usize], want.as_bytes());
+        assert_eq!(word(&failure, 12)..word(&failure, 16), span, "{src}");
+    }
     for i in 0..1_000_000u32 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let src = table(seed, i, minimum);
