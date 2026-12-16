@@ -80,18 +80,21 @@ registration and exact raw fragment positions remain open in engine.rs.
 
 ### Fleet build from a clean integration clone
 
-The December 15 merge at 21:20 Pacific brought in three updated groups.
-A clean checkout of 9103dc16d5 failed `./check.sh build` in 0.73 seconds.
-The first diagnostics were LSR0101 for LcCounts and LSR0102 for
-lc_capture_relocate and lc_browser_session. I fast-forwarded this local
-checkout to 7d92e6f7d8 and repeated the command without a Rust tree.
-All five Lean builds passed in 44.30 seconds. The clone remained clean.
-The coordinator controls when these commits reach the integration branch.
-At 21:39 Pacific I merged 31a620780c. No corpus or relevant provider
-files changed. The local fast-forward of the clean clone to 898822b7ca
-passed in 33.09 seconds with a byte-identical build report. The 21:58
-fetch was current. The clean clone at a2216042d0 passed in 32.40
-seconds. The final full run produced the same source and Wasm bytes.
+The [first failed merge](research.md#first-broken-integration-merge)
+was 6b25f51216. Captures change 4c2f00fd7a exposed missing shared
+functions in the root build. Ledger merge 4be39f6400 added the use
+of LcCounts that produced the first diagnostic at 9103dc16d5.
+Applying only the check.sh and oracle/aggregate.py changes to that
+snapshot passed in 30.51 seconds. No K or group file changed in this
+control. Both Lean targets built all 189 portable sources.
+
+The integration branch at 31a620780c still failed in 0.51 seconds.
+The coordinator owns that branch. With only those same two files
+patched, a fresh clone passed in 32.92 seconds. A clean clone of a local
+integration copy fast-forwarded to 0376e23f04 passed in 28.69 seconds
+without a Rust tree. This version includes the additional shared page writer.
+The [offline check](oracle/verify_build.py) verified all three builds and
+rejected all nine deliberately damaged copies.
 
 The native and Wasm targets compiled the same 190 portable sources.
 Both approved 11,120 of 15,154 sites and retained 4,034 runtime checks.
@@ -157,7 +160,7 @@ passed 30, failed two and ignored 13.
   36 targeted changes and excluded stale historical samples.
 
 The local repository check passed 22 caps tests, issue validation and
-2,475 reference checks across 74,411 files. No reference was unchecked.
+2,475 reference checks across 74,412 files. No reference was unchecked.
 
 ### Earlier crate check
 

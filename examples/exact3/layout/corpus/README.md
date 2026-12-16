@@ -35,6 +35,12 @@ selects the system linker for native tests.
   The full check links
   inline separately for its Rust adapter and builds the complete portable
   library under `combined/`.
+* After a build, run
+  `python3 -B oracle/verify_build.py "$CARGO_TARGET_DIR/layout-corpus"`
+  from this directory. With LC_GATE_SLOT set, append `-slot-$LC_GATE_SLOT`
+  to the directory name. This separate regression check reads existing
+  artifacts. It checks group order, each shared declaration in the
+  emitted source, both library formats and the Lean build commands.
 * `./check.sh replay` runs the committed inputs on optimized native,
   sanitizer and Pilot builds, the portable tests on Wasm, and an owner
   lifecycle test through generated Rust bindings.
@@ -213,7 +219,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 443 | 2,379 |
+| frames | 579 | 752 | 443 | 2,436 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 632 | 269 | 117 | 142 |
 | engine | 261 | 332 | 143 | 187 |

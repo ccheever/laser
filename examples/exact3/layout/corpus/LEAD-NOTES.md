@@ -9,9 +9,11 @@ the existing implementation and its coverage table. Follow the handoff
 under your group name below. Keep paths and dependencies fixed. Your
 `NOTES.md` section headed `## For the lead` is the request queue.
 
-The 21:58 Pacific fetch was current at 31a620780c. Neither this fetch
-nor the 21:39 merge changed a corpus or provider file. The last three
-group requests and their decisions are below.
+The 22:12 Pacific fetch was current at 31a620780c. The corpus has
+the same integration tree as 9103dc16d5. The [build replay](research.md#first-broken-integration-merge)
+isolated the first failure to 6b25f51216. Ledger merge 4be39f6400
+added the LcCounts diagnostic. The lead fixed the root source list.
+Keep the canonical imports and leave private copies out of join.txt.
 
 The 21:20 Pacific merge brought captures, computed and ledger from
 9103dc16d5. They retain their assigned paths. All three still have

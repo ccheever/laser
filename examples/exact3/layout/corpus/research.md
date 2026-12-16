@@ -710,3 +710,52 @@ hash matched the local executable on every included group report.
 The full command's joined K and Wasm were byte-identical to the clean
 build. The stock and adapter suite failures matched. No group evidence
 was overwritten in the checkout.
+
+## First broken integration merge
+
+I replayed `./check.sh build` in first-parent order on compiler 3214567e.
+Each revision used its own output directory, corpus tree and base files.
+All timings below are wall seconds on December 15. Each row is one run.
+
+| Integration revision | Change | Exit | Seconds | First missing definition |
+|---|---|---:|---:|---|
+| bc6e6f55e2 | Parent of the captures merge | 0 | 16.77 | None |
+| 6b25f51216 | Captures | 1 | 0.54 | lc_capture_relocate |
+| 0e20cfb00c | Computed | 1 | 0.66 | lc_capture_relocate |
+| 4be39f6400 | Ledger | 1 | 0.94 | LcCounts |
+| 8863ac3736 | Previous lead integration | 1 | 0.75 | LcCounts |
+| 9103dc16d5 | Reported snapshot | 1 | 1.04 | LcCounts |
+
+Holding bc6e6f55e2 fixed, I replaced only the captures directory in
+two disposable copies. The parent 6c81c98e2a built in 23.51 seconds.
+Its child 4c2f00fd7a failed in 0.42 seconds. That change dropped the
+private session and file modules from captures/join.txt. The new callers
+in rows.lsrk and operations.lsrk use lc_capture_relocate and
+lc_browser_session from [captures](shared/captures.lsrk) and
+[session](shared/session.lsrk). Ledger change 578f103853 then used
+`Arena[LcCounts]` in [summary.lsrk](ledger/summary.lsrk). LSR0101 for
+the absent record and LSR0102 for its arena appeared before the missing
+function errors. The record already existed in [summaries](shared/summaries.lsrk).
+
+The root driver stripped `from` lines after selecting only its adapter
+sources and each group's join.txt. Those lists lacked the canonical
+publishers. The build now uses [the aggregate collector](oracle/aggregate.py)
+for both targets, including inline and every shared module. The adapter
+adds the same publishers and keeps its separate inline linkage. In a
+copy of 9103dc16d5 I applied only the changes to check.sh and
+oracle/aggregate.py from 0376e23f04. All 16 groups, 189 portable files
+and 26 shared modules built in 30.51 seconds. Both targets approved
+11,110 of 15,136 sites. This control changed no K, group or vendor file.
+
+A fresh integration clone at 31a620780c reproduced the failure in 0.51
+seconds. On a second fresh 31a620780c clone the same two-file patch
+built in 32.92 seconds. The manifest, joined K and Wasm matched the
+patched 9103dc16d5 results byte for byte. I fast-forwarded only the
+disposable integration copy to 0376e23f04 and cloned its port/exact3
+branch again. With no Rust tree, the build took 28.69 seconds. The
+extra source is [pages](shared/pages.lsrk).
+The working tree stayed clean. All three fixed builds passed the
+[offline build check](oracle/verify_build.py). It rejected nine changes
+to copies of the output, covering four missing definitions with a
+recomputed source hash, an omitted group, an omitted shared module,
+each missing target command and a test command in the build log.
