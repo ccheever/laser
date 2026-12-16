@@ -1,0 +1,44 @@
+lifetime	ses_driver_resume	req.serial!=done.serial	false
+lifetime	ses_driver_resume	if req.op==6: next=7	if req.op==6: next=0
+lifetime	ses_driver_resume	if err==0: err=7	if err!=0: err=7
+lifetime	ses_test_run	if hosts:	if not hosts:
+directory	ses_driver_dir	attempt>=100	attempt>100
+directory	ses_driver_dir	value>>4	value>>3
+directory	ses_driver_entry	if file:	if not file:
+compile	ses_driver_mode	mode==2	mode==5
+compile	ses_driver_start	mode+12	mode+8
+compile	ses_test_parse	tags[i]==11	tags[i]==10
+compile	ses_driver_standalone	if count==0:	if count==1:
+names	ses_driver_declared	end-start==name.len	end-start!=name.len
+names	ses_driver_join	if i!=0:	if i==0:
+publication	ses_driver_publish	if refused:	if not refused:
+publication	ses_driver_failure	index<unmet	index<=unmet
+layout_1	ses_driver_layout	expected<=actual+within	expected<actual+within
+layout_5	ses_driver_layout	actual=actual-other	actual=actual+other
+layout_4	ses_driver_layout	actual-within<=expected	actual-within<expected
+layout_0	ses_driver_layout	actual+within>=expected	actual+within>expected
+layout_11	ses_driver_layout	return 3	return 0
+layout_12	ses_driver_layout	pair and count!=2	pair and count==2
+layout_13	ses_driver_layout	not pair and count!=1	not pair and count==1
+tag_11	ses_driver_launch	t>11	t>=11
+tag_45	ses_driver_requests	tags[i]==SES_DRIVER_EMPTY	false
+tag_16	ses_driver_line	tag==SES_DRIVER_TYPE	false
+tag_9	ses_driver_line	tag>=9	tag>9
+tag_31	ses_driver_line	tag==SES_DRIVER_LAYOUT	false
+action_2	ses_run_step	and not modifiers	and modifiers
+action_11	ses_run_step	if append:	if not append:
+action_14	ses_run_step	return 13	return 6
+action_16	ses_run_step	return 14	return 9
+clock_36	ses_run_step	bits[0]=value	bits[0]=0
+clock_40	ses_run_step	f64_from_bits(value)<0.0	false
+wait	ses_settle	as_u64(30000)	as_u64(30001)
+hints	ses_driver_hintable	tag!=SES_DRIVER_TYPE	true
+hint_4	ses_driver_hint	d==0 and	d==1 and
+hint_7	ses_driver_hint	limit=2	limit=1
+hint_13	ses_driver_hint	chars/3	chars/4
+window	ses_driver_hits	http[i]==0	http[i]!=0
+http_21	ses_driver_http	if end>as_u64(dst.len)	if at>as_u64(dst.len)
+request_0	ses_driver_request	return 36	return 34
+tree_1	ses_driver_tree	if present:	if not present:
+msg_29	ses_driver_message	but no node	but one node
+diagnostics	ses_driver_number	single: false	single: true

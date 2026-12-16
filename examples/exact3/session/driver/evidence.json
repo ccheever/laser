@@ -11,8 +11,12 @@
       "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
     ],
     "rung2": [
+      "rustc --edition=2021 -O private.rs",
+      "$BUILD/private",
       "rustc --edition=2021 -O reference.rs",
       "$BUILD/reference",
+      "rustc --edition=2021 -O compare.rs -Lnative=. -lstatic=session",
+      "$BUILD/compare",
       "$LASER test $BUILD/suite.lsrk --json",
       "$LASER build $BUILD/suite.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
       "node ../checks/oracle/wasm.js $BUILD/suite.wasm"
@@ -20,24 +24,35 @@
   },
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "text.lsrk": "007",
+    "number.lsrk": "007",
+    "fields.lsrk": "007"
+  },
   "rung1": {
     "native64": {
-      "approved": 0,
-      "residual": 0
+      "approved": 119,
+      "residual": 43
     },
     "wasm32": {
-      "approved": 0,
-      "residual": 0
+      "approved": 119,
+      "residual": 43
     }
   },
+  "private_vectors": 51,
   "vectors": 40,
+  "generated": {
+    "each": 1000000,
+    "accepted_clocks": 554925,
+    "lossy_http": 897989
+  },
   "rung2": {
-    "passed": 40,
+    "passed": 219,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 40
+    "wasm": 219
   }
 }

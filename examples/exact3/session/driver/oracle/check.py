@@ -27,6 +27,9 @@ def run(*args,cwd=None,check=True):
     report["commands"].setdefault(phase,[]).append(line)
     p=subprocess.run(args,cwd=cwd,capture_output=True,text=True)
     if check and p.returncode:
+        if args[1]=="test":
+            for entry in json.loads(p.stdout)["entries"]:
+                print(entry["status"],entry["error"],[t for t in entry["tests"] if t["status"]!="passed"][:15])
         print(line,(p.stdout+p.stderr)[-3000:])
         raise RuntimeError(line)
     return p
@@ -34,6 +37,16 @@ def run(*args,cwd=None,check=True):
 
 def predicate():
     s=(src/"session/src/test_driver.rs").read_text()
+    helpers=s[s.index("fn edit_distance"):s.index("fn drive(")]+s[s.index("fn format_requests"):s.index("fn run_lines(")]
+    clock=s[s.index("let by_ms = arg"):s.index("Event::Clock { by_ms:")]
+    (work/"private.inc").write_text(helpers+"fn clock(arg:&str)->Result<f64,&'static str>{"+clock+"Ok(by_ms)}")
+    shutil.copyfile("oracle/private.rs",work/"private.rs")
+    run("rustc","--edition=2021","-O","private.rs",cwd=work)
+    result=run(work/"private").stdout
+    private=Path("oracle/private.tsv")
+    if mode=="freeze": private.write_text(result)
+    assert private.read_text()==result
+    report["private_vectors"]=len(result.splitlines())
     body=s[s.index("let (actual, expected)"):s.index("if !holds {")]
     (work/"predicate.rs").write_text("""
 #[derive(Clone,Copy)]
@@ -76,6 +89,10 @@ def main():
     source=source.replace('"../types.lsrk"','"types.lsrk"').replace('"vendor/base/','"')
     impl=work/"session.lsrk"
     impl.write_text(source)
+    if mode=="seeds":
+        from seeds import refuse
+        print(len(refuse(run,laser,work,source,replay())))
+        return
     if mode!="replay":
         report[phase]={}
         for arch in ["native64","wasm32"]:
@@ -104,6 +121,12 @@ def main():
         print(json.dumps(report["bench"]))
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
+    if mode not in ("k-only","replay"):
+        shutil.copyfile("oracle/compare.rs",work/"compare.rs")
+        run("rustc","--edition=2021","-O","compare.rs","-Lnative=.","-lstatic=session",cwd=work)
+        cases,valid,lossy=map(int,run(work/"compare").stdout.split())
+        assert cases>=1000000 and 0<valid<cases and 0<lossy<cases
+        report["generated"]=dict(each=cases,accepted_clocks=valid,lossy_http=lossy)
     suite=work/"suite.lsrk"
     tests=replay()
     suite.write_text(source+"\n"+tests)

@@ -23,3 +23,13 @@ and JOIN therefore request the existing session provider in the adapter.
 Checks supplies its actual K implementation and Contract formatter through
 the joined archive. The synchronous host retains the original payload
 objects and the generic reader return across calls.
+
+The initial HTTP writer needed untrimmed storage for six inputs even
+when the final string fit. A streaming decoder now counts the untrimmed
+position in u64 and remembers the last non-whitespace byte. All six
+exact-size and short-loan cases passed. The comparison runs against
+the original Rust functions extracted in scratch. The seeded native
+run includes 897,989 lossy bodies and 554,925 accepted clocks.
+The first targeted faults for gap subtraction and case priority were
+undetected by their individual witnesses. A nonzero successful gap
+and a target that sorts before its case variant distinguish both.
