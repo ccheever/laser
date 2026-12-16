@@ -1323,3 +1323,10 @@ distinct. The app-modules run completed 66 and matched all 203,496
 vector bytes. All 81 exports were observed, and each of 81 early
 returns failed. The 13 silent defaults each failed an assertion. Of the
 73 exports reached by an unchanged suite, 55 have a failing witness.
+
+[observed] `git archive` of 57aa85e416 was extracted to a fresh
+directory and checked there alone, with a new `CARGO_TARGET_DIR`.
+`./check.sh k` with RUST_TREE unset and the full `./check.sh` both
+exited 0. Leaving out command paths and the host string, its
+`evidence.json` equals the committed one, and its `functions.csv`
+matches byte for byte.
