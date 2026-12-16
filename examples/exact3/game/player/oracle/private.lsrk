@@ -290,3 +290,19 @@ fn audit_packet_lending() -> bool:
 	var over: FixedArray[u8, 65537]=fixed_new()
 	var dst: FixedArray[u8, 65537]=fixed_new()
 	return not ply_fetch(src: over.as_slice(), index: 0, edit dst: dst.as_mut_slice())
+
+fn audit_fifo() -> bool:
+	var src: FixedArray[f32, 6]=fixed_new()
+	var dst: FixedArray[f32, 6]=fixed_new()
+	var counts: FixedArray[u64, 12]=fixed_new()
+	for i in 0..<6:
+		src[i]=f64_to_f32(u32_to_f64(i+1))
+	var c=ply_player_new(rate: 48000, hz: 60, delay: 2)
+	c.amount=3
+	c.fade=2
+	let after=ply_feed(c:, src: src.as_slice(), edit dst: dst.as_mut_slice(), edit counts: counts.as_mut_slice(), starts: 2, drops: 4, late: 1, repeated: 9)
+	if after.next!=c.next+3 or after.fade!=0 or counts[1]!=3 or counts[9]!=2 or counts[10]!=4 or counts[4]!=1 or counts[11]!=9: return false
+	if f32_to_bits(dst[0])!=0 or f32_to_bits(dst[2])!=0x3fc00000 or f32_to_bits(dst[5])!=0x40c00000: return false
+	if ply_compact(edit fifo: dst.as_mut_slice(), head: 0)!=6 or f32_to_bits(dst[5])!=0x40c00000: return false
+	if ply_compact(edit fifo: dst.as_mut_slice(), head: 2)!=4 or f32_to_bits(dst[0])!=0x3fc00000 or f32_to_bits(dst[3])!=0x40c00000: return false
+	return ply_compact(edit fifo: dst.as_mut_slice(), head: 6)==0

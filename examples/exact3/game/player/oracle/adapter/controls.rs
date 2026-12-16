@@ -11,6 +11,10 @@ fn abi_helpers() {
     assert_eq!(ply_reserve(48001,60).unwrap(),8010);
     assert!(ply_started(true,3,3,3).unwrap());
     assert!(!ply_started(true,4,3,3).unwrap());
+    let mut counts=[0;12];
+    let c=ply_player_new(48000,60,2).unwrap();
+    assert_eq!(ply_tick(&c,&mut counts,2,0,0,0).unwrap().fade,0);
+    assert_eq!(counts[9],2);
     let mut audio=[1.,2.,3.,4.,5.,6.];
     assert_eq!(ply_fast(&mut audio,2).unwrap(),4);
     assert_eq!(&audio[..4], &[1.,2.,5.,6.]);

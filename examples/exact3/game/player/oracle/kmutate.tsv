@@ -190,3 +190,13 @@ packets.lsrk	39	1	start==4294967295	true	refused	1	if start==4294967295: return 
 packets.lsrk	39	1	==	!=	refused	1	if start==4294967295: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
 packets.lsrk	39	1	false	true	refused	1	if start==4294967295: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
 packets.lsrk	39	1	start==4294967295	false	SURVIVED	1	if start==4294967295: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+fifo.lsrk	5	1	<=	<	refused	2	requires head<=fifo.len	3214567e49a7c269f30b969994aa3e2fde1541a2
+fifo.lsrk	6	2	-	+	refused	1	let kept=fifo.len-head	3214567e49a7c269f30b969994aa3e2fde1541a2
+fifo.lsrk	7	1	<	<=	refused	0	for i in 0..<kept:	3214567e49a7c269f30b969994aa3e2fde1541a2
+fifo.lsrk	8	2	+	-	refused	2	fifo[i]=fifo.at(i+head)	3214567e49a7c269f30b969994aa3e2fde1541a2
+fifo.lsrk	13	1	==	!=	refused	1	requires src.len==dst.len	3214567e49a7c269f30b969994aa3e2fde1541a2
+fifo.lsrk	14	1	>=	>	refused	1	requires counts.len>=12	3214567e49a7c269f30b969994aa3e2fde1541a2
+fifo.lsrk	14	3	12	13	refused	1	requires counts.len>=12	3214567e49a7c269f30b969994aa3e2fde1541a2
+fifo.lsrk	14	3	12	11	SURVIVED	1	requires counts.len>=12	3214567e49a7c269f30b969994aa3e2fde1541a2
+fifo.lsrk	15	1	<	<=	refused	0	for i in 0..<src.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+fifo.lsrk	17	1	true	false	refused	1	let faded=ply_ramp(edit data: dst, limit: c.fade, rising: true)	3214567e49a7c269f30b969994aa3e2fde1541a2

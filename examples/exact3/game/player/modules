@@ -11,3 +11,4 @@ output.lsrk
 vendor/music/schedule.lsrk
 messages.lsrk
 packets.lsrk
+fifo.lsrk
