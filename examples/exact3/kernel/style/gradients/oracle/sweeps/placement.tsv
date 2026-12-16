@@ -1,0 +1,32 @@
+file	line	class	was	became	result	seconds	source
+gradients/placement.lsrk	6	1	!=	==	refused	4	if points.len!=stops.len or points.len<2: return false
+gradients/placement.lsrk	6	1	points.len!=stops.len or points.len<2	true	refused	4	if points.len!=stops.len or points.len<2: return false
+gradients/placement.lsrk	6	1	or	and	refused	7	if points.len!=stops.len or points.len<2: return false
+gradients/placement.lsrk	6	1	points.len!=stops.len or points.len<2	false	refused	6	if points.len!=stops.len or points.len<2: return false
+gradients/placement.lsrk	6	1	false	true	refused	7	if points.len!=stops.len or points.len<2: return false
+gradients/placement.lsrk	6	1	<	<=	refused	7	if points.len!=stops.len or points.len<2: return false
+gradients/placement.lsrk	6	3	2	1	refused	5	if points.len!=stops.len or points.len<2: return false
+gradients/placement.lsrk	6	3	2	3	refused	6	if points.len!=stops.len or points.len<2: return false
+gradients/placement.lsrk	8	1	<	<=	refused	3	for i in 0..<points.len:
+gradients/placement.lsrk	11	1	true	false	refused	5	return true
+gradients/placement.lsrk	17	2	>>	<<	refused	6	let action=publication>>32
+gradients/placement.lsrk	17	3	32	33	refused	6	let action=publication>>32
+gradients/placement.lsrk	17	3	32	31	refused	6	let action=publication>>32
+gradients/placement.lsrk	19	3	0	1	refused	5	var result=KsGradient(repeating: 0,kind: source.kind,stops: count,interpolation: source.interpolation)
+gradients/placement.lsrk	20	1	==	!=	refused	5	if action==3 and count==2:
+gradients/placement.lsrk	20	1	and	or	refused	6	if action==3 and count==2:
+gradients/placement.lsrk	20	1	==	!=	refused	5	if action==3 and count==2:
+gradients/placement.lsrk	20	1	action==3 and count==2	true	refused	6	if action==3 and count==2:
+gradients/placement.lsrk	20	1	action==3 and count==2	false	refused	6	if action==3 and count==2:
+gradients/placement.lsrk	20	3	2	1	refused	4	if action==3 and count==2:
+gradients/placement.lsrk	20	3	3	4	refused	7	if action==3 and count==2:
+gradients/placement.lsrk	20	3	2	3	refused	4	if action==3 and count==2:
+gradients/placement.lsrk	20	3	3	2	refused	3	if action==3 and count==2:
+gradients/placement.lsrk	21	3	0	1	refused	5	result.interpolation=0
+gradients/placement.lsrk	22	1	action!=1	true	refused	5	else if action!=1:
+gradients/placement.lsrk	22	1	!=	==	refused	6	else if action!=1:
+gradients/placement.lsrk	22	1	action!=1	false	refused	5	else if action!=1:
+gradients/placement.lsrk	22	3	1	0	refused	7	else if action!=1:
+gradients/placement.lsrk	22	3	1	2	refused	7	else if action!=1:
+gradients/placement.lsrk	23	3	0xffffffff	0xfffffffe	refused	6	result.repeating=0xffffffff
+gradients/placement.lsrk	23	3	0xffffffff	0x100000000	refused	4	result.repeating=0xffffffff

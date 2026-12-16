@@ -40,7 +40,7 @@ def isolated():
 def tests():
     import bridge
     extra=bridge.cases().split('fn ks_gt_record(')[0]
-    extra+='\n'+(here/'limits.lsrk').read_text()
+    extra+='\n'+(here/'limits.lsrk').read_text()+'\n'+(here/'placement.lsrk').read_text()
     return legacy_tests().replace('return ks_gt_samples(meta:,s:,t:)', 'return ks_gt_samples(meta:,s:,t:) and ks_gt_session(meta:,s:,t:)')+extra
 
 def code():

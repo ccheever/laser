@@ -79,7 +79,7 @@ to the group ABI.
 | Gradient, Stop, StopUnit | ks_grad_stop, ks_grad_result, ks_grad_append, ks_grad_finish, ks_color_set | snapshot retains positions, authored colors and interpolation |
 | GradientKind, Direction, Extent, RadialSize, Length | ks_grad_header words 0–7 for shape, angle, extent and lengths | layer owns descriptor |
 | Direction::axis, Geometry, Gradient::geometry | ks_grad_axis, ks_grad_geometry (five words) | call publishes copied geometry |
-| Gradient::needs_box, placed, placed_with | ks_grad_needs_box, ks_grad_place, ks_grad_publish, ks_grad_average | placement call owns temporary cycles, caller keeps committed ramp |
+| Gradient::needs_box, placed, placed_with | ks_grad_needs_box, ks_grad_place, ks_grad_publish, ks_grad_place_positions, ks_grad_placed_layer, ks_grad_average | placement call owns temporary cycles, caller keeps committed ramp |
 | Lookup | captured or live wide table responses | color owner retains registry through last read |
 | Gradient::is_scheme_aware, interpolation | ks_gradient_is_scheme_aware, ks_grad_route, ks_gradient_how | reader borrows appearance and lookup results |
 | Gradient::resolved, resolved_with, interpolated | ks_grad_capture, ks_grad_pixels, ks_grad_linear | sampling call owns stop sequence and output cursor |

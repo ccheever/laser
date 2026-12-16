@@ -200,3 +200,14 @@ survivors preserve the result for the reasons in mutation-survivors.tsv.
 The fifth combined two independent refusal conditions. A new vector
 isolates each of the three guards. Both possible changes of or to and
 fail on that fixture. The original TSV retains the initial observation.
+
+## Shared gradient placement
+
+[observed] Passing an edited stop slice directly as a shared parameter
+failed with LSR0105. The call now ends the edit before the immutable
+loan for resolution. The caller retains the original registry for both
+passes. The adapter does not rebuild a temporary Rust gradient during
+averaging. The focused K replay checks short and exact capacities,
+the two stop orderings and the interpolation and repeat fields of the
+published descriptor. All 31 available placement mutations were refused
+by the Wasm replay.

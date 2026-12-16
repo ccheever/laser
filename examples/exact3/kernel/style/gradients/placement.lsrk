@@ -1,0 +1,24 @@
+// The averaging branch borrows the normalized positions published by
+// ks_grad_publish and the selected unrounded stops from the same layer.
+// A successful edit is lent to ks_grad_pixels on the next call.
+@export_abi
+fn ks_grad_place_positions(points: Slice[u32],edit stops: Slice[KsRampStop]) -> bool:
+	if points.len!=stops.len or points.len<2: return false
+	let percent: f32=100.0
+	for i in 0..<points.len:
+		let at=f32_to_bits(f32_from_bits(points[i])/percent)
+		stops[i].at=at
+	return true
+
+// The caller owns the source kind and the output stop storage. Preserve
+// the authored method unless the published ramp is the solid average.
+@export_abi
+fn ks_grad_placed_layer(source: KsGradient,publication: u64) -> KsGradient:
+	let action=publication>>32
+	let count=as_u32(publication)
+	var result=KsGradient(repeating: 0,kind: source.kind,stops: count,interpolation: source.interpolation)
+	if action==3 and count==2:
+		result.interpolation=0
+	else if action!=1:
+		result.repeating=0xffffffff
+	return result

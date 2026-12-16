@@ -138,18 +138,21 @@ impl Gradient {
     pub fn resolved_with(&self, dark: bool, wide: Lookup<'_>) -> Vec<(f32, Color)> {
         let code = self.method(dark, wide);
         let stops = self.capture(dark, wide, true, code);
-        let size = k::ks_grad_pixels(code, &stops, &mut [], &mut []).unwrap();
+        Self::project_pixels(code, &stops)
+            .into_iter()
+            .map(|r| (f32::from_bits(r as u32), Color((r >> 32) as u32)))
+            .collect()
+    }
+    fn project_pixels(code: u32, stops: &[k::KsRampStop]) -> Vec<u64> {
+        let size = k::ks_grad_pixels(code, stops, &mut [], &mut []).unwrap();
         let n = usize::try_from(u32::try_from(size).unwrap()).unwrap();
-        let mut scratch = vec![0; n.checked_mul(5).unwrap()];
+        let mut scratch = vec![0; u32::try_from(n).unwrap().checked_mul(5).unwrap() as usize];
         let mut pixels = vec![0; n];
         assert_eq!(
-            k::ks_grad_pixels(code, &stops, &mut scratch, &mut pixels).unwrap(),
+            k::ks_grad_pixels(code, stops, &mut scratch, &mut pixels).unwrap(),
             size
         );
         pixels
-            .iter()
-            .map(|r| (f32::from_bits(*r as u32), Color((r >> 32) as u32)))
-            .collect()
     }
     pub fn interpolated(&self, dark: bool) -> Option<Vec<(f32, [f64; 3], f64)>> {
         let wide = &crate::style::wide::wide;

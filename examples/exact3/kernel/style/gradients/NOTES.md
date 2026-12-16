@@ -118,3 +118,13 @@ source files. Refresh the waiting ledger to retire both rows. The
 group invokes the parent join via SOURCES.txt, including reader.lsrk.
 The shared portable provider needs the interpolation formatter, mix
 and linear conversions listed in oracle/inputs.py.
+
+## Placement callback
+
+A mode-one publication requests resolution. Keep the source descriptor
+and callback alive, capture the same stop order and lend the normalized
+prefix of points to ks_grad_place_positions. Pass the edited KsRampStop
+slice to ks_grad_pixels. A second publication with the resulting pixels
+uses the shared color table for the solid average. ks_grad_placed_layer
+returns the final KsGradient descriptor, with an absent interpolation on
+the solid path. A malformed publication returns 0xffffffff in repeating.
