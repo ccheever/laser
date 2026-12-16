@@ -1,11 +1,19 @@
 """One independent fault per direct adapter site in a test-only build."""
-from pathlib import Path
 import os, re, subprocess
 
 def change(name,signature):
     # Only alter a successful K result. Keep the Result itself successful:
     # an unwrap() followed by discarding the answer must survive and fail us.
     kind=re.search(r'Result<(\w+),',signature)[1]
+    # For projections where the boolean only signals a successful write,
+    # corrupt the output itself without changing either success flag.
+    if name in ('gp_map_point','gp_matrix','gp_uniform','gp_vertex_layout','gp_default_style'):
+        return 'dst.fill(0x7fc00000);'
+    if name=='gp_ink':
+        return 'if site.file().ends_with("gpu.rs") { out_ret = !out_ret; } else { dst.fill(0x7fc00000); }'
+    if name=='gp_blur_samples': return '*count = 0;'
+    if name=='gp_box_pass': return 'pixels.fill(0x7fc00000);'
+    if name=='gp_sample': return 'color.fill(0x7fc00000);'
     if kind=='bool':
         return 'out_ret = !out_ret;'
     if name in ('gp_save','gp_enqueue','gp_atlas_base','gp_bytes','gp_handle','gp_raster_key','gp_visit','gp_queue'):

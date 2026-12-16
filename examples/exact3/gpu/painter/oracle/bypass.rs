@@ -4,6 +4,15 @@ fn main() {
     if let Some(depth) = std::env::args().nth(1) {
         return clip_growth(depth.parse().unwrap());
     }
+    #[cfg(adapted_probe)]
+    {
+        assert_eq!(adapter::next_words(3, 5), 11);
+        assert_eq!(adapter::next_words(1 << 31, 0), u32::MAX as usize);
+        assert_eq!(adapter::next_words((1 << 31) - 1, 5), u32::MAX as usize);
+    }
+    assert_eq!(vertex_layout().stride, 36);
+    assert_eq!(StrokeStyle::default().width, 1.);
+    assert_eq!(Transform::identity().map_point([1., 2.]), [1., 2.]);
     // Give each probe a result the caller must consume, even when a
     // different fixture would already be refused for another reason.
     use exact_gpu_device::{Frame, Handle, ShaderKey, SubmissionId};
