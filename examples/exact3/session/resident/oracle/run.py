@@ -24,12 +24,12 @@ report = dict(host=platform.platform(), compiler_pin=os.environ["K_PIN"],
 phase = "rung1"
 
 
-def run(*args, cwd=dest, check=True, **kw):
+def run(*args, cwd=None, check=True, **kw):
     line = shlex.join(list(map(str, args))).replace(laser, "$LASER")
     for path, symbol in [(str(target), "$CARGO_TARGET_DIR"), (str(Path.cwd()), "$GROUP")]:
         line = line.replace(path, symbol)
     report.setdefault(phase, {}).setdefault("commands", []).append(line)
-    p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, **kw)
+    p = subprocess.run(args, cwd=cwd or dest, capture_output=True, text=True, **kw)
     if p.returncode and check:
         print(p.stdout[-3000:], p.stderr[-4000:], file=sys.stderr)
         raise RuntimeError(line)
@@ -45,6 +45,9 @@ def stage():
         assert f.read_bytes() == (snapshot/f.name).read_bytes(), f
         print(f.name, "matches base 007", flush=True)
         shutil.copyfile(f, dest/f.name)
+    condition = Path("vendor/waits/condition.lsrk").read_bytes()
+    assert condition == (shared / "waits/condition.lsrk").read_bytes()
+    (dest/"waits.lsrk").write_bytes(b'from "text.lsrk" import base_validate\n' + condition)
     body = []
     for path in Path("sources.order").read_text().split():
         for line in Path(path).read_text().splitlines():

@@ -7,6 +7,11 @@ fi
 export RESIDENT_SESSION="$(cd .. && pwd)"
 export TMPDIR="$CARGO_TARGET_DIR/resident-tmp"
 mkdir -p "$TMPDIR" mutations
-for file in $(cat sources.order); do
-    kmutate "$file" --root . --run './check.sh replay' --out "mutations/${file%.lsrk}.tsv"
+export PYTHONDONTWRITEBYTECODE=1
+if [ "$#" -eq 0 ]; then set -- $(cat sources.order); fi
+work=$(mktemp -d "$TMPDIR/resident.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+cp -R . "$work/"
+for file in "$@"; do
+    kmutate "$work/$file" --root "$work" --run 'if [ -f "$LANE_ROOT/lane-env.sh" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 oracle/fault.py' --out "mutations/${file%.lsrk}.tsv"
 done

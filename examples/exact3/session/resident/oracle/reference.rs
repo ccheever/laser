@@ -39,6 +39,54 @@ fn resident_vectors() {
         }
     }
     rows.push(json!(["digest", 0, "", crate::digest(0, b"")]));
+    more(&mut rows);
     std::fs::write(std::env::var_os("RESIDENT_VECTORS").unwrap(),
         rows.iter().map(|r| format!("{r}\n")).collect::<String>()).unwrap();
+}
+
+fn more(rows: &mut Vec<serde_json::Value>) {
+    use exact_engine_api::{Kind, Recovery};
+    let kind = |c: &CapabilityInfo| match c.kind {
+        Kind::OneShot => 0, Kind::Subscription => 1,
+        Kind::Durable(Recovery::Idempotent) => 2, Kind::Durable(Recovery::Unknown) => 3,
+    };
+    for count in [8, 64] {
+        let app = requests(count, None);
+        let make = move || exact_core_engine::CoreEngine::compiled(&app, 7);
+        let mut state = State::new(make().unwrap(), Box::new(make), None, String::new());
+        let (old, current) = reissue(&mut state);
+        let c = &current[0].capability;
+        let prior = &old[0].capability;
+        let encode = |v: &CapabilityInfo| {
+            // Generations are process-local. Rename only these opaque identities.
+            let generation = if v.generation == c.generation { 1 } else if v.generation == prior.generation { 2 } else { 3 };
+            json!([v.session, generation, v.owner, kind(v), v.ticket])
+        };
+        for claimed in [c.clone(), prior.clone(), CapabilityInfo{ticket: c.ticket+count as u64,..c.clone()},
+                         CapabilityInfo{session: 8,..c.clone()}, CapabilityInfo{owner: 0,..c.clone()},
+                         CapabilityInfo{kind: Kind::Subscription,..c.clone()}, CapabilityInfo{generation: u64::MAX,..c.clone()},
+                         CapabilityInfo{owner: 0, ..prior.clone()}, CapabilityInfo{session: 8,..prior.clone()}] {
+            state.authorization_counts.set([0;4]);
+            let verdict = state.authorize(&claimed).err().unwrap_or(Verdict::Accepted);
+            let held = state.books.held.get(&claimed.ticket).map(|(_, w)| encode(&w.capability));
+            let ram = state.abandoned.get_ram(claimed.ticket, claimed.generation).map(|a| encode(&a.capability));
+            rows.push(json!(["auth",encode(&claimed),held,ram,state.authorization_counts.get(),verdict as u32]));
+        }
+    }
+    for (taken,wanted) in [(false,None),(true,Some(1)),(false,Some(2)),(true,None)] {
+        let (_app, mut s) = hostless_edit_app("resident-hold");
+        if taken { s.handle(Op::TakeRevision).unwrap(); }
+        let before = [s.seen.engine, s.seen.presented];
+        let result = s.holds(&Until::Presented(wanted));
+        let met = result.is_ok();
+        rows.push(json!(["presented", before, wanted, s.seen.engine, s.seen.presented, s.between.len(),
+                        met, result.unwrap_or_else(|err|err)]));
+    }
+    for (left,right) in [(vec![],vec![]),(vec![0,2,8],vec![1,2,9]),(vec![1,4,6],vec![]),
+                         (vec![],vec![0,1,3]),(vec![0,1,2],vec![0,1,2])] {
+        let collect = |v:&Vec<u64>| v.iter().map(|n| MountKey::new(*n,None,vec![])).collect();
+        let (a,b,ended)=delta(&collect(&left),&collect(&right));
+        let sites = |v:Vec<MountKey>|v.into_iter().map(|k|k.record().site).collect::<Vec<_>>();
+        rows.push(json!(["delta", left, right, sites(a), sites(b), ended]));
+    }
 }

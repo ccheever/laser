@@ -51,6 +51,49 @@ def overlay(s):
                 "u32::try_from(resident_k::ses_resident_use(self.address).unwrap()).ok()")
     s = replace(s, "crate::digest(prefix, input.as_bytes())",
                 "resident_k::ses_resident_digest(prefix, input.as_bytes()).unwrap()")
+    src = Path("oracle/adapter")
+    s = s[:s.index("fn delta(")] + (src/"adapter-extra.rs").read_text() + s[s.index("impl MountKey {"):]
+    counts = s[s.index("    #[cfg(test)]\n    fn count_authorization"):s.index("    fn offer_current")]
+    s = s[:s.index("    fn authorize(")] + counts + (src/"authorize.rs").read_text() + s[s.index("    fn take_work("):]
+    s = replace(s, "seen.method == CALL", "resident_k::ses_resident_is_call(seen.method.as_bytes()).unwrap()")
+    s = replace(s, "if self.seen.presented == self.seen.engine {",
+                "if resident_k::ses_resident_may_drain(self.seen.engine, self.seen.presented).unwrap() {")
+    start = s.index("                return crate::condition::presented(")
+    end = s.index("\n            }", start)
+    s = s[:start] + """                let mut text = [0; 256];
+                let result = resident_k::ses_holds(self.seen.engine, self.seen.presented,
+                    wanted.is_some(), wanted.unwrap_or(0), &mut text).unwrap();
+                let message = String::from_utf8(text[..result as u32 as usize].to_vec()).unwrap();
+                return match result >> 32 { 0 => Ok(message), 5 => Err(message), _ => unreachable!() };""" + s[end:]
+    start = s.index("            let valid = |v: &Viewport|")
+    end = s.index("            let resized", start)
+    s = s[:start] + """            let valid = |v: &Viewport| resident_k::ses_resident_viewport(
+                v.width.to_bits(), v.height.to_bits(), v.font.to_bits()).unwrap();
+""" + s[end:]
+    s = replace(s, "if std::fs::read(path).ok().as_ref() != Some(written) {",
+                """let bytes = std::fs::read(path);
+            if !resident_k::ses_resident_file_check(true, true, bytes.is_ok(), written,
+                bytes.as_deref().unwrap_or_default()).unwrap() {""")
+    start = s.index("    pub fn called(")
+    end = s.index("    /// Deliver what the partition", start)
+    s = s[:start] + (src/"calls.rs").read_text() + s[end:]
+    start = s.index("            let settled = match delivered")
+    end = s.index("            api::Called {", start)
+    s = s[:start] + (src/"settlement.rs").read_text() + s[end:]
+    start = s.index("        let asked = asked.filter(|t|")
+    end = s.index("                Some(Asked {", start)
+    s = s[:start] + """        asked.filter_map(|ticket| {
+                let (_, seen) = self.books.held.get(&ticket)?;
+                let action = resident_k::ses_resident_dispatch(self.books.outstanding.contains(&ticket),
+                    self.dispatched_calls.contains(&ticket), self.saved_calls.contains_key(&ticket)).unwrap();
+                match action {
+                    0 => return None,
+                    1 => { self.dispatched_calls.insert(ticket); }
+                    2 => (),
+                    _ => unreachable!(),
+                }
+                let saved = self.saved_calls.remove(&ticket);
+""" + s[end:]
     return s
 
 

@@ -2,3 +2,19 @@ site<<32	site<<31
 address>>32	address>>31
 return low-1	return low
 0xcbf29ce484222325	0xcbf29ce484222324
+if a.address!=b.address: return a.address<b.address	if a.address!=b.address: return a.address>b.address
+claim.session!=held.session	claim.session==held.session
+if evicted or	if false or
+return live and not call	return live and call
+method.len==4	method.len==3
+return engine==presented	return engine!=presented
+if explicit: target=wanted	if not explicit: target=wanted
+seen.presented=revision	seen.presented=0
+width<2139095040	width<=2139095040
+return readable and	return not readable and
+if cap.ticket<ticket: lo=mid+1	if cap.ticket>ticket: lo=mid+1
+rows[i].retired=1	rows[i].retired=0
+if saved: return 2	if saved: return 1
+if retired and not saved: return 2	if retired and saved: return 2
+if failed: return 3	if failed: return 4
+book.intercept=1	book.intercept=0

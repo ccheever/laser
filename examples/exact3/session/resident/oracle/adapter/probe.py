@@ -18,6 +18,7 @@ def probe(dest, entries, run):
         if tag == "digest":
             seed, word, digest = args
             tests.append(f"assert_eq!(ses_resident_digest({seed},b{json.dumps(word)}).unwrap(),{digest});")
+    tests.append(Path("oracle/adapter/probes.rs").read_text())
     wrappers = (dest/"resident.rs").read_text()
     for entry in entries:
         pattern = rf"^pub fn {entry}\(.*?\) -> Result<.*?> \{{"

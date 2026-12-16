@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/state.rs,1492,src,partial,1,journal.lsrk,Mount address projection and digest continuation only. Rust owns actor storage and formatting.
+session/src/state.rs,1492,src,partial,1,journal.lsrk scene.lsrk auth.lsrk presentation.lsrk books.lsrk,K owns mount delta and digest continuation plus authorization and release queue transitions. Rust retains typed storage and engine control.
 session/src/state_tests.rs,1436,test,untouched,0,,Rust oracle
 session/src/state_tests/audit_regressions.rs,250,test,untouched,0,,Rust oracle
 session/tests/fixtures.rs,446,test,untouched,0,,Rust CLI and carrier
