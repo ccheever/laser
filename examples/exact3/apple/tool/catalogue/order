@@ -118,3 +118,5 @@ audit_location.lsrk
 hourly.lsrk
 ../shared/audit_wire.lsrk
 audit_plan.lsrk
+audit_walk.lsrk
+tier.lsrk

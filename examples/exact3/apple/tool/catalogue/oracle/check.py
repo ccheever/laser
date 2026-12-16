@@ -27,11 +27,13 @@ import rule_tests
 import normalize_tests
 import record_tests
 import hourly_tests
+import tier_tests
 import plan_tests
 import audit_generated
 import location_tests
 import directive_tests
 import visit_tests
+import walk_tests
 
 work = Path(os.environ["AT_WORK"]).resolve()
 tree = work / "exact3"
@@ -137,9 +139,11 @@ def cases():
     result.extend(normalize_tests.cases())
     result.extend(record_tests.cases())
     result.extend(hourly_tests.cases())
+    result.extend(tier_tests.cases())
     result.extend(location_tests.cases())
     result.extend(directive_tests.cases())
     result.extend(visit_tests.cases())
+    result.extend(walk_tests.cases())
     return "\n".join(result), len(result)
 
 
@@ -310,6 +314,8 @@ def fingerprint(unit):
             "../shared/restore.lsrk", "../shared/building.lsrk", "../shared/lock.lsrk",
             "../catalogue_inputs/recipe.lsrk"]
     deps.extend(p for p in Path("order").read_text().splitlines() if p.startswith("../vendor/"))
+    if unit=="tier.lsrk": deps.extend(["audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="audit_walk.lsrk": deps.extend(["audit_visit.lsrk","../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
     if unit=="audit_visit.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
     if unit=="audit_location.lsrk": deps.append("dependency_path.lsrk")
     inputs = {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in deps}
@@ -335,7 +341,7 @@ def mutations():
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
         check = "plan_once.py" if unit=="audit_plan.lsrk" else "check.py once"
-        if unit in ("hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
+        if unit in ("audit_walk.lsrk","tier.lsrk","hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",
@@ -374,9 +380,11 @@ def main():
         audit_ref=work/"plan-reference"
         audit_ref.mkdir(exist_ok=True)
         assert plan_tests.harvest(audit_ref,tree)==plan_tests.vectors.read_text()
+        assert walk_tests.harvest(work) == walk_tests.vectors.read_text()
         assert visit_tests.harvest(work) == visit_tests.vectors.read_text()
         assert directive_tests.harvest(work) == directive_tests.vectors.read_text()
         assert location_tests.harvest(work) == location_tests.vectors.read_text()
+        assert tier_tests.harvest(work) == tier_tests.vectors.read_text()
         assert hourly_tests.harvest(work) == hourly_tests.vectors.read_text()
         assert record_tests.harvest(work) == record_tests.vectors.read_text()
         assert normalize_tests.harvest(work) == normalize_tests.vectors.read_text()

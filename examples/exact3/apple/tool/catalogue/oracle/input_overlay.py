@@ -12,8 +12,10 @@ root = Path.cwd()
 sys.path.insert(0, str(root / "oracle"))
 from adapter import overlay
 import compiler_guard
+import tier_overlay
 
 entries = {
+    **tier_overlay.entries,
     **{k: (fn, "catalogue_tests.rs",
            "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file")
        for k, fn in [("plan", "check_compiler_inputs"), ("visit", "check_path"), ("read", "read_record"), ("rule", "dependencies"), ("record", "dependency_record"), ("normalize", "normalize")]},
@@ -29,7 +31,13 @@ def install(tool, kinds, adapters, probes=False):
     build = tool / "src/build"
     original = Path(os.environ["RUST_TREE"]) / "apple/tool/src/build"
     changed = {}
+    if set(kinds).intersection(tier_overlay.entries):
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=tier_overlay.install(target.read_text(),adapters,probes)
     for kind in kinds:
+        if kind in tier_overlay.entries:
+            continue
         target = build / ("catalogue_audit.rs" if kind in ("plan", "audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
         assert target.read_bytes() == (original / target.name).read_bytes()
         source = changed.get(target, target.read_text())
@@ -82,7 +90,7 @@ def instrument(body, kind):
         after = '.expect("K compiler inputs");'
         name, result, bad = kind, "code", "5u32"
     elif kind == "visit":
-        before = "let code = crate::at_bridge::at_audit_visit"
+        before = "let code = crate::at_bridge::at_audit_walk"
         after = '.expect("K audit request");'
         name, result, bad = kind, "code", "10u32"
     elif kind == "read":

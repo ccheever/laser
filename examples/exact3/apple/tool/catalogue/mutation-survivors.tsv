@@ -38,3 +38,4 @@ catalogue/audit_visit.lsrk	13	part==0	false	At end of components the unchanged s
 catalogue/audit_directives.lsrk	21	0	1	Both accepted prefixes overwrite the initial width. Every other line continues before the width is read.
 catalogue/audit_location.lsrk	18	0	1	Changing the length guard only affects a single slash. The root has no manifest parent and is retained in full when joining either record name. The temporary parent width is never read in that case.
 catalogue/hourly.lsrk	11	i<next	false	On a continuation byte base_scalar returns the invalid scalar sentinel. base_whitespace returns false for it. The mutant visits those extra bytes but never changes the token start there.
+catalogue/tier.lsrk	16	false	true	Both simulator branches overwrite own before its first use. The initializer is never read.

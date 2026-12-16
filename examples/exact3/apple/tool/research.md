@@ -597,3 +597,9 @@ The split_whitespace decision uses base_scalar, base_validate and the unmodified
 The artifact pass runs before the build-script pass, even when scripts appear first in the output. Each decoded package ID replaces the previous manifest directory. A record is read once across both passes. A later invalid filename must not preempt an earlier read error. Cargo paths have component ordering, while package IDs use raw string ordering. Encoding byte zero and byte one in private keys keeps the component terminator distinct and preserves the original path in the output arena.
 
 The check_compiler_inputs adapter resubmits completed observations on each request. Only the current read or file lookup reaches the filesystem. This gives a simple replay oracle but repeatedly parses the Cargo stream. It also leaves the observation pool and raw JSON spans bounded by the u32 ABI. The existing build controls and the new planner controls use separate overlays because replacing the whole planner bypasses the old Rust call sites for the individual helpers.
+
+## Traversal and private directories
+
+The walk retains only a depth in K. The host stores ReadDir objects at the requested handles. A child can overwrite the current path because its parent resumes with a next-entry operation and reports any iterator failure without that parent path. This removes recursion from the adapter. Reading a symlink and opening an empty directory have separate traces.
+
+A missing private directory falls through to a keyed load. An invalid private stamp or a symlink refuses immediately. The reader distinguishes an explicitly empty publisher from no publisher. Invalid Unicode publisher bytes are treated like an absent std::env::var. The raw products path can contain non-UTF-8 Unix components.

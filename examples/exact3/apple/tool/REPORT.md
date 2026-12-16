@@ -15,7 +15,7 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
 Catalogue store and remote are complete at rung 2. The main catalogue
 file and compiler input audit are partial. The shared interfaces are published or adopted.
-Directory iteration and hourly catalogue routing are being verified. Rung 3 remains open. The stock Swift
+The planner fault review and publication port are in progress. Rung 3 remains open. The stock Swift
 size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
 needs an isolated service. The process test targeting PID 1 stays excluded.
 
@@ -1511,3 +1511,9 @@ The message reader passed four focused suites on O3, ASan/UBSan, Pilot and Wasm.
 ## Linked audit command
 
 The 482-source archive passed ./check.sh audit against a fresh offline Cargo build. Two independent overlays exercised eight provider entries and four planner or filesystem entries. Thirty controls rejected skips and changed results. All thirty lost their effect when returning Rust after K. The generated comparison passed one million streams. See catalogue/oracle/linked-audit.json. The two runs exercise overlapping cases.
+
+## Directory traversal and hourly selection
+
+The 484-source graph built natively and on Wasm with 15,775 approvals and 8,927 residual sites per target. Five Wasm probes passed. The standalone catalogue passed 852 cases and 55 planner cases on all three test arms and Wasm. The 46 new walk cases include 20 private filesystem traces. All 134 walker mutations failed. The 120 hourly tests refused 142 of 143 changes. The remaining initializer is overwritten on both branches.
+
+Three original tier cases exercised six adapters. The compiler input test exercised four adapters after replacing the recursive walk. All 22 skip and replacement controls failed the corresponding case, and all 22 returned to passing when substituting Rust results after K. The tier checks cover read routing, publication stamps, admission and private paths. They do not qualify a full hourly publish. See joined-walk-and-tier.json, catalogue/oracle/tier-check.json and catalogue/oracle/walk-check.json.

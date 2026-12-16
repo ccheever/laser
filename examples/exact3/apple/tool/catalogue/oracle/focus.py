@@ -13,6 +13,21 @@ import native_report
 
 
 def focused(unit):
+    if unit=="audit_walk.lsrk":
+        import walk_tests
+        from projections import selected
+        return replay(list(walk_tests.cases()),[
+            selected(Path("../catalogue_inputs/loader.lsrk").read_text(),"at_ci_part at_ci_path"),
+            selected(Path("dependency_path.lsrk").read_text(),"at_audit_path_emit"),
+            Path("audit_visit.lsrk").read_text(),Path(unit).read_text()])
+    if unit=="tier.lsrk":
+        import tier_tests
+        from projections import selected
+        return replay(list(tier_tests.cases()),[
+            selected(Path("../vendor/base/text.lsrk").read_text(),"base_scalar base_validate"),
+            selected(Path("dependency_path.lsrk").read_text(),"AtAuditAtom at_audit_last at_audit_path_emit"),
+            selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),
+            Path(unit).read_text()])
     if unit=="hourly.lsrk":
         import hourly_tests
         from projections import selected

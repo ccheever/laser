@@ -9,7 +9,7 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | Rust entry | K counterpart | Owner and result |
 | --- | --- | --- |
 | root_manifest_input | at_catalogue_manifest | The job lends UTF-8 input and keeps the canonical workspace bytes or first error. |
-| declared, read, prepare | at_catalogue_hourly_declared, at_catalogue_read, at_catalogue_prepare | The job selects a reader, private build or publication. Only the verified directory escapes. |
+| declared, read, prepare | at_catalogue_hourly_declared, at_catalogue_reads, at_catalogue_prepare, at_catalogue_verify | The job selects a reader, private build or publication. Only the verified directory escapes. |
 | force_build_directory, archive_command, device_cargo | at_catalogue_force_directory, at_catalogue_archive_command, at_catalogue_device_cargo | The caller supplies the original argument spans and receives an ordered replacement and process request. |
 | compile_archive, cargo_configuration, cargo_messages | at_catalogue_compile, at_catalogue_configuration, at_catalogue_messages | The job owns argument order, stream position, selected Cargo records and refusals. |
 | compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_in, at_catalogue_resident_with | One attempt owns its candidate directory and compiler request. |
@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 763 Rust reference and probe lines, 753 Rust adapter lines and 2,435 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 763 Rust reference and probe lines, 878 Rust adapter lines and 2,850 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -173,8 +173,7 @@ canonicalization, a coverage lookup, directory metadata or link metadata
 only when needed. The record path must resolve inside the build tree.
 An input with a parent component must resolve to its normalized path.
 An uncovered symlink cannot trigger recursive enumeration. The Rust shim
-executes each operation, supplies OS display bytes and errors, and still
-drives recursion over the requested directory. The linked planner handles both Cargo passes and the ordered collections in K. Directory recursion remains partial.
+executes each operation and supplies OS display bytes and errors. The linked planner handles both Cargo passes and the ordered collections. The K walker chooses each descent, next sibling and return.
 
 The visit oracle uses the pinned functions in a private filesystem tree.
 It records real paths and symlinks relative to a fixed fixture prefix.
@@ -209,3 +208,9 @@ Run ./check.sh targets and ./check.sh audit from the crate directory with one de
 at_audit_plan accepts the original stream, workspace and an append-only list of successful observations. A read request receives record bytes. A file probe receives one byte for true or no bytes for false. The K job rebuilds its private maps on each resume and requests only the first missing observation. The host must preserve prior completions, grow private loans on status 4 and discard them on failure. No completed operation repeats. Status 0 publishes the path bytes, record count and ordered path ends. A malformed filename is inspected only after any earlier record has been processed.
 
 The generated oracle compares a million streams against the original control flow with deterministic read, is_file and visit completions. Its independent live test builds a small local Cargo fixture. See oracle/plan-check.json. The current replay strategy repeats parsing work and needs a single u32-addressable observation pool. Large jobs need a persistent cursor or segmented storage.
+
+## Directory traversal and the hourly tier
+
+The host retains a stack of ReadDir handles while at_audit_walk owns its depth. Request 20 normalizes a selected input. Request 8 opens a directory, 21 requests the next item and 22 closes the top handle. Errors stop dispatch and drop the outstanding handles. The trace fixture compares the pinned check_path on nested directories, an empty directory, an uncovered symlink, an early coverage hit and an unkeyed file.
+
+at_catalogue_prepare selects the read or publish route from the raw publisher observation, declaration and platform. at_catalogue_tier derives the run-relative handoff from two parent operations. at_catalogue_verify requests directory metadata followed by a stamp read and distinguishes missing private directories from invalid ones. The fixture substitutes named outcomes for expensive publishing and loading in the route oracle. The linked tests exercise real stamp files and private publication through the original crate. Full publication still has Rust bodies.
