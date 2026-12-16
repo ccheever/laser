@@ -256,8 +256,9 @@ location and diagnostic as stock Rust. The group check exits 1.
 ## Shared publication state at 03cc742837
 
 The previous run held 476 approvals and 430 residual checks per
-target. This run imports the lead's record layout and epoch and visit
-operations. oracle/providers.py flattens the relevant modules in scratch
+target. The new native64 and wasm32 builds each have 683 approvals
+and 583 residual checks. This run imports the lead's record layout
+and epoch and visit operations. oracle/providers.py flattens the relevant modules in scratch
 and selects the original state constructor and the routes functions
 that supply the visit index. No competing record layout is compiled.
 The standalone Rust producer borrows the projected stacks from
@@ -331,3 +332,34 @@ previous nine files kept their original pins and samples. In total,
 511 of 520 failed directly and two on retry, leaving seven equivalent
 survivors. The final media and builder suites were replayed on all
 four arms with both deliberate changes per file after expansion.
+
+I copied the lead's engine/oracle/capture.rs into the portable scratch
+tree as the ce_capture example. With the projection adapter installed
+and RUSTFLAGS empty, cargo run --offline --locked -p exact-core-engine
+--example ce_capture returned zero. Its 551 output lines matched the
+lead's engine/oracle/cases.jsonl byte for byte. This run covers the
+portable configuration of the group on the pinned engine. The joined
+assembly still stops at the duplicate CeProjection declaration in
+snapshot/mount.lsrk and types.lsrk. Excluding snapshot alone allowed
+the remaining 225 inputs to pass laser check with zero diagnostics.
+
+I also applied the lead's engine, state and native source transforms,
+the routes routing transform, the projection installer and the publish
+transform in that order to a fresh scratch package. Both owner archives
+built with the lead's link helper. The generated state contained both
+owners, routing used the shared visit prefix, and all four publication
+sites retained the epoch offer and finish. This was a source check.
+The native staging helper used the group archive as a file to copy.
+No combined executable was linked or run in that experiment.
+
+The serial group run on this pin matched all 313 observations.
+All 174 cases passed on each of the four arms and the 35 seeded
+changes failed. The separate replay with the extra boundary assertions
+returned the same media and builder counts and rejected both changes
+in each suite. Both assigned test sources matched the Rust pin byte
+for byte. Their 17 tests, the 81 library tests and the 41 dependent
+tests passed. Each of nine deliberate bypasses failed at least one
+test. The epoch bypass failed 14, the empty visit result failed four
+and the zero reader token failed three. The stock contract and the
+adapted full package both stopped at the same missing clipboard field.
+The group check therefore returned 1 even after all nine controls ran.
