@@ -52,6 +52,11 @@ fn main(){
     let n=std::env::args().nth(1).unwrap().parse::<u64>().unwrap();
     let which=std::env::args().nth(2).unwrap();
     let mut state=17;
+    if which=="holder" || which=="all" {
+        for i in 0..n {let v=rnd(&mut state); holder(i,v); inspection::run(i,v)}
+        println!("holder {n}\ndecode_holder {n}\nrunning {n}");
+    }
+    let mut state=17;
     if which=="inputs" || which=="all" {
         for i in 0..n {selections(i,rnd(&mut state))}
         for test in ["env","environment","swift","file","files"] {println!("{test} {n}")}

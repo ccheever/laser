@@ -20,6 +20,13 @@ def replay(name):
             emit(f'var d: FixedArray[u8,{len(out)}]=fixed_new()')
             emit(f'let result=at_prebuilt_metadata(raw: {check.lit(raw.encode())},workspace: b"/w",{args},edit d: d.as_mut_slice())')
             emit(f'return result=={(tag<<32)+len(out)} and d.as_slice().eq_at(0,{check.lit(out)})')
+        elif name=='holder':
+            raw,tag,pid,out=case
+            emit('var pid: FixedArray[u32,1]=fixed_new()')
+            emit('pid[0]=37')
+            emit(f'var d: FixedArray[u8,{max(1,len(out))}]=fixed_new()')
+            emit(f'let n=at_prebuilt_decode_holder(raw: {check.lit(raw)},edit d: d.as_mut_slice(),edit pid: pid.as_mut_slice())')
+            emit(f'return n=={(tag<<32)+len(out)} and pid[0]=={37 if tag else pid} and d.as_slice().eq_at(0,{check.lit(out)})')
         elif name=='environment':
             keys,want=case
             args=flat(list(map(bytes,keys)))

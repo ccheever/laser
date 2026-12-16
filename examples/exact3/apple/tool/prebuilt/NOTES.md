@@ -45,3 +45,9 @@ carrying AtResidentInputs, archive and freshness, plus verification
 and release against that same provider job. Please expose the job ID
 with those three results and a consume operation with verify and
 abandon modes. The caller must keep the lock through the key reread.
+
+For recursive copy, expose source and destination path handles,
+the symlink and self-containment result and the exact refusal.
+The test calls resident::copy and images::copy_assets independently.
+The launch fixture also needs a simulator owned by a test lane and
+a completion channel for the interactive session and launch record.

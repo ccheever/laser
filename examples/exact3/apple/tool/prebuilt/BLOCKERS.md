@@ -2,17 +2,6 @@
 
 ## Providers and tests
 
-* prebuilt.rs still needs the full Cargo metadata, package and
-  configuration discovery path. The joined catalogue_inputs graph takes
-  decoded rows. The K discovery and locking providers do not yet supply
-  all of the resident compilation inputs. Real stamp calls also need
-  admission, products, source copying, assets, signing and publication.
-  The isolated job tests can observe request order and release, but
-  cannot certify those providers.
-* prebuilt_local.rs still calls the Rust holder decoder, ReadFiles,
-  DeviceWrapper, compile_resident_in and product link path. The complete
-  K preparation path needs their live ownership transfers. The local
-  builder, deadline, cleanup and publication decisions do run in K.
 * dev_host.rs still obtains a prepared simulator host or a device
   product and recursive copy through Rust. The invalid commit error
   uses Rust debug formatting. Both JSON writers and request ordering
@@ -81,3 +70,23 @@ prevents promotion of the whole row, including already linked paths.
   symlink skips and descendant refusal, behind resident::copy and
   images::copy_assets. See repro/copy.lsrk. These calls enter neither
   the prebuilt adapter nor the K plan reader.
+* prebuilt_local.rs (405) needs the live locked ResidentInputs from
+  repro/compile.lsrk. K now owns the two-field JSON visitor, lease
+  transitions and ordering of the reread, configuration check, key
+  comparison and verified release. Rust supplies the ReadFiles and
+  catalogue methods and retains the descriptor and clock. Only the
+  unmodified Rust tests require a Deserialize implementation.
+  Invalid typed numeric values with a noncanonical exponent or
+  escaped strings in place of a PID still need serde display parity.
+
+## Friction after Update 7
+
+The first metadata traversal failed the Lean cutpoint check with
+a while loop over the pending stack and two nested scans over
+dependencies and kinds. The caller lost its proof too. Separate
+at_pb_edges, at_pb_seen and at_pb_member functions pass. I wanted
+the same induction over the nested walks in one function.
+
+A private named operation accepts a plain function parameter. Exporting
+that parameter directly failed with LSR0105. The workspace fixture in
+repro uses a concrete public wrapper. There is no capture across the ABI.

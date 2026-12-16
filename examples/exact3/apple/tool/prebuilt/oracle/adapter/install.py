@@ -112,6 +112,9 @@ fn k_build_inputs(hash:&mut Sha256, workspace:&Path, env:&EnvRows, rows:&[u32],
         let _=fs::remove_dir_all(&self.pending);
         assert_eq!(k::at_prebuilt_lease(&mut self.job,17,0,0).unwrap(),18);''')
     s=sub(s,'    fn publish(self, host:', '\n}\n\nfn claim_host_build', (here/'publish.rs').read_text())
+    s=s.replace('#[derive(serde::Serialize, serde::Deserialize)]','#[cfg_attr(test, derive(serde::Deserialize))]')
+    s+=(here/'holder.rs').read_text()
+    s=body(s,'commit_inputs',(here/'commit_inputs.rs').read_text())
     s=body(s,'claim_host_build_with',(here/'claim.rs').read_text())
     s=body(s,'workspace','''
         let parent=work.parent();

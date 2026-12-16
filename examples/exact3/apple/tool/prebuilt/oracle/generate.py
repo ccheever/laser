@@ -35,8 +35,13 @@ fn reference(raw:&str,workspace:&Path,names:&[&str])->Result<(Vec<String>,Vec<u8
         'mod reference_files { use super::*;type Result<T>=std::result::Result<T,String>;pub(super) '+function(s,'hash_files')+'}',
         between(Path("oracle/adapter/environment.rs").read_text(),'type EnvRows','fn k_home('),
     ])
+    local=(source/'prebuilt_local.rs').read_text()
+    (w/'inspect.rs').write_text(between(local,'impl BuilderIdentity {','    fn work_path(')+'}')
+    parts.extend(['#[derive(Debug,PartialEq)]',between(local,'#[derive(serde::Serialize','impl BuilderIdentity'),
+        Path('oracle/adapter/holder.rs').read_text(),Path('oracle/holder_cases.rs').read_text()])
+    serde=max(Path(os.environ["CARGO_TARGET_DIR"]).glob("debug/**/libserde-*.rlib"),key=lambda p:p.stat().st_mtime)
     (w/'generated.rs').write_text('\n'.join(parts))
-    subprocess.run(pack.compile_cmd("generated")+['-O','-L.','-lstatic=prebuilt'],cwd=w,check=True)
+    subprocess.run(pack.compile_cmd("generated")+['--extern','serde='+str(serde),'-O','-L.','-lstatic=prebuilt'],cwd=w,check=True)
     out=subprocess.check_output(['./generated',str(count),which],cwd=w,text=True)
     print(out,flush=True)
     counts={name:int(n) for name,n in (r.split() for r in out.splitlines())}
