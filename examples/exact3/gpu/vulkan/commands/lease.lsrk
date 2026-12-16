@@ -1,3 +1,4 @@
+from "flight_loans.lsrk" import GvFlightLoan, gv_loan_retire
 // The first 19 words use the pool ABI. A queue lends an active encoder,
 // its device generation and last submitted serial. Stale or incomplete
 // retirement leaves the entire loan unchanged, including the cache.
@@ -62,6 +63,7 @@ pub fn gv_commands_session(edit q: Slice[u64]) -> u32:
 	if q[4]<7 or q[4]>as_u64(q.len) or q[4]%7!=0: return 2
 	let n=as_u32(q[4])/7-1
 	var loans: Arena[GvEncoderLease]=arena_new(0)
+	var flights: Arena[GvFlightLoan]=arena_new(0)
 	var cache: FixedArray[u64,27]=fixed_new()
 	cache[0]=q[0]
 	cache[2]=q[1]
@@ -79,10 +81,16 @@ pub fn gv_commands_session(edit q: Slice[u64]) -> u32:
 			if q[at+1]>=as_u64(loans.len): return 4
 			let index=as_u32(q[at+1])
 			var old=loans.at(index)
+			// A completion echoes the pool and mode of this exact acquisition.
+			// Check the full identity before changing the cache or held count.
+			if q[at+5]>1 or serial<old.serial: return 4
+			var flight=flights.at(index)
+			if not gv_loan_retire(edit loan:flight, serial:old.serial, encoder:index, pool:q[at+4], dedicated:as_u32(q[at+5])): return 4
 			let result=gv_commands_return(edit q:, edit cache:cache.as_mut_slice(), loan:old, completed:serial)
 			if result!=0: return result
 			old.held=0
 			loans[index]=old
+			flights[index]=flight
 		else if action==2:
 			cache[1]=2
 			let drained=gv_commands_pool(edit q:cache.as_mut_slice())
@@ -126,6 +134,8 @@ pub fn gv_commands_session(edit q: Slice[u64]) -> u32:
 					if result!=0: return result
 					row.held=0
 			if status==0: q[at+6]=row.buffer
+			let flight=GvFlightLoan(serial:row.serial, encoder:loans.len, pool:row.pool, dedicated:row.dedicated, readbacks:0, readback_count:0, accepted:row.held, retired:0)
+			if not flights.push(flight): return 3
 			if not loans.push(row): return 3
 		else: return 2
 	if q[6]!=0: return 4

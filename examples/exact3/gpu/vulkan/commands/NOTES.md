@@ -59,3 +59,8 @@ store and sample count. A hash collision cannot identify two passes.
 The legacy owner retains each live use and owns creation and eviction.
 The transient owner keeps LazyMemory and destroys the image before
 releasing it. The command reader only borrows the image handle.
+
+The encoder session now consumes the original pool and dedicated bit on
+every return. The queue should echo them in words 4 and 5 of its
+seven-word release row. It keeps the original native object alive
+through completion. Only ffi/commands dispatches its native destructor.

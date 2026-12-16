@@ -138,7 +138,8 @@ A complete queue session takes mode, shared handle, family, generation,
 input end, event count and outstanding count. Seven-word rows carry
 action, loan index or flags, serial, failure point, pool reply, buffer
 reply and returned buffer. Action 0 begins a loan. Action 1 retires
-the indexed acquisition on completion. Action 2 drains cached pools
+the indexed acquisition on completion, with the original pool identity
+and dedicated bit in row words 4 and 5. Action 2 drains cached pools
 and action 3 requests the context pool with the supplied flags. Events
 carry operation, target, argument and outstanding count. The session
 checks closed histories with supplied native replies. For live requests
@@ -180,9 +181,9 @@ The K tests import the lead's slots, device geometry, flight and picture
 records, view and encoder leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,919 production K lines. Scaffolding includes
-2,292 Rust fixture lines, 333 generator lines, 238 adapter lines,
-109 other Rust lines including the benchmark, 854 K guard lines,
-575 Python lines, 24 JavaScript lines and 26 shell lines.
+There are 1,929 production K lines. Scaffolding includes
+2,297 Rust fixture lines, 333 generator lines, 238 adapter lines,
+109 other Rust lines including the benchmark, 885 K guard lines,
+576 Python lines, 24 JavaScript lines and 26 shell lines.
 These counts exclude generated bindings, extractions, reproducers,
 vectors, saved reports and the parent harness.

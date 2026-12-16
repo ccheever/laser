@@ -109,7 +109,7 @@ def sweep(file):
     if name=="image":prefix=join(["../vendor/device/types.lsrk","commands.lsrk"])
     if name=="lease":
         files["encoder.lsrk"]=Path("../shared/encoder.lsrk").read_bytes()
-        prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+join(["pool.lsrk","encoder.lsrk"])
+        prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'
     if name=="borrowed":prefix=Path("../vendor/base/006/radix.lsrk").read_text()
     if name in ("record","views"):
         files["view_lease.lsrk"]=Path("../shared/view_lease.lsrk").read_bytes()
@@ -139,6 +139,7 @@ def sweep(file):
     guards=Path("oracle/"+name+"_guards.lsrk")
     if guards.exists():tests+=guards.read_text()
     if name in ("render","scopes"):tests="".join(helpers)+"\n"+tests
+    if name=="lease":tests=join(["pool.lsrk","encoder.lsrk"])+"\n"+tests
     if name=="frame":tests=Path("../vendor/device/types.lsrk").read_text()+"\n"+tests
     files["tests"]=fault.test_exports(tests.encode())
     files["prefix"]=(prefix+"\n").encode()

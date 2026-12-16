@@ -40,16 +40,21 @@ impl Context{
         self.raw.record(match p{Point::AllocateCommand=>1793,Point::Begin=>1798},0,0)
     }
 }
-trait Mode {type PoolCache:original::PoolCache;const PACED:bool;}
+trait Mode {type PoolCache:original::PoolCache;const PACED:bool;fn pool(owner:&<Self::PoolCache as original::PoolCache>::InFlight,shared:vk::CommandPool)->vk::CommandPool;}
 struct Plain;
 struct Paced;
-impl Mode for Plain {type PoolCache=();const PACED:bool=false;}
-impl Mode for Paced {type PoolCache=original::DedicatedPools;const PACED:bool=true;}
+impl Mode for Plain {type PoolCache=();const PACED:bool=false;fn pool(_:&(),shared:vk::CommandPool)->vk::CommandPool{shared}}
+impl Mode for Paced {type PoolCache=original::DedicatedPools;const PACED:bool=true;fn pool(owner:&(Self::PoolCache,vk::CommandPool),_:vk::CommandPool)->vk::CommandPool{owner.1}}
 mod original {
     use super::*;
     use std::mem::size_of;
     macro_rules! native {($($x:tt)*)=>{}}
     include!("encoder_body.rs");
+    impl<M:Mode> OwnedEncoder<M>{
+        pub fn pool_id(&self)->u64{
+            M::pool(&self.pool,self.commands.cx.commands.borrow().handle()).as_raw()
+        }
+    }
 }
 fn cases<M:Mode>() {
     use original::PoolCache;
@@ -108,7 +113,7 @@ fn retire<M:Mode>(){
         let cache=M::PoolCache::default();
         let lease=cx.begin::<M>(&cache).unwrap();
         let mut q=[0u64;27];
-        q[0]=M::PACED as u64;q[2]=29;q[3]=lease.commands.cmd.as_raw();q[4]=1<<50;q[5]=n;
+        q[0]=M::PACED as u64;q[2]=29;q[3]=lease.commands.cmd.as_raw();q[4]=lease.pool_id();q[5]=n;
         for i in 0..n {
             let loan=cache.hold(vk::CommandPool::from_raw(19+i));
             assert!(M::PoolCache::recycle(&loan,&cx.commands,vk::CommandBuffer::from_raw(39+i)).is_none());
@@ -167,7 +172,7 @@ fn session<M:Mode>(seed:u64,width:usize,failure:u64,again:u64){
         }
         if seed&2!=0{owners.reverse()}
         for (i,s,loan) in owners{
-            q.extend([1,i,s,0,0,0,0]);
+            q.extend([1,i,s,0,loan.pool_id(),M::PACED as u64,0]);
             drop(loan);
         }
     }

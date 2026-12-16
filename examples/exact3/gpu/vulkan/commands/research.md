@@ -394,3 +394,20 @@ The two controls each refused 26 substitutions. Mutation campaigns
 refused 788 of 800. See mutation-survivors.tsv for the rest.
 Lean approved 1,484 of 2,549 extended and 5,474 of 8,437 manifest sites.
 The stock and overlay suites retained the same outcomes.
+
+## Encoder pool identity
+
+Each acquisition has a GvFlightLoan paired with the encoder. The session
+checks the pool as a full u64 and checks the dedicated flag and serial
+before a completion touches the cache. Acquisition failures return their
+unsubmitted resources directly. The fixture projects pool identity from
+the held Rust object, including shared and recycled dedicated pools.
+The capacity test leaves space for every allocation and none for the
+first free after four cached returns. It catches a lost failure status.
+
+The full check measured 1,336 fixed vectors and 251 tests on
+each native arm and Wasm, plus 19,000,000 generated comparisons.
+The two controls each refused 26 substitutions. Mutation campaigns
+refused 787 of 800. See mutation-survivors.tsv for the rest.
+Lean approved 1,485 of 2,557 extended and 5,475 of 8,445 manifest sites.
+The stock and overlay suites retained the same outcomes.
