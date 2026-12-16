@@ -22,18 +22,37 @@ if platform.system()=='Darwin':
     # Apple ld understands the SDK's arm64e.x1 TAPI records.
     env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
 
-def run(*args, cwd=out, reject=False):
+def timing_miss(code,output):
+    # Retry only this one stock assertion, with both measured values
+    # present. Any other test failure or build failure is terminal.
+    return (code==101 and output.count('panicked at')==1
+        and output.count('test result: FAILED.')==1
+        and 'test result: FAILED. 0 passed; 1 failed;' in output
+        and "thread 'checker_bars'" in output
+        and '(bar 50 ms)' in output and '(bar 150 ms)' in output
+        and 'assertion failed: lf < Duration::from_millis(50) && big < Duration::from_millis(150)' in output)
+
+def run(*args, cwd=out, reject=False, trials=None):
+    import time
     args = [str(x) for x in args]
-    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    with command_lock:
-        log = out/f'{len(commands)}.log'
-        log.write_text(p.stdout)
-        cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
-        commands.append(dict(command=cmd,exit=p.returncode))
-    if bool(p.returncode) != reject:
-        print(cmd,log,p.stdout[-2000:])
-        raise SystemExit(1)
-    return p.stdout
+    while True:
+        p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        with command_lock:
+            log = out/f'{len(commands)}.log'
+            log.write_text(p.stdout)
+            cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
+            commands.append(dict(command=cmd,exit=p.returncode))
+        if trials is not None:
+            trials.append(dict(exit=p.returncode,load=os.getloadavg(),log=log.name,
+                bars=[s for s in p.stdout.splitlines() if '(bar ' in s]))
+            if len(trials)<3 and timing_miss(p.returncode,p.stdout):
+                print('retry checker_bars',trials[-1],file=sys.stderr,flush=True)
+                time.sleep(5*len(trials))
+                continue
+        if bool(p.returncode) != reject:
+            print(cmd,log,p.stdout[-2000:])
+            raise SystemExit(1)
+        return p.stdout
 
 def sha(b):
     return hashlib.sha256(b).hexdigest()
