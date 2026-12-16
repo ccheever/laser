@@ -422,7 +422,7 @@ input digests, both pins and the tiny-arena probe in [evidence.json](evidence.js
 Scaffolding counts exclude generated bindings, locks and copied tests.
 The oracle directories contain 1,622 lines of Rust under adapter/
 and 4,872 other Rust lines, including the timing harnesses. There
-are 5,265 Python lines including staging templates, 2,612 K replay
+are 5,298 Python lines including staging templates, 2,612 K replay
 and probe lines, 139 native export names, 38 C header lines, 11 C
 lines and 34 JavaScript lines. The nine check scripts total 176
 lines. Each full run records fresh little-endian

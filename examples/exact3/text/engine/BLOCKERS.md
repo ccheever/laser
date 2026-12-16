@@ -65,6 +65,12 @@ all 139 skipped calls and seven wrong answers.
 
 ### Repository gate on 3214567e
 
+The wrapper passed on 0517b3b4e0 in 34.30 seconds with its original
+60-second budget. All 22 cap tests passed, and the reference check
+validated 2,475 references in 337 LLP documents with zero unchecked.
+
+#### Earlier merge run
+
 During the merge the wrapper stopped in the cap tests. Each component
 passed separately with the original thresholds. The budget checker
 took 19.65 seconds, the 22 cap tests 22.69, issue formatting 0.27 and

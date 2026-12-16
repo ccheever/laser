@@ -1758,3 +1758,12 @@ the probes rejected the extra core file and identified both edit files.
 Each absent core owner failed separately. For native64 and wasm32 the
 verifier rejected a failed command result, failed certification and
 a nonzero counterexample count. The valid program stayed byte-identical.
+
+The same clean clone fast-forwarded to 0517b3b4e0. A fresh cache and
+a command guard permitted only Laser verification and builds of
+joined.lsrk with Lean. Cargo and rustc were blocked. The log contains
+one verify and one build per target plus Clang compilation of the
+native C. The run took 13.70 seconds. The source, native object and
+Wasm binary all matched the dafdb9d691 build byte for byte. The clone
+stayed clean. The shared check passed 25 tests on each native arm and
+Wasm and built the same joined program in 24.68 seconds.

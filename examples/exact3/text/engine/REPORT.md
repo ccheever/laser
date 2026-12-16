@@ -108,9 +108,11 @@ The [build command](README.md#reproducing-the-combined-check)
 joins six owners in one program. The [joined graph](shared/evidence.json)
 has 1,504 symbols on both targets. Lean approved 2,023 sites and
 kept 1,123 runtime checks per target. There were zero counterexamples.
-A clean, crate-only checkout reproduced the same source, native object
-and Wasm binary in 27.99 seconds, compared with 28.46 seconds in the
-working tree. Neither build ran Cargo or the Rust tests. All 78
+In a [clean integration checkout](research.md#clean-integration-checkout-at-31a620780c)
+updated to 0517b3b4e0, the build took 13.70 seconds. A guard refused
+Cargo, rustc and any Laser invocation other than verifying or building
+the joined program with Lean. The source, native object and Wasm binary
+were byte-identical to the previous build. All 78
 frozen records crossed sibling calls as arguments, editable arguments,
 results and pairs of editable rows. Both transport builds approved
 838 sites with zero residuals.
@@ -152,9 +154,9 @@ per backend from 1,611 recorded cases. The high-offset tests used
 small loans with virtual positions above 4 GiB.
 
 The [repository checks](BLOCKERS.md#repository-gate-on-3214567e)
-passed individually. The wrapper timed out during the cap tests
-after 60.14 seconds. The separate runs passed seven budget categories,
-22 cap tests, issue formatting and 2,475 references in 337 LLP documents.
+passed together in 34.30 seconds on 0517b3b4e0. They covered seven
+budget categories, 22 cap tests, issue formatting and 2,475 references
+in 337 LLP documents. The earlier timeout remains in the blocker log.
 
 ## Cost and blockers
 
