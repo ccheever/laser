@@ -6,25 +6,25 @@
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "native64": {
-      "approved": 2887,
-      "residual": 2285
+      "approved": 2894,
+      "residual": 2289
     },
     "wasm32": {
-      "approved": 2887,
-      "residual": 2285
+      "approved": 2894,
+      "residual": 2289
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk",
-    "passed": 560,
+    "passed": 578,
     "wasm_calls": 108,
-    "mutations": 220,
+    "mutations": 231,
     "delivery_wasm_calls": 68,
     "root_wasm_calls": 41,
     "ordinary_observations": 48,
     "native_decimal_calls": 16384,
-    "isolated_bounds_checks": 6,
-    "isolated_bounds_mutations": 7,
+    "isolated_bounds_checks": 7,
+    "isolated_bounds_mutations": 8,
     "additional_commands": [
       "node oracle/wasm.mjs",
       "node oracle/delivery.mjs",
@@ -32,7 +32,7 @@
       "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
       "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
       "oracle/generated.sh against the unmodified exact-game-core rlib",
-      "laser test bounds0.lsrk through bounds7.lsrk",
+      "laser test bounds0.lsrk through bounds8.lsrk",
       "oracle/boundaries.sh against the unmodified exact-game-core rlib",
       "oracle/owned.rs against stock Data",
       "oracle/imports.sh consuming shared/arguments, payload, calls, argwire and registration",
@@ -92,7 +92,7 @@
         "refused": 0
       }
     },
-    "command_edges": 36,
+    "command_edges": 52,
     "import_checks": 5,
     "checkpoint_cases": 3,
     "session_steps": 100000,
@@ -275,6 +275,7 @@
       "gc_content_registered",
       "gc_content_resource_sort",
       "gc_content_scope",
+      "gc_content_seeds",
       "gc_content_setup_request",
       "gc_content_setup_word",
       "gc_content_sort",
@@ -290,7 +291,7 @@
       "gc_sim_lend_look_rows",
       "gd_fnv1a"
     ],
-    "adapter_entries": 62,
+    "adapter_entries": 63,
     "detected_replacements": [
       "gc_authoring_description_check_command_extents",
       "gc_authoring_description_check_command_value",
@@ -340,6 +341,7 @@
       "gc_content_registered",
       "gc_content_resource_sort",
       "gc_content_scope",
+      "gc_content_seeds",
       "gc_content_setup_request",
       "gc_content_setup_word",
       "gc_content_sort",
@@ -401,6 +403,7 @@
       "gc_content_refusal",
       "gc_content_resource_sort",
       "gc_content_scope",
+      "gc_content_seeds",
       "gc_content_setup_request",
       "gc_content_setup_word",
       "gc_content_sort",
@@ -463,6 +466,7 @@
       "gc_content_registered",
       "gc_content_resource_sort",
       "gc_content_scope",
+      "gc_content_seeds",
       "gc_content_setup_request",
       "gc_content_setup_word",
       "gc_content_sort",
@@ -575,12 +579,12 @@
         }
       }
     },
-    "adapter_vector_rows": 503,
+    "adapter_vector_rows": 519,
     "scope": "Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."
   },
   "sha256": {
-    "vectors": "3851b04ee6758694ac76026bd3db640372d2e8a765e3711189c838b7b138fde6",
-    "content.lsrk": "1393077d7384441ca6c3b2610f0e3023bf680990ded0f4d096394672e5480b03"
+    "vectors": "6480a8a0a64415d5ddd22e64b7d5a56fe1c82f22a5f5cadfeb72de87d1795b55",
+    "content.lsrk": "d16aea9dd1289d55af341ed516b6e3a96ad74fdc4903303563f36841d9b01bb1"
   },
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "lean_checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"

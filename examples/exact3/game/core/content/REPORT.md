@@ -1,26 +1,32 @@
 # Game core Content on compiler 3214567e49
 
-## Independent audit of 03cc742837
+## Independent audit of aa4e82d684
 
-**F1** stopped the review before Cargo could run. The standalone
-join now resolves the shared module imports, includes the lead's
-Game Data wire writer once, and checks its declarations before
-compilation. The build compares the three base sources with the
-latest snapshot. Content has no private copy of base.
+The reviewer ran the integration branch with Content at e91e8a5136.
+The independent verdict for command_value.rs was complete at rung 2.
+The reviewer found no incorrect unmutated result. The duplicate Store
+meter blocked the integration build, and the review ended before its
+separate scratch runs finished the Cargo suites.
 
-**F2** identified missing tests. Stock Rust and unmodified K agreed
-on the inputs. The stock harvest now includes 36 examples around
-infinite floating-point bounds, named and positional one-member
-records and sign extension of i32, i16 and i8. The generator also
-uses these shapes. Seeded changes 200 through 202 reproduce A3,
-A4 and A8. See AUDIT-RESPONSE.md for the success and refusal cases.
+**F1** is addressed in 72de2976c9 and 5b06e8014e. The standalone
+join calls the lead's with_meter on the World types and requires one
+GsPresentWork. The helper also rejects incompatible layouts. The
+group verifies the shared wire writer and all three snapshot 007
+base files. It has no separate base copies.
 
-Work continued on partial src/content.rs in 3d17abacc9. K builds the
-ordered typed arguments and receipt bytes of all eleven refusals
-using the shared GdsNotes and GdsFragment. The Rust host lends
-the static names, constructs a host Fragment and delivers it.
-The adapter check now derives its binding list from installed
-calls and exercises the entries individually.
+**F2** is addressed in 9bc2428102 and 5b06e8014e. The 52 edge
+vectors now cover all seven mutations on the exact reviewer inputs
+or, for duplicate tags, a minimal conflicting pair. The check compares
+every byte of the public diagnostic, including the path of a bad enum
+child. See AUDIT-RESPONSE.md for the success and refusal cases.
+
+Work continued on partial src/content.rs in cc72dea0c8. On load,
+gc_content_seeds filters supplied values and compacts a borrowed row
+array in K. The retained root numbers address the original host
+values. Reverse order preserves the last insertion for a duplicate
+key. The Rust host projects the typed data and retains its Rc roots.
+The new K restore case uses the stock resolutions for alternating
+initial and queued digests.
 
 ## Coverage by highest evidence
 
@@ -57,26 +63,26 @@ counts measure affected source. They include decisions K already owns.
 
 ## Verification
 
-The check started in a clean local clone of 3d17abacc9, including
+The check started in a clean local clone of 754620623b, including
 integration through aa4e82d684, with fresh Cargo and compiler caches.
 It used compiler 3214567e49, Rust reference fa6a2bcc0b and rustc
 1.100.1 on Linux x86-64. No macOS host was available.
 
-* The group joined 101 production and provider files, ten shared
+* The group joined 102 production and provider files, ten shared
   modules, the lead's wire projection and three History declarations.
-  Lean approved 2,887 of 5,172 sites on native64 and wasm32, leaving
-  2,285 residual checks per target. The build with RUST_TREE unset
-  reproduced the source and 237,100-byte Wasm byte for byte.
+  Lean approved 2,894 of 5,183 sites on native64 and wasm32, leaving
+  2,289 residual checks per target. The build with RUST_TREE unset
+  reproduced the source and 237,915-byte Wasm byte for byte.
 * All eight million generated comparisons matched Rust. The
   command comparison accepted 456,930 and refused 543,070 inputs.
   The endpoint matrix agreed on 6,272 cases with 1,036 acceptances.
   Additional checks covered 45,056 refusal messages, 90,112 typed
   fragments including short output retries, 16,384 decimal writes
   and 100,000 queue operations.
-* The 503 stock vectors matched both committed bytes and the adapted
-  oracle. All 560 main cases, five direct import cases, six isolated
+* The 519 stock vectors matched both committed bytes and the adapted
+  oracle. All 578 main cases, five direct import cases, seven isolated
   bounds checks and three History cases passed optimized native,
-  ASan/UBSan and Pilot. All 220 targeted mutations and seven separate
+  ASan/UBSan and Pilot. All 231 targeted mutations and eight separate
   guard removals were detected. Wasm ran 108 ordinary, 68 delivery
   and 41 argument, resource and registration calls. The release Rust adapter type
   checked for Wasm. Its bake probe matched three requests, and its
@@ -84,13 +90,14 @@ It used compiler 3214567e49, Rust reference fa6a2bcc0b and rustc
 * Core passed 887 tests with 19 ignored. Scene passed 127 with two
   ignored. All 27 selected Scene Text tests passed. Each assigned
   test called K, with 19 in Content, 27 in initializers, four in bake
-  and five in rows. Cargo reached 59 bindings including two History entries
+  and five in rows. Cargo reached 60 bindings including two History entries
   and the Game Data hash. The separate harness also reached numeric
   classification, Ordinary execution and its registered authoring
-  description.
+  description. The traces include 52 distinct Cargo test names
+  that reached gc_content_seeds.
   The four original Rust test files matched the pinned sources. The
-  check detected a whole-adapter bypass, all 62 individual skips
-  and all 62 wrong answers substituted after successful K calls.
+  check detected a whole-adapter bypass, all 63 individual skips
+  and all 63 wrong answers substituted after successful K calls.
   Four additional Cargo runs detected skipped setup, load, digest
   and History calls in the original tests.
 * The separate owner matched eleven histories in the native host,
@@ -103,26 +110,17 @@ It used compiler 3214567e49, Rust reference fa6a2bcc0b and rustc
   failed on an incorrect setup size, a wrong load argument and a
   fixed digest. Changing the first Ordinary argument or the registered
   tick rate changed only its corresponding stock observation.
-* Seed 23 initially left three changes undetected. The log showed
-  `2 SURVIVED` in command_value.lsrk and `1 SURVIVED` in display.lsrk.
-  The new member bounds, member width and exact append tests cover
-  those three changes. The repeat on command_value, display and
-  fragment refused all 36 edits with zero timeouts. Two were invalid
-  range syntax. The compiler refused those before any test ran.
-  See mutation-survivors.tsv for equivalent
-  changes on earlier runs, including the two unreachable returns
-  in roots.lsrk. Earlier samples stay with their original pins.
+* Seed 31 initially left three changes undetected. A second swap
+  and a partial diagnostic node now refuse two of them. The repeat
+  caught 35 of 36 edits on the three affected files. The fast stage
+  rejected 30. Two of the 35 changed exclusive range syntax and
+  were refused by the parser. The other survivor changes a guard
+  on return from a child. The earlier successful push guarantees
+  the popped index is in range. See mutation-survivors.tsv. The
+  sweep exited 1 for that equivalent survivor, with no timeouts.
 * The offline repository gate passed 22 budget tests, issue formatting
   and LLP validation. The lead's group ledger validated 166 paths.
   All nine Content rows matched their kinds, newlines, rungs and status.
-
-The independent count check caught an error in the original receipt.
-It said `adapter_entries: 12` because the last bake test reused the
-inventory variable. I fixed the writer and added assertions against
-both control lists and the union of Cargo and harness calls. Reissuing
-the receipt from the original logs changed only that count to 62.
-The final mutation digest verification ran separately on the same
-inputs. Neither change altered the K, adapter, tests or vectors.
 
 ## Aggregate check
 
@@ -134,11 +132,11 @@ edited here.
 
 ## Benchmark
 
-Nine paired samples of 20,000 content hashes gave medians of 20.665 ms
-in Rust and 25.537 ms in K. Each checksum was 9530260944857441600.
+Nine paired samples of 20,000 content hashes gave medians of 5.672 ms
+in Rust and 5.204 ms in K. Each checksum was 9530260944857441600.
 The combined benchmark peaked at 10,752 KiB RSS. The measurement
 covers hashing only on a shared machine with other builds running.
-See repro/benchmark-9.txt.
+See repro/benchmark-10.txt.
 
 ## Process history
 

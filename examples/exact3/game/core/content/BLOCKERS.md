@@ -51,6 +51,14 @@
   entry files together and requires both complete in the JSON report.
   Production shares one reader through base/data.join.
 
+* A short retained row loan in the seed test gave LSR0107,
+  `unknown method take for this receiver`, for
+  `rows.as_slice().take(count)` on a FixedArray of GcContentQueued.
+  Passing the same local array as mutable again after borrowing it
+  produced LSR1003. I wanted to pass the live prefix of the compacted
+  array. The test copies those three rows into a fixed three-row array.
+  The live adapter lends the truncated vector directly.
+
 ## Partial files
 
 These are inclusive source ranges that still need the host or a provider

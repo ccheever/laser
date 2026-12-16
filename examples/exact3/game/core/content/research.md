@@ -1010,3 +1010,73 @@ digest uses those same files except the post-Cargo receipt writer
 which is never imported or invoked in a fault trial. The current
 checkout matches each replay digest. Changing the committed vectors
 in a separate checkout prevented reuse of the recorded count.
+
+## Independent audit of aa4e82d684
+
+[Observed] The audit used e91e8a5136 with World and the shared Store
+meter from aa4e82d684. Its LSR0102 reported GsPresentWork at lines
+9741 and 4852. The earlier lane change in 72de2976c9 already applied
+with_meter. I now check uniqueness of that record explicitly. I also
+changed the World layout in memory. The helper stopped with
+`Store meter and World disagree on GsPresentWork`. The current join
+has 11,079 lines, one meter declaration and one gd_describe. A
+second projection from the published manifests reproduced its bytes.
+
+[Observed] Stock Rust answered sixteen more cases in edge_command.
+I verified that all non-edge rows and the first 36 edge answers
+stayed byte-identical. With 52 edge payloads, the graph includes an
+enum whose last member refers to node 999 and another with two
+different members for the same tag. The child error names value.far.
+The duplicate-tag bool refusal names value.flag at byte four.
+Seeded changes 201, 202 and 220 through 224 each gave zero in
+optimized native, ASan/UBSan and Pilot. The complete unmutated
+replay passed 578 of 578 and all 231 targeted changes failed.
+The shortened enum table case also failed when bounds8 removed
+the guard for the whole member range.
+
+[Observed] I added an editable loan of GcContentQueued in seeds.lsrk.
+The first test driver reported LSR0107 on take for a row slice and
+LSR1003 for reacquiring write access after the read loan. The working
+test uses a fixed array for the retained rows and checks the prefix
+length before lending them. The Cargo adapter lends the vector once
+for compaction, then truncates it to the returned count. In the
+separate replay the adapted reference reproduced all 519 rows,
+including two resolutions with sharing and five without sharing.
+
+[Observed] The first seed-31 run reported `1 SURVIVED` in seeds.lsrk
+and `2 SURVIVED` in command_value.lsrk. The second swap originally
+never ran with three retained rows. Replacing count-1-j with
+count-1+j now fails on the four-row case with a spare fifth row.
+The invalid diagnostic frame now points to the incomplete second
+node of an eight-word table. It must return GC_CONTENT_NONE even
+when that node's first two words are available. The valid path is
+also tested with exact and one-byte-short output space. Both faults
+failed in all three engines. The guard on the return path at line
+124 is redundant after a successful push and pop. Its argument is
+in mutation-survivors.tsv. The repeat exited 1 for that one equivalent
+change, refused the other 35 and reported zero timeouts. Its fast
+stage rejected 12 root, eight command and ten display edits.
+
+[Observed] The first clone at cc72dea0c8 built both targets. I stopped
+that check after the Wasm build to include the new regressions and
+sample receipts in a fresh clone of 754620623b. The independent build
+with RUST_TREE unset reproduced the joined source and 237,915-byte
+Wasm from that second clone. Both targets approved 2,894 of 5,183
+sites and kept 2,289 residual checks. The eight generated comparisons
+reproduced their previous totals. The offline repository gate passed
+22 budget tests, issue formatting and 2,371 references in 337 LLP
+documents. See REPORT.md for the benchmark and coverage totals.
+
+[Observed] The fresh full check at 754620623b returned zero. The
+working tree remained clean. Its index hash and both compiler binary
+hashes were unchanged. An independent comparison reconstructed all
+102 production and provider files, ten shared modules, the wire writer
+and three History declarations. The resulting source and vector hashes
+match evidence.json. The original four Rust test files were identical
+to the pinned files. All 55 assigned tests reached K. Cargo reached
+60 bindings. The separate harness covered three more, and the union
+was exactly the set of 63 individual bypasses and 63 replacement
+controls. A separate run detected all five substitutions in
+repro/substitute.sh. The combined group ledger contained each of the
+nine assigned paths once, with matching status, kind, rung and line
+count. Each of the four partial files still needs its host interfaces.

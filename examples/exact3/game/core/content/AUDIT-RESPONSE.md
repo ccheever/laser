@@ -50,6 +50,24 @@ The stock restore fixture resolves two resources with reuse enabled
 and five with the seeded bypass. Open makers, the Rc values themselves
 and publication in Sim remain with the host. See BLOCKERS.md.
 
+### Clean check at 754620623b
+
+The complete Content check exited zero with fresh caches on Linux
+using compiler 3214567e49. Both targets approved 2,894 of 5,183
+sites. The K and Wasm bytes matched the independent build with
+RUST_TREE unset. All 519 stock rows and 578 three-arm cases matched.
+The replay rejected 231 targeted changes and eight guard changes.
+The additional seed-31 sweep refused 35 of 36 and exited 1 for the
+equivalent post-pop comparison documented in mutation-survivors.tsv.
+
+Core passed 887 cases, Scene 127 and the selected Scene Text targets
+27. All 55 assigned tests reached K. Scene Text exercised command
+validation in a_numeric_wrapper_keeps_its_command_extent and other
+unmodified tests. Each of the 63 installed bindings failed its
+individual skip and wrong-answer controls. The whole bypass failed
+too. This supplies local rung 3 evidence for the audited complete
+file. The independent result remains the reviewer's rung 2.
+
 ## Earlier integration review at 03cc742837
 
 ### F1. Missing gd_describe
