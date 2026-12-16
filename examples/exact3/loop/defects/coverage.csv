@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/defects.rs,821,src,untouched,0,,Interface only.
+loop/src/defects.rs,821,src,partial,1,rows.lsrk,Presence and shape of individual rows plus witness prefixes. Table and execution pending.
 loop/tests/defects_census/census.rs,751,test,untouched,0,,Interface only.
 loop/tests/defects_census/git.rs,132,test,untouched,0,,Interface only.
 loop/tests/defects_census/main.rs,608,test,untouched,0,,Interface only.

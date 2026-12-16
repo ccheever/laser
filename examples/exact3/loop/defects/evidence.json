@@ -1,0 +1,30 @@
+{
+  "group": "defects",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "native": {
+      "command": "laser build defects.lsrk --release --lean --static-lib libdefects.a --emit-abi abi --json",
+      "approved": 74,
+      "residual": 46
+    },
+    "wasm32": {
+      "command": "laser build defects.lsrk --release --lean --target=wasm32 -o defects.wasm --json",
+      "approved": 74,
+      "residual": 46
+    }
+  },
+  "replay": {
+    "command": "laser test tests.lsrk --json",
+    "passed": 181,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "capture": "cargo run --quiet --offline --locked -p exact-loop --example rows",
+  "passed": true
+}

@@ -1,0 +1,180 @@
+["","","","Compare a presented image in a scheduled Chrome seed that exposes inactive-route paint-through.",false,null,"seed refused:  :: "]
+["","","","Add an inactive route made visible and a comparison of what the active route paints on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add an inactive route made visible and a comparison of what the active route paints on web-firefox.",false,null,"seed refused:  :: "]
+["","","","Add an inactive route made visible and a comparison of what the active route paints on ios-simulator.",false,null,"seed refused:  :: "]
+["","","","Add an inactive route made visible and a comparison of what the active route paints on iphone.",false,null,"seed refused:  :: "]
+["android-inactive-route-paint-through-defect","android-inactive-route-paint-through","inactive route painted through active detail route",null,true,null,"seed refused: android-inactive-route-paint-through :: "]
+["web-routes-emitted","entry-on-load","one extra history entry on load",null,true,null,"seed refused: entry-on-load :: "]
+["","","","Add an extra native history entry caught at the address and position it changes on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add an extra native history entry caught at the address and position it changes on web-firefox.",false,null,"seed refused:  :: "]
+["","","","Add an extra native history entry caught at the address and position it changes on ios-simulator.",false,null,"seed refused:  :: "]
+["","","","Add an extra native history entry caught at the address and position it changes on iphone.",false,null,"seed refused:  :: "]
+["android-spurious-history-entries-defect","android-spurious-history-entries","opening / added an extra native history entry",null,true,null,"seed refused: android-spurious-history-entries :: "]
+["web-cold-entry-browser","losingFocus","focus falls to the body instead of the link after Back",null,true,null,"seed refused: losingFocus :: "]
+["","","","Add a seeded focus loss on Back or dismissal caught by the restored element check on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add a seeded focus loss on Back or dismissal caught by the restored element check on web-firefox.",false,null,"seed refused:  :: "]
+["","","","Add a seeded focus loss on Back or dismissal caught by the restored element check on ios-simulator.",false,null,"seed refused:  :: "]
+["","","","Add a seeded focus loss on Back or dismissal caught by the restored element check on iphone.",false,null,"seed refused:  :: "]
+["android-dropped-back-or-dismissal-focus-defect","android-dropped-back-or-dismissal-focus","Back dropped focus off field-b onto the root view instead of restoring field-b",null,true,null,"seed refused: android-dropped-back-or-dismissal-focus :: "]
+["","","","Add a unit that drives a covered target and refuses an input admitted through the cover on web-chrome.",false,null,"seed refused:  :: "]
+["","","","Add a unit that drives a covered target and refuses an input admitted through the cover on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add a unit that drives a covered target and refuses an input admitted through the cover on web-firefox.",false,null,"seed refused:  :: "]
+["session-ios-resident-input","ignores-input-hit","hit check bypassed",null,true,null,"seed refused: ignores-input-hit :: "]
+["","","","Add a unit that drives a covered target and refuses an input admitted through the cover on iphone.",false,null,"seed refused:  :: "]
+["android-pointer-occlusion-defect","android-pointer-occlusion-bypass","pointer hit bypassed opaque cover and activated hidden target",null,true,null,"seed refused: android-pointer-occlusion-bypass :: "]
+["","","","Exercise composition from an installed input method in a scheduled Chrome seed.",false,null,"seed refused:  :: "]
+["","","","Add a real input-method journey that catches a change to marked text, commit, or cancellation on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add a real input-method journey that catches a change to marked text, commit, or cancellation on web-firefox.",false,null,"seed refused:  :: "]
+["apple-native-control-sequences","field-repeats-composition-end","t_input_n=3",null,true,null,"seed refused: field-repeats-composition-end :: "]
+["","","","Add a real input-method journey that catches a change to marked text, commit, or cancellation on iphone.",false,null,"seed refused:  :: "]
+["android-ime-composition-defect","android-ime-composition","marked text overwritten during active IME composition",null,true,null,"seed refused: android-ime-composition :: "]
+["","","","Add a mixed-direction input-method seed with exact text and selection witnesses on web-chrome.",false,null,"seed refused:  :: "]
+["","","","Add a mixed-direction input-method seed with exact text and selection witnesses on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add a mixed-direction input-method seed with exact text and selection witnesses on web-firefox.",false,null,"seed refused:  :: "]
+["","","","Add a mixed-direction input-method seed with exact text and selection witnesses on ios-simulator.",false,null,"seed refused:  :: "]
+["","","","Add a mixed-direction input-method seed with exact text and selection witnesses on iphone.",false,null,"seed refused:  :: "]
+["android-rtl-bidi-composition-defect","android-rtl-bidi-composition","mixed-direction composition leaked mid-batch commit and clobbered BiDi selection",null,true,null,"seed refused: android-rtl-bidi-composition :: "]
+["","","","Add a scheduled cross-browser comparison that refuses a platform-specific divergence on web-chrome.",false,null,"seed refused:  :: "]
+["","","","Add a scheduled cross-browser comparison that refuses a platform-specific divergence on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add a scheduled cross-browser comparison that refuses a platform-specific divergence on web-firefox.",false,null,"seed refused:  :: "]
+["","","","Add a scheduled cross-browser comparison that refuses a platform-specific divergence on ios-simulator.",false,null,"seed refused:  :: "]
+["","","","Add a scheduled cross-browser comparison that refuses a platform-specific divergence on iphone.",false,null,"seed refused:  :: "]
+["","","","Add a scheduled cross-browser comparison that refuses a platform-specific divergence on android.",false,null,"seed refused:  :: "]
+["","","","Add an outside-process assistive-tree check and a seed that changes its observed result on web-chrome.",false,null,"seed refused:  :: "]
+["","","","Add an outside-process assistive-tree check and a seed that changes its observed result on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add an outside-process assistive-tree check and a seed that changes its observed result on web-firefox.",false,null,"seed refused:  :: "]
+["apple-tool-accessibility-ignored","omits-released-status","order refused",null,true,null,"seed refused: omits-released-status :: "]
+["","","","Add an outside-process assistive-tree check and a seed that changes its observed result on iphone.",false,null,"seed refused:  :: "]
+["android-assistive-tree-defect","android-outside-process-assistive-tree","covered control remained exposed in outside-process accessibility tree",null,true,null,"seed refused: android-outside-process-assistive-tree :: "]
+["","","","Add a probe census that refuses a missing or skipped Android observation on web-chrome.",false,null,"seed refused:  :: "]
+["","","","Add a probe census that refuses a missing or skipped Android observation on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add a probe census that refuses a missing or skipped Android observation on web-firefox.",false,null,"seed refused:  :: "]
+["","","","Add a probe census that refuses a missing or skipped Android observation on ios-simulator.",false,null,"seed refused:  :: "]
+["","","","Add a probe census that refuses a missing or skipped Android observation on iphone.",false,null,"seed refused:  :: "]
+["android-skipped-probes-defect","android-skipped-probe","Android probe skipped while check exited 0",null,true,null,"seed refused: android-skipped-probe :: "]
+["","","","Add a verifier seed on this platform that makes a deficient receipt look successful on web-chrome.",false,null,"seed refused:  :: "]
+["","","","Add a verifier seed on this platform that makes a deficient receipt look successful on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add a verifier seed on this platform that makes a deficient receipt look successful on web-firefox.",false,null,"seed refused:  :: "]
+["session-ios-resident-input","ignores-open-frame-refusal","open without a frame",null,true,null,"seed refused: ignores-open-frame-refusal :: "]
+["","","","Add a verifier seed on this platform that makes a deficient receipt look successful on iphone.",false,null,"seed refused:  :: "]
+["","","","Add a verifier seed on this platform that makes a deficient receipt look successful on android.",false,null,"seed refused:  :: "]
+["sources-browser","if(!r.isConnected)return 'OwnerGone';","detached reply was Accepted instead of OwnerGone",null,true,null,"seed refused: if(!r.isConnected)return 'OwnerGone'; :: "]
+["","","","Add a seeded stale capability or partial commit caught on the shipping path on web-safari.",false,null,"seed refused:  :: "]
+["web-commit-windows-browser","deliver refused input","edits were delivered after refusal (release)",null,true,null,"seed refused: deliver refused input :: "]
+["session-ios-resident-input","leaves-refused-open","routes advanced to /invalid",null,true,null,"seed refused: leaves-refused-open :: "]
+["","","","Add a seeded stale capability or partial commit caught on the shipping path on iphone.",false,null,"seed refused:  :: "]
+["android-capability-door-defect","android-stale-completion-and-refused-turn","refused turn left changed state or effects",null,true,null,"seed refused: android-stale-completion-and-refused-turn :: "]
+["store-web-host-browser","offset/chromium","reopen lost an acknowledged strict row",null,true,null,"seed refused: offset/chromium :: "]
+["store-web-host-browser-safari","offset/safari","reopen lost an acknowledged strict row",null,true,null,"seed refused: offset/safari :: "]
+["store-web-host-browser","offset/firefox","reopen lost an acknowledged strict row",null,true,null,"seed refused: offset/firefox :: "]
+["","","","Add a seeded durability witness on this platform that catches a lost acknowledged write after reopening on ios-simulator.",false,null,"seed refused:  :: "]
+["","","","Add a seeded durability witness on this platform that catches a lost acknowledged write after reopening on iphone.",false,null,"seed refused:  :: "]
+["","","","Add a seeded durability witness on this platform that catches a lost acknowledged write after reopening on android.",false,null,"seed refused:  :: "]
+["web-focus-controls-browser","rewrite moves the caret to the end","caret (release)",null,true,null,"seed refused: rewrite moves the caret to the end :: "]
+["","","","Add a seeded control-writer failure with development and release comparisons on web-safari.",false,null,"seed refused:  :: "]
+["web-commit-windows-browser","release hold during cached departure","Back restored a instead of x (release)",null,true,null,"seed refused: release hold during cached departure :: "]
+["","","","Add a seeded control-writer failure with development and release comparisons on ios-simulator.",false,null,"seed refused:  :: "]
+["","","","Add a seeded control-writer failure with development and release comparisons on iphone.",false,null,"seed refused:  :: "]
+["android-control-writer-parity-defect","android-control-writer-parity","release control writer diverged from development at step rewrite: dev=server-v2 release=stale-writer",null,true,null,"seed refused: android-control-writer-parity :: "]
+["web-routes-check-browser","seedQuietFrame","a same-route turn schedules no placement frame (development, 8 rows)",null,true,null,"seed refused: seedQuietFrame :: "]
+["","","","Add a seeded wake or throttling defect caught by a settled presentation or a counted wake on web-safari.",false,null,"seed refused:  :: "]
+["","","","Add a seeded wake or throttling defect caught by a settled presentation or a counted wake on web-firefox.",false,null,"seed refused:  :: "]
+["","","","Add a seeded wake or throttling defect caught by a settled presentation or a counted wake on ios-simulator.",false,null,"seed refused:  :: "]
+["","","","Add a seeded wake or throttling defect caught by a settled presentation or a counted wake on iphone.",false,null,"seed refused:  :: "]
+["android-quiet-scroll-wake-defect","android-quiet-scroll-wake","quiet scroll woke the engine",null,true,null,"seed refused: android-quiet-scroll-wake :: "]
+["a\n","x\ry"," ","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: x\ry :: "]
+["\r","a\n","\r",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: a\n :: "]
+["X","\r","　","​",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: \r :: "]
+[" ",""," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:  :: "]
+["​","","​","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:  :: "]
+["☃","​"," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: ​ :: "]
+["\r","☃","a\n","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: ☃ :: "]
+["a\n","X","​",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: X :: "]
+[" ","","☃","　",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:  :: "]
+["x\ry"," ","\r",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["\r","X","☃","a\n",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: X :: "]
+["X","x\ry","x\ry",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: x\ry :: "]
+["​","☃","☃","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: ☃ :: "]
+["☃","　","X",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: 　 :: "]
+["☃","\r","","☃",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: \r :: "]
+["\r","　","\r",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: 　 :: "]
+["x\ry",""," ","\r",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:  :: "]
+["",""," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:  :: "]
+["　","a\n"," ","​",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: a\n :: "]
+[" ","　","☃",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: 　 :: "]
+["\r"," ","☃","a\n",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:   :: "]
+[" ","　","X",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: 　 :: "]
+["x\ry"," ","","a\n",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:   :: "]
+["​","a\n","☃",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: a\n :: "]
+[" "," ","x\ry","\r",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:   :: "]
+["\r","​","x\ry",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: ​ :: "]
+[" ","a\n","　","☃",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: a\n :: "]
+["","X","X",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: X :: "]
+["☃","　","X","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: 　 :: "]
+[""," ","X",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["　","X","​","x\ry",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: X :: "]
+["","x\ry","\r",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: x\ry :: "]
+[" "," ","","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:   :: "]
+["x\ry",""," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:  :: "]
+["X","　"," "," ",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: 　 :: "]
+["\r","☃"," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: ☃ :: "]
+["　","X"," ","​",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: X :: "]
+["　"," ","",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["",""," ","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:  :: "]
+["\r"," ","　",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["X","☃",""," ",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: ☃ :: "]
+["x\ry","x\ry","x\ry",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: x\ry :: "]
+[" ","X","x\ry"," ",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: X :: "]
+[" "," ","X",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["","☃","","　",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: ☃ :: "]
+["​"," "," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["x\ry","x\ry","​","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: x\ry :: "]
+["​","☃"," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: ☃ :: "]
+["☃"," ","x\ry","a\n",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:   :: "]
+["　","☃","\r",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: ☃ :: "]
+["x\ry","X","　","☃",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: X :: "]
+["​","X","",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: X :: "]
+["​","a\n"," ","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: a\n :: "]
+[" "," ","",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["a\n","","\r"," ",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:  :: "]
+["","​"," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: ​ :: "]
+["☃"," ","​"," ",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:   :: "]
+["a\n"," "," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["a\n","X","☃","​",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: X :: "]
+["　","a\n","x\ry",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: a\n :: "]
+[" "," ","​","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:   :: "]
+["　",""," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:  :: "]
+["　","☃","","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: ☃ :: "]
+[""," ","",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["x\ry","☃"," ","X",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: ☃ :: "]
+["x\ry","","☃",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:  :: "]
+["","X","x\ry","\r",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: X :: "]
+["","\r","​",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: \r :: "]
+["\r","\r"," ","​",false,null,"seed refused: \r :: "]
+["","a\n","\r",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: a\n :: "]
+["","　","　"," ",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: 　 :: "]
+["​"," ","x\ry",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+[" ","","X","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:  :: "]
+[" ","\r","\r",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: \r :: "]
+[" ","X","a\n"," ",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: X :: "]
+["X"," ","​",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["​","x\ry","​","\r",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: x\ry :: "]
+["","​","X",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: ​ :: "]
+["☃","a\n","X","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: a\n :: "]
+["　","☃","",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: ☃ :: "]
+["X","​","a\n","a\n",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: ​ :: "]
+["a\n","a\n","\r",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: a\n :: "]
+["　","a\n","\r","☃",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: a\n :: "]
+["X","\r","​",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: \r :: "]
+["a\n","​",""," ",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: ​ :: "]
+["☃"," ","",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
+["X","☃","☃","☃",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: ☃ :: "]
+["x\ry","a\n","☃",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: a\n :: "]
+[""," "," ","X",false,null,"seed refused:   :: "]
+["","\r","☃",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: \r :: "]
+["　","a\n","　","a\n",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: a\n :: "]
+[" ","a\n"," ",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: a\n :: "]
+[""," ","a\n","　",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused:   :: "]
+["\r","x\ry","",null,true,"active rows need a unit, seed and witness diagnostic","seed refused: x\ry :: "]
+["a\n","\r","","",false,"awaited rows need a reason, no witness, and both candidate unit and seed if either is named","seed refused: \r :: "]
+["X"," ","",null,true,"active rows need a unit, seed and witness diagnostic","seed refused:   :: "]
