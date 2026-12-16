@@ -8,6 +8,15 @@ mod stock_discover;
 #[cfg(not(bench))]
 #[allow(dead_code, unused_imports)]
 mod stock_tree;
+// The unmodified checks.rs, for its private package map; it reaches the
+// stock crate's public `discover`.
+#[cfg(not(bench))]
+#[allow(dead_code, unused_imports)]
+mod stock_checks;
+#[cfg(not(bench))]
+mod discover {
+    pub use exact_governs::discover::*;
+}
 use exact_governs::cite::scan;
 use serde_json::json;
 use std::hint::black_box;
@@ -69,9 +78,16 @@ include!(concat!(env!("WORK_DIR"), "/abi/gv.rs"));
 
 fn main() {
     #[cfg(not(bench))]
+    if let Ok(case) = std::env::var("GV_ORACLE_CASE") {
+        fixtures::panic_case(&case);
+        return;
+    }
+    #[cfg(not(bench))]
     records();
     #[cfg(not(bench))]
     fixtures::harvest();
+    #[cfg(not(bench))]
+    fixtures::audit();
     #[cfg(bench)]
     {
         let data = inputs().join("\n").repeat(8);
@@ -151,6 +167,29 @@ fn main() {
     }
 }
 
+/// A record's private `by_number` as K publishes it (`index`): for a record
+/// just parsed or read it is each document's number and its place, since
+/// `Record::parse` inserts `documents.len()` and then pushes the document.
+#[cfg(not(bench))]
+pub fn by_number(rec: &exact_governs::record::Record) -> serde_json::Value {
+    let mut m = serde_json::Map::new();
+    for (i, d) in rec.documents.iter().enumerate() {
+        m.insert(d.number.clone(), json!(i));
+    }
+    serde_json::Value::Object(m)
+}
+#[cfg(not(bench))]
+pub fn documents(docs: &[exact_governs::record::Document]) -> Vec<serde_json::Value> {
+    docs.iter().map(|d| {
+        let pats:Vec<_>=d.governs.iter().map(|p|json!({"text":p.text,"line":p.line})).collect();
+        let props:Vec<_>=d.properties.iter().map(|p|json!({"id":p.id,"statement":p.statement,"check":p.check,"status":p.status,"line":p.line})).collect();
+        json!({"file":d.file,"number":d.number,"title":d.title,"stated":d.stated,"stub":d.stub,"governs":pats,"properties":props,"supersedes":d.supersedes,"superseded_by":d.superseded_by})
+    }).collect()
+}
+#[cfg(not(bench))]
+fn problems(rec: &exact_governs::record::Record) -> Vec<serde_json::Value> {
+    rec.problems.iter().map(|p| json!({"range":p.range,"message":p.message})).collect()
+}
 #[cfg(not(bench))]
 fn records() {
     use exact_governs::{copied::Copy, record::{Pattern, Record}};
@@ -216,24 +255,15 @@ fn records() {
     ]);
     for files in cases {
         let rec = Record::parse(&files);
+        let index = by_number(&rec);
         // kmutate on lib.lsrk: Record::get, as the index of the document.
         for number in ["1000", "2000", "1177", "0000", "9999", "", "1000 "] {
             let at = rec.get(number).map(|d| rec.documents.iter().position(|x| std::ptr::eq(x, d)).unwrap());
-            println!("{}", json!(["trace", {"files": {}, "ops": [[1, files], [100, number]]}, at]));
+            println!("{}", json!(["trace", {"files": {}, "ops": [[100, [index, number]]]}, at]));
         }
-        let docs:Vec<_>=rec.documents.iter().map(|d| {
-            let pats:Vec<_>=d.governs.iter().map(|p|json!({"text":p.text,"line":p.line})).collect();
-            let props:Vec<_>=d.properties.iter().map(|p|json!({"id":p.id,"statement":p.statement,"check":p.check,"status":p.status,"line":p.line})).collect();
-            json!({"file":d.file,"number":d.number,"title":d.title,"stated":d.stated,"stub":d.stub,"governs":pats,"properties":props,"supersedes":d.supersedes,"superseded_by":d.superseded_by})
-        }).collect();
-        let problems: Vec<_> = rec
-            .problems
-            .iter()
-            .map(|p| json!({"range":p.range,"message":p.message}))
-            .collect();
         println!(
             "{}",
-            json!([1,files,{"documents":docs,"problems":problems}])
+            json!([1,files,{"documents":documents(&rec.documents),"problems":problems(&rec),"index":index}])
         );
     }
     for text in ["vendor/taffy/", "Cargo.toml"] {

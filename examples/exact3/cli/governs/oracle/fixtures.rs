@@ -102,6 +102,30 @@ impl Fixture {
         self.files[path] = json!(bytes);
     }
 }
+/// Workspace::read's private package map, as K publishes it for op 15:
+/// each name and its directory from the fixture's root; or its error.
+fn packages(dir: &Path, root: &str) -> Value {
+    let prefix = format!("{}/", dir.display());
+    match crate::stock_checks::oracle_packages(&dir.join(root)) {
+        Ok(list) => Value::Object(
+            list.into_iter()
+                .map(|(k, v)| (k, json!(v.to_string_lossy().replacen(&prefix, "", 1))))
+                .collect(),
+        ),
+        Err(e) => json!(e),
+    }
+}
+/// A trace whose every op's answer is Rust's: `[op, arg, answer]`, after
+/// op 15 reads the workspace at `root`.
+fn ws_trace(dir: &Path, files: &Value, root: &str, steps: &[(u32, Value, Value)]) {
+    let mut ops = vec![json!([15, root])];
+    let mut answers = vec![packages(dir, root)];
+    for (op, arg, answer) in steps {
+        ops.push(json!([op, arg]));
+        answers.push(answer.clone());
+    }
+    println!("{}", json!(["trace", {"files": files, "ops": ops, "each": true}, answers]));
+}
 impl Drop for Fixture {
     fn drop(&mut self) {
         fs::remove_dir_all(&self.dir).unwrap()
@@ -125,7 +149,7 @@ pub fn harvest() {
     {
         println!("{}", json!([22, tag, word]));
     }
-    println!("{}", json!(["trace", {"files": {}, "ops": [[22, 0], [22, 1]]}, Status::Fails.word()]));
+    println!("{}", json!(["trace", {"files": {}, "ops": [[22, 0], [22, 1]], "each": true}, [Status::Holds.word(), Status::Fails.word()]]));
 
     for (cwd, arg) in [
         ("/r/repo", "kernel/src/"),
@@ -223,7 +247,7 @@ pub fn harvest() {
             .iter()
             .map(|u| json!({"number":u.number,"sites":u.sites}))
             .collect();
-        f.emit(102, json!(files), json!([known, sites]));
+        f.emit(102, json!([[], {}, files]), json!([known, sites]));
     }
     {
         let f = Fixture::new(include!(concat!(
@@ -258,23 +282,15 @@ pub fn harvest() {
         let ws = Workspace::read(&f.dir).unwrap();
         for name in ["p", "other"] {
             let path = ws.package(name).map(|p| p.strip_prefix(&f.dir).unwrap());
-            println!(
-                "{}",
-                json!(["trace",{"files":f.files,"ops":[[15,""],[106,name]]},path])
-            );
+            ws_trace(&f.dir, &f.files, "", &[(106, json!(name), json!(path))]);
         }
         let cmd = "cargo test -p p acceptance";
-        ws.resolve_piece(cmd).unwrap();
-        println!(
-            "{}",
-            json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd],[105,cmd]]},ws.resolve_piece(cmd).err()])
-        );
+        let first = ws.resolve_piece(cmd).err();
+        ws_trace(&f.dir, &f.files, "", &[(105, json!(cmd), json!(first)), (105, json!(cmd), json!(ws.resolve_piece(cmd).err()))]);
         let nested = "cargo test --manifest-path p/Cargo.toml";
-        ws.resolve_piece(nested).unwrap();
-        println!(
-            "{}",
-            json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd],[105,nested],[105,cmd]]},ws.resolve_piece(cmd).err()])
-        );
+        let a = ws.resolve_piece(cmd).err();
+        let n = ws.resolve_piece(nested).err();
+        ws_trace(&f.dir, &f.files, "", &[(105, json!(cmd), json!(a)), (105, json!(nested), json!(n)), (105, json!(cmd), json!(ws.resolve_piece(cmd).err()))]);
         let mut commands = vec!["cargo test -p p".to_string()];
         let checks = include_str!(concat!(
             env!("RUST_TREE"),
@@ -317,10 +333,7 @@ pub fn harvest() {
             } else {
                 ws.resolve(&cmd)
             };
-            println!(
-                "{}",
-                json!(["trace",{"files":f.files,"ops":[[15,""],[if piece{105}else{104},cmd]]},result.err()])
-            );
+            ws_trace(&f.dir, &f.files, "", &[(if piece { 105 } else { 104 }, json!(cmd), json!(result.err()))]);
         }
     }
     for id in ["malformed", "no-record", "ungoverned", "unknown-llp"] {
@@ -623,17 +636,18 @@ pub fn harvest() {
             "cargo test --manifest-path q/Cargo.toml q_test",
         ] {
             let answer = ws.resolve_piece(cmd).err().map(|e| e.replace(&prefix, ""));
-            println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd]]},answer]));
+            ws_trace(&f.dir, &f.files, "", &[(105, json!(cmd), json!(answer))]);
         }
         let cmd = "cargo test -p q q_test";
         assert!(ws.resolve_piece(cmd).is_ok());
         let before = f.files.clone();
         f.add("q/src/lib.rs", "fn not_a_test() {}\n");
         let answer = ws.resolve_piece(cmd).err();
-        println!("{}", json!(["trace",{"files":before,"ops":[[15,""],[105,cmd],[105,cmd,f.files]]},answer]));
+        let ws_answer = packages(&f.dir, "");
+        println!("{}", json!(["trace",{"files":before,"ops":[[15,""],[105,cmd],[105,cmd,f.files]],"each":true},[ws_answer,null,answer]]));
         for root in ["big", "huge", "bad"] {
-            let answer = Workspace::read(&f.dir.join(root)).err();
-            println!("{}", json!(["trace",{"files":f.files,"ops":[[15,root]]},answer]));
+            assert!(Workspace::read(&f.dir.join(root)).is_err());
+            println!("{}", json!(["trace",{"files":f.files,"ops":[[15,root]]},packages(&f.dir, root)]));
         }
     }
     {
@@ -657,9 +671,9 @@ pub fn harvest() {
         let ws = Workspace::read(&f.dir).unwrap();
         // The path as Rust holds it; strip_prefix would drop the final `/`.
         let path = ws.package("p").map(|p| p.to_str().unwrap().replace(&format!("{}/", f.dir.display()), ""));
-        println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[106,"p"]]},path]));
+        ws_trace(&f.dir, &f.files, "", &[(106, json!("p"), json!(path))]);
         let cmd = "cargo test -p p acceptance";
-        println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd]]},ws.resolve_piece(cmd).err()]));
+        ws_trace(&f.dir, &f.files, "", &[(105, json!(cmd), json!(ws.resolve_piece(cmd).err()))]);
     }
     {
         // kmutate on discover.lsrk: the first `#[path]` of a module wins over
@@ -673,5 +687,361 @@ pub fn harvest() {
             ("src/c.rs", "#[test] fn in_c() {}\n"),
         ]);
         f.targets();
+    }
+}
+
+/// The panic message of one case, from a child process: the oracle aborts
+/// on a panic, so each panicking case runs alone (`GV_ORACLE_CASE`).
+fn panic_of(case: &str) -> String {
+    let out = Command::new(std::env::current_exe().unwrap())
+        .env("GV_ORACLE_CASE", case)
+        .output()
+        .unwrap();
+    assert!(!out.status.success(), "case {case} did not panic");
+    let err = String::from_utf8(out.stderr).unwrap();
+    let body = err.split_once("panicked at ").unwrap().1.split_once(":\n").unwrap().1;
+    body.split_once("\nnote:").map_or(body, |x| x.0).trim_end().to_string()
+}
+
+fn plan_record() -> Record {
+    Record::parse(&[(
+        "llp/1177-a-plan.rfc.md".into(),
+        "# LLP 1177: A plan\n\n**Type:** RFC\n**Status:** Draft\n**Governs:** `x/`\n".into(),
+    )])
+}
+
+/// Runs a case that panics in stock Rust; called by harvest's main.
+pub fn panic_case(case: &str) {
+    let mut record = plan_record();
+    let f = Fixture::new(&[("x/a.rs", "LLP 1177\n")]);
+    record.documents.clear();
+    match case {
+        "decisions" => {
+            answer::decisions(&f.dir, &record, &["x/a.rs".to_string()]);
+        }
+        "answer" => {
+            answer::answer(&f.dir, &record, "x");
+        }
+        _ => unreachable!(),
+    }
+}
+
+fn answer_value(a: &answer::Answer) -> Value {
+    let mut v = serde_json::to_value(a).unwrap();
+    let unknown: Vec<_> = a.unknown.iter().map(|u| json!({"number":u.number,"sites":u.sites})).collect();
+    let malformed: Vec<_> = a.malformed.iter().map(|m| json!({"file":m.file,"message":m.message})).collect();
+    v["unknown"] = json!(unknown);
+    v["malformed"] = json!(malformed);
+    v
+}
+
+/// The inputs of the independent audit (AUDIT.md, findings 2 to 9), each
+/// as the auditor gave it and as Rust answers it.
+pub fn audit() {
+    use exact_governs::answer::{Answer, Decision};
+    use exact_governs::tree::Source;
+    // Finding 2: a copy record written as a sequence (serde's derive takes
+    // the fields in declaration order), and the datetime key a user writes
+    // into the ownership map.
+    for text in [
+        "copy=[['p','f','o','c',true]]\n",
+        "copy=[[]]\n",
+        "copy=[['p']]\n",
+        "copy=[['p','f','o','c']]\n",
+        "copy=[['p','f','o','c','x']]\n",
+        "copy=[[1,'f','o','c',true]]\n",
+        "copy=[['p','f','o','c',true,99999999999999999999,{}]]\n",
+        "copy=[['p','f','o','c',true],{path='q',from='f',oracle='o',check='c',gate=false}]\n",
+        "copy=[['p','f',18446744073709551615,'c',true]]\n",
+        "copy=[[1979-05-27,'f','o','c',true]]\n",
+    ] {
+        let f = Fixture::new(&[("copied/a.toml", text)]);
+        f.copies();
+    }
+    for text in [
+        "path='x'\nw={ '$__toml_private_datetime'='x' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27T07:32:00.1200+05:45' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='07:32' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-02-30' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27 07:32:61' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'=1 }\n",
+        "path='x'\nw={ '$__toml_private_datetime'=[] }\n",
+        "path='x'\nw={ '$__toml_private_datetime'=99999999999999999999 }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='x', a=1 }\n",
+        "path='x'\nw={ '!'=1, '$__toml_private_datetime'='x' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27', n=99999999999999999999 }\n",
+        "path='x'\nw=[{ '$__toml_private_datetime'='bad' }]\n",
+        "'$__toml_private_datetime'='1979-05-27'\npath='x'\n",
+        "[a]\n'$__toml_private_datetime'='1979-05-27'\npath='x'\n",
+        "[a]\npath='x'\n[b]\npath='x/'\n'$__toml_private_datetime'='nope'\n",
+        "path='x'\nw={ '$__toml_private_datetime'='x' }\nn=99999999999999999999\n",
+        "path='x'\nn=99999999999999999999\nw={ '$__toml_private_datetime'='x' }\n",
+    ] {
+        let f = Fixture::new(&[("owners.toml", text)]);
+        f.owner("x");
+        f.owner("x/y");
+    }
+    // A Cargo.toml (read as a toml::Table) with the datetime key below its
+    // root: Workspace::read, a member's name and discover::targets.
+    for manifest in [
+        "[workspace]\nmembers=['p']\nx={ '$__toml_private_datetime'='bad' }\n",
+        "[workspace]\nmembers=['p']\nx={ '$__toml_private_datetime'='1979-05-27' }\n",
+        "'$__toml_private_datetime'='bad'\n[workspace]\nmembers=['p']\n",
+    ] {
+        let f = Fixture::new(&[
+            ("Cargo.toml", manifest),
+            ("p/Cargo.toml", "[package]\nname='p'\n[package.metadata]\nwhen={ '$__toml_private_datetime'='bad' }\n"),
+            ("p/src/lib.rs", "#[test] fn t() {}\n"),
+        ]);
+        ws_trace(&f.dir, &f.files, "", &[]);
+        let err = discover::targets(&f.dir.join("p")).err().map(|e| e.replace(&format!("{}/", f.dir.display()), ""));
+        println!("{}", json!(["trace", {"files": f.files, "ops": [[12, "p"]]}, err]));
+    }
+
+    // Finding 3: render with owner values the JSON reader must keep, counts
+    // past u32, and decisions with equal sites in reverse number order.
+    let blank = || Answer {
+        path: "x".into(),
+        kind: "file",
+        files_read: 0,
+        files_from: Source::Walk,
+        documents: vec![],
+        decisions: vec![],
+        checks: vec![],
+        owner: json!({"map": "absent"}),
+        unknown: vec![],
+        malformed: vec![],
+    };
+    let mut nested = json!(1);
+    for _ in 0..124 {
+        nested = json!([nested]);
+    }
+    let mut deeper = json!(1);
+    for _ in 0..600 {
+        deeper = json!([deeper]);
+    }
+    for entry in [
+        json!({"path": "x", "w": -1}),
+        json!({"path": "x", "w": 1.5}),
+        json!({"path": "x", "w": -0.0}),
+        json!({"path": "x", "w": 1e300}),
+        json!({"path": "x", "w": 5e-324}),
+        json!({"path": "x", "w": -9223372036854775808i64}),
+        json!({"path": "x", "w": 18446744073709551615u64}),
+        json!({"path": "x", "w": [1, -2.5, {"z": null, "a": "q\"\\\u{7f}\u{e9}"}]}),
+        json!({"x": nested}),
+        json!({"x": deeper}),
+    ] {
+        let mut a = blank();
+        a.owner = json!({"map": "owners.toml", "entry": entry});
+        println!("{}", json!(["trace", {"files": {}, "ops": [[19, [answer_value(&a), "x"]]]}, cli::render(&a, "x")]));
+    }
+    let decision = |number: &str, sites: usize| Decision {
+        number: number.into(),
+        title: "x".into(),
+        status: "full",
+        sites,
+        sections: vec![],
+    };
+    for (files_read, decisions) in [
+        (4294967296usize, vec![]),
+        (18446744073709551615, vec![]),
+        (0, vec![decision("0002", 4294967296), decision("0001", 4294967296)]),
+        (0, vec![decision("0002", 1), decision("0001", 1)]),
+        (0, vec![decision("0002", 1), decision("0001", 1), decision("0003", 2), decision("0001", 1)]),
+        (0, vec![decision("0002", 9223372036854775807), decision("0001", 9223372036854775808)]),
+    ] {
+        let mut a = blank();
+        a.files_read = files_read;
+        a.decisions = decisions;
+        println!("{}", json!(["trace", {"files": {}, "ops": [[19, [answer_value(&a), "x"]]]}, cli::render(&a, "x")]));
+    }
+
+    // Finding 4: queries read the caller's current documents. `index` is
+    // `by_number` from when the record was parsed.
+    {
+        let f = Fixture::new(&[("x/a.rs", "LLP 1177 \u{a7}2\n")]);
+        let fresh = plan_record();
+        let index = crate::by_number(&fresh);
+        let mut changed = plan_record();
+        changed.documents[0].title = "changed".into();
+        changed.documents[0].governs[0].text = "y/".into();
+        let mut cleared = plan_record();
+        cleared.documents.clear();
+        let mut added = plan_record();
+        let mut other = added.documents[0].clone();
+        other.number = "2000".into();
+        other.title = "other".into();
+        added.documents.insert(0, other);
+        for rec in [&fresh, &changed, &cleared, &added, &Record::default()] {
+            let docs = crate::documents(&rec.documents);
+            for path in ["x", "y", "x/a.rs"] {
+                f.emit(101, json!([docs, path]), json!(answer::governing(rec, path)));
+            }
+        }
+        // `get` looks the number up in `by_number` as it was parsed, then
+        // indexes the current documents (for `cleared` that panics, in the
+        // adapter as in stock, past K's answer).
+        for (rec, by) in [(&fresh, &index), (&changed, &index), (&added, &index), (&Record::default(), &json!({}))] {
+            let get = rec.get("1177").map(|d| rec.documents.iter().position(|x| std::ptr::eq(x, d)).unwrap());
+            println!("{}", json!(["trace", {"files": {}, "ops": [[100, [by, "1177"]]]}, get]));
+        }
+        for rec in [&fresh, &changed, &added] {
+            let docs = crate::documents(&rec.documents);
+            let files = vec!["x/a.rs".to_string()];
+            let (known, unknown) = answer::decisions(&f.dir, rec, &files);
+            let sites: Vec<_> = unknown.iter().map(|u| json!({"number":u.number,"sites":u.sites})).collect();
+            f.emit(102, json!([docs, index, files]), json!([known, sites]));
+            f.emit(103, json!([docs, index, "x"]), answer_value(&answer::answer(&f.dir, rec, "x")));
+        }
+        for case in ["decisions", "answer"] {
+            let arg = if case == "decisions" { json!([[], index, ["x/a.rs"]]) } else { json!([[], index, "x"]) };
+            f.emit(if case == "decisions" { 102 } else { 103 }, arg, json!({"panic": panic_of(case)}));
+        }
+    }
+
+    // Finding 5: --manifest-path read as a Path (components, its parent),
+    // the targets cache keyed by an equal path, and the error's spelling.
+    {
+        let mut f = Fixture::new(&[
+            ("Cargo.toml", "[workspace]\nmembers=['p']\n"),
+            ("p/Cargo.toml", "[package]\nname='p'\n"),
+            ("p/src/lib.rs", "#[test] fn check(){}\n"),
+        ]);
+        let ws = Workspace::read(&f.dir).unwrap();
+        let first = "cargo test -p p";
+        let before = f.files.clone();
+        assert!(ws.resolve(first).is_ok());
+        f.add("p/src/lib.rs", "");
+        // K's root is `/repo`, which the runner serves from the fixture, so
+        // a path that climbs above the root climbs out of it as in Rust.
+        let dir = f.dir.display().to_string();
+        let shown: Value = match packages(&f.dir, "") {
+            Value::Object(m) => Value::Object(m.into_iter().map(|(k, v)| (k, json!(format!("/repo/{}", v.as_str().unwrap())))).collect()),
+            v => v,
+        };
+        let mut ops = vec![json!([15, "/repo"]), json!([104, first])];
+        let mut answers = vec![shown, json!(null)];
+        for cmd in [
+            "cargo test --manifest-path ./p/Cargo.toml",
+            "cargo test --manifest-path p//Cargo.toml",
+            "cargo test --manifest-path p/./Cargo.toml",
+            "cargo test --manifest-path ./no/Cargo.toml",
+            "cargo test --manifest-path ./no/./x/../Cargo.toml",
+            "cargo test --manifest-path p/",
+            "cargo test --manifest-path p",
+            "cargo test --manifest-path .",
+            "cargo test --manifest-path ./",
+            "cargo test --manifest-path /",
+            "cargo test --manifest-path p/Cargo.toml/.",
+            "cargo test -p p",
+        ] {
+            ops.push(json!([105, cmd, f.files]));
+            answers.push(json!(ws.resolve_piece(cmd).err().map(|e| e.replace(&dir, "/repo"))));
+        }
+        println!("{}", json!(["trace", {"files": before, "ops": ops, "each": true}, answers]));
+    }
+    // Finding 8: a long command; K's storage stays linear in its length.
+    for n in [1usize, 128, 1024, 15000] {
+        let f = Fixture::new(&[
+            ("Cargo.toml", "[workspace]\nmembers=['p']\n"),
+            ("p/Cargo.toml", "[package]\nname='p'\n"),
+            ("p/src/lib.rs", ""),
+        ]);
+        let ws = Workspace::read(&f.dir).unwrap();
+        let cmd = format!("cargo test -p p{}", " z".repeat(n));
+        ws_trace(&f.dir, &f.files, "", &[(104, json!(cmd), json!(ws.resolve(&cmd).err()))]);
+    }
+
+    // Finding 6: targets compare roots as paths; `[bin.x]` is not an array;
+    // automatic targets keep Rust's suffix test, sort by name after the
+    // suffix is gone, and follow symlinks; `#[path]` needs `=` after `path`.
+    let manifest = "[package]\nname='p'\n";
+    let lib = "#[test] fn check(){}\n";
+    for (extra, files) in [
+        ("[[bin]]\nname='q'\npath='./src/lib.rs'\n", vec![]),
+        ("[[bin]]\nname='q'\npath='src//lib.rs'\n", vec![]),
+        ("[[bin]]\nname='q'\npath='src/./lib.rs'\n", vec![]),
+        ("[bin.x]\nname='q'\n", vec![]),
+        ("[[bin]]\nname='/abs/q'\n", vec![]),
+        ("[[test]]\nname='t'\npath='src/lib.rs'\n", vec![]),
+        ("bin=[1, 'q', {name=2}, {name='z'}]\n", vec![("src/bin/z.rs", "#[test] fn zz(){}\n")]),
+        ("", vec![("tests/q.rs", ""), ("tests/q-extra.rs", ""), ("tests/a.b.rs", ""), ("tests/m/main.rs", "#[test] fn in_m(){}\n"), ("tests/m.rs", "#[test] fn in_m_rs(){}\n"), ("tests/n/x.rs", ""), ("tests/z.txt", "")]),
+        ("", vec![("src/bin/q.rs", ""), ("src/bin/q-extra.rs", ""), ("src/bin/q/main.rs", "")]),
+    ] {
+        let mut f = Fixture::new(&[("Cargo.toml", &format!("{manifest}{extra}")), ("src/lib.rs", lib)]);
+        for (name, text) in files {
+            f.add(name, text);
+        }
+        f.targets();
+    }
+    {
+        // T3, T4: an empty directory named `empty.rs`, files whose names
+        // sort differently once `.rs` is gone, and a symlink to a file.
+        let mut f = Fixture::new(&[("Cargo.toml", manifest), ("src/lib.rs", lib)]);
+        fs::create_dir_all(f.dir.join("tests/empty.rs")).unwrap();
+        f.files["tests/empty.rs"] = json!(null);
+        f.targets();
+        f.add("tests/q.rs", "");
+        f.add("tests/q-extra.rs", "");
+        std::os::unix::fs::symlink("../src/lib.rs", f.dir.join("tests/ref.rs")).unwrap();
+        f.files["tests/ref.rs"] = json!(lib);
+        f.files["@links"] = json!({"tests/ref.rs": "src/lib.rs"});
+        f.targets();
+    }
+    for text in [
+        "#[path(bad = \"y.rs\")] mod x;\n",
+        "#[path = \"y.rs\"] mod x;\n",
+        "#[path\u{2003}= \"y.rs\"] mod x;\n",
+        "#[ path=\"y.rs\" ] mod x;\n",
+        "#[path(x=  \"f27\"]\n#[path=\"y.rs\"] mod x;\n",
+        "#[pathx = \"y.rs\"] mod x;\n",
+        "#[path = y.rs] mod x;\n",
+    ] {
+        let f = Fixture::new(&[
+            ("Cargo.toml", manifest),
+            ("src/lib.rs", text),
+            ("src/y.rs", "#[test] fn hit(){}\n"),
+            ("src/x.rs", "#[test] fn plain(){}\n"),
+            ("src/f27", "#[test] fn f27(){}\n"),
+        ]);
+        f.targets();
+    }
+    for attrs in [
+        vec!["path(bad = \"y.rs\")"],
+        vec!["path(x=  \"f27\"", "path=\"fallback\""],
+        vec!["path\u{2003}=\u{3000}\"a\""],
+        vec!["path =\"\""],
+        vec!["  path  =  \"q\"  x"],
+    ] {
+        let attrs: Vec<String> = attrs.into_iter().map(String::from).collect();
+        let answer = crate::stock_discover::oracle_path_attribute(&attrs);
+        println!("{}", json!(["trace", {"files": {}, "ops": [[14, attrs]]}, answer]));
+    }
+
+    // Finding 7: a walk joins with `/` after a path ending in `/`; and a
+    // path that is not UTF-8.
+    {
+        let f = Fixture::new(&[("p/tests/q.rs", ""), ("p/tests/q-extra.rs", ""), ("p/tests/sub/a.rs", "")]);
+        for rel in ["p/tests/", "p/tests", "p//tests", "p/./tests/", "p/tests/sub/"] {
+            f.listing(rel);
+        }
+    }
+    {
+        use std::os::unix::ffi::OsStrExt;
+        for (root, cwd, arg) in [
+            (&b"/r"[..], &b"/r/\xff"[..], "z"),
+            (b"/r", b"/r/\xe2\x82", "z"),
+            (b"/r\xff", b"/r\xff/a", "b"),
+            (b"/r", b"/r/a\xffb/../c", "."),
+        ] {
+            let bytes = |b: &[u8]| match std::str::from_utf8(b) {
+                Ok(s) => json!(s),
+                Err(_) => json!(b),
+            };
+            let answer = tree::relative(Path::new(std::ffi::OsStr::from_bytes(root)), Path::new(std::ffi::OsStr::from_bytes(cwd)), arg);
+            println!("{}", json!([3, [bytes(root), bytes(cwd), arg], answer]));
+        }
     }
 }

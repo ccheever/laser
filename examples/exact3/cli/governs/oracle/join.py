@@ -6,7 +6,7 @@ from pathlib import Path
 
 BASE = ["vendor/base/fields.lsrk", "vendor/base/text.lsrk", "vendor/base/radix.lsrk", "vendor/base/number.lsrk", "vendor/base/toml/reader.lsrk", "vendor/base/toml/position.lsrk", "vendor/base/toml/diagnostic.lsrk", "vendor/base/toml/render.lsrk", "vendor/base/toml/projection.lsrk"]
 DIAG = ["vendor/diag/" + n + ".lsrk" for n in ("types", "text", "pool", "parse", "json", "record")]
-OWN = ["unicode.lsrk", "cite.lsrk", "pool.lsrk", "record.lsrk", "tree.lsrk", "copied.lsrk", "answer.lsrk", "discover.lsrk", "checks.lsrk", "cli.lsrk", "lib.lsrk"]
+OWN = ["unicode.lsrk", "cite.lsrk", "pool.lsrk", "path.lsrk", "record.lsrk", "tree.lsrk", "copied.lsrk", "answer.lsrk", "discover.lsrk", "checks.lsrk", "cli.lsrk", "lib.lsrk"]
 FILES = BASE + DIAG + OWN
 
 def joined(root="."):

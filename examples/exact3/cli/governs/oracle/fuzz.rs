@@ -655,7 +655,11 @@ fn record_to_json(rec: &Record) -> Value {
             })
         })
         .collect();
-    json!({"documents": docs, "problems": probs})
+    // `index` is the private `by_number`: for a record just parsed, each
+    // document's number and its place (Record::parse inserts, then pushes).
+    let index: serde_json::Map<String, Value> =
+        rec.documents.iter().enumerate().map(|(i, d)| (d.number.clone(), json!(i))).collect();
+    json!({"documents": docs, "problems": probs, "index": index})
 }
 
 fn fuzz_record(total: usize, threads: usize) -> usize {

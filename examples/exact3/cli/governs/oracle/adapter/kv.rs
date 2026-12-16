@@ -88,14 +88,29 @@ impl ToK for bool {
         Value::Bool(*self)
     }
 }
+// A path is a string, or the bytes of one that is not UTF-8 (Unix).
 impl FromK for std::path::PathBuf {
     fn from_k(v: Value) -> Self {
-        String::from_k(v).into()
+        use std::os::unix::ffi::OsStringExt;
+        match v {
+            Value::Array(_) => std::ffi::OsString::from_vec(Vec::<u8>::from_k(v)).into(),
+            v => String::from_k(v).into(),
+        }
+    }
+}
+impl FromK for u8 {
+    fn from_k(v: Value) -> Self {
+        v.as_u64().and_then(|n| u8::try_from(n).ok()).unwrap_or_else(|| panic!("K reply: expected a byte, got {v}"))
     }
 }
 impl ToK for Path {
     fn to_k(&self) -> Value {
-        Value::String(self.to_str().expect("a UTF-8 path").to_owned())
+        crate::host::os_value(self.as_os_str())
+    }
+}
+impl ToK for std::path::PathBuf {
+    fn to_k(&self) -> Value {
+        self.as_path().to_k()
     }
 }
 impl<T: FromK> FromK for Option<T> {

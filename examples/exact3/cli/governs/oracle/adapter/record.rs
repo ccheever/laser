@@ -1,6 +1,5 @@
-use crate::host::{self, Session};
+use crate::host;
 use serde_json::json;
-use std::cell::RefCell;
 use std::path::Path;
 
 impl Status {
@@ -23,36 +22,41 @@ pub fn is_number(s: &str) -> bool {
     host::gv_is_number(s.as_bytes()).unwrap()
 }
 
+// As stock: the public documents and problems, and the private
+// `by_number` K computed when it read them. Every query sends K the
+// caller's current documents; nothing of K's is kept between calls.
 #[derive(Debug, Default)]
 pub struct Record {
     pub documents: Vec<Document>,
     pub problems: Vec<Problem>,
-    pub(crate) session: RefCell<Session>,
+    by_number: std::collections::BTreeMap<String, usize>,
 }
 impl Record {
     fn load(root: &Path, op: u32, input: serde_json::Value) -> std::io::Result<Self> {
-        let mut host = Session::default();
-        let mut data = host.call(root, op, input);
-        if let Some(msg) = data.as_str() {
-            return Err(std::io::Error::other(msg.to_owned()));
+        let mut session = host::Session::default();
+        let mut data = session.call(root, op, input);
+        if !data.is_object() {
+            // K stopped on a failed read and names it; the error is the one
+            // the host's request returned, kind and all.
+            return Err(session.error(data));
         }
         Ok(Record {
             documents: crate::host::field(&mut data, "documents"),
             problems: crate::host::field(&mut data, "problems"),
-            session: RefCell::new(host),
+            by_number: crate::host::field(&mut data, "index"),
         })
     }
     pub fn read(root: &Path) -> std::io::Result<Self> {
         Self::load(root, 2, json!(null))
     }
     pub fn parse(files: &[(String, String)]) -> Self {
-        Self::load(Path::new(""), 1, json!(files)).unwrap()
+        Self::load(Path::new(""), 1, files.to_k()).unwrap()
     }
     pub fn get(&self, number: &str) -> Option<&Document> {
-        let i = self
-            .session
-            .borrow_mut()
-            .call(Path::new(""), 100, json!(number));
-        self.documents.get(i.as_u64()? as usize)
+        let i: Option<usize> = FromK::from_k(host::call(Path::new(""), 100, json!([self.index(), number])));
+        i.map(|i| &self.documents[i])
+    }
+    pub(crate) fn index(&self) -> serde_json::Value {
+        serde_json::Value::Object(self.by_number.iter().map(|(k, v)| (k.clone(), v.to_k())).collect())
     }
 }

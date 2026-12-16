@@ -401,7 +401,50 @@ fn gv_finish_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], rec:
 		let wrote344=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: false, files:)
 		let wrote345=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: true, files:)
 		doc=gv_next(t:, n: doc)
+	// Rust's private `by_number`: each number and its place in `documents`
+	// when the record was read. `get` and `decisions` look a number up here
+	// and then index the caller's current documents.
+	let index=gv_field(edit p:, edit t:, edit b:, n: rec, key: b"index", kind: 4, val: 0)
+	doc=gv_first(t:, n: docs)
+	var at: u64=0
+	while doc!=0 and p.err==0:
+		let wrote350=dg_add(edit p:, edit t:, parent: index, key: t[doc+2], kind: 2, val: at)
+		at+=1
+		doc=gv_next(t:, n: doc)
 	return rec
+
+// Documents the caller holds, as the adapter copies them from the public
+// `Record`: give each the words K's own documents carry (number, patterns).
+fn gv_adopt(edit t: Slice[u64], b: Slice[u8], docs: u32) -> bool:
+	facets no_gc, fuel
+	var doc=gv_first(t:, n: docs)
+	while doc!=0:
+		let pats=gv_get(t:, b:, n: doc, key: b"governs")
+		t[doc+2]=gv_text(t:, b:, n: doc, key: b"number")
+		t[doc+8]=as_u64(pats)
+		var q=gv_first(t:, n: pats)
+		while q!=0:
+			t[q+2]=gv_text(t:, b:, n: q, key: b"text")
+			q=gv_next(t:, n: q)
+		doc=gv_next(t:, n: doc)
+	return true
+
+// `record.get(number)`: the document `by_number` names, in the current
+// documents; zero when the number is not there. Rust indexes the vector, so
+// an index past its end panics: K keeps that panic's text in word 19.
+fn gv_doc_at(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32, index: u32, num: u64) -> u32:
+	facets no_gc, fuel
+	let entry=gv_keyed(t:, b:, parent: index, key: num)
+	if entry==0: return 0
+	let at=t[entry+2]
+	var i=gv_first(t:, n: docs)
+	var n: u64=0
+	while i!=0:
+		if n==at: return i
+		n+=1
+		i=gv_next(t:, n: i)
+	if t[19]==0: t[19]=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"index out of bounds: the len is "), z: gv_dec64(edit p:, edit b:, n:)), z: gv_str(edit p:, edit b:, v: b" but the index is ")), z: gv_dec64(edit p:, edit b:, n: at))
+	return 0
 
 fn gv_read_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel

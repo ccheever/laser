@@ -6,7 +6,7 @@ pub fn render(a: &Answer, asked: &str) -> String {
     FromK::from_k(host::call(Path::new(""), 19, json!([a.to_k(), asked])))
 }
 pub fn run(request: &Request) -> Outcome {
-    let mut v = host::call(Path::new(""), 20, json!([request.cwd, request.target]));
+    let mut v = host::call(Path::new(""), 20, json!([request.cwd.to_k(), request.target]));
     Outcome {
         result: v["result"].take(),
         text: host::field(&mut v, "text"),

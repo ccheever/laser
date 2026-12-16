@@ -71,13 +71,14 @@ fn gv_governing(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u3
 	let wrote67=gv_rank(edit t:, list: found)
 	return found
 
-fn gv_citation(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32, known: u32, unknown: u32, file: u64, s: Slice[u8], start: u32, stop: u32, after: u32) -> bool:
+fn gv_citation(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32, index: u32, known: u32, unknown: u32, file: u64, s: Slice[u8], start: u32, stop: u32, after: u32) -> bool:
 	facets no_gc, fuel
 	let rest=s.tail(start)
 	let num=gv_str(edit p:, edit b:, v: rest.take(stop-start))
 	var d=gv_lookup(t:, b:, docs: known, num:)
 	if d==0:
-		let doc=gv_lookup(t:, b:, docs:, num:)
+		let doc=gv_doc_at(edit p:, edit t:, edit b:, docs:, index:, num:)
+		if t[19]!=0: return false
 		if doc==0:
 			if gv_starts(b:, a: file, x: b"vendor/"): return true
 			var u=gv_lookup(t:, b:, docs: unknown, num:)
@@ -109,11 +110,11 @@ fn gv_citation(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32
 		if not gv_contains(t:, b:, n: list, a: section): let wrote104=gv_node(edit p:, edit t:, parent: list, kind: 1, val: section)
 	return true
 
-fn gv_scan_file(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32, known: u32, unknown: u32, file: u64, s: Slice[u8]) -> bool:
+fn gv_scan_file(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32, index: u32, known: u32, unknown: u32, file: u64, s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if not dg_utf(s:): return false
 	var i: u32=0
-	while i<s.len and p.err==0:
+	while i<s.len and p.err==0 and t[19]==0:
 		if s[i]!=76 or not dg_at(s:, i:, v: b"LLP "):
 			i+=1
 			continue
@@ -125,26 +126,39 @@ fn gv_scan_file(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u3
 			let stop=gv_number_end(s:, i: start)
 			if stop==start: break
 			i=gv_section(s:, end: stop)
-			let wrote122=gv_citation(edit p:, edit t:, edit b:, docs:, known:, unknown:, file:, s:, start:, stop:, after: i)
+			let wrote122=gv_citation(edit p:, edit t:, edit b:, docs:, index:, known:, unknown:, file:, s:, start:, stop:, after: i)
 			if dg_at(s:, i:, v: b", "): start=i+2
 			else if dg_at(s:, i:, v: b" and "): start=i+5
 			else if dg_at(s:, i:, v: b" or "): start=i+4
 			else: break
 	return true
 
+// Words 12 and 13 of the frame hold the documents and `by_number`: from the
+// caller's arguments `[documents, index, files]`, or set by gv_answer.
 fn gv_decisions(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if stage==0:
+		var files=gv_arg(t:, f:)
+		if t[f+12]==0:
+			let docs=gv_first(t:, n: files)
+			let wrote129=gv_adopt(edit t:, b:, docs:)
+			t[f+12]=as_u64(docs)
+			t[f+13]=as_u64(gv_next(t:, n: docs))
+			files=gv_next(t:, n: gv_next(t:, n: docs))
 		let pair=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
 		let wrote132=gv_node(edit p:, edit t:, parent: pair, kind: 3, val: 0)
 		let wrote133=gv_node(edit p:, edit t:, parent: pair, kind: 3, val: 0)
 		t[f+8]=as_u64(pair)
-		t[f+9]=as_u64(gv_first(t:, n: gv_arg(t:, f:)))
+		t[f+9]=as_u64(gv_first(t:, n: files))
 	let pair=as_u32(t[f+8])
 	let known=gv_first(t:, n: pair)
 	let unknown=gv_next(t:, n: known)
 	if stage==1 and rc==0:
-		let wrote140=gv_scan_file(edit p:, edit t:, edit b:, docs: gv_get(t:, b:, n: as_u32(t[14]), key: b"documents"), known:, unknown:, file: t[f+10], s:)
+		let wrote140=gv_scan_file(edit p:, edit t:, edit b:, docs: as_u32(t[f+12]), index: as_u32(t[f+13]), known:, unknown:, file: t[f+10], s:)
+	if t[19]!=0:
+		let obj=gv_node(edit p:, edit t:, parent: 0, kind: 4, val: 0)
+		let wrote143=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"panic", a: t[19])
+		return gv_done(edit t:, f:, result: obj)
 	let i=as_u32(t[f+9])
 	if i!=0:
 		t[f+9]=as_u64(gv_next(t:, n: i))
@@ -196,8 +210,16 @@ fn gv_call(edit p: DgState, edit t: Slice[u64], f: u32, stage: u32, op: u32, pat
 	let wrote186=gv_push(edit p:, edit t:, op:, path:, arg: input)
 	return 0
 
+// From the caller, `[documents, index, path]`; from gv_run, words 12 and 13
+// already hold its own record's documents and index.
 fn gv_answer(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32) -> u32:
 	facets no_gc, fuel
+	if stage==0 and t[f+12]==0:
+		let docs=gv_first(t:, n: gv_arg(t:, f:))
+		let wrote190=gv_adopt(edit t:, b:, docs:)
+		t[f+12]=as_u64(docs)
+		t[f+13]=as_u64(gv_next(t:, n: docs))
+		t[f+2]=t[gv_next(t:, n: gv_next(t:, n: docs))+2]
 	let path=t[f+2]
 	if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 3, path:)
 	if stage==1:
@@ -212,9 +234,14 @@ fn gv_answer(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, sta
 		let files=gv_get(t:, b:, n: z, key: b"files")
 		let wrote202=gv_field(edit p:, edit t:, edit b:, n: a, key: b"files_read", kind: 2, val: as_u64(gv_count(t:, n: files)))
 		let wrote203=gv_put(edit p:, edit t:, edit b:, n: a, key: b"files_from", a: gv_val(t:, b:, n: z, key: b"source"))
-		let wrote204=gv_governing(edit p:, edit t:, edit b:, docs: gv_get(t:, b:, n: as_u32(t[14]), key: b"documents"), path:, parent: a)
-		return gv_call(edit p:, edit t:, f:, stage: 3, op: 102, path: 0, input: files)
+		let wrote204=gv_governing(edit p:, edit t:, edit b:, docs: as_u32(t[f+12]), path:, parent: a)
+		let called=gv_call(edit p:, edit t:, f:, stage: 3, op: 102, path: 0, input: files)
+		let next=as_u32(t[9])
+		t[next+12]=t[f+12]
+		t[next+13]=t[f+13]
+		return called
 	if stage==3:
+		if t[z]==4: return gv_done(edit t:, f:, result: z)
 		let wrote207=gv_copy_tree(edit p:, edit t:, src: gv_first(t:, n: z), parent: a, key: gv_str(edit p:, edit b:, v: b"decisions"))
 		t[a+7]=as_u64(gv_next(t:, n: gv_first(t:, n: z)))
 		return gv_call(edit p:, edit t:, f:, stage: 4, op: 9, path: 0, input: 0)

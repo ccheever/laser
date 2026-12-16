@@ -2,8 +2,9 @@
 
 Builds oracle/fuzz.rs against the cargo-built exact-governs and the joined K
 static library, then runs every entry point on COUNT seeded inputs (one
-million by default). Two Rust items the comparison needs are private:
-`discover::lex`, `discover::path_attribute` and `tree::Ignore::skips`. For them the pinned file is
+million by default). Rust items the comparisons need are private:
+`discover::lex`, `discover::path_attribute`, `tree::Ignore::skips` and the
+package map of `checks::Workspace`. For them the pinned file is
 compiled as a module of the fuzzer, unchanged, with one accessor appended;
 `private()` checks that each module starts with the pinned file byte for byte.
 """
@@ -33,6 +34,12 @@ pub fn oracle_lex(text: &str) -> Vec<(u32, String)> {
 // Appended by oracle/fuzz.py: the private `#[path]` reader.
 pub fn oracle_path_attribute(attrs: &[String]) -> Option<String> {
     path_attribute(attrs)
+}
+''',
+    "checks": '''
+// Appended by oracle/fuzz.py: the private package map Workspace::read builds.
+pub fn oracle_packages(root: &Path) -> Result<Vec<(String, PathBuf)>, String> {
+    Workspace::read(root).map(|w| w.packages.into_iter().collect())
 }
 ''',
     "tree": '''
