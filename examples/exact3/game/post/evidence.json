@@ -9,9 +9,9 @@
       "laser build post.lsrk --lean --release --emit-abi abi --static-lib libgp.a",
       "laser build post.lsrk --lean --release --target=wasm32 -o post.wasm"
     ],
-    "functions": 1,
-    "approved": 0,
-    "residual": 0
+    "functions": 164,
+    "approved": 487,
+    "residual": 151
   },
   "rung2": {
     "commands": [
@@ -20,9 +20,13 @@
       "laser test bad.lsrk --json"
     ],
     "cases": {
+      "values": 24,
+      "agx": 273,
+      "steps": 51,
+      "preset": 24,
       "tone": 76
     },
-    "tests": 1,
+    "tests": 8,
     "mutant_failures": 1
   }
 }

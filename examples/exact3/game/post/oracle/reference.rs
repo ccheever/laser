@@ -1,9 +1,13 @@
+mod values;
+mod more;
 use exact_game_post::*;
 fn bits(x: f32) -> u32 {
     if x.is_nan() { f32::NAN.to_bits() } else { x.to_bits() }
 }
 
 fn main() {
+    values::values();
+    more::more();
     let mut inputs = vec![0., 0.5, 1., -1., -0., -0.01, 4., f32::MAX,
                           f32::INFINITY, f32::NEG_INFINITY, f32::NAN, f32::from_bits(1)];
     let mut seed = 901u32;
