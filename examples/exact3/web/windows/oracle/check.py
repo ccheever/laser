@@ -166,6 +166,20 @@ if mode=='bench': sys.exit()
 runtime()
 from card_program import compare as compare_cards
 compare_cards(run,work,stage)
+# Run the linked suites against the library built above. Keep their raw
+# results even if the separate source replay or archive verification fails.
+out=Path('evidence.json')
+def publish():
+    out.write_text(json.dumps(log,indent=2)+'\n')
+publish()
+if mode=='check':
+    from integrate import integrate
+    try:
+        integrate(work,log['rung3'],full=True)
+        from gate import assess
+        ok=assess(log['rung3'],log['stock'])
+    finally:
+        publish()
 body=assemble()+tests(stage)
 replay(body)
 from bypass import check as check_bypass
@@ -180,17 +194,6 @@ controls()
 assert not misses(stage['plan_calls'],REACH|{'margin_part','margin_default','reach_enabled'})
 from mutation_report import verify
 stage['kmutate_archive']=verify()
-out=Path('evidence.json')
-def publish():
-    out.write_text(json.dumps(log,indent=2)+'\n')
 publish()
-if mode=='check':
-    from integrate import integrate
-    try:
-        integrate(work,log['rung3'],full=True)
-        from gate import assess
-        ok=assess(log['rung3'],log['stock'])
-    finally:
-        publish()
-    if not ok:
-        raise SystemExit('integration failures '+str(log['rung3']['regressions']))
+if mode=='check' and not ok:
+    raise SystemExit('integration failures '+str(log['rung3']['regressions']))
