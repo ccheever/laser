@@ -147,3 +147,32 @@ promise dispatch remain outside this claim.
 A separate repeat ran the built retirement example in 32 fresh
 processes to vary HashMap initialization. Each run reported `540 32`.
 These repetitions do not increase the count of distinct cases.
+
+### Outbound decisions
+
+The producer selects text, binary, close or drop. The in-memory
+reference uses the two handlers extracted from serve_js.rs with
+visibility widened for the probe. Both arms use the same original
+Ibex conversions. In the adapted library the existing K helper
+adapter also runs. Coercion precedes borrowing the socket map because
+it can reenter JS. An atomic load observes the byte charge. The
+original check uses saturating addition, then a separate wrapping
+atomic add. There is no compare and exchange here. With an unlimited
+socket, a charge of usize::MAX minus one plus three becomes one.
+Disconnecting a receiver leaves the accepted charge live.
+
+I recorded the stock channel responses before writing the K decision.
+Sixteen sends include missing handles, empty payloads, typed bytes,
+multibyte text, undefined, exact limits and overflow. Fourteen close
+calls include missing and nonfinite codes, fractional boundaries,
+absent senders and reasons containing a NUL. The check compares
+bytes, frame type or code, the JS return and the counter for all 30.
+The closed receiver cannot reveal a delivered action. The 29 other
+calls provide the committed K vectors. The stock probe regenerates
+those vectors independently of K on each full run.
+
+The first sample reported `36 seeded, 32 refused, 0 timed out, 4 SURVIVED`.
+Changing any zero-valued loan index to one was invisible on the
+channel. A private record test checks owner, token, bytes and reason.
+The second pass sampled 40 of 43 possible faults. All 40 failed
+the fast replay and none timed out. No other K file changed.

@@ -87,6 +87,12 @@ user code or delivering the next event. A missing server can still
 have pending requests. Never discard an empty binary payload merely
 because its byte charge is zero. See EXPORTS.md and serve/README.md.
 
+The net send and close handlers now import TuiWsOutboundRow from
+ws_outbound.lsrk through serve/outbound.lsrk. Finish any JS coercion
+before borrowing the socket map. Use tui_serve_outbound for the
+producer decision. The runtime still owns the queue receiver and
+its byte release. No change to a shared layout is required.
+
 ## Surface and wire integration
 
 The lead took surface after checking origin for another writer. No group

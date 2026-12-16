@@ -46,9 +46,9 @@ against the shared provider. The latter appends NumAction. In scratch,
 give the group's private walk, debug and kind functions distinct names
 to preserve the exported controller ABI. Include the 13 storage cases
 in the joint test. The five further probes run separately. Add the serve
-controllers from oracle/serve_units.py and stage their five sibling files
+controllers from oracle/serve_units.py and stage their six sibling files
 before building the joined archive. Use the same entry for the three K
-arms and Wasm, including the eight additional serve cases.
+arms and Wasm, including the ten additional serve cases.
 The joined library supplies the runtime bindings to the scratch package. Never edit a vendored type or reproduce it locally.
 Private implementation records stay with their owning module.
 
@@ -120,7 +120,10 @@ unknown. Do not retry an already published effect.
   budget and latest binary slot. Return charges on consumption, failure,
   replacement and close. The default profile uses tui_serve_stub and
   tui_serve_stub_text. The net profile supplies a locked slot and atomic
-  completions to tui_serve_credit. Apply a complete tui_serve_retire
+  completions to tui_serve_credit. Use tui_serve_outbound to decide
+  outbound sends and closes. Charge accepted data before enqueue.
+  A disconnected receiver leaves that charge in place, as in Rust.
+  Apply a complete tui_serve_retire
   plan in order before dispatching any further JS work.
 * **kernel** (1,648). tui_kernel_stage consumes IBC and fills TuiKernelStage.
   tui_raster takes a kernel handle, terminal parameters and byte loans.
