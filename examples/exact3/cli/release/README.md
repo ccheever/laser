@@ -218,3 +218,19 @@ directory reader releases the incoming path. The policy retains
 filesystem authority. K owns the names after the listing ends.
 Each walk uses its own buffers. The current ABI has a u32 limit
 on the combined path bytes.
+
+## Release lane interface
+
+The table above covers all ten public functions. The inherited private
+xcli_release_step selects update actions only. The new iOS boundary
+xcli_ios drives build_ios after xcli_build admits the host and profile.
+K owns request order, refusal precedence, destination selection and the
+result packet. The host holds the borrowed SDK, development metadata,
+classification, resolved pack and product until the last call. Apple
+stamp owns its classification and publication. A retry on a short loan
+keeps the same completion. No signing or publication runs twice.
+
+At handoff the oracle had 4,863 lines of Rust, Python and JS outside
+adapter/ and 1,426 lines of Rust adapters. These are scaffolding.
+Run from this directory with RUST_TREE set to the pinned workspace and
+the compiler and scratch variables described in PORTING.md.
