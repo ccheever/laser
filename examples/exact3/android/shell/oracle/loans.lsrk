@@ -216,3 +216,12 @@ pub fn test_ash_shutdown() -> bool:
 	for step in 0..<4:
 		if ash_close(step:, retain: false)!=step+1 or ash_close(step:, retain: true)!=step+1: return false
 	return ash_close(step: 4, retain: true)==5 and ash_close(step: 4, retain: false)==0
+
+pub fn test_ash_retries() -> bool:
+	if ash_retry(tried: 0, budget: 0)!=0: return false
+	if ash_retry(tried: 1, budget: 0)!=0: return false
+	if ash_retry(tried: 0, budget: 2)!=1: return false
+	if ash_retry(tried: 1, budget: 2)!=2: return false
+	if ash_retry(tried: 2, budget: 2)!=0: return false
+	if ash_retry(tried: 0xfffffffffffffffe, budget: 0xffffffffffffffff)!=0xffffffffffffffff: return false
+	return ash_retry(tried: 0xffffffffffffffff, budget: 0xffffffffffffffff)==0
