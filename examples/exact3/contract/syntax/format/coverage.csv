@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/syntax/src/fmt.rs,1220,src,untouched,0,,Interface only
 contract/syntax/src/fmt_slate.rs,1271,src,untouched,0,,Interface only
-contract/syntax/src/fmt_slate/origin.rs,96,src,untouched,0,,Interface only
+contract/syntax/src/fmt_slate/origin.rs,96,src,partial,2,format/origin.lsrk,Single map projection only. Replay of conversion pending
 contract/syntax/tests/it/fmt.rs,822,test,untouched,0,,Rust oracle
