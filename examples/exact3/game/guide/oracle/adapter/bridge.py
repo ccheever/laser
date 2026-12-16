@@ -83,6 +83,67 @@ def adapt(source,dst,replace):
     1=>format!("guide source has no end for '{section}' example"),
     _=>format!("guide example '{section}' differs from its compiled source")
     })''')
+    s=replace(s,'pub fn bindings()', '''let mut bindings=Bindings::new();
+    let mut names=[[0;9];4];
+    let keys: Vec<&str>=names.iter_mut().enumerate().map(|(i,key)|{
+        let len=k::guide_binding(i as u32,key).unwrap() as usize;
+        std::str::from_utf8(&key[..len]).unwrap()
+    }).collect();
+    let axis=AxisConfig::new(0.0,1.0).unwrap();
+    bindings.bind_composite(Player(0),keys[0],Composite::wasd(),axis).unwrap();
+    for key in &keys[2..]{bindings.bind_action(Player(0),keys[1],key).unwrap();}
+    bindings.validate().unwrap();
+    bindings''')
+    s=replace(s,'pub fn shape_examples()', '''std::array::from_fn(|i|{
+        let mut p=[0.;4]; let white=[255;4];
+        match k::guide_shape(i as u32,&mut p).unwrap(){
+            1=>DrawShape::circle(p[0],white),
+            2=>DrawShape::ring(p[0],p[1],white),
+            3=>DrawShape::arc(p[0],p[1],p[2],p[3],white),
+            4=>DrawShape::rounded_box(Vec2::splat(p[0]),p[1],white),
+            5=>DrawShape::line(Vec2::new(p[0],p[1]),p[2],white),
+            6=>DrawShape::capsule(Vec2::new(p[0],p[1]),p[2],white),
+            _=>unreachable!()
+        }
+    })''')
+    s=s.replace('let view_flags=', 'let mut cam=[0.;6];assert!(k::guide_camera(&mut cam).unwrap());let view_flags=')
+    for prev,new in [('Lens::orthographic(6.0)','Lens::orthographic(cam[0])'),('offset(Vec3::new(0.0, 0.0, 10.0))','offset(Vec3::new(0.,0.,cam[1]))'),('dead_zone(Vec2::splat(0.15))','dead_zone(Vec2::splat(cam[2]))'),('half_life(4.0)','half_life(cam[3])'),('Place(at(-2.7, 1.5))','Place(at(cam[4],cam[5]))')]:
+        s=s.replace(prev,new)
+    s=s.replace('ConditionValue::new(ticks == 6,','ConditionValue::new(k::guide_condition(ticks).unwrap(),')
+    start=s.index('    let nudge = data::encode',s.index('pub fn scenario()'))
+    end=s.index('    #[cfg(debug_assertions)]',start)
+    s=s[:start]+'''    let mut scenario=Scenario::new("the guide game ticks",start);
+    for i in 0.. {
+        scenario=match k::guide_steps(1,i).unwrap() as u8 {
+            b'C'=>scenario.step(Step::press(Player(0),"chime")),
+            b'P'=>scenario.step(Step::pointer(Player(0),0,PointerPhase::Down,[120.,80.])),
+            b'N'=>scenario.step(Step::message(Player(0),"guide.nudge",data::encode(&0.5f32))),
+            b'A'=>scenario.step(Step::advance(1)),
+            b'X'=>scenario.expect(Expect::cue("guide.chime",None,1,JournalRange::SinceTicks(4))),
+            b'Y'=>scenario.expect(Expect::message("score",1,JournalRange::SinceTicks(4))),
+            b'R'=>scenario.step(Step::release(Player(0),"chime")),
+            b'S'=>scenario.step(Step::save_load()),
+            b'B'=>scenario.step(Step::rollback(1)),
+            b'F'=>scenario.step(Step::record_replay()),
+            b'W'=>scenario.expect(Expect::world(Condition::new("six ticks",ticked))),
+            b'E'=>scenario.expect(Expect::budget(Budget{kind:BudgetKind::RowsWritten,at_most:32})),
+            0=>break,
+            _=>unreachable!()
+        }
+    }
+''' + s[end:]
+    a=s.index('    present.each::<Actor>')
+    b=s.index('    tile_picture(read, present);',a)
+    body=s[a:b].strip()+'\n    tile_picture(read, present);'
+    sections=[body.index(token) for token in ['present.each::<Actor>', 'present.each::<Dot>', 'present.global(', 'tile_picture(read, present);']]+[len(body)]
+    calls=[body[i:j] for i,j in zip(sections,sections[1:])]
+    s=s[:a]+'''    for i in 0.. {
+        match k::guide_steps(2,i).unwrap() as u8 {
+''' + ''.join("            b'"+op+"'=>{"+call+"},\n" for op,call in zip('ADGT',calls))+'''            0=>break,_=>unreachable!()
+        }
+    }'''+s[b+len('    tile_picture(read, present);'):]
+    s=s.replace('let work = sim.counters();','let work = sim.counters();assert!(k::guide_dense(work.guards_made() as u64,work.mark_passes() as u64).unwrap());')
+    assert s[s.index('mod tests {'):]=='mod tests {'+(dst/'lib.rs').read_text().split('mod tests {',1)[1]
     (dst/'bridge.rs').write_text(s)
     s=(dst/'physics.rs').read_text()
     fields='max_entity_slots max_bodies max_colliders max_active_pairs max_manifolds max_touching_pairs max_constraint_rows max_impacts max_scratch_bytes max_map_row_slots'.split()

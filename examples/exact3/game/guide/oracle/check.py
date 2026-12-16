@@ -119,6 +119,8 @@ def save():
 save()
 if mode not in ('cached','record'):
     print(run('python3','oracle/adapter/run.py',art))
+    evidence['doctests']=int(run('python3','oracle/adapter/docs.py',art))
+    assert evidence['doctests']==8
     evidence['adapter_bypass']='refused'
     evidence['integration']=json.loads((out/'integrated.json').read_text())
     save()

@@ -40,3 +40,20 @@ The mutation that made the renderer request loop unconditional passed the
 initial suite. test_guide_order now checks the two requests and the final
 zero explicitly. The original source budget tests read only the Rust tree.
 They are host checks and carry no K behavior on their own.
+
+## Extended adapter
+
+The scenario sequence now drives the actual builder, including cue and
+message assertions before release, and the rollback, replay and budget
+checks. K schedules Actor, Dot, global counter and tile publication, and
+provides camera, input binding and shape parameters. The staged guide
+asserts equality of the original test module before compiling it. A
+first link during another Cargo build reported that exact_gpu_metal
+was unavailable in rlib format. Retrying with the completed file fixed it.
+The presentation loop deletion survived a sampled mutation after these
+additions. test_guide_present_order exercises every tag and the stop.
+
+The seven-pair median for 20,000 checks was 410,813,666 ns and 2,720,000
+allocated bytes in Rust, 21,193,792 ns and zero allocated bytes in K.
+Formatting the diagnostic is additional Rust work. Treat this as a
+baseline for returning a status, without a speedup claim.

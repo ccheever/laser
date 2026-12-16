@@ -27,7 +27,8 @@
     "cargo test --offline --locked --no-fail-fast -p exact-game-guide -p exact-game-sky -p exact-game-web-sounding -p exact-game-save-check -p exact-game-native-sound -p exact-game-storm --message-format=json",
     "./check.sh bench",
     "python3 oracle/page.py $OUT/packages.jsonl",
-    "kmutate schema.lsrk --root . --max 1 --seed 709 --run 'python3 oracle/page.py test' --timeout 1800"
+    "kmutate schema.lsrk --root . --max 1 --seed 709 --run 'python3 oracle/page.py test' --timeout 1800",
+    "python3 oracle/sidecars.py"
   ],
   "wasm": "sounding one native-ABI call in WebAssembly passed",
   "replay": {
@@ -46,7 +47,9 @@
   },
   "refused": [
     "i*37 => i*36",
-    "t==300 => t==301"
+    "t==300 => t==301",
+    "name:b\"master\" => name:b\"mastfr\"",
+    "dst.len<2746 => dst.len<=2746"
   ],
   "integration": {
     "web/sounding/alloc.rs": 4,

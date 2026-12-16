@@ -110,7 +110,7 @@ if P('oracle/grammar.rs').is_file():
     evidence['generated_cases']=int(run('python3','oracle/grammar.py',art))
     assert evidence['generated_cases']==1000000
 evidence['page']=json.loads(run('python3','oracle/page.py',art))
-evidence['refused']=[]
+evidence['refused']=json.loads(run('python3','oracle/sidecars.py'))
 for pair in P('oracle/faults').read_text().splitlines():
     before,after=pair.split(' => ')
     assert before in src
