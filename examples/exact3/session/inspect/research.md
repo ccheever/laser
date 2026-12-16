@@ -45,3 +45,27 @@ maps public names and projects typed JSON. The host Debug table and
 private scalar encoder come from session/host and base respectively.
 Only HOST_HEX is taken from host/launch. The joined root requires the same
 inline base closure as waits.
+
+## Baseline
+
+On the original parsing slice the nine alternating 450,000-call samples
+in bench.json had median wall times of 21,158,917 ns in Rust and 109,321,416
+ns in K. Each process peaked at 1,720,320 bytes resident in the separate
+memory run. The wrapper validates UTF-8 and both axes in both arms. Rust
+builds an owned filename during lookup and returns its length. K checks
+the prefix in place. This excludes the later caller's allocation of the
+filename. The machine was heavily shared and timing spread was large.
+These are baseline observations only. They do not establish parity or
+an integrated latency.
+
+## Testing boundaries
+
+The Rust harness compiles unchanged private items and closures with the
+actual Cargo request, host, Studio and style types. It links the stock
+session library. For positions the smaller executable uses the declaration
+without serde attributes to keep benchmark builds separate. The renderer
+tests exact-size and one-byte-short buffers for each nonempty response.
+The seeds in the main check must yield failed tests. A compilation error
+alone cannot satisfy those seeds. Separate fault injection omits each
+of seven generated calls and tests the unchanged output comparisons.
+The Wasm mutation sampler exercises the same test functions.

@@ -60,3 +60,25 @@ def linked(run,tree,dest,report,mode):
     count=int(run("./vectors","fuzz"))
     assert count>=1000000
     report["generated_targets"]=count
+    bypass(run,dest,args,report)
+
+
+def bypass(run,dest,args,report):
+    # Withhold a different generated binding on each run. Reject a missed
+    # call through the unchanged equality assertions, even for empty outputs.
+    names=["ses_lookup","ses_provenance","ses_select","ses_inspect_describe",
+           "ses_inspect_studio","ses_style_read","ses_inspect_located"]
+    code=(dest/"inspect.rs").read_text()
+    for name in names:
+        anchor="pub fn "+name+"("
+        assert code.count(anchor)==1
+        i=code.index("{",code.index(anchor))+1
+        code=code[:i]+f'\nif std::env::args().nth(1).as_deref()==Some("{name}") {{ return Ok(Default::default()); }}\n'+code[i:]
+    (dest/"missing.rs").write_text(code)
+    source=(dest/"vectors.rs").read_text().replace('include!("inspect.rs")','include!("missing.rs")')
+    (dest/"bypass.rs").write_text(source)
+    run(*["bypass.rs" if x=="vectors.rs" else x for x in args])
+    assert run("./bypass")==Path("oracle/vectors.jsonl").read_text()
+    for name in names:
+        run("./bypass",name,negative=True)
+    report["missing_bindings_refused"]=names

@@ -232,6 +232,23 @@ fn selections() {
             source_revision: "rev".into(),
             presented_revision: u64::MAX,
         });
+        let mut dst = [0; 512];
+        let n = ffi::ses_inspect_describe(
+            0,
+            0,
+            node.unwrap_or_default(),
+            id.is_some(),
+            id.unwrap_or_default().as_bytes(),
+            b"a",
+            10,
+            12,
+            b"rev",
+            b"",
+            u64::MAX,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(&dst[..n as usize], describe(&s).as_bytes());
         println!(
             "{}",
             json!([
@@ -255,6 +272,18 @@ fn selections() {
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("fuzz") {
         return fuzz();
+    }
+    for s in ["a:1:2", "x:4"] {
+        let p = ffi::ses_lookup(s.as_bytes()).unwrap();
+        let r = position(s).unwrap();
+        assert_eq!(
+            (p.file, p.line, p.col),
+            (r.file.len() as u32, r.line, r.col.unwrap_or(0))
+        );
+        assert_eq!(
+            ffi::ses_provenance(s.as_bytes()).unwrap().kind == 2,
+            r.col.is_some()
+        );
     }
     selections();
     studio_cases();
@@ -325,6 +354,22 @@ fn studio_cases() {
                 }
                 Err(e) => (8, 0, 0, 0, 0, 0, e.message),
             };
+            let k = ffi::ses_inspect_studio(
+                verb.as_bytes(),
+                action.as_bytes(),
+                id,
+                has_text,
+                id,
+                has_text,
+                8,
+                0,
+                if id { u64::MAX } else { 0 },
+            )
+            .unwrap();
+            assert_eq!(
+                (k.op, k.input, k.bounded, k.live, k.refreshes, k.wait_ms),
+                (op, input, bounded, live as u64, refreshes as u64, wait)
+            );
             println!(
                 "{}",
                 json!([
@@ -379,6 +424,15 @@ fn styles() {
     let emit = |trace: StyleTrace| {
         let data = trace::project(&trace, app).unwrap();
         let result = text(&trace, app);
+        let mut dst = [0; 2048];
+        let n = ffi::ses_style_read(&data, &mut dst).unwrap();
+        let actual = if n < 0 {
+            let size = ffi::ses_inspect_trace_error(n, &mut dst).unwrap();
+            Err(String::from_utf8(dst[..size as usize].to_owned()).unwrap())
+        } else {
+            Ok(String::from_utf8(dst[..n as usize].to_owned()).unwrap())
+        };
+        assert_eq!(actual, result);
         println!("{}", json!(["style", data, result]));
     };
     emit(vec![]);
@@ -489,6 +543,21 @@ fn lookup_cases() {
     ] {
         let file = "badge.contract";
         let position = [1, 2, 3, 4];
+        let mut dst = [0; 512];
+        let n = ffi::ses_inspect_located(
+            file.as_bytes(),
+            1,
+            2,
+            3,
+            4,
+            &located::project(&nodes),
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(
+            &dst[..n as usize],
+            located_text(file, position, &nodes).as_bytes()
+        );
         println!(
             "{}",
             json!([

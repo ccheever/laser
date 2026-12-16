@@ -14,8 +14,8 @@ phase="rung1"
 
 
 def run(*args,cwd=dest,data=None,negative=False):
-    cmd=shlex.join(map(str,args)).replace(str(Path.cwd()),"$GROUP").replace(laser,"$LASER").replace(str(dest),"$BUILD").replace(str(tree),"$RUST_TREE")
-    if args[0]=="rustc" and "vectors.rs" in args:
+    cmd=shlex.join(map(str,args)).replace(str(Path.cwd()),"$GROUP").replace(str(Path("../../base").resolve()),"$BASE").replace(laser,"$LASER").replace(str(dest),"$BUILD").replace(str(tree),"$RUST_TREE")
+    if args[0]=="rustc" and "--extern" in args:
         cmd=cmd.split(" --extern")[0]+" $CARGO_ARTIFACT_FLAGS"
     report.setdefault(phase,{}).setdefault("commands",[]).append(cmd)
     print(cmd,flush=True)
@@ -114,6 +114,7 @@ def main():
     source=stage()
     Path(dest,"inspect.lsrk").write_text(source)
     if mode!="replay":
+        run("python3",Path("../../base/refresh.py").resolve(),Path("vendor/base").resolve())
         report["compiler"]=run(laser,"--version").strip()
         assert "git="+env["K_PIN"] in report["compiler"]
         report["rustc"]=run("rustc","--version").strip()
@@ -133,6 +134,12 @@ def main():
     if mode not in ("replay","k-only","bench"):
         from reference import linked
         linked(run,tree,dest,report[phase],mode)
+    if mode not in ("k-only","replay"):
+        run("rustc","--edition=2021","-O",Path("oracle/unicode.rs").resolve(),"-o","unicode")
+        escape=run("./unicode")
+        table=re.search(r'const identity_NONPRINT: Slice\[u8\]=b"([^"]+)"',source)[1]
+        assert escape and escape==table
+        report[phase]["debug_table_verified"]=True
     tests=replay()
     (dest/"suite.lsrk").write_text(source+tests)
     stats=json.loads(run(laser,"test","suite.lsrk","--json"))
@@ -147,7 +154,8 @@ def main():
     report[phase]["wasm"]=n
     if mode in ("k-only","capture"): return
     report[phase].update(tests=stats["passed"],arms=stats["arms"])
-    for old,new in [("line<=4294967295","line<4294967295"),
+    for old,new in [('b"  authored at "', 'b"  authoreD at "'),
+                    ('b" keys "', 'b" keyS "'),("line<=4294967295","line<4294967295"),
                     ("node>4294967295","node>=4294967295"),
                     ('b"studio tick"','b"studio tock"')]:
         assert source.count(old)==1
@@ -155,7 +163,17 @@ def main():
         fault=json.loads(run(laser,"test","fault.lsrk","--json",negative=True))
         assert fault["failed"]>0
         report[phase].setdefault("refused",[]).append(old)
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    evidence=Path("evidence.json")
+    evidence.write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="all":
+        from integration import integrate
+        phase="rung3"
+        report[phase]={}
+        try:
+            ok=integrate(run,tree,dest,report[phase])
+        finally:
+            evidence.write_text(json.dumps(report,indent=2)+"\n")
+        if not ok: raise SystemExit(1)
 
 
 if __name__=="__main__":
