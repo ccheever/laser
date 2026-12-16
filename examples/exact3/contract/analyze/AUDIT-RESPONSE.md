@@ -79,6 +79,19 @@ unmodified Rust library. In that 1,761-case stream, N18 failed at
 * See [research.md](research.md) for the mutation ledgers and
   [evidence.json](evidence.json) for the actual commands and counts.
 
+### Final results on 3214567e
+
+The clean full clone and standalone K archive at ee8c8a0280 both
+passed. The 1,784-vector stream rejects N18 at 1715 and N21 at 1751
+after the composite advice additions. Both targets approved 3,313
+of 4,551 Lean sites. All 1,926 three-arm tests and 5,235 loan probes
+passed. All 58 required mutations were refused. Both analyzer tests
+passed and contract-lower passed 205 with three ignored. The adapter
+matched all 1,784 answers, 20 additional component-only property
+projections and one million inputs each for chords and URLs. All 223
+analyzer functions ran. All 24 operation skips and 22 separate Rust
+answer substitutions failed their dependency checks.
+
 ## Round 4
 
 The independent review at 549c1a092f confirmed all eleven coverage
