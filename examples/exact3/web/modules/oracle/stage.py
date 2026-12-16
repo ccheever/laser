@@ -27,15 +27,24 @@ def stage(tmp, group=P.cwd()):
                 lines.append(line)
     return '\n'.join([p+' import '+', '.join(dict.fromkeys(v)) for p,v in imports.items()]+lines)+'\n'
 
-def grants(tmp):
-    """Join the unchanged grants sources in their crate order as one side module."""
+GRANTS_ORDER=['types','sha256','text','local','vocabulary','codec','ucd','unicode','origin']
+
+def grants_join(folder):
+    """The grants sources in the grants crate's order, behind one base import."""
     import re
-    order=P('vendor/grants/order').read_text().split()
-    for name in order:
-        mine=P('vendor/grants')/(name+'.lsrk')
-        published=P(__file__).resolve().parents[3]/'grants'/(name+'.lsrk')
-        if published.exists():
-            assert mine.read_bytes()==published.read_bytes(),f'vendor/grants/{name}.lsrk differs from the grants port'
-    body=''.join((P('vendor/grants')/(n+'.lsrk')).read_text() for n in order)
+    body=''.join((P(folder)/(n+'.lsrk')).read_text() for n in GRANTS_ORDER)
     names=sorted(set(re.findall(r'\bbase_[a-z_0-9]+',body)))
-    (tmp/'web_modules_grants.lsrk').write_text('from "text.lsrk" import '+', '.join(names)+'\n'+body)
+    return 'from "text.lsrk" import '+', '.join(names)+'\n'+body
+
+def grants_text():
+    mine=P('vendor/grants/web_modules_grants.lsrk')
+    if mine.exists(): return mine.read_text()
+    return grants_join('vendor/grants')
+
+def grants(tmp):
+    """Stage the vendored grants module. It must equal the published grants port."""
+    text=grants_text()
+    published=P(__file__).resolve().parents[3]/'grants'
+    if (published/'origin.lsrk').exists():
+        assert text==grants_join(published),'vendor/grants/web_modules_grants.lsrk differs from examples/exact3/grants'
+    (tmp/'web_modules_grants.lsrk').write_text(text)

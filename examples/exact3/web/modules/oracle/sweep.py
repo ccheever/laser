@@ -36,10 +36,13 @@ def sources():
 
 def dependencies(group=None):
     group=group or P.cwd()
+    sys.path.insert(0,'oracle')
+    from stage import grants_text
     files=[group.parent/'types.lsrk',group.parent/'sanitize/sanitize.lsrk',group.parent/'shared/file_map.lsrk',
-           *sorted(P('vendor').rglob('*.lsrk')),P('vendor/grants/order')]
+           *sorted(P('vendor/base').rglob('*.lsrk')),*sorted(P('vendor/contract').rglob('*.lsrk'))]
+    # The grants module is keyed by its staged text, the same for either layout.
     return sha(json.dumps([[str(f.relative_to(group.parent) if f.is_absolute() else f),sha(f.read_bytes())]
-                           for f in files]).encode())
+                           for f in files]+[['web_modules_grants.lsrk',sha(grants_text().encode())]]).encode())
 
 def suite():
     """The replay suite as a set of test bodies, independent of numbering."""
