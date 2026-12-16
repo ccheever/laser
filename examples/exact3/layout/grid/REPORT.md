@@ -171,6 +171,14 @@ the same first three stages and timed out in references at 60.01
 seconds. During a second checkout, a844c526f3 passed budgets and
 timed out in the caps tests, issues and references at 60.03 seconds.
 
+On 54562dc7d0, running the four stages separately passed all seven
+budgets, 22 validation cases, issue formatting and 2,371 references
+in 337 documents across 66,380 files. There were no errors or
+unchecked references. The reference scan alone took 178 seconds.
+The unchanged `npm run check` passed budgets, then reported
+`ETIMEDOUT` for the caps tests, issues and references and exited 1
+after 60.04 seconds. The repository time limit remains unresolved.
+
 The earlier combined check ran from a clean archive of
 c22aa7543e with Laser 3214567e, Lean and rustc 1.100.1. The
 [comparison manifest](oracle/baselines/grid-seams/adoptcost.json)
