@@ -468,6 +468,9 @@ def main():
     table=run([d/'debug']).encode()
     assert table==Path('debug_table.lsrk').read_bytes()
     evidence['debug_table_sha256']=hashlib.sha256(table).hexdigest()
+    import sweeps
+    evidence['sweeps']=sweeps.verify()
+    assert evidence['sweeps'], 'no recorded mutation sweep'
     evidence['oracle']=capture()
     if mode=='harvest': return
     evidence['rung1']=build()

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+process/run.lsrk	5	1	s[24]==1	false	refused	61	if s[24]==1: return lo_process_request(edit s:, op: 15, stage: 140, slot: 5)
+process/run.lsrk	7	1	s[25]!=0	false	refused	49	if s[25]!=0: return lo_process_request(edit s:, op: 5, stage: 142, slot: 4)
+process/run.lsrk	26	1	src.len>3	true	refused	73	if src.len>3: start=src.len-3
+process/run.lsrk	26	1	src.len>3	false	SURVIVED	53	if src.len>3: start=src.len-3
+process/run.lsrk	34	1	s[32]==0 and base_validate(b.take(n))!=as_u64(n)	true	refused	49	if s[32]==0 and base_validate(b.take(n))!=as_u64(n): s[35]=1
+process/run.lsrk	45	1	s[6]>4294967295	true	refused	66	if s[6]>4294967295: s[6]=4294967295
+process/run.lsrk	55	1	s[35]!=0 or (s[32]==0 and base_validate(b.take(as_u32(s[30])))!=s[30])	false	refused	63	if s[35]!=0 or (s[32]==0 and base_validate(b.take(as_u32(s[30])))!=s[30]):
+process/run.lsrk	55	1	or	and	refused	66	if s[35]!=0 or (s[32]==0 and base_validate(b.take(as_u32(s[30])))!=s[30]):
+process/run.lsrk	64	1	>=	>	refused	73	if phase>=140:
+process/run.lsrk	66	1	phase==141	false	refused	95	if phase==141: s[24]=0
+process/run.lsrk	67	1	phase==142	true	refused	68	if phase==142: s[25]=0
+process/run.lsrk	69	1	phase==144	true	SURVIVED	68	if phase==144: s[23]=0
+process/run.lsrk	71	1	==	!=	refused	70	if phase==146: s[31]=0
+process/run.lsrk	71	1	phase==146	false	refused	46	if phase==146: s[31]=0
+process/run.lsrk	78	1	phase==109	false	refused	86	if phase==109: s[25]=value
+process/run.lsrk	81	1	==	!=	refused	46	if phase==121: s[24]=2
+process/run.lsrk	82	1	phase==122	false	refused	62	if phase==122:
+process/run.lsrk	82	1	phase==122	true	refused	47	if phase==122:
+process/run.lsrk	88	1	r[5]%1000!=0	true	SURVIVED	52	if r[5]%1000!=0: s[28]+=1
+process/run.lsrk	91	1	and	or	refused	48	if phase==101 and s[20]==0: return lo_process_request(edit s:, op: 2, stage: 102, slot: 3)
+process/run.lsrk	91	1	==	!=	refused	48	if phase==101 and s[20]==0: return lo_process_request(edit s:, op: 2, stage: 102, slot: 3)
+process/run.lsrk	97	1	==	!=	refused	48	if phase==105: return lo_process_request(edit s:, op: 20, stage: 106, slot: 0)
+process/run.lsrk	99	1	phase==106 or phase==110	true	refused	92	if phase==106 or phase==110:
+process/run.lsrk	100	1	value!=0	true	refused	92	if value!=0: return lo_process_abort(edit s:, code: 106)
+process/run.lsrk	103	1	!=	==	refused	51	if value!=0: return lo_process_abort(edit s:, code: 107)
+process/run.lsrk	109	1	==	!=	refused	43	if phase==109: return lo_process_request(edit s:, op: 20, stage: 110, slot: 0)
+process/run.lsrk	111	1	phase==114	false	refused	47	if phase==114: return lo_process_request(edit s:, op: 5, stage: 115, slot: 6)
+process/run.lsrk	118	1	!=	==	refused	67	if value!=0: return lo_process_abort(edit s:, code: 117)
+process/run.lsrk	121	1	value!=0	true	refused	47	if value!=0:
+process/run.lsrk	126	1	==	!=	refused	70	if phase==119:
+process/run.lsrk	126	1	phase==119	false	refused	49	if phase==119:
+process/run.lsrk	132	1	phase==122	false	refused	52	if phase==122: return lo_process_request(edit s:, op: 34, stage: 123, slot: 2)
+process/run.lsrk	135	1	phase==124	true	refused	60	if phase==124:
+process/run.lsrk	137	1	>	>=	refused	84	if r[5]>0:
+process/run.lsrk	142	1	==	!=	refused	53	if slot==2 and s[20]==0 and s[27]!=0:
+process/run.lsrk	145	1	phase==128	false	refused	44	if phase==128:
+process/run.lsrk	146	1	!=	==	refused	69	if value!=0: return lo_process_abort(edit s:, code: 107)
+process/run.lsrk	147	1	!=	==	refused	90	if s[26]!=0: return lo_process_finish_log(edit s:, b:)
+process/run.lsrk	149	1	phase==129	false	refused	44	if phase==129:
+process/run.lsrk	168	1	i<src.len	false	refused	50	while i<src.len:

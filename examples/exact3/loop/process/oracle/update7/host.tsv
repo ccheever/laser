@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+process/host.lsrk	5	1	!=	==	refused	23	let slash=dir.len!=0 and dir[dir.len-1]!=47
+process/host.lsrk	5	1	!=	==	refused	19	let slash=dir.len!=0 and dir[dir.len-1]!=47
+process/host.lsrk	5	1	and	or	refused	21	let slash=dir.len!=0 and dir[dir.len-1]!=47
+process/host.lsrk	5	2	-	+	refused	20	let slash=dir.len!=0 and dir[dir.len-1]!=47
+process/host.lsrk	6	2	+	-	refused	19	var count=as_u64(dir.len)+as_u64(path.len)
+process/host.lsrk	7	1	slash	false	refused	19	if slash: count+=1
+process/host.lsrk	7	1	slash	true	refused	21	if slash: count+=1
+process/host.lsrk	8	1	count<=as_u64(dst.len)	false	refused	21	if count<=as_u64(dst.len):
+process/host.lsrk	8	1	count<=as_u64(dst.len)	true	refused	19	if count<=as_u64(dst.len):
+process/host.lsrk	8	1	<=	<	refused	18	if count<=as_u64(dst.len):
+process/host.lsrk	10	1	slash	true	refused	22	if slash:
+process/host.lsrk	10	1	slash	false	refused	18	if slash:
+process/host.lsrk	19	1	has_cargo	false	refused	20	if has_cargo:
+process/host.lsrk	19	1	has_cargo	true	refused	19	if has_cargo:
+process/host.lsrk	20	1	cargo.len!=0 and cargo[0]==47	false	refused	22	if cargo.len!=0 and cargo[0]==47: return lo_process_join_home(dir: b"", path: cargo, edit dst:)
+process/host.lsrk	20	1	cargo.len!=0 and cargo[0]==47	true	refused	20	if cargo.len!=0 and cargo[0]==47: return lo_process_join_home(dir: b"", path: cargo, edit dst:)
+process/host.lsrk	20	1	and	or	refused	21	if cargo.len!=0 and cargo[0]==47: return lo_process_join_home(dir: b"", path: cargo, edit dst:)
+process/host.lsrk	20	1	!=	==	refused	18	if cargo.len!=0 and cargo[0]==47: return lo_process_join_home(dir: b"", path: cargo, edit dst:)
+process/host.lsrk	20	1	==	!=	refused	18	if cargo.len!=0 and cargo[0]==47: return lo_process_join_home(dir: b"", path: cargo, edit dst:)
+process/host.lsrk	22	1	has_home	false	refused	22	if has_home: return lo_process_join_home(dir: home, path: b".cargo", edit dst:)
+process/host.lsrk	22	1	has_home	true	refused	18	if has_home: return lo_process_join_home(dir: home, path: b".cargo", edit dst:)
+process/host.lsrk	30	2	+%	-%	refused	19	return (user_s*%1000000)+%user_us+%(system_s*%1000000)+%system_us
+process/host.lsrk	30	2	+%	-%	refused	21	return (user_s*%1000000)+%user_us+%(system_s*%1000000)+%system_us
+process/host.lsrk	30	2	+%	-%	refused	20	return (user_s*%1000000)+%user_us+%(system_s*%1000000)+%system_us
+process/host.lsrk	38	1	>	>=	refused	20	if user_s>18446744073709: return 2
+process/host.lsrk	38	1	user_s>18446744073709	false	refused	21	if user_s>18446744073709: return 2
+process/host.lsrk	38	1	user_s>18446744073709	true	refused	20	if user_s>18446744073709: return 2
+process/host.lsrk	40	1	>	>=	refused	21	if user_us>0xffffffffffffffff-u: return 1
+process/host.lsrk	40	1	user_us>0xffffffffffffffff-u	true	refused	21	if user_us>0xffffffffffffffff-u: return 1
+process/host.lsrk	40	1	user_us>0xffffffffffffffff-u	false	refused	18	if user_us>0xffffffffffffffff-u: return 1
+process/host.lsrk	41	1	system_s>18446744073709	false	refused	22	if system_s>18446744073709: return 2
+process/host.lsrk	41	1	>	>=	refused	23	if system_s>18446744073709: return 2
+process/host.lsrk	41	1	system_s>18446744073709	true	refused	21	if system_s>18446744073709: return 2
+process/host.lsrk	43	1	system_us>0xffffffffffffffff-v	false	refused	22	if system_us>0xffffffffffffffff-v: return 1
+process/host.lsrk	43	1	system_us>0xffffffffffffffff-v	true	refused	21	if system_us>0xffffffffffffffff-v: return 1
+process/host.lsrk	43	1	>	>=	refused	22	if system_us>0xffffffffffffffff-v: return 1
+process/host.lsrk	44	1	u+user_us>0xffffffffffffffff-(v+system_us)	true	refused	23	if u+user_us>0xffffffffffffffff-(v+system_us): return 1
+process/host.lsrk	44	1	>	>=	refused	21	if u+user_us>0xffffffffffffffff-(v+system_us): return 1
+process/host.lsrk	44	1	u+user_us>0xffffffffffffffff-(v+system_us)	false	refused	21	if u+user_us>0xffffffffffffffff-(v+system_us): return 1
+process/host.lsrk	44	2	+	-	refused	19	if u+user_us>0xffffffffffffffff-(v+system_us): return 1

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+process/lease.lsrk	28	1	tag==1 or tag==3	true	refused	35	if tag==1 or tag==3: return lo_process_invalid(edit result:, code:, cursor: st[3])
+process/lease.lsrk	53	1	<	<=	SURVIVED	33	while j<src.len:
+process/lease.lsrk	53	1	j<src.len	false	refused	31	while j<src.len:
+process/lease.lsrk	58	1	src.len-j<6 or base_hex4_strict(s: src, at: j+2)==65536	true	refused	33	if src.len-j<6 or base_hex4_strict(s: src, at: j+2)==65536: break
+process/lease.lsrk	64	1	<	<=	refused	0	for j in i+1..<end-1: copy[j]=32
+process/lease.lsrk	66	1	c==45 or (c>=48 and c<=57)	false	refused	21	else if c==45 or (c>=48 and c<=57):
+process/lease.lsrk	70	1	true	false	refused	33	incomplete_number=true
+process/lease.lsrk	89	1	or	and	SURVIVED	19	if bad==0 or bad>=16: break
+process/lease.lsrk	95	1	bad==2 or bad==4	false	SURVIVED	34	if bad==2 or bad==4:
+process/lease.lsrk	102	1	state[7]==32	true	refused	35	if state[7]==32:
+process/lease.lsrk	105	1	map and state[7]==19 and state[2]==1 and not incomplete_number	false	SURVIVED	39	if map and state[7]==19 and state[2]==1 and not incomplete_number:
+process/lease.lsrk	108	1	j!=0 and src[j-1]==44	true	SURVIVED	37	if j!=0 and src[j-1]==44: return lo_process_invalid(edit result:, code: 17, cursor: state[0])
+process/lease.lsrk	116	1	>=	>	refused	38	requires result.len>=4
+process/lease.lsrk	127	1	!=	==	refused	30	if value!=9: return lo_process_type_error(edit result:, st: state, tag: value, field: i)
+process/lease.lsrk	150	1	size==7 and key.as_slice().eq_at(0,b"expires")	true	refused	35	if size==7 and key.as_slice().eq_at(0,b"expires"): bit=2
+process/lease.lsrk	165	1	base_pull(s: src, edit state:)!=0	false	SURVIVED	32	if base_pull(s: src, edit state:)!=0: return lo_process_invalid_token(edit result:, st: state, fallback: 33)
+process/lease.lsrk	194	1	==	!=	refused	28	if end==0 or (end==1 and path[0]==47):
+process/lease.lsrk	208	1	dot and (width==1 or (width==2 and path[parent+1]==46))	true	refused	21	if dot and (width==1 or (width==2 and path[parent+1]==46)):
+process/lease.lsrk	228	1	s[23]!=0	false	refused	40	if s[23]!=0: return lo_process_request(edit s:, op: 5, stage: 52, slot: 1)
+process/lease.lsrk	228	1	s[23]!=0	true	refused	29	if s[23]!=0: return lo_process_request(edit s:, op: 5, stage: 52, slot: 1)
+process/lease.lsrk	239	1	stage==48	true	refused	33	if stage==48:
+process/lease.lsrk	248	1	stage==51	true	refused	23	if stage==51: s[24]=0
+process/lease.lsrk	253	1	==	!=	refused	31	if stage==44 and err==0: s[25]=1
+process/lease.lsrk	271	1	stage==41	true	refused	33	if stage==41: return lo_process_request(edit s:, op: 11, stage: 42, slot: 1)
+process/lease.lsrk	273	1	stage==43	true	refused	38	if stage==43:
+process/lease.lsrk	296	1	and	or	refused	40	if s[4]==54 and r[2]==0 and r[5]>s[10] and r[5]<=4294967295-s[9]:
+process/lease.lsrk	305	1	r[2]==0 and r[5]<=s[10] and s[9]+r[5]<=as_u64(b.len)	true	refused	35	if r[2]==0 and r[5]<=s[10] and s[9]+r[5]<=as_u64(b.len):
+process/lease.lsrk	330	1	==	!=	refused	24	if code==18: return lo_process_put(edit dst: b, at: 0, src: b"EOF while parsing a string")
+process/lease.lsrk	336	1	code==24	true	refused	43	if code==24: return lo_process_put(edit dst: b, at: 0, src: b"expected value")
+process/lease.lsrk	336	1	code==24	false	refused	34	if code==24: return lo_process_put(edit dst: b, at: 0, src: b"expected value")
+process/lease.lsrk	349	1	code==41	false	SURVIVED	32	if code==41: return lo_process_put(edit dst: b, at: 0, src: b"missing field `expires`")
+process/lease.lsrk	353	1	code==46	true	SURVIVED	41	if code==46: return lo_process_put(edit dst: b, at: 0, src: b"invalid length 1, expected struct Holder with 2 elements")
+process/lease.lsrk	353	1	==	!=	refused	29	if code==46: return lo_process_put(edit dst: b, at: 0, src: b"invalid length 1, expected struct Holder with 2 elements")
+process/lease.lsrk	360	1	dst.len<256 or cursor>as_u64(src.len)	true	refused	36	if dst.len<256 or cursor>as_u64(src.len): return 0
+process/lease.lsrk	391	1	dst.len-n<128	false	SURVIVED	32	if dst.len-n<128: return 0
+process/lease.lsrk	392	1	tag==9	true	refused	22	if tag==9:
+process/lease.lsrk	397	1	==	!=	refused	30	if tag==7: n=lo_process_put(edit dst:, at: 0, src: b"invalid type: null")
+process/lease.lsrk	398	1	==	!=	refused	21	if tag==8: n=lo_process_put(edit dst:, at: 0, src: b"invalid type: boolean `true`")
+process/lease.lsrk	457	1	lo_process_escape(code)	false	refused	24	else if lo_process_escape(code):
+process/lease.lsrk	460	1	shift>0 and (code>>shift)==0	false	refused	23	while shift>0 and (code>>shift)==0: shift-=4

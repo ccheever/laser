@@ -140,10 +140,10 @@ fn lo_generated_holder() {
         r#"{"x":{"a":[1,{"b":null}]},"pid":4294967295,"expires":18446744073709551615}"#,
         "[4294967296,0]",r#"{"pid":1,"pid":2}"#,r#""s""#,"123","null"];
     let alphabet:&[u8]=b"{}[],:\"\\ \n\t0123456789-+.eEtfnulrsxa/b\xff\x00\x7f";
-    let mut fuzzed=0u64;
+    let fuzzed=std::cell::Cell::new(0u64);
     let mut rng=0x9e3779b9u64;
     let mut compare=|doc:&[u8]|{
-        fuzzed+=1;
+        fuzzed.set(fuzzed.get()+1);
         stack.resize(doc.len(),0);
         let mut result=[0;4];
         let ok=k::lo_process_read_holder(doc,&mut result,&mut stack).unwrap();
@@ -175,8 +175,8 @@ fn lo_generated_holder() {
             let mut m=d.to_vec(); m.remove(at); compare(&m);
         }
     }
-    let exhaustive=fuzzed;
-    while fuzzed<exhaustive+1_000_000 {
+    let exhaustive=fuzzed.get();
+    while fuzzed.get()<exhaustive+1_000_000 {
         rng=rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         let mut d=corpus[(rng>>33) as usize%corpus.len()].as_bytes().to_vec();
         for e in 0..1+(rng>>20)%4 {
@@ -189,6 +189,7 @@ fn lo_generated_holder() {
         compare(&d);
     }
     drop(compare);
+    let fuzzed=fuzzed.get();
     let report=serde_json::json!({"fuzzed":fuzzed,"exhaustive_edits":exhaustive,"documents":accepted+refused,"paths":paths,"messages":messages,"no_parent":no_parent,"accepted":accepted,"refused":refused,
         "classes":classes,"message_differences":differing,"first_difference":first});
     std::fs::write(std::env::var("LO_HOLDER").unwrap(),report.to_string()).unwrap();

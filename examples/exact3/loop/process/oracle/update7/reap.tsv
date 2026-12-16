@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+process/reap.lsrk	6	1	<	<=	refused	30	while i<src.len:
+process/reap.lsrk	9	1	not	(removed)	refused	31	if not base_whitespace(as_u32(c)):
+process/reap.lsrk	21	1	==	!=	refused	27	if i==0 and c==43: continue
+process/reap.lsrk	24	1	pid>2147483647	true	refused	25	if pid>2147483647: return 0
+process/reap.lsrk	24	1	>	>=	refused	29	if pid>2147483647: return 0
+process/reap.lsrk	38	1	<	<=	SURVIVED	31	while i<ps.len:
+process/reap.lsrk	41	1	as_u32(unit_value)==4294967295	true	refused	25	if as_u32(unit_value)==4294967295:
+process/reap.lsrk	42	1	not bytes.push(239) or not bytes.push(191) or not bytes.push(189)	false	refused	23	if not bytes.push(239) or not bytes.push(191) or not bytes.push(189): return 3
+process/reap.lsrk	46	1	i<end	false	refused	322	while i<end:
+process/reap.lsrk	54	1	as_u32(span)==0	true	refused	20	if as_u32(span)==0: return 0
+process/reap.lsrk	54	1	==	!=	refused	29	if as_u32(span)==0: return 0
+process/reap.lsrk	56	1	not	(removed)	refused	19	if not lo_process_prefix(s: line, key: started): return 1
+process/reap.lsrk	57	1	base_find(s: line, needle: token, start: 0)<0	false	refused	32	if base_find(s: line, needle: token, start: 0)<0: return 1
+process/reap.lsrk	66	1	meta[i]==10	false	refused	19	if meta[i]==10:
+process/reap.lsrk	72	1	<	<=	refused	19	if tab<end:
+process/reap.lsrk	96	1	>	>=	refused	29	if n>end-i: return lo_process_reap_error(edit s:, code: 60)
+process/reap.lsrk	130	1	!=	==	refused	33	if b.read_u32_le(row)!=0:
+process/reap.lsrk	141	1	total>as_u64(b.len)	false	refused	32	if total>as_u64(b.len):
+process/reap.lsrk	142	1	==	!=	refused	22	if total>4294967295 or s[4]==71: return lo_process_reap_error(edit s:, code: 61)
+process/reap.lsrk	142	1	total>4294967295 or s[4]==71	true	refused	22	if total>4294967295 or s[4]==71: return lo_process_reap_error(edit s:, code: 61)
+process/reap.lsrk	142	1	or	and	SURVIVED	34	if total>4294967295 or s[4]==71: return lo_process_reap_error(edit s:, code: 61)
+process/reap.lsrk	142	1	total>4294967295 or s[4]==71	false	SURVIVED	28	if total>4294967295 or s[4]==71: return lo_process_reap_error(edit s:, code: 61)
+process/reap.lsrk	152	1	comma	true	refused	23	if comma: pos=lo_process_put(edit dst: b, at: pos, src: b", ")
+process/reap.lsrk	167	1	stage==71	true	refused	22	if stage==71:
+process/reap.lsrk	168	1	!=	==	refused	33	if r[2]!=0: return lo_process_reap_error(edit s:, code: 61)
+process/reap.lsrk	171	1	!=	==	refused	34	if r[2]!=0 or as_u64(b.len)<s[6] or r[5]!=s[29]: return lo_process_reap_error(edit s:, code: 61)
+process/reap.lsrk	171	1	!=	==	refused	32	if r[2]!=0 or as_u64(b.len)<s[6] or r[5]!=s[29]: return lo_process_reap_error(edit s:, code: 61)
+process/reap.lsrk	171	1	<	<=	refused	32	if r[2]!=0 or as_u64(b.len)<s[6] or r[5]!=s[29]: return lo_process_reap_error(edit s:, code: 61)
+process/reap.lsrk	171	1	r[2]!=0 or as_u64(b.len)<s[6] or r[5]!=s[29]	false	refused	32	if r[2]!=0 or as_u64(b.len)<s[6] or r[5]!=s[29]: return lo_process_reap_error(edit s:, code: 61)
+process/reap.lsrk	173	1	stage==60 or stage==61 or stage==64	false	refused	22	if stage==60 or stage==61 or stage==64:
+process/reap.lsrk	173	1	==	!=	refused	34	if stage==60 or stage==61 or stage==64:
+process/reap.lsrk	179	1	==	!=	refused	23	if needed>as_u64(b.len) and r[2]==0:
+process/reap.lsrk	190	1	!=	==	refused	31	if r[2]!=0: return lo_process_done(edit s:)
+process/reap.lsrk	196	1	!=	==	refused	23	if r[2]!=0: n=0
+process/reap.lsrk	200	1	or	and	refused	19	if stage==62 or stage==69:
+process/reap.lsrk	205	1	stage==63	false	refused	27	if stage==63:
+process/reap.lsrk	206	1	r[2]!=0	true	refused	24	if r[2]!=0: return lo_process_group_request(edit s:, b:, op: 9, stage: 67)
+process/reap.lsrk	206	1	!=	==	refused	35	if r[2]!=0: return lo_process_group_request(edit s:, b:, op: 9, stage: 67)
+process/reap.lsrk	211	1	identity==3	true	refused	29	if identity==3: return lo_process_reap_error(edit s:, code: 61)
+process/reap.lsrk	215	1	==	!=	refused	20	if stage==65 and r[1]<s[20]: return lo_process_group_request(edit s:, b:, op: 15, stage: 66)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+process/step.lsrk	6	1	!=	==	refused	22	if state[18]!=0: return 0
+process/step.lsrk	10	1	operation==2 and input.len==32	false	refused	24	if operation==2 and input.len==32:
+process/step.lsrk	10	1	==	!=	refused	31	if operation==2 and input.len==32:
+process/step.lsrk	10	1	operation==2 and input.len==32	true	refused	26	if operation==2 and input.len==32:
+process/step.lsrk	13	1	operation==1 or operation==2	false	refused	23	if operation==1 or operation==2:
+process/step.lsrk	14	1	>	>=	refused	25	if input.len!=16 or input.read_u64_le(0)>1 or input.read_u64_le(8)>1:
+process/step.lsrk	14	1	input.len!=16 or input.read_u64_le(0)>1 or input.read_u64_le(8)>1	false	refused	19	if input.len!=16 or input.read_u64_le(0)>1 or input.read_u64_le(8)>1:
+process/step.lsrk	14	1	input.len!=16 or input.read_u64_le(0)>1 or input.read_u64_le(8)>1	true	refused	23	if input.len!=16 or input.read_u64_le(0)>1 or input.read_u64_le(8)>1:
+process/step.lsrk	21	1	input.len!=16 or input.read_u64_le(8)>=1000000000	true	refused	20	if input.len!=16 or input.read_u64_le(8)>=1000000000: return lo_process_reap_error(edit s: state, code: 60)
+process/step.lsrk	21	1	>=	>	refused	31	if input.len!=16 or input.read_u64_le(8)>=1000000000: return lo_process_reap_error(edit s: state, code: 60)
+process/step.lsrk	33	1	!=	==	refused	26	if state[18]!=as_u64(operation) or action>2: return 0
+process/step.lsrk	33	1	state[18]!=as_u64(operation) or action>2	false	SURVIVED	19	if state[18]!=as_u64(operation) or action>2: return 0
+process/step.lsrk	35	1	==	!=	refused	27	if state[16]==1:
+process/step.lsrk	36	1	state[4]!=159 or action!=2	true	refused	26	if state[4]!=159 or action!=2: return 0
+process/step.lsrk	36	1	state[4]!=159 or action!=2	false	SURVIVED	23	if state[4]!=159 or action!=2: return 0
+process/step.lsrk	38	1	!=	==	refused	24	if operation!=4 or state[4]!=49: return 0
+process/step.lsrk	38	1	or	and	refused	27	if operation!=4 or state[4]!=49: return 0
+process/step.lsrk	40	1	==	!=	refused	24	if action==2: state[17]=1
+process/step.lsrk	40	1	action==2	true	refused	24	if action==2: state[17]=1
+process/step.lsrk	40	1	action==2	false	SURVIVED	24	if action==2: state[17]=1
+process/step.lsrk	41	1	reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]	false	refused	24	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+process/step.lsrk	41	1	reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]	true	refused	24	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+process/step.lsrk	41	1	or	and	refused	27	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+process/step.lsrk	41	1	!=	==	refused	24	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+process/step.lsrk	41	1	!=	==	refused	20	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+process/step.lsrk	42	1	==	!=	refused	25	if action==2: state[17]=1
+process/step.lsrk	42	1	action==2	true	refused	20	if action==2: state[17]=1
+process/step.lsrk	43	1	state[16]==1	true	refused	23	if state[16]==1: return lo_process_watch(edit s: state, edit b: bytes, r: reply)
+process/step.lsrk	43	1	state[16]==1	false	refused	25	if state[16]==1: return lo_process_watch(edit s: state, edit b: bytes, r: reply)
+process/step.lsrk	44	1	operation==1 or operation==2	true	refused	25	if operation==1 or operation==2: return lo_process_run(edit s: state, b: bytes, r: reply)
+process/step.lsrk	44	1	operation==1 or operation==2	false	refused	23	if operation==1 or operation==2: return lo_process_run(edit s: state, b: bytes, r: reply)
+process/step.lsrk	45	1	operation==5	true	refused	19	if operation==5:
+process/step.lsrk	45	1	operation==5	false	refused	26	if operation==5:
+process/step.lsrk	46	1	state[4]==88	true	refused	19	if state[4]==88:
+process/step.lsrk	48	1	reply[2]!=0 or as_u64(bytes.len)<state[6]	false	refused	23	if reply[2]!=0 or as_u64(bytes.len)<state[6]: return lo_process_reap_error(edit s: state, code: 85)
+process/step.lsrk	48	1	reply[2]!=0 or as_u64(bytes.len)<state[6]	true	refused	27	if reply[2]!=0 or as_u64(bytes.len)<state[6]: return lo_process_reap_error(edit s: state, code: 85)
+process/step.lsrk	51	1	==	!=	refused	20	if operation==3: return lo_process_reap(edit s: state, edit b: bytes, r: reply)
+process/step.lsrk	51	1	operation==3	false	refused	17	if operation==3: return lo_process_reap(edit s: state, edit b: bytes, r: reply)
+process/step.lsrk	52	1	state[4]==54 or state[4]==55	true	refused	17	if state[4]==54 or state[4]==55: return lo_process_contended(edit s: state, edit b: bytes, r: reply)
+process/step.lsrk	52	1	==	!=	refused	26	if state[4]==54 or state[4]==55: return lo_process_contended(edit s: state, edit b: bytes, r: reply)
