@@ -364,9 +364,9 @@ two-group builds. The latest joined build and per-group exit codes are in
 
 ## Performance
 
-Nine alternating blocks of 12,000 comparisons gave medians of 9.00 ms
-for stock Rust, 14.11 ms for the Rust repeat, 58.03 ms for K with packed
-inputs and 84.33 ms including adapter packing. All checksums matched.
+Nine alternating blocks of 12,000 comparisons gave medians of 13.19 ms
+for stock Rust, 14.72 ms for the Rust repeat, 93.55 ms for K with packed
+inputs and 121.01 ms including adapter packing. All checksums matched.
 The median process peaks were 2,310,144 bytes for the K adapter and
 2,260,992 bytes for stock Rust. The wide timing range on the shared host limits the
 precision of the comparison. See [bench.json](bench.json) and

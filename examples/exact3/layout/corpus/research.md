@@ -98,10 +98,10 @@ warmups each path compares 64 equal boxes with ports and two text rectangles
 
 | Path | Time | Median process peak, bytes | Paired time relative to Rust, ranks 2, 5, 8 |
 |---|---:|---:|---|
-| Stock Rust | 9.00 ms | 2,260,992 | 1.00, 1.00, 1.00 |
-| Repeat Rust | 14.11 ms | 2,260,992 | 0.45, 0.91, 3.89 |
-| K with prepacked frames | 58.03 ms | 2,260,992 | 1.75, 4.82, 10.43 |
-| K through the adapter | 84.33 ms | 2,310,144 | 3.32, 8.86, 12.04 |
+| Stock Rust | 13.19 ms | 2,260,992 | 1.00, 1.00, 1.00 |
+| Repeat Rust | 14.72 ms | 2,260,992 | 0.49, 0.95, 3.03 |
+| K with prepacked frames | 93.55 ms | 2,260,992 | 3.81, 5.31, 16.77 |
+| K through the adapter | 121.01 ms | 2,310,144 | 4.31, 8.61, 24.16 |
 
 The prepacked path includes validation and ABI calls. The integrated
 adapter allocates and fills two tapes per invocation. Process peaks include

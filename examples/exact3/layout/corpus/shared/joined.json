@@ -391,7 +391,7 @@
     "shared/witnesses.lsrk"
   ],
   "joined_sources": 152,
-  "sha256": "cea70b7e1d8daa98b26fbb299f4239e0be7296dff06820189819342829528b92",
+  "sha256": "c272fe85818be18c3cc67f9e5dda2a8157fcad0c088ffa1b22f1cca6924761e6",
   "shared": {
     "records": [
       "LcSpan",
@@ -437,14 +437,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8684,
-    "total": 11543,
-    "residual": 2859
+    "approved": 8770,
+    "total": 11663,
+    "residual": 2893
   },
   "wasm32": {
-    "approved": 8684,
-    "total": 11543,
-    "residual": 2859
+    "approved": 8770,
+    "total": 11663,
+    "residual": 2893
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -483,12 +483,12 @@
     },
     "status": {
       "complete": {
-        "files": 20,
-        "lines": 4858
+        "files": 21,
+        "lines": 5002
       },
       "partial": {
-        "files": 80,
-        "lines": 24784
+        "files": 79,
+        "lines": 24640
       },
       "replayed": {
         "files": 2,
