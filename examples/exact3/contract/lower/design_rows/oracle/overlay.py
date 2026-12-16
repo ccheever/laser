@@ -95,7 +95,10 @@ def integrated(run,work,target,tree):
     assert required.issubset(counts['observed']['supplemental'])
     counts['supplemental']=len(cases(log))
     print('Supplemental retained output matched Rust',flush=True)
-    counts['bypasses'],counts['replacements']=bypass.check(work,folder,counts['observed'])
+    controls=bypass.check(work,folder,counts['observed'])
+    counts.update(zip(('bypasses','replacements','replays','errors'),controls))
+    print(len(counts['replays']),'answer-preserving bypasses rejected',flush=True)
+    print(len(counts['errors']),'post-call errors rejected',flush=True)
     print(len(counts['bypasses']),'binding bypasses rejected',flush=True)
     print(len(counts['replacements']),'answer replacements rejected',flush=True)
     for key in ('DR_WITNESS','CL_JOIN_TRACE','DR_REPLY'):
@@ -176,4 +179,9 @@ def generated(run,work,target,tree):
     match=re.search(r'design_rows generated (\d+) seed (\d+) invalid (\d+) tags (\d+)',log)
     assert match and '1 passed' in log and int(match[1])>=1_000_000
     print(match[0],flush=True)
-    return dict(inputs=int(match[1]),seed=int(match[2]),invalid_utf8=int(match[3]),tags=int(match[4]))
+    timings=[]
+    for row in re.finditer(r'design_rows packing (\d+) rust_us (\d+) pack_us (\d+) k_us (\d+)',log):
+        print(row[0],flush=True)
+        timings.append(dict(zip(('nodes','rust_us','pack_us','k_us'),map(int,row.groups()))))
+    assert [r['nodes'] for r in timings]==[5000,10000,20000]
+    return dict(packing=timings,inputs=int(match[1]),seed=int(match[2]),invalid_utf8=int(match[3]),tags=int(match[4]))

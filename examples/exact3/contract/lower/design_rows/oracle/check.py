@@ -124,7 +124,7 @@ def main():
     from overlay import integrated
     counts=integrated(run,work,target,tree)
     from samples import sample
-    sweep=sample(root,work,sys.argv[1:]==['sweep'])
+    sweep=sample(root,work,sys.argv[1:]==['sweep'],k,data)
     report=dict(initial,laser_version=version,base=base,rung3=counts,host=platform.platform(),rustc=run('rustc','--version').strip(),
         rung1=dict(approved=good,residual=total-good,sha256=digest(k)),
         rung2=dict(oracle_tests=harvested,embedded_tests=live_tests,
@@ -132,6 +132,8 @@ def main():
                    vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count),
         commands=commands)
     require_unchanged(initial,'design rows')
+    assert source()==k and (work/'rows.lsrk').read_text()==k, 'join changed during check'
+    assert (work/'suite.lsrk').read_text()==k+tests and committed.read_text()==data
     encoded=json.dumps(report,indent=2)+'\n'
     (work/'evidence.json').write_text(encoded)
     print('Evidence in',work/'evidence.json')

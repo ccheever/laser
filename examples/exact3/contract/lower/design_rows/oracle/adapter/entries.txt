@@ -1,5 +1,6 @@
 cl_control_roles
 cl_control_roles_all
+cl_control_roles_needs_styles
 cl_control_roles_note_accent
 cl_rows_calls
 cl_rows_capture

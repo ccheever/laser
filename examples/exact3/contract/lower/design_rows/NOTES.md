@@ -28,7 +28,7 @@ stays partial at rung 3.
   the capture until its last query. A repeated use needs its own visit.
 * **Ty, Scope and locals.** cl_rows_types interns all Ty forms in
   postorder for grouping. cl_rows_lexical uses the checked scope walk
-  and ClValueScope to push and resolve let slots, restore the parent
+  and ct_scope_resolve to push and resolve let bindings, restore the parent
   and return misses. Pass the root checked file, frame and member
   tables, inferred type IDs and shape store for each retained ClTyping.
   The scan's Typing::pushed takes an opaque Rust closure. Supply its
@@ -36,7 +36,8 @@ stays partial at rung 3.
   Detached operands have no checked visit for cl_facts_coercion.
   Expose Ty::unify for the two ternary operands, including Unknown
   fallback. Directional coercion alone cannot implement that merge.
-  The local store accepts at most 65,535 active slots.
+  Typing a let needs no VM slot. The native stress test resolves
+  the innermost binding at depths up to 65,536.
 * **Checked job and retained scan.** Call cl_rows_lend after a
   publishing cl_scan_bind, with the live ClCheckedJob, active region,
   ClScanOwner, scans, capture, generation, ticket and bound context.
@@ -81,6 +82,16 @@ stays partial at rung 3.
   flags. Profile and fold results still come from the Rust siblings.
 
 ## Calling convention
+
+The control node has eight u32 words. Two tag bounds and two attribute
+bounds precede the line, positional start, parent and positional end.
+The positional range indexes shallow expression triples. K requires a
+bare identifier equal to `switch` for the input checkbox shorthand.
+cl_control_roles_needs_styles lets a classless Rows::of borrow just
+its own attributes. Class-bearing calls still project the style table
+once per call because style_hosts has no shared per-view projection.
+The full view path projects that table once and interns spans by their
+syntax equality in first-use order.
 
 All row and span IDs are generation-local u32. Use CL_NONE for absence.
 Text is validated UTF-8 from syntax. All edited buffers are disjoint.

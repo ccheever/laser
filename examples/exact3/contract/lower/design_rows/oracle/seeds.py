@@ -1,6 +1,22 @@
 """Duplicate just the path from an existing replay to one altered function."""
 import re, subprocess
 
+class_rows="""    for j in b.lo..<b.hi:
+      let saved=cl_dr_hold(text:,attrs:,id: ids.at(j),edit holds: holds.as_mut_slice())
+"""
+own_rows="""    for j in node[2]..<node[3]:
+      let saved=cl_dr_hold(text:,attrs:,id: j,edit holds: holds.as_mut_slice())
+"""
+
+# Private callees on the path from an exported replay to the seeded line.
+element=['cl_dr_element','cl_dr_walk']
+paths={
+    545: element,
+    549: ['cl_control_roles_rows']+element,
+    553: ['cl_dr_values','cl_dr_control']+element,
+    558: ['cl_dr_given','cl_dr_extend','cl_control_roles_rows'],
+    563: element, 565: element, 567: element, 569: element,
+}
 # The selector is the Rust case ordinal or a private K probe name.
 seeds=[
     ('lend','rows_lend','owner.ticket!=ticket','false'),
@@ -57,6 +73,15 @@ seeds=[
     ('theme','rows_theme','mode:)','mode: 0)'),
     (479,'rows_materialize','if id==CL_NONE','if id!=CL_NONE'),
     (507,'rows_leaf_order','return 4294967296+as_u64(n)','return as_u64(n)'),
+    (545,'control_roles',class_rows+own_rows,own_rows+class_rows),
+    (549,'control_roles','if branches.len==end:', 'if false:'),
+    (553,'control_roles','if s.len==0 or sc_ci','if false or sc_ci'),
+    (558,'control_roles_all','cl_same(a: name,b: text.take(classes','sc_ci(a: name,b: text.take(classes'),
+    (563,'control_roles','positional=true','positional=false'),
+    (565,'control_roles','cl_same(a: text.take(expr','sc_ci(a: text.take(expr'),
+    (567,'control_roles','if expr[q]==2 and','if true and'),
+    (569,'control_roles','for i in node[5]..<node[7]:','for i in node[5]..<node[5]+1:'),
+    ('control_roles_position','control_roles_needs_styles','b"class"','b"Class"'),
 ]
 
 def generate(k,tests):
@@ -65,9 +90,11 @@ def generate(k,tests):
         target='cl_'+name
         case='test_cl_design_rows_'+str(test)
         fn=re.search(r'^(?:pub )?fn '+target+r'\(.*?(?=^\S|\Z)',k,re.M|re.S)[0]
-        if name=='control_roles':
-            publish=re.search(r'^fn cl_dr_publish\(.*?(?=^\S|\Z)',k,re.M|re.S)[0]
-            fn=(publish+fn).replace('cl_dr_publish(',f'cl_dr_publish_fault_{j}(')
+        helpers=paths.get(test,['cl_dr_publish'] if name=='control_roles' else [])
+        for helper in reversed(helpers):
+            fn=re.search(r'^fn '+helper+r'\(.*?(?=^\S|\Z)',k,re.M|re.S)[0]+fn
+        for helper in helpers:
+            fn=fn.replace(helper+'(',f'{helper}_fault_{j}(')
         body=re.search(r'^pub fn '+case+r'\(.*?(?=^\S|\Z)',tests,re.M|re.S)[0]
         assert fn.count(before)==1 and target+'(' in body,(j,test,name)
         changed=f'cl_dr_fault_{j}'

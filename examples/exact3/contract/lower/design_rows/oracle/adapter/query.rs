@@ -42,7 +42,7 @@ fn leaves(e: &Expr) -> (bool, Vec<&Expr>) {
     let mut input = vec![];
     let mut names = Tape::default();
     project(e, &mut values, &mut input, &mut names);
-    let mut size = values.len() * 5;
+    let mut size = values.len().saturating_mul(5).min(u32::MAX as usize);
     loop {
         let mut ids = vec![0; size];
         let n = k::cl_rows_leaf_order(
@@ -57,7 +57,11 @@ fn leaves(e: &Expr) -> (bool, Vec<&Expr>) {
         .unwrap();
         assert_ne!(n, u64::MAX);
         if n == u32::MAX as u64 {
-            size = size.checked_mul(2).unwrap();
+            assert!(
+                size < u32::MAX as usize,
+                "leaf projection exceeds ABI limit"
+            );
+            size = size.saturating_mul(2).min(u32::MAX as usize);
             continue;
         }
         return (
