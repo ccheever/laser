@@ -26,8 +26,9 @@ a cloneable Exact3 revision with the hourly product destination.
 Use order, including the three ordering files and catalogue_inputs/recipe
 exactly once. The shared graph already deduplicates these by content.
 The joined build is recorded in joined.json.
-Swift and core were absent at this checkpoint. The Rust adapter calls
-their providers and lends their results. Packages owns host reuse,
+The joined graph includes Swift and core at 6af607bf61. The isolated
+adapter calls the Rust providers. The providers check separately
+exercises their K exports. Packages owns host reuse,
 attachment and caching. Ordering owns staging and verification.
 
 The adapter projects Boolean fields of AtSwiftLinkInputs in declaration
@@ -67,12 +68,13 @@ the absent revision. The actual failure comes from git, not K.
 
 ## swift_link_tests.rs
 
-The remaining composite SwiftHooks::emit implementation needs its Swift
-provider. The retired video tests and switch dispatch use that provider.
-Plan admission calls exact_core_link directly. The probe shows the absent
-K entry in a standalone link build. Its signature is illustrative until
-the provider lands. All nine unmodified tests passing with Rust providers
-does not establish nine K replays.
+The joined Swift provider exports at_swift_job. The providers check
+compares the full emitter on the original switch and video inputs.
+The landed capture group also supplies at_capture_plan_inputs for
+the disabled switch. The admission test calls exact_core_link directly.
+Its group lists cl_admit_ios as planned. The missing function in
+repro/swift_link_tests.lsrk illustrates the remaining dependency with
+a byte loan, not an agreed ABI. No link-local admission rule is assumed.
 
 ## guard_selection_tests.rs
 

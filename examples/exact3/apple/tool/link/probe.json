@@ -3,7 +3,7 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "cd7e4145f65d1511969f614739f466a13821fcbaf9f92f00ed50a815fa095dde",
+  "source_sha256": "50a36ff95d2d5668f1e2c59b1f2c9dd60eef3bb13ec14625d64b096c6544157a",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "commands": [
     {
@@ -19,7 +19,7 @@
       "status": 0
     },
     {
-      "command": "node ./oracle/wasm.js 372",
+      "command": "node ./oracle/wasm.js 376",
       "status": 0
     },
     {
@@ -40,6 +40,14 @@
     },
     {
       "command": "./owned_test 1000000",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -O sdk_cases.rs @link-deps.rsp -L . -lstatic=link -o sdk_cases",
+      "status": 0
+    },
+    {
+      "command": "./sdk_cases 1000000",
       "status": 0
     },
     {

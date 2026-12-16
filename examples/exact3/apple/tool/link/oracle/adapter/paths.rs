@@ -31,33 +31,38 @@ pub fn catalogue_archive(simulator: bool, directory: &str, piece: &str) -> Resul
 }
 
 pub(super) fn source_paths(args: &mut Vec<String>, out: &Path, sdk: &str) {
-    let root = root().display().to_string();
-    let output = out.display().to_string();
-    let data =
-        bytes(|d| k::at_link_source_paths(root.as_bytes(), output.as_bytes(), sdk.as_bytes(), d));
-    let mut rest = data.as_slice();
-    for (index, len) in [root.len(), output.len(), sdk.len(), 0]
-        .into_iter()
-        .enumerate()
-    {
-        for skip in [0, len, 0, len].iter().take(if index == 3 { 2 } else { 4 }) {
-            let end = rest[*skip..]
-                .iter()
-                .position(|b| *b == 0)
-                .map_or(rest.len(), |n| n + skip);
-            args.push(String::from_utf8(rest[..end].to_vec()).unwrap());
-            rest = rest.get(end + 1..).unwrap_or_default();
-        }
-    }
-    assert!(rest.is_empty());
+    append_paths(args, false, &out.to_string_lossy(), sdk, &mut [0; 14]);
 }
 
 pub(super) fn link_paths(args: &mut Vec<String>) {
-    let data = bytes(|d| k::at_link_paths(root().to_string_lossy().as_bytes(), d));
-    args.extend(
-        data.splitn(4, |b| *b == 0)
-            .map(|s| String::from_utf8(s.to_vec()).unwrap()),
-    );
+    append_paths(args, true, "", "", &mut [0; 4]);
+}
+
+fn append_paths(args: &mut Vec<String>, link: bool, output: &str, sdk: &str, ends: &mut [u32]) {
+    let data = bytes(|dst| {
+        k::at_link_path_args(
+            link,
+            root().to_string_lossy().as_bytes(),
+            output.as_bytes(),
+            sdk.as_bytes(),
+            ends,
+            dst,
+        )
+    });
+    let mut start = 0;
+    for &end in ends.iter() {
+        args.push(String::from_utf8(data[start..end as usize].to_vec()).unwrap());
+        start = end as usize + 1;
+    }
+}
+
+fn environment(path: &Path, detail: &str) -> Failure {
+    Failure::Environment(
+        String::from_utf8(bytes(|dst| {
+            k::at_link_environment(path.to_string_lossy().as_bytes(), detail.as_bytes(), dst)
+        }))
+        .unwrap(),
+    )
 }
 
 fn request(base: &Path, job: &mut [u32; 3]) -> PathBuf {
@@ -73,13 +78,7 @@ pub fn fold_sdk_source(sdk: &str) -> Result<PathBuf> {
     let read = fs::read(&path);
     match k::at_link_read_done(&mut job, token, read.is_ok()).unwrap() {
         2 => (),
-        3 => {
-            return Err(Failure::Environment(format!(
-                "{}: {}",
-                path.display(),
-                read.unwrap_err()
-            )))
-        }
+        3 => return Err(environment(&path, &read.unwrap_err().to_string())),
         _ => unreachable!(),
     }
     let data = read.unwrap();
@@ -90,43 +89,53 @@ pub fn fold_sdk_source(sdk: &str) -> Result<PathBuf> {
     }))
     .unwrap();
     if status[0] > 2 {
-        return Err(Failure::Environment(format!(
-            "{}: {answer}",
-            path.display()
-        )));
+        return Err(environment(&path, &answer));
     }
     Ok(root().join(answer))
 }
 
 pub(super) fn list_fixtures(app_dir: &Path) -> Result<String> {
-    let mut rows = vec![];
     let mut job = [0; 3];
+    let mut out = Vec::new();
+    let mut scratch = Vec::new();
     loop {
         let read = fs::read_to_string(request(app_dir, &mut job));
         let token = job[1];
         let next = k::at_link_read_done(&mut job, token, read.is_ok()).unwrap();
         match next {
-            1 | 2 => rows.push(read.unwrap().into_bytes()),
+            1 | 2 => (),
             3 => return Err(read.unwrap_err().to_string().into()),
             _ => unreachable!(),
         }
+        let text = read.unwrap();
+        let mut rest = text.as_str();
+        let mut first = true;
+        loop {
+            // Split only at UTF-8 boundaries. All JSON punctuation and
+            // escaping stay in K, even when a field spans many ABI calls.
+            let n = rest.floor_char_boundary(65536);
+            let (part, tail) = rest.split_at(n);
+            scratch.resize(2 + 6 * n, 0);
+            out.extend(bytes(|dst| {
+                k::at_link_fixture_part(
+                    token,
+                    first,
+                    tail.is_empty(),
+                    part.as_bytes(),
+                    &mut scratch,
+                    dst,
+                )
+            }));
+            if tail.is_empty() {
+                break;
+            }
+            rest = tail;
+            first = false;
+        }
         if next == 2 {
-            break;
+            return Ok(String::from_utf8(out).unwrap());
         }
     }
-    let mut scratch = vec![0; 2 + 6 * rows.iter().map(Vec::len).max().unwrap()];
-    Ok(String::from_utf8(bytes(|d| {
-        k::at_link_fixtures(
-            &rows[0],
-            &rows[1],
-            &rows[2],
-            &rows[3],
-            &rows[4],
-            &mut scratch,
-            d,
-        )
-    }))
-    .unwrap())
 }
 
 #[doc(hidden)]

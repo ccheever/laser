@@ -1,0 +1,11 @@
+{
+  "join": "6b414405798dae9cb0e5040a96ab267067613ad10ce45db62153dd18e0a13c45",
+  "suite": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 swift_link::tests:: link_provider:: link_provider_catalogue",
+    "status": 0,
+    "suites": 1,
+    "passed": 11,
+    "failed": 0,
+    "ignored": 0
+  }
+}

@@ -13,4 +13,5 @@ if [[ $(uname) == Darwin && -z ${AT_SDKROOT:-} ]]; then
         if [[ -d $sdk ]]; then export AT_SDKROOT="$sdk"; break; fi
     done
 fi
+if [[ ${1:-} == providers ]]; then exec python3 -B oracle/providers.py; fi
 exec python3 -B oracle/check.py "$@"

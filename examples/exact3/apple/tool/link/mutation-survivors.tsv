@@ -1,0 +1,4 @@
+file	line	was	became	source	sha256	reason
+sdk.lsrk	56	<	<=	if base_skip_field(s:, edit state: st, edit stack: scratch)<0:	ec906abccb73be69fed1349640b012a79448f4b6213bd7ba48dfbe060704d93d	base_skip_field returns a negative error or an absolute end offset after the field colon and at least one byte of value. Zero is impossible.
+sdk.lsrk	72	>=	>	if val>=16: return val	ec906abccb73be69fed1349640b012a79448f4b6213bd7ba48dfbe060704d93d	For arrays key>=16 already returned. After an object key base_pull is in phase 3. EOF there is 17 or 19. Code 16 is only possible between list elements.
+sdk.lsrk	208	>	>=	if n>0: status[0]=code	0f973d2be200874753d2aea0932f114dbee20003b3c6b5b9dc0a3a8bc3f75076	Every successful SDK path and every published diagnostic includes a nonempty literal. at_ordering_publish returns its positive length or negative required capacity. Empty or invalid results return before this point.

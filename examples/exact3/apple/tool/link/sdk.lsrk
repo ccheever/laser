@@ -58,15 +58,14 @@ fn at_link_settings(s: Slice[u8], edit st: Slice[u32], edit scratch: Slice[u8]) 
 					// offset and error category of the bad token.
 					while true:
 						let event=base_pull(s:, edit state: st)
+						// Ignored strings stop before consuming the control byte.
+						if event==29 and st[0]>0: st[0]-=1
+						if event==32 and st[0]>0 and s[st[0]-1]==93: return 24
 						if event>=16: return event
 						if event==0 or st[1]<=1: return 24
 				continue
 			if answer!=0: return 45
 			val=base_pull(s:, edit state: st)
-		else:
-			if answer!=0:
-				st[0]=st[3]+1
-				return 33
 		if val>=16: return val
 		// Serde peeks at a container before rejecting its type.
 		if val==1 or val==3: st[0]=st[3]
@@ -75,6 +74,20 @@ fn at_link_settings(s: Slice[u8], edit st: Slice[u32], edit scratch: Slice[u8]) 
 		let v=s.tail(st[3]+1).take(st[4]-st[3]-2)
 		if base_find(s: v, needle: b"\\", start: 0)>=0: return 47
 		answer=at_link_version(v)
+		// A one-element struct sequence stops deserializing after
+		// the first string. Serde checks the delimiter without
+		// attempting to decode a second value.
+		if first==1:
+			var pos=base_jspace(s:, start: st[0])
+			if pos<s.len and s[pos]!=93:
+				if s[pos]==44:
+					pos=base_jspace(s:, start: pos+1)
+					if pos<s.len and s[pos]==93:
+						st[0]=pos+1
+						return 32
+				if pos<s.len: pos+=1
+				st[0]=pos
+				return 33
 	if answer==0 and first==1: return 49
 	if answer==0: return 44
 	let done=base_pull(s:, edit state: st)

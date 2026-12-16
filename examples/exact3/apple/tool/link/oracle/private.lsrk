@@ -38,7 +38,8 @@ pub fn test_link_short_float_message() -> bool:
 pub fn test_link_unpublished_mapping() -> bool:
 	facets fuel
 	var b: Arena[u8]=arena_new(18)
-	return not at_link_mapping(edit b:, path: b"abc", suffix: b"=sdk")
+	var ends: FixedArray[u32,4]=fixed_new()
+	return not at_link_mapping(edit b:, edit ends: ends.as_mut_slice(), start: 0, path: b"abc", suffix: b"=sdk")
 
 pub fn test_link_requests() -> bool:
 	facets fuel
@@ -55,7 +56,7 @@ pub fn test_link_fixture_refusal() -> bool:
 	facets fuel
 	var b: Arena[u8]=arena_new(16)
 	var scratch: FixedArray[u8,16]=fixed_new()
-	return not at_link_fixture(edit b:, body: b"1", index: 0, edit scratch: scratch.as_mut_slice())
+	return not at_link_fixture(edit b:, body: b"1", index: 0, first: true, last: true, edit scratch: scratch.as_mut_slice())
 
 pub fn test_link_read_protocol() -> bool:
 	facets fuel
