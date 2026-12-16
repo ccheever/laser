@@ -72,3 +72,8 @@ The admission_guidance_tests.lsrk importer checks response shape,
 retry and absent guidance. Run python3 -B admission/oracle/guidance_sample.py
 at the CLI root for the client sweep. It links the same host provider
 and executes all 288 captured inputs through Wasm.
+
+The fix_file_tests.lsrk importer covers exact and short loans,
+malformed lengths and appended records. Also run python3 -B
+fix/oracle/file_name_sample.py for the full high-byte test. The
+shared sweep runs both checks, the client sweep runs the latter.

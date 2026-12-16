@@ -44,3 +44,4 @@ admission/guidance.lsrk	12	2	3	mac_guidance returns no bytes or one of ten valid
 admission/guidance.lsrk	12	2	1	mac_guidance returns no bytes or one of ten valid key and hint pairs. An invalid UTF-8 loan is rejected before this branch.
 admission/guidance.lsrk	13	s.request==0	false	After completion the request is 0 or 2. A zero request has both offsets zero, so falling through returns 0 and copies no bytes. A comparison with 1 also falls through.
 admission/guidance.lsrk	13	0	1	After completion the request is 0 or 2. A zero request has both offsets zero, so falling through returns 0 and copies no bytes. A comparison with 1 also falls through.
+shared/fix_file.lsrk	36	>	>=	At equality the remaining size is zero. The next disjunct already rejects every suffix shorter than eight bytes.

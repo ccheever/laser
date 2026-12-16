@@ -140,7 +140,15 @@ fn run(roots: &[Diagnostic], dry: bool) -> serde_json::Value {
             )
         })
         .collect::<Vec<_>>();
-    let names = asked
+    #[cfg(typed)]
+    let observations: Vec<_> = (0..asked.len()).map(|i| {
+        let (record,fix,edit,_) = asked.links[i];
+        let (written,identity) = asked.file(i);
+        Asked { record,fix,edit,file: File {written:written.into(),identity:identity.into()} }
+    }).collect();
+    #[cfg(not(typed))]
+    let observations=&asked;
+    let names = observations
         .iter()
         .map(|a| {
             let fix = records[a.record]

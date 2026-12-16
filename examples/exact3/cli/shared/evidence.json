@@ -174,5 +174,21 @@
       "approved": 7,
       "residual": 0
     }
+  },
+  "fix_file_tests": {
+    "tests": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 37,
+      "residual": 15
+    },
+    "wasm32": {
+      "approved": 37,
+      "residual": 15
+    }
   }
 }

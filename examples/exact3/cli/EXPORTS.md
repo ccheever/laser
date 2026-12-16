@@ -174,3 +174,14 @@ adviser. On request 1, lend the result of the host mac_guidance
 call to xcli_guidance_complete(edit s:,packet:). Request 0 means
 there is no host hint. Request 2 selects a half-open hint interval.
 False means malformed input, with the request still pending.
+
+## shared/fix_file.lsrk
+
+XcliFixFile holds identity, written and end offsets (u32) in one
+byte store. Identity is an opaque OS path. Written is the supplied
+name in UTF-8. Each starts at its own u32 little-endian length.
+Call xcli_fix_file_start(at:) with the initial free position, then
+xcli_fix_file_save(edit file:,identity:,written:,edit dst:). The
+current end must fit. A short store does not change the previous
+file or prefix. xcli_fix_file_find(data:,at:) validates both fields.
+An unchanged end equal to at means the pair was absent or malformed.

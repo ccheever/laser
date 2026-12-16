@@ -224,6 +224,15 @@ On 3214567e the combined check passed 7,437 tests per arm,
 54,772 Wasm calls, 13 layout cases and 35 shared tests.
 Native approved 6,988 checks and retained 3,966.
 Wasm approved 6,988 and retained 3,966.
+K retained both file name forms across scheduling and projection.
+All 4,007 lists, 48 decisions, 20 schedules, 40 path examples and 84
+handler cases matched. Both controls changed 14 schedules. The second
+sweep caught a high-byte fault at 16 MiB. The remaining shared change
+is equivalent. Projections and rehearsal regressed.
+On 3214567e the combined check passed 7,444 tests per arm,
+54,870 Wasm calls, 13 layout cases and 37 shared tests.
+Native approved 7,006 checks and retained 3,981.
+Wasm approved 7,006 and retained 3,981.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

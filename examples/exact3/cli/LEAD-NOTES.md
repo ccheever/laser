@@ -197,3 +197,13 @@ the list returned from WorkspacePolicy. Transfer each path into
 K at completion of request 3. Request 4 uses the current index to
 borrow the K-selected path. Do not retain a Vec of path strings
 between the two requests.
+
+## fix
+
+Use shared/fix_file.lsrk and fix/file_name.lsrk for fix.rs and
+fix/model.rs (591 lines). Store the original spelling and completed
+OS path with xcli_fix_name_store once canonicalization returns.
+Use xcli_fix_name_load with that offset when deciding a group and
+materializing the borrowed result. The model obtains both record
+links from K. The unchanged typed values in the Rust tests remain
+legal inputs.

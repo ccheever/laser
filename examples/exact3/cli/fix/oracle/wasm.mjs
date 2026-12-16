@@ -1,3 +1,4 @@
+import {checkNames} from './file_name.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const {instance:{exports:k}}=await WebAssembly.instantiate(fs.readFileSync('manual.wasm'))
@@ -529,4 +530,4 @@ for(const path of ['','-','--','x','-input']){
         assert.equal(read(path,0,0),-2)
     }
 }
-console.log(calls)
+console.log(calls+checkNames(k))

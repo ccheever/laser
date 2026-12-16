@@ -19,9 +19,9 @@ cli/src/ops/feedback/mod.rs,1178,src,untouched,0,,feedback
 cli/src/ops/feedback/redact.rs,545,src,untouched,0,,feedback
 cli/src/ops/feedback/session.rs,664,src,untouched,0,,feedback
 cli/src/ops/feedback/surface.rs,83,src,untouched,0,,feedback
-cli/src/ops/fix.rs,227,src,partial,2,fix/read.lsrk fix/records.lsrk fix/decode.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk,Bounded input and typed arrays through grouped file completion. Rust supplies serde field errors and alternate forms including duplicate keys.
+cli/src/ops/fix.rs,227,src,partial,2,fix/read.lsrk fix/records.lsrk fix/decode.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk shared/fix_file.lsrk fix/file_name.lsrk,Bounded input and typed arrays through grouped file completion. K retains file names and identities. Rust supplies serde field errors and alternate forms including duplicate keys.
 cli/src/ops/fix/file.rs,130,src,complete,2,fix/file.lsrk fix/replace.lsrk,Metadata gate and edit decisions plus revision and replacement. Only requested effects and native handles stay in host. Twelve faults refused.
-cli/src/ops/fix/model.rs,364,src,partial,2,fix/model.lsrk fix/findings.lsrk,All seven projections plus outcome names and reasons. Rust materializes K result bytes as a Value and typed item fields through the adapter.
+cli/src/ops/fix/model.rs,364,src,partial,2,fix/model.lsrk fix/findings.lsrk shared/fix_file.lsrk fix/file_name.lsrk,All seven projections plus file payload storage and outcome names and reasons. Rust materializes K result bytes as a Value and typed item fields through the adapter.
 cli/src/ops/fix/model_tests.rs,224,test,replayed,2,fix/model.lsrk fix/findings.lsrk,Both original tests through K. Includes the two thousand lists in each order and command deduplication.
 cli/src/ops/fix/replace.rs,134,src,complete,2,fix/replace.lsrk,Request sequencing and failure in K. Host executes requested native operations and the supplied finish action. Ten faults refused.
 cli/src/ops/fix/replace_tests.rs,164,test,replayed,2,fix/replace.lsrk,All six original macOS tests passed through the adapter.

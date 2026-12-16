@@ -719,3 +719,10 @@ protocols and group assignments. No new shared request was present.
 See [the admission study](admission/research.md) for the complete
 host table, order checks and regressions. No table copy is maintained
 by hand in the CLI. The native implementation comes from host/macos.
+
+## Fix file storage
+
+The [fix study](fix/research.md) compares both the row projections
+and the complete handler. The copied name survives canonicalization
+and remains distinct from the identity used for grouping. A 16 MiB
+Wasm case now checks a byte that ordinary path lengths never set.
