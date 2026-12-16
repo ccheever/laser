@@ -32,22 +32,16 @@ fn walk<'a>(
             }
             5 => {
                 w.0.drain(..id as usize);
-                grow(&mut q);
-                grow(&mut dst);
+                crate::grow(&mut q);
+                crate::grow(&mut dst);
             }
             6 => {
                 w.0.drain(..id as usize);
-                grow(&mut t);
+                crate::grow(&mut t);
             }
             _ => panic!("invalid K request"),
         }
     }
-}
-// K's slices have u32 lengths; a walk that needs more stops here.
-fn grow<T: Copy + Default>(v: &mut Vec<T>) {
-    let n = v.len().saturating_mul(2).min(u32::MAX as usize);
-    assert!(n > v.len(), "K walk scratch exceeds u32::MAX entries");
-    v.resize(n, T::default());
 }
 pub fn head_of<'a>(roots: Vec<ViewId>, node: impl Fn(ViewId) -> Option<HeadNode<'a>>) -> Head {
     let (t, v, _) = walk(0, &roots, node, |_| None, |_| None);

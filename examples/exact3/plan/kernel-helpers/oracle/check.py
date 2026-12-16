@@ -1,4 +1,4 @@
-from source import library
+from source import library, tie
 from mutations import batches
 import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
@@ -539,6 +539,17 @@ def build_k():
     evidence["compiler"]=pin
     evidence["binary_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     src=library()
+    # The colour port keeps Rust's tie of equal f64 extrema per target
+    # (x86-64 keeps the right operand, AArch64 the numeric minimum). Ask
+    # the pinned rustc on this machine and check the joined constant.
+    probe=work/'tie.rs'
+    probe.write_text('use std::hint::black_box as b;\nfn main(){ for (x,y) in [(0.0f64,-0.0f64),(-0.0,0.0)] { print!("{} {} ",b(x).min(b(y)).is_sign_negative() as u8,b(x).max(b(y)).is_sign_negative() as u8); } }\n')
+    run('rustc','--edition=2024','-O',str(probe),'-o',str(work/'tie'))
+    ties=run(str(work/'tie')).split()
+    right=ties==['1','1','0','0']
+    assert right==('x86_64' in tie()) and (right or ties==['1','0','1','0']),ties
+    evidence["tie"]=dict(rustc_min_max=' '.join(ties),joined=tie())
+    evidence["library_sha256_by_target"]={m:hashlib.sha256(library(m).encode()).hexdigest() for m in ('x86_64','aarch64')}
     (work/"kh.lsrk").write_text(src)
     info=run(laser,"build","kh.lsrk","--release","--lean","--emit-abi","abi","--static-lib","libkh.a")
     approved,total,residual=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',info).groups())
