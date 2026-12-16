@@ -37,7 +37,7 @@ Observer	callback	store/file-host/src/disk.rs,store/file-host/src/fault.rs	1231	
 Made	storage	store/file-host/src/lib.rs	960	published
 Service and Request cells	storage	store/file-host/src/lib.rs	960	published
 Ledger.actions (Action and Edit)	storage	store/file-host/powercut/guest.rs,store/file-host/powercut/ledger.rs	923	published
-Rows	map	store/file-host/powercut/guest.rs,store/file-host/powercut/ledger.rs	923	open
+Rows	map	store/file-host/powercut/guest.rs,store/file-host/powercut/ledger.rs	923	published
 Legacy.numbers (Numbered)	map	store/file-host/src/disk.rs	807	open
 guest command and receipt	payload	store/file-host/powercut/guest.rs	555	open
 Volume.with_log	callback	store/file-host/src/native/segments.rs	537	open

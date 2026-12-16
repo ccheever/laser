@@ -256,3 +256,9 @@ Use cells_open to bind the service state and request. Publish an accepted batch 
 [`shared/book.lsrk`](shared/book.lsrk) exports `Recording`, `recording_empty`, `record_action`, `record_ack`.
 
 Use recording_empty, record_action and record_ack for the action sequence and acknowledged prefix. Keep edits in a companion FhEdit arena and retain an unconfirmed last action across cuts.
+
+### Rows
+
+[`shared/recovered_rows.lsrk`](shared/recovered_rows.lsrk) exports `rows_apply`, `rows_equal`.
+
+Use rows_apply for ordered inserts, replacements and deletes. Use rows_equal for the big-endian key and repeated value bytes returned by the guest scan.

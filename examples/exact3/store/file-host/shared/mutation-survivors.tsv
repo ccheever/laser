@@ -11,3 +11,4 @@ shared/segment_image.lsrk	22	>	>=	At equality the loop over segment.size..<n has
 shared/segment_image.lsrk	22	n>segment.size	true	When n is no larger than segment.size the half-open forward loop has no elements. When it grows the original already enters the loop.
 shared/uncovered.lsrk	16	<	<=	uncovered_find rejects an equal file number before any insertion shifts.
 shared/unheaded.lsrk	20	<	<=	unheaded_find handles equal keys before insertion. Only different header numbers reach this comparison.
+shared/recovered_rows.lsrk	22	<	<=	rows_apply performs update or removal and returns for an existing key before the insertion loop.
