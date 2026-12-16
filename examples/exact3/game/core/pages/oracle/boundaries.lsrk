@@ -698,3 +698,32 @@ pub fn test_gc_pages_clone_poison() -> bool:
 	if p[node]!=1 or gc_paged_map_clone(edit p: p.as_mut_slice(), h:)!=0: return false
 	if not gc_pages_release(edit p: p.as_mut_slice(), h:): return false
 	return p[0]==p[2]
+
+pub fn test_gc_pages_private_rollover() -> bool:
+	var p: FixedArray[u64, 292]=fixed_new()
+	if gc_pages_clone_loan(edit p: p.as_mut_slice().take_mut(3), h: 0)!=0: return false
+	let h=gc_paged_map_new(edit p: p.as_mut_slice())
+	p[3]=4294967294
+	let last=gc_pages_clone_loan(edit p: p.as_mut_slice(), h:)
+	if last==0 or p[3]!=4294967295: return false
+	if gc_pages_clone_loan(edit p: p.as_mut_slice().take_mut(220), h:)!=0: return false
+	if p[3]!=4294967295 or p[0]!=3: return false
+	let a=as_u32(h)
+	p[a+4]=1
+	if gc_pages_clone_loan(edit p: p.as_mut_slice(), h:)!=0 or p[3]!=4294967295: return false
+	p[a+4]=0
+	let first=gc_pages_clone_loan(edit p: p.as_mut_slice(), h:)
+	if first==0 or first==last or first==h or p[3]!=1: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h: last): return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h: first): return false
+	let change=gc_pages_edit(edit p: p.as_mut_slice(), h:, op: 0, key: 17, slot: 3)
+	if change.written!=1 or gc_paged_map_len(p: p.as_slice(), h:)!=1: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h:): return false
+	return p[0]==p[2]
+
+pub fn test_gc_pages_capacity_limit() -> bool:
+	if gc_pages_capacity(words: 2147483647, pages: 1)!=4294967294: return false
+	if gc_pages_capacity(words: 2147483648, pages: 1)!=4294967295: return false
+	if gc_pages_capacity(words: 4294967223, pages: 1)!=4294967295: return false
+	if gc_pages_capacity(words: 4294967224, pages: 1)!=0: return false
+	return gc_pages_capacity(words: 0, pages: 4294967295)==0
