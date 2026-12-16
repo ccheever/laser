@@ -662,3 +662,14 @@ before append. Intern paths by byte equality. `cli_artifact_find`
 selects the first path. `cli_artifact_metadata` changes the prior-file
 bit at a valid index. `cli_artifact_flags` supplies journal and
 recovery bits 1, 2 and 4 in field order.
+
+## Publication slots
+
+[publication_slots.lsrk](shared/publication_slots.lsrk) uses
+`CliPublicationSlot` (u32 path, parent, directory and bool live)
+and `CliSlotPath` (u32 base and name, bool beside).
+`cli_slot_path` selects a numeric stage child or a sibling name.
+`cli_slot_open` appends a live pair or a missing slot. It refuses
+partial pairs and duplicate live paths. `cli_slot_find` locates a
+live pair. `cli_slot_take` transfers it once for cleanup. The
+filesystem owner supplies all directory handles.

@@ -141,6 +141,14 @@ and query data are still required.
 
 ## publish
 
+For src/publication.rs import `shared/publication_slots.lsrk`.
+Replace Transaction::slot with `cli_slot_path` and resolve beside=true
+by replacing the output's last component. Store the two directory
+leases returned by open_slots via `cli_slot_open`. Use both absent
+sentinels only for NotFound. For restoration use `cli_slot_find`
+and a borrowed row. At removal call `cli_slot_take` once before
+returning the directory handles to the filesystem owner.
+
 For src/publication.rs stage the unchanged publish functions using
 shared/oracle/stage_publish.py and import `shared/artifacts.lsrk`.
 Convert cli_publish_decode output directly through `cli_artifact_add`
@@ -944,4 +952,7 @@ The `css_admission.lsrk` join on 3214567e passed 103 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `artifacts.lsrk` join on 3214567e passed 105 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `publication_slots.lsrk` join on 3214567e passed 107 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
