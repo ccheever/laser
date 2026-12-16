@@ -35,44 +35,62 @@ fn cli_fe_param_field(s: Slice[u8], p: u32, key: Slice[u8], literal: bool, edit 
 		let _=cli_fe_string(edit w:, edit dst:, s: s.tail(q+5).take(cli_fe_read(s:, i: q+1)))
 	return q
 
+// Ordinals are the positions in contract_syntax::params::ATTRIBUTES.
+// A prefix or substring of an attribute name is not a key.
+fn cli_fe_attr_ordinal(key: Slice[u8]) -> u32:
+	facets fuel
+	var pos: u32=0
+	var ordinal: u32=0
+	while pos<CLI_FE_ATTRS.len:
+		var end=pos
+		while end<CLI_FE_ATTRS.len and CLI_FE_ATTRS[end]!=32: end+=1
+		if cli_fe_same(a: key,b: CLI_FE_ATTRS.tail(pos).take(end-pos)): return ordinal
+		pos=end+1
+		ordinal+=1
+	return CLI_FE_NONE
+
+fn cli_fe_param_attrs(s: Slice[u8],p: u32,edit entries: Arena[CliParamAttribute],edit list: CliParamAttributes,edit w: CliFeWriter,edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let attrs=cli_fe_get(s:, p:, key: b"attrs")
+	if attrs!=CLI_FE_NONE:
+		if s[attrs]!=3: return cli_fe_error(edit w:, edit dst:, a: b"`attrs` is an object", b: b"", c: b"")
+		let end=cli_fe_end(s:, p: attrs)
+		var i=attrs+5
+		while i<end:
+			let n=cli_fe_read(s:, i:)
+			let k=s.tail(i+4).take(n)
+			let key=cli_fe_attr_ordinal(k)
+			if key==CLI_FE_NONE: return cli_fe_error(edit w:, edit dst:, a: b"`", b: k, c: b"` is no param attribute; they are range, step, control, options, label, help, group, priority")
+			if list.first>entries.len or not cli_attribute_insert(edit attrs: entries,edit list:,key:,value: i):
+				return cli_fe_error(edit w:,edit dst:,a: b"cannot store attribute `",b: k,c: b"`")
+			i=cli_fe_end(s:, p: i+4+n)
+	return true
+
 fn cli_fe_param_line(s: Slice[u8], p: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
 	facets fuel
-	let _=cli_fe_param_field(s:, p:, key: b"component", literal: false, edit w:, edit dst:)
+	let component=cli_fe_param_field(s:, p:, key: b"component", literal: false, edit w:, edit dst:)
 	let name=cli_fe_param_field(s:, p:, key: b"name", literal: false, edit w:, edit dst:)
 	let kind=cli_fe_param_field(s:, p:, key: b"kind", literal: false, edit w:, edit dst:)
-	let _=cli_fe_param_field(s:, p:, key: b"default", literal: true, edit w:, edit dst:)
+	let default_id=cli_fe_param_field(s:, p:, key: b"default", literal: true, edit w:, edit dst:)
 	if w.status!=0: return false
 	if not cli_param_word(s.tail(name+5).take(cli_fe_read(s:, i: name+1))) or not cli_param_word(s.tail(kind+5).take(cli_fe_read(s:, i: kind+1))):
 		return cli_fe_error(edit w:, edit dst:, a: b"a param's `name` and `kind` are words (`radius`, `length`)", b: b"", c: b"")
-	let attrs=cli_fe_get(s:, p:, key: b"attrs")
-	if attrs==CLI_FE_NONE: return cli_fe_word(edit w:, edit dst:, x: 0)
-	if s[attrs]!=3: return cli_fe_error(edit w:, edit dst:, a: b"`attrs` is an object", b: b"", c: b"")
-	let end=cli_fe_end(s:, p: attrs)
-	var i=attrs+5
-	var count: u32=0
-	while i<end:
-		let n=cli_fe_read(s:, i:)
-		let k=s.tail(i+4).take(n)
-		let at=base_find(s: CLI_FE_ATTRS, needle: k, start: 0)
-		var valid=false
-		if at>=0 and n>0 and base_find(s: k, needle: b" ", start: 0)<0:
-			let a=as_u32(at)
-			valid=(a==0 or CLI_FE_ATTRS[a-1]==32) and (a+n==CLI_FE_ATTRS.len or CLI_FE_ATTRS[a+n]==32)
-		if not valid: return cli_fe_error(edit w:, edit dst:, a: b"`", b: k, c: b"` is no param attribute; they are range, step, control, options, label, help, group, priority")
-		i=cli_fe_end(s:, p: i+4+n)
-		count+=1
-	if not cli_fe_word(edit w:, edit dst:, x: count): return false
-	var a: u32=0
-	while a<CLI_FE_ATTRS.len:
-		var b=a
-		while b<CLI_FE_ATTRS.len and CLI_FE_ATTRS[b]!=32: b+=1
-		let key=CLI_FE_ATTRS.tail(a).take(b-a)
-		let value=cli_fe_get(s:, p: attrs, key:)
-		if value!=CLI_FE_NONE:
-			if s[value]!=1 and s[value]!=4: return cli_fe_error(edit w:, edit dst:, a: b"`", b: key, c: b"` is a string or a number")
-			if not cli_fe_string(edit w:, edit dst:, s: key): return false
-			if not cli_fe_lit(s:, p: value, edit w:, edit dst:): return false
-		a=b+1
+	var entries: Arena[CliParamAttribute]=arena_new(0)
+	var list=cli_attributes_new(entries)
+	if not cli_fe_param_attrs(s:,p:,edit entries:,edit list:,edit w:,edit dst:): return false
+	var lines: Arena[CliParamLine]=arena_new(0)
+	let line=CliParamLine(component: component,name: name,kind: kind,default_id: default_id,attrs: list.first)
+	if not cli_param_line_add(edit lines:,line:,name: s.tail(name+5).take(cli_fe_read(s:,i: name+1)),kind: s.tail(kind+5).take(cli_fe_read(s:,i: kind+1))):
+		return cli_fe_error(edit w:,edit dst:,a: b"cannot store parameter",b: b"",c: b"")
+	if not cli_fe_word(edit w:, edit dst:, x: list.count): return false
+	for j in 0..<list.count:
+		let at=entries.at(lines.at(0).attrs+j).value
+		let n=cli_fe_read(s:,i: at)
+		let key=s.tail(at+4).take(n)
+		let value=at+4+n
+		if s[value]!=1 and s[value]!=4: return cli_fe_error(edit w:, edit dst:, a: b"`", b: key, c: b"` is a string or a number")
+		if not cli_fe_string(edit w:, edit dst:, s: key): return false
+		if not cli_fe_lit(s:, p: value, edit w:, edit dst:): return false
 	return true
 
 @export_abi
@@ -119,6 +137,8 @@ fn cli_fe_component(total: u32, names: Slice[u8], spans: Slice[u32], component,n
 	var p: u32=0
 	var i: u32=0
 	var chosen=false
+	var lines: Arena[CliParamLine]=arena_new(0)
+	var locations: Arena[u32]=arena_new(0)
 	while i<spans.len:
 		if spans.len-i<3 or spans[i+2]>names.len-p or spans[i]>1 or spans[i+1]==0 or spans[i+1]>total or (i==0 and spans[i]!=0):
 			r.header=CLI_FE_NONE
@@ -135,9 +155,18 @@ fn cli_fe_component(total: u32, names: Slice[u8], spans: Slice[u32], component,n
 			if chosen:
 				r.count+=1
 				r.last=spans[i+1]
-				if r.found==0 and cli_fe_same(a: word, b: name): r.found=r.last
+				// Parsed declarations lend only the name and line. A zero
+				// name ID belongs to the query, other IDs are source spans.
+				var id=i
+				if cli_fe_same(a: word,b: name): id=0
+				let line=CliParamLine(component: r.header,name: id,kind: CLI_FE_NONE,default_id: CLI_FE_NONE,attrs: CLI_FE_NONE)
+				if not lines.push(line) or not locations.push(r.last):
+					r.header=CLI_FE_NONE
+					return r
 		p+=n
 		i+=3
+	let at=cli_param_line_find(lines:,component: r.header,name: 0)
+	if at!=CLI_FE_NONE: r.found=locations.at(at)
 	if p!=names.len: r.header=CLI_FE_NONE
 	return r
 

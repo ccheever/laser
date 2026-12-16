@@ -1,0 +1,13 @@
+pub fn test_cli_fe_param_lookup() -> bool:
+	if cli_fe_attr_ordinal(b"step")!=1 or cli_fe_attr_ordinal(b"priority")!=7: return false
+	if cli_fe_attr_ordinal(b"tep")!=CLI_FE_NONE or cli_fe_attr_ordinal(b"")!=CLI_FE_NONE: return false
+	var spans: FixedArray[u32,12]=fixed_new()
+	for i in 0..<4:
+		spans[3*i]=1
+		spans[3*i+1]=1+i
+		spans[3*i+2]=1
+	spans[0]=0
+	let c=cli_fe_component(total: 4,names: b"Caba",spans: spans.as_slice(),component: b"C",name: b"a")
+	if c.found!=2 or c.last!=4 or c.count!=3: return false
+	let missing=cli_fe_component(total: 4,names: b"Caba",spans: spans.as_slice(),component: b"C",name: b"x")
+	return missing.found==0

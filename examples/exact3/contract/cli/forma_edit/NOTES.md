@@ -164,3 +164,13 @@ duplicate index. The syntax owner must still expose the attribute at
 a coordinate, its expression and enclosing spans, paint classification,
 and the lowered longhand IDs before K can apply edits without the
 Rust AST bridge. The permutation is sufficient for admission.
+
+### forma_param_lines.rs · attribute order and declarations
+
+The shared insert function now orders the eight syntax ordinals, and
+the line carries the resulting range start. Rust keeps the serialized
+K output for add and supplies declaration spans for removal. Parsed
+declarations used for lookup expose no serialized default or kind, so
+the lookup uses absent IDs for those fields. The remaining requirement
+is a syntax entry accepting source bytes and yielding component and
+parameter names, spans and parse errors for this same revision.
