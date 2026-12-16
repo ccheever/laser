@@ -1,14 +1,35 @@
 use crate::pieces::{entered, k, pack};
 
-fn unpack(data: &[u8], span: u64) -> String {
+type Row = (String, String);
+
+#[derive(Debug)]
+pub struct Owners {
+    table: Box<[u64]>,
+    text: Box<[u8]>,
+}
+
+#[derive(Debug)]
+pub struct Owner<'a> {
+    pub path: &'a str,
+    pub owner: &'a str,
+    pub prose: bool,
+}
+
+fn field(data: &[u8], span: u64) -> &str {
     let start = (span >> 32) as usize;
-    let len = span as u32 as usize;
-    String::from_utf8(data[start..start + len].to_vec()).unwrap()
+    std::str::from_utf8(&data[start..start + span as u32 as usize]).unwrap()
+}
+
+fn reply(data: &mut Vec<u8>, v: Result<String, String>) -> (u32, u64) {
+    (
+        v.is_err() as u32,
+        pack(data, v.unwrap_or_else(|e| e).as_bytes()),
+    )
 }
 
 fn grow(n: usize) -> usize {
     assert!(n < u32::MAX as usize);
-    (n * 2).min(u32::MAX as usize)
+    n.saturating_mul(2).min(u32::MAX as usize)
 }
 
 impl Owners {
@@ -34,56 +55,50 @@ impl Owners {
                 continue;
             }
             if code != 0 {
-                return Err(unpack(&dst, code as u32 as u64));
+                return Err(field(&dst, code as u32 as u64).into());
             }
-            let count = t[0] as usize;
-            let owner = (0..count)
-                .map(|i| Owner {
-                    path: unpack(&raw, t[2 + i]),
-                    owner: unpack(&raw, t[2 + count + i]),
-                    prose: t[2 + 2 * count + i] != 0,
-                })
-                .collect();
-            let shared = t[2 + count * 3..]
-                .chunks_exact(3)
-                .take(t[1] as usize)
-                .map(|v| Shared {
-                    file: unpack(&raw, v[0]),
-                    array: unpack(&raw, v[1]),
-                    key: unpack(&raw, v[2]),
-                })
-                .collect();
-            return Ok(Self { owner, shared });
+
+            let sizes = k::lo_policy_freeze(&t, &raw).unwrap();
+            t.truncate((sizes >> 32) as usize);
+            raw.truncate(sizes as u32 as usize);
+            return Ok(Self {
+                table: t.into(),
+                text: raw.into(),
+            });
         }
     }
 
-    fn columns(&self, text: &mut Vec<u8>) -> Vec<u64> {
-        let mut t = vec![self.owner.len() as u64, self.shared.len() as u64];
-        t.extend(self.owner.iter().map(|o| pack(text, o.path.as_bytes())));
-        t.extend(self.owner.iter().map(|o| pack(text, o.owner.as_bytes())));
-        t.extend(self.owner.iter().map(|o| o.prose as u64));
-        for s in &self.shared {
-            for field in [&s.file, &s.array, &s.key] {
-                t.push(pack(text, field.as_bytes()));
-            }
-        }
-        t
-    }
-
-    pub fn row(&self, path: &str) -> Result<&Owner, String> {
+    pub fn row(&self, path: &str) -> Result<Owner<'_>, String> {
         entered("row");
-        let mut pool = vec![];
-        let t = self.columns(&mut pool);
-        let id = k::lo_policy_row(&t[2..2 + self.owner.len()], &pool, path.as_bytes()).unwrap();
-        self.owner
-            .get(id as usize)
-            .ok_or_else(|| self.coverage([path]).pop().unwrap())
+        let mut fields = [0; 3];
+        let mut n = 128;
+        loop {
+            let mut dst = vec![0; n];
+            let result = k::lo_policy_view(
+                &self.table,
+                &self.text,
+                path.as_bytes(),
+                &mut fields,
+                &mut dst,
+            )
+            .unwrap();
+            if result == u64::MAX {
+                n = grow(n);
+                continue;
+            }
+            if result != 0 {
+                return Err(field(&dst, result as u32 as u64).into());
+            }
+            return Ok(Owner {
+                path: field(&self.text, fields[0]),
+                owner: field(&self.text, fields[1]),
+                prose: fields[2] != 0,
+            });
+        }
     }
 
     pub fn coverage<'a>(&self, paths: impl IntoIterator<Item = &'a str>) -> Vec<String> {
         entered("coverage");
-        let mut pool = vec![];
-        let t = self.columns(&mut pool);
         let mut data = vec![];
         let names: Vec<_> = paths
             .into_iter()
@@ -94,8 +109,8 @@ impl Owners {
         loop {
             let mut dst = vec![0; n];
             let count = k::lo_policy_coverage(
-                &t[2..2 + self.owner.len()],
-                &pool,
+                &self.table[2..2 + self.table[0] as usize],
+                &self.text,
                 &names,
                 &data,
                 &mut ends,
@@ -120,9 +135,12 @@ impl Owners {
 
     pub(crate) fn shared_file(&self, file: &str) -> bool {
         entered("shared");
-        let mut pool = vec![];
-        let t = self.columns(&mut pool);
-        k::lo_policy_shared(&t[2 + 3 * self.owner.len()..], &pool, file.as_bytes()).unwrap()
+        k::lo_policy_shared(
+            &self.table[2 + 3 * self.table[0] as usize..],
+            &self.text,
+            file.as_bytes(),
+        )
+        .unwrap()
             != u32::MAX
     }
 
@@ -135,30 +153,34 @@ impl Owners {
         package: impl Fn(&str, bool) -> Option<String>,
     ) -> Vec<Result<Row, String>> {
         entered("authorize");
-        let mut text = vec![];
-        let main = self.columns(&mut text);
-        let new = merged.map(|o| o.columns(&mut text)).unwrap_or_default();
-        let mut submit = Some(submission);
-        let mut args = [2, 0, 2, 0, 2, 0, 2, 0, 2, 0];
-        let mut data = vec![];
-        let fill = |args: &mut [u64], data: &mut Vec<u8>, i: usize, v: Result<String, String>| {
-            assert_eq!(args[2 * i], 2);
-            args[2 * i] = v.is_err() as u64;
-            args[2 * i + 1] = pack(data, v.unwrap_or_else(|e| e).as_bytes());
-        };
-        for (i, v) in reads.into_iter().enumerate() {
-            fill(&mut args, &mut data, i, v);
+
+        let mut text = self.text.to_vec();
+        let other = merged.map_or(&[][..], |o| &o.table);
+        if let Some(o) = merged {
+            text.extend_from_slice(&o.text);
         }
+        let mut new = vec![0; other.len()];
+        assert!(k::lo_policy_join(other, &text, self.text.len() as u32, &mut new).unwrap());
+        let mut submit = Some(submission);
+        let mut data = vec![];
+        let [(a, x), (b, y)] = reads.map(|v| reply(&mut data, v));
+        let reads = [a as u64, x, b as u64, y];
+        let mut state = [0; 11];
+        let (mut action, mut status, mut value) = (0, 0, 0);
         let mut n = 1024;
         loop {
             let mut dst = vec![0; n];
             let mut records = vec![0; n];
-            let r = k::lo_policy_authorize(
-                &main,
+            let r = k::lo_policy_resume(
+                action,
+                status,
+                value,
+                &reads,
+                &mut state,
+                &self.table,
                 &new,
                 &text,
                 file.as_bytes(),
-                &args,
                 &data,
                 &mut vec![0; n],
                 &mut vec![0; n],
@@ -171,19 +193,19 @@ impl Owners {
             )
             .unwrap();
             if r == u64::MAX {
+                action = 5;
                 n = grow(n);
                 continue;
             }
-            let op = (r >> 32) as usize;
+            let op = (r >> 32) as u32;
             if op != 0 {
                 let v = match op {
                     2 => submit.take().unwrap()(),
-                    3 | 4 => {
-                        package(&unpack(&dst, r as u32 as u64), op == 3).ok_or_else(String::new)
-                    }
+                    3 | 4 => package(field(&dst, r as u32 as u64), op == 3).ok_or_else(String::new),
                     _ => panic!("invalid projection"),
                 };
-                fill(&mut args, &mut data, op, v);
+                action = op;
+                (status, value) = reply(&mut data, v);
                 continue;
             }
             let mut bytes = dst.as_slice();

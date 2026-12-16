@@ -52,8 +52,7 @@ def suite(kind):
 
 def adapt():
     path=sources/'owners.rs'
-    structs=path.read_text().split('impl Owners {')[0].split('use crate::{under, units::Unit, validate_path};')[1]
-    path.write_text(structs.replace('use std::collections::BTreeSet;','')+Path('oracle/adapter/owners.rs').read_text())
+    shutil.copyfile('oracle/adapter/owners.rs',path)
     src=(tree/'loop/src/pieces.rs').read_text()
     constants=src[src.index('pub(crate) const REPLAY:'):src.index('pub(crate) fn replay_bounds')]
     (sources/'pieces.rs').write_text(constants+Path('oracle/adapter/pieces.rs').read_text())

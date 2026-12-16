@@ -57,3 +57,12 @@ with 4916 Lean approvals and 4587 residual checks on both release
 targets. The record probe passed all three laser test arms and Node.
 This is isolated graph evidence. The unmodified top-level script
 stops on the ledger before reaching this build.
+
+Use lo_policy_freeze after parse to obtain the exact retained word and
+byte counts. lo_policy_view returns three fields or a full missing-row
+diagnostic. Keep the two pools immutable. lo_policy_join rebases merged
+into the combined pool. lo_policy_resume uses 11 zeroed words. Pass the
+two input status/span pairs with action 0. Forward callback operations
+2 through 4 with the matching action and returned status and span. On
+capacity refusal grow scratch and use 5. The reply is already committed.
+The K projection is unchanged. No new shared declaration is needed.

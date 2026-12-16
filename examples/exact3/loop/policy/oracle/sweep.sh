@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-set -u
+set -euo pipefail
 export POLICY_TYPES="$PWD/../types.lsrk"
 export TMPDIR="$CARGO_TARGET_DIR/policy/tmp"
-status=0
 for f in "$@"; do
-  kmutate "$f.lsrk" --root . --run 'bash check.sh fault' --max 10 --seed 41 --jobs 1 --timeout 90 --out "oracle/sweep/$f.tsv" || status=1
+  export POLICY_SAMPLE="$f"
+  kmutate "$f.lsrk" --root . --fast 'bash check.sh fast' --run 'bash check.sh fault' \
+    --max 10 --seed 41 --jobs 2 --timeout 180 --out "oracle/sweep/$f.tsv"
 done
-exit "$status"

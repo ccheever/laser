@@ -32,13 +32,13 @@
   "lean": {
     "native": {
       "command": "laser build policy.lsrk --release --lean --json --emit-abi abi --static-lib libpolicy.a",
-      "approved": 2021,
-      "residual": 1606
+      "approved": 2092,
+      "residual": 1688
     },
     "wasm32": {
       "command": "laser build policy.lsrk --release --lean --json --target=wasm32 -o policy.wasm",
-      "approved": 2021,
-      "residual": 1606
+      "approved": 2092,
+      "residual": 1688
     }
   },
   "oracle": "cargo build --offline --locked --release -p exact-loop --lib --message-format=json",
@@ -54,7 +54,7 @@
         "ceilings": 11,
         "parse": 153,
         "row": 475,
-        "coverage": 2,
+        "coverage": 1,
         "shared": 100,
         "authorize": 99,
         "validate": 12,
@@ -121,7 +121,7 @@
     "paths": 16067,
     "missing": 0
   },
-  "tests": 310,
+  "tests": 317,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -141,7 +141,7 @@
     "revision": 52,
     "validate": 11
   },
-  "wasm": 310,
+  "wasm": 317,
   "wasm_command": "laser build tests.lsrk --dev --lean --wasm-ld-arg -zstack-size=2097152 --target=wasm32 -o tests.wasm && node oracle/wasm.js",
   "generated": {
     "inputs": [
@@ -160,6 +160,41 @@
     ],
     "path_scalars": 1112064,
     "command": "bash check.sh generate"
+  },
+  "paired": {
+    "authorization_errors": 379734,
+    "boundary_documents": 287,
+    "callbacks": 765207,
+    "inputs": {
+      "authorize": 1000000,
+      "coverage": 1000000,
+      "row": 1000000,
+      "shared": 1000000
+    },
+    "misses": 500489,
+    "shared": 428600,
+    "controls": {
+      "entries": 11,
+      "refused": 11,
+      "keys": [
+        "authorize",
+        "bounds",
+        "ceilings",
+        "coverage",
+        "observe",
+        "parse",
+        "public",
+        "revision",
+        "row",
+        "shared",
+        "validate"
+      ]
+    }
+  },
+  "sweep_hashes": {
+    "core": "4016773bed22d9196e1dbc14e466c1408f2b3f5d3b0e6e778023f21c97dd53d7",
+    "owners": "a18fc37d4487e92bac7394bb9a119e1819882f386c734248814ee5721056acb0",
+    "ledger": "f7ff5fe1a621756a056ff4376dfb32267d0d6c19d17e1e14f351c97d1e37618b"
   },
   "refused": [
     "directory boundary",
@@ -189,15 +224,27 @@
     "ordered observations",
     "calendar spelling"
   ],
+  "named_source": "oracle/baseline.json plus current per-file reruns",
+  "named_refresh": {
+    "owners.lsrk": {
+      "schema": "fast",
+      "duplicate path": "fast",
+      "blank owner": "fast",
+      "coverage ordering": "fast",
+      "shared pattern": "fast",
+      "Unicode path diagnostic": "fast",
+      "hex digit": "fast"
+    }
+  },
   "saved_kmutate": {
     "explained": 1,
-    "command": "bash oracle/sweep.sh authorize bounds bridge changes lookup owners transition unit",
+    "command": "bash oracle/sweep.sh authorize bounds bridge changes ledger lookup owners transition unit",
     "sample_per_file": 10,
     "seed": 41,
-    "files": 8,
-    "seeded": 80,
+    "files": 9,
+    "seeded": 90,
     "results": {
-      "refused": 79,
+      "refused": 89,
       "SURVIVED": 1
     }
   },

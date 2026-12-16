@@ -42,8 +42,8 @@ default stack trapped in bt_path with the test arrays.
 ## Owners and shared tables
 
 The TOML projection includes Owners and ownership Unit as schemas 6
-and 11. Reuse avoids a second schema interpreter. The adapter exposes
-Rust public fields and serde derives for compatibility. K parses the
+and 11. Reuse avoids a second schema interpreter. The original adapter exposed
+Rust public fields and serde derives. The second version removes them. K parses the
 documents and checks owner paths. The initial invalid-path formatter missed some
 Unicode controls and combining marks. The K implementation now looks
 up str Debug's escape boundary table by binary search. The table is
@@ -51,8 +51,8 @@ committed as data and checked against the pinned Rust compiler by
 oracle/escapes.rs. Shared rows use the sorted TOML value renderer for
 identity and retain raw lines separately. The renderer is a proxy for
 Rust Debug. It needs additional evidence for unusual nested values,
-float spellings and date/time values. All successful raw text loans
-are discarded after conversion at the boundary.
+float spellings and date/time values. A successful parse retains only the
+word and text prefixes reported by lo_policy_freeze.
 
 Both adapters passed all 34 selected Rust originals together. The test
 for an Apple scalar merge calls the Rust TOML reader directly. The
@@ -159,7 +159,7 @@ librustc_driver-4f6ebaf8368ebbbd.so: failed to map segment from shared object".
 This reproduces failure in stock under the address-space limit.
 It leaves the original discrepancy unresolved.
 
-## Group check
+## Original group check on 3214567e
 
 All 296 captured and boundary records, the 33 lookup queries
 and 13 private checks passed in 310 tests on native O3, sanitizers,
@@ -206,3 +206,51 @@ The first summary script counted individual lines beginning with
 the word test. Nested runner output interrupted three lines in each
 configuration. The committed summary code reads the final result
 of each target instead. Both methods agree on every failure name.
+
+## Ownership revision on 3214567e
+
+The complete unedited rerun matched oracle/baseline.json. The owner
+adapter used to decode every string into a Vec and re-pack all rows
+for every lookup. K now freezes the parsed table and UTF-8 pool,
+returns spans for just the requested row and shifts merged spans
+without touching the published main or merged table. No serde derives
+remain in the adapter. The Rust field view borrows the pool. This
+changes the exposed Rust type, so the original public mutable fields
+and traits remain a compatibility gap.
+
+The five callback slots use local K rows containing a tag and LoSpan.
+K records the pending operation and rejects duplicate or out-of-order
+responses. A retry after a capacity refusal consumes no further effect.
+The real queue supplies submission and package data. Seed 0x771b4de3
+compares decisions, ordered callback names and arguments, refusals,
+prefix results, repeated misses and wildcard matches. The oracle links
+the pinned owners.rs and pieces.rs directly. It extracts the unchanged
+Unit, command, measurement, file_unit, path and diagnostic definitions.
+The serde-skipped workspace field has a unit stand-in. The separate
+in-memory inventory supplies ready bytes and a no-op prefetch. Original
+tests use the actual tree host.
+
+The first nested input to disagree was owner=[[0]]. K now handles
+positional struct fields, defaults, trailing elements and short-row
+diagnostics. The boundary corpus also covers controls, 80-level nesting
+and growth beyond 65535 bytes. A surviving mutation that truncated text
+when the last label ended before the final path now fails the reversed
+field-order test. The other survivor changed a non-list into a list.
+A direct event test checks that a nested array in a map stays unchanged.
+
+In the substitution check the first source fixture held its ceiling
+constant. The host therefore had no reason to read a blob. Lowering
+the ceiling made the observation reach K. The check now requires both
+the ordinary and redirected binding results before compiling each
+separate post-call substitution. An unrelated panic cannot pass it.
+The optional unfiltered suite compares failure names, totals, targets
+and exit status with the paired control. The original discrepancies
+remain recorded in oracle/full.json.
+
+The owner revision passed 317 tests in each replay runtime, 34 stock
+and 34 adapter originals, 38 capture tests and 126 indexed batches.
+The four new million-case comparisons included 765207 callbacks and
+379734 authorization refusals. All 11 substitution controls and 11
+disabled-entry controls failed as intended. The nine-file sample
+refused 89 of 90 faults. The remaining retirement guard is unchanged.
+Both release builds approved 2092 sites and retained 1688 checks.

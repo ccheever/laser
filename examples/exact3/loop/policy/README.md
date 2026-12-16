@@ -8,11 +8,11 @@ implemented entries. See coverage.csv for what is implemented and exercised.
 | Owners, owner, shared, Row and Rows | LoOwners | K builds both ordered lists over caller loans and publishes together after validation |
 | Owner, path, owner, prose | LoOwner | Text IDs reference UTF-8 pool spans, prose is a flag |
 | Shared, file, array, key | LoShared | Same pool, array_name projects array |
-| Owners::parse | lo_policy_parse | K owns decoding, path checks, duplicate detection and first error |
-| Owners::row | lo_policy_row | Read-only longest prefix scan returns a row index or all ones |
+| Owners::parse | lo_policy_parse and lo_policy_freeze | K owns decoding, path checks, duplicate detection and first error |
+| Owners::row | lo_policy_row and lo_policy_view | Read-only longest prefix scan returns a row index or all ones |
 | Owners::coverage | lo_policy_coverage | Caller retains paths, K publishes ordered misses |
 | Owners::shared_file | lo_policy_shared | K selects a shared spec or unit file |
-| Owners::authorize, permission | lo_policy_authorize | K compares revisions and publishes ordered decisions. Submission and package data come from queue |
+| Owners::authorize, permission | lo_policy_join, lo_policy_resume and lo_policy_authorize | K compares revisions and publishes ordered decisions. Submission and package data come from queue |
 | Shared::matches, rows, changes | lo_policy_match, lo_policy_rows, lo_policy_changes | K owns chunk boundaries, matching and changed paths through authorization |
 | pieces::validate, ceilings, transition | pt_run operations 1, 2, 3 | Vendored K owns both parses and the returned prefix |
 | check_transition, check_transition_with_changed | lo_policy_transition and lo_policy_observe | K owns retirement, revision, file selection, links, counts and failure order. Inventory supplies source bytes |
@@ -30,18 +30,18 @@ Use the environment in PORTING.md, including the pinned Rust toolchain.
 RUST_TREE is the root containing loop and Cargo.lock. For an archive
 set EXACT3_PIN. CARGO_TARGET_DIR and LASER_CACHE_DIR must be writable
 scratch directories outside the source trees. The driver needs Cargo,
-rustc, Python 3, Git, Node, LASER and LASER_LEAN_CHECK. The checks use
+rustc, Python 3, Git, patch, Node, LASER and LASER_LEAN_CHECK. The checks use
 Cargo offline with the lockfile. Run from this directory.
 
 | Command | Scope |
 |---|---|
-| `bash check.sh` | Build both production targets, verify committed captures, run original group tests with and without the adapter, probe disabled entries, replay all vectors, compare generated inputs, reject named mutations and write evidence.json |
+| `bash check.sh` | Build both production targets, verify committed captures, run original group tests with and without the adapter, probe disabled entries, replay all vectors, compare generated inputs, check signed-off mutation inputs and results and write evidence.json |
 | `bash check.sh build` | Production release builds and Lean without Exact3 sources |
 | `bash check.sh fault` | Lean Wasm build and Node replay of the committed group vectors |
 | `bash check.sh generate` | Native release differential generator |
 | `bash check.sh bench` | Alternate the two lookup implementations and print paired CSV |
 | `bash check.sh full` | Separate unfiltered comparison, preserving failures in oracle/full.json and oracle/full-failures.log |
-| `bash oracle/sweep.sh authorize bounds bridge changes lookup owners transition unit` | Reproduce the independent kmutate samples with seed 41. The default check verifies saved locations and results |
+| `bash oracle/sweep.sh authorize bounds bridge changes lookup owners transition unit` | Reproduce the independent kmutate samples with seed 41. Include ledger for the ownership driver. Pass only changed files during development |
 
 The `capture` argument refreshes vectors from the pin. The default
 command checks equality without refreshing them. Scratch contains a
@@ -52,22 +52,32 @@ protocol and span layouts see NOTES.md.
 
 ## Ownership boundary
 
-The adapters retain Rust public data mirrors and serde traits. They
-lend initialized buffers, grow them on a capacity refusal, return
-borrowed owner rows by index and copy published results into the
-original return types. They forward requested submission and package
-callbacks, inventory prefetch and file reads to their original owners.
-K selects those operations and owns matching, order, decoding and
-failure. On retry the caller keeps each completed reply. No callback
-is repeated. The original host constants remain for Rust const users.
-The corresponding K strings have independent checks. The host still
-owns the queue, Git, receipt and timing services. No dependent exists
-in the pinned workspace. The evidence covers this group only.
+K publishes the owner columns and UTF-8 pool. The adapter retains
+those two buffers and borrows just the selected fields for a Rust
+row view. It copies no owner or shared list into a Rust collection.
+Queue still supplies the submission and package callbacks. K requests
+each one, commits each answer and resumes across growth. Inventory
+supplies original file reads. The host still owns queue, Git, receipt
+and timing services. No dependent exists in the pinned workspace.
 
-Scaffolding has 418 lines in the two Rust adapter files and 1,642
-lines across the other Rust and Python sources in oracle, private.lsrk,
-wasm.js and sweep.sh. Generated bindings, vectors and saved results are
-excluded. These counts do not contribute to any coverage total.
+Use `bash check.sh quick` for the reduced differential run and
+`bash check.sh controls` for the Rust substitution tests. Each entry
+is exercised with its usual binding and then with a single changed
+argument inside the generated binding. The changed answer must match
+stock Rust for the changed input. Each separate substitution build
+still executes the K call and returns the stock result for the original
+input. Only the expected mismatch counts as refusal. Independent
+disable controls run against the original crate cases as well.
+
+The cached samples under oracle/sweep include SHA-256 manifests.
+The baseline is the complete group run on 3214567e before this round.
+The reverse patch recovers the exact earlier owner source for checking
+the retained samples. A separate mandatory manifest covers the new
+source and the replacement owner sample. A change to a checked input
+invalidates its result. For a changed file use the file-specific sweep
+above, inspect any survivors and rerun affected named faults with
+`python3 -B oracle/seed.py owners` for owners. Stamp a reviewed sample
+with `python3 -B oracle/stamp.py owners`. Never refresh hashes alone.
 
 The `retry` and `census` arguments recheck the failing library cases
 and the defects census with a synthetic local main commit for the
@@ -79,9 +89,10 @@ It selects the same pinned toolchain by putting the directory of
 `rustup which cargo` first on PATH. Neither the limit nor the
 assertion changes.
 
-Both source rows are conservative partial claims. The public Rust
-mirrors and derives are required for Rust callers that access the
-fields directly. Unit and shared authorization consume the policy
+The Rust compatibility surface is narrower than at the pin. The
+adapter exposes Owner views by value borrowing path and owner from
+the K pool. Direct mutable Vec fields, reference identity and generic
+serde traits are unavailable. Unit and shared authorization consume the policy
 projection in NOTES.md. Shared row comparison uses the K TOML
 renderer as a proxy for the Rust Debug key. The inventory driver
 still owns prefetch and lending results. Every buffer and each source

@@ -11,7 +11,7 @@ target = Path(os.environ['CARGO_TARGET_DIR'])
 work = target/'policy'
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 tree = Path(os.environ.get('RUST_TREE','')).resolve()
-if mode=='fault':
+if mode in ('fast','fault'):
     tmp = tempfile.TemporaryDirectory()
     work = Path(tmp.name)
 os.environ['POLICY_BUILD'] = str(work)
@@ -113,17 +113,23 @@ def wasm(source,mutant=False):
 
 def vendors():
     digests={}
+    snapshot=max((d for d in Path('../../base/snapshot').iterdir() if d.name.isdigit()),key=lambda d:int(d.name))
+    print('checking vendored base against',snapshot,flush=True)
     for path in sorted(Path('vendor').glob('*/*.lsrk')):
         group=path.parent.name
         name=path.name.replace('piece_records','types')
         if group=='piece_table':
             original=Path('../../piece-table')/name
         elif group=='toml':
-            original=Path('../../base/toml')/name
+            original=snapshot/'toml'/name
+            if not original.exists():
+                original=Path('../../base/toml')/name
+                print(path,'uses the published base/toml module outside the snapshot',flush=True)
         else:
-            original=Path('../../base/snapshot/007')/name
+            original=snapshot/name
         digests[str(path)]=hashlib.sha256(path.read_bytes()).hexdigest()
-        if original.exists(): assert original.read_bytes()==path.read_bytes(),path
+        assert original.read_bytes()==path.read_bytes(),path
+        print(path,'matches',original,flush=True)
     return digests
 
 def metadata():
@@ -134,10 +140,15 @@ def metadata():
     return dict(command=' '.join(cmd),packages=len(packages),dependents=deps)
 
 source=stage()
+import fast
+source,replay=fast.corpus(source,replay,mode)
+if os.getenv('POLICY_SAMPLE','owners')=='owners':
+    previous=replay
+    replay=lambda: previous()+'\n'+Path('oracle/owners.lsrk').read_text()
 if mode=='build':
     print(build())
     sys.exit()
-if mode=='fault':
+if mode in ('fast','fault'):
     print(wasm(source))
     sys.exit()
 ev=dict(group='policy',host=platform.platform(),laser=run([laser,'--version']).strip(),
@@ -161,7 +172,12 @@ if mode in ('retry','census','direct','extra'):
 if mode=='full':
     result=suite.complete()
     print(result)
-    sys.exit(int(any(result[k]['exit'] for k in ('stock','adapter'))))
+    import full
+    sys.exit(int(not full.same(result)))
+if mode in ('quick','controls'):
+    import paired
+    print(paired.check(mode))
+    sys.exit()
 if mode=='generate':
     print(rows(True))
     sys.exit()
@@ -186,12 +202,22 @@ print(ev['tests'],ev['vectors'],flush=True)
 ev['generated']=rows(True)
 ev['generated']['command']='bash check.sh generate'
 print(ev['generated'],flush=True)
-ev['refused']=[]
-for key,(a,b) in mutations.faults.items():
-    assert a in source,key
-    wasm(source.replace(a,b),True)
-    ev['refused'].append(key)
-    print('refused',key,flush=True)
+import paired, stamp
+ev['paired']=paired.check(mode)
+print(ev['paired'],flush=True)
+ev['sweep_hashes']={name:stamp.verify(name) for name in ['core','owners',*[
+    Path(f).stem for f in Path('order').read_text().splitlines()
+    if f not in Path('oracle/sweep/core.order').read_text().splitlines()]]}
+ev['refused']=json.loads(Path('oracle/baseline.json').read_text())['refused']
+assert ev['refused']==list(mutations.faults)
+ev['named_source']='oracle/baseline.json plus current per-file reruns'
+ev['named_refresh']={}
+for path in sorted(Path('oracle/sweep').glob('*-named.json')):
+    src=Path(path.name.removesuffix('-named.json')+'.lsrk')
+    outcomes=json.loads(path.read_text())
+    assert sorted(outcomes)==sorted(k for k,(a,b) in mutations.faults.items() if a in src.read_text())
+    assert set(outcomes.values())<={'fast','fault'}
+    ev['named_refresh'][str(src)]=outcomes
 if mode!='k':
     import audit
     ev['saved_kmutate']=audit.sample()

@@ -39,3 +39,10 @@ def summarize(base, command, statuses):
     Path('oracle/full-failures.log').write_text(details+'\n')
     Path('oracle/full.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
+
+def same(result):
+    for key in ['stock','adapter']:
+        row=result[key]
+        if row['exit']!=(101 if row['failed'] else 0): return False
+    return (not result['adapter_only'] and not result['stock_only'] and
+            all(result['stock'][k]==result['adapter'][k] for k in ['passed','ignored','failed','targets']))
