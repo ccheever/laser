@@ -83,7 +83,9 @@ The native Rust driver lends scratch space for up to 64,000 rows.
 
 ## Typed game replays
 
-The [staging path](staging.lsrk) appends ordered arrivals and probes
+The [staging path](staging.lsrk) runs the shared Field setup, tick and
+presentation callbacks against a fixed prefix. It gates the previous
+value on the changed bit. For other games it appends arrivals and probes
 retained slots using shared declarations, owner ids and births. The
 [batch path](batch.lsrk) reserves before publishing and resumes release
 at the first outstanding claim. The [Field game](field.lsrk) uses the
@@ -92,7 +94,18 @@ two sizes, three faults and 120-step measurement. A native observer
 counts allocator calls around presentation and measures elapsed time.
 The plain library, instrumented executable, sanitizer build and wasm32
 must agree on the report, read count and fresh vector flag. Pilot runs
-the small controls. See [the measurements](research.md#shared-look-operations).
+the small controls. The receipt includes both sets of 100 timing samples.
+See [the measurements](research.md#shared-look-operations).
+
+The [owner comparison](pair.lsrk) uses the complete namespace and
+index and the writer's exact byte slices. The linked adapter calls it
+when checking two adjacent instance declarations from different groups.
+The closed store keeps live and staged instance claims across turns.
+A cancelled reservation releases its incoming claim. After publication
+the old claim can be released, which can move the byte storage. The
+linked Rust Looks table still exposes its own Rc key across callbacks.
+The [owner generator](oracle/owners.rs) compares one million pairs with
+Rust and exercises cancellation, relocation and pool limits.
 
 The [preparation game](copies.lsrk) owns copies, retirement and retry
 after failure. The [machine game](machine.lsrk) owns the comparison
@@ -130,7 +143,7 @@ reference checkout for the second command.
 ./check.sh
 ```
 
-The first command verifies and builds the release library and the nine
+The first command verifies and builds the release library and the ten
 separate K programs for native64 and wasm32 using committed sources. The full command also rebuilds
 the Rust vectors, compares generated inputs and runs core and Drift in
 a scratch overlay. It prints a fresh directory on the first line and
@@ -147,9 +160,8 @@ before replacing the recorded file.
 Use `./check.sh replay` for the main three-arm tests, `./check.sh extra`
 for key, clock, turn, break and dependency edits, and `./check.sh folds`
 for the fold tests. Use `./check.sh warm` for the retained rows.
-For individual games, pass `field`, `batch`, `staging`, `copies`, `cleanup`,
-`machine`,
-`readers`, `instances` or `declarations` to `./check.sh`.
+For individual games, pass `pair`, `field`, `batch`, `staging`, `copies`,
+`cleanup`, `machine`, `readers`, `instances` or `declarations` to `./check.sh`.
 The full command also runs the private storage fixtures and all
 replay programs on release wasm32. The adapter
 records successful K returns for each binding and fails if a probe
@@ -163,10 +175,10 @@ resident memory of the combined sorting process. The results describe
 only the target-order workload. See [the audit notes](research.md) for
 mutation commands and the limits of the implementation.
 
-The core join includes 804 lines of Frames K. Eight additional
-modules contain 677 lines of K. Separate scaffolding comprises
-848 lines of Rust harvesters, 2,506 lines of K tests and private
-providers, 1,151 lines of Python, 36 lines of JavaScript, 70 lines
+The core join includes 804 lines of Frames K. Nine additional
+modules contain 767 lines of K. Separate scaffolding comprises
+953 lines of Rust harvesters, 2,734 lines of K tests and private
+providers, 1,222 lines of Python, 47 lines of JavaScript, 92 lines
 of C including the allocator header and a 45-line shell entry.
-The adapter directory adds 552 lines of Rust, Python and shell.
+The adapter directory adds 564 lines of Rust, Python and shell.
 Counts exclude generated bindings, vectors and upstream fixtures.
