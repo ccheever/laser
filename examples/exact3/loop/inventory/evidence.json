@@ -7,16 +7,16 @@
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
   "vectors": 179,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 208,
+  "passed_per_arm": 210,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 1444,
-    "residual": 1205
+    "approved": 1453,
+    "residual": 1238
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 1444,
-    "residual": 1205,
+    "approved": 1453,
+    "residual": 1238,
     "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
     "vectors": 133
   },
@@ -72,9 +72,11 @@
       ]
     },
     "implementation_key": "b25938b759f5a433c22362d1ea1c6d501ba431eb025f04c53b284fa5418a53f1",
+    "inventory_counts": "Counts { file_content_reads: 16067, bytes_hashed: 222746995, object_id_lookups: 0, git_subprocesses: 1, revision_check_file_visits: 16067, main_history_calls: 0, changed_input_projections: 0, replay_admission_visits: 0, replay_timing_lines: 0, apple_trace_files: 0, apple_trace_rows: 0, apple_trace_rename_visits: 0 }",
     "ignored": "tests::work_law::real_repository_inventory_counts",
     "contract": "inventory_contract",
     "bypasses": [
+      "lo_inventory_batch_argv",
       "lo_inventory_blob",
       "lo_inventory_capture",
       "lo_inventory_content",
@@ -83,6 +85,7 @@
       "lo_inventory_graph",
       "lo_inventory_input",
       "lo_inventory_listing",
+      "lo_inventory_pending",
       "lo_inventory_project",
       "lo_inventory_stat",
       "lo_inventory_step",
@@ -100,8 +103,32 @@
   },
   "mutations": {
     "command": "laser test mutants.lsrk --json",
-    "refused": 69,
+    "refused": 73,
     "faults": [
+      [
+        "pending",
+        "if slots[slot]!=0: continue",
+        "if false: continue",
+        "pending"
+      ],
+      [
+        "pending",
+        "pos+as_u64(id.len)+1>",
+        "pos+as_u64(id.len)+1>=",
+        "pending"
+      ],
+      [
+        "pending",
+        "items[3*i+2]!=0",
+        "items[3*i+2]==0",
+        "pending"
+      ],
+      [
+        "batch_argv",
+        "--batch",
+        "--match",
+        "batch_command"
+      ],
       [
         "format_error",
         "unknown variant ",

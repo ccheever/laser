@@ -65,3 +65,85 @@ dependency ambiguity, escapes, malformed truncations and trailing comments.
 It does not cover every TOML representation serde accepts. An initial
 status guard mutant returned the same 4 that the malformed fixture expected.
 Changing the malformed tag to 5 distinguished a missing check.
+
+## Integrated experiment
+
+K now owns the build directory stack, sorted input list, path and length
+framing, hash and Cargo directives. The check compares the emitted bytes
+against the stock build script on the actual crate. Build input and
+lockfile jobs keep a contiguous message until release. This uses u32
+addressing for aggregate storage and cannot represent every input
+Rust can stream. A non-UTF-8 build name produces a refusal where Rust
+would hash a lossy spelling. A link target is compared as bytes during
+snapshot cleanup, so component-equivalent spellings can cause a rewrite.
+
+For a tree walk K parses the Work listing and creates an ordered index.
+K checks the canonical target against the root and tracked names, drives
+individual snapshot paths, selects pending blobs in first-occurrence
+order and emits the Git batch arguments. The prefetch scratch table uses
+linear probing and compares fingerprints on collisions. The host still
+keeps the input map, lazy cells and directory recursion, translates
+filesystem metadata, owns the temporary directory and runs processes
+with their deadlines. The harness explicitly links the generated ABI.
+The process visitor and K inventory operations have yet to run together
+in the main graph.
+
+The test overlay now calls the K cache job for reads and writes and
+uses K to format diagnostics for invalid paths, TOML schema errors,
+IO failures and corrupt JSON. A typed write begins serialization after
+opening a temporary and retains the original error through cleanup.
+Rust still supplies consumer-specific visitors. A status projection
+also supplies the path and message spans requested by process. The
+line and column values use byte offsets. The lock graph does not mimic
+the Rust unwrap panic when name and version make an all-whitespace key.
+Do not infer arbitrary serde equivalence from the generated comparisons.
+No inventory path uses the piece table directly. The shared process
+interface is still supplied by the Rust process owner in the overlay.
+
+The Rust work-law real-repository comparison is normally ignored. For
+each executable the driver temporarily replaces its build workspace
+with a freshly indexed pinned checkout and restores it afterwards.
+This exercises the test's legacy read-and-hash loop, including the
+adapted digest. It does not measure the new Git inventory walk. Both
+runs visited 16,067 files and hashed 222,746,995 bytes. Cargo once
+reused a stock binary compiled with an earlier CARGO_MANIFEST_DIR.
+Touching the disposable copy of lib.rs before the stock build made the
+compiled root match the indexed workspace. The Rust test files and
+the reference tree stay unchanged.
+
+## Cost and evidence limits
+
+The benchmark input slice is ten static strings. Both timed paths
+have zero heap bytes of per-call scratch by construction. The generator
+allocates strings outside the timed interval. No peak RSS or end-to-end
+inventory speedup is claimed. K was slower in all six pairs. The
+prefetch planner uses two index arrays plus object-list bytes. The
+graph adapter can reserve sixteen event words per input byte.
+
+The historical sample comprises 148 injected changes across successive
+revisions, with 32 initial survivors. This records discovery, including
+repeat samples of lockfiles. It is separate from the named regression
+mutations in evidence.json. One equivalent trailing-slash mutation is
+documented. The rest informed targeted checks. The bypass experiment
+disables one generated entry at a time in the added contract. It does
+not prove each unmodified Rust case calls each entry. Nor do the three
+replay builds cover every integrated case. For that reason the three
+Rust test files have the conservative rung 1 even though their cases
+run in the native overlay. The selection helper defines atomic methods
+and contains no test cases of its own.
+
+The lead's ledger still duplicates ten rows and the common graph needs
+digest staging. Reproducing the joined base_Decimal conflict without
+inventory isolates a second integration issue. See NOTES.md. Cargo
+metadata found no dependent of exact-loop in the pinned workspace.
+
+## Last full run
+
+On compiler 3214567e the 179 Rust vectors and 31 additional tests
+passed under native O3, sanitizers and Pilot. The Wasm driver compared
+133 vectors. Native and Wasm each recorded 1,453 Lean approvals and
+1,238 residual checks. Both million-input comparisons agreed. All 73
+named mutations were rejected. The stock and adapted runs each passed
+six lock tests, seven work-law tests, three CLI tests and the build-key
+test. The contract failed on each of 17 disabled bindings. The original
+and adapted build scripts emitted identical directives on the pin.
