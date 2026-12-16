@@ -32,6 +32,8 @@ def audit(root,rust,work,run,evidence):
         assert counts['tier_challenges']==(0 if arg=='--skip' else 6*counts['apps'])
         assert counts['font_cuts']==0 if arg=='--skip' else counts['font_cuts']>0
         assert counts['tab_plans']>0 and counts['reply_challenges']==(0 if arg=='--skip' else counts['checks'])
+        if arg=='--discard':
+            assert counts['individual_refusals']==counts['entries']
         if arg=='--discard-tab':
             assert counts['missing']==1 and 'K calls missing ["development"]' in text
         elif arg=='--discard-svg':
@@ -45,7 +47,8 @@ def audit(root,rust,work,run,evidence):
     output=run(2,'./argv')
     print(output,end='')
     evidence['rungs']['2'][-1].update({k:int(n) for k,n in re.findall(r'(\w+)=(\d+)',output)})
-    run(2,'./argv','--skip',skip_probe=True)
+    for arg in ('--skip','--discard-step','--discard-message'):
+        run(2,'./argv',arg,skip_probe=True)
     run(2,'rustc','--edition=2021','@deps','-O','-Ldependency=abi','--extern=cl_mixed=libcl_mixed.rlib',
         '--extern=cl_abi=abi/libcl_abi.rlib',root/'oracle/bindings.rs','-o','binding-test')
     output=run(2,'./binding-test')

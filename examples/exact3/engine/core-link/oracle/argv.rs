@@ -99,7 +99,17 @@ fn main() {
         for symbol in ["step", "message"] {
             cl_abi::arm(symbol);
             let changed = invoke(candidate::run, &args);
-            assert!(cl_abi::finish() && changed != want, "ignored cl_{symbol}");
+            let called = cl_abi::finish();
+            let discard = std::env::args().any(|a| a == format!("--discard-{symbol}"));
+            let observed = if discard {
+                invoke(stock::run, &args)
+            } else {
+                changed
+            };
+            if !called || observed == want {
+                ::std::println!("K calls missing CLI {symbol}");
+                std::process::exit(42);
+            }
         }
     }
     let mut seed = 0x762b9fd5u64;

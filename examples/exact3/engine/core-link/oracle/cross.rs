@@ -20,6 +20,9 @@ fn main() {
     let mut tier_checks = 0;
     let mut branches = [[0; 2]; 2];
     let mut hits = std::collections::BTreeMap::new();
+    // Each discarded entry has its own outcome. Share the unmodified
+    // observations across controls so other entries keep their real results.
+    let mut consumed = std::collections::BTreeMap::new();
     macro_rules! pair {
         ($name:expr,$stock:expr,$mixed:expr) => {{
             let abi = reply($name);
@@ -33,6 +36,7 @@ fn main() {
                 cl_abi::arm(abi);
                 let changed = $mixed;
                 let matched = cl_abi::finish();
+                *consumed.entry($name).or_insert(true) &= matched && changed != want;
                 let drop_reply = discard || (discard_tab && tab && $name == "development");
                 let observed = if drop_reply { $stock } else { changed };
                 if !matched || observed == want {
@@ -304,6 +308,7 @@ fn main() {
                     cl_abi::arm($name);
                     let changed = $mixed;
                     let matched = cl_abi::finish();
+                    *consumed.entry($name).or_insert(true) &= matched && changed != want;
                     let drop_reply =
                         discard || (discard_svg && svg && $name == "plan_tier2_text_promotions");
                     let observed = if drop_reply { $stock } else { changed };
@@ -449,6 +454,22 @@ fn main() {
         hits.len(),
         missing.len()
     );
+    if discard {
+        assert_eq!(hits.len(), consumed.len());
+        let mut refused = 0;
+        for &target in hits.keys() {
+            let unused: Vec<_> = consumed
+                .iter()
+                .filter_map(|(&name, &used)| {
+                    let observed = if name == target { hits[name] } else { used };
+                    (!observed).then_some(name)
+                })
+                .collect();
+            assert_eq!(unused, [target]);
+            refused += 1;
+        }
+        println!("individual_refusals={refused}");
+    }
     if !missing.is_empty() {
         println!("K calls missing {missing:?}");
         std::process::exit(42)
