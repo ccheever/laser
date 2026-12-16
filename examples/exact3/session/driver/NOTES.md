@@ -14,8 +14,19 @@ stage verifies every provider against upstream before the native link.
 The lead's 17-group build passes 49 record round trips, then editing
 stops on vendor/forma/edit/packet.lsrk. Its byte comparison first
 differs at line 24. Please have editing refresh that provider as well.
-The previous origin and transport signature issue has been addressed
-in the lead's namespaced assembly.
+In scratch I also found stale roles.lsrk and declarations.lsrk.
+The refreshed set needs forma/edit/wide.lsrk. Subsequent conflicts
+in the all-group projection are outside this group's write boundary.
+
+* hosting/operations.lsrk and host_edits/style.lsrk define different
+  SesHostOffer records. Qualifying the hosting type in scratch lets the
+  checker advance to CliRange. Editing imports cli_shared while inspect
+  includes the same shared schema in the root module.
+* hosting/tables.lsrk calls ses_host_argument with SesAcceptedEdit
+  and index. host_edits/lookup.lsrk accepts SesHostVisit and point.
+* origin/policy.lsrk now supplies a scan and flags to ses_under_root.
+  The current transport/directories.lsrk exports a two-slice predicate
+  and ses_transport_root_step. Origin needs a compatible continuation.
 
 For a full comparison in oracle/index.py please expose shared/, oracle/,
 checks/ and launch/ beside driver, with base/ and contract/ in the parent.

@@ -53,3 +53,24 @@ pub fn test_ses_driver_picking() -> bool:
 	rank.found=0
 	rank.special=0
 	return ses_driver_pick(edit rank:,chars: 9,columns: 12,same: false,folded: false,earlier: true,ready: true,distance: 3)==1
+
+pub fn test_ses_driver_edits() -> bool:
+	if ses_driver_distance(a: b"ax",b: b"a")!=1: return false
+	if ses_driver_distance(a: b"a",b: b"ax")!=1: return false
+	if ses_driver_distance(a: b"abc",b: b"xyz")!=3: return false
+	if ses_driver_distance(a: b"abc",b: b"ABC")!=0: return false
+	var r=SesDriverRow(rows: 0,diag: 0,left: 0,column: 0,next: 0)
+	var costs: FixedArray[u64,2]=fixed_new()
+	if ses_driver_row(edit r:,a: b"x",at: 0,first: true,b: b"a",edit costs: costs.as_mut_slice())!=1 or r.left!=1: return false
+	return costs[0]==1
+
+pub fn test_ses_driver_zero_words() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	if ses_driver_hint(target: b"\xff",ids: b"",ends: ends.as_slice().take(0))!=0xffffffff: return false
+	if ses_driver_hint(target: b"",ids: b"",ends: ends.as_slice().take(0))!=0: return false
+	if ses_driver_join(data: b"",ends: ends.as_slice(),sep: b",",quote: b"",suffix: b"!",edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b",!"): return false
+	ends[0]=1
+	if ses_driver_join(data: b"a",ends: ends.as_slice(),sep: b",",quote: b"",suffix: b"!",edit dst: dst.as_mut_slice())!= -2: return false
+	return ses_driver_join(data: b"",ends: ends.as_slice(),sep: b",",quote: b"",suffix: b"!",edit dst: dst.as_mut_slice())== -2
