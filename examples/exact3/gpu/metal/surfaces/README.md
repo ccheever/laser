@@ -10,14 +10,14 @@ exchange format. The native object graph still lives on the Rust side.
 |---|---|---|
 | HostLayer, HostLayer::new, Clone | GmLayer, gm_layer_open, gm_surfaces_step | Main holds the view. The host lends device and layer retains. K orders configuration and cleanup. |
 | HostLayer::set_pixel_size, release | gm_surfaces_size, gm_surfaces_release_view | Main writes nonzero changed sizes. A refused release returns the live retain. |
-| DeviceThread::claim, Drop, MetalDevice::for_host | gm_surfaces_reserve, gm_surfaces_claim, GmDeviceThread | K updates count and exclusivity together. Host supplies TLS, Rc and main-thread marker. Queue creates the device. |
-| MetalDevice::attach_host_layer, attach_view | gm_surfaces_host, gm_surface_attach | K checks session and all three identity words before claim. |
+| DeviceThread::claim, Drop, MetalDevice::for_host | gm_surfaces_reservation, GmSurfacesReservations, GmDeviceThread | K updates count and exclusivity together. Host supplies TLS, Rc and main-thread marker. Queue creates the device. |
+| MetalDevice::attach_host_layer, attach_view | gm_surfaces_host, gm_surfaces_wrong_device, gm_surface_attach | K checks session and all three identity words before claim. |
 | WINDOW_FORMAT, UNSEEN_CAUSES | gm_surfaces_format, gm_surfaces_unseen | Constant BGRA8 and static Rust diagnostic at the public ABI. |
-| WindowLayer::from_window, same, Drop | GmLayer, gm_surfaces_step, gm_surfaces_same | AppKit owns the view. Only the installer removes a sublayer on main. |
+| WindowLayer::from_window, same, Drop | GmSurfacesWindow, gm_surfaces_install, gm_surfaces_remove_view, gm_surfaces_window_error, gm_surfaces_same | AppKit owns the view. Only the installer removes a sublayer on main. |
 | WindowLayer::layers_in_view, shown_as, ShownAs | GmShownAs | Native owns SDK enumeration and host strings for ours, format, colour_space and opaque. |
 | Session, Session::now, unseen | GmSession, gm_surfaces_session, gm_surfaces_unseen | Native reads present, on_console and asleep. K selects the first cause. |
 | WindowSize::request, check | GmWindowSize, gm_on_main, gm_surfaces_issue, gm_surfaces_complete, gm_surfaces_failure | Main queue borrows a weak completion. Supersession cancels queued writes. |
-| MetalDevice::attach_window, convert_presents | gm_surfaces_step | K sequences conversion, attachment, size, pacing fallback and detach on error. |
+| MetalDevice::attach_window, convert_presents | gm_surfaces_conversion, gm_surfaces_step | K sequences conversion, attachment, size, pacing fallback and detach on error. |
 | MetalDevice::acquire_drawable, holds_drawable, release_drawable | gm_surfaces_step, gm_surfaces_holds, gm_surface_submitted | Pacing owns the display link. K selects its wait or a layer acquisition and consumes a held update once. |
 | MetalDevice::apple_gpu, has_display_link, is_lost, name | native family, pacing class, GmDevice, native name | Host SDK probes and string conversion, queue loss flag. |
 | MetalDevice::read_window | GmSurface.read | Rust stores the full readback ID in the surface for transfer until submission or release. |
@@ -26,9 +26,10 @@ exchange format. The native object graph still lives on the Rust side.
 | MetalDevice::set_surface_visible, resize_metal_layer | gm_surface_show, gm_surfaces_step, gm_surface_resize | Commit dimensions after writes and retirement, preserve a matching update, invalidate snapshots. |
 | MetalDevice::supply_next_drawable, check_present_texture | gm_surfaces_supply, gm_surfaces_texture, gm_surfaces_present | Validate pacing, staged texture extent and conversion before accepting. |
 | MetalSurface::executor_slot, held, next_drawable, visible, drawable_known_missing, fits_pending | GmExecutorSlot, gm_surfaces_pick, gm_surface_drawable, gm_surface_visible, gm_surface_missing, gm_surface_fits | Host locks the executor slot. K gives a held update precedence over the layer. |
-| MetalSurface::acquire, config_size, format, check_size | gm_surface_observe, gm_surface_acquire, GmSurfaceState | K rejects stale loans, counts consecutive mismatches and validates the texture. |
-| MetalSurface::present, first_picture_presented | gm_surfaces_presenting, gm_surfaces_listen, gm_surfaces_deliver, gm_surfaces_log, GmPresentationLog | Native retains callbacks and atomics. K selects registrations, consumes one recording ticket and decides eviction. |
+| MetalSurface::acquire, config_size, format, check_size | gm_surface_observe, gm_surface_acquire, gm_surfaces_mismatch, GmSurfaceState | K rejects stale loans, counts consecutive mismatches and validates the texture. |
+| MetalSurface::present, first_picture_presented | gm_surfaces_register, gm_surfaces_record, GmSignal, GmPresented, gm_surfaces_log | Native retains callbacks and atomics. K selects registrations, consumes one recording ticket and decides eviction. |
 | MetalSurface::submitted, fall_back, settle, stop_link, Drop | gm_surface_submitted, gm_surface_detach, gm_surfaces_stop_at, gm_surfaces_step | K chooses reset, timeout and claim disposition. Pacing owns orphaned claims. Queue defers retained layers through the last serial. |
+| DrawableSettings::new, read, apply, layer_change | GmSurfacesSettings, gm_surfaces_settings, gm_surfaces_batch, gm_surfaces_rollback | K selects setters and their numeric payloads. Metal lends device, colour space and size. |
 | CapturedFrame, SnapshotSink::enable, is_enabled, is_offscreen_probe, publish, read, MetalDevice::set_surface_snapshot_sink | GmCapturedFrame, GmSnapshotSink, gm_surfaces_enable, gm_surfaces_capture | K publishes complete width, height, generation and BGRA8 slot. Host synchronizes atomic flags, mutex and vector lifetime. |
 
 Measure an alternating order of optimized Rust and K decisions on identical
@@ -73,8 +74,8 @@ On a trap abandon unpublished work and treat its charge as unknown.
 
 ## Scaffolding
 
-The group has 735 Rust oracle lines including the benchmark and snapshot
-probe, 436 Rust adapter lines plus the Python overlay edits and the
+The group has 797 Rust oracle lines including the benchmark and snapshot
+probe, 469 Rust adapter lines plus the Python overlay edits and the
 lead's shared retain and drawable projections. These lines earn no port
 credit. The public probe uses the unchanged Metal crate. The private
 oracle compiles verbatim method excerpts with small host doubles.
@@ -99,3 +100,25 @@ The recording callback lends its signal while holding the lock. No
 user callback runs with that lock held. The log count is relative to
 the current front of the pacing provider's deque. For the remaining
 consumer changes see [the handoff](NOTES.md).
+
+## Settings, presentation and ownership checks
+
+The production join now includes `gm_surface_actions.lsrk`. The module
+imports the existing shared records and defines three group-local rows.
+Run `./check.sh actions-replay` for eight fixed tests or
+`./check.sh actions-quick` for those tests and 4,096 generated inputs.
+The full check uses 1,000,000. Generated comparisons cover size equality,
+presentation payload bits and two numeric diagnostics. The pinned
+fragments and the public Metal probes cover different parts of the API.
+
+The reviewed calls in `oracle/entries` and the method digests in
+`oracle/consumers` cover 48 consumers. Review both when changing an
+adapter. A scratch Cargo build script checks the digests before type
+checking, including on substitutions that keep the K calls. The reference
+bodies still mention fields removed by the overlay. A separate set of
+compiled substitutions checks runtime behavior. The live window harness
+runs the stock control on a joined failure and records both failure sets.
+A stock match does not count as a clean run of the affected row.
+
+The three files in `repro/` are deliberately rejected capability probes.
+They are excluded from the production graph.

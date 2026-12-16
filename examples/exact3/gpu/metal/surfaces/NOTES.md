@@ -81,3 +81,21 @@ adapter identity word directly. GmLayer.adapter is a single token.
 It needs a backed three-word identity loan and a retain table for both
 the device and the installed view across Rc and clone/drop operations.
 The public fields and the thread restriction still require native Rust.
+
+### Update 7 consumer changes
+
+The new GmSurfacesSettings and GmSurfacesWindow records are private to
+this group in the joint graph. GmSurfacesWindow now supplies the installer
+bit described above. The native token alone still cannot answer whether
+to remove an existing layer. GmSurfacesReservations stores the entire
+count and exclusive flag in a single TLS cell. Recovery still reads the
+immutable host projection. No duplicate shared owner types were added.
+
+The recording callback fills the lead's GmPresented row before invoking
+the public ticket and handing the result to pacing. Please supply one
+locked queue operation shared by recording, the pacing reader and its
+allocator. The existing deque carries a Rust error string for a failed
+presentation. A slot needs to retain that text through consumption, as
+well as the submitted ID and timestamp bits. A second queue would leave
+the other reader observing a different history. The other requests above
+for staged descriptors, weak tickets and readback ownership still apply.
