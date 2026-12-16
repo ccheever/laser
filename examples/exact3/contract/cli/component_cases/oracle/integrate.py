@@ -56,11 +56,17 @@ def suite(stage):
 
 def compare():
     prepare()
-    stock=suite('stock')
+    return adapted_comparison(suite('stock'))
+
+def adapted_comparison(stock):
+    from probe import probe
+    stock['corpus']=probe('stock',root,work,tree,original,env)
     install=subprocess.check_output(['python3',root/'oracle/adapter/install.py'],cwd=work,env=env,text=True)
     env.update(RUSTC_WRAPPER=str(helper/'compiler.py'),
                RUSTDOCFLAGS='-L dependency='+str(work)+' --extern cli_k='+str(work/'libcli_k.rlib'))
     adapted=suite('adapted')
+    adapted['corpus']=probe('adapted',root,work,tree,original,env)
+    adapted['controls']=probe('controls',root,work,tree,original,env)
     a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',install).groups())
     adapted.update(install='python3 oracle/adapter/install.py',costs_approved=a,costs_residual=n-a)
     return [stock,adapted]

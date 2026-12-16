@@ -6,7 +6,8 @@ fn component_text(src: &str, mode: u32) -> Result<Plan, CompileError> {
     let mut errors = Vec::new();
     let mut last = 0;
     loop {
-        let request = cli_k::cli_component_request(mode, last, errors.len().try_into().unwrap()).unwrap();
+        let request =
+            cli_k::cli_component_request(mode, last, errors.len().try_into().unwrap()).unwrap();
         let stage = request as u32;
         match stage {
             0 => return Ok(plan.take().unwrap()),
@@ -49,8 +50,14 @@ fn component_lower(file: &File, mode: u32) -> Result<Plan, Vec<CompileError>> {
     match mode {
         0 => compile_file_output(file, None, None, false, contract_lower::Profile::Web)
             .map(|(plan, _)| plan),
-        1 => compile_file_inline(file, None, None, CaptureSites::None, contract_lower::Profile::Web)
-            .map(|(plan, _)| plan),
+        1 => compile_file_inline(
+            file,
+            None,
+            None,
+            CaptureSites::None,
+            contract_lower::Profile::Web,
+        )
+        .map(|(plan, _)| plan),
         _ => {
             let tier = match mode {
                 2 => ComponentTier::Inline,
@@ -68,19 +75,32 @@ fn component_lower(file: &File, mode: u32) -> Result<Plan, Vec<CompileError>> {
 }
 
 fn component_errors(batch: Vec<CompileError>, first: bool) -> Vec<CompileError> {
-    let ids = batch.iter().enumerate().map(|(i,e)| {
-        if e.file.is_none() { u32::MAX } else { i.try_into().unwrap() }
-    }).collect::<Vec<_>>();
-    let mut dst = vec![0; ids.len()*6];
+    let ids = batch
+        .iter()
+        .enumerate()
+        .map(|(i, e)| {
+            if e.file.is_none() {
+                u32::MAX
+            } else {
+                i.try_into().unwrap()
+            }
+        })
+        .collect::<Vec<_>>();
+    let mut dst = vec![0; ids.len() * 6];
     let n = cli_k::cli_component_errors(&ids, first, &mut dst).unwrap();
-    dst[..usize::try_from(n).unwrap()*6].chunks_exact(6).map(|r| {
-        CompileError {
+    dst[..usize::try_from(n).unwrap() * 6]
+        .chunks_exact(6)
+        .map(|r| CompileError {
             pass: batch[r[0] as usize].pass,
             id: batch[r[1] as usize].id.clone(),
             message: batch[r[2] as usize].message.clone(),
             span: batch[r[3] as usize].span,
-            file: if r[4]==u32::MAX { None } else { batch[r[4] as usize].file.clone() },
+            file: if r[4] == u32::MAX {
+                None
+            } else {
+                batch[r[4] as usize].file.clone()
+            },
             related: batch[r[5] as usize].related.clone(),
-        }
-    }).collect()
+        })
+        .collect()
 }

@@ -7,7 +7,7 @@ mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 target.mkdir(parents=True,exist_ok=True)
 work = target / 'component'
-assert mode in ('check','capture','replay','bench','differential')
+assert mode in ('check','capture','replay','bench','differential','costs')
 work.mkdir(exist_ok=True)
 env['TMPDIR'] = str(work)
 laser = env['LASER']
@@ -88,7 +88,7 @@ def test(source,name='cases',fail=False):
 from replay import stage, replay, verify_base
 source=stage(root,work)
 info['snapshot']=verify_base(root)
-if mode not in ('bench','replay'):
+if mode not in ('bench','replay','costs'):
     compile_test=cargo()
     orig=(rust/'contract/cli/tests/compiled_components.rs').read_text()
     (work/'fixture.rs').write_text(orig[orig.index('fn fixture_source'):orig.index('struct StubData')])
@@ -112,15 +112,44 @@ if mode=='bench':
     assert p.returncode==0
     print(samples+'max_rss_bytes '+str(usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)))
     sys.exit()
-test(source+cases)
-test(source.replace('<=350','<350')+cases,'growth_fault',True)
-names=re.findall(r'^pub fn (test_\w+)\(',cases,re.M)
-driver='\n@export_abi\npub fn cli_component_suite() -> u32:\n'
-for i,name in enumerate(names,1): driver+=f'\tif not {name}(): return {i}\n'
-(work/'suite.lsrk').write_text(source+cases+driver+'\treturn 0\n')
-run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-export','laser_cli_component_suite','-o','component.wasm',rung=1)
-run('node',root/'oracle/wasm.js')
-info['wasm_passed']=len(names)
+def wasm(program,body,unit):
+    names=re.findall(r'^pub fn (test_\w+)\(',body,re.M)
+    assert names
+    driver='\n@export_abi\npub fn cli_component_suite() -> u32:\n'
+    for i,name in enumerate(names,1): driver+=f'\tif not {name}(): return {i}\n'
+    (work/unit).write_text(program+body+driver+'\treturn 0\n')
+    run(laser,'build',unit,'--release','--lean','--target=wasm32','--wasm-export','laser_cli_component_suite','-o','component.wasm',rung=1)
+    run('node',root/'oracle/wasm.js')
+    info['wasm_passed']=info.get('wasm_passed',0)+len(names)
+
+if mode!='costs':
+    test(source+cases)
+    test(source.replace('<=350','<350')+cases,'growth_fault',True)
+    wasm(source,cases,'suite.lsrk')
+
+import costs
+program=costs.cases(root)
+test(program,'cost_cases')
+wasm('',program,'cost_suite.lsrk')
+if mode=='costs': sys.exit()
+
+def validate(root):
+    import csv
+    saved=json.loads((root/'oracle/sweep.json').read_text())
+    actual=[]
+    for entry in saved.values():
+        for row in csv.DictReader(entry['results'],delimiter='\t'):
+            if row['result']=='SURVIVED':
+                actual.append(tuple(row[k] for k in ('file','line','was','became')))
+            else:
+                assert row['result']=='refused',row
+    ledger=[]
+    with (root/'mutation-survivors.tsv').open() as stream:
+        for row in csv.DictReader(stream,delimiter='\t'):
+            assert row['reason']
+            ledger.append(tuple(row[k] for k in ('file','line','was','became')))
+    assert sorted(ledger)==sorted(actual),actual
+
 def save():
     Path('evidence.json').write_text(json.dumps(info,indent=2)+'\n')
 
@@ -128,13 +157,18 @@ if mode!='replay': save()
 if mode=='check':
     from sweep import sweep
     info['mutations']=sweep(root,work)
+    validate(root)
     save()
-    from integrate import compare
+    from integrate import compare,clean
+    from record import logs
     stock,adapted=compare()
     info['rungs']['3']=[stock,adapted]
+    logs(root,work,[stock,adapted],clean)
+    info['new_failures']={k:sorted(set(adapted[k]['failed'])-set(stock[k]['failed'])) for k in ['contract','exact-agent-mcp']}
     save()
+    import gzip
+    assert gzip.decompress(Path('oracle/costs.jsonl.gz').read_bytes())==(work/'costs.jsonl').read_bytes()
     assert stock['assigned']==adapted['assigned']
     for group in ['contract','exact-agent-mcp']:
         assert not set(adapted[group]['failed'])-set(stock[group]['failed']),group
     assert not set(adapted['aborted'])-set(stock['aborted'])
-

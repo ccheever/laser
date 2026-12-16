@@ -15,10 +15,22 @@ fn main() {
         let before = compile(&small).unwrap();
         let after = compile(&large).unwrap();
         assert_eq!(after.component_defs.is_empty(), name == "inline");
-        sample(name, before.encode().len() as u64, after.encode().len() as u64);
+        sample(
+            name,
+            before.encode().len() as u64,
+            after.encode().len() as u64,
+        );
     }
-    for (a, b) in [(0, 0), (8, 1), (1, 22400), (1, 22401), (1, 22402),
-                   (u64::MAX, 0), (u64::MAX - 22400, u64::MAX), (0, u64::MAX)] {
+    for (a, b) in [
+        (0, 0),
+        (8, 1),
+        (1, 22400),
+        (1, 22401),
+        (1, 22402),
+        (u64::MAX, 0),
+        (u64::MAX - 22400, u64::MAX),
+        (0, u64::MAX),
+    ] {
         sample("edge", a, b);
     }
     let mut seed = 1191u64;

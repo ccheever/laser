@@ -37,3 +37,29 @@ uses one output cursor and byte windows. Partial bytes from a refused
 write are private. A successful attempt must match every source byte.
 The shared imports avoid local layout copies. K needs no new syntax for
 these cases.
+
+## Cost replay and integrated probes
+
+The four mapped programs are Shop, Notes, Hello and a generated child
+with a repeated filter. The last has two Child instances charged 616
+bytes and one App instance charged 28. Each query supplies the original
+typed columns from the adapter boundary to the sibling cost owner.
+The expected tuples come from the unmodified SourceMap. The standalone
+replay checks the order and exact names as well as instance and byte
+counts. No source-map producer is duplicated here.
+
+639 inputs cover all 81 test names. The separate tier probes, public
+text calls and cost queries yield 1,087 results. The differential
+compares length-framed bytes before recording a digest. A text probe
+on the contents of a path cannot reproduce its import context. Keep
+the original file tests. The scheduled operation is K, and all pending
+callbacks except cost calculation remain Rust.
+
+The original and adapted integration suites both overflowed a small
+stack. Recovery runs each missing stack test in its own process before
+finishing the other unreported tests. Both runs aborted on deep_whens.
+The [initial measurements](oracle/initial-cost.txt) show compile_cost
+over its ceiling for both binaries in one pair and only the adapter in
+a second pair. That test exercises compile_path on Notes. Its unmodified
+threshold is still enforced. The cause of the variation is unresolved.
+Do not infer speed parity from the growth predicate or the suite.

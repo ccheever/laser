@@ -13,10 +13,17 @@ fn measure(check: fn(u64, u64) -> bool, sizes: &[(u64, u64)]) -> (u128, usize) {
 }
 
 fn main() {
-    let sizes: Vec<_> = include_str!("growth.tsv").lines().take(2).map(|line| {
-        let mut row = line.split('\t').skip(1);
-        (row.next().unwrap().parse().unwrap(), row.next().unwrap().parse().unwrap())
-    }).collect();
+    let sizes: Vec<_> = include_str!("growth.tsv")
+        .lines()
+        .take(2)
+        .map(|line| {
+            let mut row = line.split('\t').skip(1);
+            (
+                row.next().unwrap().parse().unwrap(),
+                row.next().unwrap().parse().unwrap(),
+            )
+        })
+        .collect();
     let rust = |a: u64, b: u64| b.saturating_sub(a) <= 350 * 64;
     let k = |a, b| cli_component_growth(a, b).unwrap();
     println!("growth_50_400 round rust_ns k_ns accepted");

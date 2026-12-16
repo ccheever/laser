@@ -23,7 +23,20 @@ def build():
     (work/'costs.lsrk').write_text(code)
     cmd=[os.environ['LASER'],'build','costs.lsrk','--release','--lean','--static-lib','libcosts.a','--emit-abi','abi']
     subprocess.run(cmd,cwd=work,check=True)
-    (work/'link.rs').write_text('''mod costs { include!("abi/costs.rs"); }
+    # Observe the original typed call arguments before K reads the loans.
+    bridge=(work/'abi/costs.rs').read_text()
+    at=bridge.index('    let st = unsafe { laser_cli_source_map_component_code_costs(')
+    params='names instances nodes plan_nodes bindings handlers args surfaces surface_args looks slots actions derives regions inits bodies computed resources subjects pool'.split()
+    capture=r'''
+    if let Some(log) = std::env::var_os("COMPONENT_COSTS") {
+        use std::io::Write;
+        let mut f=std::fs::OpenOptions::new().create(true).append(true).open(log).unwrap();
+        writeln!(f,"[FIELDS]",VALUES).unwrap();
+    }
+'''
+    capture=capture.replace("FIELDS",",".join(["{:?}"]*len(params))).replace("VALUES",",".join(params))
+    (work/'abi/loans.rs').write_text(bridge[:at]+capture+bridge[at:])
+    (work/'link.rs').write_text('''mod costs { include!("abi/loans.rs"); }
 pub use costs::cli_source_map_component_code_costs;
 pub use costs::cli_source_map_component_costs;
 mod text { include!("abi/component.rs"); }
