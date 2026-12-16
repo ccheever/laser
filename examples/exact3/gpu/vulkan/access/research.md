@@ -177,9 +177,9 @@ k 4664883232730283245 VmHWM:	    2244 kB
 
 ## Shared owner follow-up
 
-The group library assembles owner/order.txt with join.txt in scratch and
-imports the published modules by name. The lead's aggregate currently
-links the kernels from join.txt. Publication and dispatch use the original
+This version assembled owner/order.txt with join.txt in scratch and
+imported the published modules by name. At the time the aggregate
+linked the kernels from join.txt. Publication and dispatch use the original
 GvHazardEntry and GvObjectEntry tables. The adapter supplies a serialized
 snapshot to K and the queue's commit callback supplies the acceptance
 event. K chooses the merged state, visibility spans, table growth and
@@ -279,7 +279,7 @@ k 4664883232730283245 VmHWM:	    2252 kB
 
 ## Final evidence after shared imports
 
-The final capture has 1,254 rows. There were 24 cases reaching K and
+That capture had 1,254 rows. There were 24 cases reaching K and
 one Rust-only control. The separate bypass child and changed-answer
 child both failed for all 32 exports. All 149 replay and guard tests
 and the four shared-record tests passed on native O3, native ASan/UBSan,
@@ -435,7 +435,7 @@ rust 4664883232730283245 VmHWM:	    2256 kB
 k 4664883232730283245 VmHWM:	    2264 kB
 ~~~
 
-## Current counts
+## Counts before the independent audit
 
 The updated library has 652/1151 Lean-approved sites. The replay has
 1610/2184 on wasm32, with 150 tests including the new carry guard.
@@ -445,3 +445,109 @@ approved 1842/2459 and reproduced the 494-row linked subset. With the six
 extra owners the scratch library approved 2045/2843 and reproduced 1,254
 native rows. Its wasm32 test program approved 3003/3876 and ran all 150
 tests. The earlier totals above describe the sources before this change.
+
+## Independent audit follow-up on Update 7
+
+The compiler is 3214567e49a7c269f30b969994aa3e2fde1541a2. Exact3 is
+fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The clean Linux run used
+rustc 1.100.1, Cargo offline and locked, and the published sibling
+modules. With RUST_TREE unset a separate K-only build of the same
+source succeeded. Production Lean approved 655/1163, with 508 residual
+sites. The 1,292-row replay passed 154 tests on each of native O3,
+ASan/UBSan, Pilot and wasm32. The wasm32 replay approved 1653/2236.
+Six shared and device-request tests passed on those four builds with
+716/1232 on wasm32.
+
+The current join manifest includes the six owner implementations.
+The parent builder now infers imports from the schema and the joined
+interfaces module. The normal parent run stopped at the workers inventory.
+A scratch export of the manifest inputs excluded the nine undeclared
+paths listed in NOTES.md. The combined build then joined 51 sources in
+15 groups and 30 shared modules. Native64 and wasm32 each approved
+2836/4308. The archive passed 26 expanded Rust cases including one
+Rust control and matched 1,292 rows byte for byte. Its wasm32 test
+build approved 3834/5381 and passed 154 tests. The lead's separate
+linked comparison for access matched 494 rows in ten cases.
+
+### Fault reproduction and campaign boundaries
+
+The three direct audit mutations were built individually. The positive
+control and results are described in AUDIT-RESPONSE.md. The fixed Rust
+capture grew by 38 entries, including 14 table calls and 24 inner
+visibility transitions. That changed the access and hazards projections.
+The carry guard and sorted-read change affect transfer. These sweeps
+used the per-file fixed comparison first, two jobs and 40 trials per
+file. The final runs had no timeouts.
+
+| File | Fast refusals | Additional refusals | Equivalent |
+|---|---:|---:|---:|
+| hazards.lsrk | 28 | 12 | 0 |
+| access.lsrk | 38 | 2 | 0 |
+| transfer.lsrk | 33 | 6 | 1 |
+
+The first hazard pass refused 36. The follow-up spare-slot guard
+detected both reserve mutations, a stale row entering the matching
+prefix and a missed state reset. The dispatch sweep links only the
+constants and flush body from hazards.lsrk. I compared those exact bytes
+before and after the edit, checked the original stamp, and keyed the
+dependency on the linked fragment. Its SHA-256 is
+249608edbdd63932b9643806e143975c20adcc4af790dd5cd3baac2c835439b9.
+An extra newline following the last timestamp guard initially scheduled
+a timestamp run. I stopped it, removed that whitespace change and kept
+the original timestamp result. The final check verifies the 12 saved
+projections and all 14 equivalences.
+
+### Scaling
+
+The hazard preflight verifies a prefix in request order. Each earlier
+matching key in that prefix is distinct. A later key outside the prefix
+keeps the original first-match lookup. Only existing rows need searching
+because each mip/layer pair occurs once per request. A new table thus
+appends without scanning previous appends. No extra storage is required
+and all capacity refusals still precede the first edit. Read indices
+insert from the end of the sorted output. This favors increasing chunk
+numbers. Arbitrarily scattered hazard rows can still require two scans
+per key, and reverse-order reads still move the entire sorted prefix.
+Removal remains a linear compaction.
+
+I ran a scratch C comparison against the archived pre-change K build.
+An xorshift stream seeded with 0x488b75aa362e842b supplied 16,000
+tables with dense prefixes, gaps, stale capacity, duplicate keys and
+varying event space. It also supplied 16,000 read lists of length 0
+through 128. The status and loan bytes matched in all 65,474,064 bytes.
+This checks preservation of the prior behavior. The Rust comparisons
+remain the correctness evidence.
+
+`./check.sh bench` times single calls on preallocated loans with 12
+levels and 128, 512 or 2,048 layers. Read lists have as many distinct
+ascending chunk IDs as the table has rows. These are elapsed nanoseconds
+on a shared host. They exclude queue publication and snapshot transport.
+
+| Rows | Version | Initialize | Revisit | Remove | Ascending reads |
+|---:|---|---:|---:|---:|---:|
+| 1,536 | Before | 1,834,664 | 3,323,048 | 12,850 | 512,639 |
+| 1,536 | After | 380,261 | 77,006 | 22,373 | 6,129 |
+| 6,144 | Before | 26,755,026 | 56,268,934 | 53,280 | 8,113,871 |
+| 6,144 | After | 1,479,841 | 292,509 | 68,913 | 18,759 |
+| 24,576 | Before | 705,968,002 | 1,410,955,664 | 395,073 | 150,193,727 |
+| 24,576 | After | 6,182,642 | 1,240,041 | 342,163 | 237,967 |
+
+Ten alternating conversion pairs again matched. The separate peak
+memory runs measure the conversion process alone.
+
+~~~
+convert_ticks 500000 pairs, 40-byte loan, rust_ns k_ns checksum
+8287842 5487087 4664883232730283245
+6459277 5573577 4664883232730283245
+6387449 5501399 4664883232730283245
+6711927 5479306 4664883232730283245
+6353538 5566697 4664883232730283245
+6277354 5617813 4664883232730283245
+6352597 5559627 4664883232730283245
+6220489 5444864 4664883232730283245
+6351985 5522941 4664883232730283245
+6278986 5591724 4664883232730283245
+idle 0 VmHWM:	    2204 kB
+rust 4664883232730283245 VmHWM:	    2268 kB
+k 4664883232730283245 VmHWM:	    2264 kB
+~~~

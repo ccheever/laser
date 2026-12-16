@@ -8,17 +8,7 @@ fn scopes(){
 }
 #[test]
 fn snapshots(){
-    use crate::{present,resources::{Desc,Raw},Rc};
-    use vk::Handle;
-    use exact_gpu_device::Format;
-    let cx=Rc::new(ffi::Context::default());
-    let enc=ffi::Encoder{cx:cx.clone(),cmd:()};
-    let mut old=Hazards::default();
-    let mut state=[0u64;21+6*21+8*12];
-    state[15]=6;
-    let mut keys=vec![];
-    const EVENTS:usize=21+6*21;
-    for (op,space,id,mip,levels,layer,layers,layout,scope,write,kept,transient,accept) in [
+    table_steps(true, &[
         (1,1,1,0,2,0,2,0,TRANSFER_WRITE,0,0,0,true),
         (0,1,1,0,1,1,1,5,SAMPLED,0,0,0,true),
         (0,1,1,0,1,1,1,5,SAMPLED,0,0,0,true),
@@ -39,7 +29,51 @@ fn snapshots(){
         (2,1,2,0,1,0,1,0,COLOR,0,0,1,true),
         (3,1,2,0,1,0,1,0,COLOR,0,0,1,true),
         (4,1,2,0,1,0,1,0,COLOR,0,0,1,true),
-    ]{
+    ]);
+}
+
+#[test]
+fn swap_and_removal_boundaries(){
+    // Distinct source scopes make a missing PRESENT override observable.
+    let present=Layout::PRESENT_SRC_KHR.as_raw() as u64;
+    table_steps(false, &[
+        (0,2,3,4,1,0,1,2,COLOR,1,0,0,true),
+        (0,2,3,4,1,0,1,present,Scope(Stage::BOTTOM_OF_PIPE,Access::NONE),0,0,0,true),
+        (0,2,3,4,1,0,1,2,COLOR,1,0,0,true),
+        (0,2,3,4,1,0,1,5,SAMPLED,0,0,0,true),
+        (0,2,3,4,1,0,1,2,COLOR,1,0,0,true),
+    ]);
+    // Keep both single-coordinate misses and the double miss, then clear all.
+    table_steps(false, &[
+        (1,1,7,0,2,0,2,0,TRANSFER_WRITE,0,0,0,true),
+        (0,1,7,0,2,0,2,5,SAMPLED,0,0,0,true),
+        (5,1,7,0,1,0,1,0,COLOR,0,0,0,true),
+        (5,1,7,0,2,0,2,0,COLOR,0,0,0,true),
+    ]);
+    // The second row misses, the third matches its ordinal. The last
+    // two requests append two rows and then find them out of order.
+    table_steps(false, &[
+        (0,1,7,0,1,0,1,2,COLOR,1,0,0,true),
+        (0,1,8,0,1,1,1,2,COLOR,1,0,0,true),
+        (0,1,7,1,1,0,1,2,COLOR,1,0,0,true),
+        (0,1,7,0,2,0,2,5,SAMPLED,0,0,0,true),
+        (0,1,7,0,2,0,2,2,COLOR,1,0,0,true),
+    ]);
+}
+
+type Step=(u64,u64,u64,u64,u64,u64,u64,u64,Scope,u64,u64,u64,bool);
+fn table_steps(check_flush:bool,steps:&[Step]){
+    use crate::{present,resources::{Desc,Raw},Rc};
+    use vk::Handle;
+    use exact_gpu_device::Format;
+    let cx=Rc::new(ffi::Context::default());
+    let enc=ffi::Encoder{cx:cx.clone(),cmd:()};
+    let mut old=Hazards::default();
+    let mut state=[0u64;21+6*21+8*12];
+    state[15]=6;
+    let mut keys=vec![];
+    const EVENTS:usize=21+6*21;
+    for &(op,space,id,mip,levels,layer,layers,layout,scope,write,kept,transient,accept) in steps{
         let mut input=state;
         input[17..21].fill(0);
         input[EVENTS..].fill(0);
@@ -98,6 +132,13 @@ fn snapshots(){
         after[17]=events.len() as u64;
         for (i,e) in events.iter().enumerate(){after[EVENTS+12*i..EVENTS+12*i+12].copy_from_slice(e);}
         let q=compare!(gv_access_table,input,after,0).1;
+        if !check_flush {
+            assert!(accept);
+            state=q;
+            old.commit(changes);
+            keys=next;
+            continue;
+        }
         let mut flushed=q;
         flushed[18]=after[17];flushed[19]=counts.buffers;flushed[20]=counts.images;
         let status=if events.last().is_some_and(|e|e[0]==2){2}else{counts.calls as u32};

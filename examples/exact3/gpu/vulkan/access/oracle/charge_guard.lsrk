@@ -7,6 +7,13 @@ pub fn test_gv_access_charge_carry() -> bool:
 	q[9]=18446744073709551607
 	if gv_access_window(edit q:q.as_mut_slice())!=0: return false
 	if q[8]!=1 or q[9]!=18446744073709551615: return false
+	// A mapped read ending at capacity can add zero even at u64::MAX.
+	q[2]=8
+	q[3]=0
+	if gv_access_window(edit q:q.as_mut_slice())!=0: return false
+	if q[8]!=1 or q[9]!=18446744073709551615 or q[6]!=8 or q[7]!=8: return false
+	q[2]=0
+	q[3]=8
 	q[9]=18446744073709551608
 	if gv_access_window(edit q:q.as_mut_slice())!=0: return false
 	if q[8]!=3 or q[9]!=0: return false

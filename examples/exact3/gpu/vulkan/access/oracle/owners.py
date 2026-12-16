@@ -2,7 +2,8 @@
 from pathlib import Path
 import hashlib,json,re,shutil,csv
 def names():
-    return Path('owner/order.txt').read_text().splitlines()
+    return [f.removeprefix("owner/") for f in Path("join.txt").read_text().splitlines()
+            if f.startswith("owner/")]
 
 def join(folder,program,additional=""):
     from collections import defaultdict
@@ -25,6 +26,11 @@ def join(folder,program,additional=""):
 
 def guards():
     return Path("oracle/expanded_guards.lsrk").read_text()+"\n"+Path("oracle/owner_guards.lsrk").read_text()+"\n"+Path("oracle/charge_guard.lsrk").read_text()
+
+def dispatch_prefix(hazard):
+    # The dispatch sweep links only the constants and flush routine.
+    return ("\n".join(l for l in hazard.splitlines() if l.startswith("const GV_ACCESS_"))+"\n"
+            +hazard[hazard.index("@export_abi\npub fn gv_access_flush"):])
 
 def trials(S,run,commands,program,force=False):
     """Sweep the separately linked owner whose source or own cases changed."""
@@ -56,8 +62,7 @@ def trials(S,run,commands,program,force=False):
         prefix,suffix=program.split(normal)
         # Small mutation units link only the dependencies they call.
         if name=="dispatch.lsrk":
-            hazard=Path("hazards.lsrk").read_text()
-            prefix="\n".join(l for l in hazard.splitlines() if l.startswith("const GV_ACCESS_"))+"\n"+hazard[hazard.index("@export_abi\npub fn gv_access_flush"):]
+            prefix=dispatch_prefix(Path("hazards.lsrk").read_text())
             suffix=""
         if name in ("retire.lsrk","pools.lsrk"):
             prefix="\n".join(l for l in body.splitlines() if l.startswith("from "))+"\n"
@@ -158,7 +163,8 @@ def fingerprint(name, pin, digest, owner):
         h.update(part.encode()+b"\0")
     deps=[Path("oracle/mutation.py"),Path("../shared.lsrk")]
     if owner:
-        if name=="dispatch.lsrk": deps.append(Path("hazards.lsrk"))
+        if name=="dispatch.lsrk":
+            h.update(dispatch_prefix(Path("hazards.lsrk").read_text()).encode())
         if name=="barriers.lsrk": deps.extend([Path("access.lsrk"),Path("legacy.lsrk")])
         if name=="staging.lsrk":
             h.update(Path("transfer.lsrk").read_bytes().split(b"@export_abi")[0])

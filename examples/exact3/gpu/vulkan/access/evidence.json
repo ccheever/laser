@@ -4,10 +4,10 @@
   "host": "Linux x86_64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 652,
-    "total": 1151,
-    "residual": 499,
-    "sha256": "412546f7db2863b2283510ec0bc0dfe9f937ce7a203fc061660f7d4cc7c48c7e"
+    "approved": 655,
+    "total": 1163,
+    "residual": 508,
+    "sha256": "e27035cf8dcaa32024c23f26aa75ca707ceb4429b85dc1b9e618fe720edcb612"
   },
   "native": {
     "cases": [
@@ -41,6 +41,7 @@
       "hazards::publications",
       "hazards::scopes",
       "hazards::snapshots",
+      "hazards::swap_and_removal_boundaries",
       "hazards::tests::a_barrier_names_the_write_access_once",
       "hazards::tests::a_stage_and_access_pair_is_covered_only_by_a_barrier_that_reached_it",
       "hazards::tests::a_write_waits_for_the_last_write_and_both_readers",
@@ -95,7 +96,7 @@
       "gv_timestamp_edge",
       "gv_access_legacy"
     ],
-    "sha256": "6197ee62f0f589c69ffa3d3518024ef6d8be73a51f1bb5cdbb8f4ad231033a07",
+    "sha256": "e92c2f0c236fd5211c5c8ca3bea886c3a7c0ec87c72b7a19939dcab5d651e9ba",
     "replacements_refused": [
       "gv_access_scope",
       "gv_access_table",
@@ -166,8 +167,8 @@
     ]
   },
   "replay": {
-    "vectors": 1254,
-    "tests": 150,
+    "vectors": 1292,
+    "tests": 154,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -175,8 +176,8 @@
     ]
   },
   "wasm": {
-    "passed": 150,
-    "lean": "1610/2184"
+    "passed": 154,
+    "lean": "1653/2236"
   },
   "leases": {
     "passed": 6,
@@ -190,7 +191,7 @@
       "repro/trace.lsrk"
     ],
     "wasm": 6,
-    "lean": "713/1220",
+    "lean": "716/1232",
     "dependencies": {
       "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
       "flight.lsrk": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
@@ -204,6 +205,8 @@
     }
   },
   "support": {
+    "fixture": "exact-gpu-web-fixture",
+    "fixture_target": null,
     "tests": 4,
     "trace": {
       "cases": 7168,
@@ -240,7 +243,7 @@
     ]
   },
   "mutations": {
-    "inputs": "c4b3973d7aee548850f04e8cfa33e6ced872b63f2d96fde69b0f59b1b0d79472",
+    "inputs": "a473db4891bc42efca2022706b0121257494fd0e9b1ad933a593dd6bff25cdee",
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "commands": [
       {
@@ -277,15 +280,25 @@
         "total": 40,
         "refused": 40,
         "survivors": [],
-        "stamp": "b293b9c9f32218822e253a62632e89e38cab4e45fb437b290ea9e72d4f886439",
-        "cases": "d2d91f28a418b397cef591a2eafb5a50a3425c7420b630006734b841c28e610a"
+        "command": {
+          "command": "kmutate $S/original/hazards.lsrk --root $S/original --jobs 2 --max 40 --timeout 120 --fast if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk guards > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc fast.o libmut.a -lm -o compare && ./compare --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk guards > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/hazards.lsrk.tsv",
+          "exit": 0
+        },
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "cases": "2606923975462bbcc6272efc0820d7ddba178e0dd0594d6c22346021c54d956b",
+        "stamp": "4c09d071fdcbc7f2805cd76e709afbb0732491370193499c099d028e7ef8d9b5"
       },
       "access.lsrk": {
         "total": 40,
         "refused": 40,
         "survivors": [],
-        "stamp": "96bcaea1284fa1b8afd6b19192f95500f7c90b492cdcbd63930e97c537241a78",
-        "cases": "1ae6c002dc64eb499d4ff6144b5a0446951b2548076def55a616382a9b270ff9"
+        "command": {
+          "command": "kmutate $S/original/access.lsrk --root $S/original --jobs 2 --max 40 --timeout 120 --fast if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk guards > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc fast.o libmut.a -lm -o compare && ./compare --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk guards > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/access.lsrk.tsv",
+          "exit": 0
+        },
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "cases": "1739c10102ea6b0566485aaeaf6ccd97656886f2df41524a1e963eb6c725854c",
+        "stamp": "96bcaea1284fa1b8afd6b19192f95500f7c90b492cdcbd63930e97c537241a78"
       },
       "timestamps.lsrk": {
         "total": 40,
@@ -353,7 +366,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "2",
             "source": "var discard=false"
           }
         ],
@@ -362,8 +375,8 @@
           "exit": 1
         },
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "stamp": "8b328e14dea6089c12f0b61f23ab8cfb156b07676ce883a3019af8e85c5902cc",
-        "cases": "3e8b3504f771cdb09e53843ed0b9182bd20275a05310205f454a64bd2c5e7837"
+        "cases": "3e8b3504f771cdb09e53843ed0b9182bd20275a05310205f454a64bd2c5e7837",
+        "stamp": "25ce6630c1ad0c7145ba467f2bb63a61f58a7f765006755fe0a8660022ef1f64"
       },
       "effects.lsrk": {
         "total": 40,
@@ -478,7 +491,7 @@
             "source": "if length>4294967295: length=4294967295"
           }
         ],
-        "stamp": "acaeeed9c2a24fabb37ca0952b48ff83dd2b174580b00b56aaa59391b0bbd812"
+        "stamp": "c2178ca2c1a03527ef0090eda7a1f82240a57db713de8d0da2fb16f3a4b23124"
       },
       "retire.lsrk": {
         "inputs": "1bc968902bab85128b69640a1dccbc352c2aac348f16abbc0646270898160c41",
@@ -1038,35 +1051,39 @@
       "exit": 0
     },
     {
-      "command": "cargo rustc --release --manifest-path $S/support/gpu/Cargo.toml --offline --locked -p exact-gpu-vulkan --test access_support --message-format=json -- --extern bridge=$S/libbridge.rlib --cfg feature=\"surface-tests\" -C overflow-checks=no -C debug-assertions=yes",
+      "command": "cargo metadata --offline --locked --no-deps --format-version 1 --manifest-path $S/support/gpu/vulkan/Cargo.toml",
       "exit": 0
     },
     {
-      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/37d53b5f57f10395/out/access_support-37d53b5f57f10395 --nocapture --test-threads=1",
+      "command": "cargo rustc --release --manifest-path $S/support/gpu/Cargo.toml --offline --locked -p exact-gpu-vulkan --test access_support --features surface-tests --message-format=json -- --extern bridge=$S/libbridge.rlib -C overflow-checks=no -C debug-assertions=yes",
       "exit": 0
     },
     {
-      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_access_legacy $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/37d53b5f57f10395/out/access_support-37d53b5f57f10395 --exact recorded_barriers",
-      "exit": 101
-    },
-    {
-      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_transfer_push $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/37d53b5f57f10395/out/access_support-37d53b5f57f10395 --exact indirect_windows",
-      "exit": 101
-    },
-    {
-      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_transfer_replies $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/37d53b5f57f10395/out/access_support-37d53b5f57f10395 --exact indirect_windows",
-      "exit": 101
-    },
-    {
-      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_access_window $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/37d53b5f57f10395/out/access_support-37d53b5f57f10395 --exact indirect_windows",
-      "exit": 101
-    },
-    {
-      "command": "cargo rustc --release --manifest-path $S/support/gpu/Cargo.toml --offline --locked -p exact-gpu-vulkan --test access_support --message-format=json -- --extern bridge=$S/libbridge.rlib --cfg feature=\"surface-tests\" -C overflow-checks=yes -C debug-assertions=no",
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/462b5090f730a02e/out/access_support-462b5090f730a02e --nocapture --test-threads=1",
       "exit": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/02175e2136507c91/out/access_support-02175e2136507c91 --exact checked_charge --nocapture",
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_access_legacy $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/462b5090f730a02e/out/access_support-462b5090f730a02e --exact recorded_barriers",
+      "exit": 101
+    },
+    {
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_transfer_push $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/462b5090f730a02e/out/access_support-462b5090f730a02e --exact indirect_windows",
+      "exit": 101
+    },
+    {
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_transfer_replies $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/462b5090f730a02e/out/access_support-462b5090f730a02e --exact indirect_windows",
+      "exit": 101
+    },
+    {
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_access_window $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/462b5090f730a02e/out/access_support-462b5090f730a02e --exact indirect_windows",
+      "exit": 101
+    },
+    {
+      "command": "cargo rustc --release --manifest-path $S/support/gpu/Cargo.toml --offline --locked -p exact-gpu-vulkan --test access_support --features surface-tests --message-format=json -- --extern bridge=$S/libbridge.rlib -C overflow-checks=yes -C debug-assertions=no",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/341a8840771f0bde/out/access_support-341a8840771f0bde --exact checked_charge --nocapture",
       "exit": 0
     }
   ],
@@ -1104,11 +1121,11 @@
     ]
   },
   "sources": {
-    "hazards.lsrk": "709c3f4d0ce4454a367d409fb3aeb24739fd02cc85973beb4faa34b6eb4c41d1",
+    "hazards.lsrk": "1fc188dd0259e99b3ee1108694618b42f8a26ace6605d54cbf648da8be2931e2",
     "access.lsrk": "474e471681a7207c43c46018261b8146ed86fe2d24c36610876dc57fb9bcedfb",
     "timestamps.lsrk": "929853a4b3f418a12919eb8599625eff53a2c9c176117afe502b367e27dd15f9",
     "legacy.lsrk": "f66eb4f70622e0f6e81efe4e75ca33dd2bf8a3f9a73829d1e7767561fd38a920",
-    "transfer.lsrk": "bb890094341defb9b83eb3e2c103051ee5ad905398a6da54931b34465f431686",
+    "transfer.lsrk": "a5ed74b1eaf4da1de1c3ebf51a0c0a5f74a20f39e38801d360213973400e151e",
     "effects.lsrk": "44ea7a404bdc2d5cdf67142bd3a7259b7e73f74c6143ca602f3e4158b86116fe",
     "owner/publication.lsrk": "13359ceaf849c2826bfd5593778de8aaa978dcd89741e8e85f94a9d12bf5c713",
     "owner/dispatch.lsrk": "be3e61c7856982765e851ced54955b1b251d59ec13fd41e58a963d4163d977b8",
@@ -1128,6 +1145,23 @@
       "errors": [
         "test surfaces::validated_surface_barrier_traces ... FAILED",
         "called `Result::unwrap()` on an `Err` value: \"Vulkan loader lists no VK_KHR_surface, which SurfacePlatform::Headless requires; fix: open the device for a platform whose extensions the loader lists\"",
+        "error: test failed, to rerun pass `-p exact-gpu-vulkan --lib`",
+        "error: 1 target failed:"
+      ],
+      "access_tests": [],
+      "linked": null
+    },
+    "seeded_traces": {
+      "name": "seeded_traces",
+      "command": "cargo test --manifest-path $S/integration/gpu/Cargo.toml --offline --locked --no-fail-fast -p exact-gpu-vulkan --features surface-tests --lib -- --ignored --exact surfaces::validated_seeded_surface_barrier_traces",
+      "exit": 101,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "errors": [
+        "test surfaces::validated_seeded_surface_barrier_traces - should panic ... FAILED",
+        "called `Result::unwrap()` on an `Err` value: \"Vulkan loader lists no VK_KHR_surface, which SurfacePlatform::Headless requires; fix: open the device for a platform whose extensions the loader lists\"",
+        "      panic message: \"called `Result::unwrap()` on an `Err` value: \\\"Vulkan loader lists no VK_KHR_surface, which SurfacePlatform::Headless requires; fix: open the device for a platform whose extensions the loader lists\\\"\"",
         "error: test failed, to rerun pass `-p exact-gpu-vulkan --lib`",
         "error: 1 target failed:"
       ],

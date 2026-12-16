@@ -1,24 +1,19 @@
 ## For the lead
 
-The access adapter now builds the six owner files in owner/order.txt with
-the six kernels from join.txt. It imports the eight published modules
-directly. The same records pass the standalone consumer tests. No shared
-layout change is necessary for the group build.
+The new combined builder resolves all eight access imports through
+interfaces.lsrk and the schema. All twelve ordinary production files
+now appear in access/join.txt. The six under owner/ export slice
+operations and contain no standalone owner shells. No schema change
+or extra provider is needed.
 
-Please extend oracle/combined.py to take the additional production list
-from access/owner/order.txt, hoist its imports and merge them by module
-and symbol before removing group imports. The joined build currently
-keeps only selected symbols from shared, native_result, context and
-provider. The exact import lines are in the owner files. The unchanged
-providers already staged by seams.stage are sufficient. Keep
-shared/hazards.lsrk beside the generated unit, distinct from the group's
-input file access/hazards.lsrk. The current join still builds the six
-kernel files for other callers.
-
-I tested that change in scratch using access/oracle/joined.py after
-the normal joined build. All 1,254 native rows matched byte for byte
-and all 150 wasm32 tests passed with the extra owners linked. The
-group README gives the commands.
+At 31a620780c the inventory check stops in workers before building.
+The unlisted top-level files there are compiler, compiler_owner,
+handoff and warm_queue. Admission also has image, maps, property,
+select and stream outside its manifest. In a scratch export restricted
+to declared production sources, the combined runner built native64 and
+wasm32. The expanded comparison matched all 1,292 native rows through
+that archive and passed 154 wasm32 tests. The original four-export
+comparison still matched 494 rows. No other group files were changed.
 
 The live queue supplies one completion event at a time. At present the
 scratch overlay converts the front plus the following loans into

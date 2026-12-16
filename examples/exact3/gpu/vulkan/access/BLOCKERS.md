@@ -21,14 +21,14 @@ stops at tests/support/bake_corpus.rs:37 before the test binary runs.
 
     provide the pinned validator with EXACT_SPIRV_VAL
 
-The explicit surface trace attempt stops at tests/support/surfaces.rs:81.
+Both ordinary and seeded surface trace attempts stop at tests/support/surfaces.rs:81.
 
     called `Result::unwrap()` on an `Err` value: "Vulkan loader lists no VK_KHR_surface, which SurfacePlatform::Headless requires; fix: open the device for a platform whose extensions the loader lists"
 
 The corpus also needs indirect first instance, robustness2, maintenance5
 and matching Vulkan and wgpu adapters. The injected trace campaigns need
 live driver and surface paths. There is no permission to install any
-missing components. All seven commands and statuses are in evidence.json.
+missing components. All eight commands and statuses are in evidence.json.
 
 ## Ownership boundaries
 
@@ -37,13 +37,22 @@ read descriptors, makes publication and retirement decisions and returns
 native dispatch plans. The queue still owns the native flight container,
 its generic compiler-selected command pool and the real driver allocation.
 The host copies payload bytes into the requested Rust representation.
-Those device lifetimes have no driver evidence here. The cost of the
-private table translation and linear lookups also remains open.
+Those device lifetimes have no driver evidence here. The mix of ordered and scattered lookups in a real
+queue remains unmeasured. Dense table measurements are in research.md.
 
-The combined oracle reconstructs a fixed selection of imports. It links
-our six kernel files but needs the additional list and imports in
-NOTES.md to link the six owner files too. The full standalone group
-library and scratch adapters already include these owners.
+The parent joined check stops before K compilation at 31a620780c.
+
+    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+
+Admission has five unlisted files too. NOTES.md records which files
+were excluded in a separate scratch build. No parent check credit
+is claimed. This issue is outside the access group.
+
+The audit ran on macOS. This lane can inspect Cargo's dependency
+selection and exercise the macOS routing on Linux. It has no macOS
+runner to verify the native toolchain. The shipping crate excludes
+macOS in src/lib.rs. On that host the group runs the whole differential
+gate and records the unavailable integration targets.
 
 ## Friction
 
@@ -63,9 +72,9 @@ library and scratch adapters already include these owners.
   Explicitly importing GvError from shared.lsrk fixed the trial.
 - I wanted to use the published GvHazardEntry, GvQueryPoolLease and
   GvStagingChunk directly in the joined owner. The combined builder
-  removes group imports and reconstructs a fixed selection. I used
-  the ordinary sibling imports in owner/ and hoisted them once for the
-  group library. The lead can extend the selection in combined.py.
+  previously reconstructed a fixed selection of imports. I used ordinary
+  sibling imports in owner/ and hoisted them for the group library.
+  The current combined builder can infer them from the joined source.
 - K inferred a u32 for `4294967295-21` before subtracting a u64 event
   count. LSR0105 reported different integer types. I wanted contextual
   inference for the expression and used `as_u64(4294967295)-21`.

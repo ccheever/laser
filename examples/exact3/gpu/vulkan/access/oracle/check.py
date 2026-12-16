@@ -150,10 +150,13 @@ def verify_mutations(saved):
 def integration():
     from adapter.qualify import qualify
     data=qualify(S,rust)
-    if not data["passed"]:print("access rung 3 FAILED. See the command results in evidence.json.",flush=True)
+    if data.get("skipped"):print("access rung 3 skipped.",data["reason"],flush=True)
+    elif not data["passed"]:print("access rung 3 FAILED. See the command results in evidence.json.",flush=True)
     return data
 
-files=Path("join.txt").read_text().splitlines()
+manifest=Path("join.txt").read_text().splitlines()
+files=[f for f in manifest if not f.startswith("owner/")]
+assert manifest==files+["owner/"+name for name in owners.names()]
 if mode=="bench":
     build()
     bench()
@@ -193,6 +196,9 @@ else:
     Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
     # Keep qualification failures visible. Only known external failures
     # can coexist with a passing differential gate.
+    if data["integration"].get("skipped"):
+        assert platform.system()=="Darwin" and not data["integration"]["passed"]
+        sys.exit(0)  # Only the differential gate is available here.
     cases=data["integration"]["commands"]
     stock,overlay,dependent,frames,indirect=cases
     assert stock["linked"]==[]
@@ -210,9 +216,13 @@ else:
         assert data["integration"]["surface"]["exit"]==0
         assert stock["failed"]<=1 and frames["failed"]<=1 and indirect["failed"]<=1
         assert len(overlay["access_tests"])==6 and dependent["exit"]==0 and dependent["passed"]>0
-        traces=data["integration"]["traces"]
-        assert traces["exit"]==0 or (traces["failed"]==1 and any(x in str(traces["errors"]) for x in
-            ("Vulkan loader lists no VK_KHR_surface","ERROR_LAYER_NOT_PRESENT","ERROR_INCOMPATIBLE_DRIVER"))),traces
+        for key in ("traces","seeded_traces"):
+            traces=data["integration"][key]
+            if traces["exit"]==0:
+                assert traces["passed"]==1,traces
+            else:
+                assert traces["failed"]==1 and any(x in str(traces["errors"]) for x in
+                    ("Vulkan loader lists no VK_KHR_surface","ERROR_LAYER_NOT_PRESENT","ERROR_INCOMPATIBLE_DRIVER")),traces
         for r in cases:
             if r["exit"]:
                 assert any(marker in str(r["errors"]) for marker in (

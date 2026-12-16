@@ -162,10 +162,11 @@ pub fn gv_transfer_reads(edit q:Slice[u64]) -> u32:
 	var end=start
 	for i in 0..<n:
 		let c=q[2+i]
-		var at=start
+		// Ordered reads append or repeat the most recent chunk.
+		var at=end
 		for j in start..<end:
-			if q[j]>=c: break
-			at+=1
+			if q[at-1]<c: break
+			at-=1
 		if at<end and q[at]==c: continue
 		for j in 0..<(end-at):
 			q[end-j]=q[end-j-1]
