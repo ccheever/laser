@@ -166,6 +166,9 @@ def link(sources,folder):
         if path=="lists/child_list.lsrk":
             text=re.sub(r"\bla_child_empty\b","la_list_empty_placement",text)
         if path=="oracle/storage/bookmarks.lsrk":
+            # The portable group manifests omit both live view clients.
+            imports.setdefault("bookmarks.lsrk",set()).update(
+                ("LaOverlayCursor","la_overlay_begin","la_overlay_next"))
             text=text.replace("var cursor=", "var cursor: LaOverlayCursor=")
         for file,symbols in IMPORT.findall(text):
             imports.setdefault(file,set()).update(symbols.split(", "))
@@ -182,11 +185,13 @@ def link(sources,folder):
     _check_names(declarations,calls)
     folder.mkdir(parents=True,exist_ok=True)
     dependencies={}
+    portable="tree/portable.lsrk" in sources
     todo=list(imports.items())
     while todo:
         file,symbols=todo.pop()
         if file=="exchange.lsrk":
             # postings imports the same generated record closure as the entry.
+            portable=False
             assert not symbols-set(public), (file, sorted(symbols-set(public)))
             continue
         assert re.fullmatch(r"\w+\.lsrk",file)
@@ -198,7 +203,9 @@ def link(sources,folder):
             shutil.copyfile(path,folder/file)
             dependencies[file]=hashlib.sha256(path.read_bytes()).hexdigest()
             todo.extend((name,set(items.split(", "))) for name,items in IMPORT.findall(text))
-    sibling=folder/"exchange.lsrk"
+    # Portable callers still consume the original generated fields module.
+    # The session entry needs that filename for the handwritten journal.
+    sibling=folder/("fields.lsrk" if portable and "fields.lsrk" not in dependencies else "exchange.lsrk")
     sibling.write_text(fields)
     body="\n".join(header+parts)
     assert body.count("\nfn lu_product(")==1
@@ -304,6 +311,14 @@ def check_group(tree,group,entry):
         entry["evidence_sha256"]=hashlib.sha256(report.read_bytes()).hexdigest()
     else:
         entry["evidence"]="no fresh report"
+    if group=="jobs" and proc.returncode==0:
+        # Keep the independent suite and also check the public borrowed set
+        # on its actual generated bindings in the disposable Rust workspace.
+        probe=subprocess.run([sys.executable,"-B","oracle/adapter/bookmark.py"],cwd=tree)
+        entry["bookmark_probe_status"]=probe.returncode
+        if probe.returncode:
+            entry["status"]=probe.returncode
+            return probe.returncode
     return proc.returncode
 
 
