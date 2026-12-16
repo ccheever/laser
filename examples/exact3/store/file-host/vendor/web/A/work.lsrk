@@ -1,3 +1,13 @@
+// Rust stores unsigned meter words. Return the low word even when the
+// host has overflow checks on. The host tests the carry before publishing.
+fn sw_a_add(a, b: u64) -> u64:
+	if b>SW_MAX-a: return b-(SW_MAX-a)-1
+	return a+b
+
+@export_abi
+pub fn sw_a_carry(before, after: u64) -> bool:
+	return after<before
+
 // CRC-32 work seen by the native observer. A rejected record only
 // charges if validation reached its enclosing sum. The host stores a
 // separate meter for each thread and never decides the charge.
@@ -26,13 +36,16 @@ pub fn sw_crc_work(event: u32, b: Slice[u8], edit meter: Slice[u64]) -> bool:
 	if event==7 and sw_slots_length(as_u64(b.len))==0:
 		for i in 0..<7:
 			n+=sw_slot_charge(b: b.tail(i*4096).take(4096), head: i>=3)
-	meter[0]+=n
+	meter[0]=sw_a_add(a: meter[0], b: n)
 	return true
 
 @export_abi
 pub fn sw_read_work(form: u32, bytes: u64, edit totals: Slice[u64]) -> u64:
 	if form>2 or totals.len!=3: return 0
-	totals[form]+=bytes
+	if bytes>SW_MAX-totals[form]:
+		totals[form]=sw_a_add(a: totals[form], b: bytes)
+	else:
+		totals[form]+=bytes
 	return bytes
 
 @export_abi
@@ -77,3 +90,149 @@ pub fn sw_crc_next(edit state: Slice[u32], count: u32, available: bool, bytes: S
 	state[0]=1
 	if available: state[0]=2
 	return state[0]
+
+const SW_A_WIDE_BYTES: u32=16384
+
+// 0 explicit Wide::new, 1 read owner, 2 extend, 3 no Wide supplied,
+// 4 multipart checksum. Result is the observer's form, 0 scalar,
+// 1 tables, 2 processor. Only a test may force a scalar point read.
+@export_abi
+pub fn sw_a_form(op: u32, available, testing: bool, size: u64) -> u32:
+	if op==0: return 1
+	if op==1 and not available: return 1
+	if op==2 and size<128: return 0
+	if op==3 and testing: return 0
+	if available: return 2
+	return 0
+
+@export_abi
+pub fn sw_a_table_bytes(form: u32) -> u32:
+	if form==1: return SW_A_WIDE_BYTES
+	return 0
+
+// The host supplies a single CRC instruction. K chooses its polynomial,
+// operand and width. A caller advances only as far as the returned cursor.
+// 1/2 Castagnoli byte/word, 3/4 IEEE byte/word. Zero ends this part.
+@export_abi
+pub fn sw_a_instruction(ieee: bool, bytes: Slice[u8], edit request: Slice[u64]) -> u32:
+	if request.len!=2 or request[0]>as_u64(bytes.len): return SW_NONE
+	let pos=as_u32(request[0])
+	if pos==bytes.len: return 0
+	var op: u32=1
+	if ieee: op=3
+	if bytes.len-pos>=8:
+		request[1]=sw_u64_at(b: bytes, pos:)
+		request[0]+=8
+		return op+1
+	request[1]=as_u64(bytes[pos])
+	request[0]+=1
+	return op
+
+@export_abi
+pub fn sw_a_copy(bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<bytes.len: return false
+	return sa_copy(edit dst:, pos: 0, src: bytes)==bytes.len
+
+// Cursor words are request, part index, finalized prefix and total bytes.
+// Operation 1 borrows a part for the eight-table path. Operation 2 also
+// consumes the raw processor reply. Operation 3 uses the portable form,
+// which does not charge the native meter.
+@export_abi
+pub fn sw_a_ieee_next(edit state: Slice[u64], count: u64, native, instructions: bool, bytes: Slice[u8], reply: u32) -> u32:
+	facets no_gc, fuel
+	if state.len!=4 or state[0]>3: return SW_NONE
+	if state[0]==0:
+		state[1]=0
+		state[2]=0
+	else:
+		if state[1]>=count: return SW_NONE
+		let prior=as_u32(state[2])
+		if state[0]==3:
+			state[2]=as_u64(sw_crc32(prior:, bytes:))
+		else:
+			if state[0]==2:
+				state[2]=as_u64(~reply)
+			else:
+				state[2]=as_u64(sw_crc_eight(prior:, bytes:))
+			if as_u64(bytes.len)>SW_MAX-state[3]:
+				state[3]=sw_a_add(a: state[3], b: as_u64(bytes.len))
+			else:
+				state[3]+=as_u64(bytes.len)
+		state[1]+=1
+	if state[1]==count:
+		state[0]=4
+		return 0
+	state[0]=3
+	if native:
+		state[0]=1
+		if instructions: state[0]=2
+	return as_u32(state[0])
+
+// The result holds the seven slots in their wire order followed by a
+// separate root. Only K uses the selected index to borrow a unit. The
+// two returned loans can be published together on a zero status.
+@export_abi
+pub fn sw_a_open_slots(b: Slice[u8], lo, hi: u64, rule: u32, edit slots: Slice[u64], edit layout: Slice[u64], edit meter: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if slots.len<207 or layout.len<707 or meter.len>1 or rule>3: return SW_NONE
+	if meter.len==1:
+		let charged=sw_crc_work(event: 7, b:, edit meter:)
+	var rows: FixedArray[u64,182]=fixed_new()
+	let code=sw_read_slots_by(b:, lo:, hi:, rule:, edit dst: rows.as_mut_slice())
+	if code!=0: return code
+	let selected=as_u32(rows[0])
+	let unit=b.tail(selected*SW_UNIT).take(SW_UNIT)
+	if not sw_read_layout(b: unit, head: false, edit fields: layout): return SW_NONE
+	for i in 0..<182:
+		slots[i]=rows[i]
+	for i in 0..<25:
+		slots[182+i]=rows[7+selected*25+i]
+	return 0
+
+// A single register representation covers both native polynomials. K
+// requests the part and its window. Word 3 is the native IEEE meter.
+// A short nonempty loan can continue the same part across ABI calls.
+@export_abi
+pub fn sw_a_stream(edit state: Slice[u64], count, size: u64, ieee, available: bool, bytes: Slice[u8], reply: u32) -> u32:
+	facets no_gc, fuel
+	if state.len!=5 or state[0]>2: return SW_NONE
+	if state[0]==0:
+		state[1]=0
+		state[2]=as_u64(sw_a_initial())
+		state[4]=0
+	else:
+		let at=state[4]
+		let n=as_u64(bytes.len)
+		if state[1]>=count or at>size or n>size-at: return SW_NONE
+		if n==0 and at<size: return SW_NONE
+		let raw=as_u32(state[2])
+		if state[0]==2:
+			state[2]=as_u64(reply)
+		else:
+			if ieee:
+				state[2]=as_u64(~sw_crc_eight(prior: ~raw, bytes:))
+			else:
+				state[2]=as_u64(sw_a_scalar(raw:, bytes:))
+		if ieee: state[3]=sw_a_add(a: state[3], b: n)
+		state[4]=at+n
+		if state[4]==size:
+			state[1]+=1
+			state[4]=0
+	if state[1]==count:
+		state[0]=3
+		state[2]=as_u64(sw_finish(raw: as_u32(state[2])))
+		return 0
+	state[0]=1
+	if available: state[0]=2
+	return as_u32(state[0])
+
+// Supply the current register with each request, including the final
+// reply. The host only executes the indicated operation on its operands.
+@export_abi
+pub fn sw_a_register(ieee: bool, bytes: Slice[u8], reply: u32, edit request: Slice[u64]) -> u32:
+	if request.len!=3: return SW_NONE
+	let operation=sw_a_instruction(ieee:, bytes:, edit request: request.take_mut(2))
+	if operation==SW_NONE: return operation
+	request[2]=as_u64(reply)
+	return operation

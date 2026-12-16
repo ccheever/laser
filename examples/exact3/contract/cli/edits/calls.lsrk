@@ -1,0 +1,194 @@
+from "slate.lsrk" import cli_edits_ident, cli_edits_part, cli_edits_append, cli_edits_fix
+from "methods.lsrk" import cs_is_method
+from "text.lsrk" import base_compare, base_scalar, base_whitespace, base_find, base_validate
+from "span.lsrk" import cli_span_byte_range
+
+const CLI_CALL_FULL: u32=4294967295
+
+fn cli_call_close(src: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var depth: u32=0
+	var quoted=false
+	var escape=false
+	for i in start..<src.len:
+		let c=src[i]
+		if quoted:
+			if escape: escape=false
+			else if c==92: escape=true
+			else if c==34: quoted=false
+		else if c==34: quoted=true
+		else if c==40: depth+=1
+		else if c==41:
+			depth-=1
+			if depth==0: return i
+	return src.len
+
+fn cli_call_trim(s: Slice[u8], start, end: u32, edit a: u32, edit b: u32) -> unit:
+	facets no_gc, fuel
+	var p=start
+	a=end
+	b=end
+	while p<end:
+		let x=base_scalar(s:, at: p)
+		if not base_whitespace(as_u32(x)):
+			if a==end: a=p
+			b=as_u32(x>>32)
+		p=as_u32(x>>32)
+
+fn cli_call_receiver(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let group=base_find(s:, needle: b" ", start: 0)>=0 and not (s[0]==40 and s[s.len-1]==41)
+	var n: u32=0
+	if group: n=cli_edits_append(pos: n, s: b"(", edit dst:)
+	n=cli_edits_append(pos: n, s:, edit dst:)
+	if group: n=cli_edits_append(pos: n, s: b")", edit dst:)
+	return n
+
+fn cli_call_method(src: Slice[u8], start: u32, edit meta: Slice[u32], edit dst: Slice[u8], edit tmp: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var x=start
+	var y=start
+	cli_edits_ident(src:, edit a: x, edit b: y)
+	let name=src.tail(x).take(y-x)
+	let found=base_find(s: src, needle: b"(", start: y)
+	if found<0: return 0
+	let open=as_u32(found)
+	var a: u32=0
+	var b: u32=0
+	cli_call_trim(s: src, start: y, end: open, edit a:, edit b:)
+	if a!=b: return 0
+	let close=cli_call_close(src:, start: open)
+	if close==src.len: return 0
+	var depth: u32=0
+	var quoted=false
+	var escape=false
+	var first=open+1
+	var args: u32=0
+	var n: u32=0
+	for i in first..<close+1:
+		let c=src[i]
+		if i==close or (not quoted and c==44 and depth==0):
+			cli_call_trim(s: src, start: first, end: i, edit a:, edit b:)
+			if i==close and a==b: break
+			if args==0:
+				n=cli_call_receiver(s: src.tail(a).take(b-a), edit dst: tmp)
+				n=cli_edits_append(pos: n, s: b".", edit dst: tmp)
+				n=cli_edits_append(pos: n, s: name, edit dst: tmp)
+			else:
+				if args==1: n=cli_edits_append(pos: n, s: b"(", edit dst: tmp)
+				else: n=cli_edits_append(pos: n, s: b", ", edit dst: tmp)
+				n=cli_edits_part(pos: n, s: src, a:, b:, edit dst: tmp)
+			args+=1
+			first=i+1
+		else if quoted:
+			if escape: escape=false
+			else if c==92: escape=true
+			else if c==34: quoted=false
+		else if c==34: quoted=true
+		else if c==40 or c==91 or c==123: depth+=1
+		else if (c==41 or c==93 or c==125) and depth>0: depth-=1
+	if args==0: return 0
+	if args!=1 or base_compare(a: name, b: b"length")!=0:
+		if not cs_is_method(name): return 0
+		if args==1: n=cli_edits_append(pos: n, s: b"(", edit dst: tmp)
+		n=cli_edits_append(pos: n, s: b")", edit dst: tmp)
+	if n==CLI_CALL_FULL: return -1
+	let rep=tmp.take(n)
+	var pos=cli_edits_append(pos: 0, s: rep, edit dst:)
+	pos=cli_edits_append(pos:, s: b"Rewrite as method call `", edit dst:)
+	pos=cli_edits_append(pos:, s: rep, edit dst:)
+	pos=cli_edits_append(pos:, s: b"`", edit dst:)
+	if pos==CLI_CALL_FULL: return -1
+	meta[0]=start
+	meta[1]=close+1
+	meta[2]=n
+	return as_i64(pos)
+
+fn cli_call_suffix(s: Slice[u8], start, last: u32) -> u32:
+	facets no_gc, fuel
+	var quoted=false
+	var escape=false
+	for i in start..<last:
+		let c=s[i]
+		if quoted:
+			if escape: escape=false
+			else if c==92: escape=true
+			else if c==34: quoted=false
+		else if c==34: quoted=true
+		else if c==123 or (c==47 and i+1<last and s[i+1]==47): return i
+	return last
+
+fn cli_call_brace(src: Slice[u8], start, last: u32, edit meta: Slice[u32], edit dst: Slice[u8], edit tmp: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var a=start
+	while a>0 and src[a-1]!=10:
+		a-=1
+	var b=a
+	cli_edits_ident(src:, edit a:, edit b:)
+	if b>=last: return 0
+	let tag=b
+	let suffix=cli_call_suffix(s: src, start: tag, last:)
+	cli_call_trim(s: src, start: tag, end: suffix, edit a:, edit b:)
+	if a==b: return 0
+	var depth: u32=0
+	var quote: u8=0
+	var escape=false
+	var first=b
+	var n=cli_edits_append(pos: 0, s: b"(", edit dst: tmp)
+	var any=false
+	for i in a..<b:
+		let c=src[i]
+		if quote!=0:
+			if escape: escape=false
+			else if c==92: escape=true
+			else if c==quote: quote=0
+			continue
+		if c==41 or c==93 or c==125:
+			if depth>0: depth-=1
+			continue
+		if depth==0 and (c==32 or c==9):
+			if first!=b:
+				if any: n=cli_edits_append(pos: n, s: b", ", edit dst: tmp)
+				n=cli_edits_part(pos: n, s: src, a: first, b: i, edit dst: tmp)
+				any=true
+				first=b
+			continue
+		if first==b: first=i
+		if c==34 or c==96: quote=c
+		if c==40 or c==91 or c==123: depth+=1
+	if first!=b:
+		if any: n=cli_edits_append(pos: n, s: b", ", edit dst: tmp)
+		n=cli_edits_part(pos: n, s: src, a: first, b:, edit dst: tmp)
+	n=cli_edits_append(pos: n, s: b")", edit dst: tmp)
+	if suffix!=last:
+		cli_call_trim(s: src, start: suffix, end: last, edit a:, edit b:)
+		n=cli_edits_append(pos: n, s: b" ", edit dst: tmp)
+		n=cli_edits_part(pos: n, s: src, a: suffix, b:, edit dst: tmp)
+	if n==CLI_CALL_FULL: return -1
+	return cli_edits_fix(a: tag, b: last, rep: tmp.take(n), title: b"Wrap element arguments in parentheses", edit meta:, edit dst:)
+
+@export_abi
+pub fn cli_edits_calls(id, src: Slice[u8], line, col, end_col: u32, edit meta: Slice[u32], edit dst: Slice[u8], edit tmp: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if meta.len<3: return -1
+	if base_validate(id)!=as_u64(id.len): return -2
+	var pair: FixedArray[u32,2]=fixed_new()
+	let status=cli_span_byte_range(src:, line:, col:, end_col:, edit pair: pair.as_mut_slice())
+	if status!=1: return as_i64(status)
+	var a=pair[0]
+	var b=pair[1]
+	if base_compare(a: id, b: b"syntax-method-form")==0: return cli_call_method(src:, start: a, edit meta:, edit dst:, edit tmp:)
+	var last=a
+	while last<src.len and src[last]!=10:
+		last+=1
+	if base_compare(a: id, b: b"syntax-brace-call-parens")==0: return cli_call_brace(src:, start: a, last:, edit meta:, edit dst:, edit tmp:)
+	if base_compare(a: id, b: b"lower-list-virtualized")!=0: return 0
+	let title=b"Add `virtualized=true` to `list`"
+	let open=base_find(s: src.take(last), needle: b"(", start: a)
+	if open>=0:
+		let close=cli_call_close(src:, start: as_u32(open))
+		if close!=src.len:
+			cli_call_trim(s: src, start: as_u32(open)+1, end: close, edit a:, edit b:)
+			if a==b: return cli_edits_fix(a: close, b: close, rep: b"virtualized=true", title:, edit meta:, edit dst:)
+			return cli_edits_fix(a: close, b: close, rep: b", virtualized=true", title:, edit meta:, edit dst:)
+	cli_edits_ident(src:, edit a:, edit b:)
+	return cli_edits_fix(a: b, b:, rep: b"(virtualized=true)", title:, edit meta:, edit dst:)

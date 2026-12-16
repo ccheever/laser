@@ -52,14 +52,14 @@ fn main(){
     assert!(!store.frame(0,g,4,&mut frame).unwrap());
     assert!(!store.frame(0,g,1,&mut frame[..6]).unwrap());
     for (i,want) in [[0,8,0,0,0,4,0],[1,9,1,1,u64::MAX,5,7],[1,2,2,1,0,3,0]].into_iter().enumerate(){
-        assert!(store.frame(0,g,1+i as u32,&mut frame).unwrap());
+        assert!(store.frame(0,g,1+u32::try_from(i).unwrap(),&mut frame).unwrap());
         assert_eq!(frame,want);
     }
     assert!(!store.read(0,g,0,&mut pair,&mut text).unwrap());
     assert!(!store.read(0,g,2,&mut pair[..1],&mut text).unwrap());
     assert!(!store.read(0,g,3,&mut pair,&mut text[..5]).unwrap());
     for (i,want) in [[1,1],[4,0],[3,6],[0,0x7ff8000000000034]].into_iter().enumerate(){
-        assert!(store.read(0,g,1+i as u32,&mut pair,&mut text[..6]).unwrap());
+        assert!(store.read(0,g,1+u32::try_from(i).unwrap(),&mut pair,&mut text[..6]).unwrap());
         assert_eq!(pair,want);
     }
     assert_eq!(&text[..6],b"abc\0xy");

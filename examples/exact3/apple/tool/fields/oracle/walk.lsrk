@@ -1,0 +1,46 @@
+// Ordinals follow Case in completed.rs. Limits are drains, input turns,
+// and observed Completed values. Acknowledgement work is charged separately.
+fn at_fields_limits(tag: u32, requests, turns, completed: u32) -> bool:
+	if tag>25: return false
+	var drains: u32=1
+	if tag==2 or tag==4 or tag==13: drains=3
+	if tag==9 or tag==11 or tag==12 or tag==19 or tag==7 or tag==23 or tag==25: drains=2
+	if tag==14 or tag==15 or tag==16 or tag==8: drains=0
+	var bound: u32=5
+	if tag==22: bound=0
+	if tag==11: bound=2
+	if tag==5 or tag==14 or tag==15 or tag==16 or tag==18: bound=3
+	if tag==0 or tag==1 or tag==21 or tag==25 or tag==8: bound=4
+	if tag==7 or tag==9 or tag==12: bound=6
+	if tag==13: bound=9
+	var count: u32=0
+	if tag<=3 or tag==6 or tag==17 or tag==20 or tag==25 or tag==24 or tag==9: count=1
+	if tag==19 or tag==4 or tag==7 or tag==23 or tag==12: count=2
+	if tag==13: count=3
+	return requests==drains and turns==bound and completed==count
+
+// Preserve one gate per observed step. The next tree cannot be read
+// until the checkpoint reports exactly the newly visible prefix.
+fn at_fields_checkpoint(filename, steps, expected: Slice[u8]) -> bool:
+	facets fuel
+	var storage: Arena[u8]=arena_new(0)
+	var tokens: Arena[AtDevicesToken]=arena_new(0)
+	var cursor: u32=0
+	if not at_devices_allocate(n: steps.len, edit storage:): return false
+	if at_devices_parse(s: steps, edit text: storage.as_mut_slice(), edit t: tokens, edit cursor:)!=0: return false
+	if tokens.at(1).tag!=1: return false
+	let b=storage.as_slice()
+	var buf: Arena[u8]=arena_new(0)
+	var index: u32=0
+	var row: u32=2
+	while row<tokens.len:
+		if not at_devices_has(b:, t: tokens, parent: row, key: b"field-turns", value: b"yes"): return false
+		for op in 0..<2:
+			if not at_fields_append(edit buf:, s: filename) or not buf.push(46): return false
+			if not at_fields_index(edit buf:, i: index): return false
+			if op==1 and not at_fields_append(edit buf:, s: b".advance"): return false
+			if not buf.push(10): return false
+		row=tokens.at(row).end
+		index+=1
+	if not at_fields_append(edit buf:, s: filename): return false
+	return at_devices_same(a: buf.as_slice(), b: expected)

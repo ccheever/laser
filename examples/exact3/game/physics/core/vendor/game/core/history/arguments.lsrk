@@ -1,0 +1,94 @@
+// Push into the shared event directory before touching the decoded
+// queue. Only tag 4 enters here. It cannot consume a held pointer.
+// Roll back that exact insertion if staging or the rank check fails.
+fn gc_history_arg_insert(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit spare: Arena[GcQueuedArgs], edit queue: GcPendingRows, edit events: Arena[GcPendingRow], now, at, value: u64, paused: bool, token: u64) -> bool:
+	facets fuel
+	requires args.count<=rows.len
+	requires queue.count<=events.len
+	if at<now: return false
+	var held=gc_pending_new(0)
+	var moves: Arena[GcPendingRow]=arena_new(0)
+	let row=GcPendingRow(tick: at, player: 0, tag: 4, view: 0, contact: 0, payload: token)
+	let rank=gc_pending_push(edit queue:, edit rows: events, edit held:, edit moves:, row:)
+	if rank==GD_NONE: return false
+	var candidate=gc_args_new(value: 0, paused: false, limit: args.limit)
+	if gc_args_copy(source: args, edit rows:, edit target: candidate, edit spare:):
+		let index=gc_args_insert(edit state: candidate, edit rows: spare, now:, tick: at, value:, paused:)
+		if index==rank:
+			if gc_args_copy(source: candidate, edit rows: spare, edit target: args, edit spare: rows): return true
+	for i in 0..<queue.count:
+		let pos=queue.count-1-i
+		if events.at(pos).tick==at:
+			let removed=gc_pending_remove(edit state: queue, edit rows: events, index: pos)
+			break
+	return false
+
+// Admission consumes the complete due prefix only when both ranks agree.
+fn gc_history_arg_tick(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit queue: GcPendingRows, edit events: Arena[GcPendingRow], now: u64, edit folded: bool) -> bool:
+	facets fuel
+	requires args.count<=rows.len
+	requires queue.count<=events.len
+	let plan: GcArgumentPreview=gc_args_preview(state: args, edit rows:, now:, folded:)
+	if plan.paused:
+		folded=plan.folded
+		return false
+	var used: u32=0
+	var due: u32=0
+	for i in 0..<queue.count:
+		let row=events.at(i)
+		if row.tick>now: break
+		if row.tag==4: due+=1
+		used+=1
+	if not gc_args_admit(edit state: args, edit rows:, now:, due:): return false
+	folded=plan.folded
+	queue.count-=used
+	for i in 0..<queue.count:
+		let later=events.at(i+used)
+		events[i]=later
+	return true
+
+// The open-game boundary lends tick and pause metadata. Values of
+// the closed game stay in the argument root through admission.
+@export_abi
+pub fn gc_history_preview(now: u64, initial, folded: bool, ticks: Slice[u64], flags: Slice[u8]) -> GcQueuePause:
+	facets fuel
+	requires ticks.len==flags.len
+	var args=gc_args_new(value: 0, paused: initial, limit: ticks.len)
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	for i in 0..<ticks.len:
+		if ticks[i]>now: break
+		if not rows.push(GcQueuedArgs(tick: ticks[i], value: 0, paused: flags[i]!=0)):
+			return gc_queue_pause(now:, initial:, folded:, ticks:, values: flags)
+	args.count=rows.len
+	let plan=gc_args_preview(state: args, edit rows:, now:, folded:)
+	return GcQueuePause(paused: plan.paused, folded: plan.folded)
+
+// The codec tag belongs to the registered game. No payload byte
+// can select a different decoder. Preserve raw decoded float bits.
+@export_abi
+pub fn gc_history_decode(tag: u32, raw: Slice[u8]) -> GDReader:
+	requires tag<=5
+	return gc_wire_decode(tag:, src: raw)
+
+@export_abi
+pub fn gc_history_encode(tag: u32, bits: u64, edit dst: Slice[u8]) -> u32:
+	return gc_wire_encode(tag:, bits:, edit dst:, at: 0)
+
+@export_abi
+pub fn gc_history_reason(tag: u32, raw: Slice[u8], edit dst: Slice[u8]) -> u32:
+	requires tag<=5
+	let result=gc_history_decode(tag:, raw:)
+	return gc_wire_reason(error: result, edit dst:)
+
+@export_abi
+pub fn gc_history_signed_arg(raw: Slice[u8]) -> u64:
+	let r=gc_history_decode(tag: 4, raw:)
+	if r.code!=0: return GC_HISTORY_NONE
+	return r.ty
+
+// Rebuild dispatch never excuses an invalid declaration. Schema
+// validates READS before any column is cleared, including empty bodies.
+fn gc_history_check_reads(col: GcRebuildColumn, descriptors: Slice[u64]) -> u32:
+	facets fuel
+	if col.body==0: return 0
+	return gc_schema_reads(descriptors).code

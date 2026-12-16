@@ -1,0 +1,2 @@
+file	line	was	became	reason
+protocol.lsrk	59	false	true	The zeroed pull cursor starts at depth and phase zero. EOF requires phase one. The first successful token therefore assigns object from tag before its first read. Earlier exits for blank input, bad encoding, parser error or lack of progress never inspect object.

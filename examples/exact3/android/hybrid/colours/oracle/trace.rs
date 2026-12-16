@@ -94,3 +94,56 @@ fn colour_cases() {
         );
     }
 }
+
+#[test]
+fn colour_active_slots_and_symbols() {
+    for slot in 0..=44 {
+        let role = ColourRole::of(slot).unwrap();
+        let other = ColourRole::of(44 - slot).unwrap();
+        for ink in [0, 3, 7, 8, 16, 44, 45, u32::MAX] {
+            let raw = ColourRoles {
+                text: role,
+                top: other,
+                ..Default::default()
+            };
+            let mut input = vec![ink];
+            input.extend(raw.roles().map(|(_, r)| r as u32));
+            let follows =
+                row_follows_accent(&raw) || ColourRole::of(ink).is_some_and(role_follows_accent);
+            let uses = row_uses_accent_text(&raw) || ink == ColourRole::AccentColorText as u32;
+            record(8, &input, &[follows as u32 + 2 * uses as u32]);
+        }
+    }
+}
+
+#[test]
+fn colour_reverse_notifications() {
+    let snap = Snapshot::default();
+    let rev = Revision::default();
+    for n in 0..=6u32 {
+        for mask in 0..16 {
+            let mut state = DynamicColourState::default();
+            let mut edges = std::collections::BTreeSet::new();
+            for node in 1..=n {
+                let chain = vec![node, 3 + (node % 2), 3, 0];
+                edges.extend(chain.iter().map(|&parent| (parent, node)));
+                state.set_accent_text(node, chain);
+            }
+            let changed: Vec<u32> = [0, 3, 4, 5]
+                .into_iter()
+                .enumerate()
+                .filter_map(|(i, id)| (mask & (1 << i) != 0).then_some(id))
+                .collect();
+            let mut x = vec![edges.len() as u32];
+            for (parent, id) in edges {
+                x.extend([parent, id]);
+            }
+            x.extend(&changed);
+            x.extend(&changed);
+            let mut result =
+                collect_role_invalidations(&snap, &rev, &changed, &changed, &mut state);
+            result.sort_unstable();
+            record(9, &x, &result);
+        }
+    }
+}

@@ -15,6 +15,11 @@ NATIVE = {'base/page/directory.lsrk', 'base/counters.lsrk', 'base/ties.lsrk', 'b
 SPECIAL = {'base/page/directory_bounded.lsrk', 'base/bounded.lsrk', 'base/page/bounded.lsrk','holds/bounded.lsrk'}
 
 
+def joined_report(group):
+    # The lead keeps combined results separate from group-owned evidence.
+    return Path('oracle/joined')/(group+'.json')
+
+
 def coverage(rows):
     # Count the Rust input lines separately. A partial file contributes
     # its full input size here, never a count of lines translated.

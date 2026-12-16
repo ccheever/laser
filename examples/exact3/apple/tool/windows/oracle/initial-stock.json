@@ -1,0 +1,19 @@
+{
+  "cmd": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+  "exit": 101,
+  "suites": 1,
+  "failures": [
+    "build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+    "build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic",
+    "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+  ],
+  "passed": 421,
+  "failed": 3,
+  "ignored": 43,
+  "filtered": 1,
+  "output": [
+    "called `Result::unwrap()` on an `Err` value: Internal(\"git ls-files --cached --others --exclude-standard -z -- apple/images refused (exit status: 128):\\n\\nfatal: not a git repository (or any of the parent directories): .git\\n\")",
+    "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"UIKit cannot present Canvas {\\\"rectangle\\\"}: the data crate did not build:\\nerror: package collision in the lockfile: packages exact-canvas v0.1.0 ($LANE_ROOT/rust/canvas) and exact-canvas v0.1.0 ($WINDOWS_WORK/exact3/canvas) are different, but only one can be written to lockfile unambiguously\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"exact\", \"open\", \"ios\", \"/\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])",
+    "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])"
+  ]
+}

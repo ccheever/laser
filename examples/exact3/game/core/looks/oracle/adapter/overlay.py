@@ -22,14 +22,17 @@ path.write_text(s[:s.index('trait Observed')]+(here/'restarts.rs').read_text()+s
 p=src/'publish.rs'
 s=p.read_text().replace('#[cfg(debug_assertions)]\nmod name_work;', '')
 s=s[:s.index('fn publication_limit(')]+(here/'limit.rs').read_text()+s[s.index('#[derive(Clone, Debug, PartialEq, Eq)]\npub(crate) struct Published'):]
-s=s.replace('rows.log.partition_point(|(serial, _)| *serial <= since)',
-            'crate::looks::log_boundary(rows.log.len(), since, false, |i| rows.log[i].0)')
-s=s.replace('self.log.partition_point(|(at, _)| *at + 1 < serial)',
-            'crate::looks::log_boundary(self.log.len(), serial, true, |i| self.log[i].0)')
-assert s.count('crate::looks::log_boundary(')==2
+s=s.replace('self.projection.as_ref()?.state.any().downcast_ref()', 'self.projection.as_deref()')
+s=s.replace('rows.values.iter()', 'rows.range(false,0).iter().map(|change|change.value().unwrap())')
+i=s.index('            let from = rows.log.partition_point')
+j=s.index('        })',i)
+s=s[:i]+'            rows.range(true,since).iter()\n'+s[j:]
+s=s.replace('rows.names.get(name).map(|at| &rows.values[at])', 'rows.find(name)')
+i=s.index('.get_or_insert_with(|| crate::looks::Projected')
+j=s.index('\n}',i)
+s=s[:i]+'.get_or_insert_with(|| Box::new(Rows::new(Published::ID)));'+s[j:]
 assert s.count('let bytes = data::encode(value);')==1
 s=s.replace('let bytes = data::encode(value);','let bytes = encode_registered(value);')
-s+='\n'+(here/'codec.rs').read_text()
 s=s.replace('published != requested','!same_shape(&published,&requested)')
 s=s.replace('(self.shape)() == (other.shape)()', 'same_shape(&(self.shape)(),&(other.shape)())')
 assert s.count('same_shape(')==3
@@ -40,18 +43,8 @@ s=s[:a]+'''            return Err(Rows::diagnostic(name,&published,format!("{req
         decode_registered(value.bytes()).map(Some).map_err(|why|
             Rows::diagnostic(name,&published,why.to_string(),true))'''+s[b:]
 a=s.index('#[derive(Clone)]\nenum Pending')
-s=s[:a]+s[s.index('/// Publication names to their places',a):]
-s=s.replace('pending: Vec<Pending>,','''batch: gc::GcLooksBatch,
-    pending: Vec<gc::GcLooksPending>,
-    withdrawals: Vec<&'static str>,''')
-a=s.index('    fn record(&mut self, slot:')
-s=s[:a]+(here/'batch.rs').read_text()+s[s.index('\n}',a):]
-s=s.replace('fn prepare(&mut self) {','''fn prepare(&mut self) {
-        self.batch = gc::GcLooksBatch::default();
-        self.withdrawals.clear();''')
-a=s.index('    pub fn record(&mut self, serial:')
-s=s[:a]+(here/'project.rs').read_text()+s[s.index('\n}',a):]
-p.write_text(s[:s.index('/// Publication names to their places')]+(here/'names.rs').read_text()+'\n'+s[s.index("/// The publication list's projection"):])
+s=s[:a]+(here/'names.rs').read_text()+'\n'+(here/'batch.rs').read_text()+'\n'+(here/'project.rs').read_text()+'\n'+s[s.index('#[cfg(all(test, debug_assertions))]',a):]
+p.write_text(s+'\n'+(here/'codec.rs').read_text())
 from looks import route
 p=src/'looks.rs'
 p.write_text(route(p.read_text()))
@@ -59,6 +52,12 @@ with (src/'lib.rs').open('a') as f:
     f.write("""
 #[doc(hidden)]
 pub use looks::{__LookTrack,__look_until};
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod projection {
+    #[link(name = "projection", kind = "static")]
+    extern "C" {}
+    include!(env!("LINK_ABI"));
+}
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod gc {
     #[link(name = "looks", kind = "static")]
@@ -69,7 +68,7 @@ mod gc {
 for path in (root/'game').rglob('*.rs'):
     if 'tests' in path.parts or path.name.endswith('_tests.rs'):
         assert path.read_bytes()==(reference/path.relative_to(root)).read_bytes()
-env=dict(os.environ,LOOKS_ABI=skip.instrument(work,src),LOOKS_SKIP="",CARGO_ENCODED_RUSTFLAGS=f'-Lnative={work}',
+env=dict(os.environ,LOOKS_ABI=skip.instrument(work,src),LINK_ABI=skip.owner(work),LOOKS_SKIP="",CARGO_ENCODED_RUSTFLAGS=f'-Lnative={work}',
          CARGO_TARGET_DIR=str(work/'integrated'),CARGO_PROFILE_DEV_DEBUG='0',CARGO_PROFILE_DEV_OPT_LEVEL='1')
 # Follow game/web/bun-pin.mjs when the system Bun predates the game.
 # An explicit BUN has already been put on PATH by the shell driver.
@@ -95,4 +94,5 @@ for package in ['exact-game-core','exact-game-session']:
     result[package]=dict(command=' '.join(cmd),bun_version=bun_version,passed=sum(int(v[0]) for v in counts),ignored=sum(int(v[2]) for v in counts))
     print(result[package],flush=True)
     result[package]['bypass_refusals']=skip.check(package,root/'game',env,work)
+result['exact-game-core']['bypass_refusals'].update(skip.check_owner(root/'game',env,work))
 (work/'adapter.json').write_text(json.dumps(result))

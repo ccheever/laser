@@ -1,0 +1,67 @@
+// An initialized byte page in a K-owned arena. The page header contains
+// eight little-endian presence words even for a 64-row page. Arena growth
+// preserves offsets, so no pointer is stored or handed to another module.
+pub record GsByteSlot:
+	id: u32
+	base: u32
+	rows: u32
+	stride: u32
+	end: u32
+
+// Also used for typed host allocations, whose alignment may extend HEAD.
+pub fn gs_slot_address(row, rows: u32, offset, stride, size: u64) -> u64:
+	if row>=rows or (rows!=64 and rows!=512): return 18446744073709551615
+	if offset<64 or offset>size: return 18446744073709551615
+	var power: u32=6
+	if rows==512: power=9
+	if stride>((size-offset)>>power): return 18446744073709551615
+	return offset+as_u64(row)*%stride
+
+fn gs_slot_valid(slot: GsByteSlot, size: u32) -> bool:
+	if slot.rows!=64 and slot.rows!=512: return false
+	if slot.end>size or slot.base>slot.end: return false
+	return as_u64(slot.end-slot.base)==64+as_u64(slot.rows)*as_u64(slot.stride)
+
+pub fn gs_slot_claim(edit bytes: Arena[u8], id, rows, stride, limit: u32) -> GsByteSlot:
+	requires rows==64 or rows==512
+	let first=bytes.len
+	let denied=GsByteSlot(id:, base: first, rows: 0, stride:, end: first)
+	let required=64+as_u64(rows)*as_u64(stride)
+	if first>limit or required>as_u64(limit-first): return denied
+	let count=as_u32(required)
+	for i in 0..<count:
+		if not bytes.push(0):
+			for j in 0..<i:
+				bytes.pop()
+			return denied
+	return GsByteSlot(id:, base: first, rows:, stride:, end: bytes.len)
+
+// Check the entire slot before forming a byte offset, including ZST pages.
+pub fn gs_slot_find(edit bytes: Arena[u8], slot: GsByteSlot, row: u32) -> bool:
+	if not gs_slot_valid(slot:, size: bytes.len) or row>=slot.rows: return false
+	let header=as_u32(bytes.at(slot.base+(row>>3)))
+	return (header&(as_u32(1)<<(row&7)))!=0
+
+pub fn gs_slot_write(edit bytes: Arena[u8], slot: GsByteSlot, row: u32, value: Slice[u8]) -> bool:
+	if not gs_slot_valid(slot:, size: bytes.len) or row>=slot.rows or value.len!=slot.stride: return false
+	let at=slot.base+64+slot.stride*row
+	for i in 0..<value.len:
+		bytes[at+i]=value[i]
+	let index=slot.base+(row>>3)
+	let header=as_u32(bytes.at(index))
+	bytes[index]=as_u8(header|(as_u32(1)<<(row&7)))
+	return true
+
+pub fn gs_slot_read(edit bytes: Arena[u8], slot: GsByteSlot, row: u32, edit dst: Slice[u8]) -> bool:
+	if dst.len!=slot.stride or not gs_slot_find(edit bytes:, slot:, row:): return false
+	let at=slot.base+64+slot.stride*row
+	for i in 0..<dst.len:
+		dst[i]=bytes.at(at+i)
+	return true
+
+pub fn gs_slot_erase(edit bytes: Arena[u8], slot: GsByteSlot, row: u32) -> bool:
+	if not gs_slot_find(edit bytes:, slot:, row:): return false
+	let index=slot.base+(row>>3)
+	let header=as_u32(bytes.at(index))
+	bytes[index]=as_u8(header&~(as_u32(1)<<(row&7)))
+	return true

@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+options.lsrk	16	1	and	or	refused	4	if word.len==6 and word.eq_at(0,b"settle"): return ses_cli_tag(0)
+options.lsrk	17	1	word.len==0 or word[0]!=43	false	refused	5	if word.len==0 or word[0]!=43: return ses_cli_tag(10)
+options.lsrk	26	1	to and px.len==5 and px.eq_at(0,b"start")	false	refused	4	if to and px.len==5 and px.eq_at(0,b"start"): return ses_cli_tag(0)
+options.lsrk	27	1	to and px.len==3 and px.eq_at(0,b"end")	false	refused	4	if to and px.len==3 and px.eq_at(0,b"end"): return ses_cli_tag(1)
+options.lsrk	30	1	error!=0 or (bits[0]&0x7ff0000000000000)==0x7ff0000000000000	false	refused	4	if error!=0 or (bits[0]&0x7ff0000000000000)==0x7ff0000000000000:
+options.lsrk	40	1	not	(removed)	refused	4	if not shows and not settled:
+options.lsrk	41	1	not	(removed)	refused	3	if state and not named and not presented: return ses_cli_tag(0)
+options.lsrk	41	1	not	(removed)	refused	5	if state and not named and not presented: return ses_cli_tag(0)
+options.lsrk	42	1	not	(removed)	refused	5	if presented and not state:
+options.lsrk	43	1	not	(removed)	refused	4	if not named: return ses_cli_tag(1)
+options.lsrk	43	1	not named	true	refused	5	if not named: return ses_cli_tag(1)
+options.lsrk	45	1	base_integer(s: target,is_signed: false,edit dst: n.as_mut_slice())!=0	false	refused	4	if base_integer(s: target,is_signed: false,edit dst: n.as_mut_slice())!=0: return ses_cli_tag(13)
+options.lsrk	47	1	named and not state and not presented and not hosted	false	refused	4	if named and not state and not presented and not hosted: return ses_cli_tag(4)
+options.lsrk	50	1	not named and not shows and settled	true	refused	4	if not named and not shows and settled: return ses_cli_tag(3)
+options.lsrk	58	1	failed and not body and not status	true	refused	4	if failed and not body and not status: return ses_cli_tag(1)
+options.lsrk	58	1	not	(removed)	refused	5	if failed and not body and not status: return ses_cli_tag(1)
+options.lsrk	113	1	start==line.len	false	refused	5	if start==line.len: start=at
+options.lsrk	118	1	and	or	refused	4	if size==5 and line.eq_at(start,b"ready"): return SesCliArg(tag: 0,value: span)
+options.lsrk	118	1	size==5 and line.eq_at(start,b"ready")	false	refused	4	if size==5 and line.eq_at(start,b"ready"): return SesCliArg(tag: 0,value: span)
+options.lsrk	119	1	size==8 and line.eq_at(start,b"attached")	true	refused	5	if size==8 and line.eq_at(start,b"attached"): return SesCliArg(tag: 0,value: span)

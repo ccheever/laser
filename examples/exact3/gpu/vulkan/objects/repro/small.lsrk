@@ -1,0 +1,13 @@
+@export_abi
+pub fn gv_objects_probe(edit q: Slice[u64]) -> u32:
+	var n: u32=0
+	for i in 0..<q.len/2:
+		if q[i]!=0: n=q.len
+	var count: u32=0
+	for i in 0..<q.len/2:
+		count+=1
+		if i>=n: continue
+		if q[i]==0: continue
+		count+=1
+	for i in 0..<count: q[i]=0
+	return count

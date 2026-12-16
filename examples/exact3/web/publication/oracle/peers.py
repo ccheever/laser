@@ -18,6 +18,9 @@ def adapter(work):
     publication=prepare(work).replace('from "types.lsrk" import ', 'from "types.lsrk" import WebProgress, ',1)
     return '\n'.join([
         publication,
+        selected('data/vendor/plan/types.lsrk','PLAN_NONE'),
+        selected('data/entry.lsrk','web_data_resource_op'),
+        selected('data/fold.lsrk','web_rust_bake_entry_fold'),
         selected('nodes/bytes.lsrk','web_nodes_space','web_nodes_next'),
         selected('nodes/elements.lsrk','web_nodes_in','web_nodes_void'),
         selected('projection/bytes.lsrk','web_projection_put','web_projection_quote'),
@@ -35,6 +38,6 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as dest:
     src.write_text(adapter(work))
     result=subprocess.run([os.environ['LASER'],'test',src,'--json'],text=True,stdout=subprocess.PIPE)
     info=json.loads(result.stdout)
-    assert result.returncode==0 and info['ok'] and info['passed']==3,info
+    assert result.returncode==0 and info['ok'] and info['passed']==8,info
     complete(info,src)
     print(info['passed'],info['arms'])

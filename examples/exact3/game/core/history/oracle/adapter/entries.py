@@ -3,7 +3,7 @@ from collections import Counter
 import re
 
 REQUIRED = {
-    'sim.rs': Counter('''gc_history_admit gc_history_decode gc_history_delivery_gate
+    'sim.rs': Counter('''gc_history_admit gc_history_decode gc_history_delivery_gate gc_history_mail_plan
         gc_history_effect gc_history_effect gc_history_effect gc_history_effect
         gc_history_encode gc_history_frame gc_history_preview gc_history_preview
         gc_history_publish gc_history_steps gc_history_whole gc_sim_confirm

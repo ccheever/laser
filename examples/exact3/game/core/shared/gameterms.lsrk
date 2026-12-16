@@ -1,0 +1,90 @@
+from "versions.lsrk" import GsColumnPage, GsColumnValue, gs_column_write
+from "fetch.lsrk" import GsFetchTerm, GsFetchScope, gs_fetch_term, gs_fetch_open, gs_fetch_empty, gs_fetch_find
+
+// A sealed registry supplies one binding per stored component.
+// Both saved and derived columns can be game or engine written.
+pub record GcGameBinding:
+	kind: u64
+	column: u32
+	engine: u32
+
+// Mode 0 is an owned bundle value. 1, 2 and 3 are a read,
+// optional read and exclusive write in the original tuple order.
+pub record GcGameTerm:
+	slot: u32
+	page: u32
+	mode: u32
+
+fn gc_game_resolve(reg: Slice[GcGameBinding], edit pages: Arena[GsColumnPage], term: GcGameTerm) -> bool:
+	if term.slot>=reg.len or term.page>=pages.len or term.mode>3: return false
+	let binding=reg[term.slot]
+	if binding.engine>1: return false
+	if binding.engine==1 and (term.mode==0 or term.mode==3): return false
+	let p=pages.at(term.page)
+	return p.kind==binding.kind and p.column==binding.column and p.refs!=0
+
+// The World owner allocates a live entity before calling this.
+// Check the complete write set and version headroom before the
+// first transfer. A repeated component replaces its earlier value.
+// The caller takes all displaced values in the same order.
+pub fn gc_game_bundle(reg: Slice[GcGameBinding], terms: Slice[GcGameTerm], count: u32, items: Slice[GsColumnValue], edit prior: Slice[GsColumnValue], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit stack: Arena[GsFetchTerm], index: u32) -> bool:
+	if stack.len!=0 or count>8 or count>terms.len or count>items.len or count>prior.len: return false
+	for i in 0..<count:
+		let term=terms[i]
+		if term.mode!=0 or items[i].present!=1 or not gc_game_resolve(reg:, edit pages:, term:): return false
+		let p=pages.at(term.page)
+		if p.refs!=1 or (p.rows!=64 and p.rows!=512) or index/p.rows!=p.page: return false
+		if p.start>values.len or p.rows>values.len-p.start: return false
+		var writes: u64=1
+		for j in 0..<i:
+			if terms[j].slot==term.slot and terms[j].page!=term.page: return false
+			if terms[j].page==term.page: writes+=1
+		if p.version>18446744073709551615-writes: return false
+	for i in 0..<count:
+		let id=terms[i].page
+		let page=pages.at(id)
+		let row=index%page.rows
+		prior[i]=values.at(page.start+row)
+		if not gs_column_write(edit pages:, edit values:, id:, row:, value: items[i]): return false
+	return true
+
+// The allocator supplies the live row mask. Optional reads
+// acquire the same guard as reads but never exclude a live row.
+// Close the returned loan with gs_fetch_close in stack order.
+pub fn gc_game_query(reg: Slice[GcGameBinding], terms: Slice[GcGameTerm], count: u32, edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit stack: Arena[GsFetchTerm], live: Slice[u64], edit members: Slice[u64], edit observed: Slice[u64], readonly: bool) -> GsFetchScope:
+	let none=gs_fetch_empty()
+	if count==0 or count>6 or count>terms.len or members.len<live.len: return none
+	var plan: Arena[GsFetchTerm]=arena_new(0)
+	for i in 0..<count:
+		let term=terms[i]
+		if term.mode==0 or not gc_game_resolve(reg:, edit pages:, term:): return none
+		let p=pages.at(term.page)
+		if p.rows/64!=live.len or p.start>values.len or p.rows>values.len-p.start: return none
+		for j in 0..<i:
+			if terms[j].slot==term.slot and terms[j].page!=term.page: return none
+		let f=gs_fetch_term(page: p, id: term.page, write: as_u32(term.mode==3), filter: 0)
+		if not plan.push(f): return none
+	let scope=gs_fetch_open(edit pages:, edit stack:, edit terms: plan, readonly:, observe: true, edit observed:)
+	if scope.open!=1: return none
+	for b in 0..<live.len:
+		var mask=live[b]
+		for i in 0..<count:
+			if terms[i].mode==2: continue
+			let start=pages.at(terms[i].page).start+b*64
+			for r in 0..<64:
+				if values.at(start+r).present==0: mask=mask&(~(as_u64(1)<<r))
+		members[b]=mask
+	return scope
+
+// Advance only this exclusive term's version. No other open
+// term can observe the same backing while it is being written.
+pub fn gc_game_replace(scope: GsFetchScope, edit stack: Arena[GsFetchTerm], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], term, row: u32, value: GsColumnValue) -> bool:
+	if value.present!=1: return false
+	let at=gs_fetch_find(scope:, edit stack:, edit pages:, edit values:, term:, row:, write: true)
+	if at==4294967295: return false
+	let slot=scope.first+term
+	var loan=stack.at(slot)
+	if not gs_column_write(edit pages:, edit values:, id: loan.id, row:, value:): return false
+	loan.version=pages.at(loan.id).version
+	stack[slot]=loan
+	return true

@@ -1,10 +1,20 @@
-#!/bin/bash
-set -eu
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+#!/usr/bin/env bash
+set -euo pipefail
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/world-mutations"
 mkdir -p "$TMPDIR" oracle/sweeps
 for f in "$@"; do
-    kmutate "$f.lsrk" --root . --seed 17 --max "${WORLD_FAULTS:-4}" --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh replay' --out "oracle/sweeps/$f.tsv" || { test -s "oracle/sweeps/$f.tsv" && grep -q SURVIVED "oracle/sweeps/$f.tsv" || exit 1; }
+    out="oracle/sweeps/$f.tsv"
+    export WORLD_MODULE="$f"
+    prefix='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi;'
+    code=0
+    kmutate "$f.lsrk" --root . --seed 17 --max 40 --jobs 2 \
+        --fast "$prefix ./check.sh fast \"\$WORLD_MODULE\"" \
+        --run "$prefix ./check.sh replay" --out "$out.tmp" || code=$?
+    if [[ $code != 0 ]]; then
+        [[ $code == 1 ]] && grep -q SURVIVED "$out.tmp" || exit "$code"
+    fi
+    if grep -q $'\ttimeout\t' "$out.tmp"; then exit 1; fi
+    mv "$out.tmp" "$out"
     python3 -B oracle/controls/sweep_identity.py "$f"
 done

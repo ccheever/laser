@@ -32,6 +32,7 @@ pub enum PhotosError {
 use serde_json::Value as Json;
 
 mod kernel;
+mod pieces;
 use kernel::*;
 pub fn schema() -> ModuleSchema {
     let mut dst = vec![0; 16384];
@@ -65,13 +66,15 @@ impl L1Reducer for PhotosReducer {
             }
             _ => (0, "", 0, serde_json::Value::Null),
         };
+        let mut table = pieces::Strings::default();
         let [session, durable, data] =
-            [&state.session, &state.durable, &payload].map(|v| serde_json::to_vec(v).unwrap());
-        let mut dst = vec![0; 1024 + 4 * (session.len() + durable.len() + data.len())];
+            [&state.session, &state.durable, &payload].map(|v| table.wire(v));
+        let estimate = session.len() + durable.len() + data.len();
+        let mut dst = vec![0; (1024 + 4 * estimate).min(pieces::MAX)];
         loop {
             let n = ph_step(
                 tag,
-                name.as_bytes(),
+                pieces::bounded(name),
                 id,
                 env.now_ms,
                 env.target.as_str().as_bytes(),
@@ -82,15 +85,10 @@ impl L1Reducer for PhotosReducer {
             )
             .unwrap();
             if n == u32::MAX {
-                dst.resize(dst.len() * 2, 0);
+                dst.resize(pieces::grow(dst.len(), 0), 0);
                 continue;
             }
-            // This is the typed projection of K output. A resumed Value can
-            // legitimately be nested more deeply than the text parser default.
-            let mut decoder = serde_json::Deserializer::from_slice(&dst[..n as usize]);
-            decoder.disable_recursion_limit();
-            let (session, effects) = Deserialize::deserialize(&mut decoder).unwrap();
-            decoder.end().unwrap();
+            let (session, effects) = table.decode(&dst[..n as usize]);
             return (
                 ReducerState {
                     session,
@@ -101,8 +99,24 @@ impl L1Reducer for PhotosReducer {
         }
     }
 }
+fn scan(s: &str, compact: &mut [u8; 128]) -> PhUri {
+    let mut state = PhUri::default();
+    let mut chunks = pieces::chunks(s).peekable();
+    loop {
+        let part = chunks.next().unwrap_or("");
+        let last = chunks.peek().is_none();
+        ph_scan(&mut state, compact, part.as_bytes(), last).unwrap();
+        if last {
+            return state;
+        }
+    }
+}
+fn uri_loan<'a>(s: &str, compact: &'a mut [u8; 128]) -> &'a [u8] {
+    let state = scan(s, compact);
+    &compact[..state.used as usize]
+}
 pub fn validate_android_media_uri(s: &str) -> Result<MediaKind, PhotosError> {
-    match ph_validate_android_media_uri(s.as_bytes()).unwrap() {
+    match scan(s, &mut [0; 128]).kind {
         1 => Ok(MediaKind::Image),
         2 => Ok(MediaKind::Video),
         _ => Err(PhotosError::UnsafeMediaUri(s.into())),
@@ -113,18 +127,18 @@ pub struct PhotosSession(Vec<u64>);
 impl PhotosSession {
     fn load(&mut self, op: u32, id: u64, uri: Option<&str>) -> u64 {
         loop {
-            let v = ph_load(
+            let v = ph_requests(
                 &mut self.0,
                 op,
                 id,
                 uri.is_some(),
-                uri.unwrap_or_default().as_bytes(),
+                uri_loan(uri.unwrap_or_default(), &mut [0; 128]),
             )
             .unwrap();
-            if v != 4 {
+            if v as u32 != 4 {
                 return v;
             }
-            self.0.resize(self.0.len() * 2 + 4, 0)
+            self.0.resize((v >> 32) as usize, 0)
         }
     }
     pub fn begin_load(&mut self, id: u64, uri: Option<&str>) -> Result<(), PhotosError> {

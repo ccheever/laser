@@ -1,0 +1,25 @@
+pub fn test_gc_content_shared_style() -> bool:
+	facets fuel
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	var values: FixedArray[u32, 3]=fixed_new()
+	var words: FixedArray[u64, 12]=fixed_new()
+	var buf: FixedArray[u8, 10]=fixed_new()
+	let rows=words.as_mut_slice()
+	let data=buf.as_mut_slice()
+	for i in 0..<3: sizes[i]=1
+	values[0]=7
+	values[1]=255
+	values[2]=4294967295
+	let n=gc_content_style_rows(row: 13, sizes: sizes.as_slice(), keys: b"aba", values: values.as_slice(), edit rows:, edit data:)
+	if n!=8589934602 or rows[0]!=13 or rows[6]!=13 or rows[1]>=rows[7]: return false
+	for i in 0..<2:
+		let p=i*6
+		if rows[p+2]!=as_u64(i*5) or rows[p+3]!=1 or rows[p+4]!=4 or rows[p+5]!=as_u64(i): return false
+		let v=gc_content_style_read(src: data.tail(i*5+1).take(4))
+		if data[i*5]==97 and v!=4294967295: return false
+		if data[i*5]==98 and v!=255: return false
+	if gc_content_style_rows(row: 13, sizes: sizes.as_slice(), keys: b"aba", values: values.as_slice(), edit rows:, edit data: data.take_mut(9))!=18446744073709551615: return false
+	if gc_content_style_rows(row: 13, sizes: sizes.as_slice(), keys: b"ab", values: values.as_slice(), edit rows:, edit data:)!=18446744073709551615: return false
+	if gc_content_style_rows(row: 13, sizes: sizes.as_slice(), keys: b"ab\xff", values: values.as_slice(), edit rows:, edit data:)!=18446744073709551615: return false
+	if gc_content_style_read(src: b"abc")!=4294967299: return false
+	return gc_content_style_read(src: b"abcde")==8589934596

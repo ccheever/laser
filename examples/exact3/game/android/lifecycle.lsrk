@@ -1,0 +1,44 @@
+from "types.lsrk" import GaCarrier, GaDispatch, GaEvent, GaInput, GaNotice, GaPressure
+
+// Start, stop, thermal, trim, destroy, pause, resume, focus, drain.
+// Reserve the entire batch before consuming anything. An input drain
+// can publish one extra focus gain deferred by the previous full queue.
+@export_abi
+pub fn ga_batch(edit s: GaCarrier, edit box: GaDispatch, edit pressure: GaPressure, edit pending: GaInput, edit q: Slice[GaEvent], edit pads: Slice[u64], edit rows: Slice[GaNotice], kind: u32, value: i32, wall: u64) -> u32:
+	requires q.len==65
+	requires pending.n<=q.len
+	requires box.output.first<=box.output.end
+	requires box.output.end<=rows.len
+	facets fuel
+	if s.destroyed or (kind>4 and kind!=8): return 0
+	let drain=kind==0 or kind==1 or kind==4 or kind==8
+	var need: u32=1
+	if kind==0: need=2
+	if kind==8: need=0
+	if drain:
+		need+=pending.n
+		if pending.waiting: need+=1
+	if need>rows.len-(box.output.end-box.output.first): return ga_growth(rows.len)
+	let empty=GaEvent(time: 0, wall:, tag: 0, device: 0, index: 0, value: 0, x: 0.0, y: 0.0)
+	var row=GaNotice(op: 1, item: empty, scale: 0.0, top: 0.0, right: 0.0, bottom: 0.0, left: 0.0)
+	if drain:
+		while pending.n!=0:
+			for i in 0..<pending.n:
+				row.item=q[i]
+				let posted=ga_post(edit s:, edit box:, edit rows:, row:)
+			let released=ga_focus(edit s: pending, edit q:, edit pads:, op: 4, on: false, time: 0, wall: 0)
+		if kind==8: return 0
+		row.item=empty
+		row.op=3
+		if kind==1: row.op=4
+		if kind==4: row.op=6
+		let posted=ga_post(edit s:, edit box:, edit rows:, row:)
+		if kind!=0: return 0
+	var op: u32=3
+	if kind==2: op=2
+	if kind==3: op=1
+	pressure=ga_pressure(state: pressure, op:, value:)
+	row.op=5
+	row.item.index=pressure.memory
+	row.item.value=pressure.thermal
+	return ga_post(edit s:, edit box:, edit rows:, row:)

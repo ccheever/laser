@@ -177,3 +177,26 @@ drain host_credit|state.wake=1|state.wake=0
 snapshot snapshot_kinds|bits: e.tick|bits: 0
 public public_output|length: length&0xffffffff|length: length
 public public_output|value: as_u64(frame.staged)|value: 0
+collision ordering|was and has and not equal|was and not equal
+walk walk_edges|left==right|left and right
+header header_loans|n+12>size|n+12>=size
+lines line_loans|player>255|player>=255
+marker splice|c==64|c==65
+piece splice|mode==1|mode==2
+segment segments|size>65506|size>=65506
+compare segments|base_compare(a:, b:)|base_compare(a: b, b: a)
+actions reload_short_edits|i>=src.len|i>src.len
+actions reload_short_edits|n>triples.len or triples.len-n<3|false
+seek seek|order[l]=n+1|order[l]=n
+actions actions|src[i]==43|src[i]==45
+actions reload_limits|i<src.len and end>tab+1|end>tab+1
+receipt receipt_guards|1024-GW_CUT.len|1023-GW_CUT.len
+part labels|b", "|b","
+adopt header_priority|n+12>as_u64|n+11>as_u64
+quote reload_limits|if c<32|if c<=32
+reload reload_steps|if op==1: return 5|if op==1: return 4
+hook hook_effects|if immediate: return 9|if immediate: return 8
+name name_157|if not printable|if false
+index ordering|while i>l:|while i>l+1:
+label_text labels|ch==34|ch==39
+payload uncapped|parent==14 and kind==14|kind==14

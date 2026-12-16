@@ -1,0 +1,69 @@
+from "save_parser.lsrk" import GcSavesParsed, GcBlockResult, gc_saves_parse, gc_lz_decompress
+
+// Header bytes are the shape wire or the capability name without its
+// prefix. Content carries the digest directly. Body always addresses
+// the pinned input, including a compressed block before materialization.
+pub record GcParsedEntry:
+	id: u64
+	storage: u32
+	digest: u64
+	header: u32
+	width: u32
+	body: u32
+	size: u32
+
+// Reuse the parser's verified triples without decoding an entry twice.
+// Entries are columns, resources, then named capabilities. Only publish
+// that prefix of the private directory after a code-zero return.
+pub fn gc_parsed_read(src: Slice[u8], scan: bool, edit triples: Slice[u32], edit nodes: Slice[u64], edit entries: Arena[GcParsedEntry]) -> GcSavesParsed:
+	facets no_gc, fuel
+	var p=gc_saves_parse(src:, scan:, edit rows: triples, edit nodes:)
+	if p.code!=0: return p
+	let end=p.columns+p.resources
+	for i in 0..<end+p.caps:
+		let k=i*3
+		let at=triples[k]
+		let prefix=triples[k+2]
+		var row=GcParsedEntry(id: 0, storage: 3, digest: 0, header: at+4, width: 0, body: prefix+4, size: src.read_u32_le(prefix))
+		if i<end:
+			row.id=src.read_u64_le(at)
+			row.storage=as_u32(src[at+8])
+			row.header=at+9
+			if row.storage==1:
+				row.digest=src.read_u64_le(row.header)
+			else:
+				row.width=triples[k+1]-row.header
+		else:
+			row.width=src.read_u32_le(at)
+		if i<entries.len:
+			entries[i]=row
+		else:
+			if not entries.push(row):
+				p.code=14
+				p.detail=as_u64(end+p.caps)
+				return p
+	return p
+
+// Column and resource IDs live in separate namespaces. Preserve the
+// first column match even when a save repeats a column declaration.
+pub fn gc_parsed_find(p: GcSavesParsed, edit entries: Arena[GcParsedEntry], resource: bool, id: u64) -> u32:
+	facets no_gc, fuel
+	if p.code!=0: return 4294967295
+	var first: u32=0
+	var count=p.columns
+	if resource:
+		first=p.columns
+		count=p.resources
+	if as_u64(first)+as_u64(count)>as_u64(entries.len): return 4294967295
+	for i in first..<first+count:
+		if entries.at(i).id==id: return i
+	return 4294967295
+
+// Open one section at a time. Status 1 borrows the raw loan, 0 owns
+// the decoded prefix of dst. Keep a separate destination per live
+// compact value so no total decoded byte count must fit in one slice.
+pub fn gc_parsed_section(row: GcParsedEntry, raw: Slice[u8], edit dst: Slice[u8]) -> GcBlockResult:
+	facets no_gc, fuel
+	if raw.len!=row.size: return GcBlockResult(status: 2, at: 0, length: 0)
+	if row.storage==2: return gc_lz_decompress(src: raw, edit dst:)
+	return GcBlockResult(status: 1, at: 0, length: raw.len)

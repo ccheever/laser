@@ -101,7 +101,7 @@ Collect Reading variants, retain refusal bytes separately from traps and apply s
 
 [shared/captures.lsrk](shared/captures.lsrk)
 
-Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key.
+Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Mode 1 spans exactly 32 bytes of lowercase hexadecimal text. The producer validates the characters.
 
 * `from "shared.lsrk" import LcCapture`
 * `pub fn lc_capture_put(edit rows: Arena[LcCapture], seed: u64, mode, first, count, limit: u32) -> bool`
@@ -326,6 +326,17 @@ Record original-to-rewrite preorder indices and the new owner of each text run. 
 * `from "shared.lsrk" import LcNode`
 * `pub fn lc_rewrite_index(edit rows: Arena[LcRewrite], rule: u32, node: LcNode, nonblank: bool) -> bool`
 * `pub fn lc_rewrite_owner(edit rows: Arena[LcRewrite], original: u32, text: bool) -> u32`
+
+## Paged document rows
+
+[shared/pages.lsrk](shared/pages.lsrk)
+
+Append nodes and sorted properties into page-local arenas while preserving global row IDs. Link a child on a later page using the parent page and the exclusive published bound. Discard failed drafts.
+
+* `from "shared.lsrk" import LcNode, LcProperty`
+* `pub fn lc_page_node(edit rows: Arena[LcNode], edit edges: Arena[u32], node_base, edge_base: u32, value: LcNode, children: u32) -> u32`
+* `pub fn lc_page_link(edit rows: Arena[LcNode], edit edges: Arena[u32], node_base, edge_base, parent, slot, child, published: u32) -> bool`
+* `pub fn lc_page_properties(edit rows: Arena[LcProperty], edit node: LcNode, base: u32, edit values: Arena[LcProperty]) -> bool`
 
 ## Reduced candidate and Witness
 

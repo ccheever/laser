@@ -1,0 +1,522 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "python": "3.9.6",
+  "command": "./check.sh build",
+  "integration_base": "31a620780c4b0c06eb3d764921f419b799b909e1",
+  "blocked_tools": [
+    "cargo",
+    "rustc",
+    "rustup",
+    "node",
+    "kmutate",
+    "laser test"
+  ],
+  "component_abi_functions": 760,
+  "owners": [
+    "AppleGestureStore",
+    "AppleNames",
+    "AppleBranches",
+    "AppleTextFlow",
+    "AppleTextFonts",
+    "AppleBucket",
+    "AppleStyled",
+    "AppleCanvasWorker"
+  ],
+  "provider_pins": {
+    "revision": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+    "groups": {
+      "snapshot": {
+        "scene/pixel_grid.lsrk": "5fd5b9f9af41feb10b5a7c29ea375e04be5fc78fdb47e50e25d32e844190af84"
+      },
+      "canvas": {
+        "canvas/list.lsrk": "cea79e8a5a059e099903a1239a9ae55c6d7c0fc68367350664c5e6a30103b3a5"
+      },
+      "session": {
+        "location/url.lsrk": "3b99bf815aa0d5a56f7c28642e4a86cd995c2bcb4e66846d2b401925cc666af3",
+        "plan/observe/vendor/num/records.lsrk": "7e213fd1481a31dc95b7b44dcd0bec7f7c9e360c9937b0f66fd34291fd9a88b7",
+        "plan/observe/vendor/num/utf8.lsrk": "c8bc0a3a1193ba0f26e624557dc258b6d7efaaad7ba8c15390a14b802b28923a"
+      }
+    }
+  },
+  "local_merge": {
+    "tree": "8345b3b04a2dfa7823c38228d3bf52cb6b696369",
+    "seconds": 54.071,
+    "exit": 0,
+    "groups": [
+      "lead",
+      "snapshot",
+      "gestures",
+      "text",
+      "canvas",
+      "calls",
+      "window",
+      "session",
+      "contracts"
+    ],
+    "native_archives": 20,
+    "laser_builds": 22,
+    "abi_exports_on_both_targets": 771,
+    "units": 20,
+    "provider_files": {
+      "observe": 17,
+      "markdown": 22
+    },
+    "coalesced": 291,
+    "exports": 771,
+    "sha256": "84f365dcc4aff767ba533135bb3cab5d898f8b8d817b5055c8b9166e78f622e2",
+    "native64": {
+      "file": "libjoined.a",
+      "bytes": 1385552,
+      "verification": "lean4",
+      "approved": 11932,
+      "residual": 8857,
+      "sha256": "519417f08ec7eb8eede323764c65448b656e380d79828f562c90fa957fbdb6ec"
+    },
+    "wasm32": {
+      "file": "joined.wasm",
+      "bytes": 1125511,
+      "verification": "lean4",
+      "approved": 11932,
+      "residual": 8857,
+      "sha256": "4d70f70c70af4539059dc7fc769996b1d73cf5e35b669d7158ff9d1637f63e15"
+    },
+    "parents": [
+      "31a620780c4b0c06eb3d764921f419b799b909e1",
+      "03f1bf9994dea2d01630d051f714e4878697aaa5"
+    ],
+    "unset": [
+      "LANE_ROOT",
+      "CARGO_TARGET_DIR",
+      "LASER_CACHE_DIR",
+      "RUST_TREE"
+    ]
+  },
+  "build_patch": {
+    "tree": "a8241416e32696621ad28389ecde427046f0fb05",
+    "seconds": 56.376,
+    "exit": 0,
+    "groups": [
+      "lead",
+      "snapshot",
+      "gestures",
+      "text",
+      "canvas",
+      "calls",
+      "window",
+      "session",
+      "contracts"
+    ],
+    "native_archives": 20,
+    "laser_builds": 22,
+    "abi_exports_on_both_targets": 771,
+    "units": 20,
+    "provider_files": {
+      "observe": 17,
+      "markdown": 22
+    },
+    "coalesced": 291,
+    "exports": 771,
+    "sha256": "84f365dcc4aff767ba533135bb3cab5d898f8b8d817b5055c8b9166e78f622e2",
+    "native64": {
+      "file": "libjoined.a",
+      "bytes": 1385552,
+      "verification": "lean4",
+      "approved": 11932,
+      "residual": 8857,
+      "sha256": "519417f08ec7eb8eede323764c65448b656e380d79828f562c90fa957fbdb6ec"
+    },
+    "wasm32": {
+      "file": "joined.wasm",
+      "bytes": 1125511,
+      "verification": "lean4",
+      "approved": 11932,
+      "residual": 8857,
+      "sha256": "4d70f70c70af4539059dc7fc769996b1d73cf5e35b669d7158ff9d1637f63e15"
+    },
+    "base": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+    "patch_sha256": "dbcb2006228e7bda5bd2211814307a57010760cd6c9ab612e8cc8af4af8bf94e",
+    "files": [
+      "examples/exact3/apple/check.sh",
+      "examples/exact3/apple/oracle/apple_units.py",
+      "examples/exact3/apple/oracle/baseline.py",
+      "examples/exact3/apple/oracle/build.py",
+      "examples/exact3/apple/oracle/check.py",
+      "examples/exact3/apple/oracle/combined.py",
+      "examples/exact3/apple/oracle/fleet.py",
+      "examples/exact3/apple/oracle/group_stage.py",
+      "examples/exact3/apple/oracle/provider-pins.json",
+      "examples/exact3/apple/oracle/session_providers.py"
+    ],
+    "unset": [
+      "LANE_ROOT",
+      "CARGO_TARGET_DIR",
+      "LASER_CACHE_DIR",
+      "RUST_TREE"
+    ]
+  },
+  "refused_inputs": {
+    "Markdown short": "Markdown vectors: 6 inputs, 5 answers",
+    "Markdown extra": "Markdown vectors: 6 inputs, 7 answers",
+    "changed scene/pixel_grid.lsrk": "Unrecognized snapshot provider scene/pixel_grid.lsrk",
+    "changed canvas/list.lsrk": "Unrecognized canvas provider canvas/list.lsrk",
+    "changed location/url.lsrk": "Unrecognized session provider location/url.lsrk",
+    "changed plan/observe/vendor/num/records.lsrk": "Unrecognized session provider plan/observe/vendor/num/records.lsrk",
+    "changed plan/observe/vendor/num/utf8.lsrk": "Unrecognized session provider plan/observe/vendor/num/utf8.lsrk",
+    "provider body": "Conflicting K definitions for apple_guard",
+    "hidden export": "Lost K exports ['apple_guard', 'base_alphabetic', 'base_alphanumeric', 'base_ascii', 'base_case', 'base_char_case', 'base_compare', 'base_control', 'base_encode_scalar', 'base_find', 'base_lowercase', 'base_numeric', 'base_scalar', 'base_split', 'base_uppercase', 'base_validate', 'base_whitespace']"
+  },
+  "historical": {
+    "integration_base": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+    "build_patch": {
+      "tree": "297d54b52055e8259efbe860d2a497937bfd9c70",
+      "seconds": 34.859,
+      "exit": 0,
+      "groups": [
+        "lead",
+        "snapshot",
+        "gestures",
+        "text",
+        "canvas",
+        "calls",
+        "window",
+        "session",
+        "contracts"
+      ],
+      "native_archives": 13,
+      "laser_builds": 15,
+      "abi_exports_on_both_targets": 707,
+      "units": 13,
+      "provider_files": {
+        "observe": 17,
+        "markdown": 22
+      },
+      "coalesced": 146,
+      "exports": 707,
+      "sha256": "6fc22520fe821b3b41308f08258ccb9a13ee794c23e50efd7c7c5540fd57c2ee",
+      "native64": {
+        "file": "libjoined.a",
+        "bytes": 1223128,
+        "verification": "lean4",
+        "approved": 10651,
+        "residual": 8205,
+        "sha256": "e2a246573159f7de42220d808e8f420f809997f71b9dac9862375349aa48b395"
+      },
+      "wasm32": {
+        "file": "joined.wasm",
+        "bytes": 1004051,
+        "verification": "lean4",
+        "approved": 10651,
+        "residual": 8205,
+        "sha256": "d46901d408a18fa522f8826c2b9c778966aacc3dfcb905a44e22aea10730fd4e"
+      },
+      "base": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+      "patch_sha256": "cf461594d0dc1217d1ab919605d6e57162ce59b95591ae8c3d94eb453f8315a7",
+      "unset": [
+        "LANE_ROOT",
+        "CARGO_TARGET_DIR",
+        "LASER_CACHE_DIR",
+        "RUST_TREE"
+      ]
+    },
+    "local_merge": {
+      "tree": "1e76436387b1b148e083a6df817466e088a9d494",
+      "seconds": 46.588,
+      "exit": 0,
+      "groups": [
+        "lead",
+        "snapshot",
+        "gestures",
+        "text",
+        "canvas",
+        "calls",
+        "window",
+        "session",
+        "contracts"
+      ],
+      "native_archives": 13,
+      "laser_builds": 15,
+      "abi_exports_on_both_targets": 717,
+      "units": 13,
+      "provider_files": {
+        "observe": 17,
+        "markdown": 22
+      },
+      "coalesced": 148,
+      "exports": 717,
+      "sha256": "98c32d90d274dd928bde128be4635f46eb518de9762a15ae515a8f7d53f9f109",
+      "native64": {
+        "file": "libjoined.a",
+        "bytes": 1251064,
+        "verification": "lean4",
+        "approved": 10756,
+        "residual": 8247,
+        "sha256": "348e5a010f183316402c0b5ea0dc671b1c790b09605e37ccdb36d4422515dee0"
+      },
+      "wasm32": {
+        "file": "joined.wasm",
+        "bytes": 1024219,
+        "verification": "lean4",
+        "approved": 10756,
+        "residual": 8247,
+        "sha256": "28ded2383060a6056651b4bd47dcb703978ee6bb6ba35da4617eb96acaf0910c"
+      },
+      "parents": [
+        "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+        "4f0e90196fd9494f2d9fad11bda7f883a403040a"
+      ],
+      "unset": [
+        "LANE_ROOT",
+        "CARGO_TARGET_DIR",
+        "LASER_CACHE_DIR",
+        "RUST_TREE"
+      ]
+    },
+    "stale_output_controls": {
+      "native64": {
+        "injected_compiler_exit": 73,
+        "build_exit": 1,
+        "failed": [
+          "fleet"
+        ]
+      },
+      "wasm32": {
+        "injected_compiler_exit": 73,
+        "build_exit": 1,
+        "failed": [
+          "fleet"
+        ]
+      }
+    }
+  },
+  "previous_merge": {
+    "tree": "7c966f13c02a26d372b7b812fcb0351fe66f594a",
+    "seconds": 64.07,
+    "exit": 0,
+    "groups": [
+      "lead",
+      "snapshot",
+      "gestures",
+      "text",
+      "canvas",
+      "calls",
+      "window",
+      "session",
+      "contracts"
+    ],
+    "native_archives": 20,
+    "laser_builds": 22,
+    "abi_exports_on_both_targets": 771,
+    "units": 20,
+    "provider_files": {
+      "observe": 17,
+      "markdown": 22
+    },
+    "coalesced": 291,
+    "exports": 771,
+    "sha256": "84f365dcc4aff767ba533135bb3cab5d898f8b8d817b5055c8b9166e78f622e2",
+    "native64": {
+      "file": "libjoined.a",
+      "bytes": 1385552,
+      "verification": "lean4",
+      "approved": 11932,
+      "residual": 8857,
+      "sha256": "519417f08ec7eb8eede323764c65448b656e380d79828f562c90fa957fbdb6ec"
+    },
+    "wasm32": {
+      "file": "joined.wasm",
+      "bytes": 1125511,
+      "verification": "lean4",
+      "approved": 11932,
+      "residual": 8857,
+      "sha256": "4d70f70c70af4539059dc7fc769996b1d73cf5e35b669d7158ff9d1637f63e15"
+    },
+    "parents": [
+      "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+      "332573b9ced845e6159e52bd4ca5bfce929c0ba3"
+    ],
+    "unset": [
+      "LANE_ROOT",
+      "CARGO_TARGET_DIR",
+      "LASER_CACHE_DIR",
+      "RUST_TREE"
+    ]
+  },
+  "stale_output_controls": {
+    "native64": {
+      "injected_compiler_exit": 73,
+      "build_exit": 1,
+      "failed": [
+        "fleet"
+      ],
+      "valid_fleet_receipt": false,
+      "stale_target_present": false
+    },
+    "wasm32": {
+      "injected_compiler_exit": 73,
+      "build_exit": 1,
+      "failed": [
+        "fleet"
+      ],
+      "valid_fleet_receipt": false,
+      "stale_target_present": false
+    }
+  },
+  "integration_recheck": {
+    "python": "3.9.6",
+    "command": "./check.sh build",
+    "unavailable": [
+      "LANE_ROOT",
+      "RUST_TREE"
+    ],
+    "fresh_directories": [
+      "CARGO_TARGET_DIR",
+      "LASER_CACHE_DIR"
+    ],
+    "patched_checkout": {
+      "base": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+      "tree": "872fd467a01693c18227d9bbb46272dc9bf871d0",
+      "apple_tree": "04eb66f0a6a99b9d40333a73f09c620bb8de9d2a",
+      "seconds": 49.619,
+      "exit": 0,
+      "patch_sha256": "716545f02306ea5480235c429ec528f8f8de28334a6062cf346850d08e406756",
+      "patch_files": 27
+    },
+    "local_merge": {
+      "base": "31a620780c4b0c06eb3d764921f419b799b909e1",
+      "tree": "120b25aae9db3665a21166e7a0feabe7abd1f2ea",
+      "apple_tree": "04eb66f0a6a99b9d40333a73f09c620bb8de9d2a",
+      "seconds": 49.664,
+      "exit": 0,
+      "lane": "5a84efcf9349b24e15f876803f232bdac433203d"
+    },
+    "binary_and_source_hashes_match_previous_merge": true,
+    "native_archives": 20,
+    "lean_release_builds": 22,
+    "abi_exports_on_both_targets": 771,
+    "provider_rejections": {
+      "before": {
+        "rejection": "Unrecognized snapshot provider scene/pixel_grid.lsrk",
+        "exit": 1,
+        "failed": [
+          "fleet",
+          "link",
+          "snapshot"
+        ],
+        "archives_submitted_to_link": 18,
+        "remaining_binaries": [
+          "fleet/libjoined.a",
+          "fleet/joined.wasm"
+        ]
+      },
+      "canvas": {
+        "rejection": "Unrecognized canvas provider canvas/list.lsrk",
+        "exit": 1,
+        "failed": [
+          "canvas",
+          "fleet"
+        ],
+        "archives_submitted_to_link": 0,
+        "remaining_binaries": []
+      },
+      "session": {
+        "rejection": "Unrecognized session provider plan/observe/vendor/num/records.lsrk",
+        "exit": 1,
+        "failed": [
+          "fleet",
+          "session"
+        ],
+        "archives_submitted_to_link": 0,
+        "remaining_binaries": []
+      },
+      "snapshot": {
+        "rejection": "Unrecognized snapshot provider scene/pixel_grid.lsrk",
+        "exit": 1,
+        "failed": [
+          "fleet",
+          "snapshot"
+        ],
+        "archives_submitted_to_link": 0,
+        "remaining_binaries": []
+      }
+    },
+    "patch_matches_latest_merge_tree": true,
+    "patch_filename": "apple-9103dc16d5.patch",
+    "target_rejections": {
+      "native64": {
+        "compiler_exit": 73,
+        "build_exit": 1,
+        "failed": [
+          "fleet"
+        ],
+        "stale_target_present": false,
+        "link_attempted": false
+      },
+      "wasm32": {
+        "compiler_exit": 73,
+        "build_exit": 1,
+        "failed": [
+          "fleet"
+        ],
+        "stale_target_present": false,
+        "link_attempted": false
+      }
+    }
+  },
+  "archive_inventory_recheck": {
+    "lane": "b981a7e6e489a0b4783c2cb0e7101fb43ee5992b",
+    "command": "./check.sh build",
+    "patch_filename": "apple-integration.patch",
+    "patch_sha256": "3bd41011ba2167290db35b8dd184357b7b720705fad015948532410507e4f117",
+    "patch_files": 27,
+    "apple_tree": "8905564718053c87e0fb8c025fd5f24b9f911250",
+    "clean_runs": [
+      {
+        "base": "31a620780c4b0c06eb3d764921f419b799b909e1",
+        "tree": "cae3b28fe5121a0b13b6cbdca290dd5f28717cdc",
+        "python": "3.14.6",
+        "seconds": 86.05,
+        "exit": 0
+      },
+      {
+        "base": "31a620780c4b0c06eb3d764921f419b799b909e1",
+        "tree": "cae3b28fe5121a0b13b6cbdca290dd5f28717cdc",
+        "python": "3.9.6",
+        "seconds": 99.85,
+        "exit": 0
+      },
+      {
+        "base": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+        "tree": "67c0aa6a3d79fea4d01727490677368fa1dce18b",
+        "python": "3.14.6",
+        "seconds": 72.14,
+        "exit": 0
+      }
+    ],
+    "lean_release_builds": 22,
+    "native_archives": 20,
+    "abi_exports_on_both_targets": 771,
+    "hashes_match_previous_full_run": true,
+    "raw_builds_with_no_tests_or_rust": true,
+    "manifest_controls_refused": {
+      "omit": 20,
+      "duplicate": 20,
+      "wrong_dir": 20
+    },
+    "missing_window_controller": {
+      "old_join_with_incomplete_manifest": {
+        "archives": 19,
+        "exports": 770,
+        "exit": 0
+      },
+      "guarded_build": {
+        "exit": 1,
+        "successful_group_commands": 9,
+        "fleet_error": "window archives: expected ['apple-unit-window/libapple_window.a', 'apple-unit-window/control/libapple_control.a'], got ['apple-unit-window/libapple_window.a']",
+        "final_compilations": 0,
+        "link_attempted": false,
+        "stale_binaries": false
+      }
+    }
+  }
+}

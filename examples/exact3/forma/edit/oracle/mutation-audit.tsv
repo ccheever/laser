@@ -3,42 +3,42 @@ edit/roles.lsrk	5	1	and	or	refused	if b>=65 and b<=90: return b+32
 edit/roles.lsrk	5	1	b>=65 and b<=90	true	refused	if b>=65 and b<=90: return b+32
 edit/roles.lsrk	5	1	b>=65 and b<=90	false	refused	if b>=65 and b<=90: return b+32
 edit/roles.lsrk	10	1	false	true	refused	if a.len!=b.len: return false
-edit/roles.lsrk	10	1	a.len!=b.len	true	refused	if a.len!=b.len: return false
+edit/roles.lsrk	10	1	!=	==	refused	if a.len!=b.len: return false
 edit/roles.lsrk	10	1	a.len!=b.len	false	refused	if a.len!=b.len: return false
 edit/roles.lsrk	11	1	<	<=	refused	for i in 0..<a.len:
-edit/roles.lsrk	12	1	!=	==	refused	if forma_edit_lower(a[i])!=forma_edit_lower(b[i]): return false
-edit/roles.lsrk	12	1	forma_edit_lower(a[i])!=forma_edit_lower(b[i])	false	refused	if forma_edit_lower(a[i])!=forma_edit_lower(b[i]): return false
 edit/roles.lsrk	12	1	false	true	refused	if forma_edit_lower(a[i])!=forma_edit_lower(b[i]): return false
 edit/roles.lsrk	12	1	forma_edit_lower(a[i])!=forma_edit_lower(b[i])	true	refused	if forma_edit_lower(a[i])!=forma_edit_lower(b[i]): return false
+edit/roles.lsrk	12	1	forma_edit_lower(a[i])!=forma_edit_lower(b[i])	false	refused	if forma_edit_lower(a[i])!=forma_edit_lower(b[i]): return false
 edit/roles.lsrk	13	1	true	false	refused	return true
 edit/roles.lsrk	19	1	>=	>	refused	"if name.len>=7 and forma_edit_ascii(a: name.take(7), b: b""-exact-""): start=7"
-edit/roles.lsrk	19	1	"name.len>=7 and forma_edit_ascii(a: name.take(7), b: b""-exact-"")"	true	refused	"if name.len>=7 and forma_edit_ascii(a: name.take(7), b: b""-exact-""): start=7"
-edit/roles.lsrk	23	1	i<roles.len	false	refused	while i<roles.len:
+edit/roles.lsrk	19	1	"name.len>=7 and forma_edit_ascii(a: name.take(7), b: b""-exact-"")"	false	refused	"if name.len>=7 and forma_edit_ascii(a: name.take(7), b: b""-exact-""): start=7"
 edit/roles.lsrk	23	1	<	<=	refused	while i<roles.len:
+edit/roles.lsrk	24	1	roles.len-i<5	false	refused	if roles.len-i<5: return FORMA_SHORT
 edit/roles.lsrk	24	1	<	<=	refused	if roles.len-i<5: return FORMA_SHORT
-edit/roles.lsrk	24	1	roles.len-i<5	true	refused	if roles.len-i<5: return FORMA_SHORT
-edit/roles.lsrk	26	1	n>roles.len-i-5	true	refused	if n>roles.len-i-5: return FORMA_SHORT
-edit/roles.lsrk	26	1	n>roles.len-i-5	false	refused	if n>roles.len-i-5: return FORMA_SHORT
 edit/roles.lsrk	26	1	>	>=	refused	if n>roles.len-i-5: return FORMA_SHORT
+edit/roles.lsrk	26	1	n>roles.len-i-5	false	refused	if n>roles.len-i-5: return FORMA_SHORT
+edit/roles.lsrk	26	1	n>roles.len-i-5	true	refused	if n>roles.len-i-5: return FORMA_SHORT
 edit/roles.lsrk	27	1	forma_edit_ascii(a: roles.tail(i+5).take(n), b: name.tail(start))	true	refused	if forma_edit_ascii(a: roles.tail(i+5).take(n), b: name.tail(start)):
-edit/roles.lsrk	27	1	forma_edit_ascii(a: roles.tail(i+5).take(n), b: name.tail(start))	false	refused	if forma_edit_ascii(a: roles.tail(i+5).take(n), b: name.tail(start)):
-edit/roles.lsrk	28	1	roles[i]==0	false	refused	if roles[i]==0:
-edit/roles.lsrk	28	1	==	!=	refused	if roles[i]==0:
-edit/roles.lsrk	29	1	fallback==FORMA_SHORT	false	refused	if fallback==FORMA_SHORT: fallback=forma_edit_role_id(roles:, i:, id:, n:)
-edit/roles.lsrk	29	1	fallback==FORMA_SHORT	true	refused	if fallback==FORMA_SHORT: fallback=forma_edit_role_id(roles:, i:, id:, n:)
-edit/roles.lsrk	29	1	==	!=	refused	if fallback==FORMA_SHORT: fallback=forma_edit_role_id(roles:, i:, id:, n:)
-edit/roles.lsrk	30	1	start!=0	true	refused	if start!=0: return fallback
-edit/roles.lsrk	30	1	start!=0	false	refused	if start!=0: return fallback
-edit/roles.lsrk	30	1	!=	==	refused	if start!=0: return fallback
-edit/roles.lsrk	31	1	start==0	false	refused	else if start==0:
-edit/roles.lsrk	31	1	==	!=	refused	else if start==0:
-edit/roles.lsrk	31	1	start==0	true	refused	else if start==0:
-edit/roles.lsrk	43	1	at<i	false	refused	while at<i:
-edit/roles.lsrk	43	1	<	<=	SURVIVED	while at<i:
-edit/roles.lsrk	45	1	size==n and roles.eq_at(at+5,roles.tail(i+5).take(n))	true	refused	if size==n and roles.eq_at(at+5,roles.tail(i+5).take(n)): return index
-edit/roles.lsrk	45	1	and	or	refused	if size==n and roles.eq_at(at+5,roles.tail(i+5).take(n)): return index
-edit/roles.lsrk	45	1	==	!=	refused	if size==n and roles.eq_at(at+5,roles.tail(i+5).take(n)): return index
-edit/roles.lsrk	45	1	size==n and roles.eq_at(at+5,roles.tail(i+5).take(n))	false	refused	if size==n and roles.eq_at(at+5,roles.tail(i+5).take(n)): return index
+edit/roles.lsrk	28	1	!=	==	refused	let hit=forma_edit_role_hit(roles:, i:, id:, n:, exact: start!=0, fallback:)
+edit/roles.lsrk	29	1	(hit>>32)!=0	false	refused	if (hit>>32)!=0: return as_u32(hit)
+edit/roles.lsrk	29	1	(hit>>32)!=0	true	refused	if (hit>>32)!=0: return as_u32(hit)
+edit/roles.lsrk	29	1	!=	==	refused	if (hit>>32)!=0: return as_u32(hit)
+edit/roles.lsrk	40	1	roles[i]==0	true	refused	if roles[i]==0:
+edit/roles.lsrk	40	1	==	!=	refused	if roles[i]==0:
+edit/roles.lsrk	40	1	roles[i]==0	false	refused	if roles[i]==0:
+edit/roles.lsrk	42	1	found==FORMA_SHORT	false	refused	if found==FORMA_SHORT: found=forma_edit_role_id(roles:, i:, id:, n:)
+edit/roles.lsrk	42	1	==	!=	refused	if found==FORMA_SHORT: found=forma_edit_role_id(roles:, i:, id:, n:)
+edit/roles.lsrk	43	1	exact	true	refused	if exact: return 0x100000000|as_u64(found)
+edit/roles.lsrk	43	1	exact	false	refused	if exact: return 0x100000000|as_u64(found)
+edit/roles.lsrk	45	1	not exact	false	refused	if not exact: return 0x100000000|as_u64(forma_edit_role_id(roles:, i:, id:, n:))
+edit/roles.lsrk	45	1	not	(removed)	refused	if not exact: return 0x100000000|as_u64(forma_edit_role_id(roles:, i:, id:, n:))
+edit/roles.lsrk	45	1	not exact	true	refused	if not exact: return 0x100000000|as_u64(forma_edit_role_id(roles:, i:, id:, n:))
+edit/roles.lsrk	54	1	at<i	false	refused	while at<i:
+edit/roles.lsrk	54	1	<	<=	SURVIVED	while at<i:
+edit/roles.lsrk	56	1	==	!=	refused	if size==n and roles.eq_at(at+5,roles.tail(i+5).take(n)): return index
+edit/roles.lsrk	56	1	size==n and roles.eq_at(at+5,roles.tail(i+5).take(n))	true	refused	if size==n and roles.eq_at(at+5,roles.tail(i+5).take(n)): return index
+edit/roles.lsrk	56	1	size==n and roles.eq_at(at+5,roles.tail(i+5).take(n))	false	refused	if size==n and roles.eq_at(at+5,roles.tail(i+5).take(n)): return index
+edit/roles.lsrk	56	1	and	or	refused	if size==n and roles.eq_at(at+5,roles.tail(i+5).take(n)): return index
 edit/packet.lsrk	20	1	<	<=	refused	for i in 0..<s.len:
 edit/packet.lsrk	68	1	forma_is_name(s) or forma_role_spelling(s)	false	refused	if forma_is_name(s) or forma_role_spelling(s): return 0
 edit/packet.lsrk	81	1	>	>=	refused	"if v.len>4096: return forma_edit_bound(edit err:, tag: 107, what: b""a value"", size: v.len)"
@@ -119,46 +119,46 @@ edit/document.lsrk	235	1	>	>=	refused	if op.line==0 or op.line-1>doc.last or op.
 edit/document.lsrk	241	1	<	<=	refused	for i in 0..<count:
 edit/document.lsrk	245	1	at==FORMA_SHORT	false	refused	if at==FORMA_SHORT: return at
 edit/document.lsrk	245	1	==	!=	refused	if at==FORMA_SHORT: return at
-edit/declarations.lsrk	10	1	heads.len==0	false	refused	if heads.len==0: return FORMA_SHORT
+edit/declarations.lsrk	10	1	heads.len==0	true	refused	if heads.len==0: return FORMA_SHORT
 edit/declarations.lsrk	11	1	<	<=	refused	for i in 0..<heads.len:
+edit/declarations.lsrk	15	1	at<t.len	false	refused	while at<t.len:
 edit/declarations.lsrk	15	1	<	<=	refused	while at<t.len:
-edit/declarations.lsrk	27	1	tag==3	false	refused	if tag==3:
-edit/declarations.lsrk	40	1	!=	==	refused	if rows[i+3]!=FORMA_SHORT: tag=3
+edit/declarations.lsrk	36	1	i>0	false	refused	while i>0:
+edit/declarations.lsrk	44	1	!=	==	refused	if rows[i+5]!=FORMA_SHORT:
 edit/declarations.lsrk	53	1	!=	==	refused	return kind!=FORMA_SHORT
-edit/declarations.lsrk	58	1	not forma_edit_is_dial(kind)	true	refused	if not forma_edit_is_dial(kind): return 1
-edit/declarations.lsrk	59	1	==	!=	refused	"if ranged==0 and kind!=0 and not forma_equal(a: value, b: b""inherit""):"
-edit/declarations.lsrk	59	1	and	or	refused	"if ranged==0 and kind!=0 and not forma_equal(a: value, b: b""inherit""):"
-edit/declarations.lsrk	59	1	!=	==	refused	"if ranged==0 and kind!=0 and not forma_equal(a: value, b: b""inherit""):"
-edit/declarations.lsrk	66	1	dial	true	refused	"if dial: n=forma_add(edit dst:, pos: n, s: b""dial `dial:"")"
-edit/declarations.lsrk	77	1	>=	>	SURVIVED	"if name.len>=5 and name.eq_at(0,b""dial:""): skip=5"
-edit/declarations.lsrk	77	1	"name.len>=5 and name.eq_at(0,b""dial:"")"	false	refused	"if name.len>=5 and name.eq_at(0,b""dial:""): skip=5"
-edit/declarations.lsrk	77	1	"name.len>=5 and name.eq_at(0,b""dial:"")"	true	refused	"if name.len>=5 and name.eq_at(0,b""dial:""): skip=5"
-edit/declarations.lsrk	78	1	"name.len>=6 and name.eq_at(0,b""token:"")"	true	refused	"if name.len>=6 and name.eq_at(0,b""token:""): skip=6"
-edit/declarations.lsrk	87	1	<	<=	refused	for pass in 0..<2:
-edit/declarations.lsrk	88	1	==	!=	refused	if (pass==0 and skip==6) or (pass==1 and skip==5): continue
-edit/declarations.lsrk	88	1	==	!=	refused	if (pass==0 and skip==6) or (pass==1 and skip==5): continue
-edit/declarations.lsrk	91	1	==	!=	refused	if pass==1 and skip==0 and role!=FORMA_SHORT:
-edit/declarations.lsrk	91	1	==	!=	refused	if pass==1 and skip==0 and role!=FORMA_SHORT:
-edit/declarations.lsrk	91	1	!=	==	refused	if pass==1 and skip==0 and role!=FORMA_SHORT:
-edit/declarations.lsrk	95	1	link!=FORMA_SHORT	false	refused	while link!=FORMA_SHORT:
-edit/declarations.lsrk	101	1	dial!=(tag==3)	false	refused	if dial!=(tag==3): continue
-edit/declarations.lsrk	101	1	dial!=(tag==3)	true	refused	if dial!=(tag==3): continue
-edit/declarations.lsrk	104	1	by_role	false	refused	if by_role:
-edit/declarations.lsrk	105	1	rows[i+5]!=role	true	refused	if rows[i+5]!=role: continue
-edit/declarations.lsrk	106	1	not	(removed)	refused	else if not forma_equal(a: q, b: authored): continue
-edit/declarations.lsrk	107	1	count==0	true	refused	if count==0: first=i/8
-edit/declarations.lsrk	111	1	==	!=	refused	if count==1: return as_u64(first)
-edit/declarations.lsrk	111	1	count==1	true	refused	if count==1: return as_u64(first)
-edit/declarations.lsrk	116	1	>	>=	refused	if n!=FORMA_SHORT and n>1040:
-edit/declarations.lsrk	116	1	and	or	refused	if n!=FORMA_SHORT and n>1040:
-edit/declarations.lsrk	116	1	!=	==	refused	if n!=FORMA_SHORT and n>1040:
-edit/declarations.lsrk	118	1	==	!=	refused	while cut>16 and (err[cut]&192)==128: cut-=1
-edit/declarations.lsrk	118	1	cut>16 and (err[cut]&192)==128	false	SURVIVED	while cut>16 and (err[cut]&192)==128: cut-=1
-edit/declarations.lsrk	124	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return 0x200000000
-edit/declarations.lsrk	135	1	<	<=	refused	while at<names.len:
-edit/declarations.lsrk	137	1	forma_equal(a: name, b: s)	true	refused	if forma_equal(a: name, b: s): return as_u64(i)
-edit/declarations.lsrk	141	1	fallback!=FORMA_SHORT	false	refused	if fallback!=FORMA_SHORT: return as_u64(fallback)
-edit/declarations.lsrk	141	1	fallback!=FORMA_SHORT	true	refused	if fallback!=FORMA_SHORT: return as_u64(fallback)
+edit/declarations.lsrk	60	1	not forma_edit_is_dial(kind)	false	refused	if not forma_edit_is_dial(kind): return 1
+edit/declarations.lsrk	61	1	==	!=	refused	"if ranged==0 and kind!=0 and not (size==7 and forma_equal(a: head, b: b""inherit"")):"
+edit/declarations.lsrk	61	1	and	or	refused	"if ranged==0 and kind!=0 and not (size==7 and forma_equal(a: head, b: b""inherit"")):"
+edit/declarations.lsrk	61	1	!=	==	refused	"if ranged==0 and kind!=0 and not (size==7 and forma_equal(a: head, b: b""inherit"")):"
+edit/declarations.lsrk	61	1	==	!=	refused	"if ranged==0 and kind!=0 and not (size==7 and forma_equal(a: head, b: b""inherit"")):"
+edit/declarations.lsrk	68	1	dial	false	refused	"if dial: n=forma_edit_keep(edit err:, total: n, s: b""dial `dial:"")"
+edit/declarations.lsrk	83	1	>=	>	SURVIVED	"if name.len>=5 and name.eq_at(0,b""dial:""): skip=5"
+edit/declarations.lsrk	83	1	"name.len>=5 and name.eq_at(0,b""dial:"")"	false	refused	"if name.len>=5 and name.eq_at(0,b""dial:""): skip=5"
+edit/declarations.lsrk	84	1	"name.len>=6 and name.eq_at(0,b""token:"")"	true	refused	"if name.len>=6 and name.eq_at(0,b""token:""): skip=6"
+edit/declarations.lsrk	84	1	"name.len>=6 and name.eq_at(0,b""token:"")"	false	refused	"if name.len>=6 and name.eq_at(0,b""token:""): skip=6"
+edit/declarations.lsrk	88	1	>	>=	SURVIVED	if shown>1024: shown=1024
+edit/declarations.lsrk	94	1	<	<=	refused	for pass in 0..<2:
+edit/declarations.lsrk	95	1	==	!=	refused	if (pass==0 and skip==6) or (pass==1 and skip==5): continue
+edit/declarations.lsrk	95	1	==	!=	refused	if (pass==0 and skip==6) or (pass==1 and skip==5): continue
+edit/declarations.lsrk	98	1	==	!=	refused	if pass==1 and skip==0 and role!=FORMA_SHORT:
+edit/declarations.lsrk	98	1	pass==1 and skip==0 and role!=FORMA_SHORT	false	refused	if pass==1 and skip==0 and role!=FORMA_SHORT:
+edit/declarations.lsrk	106	1	by_role!=(tag==5)	false	refused	if by_role!=(tag==5): continue
+edit/declarations.lsrk	108	1	dial!=(tag==3)	true	refused	if dial!=(tag==3): continue
+edit/declarations.lsrk	111	1	by_role	true	refused	if by_role:
+edit/declarations.lsrk	111	1	by_role	false	refused	if by_role:
+edit/declarations.lsrk	112	1	!=	==	refused	if rows[i+5]!=role: continue
+edit/declarations.lsrk	113	1	not forma_equal(a: q, b: authored)	false	refused	else if not forma_equal(a: q, b: authored): continue
+edit/declarations.lsrk	114	1	==	!=	refused	if count==0: first=i/8
+edit/declarations.lsrk	114	1	count==0	false	refused	if count==0: first=i/8
+edit/declarations.lsrk	134	1	==	!=	refused	if count==1: return as_u64(first)
+edit/declarations.lsrk	136	1	count==0	false	refused	if count==0: end=forma_edit_wide_error(edit err:, a: FORMA_EDIT_NO_DECLARATION, b: head, extra:, c: FORMA_EDIT_DECLARED)
+edit/declarations.lsrk	138	1	end==FORMA_SHORT	false	refused	if end==FORMA_SHORT: return 0x200000000
+edit/declarations.lsrk	149	1	<	<=	refused	while at<names.len:
+edit/declarations.lsrk	151	1	forma_equal(a: name, b: s)	true	refused	if forma_equal(a: name, b: s): return as_u64(i)
+edit/declarations.lsrk	152	1	==	!=	refused	if role!=FORMA_SHORT and fallback==FORMA_SHORT and forma_edit_role(roles:, name: s)==role: fallback=i
+edit/declarations.lsrk	152	1	and	or	refused	if role!=FORMA_SHORT and fallback==FORMA_SHORT and forma_edit_role(roles:, name: s)==role: fallback=i
+edit/declarations.lsrk	155	1	fallback!=FORMA_SHORT	false	refused	if fallback!=FORMA_SHORT: return as_u64(fallback)
+edit/declarations.lsrk	155	1	fallback!=FORMA_SHORT	true	refused	if fallback!=FORMA_SHORT: return as_u64(fallback)
 edit/params.lsrk	10	1	r.origin!=FORMA_SHORT	true	refused	if r.origin!=FORMA_SHORT:
 edit/params.lsrk	20	1	true	false	SURVIVED	full=true
 edit/params.lsrk	21	1	false	true	SURVIVED	return false
@@ -239,46 +239,46 @@ edit/tokens.lsrk	160	1	==	!=	refused	if at==FORMA_SHORT: return at
 edit/tokens.lsrk	167	1	==	!=	refused	n=forma_edit_axis_value(edit buf:, pos: n, v: p.tail(id+4).take(p.read_u32_le(id)), first: i==0)
 edit/tokens.lsrk	168	1	!=	==	refused	"if op.under_dark!=0: n=forma_add(edit dst: buf, pos: n, s: b""  under scheme=dark"")"
 edit/tokens.lsrk	170	1	forma_edit_insert(edit lines:, after: at, lo: doc.used, hi: n, origin: FORMA_SHORT)==FORMA_SHORT	true	refused	if forma_edit_insert(edit lines:, after: at, lo: doc.used, hi: n, origin: FORMA_SHORT)==FORMA_SHORT: return FORMA_SHORT
-edit/rename.lsrk	21	1	not forma_word_char(c)	true	refused	if not forma_word_char(c):
-edit/rename.lsrk	21	1	not	(removed)	refused	if not forma_word_char(c):
-edit/rename.lsrk	22	1	c!=44	false	refused	if c!=44: plain=false
-edit/rename.lsrk	22	1	!=	==	refused	if c!=44: plain=false
-edit/rename.lsrk	23	1	c!=37 and c!=35	false	refused	if c!=37 and c!=35: simple=false
-edit/rename.lsrk	23	1	!=	==	refused	if c!=37 and c!=35: simple=false
-edit/rename.lsrk	24	1	or	and	refused	if simple or (pairs and plain): return forma_add(edit dst:, pos: n, s: value)
-edit/rename.lsrk	24	1	simple or (pairs and plain)	false	refused	if simple or (pairs and plain): return forma_add(edit dst:, pos: n, s: value)
-edit/rename.lsrk	47	1	a==s.len	false	SURVIVED	if a==s.len: break
-edit/rename.lsrk	49	1	forma_equal(a: old, b: word)	false	refused	if forma_equal(a: old, b: word):
-edit/rename.lsrk	62	1	>=	>	SURVIVED	let quoted=end>=2 and s[0]==34 and s[end-1]==34
-edit/rename.lsrk	63	1	quoted	true	refused	if quoted:
-edit/rename.lsrk	63	1	quoted	false	refused	if quoted:
-edit/rename.lsrk	67	1	false	true	refused	var changed=false
-edit/rename.lsrk	68	1	start<=end	false	refused	while start<=end:
-edit/rename.lsrk	78	1	or	and	SURVIVED	if quoted and s[j]==92 and j+1<comma and (s[j+1]==92 or s[j+1]==34): j+=1
-edit/rename.lsrk	81	1	==	!=	refused	if comma==end: break
-edit/rename.lsrk	84	1	not changed	true	refused	if not changed: return 0
-edit/rename.lsrk	93	1	<	<=	refused	for i in 0..<count:
-edit/rename.lsrk	96	1	"b-a<5 or not s.eq_at(a,b""pair="")"	false	refused	"if b-a<5 or not s.eq_at(a,b""pair=""): continue"
-edit/rename.lsrk	96	1	or	and	refused	"if b-a<5 or not s.eq_at(a,b""pair=""): continue"
-edit/rename.lsrk	98	1	size==FORMA_SHORT	false	refused	if size==FORMA_SHORT: return size
-edit/rename.lsrk	98	1	==	!=	refused	if size==FORMA_SHORT: return size
-edit/rename.lsrk	99	1	size==0	false	refused	if size==0: continue
-edit/rename.lsrk	101	1	true	false	refused	"n=forma_edit_meta_at(key: b""pair"", value: tmp.take(size), pairs: true, edit dst:, pos: n)"
-edit/rename.lsrk	107	1	not forma_is_name(fresh)	false	refused	"if not forma_is_name(fresh): return forma_edit_error(edit err:, line: 1, a: b""`"", b: fresh, c: b""`: a token's name is identifiers joined by `.`"")"
-edit/rename.lsrk	109	1	existing!=FORMA_SHORT	false	refused	"if existing!=FORMA_SHORT: return forma_edit_error(edit err:, line: t.read_u32_le(existing+8), a: b""a token `"", b: fresh, c: b""` is declared already"")"
-edit/rename.lsrk	112	1	pos<t.len	false	refused	while pos<t.len:
-edit/rename.lsrk	116	1	!=	==	refused	if tag!=11: parent=tag
-edit/rename.lsrk	116	1	tag!=11	true	refused	if tag!=11: parent=tag
-edit/rename.lsrk	116	1	tag!=11	false	refused	if tag!=11: parent=tag
-edit/rename.lsrk	118	1	or	and	refused	if not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6)): continue
-edit/rename.lsrk	118	1	and	or	refused	if not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6)): continue
-edit/rename.lsrk	118	1	not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6))	true	refused	if not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6)): continue
-edit/rename.lsrk	118	1	and	or	SURVIVED	if not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6)): continue
-edit/rename.lsrk	124	1	tag!=10	true	refused	if tag!=10:
-edit/rename.lsrk	145	1	not forma_edit_replace(edit lines:, line: here, lo: doc.used, hi: n)	false	refused	if not forma_edit_replace(edit lines:, line: here, lo: doc.used, hi: n): return FORMA_SHORT
-edit/rename.lsrk	154	1	not	(removed)	refused	if not forma_equal(a: left, b: right) or a.len!=b.len or a.len%8!=0: return false
-edit/rename.lsrk	156	1	<	<=	refused	for i in 0..<count:
-edit/rename.lsrk	160	1	abs_x>0x7ff0000000000000	false	refused	if abs_x>0x7ff0000000000000: return false
+edit/rename.lsrk	9	1	true	false	refused	if forma_edit_ascii(a: keys.tail(i).take(end-i), b: name): return true
+edit/rename.lsrk	11	1	false	true	refused	return false
+edit/rename.lsrk	17	1	true	false	refused	var plain=true
+edit/rename.lsrk	18	1	true	false	refused	var simple=true
+edit/rename.lsrk	21	1	not forma_word_char(c) and c!=44	true	refused	if not forma_word_char(c) and c!=44: plain=false
+edit/rename.lsrk	21	1	not forma_word_char(c) and c!=44	false	refused	if not forma_word_char(c) and c!=44: plain=false
+edit/rename.lsrk	23	1	or	and	refused	if simple or (pairs and plain): return forma_add(edit dst:, pos: n, s: value)
+edit/rename.lsrk	23	1	simple or (pairs and plain)	true	refused	if simple or (pairs and plain): return forma_add(edit dst:, pos: n, s: value)
+edit/rename.lsrk	31	1	or	and	refused	return forma_word_char(c) or c==37 or c==35
+edit/rename.lsrk	39	1	or	and	refused	"if c==92 or c==34: n=forma_add(edit dst:, pos: n, s: b""\\"")"
+edit/rename.lsrk	60	1	forma_equal(a: old, b: word)	false	refused	if forma_equal(a: old, b: word):
+edit/rename.lsrk	73	1	>=	>	SURVIVED	let quoted=end>=2 and s[0]==34 and s[end-1]==34
+edit/rename.lsrk	74	1	quoted	false	refused	if quoted:
+edit/rename.lsrk	79	1	start<=end	false	refused	while start<=end:
+edit/rename.lsrk	83	1	forma_equal(a: old, b: s.tail(a).take(b-a))	false	refused	if forma_equal(a: old, b: s.tail(a).take(b-a)):
+edit/rename.lsrk	89	1	and	or	refused	if quoted and s[j]==92 and j+1<comma and (s[j+1]==92 or s[j+1]==34): j+=1
+edit/rename.lsrk	89	1	==	!=	SURVIVED	if quoted and s[j]==92 and j+1<comma and (s[j+1]==92 or s[j+1]==34): j+=1
+edit/rename.lsrk	89	1	==	!=	SURVIVED	if quoted and s[j]==92 and j+1<comma and (s[j+1]==92 or s[j+1]==34): j+=1
+edit/rename.lsrk	95	1	not changed	false	refused	if not changed: return 0
+edit/rename.lsrk	104	1	<	<=	refused	for i in 0..<count:
+edit/rename.lsrk	107	1	"b-a<5 or not s.eq_at(a,b""pair="")"	true	refused	"if b-a<5 or not s.eq_at(a,b""pair=""): continue"
+edit/rename.lsrk	109	1	size==FORMA_SHORT	false	refused	if size==FORMA_SHORT: return size
+edit/rename.lsrk	110	1	size==0	true	refused	if size==0: continue
+edit/rename.lsrk	118	1	not	(removed)	refused	"if not forma_is_name(fresh): return forma_edit_error(edit err:, line: 1, a: b""`"", b: fresh, c: b""`: a token's name is identifiers joined by `.`"")"
+edit/rename.lsrk	120	1	existing!=FORMA_SHORT	false	refused	"if existing!=FORMA_SHORT: return forma_edit_error(edit err:, line: t.read_u32_le(existing+8), a: b""a token `"", b: fresh, c: b""` is declared already"")"
+edit/rename.lsrk	123	1	pos<t.len	false	refused	while pos<t.len:
+edit/rename.lsrk	127	1	!=	==	refused	if tag!=11: parent=tag
+edit/rename.lsrk	127	1	tag!=11	true	refused	if tag!=11: parent=tag
+edit/rename.lsrk	129	1	not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6))	true	refused	if not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6)): continue
+edit/rename.lsrk	129	1	==	!=	refused	if not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6)): continue
+edit/rename.lsrk	129	1	and	or	SURVIVED	if not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6)): continue
+edit/rename.lsrk	129	1	not	(removed)	refused	if not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6)): continue
+edit/rename.lsrk	136	1	tag!=11	false	refused	if tag!=11:
+edit/rename.lsrk	139	1	t.read_u32_le(kind)!=FORMA_SHORT	true	refused	if t.read_u32_le(kind)!=FORMA_SHORT: value+=t.read_u32_le(kind)
+edit/rename.lsrk	145	1	==	!=	refused	if here==line:
+edit/rename.lsrk	165	1	or	and	refused	if not forma_equal(a: left, b: right) or a.len!=b.len or a.len%8!=0: return false
+edit/rename.lsrk	165	1	not	(removed)	refused	if not forma_equal(a: left, b: right) or a.len!=b.len or a.len%8!=0: return false
+edit/rename.lsrk	165	1	false	true	refused	if not forma_equal(a: left, b: right) or a.len!=b.len or a.len%8!=0: return false
+edit/rename.lsrk	167	1	<	<=	refused	for i in 0..<count:
+edit/rename.lsrk	171	1	abs_x>0x7ff0000000000000	false	refused	if abs_x>0x7ff0000000000000: return false
 edit/batch.lsrk	17	1	forma_equal(a: t.tail(id+4).take(t.read_u32_le(id)), b: key)	true	refused	if forma_equal(a: t.tail(id+4).take(t.read_u32_le(id)), b: key): return j
 edit/batch.lsrk	17	1	forma_equal(a: t.tail(id+4).take(t.read_u32_le(id)), b: key)	false	refused	if forma_equal(a: t.tail(id+4).take(t.read_u32_le(id)), b: key): return j
 edit/batch.lsrk	18	1	tag==4 and r.first==12	true	refused	else if tag==4 and r.first==12:
@@ -399,3 +399,43 @@ edit/loans.lsrk	66	1	true	false	refused	return true
 edit/loans.lsrk	72	1	total>(p.len-4)/68	false	refused	if total>(p.len-4)/68: return false
 edit/loans.lsrk	72	1	false	true	refused	if total>(p.len-4)/68: return false
 edit/loans.lsrk	82	1	>	>=	refused	if count>order.len: return false
+edit/wide.lsrk	25	1	forma_add(edit dst: err, pos: 16+as_u32(total), s: s.take(k))==FORMA_SHORT	true	refused	if forma_add(edit dst: err, pos: 16+as_u32(total), s: s.take(k))==FORMA_SHORT: return FORMA_EDIT_LOST
+edit/wide.lsrk	40	1	total==FORMA_EDIT_LOST	false	refused	if total==FORMA_EDIT_LOST: return FORMA_SHORT
+edit/wide.lsrk	44	1	==	!=	refused	while cut>16 and (err[cut]&192)==128: cut-=1
+edit/wide.lsrk	81	1	false	true	refused	if a!=b: return false
+edit/wide.lsrk	91	1	"not forma_edit_agree(part:, at:, target: b""-exact-"", from: 0, fold: true, clip: true)"	false	refused	"if not forma_edit_agree(part:, at:, target: b""-exact-"", from: 0, fold: true, clip: true): state[0]=state[0]|1"
+edit/wide.lsrk	95	1	false	true	refused	if roles.len-i<5 or r>=state.len: return false
+edit/wide.lsrk	95	1	roles.len-i<5 or r>=state.len	true	refused	if roles.len-i<5 or r>=state.len: return false
+edit/wide.lsrk	95	1	roles.len-i<5 or r>=state.len	false	refused	if roles.len-i<5 or r>=state.len: return false
+edit/wide.lsrk	97	1	>	>=	refused	if n>roles.len-i-5: return false
+edit/wide.lsrk	99	1	not forma_edit_agree(part:, at:, target: role, from: 0, fold: true, clip: false)	true	refused	if not forma_edit_agree(part:, at:, target: role, from: 0, fold: true, clip: false): state[r]=state[r]|1
+edit/wide.lsrk	118	1	i<roles.len	false	refused	while i<roles.len:
+edit/wide.lsrk	139	1	n>names.len-pos-4	true	refused	if n>names.len-pos-4: return false
+edit/wide.lsrk	139	1	>	>=	refused	if n>names.len-pos-4: return false
+edit/wide.lsrk	151	1	>	>=	refused	if as_u64(head.len)>size: return 0x200000000
+edit/wide.lsrk	151	1	as_u64(head.len)>size	false	refused	if as_u64(head.len)>size: return 0x200000000
+edit/wide.lsrk	156	1	or	and	refused	if names.len-pos<4 or j>=state.len: return 0x200000000
+edit/wide.lsrk	160	1	as_u64(s.len)==size and (state[j]&1)==0	true	refused	if as_u64(s.len)==size and (state[j]&1)==0: return as_u64(j)
+edit/wide.lsrk	161	1	role!=FORMA_SHORT and fallback==FORMA_SHORT and forma_edit_role(roles:, name: s)==role	false	refused	if role!=FORMA_SHORT and fallback==FORMA_SHORT and forma_edit_role(roles:, name: s)==role: fallback=j
+edit/wide.lsrk	177	1	not	(removed)	refused	"if not forma_edit_agree(part:, at:, target: b""dial:"", from: 0, fold: false, clip: true): flags[0]=flags[0]|1"
+edit/wide.lsrk	177	1	"not forma_edit_agree(part:, at:, target: b""dial:"", from: 0, fold: false, clip: true)"	true	refused	"if not forma_edit_agree(part:, at:, target: b""dial:"", from: 0, fold: false, clip: true): flags[0]=flags[0]|1"
+edit/wide.lsrk	182	1	false	true	refused	if id>t.len or t.len-id<4: return false
+edit/wide.lsrk	184	1	>	>=	refused	if size>t.len-id-4: return false
+edit/wide.lsrk	186	1	false	true	SURVIVED	if not forma_edit_agree(part:, at:, target: authored, from: 0, fold: false, clip: false): flags[r+1]=flags[r+1]|1
+edit/wide.lsrk	187	1	false	true	SURVIVED	if not forma_edit_agree(part:, at:, target: authored, from: 5, fold: false, clip: false): flags[r+1]=flags[r+1]|2
+edit/wide.lsrk	188	1	not forma_edit_agree(part:, at:, target: authored, from: 6, fold: false, clip: false)	false	refused	if not forma_edit_agree(part:, at:, target: authored, from: 6, fold: false, clip: false): flags[r+1]=flags[r+1]|4
+edit/wide.lsrk	188	1	not	(removed)	refused	if not forma_edit_agree(part:, at:, target: authored, from: 6, fold: false, clip: false): flags[r+1]=flags[r+1]|4
+edit/wide.lsrk	196	1	==	!=	refused	if flags.len==0 or flags.len-1<rows.len/8 or as_u64(head.len)>size: return 0x200000000
+edit/wide.lsrk	206	1	skip==0	true	SURVIVED	if skip==0: role=forma_edit_role_done(roles:, size:, state:)
+edit/wide.lsrk	211	1	<	<=	refused	for pass in 0..<2:
+edit/wide.lsrk	212	1	==	!=	refused	if (pass==0 and skip==6) or (pass==1 and skip==5): continue
+edit/wide.lsrk	212	1	and	or	refused	if (pass==0 and skip==6) or (pass==1 and skip==5): continue
+edit/wide.lsrk	218	1	>	>=	SURVIVED	if id>t.len or t.len-id<4: return 0x200000000
+edit/wide.lsrk	223	1	pass==1 and skip==0 and role!=FORMA_SHORT	true	refused	if pass==1 and skip==0 and role!=FORMA_SHORT: hit=rows[i+5]==role
+edit/wide.lsrk	223	1	==	!=	refused	if pass==1 and skip==0 and role!=FORMA_SHORT: hit=rows[i+5]==role
+edit/wide.lsrk	223	1	==	!=	refused	if pass==1 and skip==0 and role!=FORMA_SHORT: hit=rows[i+5]==role
+edit/wide.lsrk	225	1	count==0	true	refused	if count==0: first=r
+edit/wide.lsrk	247	1	==	!=	refused	if step==0 or (step==2 and bare): return forma_add(edit dst:, pos: 0, s: part)
+edit/wide.lsrk	247	1	step==0 or (step==2 and bare)	false	refused	if step==0 or (step==2 and bare): return forma_add(edit dst:, pos: 0, s: part)
+edit/wide.lsrk	248	1	step==1	true	refused	if step==1:
+edit/wide.lsrk	250	1	bare	true	refused	if bare: return n

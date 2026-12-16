@@ -28,6 +28,11 @@ def survey(work, paths):
         clone=Path(tmp)/"devices"
         shutil.copytree(".",clone)
         shutil.copyfile("../types.lsrk",clone/"types.lsrk")
+        import check
+        (clone/"shared").mkdir()
+        joined="\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
+        for name, source in check.publications(joined).items():
+            shutil.copyfile(source,clone/"shared"/name)
         for path in paths:
             log=work/(path.replace("/","-")+".tsv")
             command='if [ -n "${CHECK_SHELL_INIT:-}" ]; then . "$CHECK_SHELL_INIT"; fi; python3 -B oracle/survey.py'

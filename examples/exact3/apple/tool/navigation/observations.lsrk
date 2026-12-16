@@ -1,0 +1,56 @@
+// Report flags in the order of work_misses.
+@export_abi
+pub fn at_navigation_work(depth: u32, parented, retired, visibility, updates: u64) -> u32:
+	let s=as_u64(depth)
+	var misses: u32=0
+	if parented>s*16+16: misses+=1
+	if retired>s*2: misses+=2
+	if visibility>s*8+4: misses+=4
+	if updates>s*6+8: misses+=8
+	return misses
+
+// Check the full sequence before touching the caller's publication.
+@export_abi
+pub fn at_navigation_deltas(counts: Slice[u64], edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if dst.len<counts.len: return -2
+	var previous: u64=0
+	for i in 0..<counts.len:
+		if counts[i]<previous: return -1
+		previous=counts[i]
+	previous=0
+	for i in 0..<counts.len:
+		dst[i]=counts[i]-previous
+		previous=counts[i]
+	return as_i64(counts.len)
+
+// valid encodes presence of before count, after count, revision,
+// quiet revision and settled revision from the two observations.
+@export_abi
+pub fn at_navigation_wake(initial, settled: bool, valid: u32, before, after, revision, quiet, final_rev: u64) -> u32:
+	var failures: u32=0
+	if not initial: failures+=1
+	if not settled: failures+=2
+	if (valid&3)!=3 or after<before or after-before!=2: failures+=4
+	if (valid&12)!=12 or quiet!=revision: failures+=8
+	if (valid&16)==0 or ((valid&4)!=0 and revision==final_rev): failures+=16
+	return failures
+
+@export_abi
+pub fn at_navigation_margins(width,height,y,bar: f64, edit points: Slice[f64]) -> bool:
+	if points.len<14 or not (y>=0.0 and bar>=30.0): return false
+	points[0]=40.0
+	points[1]=20.0
+	points[2]=width-50.0
+	points[3]=20.0
+	points[4]=30.0
+	points[5]=y+bar/2.0
+	points[6]=width-35.0
+	points[7]=y+bar/2.0
+	points[8]=width/3.0
+	points[9]=height*0.4
+	points[10]=width*0.7
+	points[11]=height*0.7
+	points[12]=40.0
+	points[13]=height-14.0
+	return true

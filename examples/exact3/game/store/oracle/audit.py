@@ -29,11 +29,15 @@ def audit(files):
         assert path.is_file() and path.suffix == '.lsrk' and not path.is_absolute()
         assert path.resolve().is_relative_to(Path.cwd())
         target = scratch/(str(path.with_suffix('')).replace('/', '_')+'.tsv')
-        cmd = 'python3 -B oracle/mutation.py ' + shlex.quote(file)
-        if (lane/'lane-env.sh').is_file():
-            cmd = 'source "$LANE_ROOT/lane-env.sh" && ' + cmd
-        args = ['kmutate', file, '--root', str(Path.cwd()), '--run', cmd, '--jobs', '1',
-                '--timeout', '140' if file.startswith('shared/core/') else '45', '--seed', '1', '--max', '40', '--out', str(target)]
+        prefix = 'source "$LANE_ROOT/lane-env.sh" && export TMPDIR="$LANE_ROOT/scratch" && ' if (lane/'lane-env.sh').is_file() else ''
+        if file == 'shared/groups/callbacks.lsrk':
+            cmd = prefix+'python3 -B oracle/callback_checks.py'
+            fast = cmd+' --fast'
+        else:
+            fast = prefix+'python3 -B oracle/fast.py '+shlex.quote(file)
+            cmd = fast+' && python3 -B oracle/mutation.py '+shlex.quote(file)
+        args = ['kmutate', file, '--root', str(Path.cwd()), '--fast', fast, '--run', cmd, '--jobs', '2',
+                '--timeout', '140', '--seed', '1', '--max', '40', '--out', str(target)]
         target.unlink(missing_ok=True)
         result = subprocess.run(args)
         if not target.exists():
@@ -47,6 +51,26 @@ def audit(files):
                 refused += 1
             elif row['result'] != 'SURVIVED' or pair not in notes:
                 unknown.append(row)
+        assert 0 < len(rows) <= 40, file
+        if file == 'shared/groups/callbacks.lsrk' and len(rows) == refused == 40:
+            from shared import callback_inputs
+            edits = [{k:v for k,v in r.items() if k not in ('file','seconds')} for r in rows]
+            record = dict(environment=callback_inputs(), seed=1, jobs=2,
+                          fast='python3 -B oracle/callback_checks.py --fast',
+                          command='python3 -B oracle/callback_checks.py', edits=edits)
+            Path('shared/groups/callbacks-audit.json').write_text(json.dumps(record,indent=2)+'\n')
+        if file == 'shared/groups/operations.lsrk' and not unknown:
+            from shared import operation_inputs
+            edits = [{k:v for k,v in r.items() if k not in ('file','seconds')} for r in rows]
+            record = dict(environment=operation_inputs(), seed=1, jobs=2,
+                          fast=fast[len(prefix):], command=cmd[len(prefix):], edits=edits)
+            Path('shared/groups/operations-audit.json').write_text(json.dumps(record,indent=2)+'\n')
+        if file == 'index/edits.lsrk' and not unknown:
+            from isolate import environment
+            edits = [{k:v for k,v in r.items() if k not in ('file','seconds')} for r in rows]
+            record = dict(environment=environment(), seed=1, jobs=2,
+                          fast=fast[len(prefix):], command=cmd[len(prefix):], edits=edits)
+            Path('index/oracle/edits-audit.json').write_text(json.dumps(record,indent=2)+'\n')
         summaries.append(dict(file=file, seeded=len(rows), refused=refused, status=result.returncode))
         (scratch/'summary.json').write_text(json.dumps(summaries, indent=2)+'\n')
     if unknown:

@@ -389,4 +389,110 @@ for(const [raw,text] of JSON.parse(fs.readFileSync('stderr.json'))) {
     verify(d=>k.laser_xcli_android_stderr(loan(0,raw),slice(1,8192),d,base+128),expected)
     if(expected.length)assert.equal(call(k.laser_xcli_android_stderr(loan(0,raw),slice(1,0),slice(9,8192),base+128)),-1)
 }
+for (const [, , rows] of fs.readFileSync('ios.jsonl','utf8').trim().split('\n').map(s=>JSON.parse(s))) {
+    for (const [info,sdk,profile,dir,code,msg,doc,product,failed,packet] of rows) {
+        info.forEach((n,i)=>mem.writeUInt32LE(n,at(0)+4*i))
+        const args=[sdk,profile,dir,code,msg,doc,product].map((s,i)=>loan(i+1,s))
+        verify(dst=>k.laser_xcli_ios(slice(0,info.length),...args,failed,dst,base+128),packet)
+    }
+}
+for (const [, , rows] of fs.readFileSync('mac.jsonl','utf8').trim().split('\n').map(s=>JSON.parse(s))) {
+    for (const [info,tag,profile,identity,notary,product,packet] of rows) {
+        info.forEach((n,i)=>mem.writeUInt32LE(n,at(0)+4*i))
+        const args=[tag,profile,identity,notary,product].map((s,i)=>loan(i+1,s))
+        verify(dst=>k.laser_xcli_macos(slice(0,info.length),...args,dst,base+128),packet)
+    }
+}
+for (const [status,doc,text] of fs.readFileSync('success.jsonl','utf8').trim().split('\n').map(s=>JSON.parse(s))) {
+    const u=JSON.parse(doc)
+    const number=key=>BigInt(doc.match(new RegExp('"'+key+'":([0-9]+)'))[1])
+    const reply=base+176
+    for(const step of [5,6]) {
+        const callWith=cap=>call(k.laser_xcli_update_success(step,status,loan(0,u.previous),
+            loan(1,u.toolchain),loan(2,u.commit),number('sequence'),number('head_age_seconds'),
+            number('head_future_seconds'),Number(u.head_age_warning),slice(9,cap),reply,base+128))
+        const start=8+Buffer.byteLength(doc)
+        const edge=start+4+320+Buffer.byteLength(u.previous)+Buffer.byteLength(u.toolchain)
+        mem.fill(0,reply,reply+16)
+        assert.equal(callWith(edge-1),-1)
+        assert.equal(mem.readUInt32LE(reply+4),0)
+        const n=callWith(edge)
+        assert.equal(n,start+4+Buffer.byteLength(text))
+        assert.deepEqual([0,4,8,12].map(i=>mem.readUInt32LE(reply+i)),[step,4,start,Number(u.head_age_warning)])
+        assert.equal(mem.toString('utf8',at(9)+8,at(9)+start),doc)
+        assert.equal(mem.toString('utf8',at(9)+start+4,at(9)+n),text)
+    }
+}
+{
+    const st=base+176
+    mem.fill(0,st,st+24)
+    for (const [slot,phase] of [[12,2],[16,4]]) {
+        call(k.laser_xcli_archive_advance(st,slot,0,base+128))
+        assert.equal(mem[base+128],1)
+        assert.equal(mem.readUInt32LE(st+20),phase)
+    }
+    mem.fill(0,at(0),at(0)+12)
+    for(const [n,expected] of [[20,2],[21,0]]) {
+        call(k.laser_xcli_archive_site(4,9,loan(1,''),loan(2,'f'),42,3,0,loan(3,''),
+            slice(0,3),slice(4,4),slice(5,n),base+128))
+        assert.equal(mem.readInt32LE(base+128),expected)
+    }
+    assert.equal(mem.readUInt32LE(at(4)),9)
+    assert.equal(mem.readUInt32LE(at(5)+5),42)
+    assert.equal(mem.readUInt32LE(at(0)+8),1)
+}
+for (const [step,parts,doc,text] of JSON.parse(fs.readFileSync('catalog.json'))) {
+    mem.fill(0,at(0),at(0)+28)
+    const reply=base+176
+    mem.fill(0,reply,reply+16)
+    for(const [op,count,flag,version,fields,v] of parts) {
+        v.forEach((word,i)=>mem.writeBigUInt64LE(BigInt(word),at(1)+i*8))
+        call(k.laser_xcli_catalog_append(op,step,count,flag,version,...fields.map((f,i)=>loan(i+2,f)),
+            slice(1,5),slice(0,7),slice(6,2048),slice(7,512),reply,base+128))
+        assert.equal(mem.readInt32LE(base+128),0)
+        assert.equal(mem.readUInt32LE(reply),op===3?step:0)
+    }
+    const off=mem.readUInt32LE(reply+8)
+    assert.equal(mem.toString('utf8',at(6)+8,at(6)+off),doc)
+    assert.equal(mem.toString('utf8',at(6)+off+4,at(6)+mem.readUInt32LE(at(0))),text)
+}
+for (const [kind,raw,expected] of JSON.parse(fs.readFileSync('verify.json'))) {
+    if (kind!=='replays') continue
+    const doc=JSON.parse(raw), rows=base+176
+    mem.fill(0,rows,rows+16)
+    mem.fill(0,at(0),at(0)+24)
+    const read=i=>mem.readUInt32LE(at(0)+4*i)
+    for(let steps=0; ;steps++) {
+        assert.ok(steps<4096)
+        const list=doc?.[['claims','properties'][read(0)]], claim=list?.[read(1)]
+        const inputs=claim?.counterexample?.inputs
+        const cell=[null,claim?.verdict,claim?.fact,inputs?.[read(4)]][read(2)]
+        const items=read(2)===0?list:inputs
+        call(k.laser_xcli_session_step(rows,slice(0,6),Array.isArray(items)?items.length:0,
+             loan(1,typeof cell==='string'?cell:''),slice(2,2048),slice(3,4096),base+128))
+        const next=mem.readInt32LE(base+128)
+        if(next===0) break
+        assert.equal(next,1)
+    }
+    assert.deepEqual(mem.subarray(at(3),at(3)+mem.readUInt32LE(rows)),Buffer.from(expected))
+}
+{
+    const state=base+176
+    mem.fill(0,state,state+20)
+    for (const [slot,op] of [[12,1],[16,2]]) {
+        call(k.laser_xcli_lookup(state,1,0,slot,base+128))
+        assert.equal(mem.readUInt32LE(base+128),op)
+    }
+}
+for (const [doc,events] of JSON.parse(fs.readFileSync('records.json'))) {
+    mem.fill(0,at(0),at(0)+16)
+    for(const [op,fields,flags,v] of events) {
+        v.forEach((word,i)=>mem.writeBigUInt64LE(BigInt(word),at(1)+i*8))
+        call(k.laser_xcli_record_append(op,...fields.map((f,i)=>loan(i+2,f)),flags,
+             slice(1,4),slice(0,4),slice(6,2048),base+128))
+        assert.equal(mem.readInt32LE(base+128),0)
+    }
+    assert.equal(mem.toString('utf8',at(6),at(6)+mem.readUInt32LE(at(0))),doc)
+}
+
 console.log(calls)

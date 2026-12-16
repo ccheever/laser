@@ -78,12 +78,35 @@ fn decode(s: &mut &[u8], original: Option<&Value>, ctx: Option<&Origins<'_>>) ->
     }
 }
 const BAD: u32 = u32::MAX;
+// R12: the reference's `n + 1`, `argument + 1`, `pc as u32 + 1`,
+// `step.pc + 1` and `MAX - used` panic exactly when this build checks
+// integer overflow (`-C overflow-checks`), which is set independently of
+// `debug_assertions`. Measure the setting once, on a value the optimizer
+// cannot see.
+#[cfg(not(panic = "unwind"))]
+compile_error!("the overflow probe needs panic=unwind");
+fn overflow_checks() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let x = std::hint::black_box(u8::MAX);
+        let panicked = std::panic::catch_unwind(|| std::hint::black_box(x + 1)).is_err();
+        std::panic::set_hook(hook);
+        panicked
+    })
+}
+// A K slice length is a u32: buffers grow by doubling up to that bound.
+fn grown(len: usize) -> usize {
+    assert!(len < u32::MAX as usize, "K buffer at the u32 slice bound");
+    len.saturating_mul(2).min(u32::MAX as usize)
+}
 fn output(mut call: impl FnMut(&mut [u8]) -> u32) -> Result<String, u32> {
     let mut buf = vec![0; 256];
     loop {
         let n = call(&mut buf);
         if n == BAD - 2 {
-            buf.resize(buf.len() * 2, 0);
+            buf.resize(grown(buf.len()), 0);
             continue;
         }
         if n as usize > buf.len() {
@@ -101,7 +124,7 @@ pub fn untyped(v: &Value, out: &mut String) {
         if n != BAD - 7 {
             break n;
         }
-        stack.resize(stack.len() * 2, 0);
+        stack.resize(grown(stack.len()), 0);
     })
     .unwrap()
 }
@@ -260,12 +283,13 @@ impl ValueSize {
         }
     }
     pub fn remaining(&self) -> (u64, usize) {
-        #[cfg(debug_assertions)]
-        assert_eq!(
-            k::ce_budget_left(&self.0).unwrap(),
-            0,
-            "size budget exhausted"
-        );
+        if overflow_checks() {
+            assert_eq!(
+                k::ce_budget_left(&self.0).unwrap(),
+                0,
+                "attempt to subtract with overflow"
+            );
+        }
         (self.0[3], self.0[4] as usize)
     }
 }
@@ -439,9 +463,9 @@ fn execute(
     for ty in &p.types {
         word(&mut plan, ty.fields.len as usize)
     }
-    if let Some(r) = scope.routes() {
-        plan.extend(table_bytes(r))
-    }
+    // The scope's routes are asked for at each routing call (request 169),
+    // as Rust's call asks, not once per run.
+    plan.push(0);
     let mut code = vec![];
     let mut positions = vec![];
     for s in steps {
@@ -458,7 +482,7 @@ fn execute(
     }
     code.extend(positions);
     state[1] = steps.len() as u64;
-    state[22] = u64::from(cfg!(debug_assertions));
+    state[22] = u64::from(overflow_checks());
 
     let mut io = Storage {
         mem: vec![0; 1024],
@@ -516,13 +540,13 @@ impl Storage {
             )
             .unwrap();
             if tag == BAD - 7 {
-                self.mem.resize(self.mem.len() * 2, 0);
+                self.mem.resize(grown(self.mem.len()), 0);
             } else if tag == BAD - 2 {
-                self.h.resize(self.h.len() * 2, 0);
-                self.tmp.resize(self.tmp.len() * 2, 0);
-                self.aux.resize(self.aux.len() * 2, 0);
-                self.text.resize(self.text.len() * 2, 0);
-                self.schema.resize(self.schema.len() * 2, 0);
+                self.h.resize(grown(self.h.len()), 0);
+                self.tmp.resize(grown(self.tmp.len()), 0);
+                self.aux.resize(grown(self.aux.len()), 0);
+                self.text.resize(grown(self.text.len()), 0);
+                self.schema.resize(grown(self.schema.len()), 0);
             } else {
                 self.saved.resize(self.mem.len(), 0);
                 return tag;
@@ -669,11 +693,12 @@ fn dispatch(
             150 => scope.resource_failure(arg as usize, pc)?,
             152 => scope.mutation_failure(arg as usize, pc)?,
             163 | 164 => {
-                #[cfg(debug_assertions)]
-                assert!(
-                    !k::ce_marker_overflow(state[10]).unwrap(),
-                    "attempt to add with overflow"
-                );
+                if overflow_checks() {
+                    assert!(
+                        !k::ce_marker_overflow(state[10]).unwrap(),
+                        "attempt to add with overflow"
+                    );
+                }
                 let values = (mem.len() / 4..state[5] as usize)
                     .map(read)
                     .collect::<Vec<_>>();
@@ -715,6 +740,13 @@ fn dispatch(
                     scope.note_route_reset()
                 }
                 reply.clear();
+                continue;
+            }
+            169 => {
+                reply = match scope.routes() {
+                    Some(r) => table_bytes(r),
+                    None => val(&Value::Unit),
+                };
                 continue;
             }
             167 => {
@@ -824,7 +856,7 @@ pub fn check_value(
         if n != BAD - 7 {
             break n;
         }
-        stack.resize(stack.len() * 2, 0);
+        stack.resize(grown(stack.len()), 0);
     };
     match status {
         0 => Ok(()),
@@ -941,11 +973,12 @@ impl Trap {
                 break;
             }
         }
-        #[cfg(debug_assertions)]
-        assert!(
-            !k::ce_argument_overflow(&e, request).unwrap(),
-            "attempt to add with overflow"
-        );
+        if overflow_checks() {
+            assert!(
+                !k::ce_argument_overflow(&e, request).unwrap(),
+                "attempt to add with overflow"
+            );
+        }
         let text = if e[0] == 23 && !debug {
             p.str(p.slots[table_index(e[1], p.slots.len())].name)
         } else {

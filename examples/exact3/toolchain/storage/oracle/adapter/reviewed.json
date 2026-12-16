@@ -3,5 +3,6 @@
   "cache.rs": "a0ee0647ee15abbead958342f779f6fb3b6b421c14d479423da0f8f2fa208d98",
   "installer.rs": "fb06a3e92d8700e18146a7f0af1500d2c2fc4dfd098177627c06a640f27e32b2",
   "xtc_storage.rs": "e19535d618b94d3a5ea4fafc048499aa90edb7fab78e931699ba9b1bbe8f99cd",
-  "xtc_resolver.rs": "de6dbca4d787cc2ad371b648ea3863c50665158f4216286bcaac5fe39c851c19"
+  "xtc_resolver.rs": "de6dbca4d787cc2ad371b648ea3863c50665158f4216286bcaac5fe39c851c19",
+  "overlay.py": "c318ef861ee1223c9b449921627420cff7aadad8d9f8e9ba63e79b675f92cb75"
 }

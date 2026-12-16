@@ -7,11 +7,11 @@
       "compare/check.sh": "96f701fc2a9c20779e3716b12896dfb0f33393e14962e9e058c7198ff8c0aa6c",
       "compare/oracle/batch.hex": "cfd0dd590a68a8400895513e2068a02ba7277bd6a3c93dab2a017e7d5c28009a",
       "compare/oracle/batch_replay.lsrk": "40ab8f4f14052e4481a5f8d9605409eed2e96756c0cbb022bd48fec1941fbb34",
-      "compare/oracle/check.py": "5df9c9a933057e6207febf8b86c99ea461fc8bbc2b48613db27ed5b5d6c2179c",
-      "compare/oracle/harvest.py": "ca8cd3bdcc5c7d0083d0279d4337dcab86950ca09feaf98d73264dc674199b3f",
+      "compare/oracle/check.py": "905112985862d2aa485fe3c56dc9d008d41bef4c9071f2d803265ef9ae4c85f2",
+      "compare/oracle/harvest.py": "bd587b0e426c8ce6ab152c771f6d1f298b2045637b4f4ec956491c35384bef0b",
       "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
       "compare/oracle/responses.py": "ba27bfc6ca5e123de0391ac6f3dc2eae4f3b6d738f48e0f798849f913c629cca",
-      "compare/oracle/stage.py": "8d3715e38a08c0036f00b2de1e6a7a237d164b3db0973e33818476a3add1d573",
+      "compare/oracle/stage.py": "37abf0d24edb2aa00ddca2c9ef7ea703540d355a44eb742c28c22fb978cff4fd",
       "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
       "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
       "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
@@ -100,5 +100,5 @@
     "laser_test_dt_batch_effects status=0 result=10",
     "laser_test_dt_batch_effects status=0 result=15"
   ],
-  "sha256": "595e4407ccf756f943f2561e2b8bf73800a6e21b2b09b2279f659a02119ed842"
+  "sha256": "d64bc1bab9849c04c05abf7acea524ba5916222644d9297f1928c14340eec955"
 }
