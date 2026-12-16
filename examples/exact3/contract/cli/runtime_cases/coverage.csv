@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/behavior.rs,57,test,untouched,0,,runtime_cases
-contract/cli/tests/behavior/conditional_attribute_selection.rs,358,test,untouched,0,,runtime_cases
-contract/cli/tests/behavior/duo_lab.rs,69,test,untouched,0,,runtime_cases
-contract/cli/tests/it/calls.rs,1394,test,untouched,0,,runtime_cases
-contract/cli/tests/it/calls/values.rs,187,test,untouched,0,,runtime_cases
-contract/cli/tests/it/fns.rs,257,test,untouched,0,,runtime_cases
-contract/cli/tests/it/function_graph.rs,45,test,untouched,0,,runtime_cases
-contract/cli/tests/support/core_runner.rs,1357,test,untouched,0,,runtime_cases
-contract/cli/tests/support/test_kernel.rs,240,test,untouched,0,,runtime_cases
+contract/cli/tests/behavior.rs,57,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/trace.in,"1 original cases, 1 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/behavior/conditional_attribute_selection.rs,358,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/trace.in ../vendor/base/digest.lsrk ../vendor/base/json.lsrk,"8 original cases, 46 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/behavior/duo_lab.rs,69,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/trace.in ../vendor/base/digest.lsrk ../vendor/base/json.lsrk,"2 original cases, 33 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/calls.rs,1394,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/trace.in,"41 original cases, 99 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/calls/values.rs,187,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/trace.in,"10 original cases, 27 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/fns.rs,257,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/trace.in,"8 original cases, 21 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/function_graph.rs,45,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/trace.in,"2 original cases, 7 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/support/core_runner.rs,1357,test,replayed,2,oracle/trace.in ../vendor/plan/shared/plan.lsrk,No independent tests. K checks 79 engine start plans and 63 event targets across 42 traces. Rust owns execution.
+contract/cli/tests/support/test_kernel.rs,240,test,replayed,2,oracle/trace.in ../vendor/plan/shared/plan.lsrk,No independent tests. K checks 202 test ID lookups and node requests in the support traces. Rust owns execution.
