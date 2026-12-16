@@ -45,6 +45,12 @@ pub fn test_la_node_journal_depth() -> bool:
 		if i==2: wrong.count=0
 		if i==3: wrong.count=2
 		if la_node_journal_action(owner: wrong, rows:, ticket:, key:, depth: 4, retire: false)!=0: return false
+		// Owner and caller agree, but the stored row belongs elsewhere.
+		if i<2:
+			var foreign=ticket
+			foreign.job=wrong.job
+			foreign.transaction=wrong.transaction
+			if la_node_journal_action(owner: wrong, rows:, ticket: foreign, key:, depth: 4, retire: false)!=0: return false
 	let first=ticket
 	if la_node_journal_push(edit owner:, edit rows:, ordinal: mark, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: none, edit refs: refs.as_mut_slice(), edit ticket:): return false
 	refs[1]=1

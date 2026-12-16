@@ -1,4 +1,4 @@
-"""Check requests that cross the core, lengths and views boundaries."""
+"""Replay requests across producer boundaries on the complete joined entry."""
 from collections import defaultdict
 import json
 from pathlib import Path
@@ -6,6 +6,7 @@ import struct
 
 from projection import projections
 from session import fixtures, private_names
+from seams import selection
 from laser_tests import laser_test
 from run import OUT
 
@@ -32,6 +33,8 @@ def check(wire, combined):
     assert all(counts.values())
     files=[OUT/"combined.lsrk",Path("oracle/probe.lsrk"),Path("oracle/adapter/root.lsrk"),Path("oracle/peers.lsrk"),Path("oracle/projection.lsrk")]
     source=[p.read_text() for p in files]+[fixtures()]
+    # Exercise the split transaction hold through both tree wire operations.
+    source.append(selection("tree/oracle/session.lsrk","test_la_tree_node_journal"))
     private=len(private_names())
     pairs,projection_batches,projection_tests=projections()
     source.append(projection_tests)
@@ -46,9 +49,9 @@ def check(wire, combined):
     path=OUT/"peers.lsrk"
     path.write_text("\n".join(source))
     result=laser_test(path)
-    assert result["ok"] and result["passed"]==batches+private+projection_batches and result["failed"]==0,result
+    assert result["ok"] and result["passed"]==batches+private+projection_batches+1 and result["failed"]==0,result
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-    combined["calls"]={**counts,"batches":batches,"private_session_tests":private,
+    combined["calls"]={**counts,"batches":batches,"tree_journal_tests":1,"private_session_tests":private,
                        "projection_pairs":pairs,"projection_batches":projection_batches,"arms":result["arms"]}
     combined["commands"].append("laser test peers.lsrk --target=native64 --native-timeout-ms 3600000 --json")
     print("joined replay",combined["calls"],flush=True)
