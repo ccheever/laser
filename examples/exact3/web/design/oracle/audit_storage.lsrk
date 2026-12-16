@@ -21,3 +21,25 @@ pub fn test_web_design_log_collision() -> bool:
 	if s.compare(text: b"Tz", fields: f.as_slice())!=2: return false
 	f[1]=1
 	return s.compare(text: b"Axy", fields: f.as_slice())==5
+
+pub fn test_web_design_log_prefix_collision() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32,7]=fixed_new()
+	f[0]=2
+	if s.store(text: b"AB", fields: f.as_slice())!=0: return false
+	f[0]=1
+	if s.store(text: b"A", fields: f.as_slice())!=0: return false
+	return s.count()==2
+
+pub fn test_web_design_log_shrink_overlap() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32,7]=fixed_new()
+	f[0]=1
+	f[1]=2
+	if s.store(text: b"Axy", fields: f.as_slice())!=0: return false
+	f[1]=5
+	if s.store(text: b"Babcde", fields: f.as_slice())!=0: return false
+	f[1]=1
+	if s.store(text: b"Ax", fields: f.as_slice())!=0: return false
+	f[1]=5
+	return s.compare(text: b"Babcde", fields: f.as_slice())==11

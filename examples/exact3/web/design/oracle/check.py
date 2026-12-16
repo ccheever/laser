@@ -77,7 +77,7 @@ def local():
     import error_probe
     errors,error_checks=error_probe.harvest()
     assert errors==(root/'oracle/errors.lsrk').read_text()
-    import positions, faults, controls, value_probe
+    import positions, faults, controls, value_probe, capacity
     values=value_probe.check()
     position_checks=positions.run()
     substitutions=controls.controls()
@@ -87,7 +87,7 @@ def local():
     assert min(sweep,scripts)>=1000000
     evidence=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],
                   rustc=run('rustc','--version').strip(),host=platform.platform(),
-                  rung1=result,json_values=values,substitutions=substitutions,audit_faults=audit_faults,positions=position_checks,imports=comparisons,styles=style_checks,errors=error_checks,replay=replay(),wasm=replay(True),
+                  rung1=result,capacity=capacity.check(),json_values=values,substitutions=substitutions,audit_faults=audit_faults,positions=position_checks,imports=comparisons,styles=style_checks,errors=error_checks,replay=replay(),wasm=replay(True),
                   vectors=counts,script_sweep=dict(command='./vectors scripts',passed=scripts),
                   sweep=dict(command='./vectors sweep',passed=sweep))
     (work/'local.json').write_text(json.dumps(evidence,indent=2)+'\n')

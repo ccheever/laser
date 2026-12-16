@@ -503,3 +503,35 @@ a method loan. Retain the earlier borrowed-view proposal and test its
 reproducer on each update. The variable-needle overrun in
 repro/eq_at.lsrk needs a compiler correction under the existing
 semantics. The explicit range guards must remain.
+
+## Edit tables with shared JSON on 3214567e
+
+The four construction sites and both timing records in tokens.rs
+now use K. The shared modules supply BaseJsonStep, string escaping,
+number formatting, compact object ordering, string decoding and the
+event reader. Design builds tables from indices, byte lengths and
+typed loans. The edits group's K field writer supplies the six Shift
+fields. The Rust conversion maps K events back into the public enum.
+The scratch installer rejects any leftover json! construction.
+
+An initial conversion through document text changed an already typed
+float, −3.1137467911207397e−162, by two units in the last place.
+A typed tree can also exceed the document parser's nesting bound.
+The adapter now carries a side list for typed floats, nulls and trees
+at depth 120. A null event consumes the next such value. All fields
+outside sites exclude null. Sites use the pinned serde_json map order,
+and typed maps have unique keys. This makes the side list order agree
+with K's traversal. A map with insertion order or duplicate keys would
+require a different protocol. The parser itself still rejects overdeep
+text just as the pinned Rust parser does.
+
+The standalone oracle compares a million generated edit tables against
+the Rust constructors. A second stream compares acceptance and decoded
+values against serde_json from the lockfile. It includes every single
+byte in and outside strings, surrogate escapes, invalid controls,
+exponents, duplicate keys and the depth boundary. The fixture for Shift
+uses a fixed typed input. The Cargo links get the input from edits.
+The float-bit test uses 10,000 draws and skips nonfinite values. The
+typed input test includes a 150-level array. A typed event interface
+that preserves float bits and supports unbounded stacks would let
+the adapter release these outstanding Rust values.

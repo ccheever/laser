@@ -80,3 +80,30 @@ pub fn test_web_design_value_events() -> bool:
 	if not d.as_slice().eq_at(0,b"\xc2\xb5"): return false
 	if web_design_event(doc:, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice())!=4: return false
 	return web_design_event(doc:, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice())==0
+
+pub fn test_web_design_number_format() -> bool:
+	var buf: FixedArray[u8,8]=fixed_new()
+	var p: i64=0
+	web_design_atom(edit buf: buf.as_mut_slice(), edit p:, tag: 11, bits: 0x3ff0000000000000, text: b"")
+	return p==3 and buf.as_slice().eq_at(0,b"1.0")
+
+pub fn test_web_design_empty_and_short_value() -> bool:
+	var empty: FixedArray[u32,135]=fixed_new()
+	var small: FixedArray[u32,135]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	if web_design_event(doc: b"\"\"", edit state: empty.as_mut_slice(), edit dst: buf.as_mut_slice())!=6: return false
+	if empty[4]!=2 or empty[5]!=0: return false
+	return web_design_event(doc: b"\"ab\"", edit state: small.as_mut_slice(), edit dst: buf.as_mut_slice())==-1
+
+pub fn test_web_design_row_counts() -> bool:
+	var rows: FixedArray[u64,5]=fixed_new()
+	var a: FixedArray[u8,64]=fixed_new()
+	var t: FixedArray[u32,64]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	for j in 0..<7:
+		for i in 0..<6:
+			let valid=j==0 and i==0 or (j==1 or j==2) and i%2==0 or j==4 and i==3 or j==5 and i==0
+			if not valid and j!=3:
+				if web_design_payload(mode: as_u8(j), data: b"", rows: rows.as_slice().take(i), edit scratch: a.as_mut_slice(), edit tape: t.as_mut_slice(), edit dst: d.as_mut_slice())!=-3: return false
+	if web_design_payload(mode: 4, data: b"x", rows: rows.as_slice().take(3), edit scratch: a.as_mut_slice(), edit tape: t.as_mut_slice(), edit dst: d.as_mut_slice())!=-3: return false
+	return web_design_payload(mode: 5, data: b"x", rows: rows.as_slice().take(0), edit scratch: a.as_mut_slice(), edit tape: t.as_mut_slice(), edit dst: d.as_mut_slice())==-3
