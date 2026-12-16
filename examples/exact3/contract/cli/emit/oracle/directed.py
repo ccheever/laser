@@ -1,10 +1,21 @@
 """One fault per trial. Require an actual test failure, including on the private boundaries."""
-import json, os, subprocess
+import json, os, re
 from pathlib import Path
-from audit import stage
+from audit import stage, fast, cases
+from trial import run
 
 # Match each site exactly once. A moved or deleted site needs a new seed.
+reserved = [
+    '\tif '+predicate+' and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b"'+item+'"): return false'
+    for predicate,item in [('opts.emit_value==1','ContractValue'), ('dispatch','Sources'),
+                           ('dispatch','dispatch_source'), ('opts.emit_json==1','ContractJson')]]
 faults = [
+    ('rust', ' or cli_emit_extra_name(p:, id: t.name): continue', ': continue'),
+    ('rust', '\n'.join(reserved), '\n'.join(reserved[-1:]+reserved[:-1])),
+    ('typescript', 's.len>1 and s.eq_at(0,b"__")', 's.len>2 and s.eq_at(0,b"__")'),
+    ('typescript', 'if kind==1 or kind==6: width=1', 'if kind==1: width=1'),
+    ('rust', 'if t.kind==4 or t.kind==5:', 'if t.kind==4:'),
+
     ('driver', 'id: fields[at+1]', 'id: fields[at+2]'),
     ('driver', 'if not cli_diagnostic_push(edit rows:, batch:, row:): return -3', 'if i>0 and not cli_diagnostic_push(edit rows:, batch:, row:): return -3'),
     ('driver', 'dst[pos+4]=unit.text', 'dst[pos+4]=unit.digest'),
@@ -67,33 +78,37 @@ faults = [
 ]
 
 def directed(work):
-    d,files=stage(work,'directed')
-    code={name:(d/name).read_text() for name in ['header',*files,'tests']}
-    command=[os.environ['LASER'],'test','trial.lsrk','--json','--pilot-fuel','20000000']
+    d=stage(work,'directed')
+    data=cases()
     results=[]
-    changed=os.environ.get('EMIT_MUTATE_FILES','').split()
-    trials=[r for r in faults if not changed or r[0]+'.lsrk' in changed]
-    for f,old,new in [('', '', ''),*trials]:
-        trial=code.copy()
-        if f:
-            file=f+'.lsrk'
-            assert trial[file].count(old)==1, (file,old)
-            trial[file]=trial[file].replace(old,new)
-        (d/'trial.lsrk').write_text('\n'.join(trial.values()))
-        p=subprocess.run(command,cwd=d,text=True,stdout=subprocess.PIPE)
-        arm=json.loads(p.stdout)
-        assert arm['entry_errors']==0 and [(e['path'],e['status']) for e in arm['entries']]==[('trial.lsrk','complete')], (f,old,arm['entries'][0].get('error'))
-        print(f or 'control',repr(old),arm['passed'],arm['failed'],flush=True)
-        if not f:
-            assert p.returncode==0 and arm['ok'] and arm['passed'] and not arm['fuel_exhausted']
-            total=arm['passed']
-        else:
-            assert not arm['fuel_exhausted'], (f,old)
-            results.append(dict(file=file,was=old,became=new,failed_tests=arm['failed']))
-    assert all(r['failed_tests']>0 for r in results), [r for r in results if not r['failed_tests']]
-    prefix='EMIT_MUTATE_FILES="'+ ' '.join(changed)+'" ' if changed else ''
-    return dict(command=prefix+'python3 -B oracle/directed.py',control=total,refused=len(results),trials=results)
+    assert run(d,'all')==0
+    total=(d/'all').read_text().count('pub fn test_cli_')
+    print('directed control',total,flush=True)
+    controls=set()
+    for f,old,new in faults:
+        file=f+'.lsrk'
+        src=(d/file).read_text()
+        assert src.count(old)==1, (file,old)
+        (d/'fast').write_text(fast(file,data))
+        if file not in controls:
+            assert run(d,'fast')==0
+            controls.add(file)
+        (d/file).write_text(src.replace(old,new))
+        try:
+            for phase in ('fast','all'):
+                failed=run(d,phase)
+                if failed:
+                    names=re.findall(r'^pub fn (test_cli_\w+)\(', (d/phase).read_text(),re.M)
+                    test=names[failed-1]
+                    print(f,repr(old[:56]),phase,test,flush=True)
+                    results.append(dict(file=file,was=old,became=new,stage=phase,first_failure=test))
+                    break
+            else:
+                raise AssertionError((file,old,'survived'))
+        finally:
+            (d/file).write_text(src)
+    return dict(command='python3 -B oracle/directed.py',control=total,refused=len(results),trials=results)
 
 if __name__=='__main__':
-    work=Path(os.environ['CARGO_TARGET_DIR']).resolve().parent/'emit'
+    work=Path(os.environ['EMIT_WORK'])
     (work/'directed.json').write_text(json.dumps(directed(work),indent=2)+'\n')

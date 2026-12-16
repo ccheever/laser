@@ -26,7 +26,13 @@ complete diagnostic list through publication. The same path as the
 entry is the only key in this adapter. Request 27 checks the design
 overlay before disk. Mapped compilation stays with the driver group.
 
-The remaining gap is the command interface. To replay the two CLI
+I rechecked the driver and command groups after the second audit.
+Their coverage tables still have src/lib.rs, src/main.rs, src/build.rs
+and src/build/ts.rs at rung 0. The three compiler and runner tests
+need contract::compile and one needs the runner's boot and evaluation.
+None calls an emitter.
+
+The remaining gap in tests/it/typescript.rs is the command interface. To replay the two CLI
 tests completely, the join needs the parser for types and build,
 status 2 on missing operands or unknown flags, the stdout versus -o
 selection, unchanged-file comparisons for --check, last-good file

@@ -1,6 +1,7 @@
 """Keep the Rust test files and the oracle crate byte-identical."""
 import os, re, subprocess, hashlib, json, shutil
 from pathlib import Path
+from collections import Counter
 from adapter.install import install, suite
 from live import live
 
@@ -49,6 +50,10 @@ def counts(path,rust,rc,command=suite):
     dependent=parts[1] if len(parts)==2 else ''
     passed=[n for n,x in tests if x=='ok']
     failures=sorted(n for n,x in tests if x=='FAILED')
+    inventory=sorted((n, 'ignored' if x.startswith('ignored') else 'ran') for n,x in tests)
+    errors=[line for line in s.splitlines() if line.startswith(('error:', 'error[', 'fatal runtime error:'))
+            and not re.match(r'^error: (test failed, to rerun pass |[0-9]+ targets? failed:)',line)]
+    inventory_hash=hashlib.sha256(json.dumps(inventory).encode()).hexdigest()
     totals=re.findall(r'test result: \S+ (\d+) passed; (\d+) failed; (\d+) ignored',s)
     summary=[sum(int(x) for x in col) for col in zip(*totals)]
     missing=sorted(wanted-set(passed))
@@ -60,10 +65,35 @@ def counts(path,rust,rc,command=suite):
                 ignored=sum(x.startswith('ignored') for _,x in tests),summed_harness_totals=summary,
                 assigned=len(wanted)-len(missing),missing=missing,
                 dependent=len(re.findall(r'^test .* \.\.\. ok$',dependent,re.M)),
+                inventory_sha256=inventory_hash,unexpected_errors=len(errors),
                 failures=failures,output=output,log=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 def diff(record):
-    a,b=(set(record[g]['failures']) for g in ('stock','adapter'))
-    record['only_stock']=sorted(a-b)
-    record['only_adapter']=sorted(b-a)
-    record['common_failures']=len(a&b)
+    a,b=(Counter(record[g]['failures']) for g in ('stock','adapter'))
+    record['only_stock']=sorted((a-b).elements())
+    record['only_adapter']=sorted((b-a).elements())
+    record['common_failures']=sum((a&b).values())
+
+    record['same_inventory']=record['stock']['inventory_sha256']==record['adapter']['inventory_sha256']
+
+def integration_failures(results):
+    # A shared baseline is admissible for the differential check only.
+    # Never accept an incomplete run, a compile failure, a changed test
+    # inventory, a missing assigned test or a new failure.
+    bad=[]
+    for name in ('stock','adapter'):
+        row=results[name]
+        totals=[row[k] for k in ('passed','failed','ignored')]
+        if (row['exit']!=(101 if row['failed'] else 0) or row['unexpected_errors']
+            or row['summed_harness_totals']!=totals or row['missing'] or not row['dependent']):
+            bad.append(name)
+    if not results['same_inventory']: bad.append('different suite inventories')
+    if results['only_adapter']: bad.append('adapter-only failures')
+    for name in ('stock_runtime','adapter_runtime'):
+        probe=results[name]
+        if (probe['exit'] or not probe['answers'] or probe['generated_per_client']<1000000
+                or probe['checked_owner_cases']<1000000):
+            bad.append(name)
+    if not results['adapter_runtime']['controls_complete']: bad.append('adapter return controls')
+    if results['stock_runtime']['answers']!=results['adapter_runtime']['answers']: bad.append('runtime count')
+    return bad
