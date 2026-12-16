@@ -502,7 +502,7 @@ def main():
     result=run(['node','oracle/wasm.js',d/'process.wasm',vectors])
     evidence['wasm']=dict(command='node oracle/wasm.js process.wasm oracle/vectors.json',comparisons=int(result))
     replay=exercise(source)
-    faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('exceeded"): return 2','exceeded"): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]'),('s[28]=r[5]/1000','s[28]=r[5]/2000'),('at: as_u32(n), src: b"\\xef\\xbf\\xbd"','at: as_u32(n), src: b"\\xef\\xbf\\xbc"')]
+    faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('lo_output_budget(error: s): return 2','lo_output_budget(error: s): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]'),('s[28]=r[5]/1000','s[28]=r[5]/2000'),('at: as_u32(n), src: b"\\xef\\xbf\\xbd"','at: as_u32(n), src: b"\\xef\\xbf\\xbc"')]
     faults.extend([('pid>2147483647','pid>=2147483647'),('r[1]<s[20]','r[1]<=s[20]')])
     faults.extend([('tag: b"seen", start: pos','tag: b"Seen", start: pos')])
     faults.extend([('b"exact-watch-"','b"exact-watcH-"'),('b"sh\\x00-c\\x00"','b"sh\\x00-e\\x00"'),
