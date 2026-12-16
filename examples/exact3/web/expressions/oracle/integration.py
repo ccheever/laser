@@ -51,9 +51,11 @@ def install(work,run,stage):
     s=s[:s.rindex('    if !choices.is_empty() || !joins.is_empty()')]+(adapter/'finish.rs').read_text()
     (src/'expr.rs').write_text(s)
     s=(orig/'expr_print.rs').read_text()
+    s=s[:s.index('/// A constant as script')]+s[s.index('/// Apply the evaluator'):]
+    s=s[:s.index('pub(super) fn joins_strings')]+s[s.index('pub(super) fn check_list'):]
+    s=s[:s.index('pub(super) fn ordered_instruction')]+s[s.index('pub(crate) fn request_expr'):]
+    s=s[:s.index('fn page_list_call')]+s[s.index('/// A standard call, folded'):]
     s=s[:s.index('/// `form`')]+(adapter/'printer.rs').read_text()+s[s.index('pub(super) fn unprojected_payload'):]
-    s=s[:s.index('/// A constant as script')]+s[s.index('pub(super) fn optional_result'):]
-    s=s[:s.rindex('pub(crate) fn page_read')]+s[s.index('pub(crate) fn request_expr'):]
     (src/'expr_print.rs').write_text(s)
     h=(orig/'expr_helpers.rs').read_text()
     helpers=Path('../lower/oracle/adapter/helpers.rs').read_text()

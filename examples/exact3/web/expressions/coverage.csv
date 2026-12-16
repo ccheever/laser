@@ -3,8 +3,8 @@ web/src/dataset-format.rs,22,src,complete,2,dataset_format.lsrk,One option and a
 web/src/dataset.rs,518,src,partial,2,dataset.lsrk dataset_map.lsrk dataset_turn.lsrk group.lsrk page.lsrk walk.lsrk paint.lsrk plan_inputs.lsrk,Shared plan view and active walks for runtime reads and recovery. Guard patching and color scans and native and ordinary map decoding in K. Rust retains general evaluation and ordinary field lowering with paint effects and layout and snapshot publication
 web/src/dataset_tests.rs,144,test,replayed,1,dataset.lsrk expr_script.lsrk,One test in both development modes. K helper and script calls traced
 web/src/expr.rs,1478,src,partial,2,disposition.lsrk expr.lsrk scope.lsrk finish.lsrk frames.lsrk,K selects outer read edges and handles dispositions and pure reader and ordering and result checks. Rust publishes edges. Full arm traversal and action writes pending
-web/src/expr_print.rs,481,src,partial,2,expr_print.lsrk page.lsrk scope.lsrk arguments.lsrk entry.lsrk,Primitives and literals and branch merges and page calls and event arguments. General fold and call orchestration pending
-web/src/expr_script.rs,32,src,complete,2,expr_script.lsrk chunk.lsrk,Windowed insertion and finite helper and ordered insertion. Provider definitions from lower
+web/src/expr_print.rs,481,src,partial,2,expr_print.lsrk page.lsrk scope.lsrk arguments.lsrk entry.lsrk,Primitives and literals and branch merges and stepped page JS and policy bits in K. Rust retains fold and call orchestration and helper effects and event inputs
+web/src/expr_script.rs,32,src,complete,2,expr_script.lsrk chunk.lsrk,Windowed insertion and finite helper. Provider definitions from lower
 web/src/expr_tests.rs,1207,test,replayed,1,oracle/calls.json,All 18 cases reached K through the partial adapter
 web/src/number_rows.rs,26,src,complete,2,number_rows.lsrk chunk.lsrk,Windowed hooks and all eight flag combinations and hook diagnostics
 web/src/number_rows_tests.rs,51,test,replayed,1,number_rows.lsrk,Both tests reached K including the hourly case
