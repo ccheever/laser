@@ -370,9 +370,10 @@ pub(crate) fn clock_left(
     .then(|| std::time::Duration::new(left[0], u32::try_from(left[1]).unwrap()))
 }
 fn clock_sample(end: std::time::Instant) -> Option<std::time::Duration> {
-    use std::{sync::OnceLock, time::Instant};
-    static ORIGIN: OnceLock<Instant> = OnceLock::new();
-    let epoch = *ORIGIN.get_or_init(Instant::now);
+    use std::time::Instant;
+    // Instant has no public absolute ticks. Use one local reference for
+    // both readings, so no process-wide epoch outlives the operation.
+    let epoch = Instant::now();
     clock_left(end.checked_duration_since(epoch), Instant::now().duration_since(epoch))
 }
 pub(crate) fn remaining(end: std::time::Instant, object: &str) -> Result<std::time::Duration> {
@@ -677,11 +678,11 @@ pub(crate) fn dev_bundle(
     let mut probe = 0;
     let mut value = None;
     loop {
-        probe = xtc::xtc_transport_ca(probe, enabled, value.is_some()).unwrap();
+        let mut key = [0; 26];
+        probe = xtc::xtc_transport_ca(probe, enabled, value.is_some(), &mut key).unwrap();
         value = match probe {
             0 => return None,
-            1 => read("EXACT_TOOLCHAIN_CA_BUNDLE"),
-            2 => read("CURL_CA_BUNDLE"),
+            1 | 2 => read(std::str::from_utf8(&key[1..=key[0] as usize]).unwrap()),
             3 => return value.map(std::path::PathBuf::from),
             _ => unreachable!(),
         }
@@ -692,23 +693,25 @@ pub(crate) fn route(
     value: &str,
     remote: bool,
     amount: Option<u64>,
-    run: impl FnOnce(u32, &str, u64, &'static str, &'static str, bool) -> Result<Option<Vec<u8>>>,
+    run: impl FnOnce(u32, &str, &str, u64, &'static str, &'static str, bool) -> Result<Option<Vec<u8>>>,
 ) -> Result<Option<Vec<u8>>> {
     let object = name(kind, value)?;
-    let mut job = [0; 11];
-    let step = |action, job: &mut [u64], reply: &[u64]| {
+    let mut job = [0; 12];
+    let mut label = [0; 7];
+    let step = |action, job: &mut [u64], reply: &[u64], label: &mut [u8]| {
         xtc::xtc_transport_route(
             action,
             kind,
             remote,
             amount.is_some(),
             amount.unwrap_or_default(),
+            label,
             job,
             reply,
         )
         .unwrap()
     };
-    let op = step(0, &mut job, &[]);
+    let op = step(0, &mut job, &[], &mut label);
     let missing = [
         "",
         "toolchain.offline",
@@ -724,14 +727,15 @@ pub(crate) fn route(
         "toolchain.archive-size",
         "toolchain.archive-truncated",
     ][job[5] as usize];
-    let result = run(op, &object, job[3], missing, bounds, job[6] != 0);
+    let kind = std::str::from_utf8(&label[..job[11] as usize]).unwrap();
+    let result = run(op, &object, kind, job[3], missing, bounds, job[6] != 0);
     let (status, n) = match &result {
         Err(_) => (1, 0),
         Ok(None) => (2, 0),
         Ok(Some(bytes)) => (0, bytes.len() as u64),
     };
     let reply = [job[1], status, n];
-    assert_eq!(step(1, &mut job, &reply), 0);
+    assert_eq!(step(1, &mut job, &reply, &mut label), 0);
     match job[2] {
         0 | 1 => result,
         2 => Err(Refusal::new(bounds, reason(18, 0, ""))),

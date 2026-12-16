@@ -66,19 +66,23 @@ def check_case(row):
         return f'return xtc_ca_trial(enable: {flag(enable)},primary: {flag(a!=None)},fallback: {flag(b!=None)},probes: {probes},chosen: {0 if value==None else probes})'
     if kind=='route':
         k,remote,amount,status,op,limit,missing,bounds,exact,tag=args
-        body=f'''var j: FixedArray[u64, 11]=fixed_new()
+        label=['head','','','trust','catalog','record','archive'][k]
+        body=f'''var j: FixedArray[u64, 12]=fixed_new()
+	var label: FixedArray[u8, 8]=fixed_new()
+	label[7]=211
 	var r: FixedArray[u64, 3]=fixed_new()
-	let request=xtc_transport_route(action: 0,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+	let request=xtc_transport_route(action: 0,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit label: label.as_mut_slice().take_mut(7),edit job: j.as_mut_slice(),reply: r.as_slice())
 	if request!={op} or j[1]!=1: return false
+	if label[7]!=211 or j[11]!={len(label)} or not label.as_slice().eq_at(0,{lit(label)}): return false
 	'''
         for i,n in enumerate((limit,missing,bounds,exact),3):
             if n!=None:body+=f'if j[{i}]!={int(n)}: return false\n\t'
-        return body+f'''let stale=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+        return body+f'''let stale=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit label: label.as_mut_slice().take_mut(7),edit job: j.as_mut_slice(),reply: r.as_slice())
 	if stale!=255 or j[0]!={op}: return false
 	r[0]=j[1]
 	r[1]={status}
 	r[2]={3 if status==0 else 0}
-	let last=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+	let last=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit label: label.as_mut_slice().take_mut(7),edit job: j.as_mut_slice(),reply: r.as_slice())
 	return last==0 and j[2]=={tag}'''
     if kind=='archives':
         usage,parts,at,fault,events,tag,text=args

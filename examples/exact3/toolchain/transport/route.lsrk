@@ -55,14 +55,25 @@ fn xtc_source_path(path: Slice[u8],edit dst: Slice[u8]) -> u32:
 	if size>as_u64(dst.len) or not xtc_path_equal(path: file,bytes: dst,value: path): return 255
 	return 0
 
+// The effect borrows its progress label until completion. A local
+// metadata operation uses its own storage label and needs no URL.
+fn xtc_route_label(kind: u32, edit label: Slice[u8]) -> u64:
+	requires label.len>=7
+	facets no_gc, fuel
+	if kind==0: return xtc_wire_add(edit dst: label,p: 0,s: b"head")
+	if kind==3: return xtc_wire_add(edit dst: label,p: 0,s: b"trust")
+	if kind==4: return xtc_wire_add(edit dst: label,p: 0,s: b"catalog")
+	if kind==5: return xtc_wire_add(edit dst: label,p: 0,s: b"record")
+	return xtc_wire_add(edit dst: label,p: 0,s: b"archive")
+
 // op 1 reads a head, 2 optional confined metadata, 3 a record,
 // 4 a blob. Ops 5 and 6 request required and optional HTTP objects.
 // Words 3..6 carry the limit, missing and bounds tags, and exactness.
 // Kind uses the object-name ordinals below.
 @export_abi
-pub fn xtc_transport_route(action, kind: u32, remote, exact: bool, amount: u64, edit job: Slice[u64], reply: Slice[u64]) -> u32:
+pub fn xtc_transport_route(action, kind: u32, remote, exact: bool, amount: u64, edit label: Slice[u8], edit job: Slice[u64], reply: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if job.len<11: return 255
+	if job.len<12 or label.len<7: return 255
 	// Each route borrows one location and one clock. Remote requests
 	// carry the held download policy in slot 1.
 	var source=xtc_origin_new()
@@ -75,6 +86,7 @@ pub fn xtc_transport_route(action, kind: u32, remote, exact: bool, amount: u64, 
 		if job[1]!=0: return 255
 		job[7]=as_u64(source.kind)
 		job[8]=as_u64(kind)
+		job[11]=xtc_route_label(kind:,edit label:)
 		job[9]=amount
 		job[10]=0
 		if exact: job[10]=1
@@ -126,9 +138,14 @@ pub fn xtc_transport_policy(debug, located: bool) -> u32:
 
 // The first present variable wins even when empty. No probe in production.
 @export_abi
-pub fn xtc_transport_ca(probe: u32, enabled, present: bool) -> u32:
+pub fn xtc_transport_ca(probe: u32, enabled, present: bool, edit key: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	if not enabled: return 0
-	if probe==0: return 1
+	if key.len<26: return 255
+	if probe==0:
+		let length=xtc_wire_add(edit dst: key.tail_mut(1),p: 0,s: b"EXACT_TOOLCHAIN_CA_BUNDLE")
+		key[0]=as_u8(as_u32(length))
+		return 1
 	if probe>2: return 255
 	var exact: u32=0
 	var curl: u32=0
@@ -138,7 +155,10 @@ pub fn xtc_transport_ca(probe: u32, enabled, present: bool) -> u32:
 	let policy=xtc_transport_policy_make(loopback: 0,dev_ca: 1)
 	let config=xtc_download_config(policy:,mac: false,exact:,curl:,ssl: 0)
 	if config.bundle==probe: return 3
-	if probe==1: return 2
+	if probe==1:
+		let length=xtc_wire_add(edit dst: key.tail_mut(1),p: 0,s: b"CURL_CA_BUNDLE")
+		key[0]=as_u8(as_u32(length))
+		return 2
 	return 0
 
 // Zero means invalid. Otherwise return the byte count, even on a size

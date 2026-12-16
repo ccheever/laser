@@ -192,7 +192,8 @@ fn route(kind: u32, remote: bool, amount: Option<u64>, status: u64) {
         &value,
         remote,
         amount,
-        |op, name, n, missing, bounds, exact| {
+        |op, name, actual_label, n, missing, bounds, exact| {
+            assert_eq!(actual_label, label);
             called += 1;
             STATE.with(|s| {
                 let s = s.borrow();

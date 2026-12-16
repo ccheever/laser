@@ -93,18 +93,19 @@ pub fn test_xtc_transport_private() -> bool:
 	if xtc_transport_remaining(seconds: 7,fraction: 0,before: false,now: 0,sub: 0,edit left: left.as_mut_slice()): return false
 	if xtc_transport_remaining(seconds: 7,fraction: 0,before: true,now: 0,sub: 0,edit left: left.as_mut_slice().take_mut(2)): return false
 	if left[0]!=0 or left[1]!=5 or left[2]!=99: return false
-	var job: FixedArray[u64,11]=fixed_new()
+	var job: FixedArray[u64,12]=fixed_new()
+	var label: FixedArray[u8,7]=fixed_new()
 	var back: FixedArray[u64,3]=fixed_new()
-	if xtc_transport_route(action: 0,kind: 3,remote: true,exact: false,amount: 31,edit job: job.as_mut_slice(),reply: back.as_slice())!=6: return false
+	if xtc_transport_route(action: 0,kind: 3,remote: true,exact: false,amount: 31,edit label: label.as_mut_slice(),edit job: job.as_mut_slice(),reply: back.as_slice())!=6: return false
 	back[0]=1
 	for i in 0..<4:
 		var object: u32=3
 		if i==0: object=4
 		var size: u64=31
 		if i==1: size=30
-		if xtc_transport_route(action: 1,kind: object,remote: i!=2,exact: i==3,amount: size,edit job: job.as_mut_slice(),reply: back.as_slice())!=255: return false
+		if xtc_transport_route(action: 1,kind: object,remote: i!=2,exact: i==3,amount: size,edit label: label.as_mut_slice(),edit job: job.as_mut_slice(),reply: back.as_slice())!=255: return false
 		if job[0]!=6 or job[1]!=1: return false
-	if xtc_transport_route(action: 1,kind: 3,remote: true,exact: false,amount: 31,edit job: job.as_mut_slice(),reply: back.as_slice())!=0: return false
+	if xtc_transport_route(action: 1,kind: 3,remote: true,exact: false,amount: 31,edit label: label.as_mut_slice(),edit job: job.as_mut_slice(),reply: back.as_slice())!=0: return false
 	var invalid: FixedArray[u8,2]=fixed_new()
 	if xtc_transport_name(kind: 7,value: b"x",edit dst: invalid.as_mut_slice())!=0: return false
 	if not xtc_binding_trial(): return false
@@ -525,8 +526,13 @@ fn xtc_ca_trial(enable, primary, fallback: bool, probes, chosen: u32) -> bool:
 	facets no_gc, fuel
 	var query: u32=0
 	var found=false
+	var key: FixedArray[u8,27]=fixed_new()
+	key[26]=211
 	for i in 0..<3:
-		let op=xtc_transport_ca(probe: query,enabled: enable,present: found)
+		let op=xtc_transport_ca(probe: query,enabled: enable,present: found,edit key: key.as_mut_slice().take_mut(26))
+		if key[26]!=211: return false
+		if op==1 and (key[0]!=25 or not key.as_slice().eq_at(1,b"EXACT_TOOLCHAIN_CA_BUNDLE")): return false
+		if op==2 and (key[0]!=14 or not key.as_slice().eq_at(1,b"CURL_CA_BUNDLE")): return false
 		if op==0: return probes==i and chosen==0
 		if op==3: return probes==i and chosen==query
 		if op!=i+1: return false
