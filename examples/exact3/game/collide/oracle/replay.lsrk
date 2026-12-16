@@ -758,3 +758,26 @@ pub fn test_hit_payloads() -> bool:
 	if a[0].ordinal!=3 or a[1].ordinal!=0 or a[2].ordinal!=1 or a[3].ordinal!=5: return false
 	if a[4].ordinal!=4 or a[5].ordinal!=2 or a[1].depth!=0 or a[2].depth!=1: return false
 	return a[0].distance==0x80000000 and a[5].px==0x7fc00002 and a[2].py==0x80000000
+
+pub fn test_grid_history() -> bool:
+	var rows: FixedArray[CoAuditRow,2]=fixed_new()
+	if co_observe(edit rows: rows.as_mut_slice(),slot: 1,digest: 0)!=1: return false
+	if co_observe(edit rows: rows.as_mut_slice(),slot: 1,digest: 7)!=319: return false
+	if co_observe(edit rows: rows.as_mut_slice(),slot: 1,digest: 0)!=0 or rows[0].seen!=0: return false
+	var a: FixedArray[CoGridRow,1]=fixed_new()
+	var b: FixedArray[CoGridRow,1]=fixed_new()
+	if co_compare_grid(old: a.as_slice(),now: b.as_slice(),present: false,seeds: 0,seen: false)!=0: return false
+	if co_compare_grid(old: a.as_slice(),now: b.as_slice(),present: true,seeds: 0,seen: true)!=2: return false
+	b[0]=CoGridRow(x: 0,y: 0,z: 0,spacing: 0,left: 0,low: 0,right: 0,high: 1,version: 0)
+	return co_compare_grid(old: a.as_slice(),now: b.as_slice(),present: true,seeds: 0,seen: true)==0
+
+pub fn test_overlap_lookup() -> bool:
+	let first=co_overlap_step(lo: 0,hi: 3,key: 9,found: 0,ready: false)
+	if first.code!=0 or first.at!=1: return false
+	let right=co_overlap_step(lo: 0,hi: 3,key: 9,found: 7,ready: true)
+	if right.lo!=2 or right.hi!=3 or right.at!=2: return false
+	let left=co_overlap_step(lo: 2,hi: 3,key: 9,found: 11,ready: true)
+	if left.code!=1 or left.at!=2: return false
+	let equal=co_overlap_step(lo: 0,hi: 3,key: 9,found: 9,ready: true)
+	let empty=co_overlap_step(lo: 0,hi: 0,key: 9,found: 0,ready: false)
+	return equal.code==2 and equal.at==1 and empty.code==1 and empty.at==0

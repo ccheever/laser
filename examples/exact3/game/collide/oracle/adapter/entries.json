@@ -67,20 +67,22 @@
       "co_part_index",
       "co_part_as_cell",
       "co_part_as_index",
+      "co_overlap_step",
+      "co_overlap_step",
       "co_source_hit",
       "co_height_request",
       "co_triangles",
       "co_range",
       "co_cell_request",
       "co_version",
-      "co_grid",
+      "co_compare_grid",
       "co_window",
       "co_samples",
       "co_digest",
-      "co_audit_result",
+      "co_observe",
       "co_part_bits"
     ],
-    "sha256": "f5a0e78948158700b4360dcd433d7130eb54ec9a891bc35a73ec3f142def05be"
+    "sha256": "527d8382092cad09327b5c7cbef4ba4c9bb1a12166f802879f8e61ea5b568503"
   },
   "src/wide.rs": {
     "calls": [

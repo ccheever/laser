@@ -1,4 +1,4 @@
-from "rows.lsrk" import CoOwner, CoHitRow
+from "rows.lsrk" import CoOwner, CoHitRow, CoAuditRow, CoGridRow, CoSearch
 
 // An empty slot must differ from every generation, including UINT32_MAX.
 @export_abi
@@ -58,3 +58,53 @@ pub fn co_sort_hits(edit rows: Slice[CoHitRow]) -> bool:
 		rows[0]=tmp
 		let fixed=co_sink(edit rows:,start: 0,n: last)
 	return true
+
+@export_abi
+pub fn co_observe(edit rows: Slice[CoAuditRow],slot: u32,digest: u64) -> u32:
+	requires slot<rows.len
+	let old=rows[slot]
+	let code=co_audit_result(present: old.seen!=0,prior: old.digest,digest:)
+	if code==1: rows[slot]=CoAuditRow(digest:,seen: 1)
+	return code
+
+fn co_grid_words(row: CoGridRow,edit words: Slice[u32]) -> bool:
+	requires words.len==8
+	words[0]=row.x
+	words[1]=row.y
+	words[2]=row.z
+	words[3]=row.spacing
+	words[4]=row.left
+	words[5]=row.low
+	words[6]=row.right
+	words[7]=row.high
+	return true
+
+@export_abi
+pub fn co_compare_grid(old,now: Slice[CoGridRow],present: bool,seeds: u32,seen: bool) -> u32:
+	requires now.len==1
+	requires old.len==1
+	var prev: FixedArray[u32,8]=fixed_new()
+	var next: FixedArray[u32,8]=fixed_new()
+	var version: u64=0
+	var width: u32=0
+	if present:
+		width=8
+		let saved=co_grid_words(row: old[0],edit words: prev.as_mut_slice())
+		version=old[0].version
+	let packed=co_grid_words(row: now[0],edit words: next.as_mut_slice())
+	return co_grid(prev: prev.as_slice().take(width),now: next.as_slice(),old_version: version,version: now[0].version,seeds:,seen:)
+
+// Search a host-owned Overlap list without allocating a second copy.
+// Code 0 requests one key, 1 inserts at the returned slot, 2 keeps a duplicate.
+@export_abi
+pub fn co_overlap_step(lo,hi,key,found: u64,ready: bool) -> CoSearch:
+	requires lo<=hi
+	var left=lo
+	var right=hi
+	if ready and lo<hi:
+		let mid=lo+(hi-lo)/2
+		if found==key: return CoSearch(lo:,hi:,at: mid,code: 2)
+		if found<key: left=mid+1
+		else: right=mid
+	if left==right: return CoSearch(lo: left,hi: right,at: left,code: 1)
+	return CoSearch(lo: left,hi: right,at: left+(right-left)/2,code: 0)
