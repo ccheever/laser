@@ -1,0 +1,110 @@
+// A replay reading is bounded by the record. Compute its exact
+// millisecond rounding before decimal conversion: 125 times the 53-bit
+// significand fits in u64. Rust rounds the last place to even.
+fn lo_replay_milliseconds(bits: u64) -> u64:
+	let exponent=as_u32(bits>>52)
+	if exponent<1012: return 0
+	if exponent>1072: return (((bits&0xfffffffffffff)|0x10000000000000)*125)<<(exponent-1072)
+	let d=1072-exponent
+	let scaled=((bits&0xfffffffffffff)|0x10000000000000)*125
+	if d==0: return scaled
+	let unit_bit=as_u64(1)<<d
+	let tail=scaled&(unit_bit-1)
+	let value=scaled>>d
+	if tail>unit_bit/2 or (tail==unit_bit/2 and (value&1)!=0): return value+1
+	return value
+
+fn lo_replay_decimal(edit dst: Slice[u8], at: u32, value: u64, min_digits: u32) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	var n: u32=20
+	var v=value
+	while true:
+		n-=1
+		digits[n]=as_u8(48+v%10)
+		v=v/10
+		if v==0 and 20-n>=min_digits: break
+	return lo_replay_append(edit dst:,at:,src: digits.as_slice().tail(n))
+
+// 1 and 2 are simulation errors. 3 and 4 are duration and writer growth.
+// An empty section requests the unadorned simulation reason.
+@export_abi
+pub fn lo_replay_report(section: Slice[u8], cold: bool, code: u32, value, limit, growth: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==0 or code>4 or as_u64(dst.len)<as_u64(section.len)*2+320: return 0
+	var n: u32=0
+	if section.len!=0:
+		dst[0]=91
+		n=lo_replay_append(edit dst:,at: 1,src: section)
+		n=lo_replay_append(edit dst:,at: n,src: b"] ")
+		if code!=4:
+			if cold:
+				n=lo_replay_append(edit dst:,at: n,src: b"cold replay")
+			else:
+				n=lo_replay_append(edit dst:,at: n,src: b"warm replay")
+			if code<=2: n=lo_replay_append(edit dst:,at: n,src: b": ")
+	if code==1:
+		return lo_replay_append(edit dst:,at: n,src: b"no job can start; repair the replay prerequisites or resource limits")
+	if code==2:
+		n=lo_replay_decimal(edit dst:,at: n,value:,min_digits: 1)
+		n=lo_replay_append(edit dst:,at: n,src: b" admission visits exceed the ")
+		n=lo_replay_decimal(edit dst:,at: n,value: limit,min_digits: 1)
+		return lo_replay_append(edit dst:,at: n,src: b" visit limit; repair the replay admission scan")
+	if code==3:
+		if value>0x4330000000000000: return 0
+		let ms=lo_replay_milliseconds(value)
+		n=lo_replay_append(edit dst:,at: n,src: b" reads ")
+		n=lo_replay_decimal(edit dst:,at: n,value: ms/1000,min_digits: 1)
+		dst[n]=46
+		n=lo_replay_decimal(edit dst:,at: n+1,value: ms%1000,min_digits: 3)
+		n=lo_replay_append(edit dst:,at: n,src: b" s above the ")
+	else:
+		n=lo_replay_decimal(edit dst:,at: n,value:,min_digits: 1)
+		n=lo_replay_append(edit dst:,at: n,src: b" shared writers above the ")
+	n=lo_replay_decimal(edit dst:,at: n,value: limit,min_digits: 1)
+	if code==3:
+		n=lo_replay_append(edit dst:,at: n,src: b" s ceiling; append [")
+	else:
+		n=lo_replay_append(edit dst:,at: n,src: b" writer ceiling; append [")
+	n=lo_replay_decimal(edit dst:,at: n,value: growth,min_digits: 1)
+	if code==3:
+		n=lo_replay_append(edit dst:,at: n,src: b", \x22Name the rows that extend the critical path\x22] to [")
+	else:
+		n=lo_replay_append(edit dst:,at: n,src: b", \x22Name the rows that add shared writers\x22] to [")
+	n=lo_replay_append(edit dst:,at: n,src: section)
+	return lo_replay_append(edit dst:,at: n,src: b"].grow")
+
+// Both runs use the same jobs and scratch. The last duration is compilation.
+// Preserve its input on every ordinary exit. Result words: total visits,
+// warm/cold tag, reading (or failed run visits), ceiling (or visit limit),
+// growth. A failed warm run suppresses the cold start.
+@export_abi
+pub fn lo_replay_ceiling(jobs, names: Slice[u64], text: Slice[u8], offsets, edges: Slice[u32], edit seconds: Slice[u64], early: Slice[u8], workers: u32, extra, checked: bool, limit: u64, edit state: Slice[u8], edit active: Slice[u32], edit eligible: Slice[u32], edit ends: Slice[u64], edit trace: Slice[u64], edit report: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if seconds.len==0 or report.len<5: return 4
+	let last=seconds.len-1
+	let compile=seconds[last]
+	var result_words: FixedArray[u64,4]=fixed_new()
+	var times: FixedArray[u64,2]=fixed_new()
+	report[0]=0
+	for i in 0..<2:
+		if i==0: seconds[last]=0
+		let code=lo_replay_simulate(jobs:,names:,text:,offsets:,edges:,seconds: seconds.take(seconds.len),early:,workers:,extra:,checked:,edit state:,edit active:,edit eligible:,edit ends:,edit trace:,edit result_words: result_words.as_mut_slice())
+		seconds[last]=compile
+		if code>2: return code
+		report[0]+=result_words[0]
+		if code!=0:
+			report[1]=as_u64(i)
+			report[2]=result_words[0]
+			report[3]=result_words[1]
+			return code
+		times[i]=result_words[3]
+	var growth: FixedArray[u64,1]=fixed_new()
+	let winner=lo_replay_overrun(warm: times[0],cold: times[1],limit:,edit growth: growth.as_mut_slice())
+	if winner==0: return 0
+	if winner>2: return 4
+	report[1]=as_u64(winner-1)
+	report[2]=times[winner-1]
+	report[3]=limit
+	report[4]=growth[0]
+	return 3

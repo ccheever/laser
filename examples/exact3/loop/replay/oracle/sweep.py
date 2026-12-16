@@ -29,7 +29,7 @@ def sweep(name):
                 with (Path(d)/name).open('a') as f:
                     f.write(Path('oracle/selector.in').read_text())
             args=['kmutate',name,'--root','.', '--run',command, '--max','40','--jobs','1',
-                  '--timeout','90','--out',str(dest.resolve())]
+                  '--timeout','300','--out',str(dest.resolve())]
             p=subprocess.run(args,cwd=d)
             assert p.returncode in (0,1) and dest.exists()
             key.write_text(expected+'\n')

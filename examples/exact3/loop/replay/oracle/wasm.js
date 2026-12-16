@@ -90,6 +90,41 @@ function compare([tag, ...v]) {
   if (names.length) reject(1,malformed(names,0,0xffffffffffffffffn))
 }
 
+// A negative zero must precede a positive zero at a simultaneous
+// completion. Compare the sign of the final reading as well as time.
+function boundaries() {
+  const negative = 1n<<63n
+  const job = [0n,0n,0n,1n,2n,4n,4n,0n,0n]
+  compare(['simulate', [...job,...job,...job], [], '', [0n,0n,0n,0n], [],
+    [0n,negative,negative], [0n,0n], 18n, false,
+    [2n,0n,negative,0n,negative,0n,1n,negative,negative], 8n, {Ok:negative}])
+  // With 50 rows, 1 edge and one amplified admission the last
+  // prerequisite probe costs exactly the remaining credit. The first
+  // pending probe of the next round must be the denied visit.
+  const f = 0x3ff0000000000000n
+  const e = Array(49).fill(0n)
+  e[0]=1n
+  e[48]=1n
+  compare(['simulate',Array(50).fill(job).flat(), [], '', [...Array(49).fill(0n),1n,1n],
+    [49n],Array(50).fill(f),e,18n,true,[49n,0n,f,0n,0n,f],5101n,
+    {Err:'5101 admission visits exceed the 5100 visit limit; repair the replay admission scan'}])
+  // A candidate needing usize::MAX slots plus a holder of one slot
+  // triggers the checked overflow status before a second admission.
+  offset=base
+  const simulator = job.slice()
+  simulator[4]=0xffffffffffffffffn
+  simulator[7]=1n
+  const candidate=simulator.slice()
+  candidate[3]=simulator[4]
+  const zeros=(n,size)=>slice(Array(n).fill(0n),size)
+  const progress=zeros(4,8)
+  assert.equal(call('simulate',4,slice([...candidate,...simulator],8),slice([9n],8),
+    text('simulator'),zeros(3,4),zeros(0,4),zeros(2,8),slice([1],1),2,false,true,
+    zeros(2,1),zeros(2,4),zeros(2,4),zeros(2,8),zeros(6,8),progress),5n)
+  assert.equal(word(progress,2),1n)
+}
+boundaries()
+
 let count=0
 for (const line of fs.readFileSync(process.argv[3],'utf8').trim().split('\n')) {
   const [name,row]=JSON.parse(line, (_key,value,context) =>

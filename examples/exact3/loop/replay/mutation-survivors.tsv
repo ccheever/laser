@@ -1,0 +1,2 @@
+file	line	was	became	reason
+simulate.lsrk	123	>=	>	Completion chooses an active element as now. That element fails t > now even for NaN so fewer than running survive.

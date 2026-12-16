@@ -8,6 +8,7 @@ def assemble(folder, paths):
     loop=Path(os.environ.get('REPLAY_LOOP','..'))
     shutil.copy(loop/'types.lsrk',folder)
     shutil.copy(loop/'shared/unit_catalog.lsrk',folder)
+    shutil.copy(loop/"shared/tree_digest.lsrk",folder)
     shutil.copy(loop/'schedule/admission.lsrk',folder/'schedule.lsrk')
     imports={}
     body=[]

@@ -61,14 +61,32 @@ def apply(src,replace):
     for name,bit in [('unit_file',2),('is_data',1),('changes_replay_input',4)]:
         start='fn '+name+'(path: &str) -> bool {'
         replace(timings,start,'\n}',start+'\n    super::abi::lo_replay_paths(path.as_bytes()).unwrap() & '+str(bit)+' != 0')
-    replace(timings,'    if let Some(i) = prev_lines', '    let mut first = BTreeMap::new();',
-            '''    let mut prefix=[0;2];
-    let line=super::abi::lo_replay_prefix(previous.as_bytes(),text.as_bytes(),&mut prefix).unwrap();
-    if line!=0 {
-        return vec![format!("restore base timing line {line}; retain every existing line as a prefix")];
-    }
-''')
+    replace(timings,'pub(crate) fn appended(', '/// The hosts whose hourly',
+            (base/'conflicts.rs').read_text())
     for path in [layout,replay]:
         t=path.read_text().replace('artifacts, shared_preparation, timings, unit_for, Command, Limits, Platform,','artifacts, timings, unit_for, Command, Limits,')
         t=t.replace('artifact_key, compilation_job, jobs_with_timings, product_phase,','compilation_job, jobs_with_timings,')
         path.write_text(t.replace('.map(|((command, job), &early)|', '.map(|((command, job), _)|'))
+    replace(timings,'    pub(crate) fn read(self,','    #[cfg(test)]\n    pub(crate) fn checkout',
+            (base/'locations.rs').read_text())
+    replace(timings,'    let mut first: BTreeMap<_, &Command>', '            failures.push(format!(',
+        '''    let first=first_ids(commands.iter().map(|c|identity(c.command.as_str(),unit_for(units,c))));
+    let mut failures=Vec::new();
+    for (i,command) in commands.iter().enumerate() {
+        let id=identity(command.command.as_str(),unit_for(units,command));
+        if first[i] as usize!=i {
+            let prior=&commands[first[i] as usize];''')
+    replace(timings,'        } else {\n            first.insert(id, command);','    failures\n}', '        }\n    }')
+    replace(timings,'    let audit = changed.iter().any(', '    let bounds = ceilings.and_then(',
+            (base/'resolve_audit.rs').read_text())
+    replace(timings,'        let timing = Timing {', '        refusals.push(Refusal {',
+            '        let line=provisional(command,build_prepare,unit);')
+    t=timings.read_text().replace('if edited(RECORD_PATHS) {','if answer[3]!=0 {')
+    t=t.replace('let mut missing = BTreeSet::new();','').replace('if !missing.insert(id) {','if first[position] as usize!=position {')
+    t=t.replace('for (host, scheduled) in scheduled {','''let first=first_ids(scheduled.clone().map(|(_,c)|identity(c.command.as_str(),unit_for(units,c))));
+    for (position,(host, scheduled)) in scheduled.enumerate() {''')
+    t=t.replace('line: serde_json::to_string(&timing).expect("serialize provisional timing"),','line,')
+    t=t.replace('= HOSTS','= audit_hosts()').replace('use std::collections::{BTreeMap, BTreeSet};','')
+    timings.write_text(t+'\n'+(base/'audit.rs').read_text())
+    replace(timings,'            format!("[{writer_section}]', '        });\n        refusals.extend(',
+       '            super::replay::reason(writer_section,false,4,writers as u64,writer_limit as u64,growth as u64)')

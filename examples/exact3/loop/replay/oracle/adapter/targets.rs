@@ -12,6 +12,6 @@ pub(super) fn row_directory(c: &Command, unit: Option<&crate::units::Unit>) -> S
     }
     let mut output=[0;64];
     let mut scratch=vec![0;8*parts.len()+text.len()];
-    assert_eq!(super::abi::lo_replay_directory(&parts,&text,&mut scratch,&mut output).unwrap(),0);
+    assert_eq!(super::abi::lo_replay_directory(&mut parts,&text,&mut scratch,&mut output).unwrap(),0);
     String::from_utf8(output.to_vec()).unwrap()
 }

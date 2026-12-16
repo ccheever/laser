@@ -22,8 +22,15 @@ pub(super) fn simulate(
     work.add(|c| c.replay_admission_visits += used);
     match code {
         0 => Ok(f64::from_bits(finish)),
-        1 => Err("no job can start; repair the replay prerequisites or resource limits".into()),
-        2 => Err(format!("{used} admission visits exceed the {limit} visit limit; repair the replay admission scan")),
+        1|2 => Err(reason("",false,code,used,limit,0)),
         _ => panic!("invalid replay projection or overflow, status {code}"),
     }
+}
+
+pub(super) fn reason(section:&str,cold:bool,code:u32,value:u64,limit:u64,growth:u64)->String{
+    let mut dst=vec![0;section.len()*2+320];
+    let n=super::abi::lo_replay_report(section.as_bytes(),cold,code,value,limit,growth,&mut dst).unwrap();
+    assert_ne!(n,0);
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
 }

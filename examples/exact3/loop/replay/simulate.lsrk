@@ -118,6 +118,9 @@ pub fn lo_replay_simulate(jobs, names: Slice[u64], text: Slice[u8], offsets, edg
 			state[chosen]=1
 			running+=1
 		if running==0: return 1
-		running=lo_replay_complete(running:, ends: ends.take(n), edit active:, edit state:, edit now:)
+		let survivors=lo_replay_complete(running:, ends: ends.take(n), edit active:, edit state:, edit now:)
+		// A completion must retire at least the first minimum.
+		if survivors>=running: return 4
+		running=survivors
 	result_words[3]=f64_to_bits(now)
 	return 0
