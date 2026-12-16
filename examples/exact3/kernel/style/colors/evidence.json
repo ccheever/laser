@@ -42,10 +42,11 @@
         "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
       }
-    }
+    },
+    "test_literals": 93
   },
   "rung1": {
-    "sha256": "c407df8a0a348c31b44ffc3657edab529e371c7ab9ecbc287d1b4cd1863fc643",
+    "sha256": "e9f443b38f1ee587728c12536b80d7a134ac14d7fbc2bd7afbc2a3811d56aed7",
     "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
@@ -53,10 +54,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "native64": {
-      "approved": 1182,
-      "residual": 541,
-      "functions": 227,
-      "verified": 144
+      "approved": 1199,
+      "residual": 572,
+      "functions": 234,
+      "verified": 145
     }
   },
   "rung2": {
@@ -111,11 +112,13 @@
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_capture.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_visit.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_settle.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_shadow.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_shadow.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_snapshot.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_arity.lsrk --json"
     ],
     "stock_vectors": {
-      "count": 1201,
-      "sha256": "24ea1427716aa1e18abbd13f0097cd7362780298f795f0f42effaa973556dfbe"
+      "count": 1651,
+      "sha256": "c6c784fb4be0bc7837e4d1927bf0aefdb81ae4b11c97336b364f5bc9bd2ba790"
     },
     "colors_generated": {
       "per_entry": 1000000,
@@ -128,7 +131,7 @@
         "profiled": 138535
       }
     },
-    "passed": 69,
+    "passed": 90,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -182,7 +185,9 @@
       "capture",
       "visit",
       "settle",
-      "shadow"
+      "shadow",
+      "snapshot",
+      "arity"
     ]
   },
   "rung3": {
@@ -195,8 +200,8 @@
       "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace $CARGO_TARGET_DIR/integrated/release/examples/colors"
     ],
     "integrated_vectors": {
-      "count": 1201,
-      "sha256": "24ea1427716aa1e18abbd13f0097cd7362780298f795f0f42effaa973556dfbe"
+      "count": 1651,
+      "sha256": "c6c784fb4be0bc7837e4d1927bf0aefdb81ae4b11c97336b364f5bc9bd2ba790"
     },
     "stock": {
       "exact-kernel-style": 153,
@@ -225,6 +230,10 @@
       "exact-kernel-style": 153,
       "exact-svg-file": 30
     },
+    "diagnostics": [
+      "exact: wide colour 0x07fe read after its slot was reclaimed: a holder its mark missed (LLP 1121 stage 4)",
+      "exact: the wide colour table is full (4096 colours held); color(srgb 9000.5 0 0) refused, and the row keeps its value (LLP 1121 stage 4)"
+    ],
     "skipped_calls": [
       "ks_color_from_linear_srgb",
       "ks_color_parse",
@@ -259,13 +268,13 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 1182,
-      "residual": 541,
-      "functions": 227,
-      "verified": 144
+      "approved": 1199,
+      "residual": 572,
+      "functions": 234,
+      "verified": 145
     },
-    "style_bytes": 306266,
-    "replay_bytes": 526252,
+    "style_bytes": 308380,
+    "replay_bytes": 599047,
     "tests": [
       "laser_test_ks_color_caps",
       "laser_test_ks_wide_mark_limits",
@@ -277,6 +286,7 @@
       "laser_test_ks_profile_identity",
       "laser_test_ks_profile_scope",
       "laser_test_ks_profile_boundaries",
+      "laser_test_ks_profile_arity_guard",
       "laser_test_ks_color_registry",
       "laser_test_ks_color_diagnostics",
       "laser_test_ks_registry_backing",
@@ -284,6 +294,8 @@
       "laser_test_ks_color_shadow_span",
       "laser_test_ks_color_callback",
       "laser_test_ks_color_single_settle",
+      "laser_test_ks_color_default_snapshot",
+      "laser_test_ks_color_snapshot_width",
       "laser_test_ks_wide_pressure",
       "laser_test_ks_colors_0",
       "laser_test_ks_colors_24",
@@ -335,7 +347,25 @@
       "laser_test_ks_colors_1128",
       "laser_test_ks_colors_1152",
       "laser_test_ks_colors_1176",
-      "laser_test_ks_colors_1200"
+      "laser_test_ks_colors_1200",
+      "laser_test_ks_colors_1224",
+      "laser_test_ks_colors_1248",
+      "laser_test_ks_colors_1272",
+      "laser_test_ks_colors_1296",
+      "laser_test_ks_colors_1320",
+      "laser_test_ks_colors_1344",
+      "laser_test_ks_colors_1368",
+      "laser_test_ks_colors_1392",
+      "laser_test_ks_colors_1416",
+      "laser_test_ks_colors_1440",
+      "laser_test_ks_colors_1464",
+      "laser_test_ks_colors_1488",
+      "laser_test_ks_colors_1512",
+      "laser_test_ks_colors_1536",
+      "laser_test_ks_colors_1560",
+      "laser_test_ks_colors_1584",
+      "laser_test_ks_colors_1608",
+      "laser_test_ks_colors_1632"
     ]
   },
   "crate_rung3": false,

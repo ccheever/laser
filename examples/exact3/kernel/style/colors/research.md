@@ -185,3 +185,54 @@ relevant inputs from the shared replay. No previous sweep count is used
 as a substitute for a fresh check.sh run. The integrated audit also
 requires the stock and overlay stderr lines to agree byte for byte
 apart from line terminators.
+
+## Final color group replay, 2026-12-16
+
+[observed] [Group evidence](evidence.json) records 1,651 fixed rows,
+five million generated inputs, 90 tests per K arm and 90 Wasm tests.
+All 50 targeted source mutations and all 23 binding bypasses failed.
+Both the stock and the color-only overlay passed 153 style and 30
+exact-svg-file tests. Each focused production target had 1,199 approved
+and 572 residual sites. With RUST_TREE pointing to an absent directory,
+`./check.sh build` produced the same joined group source, native archive
+and 308,380-byte production Wasm module as the differential build.
+
+[observed] Running the lead's oracle/check.py production join and
+declaration check at 8c1a19e8cc gave source SHA-256
+`0a23f049288e040bc1928dbebfc46b0c6f89b2b63370c650d22f3d64b0d604e5`.
+Lean verification of that join on native64 and wasm32 reported 1,532
+functions, 8,516 approved and 4,044 residual sites on each target.
+This is a compile and verification result for the join. Integration
+counts here belong to the five-file Rust overlay only.
+
+[observed] In the [final paired run](baseline.json), median elapsed
+times per 100,000 calls were 24.57 ms stock, 35.70 ms through the K
+adapter and 31.29 ms control. Median peak process RSS in the same order
+was 3,047,424, 3,063,808 and 3,080,192 bytes. The median of the nine
+paired changes was +39.78% (range -12.34% to +119.88%). Repeated stock
+gave +19.64% (range -9.32% to +91.50%). The intervals here are the
+observed extremes, without a statistical guarantee.
+
+[inferred] Keep shipping Rust. The warm repeated hits measure the public
+path including the ABI, CSS conversion and Arc cache. They do not isolate
+the hash chains or measure the worst-case sweep, allocator peaks under
+pressure, lock contention or aggregate payloads beyond the portable
+slice limit. A later integrated profile should measure those separately
+and test retaining one ABI view without duplicate text. No independent
+review or adoption is claimed.
+
+## Repository gate
+
+[observed] Two runs of `npm run check` passed the budgets, 22 of 22
+caps tests and issue formatting, then ended with
+
+```
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+```
+
+The independent `python3 -B ref-check` run returned
+`ref-check: ok — 337 LLP docs, 2475 refs in 74422 files, 0 errors, 0 unchecked`.
+The aggregate time gate remains failed.
