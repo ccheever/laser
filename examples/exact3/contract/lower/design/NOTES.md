@@ -91,6 +91,22 @@ a name cache cannot determine the color of a folded expression.
 
 ### Retained handoff
 
+In the standalone ABI lend six intent words through the actual bind.
+The last three carry mismatches for declared observations, views and
+carried rows. cl_theme_commit_scan reconstitutes the offered scan,
+checks the action with cl_scan_request, admits a bound result through
+cl_scan_bind and returns the read and publication handles before
+dropping the local loan. No output is published on a failed bind.
+The Rust caller owns the long-lived payloads, including the old and
+fresh typing slots. The private fields of rows::Typing and
+rows::Declared do not expose a checked file, scope or font directory.
+Have entry lend one live ClScanOwner and the matching checked
+generation across requests, with a different one for before.
+See oracle/loans.lsrk for the checked file, lexical and local type
+lookups, private builder, captured typing and font stack handoff.
+Those two cases are K-only. They do not recover the Rust tables.
+
+
 An offer now lends ordered carried rows, each with a shared name,
 positional span equality class, written bit and expression equality
 class. K compares the two lists through the expansion owner index,

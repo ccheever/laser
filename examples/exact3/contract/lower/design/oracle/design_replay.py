@@ -57,6 +57,7 @@ def replay(rows):
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('read_checks.lsrk').read_text()
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('visit_checks.lsrk').read_text()
     if any(r.startswith('["keys"') for r in rows): guards+='\n'+Path(__file__).with_name('index_checks.lsrk').read_text()
+    if any(r.startswith('["document"') for r in rows): guards+="\n"+Path(__file__).with_name("document_checks.lsrk").read_text()
     if any(r.startswith('["walk"') for r in rows): guards+="\n"+Path(__file__).with_name("forest_checks.lsrk").read_text()
     return '\n'+Path(__file__).with_name('boundary.lsrk').read_text()+guards+''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
 
@@ -90,6 +91,8 @@ def private(case):
         if app is None and not theme:
             for bad in (call.replace('generation: 17','generation: 0'),call.replace('generation: 17','generation: CL_NONE'),call.replace('dst.as_mut_slice()', 'dst.as_mut_slice().take_mut(3)'),call.replace('rows.as_slice()', 'rows.as_slice().take(0)')):
                 body.append('if '+bad+'!=CL_NONE: return false')
+            body += [f'cells[{len(cells)-10}]=4294967295','if '+call+'!=CL_NONE: return false',
+                     f'cells[{len(cells)-10}]={cells[-10]}']
         if packages or tokens:
             body.append('if '+call.replace('dst.as_mut_slice()',f'dst.as_mut_slice().take_mut({size-1})')+'!=CL_NONE: return false')
         if tokens:
@@ -326,8 +329,10 @@ def private(case):
         if change in range(1,5): live[change-1]^=1
         return array('offer',[0,0,0,1,1])+array('old',old)+array('live',live)+[
             'var slots: FixedArray[u64,4]=fixed_new()',
-            'var capture: FixedArray[u32,3]=fixed_new()',
+            'var capture: FixedArray[u32,6]=fixed_new()', 'var published: FixedArray[u32,3]=fixed_new()',
             f'if cl_theme_retained_inputs(generation: 99,file: 42,stop: false,offer: offer.as_slice(),prior: b"",current: b"",old: old.as_slice(),live: live.as_slice().take({0 if change==5 else 4}),edit slots: slots.as_mut_slice(),edit capture: capture.as_mut_slice())!={11 if reused else 13}: return false',
+            f'if cl_theme_commit_scan(generation: 99,stop: false,request: {11 if reused else 13},bound: 7,offer: offer.as_slice(),intent: capture.as_slice(),edit published: published.as_mut_slice())!=7: return false',
+            'if published[0]!=capture[0] or published[1]!=capture[1] or published[2]!=capture[2]: return false',
             f'return capture[0]=={1 if reused else 2}']
     if tag=='retain':
         keep,offer,stop,calls,stored,publish=data
@@ -336,11 +341,13 @@ def private(case):
         return array('old',old)+[
             f'let choice=cl_theme_retained_scan(keep: {boolean(keep)}, stop: {boolean(stop)}, declared: 0, views: 0, carried: 0, offer: old.as_slice().take({5 if offer else 0}))',
             f'if choice!={expected}: return false']+(['return true'] if not keep else [
-            'var capture: FixedArray[u32,3]=fixed_new()',
+            'var capture: FixedArray[u32,6]=fixed_new()', 'var published: FixedArray[u32,3]=fixed_new()',
             f'if cl_theme_retained_job(stop: {boolean(stop)}, offer: old.as_slice().take({5 if offer else 0}), prior: b"x", current: b"x", edit capture: capture.as_mut_slice())!={expected}: return false',
             'var owner_slots: FixedArray[u64,4]=fixed_new()',
             'var carried: FixedArray[u32,4]=fixed_new()',
             f'if cl_theme_retained_inputs(generation: 5,file: CL_NONE,stop: {boolean(stop)},offer: old.as_slice().take({5 if offer else 0}),prior: b"x",current: b"x",old: carried.as_slice().take(0),live: carried.as_slice().take({4 if offer==4 else 0}),edit slots: owner_slots.as_mut_slice(),edit capture: capture.as_mut_slice())!={expected}: return false',
+            f'if cl_theme_commit_scan(generation: 5,stop: {boolean(stop)},request: choice,bound: 42,offer: old.as_slice().take({5 if offer else 0}),intent: capture.as_slice(),edit published: published.as_mut_slice())!=42: return false',
+            'if published[0]!=capture[0] or published[1]!=capture[1] or published[2]!=capture[2]: return false',
             f'return capture[0]=={40 if stored==1 else 2} and capture[1]=={(41 if stored==1 else 2) if publish else 0} and capture[2]=={(40 if stored==1 else 2) if publish else 0}'])
     if tag=='scheme':
         app,keys,rows,values,names,css,want=data

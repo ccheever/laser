@@ -10,9 +10,9 @@ modules={'occurrences':'shared/occurrences','expansion':'shared/expansion',
     'table':'vendor/base/table','design_state':'shared/design',
     'theme_store':'shared/theme','forma_types':'vendor/forma/types'}
 
-modules.update({n:'shared/'+n for n in ('views','classes','filters','font_store')})
+modules.update({n:'shared/'+n for n in ('views','classes','filters','font_store','scans')})
 modules.update(document='vendor/contract/syntax/shared/document',syntax_index='shared/syntax_index')
-staged=['inherit_ops']
+staged=['inherit_ops','scan_ops']
 
 def siblings():
     return [n+'.lsrk' for n in [*modules,*staged,'params','types']]
@@ -24,6 +24,12 @@ def build(work):
     for name,path in modules.items():
         shutil.copyfile(root.parent/(path+'.lsrk'),work/(name+'.lsrk'))
     shared.stage_inherit(root.parent,work)
+    shared.stage_scan(root.parent,work)
+    # The lead's scan module calls our own export. Qualify only that
+    # dependency in the sibling graph, where the root also exports it.
+    for child in ('scans','scan_ops'):
+        path=work/(child+'.lsrk')
+        path.write_text(path.read_text().replace('cl_theme_retained_scan','cl_design_scan_policy'))
     params=runpy.run_path(str(root.parent/'params/oracle/join.py'))['library']()
     # Params now also consumes the shared design job. Stage only its
     # exported policy and the base helpers used in this root to avoid a cycle.

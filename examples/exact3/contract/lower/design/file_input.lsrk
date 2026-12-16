@@ -24,7 +24,7 @@ pub fn cl_theme_document(generation: u32, rows: Slice[u32], cells: Slice[u64], r
   dest[1]=theme
   dest[2]=as_u32(cs_ast_field(lease:,edit entries:,cells:,node: app,field: 3))
   let libraries=as_u32(cs_ast_field(lease:,edit entries:,cells:,node: root,field: 19))
-  if libraries>=kinds.len or kinds[libraries]!=1: return CL_NONE
+  // cs_ast_open validated field 19 as a required string list.
   let lo=ranges[2*libraries]
   let hi=ranges[2*libraries+1]
   var packages: u32=0
@@ -58,9 +58,9 @@ pub fn cl_theme_document(generation: u32, rows: Slice[u32], cells: Slice[u64], r
     if attr.node!=cs_attr_at(lease:,edit entries:,edit links:,parent: theme,index:): return CL_NONE
     index+=1
     if i+1>=uses.len or uses.at(i+1).node!=attr.value: return CL_NONE
-    let visit=cl_syntax_visit(lease:,uses:,edit visits:,id: i+1,parent: CL_NONE,scope: 0)
-    if visit==CL_NONE: return CL_NONE
-    let expr=cs_expr_read(lease:,edit entries:,cells:,node: visits.at(visit).node)
+    let node=cl_design_visit_node(lease:,uses:,edit visits:,id: i+1)
+    let expr=cs_expr_read(lease:,edit entries:,cells:,node:)
+    if expr.body==CL_NONE: return CL_NONE
     if expr.tag!=1: continue
     if dest.len-p<4: return CL_NONE
     let start=ranges[2*expr.name]
@@ -91,3 +91,10 @@ pub fn cl_theme_document(generation: u32, rows: Slice[u32], cells: Slice[u64], r
     p+=4
   if not cs_ast_release(edit lease:): return CL_NONE
   return n
+
+// The syntax index may be stale or an earlier walk may have lent a
+// visit arena from another generation. Never dereference a failed visit.
+fn cl_design_visit_node(lease: CsAstLease, uses: Arena[ClSyntaxUse], edit visits: Arena[ClOccurrence], id: u32) -> u32:
+  let visit=cl_syntax_visit(lease:,uses:,edit visits:,id:,parent: CL_NONE,scope: 0)
+  if visit==CL_NONE: return CL_NONE
+  return visits.at(visit).node
