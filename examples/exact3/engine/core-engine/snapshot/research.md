@@ -345,3 +345,27 @@ per generated entry agreed, including 541,214 decoded values, 386,369
 lowered programs and 171,652 detected lookups. The stress samples were
 97,151 microseconds for 200,000 roots, 288 for 20,000 chained derives
 and 6,131 for 50,000 programs under the same shared load.
+
+Compared with the previous evidence, approved sites rose by one each
+in code and viewport. No unchanged part lost approvals. The join now
+includes the owner and its shared dependencies. The native owner
+comparison replayed 13 vectors and rejected ten omitted or substituted
+handles. The pair test passed with an injected second insertion refusal
+and failed with the success substitution as required. The dependent
+passed seven tests. The engine library passed 94 with four ignored,
+including both snapshot cases among the passes. Both the full adapter
+command and the stock contract target exited 101 at the missing
+Links.clipboard field in core-link/tests/fixtures/body.expr line 1.
+
+The 19 other integration targets passed 156, ignored two and failed
+four. The stock oracle passed ten and failed those same four with
+"lake build: No such file or directory (os error 2)". The failing
+names and diagnostics matched in both controls. The default driver
+therefore exits 1. Rung 3 remains unclaimed. The missing typed loans,
+external evaluation callbacks and style operations in NOTES.md would
+still keep mod.rs and builder.rs partial with a green integration run.
+
+The timed repository gate hit ETIMEDOUT twice. Its four components
+passed independently, covering seven budget categories, 22 cap cases,
+issue formatting and 2,305 references across 337 LLP documents with
+zero errors and zero unchecked.
