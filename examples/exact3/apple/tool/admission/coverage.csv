@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/admit.rs,976,src,untouched,0,,Interface mapped
+apple/tool/src/admit_tests.rs,701,test,untouched,0,,14 unit cases
+apple/tool/tests/scene_admission.rs,14,test,untouched,0,,Includes scene and safe area cases
+apple/tool/tests/scene_admission/cases.rs,1472,test,untouched,0,,2 host and 12 simulator cases
+apple/tool/tests/scene_admission/colour.rs,162,test,untouched,0,,2 simulator cases
+apple/tool/tests/scene_admission/safe_area.rs,882,test,untouched,0,,1 host and 5 simulator cases
