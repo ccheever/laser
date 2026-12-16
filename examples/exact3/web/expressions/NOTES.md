@@ -11,6 +11,11 @@ comes from types.lsrk. The reader and policy writer use web_lower_with,
 web_function_helper and web_call_can_refuse. The linked script adapter
 uses web_lower_definitions. The lead can use the same provider in K.
 
+The num peer added a new num_debug while edits still provides the old
+signature. This group keeps the complete num/text.lsrk for comparison
+and lists only its display helpers in order. The join checks the slice
+against that file. It ends just before the first ABI export.
+
 The accepted WebExprFrame, WebExprScope and WebExprFact definitions are
 imported unchanged in frames.lsrk. Dataset queries now import
 shared/plan_view.lsrk and active/walk.lsrk. Include active in a partial
@@ -26,9 +31,12 @@ view and walk. A binding value must be evaluated with the same refusals
 as lower_checked, returning an exact-plan value handle or a refusal.
 For layout, each surviving key needs its byte range after callbacks,
 branches and record projection, including a computed paint width.
-The literal text Length example now passes through the dedicated fold. Snapshot collection consumes those
-ranges against the same code pool. The current shared tables supply
-neither evaluated values nor those ranges. Expressions and lower must
+The literal text Length example now passes through the dedicated fold.
+K decodes native and ordinary constant maps, resolving duplicate keys
+before sorting. The Rust lowerer still builds ordinary entries and
+publishes the resulting paint rules. Snapshot collection consumes those
+ranges against the same code pool. The plan owner's Value encoding is published. The current web view
+still needs the results of lowering and their ranges. Expressions and lower must
 supply the evaluator and its fact producer. The host still obtains baked
 ordinals from the plan owner and the slot count from resource::slots,
 including cold-region overrides.
