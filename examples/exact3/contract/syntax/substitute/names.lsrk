@@ -1,0 +1,8 @@
+// UTF-8 has already been checked by the document owner. ASCII # can
+// only occur at a scalar boundary, including in the first position.
+@export_abi
+pub fn cs_su_shown(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<name.len:
+    if name[i]==35: return i
+  return name.len
