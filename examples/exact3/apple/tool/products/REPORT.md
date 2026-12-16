@@ -128,3 +128,13 @@ machine 168 times. The 24 output cases have differential coverage only.
 The provider trace contains no call to at_products_output. A complete
 passing run through the missing providers and device tests remains
 necessary for rung 3.
+
+## Vector format verification
+
+The first branch-wide whitespace check reported
+`oracle/paths.tsv:13: trailing whitespace.` The final tab separated an
+empty expected path. Moving the presence flag to the end retained that
+case and gave byte-identical generated tests. All seven survey hashes
+matched. The native replay and adapter controls passed again.
+A fresh Rust harvest matched all four tables. The branch-wide whitespace
+check then passed.

@@ -29,7 +29,7 @@ def lit(data):
 def paths(rows):
     tests = Path('oracle/paths.lsrk').read_text()
     for i, row in enumerate(rows):
-        name, names, path, present, result = row.split('\t')
+        name, names, path, result, present = row.split('\t')
         args = [lit(bytes.fromhex(x)) for x in (name,names,path,result)]
         tests += f"""
 pub fn test_at_products_directory_{i}() -> bool:

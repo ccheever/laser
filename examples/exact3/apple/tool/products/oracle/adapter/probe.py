@@ -58,7 +58,7 @@ def probe(work,tree):
     paths=Path('oracle/paths.tsv').read_text().splitlines()
     denied=0
     for line in paths:
-        app,names,private,present,want=line.split('\t')
+        app,names,private,want,present=line.split('\t')
         expected=bytes.fromhex(want)
         child=dict(env,EXACT_HOURLY_SHARED_PRODUCTS=os.fsdecode(bytes.fromhex(names)))
         if present=='1':

@@ -22,8 +22,8 @@ fn case(name: &str, names: &[u8], private: Option<&[u8]>) {
         hex(name.as_bytes()),
         hex(names),
         hex(private.unwrap_or_default()),
-        u8::from(private.is_some()),
-        hex(&answer)
+        hex(&answer),
+        u8::from(private.is_some())
     );
 }
 
