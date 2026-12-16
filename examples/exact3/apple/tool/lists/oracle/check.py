@@ -15,13 +15,9 @@ if sys.platform == 'darwin':
 def run(args, cwd=work, env=None):
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, env=env)
     if p.returncode:
-        print(p.stdout[-2000:], p.stderr[-3000:], flush=True)
+        print(p.stdout[:1600],p.stdout[-400:], p.stderr[-3000:], flush=True)
         raise SystemExit(p.returncode)
     return p.stdout + (p.stderr if args[0] == laser else '')
-
-def harvest():
-    from helpers import bootstrap
-    return bootstrap(rust,work,run)
 
 def case(kind, args):
     if kind == 'cadence':
@@ -33,46 +29,106 @@ def case(kind, args):
     from cases import render
     return '\n\t'.join(render(kind,args))
 
-def main():
-    source = '\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines())
-    (work/'lists.lsrk').write_text(source)
-    if mode == ['bench']:
-        from bench import measure
-        run([laser,'build','lists.lsrk','--lean','--release','--static-lib','liblists.a','--emit-abi','abi'],env=native)
-        return measure(work,run)
-    vectors = Path('oracle/vectors.jsonl')
-    if mode == ['device']:
-        from device import verify
-        raw=harvest()
-        Path('oracle/device.jsonl').write_text(''.join(line for line in raw.splitlines(True) if json.loads(line)[0] in ['tree','event']))
-        return verify(work,run,laser,native)
-    if mode != ['replay']:
-        raw = harvest()
-        if mode == ['harvest']: vectors.write_text(raw)
-        if raw != vectors.read_text(): raise ValueError('changed Rust answers')
-    rows = list(map(json.loads, vectors.read_text().splitlines()))
-    tests = ''.join(f'\npub fn test_at_lists_{kind}_{i}() -> bool:\n\tfacets fuel\n\t{case(kind,args)}\n'
-                    for i,(kind,*args) in enumerate(rows))
-    (work/'tests.lsrk').write_text(source + tests)
-    cmd = [laser, 'test', 'tests.lsrk', '--json']
-    result = json.loads(run(cmd, env=native))
-    assert result['ok'] and result['passed']==len(rows)>0 and not result['failed']
+def build(args):
+    log=run([laser,'build',*args],env=native)
+    summary=re.search(r'(\d+)/(\d+) CheckIr sites approved',log) or re.search(r'LEAN (\d+)/(\d+)',log)
+    if not summary: raise ValueError(log[:500])
+    approved,total=map(int,summary.groups())
+    print(args[0],approved,total-approved,'approved and residual',flush=True)
+    return dict(command=['laser','build',*args],approved=approved,residual=total-approved)
+
+def replay(source,rows,extra=''):
+    tests=''.join(f'\npub fn test_at_lists_{kind}_{i}() -> bool:\n\tfacets fuel\n\t{case(kind,args)}\n'
+                  for i,(kind,*args) in enumerate(rows))+extra
+    (work/'tests.lsrk').write_text(source+tests)
+    command=[laser,'test','tests.lsrk','--json','--pilot-fuel','200000000']
+    result=json.loads(run(command,env=native))
+    assert result['ok'] and result['passed']==tests.count('pub fn test_')>0 and not result['failed']
     assert [(e['path'],e['status']) for e in result['entries']]==[('tests.lsrk','complete')]
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
-    print(result['passed'], result['arms'], flush=True)
-    if mode == ['replay']: return
-    build = [laser,'build','lists.lsrk','--lean','--release','--static-lib','liblists.a','--emit-abi','abi']
-    log = run(build,env=native)
-    print(log[:300])
-    a,n = map(int,re.search(r'(?:LEAN )?(\d+)/(\d+)',log).groups())
-    version = run([laser,'--version']).strip()
-    data = dict(host=platform.platform(),compiler=re.search('git=(\\w+)',version)[1],
-                laser=version,exact3=os.environ['EXACT3_PIN'],rustc=run(['rustc','--version'],rust).strip(),
-                rung1=dict(command=['laser',*build[1:]],approved=a,residual=n-a),
-                rung2=dict(oracle='rustc --edition=2021 observations.rs with Cargo serde_json and run observations',
-                           command=['laser',*cmd[1:]],passed=result['passed'],arms=result['arms'],claimed=False),
-                rung3=dict(claimed=False))
-    Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+    print(result['passed'],result['arms'],flush=True)
+    data=dict(command=['laser',*command[1:]],passed=result['passed'],arms=result['arms'])
+    if mode==['replay']: return data
+    portable=tests.replace('pub fn test_', '@export_abi\npub fn test_')
+    (work/'portable.lsrk').write_text(source+portable)
+    wasm=build(['portable.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm'])
+    raw=run(['node',str(root/'oracle/wasm.js'),str(result['passed'])])
+    print(raw.strip(),flush=True)
+    data['wasm']=dict(build=wasm,command='node oracle/wasm.js <count>',passed=int(raw.split()[0]))
+    return data
 
-if __name__ == '__main__':
+def main():
+    import hashlib
+    from collections import Counter
+    import integration,device,seeds,patches,generate
+    from adapter import compile as compile_adapter
+    action=mode[0] if mode else 'all'
+    assert action in ('build','replay','bench','core','all','integration','harvest','device','survey','faults','reference')
+    source='\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines())
+    (work/'lists.lsrk').write_text(source)
+    vectors=Path('oracle/vectors.jsonl')
+    extra=''.join(f.read_text() for f in sorted(Path('oracle').glob('*_misuse.lsrk')))
+    rows=list(map(json.loads,vectors.read_text().splitlines()))
+    if action=='survey':
+        print(run([sys.executable,'-B','oracle/survey.py'],root))
+        return
+    if action=='replay': return replay(source,rows,extra)
+    if action=='device': return device.verify(work,run,laser,native)
+    if action=='faults': return seeds.verify(source,rows,case,build,run,work,root)
+    if action=='integration':
+        tree,env=integration.setup(rust,work)
+        result=integration.linked(rust,work,tree,env,laser,native,run)
+        assert result['observed'] and result['parity']
+        return
+    archive=build(['lists.lsrk','--lean','--release','--static-lib','liblists.a','--emit-abi','abi'])
+    if action=='build': return
+    if action=='bench':
+        from bench import measure
+        return measure(work,run)
+    version=run([laser,'--version']).strip()
+    data=dict(host=platform.platform(),compiler=re.search(r'git=(\w+)',version)[1],
+              laser=version,exact3=os.environ['EXACT3_PIN'],rustc=run(['rustc','--version'],rust).strip(),
+              sha256=hashlib.sha256(source.encode()).hexdigest(),rung1=archive,rung3=dict(claimed=False))
+    if action in ('all','harvest','reference'):
+        tree,env=integration.setup(rust,work)
+        output,cmd=integration.cargo_reference(rust,tree,env,run)
+        for path,is_device in [(vectors,False),(Path('oracle/device.jsonl'),True)]:
+            raw=''.join(line for line in output.splitlines(True) if (json.loads(line)[0] in ('tree','event'))==is_device)
+            if action=='harvest': path.write_text(raw)
+            if raw!=path.read_text():
+                (work/path.name).write_text(raw)
+                raise ValueError('changed Rust answers in '+str(path))
+        data['oracle']=dict(command=cmd,rustflags=integration.FLAGS,rows=len(output.splitlines()))
+        print(data['oracle'],flush=True)
+        if action=='reference': return
+        rows=list(map(json.loads,vectors.read_text().splitlines()))
+    result=replay(source,rows,extra)
+    result.update(claimed=False,vectors=Counter(r[0] for r in rows),misuse=extra.count('pub fn test_'))
+    result['faults']=seeds.verify(source,rows,case,build,run,work,root)
+    data['rung2']=result
+    if action=='core':
+        (work/'core.json').write_text(json.dumps(data,indent=2)+'\n')
+        return
+    result['generated']=generate.check(rust,work,run)
+    result['patches']=patches.check(rust,work,run,laser,native)
+    result['devices']=device.verify(work,run,laser,native)
+    report=run([sys.executable,'-B','oracle/survey.py'],root)
+    result['kmutate']=dict(command='./check.sh survey',refused=int(report.splitlines()[-1]))
+    Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+    if action=='all':
+        captures,command=integration.engine_capture(tree,env,run)
+        trace=Path('oracle/engine.jsonl')
+        observed=''.join(json.dumps(x,ensure_ascii=False)+'\n' for x in captures)
+        if not trace.is_file(): trace.write_text(observed)
+        if observed!=trace.read_text(): raise ValueError('changed engine capture')
+        result['engine']=dict(command=command,calls=len(captures),check=replay(Path('engine.lsrk').read_text(),captures))
+        Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+        data['compile_only']=compile_adapter.check(work,tree,env,integration.CARGO)
+        Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+        linked=integration.linked(rust,work,tree,env,laser,native,run)
+        data['rung3']=linked
+        Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+        assert linked['observed'] and linked['parity']
+
+if __name__=='__main__':
     main()

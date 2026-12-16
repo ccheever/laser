@@ -56,3 +56,46 @@ strings. Several forbidden names contain RefreshHost, so ordinal one
 wins even if a different symbol occurs earlier in the dump. Width is
 compared only on finite nonnegative sizing samples. These are private
 test predicates. They implement no Swift or engine runtime.
+
+## Checkpoints, events and seed edits
+
+[observed] Six checkpoint names yield 18 cleanup names and 42 event
+observations. The devices group's at_simulator_tree and at_events_next
+pass all 60 on three native arms. Inputs include unrelated lines before
+timeout, missing messages, bad app JSON, positive and negative PID,
+refusal and system alert. These are channel inputs, not device output.
+Device tests join the landed order, unchanged shared types and seven
+byte-identical base 007 dependencies. UTF-8 output comparisons in
+probes.lsrk are on bytes from Rust str. The patch writer uses borrowed
+source, nonempty anchor and replacement bytes. It computes size before
+publishing and refuses a short destination without touching its old bytes.
+Three refresh and three fold edits match the reference files.
+
+[observed] The pinned nested_paging/app.contract contains a colon after
+both the wrapper and the else arm. The exact direct_list helper rejects
+the transformed template before a product is built. The harness uses a
+fixed loopback address string and opens no socket. The refusal is retained
+in oracle/sources.json. No assertion or authored file was changed.
+
+## Mutation and target results
+
+[observed] The first survey missed an odd position count, a width tie
+and the last P9 name. Added malformed frame inputs and f32 zero ties
+to both builds. The negative-zero decision follows a runtime Rust sample.
+Removed the shadowed symbol 7 and 10 comparisons. I also removed 9 by
+mistake and restored it after test_at_lists_symbol_289 failed on every
+arm (447 passed, 1 failed). The first hand seed changed the cadence
+length guard to equality. The empty input trapped before producing a
+verdict. The replacement moves the threshold one slot and causes a
+wrong result without trapping. All 14 targeted verdict mutations now
+fail on a recorded comparison. The three-fault sample in each of seven
+files rejected all 21 mutations. This is not an exhaustive survey.
+
+[observed] The 449 core checks passed three-arm and Wasm execution.
+The native library has 136 approved and 61 residual sites. Snapshot
+cases add eight source observations, including the two missing anchors,
+and repeat the same one patch refusal check. The deterministic generator
+with seed 1245 checked one million inputs each against six byte consumers.
+Rust constructed the UTF-8 inputs and recomputed the expected results.
+These checks do not establish JSON parsing, simulator ownership or
+complete build behavior.

@@ -5,8 +5,8 @@ apple/tool/tests/list/measurement.rs,530,test,partial,1,measurements.lsrk probes
 apple/tool/tests/list/row_recycle.rs,879,test,partial,1,recycle.lsrk,Request totals and ordered differences. Live resets pending.
 apple/tool/tests/list/scroll_generation.rs,94,test,partial,1,probes.lsrk,XCTest output filtering only. No dialog launch.
 apple/tool/tests/list/window_work.rs,169,test,partial,1,recycle.lsrk,Parenting limits and first non-row. No live window.
-apple/tool/tests/nested_paging.rs,433,test,partial,1,paging.lsrk,Walk qualification on recorded inputs. No live requests.
+apple/tool/tests/nested_paging.rs,433,test,partial,1,paging.lsrk patch.lsrk,Missing direct-list anchors and walk qualification on recorded inputs. No live requests.
 apple/tool/tests/nested_paging/engine.rs,100,test,partial,1,engine.lsrk,Measure width and chrome comparison only. Live engine pending.
 apple/tool/tests/nested_paging/placements.rs,62,test,partial,1,paging.lsrk,Four placements on simulated observations only.
-apple/tool/tests/pull_to_refresh.rs,883,test,partial,1,probes.lsrk,Forbidden symbols and expected control and seed outputs. No runtime.
-apple/tool/tests/s1_fold_host.rs,1495,test,partial,1,probes.lsrk,Probe exit and message pairs. No live fold simulator.
+apple/tool/tests/pull_to_refresh.rs,883,test,partial,1,probes.lsrk patch.lsrk,Seed edits and forbidden symbols and expected control and seed outputs. No runtime.
+apple/tool/tests/s1_fold_host.rs,1495,test,partial,1,probes.lsrk patch.lsrk,Seed edits and probe exit and message pairs. No live fold simulator.

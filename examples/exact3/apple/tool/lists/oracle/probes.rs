@@ -35,10 +35,11 @@ fn probes() {
             }
         }
     }
+    let neg=Measure.measure("A",0.,-0.).width.to_bits()!=0;
     for text in ["","A","B","Records: 2","Loading records","❄"] {
-        for (size,width) in [(17.,402.),(16.,8.),(13.5,22.)] {
+        for (size,width) in [(17.,402.),(16.,8.),(13.5,22.),(-0.,0.),(0.,-0.),(-0.,-0.)] {
             let measured=Measure.measure(text,size,width);
-            println!("{}",json!(["width",text,size.to_bits(),width.to_bits(),measured.width.to_bits()]));
+            println!("{}",json!(["width",text,size.to_bits(),width.to_bits(),neg,measured.width.to_bits()]));
         }
     }
     for (a,b) in [(0,0),(0,7),(7,0),(7,7),(u32::MAX,u32::MAX),(0,u32::MAX)] {

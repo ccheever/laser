@@ -58,6 +58,6 @@ def probe(kind, a):
         text=lit(''.join(a[3]))
         return body+[f'return at_lists_wake(seed: {a[0]}, armed: {b(a[1])}, stalled: {b(a[2])}, text: {text}, bounds: {v})=={b(a[4])}']
     if kind=='width':
-        return [f'return at_lists_width(n: {len(a[0].encode())}, size: {a[1]}, bound: {a[2]})=={a[3]}']
+        return [f'return at_lists_width(n: {len(a[0].encode())}, size: {a[1]}, bound: {a[2]}, negative_zero: {b(a[3])})=={a[4]}']
     if kind=='chrome': return [f'return at_lists_chrome(retained: {a[0]}, rebuilt: {a[1]})=={b(a[2])}']
     raise ValueError(kind)

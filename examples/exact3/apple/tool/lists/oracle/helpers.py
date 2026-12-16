@@ -1,5 +1,5 @@
 """Extract unmodified, file-private fixture functions in scratch."""
-import re, os
+import re
 from pathlib import Path
 
 def helpers(rust):
@@ -11,7 +11,7 @@ def helpers(rust):
         start = src.index('fn '+key+'(')
         return src[start:src.index('\n}',start)+2]+'\n'
     src = '''use serde_json::{json,Value};
-type Result<T> = std::result::Result<T,String>;
+use exact_apple_tool::Result;
 '''
     src += function('list/flick','check_flick_cadence')
     paging=source('nested_paging')
@@ -36,12 +36,3 @@ type Result<T> = std::result::Result<T,String>;
         if args.len()>1 && args[1]=="--child" {print!("{}",args[2]);std::process::exit(args[3].parse().unwrap());}
         cadence();paging();metrics();recycle();probes();devices();
     }'''
-
-def bootstrap(rust,work,run):
-    lib=Path(os.environ['CARGO_TARGET_DIR'])/'debug'
-    dep=next(lib.rglob('libserde_json-*.rlib'))
-    dirs=sorted(set(p.parent for p in lib.rglob('*.rlib')))
-    (work/'observations.rs').write_text(helpers(rust))
-    run(['rustc','--edition=2021','observations.rs','--extern',f'serde_json={dep}',
-         *[f'-Ldependency={p}' for p in dirs]])
-    return ''.join(s+'\n' for s in run(['./observations']).splitlines() if s.startswith('["'))

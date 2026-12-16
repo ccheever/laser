@@ -1,9 +1,10 @@
 // Measure receives UTF-8 byte length. Use f32 at both multiply sites.
 @export_abi
-pub fn at_lists_width(n, size, bound: u32) -> u32:
+pub fn at_lists_width(n, size, bound: u32, negative_zero: bool) -> u32:
 	let len_f=f64_to_f32(i64_to_f64(as_i64(n)))
 	let w=len_f*f32_from_bits(size)*f32_from_bits(0x3f000000)
 	let limit=f32_from_bits(bound)
+	if negative_zero and bound==0x80000000 and w==f32_from_bits(0): return bound
 	if limit<w or w!=w: return bound
 	return f32_to_bits(w)
 

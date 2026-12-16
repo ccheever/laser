@@ -44,7 +44,8 @@ pub fn at_lists_wake(seed: u32, armed, stalled: bool, text: Slice[u8], bounds: S
 	return matched
 
 // First forbidden symbol in declaration order, even when the object
-// lists a later symbol first.
+// lists a later symbol first. The names at 7 and 10 both contain
+// RefreshHost and are therefore reported at 1.
 @export_abi
 pub fn at_lists_symbol(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -54,10 +55,8 @@ pub fn at_lists_symbol(s: Slice[u8]) -> u32:
 	if at_lists_has(s:, needle: b"refreshFaceHook"): return 4
 	if at_lists_has(s:, needle: b"flushPendingBeginRefreshingHook"): return 5
 	if at_lists_has(s:, needle: b"beginRefreshPostedTurnHook"): return 6
-	if at_lists_has(s:, needle: b"reconcileRefreshHost"): return 7
 	if at_lists_has(s:, needle: b"retireRefreshHook"): return 8
 	if at_lists_has(s:, needle: b"resetRecycledRefreshHook"): return 9
-	if at_lists_has(s:, needle: b"closeRefreshHost"): return 10
 	return 0
 
 // Refresh control, no post, no teardown, no dedup, fold control,
