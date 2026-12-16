@@ -21,9 +21,9 @@ use original::active;
     (tmp/'generator.rs').write_text(code)
     libs=json.loads((tmp/'oracle-libs.json').read_text())
     run("rustc","--edition=2021","-O",tmp/'generator.rs',*libs,"-L",tmp,"-lstatic=webmodules","-o",tmp/'generator')
-    from guards import message_probe
+    from guards import message_probe, publication_probe
     message_probe(run,tmp,libs)
-    rows=[]
+    rows=publication_probe(run,tmp,libs)
     for line in run(tmp/'generator').splitlines():
         print(line,flush=True)
         rows.append(json.loads(line))

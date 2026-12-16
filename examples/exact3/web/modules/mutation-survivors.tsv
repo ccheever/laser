@@ -2,3 +2,4 @@ file	line	was	became	reason
 common.lsrk	36	false	true	The value is widened from u32 to u64. It never sets bit 63 so signed and unsigned decimal conversions have identical bytes and capacity checks.
 common.lsrk	37	<	<=	base_digits writes at least one digit or returns a negative status. Zero is unreachable.
 common.lsrk	44	<	<=	base_quote writes at least the two enclosing quotes or returns a negative status. Zero is unreachable.
+publication.lsrk	60	>=	>	A successful local insertion always stores at least one file, with eight framing bytes plus its path and body. Zero cannot be returned. All negative statuses skip writing the URL length.

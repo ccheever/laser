@@ -65,3 +65,39 @@ def message_probe(run, work, libs):
     report=dict(cases=count,refused=refused)
     print('message adapter',report,flush=True)
     Path('oracle/skip-message.json').write_text(json.dumps(report,indent=2)+'\n')
+
+def publication_probe(run,work,libs,count=1_000_000):
+    """Use ordinary bindings for generated comparisons, then disable or replace one root."""
+    import json
+    roots=['web_modules_publish','web_world_files','web_modules_local_files',
+           'web_world_bundle_files','web_preview_files']
+    def build(name,bindings):
+        exe=work/name
+        run('rustc','--edition=2021','-O','oracle/publication_probe.rs',*libs,
+            '-L',work,'-lstatic=webmodules','-o',exe,env=dict(os.environ,BINDINGS=str(bindings)))
+        return exe
+    exe=build('publication-cases',work/'webmodules.rs')
+    assert int(run(exe,str(count)))==count
+    raw=instrument(work).read_text()
+    for name in roots:
+        prefix='if std::env::var("MODULES_SKIP").as_deref()==Ok("'+name+'")'
+        assert raw.count(prefix)==1
+        raw=raw.replace(prefix,prefix.replace('MODULES_SKIP','MODULES_REPLACE')+' { return Ok(0) }\n    '+prefix)
+    path=work/'publication-faults.rs'
+    path.write_text(raw)
+    exe=build('publication-controls',path)
+    assert int(run(exe,'16'))==16
+    refused={}
+    for variable in ['MODULES_SKIP','MODULES_REPLACE']:
+        refused[variable]=[]
+        for name in roots:
+            reply=subprocess.run([exe,'16'],env=dict(os.environ,**{variable:name}),capture_output=True,text=True)
+            indicator='424242' if variable=='MODULES_SKIP' else 'assertion'
+            assert reply.returncode and indicator in reply.stderr, (name,reply.stderr)
+            refused[variable].append(name)
+    report=dict(compiler_pin=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],
+                seed=1241,cases_per_root=count,refused=refused)
+    print('publication',report,flush=True)
+    if count==1_000_000:
+        Path('oracle/publication-results.json').write_text(json.dumps(report,indent=2)+'\n')
+    return [dict(entry=name,cases=count,different=0,seed=1241) for name in roots]

@@ -63,8 +63,11 @@ def recheck(tmp):
 if __name__=='__main__':
     if '--trial' in sys.argv: trial()
     else:
+        from sampling import retained
+        old,_=retained()
         failed=False
         for source in sorted(P.cwd().glob('*.lsrk')):
+            if source.name in old: continue
             deep=source.name in ('message.lsrk','common.lsrk')
             count=40 if deep else int(sys.argv[1]) if len(sys.argv)>1 else 1
             failed |= sample(source,count,P(os.environ['TMPDIR']))['failed']

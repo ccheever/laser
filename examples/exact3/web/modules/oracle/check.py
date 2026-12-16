@@ -114,6 +114,12 @@ def main():
         samples=run(tmp/'bench')
         print(samples)
         P('baseline.csv').write_text(samples)
+        bench.write_text(P('oracle/bench.rs').read_text().split('fn main()')[0]+P('oracle/publication_bench.rs').read_text())
+        run('rustc','--edition=2021','-O',bench,'-L',tmp,'-lstatic=webmodules','-o',tmp/'publication-bench',
+            env=dict(env, BINDINGS=str(tmp/'webmodules.rs'), ADAPTER=str(P('oracle/adapter/lib.rs').absolute())))
+        samples=run(tmp/'publication-bench')
+        print(samples)
+        P('publication-baseline.csv').write_text(samples)
         return
     tests='\n'.join([*replay(),*vectors.replay(),P('oracle/private.lsrk').read_text()])
     path=tmp/'replay.lsrk'
@@ -149,7 +155,7 @@ def main():
     from integration import integrate
     pool=ThreadPoolExecutor(max_workers=2)
     if mode in ('isolated','check'):
-        cmd=['python3','-B','oracle/mutate.py','1']
+        cmd=['python3','-B','oracle/mutate.py','16']
         stats['commands'].append(shlex.join(cmd))
         mutations=pool.submit(subprocess.run,cmd)
     if mode=='check':
