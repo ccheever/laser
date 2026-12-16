@@ -96,5 +96,31 @@ fn main() {
         );
         checked += 1;
     }
-    println!("{checked} {rewritten} {invalid} {}",floats());
+    println!("{checked} {rewritten} {invalid} {} {}",floats(),diagnostics());
+}
+
+// Exercise Debug escaping over the entire Rust scalar domain, including
+// combining marks after an ordinary letter and unprintable code points.
+fn diagnostics() -> usize {
+    let mut buf = [0; 256];
+    for &v in exact_engine_api::Verdict::ALL {
+        let n=k::ao_diagnostic(14,v as u64,b"",b"",&mut buf).unwrap();
+        assert_eq!(&buf[..n as usize],format!("{v:?}").as_bytes());
+    }
+    use exact_location::Reason::*;
+    let reasons=[Table,Syntax,Escape,Utf8,UnknownRoute,UnknownParameter,Duplicate,Missing,Type,Placement,Limit];
+    let mut checked=0;
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let error=exact_engine_api::Refusal {
+            reason: reasons[checked % reasons.len()],
+            detail: format!("{c}x{c}"),
+            fix: "fix\n'\\\"\0",
+        };
+        let want=format!("{error:?}");
+        let n=k::ao_diagnostic(15,error.reason as u64,error.detail.as_bytes(),
+                              error.fix.as_bytes(),&mut buf).unwrap();
+        assert_eq!(&buf[..n as usize],want.as_bytes(),"U+{:04X}",c as u32);
+        checked+=1;
+    }
+    checked
 }

@@ -45,6 +45,8 @@ def focused(which,source,replay,test):
                 if line.startswith('from '): continue
                 n=len(line)-len(line.lstrip(' '))
                 src+='\t'*(n//2)+line[n:]+'\n'
+        import providers
+        src+=providers.take('store/collection-api/messages','CA_UNICODE ca_escape_debug')+'\n'
         src+=Path('diagnostic.lsrk').read_text()
         test(src+replay([r for r in rows if r.startswith('diagnostic ')],False)+Path('oracle/diagnostic.lsrk').read_text())
     elif which=='attempt':

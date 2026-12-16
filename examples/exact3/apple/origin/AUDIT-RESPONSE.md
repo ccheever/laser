@@ -37,9 +37,13 @@ are local observations on a busy machine. No Linux timing is inferred.
 
 ## F2. Generate the mutation table during the check
 
-The default gate and `./check.sh mutate` call [mutate.sh](oracle/mutate.sh).
-The previous sweep is never read as evidence. Each invocation starts with
-fresh output paths. kmutate copies the crate separately for each fault and
+Update 7 changed the replay rule after this audit. The default gate and
+`./check.sh mutate` now [hash each focused input](oracle/mutations.py) and
+compare the recorded TSV rows with their [hashes and pins](mutation-pins.json).
+They run [mutate.sh](oracle/mutate.sh) only for changed inputs. The original
+audit response below describes the full sweep on 9d7587d8.
+
+Each fresh sweep starts with empty output paths. kmutate copies the crate separately for each fault and
 requires an unmodified baseline for each of the eleven implementation
 files. The seed is 1 with up to 40 changes per file and two workers.
 The generated owner runs natively. The other copies join the relevant

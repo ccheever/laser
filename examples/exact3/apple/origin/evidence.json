@@ -359,12 +359,27 @@
       "exit": 101
     },
     {
+      "command": "$TMPDIR/negative checkpoint",
+      "rung": 0,
+      "exit": 101
+    },
+    {
       "command": "$TMPDIR/negative count",
       "rung": 0,
       "exit": 101
     },
     {
+      "command": "$TMPDIR/negative error_size",
+      "rung": 0,
+      "exit": 101
+    },
+    {
       "command": "$TMPDIR/negative held",
+      "rung": 0,
+      "exit": 101
+    },
+    {
+      "command": "$TMPDIR/negative note",
       "rung": 0,
       "exit": 101
     },
@@ -375,6 +390,11 @@
     },
     {
       "command": "$TMPDIR/negative push",
+      "rung": 0,
+      "exit": 101
+    },
+    {
+      "command": "$TMPDIR/negative read_error",
       "rung": 0,
       "exit": 101
     },
@@ -566,13 +586,13 @@
   ],
   "joined": {
     "owner": {
-      "declarations": 6,
+      "declarations": 8,
       "max_numeric_locals_bytes": 0,
       "signed_slices": 0,
       "dynamic_eq_at": 0
     },
     "lib": {
-      "declarations": 164,
+      "declarations": 173,
       "max_numeric_locals_bytes": 1920,
       "signed_slices": 0,
       "dynamic_eq_at": 0
@@ -584,19 +604,19 @@
       "dynamic_eq_at": 0
     },
     "suite": {
-      "declarations": 413,
+      "declarations": 425,
       "max_numeric_locals_bytes": 4224,
       "signed_slices": 0,
-      "dynamic_eq_at": 0
+      "dynamic_eq_at": 1
     }
   },
   "queue_lean": {
-    "approved": 10,
-    "residual": 20
+    "approved": 20,
+    "residual": 24
   },
   "lean": {
-    "approved": 486,
-    "residual": 293
+    "approved": 553,
+    "residual": 311
   },
   "provider_lean": {
     "approved": 211,
@@ -630,17 +650,20 @@
     "scheme": 16,
     "scroll": 3
   },
-  "tests": 249,
+  "test_report_version": 2,
+  "tests": 252,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 249,
+  "wasm": 252,
   "generated": {
     "per_entry": 1000000,
     "rewritten": 472406,
-    "invalid_utf8": 520270
+    "invalid_utf8": 520270,
+    "float_triples": 6840,
+    "debug_scalars": 1112064
   },
   "skipped_entries_refused": {
     "ao": [
@@ -698,10 +721,14 @@
       "base",
       "calibrate",
       "cancel",
+      "checkpoint",
       "count",
+      "error_size",
       "held",
+      "note",
       "pop",
       "push",
+      "read_error",
       "size"
     ]
   },
@@ -1043,6 +1070,26 @@
       "result": "consumer rejected",
       "exit": 86
     },
+    "queue_note": {
+      "case": "presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "queue_checkpoint": {
+      "case": "presentation::timer_tests::a_refused_press_keeps_the_text_posted_behind_it",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "queue_error_size": {
+      "case": "presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "queue_read_error": {
+      "case": "presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open",
+      "result": "consumer rejected",
+      "exit": 86
+    },
     "queue_base": {
       "case": "presentation::ao_samples_deadline",
       "result": "observation changed",
@@ -1160,7 +1207,10 @@
       "queue_base",
       "queue_calibrate",
       "queue_count",
-      "queue_push"
+      "queue_error_size",
+      "queue_note",
+      "queue_push",
+      "queue_read_error"
     ]
   },
   "original_test_bindings": [
@@ -1207,10 +1257,14 @@
     "queue_base",
     "queue_calibrate",
     "queue_cancel",
+    "queue_checkpoint",
     "queue_count",
+    "queue_error_size",
     "queue_held",
+    "queue_note",
     "queue_pop",
     "queue_push",
+    "queue_read_error",
     "queue_size"
   ],
   "coverage": {
@@ -1221,9 +1275,9 @@
     "4": 0
   },
   "kmutate": {
-    "seeded": 403,
-    "refused": 401,
-    "equivalent": 2,
+    "seeded": 432,
+    "refused": 431,
+    "equivalent": 1,
     "files": [
       "attempt.lsrk",
       "begin.lsrk",
@@ -1238,7 +1292,19 @@
       "queue.lsrk"
     ],
     "command": "oracle/mutate.sh",
-    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "reused": true
+    "pins": {
+      "attempt.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "begin.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "clock.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "collection.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "diagnostic.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "directory.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "lib.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "location.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "owner.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "presentation.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "queue.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+    },
+    "reswept": []
   }
 }

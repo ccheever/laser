@@ -75,7 +75,12 @@ isolation of a second owner and tests destruction and reuse. The portable
 helper also runs with a one-byte row budget. A late refusal saves the
 first error and does not cancel the tail. The Rust adapter continues
 to allocate transient Vec and String carriers on both sides of the
-queue, copy event bytes and render provider names for K message assembly. That is extra traffic.
+queue and copy event bytes. K now renders every verdict and the Debug
+form of a location refusal. The escape lookup comes from store/collection-api
+and the generated driver compares each scalar with Rust in two positions.
+Clock and first-error saves are offsets into a third K arena. This avoids
+a copy on each save. Publication still allocates a Rust buffer and copies
+the bytes. Test-only observations add a copy after each checkpoint.
 The native owner and the portable helper use the same push/pop bodies.
 No timing comparison establishes a queue win.
 
@@ -95,7 +100,7 @@ fixtures and host load preclude a shipping performance claim.
 [observed] The driver joins complete declarations from byte-checked
 [providers](vendor) in a fixed order. It normalizes indentation in the
 joined stream. The standalone build reads no Exact3 Rust source. Snapshot
-006 supplies fields, number and text. Engine API supplies scroll records,
+007 supplies fields, number and text. Engine API supplies scroll records,
 verdict tags and location formatting over the location parser. Apple
 session supplies link actions, scanning and diagnostics. Origin supplies
 clock bits, origin-state validates the boot range and file-host supplies

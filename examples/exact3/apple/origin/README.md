@@ -21,7 +21,7 @@ new session. An unexpected trap discards unpublished work.
 | exact_origin_view_open, open_wall, open_clocked, open_monotonic | read, scheme, open, bracket, boot, local, zone, wall, live, offset, time, lend, diagnostic | K chooses samples and validates launch. System lends local time and elapsed readings |
 | exact_origin_view_live_clock, deadline, wake | base, elapsed, deadline, leeway, due, route | AoQueue keeps a shared zero and absolute wake cutoff |
 | exact_origin_view_press, text, scrolled, run, field_edit_queued | AoQueue, route, drain, arrive, held | Session queues arrivals, advances clock before each and retains first refusal |
-| exact_origin_view_resize, take, acknowledge, refuse, error, free | session, view, accept, verdict, diagnostic | Engine owns revisions until take. Session owns error bytes until next read, host frees transferred revision |
+| exact_origin_view_resize, take, acknowledge, refuse, error, free | session, view, accept, verdict, diagnostic | Engine owns revisions until take. K owns pending and saved errors. Rust lends published bytes and transfers the revision |
 | exact_origin_view_take_haptics, identifiers, scroll_quiet, scroll_interactive, take_renewed | session | Host lends callback and cursor. The two no-op callbacks stay in Rust |
 | exact_origin_view_native, native_decision, acknowledge_dialogs, set_presented_dialogs, image_sizes | native, dialog, images, image | K checks tags and source bounds and filters dialog actions. Rust retains decision output and presented nodes |
 | exact_origin_probe_attempt, live, keep, finish, hold_open, hold_covering_reads, hold_edit, open_main, store_on_edit | Rust fixture | Mutexes, notifications, measured stores and callbacks stay with the test host |
@@ -50,12 +50,13 @@ compare by bit pattern, including negative zero.
 - `./check.sh bench` prints raw paired boot and timer samples.
 - `./check.sh replay` runs the committed vectors on all three Laser test
   arms without Cargo. `./check.sh seeds` runs the direct fault controls.
-- `./check.sh mutate` runs the same live sweep as the full check. Have
-  kmutate and Node on PATH. Two workers run isolated copies. Each uses
-  focused Lean-checked Wasm with the committed inputs or, for the queue
-  owner, the native owner driver. No prior results file is needed.
-  The command replaces mutation-sweep.tsv after validating the fresh
-  results. The full check writes evidence.json only after this succeeds.
+- `./check.sh mutate` and the full check compare each implementation
+  and its focused test input with [the recorded hashes](mutation-pins.json).
+  They verify all saved result rows and run kmutate on changed inputs only.
+  Unchanged rows retain the compiler pin that produced them. Have kmutate
+  and Node on PATH. Two workers run isolated copies with focused Lean-checked
+  Wasm or, for the owner, the native owner driver. A failed sweep leaves
+  the committed results intact.
 
 ### Reproducing the integration counts first
 
@@ -93,7 +94,12 @@ last pop clear both arenas. A failed allocation returns false. The test
 adapter treats failure as fatal at the infallible Rust push_back boundary.
 Only fixed-width tags, numbers and borrowed slices cross into K.
 Rust still owns the launching and engine objects, deadlines, platform
-closure lifetimes, final error storage and revision transfer. Optional
+closure lifetimes, the published C buffer and revision transfer.
+The native owner imports AoArrival from types.lsrk and stores pending
+errors in a third byte arena. Two marks preserve a failed clock turn
+and the first failed arrival while later events run. The unmodified timer
+fixture takes a private String directly, so test builds expose a copy
+read from K. The public error entry always consumes the K bytes. Optional
 entry tests on a host do not exercise a UIKit application.
 
 Four files have complete K request logic at rung 2. The attempt frame
