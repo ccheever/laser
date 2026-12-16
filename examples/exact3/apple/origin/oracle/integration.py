@@ -4,18 +4,22 @@ from pathlib import Path
 
 def trace(work,out):
     # Instrument the generated host binding after it has checked K's status.
+    sites=controls.clock_sites((out/'src/clock.rs').read_text())
     binding=work/'abi/ao.rs'
     observed=work/'observed.rs'
     lines=[]
     for line in binding.read_text().splitlines():
         if line.startswith('pub fn '):
             symbol=line.split('(')[0].split()[-1]
+            if symbol in ('ao_live','ao_open','ao_offset'):
+                lines.append('#[track_caller]')
         lines.append(line)
         if line.startswith('pub fn ao_boot('):
             lines.append('#[cfg(test)] if std::env::var_os("AO_SKIP_BOOT").is_some() { return Ok(0) }')
         if 'LaserError::from_status(st)?;' in line:
             lines.append(f'#[cfg(test)] crate::observed("{symbol}");')
             lines.append(controls.inject(symbol))
+            lines.extend(controls.site_injections(symbol,sites))
     observed.write_text('\n'.join(lines)+'\n')
     original=work/'qabi/queue.rs'
     traced=work/'observed_queue.rs'
@@ -117,13 +121,15 @@ def run_matrix(tree, work, run, overlay, report, compact=False):
     required=set("""ao_accept ao_arrive ao_base ao_bind ao_boot ao_bracket ao_collection
         ao_deadline ao_directory ao_directory_result ao_drain ao_due ao_elapsed
         ao_entry ao_leeway ao_lend ao_live ao_offset ao_open ao_partition ao_read
-        ao_register ao_check_links ao_route ao_scheme ao_session ao_start ao_style ao_time ao_view
+        ao_register ao_scan ao_check_links ao_route ao_scheme ao_session ao_start ao_style ao_time ao_view
         ao_wall ao_zone ea_location_of queue_base queue_calibrate queue_count queue_pop
         queue_push queue_size""".split())
     observed={symbol for row in cases for symbol in row.split('\t')[2].split()}
     assert required<=observed,required-observed
     active=observed|set(report['probe_bindings'])|set(report['native_probe']['bindings'])
     assert active<=set(report['answer_controls']),active-set(report['answer_controls'])
+    report['clock_sites']=sorted(set(report['answer_controls']) & set(controls.SITES))
+    assert set(report['clock_sites'])==set(controls.SITES)
     report['original_test_bindings']=sorted(observed)
     cases_path=work/'cases.tsv' if compact else Path('oracle/cases.tsv')
     cases_path.write_text('features\ttest\tobserved_K_calls\n'+'\n'.join(cases)+'\n')
