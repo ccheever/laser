@@ -1,6 +1,6 @@
 # Laser K compiler requests from the Exact3 port
 
-[Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
+[Seam census](#rust-seams-and-waiting-source-lines) · [Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
 
 ## Status on compiler 335a4d45
 
@@ -151,6 +151,153 @@ A source match alone cannot establish why the code has that shape.
 | 52 | **85** Disambiguate sibling imports | 1 | 1 | Prefix the press target selector with the group name. |
 | 53 | **21** Match integers | 0 | 0 | No report attributes a chain of comparisons to this restriction. |
 | 54 | **48** Track a saved index | 0 | 0 | The high-parameter reduction retains checks. No source workaround in the reports. |
+
+## Rust seams and waiting source lines
+
+[observed] The [census script](seam_census.py) reads `SEAMS.tsv` and
+`coverage.csv` from `03cc74283750b2001a8b4a514b5df1dc0ce1eae3` on
+`origin/port/exact3`. Run `python3 seam_census.py --check` here to
+compare the tables with that revision. Run with `--rows` for the
+individual joins. A different revision needs matching shape keys.
+
+Count all three states in the census. Only **open** seams contribute
+waiting rows. A row is its full `rust_path` across all ledgers. Count
+its `rust_lines` once within each kind, request, intersection or union.
+**Source** includes rows with `kind=src`. **All** also includes test,
+build and example rows. Follow the waiting lists even where the
+coverage status differs. The same row can occur under several requests,
+so adding request totals would count some lines twice.
+
+The [plan provider](../plan/SEAMS.tsv) names only `contract/lower` for
+its open `CollectionPlan` operation. The [consumer](../contract/lower/SEAMS.tsv)
+names `contract/lower/src/origin.rs` for the same payload. Both give
+781 lines. Count that path once. The [provider notes](../plan/LEAD-NOTES.md#collection)
+identify the missing editable word view in 83.
+
+[inferred] The [classification](seam-shapes.tsv) records one primary
+shape per open seam, keyed by crate, kind and name. The groupings use
+the seam descriptions, waiting rows and Rust declarations. The line
+ranking measures the reach of related requests. A file can also need
+other providers, host work or tests. These counts cannot establish how
+many lines a compiler change alone would move.
+
+- For callbacks, distinguish an operation passed by a caller (`argument`),
+  a call into a particular Rust implementation (`call`), a method supplied by
+  an implementation of a trait (`trait`) and a callable kept for later (`slot`).
+  A named private K target already works in 15.
+- For objects and storage, `owner` covers state kept across operations,
+  `host` an external object or resource, and `view` data borrowed from
+  another value. A `table` is a retained map or set. Count the boundary
+  with its owner in 25. A local table with linear probing already works.
+- `generic` groups types parameterized by their elements or keys.
+  `variant` covers alternatives carrying data. `arena` groups buffers
+  supplied across the host boundary, separately from `word-view` in 83.
+- A plain value, a local index, a macro or a re-export alone gives no
+  specific request. A dash marks these seams. Requests with no matching
+  seam are omitted.
+
+<!-- seam tables -->
+**1,714 seams in 38 crates.**
+
+| Kind | Open | Published | Adopted | Total | Source rows | Source lines | All rows | All lines |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| payload | 222 | 172 | 28 | 422 | 254 | 139,269 | 261 | 141,607 |
+| callback | 275 | 124 | 22 | 421 | 292 | 154,733 | 308 | 162,375 |
+| storage | 210 | 116 | 32 | 358 | 250 | 127,227 | 267 | 133,926 |
+| object | 130 | 116 | 28 | 274 | 261 | 153,089 | 281 | 162,376 |
+| map | 103 | 106 | 26 | 235 | 146 | 88,228 | 150 | 90,262 |
+| operation | 1 | 3 | 0 | 4 | 1 | 781 | 1 | 781 |
+| All | 941 | 637 | 136 | 1,714 | 506 | 260,943 | 541 | 274,578 |
+
+For 85 open seams the reported line total differs from the sum of the
+coverage rows. The tables use coverage throughout.
+
+### Requests by waiting source lines
+
+| Rank | Request | Open | Source rows | Source lines | All rows | All lines |
+|---:|---|---:|---:|---:|---:|---:|
+| 1 | **25** Persistent owner boundary | 240 | 277 | 157,430 | 297 | 166,903 |
+| 2 | **17** Host call | 112 | 184 | 101,537 | 189 | 103,149 |
+| 3 | **14** Sum payload | 57 | 120 | 70,105 | 123 | 71,127 |
+| 4 | **10** Borrowed field | 40 | 101 | 61,621 | 105 | 63,953 |
+| 5 | **16** Trait or generic type | 84 | 117 | 61,291 | 130 | 67,425 |
+| 6 | **15** Caller-supplied operation | 89 | 100 | 57,619 | 101 | 58,116 |
+| 7 | **05** Arena at the host boundary | 52 | 78 | 45,753 | 81 | 46,232 |
+| 8 | **72** Stored callable | 48 | 67 | 36,608 | 73 | 39,362 |
+| 9 | **65** Weak handle | 1 | 2 | 906 | 2 | 906 |
+| 10 | **83** Word arena view | 1 | 1 | 781 | 1 | 781 |
+| 11 | **38** Panic | 1 | 2 | 461 | 2 | 461 |
+| – | No specific request | 216 | 253 | 142,003 | 261 | 145,852 |
+| – | Union across requests | 725 | 471 | 246,493 | 503 | 259,449 |
+
+### Where each kind appears
+
+| Kind | Request | Shape | Open | Source rows | Source lines | All rows | All lines |
+|---|---|---|---:|---:|---:|---:|---:|
+| payload | 10 | view | 19 | 43 | 24,439 | 43 | 24,439 |
+| payload | 14 | variant | 54 | 111 | 62,524 | 112 | 62,867 |
+| payload | 16 | generic | 4 | 13 | 9,987 | 14 | 10,164 |
+| payload | – | value | 145 | 190 | 107,528 | 195 | 109,346 |
+| callback | 15 | argument | 89 | 100 | 57,619 | 101 | 58,116 |
+| callback | 16 | trait | 56 | 83 | 41,367 | 91 | 45,428 |
+| callback | 17 | call | 78 | 125 | 70,817 | 129 | 72,307 |
+| callback | 38 | panic | 1 | 2 | 461 | 2 | 461 |
+| callback | 65 | weak | 1 | 2 | 906 | 2 | 906 |
+| callback | 72 | slot | 48 | 67 | 36,608 | 73 | 39,362 |
+| callback | – | macro | 2 | 7 | 4,241 | 7 | 4,241 |
+| storage | 05 | arena | 52 | 78 | 45,753 | 81 | 46,232 |
+| storage | 10 | view | 3 | 15 | 9,297 | 16 | 9,755 |
+| storage | 16 | generic | 11 | 32 | 15,335 | 37 | 17,081 |
+| storage | 17 | host | 4 | 7 | 3,853 | 7 | 3,853 |
+| storage | 25 | owner | 108 | 154 | 82,712 | 167 | 88,605 |
+| storage | – | value | 32 | 41 | 19,784 | 41 | 19,784 |
+| object | 10 | view | 18 | 51 | 33,091 | 54 | 34,965 |
+| object | 14 | variant | 3 | 10 | 8,491 | 12 | 9,170 |
+| object | 16 | generic, trait | 9 | 20 | 12,529 | 25 | 14,950 |
+| object | 17 | host | 30 | 69 | 38,245 | 70 | 38,367 |
+| object | 25 | owner | 54 | 149 | 93,930 | 160 | 98,665 |
+| object | – | reexport, value | 16 | 31 | 17,548 | 34 | 19,579 |
+| map | 16 | generic | 4 | 9 | 4,857 | 12 | 6,394 |
+| map | 25 | table | 78 | 111 | 67,670 | 113 | 68,564 |
+| map | – | index | 21 | 34 | 21,375 | 34 | 21,375 |
+| operation | 83 | word-view | 1 | 1 | 781 | 1 | 781 |
+
+### Three most frequent shapes in each of two kinds
+
+| Kind | Shape | Request | Open | Crates |
+|---|---|---|---:|---|
+| callback | argument | 15 | 89 | `android/hybrid`, `apple/tool`, `cli`, `contract/lower`, `contract/syntax`, `engine/core`, `engine/core-plan`, `game/core`, `game/physics/3d`, `game/render-core`, `game/store`, `kernel/style`, `layout/flex`, `loop`, `store/file-host`, `store/web`, `toolchain` |
+| callback | call | 17 | 78 | `android/hybrid`, `contract/cli`, `contract/lower`, `contract/syntax`, `engine/core`, `engine/core-engine`, `engine/core-plan`, `forma`, `game/physics/3d`, `game/render-core`, `kernel/style`, `loop`, `store/web`, `web` |
+| callback | trait | 16 | 56 | `android/hybrid`, `contract/syntax`, `engine/core`, `engine/core-engine`, `engine/core-plan`, `game/core`, `game/physics/3d`, `game/render-core`, `game/store`, `kernel/style`, `layout/api`, `store/web`, `toolchain` |
+| object | owner | 25 | 54 | `apple/tool`, `cli`, `contract/cli`, `contract/lower`, `engine/core`, `engine/core-engine`, `engine/core-plan`, `forma`, `game/core`, `game/physics/3d`, `game/render-core`, `game/store`, `kernel/style`, `layout/api`, `plan`, `store/file-host`, `store/web`, `toolchain`, `web` |
+| object | host | 17 | 30 | `android/hybrid`, `apple/tool`, `cli`, `engine/core`, `game/render-core`, `kernel/style`, `loop`, `store/file-host`, `toolchain`, `web` |
+| object | view | 10 | 18 | `apple/tool`, `contract/lower`, `engine/core-engine`, `game/core`, `game/render-core`, `game/store`, `kernel/style`, `layout/api`, `toolchain` |
+
+<!-- end seam tables -->
+
+### Reproduce the six shapes
+
+[observed] Compiler `3214567e49a7c269f30b969994aa3e2fde1541a2`.
+Run `laser check FILE` from `repro/` except for the owner build below.
+The lane links give the sources of the reductions.
+
+| Kind and shape | Blocked operation | Reproducer and diagnostic |
+|---|---|---|
+| Callback argument | A public query accepts a hit visitor selected by the caller. | [15-seam-query.lsrk](repro/15-seam-query.lsrk) from [physics](../game/physics/2d/repro/visitor.lsrk) gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`. |
+| Callback call | K calls the Rust routine that lists files. | [17-seam-files.lsrk](repro/17-seam-files.lsrk) from [the collection host](../store/collection-host/repro/import.lsrk) gives `K line 1: expected fn or pub fn` at `extern fn files`. |
+| Callback trait | An engine implementation supplies its own `run` method. | [16-seam-receiver.lsrk](repro/16-seam-receiver.lsrk) from [the engine API](../engine/api/repro/receiver.lsrk) gives `K line 1: expected fn or pub fn` at `pub trait EaEngine`. |
+| Object owner | A persistent owner returns a record from a read. | [n25_owner_record_result.lsrk](repro/n25_owner_record_result.lsrk) checks, then the build gives `native K build: only scalars and private messages may cross a persistent owner boundary`. |
+| Object host | K calls the external compressor through its byte interface. | [17-seam-brotli.lsrk](repro/17-seam-brotli.lsrk) from [web output](../web/output/repro/measurement.lsrk) gives `K line 2: expected fn or pub fn` at `extern fn brotli_11_22`. |
+| Object view | A solver context holds a slice of records. | [10-seam-cold.lsrk](repro/10-seam-cold.lsrk) from [layout jobs](../layout/api/jobs/oracle/repro/cold.lsrk) gives ``[LSR1001] record `ColdPass` field `records` stores a second-class view type (violates Law 1/2)``. |
+
+```sh
+laser build n25_owner_record_result.lsrk --release --lean --owner OrHolder --emit-abi "$OUT"
+```
+
+Storing a callback is distinct from accepting one at the call site.
+[72-seam-looks.lsrk](repro/72-seam-looks.lsrk) from
+[game/core](../game/core/looks/repro/looks-value.lsrk) gets
+`K line 3: expected one typed field per line` for `same: fn(u64, u64) -> bool`.
 
 ## Reproduce the results
 
