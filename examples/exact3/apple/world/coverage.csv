@@ -13,4 +13,4 @@ apple/world/tests/host_safety.rs,532,test,partial,0,oracle/overlay.py,6/7 direct
 apple/world/tests/metal_hosted.rs,504,test,partial,0,oracle/overlay.py,3/4 direct K threads. Uniform image check uses no Apple world
 apple/world/tests/mobile_soak.rs,292,test,replayed,0,oracle/overlay.py,2/2 direct K threads. Native guest steps and observations
 apple/world/tests/support/mobile_soak.rs,815,test,replayed,0,oracle/overlay.py,Shared native fixtures for mobile_soak
-apple/world/tests/world_host.rs,1364,test,replayed,0,oracle/overlay.py,23/23 default cases plus conditional contact. The anchor timing assertion failed intermittently in an earlier overlay.
+apple/world/tests/world_host.rs,1364,test,replayed,0,oracle/overlay.py,23/23 default cases plus conditional contact. Default anchor assertion unchanged. Isolated copies also wait for Picture accounting.

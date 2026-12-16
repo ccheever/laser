@@ -356,3 +356,11 @@ M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden
 Isolated M4 passed 0/3 stock and 2/3 integrated. Each of the three
 anchor configurations passed 20/20. The matching failure does not
 identify the cause. No deadlines, filters or test assertions changed.
+
+### Second review on 3214567e
+
+The frame counter increments on Picture after anchor publication.
+Waiting for the second counter update in isolated copies eliminated
+the observed repeat race in 60 trials. Default tests remain unmodified.
+The Metal M4 failure persists in pinned Rust and in the overlay.
+The latest outcomes are in REPORT.md and oracle/resume.json.

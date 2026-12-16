@@ -20,8 +20,10 @@
     {
       "pair": 0,
       "arm": "integrated",
-      "ok": true,
-      "diagnostics": []
+      "ok": false,
+      "diagnostics": [
+        "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)"
+      ]
     },
     {
       "pair": 1,

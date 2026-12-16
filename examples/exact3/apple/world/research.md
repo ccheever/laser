@@ -583,3 +583,20 @@ seven used aw_touch, six used aw_wake, four used aw_stash and two used
 aw_resize_request. Those are overlapping observations. Stock and
 integrated each passed 73/74 in the default run, with the same M4
 failure. See REPORT.md and oracle/resume.json for the isolated results.
+
+## Second independent audit
+
+The reviewer found no divergent K answer. See AUDIT-RESPONSE.md for
+the runner failures and their regression tests. I reproduced the exact
+aw_cues bypass. In the optimized overlay the live change disappeared
+from rendered_aw_cues_1. The ordinary runtime probe still passed, but
+the changed archive delivered 32 instead of the expected single cue.
+This is why observing only a successful return cannot establish use.
+
+On the audit repair commit the clean macOS clone kept its working tree
+clean with a symlink to the external build directory. The full command
+passed parity and recorded strict_pass false. Both default Apple runs
+failed M4 with three pictures and no refusal. Both Chronobounce runs
+passed 7/7. The anchor repeats passed 20 each in stock, integrated and
+traced builds. These isolated copies additionally wait for Picture.
+The default suites retain the original assertions and timing.

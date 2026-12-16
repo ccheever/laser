@@ -12,7 +12,7 @@ native drivers for clocks, storage, the frame host and rendered worlds.
 The FFI, session and hosted game modules are partial. Their unresolved
 interfaces and affected line ranges are in BLOCKERS.md. The integration
 overlays a disposable copy and calls a generated K archive at run time.
-The pinned Rust tree and all test bodies stay unchanged. See
+The pinned Rust tree and default suite test bodies stay unchanged. See
 [coverage](coverage.csv), [evidence](evidence.json), [two-contact
 evidence](oracle/contacts.json), [research](research.md), [blockers](BLOCKERS.md)
 and the [status report](REPORT.md).
@@ -106,8 +106,10 @@ The full command prints the report directory,
 answers byte for byte. The committed reports are reviewed snapshots.
 All builds, overlays, mutation tables and repeat logs go under the
 target directory. The full command clears old reports before starting
-and only repeats binaries from a completed core run. A failed
-assertion remains in the evidence and causes a nonzero exit.
+and only repeats binaries from a completed core run. Every failed
+assertion remains in the evidence. The exit status tests parity with
+stock, required observations, probes and repeats. See strict_pass for
+the all-green result, including the stock suites.
 
 `./check.sh k` runs replay on three arms, Lean verification and the
 archive build without Rust sources. It also runs the four imported
@@ -130,25 +132,29 @@ threads. A separate executable calls every binding, then checks that
 early returns prevent observations. It also changes one field or scalar
 below each generated return, then checks that replaying the ordinary
 answer after a successful call is detectable. To check result use in
-handwritten code, [eleven additional probes](oracle/influence.py) run through the actual
-adapters with ordinary and deliberately changed K answers. Each
-source file has at least one such probe. Unprobed results can still be ignored
-without these controls noticing.
+handwritten code, [runtime probes](oracle/influence.py) compare ordinary
+and deliberately changed K archives. A second check changes each
+applicable [call site](oracle/consumer-sites.tsv) independently in
+optimized Rust, including four edited values. A discarded change must
+vanish while the consumed change must remain. See the
+[audit response](AUDIT-RESPONSE.md) for the seeded bypass and limits.
 
 The mutation survey runs seed 17 with up to 40 faults per implementation
-in private copies. Unchanged files keep their original compiler pin.
+in private copies. Reuse requires the active compiler pin.
 The survey hashes the implementation, transitively selected K tests,
 raw vectors, fault runner and matching survivor notes. A second digest
-binds those inputs to the recorded pin and all vendored file digests.
-The current full run checks the inventory before reuse. Each mutant runs the committed tests that transitively
-call the affected function, with a CPU limit for nontermination. To
+binds those inputs to the active pin and all vendored file digests.
+The current full run checks the inventory before reuse. Each new sweep first runs the tests that transitively call the
+affected function and then runs the whole replay on survivors, with a
+CPU limit for nontermination. To
 repeat just the independent reviewer's 14 faults, run
 `source oracle/sdk.sh` and `python3 -B oracle/audit_mutations.py` with
 the target directory set. See [the recorded failures](oracle/audit-mutations.json).
 
 On macOS the full run alternates three pairs of isolated M4 trials and
 runs the anchor case 20 times each on stock, integrated and traced
-integrated binaries. A separate build enables two contacts and, on
+integrated binaries. Only the isolated anchor copies wait for the
+second Picture before the unchanged frame-count assertion. A separate build enables two contacts and, on
 macOS, offscreen snapshot readback. The final summary rejects missing
 or stale results. See [the report](REPORT.md) for the observed failures.
 
@@ -192,10 +198,10 @@ inline Rust fragments.
 | Local K implementation and shared declarations | 1,497 |
 | Unchanged dependency K | 31,689 |
 | Rust adapter files and include fragments | 783 |
-| Python overlay and native linker | 640 |
-| Rust probes, differential and benchmark | 570 |
+| Python overlay and native linker | 643 |
+| Rust probes, differential and benchmark | 607 |
 | K replay and private checks | 933 |
-| Other Python harness | 1,039 |
+| Other Python harness | 1,335 |
 | Node runner | 15 |
 | Shell entry and SDK selection | 46 |
 | Rejected K interface examples | 10 |
