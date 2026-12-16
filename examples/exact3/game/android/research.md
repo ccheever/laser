@@ -41,3 +41,12 @@ pause, stop, drop, disconnect and open in order, and checks externally
 visible flags, delays and counts after every event. The ABI lends an
 opaque Instant to the host for comparison and duration arithmetic.
 The native tests also switch rates and render real PCM in the fixture.
+
+## Vulkan
+
+Linux can exercise the public device protocol with a double. The
+matrix includes preexisting loss, loss during detach, rejected detach
+with retained attachment, no attachment and the complete request order.
+Capability vectors include each individual bit and random masks. Device
+calls, native owners, success mapping for resize and platform-specific
+construction still belong to Rust.

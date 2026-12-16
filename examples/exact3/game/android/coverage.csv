@@ -15,7 +15,7 @@ game/android/src/readings.rs,186,src,untouched,0,,Pending
 game/android/src/readings_tests.rs,149,test,untouched,0,,Pending
 game/android/src/save.rs,290,src,untouched,0,,Pending
 game/android/src/save_tests.rs,293,test,untouched,0,,Pending
-game/android/src/vulkan.rs,279,src,untouched,0,,Pending
+game/android/src/vulkan.rs,279,src,partial,2,vulkan.lsrk,Capabilities and loss-aware detach in K. Native attachment and resize dispatch in Rust
 game/android/tests/android_host.rs,1391,test,untouched,0,,Pending
 game/android/tests/bridge.rs,146,test,untouched,0,,Pending
 game/android/tests/controllers.rs,136,test,untouched,0,,Pending

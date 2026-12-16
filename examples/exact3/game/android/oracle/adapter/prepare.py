@@ -68,4 +68,26 @@ pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
     return stage/'game'
 
 def adapt():
-    pass
+    surface()
+
+def surface():
+    path=src/'vulkan.rs'
+    code=body(path.read_text(),'select_capabilities','Capabilities(crate::k::ga_caps(supported.0).unwrap())')
+    code=body(code,'detach_surface<D:', '''
+    let mut q=0;
+    let mut failed=false;
+    let mut error=None;
+    loop {
+        q=crate::k::ga_detach(*attached,q,failed).unwrap();
+        failed=match q {
+            0|1=>{*attached=false; return Ok([Closure::Released,Closure::DeviceLost][q as usize]);}
+            2=>return Err(Refusal(error.unwrap())),
+            3|5=>d.is_lost(),
+            4=>{error=d.detach_surface(SURFACE).err();error.is_some()}
+            _=>unreachable!()
+        };
+    }''')
+    code=swap(code,'self.attached = true;', 'self.attached=crate::k::ga_surface(self.attached,0,true).unwrap();')
+    code=body(code,'fits(', 'crate::k::ga_surface(self.attached,2,true).unwrap()')
+    code=body(code,'close_lost(', 'self.attached=crate::k::ga_surface(self.attached,3,true).unwrap();')
+    path.write_text(code)

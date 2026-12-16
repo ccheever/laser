@@ -18,8 +18,8 @@ evidence = {'host': platform.platform(), 'commands': []}
 dependencies = {'facts':['vendor/game/host/types','vendor/game/host/view']}
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['facts']+['types','pressure','facts','keys','audio']
-vectors = {'pressure':13,'keys':17,'facts':60,'audio':23}
+modules = dependencies['facts']+['types','pressure','facts','keys','audio','vulkan']
+vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -112,7 +112,7 @@ if mode in ['integrate','all']:
     from integrate import integrated
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3')}
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1
