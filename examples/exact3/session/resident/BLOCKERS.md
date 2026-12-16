@@ -30,6 +30,17 @@ reusable registration and a checked result loan for each invocation.
 The existing carrier launch and module factory records do not supply
 this State<E> registry. NOTES.md specifies the requested join.
 
+### session/src/state_tests.rs (1,436 lines)
+
+The missing capability is the history owner's projection of a committed
+turn, including the posted arrival. The test at line 1345 reads that
+record. Running `python3 -B repro/run.py history` against the joined
+graph exits 1 with `[LSR0102] unknown K function ses_record`. The
+reduction requests one turn using the shared span. PLAN.md names the
+operation. The provider still has to publish its typed result. The
+31 Rust controls reach resident operations but do not replay every
+input against K.
+
 ## Replacing State
 
 At integration commit 03cc742837 the waits provider is present. There
