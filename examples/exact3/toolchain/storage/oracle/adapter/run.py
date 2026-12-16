@@ -1,4 +1,5 @@
 """Exercise just the storage replacements in a disposable Unix workspace."""
+import fcntl
 import hashlib
 import os
 from pathlib import Path
@@ -96,6 +97,14 @@ def suite(work, tree, package, leg, env, fingerprint):
 
 
 def integrated(work, report):
+    # Both standalone and full checks use a fixed workspace for Cargo
+    # path identity. Never replace a tree while its tests are running.
+    with (work/'workspace.lock').open('a') as guard:
+        fcntl.flock(guard,fcntl.LOCK_EX)
+        run_suites(work,report)
+
+
+def run_suites(work, report):
     tree = work/'workspace'
     if tree.exists(): shutil.rmtree(tree)
     shutil.copytree(Path(os.environ['RUST_TREE']).resolve(),tree,symlinks=True,

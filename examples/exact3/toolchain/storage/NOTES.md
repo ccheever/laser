@@ -11,3 +11,14 @@ Add xtc_complete.lsrk to the allowed sibling imports and copy
 shared/complete/xtc_complete.lsrk to work/xtc_complete.lsrk for storage.
 Until that change the order file can include an unmodified local copy
 of the complete module. No types.lsrk edits are required.
+
+The frozen parent audit allows exactly 33 storage bindings. New lease,
+path and marker binding calls run inside the existing K entries. No
+additional Rust entry is needed for the Unix adapter.
+
+The isolated storage check runs shared/places/check.sh --mutate to
+execute the complete probe without writing shared files. Before the
+parent audit runs on a different host or compiler, rerun
+shared/places/check.sh there. The parent verifier checks its host
+and pins in addition to source digests. The group is forbidden to
+rewrite that report.

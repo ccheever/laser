@@ -52,3 +52,26 @@ take at u64::MAX. No multi-gigabyte physical read was performed.
 The first mutation sweep also revealed untested error selection on
 directory open and the special prefix read. Both now have private tests
 and dedicated seeds.
+
+## Integration setup and missed cases
+
+The unpacked Rust reference has no Git index. The first control passed
+95 tests and failed hourly_origin_retains_complete_records_and_shared_parts.
+The Python fixture inside that test reported
+`fatal: not a git repository (or any of the parent directories): .git`
+from git ls-files. Indexing all files in the disposable copy restored
+the fixture input. The stock suite then passed all 96 tests.
+
+The CLI diagnostic run in the nested scratch/tmp directory failed
+renamed_executable_starts_and_verifies_sessions_without_an_alias with
+`path must be shorter than SUN_LEN`. The same test executable passed
+with the scratch root as TMPDIR. Both legs of the check use the same
+short path. No fixture is changed.
+
+The mutation of the identity capacity guard exposed an exact fit with
+two words remaining. A second mutation refused the 4,096th successful
+link lookup. Both survived the original suite. The new boundary tests
+reject both changes, lending 8,194 words to test both sides of the limit.
+The first Wasm build reported `stack frame size (65792) exceeds limit
+(65536)`. The boundary build uses 131,072 bytes. The basic replay and
+production jobs retain the default.
