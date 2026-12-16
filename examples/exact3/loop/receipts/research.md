@@ -46,3 +46,98 @@ The fixed suite passed 190 tests on each arm. It includes 40 components,
 projection and state tests. The last five are K-only and cannot establish
 agreement with an independent caller. See oracle/grammar.tsv and
 oracle/contract.json. Fields in contract.json come from Rust.
+
+## Input selection and controls
+
+The directory matcher for candidate names is narrower than inventory's
+under predicate. An empty prefix in the pinned range scan reads the
+empty path and paths starting with slash. Inventory under accepts every
+path for an empty directory. Using under for both jobs would change
+which link targets could be fingerprinted. Candidate membership and
+reading therefore remain distinct. Sorting the multiset of declarations
+also differs from deduplicating command package names.
+
+The receipt part strings have two nested Rust Debug layers. Ordinary
+entries first format a pair of object ID and mode. Projected entries
+instead carry optional readings. A missing worktree reading cannot
+satisfy a link even if the index contains the right file. K emits all
+ordinary parts before the link records. The pinned input_parts writer
+in oracle/generated.py receives materialized pairs and link maps.
+Nine vectors exercise absent and excluded readings, resolution errors,
+non-regular modes, escaped text, and targets before or after a link.
+The inventory Debug writer and scalar ranges are private, so parts.lsrk
+uses a prefixed copy. Each check rebuilds the character table with the
+pinned compiler and compares it to the committed K constant.
+
+The base-side listing skips non-control paths before validating header
+width. Missing tabs still fail. The additional one million native listing
+cases exercise these orders and non-ASCII separators. The fixed corpus
+now comprises 40 component digests, 54 contracts, 91 grammar vectors,
+37 listing calls, nine input writer cases and 13 private tests. The 244
+cases passed on native O3, sanitized native, Pilot and Wasm. The production
+archive and production Wasm each have 742 Lean approvals and 516 residual
+sites. The native generated comparison ran four million cases in total.
+
+## Evidence limits
+
+Twenty-five individual calls in generated bindings were replaced with
+default answers in the scratch harness, one per execution. The four
+adapter contracts refused all 25. These probes exercise some lower
+level entries directly. They show sensitivity to early returns. They
+cannot prove a Rust caller never recomputes a result, that the entire
+crate is in K, or that the serde schemas agree. The compatibility
+source test continues to hash the pinned Rust sources. A changed K
+body needs an independent vector or fault control.
+
+A preliminary sweep of 40 mutations each on the first versions of key,
+lookup and cargo produced 12, eight and five survivors. This led to
+tests for short output loans, odd and invalid map rows, reverse lexical
+order, quote-only package names and separator bounds. Overflow guards
+in framing near 2^32 remain untested at full capacity. The initial
+sweeps are discovery runs in scratch/discovery and are excluded from
+current evidence. The recorded sweep samples eight mutations per file
+on the joined program. A high count of refused mutations does not
+demonstrate that all the earlier survivors were killed.
+
+## Integration run
+
+The pin registers 41 tests in the four files. A literal attribute count
+also sees a fixture program inside a string. Checking all names found
+the initially missing hourly::receipt_audit module. The saved run
+combines the main test invocation and the hourly audit on each stable
+binary. Fresh checks use a single filter list containing both.
+
+The stock run passed 39 of 41 cases. Rebuilding into the same Cargo
+target unlinked the stock executable during the tool version test.
+The unread prose fixture exceeded its 60000 ms budget with 62310 ms.
+Both passed individually on the preserved binary. In an earlier partial
+adapter the dependency fixture took 104227 ms and the ignored link
+case failed at the rustc version probe. In the current adapter the
+main 40 cases and separate audit all passed. None of the fixture
+timeouts or budgets were changed. The stock comparison records both
+failures under their original names even after the successful retries.
+
+Only receipts.rs and receipt_audit.rs count as replayed. The source
+guard hashes Rust text, and the budget and measure fixtures can run
+without entering the receipt module. Their successful execution is
+recorded without assigning a rung to the containing test files.
+The review and integration limits are in NOTES.md.
+
+The two failing cases on the earlier adapter also passed together on
+an isolated rerun. The latest result used a separate stable executable.
+The tests that concern controls should be rerun with the units, checks,
+inventory and gate adapters in one indexed checkout. Selection, table
+rendering and the durable envelope can still change there.
+
+## Final sampled mutations
+
+On compiler 3214567e, kmutate tried eight changes per implementation
+fragment in a disposable join. The first 244-test Wasm replay rejected
+67 of the 72. The five surviving edits are preserved in the raw TSVs.
+The subsequent 36 checks in oracle/edges.js rejected the other five
+when applied individually. They exercise the non-fingerprint source
+bit, the exact 65535-unit bound, a short diagnostic loan with space for
+only the prefix, a fourth ls-tree field followed by whitespace and a
+three-element target lookup. The last case forces the rightward step
+in binary search. The component fault runs independently. A complete
+resweep uses the same vectors, pin and source hashes as evidence.json.

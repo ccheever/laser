@@ -1,34 +1,216 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "laser build receipts.lsrk --release --lean --static-lib libreceipts.a --emit-abi abi --json",
+    "laser build receipts.lsrk --release --lean --target=wasm32 -o receipts.wasm --json",
+    "laser --version",
+    "rustc --version",
+    "rustc -O ../inventory/oracle/unicode.rs -o $WORK/unicode",
+    "./unicode",
+    "python3 ../oracle/overlay.py $WORK/oracle bench",
+    "cargo test --offline --locked -p exact-loop --lib -- --exact receipt_vectors receipt::receipt_contract",
+    "laser test replay.lsrk --native-timeout-ms 3600000 --json",
+    "node oracle/wasm.js $WORK/receipts.wasm oracle/vectors.json",
+    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm",
+    "node $GROUP/oracle/mutant.js 244",
+    "python3 -B oracle/fault.py",
+    "rustc --edition=2021 -O generate.rs -L . -lstatic=receipts",
+    "./generate fixed",
+    "./generate",
+    "cargo test --offline --locked -p exact-loop --lib -- tests::controls:: receipt::tests:: tests::receipt_audit:: tests::receipts:: --test-threads=1",
+    "$WORK/stock_tests hourly::receipt_audit:: --test-threads=1",
+    "bash check.sh build",
+    "python3 -B oracle/integrate.py",
+    "$WORK/receipt_suite receipt::tests:: tests::controls:: tests::receipts:: tests::receipt_audit:: --test-threads=1",
+    "$WORK/receipt_suite hourly::receipt_audit:: --test-threads=1",
+    "$WORK/stock_tests --exact tests::receipts::a_tool_version_change_invalidates_the_receipt",
+    "$WORK/stock_tests --exact tests::receipts::unread_prose_and_another_package_reuse_both_receipts --test-threads=1",
+    "$WORK/receipt_suite --exact receipt::selection_contract receipt::receipt_contract receipt::projection_contract receipt::history::history_contract --test-threads=1",
+    "node oracle/edges.js $WORK/receipts.wasm",
+    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm",
+    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm",
+    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm",
+    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm",
+    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm"
+  ],
   "builds": {
     "native": {
-      "approved": 237,
-      "residual": 120
+      "approved": 742,
+      "residual": 516
     },
     "wasm32": {
-      "approved": 237,
-      "residual": 120
+      "approved": 742,
+      "residual": 516
     }
   },
   "replay": {
-    "tests": 40,
+    "tests": 244,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 40
+    "wasm_components": 40,
+    "wasm_tests": 244,
+    "component_faults_refused": 1,
+    "generated_native": {
+      "listing": 1000000,
+      "cargo": 1000000,
+      "partial": 1000000,
+      "history": 1000000
+    }
   },
-  "commands": [
-    "laser build receipts.lsrk --release --lean --static-lib libreceipts.a --emit-abi abi --json",
-    "laser build receipts.lsrk --release --lean --target=wasm32 -o receipts.wasm --json",
-    "/usr/bin/python3 ../oracle/overlay.py $WORK/reference bench",
-    "cargo test --offline --locked -p exact-loop --lib -- --exact receipt_vectors",
-    "laser test replay.lsrk --json",
-    "node oracle/wasm.js $WORK/receipts.wasm oracle/vectors.json",
-    "rustc --version"
-  ]
+  "comparison": {
+    "stock_passed": 39,
+    "adapter_passed": 41,
+    "stock_failures": [
+      "tests::receipts::a_tool_version_change_invalidates_the_receipt",
+      "tests::receipts::unread_prose_and_another_package_reuse_both_receipts"
+    ],
+    "adapter_failures": [],
+    "regressions": [],
+    "cases": [
+      "hourly::receipt_audit::hourly_executes_even_when_every_blocking_receipt_exists",
+      "receipt::tests::optimized_keys_equal_existing_receipts_for_every_fixture_unit",
+      "receipt::tests::receipt_compatibility_is_guarded",
+      "receipt::tests::timing_files_select_and_key_only_exact_readers_and_run_the_audit",
+      "tests::controls::a_deleted_base_only_input_does_not_change_identical_tree_receipts",
+      "tests::controls::a_row_every_path_runs_takes_at_most_a_tenth_of_the_path_bound",
+      "tests::controls::an_explicit_unit_file_input_selects_its_reader_and_invalidates_its_receipt",
+      "tests::controls::an_obsolete_loop_exception_cannot_change_pricing_or_the_deadline",
+      "tests::controls::changing_prepare_refuses_the_old_receipt_and_reports_the_failure",
+      "tests::controls::copied_rows_and_explicit_control_readers_keep_unrelated_receipts",
+      "tests::controls::direct_unit_directory_readers_follow_edits_without_widening_other_units",
+      "tests::controls::hourly_settings_select_the_policy_without_invalidating_blocking_checks",
+      "tests::controls::measuring_an_hourly_row_reads_a_shared_blocking_command_under_blocking_rules",
+      "tests::controls::new_workspace_member_does_not_invalidate_existing_members",
+      "tests::controls::profile_and_global_setting_changes_refuse_every_old_receipt",
+      "tests::controls::row_addition_budget_and_command_changes_only_read_the_changed_row",
+      "tests::controls::schema_one_verdicts_keep_the_exceptions_list_readers_require",
+      "tests::controls::workspace_dependency_entry_selects_its_users_and_their_closure",
+      "tests::receipts::a_clone_reuses_identical_inputs_but_refuses_a_byte_change",
+      "tests::receipts::a_control_file_invalidates_every_receipt",
+      "tests::receipts::a_copy_source_and_each_readers_declarations_are_inputs",
+      "tests::receipts::a_declared_ignored_input_does_not_change_the_candidate_tree",
+      "tests::receipts::a_dot_path_invalidates_on_an_unread_change",
+      "tests::receipts::a_shared_command_runs_once_and_receipts_cover_each_units_inputs",
+      "tests::receipts::a_tool_version_change_invalidates_the_receipt",
+      "tests::receipts::a_unit_cannot_write_another_blocking_rows_ignored_input",
+      "tests::receipts::a_unit_that_changes_its_declared_ignored_input_earns_no_receipt",
+      "tests::receipts::a_worktree_deletion_and_its_index_removal_invalidate_the_reader",
+      "tests::receipts::an_ignored_link_keys_a_readers_resolved_file",
+      "tests::receipts::an_unnamed_local_dependency_invalidates_every_receipt",
+      "tests::receipts::dependencies_invalidate_only_when_the_unit_blocks_on_them",
+      "tests::receipts::disjoint_inputs_invalidate_only_their_reader",
+      "tests::receipts::ignored_descendants_are_inputs_of_a_declared_directory",
+      "tests::receipts::ignored_links_require_a_fingerprinted_target_for_the_reader",
+      "tests::receipts::ignored_tables_key_whole_table_readers",
+      "tests::receipts::ignored_workspace_control_files_key_cargo_readers",
+      "tests::receipts::the_queue_reuses_worktree_receipts_after_an_unrelated_main_change",
+      "tests::receipts::tracked_and_unignored_symlink_targets_and_package_ignored_files_key_receipts",
+      "tests::receipts::undeclared_nonprose_invalidates_every_receipt",
+      "tests::receipts::unread_prose_and_another_package_reuse_both_receipts",
+      "tests::receipts::untracked_inputs_and_mode_changes_invalidate_the_reader"
+    ]
+  },
+  "collection": "Phases run separately. The first filter omitted the hourly module. Both binaries ran the audit separately. The unified check uses hourly::receipt_audit::.",
+  "stock_reruns": {
+    "tests::receipts::a_tool_version_change_invalidates_the_receipt": "ok",
+    "tests::receipts::unread_prose_and_another_package_reuse_both_receipts": "ok"
+  },
+  "adapter": {
+    "contracts": [
+      "receipt::selection_contract",
+      "receipt::receipt_contract",
+      "receipt::projection_contract",
+      "receipt::history::history_contract"
+    ],
+    "bypasses_refused": [
+      "component",
+      "key",
+      "rerun",
+      "reason",
+      "changed_tools",
+      "qualification_path",
+      "cargo",
+      "partial",
+      "reads",
+      "changed_readers",
+      "history",
+      "causes",
+      "diagnostic",
+      "step",
+      "parts",
+      "classify",
+      "listing",
+      "control",
+      "projection",
+      "setting",
+      "declarations",
+      "paths",
+      "order",
+      "candidates",
+      "workspace"
+    ],
+    "command": "LO_RECEIPT_SKIP=$ENTRY receipt_suite --exact receipt::selection_contract receipt::receipt_contract receipt::projection_contract receipt::history::history_contract"
+  },
+  "sweeps": {
+    "sha256": "a28a0cdcc232ef07dbcf20af574630ccb494585310a2f1f7c06dc518755c80ba",
+    "counts": {
+      "key.lsrk": {
+        "faults": 8,
+        "survived": 0
+      },
+      "lookup.lsrk": {
+        "faults": 8,
+        "survived": 0
+      },
+      "cargo.lsrk": {
+        "faults": 8,
+        "survived": 0
+      },
+      "controls.lsrk": {
+        "faults": 8,
+        "survived": 2
+      },
+      "history.lsrk": {
+        "faults": 8,
+        "survived": 1
+      },
+      "step.lsrk": {
+        "faults": 8,
+        "survived": 0
+      },
+      "parts.lsrk": {
+        "faults": 8,
+        "survived": 1
+      },
+      "listing.lsrk": {
+        "faults": 8,
+        "survived": 1
+      },
+      "selection.lsrk": {
+        "faults": 8,
+        "survived": 0
+      }
+    },
+    "command": "kmutate $FILE --root . --run 'python3 -B mutant.py' --jobs 2 --max 8 --out $TSV"
+  },
+  "edges": {
+    "checks": 36,
+    "refused": [
+      "controls.lsrk@37 true -> false",
+      "controls.lsrk@63 > -> >=",
+      "history.lsrk@138 need>as_u64(dst.len) -> false",
+      "listing.lsrk@15 >= -> >",
+      "parts.lsrk@99 order<0 -> false"
+    ],
+    "unresolved": [],
+    "sha256": "c87f94d30aa50a5f363956bdb3286d019203871ddb938834c80d4d6abf371ea4",
+    "command": "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm && node $GROUP/oracle/edges.js trial.wasm"
+  }
 }

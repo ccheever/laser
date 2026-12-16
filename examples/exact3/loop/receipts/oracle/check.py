@@ -139,8 +139,11 @@ if __name__=="__main__":
     from integrate import launch
     from adapter_cases import controls,originals
     report["sweeps"]=sweep()
+    from edges import verify
+    report["edges"]=verify()
     binary,dst=launch()
     report["adapter"]=controls(binary,dst)
     report["comparison"]=originals(binary,dst)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    assert not report["edges"]["unresolved"],report["edges"]
     assert not report["comparison"]["regressions"],report["comparison"]["regressions"]

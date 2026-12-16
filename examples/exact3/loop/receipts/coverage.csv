@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/receipt.rs,606,src,partial,1,key.lsrk lookup.lsrk cargo.lsrk controls.lsrk parts.lsrk listing.lsrk selection.lsrk,Keys and lookup and path selection and listing and ordered parts. Rust holds tables and entry maps and serde.
-loop/src/receipt/history.rs,118,src,partial,1,history.lsrk step.lsrk,Git requests and ordered attribution. Rust retains captures and handles object callbacks and Cause serde.
-loop/src/tests/controls.rs,309,test,untouched,0,,Interface only.
-loop/src/tests/key_compatibility.rs,425,test,untouched,0,,Interface only.
-loop/src/tests/receipts.rs,719,test,untouched,0,,Interface only.
-loop/src/tests/receipt_audit.rs,28,test,untouched,0,,Interface only.
+loop/src/receipt.rs,606,src,partial,2,key.lsrk lookup.lsrk cargo.lsrk controls.lsrk parts.lsrk listing.lsrk selection.lsrk,K owns keys and projected controls and link checks. Rust retains Work and object maps and TOML rendering and lock graph and serde Key and Qualification.
+loop/src/receipt/history.rs,118,src,partial,2,history.lsrk step.lsrk,K drives history requests and attributes changes. Rust retains captures and deadlines and resolved changes and object callbacks and Cause serde.
+loop/src/tests/controls.rs,309,test,untouched,0,,All 14 passed in the overlay. Budget and measure cases do not establish execution of K receipt logic.
+loop/src/tests/key_compatibility.rs,425,test,untouched,0,,All 3 passed in the overlay. The source guard reads original Rust with include_str! and does not test K.
+loop/src/tests/receipt_audit.rs,28,test,replayed,1,key.lsrk parts.lsrk,One hourly audit passed using K for blocking receipts. Rust runs hourly work.
+loop/src/tests/receipts.rs,719,test,replayed,1,key.lsrk controls.lsrk parts.lsrk lookup.lsrk selection.lsrk,All 23 passed through the partial adapter. Gate and object store remain in Rust.

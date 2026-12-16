@@ -69,3 +69,9 @@ under CARGO_TARGET_DIR/receipts. Cached sweeps include the compiler pin,
 all joined K, the replay program, vendored dependencies and driver files.
 The sampled faults are a search for gaps. A full suite run can take
 considerably longer than the build on a busy shared machine.
+
+The nine production fragments contain 979 lines. Excluding generated
+bindings and data, the oracle contains 1,161 lines of Python, JS and Rust
+plus 564 lines under oracle/adapter. These are scaffolding. The replay
+generator adds cases from oracle/private.in and oracle/boundaries.in.
+Neither harness code nor vectors count toward ported source lines.
