@@ -12,7 +12,10 @@ that group's implementation or report.
 Use `./check.sh build` from the Apple root for the fleet check on
 Python 3.9. Keep test execution, provider probes and Rust compilation in
 the regular suite. The [build evidence](build-evidence.json) records
-both clean checkouts and the two forced target failures.
+a clean local merge of aa4e82d684 with 5b519f2765. It took 48.892 seconds
+on system Python 3.9.6. Both forced target failures returned nonzero,
+even with prior outputs present. The regular comparison now also builds
+both targets before accepting a match with the stock failures.
 
 Use the sections below for the merged tree at aa4e82d684 and compiler
 3214567e. The session controller, registry, gesture store and snapshot consume

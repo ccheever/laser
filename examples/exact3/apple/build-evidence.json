@@ -131,5 +131,58 @@
         "fleet"
       ]
     }
+  },
+  "local_merge": {
+    "tree": "245d1ccdca2bcb45c0217817925dc674275dbd8d",
+    "seconds": 48.892,
+    "exit": 0,
+    "groups": [
+      "lead",
+      "snapshot",
+      "gestures",
+      "text",
+      "canvas",
+      "calls",
+      "window",
+      "session",
+      "contracts"
+    ],
+    "native_archives": 13,
+    "laser_builds": 15,
+    "abi_exports_on_both_targets": 715,
+    "units": 13,
+    "provider_files": {
+      "observe": 17,
+      "markdown": 22
+    },
+    "coalesced": 148,
+    "exports": 715,
+    "sha256": "d90e844d929d1e94808b7c8fe01d6afe9f6685ba517e49d940891996ce19a07d",
+    "native64": {
+      "file": "libjoined.a",
+      "bytes": 1250104,
+      "verification": "lean4",
+      "approved": 10750,
+      "residual": 8246,
+      "sha256": "b54eeff1a9ad260e23fe04dbb162865d81b6a0787d36fec1e68ddd0e9b70057e"
+    },
+    "wasm32": {
+      "file": "joined.wasm",
+      "bytes": 1023491,
+      "verification": "lean4",
+      "approved": 10750,
+      "residual": 8246,
+      "sha256": "1185b6771a131c067b715e90cf94039b4400efdd1b700a118eb9fe3622de7d58"
+    },
+    "parents": [
+      "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+      "5b519f2765c24c5de84521b82794bbc4a84f201d"
+    ],
+    "unset": [
+      "LANE_ROOT",
+      "CARGO_TARGET_DIR",
+      "LASER_CACHE_DIR",
+      "RUST_TREE"
+    ]
   }
 }

@@ -86,20 +86,22 @@ Those two platform bridges remain partial.
 
 ## Fleet build
 
-`./check.sh build` passed on system Python 3.9.6 from two clean checkouts
-with no Rust source or test execution. The integration base aa4e82d684f
-with only the six build fixes applied took **49.092 seconds**. The lane
-at 3e745f4074 took **49.563 seconds**. Both linked 13 native archives and
-built the combined K with Lean for native64 and wasm32. All 707 declared
-ABI functions in patched integration and all 715 on the lane were present
-on both targets. Either target failing caused a nonzero exit even with
-stale artifacts present.
+A fresh clone of the **local merge** of integration aa4e82d684 and
+lane 5b519f2765 passed `./check.sh build` in **48.892 seconds** with
+system Python 3.9.6. The checkout stayed clean. The coordinator still
+needs to merge the lane into the shared branch.
 
-The integration branch itself still requires the coordinator's merge.
-[Build evidence](build-evidence.json) lists the files, hashes, timings
-and target results. The [study](research.md) records the Python 3.9
-failure, Rust binding guard and staging fix. The full suite retains
-the owner bindings, smoke test and Rust comparisons.
+All nine groups built without Rust or test execution. Lean checked the
+combined K on native64 and wasm32. The build linked 13 native archives.
+Both outputs contained all 715 declared ABI functions and matched the
+earlier lane build byte for byte. With successful outputs already on disk,
+forcing either target to fail produced exit 1 and no usable stale result.
+
+Earlier clean builds took 49.092 seconds on aa4e82d684 with just the six
+build fixes and 49.563 seconds on lane 3e745f4074. The former had 707 ABI
+functions. [Build evidence](build-evidence.json) lists both merge parents,
+file hashes, timings and target results. The [study](research.md)
+records the Python 3.9 failure and guard checks.
 
 ## Reproduction
 

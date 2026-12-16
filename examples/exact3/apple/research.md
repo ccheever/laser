@@ -680,7 +680,7 @@ implementations without their test templates.
 Two local clean checkouts used fresh output and Laser cache directories.
 One started at the integration commit with only the six files in
 [build-evidence.json](build-evidence.json) patched. It had no LANE_ROOT,
-CARGO_TARGET_DIR, LASER_CACHE_DIR or RUST_TREE. The other was the current
+CARGO_TARGET_DIR, LASER_CACHE_DIR or RUST_TREE. The other was the
 lane at 3e745f4074 with RUST_TREE pointing to an absent path. Both used
 system Python 3.9.6. The guard admitted only compiler version and build
 commands from Laser and refused Rust, Cargo, Node and mutation runners.
@@ -698,3 +698,30 @@ Separate runs preloaded stale successful artifacts and forced exit 73
 for each final target in turn. Both reported a fleet failure and exited
 1. No K implementation or replay vector changed, so no mutation sweep
 was repeated.
+
+### Verifying the complete merge
+
+The coordinator's branch still pointed at aa4e82d684. I merged that
+commit and lane 5b519f2765 in a disposable repository, then cloned the
+result into a fresh directory. Its Git tree matched the lane's tree. I
+unset LANE_ROOT, CARGO_TARGET_DIR, LASER_CACHE_DIR and RUST_TREE in the
+child after sourcing the lane environment. System Python 3.9.6 built
+both targets from scratch in 48.892 seconds. The clean checkout had no
+changes after the run. An earlier local merge with 08575d9a17 took
+61.26 seconds.
+
+Both runs made 15 release builds with Lean. All 704 exports from the
+13 archive sources were present among 715 declared ABI functions in
+the combined unit. Inspection found all 715 on each target. The source,
+native archive and Wasm module hashes matched the 3e745f4074 build.
+With a fresh copy of the successful build directory for each target,
+forcing the final compiler invocation to exit 73 removed that target's
+old output and made the command return 1. No Rust build or test ran.
+
+The ordinary comparison used to link the archives and execute the
+native smoke test without compiling both aggregate targets. It now
+builds the joined unit from the groups' own compiler inputs even when
+the known Cargo failures recur. I checked both a clean result and a
+matching failure report. Removing either target, changing its Lean
+verification mode or setting its byte count to zero prevented acceptance
+in all 12 cases.
