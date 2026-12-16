@@ -13,7 +13,7 @@ fn compile_checked(app: &Path, expression: &str, boolean: bool) -> Result<Until,
         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
         .map_err(|_| "wait identifier exhausted")?;
     let mut path_bytes = [0; 32];
-    let mut ticket = [0; 3];
+    let mut ticket = [k::SesRequest::default()];
     let request = k::ses_wait_read(id, 1, &mut ticket, &mut path_bytes).unwrap();
     if request.op != 1 {
         return Err("invalid snapshot request".into());

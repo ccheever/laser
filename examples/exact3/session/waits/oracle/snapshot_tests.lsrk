@@ -1,9 +1,9 @@
 pub fn test_ses_wait_file_bytes() -> bool:
-	var t: FixedArray[u64,3]=fixed_new()
+	var t: FixedArray[SesRequest,1]=fixed_new()
 	var path: FixedArray[u8,12]=fixed_new()
 	var dst: FixedArray[u8,64]=fixed_new()
 	for i in 0..<6:
-		t[0]=0
+		t[0].session=0
 		let r=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice(), edit path: path.as_mut_slice())
 		if r.op!=1: return false
 		var done=ses_wait_test_done(session: 9, epoch: 5, serial: 1, status: 0, resource: 1, payload: 0, count: 1)
@@ -25,5 +25,32 @@ pub fn test_ses_wait_file_bytes() -> bool:
 		else:
 			done.count=0
 			if ses_wait_source(done:, edit ticket: t.as_mut_slice(), data: b"\xff", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
-		if t[2]!=0: return false
+		if t[0].serial!=0: return false
 	return true
+
+pub fn test_ses_wait_request_loan() -> bool:
+	var pending: FixedArray[SesRequest,1]=fixed_new()
+	var path: FixedArray[u8,12]=fixed_new()
+	let r=ses_wait_read(session: 1, epoch: 0, edit ticket: pending.as_mut_slice(), edit path: path.as_mut_slice())
+	if pending[0].resource!=r.resource or pending[0].op!=r.op or pending[0].payload!=r.payload: return false
+	if pending[0].capacity!=4294967295: return false
+	let done=ses_wait_test_done(session: 1, epoch: 0, serial: 1, status: 0, resource: 1, payload: 0, count: 1)
+	pending[0].op=0
+	if ses_wait_receive(done:, edit ticket: pending.as_mut_slice(), data: b"x")!=2: return false
+	pending[0].op=1
+	pending[0].capacity=0
+	if ses_wait_receive(done:, edit ticket: pending.as_mut_slice(), data: b"x")!=2: return false
+	if pending[0].serial!=0: return false
+	pending[0]=r
+	pending[0].capacity=1
+	if ses_wait_receive(done:, edit ticket: pending.as_mut_slice(), data: b"x")!=0: return false
+	let repeat=ses_wait_read(session: 1, epoch: 0, edit ticket: pending.as_mut_slice(), edit path: path.as_mut_slice())
+	return repeat.op==0
+
+pub fn test_ses_wait_cancel_payload() -> bool:
+	var t: FixedArray[SesRequest,1]=fixed_new()
+	var path: FixedArray[u8,12]=fixed_new()
+	let r=ses_wait_read(session: 1, epoch: 0, edit ticket: t.as_mut_slice(), edit path: path.as_mut_slice())
+	let cancelled=ses_wait_test_done(session: r.session, epoch: r.epoch, serial: r.serial, status: 4, resource: r.resource, payload: 0, count: 1)
+	if ses_wait_receive(done: cancelled, edit ticket: t.as_mut_slice(), data: b"\xff")!=4: return false
+	return t[0].serial==0

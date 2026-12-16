@@ -176,21 +176,18 @@ fn ses_wait_test_done(session, epoch, serial: u64, status, resource, payload: u3
 
 pub fn test_ses_read_ticket() -> bool:
 	var path: FixedArray[u8,13]=fixed_new()
-	var t: FixedArray[u64,4]=fixed_new()
-	for i in 0..<4:
-		if i==3: continue
-		let bad=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice().take_mut(i), edit path: path.as_mut_slice())
-		if bad.op!=0: return false
-	let long=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice(), edit path: path.as_mut_slice())
+	var t: FixedArray[SesRequest,1]=fixed_new()
+	var extra: FixedArray[SesRequest,2]=fixed_new()
+	let long=ses_wait_read(session: 9, epoch: 5, edit ticket: extra.as_mut_slice(), edit path: path.as_mut_slice())
 	if long.op!=0: return false
-	let empty=ses_wait_read(session: 0, epoch: 0, edit ticket: t.as_mut_slice().take_mut(3), edit path: path.as_mut_slice())
+	let empty=ses_wait_read(session: 0, epoch: 0, edit ticket: t.as_mut_slice(), edit path: path.as_mut_slice())
 	if empty.op!=0: return false
-	let short=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice().take_mut(3), edit path: path.as_mut_slice().take_mut(11))
+	let short=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice(), edit path: path.as_mut_slice().take_mut(11))
 	if short.op!=0: return false
-	let r=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice().take_mut(3), edit path: path.as_mut_slice().take_mut(12))
+	let r=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice(), edit path: path.as_mut_slice().take_mut(12))
 	if r.op!=1 or r.serial!=1 or r.epoch!=5 or r.session!=9 or r.resource!=1 or r.payload!=12 or r.capacity!=4294967295: return false
 	if not path.as_slice().eq_at(0,b"app.contract"): return false
-	let repeated=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice().take_mut(3), edit path: path.as_mut_slice())
+	let repeated=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice(), edit path: path.as_mut_slice())
 	if repeated.op!=0: return false
 	for i in 0..<5:
 		var done=ses_wait_test_done(session: 9, epoch: 5, serial: 1, status: 0, resource: 1, payload: 0, count: 2)
@@ -199,16 +196,17 @@ pub fn test_ses_read_ticket() -> bool:
 		if i==2: done.serial=2
 		if i==3: done.resource=2
 		if i==4: done.payload=1
-		if ses_wait_receive(done:, edit ticket: t.as_mut_slice().take_mut(3), data: b"ok")!=2: return false
+		if ses_wait_receive(done:, edit ticket: t.as_mut_slice(), data: b"ok")!=2: return false
 	let ok=ses_wait_test_done(session: 9, epoch: 5, serial: 1, status: 0, resource: 1, payload: 0, count: 2)
-	if ses_wait_receive(done: ok, edit ticket: t.as_mut_slice().take_mut(3), data: b"ok")!=0: return false
-	return ses_wait_receive(done: ok, edit ticket: t.as_mut_slice().take_mut(3), data: b"ok")==2
+	if ses_wait_receive(done: ok, edit ticket: t.as_mut_slice(), data: b"ok")!=0: return false
+	return ses_wait_receive(done: ok, edit ticket: t.as_mut_slice(), data: b"ok")==2
 
 pub fn test_ses_read_failures() -> bool:
-	var t: FixedArray[u64,3]=fixed_new()
+	var t: FixedArray[SesRequest,1]=fixed_new()
+	var extra: FixedArray[SesRequest,2]=fixed_new()
 	var path: FixedArray[u8,13]=fixed_new()
 	for i in 0..<8:
-		t[0]=0
+		t[0].session=0
 		let r=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice(), edit path: path.as_mut_slice())
 		if r.op!=1: return false
 		var done=ses_wait_test_done(session: 9, epoch: 5, serial: 1, status: i, resource: 1, payload: 0, count: 1)
@@ -219,12 +217,12 @@ pub fn test_ses_read_failures() -> bool:
 			done.status=0
 			if ses_wait_receive(done:, edit ticket: t.as_mut_slice(), data: b"\xff")!=2: return false
 		else if ses_wait_receive(done:, edit ticket: t.as_mut_slice(), data: b"a")!=want: return false
-		if t[2]!=0: return false
+		if t[0].serial!=0: return false
 	let zero=ses_wait_test_done(session: 0, epoch: 5, serial: 1, status: 0, resource: 1, payload: 0, count: 0)
-	t[0]=0
-	t[2]=1
+	t[0].session=0
+	t[0].serial=1
 	if ses_wait_receive(done: zero, edit ticket: t.as_mut_slice(), data: b"")!=2: return false
-	if ses_wait_receive(done: zero, edit ticket: t.as_mut_slice().take_mut(2), data: b"")!=2: return false
+	if ses_wait_receive(done: zero, edit ticket: extra.as_mut_slice(), data: b"")!=2: return false
 	if ses_wait_dispatch(state: false, failed: false) or ses_wait_dispatch(state: true, failed: true): return false
 	return ses_wait_dispatch(state: true, failed: false) and not ses_wait_dispatch(state: false, failed: true)
 

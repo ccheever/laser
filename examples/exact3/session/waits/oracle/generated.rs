@@ -8,6 +8,17 @@ mod k {
 include!(concat!(env!("OUT_DIR"), "/augment.rs"));
 
 fn main() {
+    let mut path = [0; 12];
+    assert_eq!(k::ses_wait_read(1, 0, &mut [], &mut path).unwrap().op, 0);
+    for len in 2..=4 {
+        let mut extra = vec![k::SesRequest::default(); len];
+        assert_eq!(k::ses_wait_read(1, 0, &mut extra, &mut path).unwrap().op, 0);
+    }
+    assert_eq!(
+        k::ses_wait_receive(&k::SesCompletion::default(), &mut [], b"").unwrap(),
+        2
+    );
+
     let a = "component A:\n  view:\n    text \"é\"";
     let apps = [
         a.to_owned(),
@@ -172,7 +183,7 @@ fn main() {
         use std::io::Read;
         let mut input = String::new();
         let expected = raw.as_slice().read_to_string(&mut input);
-        let mut ticket = [0; 3];
+        let mut ticket = [k::SesRequest::default()];
         let request = k::ses_wait_read(i as u64 + 1, 1, &mut ticket, &mut buf).unwrap();
         let done = k::SesCompletion {
             session: request.session,

@@ -55,6 +55,17 @@ I joined the provider and made its three operations private. The 1 MiB
 stack then worked. The production library builds with separate modules
 and the default stack. See NOTES.md for the test runner details.
 
+### Read ticket and Lean counts
+
+I compared both joins on 3214567e with the same shared and vendor code.
+The library went from 1,568 approvals of 2,524 sites to 1,565 of 2,519.
+In ses_wait_accept a single SesRequest load replaces repeated scalar
+lookups. All three of the remaining sites are approved (previously six
+of six). In ses_wait_read the one record store replaces three stores.
+One site remains approved and the bounds check at site #2495 remains
+at runtime. The two additional stores at sites #2496 and #2497 are gone.
+No surviving site lost approval. The replay gained 18 approvals overall.
+
 ## Remaining capabilities
 
 * **condition.rs needs the complete Contract frontend in K.** The
