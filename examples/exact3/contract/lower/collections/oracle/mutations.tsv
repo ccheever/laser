@@ -737,3 +737,43 @@ assembly.lsrk	58	1	not plan_asm_finish(edit state:, edit dst: body, labels:, pat
 assembly.lsrk	63	1	<	<=	refused	1	for i in 0..<pool.len:
 assembly.lsrk	68	1	not cl_col_part(pool:, at:, n:)	true	refused	2	if not cl_col_part(pool:, at:, n:): return 0
 assembly.lsrk	71	1	==	!=	refused	2	if value.offset==CL_NONE: return 0
+reports.lsrk	9	1	kind==0	true	refused	1	if kind==0: return result
+reports.lsrk	9	1	==	!=	refused	1	if kind==0: return result
+reports.lsrk	9	1	kind==0	false	refused	1	if kind==0: return result
+reports.lsrk	10	1	==	!=	refused	1	if result==0 or result>3: return 0
+reports.lsrk	10	1	or	and	refused	1	if result==0 or result>3: return 0
+reports.lsrk	10	1	result==0 or result>3	true	refused	1	if result==0 or result>3: return 0
+reports.lsrk	10	1	>	>=	refused	1	if result==0 or result>3: return 0
+reports.lsrk	10	1	result==0 or result>3	false	refused	1	if result==0 or result>3: return 0
+reports.lsrk	11	1	kind==1	true	refused	1	if kind==1: return 26+result
+reports.lsrk	11	1	==	!=	refused	1	if kind==1: return 26+result
+reports.lsrk	11	1	kind==1	false	refused	2	if kind==1: return 26+result
+reports.lsrk	11	2	+	-	refused	1	if kind==1: return 26+result
+reports.lsrk	12	1	kind==3 and result<=2	false	refused	1	if kind==3 and result<=2: return 32+result
+reports.lsrk	12	1	<=	<	refused	1	if kind==3 and result<=2: return 32+result
+reports.lsrk	12	1	==	!=	refused	1	if kind==3 and result<=2: return 32+result
+reports.lsrk	12	1	and	or	refused	1	if kind==3 and result<=2: return 32+result
+reports.lsrk	12	1	kind==3 and result<=2	true	refused	1	if kind==3 and result<=2: return 32+result
+reports.lsrk	12	2	+	-	refused	1	if kind==3 and result<=2: return 32+result
+reports.lsrk	13	1	kind!=2	false	refused	1	if kind!=2: return 0
+reports.lsrk	13	1	kind!=2	true	refused	1	if kind!=2: return 0
+reports.lsrk	13	1	!=	==	refused	1	if kind!=2: return 0
+reports.lsrk	14	1	result==3	true	refused	1	if result==3: return 32
+reports.lsrk	14	1	result==3	false	refused	1	if result==3: return 32
+reports.lsrk	14	1	==	!=	refused	1	if result==3: return 32
+reports.lsrk	16	1	result==2	false	refused	1	if result==2: name=8
+reports.lsrk	16	1	result==2	true	refused	1	if result==2: name=8
+reports.lsrk	16	1	==	!=	refused	1	if result==2: name=8
+reports.lsrk	18	1	at==CL_NONE	false	refused	1	if at==CL_NONE: return 0
+reports.lsrk	18	1	at==CL_NONE	true	refused	1	if at==CL_NONE: return 0
+reports.lsrk	18	1	==	!=	refused	1	if at==CL_NONE: return 0
+reports.lsrk	19	2	+	-	refused	1	return cl_col_problem(code: 29+as_u32(result), at:)
+reports.lsrk	28	1	==	!=	refused	1	if args.code==CL_NONE: return 0
+reports.lsrk	28	1	args.code==CL_NONE	true	refused	1	if args.code==CL_NONE: return 0
+reports.lsrk	28	1	args.code==CL_NONE	false	refused	1	if args.code==CL_NONE: return 0
+reports.lsrk	32	1	index==CL_NONE	false	refused	1	if index==CL_NONE: return 0
+reports.lsrk	32	1	==	!=	refused	1	if index==CL_NONE: return 0
+reports.lsrk	32	1	index==CL_NONE	true	refused	1	if index==CL_NONE: return 0
+reports.lsrk	33	1	not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:)	true	refused	1	if not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:): return 0
+reports.lsrk	33	1	not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:)	false	refused	1	if not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:): return 0
+reports.lsrk	33	1	not	(removed)	refused	1	if not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:): return 0

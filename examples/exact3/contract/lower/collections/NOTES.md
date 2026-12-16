@@ -1,5 +1,26 @@
 ## For the lead
 
+### Published diagnostics at 2eb275736a
+
+reports.lsrk imports ClCollectionArgs and the two operations from
+shared/collection_args.lsrk. Pass the original packed result for main
+and flow checks (kind 0). K maps the later template, nested and inset
+results (kinds 1, 2 and 3) and selects the authored occurrence.
+The return is the selected syntax handle plus one. Zero publishes
+nothing. Supply nine output words, message scratch and 32 more bytes
+than scratch for the combined ID and text. The parent already stages
+both writers through groups.production_source. The isolated join
+uses stage_collection_args and qualifies its overlapping exports.
+
+The diagnostic seam is sufficient for all 34 codes. To remove the
+remaining Rust conversions in collection.rs, provide the inferred
+key display along with the checked scope, expanded class and fold
+results for the same occurrence generation. Dynamic margins need
+length and mixed or relative dimension resolution under the active
+host and theme mode. The color and role operations alone cannot
+supply this. The remaining margin and reveal errors still need their
+own rendered arguments and source spans.
+
 Use `sources.txt` in order after the frozen records, foundation and
 locales. Include the number module in `base.txt` once. The equivalent
 standalone join is `python3 -B collections/oracle/join.py`. With
@@ -34,8 +55,7 @@ It does not use a private copy of ClStore or change the shared schema.
 * cl_check_collection reads four words per attribute in authored order.
   cl_col_attr, cl_col_string and cl_col_points supply the ordinals and
   numeric flags. The result packs the attribute ordinal above the
-  refusal code. See oracle/adapter/check.inc for code-to-diagnostic
-  mapping. Supply class rows after inline for flow and before inline for
+  refusal code. Pass it intact to cl_col_report for the diagnostic. Supply class rows after inline for flow and before inline for
   nested bounds. Use cl_col_mode once per mode and reset first per host.
 * cl_col_finalize owns three u64 words for phase, generation and serial.
   On status 3 entry should issue op 7 exactly once, retain the unpublished

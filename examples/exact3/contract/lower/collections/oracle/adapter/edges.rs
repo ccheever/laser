@@ -323,3 +323,25 @@ fn statement_boundary() {
         (3, 11, 12)
     );
 }
+
+#[test]
+fn report_location() {
+    // The first attribute, container and key are all different sites.
+    let mut word = [0; 9];
+    let mut bytes = [0; 768];
+    let mut scratch = [0; 736];
+    let mut sites = [0; 24];
+    for (i, n) in sites.iter_mut().enumerate() { *n = i as u32; }
+    for (result, id, index) in [
+        (14, "lower-collection-unbounded", 0),
+        (25, "lower-reorder-key", 1),
+        (0x100000011, "lower-collection-edge", 3),
+    ] {
+        let handle = k::cl_col_report(7, 0, result, false, 2, 1, &[], &sites, b"xreachend",
+            &[1,9], b"list", b"number", &mut scratch, &mut word, &mut bytes).unwrap();
+        assert_eq!(handle as usize, 6 * index + 1);
+        assert_eq!(word[4..], sites[6*index+1..6*index+6]);
+        assert_eq!(&bytes[..word[1] as usize], id.as_bytes());
+        assert!(word[3] > word[2]);
+    }
+}

@@ -13,7 +13,7 @@ def discover():
     import frontend
     return sorted(set(re.findall(r'(?:cl_ffi|k)::(cl_\w+)', '\n'.join(
         (here/name).read_text() for name in (
-            'session.rs','document.rs','loans.rs','services.py','bodies.rs','origin.rs','port.rs','work.rs','flow.rs','install.py','inset.inc','template.inc','check.inc','theme.rs','nested.inc'))))) + frontend.entries()
+            'edges.rs','session.rs','document.rs','loans.rs','services.py','bodies.rs','origin.rs','port.rs','work.rs','flow.rs','install.py','inset.inc','template.inc','check.inc','theme.rs','nested.inc'))))) + frontend.entries()
 
 def instrument(path, names=None, prefix='laser_'):
     code=path.read_text().replace('pub mod ffi {','pub mod ffi {\n'+(here/'observe.rs').read_text())
@@ -23,7 +23,7 @@ def instrument(path, names=None, prefix='laser_'):
         body=code[start:end]
         assert 'Ok(out_ret)' in body and (prefix+name+'(') in body
         body=body.replace('    let st = unsafe',f'    if cl_skip("{name}") {{return Ok(Default::default())}}\n    let st = unsafe')
-        body=body.replace('    Ok(out_ret)',f'    cl_observe("{name}",false);\n    Ok(out_ret)')
+        body=body.replace('    Ok(out_ret)',f'    if cl_replace("{name}") {{return Ok(Default::default())}}\n    cl_observe("{name}",false);\n    Ok(out_ret)')
         assert 'cl_skip(' in body
         code=code[:start]+body+code[end:]
     path.write_text(code)
@@ -32,10 +32,13 @@ def traces(path):
     if not path.exists(): return []
     return [s.split('\t') for s in path.read_text().splitlines()]
 
-def verify(work):
+def verify(work,replace=False):
     import providers
     targets=entries()+providers.entries()
-    folder=work/'skip'
+    if replace:
+        targets=[name for name in targets if name=='cl_col_report' or name.startswith('cl_col_job_')]
+        assert targets
+    folder=work/('replace' if replace else 'skip')
     folder.mkdir(exist_ok=True)
     observed=traces(work/'contract-lower.abi')
     # Prefer a case with an observable non-default outcome. For the other
@@ -57,7 +60,8 @@ def verify(work):
         trace=folder/(name+'.trace')
         trace.unlink(missing_ok=True)
         cmd=[binary,'--exact',test,'--test-threads=1']
-        env=dict(os.environ,CL_ABI_TRACE=str(trace),CL_ABI_SKIP=name)
+        env=dict(os.environ,CL_ABI_TRACE=str(trace))
+        env['CL_ABI_REPLACE' if replace else 'CL_ABI_SKIP']=name
         run=subprocess.run(cmd,cwd=work/'exact3/contract/lower',stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,text=True,env=env,timeout=90)
         (folder/(name+'.log')).write_text(run.stdout)
