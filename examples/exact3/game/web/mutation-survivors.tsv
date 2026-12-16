@@ -14,3 +14,4 @@ session.lsrk	84	ns>=18446744073709551616.0	false	For ns at or above 2^64 includi
 frame.lsrk	10	<=	<	At length 128 all header and pointer reads are guarded. The first line of the device encoder rejects words.len<=128 before writing anything.
 frame.lsrk	12	>=	>	At root equal to length the second disjunct checks zero remaining words against two and rejects the same input.
 physical.lsrk	18	r.code!=0	false	gd_length returns zero on every error. The inner loop then has zero iterations and the same r.code guard at the end of the outer loop stops before the next column.
+packet.lsrk	9	<	<=	At width 17 the extra assignment writes the same value of 17.

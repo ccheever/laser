@@ -1060,3 +1060,159 @@ pub fn test_sample_window() -> bool:
 	if one[0].op!=3 or one[0].first!=4: return false
 	if gw_sample(src: a.as_slice(), start: 2, edit rows: one.as_mut_slice())!=1024: return false
 	return one[0].first==7 and one[0].op==5 and one[0].second==0
+
+pub fn test_snapshot_kinds() -> bool:
+	var a: FixedArray[WebEvent,1]=fixed_new()
+	var dst: FixedArray[u8,70]=fixed_new()
+	let pool=b"onetwo"
+	var e=a[0]
+	e.tick=3
+	e.player=7
+	e.name=0
+	e.length=3
+	e.data=3
+	e.size=3
+	e.a=1
+	e.b=0x80000000
+	e.point.x=5
+	e.point.y=6
+	e.point.width=7
+	e.point.height=8
+	e.point.view=9
+	e.point.phase=2
+	e.point.ox=10
+	e.point.oy=11
+	e.point.oz=12
+	e.point.dx=13
+	e.point.dy=14
+	e.point.dz=15
+	for i in 0..<8:
+		e.tag=i
+		if i==7: e.point.ray=1
+		a[0]=e
+		let n=gw_snapshot(rows: a.as_slice(), pool:, edit dst: dst.as_mut_slice())
+		if n==GW_BAD or dst[0]!=1: return false
+		let got=gw_event(src: dst.as_slice().take(n).tail(4), contacts: true)
+		if got.error!=0 or got.tick!=3 or got.player!=7 or got.tag!=i: return false
+		if i<=2 or i==5:
+			if got.length!=3 or not dst.as_slice().eq_at(got.name+4,b"one"): return false
+		if i==4 or i==5:
+			if got.size!=3 or not dst.as_slice().eq_at(got.data+4,b"two"): return false
+		if i==2 or i==6:
+			if got.a!=1 or got.b!=2147483648: return false
+		if i==3 or i==7:
+			let p=got.point
+			if p.x!=5 or p.y!=6 or p.width!=7 or p.height!=8 or p.view!=9 or p.phase!=2: return false
+			if i==3 and p.ray!=0: return false
+			if i==7:
+				if got.a!=1 or p.ray!=1 or p.ox!=10 or p.oy!=11 or p.oz!=12: return false
+				if p.dx!=13 or p.dy!=14 or p.dz!=15: return false
+	e.tag=8
+	a[0]=e
+	return gw_snapshot(rows: a.as_slice(), pool:, edit dst: dst.as_mut_slice())==GW_BAD
+
+pub fn test_snapshot_ranges() -> bool:
+	var rows: FixedArray[WebEvent,1]=fixed_new()
+	var dst: FixedArray[u8,26]=fixed_new()
+	var e=rows[0]
+	e.tag=5
+	e.name=1
+	e.data=1
+	rows[0]=e
+	if gw_snapshot(rows: rows.as_slice(), pool: b"x", edit dst: dst.as_mut_slice())!=25: return false
+	for i in 0..<4:
+		e.name=1
+		e.data=1
+		e.size=0
+		e.length=0
+		if i==0: e.name=2
+		if i==1: e.length=1
+		if i==2: e.data=2
+		if i==3: e.size=1
+		rows[0]=e
+		if gw_snapshot(rows: rows.as_slice(), pool: b"x", edit dst: dst.as_mut_slice())!=GW_BAD: return false
+	e.tag=2
+	e.a=0x7f800123
+	e.b=0x80000000
+	rows[0]=e
+	return gw_snapshot(rows: rows.as_slice(), pool: b"x", edit dst: dst.as_mut_slice())==GW_BAD
+
+pub fn test_host_store() -> bool:
+	var rows: FixedArray[WebHost,1]=fixed_new()
+	var pool: FixedArray[u8,19]=fixed_new()
+	if gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 1, kind: 2, name: b"ab", data: b"x")!=20: return false
+	if rows[0].kind!=0 or pool[1]!=0: return false
+	if gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 1, kind: 2, name: b"a", data: b"xy")!=19: return false
+	let r=rows[0]
+	if r.kind!=2 or r.name!=1 or r.length!=1 or r.payload!=2 or r.size!=2: return false
+	if not pool.as_slice().eq_at(1,b"axy"): return false
+	return gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 0, kind: 1, name: b"b", data: b"123456789012345678") == 19
+
+pub fn test_host_credit() -> bool:
+	var rows: FixedArray[WebHost,1]=fixed_new()
+	var pool: FixedArray[u8,18]=fixed_new()
+	var dst: FixedArray[u8,31]=fixed_new()
+	var map: FixedArray[u8,9]=fixed_new()
+	var retry: FixedArray[u32,1]=fixed_new()
+	var s=WebPacket(held: 0, credit: 0, retry: 1, wake: 0, count: 0, used: 0)
+	let _=gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 0, kind: 0, name: b"a", data: b"abc")
+	for i in 0..<3:
+		if i==1:
+			let _=gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 0, kind: 3, name: b"a", data: b"")
+		if i==2:
+			let _=gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 0, kind: 0, name: b"a", data: b"abc")
+			s.credit=262142
+			retry[0]=1
+		if not gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice()): return false
+		if s.count!=1 or dst[0]!=1: return false
+		if i==0 and (s.credit!=3 or s.held!=9 or s.wake!=0 or s.used!=17 or dst[4]!=0 or s.retry!=0): return false
+		if i==1 and (s.credit!=0 or s.held!=0 or s.wake!=1 or s.used!=14 or dst[4]!=3): return false
+		if i==2:
+			if s.credit!=262142 or s.retry!=1 or retry[0]!=0 or s.used!=31: return false
+			if rows[0].kind!=4 or rows[0].size!=17 or dst[4]!=4 or not dst.as_slice().eq_at(23,b"<record>"): return false
+	return true
+
+pub fn test_host_guard() -> bool:
+	var rows: FixedArray[WebHost,1]=fixed_new()
+	var pool: FixedArray[u8,17]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	var map: FixedArray[u8,8]=fixed_new()
+	var retry: FixedArray[u32,1]=fixed_new()
+	for i in 0..<9:
+		var s=WebPacket(held: 0, credit: 0, retry: 0, wake: 0, count: 0, used: 0)
+		var r=WebHost(kind: 0, name: 17, length: 0, payload: 17, size: 0)
+		if i==0: r.name=18
+		if i==1: r.length=1
+		if i==2: r.payload=18
+		if i==3: r.size=1
+		if i==4: s.held=9
+		if i==5: s.held=1
+		if i==6: s.credit=262145
+		if i==7:
+			r.name=16
+			r.length=1
+		rows[0]=r
+		if gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice()): return false
+	return true
+
+pub fn test_packet_boundaries() -> bool:
+	var rows: FixedArray[WebHost,1]=fixed_new()
+	var pool: FixedArray[u8,17]=fixed_new()
+	var dst: FixedArray[u8,30]=fixed_new()
+	var map: FixedArray[u8,8]=fixed_new()
+	var retry: FixedArray[u32,1]=fixed_new()
+	var s=WebPacket(held: 0, credit: 0, retry: 0, wake: 0, count: 0, used: 0)
+	rows[0]=WebHost(kind: 5, name: 17, length: 0, payload: 17, size: 0)
+	if gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice().take_mut(0), edit state: s, edit dst: dst.as_mut_slice()): return false
+	if not gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice()): return false
+	if s.held!=0 or s.used!=13 or dst[4]!=5: return false
+	rows[0]=WebHost(kind: 2, name: 17, length: 0, payload: 0, size: 17)
+	if not gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice()): return false
+	if s.held!=0 or s.used!=30: return false
+	rows[0]=WebHost(kind: 0, name: 0, length: 1, payload: 1, size: 1)
+	if gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice()): return false
+	rows[0]=WebHost(kind: 0, name: 0, length: 0, payload: 0, size: 1)
+	s.held=8
+	s.credit=0
+	map[0]=1
+	return not gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice())

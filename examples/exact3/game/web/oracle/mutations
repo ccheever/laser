@@ -172,3 +172,6 @@ look look_loan|part.code==7|part.code==8
 encode frame_projection|if live: mode=1|if live: mode=0
 sample physical_bytes|if bad: return 10|if bad: return 11
 signal digital_tags|d.op==14|d.op==0
+store host_store|width=17|width=16
+drain host_credit|state.wake=1|state.wake=0
+snapshot snapshot_kinds|bits: e.tick|bits: 0

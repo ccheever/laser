@@ -175,6 +175,8 @@ fn clock(bits: u64, truncated: bool) {
 
 #[path = "web_event.in"]
 mod event;
+#[path = "web_holding.in"]
+mod holding;
 fn damage(bytes: &mut Vec<u8>, x: u64, i: usize) {
     let n = bytes.len();
     let at = (x as usize) % n.max(1);
@@ -242,6 +244,12 @@ fn event_case(i: usize, name: &str, x: u64) {
         player: Player(x as u8),
         kind,
     };
+    let values = vec![input.clone(); i % 4];
+    assert_eq!(
+        holding::snapshot(&values).unwrap(),
+        data::encode(&values),
+        "{input:?}"
+    );
     let mut bytes = data::encode(&input);
     if i % 17 == 0 {
         bytes[9..13].copy_from_slice(&((i % 256) as u32).to_le_bytes());
@@ -402,7 +410,7 @@ fn main() {
         count += 1;
     }
     println!(
-        "{count} cases each: adopt seed omit actions binding validate adopted receipt mode time event look frame physical"
+        "{count} cases each: adopt seed omit actions binding validate adopted receipt mode time event look frame physical holding"
     );
 }
 

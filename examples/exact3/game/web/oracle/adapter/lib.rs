@@ -15,6 +15,7 @@ pub mod devices;
 mod event;
 mod exports;
 mod frame;
+mod holding;
 #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
 mod reload;
 #[cfg(not(target_arch = "wasm32"))]

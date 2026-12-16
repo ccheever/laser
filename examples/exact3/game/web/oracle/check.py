@@ -151,7 +151,7 @@ def integration(game):
 def trace(game,adapted):
     harvest(game)
     if adapted:
-        with (game/'web/examples/trace.rs').open('a') as f: f.write('use exact_game_web::k;\n')
+        with (game/'web/examples/trace.rs').open('a') as f: f.write('use exact_game_web::k;\n#[path="../src/holding.rs"] mod holding;\n')
     rows=example(game,'trace')
     (game.parent/'observations.txt').write_text(rows)
     assert rows==Path('oracle/vectors.txt').read_text()
@@ -217,6 +217,10 @@ run("rustc","--edition","2021","-O","-L","native=.","-l","static=web",here/"orac
 unicode_result=run("./unicode")
 print(unicode_result.strip())
 log["unicode_scalars"]=int(unicode_result.split()[0])
+run('clang','-O0','-std=c11','-I.',here/'oracle/contract.c','libweb.a','-lm','-o','contract')
+contract=run('./contract')
+print(contract.strip())
+log['loan_refusals']=int(contract.split()[0])
 log["generated_cases"]=generated()
 del os.environ["WEB_ABI"]
 stock=workspace('stock')

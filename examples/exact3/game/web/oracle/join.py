@@ -27,7 +27,7 @@ def joined():
             src=src[src.index('record GDReader:'):src.index('record GDSeq:')]
         if path=='vendor/data/codec.lsrk':
             src=(src[:src.index('fn gd_schema_error')]+
-                 src[src.index('fn gd_take'):src.index('// Integer signedness')]+
+                 src[src.index('fn gd_take'):src.index('@export_abi\npub fn gd_canonical64')]+
                  src[src.index('fn gd_read('):src.index('fn gd_section')])
         if path=='vendor/data/view.lsrk':
             src=src[src.index('fn gd_escapes'):src.index('fn gd_escape_scalar')]
