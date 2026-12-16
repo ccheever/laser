@@ -573,3 +573,20 @@ versions and the rest are clear tags.
 | `p3_cache_reset(edit words)` | Invalidate the tags, leaving versions unchanged. |
 | `p3_end_at(last, clock, time, dt)` | Return P3EndAt. Reuse the supplied final pair for next-plane trials. Otherwise ask pair_at for clock + (time + dt). |
 | `p3_plane_sample(snap, first, second)` | Combine snap with both drift errors in source order at the requested sample time. |
+
+## Index, fields and source names
+
+Import `P3GridSlot`, `P3Fields` and `P3FeatureName` from
+`shared/fields.lsrk`. The concrete index provider supplies its
+own read result per mesh and cluster ordinals for an XZ window.
+
+| Operation | Contract |
+|---|---|
+| `p3_fields()`, `p3_fields_begin(edit state, digest)` | Construct an empty header. At each attempt discard the cold pair and indicate whether the digest needs a rebuild. |
+| `p3_grid_read(edit grids, slot, clusters)` | Append one provider index reference or 0xffffffff for an unindexed mesh. Retain shape order. |
+| `p3_fields_publish(edit state, digest, grids, meshes)` | Require a complete staging table to change the digest and indexed flag. |
+| `p3_grid_slot(grids, kind, ordinal)` | Return the provider slot only for a live mesh entry of kind 2, else 0xffffffff. |
+| `p3_fields_pair(edit state, low, high)` | Require a published directory. Return true on the first or a changed cold pair. |
+| `p3_cluster_visit(edit ids, grid, id, intersects)` | Preserve repeated in-range intersections. Return 0 skipped, 1 appended, 2 refused. |
+| `p3_names_append(edit names, ordinals, exposed)` | Append seven rigid feature ordinals and a seven-bit exposure mask together. Restore the old length on refusal. |
+| `p3_feature_name(names, raw)` | Return the ordinal at the live raw feature index across triangle rows. |

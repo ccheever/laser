@@ -936,3 +936,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 44 sites and retained 18.
 Wasm rejected 3 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Index.read, Fields, Index.clusters, Names publication
+
+`shared/fields.lsrk` covers Index.read (269 lines), Fields (229 lines), Index.clusters (229 lines), Names (131 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 14 sites and retained 1.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

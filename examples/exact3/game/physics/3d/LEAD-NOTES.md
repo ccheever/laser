@@ -1174,3 +1174,17 @@ plane_time, pass both drift errors at the current request's h.
 For `src/ccd.rs` (740) begin the 192-word cache once per substep,
 probe before search and invalidate on path changes. A finite-limit
 miss does not establish a full-interval certificate.
+
+## Index providers and source names
+
+### terrain
+
+In `src/mesh_windows.rs` (229), stage the concrete index provider's
+read results in `shared/fields.lsrk`. Retain the old directory
+until publish succeeds. Keep the provider's inclusive XZ query
+and test the placed bound before delivering clusters. Clear
+paths on every attempt and clear extras only on kernel entry.
+
+In `src/source_geometry.rs` (131), append seven feature names per
+triangle using the source provider's ordinals and exposure bits.
+The feature lookup reads only the ordinal.

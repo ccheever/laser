@@ -66,8 +66,8 @@ Buffers.frontier	storage	game/physics/3d/src/step.rs	1063	published
 Buffers.slot	map	game/physics/3d/src/step.rs	1063	published
 Drift.uncertified	storage	game/physics/3d/src/ccd.rs	740	published
 plane_time.error	callback	game/physics/3d/src/ccd/search.rs	738	published
-Index.read	callback	game/physics/3d/src/geometry/mesh_window.rs,game/physics/3d/src/mesh_windows.rs	269	open
-Fields	object	game/physics/3d/src/mesh_windows.rs	229	open
-Index.clusters	callback	game/physics/3d/src/mesh_windows.rs	229	open
-Names	storage	game/physics/3d/src/source_geometry.rs	131	open
+Index.read	callback	game/physics/3d/src/geometry/mesh_window.rs,game/physics/3d/src/mesh_windows.rs	269	published
+Fields	object	game/physics/3d/src/mesh_windows.rs	229	published
+Index.clusters	callback	game/physics/3d/src/mesh_windows.rs	229	published
+Names	storage	game/physics/3d/src/source_geometry.rs	131	published
 query_parts.visit	callback	game/physics/3d/src/geometry/query_shapes.rs	109	published
