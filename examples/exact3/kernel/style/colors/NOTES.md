@@ -26,6 +26,15 @@ changed. The style boundary uses caller storage and integer bits.
 Roles and gradients can pass a wide half by five words. Preserve
 the full key on captured values even if the live slot changes.
 
+For wide/marks.rs the shared snapshot now works directly with
+ks_storage_project and ks_style_props_row_projection. KsGradient.stops
+still needs a matching range table. The local visit borrows KsSpan
+rows for that handle. Document the canonical owner of the range
+and the optional glyph and filter color sentinels. Rust needs a
+projection for each open trait implementation until the source
+supplies the same typed loans as the K snapshot. The public types
+do not expose an iterator over user-defined Colors or Settle bodies.
+
 ## Values
 
 * ks_color_parse and ks_color_parse_hex return RGBA8 in the low

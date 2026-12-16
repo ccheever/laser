@@ -327,3 +327,21 @@ Acceptance reads actual answer bytes in order. The appearance selector
 and fallback consume the shared KsWideValue channel offsets. Both K
 tests passed. The reduced grammar and float run passed and the overlay
 matched 1,651 reference rows including retained identity after a sweep.
+
+## Typed row visits
+
+[observed] K now dispatches paint and fallback variants, layers and
+stop spans, box and glyph shadows, filter tags and symbol palettes.
+A stale slot requests the diagnostic. A live slot supplies a clip
+to the published settle operation. The retained K path projects
+KsStyleProps and calls the shared row projection on defaults too.
+
+The first build failed the Lean cutpoint check on ks_visit_rows.
+Splitting the list walks by owner removed the five-loop cutpoint.
+The ABI takes the nested KsVisit by reference. After correcting that
+loan, all 37 RowValue discriminants and malformed range cases passed.
+The seven mark tests and three traversal tests passed separately,
+as did the reduced generated workload and all 1,651 Rust vectors.
+Rust must still project private enum fields and deliver trait calls.
+The longer projection can allocate several temporary vectors per
+composite. The parser benchmark does not measure this cost.

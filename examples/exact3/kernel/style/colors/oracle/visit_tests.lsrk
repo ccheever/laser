@@ -118,3 +118,38 @@ fn test_ks_color_snapshot_width() -> bool:
 	let row=KsStoredProperty(tag: 4,handle: 2,bits: 0,flags: 0)
 	if not ks_props_set(edit table:,edit data: data.as_mut_slice(),id: 255,value: row): return false
 	return not ks_colors_snapshot(table:,data: data.as_slice(),codecs: codecs.as_slice(),ranges: ranges.as_slice(),tags: tags.as_slice(),payloads: bits.as_slice(),edit mark: mark.as_mut_slice())
+
+fn ks_visit_fill(edit pool: Slice[KsRowValue]) -> KsStyleProps:
+	facets fuel
+	var blocks: FixedArray[KsRows,4]=fixed_new()
+	var raw: FixedArray[u64,256]=fixed_new()
+	return ks_storage_capture(raw: raw.as_slice(),edit blocks: blocks.as_mut_slice(),edit pool:)
+
+fn ks_visit_retained_test(style: KsStyleProps,pool: Slice[KsRowValue]) -> bool:
+	facets fuel
+	var blocks: FixedArray[KsRows,4]=fixed_new()
+	blocks[0]=KsRows(first: 0,count: 128,refs: 1)
+	blocks[1]=KsRows(first: 128,count: 69,refs: 1)
+	blocks[2]=KsRows(first: 197,count: 58,refs: 1)
+	blocks[3]=KsRows(first: 255,count: 1,refs: 1)
+	var flags: FixedArray[u64,8]=fixed_new()
+	var codecs: FixedArray[u32,256]=fixed_new()
+	var ranges: FixedArray[u32,512]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	var mark: FixedArray[u64,64]=fixed_new()
+	codecs[255]=8
+	ranges[511]=1
+	tags[0]=4
+	bits[0]=4100
+	if not ks_colors_retained(style:,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),codecs: codecs.as_slice(),ranges: ranges.as_slice(),tags: tags.as_slice(),payloads: bits.as_slice(),edit mark: mark.as_mut_slice()): return false
+	if mark[0]!=16: return false
+	blocks[3].refs=0
+	return not ks_colors_retained(style:,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),codecs: codecs.as_slice(),ranges: ranges.as_slice(),tags: tags.as_slice(),payloads: bits.as_slice(),edit mark: mark.as_mut_slice())
+
+@export_abi
+fn test_ks_retained_defaults() -> bool:
+	facets fuel
+	var pool: FixedArray[KsRowValue,256]=fixed_new()
+	let style=ks_visit_fill(edit pool: pool.as_mut_slice())
+	return ks_visit_retained_test(style:,pool: pool.as_slice())

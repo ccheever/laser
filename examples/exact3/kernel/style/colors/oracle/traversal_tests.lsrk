@@ -24,10 +24,10 @@ fn test_ks_visit_composite() -> bool:
 	rows[1]=KsPackedColor(tag: 4,bits: 4099)
 	rows[2]=KsPackedColor(tag: 6,bits: 4)
 	rows[3]=KsPackedColor(tag: 4,bits: 65536)
-	if ks_visit_rows(rows: rows.as_slice(),edit mark: m.as_mut_slice()) or m[0]!=0: return false
+	if ks_visit_columns(rows: rows.as_slice(),edit mark: m.as_mut_slice()) or m[0]!=0: return false
 	rows[3]=KsPackedColor(tag: 4,bits: 65535)
-	if ks_visit_rows(rows: rows.as_slice(),edit mark: m.as_mut_slice().take_mut(63)): return false
-	if not ks_visit_rows(rows: rows.as_slice(),edit mark: m.as_mut_slice()) or m[0]!=8 or m[63]!=0x8000000000000000: return false
+	if ks_visit_columns(rows: rows.as_slice(),edit mark: m.as_mut_slice().take_mut(63)): return false
+	if not ks_visit_columns(rows: rows.as_slice(),edit mark: m.as_mut_slice()) or m[0]!=8 or m[63]!=0x8000000000000000: return false
 	var slots: FixedArray[u64,64]=fixed_new()
 	let stale=ks_visit_settle(c: rows[1],slots: slots.as_slice())
 	if stale.tag!=7 or stale.bits!=4099: return false
@@ -40,3 +40,76 @@ fn test_ks_visit_composite() -> bool:
 	slots[57]=slots[54]
 	let pair=ks_visit_settle(c: rows[1],slots: slots.as_slice())
 	return pair.tag==1 and pair.bits==0xff0000ff
+
+@export_abi
+fn test_ks_typed_visits() -> bool:
+	facets fuel
+	var items: FixedArray[KsVisit,1]=fixed_new()
+	var boxes: FixedArray[KsBoxShadow,1]=fixed_new()
+	var glyphs: FixedArray[KsGlyphShadow,1]=fixed_new()
+	var filters: FixedArray[KsFilterFn,1]=fixed_new()
+	var layers: FixedArray[KsGradient,1]=fixed_new()
+	var ranges: FixedArray[KsSpan,1]=fixed_new()
+	var stops: FixedArray[KsStop,1]=fixed_new()
+	var colors: FixedArray[KsPackedColor,2]=fixed_new()
+	var mark: FixedArray[u64,64]=fixed_new()
+	colors[0]=KsPackedColor(tag: 4,bits: 4098)
+	colors[1]=KsPackedColor(tag: 6,bits: 15)
+	for i in 0..<37:
+		var item=items[0]
+		item.row.tag=i
+		item.boxes.count=1
+		item.image.count=1
+		item.filters.count=1
+		item.palette.count=2
+		item.paint.tag=3
+		item.fallback.tag=3
+		ranges[0]=KsSpan(first: 0,count: 1)
+		filters[0].tag=4
+		mark[0]=0
+		let ok=ks_visit_rows(item:,colors: colors.as_slice(),boxes: boxes.as_slice(),glyphs: glyphs.as_slice(),filters: filters.as_slice(),layers: layers.as_slice(),ranges: ranges.as_slice(),stops: stops.as_slice(),edit mark: mark.as_mut_slice())
+		if not ok: return false
+		let wanted=i==11 or i==17 or i==18 or i==19 or i==21 or i==24 or i==27 or i==30
+		if (mark[0]==4)!=wanted: return false
+	for i in 0..<20:
+		var item=items[0]
+		item.row.tag=11
+		if i==0: item.paint.tag=2
+		if i==1: item.paint.tag=3
+		if i==2: item.row.tag=21
+		if i==2: item.text.glyph=0xffffffff
+		if i==3: item.row.tag=17
+		if i==3: item.filters.count=1
+		filters[0].tag=2
+		if i==4: item.row.tag=30
+		if i==4: item.row.payload=1
+		if i==5: item.row.tag=30
+		if i==5: item.row.payload=0xffffffff
+		if i==6: item.row.tag=30
+		if i==6: item.row.payload=2
+		if i==7: item.row.tag=21
+		if i==7: item.text.glyph=1
+		if i==8 or i==9: item.row.tag=17
+		if i==8: item.filters.first=2
+		if i==9: item.filters.count=2
+		if i==10 or i==11: item.row.tag=19
+		if i==10: item.boxes.first=2
+		if i==11: item.boxes.count=2
+		if i==12 or i==13: item.row.tag=27
+		if i==12: item.palette.first=3
+		if i==13: item.palette.count=3
+		if i>=14: item.row.tag=18
+		item.image.count=1
+		if i==14: item.image.first=2
+		if i==15: item.image.count=2
+		layers[0].stops=0
+		if i==16: layers[0].stops=1
+		if i==17: ranges[0]=KsSpan(first: 2,count: 0)
+		if i==18: ranges[0]=KsSpan(first: 0,count: 2)
+		if i==19:
+			ranges[0]=KsSpan(first: 0,count: 1)
+			colors[0]=KsPackedColor(tag: 4,bits: 65536)
+		mark[0]=0
+		let ok=ks_visit_rows(item:,colors: colors.as_slice(),boxes: boxes.as_slice(),glyphs: glyphs.as_slice(),filters: filters.as_slice(),layers: layers.as_slice(),ranges: ranges.as_slice(),stops: stops.as_slice(),edit mark: mark.as_mut_slice())
+		if ok!=(i<6) or (mark[0]==4)!=(i==0): return false
+	return true

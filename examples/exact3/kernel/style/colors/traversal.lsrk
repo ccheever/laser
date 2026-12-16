@@ -1,3 +1,5 @@
+from "types.lsrk" import KsRowValue, KsSpan, KsPaint, KsPaintFallback, KsGradient, KsStop, KsBackgroundImage, KsBoxShadows, KsBoxShadow, KsTextShadow, KsGlyphShadow, KsFilterList, KsFilterFn, KsSymbolPalette
+from "api.lsrk" import KsPaintRow, ks_paint_row, ks_wide_settle
 from "color.lsrk" import KsPackedColor
 
 // Compile the complete schema in declaration order. The set and
@@ -20,7 +22,7 @@ fn ks_visit_schema(codecs: Slice[u32],edit mask: Slice[u64],edit ids: Slice[u32]
 // Optional payloads use tag 7. This covers empty shadows, non-shadow
 // filters and paints without a color in the projected Rust enum.
 @export_abi
-fn ks_visit_rows(rows: Slice[KsPackedColor],edit mark: Slice[u64]) -> bool:
+fn ks_visit_columns(rows: Slice[KsPackedColor],edit mark: Slice[u64]) -> bool:
 	if mark.len<64: return false
 	for i in 0..<rows.len:
 		if rows[i].tag!=7 and not ks_color_valid(rows[i]): return false
@@ -37,4 +39,97 @@ fn ks_visit_settle(c: KsPackedColor,slots: Slice[u64]) -> KsPackedColor:
 	if c.tag!=4: return c
 	let slot=ks_wide_word_slot(id: as_u32(c.bits),slots:)
 	if slot==0xffffffff: return KsPackedColor(tag: 7,bits: c.bits)
-	return ks_wide_fallback(slots.tail((slot*KS_WIDE_ROW)+5).take(11))
+	let clip=ks_wide_fallback(slots.tail((slot*KS_WIDE_ROW)+5).take(11))
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	var colors: FixedArray[KsPackedColor,1]=fixed_new()
+	rows[0]=ks_paint_row(tag: 4,id: as_u32(c.bits),value: clip)
+	colors[0]=c
+	let changed=ks_wide_settle(rows: rows.as_slice(),edit colors: colors.as_mut_slice())
+	return colors[0]
+
+// A projection borrows its component tables for this call only. The
+// tag is the RowValue discriminant. Handles in the projection address
+// the matching typed loan. MAX denotes an omitted color.
+pub record KsVisit:
+	row: KsRowValue
+	paint: KsPaint
+	fallback: KsPaintFallback
+	image: KsBackgroundImage
+	boxes: KsBoxShadows
+	text: KsTextShadow
+	filters: KsFilterList
+	palette: KsSymbolPalette
+
+fn ks_visit_at(i: u32,colors: Slice[KsPackedColor],edit mark: Slice[u64]) -> bool:
+	if i==0xffffffff: return true
+	if i>=colors.len: return false
+	let item=colors[i]
+	if not ks_color_valid(item): return false
+	if item.tag==4: return ks_wide_mark(id: as_u32(item.bits),edit mark:)
+	return true
+
+fn ks_trace_boxes(item: KsVisit,colors: Slice[KsPackedColor],boxes: Slice[KsBoxShadow],edit mark: Slice[u64]) -> bool:
+	facets fuel
+	let list=item.boxes
+	if list.first>boxes.len or list.count>boxes.len-list.first: return false
+	for j in 0..<list.count:
+		if not ks_visit_at(i: boxes[list.first+j].color,colors:,edit mark:): return false
+	return true
+
+fn ks_trace_filters(item: KsVisit,colors: Slice[KsPackedColor],filters: Slice[KsFilterFn],edit mark: Slice[u64]) -> bool:
+	facets fuel
+	let list=item.filters
+	if list.first>filters.len or list.count>filters.len-list.first: return false
+	for j in 0..<list.count:
+		let f=filters[list.first+j]
+		if f.tag==4 and not ks_visit_at(i: f.color,colors:,edit mark:): return false
+	return true
+
+fn ks_trace_layers(item: KsVisit,colors: Slice[KsPackedColor],layers: Slice[KsGradient],ranges: Slice[KsSpan],stops: Slice[KsStop],edit mark: Slice[u64]) -> bool:
+	facets fuel
+	let image=item.image
+	if image.first>layers.len or image.count>layers.len-image.first: return false
+	for j in 0..<image.count:
+		let handle=layers[image.first+j].stops
+		if handle>=ranges.len: return false
+		let span=ranges[handle]
+		if span.first>stops.len or span.count>stops.len-span.first: return false
+		for k in 0..<span.count:
+			if not ks_visit_at(i: stops[span.first+k].color,colors:,edit mark:): return false
+	return true
+
+fn ks_trace_palette(item: KsVisit,colors: Slice[KsPackedColor],edit mark: Slice[u64]) -> bool:
+	facets fuel
+	let list=item.palette
+	if list.first>colors.len or list.count>colors.len-list.first: return false
+	for j in 0..<list.count:
+		if not ks_visit_at(i: list.first+j,colors:,edit mark:): return false
+	return true
+
+@export_abi
+fn ks_visit_rows(item: KsVisit,colors: Slice[KsPackedColor],boxes: Slice[KsBoxShadow],glyphs: Slice[KsGlyphShadow],filters: Slice[KsFilterFn],layers: Slice[KsGradient],ranges: Slice[KsSpan],stops: Slice[KsStop],edit mark: Slice[u64]) -> bool:
+	facets fuel
+	if mark.len<64: return false
+	var staged: FixedArray[u64,64]=fixed_new()
+	let tag=item.row.tag
+	if tag==11:
+		var index: u32=0xffffffff
+		if item.paint.tag==2: index=item.paint.color
+		if item.paint.tag==3 and item.fallback.tag==3: index=item.fallback.color
+		if not ks_visit_at(i: index,colors:,edit mark: staged.as_mut_slice()): return false
+	else if tag==19:
+		if not ks_trace_boxes(item:,colors:,boxes:,edit mark: staged.as_mut_slice()): return false
+	else if tag==21:
+		let i=item.text.glyph
+		if i!=0xffffffff:
+			if i>=glyphs.len: return false
+			if not ks_visit_at(i: glyphs[i].color,colors:,edit mark: staged.as_mut_slice()): return false
+	else if tag==17:
+		if not ks_trace_filters(item:,colors:,filters:,edit mark: staged.as_mut_slice()): return false
+	else if tag==18 or tag==24:
+		if not ks_trace_layers(item:,colors:,layers:,ranges:,stops:,edit mark: staged.as_mut_slice()): return false
+	else if tag==27:
+		if not ks_trace_palette(item:,colors:,edit mark: staged.as_mut_slice()): return false
+	else if tag==30:
+		if not ks_visit_at(i: item.row.payload,colors:,edit mark: staged.as_mut_slice()): return false
+	return ks_wide_union(other: staged.as_slice(),edit mark:)
