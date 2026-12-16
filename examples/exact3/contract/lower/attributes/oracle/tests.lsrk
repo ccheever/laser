@@ -5,6 +5,16 @@ fn cl_attributes_result(r: u64, dst,expected: Slice[u8], pos: u32) -> bool:
 
 fn cl_attributes_scroll_case(tag,fixed,a: Slice[u8], flags: u32, lo,hi,free: Slice[u8]) -> bool:
   facets fuel
+  if not cl_attributes_scroll_eval(tag:,fixed:,a:,flags:,lo:,hi:,free:): return false
+  var rows: FixedArray[u8,1024]=fixed_new()
+  var styles: FixedArray[u8,512]=fixed_new()
+  let n=cl_scroll_bounds_page(a:,fixed:false,edit dst:rows.as_mut_slice())
+  let m=cl_scroll_bounds_page(a:fixed,fixed:true,edit dst:styles.as_mut_slice())
+  if n>a.len or m>fixed.len: return false
+  return cl_attributes_scroll_eval(tag:,fixed:styles.as_slice().take(m),a:rows.as_slice().take(n),flags:,lo:,hi:,free:)
+
+fn cl_attributes_scroll_eval(tag,fixed,a: Slice[u8], flags: u32, lo,hi,free: Slice[u8]) -> bool:
+  facets fuel
   var tmp: FixedArray[u8,512]=fixed_new()
   var dst: FixedArray[u8,256]=fixed_new()
   var v=sc_flag(on:cl_scroll_bounds_stacks(tag:,fixed:,a:),mask:1)
@@ -1161,3 +1171,100 @@ pub fn test_cl_attributes_path_loans() -> bool:
   if cl_routes_encoding(pieces:,index:1,carrier:3)!=10: return false
   if cl_routes_encoding(pieces:pieces.take(5),index:0,carrier:CL_NONE)!=CL_NONE: return false
   return cl_routes_encoding(pieces:,index:2,carrier:0)==CL_NONE
+
+fn cl_attributes_piece_test(name,text,want: Slice[u8]) -> bool:
+  facets fuel
+  var state: FixedArray[u64,21]=fixed_new()
+  var digits: FixedArray[u8,817]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  for i in 0..<2:
+    let n=cl_scroll_bounds_piece(name:,s:text.tail(as_u32(state[0])),size:as_u64(text.len),edit st:state.as_mut_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())
+    if n!=0: return n==want.len+1 and dst.as_slice().eq_at(0,want)
+  return false
+
+pub fn test_cl_attributes_scroll_piece() -> bool:
+  facets fuel
+  if not cl_attributes_piece_test(name:b"display",text:b"  Flex  ",want:b" Flex "): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b" 000.25e+1 -0.0 0% ",want:b" 1 0 0% "): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"0 -1e-500 0",want:b"0 0 0"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"0 -1 0",want:b"0 -1 0"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"1 0 min-content",want:b"1 0 min-content"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"0 0 0 0",want:b"("): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"( 0 0",want:b"("): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"1 calc(2 + 3)",want:b"1 !"): return false
+  if not cl_attributes_piece_test(name:b"flex-basis",text:b"-.0 \t%",want:b"0%"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"1e+, 0 0",want:b"1e+, 0 0"): return false
+  if not cl_attributes_piece_test(name:b"width",text:b"  ",want:b" "): return false
+  return cl_attributes_piece_test(name:b"flex-direction",text:b"column-0123456789012",want:b"column-012345678")
+
+pub fn test_cl_attributes_body_pages() -> bool:
+  facets fuel
+  var state: FixedArray[u64,2]=fixed_new()
+  state[0]=2
+  if cl_tables_branch(kind:4,sub:3,edit state:state.as_mut_slice())!=3: return false
+  if cl_tables_branch(kind:2,sub:2,edit state:state.as_mut_slice())!=1: return false
+  if cl_tables_branch(kind:1,sub:0,edit state:state.as_mut_slice())!=2: return false
+  if cl_tables_branch(kind:0,sub:3,edit state:state.as_mut_slice())!=0 or state[0]!=1: return false
+  if cl_tables_branch(kind:3,sub:3,edit state:state.as_mut_slice())!=1: return false
+  if cl_tables_branch(kind:5,sub:0,edit state:state.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_tables_branch(kind:4,sub:4,edit state:state.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_tables_branch(kind:0,sub:0,edit state:state.as_mut_slice().take_mut(1))!=CL_TAGS_BAD: return false
+  state[1]=0xffffffff
+  if cl_tables_branch(kind:1,sub:0,edit state:state.as_mut_slice())!=0x100000000: return false
+  state[1]=0x7fffffffffffffff
+  if cl_tables_branch(kind:1,sub:0,edit state:state.as_mut_slice())!=CL_TAGS_BAD: return false
+  state[0]=4
+  return cl_tables_branch(kind:1,sub:0,edit state:state.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_attributes_content_pages() -> bool:
+  facets fuel
+  var keep: FixedArray[u32,4]=fixed_new()
+  let rows=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x00\x00\x00\x00\x00\x00\x00dt\x01\x02\x00\x00\x00\x00\x00\x00\x00dd\x01\x03\x00\x00\x00\x00\x00\x00\x00row\x01\x03\x00\x00\x00\x00\x00\x00\x00row\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+  if cl_tables_page(children:rows,edit keep:keep.as_mut_slice())!=4: return false
+  if keep[0]!=0 or keep[1]!=1 or keep[2]!=3 or keep[3]!=5: return false
+  if cl_tables_page(children:rows,edit keep:keep.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  if cl_tables_page(children:b"x",edit keep:keep.as_mut_slice())!=CL_NONE: return false
+  return cl_tables_page(children:b"",edit keep:keep.as_mut_slice())==0
+
+pub fn test_cl_attributes_scroll_limits() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let row=b"\x01\x04\x00\x00\x00\x04\x00\x00\x00flexnone"
+  if cl_scroll_bounds_page(a:b"x",fixed:false,edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  if cl_scroll_bounds_page(a:row,fixed:false,edit dst:dst.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  let pair=b"\x01\x04\x00\x00\x00\x04\x00\x00\x00flexnone\x01\x06\x00\x00\x00\x04\x00\x00\x00heightauto"
+  if cl_scroll_bounds_page(a:pair,fixed:false,edit dst:dst.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_scroll_bounds_page(a:row,fixed:true,edit dst:dst.as_mut_slice())!=0: return false
+  if cl_attributes_flex(a:row,edit scratch:dst.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_attributes_piece_test(name:b"flex",text:b".2e-323",want:b"1"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b".2e-323",want:b"0"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"1x0",want:b"1x0"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"1+2",want:b"1+2"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"0%%",want:b"0%%"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"0 1 calc(12345678901234567)",want:b"0 1 !"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"0 0 \xe3\x80\x80auto",want:b"0 0 auto"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"0 0 \xe3\x80\x801",want:b"0 0 !"): return false
+  if not cl_attributes_piece_test(name:b"flex",text:b"0 -5e-324 0",want:b"0 -5e-324 0"): return false
+  var st: FixedArray[u64,21]=fixed_new()
+  var digits: FixedArray[u8,817]=fixed_new()
+  st[0]=0xffffffff
+  if cl_scroll_bounds_piece(name:b"flex",s:b"1e-",size:0x100000003,edit st:st.as_mut_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=0 or st[0]!=0x100000002: return false
+  if cl_scroll_bounds_piece(name:b"flex",s:b"2",size:0x100000003,edit st:st.as_mut_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=0 or st[0]!=0xffffffff: return false
+  if cl_scroll_bounds_piece(name:b"flex",s:b"1e-",size:0x100000003,edit st:st.as_mut_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+  if cl_scroll_bounds_piece(name:b"flex",s:b"2",size:0x100000003,edit st:st.as_mut_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=3: return false
+  if not dst.as_slice().eq_at(0,b" 1"): return false
+  if cl_scroll_bounds_piece(name:b"",s:b"",size:0,edit st:st.as_mut_slice().take_mut(20),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=CL_NONE: return false
+  return cl_scroll_bounds_piece(name:b"",s:b"\xff",size:1,edit st:st.as_mut_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_attributes_body_invalid() -> bool:
+  var flags: FixedArray[u32,1]=fixed_new()
+  if cl_tables_implied_bodies(tag:b"table",tree:b"\x04\x00\x00\x00\x00\x01\x00\x00\x00",edit flags:flags.as_mut_slice())!=CL_NONE: return false
+  if cl_tables_implied_bodies(tag:b"table",tree:b"\x03\x00\x00\x00\x00\x01\x00\x00\x00",edit flags:flags.as_mut_slice())!=0: return false
+  var dst: FixedArray[u8,256]=fixed_new()
+  let non=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x03\x00\x00\x00\x00\x00\x00\x00row"
+  return cl_tables(tag:b"dl",parent:b"",present:false,group:false,a:b"",children:non,edit dst:dst.as_mut_slice())==0
+
+pub fn test_cl_attributes_shared_numeric() -> bool:
+  for i in 0..<9:
+    if cl_attributes_numeric(as_u8(i))!=(i==4 or i==5 or i==6): return false
+  return true

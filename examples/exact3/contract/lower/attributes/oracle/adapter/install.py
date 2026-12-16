@@ -17,7 +17,7 @@ def install(lower):
     shutil.copy(here/'scroll_bounds.rs',lower/'scroll_bounds.rs')
     shutil.copy(here/'tables.rs',lower/'tables.rs')
     proj=lower/'attribute_projection.rs'
-    code=proj.read_text().replace('u8::from(tag == "tr")','u8::from(cl_ffi::cl_tables_tag(tag.as_bytes()).unwrap()==5)')
+    code=proj.read_text().replace('u8::from(tag == "tr")','u8::from(cl_ffi::cl_tables_tag(crate::tables::tag_loan(tag).as_bytes()).unwrap()==5)')
     code=code[:code.index('    let text = std::str::from_utf8(data)')]+(here/'report.rs').read_text()+code[code.index('    let id = match id {'):]
     proj.write_text(code)
     attrs=lower/'attrs.rs'

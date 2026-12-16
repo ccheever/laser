@@ -161,6 +161,25 @@ fn scroll() {
         "min-height=~~0",
         "flex=~~0",
         "flex=~~1",
+        "display=flex|flex-direction=row-reverse|height=2",
+        "display=flex|flex-direction=column-reverse|height=2",
+        "display=flexible|flex-direction=column|height=2",
+        "display=block|flex-direction=column|height=2",
+        "display=flex|flex-direction=row|height=2",
+        "display=flex|flex-direction=column|height=2",
+        "flex-grow=true",
+        "flex-grow=false",
+        "flex-grow=#0",
+        "flex=true",
+        "flex-shrink=true|min-height=#0",
+        "flex=0.000000000000000000000000000000000000000000000000000000000000000000000000000001 0 0%",
+        "flex-basis=0.0000000000000000000000000000000000000000000000000000000000000000000000000000000%",
+        "display=                                                                       grid",
+        "width=                                                                      AUTO|aspect-ratio=1",
+        "flex-direction=column------------------------------------------------------------------|display=flex|height=3",
+        "display=grid|display=flex|height=auto|x=?|x=?|y=?|z=?|y=?|height=20|flex-direction=column",
+        "overflow-y=hidden|x=?|y=?|z=?|a=?|b=?|c=?|d=?|overflow-y=visible",
+        "flex=none|flex-shrink=#1|x=?|x=?|x=?|x=?|x=?|x=?|flex=none",
     ]);
     for (i, s) in samples.into_iter().enumerate() {
         let a = attrs(s);
@@ -194,6 +213,7 @@ fn scroll() {
             ],
         ),
         ("box", vec![(Display, "grid")]),
+        ("box", vec![(Display,"grid"),(Display,"flex"),(FlexDirection,"column"),(Display,"flex"),(Display,"flex"),(Display,"flex"),(Display,"flex"),(Display,"flex"),(Display,"flex")]),
         (
             "box",
             vec![(Display, "flex"), (FlexDirection, "column-reverse")],
@@ -294,6 +314,11 @@ fn content() {
     for t in ["dd", "dt", "text"] {
         one(t, "view", true, "", "");
     }
+    one("view", "", false, "", "dd");
+    one("view", "dl", false, "", "dd");
+    one("text", "", false, "", "dt");
+    one("dl", "", false, "", "...................................................................................長 row");
+    one("view", "", false, "x=?|x=?|x=?|x=?|x=?|x=?|x=?|x=?|scope=bad", "dt");
     for kids in [
         "dd",
         "dt",
@@ -304,6 +329,9 @@ fn content() {
         "dd ?",
         "row column",
         "? dd dt ?",
+        "? ? ? ? ? ? ? ? dt view",
+        "dd ? ? ? ? ? ? ? ? dt",
+        "row ? ? ? ? ? ? ? ? dd",
     ] {
         one("dl", "", false, "", kids);
         one("column", "dl", false, "", kids);
@@ -374,6 +402,8 @@ fn bodies() {
         vec![branch(vec![row()], vec![row(), el("view", 3)])],
         vec![branch(vec![el("view", 3), row()], vec![]), row()],
         vec![branch(vec![row(), row()], vec![row(), row()])],
+        vec![branch(vec![row(),row(),row(),row()],vec![row(),row(),other(),row()]),row()],
+        vec![row(),row(),row(),row(),row(),row(),row(),row(),row()],
     ] {
         for tag in ["table", "view"] {
             let answer_nodes = tables::implied_bodies(tag, &children, span, 71);

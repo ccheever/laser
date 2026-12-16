@@ -252,7 +252,7 @@ fn scroll_differential() {
         ]);
         let span = random.span();
         let mut attrs = vec![];
-        for _ in 0..random.next() % 6 {
+        for _ in 0..random.next() % (if i % 17 == 0 { 34 } else { 6 }) {
             let name = random.pick(&[
                 "flex",
                 "flex-grow",
@@ -287,7 +287,36 @@ fn scroll_differential() {
             a.value = Expr::Str(random.shorthand(), a.span);
             attrs.push(a);
         }
-        let fixed: Vec<_> = (0..random.next() % 3)
+        if i % 127 == 0 {
+            let pad = "0".repeat([65, 802, 4095, 8193][(i % 4) as usize]);
+            let (name, s) = match i % 14 {
+                0 => ("flex", format!("1{pad}e-{} 0 0%", pad.len())),
+                1 => ("flex", format!(".{pad}1 0%")),
+                2 => ("flex", format!("0 -1e-{pad}400 0")),
+                3 => ("flex", format!("0 0 {pad}%")),
+                4 => ("flex", format!("0 {} 0%", " ".repeat(pad.len()))),
+                5 => ("display", format!("{}GrId", "　".repeat(pad.len()))),
+                6 => ("flex-direction", format!("column-{pad}")),
+                7 => ("flex-basis", format!("-{pad}　%")),
+                8 => ("flex", format!("{}calc(2 + (3{pad})) 0", " ".repeat(69))),
+                9 => ("flex", format!("0 0 0 0{pad}")),
+                10 => ("width", format!("{}Auto ", " ".repeat(pad.len()))),
+                11 => ("flex", format!("2.4703282292062327{pad}e-324 0")),
+                _ => (
+                    "flex",
+                    format!(
+                        "{}{}{}",
+                        " ".repeat(65),
+                        random.shorthand(),
+                        "　".repeat(12)
+                    ),
+                ),
+            };
+            let mut a = random.attr(name);
+            a.value = Expr::Str(s, a.span);
+            attrs.push(a);
+        }
+        let fixed: Vec<_> = (0..random.next() % (if i % 17 == 0 { 19 } else { 3 }))
             .map(|_| {
                 (
                     random.pick(&[StyleId::Display, StyleId::FlexDirection]),
@@ -346,6 +375,11 @@ fn table_differential() {
             3 => "dl",
             _ => random.pick(TAGS),
         };
+        let tag = if i % 101 == 0 {
+            "...........................................................................長"
+        } else {
+            tag
+        };
         let parent = match i % 10 {
             1 | 2 => Some("tr"),
             3 => None,
@@ -354,7 +388,7 @@ fn table_differential() {
         };
         let group = i % 10 > 3 && random.next() % 2 == 0;
         let mut attrs = vec![];
-        for _ in 0..random.next() % 5 {
+        for _ in 0..random.next() % (if i % 31 == 0 { 25 } else { 5 }) {
             let key = random.pick(&[
                 "colspan", "rowspan", "scope", "scope", "scope ", "Colspan", "",
             ]);
@@ -369,7 +403,12 @@ fn table_differential() {
             }
             attrs.push(a);
         }
-        let children = random.forest(3);
+        let mut children = random.forest(3);
+        if i % 29 == 0 {
+            for _ in 0..12 {
+                children.extend(random.forest(0));
+            }
+        }
         let instance = random.next();
         let expected = outcome(rust_table::check(
             tag, parent, group, &attrs, &children, span,
