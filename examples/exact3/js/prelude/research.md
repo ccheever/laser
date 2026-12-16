@@ -27,12 +27,16 @@ reuse and ABI overhead limit what these results establish. Keep shipping Rust.
 
 ## Verification
 
-The [run](evidence.json) matched 1,000,041 native comparisons. Its 36
-K tests passed on optimized native, forced-check sanitizer and Pilot
-builds and on Wasm. Lean approved 700 sites and left 346
-runtime checks. The sample rejected 3 kmutate faults. Separately,
-[paired witnesses](mutations.json) rejected 9 targeted changes.
-These counts include the linked K dependencies. They give no exhaustive
-mutation guarantee.
+The [run](evidence.json) matched 1,000,041 native comparisons. All 36
+tests passed on optimized native, forced-check sanitizer, Pilot and Wasm
+builds. Lean approved 700 sites and kept 346 runtime checks.
+The [sweep](sweep.json) rejected 3 sampled faults and the [targeted
+pairs](mutations.json) rejected 9 changes. Each of the 2
+native result challenges changed the observed outcome. These counts
+include linked K dependencies and exclude the foreign host.
 
-All 17 calls from the two original tests run through K. The unmodified Ibex compiler dependent also passed its original test.
+The two original tests made 17 calls through K. The Ibex compiler
+dependent passed its one unmodified test. Scratch growth now saturates at
+the largest accepted slice lengths. The borrowed js/admit API reserves
+u32::MAX as JA_BAD for source and report length. It has no segmented
+input for a larger source. Multi-gigabyte parsing remains unverified.
