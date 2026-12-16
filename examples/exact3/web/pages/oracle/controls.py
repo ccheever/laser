@@ -20,7 +20,7 @@ def instrument(work):
     path.write_text(src)
     bridge=Path('oracle/adapter/pages_bridge.rs').read_text()
     width=work/'width.rs'
-    width.write_text(bridge[bridge.index('pub(crate) const WIDTH'):bridge.index('// The route owner')])
+    width.write_text(bridge[bridge.index('pub(crate) const MAX'):bridge.index('// The route owner')])
     return dict(os.environ,BINDINGS=str(path),WIDTH=str(width))
 
 

@@ -76,6 +76,7 @@ pub(crate) fn parse_closure_limit(value: Option<&serde_json::Value>) -> Result<u
 }
 
 pub(crate) struct KnownUrls {
+    wide: Option<Vec<String>>,
     bytes: Vec<u8>,
     ends: Vec<u32>,
     state: [u64; 2],
@@ -95,9 +96,11 @@ impl KnownUrls {
         limit: usize,
     ) -> Self {
         let static_urls = crate::static_pages::enumerated_urls(plan).unwrap_or_default();
-        // An empty ends vector cannot encode even an empty table.
-        // Preserve the failure for insert, whose Rust signature is fallible.
-        let (bytes, ends) = pack(docs.iter().map(|p| p.0.as_str())).unwrap_or_default();
+        let packed = pack(docs.iter().map(|p| p.0.as_str()));
+        let wide = packed
+            .is_none()
+            .then(|| docs.iter().map(|p| p.0.clone()).collect());
+        let (bytes, ends) = packed.unwrap_or_default();
         let flags: Vec<_> = docs
             .iter()
             .map(|(url, file)| {
@@ -108,6 +111,7 @@ impl KnownUrls {
             .collect();
         let count = k::web_pages_known(&flags).unwrap();
         Self {
+            wide,
             bytes,
             ends,
             index: Vec::new(),
@@ -121,12 +125,36 @@ impl KnownUrls {
     fn insert(&mut self, url: &str) -> Result<bool, String> {
         let len = self.bytes.len();
         let count = self.ends.len();
-        if count == 0 {
-            return Err(crate::pages_bridge::WIDTH.into());
+        if self.wide.is_none()
+            && (url.len() > crate::pages_bridge::MAX - len || count >= crate::pages_bridge::MAX / 4)
+        {
+            let rows = self
+                .ends
+                .windows(2)
+                .map(|w| {
+                    std::str::from_utf8(&self.bytes[w[0] as usize..w[1] as usize])
+                        .unwrap()
+                        .to_owned()
+                })
+                .collect();
+            self.wide = Some(rows);
+            self.bytes = vec![];
+            self.ends = vec![];
+            self.index = vec![];
         }
-        crate::pages_bridge::end(count, 1)?;
-        self.bytes
-            .resize(crate::pages_bridge::end(len, url.len())? as usize, 0);
+        if let Some(rows) = &mut self.wide {
+            return match crate::pages_bridge::wide_entry(rows, url, self.state, 65536) {
+                0 => Ok(false),
+                1 => {
+                    rows.push(url.into());
+                    self.state[0] += 1;
+                    Ok(true)
+                }
+                -1 => Err(self.overflow()),
+                _ => unreachable!(),
+            };
+        }
+        self.bytes.resize(len + url.len(), 0);
         if self.index.len() <= count * 2 {
             self.index = vec![0; count.next_power_of_two() * 2 + 1];
         }

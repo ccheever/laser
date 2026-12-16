@@ -20,8 +20,8 @@ def records(work,run):
     import sys
     src=work/'pagesrecords.lsrk'
     run(sys.executable,'-B','-c',
-        'import sys;sys.path.insert(0,"oracle");from join import join;from pathlib import Path;'
-        'Path(sys.argv[1]).write_text(join(sorted(Path(".").glob("*.lsrk"))))',
+        'import sys;sys.path.insert(0,"oracle");from join import join,stage;from pathlib import Path;'
+        'stage(Path(sys.argv[1]),join(sorted(Path(".").glob("*.lsrk"))))',
         src,cwd='../records')
     # The pages graph already exports the common base symbols.
     src.write_text(src.read_text().replace('pub fn base_', 'fn base_'))

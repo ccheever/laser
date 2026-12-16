@@ -1,4 +1,4 @@
-use crate::pages_bridge::{k, pack, text};
+use crate::pages_bridge::{k, keys, pack, text};
 use crate::plan::Plan;
 use exact_diag::Diagnostic;
 use exact_plan::{RenderPolicy, RoutesRow};
@@ -157,12 +157,25 @@ pub(crate) fn expand_route_documents(
     }
     let n = usize::try_from(n).unwrap();
     let mut docs = Vec::with_capacity(n);
-    let table = route_bytes(plan.route_table())?;
+    let table = route_bytes(plan.route_table());
     for &span in &spans[..n] {
         let start = span as u32 as usize;
         let value = std::str::from_utf8(&data[start..start + (span >> 32) as usize]).unwrap();
-        let path = crate::pages_bridge::path(&table, plan.str(route.name), value)
-            .map_err(|e| issue(1, value, pattern, &e, 0))?;
+        let path = match &table {
+            Some(table)
+                if value.len().saturating_add(plan.str(route.name).len())
+                    < crate::pages_bridge::MAX / 16 =>
+            {
+                crate::pages_bridge::path(table, plan.str(route.name), value)
+            }
+            // The route owner takes one JSON request. If its input alone
+            // exceeds a slice, pass the original typed table to that owner.
+            _ => plan
+                .route_table()
+                .path(plan.str(route.name), &[value])
+                .map_err(|e| e.message),
+        }
+        .map_err(|e| issue(1, value, pattern, &e, 0))?;
         let url = crate::pages_bridge::canonical(&path);
         let file = text(|dst| k::web_static_pages_read(url.as_bytes(), dst));
         docs.push((url, file));
@@ -177,12 +190,11 @@ pub(crate) fn push_static_documents(
     mut rows: Option<&mut Vec<serde_json::Value>>,
 ) -> Result<(), Box<Diagnostic>> {
     let candidates = expand_route_documents(plan, route)?;
-    let (bytes, ends) = pack(
+    let (bytes, ends) = keys(
         docs.iter()
             .chain(&candidates)
             .map(|(_, file)| file.as_str()),
-    )
-    .map_err(transport)?;
+    );
     let count =
         usize::try_from(k::web_pages_push(&bytes, &ends, docs.len().try_into().unwrap()).unwrap())
             .unwrap();
@@ -211,7 +223,7 @@ pub(crate) fn enumerated_urls(plan: &Plan) -> Result<Vec<String>, Box<Diagnostic
                 .map(|(url, _)| url),
         );
     }
-    let (bytes, ends) = pack(urls.iter().map(String::as_str)).map_err(transport)?;
+    let (bytes, ends) = keys(urls.iter().map(String::as_str));
     let mut ids = vec![0; urls.len()];
     let n = usize::try_from(k::web_pages_enumerate(&bytes, &ends, &mut ids).unwrap()).unwrap();
     Ok(ids[..n]
@@ -242,27 +254,11 @@ pub(crate) fn check_url_continuity(
         .iter()
         .map(|r| crate::pages_bridge::canonical(plan.str(r.from_pattern)))
         .collect();
-    let (bytes, ends) = pack(
-        old.iter()
-            .chain(current)
-            .chain(&literals)
-            .chain(&patterns)
-            .map(String::as_str),
-    )
-    .map_err(transport)?;
-    let mut lost = vec![0; old.len()];
-    let n = k::web_pages_continuity(
-        &bytes,
-        &ends,
-        old.len().try_into().unwrap(),
-        (ends.len() - 1 - patterns.len()).try_into().unwrap(),
-        &mut lost,
-    )
-    .unwrap();
+    let lost = crate::pages_bridge::lost(&old, current, &literals, &patterns, None);
+    let n = lost.len();
     if n == 0 {
         return Ok(());
     }
-    assert!(n > 0);
     let first = &old[lost[0] as usize];
     let target = literal
         .into_iter()
@@ -278,11 +274,7 @@ pub(crate) fn refuse_external_pages(pattern: &str, message: &str, fix: &str) -> 
 
 // Pass neutral fields, including absence vs an empty domain, to K.
 // The K route owner consumes the resulting table through route_run.
-fn transport(error: String) -> Box<Diagnostic> {
-    issue(4, "", &error, "Use a segmented page table", 0).into()
-}
-
-fn route_bytes(table: &exact_route::Table) -> Result<Vec<u8>, Box<Diagnostic>> {
+fn route_bytes(table: &exact_route::Table) -> Option<Vec<u8>> {
     let mut strings = Vec::new();
     let mut rows = Vec::new();
     for r in &table.routes {
@@ -297,8 +289,15 @@ fn route_bytes(table: &exact_route::Table) -> Result<Vec<u8>, Box<Diagnostic>> {
                 .map_or(u64::MAX, |v| v.len() as u64),
         ]);
     }
-    let (bytes, ends) = pack(strings.into_iter()).map_err(transport)?;
-    Ok(text(|dst| k::web_pages_route_table(&bytes, &ends, &rows, dst)).into_bytes())
+    let total = strings.iter().fold(rows.len().saturating_mul(128), |n, s| {
+        n.saturating_add(s.len().saturating_mul(6))
+            .saturating_add(4)
+    });
+    if total > crate::pages_bridge::MAX / 2 {
+        return None;
+    }
+    let (bytes, ends) = pack(strings.into_iter())?;
+    Some(text(|dst| k::web_pages_route_table(&bytes, &ends, &rows, dst)).into_bytes())
 }
 
 fn issue(reason: u32, a: &str, b: &str, detail: &str, count: u32) -> Diagnostic {

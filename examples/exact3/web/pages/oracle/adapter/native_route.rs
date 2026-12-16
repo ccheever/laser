@@ -272,24 +272,17 @@ pub(crate) fn settle_reasons(
     literal: bool,
 ) -> BTreeMap<String, Reason> {
     let mut assignments = Vec::new();
-    let Ok((sources, ends)) = crate::pages_bridge::pack(split.shells.iter().map(|p| p.0.as_str()))
-    else {
-        return split
+    let (sources, ends) = crate::pages_bridge::keys(
+        split
             .shells
             .iter()
-            .map(|p| p.1.clone())
-            .chain(records.into_iter().map(|r| r.file))
-            .map(|name| {
-                (
-                    name,
-                    Reason::Unproved {
-                        why: crate::pages_bridge::WIDTH,
-                    },
-                )
-            })
-            .collect();
-    };
-    for record in records {
+            .map(|p| p.0.as_str())
+            .chain(records.iter().map(|r| r.file.as_str())),
+    );
+    let cut = split.shells.len();
+    for (index, record) in records.into_iter().enumerate() {
+        let i = cut + index;
+        let file = &sources[ends[i] as usize..ends[i + 1] as usize];
         let tab = tab_scripted.contains(&record.file);
         let fixed = k::web_pages_split(
             record.fixed_script,
@@ -301,9 +294,14 @@ pub(crate) fn settle_reasons(
         )
         .unwrap();
         let mut targets = vec![0; split.shells.len() + 1];
-        let n =
-            k::web_pages_destinations(record.file.as_bytes(), fixed, &sources, &ends, &mut targets)
-                .unwrap();
+        let n = k::web_pages_destinations(
+            file,
+            fixed,
+            &sources[..ends[cut] as usize],
+            &ends[..=cut],
+            &mut targets,
+        )
+        .unwrap();
         targets.truncate(usize::try_from(n).unwrap());
         let mut proof = record.proof;
         let skip = match record.skip_why {
@@ -357,20 +355,7 @@ pub(crate) fn settle_reasons(
             }
         }
     }
-    let Ok((bytes, ends)) = crate::pages_bridge::pack(assignments.iter().map(|p| p.0.as_str()))
-    else {
-        return assignments
-            .into_iter()
-            .map(|(name, _)| {
-                (
-                    name,
-                    Reason::Unproved {
-                        why: crate::pages_bridge::WIDTH,
-                    },
-                )
-            })
-            .collect();
-    };
+    let (bytes, ends) = crate::pages_bridge::keys(assignments.iter().map(|p| p.0.as_str()));
     let mut ids = vec![0; assignments.len()];
     let n = k::web_pages_winners(&bytes, &ends, &mut ids).unwrap();
     ids[..usize::try_from(n).unwrap()]

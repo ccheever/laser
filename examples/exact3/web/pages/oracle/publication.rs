@@ -61,7 +61,18 @@ pub fn compare(i: usize, text: &str) -> bool {
         &source, &keys, &ends, &values, &mut tape, &mut draft, &mut canon, &mut dst,
     )
     .unwrap();
+    let wide = (i < 4096 && files.contains_key("routes.json") && !statuses.is_empty())
+        .then(|| crate::width::wide_statuses(&raw, &statuses, 1 + i % 7));
     let expected = apply_statuses(&mut files, statuses.clone());
+    if let Some(result) = wide {
+        assert_eq!(
+            result,
+            expected
+                .as_ref()
+                .map(|_| files["routes.json"].clone())
+                .map_err(Clone::clone)
+        );
+    }
     if let Err(message) = expected {
         assert_eq!(n, -2, "{raw:?}");
         let len = k::web_pages_json_error(&raw, &mut dst).unwrap();
