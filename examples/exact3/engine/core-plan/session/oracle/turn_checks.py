@@ -52,6 +52,7 @@ CASES = {
     231: ("codec_step", ("codec_step_invalid",)),
     232: ("header_step", ("header_step_invalid",)),
     233: ("wide_step", ("wide_step_invalid",)),
+    234: ("init_step", ("init_step_invalid",)),
 }
 
 

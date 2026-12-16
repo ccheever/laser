@@ -34,3 +34,16 @@ QUEUE_EDITS.update({
     "wide_step_type": ("if msg[4]==0: return cp_session_intents", "if msg[4]!=0: return cp_session_intents"),
     "wide_step_shape": ("if as_u64(tags.len)!=as_u64(initial.len)+params", "if as_u64(tags.len)>as_u64(initial.len)+params"),
 })
+
+QUEUE_EDITS.update({
+    "init_step_seed": ("if carry and seed: return 1", "if carry: return 1"),
+    "init_step_placeholder": ("if kind<=2:\n\t\t\tif carry", "if kind<2:\n\t\t\tif carry"),
+    "init_step_router": ("if kind==3: return 4\n\t\treturn 5", "if kind==3: return 5\n\t\treturn 5"),
+    "init_step_setting": ("if reply==0: return 6\n\t\treturn 8", "if reply!=0: return 6\n\t\treturn 8"),
+    "init_step_eval": ("if phase==6 or phase==7:\n\t\tif reply!=0: return 14", "if phase==6 or phase==7:\n\t\tif reply==0: return 14"),
+    "init_step_journal": ("if phase==8:\n\t\tif reply!=0: return 19\n\t\treturn 9", "if phase==8:\n\t\tif reply!=0: return 19\n\t\treturn 11"),
+    "init_step_type": ("if not second and reply==2: return 17", "if reply==2: return 17"),
+    "init_step_phase": ("if second: return 12\n\t\tif carry: return 10", "if second: return 11\n\t\tif carry: return 10"),
+    "init_step_carry": ("if carry: return 10\n\t\treturn 11", "if carry: return 11\n\t\treturn 11"),
+    "init_step_source": ("if phase==3 or phase==11:\n\t\tif reply!=0: return 14", "if phase==3 or phase==11:\n\t\tif reply==2: return 14"),
+})

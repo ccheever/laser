@@ -388,6 +388,12 @@ impl Session {
 }
 """)
     shutil.copy(Path(__file__).with_name("guard_view.rs"),work/"guard_view.rs")
+    marker="    for (i, row) in p.slots.iter().enumerate() {"
+    assert mount_pin.count(marker)==2
+    for late, first in enumerate((mount_pin.index(marker),mount_pin.rindex(marker))):
+        end=mount_pin.index("\n    }",first)+6
+        (work/f"original_init_step_{late}.rs").write_text("{\n"+mount_pin[first:end]+"\n}")
+    shutil.copy(Path(__file__).with_name("init_step.rs"),work)
     first = mount_pin.index("        let value = if CARRY {")
     last = mount_pin.index("\n        state\n            .graph", first)
     (work / "original_carry_slot.rs").write_text("""

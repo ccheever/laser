@@ -1303,3 +1303,70 @@ pub fn test_cp_wide_step_invalid() -> bool:
 	if cp_session_projected(code: b"", tags: b"\x03", initial: src.as_slice(), args: src.as_slice(), edit msg: msg.as_mut_slice(), edit intents: dst.as_mut_slice())!=8: return false
 	if cp_session_projected(code: b"", tags: b"", initial: src.as_slice(), args: src.as_slice(), edit msg: msg.as_mut_slice(), edit intents: dst.as_mut_slice())!=8: return false
 	return cp_session_projected(code: b"", tags: b"\x00", initial: src.as_slice(), args: src.as_slice(), edit msg: msg.as_mut_slice().take_mut(4), edit intents: dst.as_mut_slice())==8
+
+fn cp_init_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let mask=msg[0]
+	let second=(mask&1)!=0
+	let carry=(mask&16)!=0
+	let seed=(mask&32)!=0
+	var router: u64=1
+	if (mask&8)!=0: router=0
+	let kind=cp_session_initializer(second:, owned: (mask&2)!=0, late: (mask&4)!=0, slot: 0, router:)
+	for i in 0..<5: msg[i]=0
+	if second: msg[4]=1
+	var value: u64=1
+	var phase: u32=0
+	var reply: u32=0
+	var failure: u64=0
+	for i in 0..<16:
+		phase=cp_session_init_step(kind:, second:, carry:, seed:, phase:, reply:)
+		reply=0
+		if phase==0: return 0
+		if phase==1: msg[3]=1
+		else if phase==2: msg[4]=6
+		else if phase==3 or phase==11:
+			msg[1]=msg[1]*16+11
+			if (mask&8192)!=0:
+				reply=1
+				failure=18
+			else: msg[4]=value
+		else if phase==4:
+			value=2
+			reply=as_u32((mask&128)!=0)
+		else if phase==5:
+			msg[1]=msg[1]*16+5
+			value=3
+			reply=as_u32((mask&256)!=0)
+		else if phase==6 or phase==7:
+			msg[1]=msg[1]*16+as_u64(phase)
+			if phase==6:
+				reply=as_u32((mask&512)!=0)
+				failure=14
+			else:
+				reply=as_u32((mask&1024)!=0)
+				failure=15
+				value=4+as_u64(second)
+		else if phase==8:
+			if value>=4: msg[2]+=1
+		else if phase==9:
+			msg[1]=msg[1]*16+9
+			if (mask&2048)!=0: reply=1+as_u32((mask&4096)!=0)
+		else if phase==10:
+			msg[1]=msg[1]*16+10
+			if seed: msg[3]=value
+		else if phase==12: msg[4]=value
+		else:
+			msg[0]=as_u64(phase)
+			if phase==14: msg[0]=failure
+			return 0
+	return 8
+
+pub fn test_cp_init_step_invalid() -> bool:
+	facets no_gc
+	if cp_session_init_step(kind: 0, second: false, carry: false, seed: false, phase: 0, reply: 0)!=19: return false
+	if cp_session_init_step(kind: 3, second: true, carry: false, seed: false, phase: 0, reply: 0)!=19: return false
+	if cp_session_init_step(kind: 2, second: false, carry: true, seed: false, phase: 1, reply: 0)!=19: return false
+	if cp_session_init_step(kind: 4, second: true, carry: true, seed: true, phase: 10, reply: 0)!=19: return false
+	if cp_session_init_step(kind: 4, second: false, carry: false, seed: false, phase: 7, reply: 2)!=19: return false
+	return cp_session_init_step(kind: 4, second: false, carry: true, seed: true, phase: 9, reply: 3)==19

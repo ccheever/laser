@@ -253,6 +253,7 @@ def install(root):
     from .image_overlay import install_image
     install_image(state, directory, replace, session_abi=True)
     install_boot_order(mount)
+    install_initializers(mount)
     replace(mount, "    if const { SELECT & crate::WINDOWS == 0 }", "\n}", """
     if port::native::ffi::cp_session_parent(SELECT, u32::MAX, &[], &[]).unwrap() == 0 {
         return false;
@@ -897,16 +898,8 @@ def install_mount(path):
     check = "checker.check(p, 2, row.ty, "
     source = path.read_text()
     for before, after in [
-        ("        if row.owner.is_some() {", """        let phase = port::initializer(p, i, false);
-        if phase == 1 {"""),
-        ("        if row.late {", "        if phase == 2 {"),
-        ("if Some(SlotsId(i as u32)) == p.router {", "if phase == 3 {"),
-        ("if !row.late {", "if port::initializer(p, i, true) == 0 {"),
-        ("if !init_value.conforms(p, row.ty) {", "if let code @ 1..=2 = " + check + "&init_value) {"),
-        ("if init_value.typed(p, row.ty) {", "if code == 2 {"),
         ("if !value.conforms(p, row.ty) {\n                if value.typed(p, row.ty) {",
          "if let code @ 1..=2 = " + check + "&value) {\n                if code == 2 {"),
-        ("if !value.conforms(p, row.ty) {", "if " + check + "&value) != 0 {"),
     ]:
         assert source.count(before) == 1, before
         source = source.replace(before,after)
@@ -919,8 +912,27 @@ mod carried_types {
     use exact_plan::TypesId;
     use super::port::native::ffi;
 """ + types + "}\n")
-    replace(path, "        let value = if CARRY {", "\n        state\n            .graph",
-            Path(__file__).with_name("carry_slot.rs").read_text().rstrip())
+
+
+
+def install_initializers(path):
+    template = Path(__file__).with_name("init_bridge.rs").read_text()
+    carry = Path(__file__).with_name("carry_slot.rs").read_text().strip()
+    carry = carry.replace("let value = if CARRY", "let carried = if CARRY")
+    source = path.read_text()
+    marker = "    for (i, row) in p.slots.iter().enumerate() {"
+    assert source.count(marker) == 2
+    for late, end in [(True, "    session.port.declarations(p)?;"), (False, "    if DATA {")]:
+        start = source.rindex(marker) if late else source.index(marker)
+        stop = source.index("\n" + end, start) + 1
+        bridge = template.replace("SECOND", str(late).lower())
+        bridge = bridge.replace("QUESTIONS", "scope.questions = Some(&questions);" if late else "")
+        if late:
+            bridge = bridge[:bridge.index("                10=>{")] + bridge[bridge.index("                12=>"):]
+        else:
+            bridge = bridge.replace("CARRY_BODY", carry)
+        source = source[:start] + bridge + source[stop:]
+    path.write_text(source)
 
 
 def install_boot_order(path):

@@ -279,12 +279,20 @@ fn runtime_view(bytes:&[u8])->super::Value {
 
 fn pack_nodes(mut loan:Loan<'_>, dst:&mut Vec<u8>, limit:usize, live:bool) -> bool {
     use super::Value;
-    let mut parents=vec![None;if live {66} else {32}];
-    let mut cursor=vec![0u64;parents.len()+3];
+    // Keep ordinary trees on the stack. A deeper live loan
+    // grows only when the writer requests another parent frame.
+    let mut inline=[None;66];
+    let mut walk=[0u64;69];
+    let mut grown:Option<(Vec<Option<Loan<'_>>>,Vec<u64>)>=None;
     let start=dst.len();
     let mut space=limit.min(64);
     dst.resize(start+space,0);
     loop {
+        let (parents,cursor)=match grown.as_mut() {
+            Some((parents,cursor))=>(parents.as_mut_slice(),cursor.as_mut_slice()),
+            None if live=>(&mut inline[..],&mut walk[..]),
+            None=>(&mut inline[..32],&mut walk[..35]),
+        };
         let mut text:&[u8]=&[];
         let (tag,bits)=match loan {
             Loan::Arguments(items)=>(6,items.len() as u64),
@@ -303,14 +311,18 @@ fn pack_nodes(mut loan:Loan<'_>, dst:&mut Vec<u8>, limit:usize, live:bool) -> bo
         parents[cursor[1] as usize]=Some(loan);
         let last=cursor.len()-1;
         let result=if live {
-            native::ffi::cp_session_pack_live(tag,bits,text,&mut dst[start..],&mut cursor)
+            native::ffi::cp_session_pack_live(tag,bits,text,&mut dst[start..],cursor)
         } else {
-            native::ffi::cp_session_pack_value(tag,bits,text,&mut dst[start..],&mut cursor)
+            native::ffi::cp_session_pack_value(tag,bits,text,&mut dst[start..],cursor)
         };
         match result.unwrap() {
             7 if live=>{
-                parents.resize(parents.len()*2,None);
-                cursor.resize(parents.len()+3,0);
+                let width=parents.len()*2;
+                let mut next=vec![None;width];
+                let mut frames=vec![0;width+3];
+                next[..parents.len()].copy_from_slice(parents);
+                frames[..cursor.len()].copy_from_slice(cursor);
+                grown=Some((next,frames));
             }
             0=>{
                 dst.truncate(start+cursor[0] as usize);
@@ -347,7 +359,12 @@ pub(super) fn value_action(
     let code=plan.code(row.body);
     let mut used=row.writes.len as usize;
     if used>u32::MAX as usize-512 {return false;}
-    let mut keys=vec![0u64;used+512];
+    let mut inline=[0u64;768];
+    let mut extended;
+    let keys=if used+512<=inline.len() {&mut inline[..]} else {
+        extended=vec![0u64;used+512];
+        &mut extended[..]
+    };
     state.session_port.as_ref().unwrap().declaration_page(id, &mut keys[..used]);
     let mut input=Vec::new();
     let mut stores=[0;768];

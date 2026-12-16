@@ -1877,3 +1877,12 @@ ran. The old 256-slot and 512-word argument bounds are gone. The
 256-instruction budget and linked evaluator fallback still apply.
 Op 233 uses mounted numeric and Boolean actions on plans with 255,
 256, 257 and 513 root slots.
+
+## Installing initializers
+
+cp_session_init_step consumes the root classification in both mount
+passes. It orders placeholder creation, routing or setting restoration,
+lowering and evaluation, journal merge, validation, carry and publication.
+The bridge lends individual typed results and returns the selected failure.
+Op 234 compares the two pinned mount loops with K across 8,192 combinations
+of provider replies and slot configurations.

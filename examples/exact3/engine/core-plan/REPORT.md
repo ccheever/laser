@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,145 production K lines. The index handoff preserves 1,770
+with 6,194 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2886,3 +2886,20 @@ rows. Focused replay passed 9/9 and caught 6/6 faults. Native
 three-arm passed 1,386/1,386 in 88,977 ms. Wasm32 replay passed
 1,386/1,386 after a 59,032 ms build with LEAN 11,766/16,262.
 Adapter metadata passed with 15 warnings. Integration pending.
+
+### Initializer installation
+
+Op 234 raised the default set to 96,586 rows with 90 AppKit rows.
+The first scratch probe had an escaped newline in the extraction
+anchor (ValueError: substring not found), then E0597 for the mock
+questions lifetime. Corrected both before harvesting. Focused replay
+passed 33/33 and caught 10/10 faults. Native three-arm passed
+1,419/1,419 in 73,466 ms. Wasm32 passed 1,419/1,419 after a 50,803 ms
+build with LEAN 11,816/16,341. Adapter metadata passed with 15 warnings.
+
+The preceding wide integration failed drawn_turn_work_counts_index_entries_and_allocated_bytes
+at work_tests.rs:356. For 100 rows the output was
+“100 one-cell: [1, 1, 3, 131, 40732] exceeds [4, 1, 8, 512, 32768]”.
+10,000 and one million rows used 40,764 and 40,748 bytes.
+Moved the common adapter scratch buffers back to the stack and retained
+growth for deep or wide inputs. The unchanged test awaits a rerun.

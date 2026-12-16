@@ -2706,3 +2706,13 @@ plan fell back before K could check any instruction. Dynamic loans
 now match the plan. K selects the numeric or mixed implementation
 on the final tags and the original program counter is checked on
 both sides of the old width limit.
+
+### Initializer ordering and allocation
+
+The first mount pass can carry a checked candidate. The late pass
+publishes directly into a reserved cell. The oracle extracts both loops
+and records callback order as well as graph, boot and journal effects.
+The first integrated run of the wider action path found a one-cell
+allocation regression. The adapter now holds the common parent frames,
+walk cursor and short write list on the stack. Larger live loans and
+write lists still grow on demand.
