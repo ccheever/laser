@@ -11,3 +11,9 @@ for (const tag of [0,1,2,3,4,5,6,7,256,0xffffffff]) {
     assert.equal(new DataView(wasm.memory.buffer).getUint32(offset, true), ok ? tag : 42)
   }
 }
+for (const [first, count, index] of [[0, 3, 0], [1, 2, 1], [1, 3, 0], [0, 1, 1], [0, 0, 0], [4, 1, 0]]) {
+  const ok = first + count <= 3 && index < count
+  new DataView(wasm.memory.buffer).setUint32(offset, 42, true)
+  assert.equal(wasm.laser_cp_site_contract(first, count, index, offset), ok ? 0 : 4)
+  assert.equal(new DataView(wasm.memory.buffer).getUint32(offset, true), ok ? 30 + first + index : 42)
+}

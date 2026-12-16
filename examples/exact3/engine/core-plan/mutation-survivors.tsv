@@ -70,3 +70,9 @@ shared/writes.lsrk	85	8 to 7	The guard already rejected a ready batch. Only cp_i
 shared/writes.lsrk	85	8 to 9	The guard already rejected a ready batch. Only cp_intent_publish can mark one ready and that is the only reason it can return false. No intervening push publishes.
 shared/writes.lsrk	97	8 to 9	The guard already rejected a ready batch. Only cp_intent_publish can mark one ready and that is the only reason it can return false. No intervening push publishes.
 shared/writes.lsrk	97	8 to 7	The guard already rejected a ready batch. Only cp_intent_publish can mark one ready and that is the only reason it can return false. No intervening push publishes.
+shared/refusals.lsrk	13	tag < to <=	The preceding branch requires unequal tags. Both comparisons give the same order.
+shared/refusals.lsrk	14	primary < to <=	The preceding branch requires unequal primary ids. Both comparisons give the same order.
+shared/refusals.lsrk	22	midpoint divisor 2 to 3	Both pivots are in [lo,hi) while lo<hi. Each iteration preserves the lower bound and shortens the search interval. Only the number of comparisons changes.
+shared/refusals.lsrk	96	first <= sites.len to <	An accepted index requires a positive count which must fit in sites.len-first. No accepted range starts at sites.len.
+session/write_calls.lsrk	8	plan loan 1 to 2	Local synchronous producers only test plan for nonzero. The plan id is never used for a second callback or exported. The guard excludes the deferred action producer.
+session/write_calls.lsrk	8	state loan 1 to 2	Local synchronous producers only test state for nonzero. The state id is never used for a second callback or exported. The guard excludes the deferred action producer.

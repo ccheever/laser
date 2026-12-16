@@ -1522,3 +1522,33 @@ calls and rejected 124/124 mutations. The stock probe preserved
 The session replay passed 417/417 on native and wasm32. Lean
 approved 7,378/10,093 wasm sites. State selection remains partial
 until mounted adoption and complete nested provider ownership.
+
+### CLI callback comparison
+
+The first Rust probe stopped at `assertion failed: callbacks > 0`.
+The original image and iframe examples had keys without callback
+rows. Keeping them and adding the pinned scroll overflow refusal
+gave 3 encoded plans, 8 nodes, 2 handlers and 12 host results.
+Across 11 refused keys the oracle observed four callback rows.
+Both native and wasm32 passed all 15 cases. The new session
+oracle runs this comparison with the same locked dependencies
+and the vendored plan decoder. It leaves the CLI unchanged.
+
+A second pass ran all eleven surviving changes against stronger
+capacity, ascending insertion and range tests. Four comparisons
+or pivots still preserve the result. The combined result is 175
+refused out of 179. See mutation-survivors.tsv. The extended
+shared tests passed 4/4 on native and wasm32 with 36 wasm
+contract calls.
+
+The 12-group join passed all 69 checks including 43 shared cases
+on each target before the fourth refusal test. Lean approved
+9,705/16,893 joined sites. The new rows owner and the other four
+owners compiled and linked. This check covers neither stock
+package outcomes nor interactions through the complete adapter.
+
+The focused session writer sweep refused 84/88 initially. An empty
+deferred action must be rejected before local dispatch. This case
+rejected both changed producer guards. Both remaining changes
+substitute a different nonzero private loan id. The original and
+changed ids have the same lifetime and no callback consumes them.

@@ -102,3 +102,28 @@ pub fn cp_refusal_contract(tag, secondary: u32) -> u32:
 	facets no_gc
 	let site=cp_admission_site(tag:, primary: 12, secondary:)
 	return as_u32(site.tag)
+
+pub fn test_cp_refusal_growth() -> bool:
+	facets no_gc, fuel
+	var tiny: Arena[CpRefusal]=arena_new(1)
+	var small: Arena[CpAdmissionSite]=arena_new(1)
+	if cp_refusal_set(edit rows: tiny, key: 12, uses: 1, listed: false): return false
+	var rows: Arena[CpRefusal]=arena_new(0)
+	var sites: Arena[CpAdmissionSite]=arena_new(0)
+	if not cp_refusal_set(edit rows:, key: 12, uses: 4, listed: false): return false
+	let zero=cp_admission_site(tag: 0, primary: 0, secondary: 0)
+	if cp_refusal_add(edit rows:, edit sites: small, key: 12, site: zero): return false
+	if rows.at(0).listed or rows.at(0).count!=0 or small.len!=0: return false
+	for i in 0..<4:
+		let site=cp_admission_site(tag: 5, primary: 77, secondary: i)
+		if not cp_refusal_add(edit rows:, edit sites:, key: 12, site:): return false
+		if sites.len!=i+1 or sites.at(i).secondary!=i: return false
+	return rows.at(0).count==4
+
+pub fn cp_site_contract(first, count, index: u32) -> u32:
+	facets no_gc, fuel
+	var sites: Arena[CpAdmissionSite]=arena_new(0)
+	for i in 0..<3:
+		if not sites.push(cp_admission_site(tag: 3, primary: 30+i, secondary: 0)): return 0
+	let row=CpRefusal(key: 0, uses: 0, listed: true, first:, count:)
+	return cp_refusal_site(row:, sites:, index:).primary

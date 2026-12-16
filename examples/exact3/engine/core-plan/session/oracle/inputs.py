@@ -680,6 +680,11 @@ def project(run, rust, work, appkit):
 def generated(run, rust, work):
     flags = dependencies(run, rust, False)
     if __package__:
+        from . import cli_loans
+    else:
+        import cli_loans
+    cli_loans.check(run, rust, work, flags, os.environ["LASER"])
+    if __package__:
         from . import style_inputs
     else:
         import style_inputs
