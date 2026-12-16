@@ -1,0 +1,36 @@
+// The fixture has exactly one node. Keep its two optional rows across all
+// deltas. The source loan and the complete eighteen-word style loan are
+// independently replaced, removed and compared after each publication.
+record AtSourceLoan:
+	offset: u32
+	size: u32
+
+record AtSourceSnapshot:
+	source: AtSourceLoan
+	style: AtSourceLoan
+
+fn at_sources_fixture_apply(edit rows: Slice[AtSourceSnapshot], whole: bool, removed: Slice[u8], source_id, style_id, base, start, count, style: u32) -> bool:
+	facets no_gc, fuel
+	requires rows.len==1
+	let empty=AtSourceLoan(offset: 0, size: 0)
+	var src=rows[0].source
+	var ink=rows[0].style
+	if whole:
+		src=empty
+		ink=empty
+	for i in 0..<removed.len/12:
+		let at=i*12
+		if removed.read_u64_le(at+4)!=1: continue
+		let tag=removed.read_u32_le(at)
+		if tag==source_id: src=empty
+		if tag==style_id: ink=empty
+	if count!=0:
+		src=AtSourceLoan(offset: base+start, size: count)
+	if style!=0:
+		ink=AtSourceLoan(offset: style, size: 72)
+	rows[0]=AtSourceSnapshot(source: src, style: ink)
+	return true
+
+fn at_sources_fixture_same(row: AtSourceLoan, pool, expected: Slice[u8]) -> bool:
+	if row.size!=expected.len: return false
+	return pool.eq_at(row.offset,expected)
