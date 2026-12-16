@@ -1,0 +1,178 @@
+{
+  "cap": {
+    "prior_commit": "f0ee9eb447",
+    "files": {
+      "cap.lsrk": "af4a4822036b3ad050f920963cf149346789556778e3a618a96dd124df893f79",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+      "cap_test.lsrk": "91ddb5a72e1b6804b2edc70b73cb42003170e10ed394c62a7b1a2692cd3b868f",
+      "fast.lsrk": "d30de9c1d374f2a8f70e4e4d18854af9d1e9903df2b1d955093e5b9525f8d231"
+    },
+    "step": {
+      "name": "audit_cap",
+      "cwd": "$WORK/audit",
+      "command": "kmutate cap.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/cap-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test cap_test.lsrk'",
+      "exit": 1,
+      "reused": true,
+      "inputs_sha256": "d7a389f9b4055ddbbd619d2e60b10d408ae8bd807ff5e5b42230a56b9f0cc4a4",
+      "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused_count": 39,
+      "timeouts": [],
+      "survivors": [
+        {
+          "file": "cap.lsrk",
+          "line": "46",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "seconds": "4",
+          "source": "while x<a.len or y<b.len:"
+        }
+      ],
+      "sample_sha256": "75dd3e07ab16dd8240edfd95d89bffd1c43642bee3ac2d8bbc9b46d801229994"
+    },
+    "replay": "6a05efefbcb87d7178b71fe27687e2dafbb244005404f81c2e5edb28a41f3c62"
+  },
+  "diff": {
+    "prior_commit": "f0ee9eb447",
+    "files": {
+      "diff.lsrk": "1a0aace8956d72194b53ee64aaa51e5f3c4417ea4ad1cbccab2f10d55e33bf42",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+      "diff_test.lsrk": "eed47f6a477e3f2ba6fcddb7017d15e206da1d4fe71699f12096efb9d39f4eac",
+      "fast.lsrk": "a31fd3d3dfd87a6ca820932fa193e65ed660c07a7bcca9a3d27ab56914c28336"
+    },
+    "step": {
+      "name": "audit_diff",
+      "cwd": "$WORK/audit",
+      "command": "kmutate diff.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/diff-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test diff_test.lsrk'",
+      "exit": 0,
+      "reused": true,
+      "inputs_sha256": "16fd28f5e7a36785998117ba3725fbb4b331662570ba60ae1c0aa22a699bdd3d",
+      "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused_count": 40,
+      "timeouts": [],
+      "survivors": [],
+      "sample_sha256": "d428015411c18db9c76ea9498fdb2c485fc9bbe057013d80ef9b02707e56d2e0"
+    },
+    "replay": "a17d93bc1b21cd6d374c95002d89ecc7a33eef8b8f140234c46dd01f6b67ba3c"
+  },
+  "excerpt": {
+    "replay": "faf1e2840c23651e5ad6d0382eb9e06b25c5efcfb5bb0483549c2510f7b301be",
+    "signature": "314d4f73cd47d215fa73366f2220fe07b87d79d9908be9bf7f260f05abeb3961",
+    "files": {
+      "excerpt.lsrk": "ed3809f2f2e8ce5852c266f5ec471f5fe853b9892ff36a4d54b78b4d68f5f5cf",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+      "excerpt_test.lsrk": "18cf447a6096ba5682a6e08341155c36cac3da375ccc826674d54c6a4e75eed8",
+      "fast.lsrk": "12bc124cf0ec947dcdfa2b8ead0dea37f2a46368a1d26e62f935234b32f17997"
+    },
+    "step": {
+      "name": "audit_excerpt",
+      "cwd": "$WORK/audit-excerpt",
+      "command": "kmutate excerpt.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out ../excerpt-audit.tsv --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test fast.lsrk --pilot-fuel 200000000' --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test excerpt_test.lsrk --pilot-fuel 200000000'",
+      "exit": 1,
+      "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sample_sha256": "314d4f73cd47d215fa73366f2220fe07b87d79d9908be9bf7f260f05abeb3961",
+      "seeded": 40,
+      "refused_count": 35,
+      "timeouts": [],
+      "survivors": [
+        {
+          "file": "excerpt.lsrk",
+          "line": "31",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "SURVIVED",
+          "seconds": "13",
+          "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
+        },
+        {
+          "file": "excerpt.lsrk",
+          "line": "31",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "SURVIVED",
+          "seconds": "13",
+          "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
+        },
+        {
+          "file": "excerpt.lsrk",
+          "line": "40",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "SURVIVED",
+          "seconds": "12",
+          "source": "if first>count: first=count"
+        },
+        {
+          "file": "excerpt.lsrk",
+          "line": "44",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "SURVIVED",
+          "seconds": "11",
+          "source": "if count>140 and first>46: start=first-46"
+        },
+        {
+          "file": "excerpt.lsrk",
+          "line": "46",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "SURVIVED",
+          "seconds": "14",
+          "source": "if count-start>140: stop=start+140"
+        }
+      ],
+      "closure_sha256": "faf1e2840c23651e5ad6d0382eb9e06b25c5efcfb5bb0483549c2510f7b301be"
+    }
+  },
+  "wide": {
+    "replay": "3040042c632e6cab65140b3f824deb7a3defb3a10cb3a0fbb5c89ab4d6f73473",
+    "signature": "f438bcde45f4956b7a1e7e8fb354a611a9857134b98b90dbb76aa971bc22b1cf",
+    "files": {
+      "wide.lsrk": "9b3dd906646a4643f6c20a696229e3cadca74f1484407a4b0bc010e3f405fb9c",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "wide_test.lsrk": "4c0e796659c62b12f95f746b15db00a5ada108bd8f5efde10e8409c8c90b1aad",
+      "fast.lsrk": "6759adc891753e8f6e0088c222416ddb3e9c44913f8a90dc81c1712c7cd5b71c"
+    },
+    "step": {
+      "name": "audit_wide",
+      "cwd": "$WORK/audit-wide",
+      "command": "kmutate wide.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out ../wide-audit.tsv --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test fast.lsrk --pilot-fuel 200000000' --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test wide_test.lsrk --pilot-fuel 200000000'",
+      "exit": 1,
+      "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sample_sha256": "f438bcde45f4956b7a1e7e8fb354a611a9857134b98b90dbb76aa971bc22b1cf",
+      "seeded": 40,
+      "refused_count": 39,
+      "timeouts": [],
+      "survivors": [
+        {
+          "file": "wide.lsrk",
+          "line": "187",
+          "class": "1",
+          "was": "q[4]==0",
+          "became": "false",
+          "result": "SURVIVED",
+          "seconds": "19",
+          "source": "if q[4]==0:"
+        }
+      ],
+      "closure_sha256": "3040042c632e6cab65140b3f824deb7a3defb3a10cb3a0fbb5c89ab4d6f73473"
+    }
+  }
+}
