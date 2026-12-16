@@ -3735,3 +3735,19 @@ The provider specializes Content's computed Blob and supplied
 resolver plans and uses the same initializer bodies as Content.
 The caller still parses input events into pending triples. A new
 game's custom maker or resolver requires its own registered body.
+
+## Registered Delivery sweep after the Data merge
+
+### Delivery
+
+At 4fbbad378b the 05:25 UTC combined check rejected all 21 Data
+substitutions and 101 skipped calls, then delivery/oracle/evidence.py
+line 129 stopped with AssertionError registered mutation inputs
+changed. The only mismatch in registered-sweep.json is
+shared/records.lsrk. The recorded SHA-256 starts da915295b0491b1f.
+The current file starts 041ccd79c34a464a and matches game/data.
+Keep that provider. Rerun the sweep for delivery/registered.lsrk
+with its fixed vectors and the current shared inputs, then regenerate
+the registered sweep receipt and group evidence. Apply the current
+WORKAROUNDS limit of 40 faults and at most two jobs. The earlier
+02:47 UTC snapshot used the old Delivery harness and passed.
