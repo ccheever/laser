@@ -410,3 +410,10 @@ allocator exhaustion. The native callback check pins all four rendered
 sources and compiles the extracted graph method. Reinstating the early
 Rust return left the name counts unchanged and suppressed both expected
 stub failures. The new source digest refused the change.
+
+[observed] The update 7 integrated run reached all 33 suites. The
+unmodified control reproduced all 118 ordinary failures at the same
+Rust panic locations and the isolated stack overflow. The eight
+assigned cases passed in each build and all 19 dependent tests passed
+in the integrated run. The check remains red. These results leave
+the source rows at rung 2, with the native test file at rung 0.
