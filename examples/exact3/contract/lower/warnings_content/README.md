@@ -56,8 +56,9 @@ The nodes.rs callback resolves conflicts between reused sites. That is
 a separate producer in the elements group.
 
 **Count dependency.** K walks the syntax, stores lexical frames in an
-arena and requests a type only for a relevant unresolved hole. K checks
-binary64 literals directly, deduplicates by the enclosing template and
+arena and requests a type only for a relevant unresolved hole. K recognizes
+direct number, boolean and string holes without a provider call,
+checks binary64 literals directly, deduplicates by the enclosing template and
 orders messages by the source position of the hole. The visit arena and
 inference chain come from [the shared service](../shared/occurrences.lsrk).
 K checks visit, scope and generation before reading a hole, and clears
@@ -94,7 +95,7 @@ from the corpus. Within a call, repeats and order matter.
 |---|---|
 | `./check.sh` | Reharvest, compare with committed visitor and path vectors, run the checks below and the two Cargo suites, write evidence.json |
 | `./check.sh k` | Replay the committed corpus on three arms, build with Lean, run Wasm and the native ABI, reject K faults and skipped calls without the Rust checkout |
-| `./check.sh mutate` | With seed 813 sample ten faults each for contrast and text styles and one for each other implementation file. The raw command exits nonzero for the documented equivalent mutation. |
+| `./check.sh mutate` | With seed 813 sample ten faults each for contrast, SVG and text styles, five each for states and the sound walk and one for each other implementation file. The raw command exits nonzero for the documented equivalent mutation. |
 | `./check.sh styles` | After a full build, compare seeded entry, lookup and ordered range operations with the original Rust TextStyles map |
 | `./check.sh bench` | Alternate the prepared path matchers and repeat Rust as a noise control. Columns are pair, implementation, calls, nanoseconds and hits |
 

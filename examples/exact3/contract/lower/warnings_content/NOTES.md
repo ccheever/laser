@@ -150,7 +150,9 @@ duplicate warnings and order.
   a node, expression and statement let respectively. 61 enters an each
   body. 62 and 63 enter the some region of a node or expression/statement.
   65 binds arrow parameters, 66 starts a function and 67 an action.
-  54 requests a hole type. The terminal pair is (0,0).
+  54 requests a hole type. The walk answers directly for a single
+  number (56), string (20) or boolean (29) operand. Other operands
+  need a checked fact or a provider reply. The terminal pair is (0,0).
 * The walk fills replies at offset + 37. Run cl_warnings_counts. Missing a
   required reply refuses publication. Discard partial output on either
   refusal. Replay the plans in oracle/scopes.tsv by occurrence index,
