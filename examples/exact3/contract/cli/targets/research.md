@@ -147,3 +147,39 @@ previous comparison. The first ordering probe tried to clone a
 diagnostic without Clone and got E0599. The corrected probe sorts
 references and compares original indices. No change was made to the
 Rust test files or their expected results.
+
+## Reproduction cost
+
+The final sweep sampled four changes in each of 20 implementation files.
+All 80 were refused. All 36 targeted changes reached a runtime assertion
+on the Rust comparisons. The small per-file sample leaves other possible
+faults untested. The sweep used two jobs, with one K build and a Node
+comparison per change. It never invoked Cargo on the faulted copies.
+
+The recorded mutation inputs include the pins, the generated K cases
+and the individual sources, tests, vectors, comparison programs, shared
+records and vendor files. The scratch copies for both sweeps matched the
+joined program and replay before recording the results. A fresh check
+verifies the hashes. Every fault is compiled with the entire group, so
+a changed input invalidates the whole group sweep.
+
+Case attribution first used Rust thread names. The CLI subprocesses
+used the name main, leaving 1,062 calls unattributed. The assertion
+that each case had a trace failed. Now the harness records each exact
+test's append interval, including subprocesses, and rejects an empty
+interval before comparing the corpus.
+
+## Integrated reruns
+
+The initial expanded comparison had one additional failure and the
+serial comparison had two. The failed watcher creation reproduced
+independently, then all 77 preflight tests passed together. In the
+action test, the child deadline expired for both binaries on different
+runs. A separate CLI measurement for the first two arguments used
+the same checkout root and captured the JSON output for each binary.
+Both produced the same bytes, with elapsed times between 59 and 104 ms.
+This timing measurement is separate from the test, which retained its
+five-second child deadline. The paired test used the stock test executable
+and exchanged only the command at its Cargo binary path in scratch,
+then restored that path. The adapted command passed. The stock command
+timed out. The cause of the timing variation remains unresolved.

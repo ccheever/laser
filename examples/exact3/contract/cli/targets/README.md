@@ -88,9 +88,13 @@ these defaults. Run `./check.sh bench` for the separate path workload.
 
 The check stages its own tree under `CARGO_TARGET_DIR/cli-targets`.
 It runs stock Contract and exact-agent-mcp, records original Rust answers
-from the assigned tests in a probed copy, and requires the committed
+from each assigned test in a separate process, and requires the committed
 vectors to match. It then runs `laser test` and a Wasm replay, checks
-mutations and installs the K library in a fresh source overlay. The
+mutations and installs the K library in a fresh source overlay.
+The mutation step verifies the hashes in [mutations.json](oracle/mutations.json).
+The command for one fault builds only the joined K replay for Wasm and
+exits on the first failure. A changed implementation, test, input vector,
+dependency, comparison script or compiler invalidates the combined sweep. The
 adapter never rewrites test files. The full command writes
 [evidence.json](evidence.json), including both Cargo exit codes and
 the names of every failed test. Its comparison requires equal pass,

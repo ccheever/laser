@@ -14,7 +14,7 @@ env, run, laser = c.env, c.run, c.laser
 tree = work/'tree'
 cargo = ['cargo','test','--offline','--locked','--no-fail-fast','-p','contract']
 suite = cargo+['-p','exact-agent-mcp','--','--test-threads=2']
-stock = here.parent/'oracle/adapter/integrate.py'
+stock = here/'../oracle/adapter/integrate.py'
 
 
 def harness():
@@ -30,20 +30,33 @@ def capture(update):
     dest = work/'trace.tsv'
     dest.write_text('')
     env['TARGETS_CAPTURE'] = str(dest)
-    calls = run(2,'trace',cargo+['--test','preflight','--','local::','providers::','--test-threads=1'],tree)
     expected = []
     for group in ('local','providers'):
         rs = (cli/f'tests/preflight/{group}.rs').read_text()
         expected += [group+'::'+name for name in re.findall(r'#\[test\]\s*fn (\w+)\(', rs)]
-    assert len(expected)==22 and all('test '+name+' ... ok' in calls for name in expected)
+    assert len(expected)==22
     c.evidence['assigned'] = sorted(expected)
-    recorded = [line.split('\t', 2) for line in dest.read_text().splitlines()]
-    c.evidence['assigned_calls'] = dict(Counter(kind for name,kind,data in recorded))
-    c.evidence['by_test'] = {name:dict(Counter(kind for test,kind,data in recorded if test==name))
-                             for name in sorted(expected)}
+    # App::run spawns the CLI. Its worker is named "main" in every
+    # process. Attribute the whole interval to the exact case being run.
+    by_test={}
+    child_calls=0
+    observed_calls=Counter()
+    for i,name in enumerate(sorted(expected)):
+        start=dest.stat().st_size
+        out=run(2,'trace_'+str(i),cargo+['--test','preflight','--','--exact',name,'--test-threads=1'],tree)
+        assert 'test '+name+' ... ok' in out
+        item=c.evidence['rungs']['2'][-1]
+        c.suite_counts(item,out)
+        assert item['assigned_passed']==item['passed']==1
+        with dest.open('rb') as f:
+            f.seek(start)
+            rows=[line.split('\t',2) for line in f.read().decode().splitlines()]
+        assert rows, 'case missing a trace: '+name
+        child_calls+=sum(thread=='main' for thread,kind,data in rows)
+        by_test[name]=dict(Counter(kind for thread,kind,data in rows))
+        observed_calls.update(by_test[name])
+    c.evidence.update(by_test=by_test,assigned_calls=dict(observed_calls),child_calls=child_calls)
     c.save()
-    assert all(c.evidence['by_test'].values()), 'case missing a trace'
-
     run(2,'extra',cargo+['--lib','--','module_targets::','targets_manifest_refusals','--test-threads=1'],tree)
     assert 'targets_boundaries ... ok' in (work/'extra.log').read_text()
     del env['TARGETS_CAPTURE']
@@ -118,10 +131,9 @@ def check():
                   *[a for n in names for a in ('--wasm-export', 'laser_'+n)], '-o', 'cases.wasm'])
     run(2,'wasm_replay',['node',oracle/'wasm.js','cases.wasm',*names])
     if not sys.argv[1:]:
-        import audit
-        audit.audit(cases)
+        import mutation_cache
+        mutation_cache.check(cases)
         integrate()
-        audit.verify()
 
 
 if __name__ == '__main__':

@@ -45,6 +45,35 @@ O_NONBLOCK returned -1 with errno 24 as well. This reproduces the
 resource failure outside Contract. No host limits or test assertions
 were changed. The full comparison correctly rejected the extra failure.
 
+## Serial comparison
+
+A second full run with one test thread passed 2,273 Contract tests,
+failed 118 and ignored four. The watcher error recurred. The other
+extra failure was a five-second timeout in a separate test module.
+
+```text
+action_related::action_arguments_cannot_grow_untyped_parameters_through_a_call_chain
+contract/cli/tests/it/action_related.rs:47:17
+action parameter inference did not terminate: alias
+```
+
+All 22 assigned and all 19 dependent tests passed in this run as well.
+The full serial log is in `scratch/target/cli-targets/integration.log`.
+
+The isolated watcher test subsequently passed. All 77 preflight
+tests then passed together on the adapter without any change to the
+tests or the host limits. The isolated action test hit its existing
+five-second limit twice on the first input, reporting
+`action parameter inference did not terminate: a{i}`.
+
+The isolated stock Cargo action test passed in 0.35 s. A paired
+run then used the same unchanged Rust test executable with each CLI
+at its compiled-in path in scratch. Stock timed out on `[a{i}]` and
+the adapted CLI passed all four inputs in 0.28 s. The comparison
+records both outcomes and the CLI and test binary hashes. The timeout
+is intermittent on both sides. These retries do not erase either
+full-suite result.
+
 ## Missing owners
 
 At integration commit `aa4e82d684`, the packages, manifest, imports
