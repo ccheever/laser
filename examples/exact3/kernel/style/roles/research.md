@@ -221,3 +221,24 @@ returned value at each of 45 individual Rust call sites after K ran.
 All 45 caused visible differences from the stock output or failed.
 Returning the stock answer independently of a K result would leave
 that site's perturbation invisible and fail the sensitivity check.
+
+## Typed session edits
+
+ks_roles_apply receives the live K columns and a slice of KsRoleChange
+records. It prepares an unpublished batch directly. The Rust path that
+decoded the previous overrides, appended changes and encoded all values
+again is gone. An empty edit still takes a new ticket. ks_roles_log
+commits the byte ranges and site words after checking the log and its
+capacity. A duplicate and a poisoned lock both preserve storage.
+
+The focused run passed 76 tests on all four targets. It adds one
+million creation and one million live-edit comparisons with unmodified
+Roles using seed 0x524f4c45. The other eight million comparisons, 1,284
+vectors, 43 binding skips, 45 post-call probes and both original suites
+passed again. Native and Wasm each gained 18 approvals, reaching 1,115
+with 396 residual checks. The combined native build passed the Lean gate
+with 8,622 approvals out of 12,516. The separate source-only build
+reproduced the production K and Wasm bytes. The new sweep refused 38
+faults directly. The malformed-column and no-change tests refused both
+survivors. Across eight units the checks rejected 311 of 320 changes.
+Nine have recorded equivalence arguments. No row changed status.

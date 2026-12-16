@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+edits.lsrk	13	1	==	!=	refused	0	requires old.len==oldtags.len and old.len==oldbits.len
+edits.lsrk	13	1	==	!=	refused	1	requires old.len==oldtags.len and old.len==oldbits.len
+edits.lsrk	13	1	and	or	SURVIVED	1	requires old.len==oldtags.len and old.len==oldbits.len
+edits.lsrk	15	1	creating and old.len!=0	false	refused	0	if creating and old.len!=0: return bad
+edits.lsrk	15	1	creating and old.len!=0	true	refused	0	if creating and old.len!=0: return bad
+edits.lsrk	15	1	and	or	refused	0	if creating and old.len!=0: return bad
+edits.lsrk	15	1	!=	==	refused	0	if creating and old.len!=0: return bad
+edits.lsrk	16	1	old.len>ids.len or changes.len!=ids.len-old.len	true	refused	0	if old.len>ids.len or changes.len!=ids.len-old.len: return bad
+edits.lsrk	16	1	or	and	refused	0	if old.len>ids.len or changes.len!=ids.len-old.len: return bad
+edits.lsrk	16	1	>	>=	SURVIVED	1	if old.len>ids.len or changes.len!=ids.len-old.len: return bad
+edits.lsrk	16	1	!=	==	refused	0	if old.len>ids.len or changes.len!=ids.len-old.len: return bad
+edits.lsrk	16	1	old.len>ids.len or changes.len!=ids.len-old.len	false	refused	0	if old.len>ids.len or changes.len!=ids.len-old.len: return bad
+edits.lsrk	17	1	tags.len!=ids.len or bits.len!=ids.len	false	refused	0	if tags.len!=ids.len or bits.len!=ids.len: return bad
+edits.lsrk	17	1	or	and	refused	0	if tags.len!=ids.len or bits.len!=ids.len: return bad
+edits.lsrk	17	1	tags.len!=ids.len or bits.len!=ids.len	true	refused	0	if tags.len!=ids.len or bits.len!=ids.len: return bad
+edits.lsrk	17	1	!=	==	refused	0	if tags.len!=ids.len or bits.len!=ids.len: return bad
+edits.lsrk	17	1	!=	==	refused	0	if tags.len!=ids.len or bits.len!=ids.len: return bad
+edits.lsrk	18	1	<	<=	refused	0	for i in 0..<old.len:
+edits.lsrk	22	1	<	<=	refused	0	for i in 0..<changes.len:
+edits.lsrk	24	2	+	-	refused	0	let at=old.len+i
+edits.lsrk	29	1	creating	false	refused	0	if creating: initial=ids.len
+edits.lsrk	29	1	creating	true	refused	0	if creating: initial=ids.len
+edits.lsrk	36	1	count>sites.len or used>names.len	true	refused	0	if count>sites.len or used>names.len: return 0
+edits.lsrk	36	1	or	and	refused	0	if count>sites.len or used>names.len: return 0
+edits.lsrk	36	1	>	>=	refused	0	if count>sites.len or used>names.len: return 0
+edits.lsrk	36	1	>	>=	refused	0	if count>sites.len or used>names.len: return 0
+edits.lsrk	36	1	count>sites.len or used>names.len	false	refused	0	if count>sites.len or used>names.len: return 0
+edits.lsrk	38	1	==	!=	refused	0	if (action&1)==0: return action
+edits.lsrk	38	1	(action&1)==0	false	refused	0	if (action&1)==0: return action
+edits.lsrk	38	1	(action&1)==0	true	refused	0	if (action&1)==0: return action
+edits.lsrk	39	1	count==sites.len or file.len>names.len-used	true	refused	0	if count==sites.len or file.len>names.len-used: return 0
+edits.lsrk	39	1	count==sites.len or file.len>names.len-used	false	refused	0	if count==sites.len or file.len>names.len-used: return 0
+edits.lsrk	39	1	==	!=	refused	0	if count==sites.len or file.len>names.len-used: return 0
+edits.lsrk	39	1	or	and	refused	0	if count==sites.len or file.len>names.len-used: return 0
+edits.lsrk	39	1	>	>=	refused	0	if count==sites.len or file.len>names.len-used: return 0
+edits.lsrk	39	2	-	+	refused	0	if count==sites.len or file.len>names.len-used: return 0
+edits.lsrk	40	1	<	<=	refused	0	for i in 0..<file.len:
+edits.lsrk	41	2	+	-	refused	0	names[used+i]=file[i]
+edits.lsrk	42	2	+	-	refused	0	sites[count]=(as_u64(used+file.len)<<32)|as_u64(line)
+edits.lsrk	42	2	<<	>>	refused	0	sites[count]=(as_u64(used+file.len)<<32)|as_u64(line)

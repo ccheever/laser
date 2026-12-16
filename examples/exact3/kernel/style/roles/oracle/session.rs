@@ -15,22 +15,28 @@ pub(super) struct Snapshot {
 }
 
 impl Snapshot {
-    fn stage(batch: &[(u8, ColorValue)], initial: usize) -> Self {
-        let n = batch.len();
-        let (mut ids, mut tags, mut bits) = (Vec::new(), Vec::new(), Vec::new());
-        for &(id, c) in batch {
-            let v = pack(Some(c));
-            ids.push(u32::from(id));
-            tags.push(v.tag);
-            bits.push(v.bits);
-        }
+    fn stage(old: Option<&Self>, batch: &[(u8, ColorValue)]) -> Self {
+        let changes: Vec<_> = batch
+            .iter()
+            .map(|&(id, c)| k::KsRoleChange {
+                id: id.into(),
+                value: pack(Some(c)),
+            })
+            .collect();
+        let (ids, tags, bits): (&[u32], &[u32], &[u64]) =
+            old.map_or((&[], &[], &[]), |s| (&s.keys, &s.tags, &s.bits));
+        let n = ids.len() + changes.len();
         let (mut keys, mut kinds, mut values, mut holds) =
             (vec![0; n], vec![0; n], vec![0; n], vec![0; n]);
-        let staged = k::ks_roles_set(
-            &ids,
-            &tags,
-            &bits,
-            initial.try_into().unwrap(),
+        let staged = k::ks_roles_apply(
+            ids,
+            tags,
+            bits,
+            &changes,
+            old.is_none(),
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut vec![0; n],
             &mut vec![0; n],
             &mut vec![0; n],
             &mut keys,
@@ -63,7 +69,7 @@ impl Snapshot {
 pub struct Roles(pub(super) RefCell<Snapshot>);
 impl Roles {
     pub fn new(next: Vec<(u8, ColorValue)>) -> Rc<Self> {
-        Rc::new(Self(RefCell::new(Snapshot::stage(&next, next.len()))))
+        Rc::new(Self(RefCell::new(Snapshot::stage(None, &next))))
     }
     pub fn generation(&self) -> u64 {
         self.0.borrow().state.generation
@@ -82,10 +88,8 @@ impl Roles {
             .collect()
     }
     pub fn set(&self, changes: &[(u8, ColorValue)]) {
-        let mut input = self.overrides();
-        let initial = input.len();
-        input.extend_from_slice(changes);
-        self.0.replace(Snapshot::stage(&input, initial));
+        let next = Snapshot::stage(Some(&self.0.borrow()), changes);
+        self.0.replace(next);
     }
 }
 thread_local! {
@@ -213,10 +217,12 @@ fn unbound(at: &'static std::panic::Location<'static>) {
     static SEEN: std::sync::Mutex<(Vec<u64>, Vec<u8>)> =
         std::sync::Mutex::new((Vec::new(), Vec::new()));
     let file = at.file().as_bytes();
-    let request = |sites: &[u64], files: &[u8], available| {
-        k::ks_roles_unbound(
+    let record = |sites: &mut [u64], files: &mut [u8], count: usize, used: usize, available| {
+        k::ks_roles_log(
             sites,
             files,
+            count.try_into().unwrap(),
+            used.try_into().unwrap(),
             file,
             at.line(),
             available,
@@ -227,14 +233,17 @@ fn unbound(at: &'static std::panic::Location<'static>) {
     let action = match SEEN.lock() {
         Ok(mut log) => {
             let (sites, files) = &mut *log;
-            let answer = request(sites, files, true);
-            if answer & 1 != 0 {
-                files.extend_from_slice(file);
-                sites.push(((files.len() as u64) << 32) | u64::from(at.line()));
+            let (count, used) = (sites.len(), files.len());
+            sites.resize(count + 1, 0);
+            files.resize(used + file.len(), 0);
+            let result = record(sites, files, count, used, true);
+            if result & 1 == 0 {
+                sites.truncate(count);
+                files.truncate(used);
             }
-            answer
+            result
         }
-        Err(_) => request(&[], &[], false),
+        Err(_) => record(&mut [], &mut [], 0, 0, false),
     };
     assert_ne!(action, 0);
     if action & 1 != 0 {

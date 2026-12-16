@@ -74,3 +74,19 @@ entries. Advance by one from the returned key and end at UINT32_MAX.
 Initialize 2,560 scratch words to UINT64_MAX. ks_roles_collect_report
 can then consume arbitrarily many iterator entries before locking the
 published report. Feed that scratch to ks_style_roles_set_reported.
+
+### Session edits and diagnostics
+
+Use ks_roles_apply for initial admission and subsequent edits. Each
+KsRoleChange carries a u32 ID and an imported KsPackedColor. Creation
+requires empty old columns. For an edit, lend the three live columns
+directly. The three input scratch loans and key scratch have exactly
+old.len plus changes.len entries. The remaining staging and output
+loans take that many entries or more. The resulting KsRoles controls
+keep acquisition and ticket publication as for ks_roles_set above.
+
+ks_roles_log takes initialized site and byte loans, their live lengths,
+the incoming file and line, and lock and assertion flags. On bit zero,
+publish one additional site and the incoming number of bytes. On bit one,
+perform the debug assertion even for an already seen site. An unavailable
+lock suppresses insertion. A zero return refuses the supplied loans.

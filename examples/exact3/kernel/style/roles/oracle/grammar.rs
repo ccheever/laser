@@ -307,5 +307,95 @@ fn main() {
             *v += b as usize
         }
     }
+    let mut sessions = Gen(0x524f4c45);
+    for _ in 0..n {
+        session_sample(&mut sessions);
+    }
     println!("{n} {good:?}")
+}
+
+fn session_sample(g: &mut Gen) {
+    fn row(g: &mut Gen) -> (u8, V) {
+        let a = g.next() as u32;
+        let b = g.next() as u32;
+        let id = match a % 5 {
+            0 => a as u8,
+            1 => 0,
+            _ => (b % 44) as u8,
+        };
+        let value = match (a >> 8) % 5 {
+            0 => V::Fixed(Color(b)),
+            1 => V::Role(id),
+            2 => V::Role((a >> 16) as u8),
+            3 => V::LightDark(Color(a), Color(b)),
+            _ => V::Moving([a as i16, (a >> 16) as i16, b as i16], (b >> 16) as u8),
+        };
+        (id, value)
+    }
+    let batch = [row(g), row(g), row(g), row(g), row(g), row(g)];
+    let initial = &batch[..g.next() % 4];
+    let edits = &batch[3..3 + g.next() % 4];
+    let roles = r::Roles::new(initial.to_vec());
+    let mut prior = ([0; 6], [0; 6], [0; 6], 0);
+    for (creating, input) in [(true, initial), (false, edits)] {
+        if !creating {
+            roles.set(input);
+        }
+        let mut changes = [k::KsRoleChange::default(); 3];
+        for (dst, &(id, value)) in changes.iter_mut().zip(input) {
+            let (tag, bits) = raw(Some(value));
+            *dst = k::KsRoleChange {
+                id: id.into(),
+                value: k::KsPackedColor { tag, bits },
+            };
+        }
+        let (old, oldtags, oldbits, n) = prior;
+        let size = n + input.len();
+        let mut keys = [0; 6];
+        let mut tags = [0; 6];
+        let mut bits = [0; 6];
+        let state = k::ks_roles_apply(
+            &old[..n],
+            &oldtags[..n],
+            &oldbits[..n],
+            &changes[..input.len()],
+            creating,
+            &mut [0; 6][..size],
+            &mut [0; 6][..size],
+            &mut [0; 6][..size],
+            &mut [0; 6][..size],
+            &mut [0; 6],
+            &mut keys,
+            &mut tags,
+            &mut bits,
+            &mut [0; 6],
+        )
+        .unwrap();
+        let expected = roles.overrides();
+        assert_eq!(
+            (state.first, state.count, state.kept),
+            (0, expected.len() as u32, 0)
+        );
+        for (i, &(id, value)) in expected.iter().enumerate() {
+            assert_eq!(keys[i] as u8, id);
+            assert_eq!((tags[i], bits[i]), raw(Some(value)));
+        }
+        prior = (keys, tags, bits, expected.len());
+    }
+}
+
+fn raw(c: Option<V>) -> (u32, u64) {
+    match c {
+        None => (7, 0),
+        Some(V::Fixed(c)) => (0, c.0.into()),
+        Some(V::LightDark(a, b)) => (1, a.0 as u64 | (b.0 as u64) << 32),
+        Some(V::Role(i)) => (2, i.into()),
+        Some(V::Platform(i)) => (3, i.into()),
+        Some(V::Wide(i)) => (4, i.into()),
+        Some(V::Moving([a, b, c], d)) => (
+            5,
+            a as u16 as u64 | (b as u16 as u64) << 16 | (c as u16 as u64) << 32 | (d as u64) << 48,
+        ),
+        Some(V::Profiled(i)) => (6, i.into()),
+    }
 }
