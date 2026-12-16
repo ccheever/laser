@@ -32,3 +32,32 @@ pub fn test_writer_errors() -> bool:
 	if bad.code!=9 or bad.why!=4: return false
 	let small=gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: values.as_slice(), used: 3, text: b"a", edit dst: bytes.as_mut_slice().take_mut(4))
 	return small.code==8 and small.count==1 and small.pos==0
+
+pub fn test_evolution_errors() -> bool:
+	var graph=gdr_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	var offsets: FixedArray[u32, 4]=fixed_new()
+	var empty: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let none=empty.as_slice().take(0)
+	let x=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x0c\x01", names: b"", types: b"", defaults: b"", retired: none, marks: none)
+	if x.code!=0: return false
+	for i in 0..<4:
+		var old=x.shape
+		var room: u32=16
+		var expected: u32=1
+		if i==0:
+			old=999
+			expected=9
+		if i==2:
+			room=3
+			expected=8
+		if i==3: expected=0
+		let src: Slice[u8]=b"\x01\x00\x00\x00x"
+		var n: u32=5
+		if i==1: n=2
+		let e=gdr_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old:, now: x.shape, src: src.take(n), edit dst: dst.as_mut_slice().take_mut(room), edit offsets: offsets.as_mut_slice())
+		if e.code!=expected: return false
+		if i==1 and e.written!=0: return false
+	return true

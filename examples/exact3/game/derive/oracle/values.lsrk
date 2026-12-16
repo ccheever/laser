@@ -1,6 +1,11 @@
 fn gdr_compare(r: GdrResult, v: Slice[u8]) -> bool:
 	return r.code==v.read_u32_le(0) and r.at==v.read_u32_le(4) and r.why==v.read_u32_le(8) and r.ty==v.read_u64_le(12) and r.tag==v.read_u32_le(20) and r.pos==v.read_u32_le(24)
 
+fn gdr_event_offsets(events: Slice[GdrValue], count: u32) -> bool:
+	for i in 0..<count:
+		if events[i].op!=2 and events[i].at!=0: return false
+	return true
+
 fn gdr_vectors(rows: Slice[GdrField], wire: Slice[u8], expected: Slice[u32], cases: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var words: FixedArray[u64, 2048]=fixed_new()
@@ -17,6 +22,7 @@ fn gdr_vectors(rows: Slice[GdrField], wire: Slice[u8], expected: Slice[u32], cas
 	let s=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: buf.as_slice().take(lay.size), names: b"", types: b"", defaults: b"", retired: zero.as_slice().take(0), marks: marks.as_slice().take(rows.len))
 	if s.code!=0: return false
 	var events: FixedArray[GdrValue, 128]=fixed_new()
+	var scratch: FixedArray[u32, 32]=fixed_new()
 	var pos: u32=0
 	while pos<cases.len:
 		let v=cases.tail(pos)
@@ -29,10 +35,11 @@ fn gdr_vectors(rows: Slice[GdrField], wire: Slice[u8], expected: Slice[u32], cas
 		let skip=gdr_skip(graph:, words: words.as_slice(), shape: s.shape, src:)
 		if not gdr_compare(r: skip, v:): return false
 		if r.code==0:
-tttfor k in 0..<r.count:
-ttttif events[k].op!=2 and events[k].at!=0: return false
+			if not gdr_event_offsets(events: events.as_slice(), count: r.count): return false
 			let w=gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: events.as_slice(), used: r.count, text: src, edit dst: buf.as_mut_slice().take_mut(m))
 			if w.code!=0 or w.pos!=m or not buf.as_slice().eq_at(0,dst): return false
+			let e=gdr_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice().take(graph.bytes), old: s.shape, now: s.shape, src:, edit dst: buf.as_mut_slice(), edit offsets: scratch.as_mut_slice().take_mut(rows.len))
+			if e.code!=0 or e.read!=r.pos or e.written!=m or not buf.as_slice().eq_at(0,dst): return false
 		pos+=36+n+m
 	return true
 

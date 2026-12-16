@@ -138,6 +138,7 @@ fn cases<T:Data+Named>(values:&[T],marks:&[u32],seed:&mut u64,n:usize)->usize {
     }
     count
 }
+include!(concat!(env!("TMPDIR"),"/generated.rs"));
 fn main(){
     let mut seed=0x33475dd0ca11u64;
     let n=if cfg!(stress){250000}else{5};
@@ -152,6 +153,7 @@ fn main(){
         Packet::Fixed(Str::new("abc").unwrap(),seq),Packet::Nested(vec!["".into(),"a".into()])],&marks,&mut seed,n);
     total+=cases(&[Scalars(0,65535,13,u64::MAX,-2,-3,-4,-5,-0.,f64::NAN,true)],&[],&mut seed,n);
     total+=cases(&[Prior{a:123,b:false,c:31}],&[],&mut seed,n);
+    total+=generated(&mut seed);
     if cfg!(stress){println!("checked {total}");return}
     for (tag,fp) in Packet::PRINTS {println!("P {tag} {fp} {}",data::variant_id(data::fnv1a(Packet::NAME.as_bytes()),*tag));}
     evolve::<Current>();evolve::<Required>();evolve::<Removed>();evolve::<Different>();

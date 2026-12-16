@@ -4,7 +4,7 @@ pub fn test_layout_guards() -> bool:
 	var tags: FixedArray[u32, 3]=fixed_new()
 	var marks: FixedArray[u32, 3]=fixed_new()
 	var wire: FixedArray[u8, 32]=fixed_new()
-	for i in 0..<16:
+	for i in 0..<20:
 		rows[0]=GdrField(parent: 0, kind: 15, tag: 0, flags: 0, param: 0, id: 1)
 		rows[1]=GdrField(parent: 0, kind: 3, tag: 0, flags: 0, param: 0, id: 0)
 		rows[2]=rows[1]
@@ -47,8 +47,24 @@ pub fn test_layout_guards() -> bool:
 			rows[2]=GdrField(parent: 1, kind: 0, tag: 0, flags: 2, param: 0, id: 0)
 			room=26
 			expected=0
+		if i==16:
+			rows[2]=GdrField(parent: 0, kind: 12, tag: 0, flags: 0, param: 2, id: 0)
+			expected=1
+		if i==17:
+			rows[2]=GdrField(parent: 1, kind: 1, tag: 0, flags: 0, param: 0, id: 0)
+			expected=1
+		if i==18:
+			n=2
+			expected=0
+		if i==19:
+			rows[0]=GdrField(parent: 0, kind: 16, tag: 0, flags: 0, param: 0, id: 1)
+			rows[1]=GdrField(parent: 0, kind: 17, tag: 0, flags: 4, param: 0, id: 0)
+			rows[2]=GdrField(parent: 1, kind: 0, tag: 0, flags: 0, param: 0, id: 0)
+			room=26
+			expected=0
 		let r=gdr_layout(rows: rows.as_slice(), retired: retired.as_slice().take(n), copyable: i<10 or i>=12, edit tags: tags.as_mut_slice(), edit marks: marks.as_mut_slice(), edit wire: wire.as_mut_slice().take_mut(room))
 		if r.code!=expected: return false
+		if i==0 and r.inline_value!=1: return false
 		if i==15 and marks[1]!=1: return false
 		if i==11 and r.inline_value!=0: return false
 	return true
@@ -104,6 +120,7 @@ pub fn test_attributes() -> bool:
 	return gdr_alt(tags: tags.as_slice(), tag: 7)==1
 
 pub fn test_assets_and_build() -> bool:
+	if gdr_asset(path: b"", kind: 3, generated: 0, line: 0, first: 0, count: 0, facts: 0).handle!=0: return false
 	if gdr_asset(path: b"x", kind: 3, generated: 0, line: 0, first: 1, count: 0, facts: 1).code!=2: return false
 	if gdr_asset(path: b"#", kind: 3, generated: 0, line: 0, first: 1, count: 0, facts: 1).code!=0: return false
 	if gdr_asset(path: b"x", kind: 1, generated: 0, line: 0, first: 2, count: 0, facts: 1).code!=1: return false
@@ -120,3 +137,19 @@ pub fn test_assets_and_build() -> bool:
 	if gdr_bake(present: true, delivery: true, package_name: b"a", actual: b"a", digest: b"/", expected: 0)!=3: return false
 	if gdr_bake(present: true, delivery: true, package_name: b"a", actual: b"b", digest: b"09", expected: 0)!=4: return false
 	return gdr_bake(present: true, delivery: false, package_name: b"a", actual: b"a", digest: b"09", expected: 7)==5
+
+pub fn test_list_order() -> bool:
+	if gdr_section(name: b"oops", seen: false, populated: true)!=8: return false
+	var rows: FixedArray[GdrEntry, 7]=fixed_new()
+	for i in 0..<7:
+		rows[i]=GdrEntry(path: 1, section: 4, short_id: 9, named_id: 8)
+	rows[0]=GdrEntry(path: 1, section: 5, short_id: 9, named_id: 8)
+	rows[3]=rows[0]
+	rows[4]=GdrEntry(path: 2, section: 4, short_id: 9, named_id: 8)
+	rows[5]=GdrEntry(path: 3, section: 7, short_id: 9, named_id: 8)
+	rows[6]=GdrEntry(path: 4, section: 8, short_id: 9, named_id: 8)
+	if gdr_component(rows: rows.as_slice(), at: 3).code!=3: return false
+	if gdr_component(rows: rows.as_slice(), at: 4).index!=1: return false
+	if gdr_component(rows: rows.as_slice(), at: 5).id!=8: return false
+	if gdr_component(rows: rows.as_slice(), at: 6).code!=1: return false
+	return true

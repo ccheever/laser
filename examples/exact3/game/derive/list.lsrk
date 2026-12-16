@@ -78,7 +78,7 @@ pub fn gdr_component(rows: Slice[GdrEntry], at: u32) -> GdrComponent:
 		if r.category==2:
 			if a.section<4: continue
 			if a.path==row.path:
-				r.code=2
+				if r.code!=3: r.code=2
 				if a.section==5 and section==5: r.code=3
 				continue
 			var first=true

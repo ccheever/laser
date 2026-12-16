@@ -12,6 +12,8 @@ def build():
     return result
 
 def compare():
+    from generated import generate
+    (work/"generated.rs").write_text(generate()[1])
     rust=json.loads((work/"rustc.json").read_text())
     for kind in ("records","stress"):
         cmd=rust+["oracle/records.rs","-o",work/kind]

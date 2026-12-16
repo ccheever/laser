@@ -86,4 +86,5 @@ def replay(vec):
     return "\n".join(tests+["\treturn true",""])
 
 def small():
-    return meta()+replay(Path('oracle/tracks.txt').read_text())
+    from builds import vectors
+    return vectors()+meta()+replay(Path('oracle/tracks.txt').read_text())

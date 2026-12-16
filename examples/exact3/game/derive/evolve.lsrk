@@ -49,6 +49,16 @@ fn gdr_walk(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice[u8],
 				let bad=gd_schema_error(edit r:, code: 7, ty: 0, tag: 0)
 				return r
 			let start=r.pos
+			if kind==9 or kind==10:
+				let bits=gd_read(edit r:, src:, kind:)
+				if r.code!=0: return r
+				let next=gd_put(edit dst:, at: r.written, kind:, bits:)
+				if next==GD_NONE:
+					r.code=8
+					return r
+				r.written=next
+				sp=f
+				continue
 			if kind<12:
 				if not gd_leaf(edit r:, src:, kind:): return r
 				if kind==11 and now[q+7]!=as_u64(GD_NONE):

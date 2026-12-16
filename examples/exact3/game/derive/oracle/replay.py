@@ -12,6 +12,8 @@ rows={"Identity":[(0,15),(0,4),(0,4)],
 (12,12,0,0,2),(14,2),(0,17,M,1),(16,12,0,4,M),(17,11,0,0,M)],
 "Scalars":[(0,15)]+[(0,i) for i in [1,2,3,4,5,6,7,8,9,10,0]],
 "version":[(0,15),(0,3,7,1),(0,0),(0,2)]}
+from generated import generate
+rows.update(generate()[0])
 def records():
     tests=[Path("oracle/values.lsrk").read_text()]
     groups=[]
