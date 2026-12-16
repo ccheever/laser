@@ -48,6 +48,14 @@ arbitrary codecs with Look callbacks, and the shared pinned Publish
 value and static-name tables for the frame. The word specialization
 cannot carry an erased value or a user callback.
 
+For tests/present_fixes.rs the recorder now distinguishes acquisitions
+before a closure from the branch inside it. The four-frame Outside
+traces cover row, resource, Links, pages and query routing and the
+three fault masks. Please supply the actual World observers for the
+captured guards and iterators, together with the callback environment
+for Panics and Carried and the owner, name and source site of a proof
+mismatch. These values cannot be recovered from recorder triples.
+
 ### Joined provider check
 
 At aa4e82d684 the Rust-free Core check stops at shared/records.lsrk.

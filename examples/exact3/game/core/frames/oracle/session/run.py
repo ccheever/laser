@@ -45,7 +45,8 @@ def stage(name):
     breaks=Path('breaks.lsrk')
     breaks.write_text(breaks.read_text().replace('"break_ops.lsrk"','"read_ops.lsrk"'))
     Path(name+'.lsrk').write_bytes((home/(name+'.lsrk')).read_bytes())
-    return (here/(name+'.lsrk')).read_text()
+    data=bytes(map(int,(here.parent/'outside.txt').read_text().split()))
+    return (here/(name+'.lsrk')).read_text().replace('OUTSIDE','b"'+''.join('\\x%02x'%x for x in data)+'"')
 
 def replay(src,fast):
     n=src.count('pub fn test_gc_frames_')

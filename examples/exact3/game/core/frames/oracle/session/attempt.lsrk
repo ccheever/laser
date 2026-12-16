@@ -1,7 +1,7 @@
 from "read_ops.lsrk" import GcReadRecorder, GcRead, GcReadState, gc_read_begin
 from "recording.lsrk" import gc_recording_step
 from "read_ops.lsrk" import GcPresent, GcFramesScopes, GcPresentReport, GcHandle, gc_frames_begin, gc_frames_new
-from "attempt.lsrk" import gc_frames_enter, gc_frames_stop, gc_frames_external, gc_frames_seal
+from "attempt.lsrk" import gc_frames_enter, gc_frames_stop, gc_frames_external, gc_frames_seal, gc_frames_observe_outside
 from "read_ops.lsrk" import GcEntity
 from "breaks.lsrk" import GcPresentBreaks, GcBreakPair, gc_breaks_push, gc_breaks_empty
 
@@ -66,3 +66,56 @@ pub fn test_gc_frames_interrupted() -> bool:
 	for i in 1..<5:
 		if not gc_frames_attempt(failure: i): return false
 	return true
+
+fn gc_frames_outside_trial(route: u32, trace: Slice[u8], faults: u64) -> bool:
+	facets fuel
+	var old: FixedArray[u64, 4]=fixed_new()
+	var next: FixedArray[u64, 4]=fixed_new()
+	var marks: FixedArray[u64, 3]=fixed_new()
+	var spill: FixedArray[u64, 1]=fixed_new()
+	var active: FixedArray[u64, 3]=fixed_new()
+	var outside: FixedArray[u64, 3]=fixed_new()
+	var s=gc_frames_new()
+	var tag: u64=1
+	if route==1: tag=0
+	if route==0 or route>=5: tag=2
+	if tag==2: marks[0]=2
+	marks[1]=7
+	for i in 0..<4:
+		var p=gc_frames_begin(edit s:, old: old.as_slice(), marks: marks.as_slice(), now: 1, revision: as_u64(i), reset: 0, settings: 0)
+		let at=(route*4+i)*9
+		if as_u32(trace[at])!=route: return false
+		if p.report.outside_changed!=(trace[at+2]==1 and faults==0): return false
+		var r=gc_read_begin(recording: true, wake: false, faults:)
+		if route==6 and not gc_frames_enter(edit recorder: r, owned: true, index: 0, generation: 1): return false
+		if gc_frames_observe_outside(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), route:, slot: 7)!=0: return false
+		if route!=6 and not gc_frames_enter(edit recorder: r, owned: true, index: 0, generation: 1): return false
+		if gc_frames_external(recorder: r, edit pending: p, edit next: next.as_mut_slice(), outside: outside.as_slice()): return false
+		if not gc_frames_stop(edit recorder: r, panicking: false, edit pending: p, edit next: next.as_mut_slice(), spill: spill.as_slice(), active: active.as_slice(), scope: 9): return false
+		if not gc_frames_external(recorder: r, edit pending: p, edit next: next.as_mut_slice(), outside: outside.as_slice()): return false
+		if faults!=0:
+			if p.entries!=0: return false
+		else:
+			if p.entries!=1 or next[1]!=tag or next[2]!=7 or next[3]!=0: return false
+			if route==6:
+				if next[0]!=9: return false
+			else if next[0]!=18446744073709551615: return false
+		s.entries=p.entries
+		s.published=true
+		s.unfinished=false
+		for j in 0..<4: old[j]=next[j]
+	return true
+
+fn gc_frames_outside_cases(trace: Slice[u8]) -> bool:
+	facets fuel
+	for route in 0..<7:
+		if not gc_frames_outside_trial(route:, trace:, faults: 0): return false
+		var mask: u64=2048
+		if route==1: mask=1024
+		if route==0 or route>=5: mask=4096
+		if not gc_frames_outside_trial(route:, trace:, faults: mask): return false
+	return true
+
+pub fn test_gc_frames_outside_capture() -> bool:
+	facets fuel
+	return gc_frames_outside_cases(trace: OUTSIDE)

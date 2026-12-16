@@ -1,6 +1,6 @@
 from "breaks.lsrk" import GcPresentBreaks, gc_breaks_copy
 from "read_ops.lsrk" import GcEntity, GcRead, GcReadRecorder, GcReadState, gc_read_enter, gc_read_leave
-from "recording.lsrk" import GcRecordingCursor, gc_recording_start, gc_recording_next
+from "recording.lsrk" import GcRecordingCursor, gc_recording_start, gc_recording_next, gc_recording_step
 from "read_ops.lsrk" import GcPresent, GcHandle, GcPresentReport, gc_frames_record
 
 // The caller lends a fresh mask for each scope and keeps outside for
@@ -38,3 +38,15 @@ pub fn gc_frames_seal(recorder: GcReadRecorder, pending: GcPresent, returned, un
 	if not returned or not unique or recorder.aborted or recorder.context.active or pending.status!=0: return 18446744073709551615
 	if state.count>rows.len: return 18446744073709551615
 	return gc_breaks_copy(edit state:, edit rows:, take: not proof, edit dst:)
+
+// Guard, row, pages, children, query and copied-resource acquisitions
+// from Outside. The conditional branch acquires its resource inside
+// the scope. Call before lending the guard or iterator to the game.
+pub fn gc_frames_observe_outside(edit recorder: GcReadRecorder, edit spill, edit active, edit outside: Slice[u64], route: u32, slot: u64) -> u32:
+	facets fuel
+	if route>6 or recorder.context.active!=(route==6): return 5
+	var op: u32=4
+	if route==1: op=1
+	if route==2: op=14
+	if route==3 or route==4: op=3
+	return gc_recording_step(edit recorder:, edit spill:, edit active:, edit outside:, op:, x: slot, y: 0, z: 0, step: 0)
