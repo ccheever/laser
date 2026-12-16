@@ -1,0 +1,8 @@
+// Even cells carry pending. The adjacent odd cell carries failure.
+// Widen before doubling so admission can reject an oversized graph.
+@export_abi
+pub fn cp_data_mutation_cell(start, index: u32, failed: bool) -> u64:
+	facets no_gc
+	let cell=as_u64(start)+as_u64(index)*2
+	if failed: return cell+1
+	return cell
