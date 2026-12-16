@@ -1,0 +1,47 @@
+pub fn test_gv_clock_task_lifetime() -> bool:
+	facets fuel
+	var workers: Arena[GvPacingWorker]=arena_new(0)
+	if gv_clock_task(edit workers:, event: 3, reply: 0)!=0 or workers.len!=0: return false
+	if gv_clock_task(edit workers:, event: 1, reply: 1)!=4 or workers.len!=0: return false
+	if gv_clock_task(edit workers:, event: 0, reply: 0)!=0 or workers.len!=1: return false
+	let live=workers.at(0)
+	if live.run!=1 or live.thread!=1 or live.control!=1 or live.opened!=1 or live.stopping!=0 or live.collected!=0: return false
+	if gv_clock_task(edit workers:, event: 0, reply: 0)!=4: return false
+	if gv_clock_task(edit workers:, event: 1, reply: 0)!=1: return false
+	if gv_clock_task(edit workers:, event: 1, reply: 1)!=0: return false
+	if gv_clock_task(edit workers:, event: 1, reply: 2)!=2: return false
+	if gv_clock_task(edit workers:, event: 1, reply: 3)!=5: return false
+	if gv_clock_task(edit workers:, event: 4, reply: 1)!=4: return false
+	if gv_clock_task(edit workers:, event: 3, reply: 0)!=6: return false
+	if gv_clock_task(edit workers:, event: 2, reply: 0)!=0: return false
+	if gv_clock_task(edit workers:, event: 3, reply: 0)!=7: return false
+	if gv_clock_task(edit workers:, event: 4, reply: 2)!=8: return false
+	if gv_clock_task(edit workers:, event: 4, reply: 0)!=1: return false
+	let waiting=workers.at(0)
+	if waiting.collected!=0 or waiting.stopping!=1 or waiting.thread!=1: return false
+	if gv_clock_task(edit workers:, event: 3, reply: 0)!=7: return false
+	if gv_clock_task(edit workers:, event: 4, reply: 3)!=9: return false
+	let done=workers.at(0)
+	if done.collected!=1 or done.thread!=0 or done.control!=0 or done.opened!=0: return false
+	if gv_clock_task(edit workers:, event: 2, reply: 0)!=0: return false
+	if gv_clock_task(edit workers:, event: 1, reply: 1)!=4: return false
+	if gv_clock_task(edit workers:, event: 3, reply: 0)!=0: return false
+	return gv_clock_task(edit workers:, event: 0, reply: 0)==4 and workers.len==1
+
+fn gv_clock_exact_message(code: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,90]=fixed_new()
+	let n=as_u64(expected.len)
+	if gv_clock_message(code:, detail: b"xy", edit dst: dst.as_mut_slice().take_mut(1))!=n or dst[0]!=0: return false
+	if gv_clock_message(code:, detail: b"xy", edit dst: dst.as_mut_slice().take_mut(expected.len))!=n: return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return dst[expected.len]==0
+
+pub fn test_gv_clock_messages() -> bool:
+	facets fuel
+	if not gv_clock_exact_message(code: 5, expected: b"Android pacing thread ended at startup; fix: retry updates"): return false
+	if not gv_clock_exact_message(code: 8, expected: b"Android pacing join failed (xy); fix: retry source shutdown"): return false
+	if not gv_clock_exact_message(code: 9, expected: b"Android pacing thread did not close normally; fix: open a new executor"): return false
+	if not gv_clock_exact_message(code: 10, expected: b"ALooper_pollOnce failed; fix: recover the Android pacing thread"): return false
+	return gv_clock_exact_message(code: 7, expected: b"")

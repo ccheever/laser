@@ -7,3 +7,5 @@ mode.lsrk
 recovery.lsrk
 android.lsrk
 registry.lsrk
+session.lsrk
+task.lsrk

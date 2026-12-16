@@ -1,0 +1,57 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "prefix": "48231aa271be7c9a2e9d206dec2fcb5e1e889204c098c5d404a6804bd8d5ef7f",
+    "task.lsrk": "8e1181231532228d8a9e3f82b9eb871233c5b7ac0302caa996c43a57da0e37cd",
+    "tests": "b1b5b05c4aeff4a6b0cc4312fb4e41f51cb71c424624e8257798bf149a1d581f",
+    "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3",
+    "worker_control.lsrk": "69f252251414076223b46fa70d13b5c9e7bac8fc9c92ef22e40f69afad555ee4"
+  },
+  "command": [
+    "kmutate",
+    "task.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--seed",
+    "1",
+    "--timeout",
+    "600",
+    "--fast",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; grep \"^from \" task.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && grep -v \"^from \" task.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+    "--run",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; grep \"^from \" task.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && grep -v \"^from \" task.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+    "--out",
+    "../mutants.tsv"
+  ],
+  "inputs_sha256": "ccc28332a1e93d6d46c989a987c21f808c909f6cd596b922700b0a880705f296",
+  "seeded": 40,
+  "refused": 38,
+  "fast_refused": 38,
+  "full_runs": 2,
+  "equivalent": [
+    {
+      "file": "task.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "SURVIVED",
+      "seconds": "69",
+      "source": "if action==4 or action==3: return action"
+    },
+    {
+      "file": "task.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "action==4 or action==3",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "74",
+      "source": "if action==4 or action==3: return action"
+    }
+  ]
+}

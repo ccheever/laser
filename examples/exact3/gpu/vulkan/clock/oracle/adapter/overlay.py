@@ -29,16 +29,37 @@ def adapt(crate):
     s=replace(s,"    fn advance_source(","impl<S: UpdateSource> FrameExecutor",(here/"source.rs").read_text())
     s=replace(s,"    fn wait(","    fn updates(",(here/"wait.rs").read_text())
     s=s.replace("self.sink.0.lock().unwrap().fault.take()","self.sink.0.lock().unwrap().fault()")
+    s=s.replace("fault: Option<String>,","rows: crate::clock_session::Rows,")
+    s=s.replace("    ticket: u64,", "    ticket: u64,\n    gate: crate::clock_session::Rows,")
+    s=s.replace("            ticket: 0,", "            ticket: 0,\n            gate: Default::default(),")
+    s=s.replace("crate::clock_bridge::gv_clock_generation(&mut q).unwrap()", "self.gate.retain(&mut q)")
+    s=s.replace("let fresh = State {", "let reason=retired.fault(); let mut fresh = State {").replace("fault: retired.fault.take(),","")
+    s=s.replace("drop(retired);","""drop(retired);
+        if let Some(text)=reason {
+            let mut data=fresh.loan();
+            data[21]=5;
+            assert_eq!(fresh.rows.exchange(&mut data,text.as_bytes(),&mut []),0);
+            fresh.apply(&data);
+        }""")
+    s=s.replace("match self.closing.take() {","""let mut q=[0,0,0,0,0,5,0,0];
+        let action=self.gate.retain(&mut q);
+        match (action,self.closing.take()) {""")
+    s=s.replace("Some(Closing::Native(mut device)) =>", "(11,Some(Closing::Native(mut device))) =>")
+    s=s.replace("Some(Closing::Released(old)) => old.replies,", "(12,Some(Closing::Released(old))) => old.replies,")
+    s=s.replace("None => Vec::new(),","(0,None) => Vec::new(), _=>unreachable!(),")
+    s=s.replace("if let Some(Closing::Native(device)) = self.closing.take() {","""let mut q=[0,0,0,0,0,5,0,0];
+        if self.gate.retain(&mut q)==11 {
+            let Some(Closing::Native(device))=self.closing.take() else { unreachable!() };""")
     p.write_text(s)
     p=src/"pacing/worker.rs"
     s=replace(p.read_text(),"    pub fn new(","impl<T: Control> Drop",(here/"worker.rs").read_text())
     s=replace(s,"    if result == ALOOPER_POLL_ERROR","pub(crate) trait Control",'''    let mut q=[result as u32 as u64,0,0,1];
     let good=clock_bridge::gv_clock_poll(&mut q).unwrap()==1;
-    if q[1]!=0 {sink.exited("ALooper_pollOnce failed; fix: recover the Android pacing thread".into())}
+    if q[1]!=0 {sink.exited(crate::clock_task::message(10,""))}
     good
 }
 ''')
-    p.write_text(s.replace("stopping: bool,","q: [u64;4],"))
+    p.write_text(s.replace("stopping: bool,","task: crate::clock_task::Task,"))
     p=src/"ffi/clock.rs"
     s=p.read_text().replace("unsafe { GetTickCount64() * 1_000_000 }",'''let mut q=[1,0,unsafe{GetTickCount64()},0,0];
     assert_eq!(clock_bridge::gv_clock_ns(&mut q).unwrap(),0);
@@ -54,10 +75,14 @@ def adapt(crate):
         target=src/path
         target.write_text(re.sub(r"(?<!crate::)clock_bridge::","crate::clock_bridge::",target.read_text()))
     shutil.copyfile(g.S/"abi/unit.rs",src/"clock_bridge.rs")
+    shutil.copyfile(g.S/"ownerabi/gvclock.rs",src/"clock_owner.rs")
+    shutil.copyfile(g.S/"taskabi/gvtask.rs",src/"task_owner.rs")
+    shutil.copyfile(here/"task.rs",src/"clock_task.rs")
+    shutil.copyfile(here/"session.rs",src/"clock_session.rs")
     p=src/"lib.rs"
-    p.write_text(p.read_text()+"\n#[cfg(test)]\n#[allow(unsafe_code)]\nmod clock_bridge;\n")
+    p.write_text(p.read_text()+"\n#[cfg(test)]\n#[allow(unsafe_code)]\nmod clock_bridge;\n#[allow(unsafe_code)]\nmod clock_owner;\n#[allow(unsafe_code)]\nmod clock_session;\n#[allow(unsafe_code)]\nmod task_owner;\n#[allow(unsafe_code)]\nmod clock_task;\n")
     p=crate/"build.rs"
-    p.write_text(p.read_text().replace("fn main() {}",'fn main() { println!("cargo:rustc-link-search=native='+str(g.S)+'"); println!("cargo:rustc-link-lib=static=extended"); }'))
+    p.write_text(p.read_text().replace("fn main() {}",'fn main() { println!("cargo:rustc-link-search=native='+str(g.S)+'"); println!("cargo:rustc-link-lib=static=extended"); println!("cargo:rustc-link-lib=static=gvclock"); println!("cargo:rustc-link-lib=static=gvtask"); }'))
 
 def suite(ws,which):
     args=["cargo","test","--offline","--locked","--release","--config","profile.release.package.exact-gpu-vulkan.opt-level=0","--manifest-path",ws/"Cargo.toml","-p","exact-gpu-vulkan","--features","frame-pacing,surface-tests","--lib","--","--test-threads=1"]

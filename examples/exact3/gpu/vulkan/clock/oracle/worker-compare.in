@@ -1,0 +1,33 @@
+pub fn trace(crash: bool) -> (Vec<Result<bool,String>>, usize) {
+    use std::{cell::Cell,rc::Rc,time::Duration};
+    struct Signal(Rc<Cell<usize>>);
+    impl Control for Signal {
+        fn stop(&self) { self.0.set(self.0.get()+1) }
+    }
+    let signals = Rc::new(Cell::new(0));
+    let (send, opened) = mpsc::channel();
+    let (release, held) = mpsc::channel();
+    let handle = thread::spawn(move || {
+        held.recv().unwrap();
+        if crash { panic!("scripted exit") }
+    });
+    let mut w = Worker::new(Signal(signals.clone()),handle,opened);
+    let mut events = vec![w.ready()];
+    for msg in [Ok(()),Err("scripted startup β".to_owned())] {
+        send.send(msg).unwrap();
+        events.push(w.ready());
+    }
+    drop(send);
+    events.push(w.ready());
+    w.joining.refuse_spawn();
+    let mut slot = Some(w);
+    events.push(Worker::close(&mut slot, Instant::now()));
+    assert!(slot.is_some());
+    events.push(Worker::close(&mut slot, Instant::now()));
+    assert!(slot.is_some());
+    release.send(()).unwrap();
+    events.push(Worker::close(&mut slot, Instant::now()+Duration::from_secs(30)));
+    assert!(slot.is_none());
+    events.push(Worker::close(&mut slot, Instant::now()));
+    (events,signals.get())
+}

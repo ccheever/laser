@@ -11,13 +11,13 @@ a native callback, park or join. Never publish a failed loan.
 | DisplayUpdate { at, target, period }, UpdateRequest | GvUpdate, run in GvUpdateCallback | The source posts one borrowed run. A delivered display update belongs to the one-slot handoff. |
 | UpdateSink::default, clone, requested, post_callback | gv_sink_publish | A zeroed loan per sink. Clones share it under one host mutex. K gates posts on thread, terminal, backlog and outstanding request. |
 | UpdateSink::publish, observed, timeline | gv_sink_publish, gv_clock_timeline, gv_clock_target, gv_clock_observe | K selects timeline getters and preserves the greatest target and measured interval. The host reads each getter outside the lock. K rechecks the run before publication. |
-| UpdateSink::fail, exited | gv_sink_publish | K retains the first fault and decides when to wake. The host keeps its UTF-8 payload alive through consumption. |
+| UpdateSink::fail, exited | gv_sink_publish | K retains the first fault and decides when to wake. K stores the first payload until the consuming call reads it. |
 | UpdateSource::now, start, ready, resume, stop, end, park | gv_source_step, gv_executor_step, gv_clock_ns | The implementor performs each requested clock, channel, thread and park operation. K owns deadlines, readiness probes and retry. |
 | VulkanFrameExecutor::with_source, FrameExecutor::Binding, updates, wait | gv_source_step, gv_executor_step, gv_clock_rearm | One executor owns its source, rate, phase and readiness. Update carries no image binding. |
 | FrameExecutor::poll_by, expires | gv_clock_poll_by, gv_clock_timing | One observer per device. Core owns each chain FIFO through gv_timing_step. |
 | FrameExecutor::visible, rate, register | gv_clock_mode, gv_executor_step, queue provider | Only a live surface accepts visibility and only a successful platform request changes the cap. Manifest registration belongs to the queue. |
 | FrameExecutor::end_generation, recover, close_retained_generation, Drop | gv_clock_generation | The executor holds the closing device, then its reopen handle and replies. Queue and present own physical teardown. |
-| worker::Control::stop, Worker::new, control, ready, close, stop, Drop | gv_clock_worker, gv_join_step | K owns stop, pending and collected status. The host stores thread, control, channel and join handles. |
+| worker::Control::stop, Worker::new, control, ready, close, stop, Drop | GvClockTask, gv_clock_worker, gv_clock_message, gv_join_step | K owns stop, pending and collected status. The host stores thread, control, channel and join handles. |
 | ALOOPER_POLL_ERROR, poll_continues | gv_clock_poll | The sink receives a terminal error on −4. |
 | Warmth::TRACKED, began, ended, Untracked, AtomicUsize | gv_clock_mode | Plain has no counter. Host synchronization protects the paced count. |
 | Mode::Warmth, PoolCache, PACED, shown, pacing, Plain, Paced | GvMode, gv_clock_mode, gv_clock_timing | The queue owns visibility, deadline, optional native timing handle, chain map and pending set. Paced selects dedicated pools. |
@@ -30,9 +30,9 @@ pinned checkout. `./check.sh bench` measures target phase over matched
 timestamps with alternating optimized runs, comparing checksums and
 reporting raw nanoseconds and fixed storage. Timing is descriptive.
 
-The Rust oracle has 184 lines including the phase benchmark. The adapter
-directory has 528 lines of Rust fragments and 174 lines of Python staging,
-including the timing input harness. Other local Python runners have 213
+The Rust oracle has 368 lines including the phase benchmark. The adapter
+directory has 571 lines of Rust fragments and 200 lines of Python staging,
+including the timing input harness. Other local Python runners have 304
 lines. These counts exclude generated bindings, the shared group runner
 and the unchanged workers adapter. None count as ported code.
 
@@ -82,8 +82,8 @@ Arguments below are in word order with zero-based indices.
   through 4 install, probe, stop, close and finish collection. Return 6
   signals stop once, 7 requests collection through the workers provider.
   A timeout returns 1 and retains the receiver. Refusals 5, 8 and 9 name
-  startup disconnection, join failure and a collected panic. The adapter
-  keeps the diagnostic strings. **gv_clock_ns** takes the Windows flag,
+  startup disconnection, join failure and a collected panic. K renders the diagnostic strings
+  with gv_clock_message. **gv_clock_ns** takes the Windows flag,
   raw status, seconds or ticks, nanoseconds and output. It returns 2 on
   clock failure, 3 for short storage and 0 on success.
 * **gv_clock_mode** takes paced, visible, warmth, event, value and width.
@@ -115,7 +115,7 @@ The group ledger gives each file's strongest verified subset. The
 additional K code has no external Rust dependency. Only the oracle
 uses the real device and ash types. Live WSI, NDK and loader operations,
 atomic primitives, thread identity, the generation handle registry,
-diagnostic strings, and persistent chain maps remain host work.
+executor diagnostic strings, and persistent chain maps remain host work.
 No shipping replacement or speed claim follows from these checks.
 
 ## Chain storage
@@ -129,3 +129,43 @@ drain and remove, find the next pending surface at or above the key, and
 look up a surface. Missing keys return 5. A full table returns 3 before
 any shift. Copy all live words to a larger loan before retrying. The
 host's live BTreeMap remains until present adopts this interface.
+
+## Native session
+
+The join imports the lead's records and functions. The additional owner
+archive uses the same sources with private linkage, as required by the
+native owner build. Each UpdateSink mutex protects one GvClockSession.
+Its callback, slot, fault and byte arenas persist between calls. A separate
+session on the executor retains the generation and closing tag. Host
+storage holds OS values, the test-visible projections, timing history and
+the concrete device and instance. The original tests deliberately write
+untaken, pending payloads and timeline history. Only test builds import
+the first two edits from the projection.
+
+Exchange uses the existing sink events, event 10 for wait, 11 for start,
+12 for enable and 16 to extract the consumed diagnostic. The consuming
+call reports the byte length in word 27. Returning a short buffer leaves
+the published bytes available. Status 20 signals short storage, 21 an
+out-of-order read and 22 a failed reservation. Discard a failed owner
+before further use. Messages are opaque bytes from valid Rust Strings.
+There is no decoder or text grammar. The slice and span limits and
+required queue transfers are in NOTES.md.
+
+## Worker session
+
+GvClockTask owns one worker_control row per worker. Task creation installs
+the row before use. A close emits stop once and keeps the join alive
+across spawn refusal and timeout. The first successful or panicking join
+invalidates the thread, control and startup channel indices. The host binds
+those indices to the underlying OS objects. The worker invokes the same
+UpdateSink session described above. No separate worker callback queue is
+needed. Error code 10 names a failed looper poll. The message renderer
+takes a code and optional OS error bytes. It returns the required byte
+count and writes only into a sufficiently large output loan.
+
+The original clock campaign is listed in mutation-survivors.tsv. New
+file campaigns are in oracle/*-sweep.json. The explanations are in
+oracle/mutation-survivors.tsv. The normal check validates the compiler,
+command and input hashes before reusing a sweep. The adapter controls
+enumerate the staged calls and generated owner methods. Each must detect
+a call returning early and a call with a substituted result.

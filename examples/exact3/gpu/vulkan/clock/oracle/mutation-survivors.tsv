@@ -4,3 +4,5 @@ source.lsrk	57	<	<=	Assigning an equal deadline does not change the minimum.
 executor.lsrk	4	>	>=	A sum exactly at u64::MAX already equals the saturation value.
 executor.lsrk	40	>	>=	An equal display time cannot change the latest activity.
 mode.lsrk	47	<=	<	The largest nonoverflowing sum is already the saturation value.
+task.lsrk	19	or	and	The four-word array rules out 3. On 4 an absent worker returns at the next guard and an existing worker stores its identical values. The action is unchanged.
+task.lsrk	19	action==4 or action==3	false	Same unreachable capacity result and identity store on invalid input. No new allocation or signal is possible.

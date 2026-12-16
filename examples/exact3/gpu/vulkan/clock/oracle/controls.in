@@ -1,0 +1,49 @@
+mod clock_bridge;
+mod clock_owner;
+mod clock_task;
+mod task_owner;
+mod clock_session;
+
+fn main() {
+    use clock_bridge::*;
+    let rows = clock_session::Rows::default();
+    reference::compare(&rows);
+    let mut gate = [0,0,1,41,42,0,0,0];
+    assert_eq!(rows.retain(&mut gate), 1);
+    gate[5]=1;
+    assert_eq!(rows.retain(&mut gate), 8);
+    gate[5]=2;
+    assert_eq!(rows.retain(&mut gate), 9);
+    gate[5]=3;
+    assert_eq!(rows.retain(&mut gate), 0);
+    assert_eq!(gate[0],42);
+
+    let mut q = [0;16];
+    assert_eq!(gv_source_step(&mut q).unwrap(),2305);
+    assert_eq!(q[8],1);
+    assert_eq!(gv_clock_timeline(&mut [1,1,0,0,0,0,0,0,0,0]).unwrap(),1);
+    assert_eq!(gv_clock_poll(&mut [0,0,0,1]).unwrap(),1);
+    assert_eq!(gv_join_step(&mut [0,0],1,1).unwrap(),2);
+    worker_control();
+    let mut now = [0,0,7,9,0];
+    assert_eq!(gv_clock_ns(&mut now).unwrap(),0);
+    assert_eq!(now[4],7_000_000_009);
+    assert_eq!(gv_clock_mode(&mut [0,0,0,1,0,0]).unwrap(),1);
+    let mut poll=[0;13];
+    poll[0]=1;
+    assert_eq!(gv_clock_poll_by(&mut poll).unwrap(),1);
+    let mut map=[0;35];
+    assert_eq!(gv_clock_chain(&mut map,&mut [0,2,0,0,0,0,0,0],&mut [0;11]).unwrap(),0);
+    assert_eq!(map[0],1);
+}
+fn worker_control() {
+    let mut task=clock_task::Task::new();
+    assert_eq!(task.step(1,0),1);
+    assert_eq!(task.step(3,0),6);
+    assert_eq!(task.step(3,0),7);
+    assert_eq!(task.step(4,0),1);
+    assert_eq!(task.step(4,1),0);
+    assert_eq!(task.step(2,0),0);
+    assert_eq!(clock_task::message(8,"β"),"Android pacing join failed (β); fix: retry source shutdown");
+    assert_eq!(clock_bridge::gv_clock_worker(&mut [1,0,2,0]).unwrap(),6);
+}
