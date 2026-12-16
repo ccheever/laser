@@ -138,7 +138,7 @@ def integrate():
             required_names={row.split('\t')[0] for row in tracked if not row.endswith('\t-')}
             assert reached and required_names.intersection(names)<=reached, (required_names & names)-reached
         invoked={f for _,f in calls}
-        required={'ad_opener','ad_pump','ad_expand','ad_project','ad_next_header','ad_awaiting','ad_attempt','ad_receive','ad_refresh_ticket','ad_issue','ad_startup','ad_live','ad_hold','ad_fence','ad_kept_io','ad_dispatch'}
+        required={'ad_opener','ad_pump','ad_expand','ad_project','ad_next_header','ad_awaiting','ad_attempt','ad_receive','ad_refresh_ticket','ad_issue','ad_startup','ad_live','ad_hold','ad_begin_hold','ad_visit_hold','ad_finish_hold','ad_gate','ad_kept_io','ad_dispatch'}
         assert required<=invoked, required-invoked
         if not mode:
             rows=['test\tcompleted_K_calls']
@@ -207,8 +207,8 @@ def generated():
     evidence['packet_and_window_cases']=int(run(work.parent/'debug/examples/door_generate','wide-packets'))
     assert evidence['packet_and_window_cases']>0
     counts=json.loads(run(work.parent/'debug/examples/door_generate'))
-    assert len(counts)==11 and min(counts)>=1000000
-    evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused','stable_filter'],counts))
+    assert len(counts)==12 and min(counts)>=1000000
+    evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused','stable_filter','fence_holding'],counts))
     save()
 if mode==['generate']:
     generated()

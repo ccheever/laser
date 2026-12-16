@@ -4,6 +4,51 @@ use exact_auth_oauth::{AccountSnapshot, AccountState, AuthError, AuthOutcome};
 use exact_plan::{builder::PlanBuilder, TypeKind};
 extern crate self as ad_bindings;
 include!(concat!(env!("AD_ABI"), "/door.rs"));
+mod holds {
+    use exact_auth_door::{Committed, Fence, Unheld};
+    use std::sync::{atomic::{AtomicU64, Ordering::SeqCst}, Arc};
+    include!(concat!(env!("AD_SOURCE"), "/holding.inc"));
+
+    struct Backing {
+        live: Arc<AtomicU64>,
+        opened: u64,
+        revision: u64,
+        pattern: u32,
+    }
+    impl Committed for Backing {
+        fn holding(&self, revision: u64, wait: bool, run: &mut dyn FnMut()) -> Result<(), Unheld> {
+            assert!(wait);
+            assert_eq!(revision, self.revision);
+            for index in 0..(self.pattern & 3) {
+                let change = (self.pattern >> (index + 2)) & 1;
+                self.live.store(self.opened ^ u64::from(change), SeqCst);
+                run();
+            }
+            match (self.pattern >> 5) & 3 {
+                0 => Ok(()),
+                1 => Err(Unheld::Moved),
+                2 => Err(Unheld::Busy),
+                _ => Err(Unheld::Unreadable),
+            }
+        }
+    }
+    pub fn compare(i: u32) {
+        let revision = (i as u64).wrapping_mul(0xb413_d6e1_a011_bb0f);
+        let opened = !revision;
+        let live = Arc::new(AtomicU64::new(opened));
+        let backing = Arc::new(Backing { live: live.clone(), opened, revision, pattern: i });
+        let fence = Fence::new(live.clone(), backing.clone(), revision);
+        let mut expected = 0;
+        let reference = fence.holding(|| { expected += 1; i });
+        let passed = fence.passed();
+        live.store(opened, SeqCst);
+        let stamp = ad_bindings::ad_stamp(live.load(SeqCst), revision, 0).unwrap();
+        let mut called = 0;
+        let result = hold_once(&stamp, &live, &*backing, || { called += 1; i });
+        let moved = ad_bindings::ad_passed(stamp.opened, live.load(SeqCst)).unwrap();
+        assert_eq!((called, result, moved), (expected, reference, passed), "hold {i}");
+    }
+}
 mod drain {
     include!(concat!(env!("AD_SOURCE"), "/filter.inc"));
 }
@@ -218,7 +263,7 @@ fn main() {
             "\t",
         ][r as usize % 16]
     };
-    let mut counts = [0u32; 11];
+    let mut counts = [0u32; 12];
     for i in 0..1_000_000 {
         let mut value = String::new();
         for _ in 0..draw() % 9 {
@@ -481,6 +526,8 @@ fn main() {
         kept.retain(|item| item.1 == current);
         assert_eq!(drain::select_current(slots, current, |item| item.1), kept, "retain {i}");
         counts[10] += 1;
+        holds::compare(i as u32);
+        counts[11] += 1;
     }
     println!("{counts:?}");
 }
