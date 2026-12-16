@@ -1,7 +1,11 @@
 // A captured firing sets absolute time even if the turn was refused.
 // Event payloads use 0 for other, 1 for a seek, 2 for a firing.
+// Test the addition first. With the firing guard first, native -O3
+// folded an unchanged clock into now + (-0), quieting a signaling NaN.
 @export_abi
 pub fn ses_cli_clock_time(now: f64, kind, verdict: u32, ms: f64) -> f64:
+	if kind==1 and verdict==0:
+		if now!=now: return now+now
+		return now+ms
 	if kind==2: return ms
-	if kind==1 and verdict==0: return now+ms
 	return now

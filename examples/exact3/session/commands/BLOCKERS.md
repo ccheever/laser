@@ -109,3 +109,46 @@ Rust under the group plan.
 The real browser CLI in session/web/tests/cli.rs:144 also stops at
 "lookup what is not mounted" after 79 commands on both binaries.
 web.json contains that failure and the two successful interface walks.
+
+## File limits after the batch port
+
+### session/src/cli.rs (1,453 lines, partial)
+
+Full replacement needs a live typed invocation shared with the client,
+driver, waits and inspection code. Without that contract a K row cannot
+identify a Rust-owned operation, receive its typed answer, release its
+payload and publish a complete outcome on every exit. The count is the
+size of the blocked coverage row. The [callback](repro/callback.lsrk) and
+[outcome](repro/outcome.lsrk) probes above illustrate the boundary.
+Named operations now handle noncapturing predicates such as the work
+filters. They cannot retain the driver's borrowed client. A numeric key
+is sufficient once the producer and consumer publish and release the
+same typed store. See [the requested interface](NOTES.md).
+
+Rust still builds JSON and typed diagnostics, holds the live work and
+reply payloads, dispatches Client::call, performs std::fs and process
+calls, and runs the Contract callbacks. Multi-gigabyte text is also
+unverified. A single byte loan ends at u32::MAX. In particular a reason
+plus all close messages must fit one output loan. The work selector can
+span multiple key pages and the turn scans have no 64-turn limit.
+
+## Additional friction
+
+* A bool field in an ordinary record slice produces LSR1003. Run
+  `"$LASER" check repro/flags.lsrk`. I used u32 for occupied and warning.
+  The desired K is a boolean field in the same row.
+* `turns.as_slice().tail(1)` and `.take(0)` on a record slice produced
+  LSR0107 (unknown method). The Rust caller lends subslices. A K test
+  writes a new first row before its second scan.
+* [The small clock projection](repro/clock.lsrk) optimized a no-op into
+  an addition of negative zero on x86-64. Building it with
+  `--release --lean --emit-abi . --static-lib libold.a` and passing
+  (0x7ff6746e449a7ced as f64 bits, 1, 11, 1.0) returned bits
+  0x7ffe746e449a7ced. The initial million-input run stopped at
+  row_inputs.rs:21 with 9222937103847554285 versus 9220685304033869037.
+  Moving the addition guard first preserved the idle value. With two
+  different NaNs on an accepted seek, native K then returned the second
+  payload and Rust returned the first. [The fix](clock.lsrk) quiets the
+  accumulator explicitly on this branch. I want a returned argument to
+  retain its bits without guard reordering. Both probes now pass on the
+  lane host. Other architectures have not been compared for NaN payloads.
