@@ -10,6 +10,7 @@ fn row(name: &str, v: Vec<u32>) {
 }
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
+    chains::run();
     planned_draws();
     cuts();
     scope_users();

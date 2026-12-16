@@ -40,3 +40,15 @@ prefix	start<step.plain_end	start<=step.plain_end
 consumed	step.next=position+1	step.next=position+2
 indexed	batch.indexed=0	batch.indexed=1
 deferred	if deferred: batch.deferred=1	if deferred: batch.deferred=0
+link	heads[entity]=index	heads[entity]=next
+lookup	row.part==part and row.generation==generation	row.part==part or row.generation==generation
+unlink	p.next=row.next	p.next=at
+record	flags: draw.flags&7	flags: draw.flags&3
+born	state.born!=serial	state.born==serial
+pending	overlay and state.pending!=1	overlay and state.pending==1
+remove	if tracked: actions=1	if not tracked: actions=1
+watch	state.watched=1	state.watched=0
+queue	if not overlay: return 1	if overlay: return 1
+rekey	if old==answer: return 0	if old!=answer: return 0
+revision	return revision+%writes	return revision-%writes
+bound	spatial and bound!=0xffffffff	spatial or bound!=0xffffffff

@@ -11,3 +11,16 @@ counts and uses GROUPS.tsv order with join.join and overlay.integrate.
 The production and isolated joins omit shared/contracts/declarations.lsrk
 and instance_rows.lsrk. Please include their provider closures in both
 before passing RcPipelineBook and RcInstanceLook through to consumers.
+
+RcOwnerChange currently has owner, part, scope and removed. Please add
+a companion shared pose-use request with fields change: RcOwnerChange,
+pose: u32, kind: u32 and index: u32, with kind 0 Sync, 1 Break, 2 Order,
+3 Bound. Please supply the live scope and owner token resolver to both
+records and sync. RcRecords needs a producer-issued epoch and scope token
+at Store::set time. The current Store::set signature supplies neither.
+A call-local fabricated producer would fail the identity contract. K now
+publishes ordered action bits and the adapter transports the typed owner.
+
+The stock release Store assertions at tests/unit/reaches.rs lines 225
+and 233 fail on this pin. Both compare 1,168 with 1,152. The registration
+test also needs the workspace's Bun 1.4.5, absent on this machine.

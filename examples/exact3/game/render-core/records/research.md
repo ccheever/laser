@@ -85,3 +85,18 @@ The first harvest printed the expected caught panic into the vector
 stream. Installing the quiet panic hook before all harness work fixed
 the parser failure. The product mutation needed the whole return guard
 to distinguish product calculation from planning.
+
+## Entity chains and pose order
+
+The world directory now lends heads and exactly typed link rows to K.
+Lookup charges each visited row and compares both generation and part.
+Unlink verifies reachability before splicing. A 15-operation trace
+compiled from the pinned find, link and unlink methods includes the
+generation collision from tests/unit/reaches.rs. RcRowState carries the
+birth serial, pending view, watched, told and pose order fields. The
+adapter supplies a pose rule result only on K request. K chooses whether
+to rekey, refuse the reserved sort value or skip. K now distinguishes
+Bound and Break removals from counted removal and requests spatial
+observation on set. The new state cleared 25 local tests on 779
+vectors and 54 seeded refusals. On both targets Lean approved 229
+of 374 sites. The remaining 145 retain runtime checks.

@@ -72,3 +72,44 @@ pub fn draw(items:Vec<(u32,u32)>, accepted:bool, vertices:u32, out:&mut Vec<Chec
     let pass=&mut Pass{store:Work,draws:&mut 0,collected:Some(out),registered:Registered{
         pipelines:vec![Pipeline{back_to_front:false},Pipeline{back_to_front:true}]}};
 ''' + plan + '}\n' + push + '}\n')
+    # Isolate the pinned chain methods with their original key types.
+    with (work/'original.rs').open('a') as f:
+        f.write('''
+mod chains {
+use exact_game_core::{Owner,Entity,data::OrderedMap};
+type Key=(super::Scope,Owner,u32);
+type Index=(Option<u32>,u32);
+const NONE:u32=u32::MAX;
+struct Row {part:u32, owner:Owner, next:u32}
+struct Store {by_entity:Vec<u32>, rows:Vec<Option<Row>>, keys:OrderedMap<Key,u32>}
+enum RenderFault {RecordKeySearch}
+impl Store {
+    fn seeded(&self,_:RenderFault)->bool { false }
+'''+records[records.index('    fn chained('):records.index('    /// Whether a fault')]+
+            records[records.index('    pub(crate) fn find('):records.index("    /// How many records a scope")]+'''
+}
+pub fn run(){
+    let mut store=Store{by_entity:vec![],rows:vec![],keys:OrderedMap::new()};
+    let mut trace=vec![];
+    for (op,index,generation,part) in [
+        (1,3,0,0),(1,1,0,1),(1,1,1,0),(1,1,0,0),(0,1,1,0),(0,1,2,0),
+        (2,1,1,0),(0,1,1,0),(0,1,0,1),(2,1,0,0),(1,1,u32::MAX,7),
+        (2,1,0,1),(2,3,0,0),(2,1,u32::MAX,7),(0,7,0,0)
+    ] {
+        let key=(None,Owner::Entity(Entity{index,generation}),part);
+        let result=match op {
+            1=>{
+                let i=store.rows.len() as u32;
+                let next=Store::link(&mut store.keys,&mut store.by_entity,&key,(Some(index),i));
+                store.rows.push(Some(Row{part,owner:key.1.clone(),next}));
+                i
+            }
+            2=>store.unlink(&key).unwrap_or(NONE),
+            _=>store.find(&key).unwrap_or(NONE),
+        };
+        trace.extend([op,index,generation,part,result,store.by_entity.get(index as usize).copied().unwrap_or(NONE)]);
+    }
+    super::row("chains",trace);
+}
+}
+''')
