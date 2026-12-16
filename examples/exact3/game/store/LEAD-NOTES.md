@@ -120,14 +120,14 @@ The [contracts](EXPORTS.md) include the files to vendor. Counts below cover over
 
 * PreparedMap<K,V> uses [shared/core/banks.lsrk](shared/core/banks.lsrk) for 4,197 waiting lines. At publication the cumulative graph passed 3 tests on each native arm and 3 Wasm exports.
 
-* Capture / Column uses [shared/core/versions.lsrk](shared/core/versions.lsrk) for 3,532 waiting lines. At publication the cumulative graph passed 5 tests on each native arm and 5 Wasm exports.
+* Capture / Column uses [shared/core/versions.lsrk](shared/core/versions.lsrk) for 3,489 waiting lines. At publication the cumulative graph passed 5 tests on each native arm and 5 Wasm exports.
 
 * Staged / Kind uses [shared/core/detached.lsrk](shared/core/detached.lsrk) for 3,359 waiting lines. At publication the cumulative graph passed 7 tests on each native arm and 7 Wasm exports.
 
-* Fetch / Query / Holds uses [shared/core/fetch.lsrk](shared/core/fetch.lsrk) for 3,225 waiting lines. At publication the cumulative graph passed 8 tests on each native arm and 8 Wasm exports.
+* Fetch / Query / Holds uses [shared/core/fetch.lsrk](shared/core/fetch.lsrk) for 2,799 waiting lines. At publication the cumulative graph passed 8 tests on each native arm and 8 Wasm exports.
 
-* Marks / ChangedPages uses [shared/core/effective.lsrk](shared/core/effective.lsrk) for 2,648 waiting lines. At publication the cumulative graph passed 10 tests on each native arm and 10 Wasm exports.
+* Marks / ChangedPages uses [shared/core/effective.lsrk](shared/core/effective.lsrk) for 2,222 waiting lines. At publication the cumulative graph passed 10 tests on each native arm and 10 Wasm exports.
 
-* Work / PresentWork uses [shared/core/meter.lsrk](shared/core/meter.lsrk) for 2,353 waiting lines. At publication the cumulative graph passed 12 tests on each native arm and 12 Wasm exports.
+* Work / PresentWork uses [shared/core/meter.lsrk](shared/core/meter.lsrk) for 2,162 waiting lines. At publication the cumulative graph passed 12 tests on each native arm and 12 Wasm exports.
 
 The [expanded consumer check](shared/core/evidence.json) now passes 24 tests on each native arm and Wasm. The [combined scenario](oracle/clients.lsrk) uses all six interfaces in one restore and query. The checks use the pinned Rust reader and map as well as the existing K operations. Core controls vendor adoption and its own coverage ledger.

@@ -37,16 +37,16 @@ The first repository-wide rerun alongside the integrated check ended with `Gate 
 
 ## Consumer publication
 
-The six requests cover 27 distinct game/core paths. Their line counts come from the requesting lead's inventory and overlap. All six interfaces are published. Adoption and the status of those files belong to game/core. See the [contracts and required imports](EXPORTS.md) and [combined client](oracle/clients.lsrk).
+The six requests cover 25 distinct game/core paths. Their line counts come from the requesting lead's inventory and overlap. All six interfaces are published. Adoption and the status of those files belong to game/core. See the [contracts and required imports](EXPORTS.md) and [combined client](oracle/clients.lsrk).
 
 | Interface requested by game/core | Vendor file | Waiting lines |
 |---|---|---:|
 | `PreparedMap<K,V>` | [shared/core/banks.lsrk](shared/core/banks.lsrk) | 4,197 |
-| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,532 |
+| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,489 |
 | `Staged / Kind` | [shared/core/detached.lsrk](shared/core/detached.lsrk) | 3,359 |
-| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 3,225 |
-| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,648 |
-| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,353 |
+| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 2,799 |
+| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,222 |
+| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,162 |
 
 The full store rerun included 20 consumer tests. Four more checks were added during the run. The expanded [consumer graph](shared/core/evidence.json) was then verified separately with `./check.sh providers` and passed 24 tests on each of optimized native, ASan/UBSan, Pilot and freestanding Wasm. It includes a single restore, lookup, mark scan, query and work-accounting scenario using all six modules. The graph also compares bank epochs, restore charges, canonical row hashes, sparse stamps, dense runs, all 77 fault controls and the presentation snapshot against the existing store entry points. The [stock Rust oracle](oracle/clients.rs) supplied order-sensitive results for 204 edits and 1,128 planned or committed reads across 12 epochs, plus 3,840 typed decodes. The map uses projected ordered keys, immutable key bytes and versioned value handles. Registered compound payloads require their owner’s decoder. A host visitor that can unwind can use the detached read path. A live mutable foreign callback still needs a host scope guard.
 

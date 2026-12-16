@@ -54,11 +54,11 @@ The [restore and read scenario](oracle/clients.lsrk) exercises these six interfa
 | Interface requested by game/core | Vendor file | Waiting lines |
 |---|---|---:|
 | `PreparedMap<K,V>` | [shared/core/banks.lsrk](shared/core/banks.lsrk) | 4,197 |
-| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,532 |
+| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,489 |
 | `Staged / Kind` | [shared/core/detached.lsrk](shared/core/detached.lsrk) | 3,359 |
-| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 3,225 |
-| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,648 |
-| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,353 |
+| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 2,799 |
+| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,222 |
+| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,162 |
 
 ## PreparedMap for game/core
 
