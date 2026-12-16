@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+paged.lsrk	16	1	limit>PW_READ_LIMIT	false	refused	11	if limit>PW_READ_LIMIT: return 4294967295
+paged.lsrk	16	1	>	>=	refused	9	if limit>PW_READ_LIMIT: return 4294967295
+paged.lsrk	17	1	limit==0	false	refused	10	if limit==0: return 0
+paged.lsrk	17	1	limit==0	true	refused	11	if limit==0: return 0
+paged.lsrk	22	1	!=	==	refused	9	if s[4]!=0:
+paged.lsrk	24	1	and	or	refused	10	if seq==s[5] and id==s[6] and page==1: s[3]=1
+paged.lsrk	25	1	!=	==	refused	11	return s[3]!=0
+paged.lsrk	29	1	==	!=	refused	11	if seq==18446744073709551615: return false
+paged.lsrk	29	1	seq==18446744073709551615	false	refused	11	if seq==18446744073709551615: return false
+paged.lsrk	29	1	false	true	refused	11	if seq==18446744073709551615: return false
+paged.lsrk	38	1	failure!=0	true	refused	10	if failure!=0:
+paged.lsrk	39	1	==	!=	refused	10	if page==1 and pw_lost(failure):
+paged.lsrk	44	1	and	or	refused	8	if prior[2]!=0 and prior[0]>1 and prior[0]==id and as_u64(page)<prior[1]: return 2
+paged.lsrk	44	1	and	or	refused	10	if prior[2]!=0 and prior[0]>1 and prior[0]==id and as_u64(page)<prior[1]: return 2
+paged.lsrk	44	1	>	>=	refused	9	if prior[2]!=0 and prior[0]>1 and prior[0]==id and as_u64(page)<prior[1]: return 2
+paged.lsrk	44	1	and	or	refused	12	if prior[2]!=0 and prior[0]>1 and prior[0]==id and as_u64(page)<prior[1]: return 2
+paged.lsrk	49	1	==	!=	refused	12	return failure==2 or failure==3 or failure==4
+paged.lsrk	49	1	or	and	refused	8	return failure==2 or failure==3 or failure==4
+paged.lsrk	53	1	first and failure==0	false	refused	11	if first and failure==0: s[3]=1
+paged.lsrk	53	1	and	or	refused	12	if first and failure==0: s[3]=1
+paged.lsrk	53	1	==	!=	refused	11	if first and failure==0: s[3]=1
+paged.lsrk	58	1	tag==0	true	refused	10	if tag==0:
+paged.lsrk	58	1	tag==0	false	refused	11	if tag==0:
+paged.lsrk	59	1	not	(removed)	refused	10	if not valid: return 4
+paged.lsrk	62	1	s[2]==0	false	refused	9	if s[2]==0: return 5
+paged.lsrk	63	1	not	(removed)	refused	11	if not valid: return 6
+paged.lsrk	66	1	s[2]==0	false	refused	11	if s[2]==0: return 7
+paged.lsrk	68	1	tag==3	false	refused	13	if tag==3: return 8
+paged.lsrk	68	1	tag==3	true	refused	9	if tag==3: return 8
+paged.lsrk	68	1	==	!=	refused	11	if tag==3: return 8
+paged.lsrk	73	1	success	false	refused	12	if success: s[2]=1
+paged.lsrk	74	1	!=	==	refused	8	return s[2]!=0
+paged.lsrk	79	1	failure==20	true	refused	12	if failure==20: return 1
+paged.lsrk	80	1	pw_lost(failure)	true	refused	12	if pw_lost(failure): return 2
+paged.lsrk	82	1	!=	==	refused	11	if commit and failure!=22: return 4
+paged.lsrk	82	1	commit and failure!=22	true	refused	11	if commit and failure!=22: return 4
+paged.lsrk	87	1	!=	==	refused	10	if a.len!=b.len: return false
+paged.lsrk	92	1	active	true	refused	9	if active:
+paged.lsrk	93	1	closing	false	refused	11	if closing: return 2
+paged.lsrk	95	1	closing	false	refused	12	if closing: return 3

@@ -470,3 +470,21 @@ as the full check. Mixed admission of 4.5 million operations took
 the paired ratios was 6.83×. Peak RSS reached 2,176 KiB for Rust and
 2,048 KiB for K. Each checksum was 14,000,000. Timings varied under
 concurrent machine load. This is a scalar admission benchmark only.
+
+### Verifying the retained sample
+
+The full launcher checks the [nine stored logs](oracle/mutations) and
+the input hashes before invoking the Rust suites. The two extra columns
+in [the report](mutation-runs.tsv) expose the compiler binary and
+generated replay digests that went into the original input hash. I
+recovered them from that sweep and checked that every original input
+and log hash still matches. This check can run on a different host.
+It validates the saved Linux sample and never attributes it to a new
+compiler binary. The targeted mutations run separately on the live build.
+
+In scratch, the launcher refused seven individual edits to worker K, a
+saved load vector, base text, collection API K, a device log, a refusal
+count and the survivor list. The first negative test expected the wrong
+diagnostic for base text. The existing base check stopped earlier with
+`save edited files outside vendor/base before using --write --replace-edited`.
+After correcting that expectation all seven checks passed.

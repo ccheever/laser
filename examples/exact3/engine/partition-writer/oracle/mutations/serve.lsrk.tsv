@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+serve.lsrk	8	1	==	!=	refused	9	if tag==3 or tag==4: return 1
+serve.lsrk	8	1	or	and	refused	9	if tag==3 or tag==4: return 1
+serve.lsrk	8	1	tag==3 or tag==4	true	refused	9	if tag==3 or tag==4: return 1
+serve.lsrk	8	1	tag==3 or tag==4	false	refused	12	if tag==3 or tag==4: return 1
+serve.lsrk	8	1	==	!=	refused	13	if tag==3 or tag==4: return 1
+serve.lsrk	13	1	==	!=	refused	12	if tag==4 and not paged: return 7
+serve.lsrk	13	1	tag==4 and not paged	true	refused	13	if tag==4 and not paged: return 7
+serve.lsrk	13	1	not	(removed)	refused	8	if tag==4 and not paged: return 7
+serve.lsrk	13	1	and	or	refused	9	if tag==4 and not paged: return 7
+serve.lsrk	13	1	tag==4 and not paged	false	refused	8	if tag==4 and not paged: return 7
+serve.lsrk	14	1	tag==2 and limit>PW_READ_LIMIT	true	refused	9	if tag==2 and limit>PW_READ_LIMIT: return 6
+serve.lsrk	14	1	and	or	refused	10	if tag==2 and limit>PW_READ_LIMIT: return 6
+serve.lsrk	14	1	>	>=	refused	10	if tag==2 and limit>PW_READ_LIMIT: return 6
+serve.lsrk	14	1	tag==2 and limit>PW_READ_LIMIT	false	refused	12	if tag==2 and limit>PW_READ_LIMIT: return 6
+serve.lsrk	14	1	==	!=	refused	11	if tag==2 and limit>PW_READ_LIMIT: return 6
+serve.lsrk	20	1	<	<=	refused	0	for i in 0..<3:
+serve.lsrk	21	1	slots[i]!=0	true	refused	9	if slots[i]!=0: n+=1
+serve.lsrk	21	1	!=	==	refused	8	if slots[i]!=0: n+=1
+serve.lsrk	21	1	slots[i]!=0	false	refused	8	if slots[i]!=0: n+=1
+serve.lsrk	28	1	false	true	SURVIVED	10	let at=pw_kind(ea_collection_kind(tag: tag,reply: false))
+serve.lsrk	30	1	!=	==	refused	9	if prior!=0 and at!=2: return 2
+serve.lsrk	30	1	prior!=0 and at!=2	true	refused	9	if prior!=0 and at!=2: return 2
+serve.lsrk	30	1	and	or	refused	11	if prior!=0 and at!=2: return 2
+serve.lsrk	30	1	prior!=0 and at!=2	false	refused	8	if prior!=0 and at!=2: return 2
+serve.lsrk	30	1	!=	==	refused	11	if prior!=0 and at!=2: return 2
+serve.lsrk	32	1	prior!=0	false	refused	9	if prior!=0: return 1
+serve.lsrk	32	1	prior!=0	true	refused	9	if prior!=0: return 1
+serve.lsrk	38	1	slots[0]==0	true	refused	11	if slots[0]==0:
+serve.lsrk	38	1	slots[0]==0	false	refused	11	if slots[0]==0:
+serve.lsrk	38	1	==	!=	refused	10	if slots[0]==0:
+serve.lsrk	39	1	!=	==	refused	8	if not passed and slots[2]!=0: at=2
+serve.lsrk	39	1	not	(removed)	refused	10	if not passed and slots[2]!=0: at=2
+serve.lsrk	39	1	not passed and slots[2]!=0	true	refused	11	if not passed and slots[2]!=0: at=2
+serve.lsrk	39	1	and	or	refused	13	if not passed and slots[2]!=0: at=2
+serve.lsrk	39	1	not passed and slots[2]!=0	false	refused	11	if not passed and slots[2]!=0: at=2
+serve.lsrk	40	1	slots[1]!=0	false	refused	9	else if slots[1]!=0: at=1
+serve.lsrk	40	1	slots[1]!=0	true	refused	10	else if slots[1]!=0: at=1
+serve.lsrk	40	1	!=	==	refused	8	else if slots[1]!=0: at=1
+serve.lsrk	48	1	more	true	refused	13	if more: return 2
+serve.lsrk	48	1	more	false	refused	11	if more: return 2

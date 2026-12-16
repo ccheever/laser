@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+writer.lsrk	7	1	<	<=	refused	0	for i in 0..<24: s[i]=0
+writer.lsrk	23	1	s[0]!=0 or s[3]!=0	false	refused	8	if s[0]!=0 or s[3]!=0: s[7]=1
+writer.lsrk	34	1	and	or	refused	9	if tag==2 and s[1]==2: s[5]=1
+writer.lsrk	34	1	==	!=	refused	10	if tag==2 and s[1]==2: s[5]=1
+writer.lsrk	34	1	tag==2 and s[1]==2	true	refused	6	if tag==2 and s[1]==2: s[5]=1
+writer.lsrk	35	1	tag==1	true	refused	8	if tag==1: s[5]=0
+writer.lsrk	40	1	tag==3	true	refused	9	if tag==3: return 28
+writer.lsrk	41	1	==	!=	refused	9	if s[8]==0: return 9
+writer.lsrk	42	1	==	!=	refused	10	if tag==0: return 6
+writer.lsrk	51	1	==	!=	refused	8	if event==10:
+writer.lsrk	55	1	==	!=	refused	10	if why==2 or why==3:
+writer.lsrk	57	1	==	!=	refused	11	if event==11: return 9
+writer.lsrk	57	1	event==11	false	refused	9	if event==11: return 9
+writer.lsrk	59	1	==	!=	refused	11	if event==5: return pw_idle(why==0 and more)
+writer.lsrk	59	1	==	!=	refused	9	if event==5: return pw_idle(why==0 and more)
+writer.lsrk	59	1	event==5	true	refused	8	if event==5: return pw_idle(why==0 and more)
+writer.lsrk	63	1	and	or	refused	9	if event==8 and why==1 and s[6]==0:
+writer.lsrk	63	1	event==8 and why==1 and s[6]==0	true	refused	11	if event==8 and why==1 and s[6]==0:
+writer.lsrk	63	1	event==8 and why==1 and s[6]==0	false	refused	8	if event==8 and why==1 and s[6]==0:
+writer.lsrk	67	1	==	!=	refused	9	if why==2 or why==10: s[8]=0
+writer.lsrk	68	1	event==6 and why==0	true	refused	8	if event==6 and why==0: s[3]=1
+writer.lsrk	73	1	==	!=	refused	9	return s[8]==0
+writer.lsrk	77	1	event==0	false	refused	9	if event==0:
+writer.lsrk	77	1	==	!=	refused	9	if event==0:
+writer.lsrk	97	1	ours and before!=18446744073709551615 and before+1==head	false	refused	9	if ours and before!=18446744073709551615 and before+1==head: return 3
+writer.lsrk	97	1	and	or	refused	8	if ours and before!=18446744073709551615 and before+1==head: return 3
+writer.lsrk	97	1	==	!=	refused	9	if ours and before!=18446744073709551615 and before+1==head: return 3
+writer.lsrk	100	1	==	!=	refused	9	else if event==0 or event==4:
+writer.lsrk	110	1	result==1	true	refused	11	if result==1: return 1
+writer.lsrk	111	1	result!=0	false	refused	9	if result!=0: return 2
+writer.lsrk	112	1	paged	false	refused	9	if paged: return 3
+writer.lsrk	117	1	paged	false	refused	9	if paged: return 3
+writer.lsrk	124	1	opened and decision==1	true	refused	8	if opened and decision==1: return 1
+writer.lsrk	131	1	code==1	true	refused	9	if code==1:
+writer.lsrk	135	1	==	!=	refused	8	if code==2: return sapi_copy(edit dst:,pos: 0,src: b"one of this kind is unanswered; post after its answer")
+writer.lsrk	136	1	code==3	true	refused	9	if code==3: return sapi_copy(edit dst:,pos: 0,src: b"the writer is not running; post after its launch")
+writer.lsrk	136	1	==	!=	refused	9	if code==3: return sapi_copy(edit dst:,pos: 0,src: b"the writer is not running; post after its launch")
+writer.lsrk	137	1	==	!=	refused	7	if code==4: return sapi_copy(edit dst:,pos: 0,src: b"migrate the collection before changing its declaration or switching between flat and paged writes")
+writer.lsrk	156	1	and	or	refused	11	return delivery==10 and same
+writer.lsrk	160	1	s[4]!=0 and s[18]!=1 and event!=5	true	refused	10	if s[4]!=0 and s[18]!=1 and event!=5:

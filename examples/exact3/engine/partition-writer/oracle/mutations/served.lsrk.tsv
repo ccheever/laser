@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+served.lsrk	13	1	or	and	refused	10	if why==1 or why==2 or why==5: return why
+served.lsrk	14	1	or	and	refused	13	if why==3 or why==4: return 3
+served.lsrk	21	1	or	and	refused	12	if kind==3 and (pw_passing(why) or why==5 or why==6): return 3
+served.lsrk	21	1	==	!=	refused	8	if kind==3 and (pw_passing(why) or why==5 or why==6): return 3
+served.lsrk	21	1	or	and	refused	9	if kind==3 and (pw_passing(why) or why==5 or why==6): return 3
+served.lsrk	33	1	==	!=	refused	8	if tag==3 and s[11]!=0: return 27
+served.lsrk	34	1	dropped	true	refused	12	if dropped: return 26
+served.lsrk	39	1	==	!=	refused	9	if s[19]==0: return 22
+served.lsrk	49	1	tag==3 and s[19]==0 and s[11]==0	true	refused	8	if tag==3 and s[19]==0 and s[11]==0: return 22
+served.lsrk	50	1	==	!=	refused	9	if s[8]==0: return 12
+served.lsrk	51	1	event==12 and why!=0	true	refused	10	if event==12 and why!=0:
+served.lsrk	52	1	==	!=	refused	11	if why==11:
+served.lsrk	59	1	==	!=	refused	9	if tag==2: return 14
+served.lsrk	68	1	==	!=	refused	9	if event==11:
+served.lsrk	69	1	why==2 or why==3	true	refused	10	if why==2 or why==3: return pw_later(edit s:,dropped: true)
+served.lsrk	69	1	why==2 or why==3	false	refused	12	if why==2 or why==3: return pw_later(edit s:,dropped: true)
+served.lsrk	72	1	==	!=	refused	11	if event==13 or event==14:
+served.lsrk	73	1	pw_passing(why)	true	refused	12	if pw_passing(why): return pw_later(edit s:,dropped: why!=1)
+served.lsrk	75	1	==	!=	refused	9	if event==16:
+served.lsrk	76	1	why!=0	false	refused	10	if why!=0: return pw_later(edit s:,dropped: why!=1)
+served.lsrk	80	1	event==15	true	refused	11	if event==15:
+served.lsrk	80	1	==	!=	refused	12	if event==15:
+served.lsrk	81	1	why!=0	true	refused	10	if why!=0: return 23
+served.lsrk	83	1	==	!=	refused	10	if event==17:
+served.lsrk	84	1	!=	==	refused	9	if pw_passing(why): return pw_later(edit s:,dropped: why!=1)
+served.lsrk	90	1	==	!=	refused	11	if why==1:
+served.lsrk	90	1	why==1	false	refused	11	if why==1:
+served.lsrk	92	1	false	true	refused	8	return pw_later(edit s:,dropped: false)
+served.lsrk	107	1	tag==1	false	refused	11	if tag==1: s[6]=0
+served.lsrk	111	1	failure==2 or failure==10	true	refused	10	if failure==2 or failure==10: s[8]=0
+served.lsrk	111	1	or	and	refused	11	if failure==2 or failure==10: s[8]=0
+served.lsrk	119	1	ids[i]==field	true	refused	8	if ids[i]==field:
+served.lsrk	126	1	not unsigned_value	false	refused	8	if not unsigned_value: return false
+served.lsrk	127	1	!=	==	refused	11	if rank[0]!=0 and rank[1]>=position: return false
+served.lsrk	127	1	false	true	refused	12	if rank[0]!=0 and rank[1]>=position: return false
+served.lsrk	140	1	limit==0	true	refused	11	if limit==0: return 0
+served.lsrk	140	1	limit==0	false	SURVIVED	10	if limit==0: return 0
+served.lsrk	148	1	not closed	true	refused	12	if not closed: return 2
+served.lsrk	163	1	and	or	refused	10	if tag==0 and not names: return 29
+served.lsrk	163	1	not	(removed)	refused	13	if tag==0 and not names: return 29
