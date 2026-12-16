@@ -1414,3 +1414,16 @@ on native and wasm32. Six wasm calls checked nonzero payloads
 and the last-drop output buffer. The 229-fault sweep started.
 The external Arc and Rc holders still bypass the table and
 exact-plan owns payload copies. No new complete row.
+
+### Live-time integration
+
+The rebuilt native owner matched 12,008/12,008 stock operations
+(SHA-256 e270e34ae99b1e0dbee088f4895a7128ff7a37329f3450f314f9f4fae77cf66c).
+Dependent components passed 2/2 and the allocation test passed 1/1.
+All seven original controls passed and 19 faults failed their
+intended unmodified assertions. The separate public countdown
+control passed. Skipping the query returned None and substituting
+17 returned the wrong deadline. Both failed against the expected
+1,000 ms. This adopts LiveTimes publication across five files
+spanning 4,641 lines. Turn, Names and host context still cross
+the Rust boundary. No additional complete file.
