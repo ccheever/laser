@@ -692,3 +692,29 @@ pub fn test_web_modules_message_mismatch_room() -> bool:
 	let reason=b"game message g.t: Contract Number does not match game shape \"Bool\""
 	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\"Bool\"}}", types: types.as_slice(), fields: f, names: b"", ends: f, room: prefix.len, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -10-as_i64(reason.len): return false
 	return why.as_slice().eq_at(0,reason)
+
+// Module and world runtime refusals on tables the adapter never builds.
+pub fn test_web_modules_runtime_refusals() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var ends: FixedArray[u32, 3]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	let none=ends.as_slice().take(0)
+	let two=ends.as_slice().take(2)
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"", ends: none, configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"a", ends: ends.as_slice().take(1), configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"abc", ends: ends.as_slice(), configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"a\xff", ends: two, configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"abc", ends: two, configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"ab", ends: two, configs: b"\xff", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"ab", ends: two, configs: b"{}", views: b"\xff", grants: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"ab", ends: two, configs: b"{}", views: b"{}", grants: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"ab", ends: two, configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -1: return false
+	// A world runtime is empty when worlds are off, whatever the table holds.
+	if web_world_runtime(enabled: 0, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"a\xff", ends: ends.as_slice().take(1), edit dst: dst.as_mut_slice())!=0: return false
+	if web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"a", ends: ends.as_slice().take(1), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"abc", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"a\xff", ends: two, edit dst: dst.as_mut_slice())!= -2: return false
+	return web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"ab", ends: two, edit dst: dst.as_mut_slice())== -1

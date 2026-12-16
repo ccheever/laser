@@ -87,7 +87,7 @@ def ident(row):
     return (row['file'],row['line'],row['was'],row['became'])
 
 def command():
-    return 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py --trial'
+    return 'python3 -B oracle/mutate.py --trial'
 
 def run(names,jobs):
     record=json.loads(RECORD.read_text()) if RECORD.exists() else {}

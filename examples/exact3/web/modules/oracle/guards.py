@@ -82,7 +82,7 @@ def message_probe(run, work, libs):
     exe=work/'send-replay'
     run('rustc','--edition=2021','-O','oracle/adapter_replay.rs',*libs,'-L',work,'-lstatic=webmodules','-o',exe,env=env)
     count=int(run(exe,env=env))
-    expected=sum(json.loads(line)['op']=='send' for line in Path('oracle/vectors.jsonl').read_text().splitlines())
+    expected=sum(json.loads(line)['op']=='send' for line in Path('oracle/vectors.jsonl').read_text().rstrip('\n').split('\n'))
     assert count and count==expected
     refused=[]
     for name in ['web_world_send','web_world_declarations']:

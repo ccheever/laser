@@ -133,7 +133,7 @@ def admit(r):
         yield f'\treturn n=={len(answer.encode())} and buf.as_slice().eq_at(0,{literal(answer)})\n'
 
 def cases():
-    for i,line in enumerate(Path("oracle/vectors.jsonl").read_text().splitlines()):
+    for i,line in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         r=json.loads(line)
         op=r['op']
         if op=='types':
@@ -198,7 +198,7 @@ def cases():
         if op=='runtime':
             parts=[s for pair in sorted(r['loaders'].items()) for s in pair]
             yield from array('offsets',[len(''.join(parts[:j+1]).encode()) for j in range(len(parts))])
-            call=f'web_modules_runtime(routes: {int(r["routed"])}, embed: 0, fragment: 0, has_views: 1, loaders: {literal("".join(parts))}, ends: offsets.as_slice(), configs: {literal(r["configs"])}, views: {literal(r["views"])}, grants: {literal(r["grants"])}, '
+            call=f'web_modules_runtime(routes: {int(r["routed"])}, embed: 0, fragment: 0, has_views: {int(r["views"]!="{}")}, loaders: {literal("".join(parts))}, ends: offsets.as_slice(), configs: {literal(r["configs"])}, views: {literal(r["views"])}, grants: {literal(r["grants"])}, '
         if op=='mount':
             args=', '.join(f'{k}: {str(bool(r["mask"]&(1<<j))).lower()}' for j,k in enumerate(('metrics','scale','shortcuts','late','frames','send')))
             call=f'web_modules_mount({args}, '
@@ -207,6 +207,12 @@ def cases():
         if op=='world':
             yield '\tvar empty: FixedArray[u32, 1]=fixed_new()'
             call=f'web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: {int(r["cursor"])}, bundles: b"", ends: empty.as_slice().take(0), '
+        if op=='worlds':
+            parts=[s for pair in r['bundles'].items() for s in pair]
+            yield from array('offsets',[len(''.join(parts[:j+1]).encode()) for j in range(len(parts))])
+            m=r['mask']
+            flags=', '.join(f'{k}: {int(bool(m&(1<<b)))}' for k,b in (('metrics',0),('scale',1),('shortcuts',2),('development',4),('sending',5)))
+            call=f'web_world_runtime(enabled: 1, {flags}, cursor: {int(r["cursor"])}, bundles: {literal("".join(parts))}, ends: offsets.as_slice(), '
         if op=='digest':
             f=r['files']
             keys=['embed.mjs','chunks/game.mjs','bridge.json']

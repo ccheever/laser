@@ -577,7 +577,7 @@ fn main() {
         }
         println!("{}", json!({"op":"host","local":local,"answer":answer}));
     }
-    for routed in [false, true] {
+    for (routed, views) in [(false, true), (true, true), (false, false)] {
         let mut loaders = BTreeMap::new();
         loaders.insert("app".into(), "exact-app-modules/index.js".into());
         loaders.insert("keyboard".into(), "exact-pkg/keyboard/keyboard.mjs".into());
@@ -588,7 +588,11 @@ fn main() {
         let modules = runtime::Modules {
             loaders,
             configs: BTreeMap::from([("app".into(), json!({"x":"</script>"}))]),
-            views: BTreeMap::from([("map-view".into(), ("app".into(), "map-view".into()))]),
+            views: if views {
+                BTreeMap::from([("map-view".into(), ("app".into(), "map-view".into()))])
+            } else {
+                BTreeMap::new()
+            },
             grants: "clipboard.write\nmedia.microphone".into(),
         };
         let plan = runtime::Plan {
@@ -630,6 +634,40 @@ fn main() {
             .map(str::trim)
             .collect();
         println!("{}", json!({"op":"world","cursor":cursor,"answer":answer}));
+    }
+    // world.rs runtime with a bundle table: the same template steps.
+    for (bundles, mask, cursor) in [
+        (vec![("a", "/worlds/a/embed.mjs")], 0u32, false),
+        (vec![("a", "/worlds/a/embed.mjs"), ("b\"</script>", "/worlds/b/bridge.json")], 63, true),
+        (vec![("b", "x.json"), ("c", "/y.jso")], 5, false),
+        (vec![("z", "json")], 2, true),
+        (vec![("z", ".json")], 8, false),
+        (vec![("y", "a.JSON"), ("z", "")], 16, false),
+        (vec![("x", "a\u{2028}"), ("y", "b.json"), ("z", "c")], 32, true),
+    ] {
+        let bundles: BTreeMap<&str, &str> = bundles.into_iter().collect();
+        let names: Vec<_> = bundles
+            .iter()
+            .map(|(name, url)| format!("[{},{}]", quote(name), quote(url)))
+            .collect();
+        let mut js = format!("const gameBundles=new Map([{}]);", names.join(","));
+        let flag = |bit: u32| mask & (1 << bit) != 0;
+        let mount = select_template(include_str!("world-mount.js"), "metrics", flag(0));
+        let mount = select_template(&mount, "scale", flag(1));
+        let mount = select_template(&mount, "shortcuts", flag(2));
+        let mount = select_template(&mount, "late", bundles.values().any(|u| u.ends_with(".json")));
+        let mount = select_template(&mount, "frames", flag(4));
+        js.push_str(&select_template(&mount, "send", flag(5)));
+        if flag(5) {
+            js.push_str(include_str!("world-send.js"));
+        }
+        let world = select_template(include_str!("world.js"), "bundle", true);
+        js.push_str(&select_template(&world, "cursor", cursor));
+        let answer: String = js.lines().map(str::trim).collect();
+        println!(
+            "{}",
+            json!({"op":"worlds","bundles":bundles,"mask":mask,"cursor":cursor,"answer":answer})
+        );
     }
     println!(
         "{}",
