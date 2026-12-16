@@ -94,3 +94,26 @@ fn ks_len_capped(basis,n: f32,edit dst: Slice[u8]) -> u64:
 	p=num_bytes(edit dst:,pos: p,s: b"rem, ")
 	p=num_float(edit dst:,pos: p,bits: f64_to_bits(f32_to_f64(n)),mode: 0,frac: 0)
 	return num_bytes(edit dst:,pos: p,s: b"px)")
+
+// A missing metric is distinct from a known metric that unsets a row.
+// id=SC_NONE asks for the original static text without conversions.
+// 5 and 6 project the two static role strings after an override probe.
+@export_abi
+fn ks_len_select(metric,column,id: u32,overridden: bool,edit number: Slice[f64]) -> u32:
+	if column>5 or number.len==0: return SC_NONE
+	let row=sc_row(key: b"metrics",i: metric)
+	if row==0 or (sc_metric_kind(row)&3)!=0: return SC_NONE
+	let cell=sc_value(p: row,column:)
+	if id==SC_NONE:
+		if cell.tag==1: return 2
+		return 0
+	if overridden:
+		let name=sc_child(p: row,i: 0)
+		let role=ks_len_override(column:,name: SC_ROM.tail(name+5).take(sc_len(name)))
+		if role!=0: return 4+role
+	if cell.tag==0:
+		number[0]=cell.number
+		return 1
+	if cell.tag!=1 or cell.text==0: return 0
+	let s=SC_ROM.tail(cell.text+5).take(sc_len(cell.text))
+	return ks_len_written(id:,tag: 1,value: 0.0,s:,edit dst: number)

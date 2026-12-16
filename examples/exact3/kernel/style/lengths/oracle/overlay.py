@@ -17,14 +17,12 @@ def apply(dest):
     s=body(s,'column()', '''let i=laser_style::ks_len_column(COLUMN.load(Ordering::Acquire) as u32,roles::column()==roles::Column::Neutral).unwrap();
     crate::ln::COLS[i as usize]''')
     s=body(s,'as_written(', 'crate::ln::written(id,value)')
-    a=s.index('    if column == Column::Mac {')
-    b=s.index('        if let Some(role)',a)
-    s=s[:a]+'''    {
-        let role=match laser_style::ks_len_override(column as u32,metric.name.as_bytes()).unwrap(){
-            1=>Some("-exact-secondary-grouped-background"),
-            2=>Some("-exact-separator"),_=>None
-        };
-'''+s[b:]
+    s=body(s,'set_column(', 'COLUMN.store(laser_style::ks_len_column(column as u32,false).unwrap() as u8,Ordering::Release);')
+    s=body(s,'text(', '''let index=laser_style::ks_len_named(text.as_bytes()).unwrap();
+    let col=column();
+    let code=laser_style::ks_len_select(index,col as u32,u32::MAX,false,&mut [0.]).unwrap();
+    (code==2).then(||borrowed(&crate::METRICS[index as usize],col))''')
+    s=body(s,'of(', 'if let StyleValue::Text(s)=value {selected(id,s)} else {None}')
     p.write_text(s+'\n'+(here/'metrics.inc').read_text())
     p=home/'theme/typeface.rs'
     s=p.read_text()
@@ -61,6 +59,9 @@ def apply(dest):
         [Color,Length,Number,BoxShadow,TextShadow,Type,Family].get(laser_style::ks_len_kind(code as u32).unwrap() as usize).copied()''','    ')
     s=body(s,'name_bit(', 'laser_style::ks_len_bit(name.as_bytes()).unwrap()')
     s=body(s,'math_with(', 'crate::ln::rewrite(text,true,token)')
+    s=body(s,'measured(', '''let super::StyleValue::Text(text)=value else{return None};
+    let (kind,word)=measure(text,|kind,varies|laser_style::ks_len_takes(kind as u32,id.bit(),varies,id.inherited()).unwrap())?;
+    crate::ln::project(kind as u32,id,&word)''')
     s=body(s,'admits(', 'laser_style::ks_len_admits(kind as u32,id.bit()).unwrap()')
     s=s.replace('*e.name == *text || e.role && e.name.eq_ignore_ascii_case(text)','laser_style::ks_len_match(0,e.kind as u32,e.role,false,e.name.as_bytes(),text.as_bytes()).unwrap()')
     s=s.replace('.find(|e| *e.name == *text.trim())','.find(|e|laser_style::ks_len_match(1,e.kind as u32,e.role,false,e.name.as_bytes(),text.trim().as_bytes()).unwrap())')

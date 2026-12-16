@@ -291,6 +291,8 @@ fn ks_replay_lengths(data: Slice[u8]) -> bool:
 		else if m==11: good=ks_len_test_members(w:,s:,t:)
 		else if m<15: good=ks_len_test_scale(m:,w:,s:,t:)
 		else if m==15: good=ks_len_test_expr(s:,w:,t:)
+		else if m==22: good=ks_len_test_selected(w:,s:)
+		else if m==23: good=ks_len_takes(kind: w.read_u32_le(0),id: w.read_u32_le(4),varies: w.read_u32_le(8)!=0,inherited: w.read_u32_le(12)!=0)==(w.read_u32_le(16)!=0)
 		else if m==20: good=ks_len_test_project(s:,t:,w:)
 		else if m==21: good=ks_len_test_entry(s:,t:,w:)
 		else if m==19: good=ks_len_test_moves(w)
@@ -426,3 +428,30 @@ fn test_ks_len_short_type() -> bool:
 	if ks_len_entry(kind: 5,s: b"12px A",reply: 65535,edit request: req.as_mut_slice(),edit dst: dst.as_mut_slice())!=11: return false
 	if ks_len_entry(kind: 6,s: b"A",reply: 0,edit request: req.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!= ~as_u64(0): return false
 	return ks_len_project(kind: 5,id: 64,s: b"12px",edit data: value.as_mut_slice())==0
+
+@export_abi
+fn test_ks_len_projection_admission() -> bool:
+	var data: FixedArray[u64,2]=fixed_new()
+	if ks_len_project(kind: 7,id: 64,s: b"a",edit data: data.as_mut_slice())!=0: return false
+	return ks_len_project(kind: 1,id: 64,s: b"\xff",edit data: data.as_mut_slice())==0
+
+fn ks_len_test_selected(w,s: Slice[u8]) -> bool:
+	let metric=w.read_u32_le(0)
+	let column=w.read_u32_le(4)
+	let id=ks_len_named(s)
+	if id!=SC_NONE and metric!=id: return false
+	var n: FixedArray[f64,1]=fixed_new()
+	let raw=ks_len_select(metric:,column:,id: SC_NONE,overridden: false,edit number: n.as_mut_slice())
+	if (raw==2)!=(w.read_u32_le(8)!=0): return false
+	let code=ks_len_select(metric:,column:,id: 0,overridden: false,edit number: n.as_mut_slice())
+	return code==w.read_u32_le(12) and f64_to_bits(n[0])==w.read_u64_le(16)
+
+@export_abi
+fn test_ks_len_selection() -> bool:
+	var n: FixedArray[f64,1]=fixed_new()
+	let id=ks_len_named(b"-exact-grouped-separator")
+	if ks_len_select(metric: id,column: 2,id: 0,overridden: true,edit number: n.as_mut_slice())!=6: return false
+	if ks_len_select(metric: id,column: 1,id: 0,overridden: true,edit number: n.as_mut_slice())!=2: return false
+	if ks_len_select(metric: id,column: 6,id: 0,overridden: true,edit number: n.as_mut_slice())!=SC_NONE: return false
+	if ks_len_select(metric: id,column: 2,id: 0,overridden: true,edit number: n.as_mut_slice().take_mut(0))!=SC_NONE: return false
+	return ks_len_select(metric: SC_NONE,column: 0,id: 0,overridden: false,edit number: n.as_mut_slice())==SC_NONE

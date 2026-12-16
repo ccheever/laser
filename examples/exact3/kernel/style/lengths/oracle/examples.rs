@@ -800,6 +800,7 @@ fn moves() {
     }
 }
 fn main() {
+    selections();
     moves();
     parse();
     metrics();
@@ -820,5 +821,47 @@ fn projected(kind:u32,row:StyleId,s:&str,v:Option<StyleValue<'_>>) {
         }
         Some(StyleValue::Text(t))=>words(20,s,&t,&[kind,row.bit(),2]),
         other=>panic!("{other:?}"),
+    }
+}
+
+fn selections() {
+    for column in COLS {
+        m::set_column(column);
+        for (i,metric) in METRICS.iter().enumerate() {
+            let name=format!("-exact-{}",metric.name);
+            let mut w=vec![i as u32,column as u32,m::text(&name).is_some() as u32];
+            let v=m::of(StyleId::Width,&StyleValue::Text(name.as_str().into()));
+            let (tag,n)=match v {
+                None=>(u32::MAX,0.), Some(None)=>(0,0.),
+                Some(Some(StyleValue::Number(n)))=>(1,n),
+                Some(Some(StyleValue::Text(t)))=>{assert_eq!(Some(t.as_ref()),m::text(&name));(2,0.)},
+                Some(Some(StyleValue::Auto))=>(3,0.),
+                Some(Some(StyleValue::Percent(n)))=>(4,n),
+                _=>unreachable!()
+            };
+            w.push(tag);
+            pair(&mut w,n.to_bits());
+            words(22,&name,"",&w);
+        }
+    }
+    m::set_column(Column::Web);
+    for (kind,row,value) in [
+        (Kind::Length,StyleId::Width,"42"),
+        (Kind::Length,StyleId::FontSize,"16px"),
+        (Kind::Type,StyleId::FontSize,"italic 600 12px #42"),
+        (Kind::Family,StyleId::FontFamily," #65535 "),
+        (Kind::Number,StyleId::Opacity," 0.125 "),
+        (Kind::Number,StyleId::FontWeight," 500 "),
+        (Kind::Number,StyleId::LineHeight,"bad"),
+        (Kind::BoxShadow,StyleId::BoxShadow,"1px 2px black"),
+        (Kind::Number,StyleId::FontSize,"42"),
+        (Kind::Family,StyleId::FontFamily,"#65536"),
+    ] {
+        for varies in [false,true] {
+            let _guard=theme::bind(&theme::kinded([("query",value,false,kind,varies)]));
+            let (result,names)=theme::recorded(||theme::measured(row,&StyleValue::Text("query".into())));
+            words(23,"","",&[kind as u32,row.bit(),varies as u32,row.inherited() as u32,names.len() as u32]);
+            if !names.is_empty() {projected(kind as u32,row,value,result)}
+        }
     }
 }

@@ -65,3 +65,8 @@ fn ks_len_admits(kind,id: u32) -> bool:
 @export_abi
 fn ks_len_fallback(defined: bool,text: Slice[u8]) -> bool:
 	return not defined and ks_len_row(text)!=SC_NONE
+
+@export_abi
+fn ks_len_takes(kind,id: u32,varies,inherited: bool) -> bool:
+	if not ks_len_admits(kind:,id:): return false
+	return not varies or not inherited or kind==5 or kind==6

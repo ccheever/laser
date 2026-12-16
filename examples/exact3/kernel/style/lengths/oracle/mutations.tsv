@@ -106,3 +106,7 @@ stackRequest	request[0]=at	request[0]=0
 stackHash	pos: prefix,c: 35	pos: prefix,c: 36
 memberText	if kind==2: return num_bytes(edit dst:,pos: 0,s: b"system-ui")	if kind==2: return num_bytes(edit dst:,pos: 0,s: b"System-ui")
 emptyStack	if at==trim.b:	if at!=trim.b:
+metricSelect	number[0]=cell.number	number[0]=cell.number+1.0
+metricRole	if role!=0: return 4+role	if role!=0: return 4
+varying	not varies or not inherited	not varies and not inherited
+projectTrim	else if kind==2:	else if kind==42:

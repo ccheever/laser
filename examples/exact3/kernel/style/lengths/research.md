@@ -161,3 +161,15 @@ The first complete nine samples all reported 1,572,864 bytes peak
 process RSS for each binary. This coarse reading cannot determine
 per-call allocations. Each input and the accumulated checksum matched.
 The overlay was slower on every pair. Keep the Rust implementation.
+
+## Metric selection
+
+[observed] The first sample of 40 typeface mutations found four
+survivors (bounds and type tests on lines 111, 126 and 136). Stock
+theme::measured now supplies numeric and length spellings of the same
+digits, outer whitespace, inherited and varying cases. Private probes
+supply invalid UTF-8 and kind 7. The metric comparison exercises
+every row in each of the six columns, including non-style rows.
+The resulting 5,770 records passed the Wasm replay. The static borrow
+in metrics::text still requires the schema's Rust lifetime. K selects
+the index and decides whether that borrow exists.
