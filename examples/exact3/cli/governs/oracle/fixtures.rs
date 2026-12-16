@@ -1074,6 +1074,11 @@ pub fn audit() {
             (b"/r", b"/r/\xe2\x82", "z"),
             (b"/r\xff", b"/r\xff/a", "b"),
             (b"/r", b"/r/a\xffb/../c", "."),
+            // kmutate on pool.lsrk: each maximal subpart of a bad sequence is
+            // one U+FFFD in `to_string_lossy`, at every lead byte's bound.
+            (b"/r", b"/r/\xe0\x80x\xe0\x9fx\xe0\xa0x\xe1\x80x\xed\x9fx\xed\xa0x\xee\x80", "z"),
+            (b"/r", b"/r/\xf0\x80x\xf0\x8fx\xf0\x90x\xf0\x90\x80x\xf1\x80\x80x\xf3\xbf\xbfx\xf4\x8f\x80x\xf4\x90", "z"),
+            (b"/r", b"/r/\xc3x\xffx\x80x\xdfx\xefx\xf5\x80\x80", "z"),
         ] {
             let bytes = |b: &[u8]| match std::str::from_utf8(b) {
                 Ok(s) => json!(s),
