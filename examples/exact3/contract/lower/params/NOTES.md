@@ -82,10 +82,9 @@ parent projection with this call so new sites stay synchronized.
   assembled file after K supplies the order.
 
 
-At be6944e574 the whole-crate assembler raises
-`ValueError: unreviewed vendor difference` on controls/vendor/color/common.lsrk
-and vendor/color/common.lsrk. Their SHA-256 prefixes are 7b1893e2 and
-d123af91. Review these copies in the lead and controls groups.
+The earlier color vendor conflict is resolved in the lead assembly.
+The 558-file aggregate now includes the 29 params files, verifies
+and builds with 31,848 of 50,178 sites certified.
 The params body strips its sibling imports before concatenation.
 
 R6 is resolved. The lead ledger now contains just the four foundation
@@ -101,7 +100,7 @@ those slices for this call. Fewer than two markers need no scratch.
 CL_NONE means an invalid input or insufficient space. All existing
 call sites are in this group. The three tests named by the lead,
 test_cl_params_resolve_0, test_cl_params_shown_0 and test_cl_params_shown_8,
-pass in the current 159-test replay.
+pass in the current 167-test replay.
 
 cl_scale_plan issues four words per kernel fold, the original and
 rewritten half-open byte ranges. Supply one row for an ordinary

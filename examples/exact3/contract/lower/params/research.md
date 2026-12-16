@@ -1084,3 +1084,40 @@ the extra CLI completed. I kept no coverage claim from that attempt.
 After refreshing the view, all 166 exports in the existing Wasm
 binary returned status zero and byte one. At fae5278236 I also moved
 the document bounds fixture into the common replay and direct tests.
+
+### Final verification of the live document path
+
+The clean checkout at fae5278236 passed 21 sibling tests and 167
+combined tests on Native -O3, ASan/UBSan and Pilot. The full Wasm
+runner passed all 167. Every targeted mutation had a complete report
+and at least one failed test. The new mutation fixture was included
+in all modes. The 780 committed vectors matched Rust byte for byte.
+The verifier certified 2,063 of 3,593 sites on the production join
+and 4,012 of 5,865 for Wasm. Both the frozen record import and
+the lead aggregate built. The latter joined 558 files and certified
+31,848 of 50,178 sites. All 29 group sources appeared in its manifest.
+
+The three passing suites reported 205, 25 and 177 passes with 3, 0
+and 2 ignores for contract-lower, exact-core-eval and exact-engine-origin
+respectively. Their successful ABI receipts covered 40, 11 and 18
+distinct entries. All three reached cl_params_file, cl_var_tokens_scan
+and cl_params_publish. The other two new operations ran in the
+generated driver and in the additional CLI. The CLI traced
+cl_params_parts in 48 processes and cl_motion_rows in 31. A failing
+suite cannot supply their missing passing overlap. The same five
+files remain partial at rung 3.
+
+The clean group check exited 1 because the extra contract CLI exited
+101. I reused the unmodified stock7 control described above at the
+same Rust pin, compiler, flags and fixture root. The comparator
+matched all 1,877 reported statuses, 25 completed target summaries
+and six failing targets. The stack overflow makes both logs incomplete.
+The adapter's 36,977,685 Notes instructions exceed the stock result
+by 3,073,900. The stock run also exceeded the 33,762,858 budget.
+Both costs are in oracle/cli-current.json. No budget was adjusted.
+
+The repository check twice ran out of its 60 seconds during LLP
+reference validation. A retry passed unchanged in 51.43 seconds,
+including 22 regression tests and 2,305 reference checks. The
+compiler, source, vector, sibling input and replay hashes match
+evidence.json. All five assigned paths appear once in the ledgers.
