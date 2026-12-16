@@ -114,7 +114,7 @@ if mode=='k':
     build()
     sys.exit(0)
 raw=vectors.read_text()
-cases=tests(raw)+'\n'+Path('oracle/boundaries.lsrk').read_text()+'\n'+Path('oracle/job_tests.lsrk').read_text()
+cases=tests(raw)+'\n'+Path('oracle/boundaries.lsrk').read_text()+'\n'+Path('oracle/job_tests.lsrk').read_text()+'\n'+Path('oracle/service_tests.lsrk').read_text()
 names=re.findall(r'^pub fn (test_cl_vocabulary_\w+)\(',cases,re.M)
 assert len(names)>1
 test=work/'parity.lsrk'
@@ -165,7 +165,8 @@ if mode!='integrate':
            ('style_hosts.lsrk','b"tvos"','b"xvos"'),('bindings.lsrk','if cmp==0','if cmp!=0'),
            ('build.lsrk','if tok.kind!=256','if tok.kind==256'),
            ('motion.lsrk','scratch[0]==22.0','scratch[0]==23.0'),
-           ('dataset_job.lsrk','if written>1','if written>=1')]
+           ('dataset_job.lsrk','if written>1','if written>=1'),
+           ('seams.lsrk','if attr==none','if attr!=none')]
     mutant=work/'mutated.lsrk'
     # A single suite exposes independent faults in disjoint test groups.
     changed=source
@@ -179,7 +180,7 @@ if mode!='integrate':
     failures,changed_tests=completed(bad.stdout,mutant)
     assert bad.returncode==1 and not failures['ok'] and failures['failed']>0
     assert changed_tests.keys()==results.keys()
-    for tag in ['word','colors','treesitter','default','hosts','bindings','scan','motion','job']:
+    for tag in ['word','colors','treesitter','default','hosts','bindings','scan','motion','job','service_dataset']:
         assert any(name.startswith('test_cl_vocabulary_'+tag) and value=='failed' for name,value in changed_tests.items()),tag
     report=dict(**initial,job_sweep=job_sweep,laser_version=version,base=group_files,
                 modules={p:hashlib.sha256((work/p).read_bytes()).hexdigest()

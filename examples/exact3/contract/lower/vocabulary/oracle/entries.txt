@@ -11,7 +11,6 @@ runtime cl_dataset_gesture
 runtime cl_dataset_is_word
 runtime cl_dataset_message
 runtime cl_dataset_numbers
-runtime cl_dataset_overlay
 runtime cl_dataset_paint_part
 runtime cl_dataset_part_value
 runtime cl_dataset_project
@@ -21,6 +20,7 @@ runtime cl_dataset_shadow
 runtime cl_dataset_transition
 runtime cl_dataset_typed_resume
 runtime cl_dataset_word
+runtime cl_dataset_write_project
 runtime cl_editor_grammar_check_source
 runtime cl_editor_grammar_generate_textmate_grammar
 runtime cl_editor_grammar_generate_treesitter_grammar

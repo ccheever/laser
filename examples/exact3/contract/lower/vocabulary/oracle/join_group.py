@@ -25,7 +25,7 @@ def assemble(work):
         chunks.extend(joined(group/path).expandtabs(2) for path in
                       (group/'sources.txt').read_text().splitlines())
     for name in (here/'sources.txt').read_text().splitlines():
-        if name.startswith('vendor/'): continue
+        if name.startswith('vendor/') or name=='seams.lsrk': continue
         for line in (here/name).read_text().splitlines():
             if line.startswith('from ') and not line.startswith(('from "style_check.lsrk"','from "messages.lsrk"','from "admission.lsrk"','from "bindings.lsrk"','from "records.lsrk"')) and line not in imports: imports.append(line)
     from motion import provider
@@ -42,7 +42,9 @@ def assemble(work):
         if match[1] not in present:
             end=starts[i+1].start() if i+1<len(starts) else len(staged)
             body.append('\n'+staged[match.start():end].expandtabs(2))
-    return '\n'.join(imports)+'\n'+import_records(joined(root/'shared/messages.lsrk')+'\n'+''.join(body))
+    from services import add_services
+    result=add_services(joined(root/'shared/messages.lsrk')+'\n'+''.join(body),siblings)
+    return '\n'.join(imports)+'\n'+import_records(result)
 
 def wasm_join(source):
     # The lead's aggregate joins these same bodies into the owner.

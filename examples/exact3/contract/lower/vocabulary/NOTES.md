@@ -1,6 +1,26 @@
 ## For the lead
 
-The production manifest now uses cl_dataset_commit with the lead's
+### Dataset writer after 2eb275736a
+
+The standalone projection uses shared/dataset_writer.lsrk from the
+parent join. The provider still needs a way for expr::compile to take
+the writer's PlanAsm, body, labels and patches at the active scope and
+VM depth. Rust's PlanBuilder accepts only an Asm and has private code
+and string indexes. cl_dataset_write_project takes the resolved
+expression prefixes and Plan strings, replays key interning and writes
+the body, NativeProps, Return and property 219. Its row belongs to a
+private Plan. The Rust adapter converts K's bytes back to operands to
+enter the original pool. It keeps a Rust key reservation for each live
+expression's IDs and absolute PCs. This projection costs a string pool
+copy per dataset. Do not append that private batch in the live K job.
+
+In the live build use cl_dataset_write_finish on the element's batch
+then cl_admit_bindings and plan_builder_node_attached once. The missing
+owners are the typed expression emitter, origin writer and node writer.
+The motion provider is shared with the parent. The shadow reader still
+requests light-dark and fixed-color admission for each range.
+
+The already-assembled Code entry uses cl_dataset_commit with the lead's
 cl_admit_bindings, the active code pool, Plan tables, cells and capacity.
 Call it once after expression admission with the node's existing batch,
 generation and matching source cells. The result includes earlier

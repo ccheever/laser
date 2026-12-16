@@ -19,7 +19,14 @@ for name in sys.argv[1:]:
     assert name in files and not name.startswith('vendor/')
     results=work/(name+'.tsv')
     results.unlink(missing_ok=True)
-    if name=='dataset_job.lsrk':
+    if name=='seams.lsrk':
+        import join_group
+        from seam_mutant import focus,evidence
+        template,names=focus()
+        (work/'seams-input.json').write_text(json.dumps([template,names]))
+        fast='python3 -B oracle/seam_mutant.py fast'
+        native='python3 -B oracle/seam_mutant.py native'
+    elif name=='dataset_job.lsrk':
         fast='python3 -B oracle/job_mutant.py fast'
         native='python3 -B oracle/job_mutant.py native'
     else:
@@ -29,7 +36,10 @@ for name in sys.argv[1:]:
                            '--timeout','1500','--seed','1','--out',results,
                            '--fast',prefix+fast,'--run',prefix+native])
     if not results.exists(): raise SystemExit(result.returncode or 1)
-    if name=='dataset_job.lsrk':
+    if name=='seams.lsrk':
+        receipt=evidence(results,template,names)
+        results.with_suffix('.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    elif name=='dataset_job.lsrk':
         from job_evidence import job_evidence
         evidence=job_evidence(results,group)
         results.with_suffix('.json').write_text(json.dumps(evidence,indent=2)+'\n')

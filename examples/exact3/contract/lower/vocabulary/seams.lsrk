@@ -1,0 +1,93 @@
+from "dataset_writer.lsrk" import ClDatasetWriter, cl_dataset_write_begin, cl_dataset_write_key, cl_dataset_write_reply, cl_dataset_write_finish
+from "records.lsrk" import PlanSession, PlanText, PlanCodePatch, PlanTable, PlanAsm, PlanCode, PlanStrings
+from "dataset_plan.lsrk" import plan_strings_new, plan_builder_str
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_read
+from "admission.lsrk" import cl_admit_bindings
+
+// The standalone expression provider needs the absolute PC of each
+// value. Its prefix reserves each Str instruction, followed by the
+// compiled expression with all absolute jumps patched. Rebuild every
+// key on the shared writer. Copy only the expression after each key.
+// Each loan gives the string count before the key, body end and type ID.
+@export_abi
+pub fn cl_dataset_write_project(keys: Slice[u8], order, meta: Slice[u32], strings: Slice[u8], ends, loans, types: Slice[u32], prefix: Slice[u8], edit dst: Slice[u8], edit row: Slice[u32]) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  if row.len<5 or prefix.len==0 or prefix[prefix.len-1]!=40: return false
+  var w=cl_dataset_write_begin(generation: 1, revision: 1, builder: 0, scope: 0, order:, meta:)
+  if w.phase==0 or loans.len!=w.count*3: return false
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var body: Arena[u8]=arena_new(0)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var bodies: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  var batch=cl_bind_begin(generation: 1)
+  var cells: Arena[u64]=arena_new(0)
+  var p: u32=0
+  while p<loans.len:
+    let before=loans[p]
+    let stop=loans[p+1]
+    if before<pool.count or before>ends.len or stop>=prefix.len: return false
+    if not cl_dataset_import_strings(before:, strings:, ends:, edit pool:, edit spans:, edit text:, edit index:): return false
+    let start=body.len
+    let attr=cl_dataset_write_key(edit w:, generation: 1, builder: 0, scope: 0, keys:, order:, edit pool:, edit spans:, edit text:, edit index:, edit body:)
+    if attr==none or body.len>=stop: return false
+    if not cl_dataset_expression(edit body:, prefix:, start:, stop:): return false
+    let status=cl_dataset_write_reply(edit w:, generation: 1, builder: 0, scope: 0, attr:, ty: loans[p+2], ok: true, body:, order:, types:)
+    if status!=0 and status!=3: return false
+    p+=3
+  if body.len!=prefix.len-1: return false
+  let value=cl_dataset_write_finish(edit w:, generation: 1, builder: 0, scope: 0, edit body:, labels:, patches:, edit code:, edit bodies:, edit links:, edit batch:, edit cells:, limit: 4)
+  if value.offset==none or value.len>dst.len: return false
+  return cl_dataset_written(batch:, cells:, code:, value:, edit row:, edit dst:)
+
+fn cl_dataset_written(batch: ClBindingBatch, cells: Arena[u64], code: Arena[u8], value: PlanCode, edit row: Slice[u32], edit dst: Slice[u8]) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var tables: Arena[PlanTable]=arena_new(0)
+  var target: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  var b=plan_builder_empty()
+  var header=plan_codec_empty_header()
+  if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells: target, edit capacity:, kernel_schema_digest: 0, compiler_identity: 0): return false
+  let part=cl_admit_bindings(batch:, source: cells, generation: 1, code:, edit tables:, edit cells: target, edit capacity:)
+  if part.start==none or part.len!=1: return false
+  let item=plan_bindings_read(t: tables.at(PLAN_TABLE_BINDINGS), cells: target, data: b"", id: part.start)
+  row[0]=as_u32(item.kind.wire)
+  row[1]=item.id
+  row[2]=item.expr.offset
+  row[3]=item.expr.len
+  row[4]=as_u32(item.written)
+  for i in 0..<value.len: dst[i]=code.at(value.offset+i)
+  return true
+
+fn cl_dataset_expression(edit body: Arena[u8], prefix: Slice[u8], start, stop: u32) -> bool:
+  facets fuel
+  if start>body.len or body.len>=stop or stop>prefix.len: return false
+  var j=start
+  while j<body.len:
+    if body.at(j)!=prefix[j]: return false
+    j+=1
+  while j<stop:
+    if not body.push(prefix[j]): return false
+    j+=1
+  return true
+
+fn cl_dataset_import_strings(before: u32, strings: Slice[u8], ends: Slice[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32]) -> bool:
+  facets fuel
+  if before>ends.len: return false
+  var id=pool.count
+  while id<before:
+    var a: u32=0
+    if id>0: a=ends[id-1]
+    let b=ends[id]
+    if a>b or b>strings.len: return false
+    if plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: strings.take(b).tail(a))!=id: return false
+    id+=1
+  return true

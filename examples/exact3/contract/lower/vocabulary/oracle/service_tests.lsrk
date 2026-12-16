@@ -1,0 +1,61 @@
+// The string "a" is already interned. "b" is new after a value that
+// owns the next string. Both keys must keep the provider's absolute PCs.
+pub fn test_cl_vocabulary_service_dataset() -> bool:
+  facets fuel
+  var order: FixedArray[u32,6]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  var types: FixedArray[u32,11]=fixed_new()
+  var ends: FixedArray[u32,3]=fixed_new()
+  var loans: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u8,20]=fixed_new()
+  var row: FixedArray[u32,5]=fixed_new()
+  order[1]=1
+  order[2]=9
+  order[3]=1
+  order[4]=2
+  order[5]=5
+  meta[0]=2
+  meta[1]=1
+  meta[2]=9
+  types[0]=1
+  types[1]=2
+  types[3]=5
+  types[7]=9
+  let src=b"\x02\x00\x00\x00\x00\x01\x01\x02\x02\x00\x00\x00\x01\x00("
+  let expected=b"\x02\x00\x00\x00\x00\x01\x01\x02\x02\x00\x00\x00\x01\x00.\x02\x00\x00\x00("
+  for i in 0..<17:
+    ends[0]=1
+    ends[1]=2
+    ends[2]=3
+    loans[0]=1
+    loans[1]=7
+    loans[3]=2
+    loans[4]=14
+    loans[5]=0
+    meta[1]=1
+    var n: u32=20
+    var m: u32=5
+    var k: u32=15
+    var q: u32=6
+    if i==1: n=19
+    if i==2: m=4
+    if i==3: k=14
+    if i==4: k=0
+    if i==5: loans[0]=4
+    if i==6: loans[3]=0
+    if i==7: loans[4]=15
+    if i==8: ends[1]=0
+    if i==9: ends[1]=4
+    if i==10: loans[1]=5
+    if i==11: loans[4]=13
+    if i==12: loans[5]=1
+    if i==13: q=5
+    if i==14: meta[1]=2
+    if i==15: loans[3]=1
+    if i==16: ends[0]=0
+    let ok=cl_dataset_write_project(keys: b"ab", order: order.as_slice(), meta: meta.as_slice(), strings: b"axb", ends: ends.as_slice(), loans: loans.as_slice().take(q), types: types.as_slice(), prefix: src.take(k), edit dst: dst.as_mut_slice().take_mut(n), edit row: row.as_mut_slice().take_mut(m))
+    if ok!=(i==0): return false
+    if ok:
+      if not dst.as_slice().eq_at(0,expected): return false
+      if row[0]!=0 or row[1]!=219 or row[2]!=0 or row[3]!=20 or row[4]!=1: return false
+  return true
