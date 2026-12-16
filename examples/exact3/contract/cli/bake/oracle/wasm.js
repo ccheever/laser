@@ -711,4 +711,8 @@ for(const input of [words(3,0),words(1,1),words(2,1,0),joined(words(1,1),Buffer.
  ...[[1,0,1],[0,4,0],[0,0,2]].map(([i,c,v])=>joined(words(1,1),Buffer.of(0),words(i),Buffer.of(c,v)))]) malformed("bake_flags",input)
 answer("bake_flags",joined(words(1,1),Buffer.of(1)),Buffer.of(0,1,0,0))
 answer("bake_flags",joined(words(0,1),Buffer.of(1)),Buffer.of(1))
+malformed("bake_leases",lease(3,0,noValues,Buffer.of(3)))
+malformed("bake_leases",lease(1,2,oneValue))
+malformed("bake_leases",lease(1,1,words(0,3,1,0,4,4,4,0)))
+answer("bake_leases",lease(1,1,words(0,1,none,0,0,0,0)),Buffer.alloc(0))
 treeOverflow()

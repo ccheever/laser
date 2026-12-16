@@ -734,3 +734,16 @@ per turn. The Rust layout job returns an accepted layout, a budget yield,
 a shaping batch or refusal. It does not expose those internal solver
 turns. An actual solver for each display mode and the inherited style
 provider are still necessary for full ownership.
+
+### TreeBuilder operations
+
+The typed Rust operation vector has left TreeBuilder. The adapter
+converts each event to words and borrows just the children, property
+values and patches. K uses cli_ops_begin, cli_ops_push and cli_ops_write
+on an arena of the kernel's KsStyleOp. Only the returned prefix reaches
+ks_style_tree_apply. The projected payload handle now comes from its
+operation's value or patch field, independently of operation position.
+The Rust probe snapshots the actual graph and compares dense payload
+IDs in source order. The already adopted K index supplies ordered
+children and owner slots. Bake has no by-view search through past
+operations. cli_ops_last is available for that query if needed.

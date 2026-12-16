@@ -11,7 +11,7 @@ def select(name, names, source='analysis'):
         assert m,n
         print(m[0],end='\n\n')
 print('from "text.lsrk" import base_validate, base_scalar, base_whitespace')
-print('from "style_tree.lsrk" import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_op_set, ks_style_tree_apply, ks_style_tree_root, ks_style_tree_error')
+print('from "style_tree.lsrk" import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_tree_apply, ks_style_tree_root, ks_style_tree_error')
 print('from "view_index.lsrk" import CliBakeEntry, cli_index_reset, cli_index_insert, cli_index_lookup')
 print('from "shared.lsrk" import CliResult, CliBakedSession, CliBakeEval, CliBakeFrame, CliTreeBuilder, CliLayoutFrame')
 print('from "layout_frames.lsrk" import CliViewFrame, cli_layout_child, cli_view_frame_find, cli_view_frame_set, cli_view_frame_get')
@@ -24,6 +24,7 @@ print('from "baked_session.lsrk" import CliBakeRefresh, cli_baked_add, cli_baked
 print('from "bake_wire.lsrk" import cli_bake_catalog, cli_bake_memo, cli_tree_members')
 print('from "bake_memo.lsrk" import CliBakeMemo, cli_memo_pair, cli_memo_reset, cli_memo_find, cli_memo_save')
 print('from "bake_catalog.lsrk" import CliCatalogSession, cli_catalog_session, cli_catalog_find, cli_catalog_publish, cli_catalog_flags')
+print('from "builder_ops.lsrk" import CliStyleBatch, cli_ops_begin, cli_ops_push, cli_ops_write')
 select('types','PlanBytes')
 select('common','PA_FULL pa_eq pa_find pa_item')
 select('plan','PA_WIDTH pa_count pa_row pa_str')

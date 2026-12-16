@@ -6,7 +6,7 @@
         let items=plan.nodes.len()+plan.regions.len()+plan.component_uses.len()+plan.component_slots.len();
         index[12..16].copy_from_slice(&u32::try_from(plan.nodes.len()).unwrap().to_le_bytes());
         index[16..20].copy_from_slice(&u32::try_from(items).unwrap().to_le_bytes());
-        Self { plan,eval,index,ops:vec![],projection:super::Projection::new(),journal:vec![] }
+        Self { plan,eval,index,ops:crate::batch_loan::Batch::default(),projection:super::Projection::new(),journal:vec![] }
     }
 
     fn members(&mut self, op:u32, parent:Option<NodesId>,arm:Option<ArmsId>)->Vec<u8>{

@@ -322,6 +322,7 @@ layout_rs.write_text(s.replace('use std::collections::HashMap;','')+'\n'+(here/'
 # Stage sites at entry, before recursive binding evaluation. The old
 # projection stays available until the kernel accepts the entire batch.
 s=tree_rs.read_text().replace('use std::collections::HashMap;','')
+s=s.replace('pub(super) ops: Vec<Op>,','pub(super) ops: crate::batch_loan::Batch,')
 a=s.index('    next_id: ViewId,')
 b=s.index('    pub(super) journal:',a)
 s=s[:a]+'    pub(super) projection: super::Projection,\n'+s[b:]
