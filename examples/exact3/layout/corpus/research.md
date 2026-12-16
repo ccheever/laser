@@ -581,3 +581,35 @@ With the original
 manifest and `LASER_WASM_CC=/usr/bin/false`, native compilation succeeded
 and wasm32 failed. Both commands exited 1 and removed the prior scratch
 `build.json`. No group file or shared declaration changed in the port.
+
+## Source list completeness
+
+A clean clone of the integration repository fast-forwarded locally to
+d32679de0a passed the build in 15.98 seconds. Then I added a file only
+in a disposable copy, leaving the checked-in sources alone. Put this
+in inline/extra.lsrk to reproduce the missing-entry case.
+
+```
+pub fn lc_control_added_to_inline() -> u32:
+	return missing_layout_implementation()
+```
+
+The old command returned zero because inline/join.txt did not name the
+new file. The joined source contained no lc_control_added_to_inline.
+With d0dd113b23 the same command exits 1 and identifies both paths.
+
+```
+inline/join.txt omits portable K: inline/extra.lsrk
+```
+
+After adding extra.lsrk to the scratch list, compilation fails with
+LSR0102 for the unknown function missing_layout_implementation. Neither
+failure leaves a successful build.json. The production scan also checks
+the frames source list. Separate checks covered nested directories,
+manifest comments and ordering, an explicitly selected vendor, discovery
+without a list, a standalone owner, test and fixture exclusions and a
+path outside the group.
+
+On d0dd113b23 the clean clone built all 16 groups in 19.24 seconds.
+Its five compiler commands, manifest, joined source and Wasm binary
+matched the first run. No production K or vector changed.

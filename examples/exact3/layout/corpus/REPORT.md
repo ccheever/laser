@@ -89,10 +89,18 @@ Wasm compiler each returned exit 1 and left no successful build report.
 Only the launcher, aggregation code and documentation changed. The K
 inputs and vectors were unchanged, so no new mutation sweep was due.
 
+The 21:06 integration fetch was current at aa4e82d684f. In a disposable
+copy I found that a new source omitted from inline/join.txt could escape
+the build. Commit d0dd113b23 checks the list against the production files
+before compiling. The clean clone passed in 19.24 seconds. Its source,
+build manifest and Wasm binary matched the previous run byte for byte.
+Both a missing entry and a listed file with an undefined call failed.
+The reproduction is in [research.md](research.md#source-list-completeness).
+
 ### Final crate check
 
-The full `./check.sh` passed on 3214567e at 20:49 Pacific on December 15.
-The run used the build change in e2fed9d722 and reproduced the evidence
+The full `./check.sh` passed on 3214567e at 21:20 Pacific on December 15.
+The run used the manifest check in d0dd113b23 and reproduced the evidence
 from 061e9739e5 without a diff. The paired suite status remains 3.
 The earlier 19:29 run also recorded exit 3 for the paragraph failures.
 The paired gate compares the stock and K failure names, counts, exit codes
