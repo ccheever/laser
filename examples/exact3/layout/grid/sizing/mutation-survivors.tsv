@@ -1,12 +1,11 @@
 file	line	was	became	equivalence
 axis.lsrk	126	>	>=	The only extra assignment writes zero to s.free immediately after the unconditional reset to zero.
-groups.lsrk	132	len==1	true	The new assignment for longer spans changes only the local copy of start.item. Only the single-track branch writes start back to slots. Neither this field nor the local row is read again for longer spans.
+groups.lsrk	142	len==1	true	The new assignment for longer spans changes only the local copy of start.item. Only the single-track branch writes start back to slots. Neither this field nor the local row is read again for longer spans.
 axis.lsrk	251	<=	<	Previous seed. At zero free space all guarded divisions yield zero and all alignment offsets are zero for active counts and indices.
 flex.lsrk	14	d.lo<GD_ONE_FR	d.lo<=GD_ONE_FR	Previous seed. At equality and high limb zero the denominator already equals the replacement lu_wide(GD_ONE_FR).
 spread.lsrk	103	>	>=	Previous seed. When the increment equals the available room the additional assignment preserves its value.
 flex.lsrk	23	x<0	x<=0	In gd_sz_cross the sign only differs at x equal to zero. The magnitude and its product are then zero, and the 128-bit negation of zero is zero.
 flex.lsrk	34	x<0	x<=0	This comparison is reached only when the product magnitude has its high limb at 2^63. At x equal to zero the product is zero, so the branch is never reached.
-groups.lsrk	148	len>1	len>=1	A nonflexible single-track span reaches this search only on its first contribution, when the slot has no single item. Every earlier item of group 1 has a different start, so the recent-span search finds no match and pushes as before.
 spread.lsrk	53	>	>=	When the value equals the stored proposal the extra assignment stores the same value.
 spread.lsrk	80	replace: false	replace: true	At stages 4 and 5 a track without a limit has size equal to its base. Every earlier proposal for that row in the same spread or group is its base plus a nonnegative increase, so the maximum with the base is the stored proposal.
 axis.lsrk	9	GD_SZ_FLEX: u32=8	GD_SZ_FLEX: u32=9	The two flex phases share one dispatch and gd_sz_flex branches on s.definite, not on the phase. No other phase uses 9.
@@ -30,16 +29,15 @@ flex.lsrk	23	x<0	x<1	Same as the <= case above: only x equal to zero differs, an
 flex.lsrk	34	x<0	x<1	Same as the <= case above: x equal to zero gives a zero product and never reaches this comparison.
 flex.lsrk	52	lu_wide(0)	lu_wide(1)	gd_sz_fraction raises the denominator to ONE_FR either way.
 flex.lsrk	100	lu_wide(0)	lu_wide(1)	gd_sz_fraction raises the denominator to ONE_FR either way.
-groups.lsrk	44	full: 0, flex: 0, unfixed: 0, fixed: 0	1 in any one field	These prefix fields are only compared between two endpoints or subtracted (groups.lsrk 22, 28, 120, 122, 124). A common offset in the first slot cancels.
-groups.lsrk	68	p.intrinsic+1	p.intrinsic+2	The intrinsic prefix is compared between endpoints and with zero. Doubling every step preserves both.
-groups.lsrk	69	p.full+1	p.full+2	The full prefix is only compared between endpoints.
-groups.lsrk	71	p.flex+1	p.flex+2	The flex prefix is only compared between endpoints.
-groups.lsrk	74	p.unfixed+1	p.unfixed+2	The unfixed prefix is only compared between endpoints.
-groups.lsrk	123	c.has_fixed_max=1	c.has_fixed_max=2	has_fixed_max is only tested with !=0 (groups.lsrk 105, stages.lsrk 102).
-groups.lsrk	137	c.has_fixed_max=1	c.has_fixed_max=2	has_fixed_max is only tested with !=0.
-groups.lsrk	148	len>1	len>0	Same as len>=1 above: a single nonflexible span reaches the search only on its first contribution and finds no match.
-groups.lsrk	154	r.start==span.start and r.end==span.end	or	A nonflexible group holds spans of one length, so two spans in it with the same start have the same end and the converse.
-groups.lsrk	194	(f&6)	(f&7)	The extra bit is bit 0 (value 1), and when it is set the first disjunct (f&1)!=0 already makes the stage active.
+groups.lsrk	44	full: 0, flex: 0, unfixed: 0, fixed: 0	1 in any one field	These prefix fields are only compared between two endpoints or subtracted (groups.lsrk 22, 27, 28, 130, 132, 134). A common offset in the first slot cancels.
+groups.lsrk	73	p.intrinsic+1	p.intrinsic+2	The intrinsic prefix is compared between endpoints and with zero. Doubling every step preserves both.
+groups.lsrk	74	p.full+1	p.full+2	The full prefix is only compared between endpoints.
+groups.lsrk	76	p.flex+1	p.flex+2	The flex prefix is only compared between endpoints.
+groups.lsrk	79	p.unfixed+1	p.unfixed+2	The unfixed prefix is only compared between endpoints.
+groups.lsrk	133	c.has_fixed_max=1	c.has_fixed_max=2	has_fixed_max is only tested with !=0 (groups.lsrk 110, tracks/stages.lsrk 102).
+groups.lsrk	147	c.has_fixed_max=1	c.has_fixed_max=2	has_fixed_max is only tested with !=0.
+groups.lsrk	167	r.start==span.start and r.end==span.end	or	A nonflexible group holds spans of one length, so two spans in it with the same start have the same end and the converse.
+groups.lsrk	211	(f&6)	(f&7)	The extra bit is bit 0 (value 1), and when it is set the first disjunct (f&1)!=0 already makes the stage active.
 owner.lsrk	4	data[1], data[2], data[3]	an adjacent index	These words decode to min_raw, min_weight_lo and min_weight_hi, which no sizing function reads. A Fixed minimum arrives as the base word. The casts truncate and cannot trap.
 spread.lsrk	44	cap: 0, beyond: 0, weight: lu_wide(0), proposal: 0	1 in any one field	gd_sz_scan overwrites cap, beyond and weight before any read, and gd_sz_plan writes proposal when it first marks the row dirty.
 spread.lsrk	66	p.stage<4	p.stage<3	At stage 3 a spread is spanning or flexible. For a spanning spread, growing_limit_group equals the current serial only after a limit stage of this group, and those stages come after stage 3, so the second disjunct is true. Flexible rows have no limit, and flexible spreads never read unaffected caps.

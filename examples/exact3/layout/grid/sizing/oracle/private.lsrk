@@ -226,7 +226,17 @@ pub fn test_gd_sz_exact_boundary() -> bool:
 	let span=GdRange(start: 0, end: 2)
 	for i in 0..<2:
 		if not gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span:, contribution: gd_contribution_default()): return false
-	return items.len==2
+	if items.len!=2: return false
+	// Rust's length-0 spans share the group search: repeats stay apart up to
+	// 4,096 tracks and merge into a recent twin above it.
+	let empty=GdRange(start: 1, end: 1)
+	for i in 0..<2:
+		if not gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: empty, contribution: gd_contribution_default()): return false
+	if items.len!=4: return false
+	var large=gd_axis_sizing_new(first: 0, count: 4097, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	for i in 0..<2:
+		if not gd_axis_sizing_contribution(edit s: large, edit slots:, edit items:, edit baselines:, edit flexes:, span: empty, contribution: gd_contribution_default()): return false
+	return items.len==5 and large.empty_last==4
 
 // A fixed 40-unit cap must not erase the authored floor. Baseline
 // alignment raises that floor by 20 before capping.
@@ -883,7 +893,13 @@ pub fn test_gd_sz_resume_coverage() -> bool:
 	s.overflow=0
 	let q=GdSzInput(track: input.track, cyclic: false, delta: -1, refused: false, refusal: 0)
 	let n=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input: q)
-	return n.tag==0 and s.overflow==GD_SZ_ADD and tracks.len==1
+	if n.tag!=0 or s.overflow!=GD_SZ_ADD or tracks.len!=1: return false
+	// Deltas of the other sign never overflow.
+	s.overflow=0
+	s.covered=5
+	let m=GdSzInput(track: input.track, cyclic: false, delta: -3, refused: false, refusal: 0)
+	let k=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input: m)
+	return k.tag==1 and s.overflow==0 and s.covered==2 and tracks.len==2
 
 // An empty span at the end line indexes past Rust's tracks: K stops with
 // nothing changed. The same span one line earlier is a single.
@@ -971,4 +987,31 @@ pub fn test_gd_sz_group_order() -> bool:
 		if s.key!=0 or s.node!=0: return false
 		if not gd_sz_begin(edit s:, slots:): return false
 		if s.phase==GD_SZ_INTRINSIC: return false
+	return true
+
+// Each stage runs for the track kinds Rust's stage_has_work names: bit 0 an
+// auto, 1 a min-content and 2 a max-content minimum, 3 a min-content and 4
+// an auto or fit-content maximum. Key 0 is the flexible group, 1 the singles
+// and the length-0 spans, a larger key the span length.
+pub fn test_gd_sz_stage_flags() -> bool:
+	facets no_gc, fuel
+	var s=gd_axis_sizing_new(first: 0, count: 4, gap: 0, definite: false, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	for f in 0..<32:
+		for key in 0..<3:
+			for mode in 0..<3:
+				s.flags=f
+				s.key=key
+				s.definite=mode==1
+				s.min_content=mode==2
+				let flexible=key==0
+				let spans=key>1
+				for stage in 0..<6:
+					s.stage=stage
+					var want=(f&4)!=0
+					if stage==0: want=(f&1)!=0 or ((spans or flexible) and (f&6)!=0)
+					if stage==1: want=(f&6)!=0
+					if stage==2: want=spans and mode==0 and (f&5)!=0
+					if stage==4: want=not flexible and ((f&8)!=0 or (spans and (f&16)!=0))
+					if stage==5: want=not flexible and (f&16)!=0
+					if gd_sz_stage_active(s)!=want: return false
 	return true
