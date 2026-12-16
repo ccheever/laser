@@ -1,18 +1,39 @@
 # Text collection and whitespace
 
-Run `./check.sh` for the flow differential suite. The parent check also
-runs the original Rust tests and dependents through the adapter. The
-public mapping is in the [engine index](../README.md). Work and layout
-types come from the shared engine and vendor declarations.
+From this directory, run `./check.sh` with LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set as in PORTING.md.
+Use the pinned Rust toolchain and supply K_PIN or LASER_PIN from
+the compiler checkout. The group needs the parent engine's schema,
+vendor, core, shared and oracle directories. All generated workspaces,
+vectors, K joins and bindings go to scratch. The stock and integrated
+Cargo invocations are locked and offline. No Rust files are changed
+in the reference.
 
-* The standalone TeItemsOwner owns text, item rows, the stack and
-  UTF-16 pairs. It accepts a byte limit on each append. It can refuse
-  before changing state or poison an unpublished operation on a failed
-  internal allocation. Drop a poisoned session. Typed payloads are row
-  IDs. The controller supplies controls from the bidi producer as a
-  virtual text batch. Attach a release arena and transfer the logical
-  chunks to layout's FIFO before destroying the session.
-* TeFlowOwner freezes an item loan through retry. Under a scheduled
+* `./check.sh` runs the private boundary tests and differential checks,
+  then compares the unchanged engine, balance and typeset tests against
+  stock. The results live in [guards.json](guards.json) and
+  [evidence.json](evidence.json). The last probe is supplemental.
+* `./check.sh bench` prints matched Cow timings and peak requested
+  memory, with raw values in [bench.json](bench.json).
+* After the main check, `./check.sh sweep` runs kmutate with seed 1
+  on the ten production files. File stems can follow the command to
+  select a subset. Inspect the per-file TSV in scratch. A reported
+  survivor requires review, including those in
+  [mutation-survivors.tsv](mutation-survivors.tsv).
+  `./check.sh recheck` replays the original surviving changes
+  against the expanded tests. See [the report](REPORT.md).
+
+## Owners and projection
+
+* The linked TeItemsOwner owns UTF-8, item ranges, the open stack,
+  atomic dimensions and UTF-16 pairs. Its map extends with each scalar.
+  A normal capacity refusal leaves the item list and open stack intact.
+  An internal allocation failure can invalidate the session. Drop
+  unpublished work after a trap. The item payload is a row ID for a
+  box or an atomic. Bidi supplies a virtual control batch whose
+  source range is the insertion point. A release decision transfers
+  deferred typed pages to the attached layout arena.
+* TeFlowOwner requires the same immutable item on retry. Under a scheduled
   Work it can pause at an item, a scalar, an edge or a lookahead.
   Compaction overwrites only consumed rows. Cell readout returns six
   words per row in byte, packed scalar, source start, source end, style
@@ -24,20 +45,17 @@ types come from the shared engine and vendor declarations.
   out-of-flow places and byte indices. The session refuses reads before
   completion. A repeated finish invalidates the session. Drop it to
   release storage, including on cancellation.
-* The adapter supplies the Rust caller's typed fields and storage for
-  returned views. It uses K for text run boundaries, virtual scalars,
-  UTF-16 map construction and lookup, cell predicates, mode decisions,
-  normal collapse and the charged paragraph transformation. The pinned
-  Items type still carries the Rust open stack and projections, live
-  layout values, release holds and contiguous cache. Native item-owner
-  tests are separate. The public result type still uses Rust for some
-  edge iterators, cell copying and shaping handles. K selects the
-  side tables and publishes the matching words. Rust materializes
-  the public layout values. The standalone helpers in views.lsrk
-  take the published prefix and its sorted edge arena. Use
-  te_flow_edges_at for an exact range including ties. A negative
-  te_flow_opening_decoration skips a close. Zero means paint only.
-  The source endpoints can come from different input runs.
+* The adapter keeps typed Rust projections for borrowed strings,
+  Items slices and the public Flow vectors. It mirrors new rows into
+  the contiguous view when already initialized. Layout owns live box
+  and alignment payloads, ShapeParagraph reference counts and the
+  release queue. Rust constructs Cow and polls the host future.
+  K holds the pending charge and supplies the text, hash, cell tags,
+  source endpoints, sparse IDs, shape indices and optional table flags.
+  The native K edge readers take a completed prefix and sorted edges.
+  The portable readers search the current keys projected from Rust.
+  A negative decoration skips a close. Zero means paint only.
+  Source endpoints can come from different input runs.
 * The integrated fixture lookup for `tests/collapse_normal.rs` calls
   both original test functions with a recording hook. The typed oracle
   also compiles the private pinned items, whitespace and work modules
@@ -63,9 +81,9 @@ The flow owns the collapsed cells and their new byte positions.
 | `Items::plain` | `TeItemsOwner.append` with source and style zero | Items owner and typed projection |
 | `Items::text` | `te_items_text` | Items owner and typed projection |
 | `Items::items` | `te_items_items` | Items owner and typed projection |
-| `Items::utf16_offset` | `te_items_utf16_offset` | Items owner and typed projection |
-| `Items::push_text` | `te_items_push_text` | Items owner and typed projection |
-| `Items::push` | `te_items_push` | Items owner and typed projection |
+| `Items::utf16_offset` | `TeItemsOwner.offset` | Items owner and typed projection |
+| `Items::push_text` | `TeItemsOwner.append, te_items_push_text` | Items owner and typed projection |
+| `Items::push` | `TeItemsOwner.insert, te_items_push` | Items owner and typed projection |
 | `Items::push_bidi_edge` | `TeItemsOwner.append` with virtual_edge and bidi controls | Items owner and typed projection |
 | `AtomicCell` | `TeAtomicCell` | Flow owner and typed projection |
 | `Cell` | `TeCell` | Flow owner and typed projection |
@@ -83,12 +101,12 @@ The flow owns the collapsed cells and their new byte positions.
 | `Cell::is_outside_line_breaking` | `te_cell_is_outside_line_breaking` | Flow owner and typed projection |
 | `Cell::is_glyphless_interval` | `te_cell_is_glyphless_interval` | Flow owner and typed projection |
 | `Flow` | `TeFlow` | Flow owner and typed projection |
-| `Flow::source_start` | `te_flow_source_start` | Flow owner and typed projection |
-| `Flow::source_end` | `te_flow_source_end` | Flow owner and typed projection |
-| `Flow::source` | `te_flow_source` | Flow owner and typed projection |
+| `Flow::source_start` | `te_flow_source_pair` | Flow owner and typed projection |
+| `Flow::source_end` | `te_flow_source_pair` | Flow owner and typed projection |
+| `Flow::source` | `te_flow_source_pair` | Flow owner and typed projection |
 | `Flow::style` | `te_flow_style` | Flow owner and typed projection |
-| `Flow::atomic` | `te_flow_atomic` | Flow owner and typed projection |
-| `Flow::cell_kind` | `te_flow_cell_kind` | Flow owner and typed projection |
+| `Flow::atomic` | `te_flow_atomic_slot` | Flow owner and typed projection |
+| `Flow::cell_kind` | `te_flow_item_kind` | Flow owner and typed projection |
 | `Flow::styles_valid` | `te_flow_styles_valid` | Flow owner and typed projection |
 | `Flow::index` | `te_flow_index` | Flow owner and typed projection |
 | `Flow::byte` | `te_flow_byte` | Flow owner and typed projection |

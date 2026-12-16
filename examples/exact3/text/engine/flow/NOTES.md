@@ -1,6 +1,6 @@
-## For the lead
+## Coverage accounting
 
-No schema changes requested. The flow coverage rows count lines with
+No record layout changes requested. The flow coverage rows count lines with
 the parent inventory's split on newline. The brief and wc -l count
 787 + 343 + 65 = 1,195 physical lines. The inventory includes the
 terminal empty field in each file.
@@ -22,3 +22,27 @@ this predicate on the original and linked APIs in its separate probe.
 Mutation 18 of whitespace suppressed the malformed input return. Its
 native process was stopped after 177 seconds without termination. Bound
 the native part of each mutation run to 15 seconds and retest the fault.
+
+## Linking the collector
+
+The existing `groups.paragraph` hook builds both independent sessions.
+The generated paragraph_k binding exposes the second as
+`paragraph_k::store::host::Session`. Keep the store directory and
+libstore.a beside the paragraph output until rustc has linked the
+wrapper. No new parent flags are needed. Native symbol probes for
+the standalone item splitting and UTF-16 map entry points remain in
+the vector checks. The integrated caller reaches those operations
+inside the native owner and no longer uses the four separate FFI calls.
+
+## For the lead
+
+The dense source columns need one relaxation if they are to accept all
+Flow rows. In shared/columns.lsrk, remove `or source_end<source_start`
+from te_column_push and `if start>end: return false` from
+te_column_change for independently mapped source endpoints. Keep the
+strict byte constraints. A space at source 100..101 followed by one
+at 2..3 collapses to 100..3. The local seal helper appends that exact
+TeCellColumn directly for reversed endpoints. The shared file is
+unchanged. The same issue can occur for authored, reversed source
+ranges in shared/item_rows.lsrk. The local collector checks the tag and
+atomic ID before retaining those endpoints.

@@ -17,4 +17,9 @@ export CLANG_MODULE_CACHE_PATH="$TMPDIR/clang"
 export PYTHONDONTWRITEBYTECODE=1
 export RUST_TEST_THREADS=2
 cd "$(dirname "$0")"
+if [[ $# == 0 ]]; then
+    python3 oracle/guards.py
+elif [[ $1 == sweep || $1 == recheck ]]; then
+    exec python3 "oracle/$1.py" "${@:2}"
+fi
 exec python3 oracle/check.py "$@"

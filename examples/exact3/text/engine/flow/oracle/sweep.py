@@ -29,11 +29,27 @@ def replay(name):
     old = fragment(original)
     assert source.count(old) == 1, name
     path = Path(unit + ".lsrk")
-    path.write_text(source.replace(old, fragment(flow)))
+    source = source.replace(old, fragment(flow))
+    if name in ("paragraph", "publish", "views"):
+        source += "\n" + (flow / "oracle/boundaries.lsrk").read_text()
+    if name == "access":
+        source += "\n" + (flow / "oracle/access_bounds.lsrk").read_text()
+    path.write_text(source)
     laser = os.environ["LASER"]
     if unit not in ("store", "paragraph"):
-        subprocess.run([laser, "test", path, "--target=native64", "--native-timeout-ms", "15000"], check=True)
+        command = [laser, "test", path, "--target=native64", "--native-timeout-ms", "15000"]
+        try:
+            subprocess.run(command, check=True, timeout=45)
+        except subprocess.TimeoutExpired:
+            raise SystemExit("Mutation replay exceeded 45 seconds")
         return
+    if name == "owner":
+        # The native session has unbounded internal storage. Exercise
+        # the same projection with a one-byte budget in the K fixture.
+        seal = Path("seal.lsrk")
+        seal.write_text(path.read_text().split("owner TeFlowOwner:")[0] +
+                        (flow / "oracle/seal.lsrk").read_text())
+        subprocess.run([laser, "test", seal, "--target=native64"], check=True)
     owner = "TeItemsOwner" if unit == "store" else "TeFlowOwner"
     subprocess.run([laser, "build", path, "--owner", owner, "--lean", "--release",
                     "--emit-abi", unit, "--static-lib", "lib" + unit + ".a"], check=True)
@@ -44,9 +60,10 @@ def replay(name):
         subprocess.run([Path.cwd() / "driver"], cwd=scratch, check=True)
 
 
-if os.environ.get("KMUTATE_ROOT"):
-    replay(sys.argv[1])
-else:
+def main():
+    if os.environ.get("KMUTATE_ROOT"):
+        replay(sys.argv[1])
+        return
     failed = []
     for name in sys.argv[1:] or units:
         assert name in units
@@ -58,3 +75,7 @@ else:
             failed.append(name)
     if failed:
         raise SystemExit("Check the mutation reports for " + ", ".join(failed))
+
+
+if __name__ == "__main__":
+    main()

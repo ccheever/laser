@@ -1,6 +1,7 @@
 {
   "ok": true,
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
@@ -30,12 +31,12 @@
       ],
       "lean": {
         "native64": {
-          "approved": 119,
-          "residual": 66
+          "approved": 141,
+          "residual": 73
         },
         "wasm32": {
-          "approved": 119,
-          "residual": 66
+          "approved": 141,
+          "residual": 73
         },
         "sibling": {
           "approved": 79,
@@ -43,12 +44,12 @@
         },
         "byte_queries": 9668,
         "owner": {
-          "approved": 281,
-          "residual": 197
+          "approved": 334,
+          "residual": 203
         },
         "store": {
-          "approved": 205,
-          "residual": 95,
+          "approved": 228,
+          "residual": 97,
           "retirement_traces": 6
         },
         "cancellations": 11,
@@ -63,19 +64,22 @@
           "views page=257 cases=25 cells=1219 yields=30"
         ]
       },
-      "wasm": 33
+      "wasm": 34
     },
     "2": {
       "commands": [
+        "$LASER --version",
         "rustc --version",
         "(cd $TMPDIR/stock && cargo build --release --offline --locked -p exact-text -p exact-layout -p exact-text-tables --message-format=json)",
         "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$CARGO_TARGET_DIR/release/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib record.rs -o record",
         "./record",
         "$LASER test flow_tests.lsrk --target=native64 --json",
         "$LASER test index_cases.lsrk --target=native64 --json",
+        "$LASER test access_tests.lsrk --target=native64 --json",
         "$LASER test view_tests.lsrk --target=native64 --json",
         "$LASER test paragraph_tests.lsrk --target=native64 --json",
         "$LASER test publish_tests.lsrk --target=native64 --json",
+        "$LASER test seal_tests.lsrk --target=native64 --json",
         "$LASER test store_cases.lsrk --target=native64 --json",
         "$LASER test normal_lead.lsrk --target=native64 --json",
         "$LASER test normal_tail.lsrk --target=native64 --json",
@@ -96,6 +100,7 @@
         "$LASER test flow_page.lsrk --target=native64 --json",
         "$LASER test flow_style_limit.lsrk --target=native64 --json",
         "$LASER test flow_index_mask.lsrk --target=native64 --json",
+        "$LASER test item_endpoint.lsrk --target=native64 --json",
         "$LASER test item_break.lsrk --target=native64 --json",
         "$LASER test item_tab.lsrk --target=native64 --json",
         "$LASER test item_payload.lsrk --target=native64 --json",
@@ -115,6 +120,19 @@
         "$LASER test store_empty.lsrk --target=native64 --json",
         "$LASER test store_room.lsrk --target=native64 --json",
         "$LASER test store_fail.lsrk --target=native64 --json",
+        "$LASER test store_atomic.lsrk --target=native64 --json",
+        "$LASER test store_room_empty.lsrk --target=native64 --json",
+        "$LASER test store_wrong_id.lsrk --target=native64 --json",
+        "$LASER test access_kind.lsrk --target=native64 --json",
+        "$LASER test access_edge.lsrk --target=native64 --json",
+        "$LASER test access_atomic.lsrk --target=native64 --json",
+        "$LASER test access_style.lsrk --target=native64 --json",
+        "$LASER test access_source.lsrk --target=native64 --json",
+        "$LASER test access_room.lsrk --target=native64 --json",
+        "$LASER test access_decor.lsrk --target=native64 --json",
+        "$LASER test access_shapes.lsrk --target=native64 --json",
+        "$LASER test seal_oom.lsrk --target=native64 --json",
+        "$LASER test seal_reversed.lsrk --target=native64 --json",
         "$LASER test view_publish.lsrk --target=native64 --json",
         "$LASER test view_index.lsrk --target=native64 --json",
         "$LASER test view_shape.lsrk --target=native64 --json",
@@ -154,7 +172,7 @@
         "publication": 6,
         "views": 25
       },
-      "passed_per_arm": 223,
+      "passed_per_arm": 236,
       "mutations_refused": {
         "normal_lead": 2,
         "normal_tail": 3,
@@ -175,10 +193,11 @@
         "flow_page": 5,
         "flow_style_limit": 1,
         "flow_index_mask": 2,
+        "item_endpoint": 1,
         "item_break": 14,
         "item_tab": 14,
         "item_payload": 14,
-        "item_source": 14,
+        "item_source": 15,
         "item_utf16": 13,
         "item_map": 14,
         "item_end": 1,
@@ -190,10 +209,23 @@
         "store_byte": 18,
         "store_span": 17,
         "store_offset": 17,
-        "store_match": 2,
+        "store_match": 4,
         "store_empty": 1,
         "store_room": 17,
-        "store_fail": 1,
+        "store_fail": 2,
+        "store_atomic": 1,
+        "store_room_empty": 1,
+        "store_wrong_id": 1,
+        "access_kind": 3,
+        "access_edge": 6,
+        "access_atomic": 6,
+        "access_style": 6,
+        "access_source": 5,
+        "access_room": 1,
+        "access_decor": 5,
+        "access_shapes": 5,
+        "seal_oom": 1,
+        "seal_reversed": 1,
         "view_publish": 5,
         "view_index": 1,
         "view_shape": 5,
@@ -232,6 +264,110 @@
         "paragraph": "a301e68724b81d365b0502afffc2afe0eba458e78a637cccae3ccb1ef6bbca45",
         "publication": "95367500a6a32f2c324dc7eaf46a46e494a6c3623795d7386536f036838e6e0e",
         "views": "3731894546b728853dd6f278f1acd900ec754d197e5026d6e65d8df333ccb85b"
+      }
+    },
+    "3": {
+      "commands": [
+        "llvm-ar rcsD libflow.a flow.o",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=flow native/engine.rs -o libengine_k.rlib",
+        "rustc --crate-type=rlib --crate-name paragraph_k --edition=2021 -O -L native=. -l static=paragraph paragraph/paragraph.rs -o libparagraph_k.rlib",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-typeset)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-typeset)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --lib te_record_flow -- --nocapture)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --lib te_record_flow -- --nocapture)"
+      ],
+      "suites": {
+        "exact-text": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "exact-text-balance": {
+          "passed": 3,
+          "ignored": 0
+        },
+        "exact-text-typeset": {
+          "passed": 12,
+          "ignored": 0
+        },
+        "hourly": {
+          "passed": 3,
+          "ignored": 0
+        },
+        "supplemental_values": 100,
+        "native": {
+          "successful": [
+            "te_cell_ch",
+            "te_cell_is_atomic",
+            "te_cell_is_bidi_control",
+            "te_cell_is_empty_inline",
+            "te_cell_is_forced_break",
+            "te_cell_is_glyphless_interval",
+            "te_cell_is_outside_line_breaking",
+            "te_cell_is_place",
+            "te_cell_is_soft_hyphen",
+            "te_cell_is_tab",
+            "te_cell_is_text",
+            "te_cell_is_undecorated_empty",
+            "te_collapse_normal",
+            "te_collapses",
+            "te_flow_atomic_slot",
+            "te_flow_clean",
+            "te_flow_decoration",
+            "te_flow_edge_range",
+            "te_flow_finish_indices",
+            "te_flow_index",
+            "te_flow_item_kind",
+            "te_flow_needs_indices",
+            "te_flow_plain_page",
+            "te_flow_raw_plan",
+            "te_flow_same_run",
+            "te_flow_source_pair",
+            "te_flow_style",
+            "te_flow_styles_valid",
+            "te_item_kind_glyphless_interval",
+            "te_phase_two",
+            "te_wraps"
+          ],
+          "missing_return_refused": [
+            "te_cell_ch",
+            "te_cell_is_atomic",
+            "te_cell_is_bidi_control",
+            "te_cell_is_empty_inline",
+            "te_cell_is_forced_break",
+            "te_cell_is_glyphless_interval",
+            "te_cell_is_outside_line_breaking",
+            "te_cell_is_place",
+            "te_cell_is_soft_hyphen",
+            "te_cell_is_tab",
+            "te_cell_is_text",
+            "te_cell_is_undecorated_empty",
+            "te_collapse_normal",
+            "te_collapses",
+            "te_flow_atomic_slot",
+            "te_flow_clean",
+            "te_flow_decoration",
+            "te_flow_edge_range",
+            "te_flow_finish_indices",
+            "te_flow_index",
+            "te_flow_item_kind",
+            "te_flow_needs_indices",
+            "te_flow_plain_page",
+            "te_flow_raw_plan",
+            "te_flow_same_run",
+            "te_flow_source_pair",
+            "te_flow_style",
+            "te_flow_styles_valid",
+            "te_item_kind_glyphless_interval",
+            "te_phase_two",
+            "te_wraps"
+          ]
+        }
       }
     }
   }
