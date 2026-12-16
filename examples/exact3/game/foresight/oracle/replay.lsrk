@@ -489,7 +489,7 @@ pub fn test_worker_report() -> bool:
 	let c=fs_collect(rows: rows.as_slice(),cut: false,edit order: p.as_mut_slice())
 	if c.truncated!=1 or c.pages!=0xffffffffffffffff: return false
 	let d=fs_collect(rows: rows.as_slice(),cut: false,edit order: short.as_mut_slice())
-	if d.ok!=0: return false
+	if d.ok!=0 or d.truncated!=0 or d.samples!=0 or d.pages!=0: return false
 	rows[1]=rows[0]
 	let e=fs_collect(rows: rows.as_slice(),cut: false,edit order: p.as_mut_slice())
 	if e.ok!=0: return false
