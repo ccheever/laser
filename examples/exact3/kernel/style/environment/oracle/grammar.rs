@@ -91,6 +91,16 @@ fn environment(rng: &mut Rng, i: u32, num: &str) {
         k::ks_style_env_parse(value.as_bytes(), env::linked()).unwrap(),
         "env {i} {value:?}"
     );
+    let term = k::ks_env_term(expected, false).unwrap();
+    let projected = match term.tag {
+        0 => 0x05000000 | term.edge << 8,
+        1 => 0x07000000 | term.variable << 16 | term.y << 8 | term.x,
+        2 => 0x06000000 | term.region << 16 | term.edge << 8,
+        3 => 0x09000000 | term.variable << 16,
+        u32::MAX => term.region,
+        _ => panic!("term {i} {value:?}"),
+    };
+    assert_eq!(expected, projected, "term {i} {value:?}");
     assert_eq!(
         env::reads_local_region(&value),
         k::ks_style_env_reads_local_region(value.as_bytes()).unwrap(),

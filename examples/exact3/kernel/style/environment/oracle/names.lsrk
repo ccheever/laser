@@ -59,3 +59,18 @@ fn test_ks_env_session() -> bool:
 	for group in 0..<7:
 		if ks_env_label(group:,i: 8,edit dst: buf.as_mut_slice())!=0: return false
 	return true
+
+@export_abi
+fn test_ks_session_initialization() -> bool:
+	for s in 0..<16:
+		for i in 0..<2:
+			let on=i!=0
+			let r=ks_env_session(state: s,op: 3,testing: false,debug: on,setting: b"1")
+			if (s&2)==0:
+				if r!=8589934592+as_u64(s|6): return false
+			else if (s&4)!=0:
+				if r!=8589934592+as_u64(s): return false
+			else if on and (s&8)==0:
+				if r!=4294967296+as_u64(s|8): return false
+			else if r!=as_u64(s): return false
+	return true

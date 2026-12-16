@@ -34,7 +34,7 @@ def test():
     for key in ('stock','integrated'):
         prepare(key)
         trace.write_text('')
-        log=c.cargo(key,'test','-p','exact-forma','--','--nocapture',env=env if key=='integrated' else None)
+        log=c.cargo(key,'test','-p','exact-forma','--','--nocapture','--test-threads=1',env=env if key=='integrated' else None)
         rows=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; .*? (\d+) filtered out',log)
         assert rows and all(a==b==d=='0' for _,a,b,d in rows),log
         c.stage[key]=sum(int(row[0]) for row in rows)
@@ -46,7 +46,7 @@ def test():
     trace.write_text('')
     log=c.run('cargo','test','--release','--offline','--locked','--manifest-path',
               work/'integrated/Cargo.toml','--target-dir',c.target/'integrated',
-              '-p','exact-forma','--','--nocapture',env=dict(env,KS_SKIP_K='ks_env_new'),rejected=True)
+              '-p','exact-forma','--','--nocapture','--test-threads=1',env=dict(env,KS_SKIP_K='ks_env_new'),rejected=True)
     assert 'ks_env_new' in trace.read_text().splitlines()
     failures=[line.strip() for line in log.splitlines() if line.endswith(' ... FAILED')]
     assert failures and 'test result: FAILED.' in log,log

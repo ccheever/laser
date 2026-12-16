@@ -143,3 +143,98 @@ allocation of Rust-facing buffers, snapshot packing and copying,
 synchronization and crossing the ABI. It does not isolate those costs.
 The Rust control ranged from 39.40 to 97.82 ms. The shared host and a
 small process footprint limit the precision of both comparisons.
+
+## Current build and limits
+
+[observed] Pointing RUST_TREE to a nonexistent directory and using
+a new target directory, `./check.sh build` produced both a native
+archive and a Wasm module. Its joined K source SHA-256 was
+`43ae742d1d6be6cd24b1734afc2debcfe1016b25a47ce2cb2241a7c39d25c90c`,
+identical to the build used by the integration checks. The group
+adds no vendored fork. It uses the parent num and base 007 sources.
+The browser scanner implements the part of cssparser used for
+renaming region identifiers. It reuses the sibling grid escape
+decoder and calc digit scanner. The tests sample CSS syntax and
+do not establish equivalence for all malformed token streams.
+
+[observed] On Linux x86-64, all 133 rounding records agreed with
+the libm 0.2.16 reference. There were zero differing results
+and a maximum finite error of zero ULP. Computed NaNs are compared
+by class. Raw font sizes, inset samples and rectangle payloads are
+compared as words. The 124 new records include 112 font projections
+and 12 resolution cases.
+
+[observed] Two earlier development failures were corrected before
+the final run. The parser required an explicit unit return. The
+first browser example accidentally ran work before the child-process
+probe and changed the old output order. The diagnostics were
+
+```text
+K line 1519: expected a function name and return type
+AssertionError
+    assert data.endswith((g/'vectors.txt').read_text())
+```
+
+[scope] The adapter preserves the public Rust field layout and
+converts between that layout and K-owned words on each call. The
+host allocates and drops the visible vectors and strings. K owns
+the capacity protocol, optional offsets, copy and publication
+rules, link and warning state transitions and error bytes. The
+caller owns the lock and sends diagnostics after releasing it.
+There is no asynchronous work to cancel. A short buffer leaves
+a snapshot uncommitted. A failed rendering may leave a prefix
+in caller scratch which is discarded before retry. The ABI uses
+u32 slice lengths. The overlay cannot provide Rust compile-time
+construction of Rect and Env through the foreign runtime ABI.
+
+## Group verification
+
+[observed] With Rust 1.100.1, compiler 3214567e and base 007,
+[the full run](evidence.json) reproduced all 5,241 fixed records.
+The three arms and Wasm passed 104 tests each. Both production
+targets reported 7,152 approved sites and 3,067 residual checks.
+All 109 named changes failed an actual test. The optimized generated
+run compared 1,000,000 cases using seed ae11fad823763007. Each of
+the 37 runtime binding bypasses changed output or stopped the example.
+The original style suite exercised 17 distinct group bindings.
+Stock and overlay passed all 153 style and 30 SVG tests. SVG had
+zero calls to these bindings in this isolated overlay.
+
+[observed] The first additional dependent run used Cargo's default
+parallel test scheduling. Stock passed 279 tests. The adapter passed
+278 and failed one elapsed-time assertion in Forma's import test.
+
+```text
+test export_dials::a_baseline_whose_references_multiply_is_refused_quickly ... FAILED
+test result: FAILED. 224 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.59s
+thread 'export_dials::a_baseline_whose_references_multiply_is_refused_quickly' (3620907) panicked at forma/tests/it/export_dials.rs:363:5:
+assertion failed: started.elapsed().as_secs() < 5
+```
+
+The reproducible command now schedules both versions and the skipped
+constructor run with one test thread. No cases, assertions or time
+limits changed. The single parallel run cannot distinguish scheduling
+delay from the additional work in the adapter.
+
+## Shared environment handoff
+
+The integration branch now supplies the Env constructor and grid
+publisher. ks_env_new translates the absent arena into an empty tail
+at word 43. The new typed grid path publishes complete rectangles
+to a disjoint range, preserving every raw bit. It keeps inconsistent
+user data detached until Rust asks for validation. The separate
+projection is necessary because the original constructor accepts
+inconsistent dimensions. K now decodes parser replies to KsEnvTerm,
+checks their KsDimension payloads and distinguishes an optional miss
+from a required unknown variable. The session uses KsInsetDiagnostic.
+
+The grid bridge now lends ordered typed components, tracks and the
+three possible expression references including minmax. It never
+calls GridTracks::reads_rem. K walks each run including repeats,
+computes dependency bits using the shared comparison reader and
+projects KsRowValue into the temporary property snapshot. The
+independent adapter example matched 5,241 records and rejected all
+40 observed bypasses. The focused run passed 109 tests on three arms.
+The additional masks cover an out-of-range dimension masquerading
+as a track and high bits lost in a narrow cast. The diagnostic
+and rectangle test development errors are in BLOCKERS.md.

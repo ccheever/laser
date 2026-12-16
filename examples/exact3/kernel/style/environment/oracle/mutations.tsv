@@ -83,9 +83,9 @@ name_edge	pos: 0,s: KS_EN_EDGE_3	pos: 0,s: KS_EN_EDGE_1
 name_table	if i<2: return num_bytes(edit dst:,pos: 0,s: KS_EN_CSS)	if i<1: return num_bytes(edit dst:,pos: 0,s: KS_EN_CSS)
 name_keyboard	pos: 0,s: KS_EN_KEY	pos: 0,s: KS_EN_LOCAL
 session_link	if ks_style_env_linked(state):	if not ks_style_env_linked(state):
-session_init	if (state&2)==0:	if (state&2)!=0:
+session_init	if (policy.strict&1)==0:	if (policy.strict&1)!=0:
 session_strict	return state|6	return state|2
-session_warn	(updated&8)==0	(updated&8)!=0
+session_warn	policy.warned==0	policy.warned!=0
 session_test	if testing: return 8589934592	if not testing: return 8589934592
 session_text	ks_edge_name(i: edge,edit dst: name.as_mut_slice())	ks_edge_name(i: 3,edit dst: name.as_mut_slice())
 browser_decode	ks_grid_decode(s:,start: i+1)	ks_grid_decode(s:,start: i)
@@ -111,3 +111,14 @@ font_presence	(words[42]&(1<<index))==0	(words[42]&(1<<index))!=0
 font_metadata	fields[1]=weight	fields[1]=id
 font_name	dst[i]=family[i]	dst[i]=family[0]
 font_capacity	if dst.len<family.len: return required	if dst.len<=family.len: return required
+snap_reserve	if arena.len<source.len: return 0	if arena.len<=source.len: return 0
+snap_detached	arena[i]=source[i]	arena[i]=source[0]
+snap_slot	return ks_environment_index(env: e,arena:,x:,y:)	return ks_environment_index(env: e,arena:,x: 0,y:)
+measure_term	term.tag=1	term.tag=2
+measure_refusal	if value!=0 or not required:	if value!=0 or required:
+measure_coordinates	term.y=d.y	term.y=d.x
+reader_repeat	if track.tag==8:	if track.tag==9:
+reader_minimum	at: track.minimum	at: track.maximum
+reader_maximum	at: track.maximum	at: track.minimum
+reader_parts	if part.tag>1	if part.tag>=1
+reader_typed	d=r.payload	d=0

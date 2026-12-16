@@ -1,4 +1,5 @@
 from "types.lsrk" import KsEnv, KsRect
+from "environment.lsrk" import ks_environment_new, ks_environment_required, ks_environment_grid, ks_environment_single, ks_environment_index
 
 // The first 43 words hold regions, screen, title bar, two local inset
 // arrays, scale, seven font sizes and a button presence mask. Segment
@@ -11,8 +12,39 @@ fn ks_rect_new(x,y,w,h: u32) -> KsRect:
 
 @export_abi
 fn ks_env_new(top,right,bottom,left: u32) -> KsEnv:
-	let none=KS_ENV_MISSING
-	return KsEnv(topBits: top,rightBits: right,bottomBits: bottom,leftBits: left,cols: 1,rows: 1,segments: KS_ENV_HEAD,viewportWidthBits: 0,viewportHeightBits: 0,cellBorders: 0,borderScale: none,cellSpaces: 0,controlTextStyles: none,buttonFonts: none,screen: none,regions: none,titlebarArea: none,rootFontSizeBits: 0x41800000,rootLocal: none,local: none)
+	var e=ks_environment_new(top:,right:,bottom:,left:)
+	// A packed snapshot has its own empty tail after the header.
+	e.segments=KS_ENV_HEAD
+	return e
+
+fn ks_env_empty_grid(edit e: KsEnv,count: u32) -> bool:
+	if e.cols!=1 or e.rows!=1 or count!=0: return false
+	return ks_environment_single(edit env: e)
+
+fn ks_env_detach(edit e: KsEnv,count: u32) -> u32:
+	if ks_env_empty_grid(edit e:,count:): return 1
+	e.segments=KS_ENV_MISSING
+	return 2
+
+// Status 0 rejects a bad buffer, 1 publishes into a fresh arena,
+// 2 keeps inconsistent input detached for the Rust validity query.
+@export_abi
+fn ks_env_publish(edit e: KsEnv,source: Slice[KsRect],edit arena: Slice[KsRect]) -> u32:
+	if arena.len<source.len: return 0
+	let n=ks_environment_required(cols: e.cols,rows: e.rows,available: source.len)
+	if n==0:
+		for i in 0..<source.len:
+			arena[i]=source[i]
+		return ks_env_detach(edit e:,count: source.len)
+	let cols=e.cols
+	let rows=e.rows
+	if not ks_environment_grid(edit env: e,edit arena:,first: 0,cols:,rows:,source:): return 0
+	return 1
+
+@export_abi
+fn ks_env_grid_slot(e: KsEnv,arena: Slice[KsRect],x,y: u32) -> u32:
+	if e.segments==KS_ENV_MISSING: return ks_env_segment(cols: e.cols,rows: e.rows,count: arena.len,x:,y:)
+	return ks_environment_index(env: e,arena:,x:,y:)
 
 fn ks_env_with_segments(edit e: KsEnv,cols,rows: u32) -> unit:
 	e.cols=cols

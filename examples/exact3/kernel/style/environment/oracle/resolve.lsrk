@@ -80,6 +80,9 @@ fn test_ks_env_measure_bounds() -> bool:
 	d.kind=5
 	d.edge=0
 	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: true,edit dst: wide.as_mut_slice())!=3: return false
+	d.kind=0xfffffffd
+	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: true,edit dst: wide.as_mut_slice())!=3: return false
+	d.kind=5
 	d.tag=7
 	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: false,edit dst: wide.as_mut_slice())!=1: return false
 	if ks_env_measure(e:,words: w.as_slice().take(42),d:,linked: true,wide: false,edit dst: wide.as_mut_slice())!=3: return false
@@ -110,3 +113,26 @@ fn test_ks_env_measure_bounds() -> bool:
 		if i>=8 and reply!=4: return false
 		if dst[0]!=0 or fields[0]!=0: return false
 	return ks_env_copy_font(e:,words: w.as_slice(),slot: 0,id: 0,weight: 0,style: 0,family: b"\xff",edit dst: dst.as_mut_slice(),edit fields: fields.as_mut_slice())==0
+
+@export_abi
+fn test_ks_env_term_projection() -> bool:
+	for i in 0..<6:
+		let absent=ks_env_term(value: i,required: false)
+		if absent.tag!=0xffffffff or absent.region!=i: return false
+		let needed=ks_env_term(value: i,required: true)
+		if i==0 and needed.region!=4: return false
+		if i!=0 and needed.region!=i: return false
+	for i in 0..<7:
+		let a=ks_env_term(value: 0x05000000|(i<<8),required: true)
+		if i<4 and (a.tag!=0 or a.edge!=i): return false
+		if i>=4 and a.tag!=0xffffffff: return false
+		let b=ks_env_term(value: 0x06000300|(i<<16),required: false)
+		if i<5 and (b.tag!=2 or b.region!=i or b.edge!=3): return false
+		if i>=5 and b.tag!=0xffffffff: return false
+		let c=ks_env_term(value: 0x07000f0a|(i<<16),required: false)
+		if i<6 and (c.tag!=1 or c.variable!=i or c.x!=10 or c.y!=15): return false
+		if i>=6 and c.tag!=0xffffffff: return false
+		let d=ks_env_term(value: 0x09000000|(i<<16),required: true)
+		if i<4 and (d.tag!=3 or d.variable!=i): return false
+		if i>=4 and d.tag!=0xffffffff: return false
+	return ks_env_term(value: 0x08000000,required: true).tag==0xffffffff

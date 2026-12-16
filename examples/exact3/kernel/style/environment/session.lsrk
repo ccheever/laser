@@ -1,3 +1,5 @@
+from "records.lsrk" import KsInsetDiagnostic
+
 // The caller holds the session lock until it has installed the low
 // word. The high word requests action after the lock is released.
 // Bits 0..3 mean linked, strict initialized, strict, already warned.
@@ -20,13 +22,16 @@ fn ks_env_session(state,op: u32,testing,debug: bool,setting: Slice[u8]) -> u64:
 	if op==1: return as_u64(ks_style_env_link(state))
 	if op==2: return as_u64(ks_style_env_enable_strict_local_insets(state))
 	if testing: return 8589934592|as_u64(state)
-	var updated=state
-	if (state&2)==0:
-		if ks_env_eq(text: setting,key: b"1"): updated=state|6
-		else: updated=state|2
-	if (updated&4)!=0: return 8589934592|as_u64(updated)
-	if debug and (updated&8)==0: return 4294967296|as_u64(updated|8)
-	return as_u64(updated)
+	var policy=KsInsetDiagnostic(strict: (state>>1)&3,warned: state>>3)
+	if (policy.strict&1)==0:
+		policy.strict=1
+		if ks_env_eq(text: setting,key: b"1"): policy.strict=3
+	var action: u64=0
+	if (policy.strict&2)!=0: action=8589934592
+	else if debug and policy.warned==0:
+		policy.warned=1
+		action=4294967296
+	return action|as_u64((state&1)|(policy.strict<<1)|(policy.warned<<3))
 
 @export_abi
 fn ks_env_diagnostic(edge: u32,warn: bool,edit dst: Slice[u8]) -> u64:

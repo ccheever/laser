@@ -54,3 +54,104 @@ fn test_ks_env_rows() -> bool:
 	rows[129]=520
 	if ks_env_readers(mask: mask.as_slice().take(4),rows: rows.as_slice().take(256),edit dst: dst.as_mut_slice())!=1: return false
 	return dst[0]==274877906944 and dst[1]==1 and dst[2]==1 and dst[3]==0x8000000000000000
+
+@export_abi
+fn test_ks_env_grid_inputs() -> bool:
+	var words: FixedArray[u64,7]=fixed_new()
+	var parts: FixedArray[KsGridTrackComponent,2]=fixed_new()
+	var tracks: FixedArray[KsGridTrack,3]=fixed_new()
+	var grid=KsGridTracks(components: 0,lineNames: 0,css: 0,finite: 1,valid: 1)
+	words[0]=2
+	words[1]=256
+	words[3]=2
+	words[4]=32768
+	parts[0]=KsGridTrackComponent(tag: 0,payload: 0)
+	parts[1]=KsGridTrackComponent(tag: 1,payload: 1)
+	tracks[0]=KsGridTrack(tag: 3,valueBits: 0,comparison: 0,minimum: 0,maximum: 0)
+	tracks[1]=KsGridTrack(tag: 0,valueBits: 0,comparison: 3,minimum: 3,maximum: 3)
+	tracks[2]=KsGridTrack(tag: 8,valueBits: 0,comparison: 0,minimum: 3,maximum: 0xffffffff)
+	for j in 0..<3:
+		if j==1:
+			var rowminimum0xffffffff=tracks[2]
+			rowminimum0xffffffff.minimum=0xffffffff
+			tracks[2]=rowminimum0xffffffff
+			var rowmaximum3=tracks[2]
+			rowmaximum3.maximum=3
+			tracks[2]=rowmaximum3
+		if j==2:
+			var rowmaximum0xffffffff=tracks[2]
+			rowmaximum0xffffffff.maximum=0xffffffff
+			tracks[2]=rowmaximum0xffffffff
+		let flags=ks_env_grid_inputs(grid:,parts: parts.as_slice(),tracks: tracks.as_slice(),pool: words.as_slice())
+		if j<2 and flags!=3: return false
+		if j==2 and flags!=1: return false
+	grid.components=1
+	if ks_env_grid_inputs(grid:,parts: parts.as_slice(),tracks: tracks.as_slice(),pool: words.as_slice())!=0: return false
+	grid.components=2
+	if ks_env_grid_inputs(grid:,parts: parts.as_slice(),tracks: tracks.as_slice(),pool: words.as_slice())!=0: return false
+	grid.components=3
+	if ks_env_grid_inputs(grid:,parts: parts.as_slice(),tracks: tracks.as_slice(),pool: words.as_slice())!=4: return false
+	grid.components=0
+	for i in 0..<5:
+		if i==0:
+			var rowpayload2=parts[1]
+			rowpayload2.payload=2
+			parts[1]=rowpayload2
+		if i==1:
+			var rowpayload4=parts[1]
+			rowpayload4.payload=4
+			parts[1]=rowpayload4
+		if i==2:
+			var rowpayload1=parts[1]
+			rowpayload1.payload=1
+			parts[1]=rowpayload1
+			var rowtag2=parts[1]
+			rowtag2.tag=2
+			parts[1]=rowtag2
+		if i==3:
+			var rowtag1=parts[1]
+			rowtag1.tag=1
+			parts[1]=rowtag1
+			var rowpayload2=parts[0]
+			rowpayload2.payload=2
+			parts[0]=rowpayload2
+		if i==4:
+			var rowpayload0=parts[0]
+			rowpayload0.payload=0
+			parts[0]=rowpayload0
+			var rowtag0=parts[1]
+			rowtag0.tag=0
+			parts[1]=rowtag0
+		if ks_env_grid_inputs(grid:,parts: parts.as_slice(),tracks: tracks.as_slice(),pool: words.as_slice())!=4: return false
+	if ks_env_track_inputs(pool: words.as_slice(),at: 7)!=4: return false
+	words[0]=1
+	if ks_env_track_inputs(pool: words.as_slice(),at: 0)!=4: return false
+	words[0]=6
+	if ks_env_track_inputs(pool: words.as_slice(),at: 0)!=1: return false
+	words[0]=8
+	return ks_env_track_inputs(pool: words.as_slice(),at: 0)==4
+
+@export_abi
+fn test_ks_env_scan() -> bool:
+	var rows: FixedArray[KsRowValue,256]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	rows[37]=KsRowValue(tag: 33,payload: 0,bits: 2)
+	rows[9]=KsRowValue(tag: 28,payload: 9,bits: 3)
+	rows[8]=KsRowValue(tag: 28,payload: 10,bits: 0)
+	mask[0]=137438953984
+	if ks_env_scan(mask: mask.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=1 or dst[0]!=mask[0]: return false
+	mask[0]=256
+	if ks_env_scan(mask: mask.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	var rowpayload9=rows[8]
+	rowpayload9.payload=9
+	rows[8]=rowpayload9
+	var rowbits4=rows[8]
+	rowbits4.bits=4
+	rows[8]=rowbits4
+	if ks_env_scan(mask: mask.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	rows[8]=KsRowValue(tag: 28,payload: 9,bits: 4294967296)
+	if ks_env_scan(mask: mask.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	rows[8]=KsRowValue(tag: 28,payload: 254,bits: 0)
+	if ks_env_scan(mask: mask.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	return ks_env_scan(mask: mask.as_slice().take(3),rows: rows.as_slice(),edit dst: dst.as_mut_slice())==2

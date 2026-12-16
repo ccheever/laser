@@ -29,7 +29,7 @@ def apply(dest):
         method(ty,"of",f"f32::from_bits(k::ks_{func}_of(self as u32,rectangle(rect)).unwrap())")
     method("Rect","is_finite","k::ks_rect_is_finite(rectangle(self)).unwrap()")
     method("Env","segments_consistent","k::ks_env_segments_consistent(self.cols.into(),self.rows.into(),u32::try_from(self.segments.len()).unwrap_or(u32::MAX)).unwrap()")
-    method("Env","segment","self.segments.get(k::ks_env_segment(self.cols.into(),self.rows.into(),u32::try_from(self.segments.len()).unwrap_or(u32::MAX),x.into(),y.into()).unwrap() as usize)")
+    method("Env","segment","let (e,grid)=published_grid(self.cols,self.rows,&self.segments);self.segments.get(k::ks_env_grid_slot(&e,&grid,x.into(),y.into()).unwrap() as usize)")
     c=c.replace('pub const fn new(', 'pub fn new(')
     method('Rect','new','let r=k::ks_rect_new(x.to_bits(),y.to_bits(),width.to_bits(),height.to_bits()).unwrap();rect_from(&[r.xBits,r.yBits,r.widthBits,r.heightBits])')
     for sig,action in {
@@ -40,7 +40,7 @@ def apply(dest):
         'region_inset':'read(self,3+region as u32,edge)',
         'titlebar':'let (h,w)=snapshot(self);let v=k::ks_env_titlebar(&h,&w,var as u32).unwrap();(v>>32==0).then(||f32::from_bits(v as u32))',
         'is_finite':'let (h,w)=snapshot(self);k::ks_env_is_finite(&h,&w).unwrap()',
-        'with_segments':'replace(self,0,cols.into(),rows.into(),&segments.into_iter().flat_map(rect_words).collect::<Vec<_>>())',
+        'with_segments':'segments_from(self,cols,rows,&segments)',
         'with_cell_borders':'replace(self,1,on.into(),0,&[])',
         'with_cell_spaces':'replace(self,2,on.into(),0,&[])',
         'with_screen':'replace(self,3,0,0,&screen.into_iter().flat_map(|(x,y)|[x.to_bits(),y.to_bits()]).collect::<Vec<_>>())',

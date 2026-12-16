@@ -50,7 +50,7 @@ def code():
     from focus import focus
     base=root/'vendor/base/snapshot/007'
     files=[base/'text.lsrk',base/'libm/integral.lsrk']+[root/('vendor/num/'+name+'.lsrk') for name in ('records','decimal','writer','lib','digits','text','utf8')]
-    files.extend(root/(name+'.lsrk') for name in ('types','words','position_try','style_viewport','shared/records','shared/comparison','calc/value','calc/codec','calc/syntax','grid/names','shared/props','shared/linked/dimension'))
+    files.extend(root/(name+'.lsrk') for name in ('types','words','position_try','style_viewport','shared/records','shared/comparison','calc/value','calc/codec','calc/syntax','grid/names','shared/props','shared/environment','shared/linked/value','shared/linked/dimension'))
     import re
     body='\n'.join(re.sub('^from .* import .*$', '', p.read_text(), flags=re.M) for p in files)
     main='\n'.join(re.sub('^from .* import .*$', '', (here.parent/name).read_text(),flags=re.M)
@@ -71,7 +71,7 @@ elif __name__=='__main__':
     if sys.argv[1:]:
         from focus import focus
         unit=(here.parent/(sys.argv[1]+'.lsrk')).read_text()
-        if unit.startswith('from '): unit=unit.split('\n',1)[1]
+        while unit.startswith('from '): unit=unit.split('\n',1)[1]
         cases=tests(sys.argv[1])
         path.write_text(focus(code(),unit,cases)+'\n'+cases)
     else:

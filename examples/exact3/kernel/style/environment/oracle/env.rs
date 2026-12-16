@@ -8,12 +8,26 @@ fn rectangle(r: &Rect) -> k::KsRect {
         heightBits: r.height.to_bits(),
     }
 }
-fn unpack(v: u32) -> Result<Option<Dimension>, EnvRefusal> {
-    let kind = (v >> 16) as usize & 255;
-    let edge = (v >> 8) as usize & 255;
-    let term = match v >> 24 {
-        0 => {
-            return match v {
+fn unpack(v: u32, required: bool) -> Result<Option<Dimension>, EnvRefusal> {
+    let t = k::ks_env_term(v, required).unwrap();
+    let term = match t.tag {
+        0 => Dimension::Env(Edge::ALL[t.edge as usize], 0.),
+        1 => Dimension::Segment(
+            SegmentVar::ALL[t.variable as usize],
+            t.x as u8,
+            t.y as u8,
+            0.,
+        ),
+        2 => Dimension::Region(
+            Region::ALL[t.region as usize],
+            Edge::ALL[t.edge as usize],
+            0.,
+        ),
+        3 => super::calc::lone_env(super::calc::EnvTerm::TitleBar(
+            TitleBarVar::ALL[t.variable as usize],
+        )),
+        _ => {
+            return match t.region {
                 0 => Ok(None),
                 1 => Err(EnvRefusal::IndexCount),
                 2 => Err(EnvRefusal::IndexForm),
@@ -23,11 +37,6 @@ fn unpack(v: u32) -> Result<Option<Dimension>, EnvRefusal> {
                 _ => unreachable!(),
             }
         }
-        5 => Dimension::Env(Edge::ALL[edge], 0.),
-        6 => Dimension::Region(Region::ALL[kind], Edge::ALL[edge], 0.),
-        7 => Dimension::Segment(SegmentVar::ALL[kind], v as u8, edge as u8, 0.),
-        9 => super::calc::lone_env(super::calc::EnvTerm::TitleBar(TitleBarVar::ALL[kind])),
-        _ => unreachable!(),
     };
     Ok(Some(term))
 }
@@ -35,11 +44,15 @@ pub fn reads_local_region(text: &str) -> bool {
     k::ks_style_env_reads_local_region(text.as_bytes()).unwrap()
 }
 pub(super) fn term(text: &str) -> Result<Dimension, EnvRefusal> {
-    parse(text)?.ok_or(EnvRefusal::UnknownVariable)
+    Ok(unpack(
+        k::ks_style_env_parse(text.as_bytes(), linked()).unwrap(),
+        true,
+    )?
+    .unwrap())
 }
 pub(super) fn named(name: &str, indices: &[&str]) -> Result<Dimension, EnvRefusal> {
     let arg = |i: usize| indices.get(i).copied().unwrap_or_default().as_bytes();
-    unpack(
+    Ok(unpack(
         k::ks_env_named(
             name.as_bytes(),
             arg(0),
@@ -48,11 +61,15 @@ pub(super) fn named(name: &str, indices: &[&str]) -> Result<Dimension, EnvRefusa
             linked(),
         )
         .unwrap(),
+        true,
     )?
-    .ok_or(EnvRefusal::UnknownVariable)
+    .unwrap())
 }
 pub fn parse(text: &str) -> Result<Option<Dimension>, EnvRefusal> {
-    unpack(k::ks_style_env_parse(text.as_bytes(), linked()).unwrap())
+    unpack(
+        k::ks_style_env_parse(text.as_bytes(), linked()).unwrap(),
+        false,
+    )
 }
 pub(crate) fn decode(kind: u8, plus: f32, x: u8, y: u8) -> Option<Dimension> {
     let v = k::ks_env_decode(kind.into(), x.into(), y.into(), linked()).unwrap();
@@ -197,24 +214,93 @@ pub fn browser_css(c: super::Comparison, out: &mut String) {
         dst.resize(len, 0);
     }
 }
-fn readers(s: &crate::StyleProps) -> (bool, crate::StyleMask) {
-    let mut rows = [255u32; 256];
-    for id in s.mask.iter() {
-        rows[id as usize] = match s.get(id) {
-            crate::RowValue::Dimension(Dimension::Compare(c)) => {
-                let tree = c
-                    .node()
-                    .map(|n| super::calc::bridge::flattened(n, None))
-                    .unwrap_or_default();
-                9 | (k::ks_env_dependencies(&tree).unwrap() << 8)
-            }
-            crate::RowValue::Dimension(d) => super::cells::projection(&d).tag,
-            crate::RowValue::Tracks(t) => 254 | (u32::from(t.reads_rem()) << 9),
-            _ => 255,
+fn tree(c: &super::Comparison) -> Vec<u64> {
+    c.node()
+        .map(|n| super::calc::bridge::flattened(n, None))
+        .unwrap_or_default()
+}
+fn grid_inputs(t: &super::grid::GridTracks) -> u32 {
+    use super::grid::{
+        GridTrack as T, GridTrackComponent as Part, GridTrackMax as Max, GridTrackMin as Min,
+    };
+    let mut parts = Vec::new();
+    let mut tracks = Vec::new();
+    let mut pool = Vec::new();
+    let mut add = |c: &super::Comparison| {
+        let start = u32::try_from(pool.len()).unwrap();
+        let data = tree(c);
+        pool.push(data.len() as u64);
+        pool.extend(data);
+        start
+    };
+    for part in t.components() {
+        let (tag, items) = match part {
+            Part::Single(v) => (0, std::slice::from_ref(v)),
+            Part::Repeat(r) => (1, r.tracks.as_slice()),
+        };
+        parts.push(k::KsGridTrackComponent {
+            tag,
+            payload: tracks.len().try_into().unwrap(),
+        });
+        for item in items {
+            let mut r = k::KsGridTrack {
+                comparison: u32::MAX,
+                minimum: u32::MAX,
+                maximum: u32::MAX,
+                ..Default::default()
+            };
+            r.tag = match item {
+                T::Fr(_) => 0,
+                T::Points(_) => 1,
+                T::Percent(_) => 2,
+                T::Calc(c) => {
+                    r.comparison = add(c);
+                    3
+                }
+                T::Auto => 4,
+                T::MinContent => 5,
+                T::MaxContent => 6,
+                T::FitContent(_) => 7,
+                T::MinMax(lo, hi) => {
+                    if let Min::Calc(c) = lo {
+                        r.minimum = add(c)
+                    }
+                    if let Max::Calc(c) = hi {
+                        r.maximum = add(c)
+                    }
+                    8
+                }
+            };
+            tracks.push(r);
         }
     }
+    let grid = k::KsGridTracks {
+        components: 0,
+        lineNames: u32::MAX,
+        css: u32::MAX,
+        ..Default::default()
+    };
+    k::ks_env_grid_inputs(&grid, &parts, &tracks, &pool).unwrap()
+}
+fn readers(s: &crate::StyleProps) -> (bool, crate::StyleMask) {
+    let mut rows = [k::KsRowValue::default(); 256];
+    for id in s.mask.iter() {
+        let (tag, payload, bits) = match s.get(id) {
+            crate::RowValue::Dimension(Dimension::Compare(c)) => {
+                (28, 9, k::ks_env_dependencies(&tree(&c)).unwrap())
+            }
+            crate::RowValue::Dimension(d) => (28, super::cells::projection(&d).tag, 0),
+            crate::RowValue::Tracks(t) => (33, 0, grid_inputs(&t)),
+            _ => continue,
+        };
+        rows[id as usize] = k::KsRowValue {
+            tag,
+            payload,
+            bits: bits.into(),
+        };
+    }
     let mut result = crate::StyleMask::EMPTY;
-    let flag = k::ks_env_readers(&s.mask.words, &rows, &mut result.words).unwrap();
+    let flag = k::ks_env_scan(&s.mask.words, &rows, &mut result.words).unwrap();
     assert!(flag <= 1);
     (flag == 1, result)
 }

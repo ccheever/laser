@@ -6,11 +6,35 @@ Keep the original types file and import the new pool and view from
 shared/records.lsrk. See [exports](../EXPORTS.md).
 
 The assignment counts 237 lines for cells.rs and 936 for env.rs
-(wc -l). SEAMS.tsv uses 238 and 937. Recompute the waiting totals
-for these paths and remove completed paths before the next parent
-audit. Only the lead may modify that ledger.
+(wc -l). SEAMS.tsv uses 238 and 937. Remove cells.rs from each waiting
+list and subtract its old 238 lines. Keep env.rs in the lists at
+936 lines, subtracting one from each affected total. Re-sort by
+descending waiting size. I checked the adjusted sizes in memory
+against all group ledgers and shared/consumers.tsv. Only the lead
+may modify SEAMS.tsv.
 
-No new shared types are required. The overlay needs the calc writer's
+The published environment constructor, grid writer, index and
+single reset now run on typed KsRect buffers. The writer deliberately
+rejects incomplete grids. Rust Env::with_segments preserves such
+input for segments_consistent and segment. ks_env_detach keeps the
+raw rows separate, with no live index in the shared arena. Please
+keep the current strict publisher. A future shared carrier for
+unvalidated inputs would need a separate count and a detached
+rectangle span.
+
+KsGridTracks has no comparison accessors. The local scan borrows
+a projection for each call. KsGridTrack.minimum and maximum index
+the comparison words for the two possible calc bounds, or are
+absent. A retained grid API would need to expose both breadth
+comparisons and ordered repeat entries under the grid owner's
+lifetime. No spelling or line-name lookup is needed here.
+
+KsEnvTerm uses tag 0xffffffff for a parser miss or refusal at
+this adapter boundary. Only successful terms enter calc. The
+diagnostic state uses KsInsetDiagnostic.strict bits for initialized
+and strict, and warned for the once flag.
+
+No new shared types are required for these projections. The overlay needs the calc writer's
 flattened projection. The group check uses the parent join for the
 production library. In the parent run keep the environment example,
 grammar fragment and accessors together. The SVG suite passes through

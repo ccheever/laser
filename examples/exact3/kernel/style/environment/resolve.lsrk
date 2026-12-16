@@ -1,4 +1,5 @@
-from "types.lsrk" import KsEnv, KsDimension
+from "types.lsrk" import KsEnv, KsDimension, KsEnvTerm
+from "dimension.lsrk" import ks_dimension_new, ks_dimension_valid
 
 // Output one wide sample or one point word. Status 1 requests Auto,
 // 2 preserves an unrelated input and 3 rejects an invalid projection.
@@ -53,3 +54,42 @@ fn ks_env_copy_font(e: KsEnv,words: Slice[u32],slot,id,weight,style: u32,family:
 	fields[2]=style
 	fields[3]=words[at+index]
 	return required
+
+// A reply tag above the four environment variants carries a refusal
+// ordinal in the region field. A zero code represents the optional miss.
+@export_abi
+fn ks_env_term(value: u32,required: bool) -> KsEnvTerm:
+	var term=KsEnvTerm(tag: 0xffffffff,region: 4,edge: 0,variable: 0,x: 0,y: 0)
+	if value<=5:
+		if value!=0 or not required: term.region=value
+		return term
+	let kind=(value>>16)&255
+	let edge=(value>>8)&255
+	let tag=value>>24
+	if tag==9:
+		if kind>=4: return term
+		term.tag=3
+		term.variable=kind
+		return term
+	var d=ks_dimension_new()
+	d.tag=tag
+	if tag==5 or tag==6:
+		d.edge=edge
+		d.kind=kind
+	else if tag==7:
+		d.kind=kind
+		d.x=value&255
+		d.y=edge
+	else: return term
+	if not ks_dimension_valid(d): return term
+	if d.tag==7:
+		term.tag=1
+		term.variable=d.kind
+		term.x=d.x
+		term.y=d.y
+	else:
+		term.tag=0
+		if d.tag==6: term.tag=2
+		term.region=d.kind
+		term.edge=d.edge
+	return term

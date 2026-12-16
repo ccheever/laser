@@ -196,3 +196,24 @@ fn copy_font(
         size: f32::from_bits(fields[3]),
     })
 }
+
+fn published_grid(cols: u8, rows: u8, rects: &[Rect]) -> (k::KsEnv, Vec<k::KsRect>) {
+    let source: Vec<_> = rects.iter().map(rectangle).collect();
+    let mut arena = vec![k::KsRect::default(); source.len()];
+    let mut e = k::KsEnv {
+        cols: cols.into(),
+        rows: rows.into(),
+        ..Default::default()
+    };
+    let status = k::ks_env_publish(&mut e, &source, &mut arena).unwrap();
+    assert!(matches!(status, 1 | 2));
+    (e, arena)
+}
+fn segments_from(e: &Env, cols: u8, rows: u8, src: &[Rect]) -> Env {
+    let (h, arena) = published_grid(cols, rows, src);
+    let words: Vec<_> = arena
+        .iter()
+        .flat_map(|r| [r.xBits, r.yBits, r.widthBits, r.heightBits])
+        .collect();
+    replace(e, 0, h.cols, h.rows, &words)
+}
