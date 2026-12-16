@@ -111,3 +111,10 @@ The parent provider check now passes. The parent build stops at
 `Stale sweep for actions: ['compiler-pair']` in oracle/shared_sweep.py.
 Please refresh or scope the shared/actions.lsrk sweep receipt for the
 current compiler and checker pair. Pages does not own that receipt.
+
+At 64,000 initial entries the linked retained-map trial now allocates
+131,102 bytes per edit versus 6,671 for stock. Please provide sparse
+physical-leaf extents for gc_bound_reserve, including a reusable extent
+id returned on detach and final release. Reserving width rows for
+every descriptor, spare page and internal branch is costly with a
+512-row binding. Keep physical page identity for retained readers.
