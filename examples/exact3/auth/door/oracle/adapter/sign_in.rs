@@ -209,7 +209,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         }
     }
     pub fn exchanged(&mut self, ticket: &SignInTicket, reply: Exchanged) -> Verdict {
-        if !ad_bindings::ad_sign_reply(ticket.0, reply.ticket.0).unwrap() {
+        if !ad_bindings::ad_sign_reply(&ticket.0, &reply.ticket.0).unwrap() {
             return Verdict::StaleGeneration;
         }
         let Some(nonce) = self.awaiting(ticket, true) else {

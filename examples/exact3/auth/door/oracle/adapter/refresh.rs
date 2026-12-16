@@ -242,7 +242,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
     }
 
     pub fn refreshed(&mut self, ticket: &RefreshTicket, done: Refreshing) -> Verdict {
-        if !ad_bindings::ad_receive(&mut self.refresh.flight, ticket.0, done.ticket.0).unwrap() {
+        if !ad_bindings::ad_receive(&mut self.refresh.flight, &ticket.0, &done.ticket.0).unwrap() {
             return Verdict::StaleGeneration;
         }
         self.drive_landing(Some(done))
