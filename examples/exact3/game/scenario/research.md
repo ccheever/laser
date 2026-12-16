@@ -943,3 +943,14 @@ comparison with an empty registered game exercised duplicate player
 records, two anchors, save/load and 99 variations on screen and anchor
 coordinates. The implementation still needs game registration, mutable
 worlds, actual renderer calls, delivery and open Rust functions.
+
+### Authored line storage
+
+ScStored holds one ScAuthored value and three absolute u64 byte offsets.
+The two typed arrays share a single pool. The K installer checks its
+destination and one-row source before editing. Line projection borrows
+the validated ranges, without keeping a Rust tuple and Vec per line.
+Larger payloads cross in pieces. The directory tests check offsets
+around 2^32, including an exact sentinel length and the final u64
+position, without attempting those allocations. The focused test and
+99 public runner variations passed. The predicate table remains open.

@@ -14,3 +14,4 @@ sweep.lsrk	21	>	>=	Equal tick operands subtract to zero in either order. No unde
 run/observe.lsrk	23	>	>=	When current equals span the difference is zero, which is already the initial start offset.
 sweep.lsrk	156	<	<=	Only the first comparison can differ at left == n with run end beyond n. No right run then exists. Consuming the final left item sets destination == n, so the pass ends at line 144 before this comparison.
 feedback.lsrk	66	<	<=	When the child heights coincide, a + 1 and b + 1 give the same stored height and return value.
+runtime.lsrk	23	>=	>	At first equal to the length the loop has zero iterations and returns the same length.

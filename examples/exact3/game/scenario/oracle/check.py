@@ -139,6 +139,7 @@ def main():
     tests['rows']=''
     tests['space']=''
     tests['runtime']=''
+    tests['directory']=''
     tests['limits']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))

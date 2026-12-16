@@ -63,3 +63,20 @@ pub record ScAnchor:
 	name: u32
 	bytes: u64
 	rect: ScBox
+
+pub record ScStored:
+	line: ScAuthored
+	begin: u64
+	key_end: u64
+	end: u64
+
+pub record ScPinFacts:
+	position: u64
+	tick: u64
+	world: u64
+	emitted: u64
+
+pub record ScDriveItem:
+	op: u32
+	ticks: u64
+	inputs: u64

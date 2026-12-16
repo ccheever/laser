@@ -100,3 +100,4 @@ sc_wants_record
 sc_why
 sc_worker
 sc_workers
+sc_store_line
