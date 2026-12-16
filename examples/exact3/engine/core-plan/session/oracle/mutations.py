@@ -1184,3 +1184,12 @@ EDITS.update({
     "precommit_advance": ("msg[1]+=1\n\telse: return 8\n\tif routed", "msg[1]+=2\n\telse: return 8\n\tif routed"),
     "precommit_refusal": ("msg[0]=5\n\t\t\treturn 5\n\t\tmsg[1]+=1", "msg[0]=5\n\t\t\treturn 4\n\t\tmsg[1]+=1"),
 })
+
+EDITS.update({
+    "guard_view_absent": ("if router==0x100000000:\n\t\t\tmsg[0]=5", "if router==0:\n\t\t\tmsg[0]=5"),
+    "guard_view_parent": ("if reply==1 and (phase==1 or phase==3):", "if reply==1 and phase==3:"),
+    "guard_view_hold": ("if reply==1 and (phase==1 or phase==3):", "if reply==1 and phase==1:"),
+    "guard_view_slot": ("msg[1]=hold\n\t\t\treturn 1", "msg[1]=router\n\t\t\treturn 1"),
+    "guard_view_true": ("else if reply==3: return 5", "else if reply==2: return 5"),
+    "guard_view_source": ("msg[0]+=1\n\t\treturn 2\n\tmsg[0]=5", "msg[0]+=1\n\t\treturn 1\n\tmsg[0]=5"),
+})

@@ -2361,3 +2361,12 @@ of commands surround a removable entry and precede a valid URL.
 The result includes the exact remaining commands, which ones were
 canonicalized, whether the font staged, its returned size and
 every canonicalization attempt through the first failing URL.
+
+## Guard read precedence
+
+The reference extracts the exact candidate and committed reads
+from settlement.rs. It records both the value and the ordered
+lookup sequence. Each slot can be absent, false, true or unit.
+The router and hold index may also alias or either can be absent.
+When a candidate contains false or unit it hides a committed true.
+A missing router suppresses the hold lookup entirely.

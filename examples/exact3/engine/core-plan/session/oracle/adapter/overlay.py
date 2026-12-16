@@ -795,6 +795,9 @@ def install_spend(path):
 
 
 def install_guard(path):
+    replace(path, "                if let Some(router_slot) = self.plan.router {",
+            "                        match guards::evaluate_active_and_tabs::<DATA>(",
+            Path(__file__).with_name("guard_view.rs").read_text())
     replace(path, "                    let is_pre_guard_derive =", "                    if !is_pre_guard_derive", """                    let reads = binding.reads.iter().map(|&r| r as u64).collect::<Vec<_>>();
                     let independent = matches!(binding.target, Destination::Derive(..));
                     let is_pre_guard_derive = port::native::ffi::cp_session_before_guard(

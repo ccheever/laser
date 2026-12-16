@@ -22,6 +22,7 @@ CASES = {
     189: ("receipts", ("receipt_invalid",)),
     190: ("candidate_stage", ("candidate_stage_invalid",)),
     191: ("precommit", ("precommit_invalid",)),
+    192: ("guard_view", ("guard_view_invalid",)),
 }
 
 

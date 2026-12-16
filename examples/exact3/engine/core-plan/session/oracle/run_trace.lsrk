@@ -1032,3 +1032,44 @@ pub fn test_cp_precommit_invalid() -> bool:
 	if cp_session_precommit(selection: 0, font: false, routed: true, count: 1, failed: false, edit msg: c.as_mut_slice())!=2: return false
 	if cp_session_precommit(selection: 0, font: false, routed: true, count: 2, failed: false, edit msg: c.as_mut_slice())!=8: return false
 	return cp_session_precommit(selection: 0, font: false, routed: true, count: 1, failed: false, edit msg: c.as_mut_slice())==3
+
+fn cp_guard_view_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var router=msg[0]
+	var hold=msg[1]
+	if router==2: router=0x100000000
+	if hold==2: hold=0x100000000
+	var view: FixedArray[u64,2]=fixed_new()
+	var reply: u32=0
+	msg[0]=0
+	msg[1]=0
+	for i in 0..<5:
+		let request=cp_session_guard_view(router:, hold:, reply:, edit msg: view.as_mut_slice())
+		if request==3 or request==4 or request==5:
+			msg[2]=as_u64(i)
+			if request==5: msg[1]=1
+			if request==3: msg[0]=0
+			return 0
+		if request!=1 and request!=2: return 8
+		let slot=view[1]
+		msg[3+i]=(as_u64(request)<<32)|slot
+		let tag=args[(request-1)*2+as_u32(slot)]
+		if view[0]<3: msg[0]=tag
+		reply=2
+		if tag==0: reply=1
+		if tag==2: reply=3
+	return 8
+
+pub fn test_cp_guard_view_invalid() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64,2]=fixed_new()
+	if cp_session_guard_view(router: 0x100000001, hold: 0, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_guard_view(router: 0, hold: 0x100000001, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_guard_view(router: 0xffffffff, hold: 0, reply: 2, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_guard_view(router: 0xffffffff, hold: 0, reply: 0, edit msg: m.as_mut_slice())!=1: return false
+	if cp_session_guard_view(router: 0, hold: 0, reply: 2, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_guard_view(router: 0xffffffff, hold: 0, reply: 4, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_guard_view(router: 0xffffffff, hold: 0, reply: 2, edit msg: m.as_mut_slice())!=1: return false
+	if cp_session_guard_view(router: 0xffffffff, hold: 1, reply: 3, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_guard_view(router: 0xffffffff, hold: 0, reply: 3, edit msg: m.as_mut_slice())!=5: return false
+	return cp_session_guard_view(router: 0xffffffff, hold: 0, reply: 3, edit msg: m.as_mut_slice())==8

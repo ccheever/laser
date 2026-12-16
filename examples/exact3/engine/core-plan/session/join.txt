@@ -30,6 +30,7 @@ route_gate.lsrk
 mutation_step.lsrk
 candidate_stage.lsrk
 precommit.lsrk
+guard_view.lsrk
 answers.lsrk
 image.lsrk
 run.lsrk

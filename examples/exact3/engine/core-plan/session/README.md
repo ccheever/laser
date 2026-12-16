@@ -1528,3 +1528,13 @@ Return 2 validates the URL on the command at cursor word one.
 Return 3 completes, 4 propagates a font fault and 5 reports router
 refusal. The routing pass observes the command list after font
 edits. The later guard verdict can still drop an accepted window.
+
+## Route guard reads
+
+cp_session_guard_view uses two cursor words. Pass 2^32 for
+an absent router or hold index. Request 1 reads the candidate
+slot and 2 reads the committed slot named by word one. Supply
+reply 1 for a miss, 2 for a present value other than true or 3
+for Boolean true. Keep the requested router loan until the
+guard provider returns. Result 3 skips guard evaluation, 4
+evaluates without a previous hold and 5 evaluates with a hold.

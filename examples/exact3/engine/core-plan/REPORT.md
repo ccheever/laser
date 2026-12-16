@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,014 production K lines. The index handoff preserves 1,770
+with 5,047 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 9103dc16d5. The
@@ -2356,3 +2356,12 @@ identical declarations in the core projections. The first verification
 then reported LSR0102, unknown K function ce_site_debug at line 3574.
 The updated evaluator uses this extracted formatter. The selection
 now includes it. A fresh verification and replay are running.
+
+## Guard read precedence before the provider refresh
+
+The focused guard suite matched 2,304 additional observations in
+10/10 tests and rejected 6/6 seeded faults. The full session trace
+passed 788/788 on both targets with 39,431 default and 90 AppKit
+observations. The wasm32 compiler approved 9,892/13,710 sites.
+Core-plan metadata compiled with 15 warnings. These results used
+the pre-merge provider projections.

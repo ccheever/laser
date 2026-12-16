@@ -374,6 +374,20 @@ fn original<const SELECT:u32>(state:&State,font:&Option<Box<Font>>,
 }
 """)
     shutil.copy(Path(__file__).with_name("precommit.rs"),work/"precommit.rs")
+    first=settlement.index("                if let Some(router_slot) = self.plan.router")
+    last=settlement.index("                        match guards::evaluate_active_and_tabs",first)
+    (work/"original_guard_view.rs").write_text("""
+impl Session {
+    fn read(&self,candidate:&Candidate,state:&State,hold_slot_idx:Option<usize>)->Option<(Value,bool)>{
+""" + settlement[first:last] + """
+                return Some((router_val,was_holding));
+            }
+        }
+        None
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("guard_view.rs"),work/"guard_view.rs")
     begin = settlement.index("        let reply_outcome =")
     end = settlement.index("        #[cfg", begin)
     consume = settlement.index("            if matches!(result, Ok(_) | Err(CoreVerdict::Refused(_)))")
