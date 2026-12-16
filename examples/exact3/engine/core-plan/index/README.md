@@ -1,4 +1,45 @@
-# Calling CpSizeIndex
+# Size index, sums and logical work
+
+Run `./check.sh` here with the environment described in
+[PORTING.md](../../../PORTING.md), including RUST_TREE. Use
+`./check.sh bench` for raw paired prefix measurements. The parent
+[trace join](../oracle/trace.py) fixes fragment order. The lead owns
+the [624-line adapter](../oracle/adapter/index.rs), 1,305 lines of
+Rust vector collection (index.rs and traces.rs), 679 lines of native
+probes (anchor_probe.rs, observer.rs, sequences.rs) and a 58-line
+benchmark. None count toward the three assigned source rows.
+
+## Rust interface and ownership
+
+Numbers below are operations on CpSizeIndex.send. Each row names
+the Rust items and the corresponding K entry or field. The owner
+retains the arenas across calls. A consumer lends inputs and owns
+its copied results. The host binds the observer to a thread, holds
+Rust string borrows, invokes supplied closures and formats Rust Debug.
+
+| Rust item | K counterpart | State and lifetime |
+|---|---|---|
+| IndexError, Display, Error | CpIndexError, status 1–7, cp_index_format_error | Caller retains status and rejected key |
+| SizeIndex, new, Clone | CpSizeIndex, 0, cp_index_copy_committed, cp_index_copy_armed | One independent tree and journal per copy |
+| arm, disarm, rollback | 1, 2, 3 | First checkpoint survives repeated arm, released on publish or undo |
+| replace_keys, replace_keys_indexed, splice_keys | 4, 42, 9 | Owner publishes the key pool, buckets, rows and new generations together |
+| push_back, push_front, pop_back, pop_front | 5–8 | Owner maintains head and end counts |
+| len, position, height | 10, 11, 12 | Read live membership |
+| key, shared_key, order | 48, read_key, 36 and order | Owner copies UTF-8 out, caller pins snapshot |
+| fingerprint | fingerprint, cp_index_fingerprint | Caller lends word buffer for sorted positions, rows, sums and minima |
+| prefix, total_height, range_measured, row_at | 13–16 | Owner reads tree and charges visits |
+| leading, trailing, item_gap, scroll_extent, set_leading, set_trailing | 47, 14, 23, 24 | Owner retains geometry through checkpoint |
+| max_offset, padded_extent_definitely_fits, resize | 17, 19, 26 | Owner rebuilds on accepted resize |
+| MeasurementToken, measurement_token_at, measurement_token, is_measured_at, is_measured | CpMeasurementToken, 12, 28 | Caller holds epoch and generation, owner checks both |
+| MEASURE_NOISE, noise_at, denoised | cp_index_noise, 18, 49 | Read measured row in live epoch |
+| set_measured_height_at, set_measured_height, invalidate_all, invalidate_row, spread_estimates | 20, 29, 21, 22, 25 | Owner journals row changes and updates ancestors |
+| Anchor, END_SLACK, follows_end, capture_anchor, retarget_anchor, restore_anchor | CpAnchor, cp_size_index_capture_anchor, word 3, 30–32 | Caller holds anchor. K selects resolver calls |
+| Window, offset, visible, overscan, segments, window, window_led | CpWindow, window, 33–34 | Caller copies ranges before next window. For window both leads equal viewport |
+| SumTree, preview_heights, HeightPreview, set_height, total_height | CpIndexNode, CpPreviewPool, CpIndexPreview, 43–46 | Owner grants read loans. Release frees sparse paths |
+| work, count, entries | 52, word 9 | Separate K owner accumulates completed calls across indexes |
+| Entries, get, Index, IndexMut, Deref, DerefMut, From, Clone, Positions | cp_index_read, cp_index_leaf, cp_index_copy_cost, cp_index_lookup and typed arena edits | Owner charges reads, slice lengths and clones at use sites. Mutable projections do not charge |
+
+## Calling CpSizeIndex
 
 The native owner is the final fragment in [the join](../oracle/trace.py).
 For a caller in the same K source use cp_index_message with the state,
