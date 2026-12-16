@@ -1,0 +1,50 @@
+// The Ordinary registration pairs its one-field Args with a normal
+// World resource. Computed and supplied resources have separate makers.
+const GC_CONTENT_ORDINARY: u32=2
+
+// One row per observation, starting immediately after setup. Decode
+// the registered u32 field before setup or admission. A malformed edit
+// must not select a different initial Blob or publish a partial trace.
+@export_abi
+pub fn gc_content_ordinary(setup, changed: Slice[u8], edit blob: Slice[u8], edit trace: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if trace.len==0 or trace.len%4!=0: return 3
+	let first=gc_wire_decode(tag: 2, src: setup)
+	if first.code!=0: return 3
+	let next=gc_wire_decode(tag: 2, src: changed)
+	if next.code!=0: return 3
+	var args: GcArgumentState=gc_args_new(value: first.ty, paused: false, limit: 1)
+	var pending: Arena[GcQueuedArgs]=arena_new(0)
+	var calls: GcGameCalls=gc_calls_new(game: GC_CONTENT_ORDINARY, limit: blob.len)
+	var rows: Arena[u64]=arena_new(0)
+	let result=gc_calls_setup(edit state: calls, edit rows:, args: args.setup)
+	if result!=1: return result
+	if calls.count>blob.len or calls.count>rows.len: return 4
+	if gc_args_insert(edit state: args, edit rows: pending, now: 0, tick: 0, value: next.ty, paused: false)!=0: return 4
+	for i in 0..<trace.len/4:
+		if i!=0:
+			let now=calls.tick
+			let plan=gc_args_preview(state: args, edit rows: pending, now:, folded: false)
+			if not gc_args_admit(edit state: args, edit rows: pending, now:, due: plan.due): return 3
+			let status=gc_calls_tick(edit state: calls, edit rows:, args: args.current)
+			if status!=1: return status
+		var sum: u64=0
+		for j in 0..<calls.count:
+			let value=rows.at(j)
+			blob[j]=as_u8(value)
+			sum+=value
+		trace[4*i]=calls.tick
+		trace[4*i+1]=as_u64(calls.count)
+		trace[4*i+2]=sum
+		trace[4*i+3]=args.current.value
+	return 1
+
+// The typed maker receives its original argument type after the bridge
+// converts this canonical field. Refuse before preparing any resource.
+@export_abi
+pub fn gc_content_setup_word(src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if dst.len!=4: return false
+	let value=gc_wire_decode(tag: 2, src:)
+	if value.code!=0: return false
+	let origin=gc_args_new(value: value.ty, paused: false, limit: 0)
+	return gc_wire_encode(tag: 2, bits: origin.setup.value, edit dst:, at: 0)==4

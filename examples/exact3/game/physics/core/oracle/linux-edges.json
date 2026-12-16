@@ -1,0 +1,28 @@
+{
+  "host": "Ubuntu 6.8.0-117-generic arm64 Linux guest, Rosetta for Linux, no network or persistent disks",
+  "target": "x86_64-unknown-linux-gnu",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source_sha256": "c5e1d965dd0bfe5ffff1349e5191d715ae1e0bea9d60347f37a711270e4e1523",
+  "c_object_sha256": "e3d4c301846e602417bf31ce2f29ba860bb4949e22f218e6bed3e341db38b69b",
+  "edges_sha256": "52822de5b95658f3533b14ae413d686be92b5672f524455a08a12b6a7f448721",
+  "original_sha256": "d7492b24e975f08cf35df7948f7cdf3091a62db5c82ddd640cfc4d91acb4bd27",
+  "fixed_sha256": "cef5d91fe997ff12c820af78d41543aaa77b0c45dd3cc7eff64a44cfb5bc310e",
+  "old_commit": "690ac52e4d",
+  "flags": "rustc -O -Coverflow-checks=yes -Ctarget-feature=+crt-static, Zig cc -target x86_64-linux-musl -O3 -std=c11 -ffp-contract=off, static musl link with libunwind",
+  "output": [
+    "start Linux edge check",
+    "start /original",
+    "  left: 0",
+    " right: 2147483648",
+    "end /original status 101",
+    "start /fixed",
+    "0 0 0 0",
+    "0 2147483648 2147483648 2147483648",
+    "2147483648 0 0 0",
+    "2147483648 2147483648 2147483648 2147483648",
+    "20000 14510 1000000 344306 28561",
+    "end /fixed status 0"
+  ]
+}
