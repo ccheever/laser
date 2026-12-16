@@ -128,7 +128,7 @@ HELPERS = {
 }
 
 
-OWNERS = ("vectors",)
+OWNERS = ("vectors", "transforms")
 MEMBERSHIP = ("ah_live_index", "ah_live_publish")
 
 

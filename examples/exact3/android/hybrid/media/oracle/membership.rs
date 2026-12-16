@@ -44,3 +44,11 @@ fn ah_vectors_membership() {
         crate::vectors::encode_vector_tail(buf, whole, None, snapshot, events, true, false, live);
     });
 }
+
+#[test]
+fn ah_transforms_membership() {
+    check_empty_frames(|whole, snapshot, events, buf, live, expected, stock| {
+        crate::transforms::stock_encode(expected, whole, None, snapshot, events, stock);
+        crate::transforms::encode_transform_tail(buf, whole, None, snapshot, events, live);
+    });
+}
