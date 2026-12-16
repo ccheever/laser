@@ -4,7 +4,7 @@ from pathlib import Path
 def join():
     parts=[]
     for source in sorted(Path("vendor").rglob("*.lsrk"))+sorted(Path(".").glob("*.lsrk")):
-        if source.parts[:2]==('vendor','motion'):continue
+        if source.parts[0]=='vendor' and source.parts[1] in ('motion','plan'):continue
         text=source.read_text().expandtabs(2)
         parts.append(re.sub(r'^from "fields.lsrk" import .*$', '', text, flags=re.M))
     return '\n'.join(parts)+'\n'

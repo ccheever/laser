@@ -1,0 +1,79 @@
+fn plan_schema_k_field(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w: PlanSchemaCursor, v: PlanSchemaSlot, read: bool) -> bool:
+	facets no_gc, fuel
+	let tag=plan_schema_kind(s:, ends:, p: v.codec)
+	let icon=plan_schema_is(s:, p: v.name, text: b"icons") and plan_schema_is(s:, p: v.field, text: b"path")
+	if read:
+		if v.i!=0:
+			if not plan_schema_put(edit dst:, edit w:, text: b", "): return false
+		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$f: "): return false
+		if tag==1:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"as_u8(r[$i])"): return false
+		else if tag==4:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i]"): return false
+		else if icon:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanIconPathId(index: as_u32(r[$i]))"): return false
+		else if tag==5:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanStrId(index: as_u32(r[$i]))"): return false
+		else if tag==6:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Plan$t(wire: as_u8(r[$i]))"): return false
+		else if tag==9:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanRange(start: as_u32(r[$i]), len: as_u32(r[$i]>>32))"): return false
+		else if tag==10:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanCode(offset: as_u32(r[$i]), len: as_u32(r[$i]>>32))"): return false
+		else if tag==11:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanBytes(offset: as_u32(r[$i]), len: as_u32(r[$i]>>32))"): return false
+		else if tag==12:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i]==1"): return false
+		else if tag==13:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"as_i32(as_u32(r[$i]))"): return false
+		else:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"as_u32(r[$i])"): return false
+	else:
+		if tag==12:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09if value.$f: r[$i]=1\x0a"): return false
+		else if tag==6:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.wire)\x0a"): return false
+		else if tag==5:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.index)\x0a"): return false
+		else if tag==9:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.start)|(as_u64(value.$f.len)<<32)\x0a"): return false
+		else if tag==10 or tag==11:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a"): return false
+		else if tag==4:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=value.$f\x0a"): return false
+		else if tag==13:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(as_u32(value.$f))\x0a"): return false
+		else:
+			if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a"): return false
+	return true
+
+fn plan_schema_k_rows(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w: PlanSchemaCursor) -> bool:
+	facets no_gc, fuel
+	let tables=plan_schema_list(s:, ends:, key: b"tables")
+	var p=tables+1
+	var id: u32=0
+	while p<ends[tables]-1:
+		let name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+		let fields=plan_schema_get(s:, ends:, obj: p, key: b"fields")
+		let width=plan_schema_count(s:, ends:, arr: fields)
+		var v=PlanSchemaSlot(name:, field: 0, codec: 0, i: id)
+		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"const PLAN_TABLE_$U: u32=$i\x0aconst PLAN_LAYOUT_$U: Slice[u8]=b\x22"): return false
+		if not plan_schema_layout(s:, ends:, fields:, edit dst:, edit w:): return false
+		if not plan_schema_put(edit dst:, edit w:, text: b"\x22\x0a"): return false
+		v.i=width
+		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"fn plan_$n_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> Plan$PRow:\x0a\x09facets no_gc, fuel\x0a\x09var r: FixedArray[u64,$i]=fixed_new()\x0a\x09let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_$U, id:, edit row: r.as_mut_slice())\x0a\x09return Plan$PRow("): return false
+		for pass in 0..<2:
+			var field=fields+1
+			var j: u32=0
+			while field<ends[fields]-1:
+				let slot=plan_schema_slot(s:, ends:, name:, field:, i: j)
+				if not plan_schema_k_field(s:, ends:, edit dst:, edit w:, v: slot, read: pass==0): return false
+				field=ends[field]+1
+				j+=1
+			if pass==0:
+				if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b")\x0afn plan_schema_$n_pack(value: Plan$PRow) -> FixedArray[u64,$i]:\x0a\x09facets no_gc\x0a\x09var r: FixedArray[u64,$i]=fixed_new()\x0a"): return false
+		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09return r\x0afn plan_$n_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: Plan$PRow, limit: u32) -> bool:\x0a\x09facets no_gc, fuel\x0a\x09let r=plan_schema_$n_pack(value)\x0a\x09return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_$U, row: r.as_slice(), limit:)\x0a"): return false
+		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"fn plan_$n_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: Plan$PRow, limit: u32) -> bool:\x0a\x09facets no_gc, fuel\x0a\x09let r=plan_schema_$n_pack(value)\x0a\x09return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_$U, id:, row: r.as_slice(), limit:)\x0a\x0a"): return false
+		p=ends[p]+1
+		id+=1
+	return true

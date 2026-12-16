@@ -1,0 +1,142 @@
+// The view and its text spans borrow the same immutable input during
+// admission. The job owns separate table, cell and span arenas.
+record PlanCodecView:
+	header: PlanHeader
+	code: PlanBytes
+	bytes: PlanBytes
+
+fn plan_codec_pool(edit r: PlanReader, data: Slice[u8]) -> PlanBytes:
+	facets no_gc
+	let n=plan_reader_count(edit r:, data:)
+	if not plan_sticky_failed(r) and n==0:
+		r.error=plan_error(tag: PLAN_BAD_COUNT, x: 0, y: 0)
+	return plan_reader_bytes(edit r:, data:, n: as_u64(n))
+
+fn plan_codec_directory(edit r: PlanReader, data: Slice[u8], admitted, ext: PlanMask, edit counts: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if counts.len<PLAN_TABLE_COUNT:
+		r.error=plan_error(tag: PLAN_CAPACITY, x: as_u64(PLAN_TABLE_COUNT), y: as_u64(counts.len))
+		return false
+	let n=as_u32(plan_reader_u8(edit r:, data:))
+	if plan_sticky_failed(r): return false
+	if n>128:
+		r.error=plan_error(tag: PLAN_BAD_COUNT, x: as_u64(n), y: 0)
+		return false
+	for i in 0..<PLAN_TABLE_COUNT: counts[i]=0
+	var prev: u32=0
+	var got=PlanMask(low: 0, high: 0)
+	for i in 0..<n:
+		let word=plan_reader_u32(edit r:, data:)
+		if plan_sticky_failed(r): return false
+		let id=word>>24
+		let count=word&PLAN_MAX_TABLE_ROWS
+		if id>=PLAN_TABLE_COUNT:
+			r.error=plan_codec_unadmitted(id)
+			return false
+		if count==0:
+			r.error=plan_error(tag: PLAN_BAD_COUNT, x: 0, y: 0)
+			return false
+		if i!=0 and id<=prev:
+			r.error=plan_codec_bad(table: PLAN_CODEC_DIRECTORY, row: id, field: 0)
+			return false
+		prev=id
+		if not plan_mask_has(mask: admitted, id:):
+			r.error=plan_codec_unadmitted(id)
+			return false
+		if plan_mask_has(mask: plan_schema_optional_mask(), id:):
+			got=plan_mask_add(mask: got, id:)
+		counts[id]=count
+	if not plan_mask_equal(a: got, b: ext):
+		r.error=plan_codec_bad(table: PLAN_NONE, row: 0, field: 7)
+		return false
+	return true
+
+fn plan_codec_scan(edit r: PlanReader, data: Slice[u8], admitted: PlanMask, mode: u32, entry: Slice[u8], edit spans: Arena[PlanText], edit counts: Slice[u32]) -> PlanCodecView:
+	facets no_gc, fuel
+	var ext=PlanMask(low: 0, high: 0)
+	let h=plan_codec_header(edit r:, data:, admitted:, mode:, entry:, edit ext:)
+	let empty=PlanBytes(offset: 0, len: 0)
+	var view=PlanCodecView(header: h, code: empty, bytes: empty)
+	if plan_sticky_failed(r): return view
+	let mask=plan_reader_u8(edit r:, data:)
+	if plan_sticky_failed(r): return view
+	if mask>7:
+		r.error=plan_codec_bad(table: PLAN_NONE, row: 0, field: 9)
+		return view
+	if (mask&1)!=0:
+		var session=PlanSession(last: 0)
+		var pool=plan_strings_new(edit session:)
+		var owned: Arena[u8]=arena_new(0)
+		if not plan_strings_decode(edit pool:, edit spans:, edit owned:, edit r:, data:, lent: true, nonempty: true):
+			if not plan_sticky_failed(r): r.error=plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+			return view
+	if (mask&2)!=0: view.code=plan_codec_pool(edit r:, data:)
+	if (mask&4)!=0: view.bytes=plan_codec_pool(edit r:, data:)
+	if not plan_sticky_failed(r):
+		let _=plan_codec_directory(edit r:, data:, admitted:, ext:, edit counts:)
+	return view
+
+// Paired u32 fields preserve the first failing primitive read. In
+// particular a truncated range reports four bytes needed, never eight.
+fn plan_codec_cell(edit r: PlanReader, data: Slice[u8], tag: u32) -> u64:
+	facets no_gc
+	if tag>=9 and tag<=11:
+		let first=as_u64(plan_reader_u32(edit r:, data:))
+		let second=as_u64(plan_reader_u32(edit r:, data:))
+		return first|(second<<32)
+	return plan_reader_word(edit r:, data:, width: plan_schema_width(tag))
+
+fn plan_codec_rows(edit r: PlanReader, data: Slice[u8], counts: Slice[u32], lent: bool, edit tables: Arena[PlanTable], edit cells: Arena[u64]) -> PlanError:
+	facets no_gc, fuel
+	for id in 0..<PLAN_TABLE_COUNT:
+		let fields=plan_codec_fields(id)
+		let borrow=lent and (id==PLAN_TABLE_NODES or id==PLAN_TABLE_BINDINGS)
+		let first=cells.len
+		let start=r.pos
+		let n=counts[id]
+		var width: u32=0
+		for j in 0..<fields.len:
+			width+=plan_schema_width(as_u32(PLAN_CODEC_LAYOUT[fields.start+j*2]))
+		for row in 0..<n:
+			for field in 0..<fields.len:
+				let at=fields.start+field*2
+				let tag=as_u32(PLAN_CODEC_LAYOUT[at])
+				let value=plan_codec_cell(edit r:, data:, tag:)
+				if plan_sticky_failed(r): return r.error
+				if (tag==6 or tag==12) and value>=as_u64(PLAN_CODEC_LAYOUT[at+1]):
+					var e=plan_error(tag: PLAN_UNKNOWN_ENUM, x: value, y: 0)
+					e.table=id
+					e.field=field
+					return e
+				if not borrow and not cells.push(value):
+					return plan_error(tag: PLAN_CAPACITY, x: 1, y: 0)
+		var source=PlanBytes(offset: 0, len: 0)
+		if borrow: source=PlanBytes(offset: start, len: r.pos-start)
+		let t=PlanTable(first:, rows: n, width: fields.len, lent: borrow, source:, wire_size: width)
+		if not tables.push(t): return plan_error(tag: PLAN_CAPACITY, x: 1, y: 0)
+	if r.pos!=data.len: return plan_error(tag: PLAN_TRAILING_BYTES, x: as_u64(data.len-r.pos), y: 0)
+	return r.error
+
+// Read framing and row encodings into fresh staging. This is not a
+// publication point. Cross references and semantics must still pass.
+fn plan_codec_read(data: Slice[u8], admitted: PlanMask, mode: u32, entry: Slice[u8], lent: bool, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64]) -> PlanError:
+	facets no_gc, fuel
+	if spans.len!=0 or tables.len!=0 or cells.len!=0: return plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+	var r=plan_sticky_new(plan_reader_new())
+	var counts: FixedArray[u32,128]=fixed_new()
+	let candidate=plan_codec_scan(edit r:, data:, admitted:, mode:, entry:, edit spans:, edit counts: counts.as_mut_slice())
+	var error=r.error
+	if error.tag==0:
+		error=plan_codec_rows(edit r:, data:, counts: counts.as_slice(), lent:, edit tables:, edit cells:)
+	if error.tag!=0:
+		spans.clear()
+		tables.clear()
+		cells.clear()
+	else:
+		view=candidate
+	return error
+
+fn plan_codec_view() -> PlanCodecView:
+	facets no_gc
+	let empty=PlanBytes(offset: 0, len: 0)
+	return PlanCodecView(header: plan_codec_empty_header(), code: empty, bytes: empty)

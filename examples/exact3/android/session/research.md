@@ -1,41 +1,151 @@
-# Android session experiment
+# Android session findings
 
-## Chart scrub
+## Scope
 
-The oracle compiles the original chart fixture and records selected target
-indices for the test pointers, midpoint ties, nonfinite pointers, repeated
-coordinates and seeded probes. K partitions by a strict comparison then
-chooses the left neighbor on a tie. A Rust String prevents treating a
-public target slice as a K numeric slice. K can request one probe at a
-time across the ABI without copying the chart.
+The portable join and native arena are experimental. K replaces all of
+the extent calculation in ranges.rs. Most source files mix K with a Rust
+host. A rung on a partial file applies to the behavior in its ledger note.
+The remaining lines in that file do not earn port credit. See the
+[ledger](coverage.csv) and [run record](evidence.json).
 
-The workload is 100,000 queries on 4,096 fixed targets, nine alternating
-pairs, nanoseconds per batch and a checked sum. [Samples](oracle/bench.txt)
-include a combined process peak and the live input allocations. The Rust
-path uses full target rows and K uses packed x words. Neither lookup
-allocates. This isolates search, excludes conversion and does not measure
-the integrated ABI. K was generally slower. Shared-machine noise was high.
-There is no parity claim.
+The experiment starts at the Exact3 pin, builds the original crate for
+the oracle, then installs adapters in scratch. Original tests are compared
+byte for byte before the integrated run. The host integration exercises
+all features and the real SDUI server. It leaves the device exports out.
+Named test threads log their first return from each instrumented binding.
+A trace proves the call occurred. It cannot prove that every assertion
+depends on its result. The chart test must return from the vector decoder,
+draw lowerer, target parser and partition step. A stock substitution
+would leave that trace empty.
 
-## Scene, session and chart
+## Observations and representation
 
-The native adapter ran the unchanged Android and server suites with K
-search, validated vector tape, target sort, table extents, loan recovery,
-ticket checks, inputs and control records. The first sweep exposed missing
-checks for exact control size, invalid table IDs, cubic traversal, gradient
-capacity and unclipped text. Probes exercise each condition. The 48-byte
-header extent comes from the pin's Header::LENT_EXTENT. The ignored JVM
-test still asserts 44. No layout assertion was changed.
+* The header loan is 48 bytes on this arm64 host. The extent table has 23
+  entries. A Rust visitor populates every side table independently, and
+  the harness measures both empty and nonempty arrays. Native addresses
+  remain pinned by the live Revision. The host reads pointers, K computes
+  byte extents, and the borrow expires on settlement. Other native layouts
+  would need the same schema check.
+* Wrong tickets in either half, wrong generation, stale revision and a
+  matching refusal are evaluated on one live loan. The oracle subtracts
+  the per-boot generation origin and cancels the random ticket key after
+  observing Rust. This preserves mismatches without recording entropy.
+  Concurrent worker startup produced live generations 2 and 3 on repeated
+  runs. Failed posting must retain the recovery latch. After refusal a
+  press stays blocked through the replacement whole until acknowledgement.
+* A control record has a sizing pass and a filling pass. Both are K.
+  The Rust facade lends UTF-8 fields and unrun sequences while holding
+  typed notifications. Unavailable buffers must keep the pending drain.
+  The lock and JNI object lifetime do not cross the portable ABI.
+* K decodes targets in source order, ignores malformed rows, orders signed
+  zero using raw bits and breaks ties by point index. Equal keys retain
+  input order. A label stays a span until the host projects the Rust value.
+  A packed x slice serves standalone queries. Integrated queries use one
+  probe per partition step because the caller can mutate the public Vec.
+  Paint, gradient, shape and path cursor probes cover the output tape.
+* The byte arena refuses a second initialization. The owner harness
+  exercises two independent slots, destruction, restart and short copies.
+  A scratch variant with a 1,024-byte quota refuses 1,025 bytes, rolls
+  back, and accepts a full-size retry. Only the native owner executes
+  these lifetime tests. Its portable IR verification does not certify
+  host locks, allocation or generated native optimizations.
 
-Vendored vector runtime and base snapshot 007 own validation, decimal
-conversion and libm arithmetic. The display adapter maps vector tape words
-to the Rust public types, using the original vector lane's Tape projection.
-The public scene keeps its geometry and owned labels in Rust. K owns the
-ordered op descriptors and stable merge buffer contents. The host lends
-the buffers. Vector calculations use base_hypotf. No platform parity
-claim follows from the integer-coordinate chart fixtures.
+## Differential and integration
 
-The delivery transfer module uses two private std digest names. Local K
-aliases call the corresponding prefixed base functions. Its trust and
-crypto dependencies are copied unchanged. Joined sources normalize leading
-tabs and omit the duplicate fields import. No shared type is edited.
+The pinned corpus contains 200 Rust observations. They cover 60 scrub
+queries, 47 extents, 19 input results, nine each for measurement and
+viewport, eight target tables, seven touch slops, six each for signed
+arguments, borrow decisions and digests, five settlements, four each for
+release JSON, notifications and haptic codes, and three each for handle
+kinds and vector records. The three laser test arms and the Wasm runner
+also execute 17 private-state and boundary probes. The Wasm executable
+uses a 1 MiB stack for the oversized wire fixture. The native JVM bridge
+and the entire Rust crate were never run in Wasm.
+
+The native generator compares one million examples each for target rows
+and labels, vector wire admission and error selection, digest bytes and
+input actions. The vector generator mutates one chart and truncates some
+records. A matching admission does not compare all decoded geometry.
+The input generator treats a full queue as a well-formed Back action and
+compares press payloads separately. Repetitions are included in the counts.
+There is no claim of exhaustive grammar, concurrency or device coverage.
+
+The float harness compares one million finite inputs or pairs per function
+against Rust libm and the platform implementation. K uses the shared
+integral and roots modules. All libm bits matched. The Mac platform ceil
+had no differences. Platform hypot differed in 12,848 pairs by at most
+one unit in the last place. The signed zero, subnormal, nonfinite and
+overflow cases in the fixed corpus are a separate check.
+
+The unmodified host suites exercise real workers, opaque carriers, files,
+signed-update fixtures and K calls together. The full worker, Motion,
+delivery host and codec scripts are upstream projections. Android limits
+their installation to the scratch copy. The VM invocation case is ignored
+by the original suite. A host build of the Hello example has no Android
+exports. The VM test expects 44 bytes at line 175, which differs from the
+48-byte native extent. That discrepancy is unresolved.
+
+## Shared code and remaining work
+
+The build byte-compares vendor files with their providers. The Android
+join uses Base snapshot 007, vector record types and decoder, delivery
+transfer and trust helpers, delivery wire and host decisions, and engine
+worker with its API dependencies. Two local SHA-256 name adapters forward
+to the shared compression and initialization functions. There is no local
+hash implementation. The Motion join uses its own immutable dependencies
+and sibling declarations. Format-7 uses the Plan lane's source selector,
+schema constants and typed projection. The joins remain separate so their
+frozen types and schema helpers do not collide.
+
+Remaining host work includes the decoded Plan and roots as Rust objects,
+core engine product creation, Snapshot.apply and item access, the live
+revision and notification payloads, typed command delivery, store and
+trust operations, Ibex evaluation, and JNI pointers, exceptions and
+resource cleanup. Gesture and chart objects are still allocated as Rust
+collections. Those paths require either the rest of a dependency or
+a host resource that the K boundary cannot retain today. The VM and
+catalogue paths also need platform execution. The native ABI uses a
+signed 32-bit slice limit. The port has no evidence for inputs larger
+than that limit. The generated arena is mobile under one adapter-specific
+Send assertion for a mutex-protected, byte-only owner.
+
+## Failure log and authoring friction
+
+* The first overlapping Cargo run ended with `error[E0463]: can't find
+  crate for exact_core_engine`, the same for exact_vector, and
+  `error: doctest failed`. The serial stock rerun passed including
+  rustdoc. The scratch harvest example initially imported the installed
+  range implementation and failed to resolve crate::ffi. It now leaves
+  the overlay before the integrated test build.
+* `ValueError: Rust vectors changed` came from recording absolute generation
+  numbers. The relative comparison above made repeated harvests stable.
+  `error[E0463]: can't find crate for laser_motion which exact_motion
+  depends on` came from passing the generated rlib only to Motion. The
+  workspace wrapper now supplies dependency lookup paths to all consumers.
+* A first sample left two faults each in control sizing, the unknown
+  array guard and the draw cursor. Additional tests cover a zero-capacity
+  output, out-of-range identifiers, a short gradient tape and a cubic
+  followed by another record. Another sample accepted an exact-fit
+  diagnostic guard changed from >= to >. The replacement probe checks
+  both exact size and one byte short. A redundant inactive status bit
+  was equivalent, as recorded in [the survivor log](mutation-survivors.tsv).
+  The writer now uses one status flag. The final sampling rule is six
+  seed-1 faults per local implementation file, including the native owner.
+  A mutant that prevents arena cleanup from terminating is refused by the
+  harness deadline. Samples do not establish exhaustive mutation coverage.
+* A wide literal inside as_i64 was inferred as u32 and rejected with
+  LSR0105. Typed u64 bindings fixed the tickets and signed minimum.
+  LSR0002 rejected a variable named out. I used buf. Mixed indentation
+  across published sources required tab expansion for the main join.
+  The lane's BLOCKERS.md includes minimal host-language reproducers.
+
+## Timing and memory
+
+[Raw samples](oracle/bench.txt) compare 100,000 chart queries over 4,096
+ordered targets, alternating call order for nine pairs. Every checksum
+was 204730416. Median time was 1,539,083 ns for Rust and 3,826,959 ns
+for K. Packed coordinates occupy 16,384 bytes versus 163,840 for the
+full Rust rows including empty labels. These representations serve the
+same query but store different information. Peak RSS was 2,128 KiB for
+the combined process. There is no per-language RSS attribution. The
+benchmark excludes decoding and the integrated per-probe boundary.

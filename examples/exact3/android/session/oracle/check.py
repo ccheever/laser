@@ -5,7 +5,7 @@ from replay import tests
 from prepare import prepare,generated
 from owner import owner
 from mutations import sweep
-import motion,delivery_host
+import motion,delivery_host,plan
 from adapter.install import install
 env=os.environ
 work=Path(env['TMPDIR'])
@@ -20,6 +20,8 @@ def run(*args,cwd=None):
     cmd=list(map(str,args))
     name=' '.join(cmd).replace(laser,'$LASER').replace(str(work),'$BUILD').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     if Path.cwd().name=='motion':name='(cd vendor/motion && '+name+')'
+    if cwd==work/'plan':
+        name='(cd $BUILD/plan && '+name.replace(str(Path.cwd()),'$CRATE')+')'
     if cwd==tree:name='(cd $BUILD/workspace && '+name+')'
     commands.append(name)
     print(name[:190],flush=True)
@@ -36,6 +38,7 @@ def setup():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     motion.restore(tree,rust)
     delivery_host.restore(tree,rust)
+    plan.restore(tree,rust)
     prepare(crate,rust)
     data=run('cargo','run','--offline','--locked','-p','exact-android-session','--all-features','--example','harvest',cwd=tree)
     if mode=='harvest': vectors.write_text(data)
@@ -62,6 +65,7 @@ def suite(package):
             case+'\t'+','.join(sorted(hits[case]))+'\n' for case in sorted(cases) if hits[case]))
     if flags:
         required={'retain','copy','and_input','and_range','and_step','and_targets','and_draw','and_gate','and_start','and_slop','and_digest','and_control','and_handle','and_sample','ew_step','and_seed','and_events','and_wake','and_shutdown','and_run','and_worker','del_session','del_slot','del_release_json'}
+        assert 'plan_adapter_decode' in hits['malformed_plan_creation_is_refused']
         assert required<=entries,required-entries
         assert all(hits[c] for c in cases),[c for c in cases if not hits[c]]
     else:
@@ -100,7 +104,9 @@ def check():
     run(laser,'build',program,'--target=wasm32','--release','--lean','--wasm-ld-arg=-zstack-size=1048576','-o',wasm)
     n=int(run('node','oracle/wasm.js',wasm))
     assert n==report['passed']
-    if mode=='k':return motion.build(run,work,None)
+    if mode=='k':
+        plan.build(run,work,None)
+        return motion.build(run,work,None)
     pin=run(laser,'--version').strip()
     assert env['K_PIN'] in pin
     result=dict(exact3=env['EXACT3_PIN'],compiler=pin,rustc=run('rustc','--version').strip(),
@@ -116,6 +122,7 @@ def check():
         result['motion']=motion.build(run,work,tree)
         install(crate,work)
         delivery_host.install(run,work,tree,rust)
+        result['plan_codec_files']=plan.build(run,work,tree)
         for root in ['android/session/tests','sdui/server/tests','android/session/src/session/tests.rs','android/session/src/jni/tests.rs']:
             files=[rust/root] if root.endswith('.rs') else (rust/root).rglob('*.rs')
             for f in files: assert f.read_bytes()==(tree/f.relative_to(rust)).read_bytes()

@@ -45,3 +45,69 @@ release. A refusal returns a status. On trap discard unpublished work.
 Set RUST_TREE to the pinned Exact3 tree. Supply LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and the pinned Rust toolchain.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
+
+## What runs today
+
+The interface above describes the intended whole boundary. The actual port
+is partial. The file ledger records the highest rung for the behavior named
+in each row. No whole-crate replacement or independent audit is claimed.
+
+* The native AndroidPlan owner keeps verified bytes in an arena. A failed
+  retain rolls back before retry. A second retain cannot replace the first.
+  Rust owns the Arc, the PathBuf roots and the typed Plan projection. The
+  separately built Format-7 codec provides K decoding, validation and encoding.
+* Session state has two key words and a recovery latch. A second byte loan
+  closes the wake gate under a host lock. K admits viewports, checks tickets,
+  requests acknowledgements or refusals, accepts the worker completion and
+  decides whether presses may resume. Failed posts preserve the live loan.
+  The worker port owns its mailbox protocol. The host keeps the engine,
+  Snapshot, live Revision and thread resources. Control records are sized
+  and emitted in K. The host supplies notification variants and borrows
+  their text. Ranges use the pinned native schema and a host pointer.
+* K validates runtime vector records, lowers paint and drawing instructions,
+  parses finite coordinates and labels, and runs a stable merge sort. A
+  six-word target stores coordinate bits, series and point indices, and
+  label offset and length. Rust projects owned records and strings. The
+  public Vec can change after decode, so the integrated scrubber lends
+  probes from the live vector. The packed-coordinate API is also usable
+  directly. Both execute the same K partition and nearest-neighbor rules.
+* K selects motion seeds and orders the pending commit and haptic queues.
+  The Motion port supplies the actual engine and recognizers. The adapter
+  retains typed payloads, supplies storage, translates enums and calls the
+  runtime. K also chooses delivery startup, batch and shutdown steps, checks
+  digests, and handles lifecycle and crash-slot actions through the delivery
+  port. Rust owns channel endpoints, typed command dispatch, clocks, store
+  and file operations. Ibex execution and Java resources remain external.
+* The VM bridge calls K for signed arguments, axes, phases, commit lengths,
+  buffer bounds and drain retries. Only part of that bridge runs on a host.
+  The catalogue and Hello export fixture require Android. No Android build
+  or Java execution is claimed.
+
+## Running and reading the evidence
+
+Use the pinned environment above with K_PIN, kmutate, Python 3, Node and
+the pinned rustc toolchain on PATH. Put CARGO_TARGET_DIR outside both
+trees. The check uses its android-session-check subdirectory for a scratch
+workspace and build artifacts. It never installs adapters in RUST_TREE.
+Run one check at a time per build directory.
+
+| Command | Work |
+|---|---|
+| `./check.sh` | Audit vendored sources, verify and build, harvest and compare stock vectors, run portable and owner checks, native generated comparisons, both integrated suites and mutation samples. On success write evidence.json. |
+| `./check.sh k` | Build from committed K without RUST_TREE, replay the corpus, run Wasm and test the native owner with rustc. |
+| `./check.sh bench` | Compare optimized chart searches and print nine pairs, input sizes and combined peak RSS. |
+| `./check.sh harvest` | Explicitly refresh committed oracle vectors from the pinned Rust workspace and replay them. |
+
+The [Android trace](oracle/exact-android-session.tsv) and
+[SDUI trace](oracle/exact-sdui-server.tsv) list successful calls on named
+test threads. Worker calls also appear in the aggregate entry sets in
+[evidence.json](evidence.json). Test threads receive no credit for work on
+unidentified background threads. The check requires a trace for every
+executed Android test and the chart path in the real SDUI dependent.
+
+The local adapter is 651 lines. The remaining local oracle and runner are
+1,218 lines plus 17 shell lines. These counts include probes and benchmarks,
+exclude vectors, logs and generated bindings, and count no scaffolding as K
+implementation. Vendored oracle and adapter sources add 650 worker lines,
+258 delivery lines, 9,111 Motion lines and 1,395 Plan lines. The local K
+implementation is 653 lines across twelve files.
