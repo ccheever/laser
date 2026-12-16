@@ -18,6 +18,8 @@ def draw(s):
         self.words=[d.words0,d.words1];''')
 
 def plan(s):
+    s=s.replace('for (producer, slot) in self.slots.iter().enumerate() {','''for slot in &self.slots {
+                let producer = slot.registered.header.owner as usize;''')
     # Scalar flags stand in for borrowed PassTarget equality. The caller's
     # closure may substitute the post attachment for the declared source.
     s=splice(s,'    let pass = &passes[n];','fn check_depth','''    let mut local=[0u8;32];
@@ -59,6 +61,7 @@ def adapter(name):
     return (Path(__file__).parent/'adapter'/(name+'.rs')).read_text().replace('k::Rc','crate::rc_native::Rc')
 
 def present(s):
+    s=splice(s,'                let mut pipelines = Vec::new();','                for texture in self.gpu.reads(i)',adapter('inputs'))
     s=splice(s,'    #[inline(never)]\n    pub fn push', '    /// Writes the runs', adapter('writer')+'\n')
     s=s.replace('let offset = (base + start) as u64 * stride;', 'let offset = k::rc_frame_upload(base,start,stride).unwrap();')
     s=splice(s,'        let same = self.lifetime','        let facts = Facts',adapter('seat'))

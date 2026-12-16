@@ -1,0 +1,59 @@
+from "types.lsrk" import RcCheckedBatch, RcPlan, RcPipeline
+from "passes.lsrk" import rc_plan_new, rc_plan_push
+
+// One batch owns one span vector and one optional clip vector. Offsets
+// in the value are relative to those two loans. Only the plan's published
+// prefix can be read after a failed push.
+@export_abi
+pub fn rc_frame_batch(edit plan:RcPlan, edit rows:Slice[RcCheckedBatch], producer,first:u32, value:RcCheckedBatch, spans,clips:u32) -> bool:
+	var next=plan
+	if plan.count==0: next=rc_plan_new(producer:,batches:first)
+	if next.producer!=producer or next.batches!=first: return false
+	if not rc_plan_push(edit plan:next,edit rows:,value:,spans:,clips:): return false
+	plan=next
+	return true
+
+// Prepare pipelines in batch order. Sampled pipeline ids are sorted
+// separately for input creation. All ids, including 0xffffffff, are data.
+fn rc_frame_sink(edit ids:Slice[u32], start,n:u32) -> unit:
+	requires n<=ids.len
+	var at=start
+	for level in 0..<32:
+		if at>=n/2: break
+		var child=at*2+1
+		if child+1<n and ids[child]<ids[child+1]: child+=1
+		let top=ids[at]
+		if top>=ids[child]: break
+		ids[at]=ids[child]
+		ids[child]=top
+		at=child
+
+@export_abi
+pub fn rc_frame_inputs(edit ids:Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=ids.len
+	for i in 0..<n/2:
+		rc_frame_sink(edit ids:,start:n/2-1-i,n:)
+	for step in 0..<n:
+		let last=n-1-step
+		let top=ids[0]
+		ids[0]=ids[last]
+		ids[last]=top
+		rc_frame_sink(edit ids:,start:0,n:last)
+	var count:u32=0
+	for i in 0..<n:
+		let value=ids[i]
+		if count==0 or ids[count-1]!=value:
+			ids[count]=value
+			count+=1
+	return count
+
+// The producer lends the registered pipeline's actual sample count.
+@export_abi
+pub fn rc_frame_prepare(p:RcPipeline, fixed,variant,spans:bool) -> u32:
+	var request=0
+	if spans:
+		request=1
+		if variant: request=2
+	if not fixed and p.sample_count!=0: request+=4
+	return request

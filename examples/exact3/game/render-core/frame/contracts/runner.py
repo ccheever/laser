@@ -45,13 +45,16 @@ def audit(name, refresh=False, record=False):
         cache.write_text(json.dumps(dict(**identity,results=sha(tsv)),indent=2)+'\n')
     assert json.loads(cache.read_text())==dict(**identity,results=sha(tsv)),name
     rows=list(csv.DictReader(tsv.open(),delimiter='\t'))
-    assert rows and len(rows)<=40 and all(r['result']=='refused' and r['file']==name+'.lsrk' for r in rows)
+    assert rows and len(rows)<=40 and all(r['file']==name+'.lsrk' and r['result'] in ('refused','SURVIVED') for r in rows)
+    survivors=[(r['line'],r['was'],r['became']) for r in rows if r['result']=='SURVIVED']
+    notes=list(csv.DictReader((here/'mutation-survivors.tsv').open(),delimiter='\t'))
+    assert survivors==[(r['line'],r['was'],r['became']) for r in notes if r['file']==name+'.lsrk' and r['reason']]
     def run(*cmd):
         return subprocess.check_output(cmd,cwd=work,text=True)
     tests=validate(run(laser,'test',entry,*OPTIONS),entry)
     build=run(laser,'build',entry,'--release','--lean','--target=wasm32','-o','tests.wasm')
     assert int(run('node','wasm.js'))==tests
-    result=dict(tests=tests,wasm=tests,arms=3,refused=len(rows),cache=sha(cache),lean=build.splitlines()[0])
+    result=dict(tests=tests,wasm=tests,arms=3,refused=len(rows)-len(survivors),survivors=len(survivors),cache=sha(cache),lean=build.splitlines()[0])
     print(name,result,flush=True)
     return result
 

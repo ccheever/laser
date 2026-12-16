@@ -561,21 +561,32 @@
         "all_reads"
       ],
       "consumers": {
+        "planning": {
+          "tests": 3,
+          "wasm": 3,
+          "arms": 3,
+          "refused": 39,
+          "survivors": 1,
+          "cache": "c88f135d92e15638f1edd623e2be4764b51b2cd919d5120efe1f0f338a50f8ff",
+          "lean": "built planning_test (wasm32 freestanding, -O3, 6660 bytes, 1712.09 ms, elided=36, emitted=28, LEAN 40/69)"
+        },
         "reporting": {
           "tests": 1,
           "wasm": 1,
           "arms": 3,
           "refused": 36,
+          "survivors": 0,
           "cache": "a686691872da296126e26f69bfbbd60581f8006723b6f1d90ed1b2adea351faf",
-          "lean": "built reporting_test (wasm32 freestanding, -O3, 3472 bytes, 1285.68 ms, elided=8, emitted=8, LEAN 12/20)"
+          "lean": "built reporting_test (wasm32 freestanding, -O3, 3472 bytes, 1199.87 ms, elided=8, emitted=8, LEAN 12/20)"
         },
         "state": {
           "tests": 5,
           "wasm": 5,
           "arms": 3,
           "refused": 40,
+          "survivors": 0,
           "cache": "22ed1d3788c7308e30dae2ee0da7510af6f9915725654b3c46dbf4d57c9ae640",
-          "lean": "built state_test (wasm32 freestanding, -O3, 11027 bytes, 1046.01 ms, elided=20, emitted=16, LEAN 24/41)"
+          "lean": "built state_test (wasm32 freestanding, -O3, 11027 bytes, 2554.93 ms, elided=20, emitted=16, LEAN 24/41)"
         }
       },
       "sweep": {
@@ -594,9 +605,12 @@
       "passed": 48,
       "controls": {
         "rounds": 1000000,
-        "skipped": 10,
-        "replaced": 10,
+        "skipped": 13,
+        "replaced": 13,
         "entries": [
+          "rc_frame_batch",
+          "rc_frame_inputs",
+          "rc_frame_prepare",
           "rc_frame_report_open",
           "rc_frame_reserve",
           "rc_frame_take",
@@ -612,6 +626,8 @@
       "consumers_seen": [
         "rc_frame_actions",
         "rc_frame_forget",
+        "rc_frame_inputs",
+        "rc_frame_prepare",
         "rc_frame_publish",
         "rc_frame_report_open",
         "rc_frame_reserve",

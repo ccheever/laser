@@ -42,5 +42,5 @@ def install(src):
     change('gpu/emit','self.w.commands.push(', 'self.w.push(')
     change('gpu','let mut bytes = w.arena(&image.rgba);\n        w.written += image.rgba.len() as u64;',
            'let mut bytes = w.extend_frame(&image.rgba, 3);')
-    change('layers','        let start=w.bytes.len();', '        w.reserve_frame(3, length);\n        let start=w.bytes.len();')
+    change('layers','        let start=w.bytes.len();', '        let start=w.reserve_frame(3, length);')
     change('layers','(room, w.written) = (remaining, w.written + length as u64);','room = remaining;')

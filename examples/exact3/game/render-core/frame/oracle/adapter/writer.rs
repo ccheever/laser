@@ -4,16 +4,20 @@
         self.commands.push(command);
     }
 
-    pub(crate) fn reserve_frame(&mut self, kind: u32, size: u32) {
+    pub(crate) fn reserve_frame(&mut self, kind: u32, size: u32) -> usize {
+        let prior = self.prefix.length;
         let start = crate::frame_contract::rc_frame_reserve(&mut self.prefix, kind, size).unwrap();
-        assert!(start <= u32::MAX as u64, "frame reservation refused");
+        let local = u32::try_from(start).expect("frame reservation refused");
+        let base = if local == 0 { self.bytes.len() } else { self.bytes.len() - prior as usize };
+        let at = base + local as usize;
+        assert_eq!(at, self.bytes.len(), "frame prefix diverged");
+        at
     }
 
     pub(crate) fn extend_frame(&mut self, data: &[u8], kind: u32) -> ByteRange {
         let offset = u32::try_from(self.bytes.len()).expect("a frame's bytes fit 4 GiB");
         for (i, chunk) in data.chunks(u32::MAX as usize).enumerate() {
-            self.reserve_frame(if i != 0 && kind == 2 {3} else {kind}, chunk.len() as u32);
-            let at = self.bytes.len();
+            let at = self.reserve_frame(if i != 0 && kind == 2 {3} else {kind}, chunk.len() as u32);
             self.bytes.resize(at + chunk.len(), 0);
             assert!(k::rc_frame_copy(chunk, &mut self.bytes[at..]).unwrap());
         }

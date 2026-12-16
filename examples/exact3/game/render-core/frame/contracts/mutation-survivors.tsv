@@ -1,0 +1,2 @@
+file	line	was	became	reason
+planning.lsrk	24	<	<=	Choosing the right child on equal u32 ids gives the same sorted sequence. The other edit to this line, allowing an out-of-range child, was refused.

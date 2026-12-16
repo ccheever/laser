@@ -61,7 +61,20 @@ fn main() {
                    (i as u64,phase,seed,!seed,u32::from(multi)));
         assert!(k::rc_frame_forget(&mut tickets,ticket,seed).unwrap());
         let batch=k::RcCheckedBatch{count:seed%6,span_count:(seed>>8)%2,..Default::default()};
-        let plan=k::RcPlan{count:1,batches:1,producer:0};
+        let mut plan=k::RcPlan::default();
+        let mut rows=[k::RcCheckedBatch::default();2];
+        assert!(k::rc_frame_batch(&mut plan,&mut rows,0,1,&batch,batch.span_count,0).unwrap());
+        assert_eq!((plan.batches,plan.count,rows[1]),(1,1,batch));
+        let p=k::RcPipeline{sample_count:seed%4,..Default::default()};
+        let action=k::rc_frame_prepare(&p,lit,multi,blended).unwrap();
+        assert_eq!(action, u32::from(blended)*(1+u32::from(multi))+4*u32::from(!lit && seed%4!=0));
+        let mut ids=[seed,seed%4,0,u32::MAX,seed>>16,0,seed^15,seed,0];
+        let len=(seed%10) as usize;
+        let mut expected=ids[..len].to_vec();
+        expected.sort_unstable();
+        expected.dedup();
+        let n=k::rc_frame_inputs(&mut ids[..len]).unwrap();
+        assert_eq!(&ids[..n as usize],expected,"seed {seed} len {len}");
         assert_eq!(k::rc_frame_plan_draws(plan,&[Default::default(),batch]).unwrap(),
                    batch.count>=3 && batch.span_count!=0);
     }

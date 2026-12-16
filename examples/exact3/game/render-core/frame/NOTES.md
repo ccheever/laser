@@ -44,3 +44,17 @@ indices for outputs without an append API for Seen, particles,
 rejections, capacities or effects. Please publish the typed output
 tables and their allocation and rollback protocol. The slot table
 does not enumerate the actual seat resources for target retirement.
+
+### frame/plan.rs
+
+Import RcPlan, RcCheckedBatch and RcPipeline. Use rc_plan_new,
+rc_plan_push and rc_plan_draws on the active batch subrange. The
+committed registration header supplies the producer index. K also
+selects variant, lazy and sampled work and orders the sampled ids
+for frame.rs. The producer owns registration. RcPipelineBook has
+no operation to look up the committed pipeline by renderer, slot and
+id along with its immutable names, sample kinds and step pipelines.
+Please expose that loan and the actual post-culling batch, span and
+clip arrays. At present Rust collects and may rewrite those arrays
+during callbacks. K consumes the current lengths and batch descriptors
+at the draw query. Span and clip offsets start at zero per vector.
