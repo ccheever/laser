@@ -1,0 +1,14 @@
+// Fixed-capacity schema values expose only the initialized pair prefix.
+// Keep the empty flag separate from the refusal sentinel.
+@export_abi
+pub fn ks_pt_font_view(axes: bool,count: u32) -> u64:
+	var capacity=SC_FEATURE_MAX
+	if axes: capacity=SC_AXIS_MAX
+	if count>capacity: return ~as_u64(0)
+	if count==0: return 0x100000000
+	return as_u64(count)
+
+@export_abi
+pub fn ks_pt_font_error(code: u32,edit dst: Slice[u8]) -> u32:
+	if code<17 or code>21: return SC_NONE
+	return sc_font_error(code:,edit dst:)
