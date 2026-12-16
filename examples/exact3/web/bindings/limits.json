@@ -3,7 +3,7 @@
     "version": 2,
     "source": "limits.lsrk",
     "status": "complete",
-    "selected": 23,
+    "selected": 25,
     "entry_errors": 0
   },
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -13,12 +13,12 @@
     "$LASER build $TMPDIR/limits/limits.lsrk --release --lean --target=wasm32 -o $TMPDIR/limits/limits.wasm",
     "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/limits/limits.wasm"
   ],
-  "sha256": "8254af3c2c1c23562ab2fa7dddde73268d1fe2d1e9a0656bffe489fb40ebd1f3",
+  "sha256": "b023b750d43e892fb63ebba209a8204e43c7965667d98bfef2967d54891ef845",
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "passed": 23,
-  "wasm_calls": 6366
+  "passed": 25,
+  "wasm_calls": 6597
 }

@@ -8,14 +8,14 @@
   ],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "provider": "../expressions/frames.lsrk",
-  "sha256": "595ea1ea0d1974ba9f3d93f081d1ee3d14dbb61053324d2c786f36d5e3e519b2",
+  "sha256": "dd7a6d67c38a6d641bb8d8ed5fc768d9854668b59fa62e0949a459dadf29f5ed",
   "native64": {
-    "approved": 3933,
-    "residual": 2185
+    "approved": 4123,
+    "residual": 2297
   },
   "wasm32": {
-    "approved": 3933,
-    "residual": 2185
+    "approved": 4123,
+    "residual": 2297
   },
   "wasm": {
     "pairs": 296,

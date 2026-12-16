@@ -10,3 +10,4 @@ versions.lsrk	49	1	>	>=	The extra iteration at n equal to one swaps heap[0] with
 exclusions.lsrk	16	1	<	<=	Equality returns true before this branch. The search only changes its interval on unequal keys.
 exclusions.lsrk	78	1	<	<=	A successful quoted name includes two delimiters even for an empty string. Its length cannot be zero.
 parts.lsrk	15	1	<	<=	The quoted link color contains at least the opening and closing quotes on success. Failure returns a negative length.
+symbols.lsrk	48	1	false	true	The unconditional loop above has no break. It returns on an error or at the end of the skipped value. The final return cannot execute.

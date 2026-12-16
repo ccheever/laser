@@ -33,18 +33,18 @@
         "vendor/base/007/radix.lsrk": "007",
         "vendor/base/007/text.lsrk": "007"
       },
-      "declarations": 962,
+      "declarations": 988,
       "duplicates": [],
       "fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
     },
-    "sha256": "7450ae954152d05fa6897ec78eb5f2406346263301e85527cbb03e44c6604d5b",
+    "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
     "native64": {
-      "approved": 3899,
-      "residual": 2162
+      "approved": 4089,
+      "residual": 2274
     },
     "wasm32": {
-      "approved": 3899,
-      "residual": 2162
+      "approved": 4089,
+      "residual": 2274
     }
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",

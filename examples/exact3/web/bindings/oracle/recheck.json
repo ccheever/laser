@@ -352,6 +352,38 @@
     "result": "SURVIVED"
   },
   {
+    "file": "symbols.lsrk",
+    "line": 46,
+    "column": 6,
+    "was": "tag==0 or tag>=16",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "symbols.lsrk",
+    "line": 46,
+    "column": 13,
+    "was": "or",
+    "became": "and",
+    "result": "refused"
+  },
+  {
+    "file": "symbols.lsrk",
+    "line": 48,
+    "column": 9,
+    "was": "false",
+    "became": "true",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "symbols.lsrk",
+    "line": 85,
+    "column": 25,
+    "was": "false",
+    "became": "true",
+    "result": "refused"
+  },
+  {
     "file": "versions.lsrk",
     "line": 13,
     "column": 14,
