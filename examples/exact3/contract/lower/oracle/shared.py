@@ -111,7 +111,7 @@ def shared_checks(run, src, work, laser):
     stage_bindings(src,work)
     stage_cli(src,work)
     params=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
-    (work/'params.lsrk').write_text(import_records(params))
+    (work/'params.lsrk').write_text(reachable(import_records(params),['cl_motion_tokens_and_var_tokens']))
     results={}
     for path in sorted(folder.glob('*_test.lsrk')):
         text=path.read_text()

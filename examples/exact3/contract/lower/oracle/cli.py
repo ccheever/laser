@@ -65,6 +65,10 @@ def stage_cli(src,work):
                 group=src/name
                 for line in (group/'sources.txt').read_text().splitlines():
                     rel=line.partition('#')[0].strip()
+                    # design_rows already supplies CL_TAGS_BAD from validation.
+                    # The CLI consumes the tags row lookup, not the validator.
+                    if service=='rows' and name=='tags' and rel=='validation.lsrk':
+                        continue
                     if rel:
                         text+=joined(group/rel).expandtabs(2)+'\n'
         if service=='plan':
