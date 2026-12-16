@@ -12,6 +12,11 @@ entries=src.read_text().splitlines()[0].removeprefix("// ").split()
 assert entries and all(s.startswith(name+'_') for s in entries)
 work=Path(os.environ["K_WORK"])/name
 abi=work/(name+'.rs')
+if mode=='control' and name=='style':
+    # The reference has no dev dependencies or tests of its own.
+    with (Path(pkg)/"Cargo.toml").open('a') as f:
+        f.write('\n[dev-dependencies]\nserde_json="1"\n')
+    subprocess.run(["cargo","metadata","--offline","--format-version","1"],stdout=subprocess.DEVNULL,check=True)
 if mode=='adapter':
     original=abi.read_text()
     updated=original

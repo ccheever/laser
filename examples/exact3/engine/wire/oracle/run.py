@@ -14,8 +14,7 @@ os.environ.update(TMPDIR=str(work.parent), K_WORK=str(work.parent), CARGO_TARGET
 # build.rs files. A shared target lets Cargo reuse one build script for both.
 if name=="wire":
     os.environ["CARGO_TARGET_DIR"]=str(work/"cargo-reference")
-if name in ("wire","op"):
-    subprocess.run([sys.executable,driver.parents[2]/"base/refresh.py","vendor/base"],check=True)
+subprocess.run([sys.executable,driver.parents[2]/"base/refresh.py","vendor/base"],check=True)
 if sys.argv[2:]==["k"]:
     sys.exit(subprocess.call(["bash","oracle/build.sh"]))
 os.environ["RUST_TREE"]=str(Path(os.environ["RUST_TREE"]).resolve())

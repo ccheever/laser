@@ -14,20 +14,20 @@
       "modules": {
         "style": {
           "native64": {
-            "approved": 731,
-            "residual": 484
+            "approved": 955,
+            "residual": 606
           },
           "wasm32": {
-            "approved": 731,
-            "residual": 484
+            "approved": 955,
+            "residual": 606
           },
-          "tests": 6,
+          "tests": 9,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 6
+          "wasm_tests": 9
         }
       }
     },
@@ -41,8 +41,9 @@
       ],
       "vectors": 135,
       "sha256": "d1eb2ede8fc12569f0cd3d7b258c773aa164f10d2a8f6b9b1cfa84187aed6ea2",
-      "mutations": 29,
+      "mutations": 32,
       "native": [
+        "8000000 generated style records matched (5078588 accepted, 2921412 refused)",
         "4131 style results matched"
       ]
     },
@@ -65,5 +66,9 @@
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
       ]
     }
-  }
+  },
+  "rejected_bypasses": [
+    "style_unpack",
+    "style_pack"
+  ]
 }
