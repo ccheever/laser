@@ -36,7 +36,7 @@ An unsuccessful fresh index is discarded. A lookup refused for space
 does not change the file list. The same offsets, error bytes and lookup
 order were checked in all three arms and Wasm. The initial refusal test
 picked a single-path input so it failed to exercise exhaustion. Selecting
-the multi-path trace fixed it. SHA-256 and UTF-8 use base 006.
+the multi-path trace fixed it. SHA-256 and UTF-8 use base 007.
 The join normalizes indentation in scratch. See the read samples in
 evidence.json for scaling and exact checks on reverse-ordered inputs.
 
@@ -112,7 +112,7 @@ operation mask and every published word against the Rust trace.
 The 15 floating examples check ordinary and scientific formatting,
 signed zero, a subnormal boundary and nonfinite values. They do not
 prove Debug formatting on every payload. The parser takes the pinned
-base 006 number and text sources. Range snapping uses the unchanged
+base 007 number and text sources. Range snapping uses the unchanged
 base/libm integral implementation. The harness compiles the original
 sanitizer twice, observing the platform operations and the Rust libm
 0.2.16 branch. NaN results are normalized by class. The vectors include
@@ -120,6 +120,22 @@ a negative NaN with a nonzero payload and an unsnapped negative zero.
 All other numerical results, including both signs of zero, must match
 bit for bit. See evidence.json for per-function differences. A zero
 span leaves authored state unchanged.
+
+The third audit exposed two target-dependent ties. Assigning the
+second operand to both ties reproduced the first x86-64 run but
+missed the arm64 range maximum and grid minimum. The four independent
+probe bits in README.md allow both operand orders to be tested locally
+without a CPU-name switch. The differential still compares the raw
+bounds, the grid spacing, the range value and the projected f32 row.
+The generated sanitizer checks include steps of 1e-10, small enough
+to make the ninth decimal place observable.
+
+For the animation wire, validating the easing first can conceal a
+bad offset. The shared scene encoder now validates offsets before
+the stop easing. The stock harness constructs the same typed animation
+as the reviewer, with one stop, then varies the offset and the easing
+at both the animation and stop levels. Success rows compare the wire
+and flags. Errors compare the whole node-prefixed message.
 
 The group uses unchanged helpers from kernel/schema for policy, edge
 unpacking and text operations, engine/stdlib for ISO dates, core-plan
@@ -196,7 +212,7 @@ The native import improvement helps independent record users. This
 group needs one explicit-target source on both targets and calls
 private helpers across files. It keeps all shared declarations in
 the lead's types.lsrk. Both builds normalize indentation. The standalone
-build uses unchanged base snapshot 006 files. The lead assembler selects
+build uses unchanged base snapshot 007 files. The lead assembler selects
 its own common number and text providers. Its dependencies.py obtains
 the fields provider list through join.py with two shared libm functions
 from state. See lead.json for the order.

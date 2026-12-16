@@ -1,0 +1,62 @@
+fn gv_step_word(b: Slice[u8], i: u32) -> u64:
+	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+
+fn gv_step_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 64]=fixed_new()
+	let size=as_u32(data[0])
+	var p: u32=1
+	for i in 0..<size:
+		q[i]=gv_step_word(b: data, i: p)
+		p+=8
+	let count=as_u32(data[p])
+	p+=1
+	for i in 0..<count:
+		let status=as_u32(data[p])
+		let code=as_i32(data.read_u32_le(p+1))
+		let expected=as_u32(data[p+5])
+		let n=as_u32(data[p+6])
+		p+=7
+		let got=gv_submit_next(edit q: q.as_mut_slice(), status:, code:)
+		if got!=expected or q[0]!=as_u64(expected): return false
+		for j in 0..<n:
+			if q[as_u32(data[p])]!=gv_step_word(b: data, i: p+1): return false
+			p+=9
+	return p==data.len
+
+@export_abi
+pub fn test_gv_submit_storage() -> bool:
+	facets fuel
+	var short: FixedArray[u64,25]=fixed_new()
+	var q: FixedArray[u64,26]=fixed_new()
+	if gv_submit_next(edit q: short.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[14]=1
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[14]=4294967296
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[14]=0
+	q[0]=32
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 1, code: 0)!=93: return false
+	if q[16]!=4294967295 or q[9]!=0: return false
+	return gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)==0
+
+@export_abi
+pub fn test_gv_submit_deadline() -> bool:
+	facets fuel
+	var q: FixedArray[u64,26]=fixed_new()
+	q[0]=6
+	q[10]=88
+	q[11]=88
+	q[9]=1
+	q[20]=7
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=33: return false
+	if q[20]!=0: return false
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 2, code: 0)!=93: return false
+	if q[9]!=1 or q[16]!=2: return false
+	q[0]=5
+	q[10]=170
+	q[11]=100
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=33: return false
+	if q[20]!=70: return false
+	if gv_submit_next(edit q: q.as_mut_slice(), status: 1, code: -4)!=34: return false
+	return q[9]==0 and q[16]==4294967292

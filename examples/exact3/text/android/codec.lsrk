@@ -1,0 +1,71 @@
+// The low word of base_scalar is the scalar or all ones on failure.
+// Each map includes an end sentinel, used also for out-of-range queries.
+fn ta_fill(text: Slice[u8], edit bytes: Arena[u32], edit units: Arena[u32]) -> bool:
+	facets fuel
+	bytes.clear()
+	units.clear()
+	var i: u32=0
+	while i<text.len:
+		let scalar=base_scalar(s: text, at: i)
+		if as_u32(scalar)==0xffffffff: return false
+		let next=as_u32(scalar>>32)
+		for j in i..<next:
+			if not bytes.push(units.len): return false
+		if not units.push(i): return false
+		if as_u32(scalar)>65535 and not units.push(i): return false
+		i=next
+	return bytes.push(units.len) and units.push(text.len)
+
+fn ta_units(units: Arena[u32]) -> u32:
+	if units.len==0: return 0
+	return units.len-1
+
+fn ta_at(map: Arena[u32], index: u32) -> u32:
+	if map.len==0: return 0
+	if index>=map.len: return map[map.len-1]
+	return map[index]
+
+// A zero count denotes refusal. Success begins with the raw advance,
+// then seven words per glyph including a validated face span into wire.
+// Only the returned prefix is visible to the caller.
+fn ta_decode(wire: Slice[u8], edit reply: Arena[u32]) -> bool:
+	facets fuel
+	if wire.len<8: return false
+	let count=wire.read_u32_le(4)
+	if count>65536 or count>(wire.len-8)/2: return false
+	var starts: Arena[u32]=arena_new(0)
+	var pos: u32=8
+	for i in 0..<count:
+		if wire.len-pos<2: return false
+		let n=as_u32(wire.read_u16_le(pos))
+		if not starts.push(pos): return false
+		pos+=2
+		if n>wire.len-pos: return false
+		let rest=wire.tail(pos)
+		if base_validate(rest.take(n))!=as_u64(n): return false
+		pos+=n
+	if wire.len-pos<4: return false
+	let glyphs=wire.read_u32_le(pos)
+	pos+=4
+	if glyphs>(wire.len-pos)/22: return false
+	if not reply.push(wire.read_u32_le(0)): return false
+	for i in 0..<glyphs:
+		let face=as_u32(wire.read_u16_le(pos+4))
+		if face>=count: return false
+		let at=starts[face]
+		if not reply.push(wire.read_u32_le(pos)): return false
+		if not reply.push(at+2): return false
+		if not reply.push(as_u32(wire.read_u16_le(at))): return false
+		for j in 0..<4:
+			if not reply.push(wire.read_u32_le(pos+6+j*4)): return false
+		pos+=22
+	return true
+
+@export_abi
+pub fn ta_wire(wire: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var reply: Arena[u32]=arena_new(0)
+	if not ta_decode(wire:, edit reply:): return 0
+	if reply.len<=dst.len:
+		for i in 0..<reply.len: dst[i]=reply[i]
+	return reply.len

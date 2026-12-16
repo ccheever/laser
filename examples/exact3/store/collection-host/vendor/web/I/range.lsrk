@@ -1,0 +1,106 @@
+// A range holds rows only after the first pointer in a window.
+// State is request, remaining limit, window rows and bytes, held
+// rows, value bytes, key bytes, pointer count and release flag.
+@export_abi
+pub fn sw_range_start(edit s: Slice[u64], limit: u64) -> bool:
+	facets no_gc, fuel
+	if s.len!=9: return false
+	for i in 0..<9: s[i]=0
+	s[1]=limit
+	s[2]=16
+	s[3]=16384
+	if limit<=64:
+		s[2]=64
+		s[3]=65536
+	return true
+
+fn sw_range_grow(edit s: Slice[u64], steady: bool) -> bool:
+	facets no_gc, fuel
+	for i in 4..<9: s[i]=0
+	if not steady:
+		if s[2]<4096: s[2]+=s[2]
+		if s[3]<1048576: s[3]+=s[3]
+	return true
+
+// 0 advance every equal source, 1 drain before this row, 2 hold,
+// 3 drain after, 4 immediate visitor, 5 visitor stopped. A full
+// window is delivered before probing another row, even at limit.
+@export_abi
+pub fn sw_range_action(edit s: Slice[u64], key, bytes: u64, pointer, more, steady, unbounded: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=9: return SW_NONE
+	let op=s[0]
+	if not more: return 5
+	s[0]=0
+	if op==1 or op==3:
+		if not sw_range_grow(edit s:, steady:): return SW_NONE
+		if op==3: return 0
+	if op==2:
+		if s[4]>=s[2] or sw_held_full(held: s[5], keys: s[6], window: s[3], unbounded:):
+			s[0]=3
+			return 3
+		return 0
+	if s[1]==0: return SW_NONE
+	if op==4:
+		s[1]-=1
+		return 0
+	if not sw_held_admit(empty: s[4]==0, held: s[5], keys: s[6], apart: s[7], key:, bytes:, window: s[3], pointer:, unbounded:):
+		s[0]=1
+		return 1
+	s[8]=0
+	if s[4]==0 and bytes>s[3]: s[8]=1
+	if pointer or s[4]!=0:
+		if not sw_range_hold(edit s:, key:, bytes:, pointer:): return SW_NONE
+		s[1]-=1
+		s[0]=2
+		return 2
+	s[0]=4
+	return 4
+
+// Visit state is request, row, pointer slot, advice due and number
+// of pointers needed for advice. Advice is issued before any read,
+// except under the diagnostic seed which delays it to the first read.
+// 0 release all, 1 advise, 2 resolve, 3 visit, 4 free spent, 5 stop.
+@export_abi
+pub fn sw_range_visit(edit s: Slice[u32], count, pointers: u32, pointer, more, late, lone: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=5: return SW_NONE
+	let op=s[0]
+	if op==0:
+		if count==0: return 0
+		if pointers>1 or lone: s[4]=1
+		if not late:
+			s[0]=1
+			return 1
+		s[3]=1
+	if op==3:
+		if not more: return 5
+		s[0]=4
+		return 4
+	if op==4:
+		s[1]+=1
+		if pointer: s[2]+=1
+		if s[1]==count: return 0
+		s[0]=6
+		return 6
+	if op==2 and s[3]==1:
+		s[3]=2
+		s[0]=1
+		return 1
+	if pointer and op!=2 and s[3]!=2:
+		s[0]=2
+		return 2
+	if s[3]==2: s[3]=0
+	s[0]=3
+	return 3
+
+// The same counter update is used when testing an individual loan.
+@export_abi
+pub fn sw_range_hold(edit s: Slice[u64], key, bytes: u64, pointer: bool) -> bool:
+	facets no_gc, fuel
+	if s.len!=9: return false
+	s[4]+=1
+	s[5]+=bytes
+	s[6]+=key
+	if pointer: s[7]+=1
+	return true

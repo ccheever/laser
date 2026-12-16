@@ -6,7 +6,7 @@ def compare(run,root,work):
     os.environ['SH_ABI']=str(work/'abi')
     ref=work/'stock'
     source=Path('oracle/compare.rs').read_text()+Path('oracle/generated.rs').read_text()
-    source+='\n'+Path('oracle/writers.rs').read_text()
+    source+='\n'+Path('oracle/writers.rs').read_text()+'\n'+Path('oracle/storage.rs').read_text()
     # Reuse the actual chart adapter with the stock crate's argument and
     # result types. Inherent methods belong to the defining crate.
     adapter=Path('oracle/adapter/chart.rs').read_text()

@@ -1,0 +1,50 @@
+// Replace FIX_* with Rust fixture bytes in the scratch test file.
+@export_abi
+pub fn test_local_build_FIX_PLATFORM() -> bool:
+	facets no_gc, fuel
+	let id=FIX_ID
+	let doc=FIX_MANIFEST
+	let target=schema_target(FIX_TARGET)
+	var nodes: FixedArray[u8,8192]=fixed_new()
+	var frame: FixedArray[u8,16384]=fixed_new()
+	var work: FixedArray[u8,32768]=fixed_new()
+	var cache: FixedArray[u8,16384]=fixed_new()
+	var unit: FixedArray[u8,8192]=fixed_new()
+	var dst: FixedArray[u8,16384]=fixed_new()
+	let first=schema_local_node(id:, text: FIX_SRC, edit work: work.as_mut_slice(), edit dst: nodes.as_mut_slice())
+	if first<=0: return false
+	let request=schema_local_workspace(app: b"/app", id:, manifest: doc, nodes: nodes.as_slice().take(as_u32(first)), edit frame: frame.as_mut_slice(), edit work: work.as_mut_slice(), edit cache: cache.as_mut_slice(), edit dst: unit.as_mut_slice())
+	if request!=FIX_REQUEST_CODE or not unit.as_slice().eq_at(0,FIX_REQUEST): return false
+	let second=schema_local_node(id: b"local/types", text: FIX_TYPES, edit work: work.as_mut_slice(), edit dst: nodes.as_mut_slice().tail_mut(as_u32(first)))
+	if second<=0: return false
+	let size=schema_local_workspace(app: b"/app", id:, manifest: doc, nodes: nodes.as_slice().take(as_u32(first+second)), edit frame: frame.as_mut_slice(), edit work: work.as_mut_slice(), edit cache: cache.as_mut_slice(), edit dst: unit.as_mut_slice())
+	if size<=0: return false
+	let scan=schema_discover(root: b"/app/modules/camera-kit", log: FIX_LOG, target:, edit frame: frame.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: cache.as_mut_slice())
+	if scan<0: return false
+	let n=schema_local_build(s: unit.as_slice().take(as_u32(size)), scan: cache.as_slice().take(as_u32(scan)), target:, edit frame: frame.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	let s=dst.as_slice().take(as_u32(n))
+	let lease=schema_lease(s:, shape: 42)
+	if lease.schema_end!=5+FIX_SCHEMA_LEN or not s.eq_at(5,FIX_SCHEMA): return false
+	let origins=schema_find(s:, list: lease.origins, name: b"Packet")
+	if not schema_text_is(s:, row: schema_child(s:, row: origins, index: 1), name: b"local/types"): return false
+	if schema_find(s:, list: lease.defaults, name: b"camera-panel")==4294967295: return false
+	let op=schema_operation(s:, lease:, name: b"send")
+	let arg=schema_field_decl(s:, fields: schema_child(s:, row: op, index: 4), index: 0)
+	let ty=schema_swift_type(s:, row: arg.ty, optional: arg.optional==1, edit dst: work.as_mut_slice())
+	if ty!=FIX_FIELD_TYPE_LEN or not work.as_slice().eq_at(0,FIX_FIELD_TYPE): return false
+	let denied=schema_apple_access(s:, manifest: b"{}", target:, edit frame: frame.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: cache.as_mut_slice())
+	if denied>=-2 or not cache.as_slice().eq_at(0,b"Add media.camera to app.json grants"): return false
+	let access=schema_apple_access(s:, manifest: doc, target:, edit frame: frame.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: cache.as_mut_slice())
+	if access<=0 or not cache.as_slice().eq_at(0,b"0000000110000000cmedia.camera"): return false
+	let swift=schema_apple_swift(s:, target:, edit frame: frame.as_mut_slice(), edit dst: work.as_mut_slice())
+	if swift!=FIX_SWIFT_LEN or not work.as_slice().eq_at(0,FIX_SWIFT): return false
+	let short=schema_apple_frame(s:, target:, edit dst: frame.as_mut_slice().take_mut(FIX_FRAME_LEN-1))
+	if short != -1: return false
+	let length=schema_apple_frame(s:, target:, edit dst: frame.as_mut_slice())
+	if length!=FIX_FRAME_LEN or not frame.as_slice().eq_at(0,FIX_FRAME): return false
+	let invalid=schema_local_build(s: unit.as_slice().take(as_u32(size)), scan: b"0000000000000000", target:, edit frame: frame.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: cache.as_mut_slice())
+	if invalid != -2: return false
+	let missing=schema_local_build(s: unit.as_slice().take(as_u32(size)), scan: b"00000000", target:, edit frame: frame.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: cache.as_mut_slice())
+	if missing>=-2 or not cache.as_slice().eq_at(0,b"local/camera-kit needs a "): return false
+	return true

@@ -37,6 +37,10 @@ fn ca_leaf_action(op: u32, edit a: Slice[u64]) -> u32:
 	let slot=a[1]
 	let n=a[2]
 	let rest=a[4]
+	// Single-leaf maps have no directory. Query their actual width.
+	if op==5:
+		if rest==0: a[6]=n
+		return as_u32(a[6]!=0)
 	if op==1:
 		a[6]=a[6]+1
 		if n<64:

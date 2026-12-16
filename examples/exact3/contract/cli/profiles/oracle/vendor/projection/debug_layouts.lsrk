@@ -1,0 +1,87 @@
+// Debug fields use the syntax schema. D selects a debug row, J a quoted
+// string, C a list of debug rows and F a list of quoted strings.
+fn cli_projection_debug_spec(r: CliStoreRow, edit buf: FixedArray[u8,384]) -> u32:
+	if r.kind==2:
+		if r.tag==0: return cli_json_layout(r:, arity: 5, s: b"Span { line: #0, col: #1, end_col: #2, source_id: #3 }", edit buf:)
+		return 0
+	if r.kind==36:
+		if r.tag==0: return cli_json_layout(r:, arity: 0, s: b"String", edit buf:)
+		if r.tag==1: return cli_json_layout(r:, arity: 0, s: b"Number", edit buf:)
+		return 0
+	if r.kind==38:
+		if r.tag==0: return cli_json_layout(r:, arity: 2, s: b"Enum($F0, $D1)", edit buf:)
+		if r.tag==1: return cli_json_layout(r:, arity: 3, s: b"Id($J0, $D1, $D2)", edit buf:)
+		if r.tag==2: return cli_json_layout(r:, arity: 2, s: b"Named($J0, $D1)", edit buf:)
+		if r.tag==3: return cli_json_layout(r:, arity: 2, s: b"Option($D0, $D1)", edit buf:)
+		if r.tag==4: return cli_json_layout(r:, arity: 2, s: b"List($D0, $D1)", edit buf:)
+		if r.tag==5: return cli_json_layout(r:, arity: 3, s: b"BoundedList($D0, #1, $D2)", edit buf:)
+		if r.tag==6: return cli_json_layout(r:, arity: 2, s: b"Action(?0Some($C0);~0None;, $D1)", edit buf:)
+		if r.tag==7: return cli_json_layout(r:, arity: 1, s: b"Infer($D0)", edit buf:)
+		return 0
+	if r.kind==56:
+		if r.tag==0: return cli_json_layout(r:, arity: 0, s: b"Add", edit buf:)
+		if r.tag==1: return cli_json_layout(r:, arity: 0, s: b"Sub", edit buf:)
+		if r.tag==2: return cli_json_layout(r:, arity: 0, s: b"Mul", edit buf:)
+		if r.tag==3: return cli_json_layout(r:, arity: 0, s: b"Div", edit buf:)
+		if r.tag==4: return cli_json_layout(r:, arity: 0, s: b"Rem", edit buf:)
+		if r.tag==5: return cli_json_layout(r:, arity: 0, s: b"Eq", edit buf:)
+		if r.tag==6: return cli_json_layout(r:, arity: 0, s: b"Ne", edit buf:)
+		if r.tag==7: return cli_json_layout(r:, arity: 0, s: b"Lt", edit buf:)
+		if r.tag==8: return cli_json_layout(r:, arity: 0, s: b"Le", edit buf:)
+		if r.tag==9: return cli_json_layout(r:, arity: 0, s: b"Gt", edit buf:)
+		if r.tag==10: return cli_json_layout(r:, arity: 0, s: b"Ge", edit buf:)
+		if r.tag==11: return cli_json_layout(r:, arity: 0, s: b"And", edit buf:)
+		if r.tag==12: return cli_json_layout(r:, arity: 0, s: b"Or", edit buf:)
+		return 0
+	if r.kind==57:
+		if r.tag==0: return cli_json_layout(r:, arity: 0, s: b"Neg", edit buf:)
+		if r.tag==1: return cli_json_layout(r:, arity: 0, s: b"Not", edit buf:)
+		return 0
+	if r.kind==58:
+		if r.tag==0: return cli_json_layout(r:, arity: 2, s: b"Number(%0, $D1)", edit buf:)
+		if r.tag==1: return cli_json_layout(r:, arity: 2, s: b"Str($J0, $D1)", edit buf:)
+		if r.tag==2: return cli_json_layout(r:, arity: 2, s: b"Template($C0, $D1)", edit buf:)
+		if r.tag==3: return cli_json_layout(r:, arity: 2, s: b"Bool(&0, $D1)", edit buf:)
+		if r.tag==4: return cli_json_layout(r:, arity: 1, s: b"None($D0)", edit buf:)
+		if r.tag==5: return cli_json_layout(r:, arity: 2, s: b"List($C0, $D1)", edit buf:)
+		if r.tag==6: return cli_json_layout(r:, arity: 2, s: b"Some($D0, $D1)", edit buf:)
+		if r.tag==7: return cli_json_layout(r:, arity: 2, s: b"Ident($J0, $D1)", edit buf:)
+		if r.tag==8: return cli_json_layout(r:, arity: 3, s: b"Member($D0, $J1, $D2)", edit buf:)
+		if r.tag==9: return cli_json_layout(r:, arity: 3, s: b"RecordUpdate { base: $D0, fields: $C1, span: $D2 }", edit buf:)
+		if r.tag==10: return cli_json_layout(r:, arity: 3, s: b"Call($J0, $C1, $D2)", edit buf:)
+		if r.tag==11: return cli_json_layout(r:, arity: 3, s: b"NamedArg($J0, $D1, $D2)", edit buf:)
+		if r.tag==12: return cli_json_layout(r:, arity: 3, s: b"Unary($D0, $D1, $D2)", edit buf:)
+		if r.tag==13: return cli_json_layout(r:, arity: 4, s: b"Binary($D0, $D1, $D2, $D3)", edit buf:)
+		if r.tag==14: return cli_json_layout(r:, arity: 4, s: b"Ternary($D0, $D1, $D2, $D3)", edit buf:)
+		if r.tag==15: return cli_json_layout(r:, arity: 5, s: b"Match { subject: $D0, var: $J1, some: $D2, none: $D3, span: $D4 }", edit buf:)
+		if r.tag==16: return cli_json_layout(r:, arity: 4, s: b"ParseId { entity: $J0, carrier: $D1, expr: $D2, span: $D3 }", edit buf:)
+		if r.tag==17: return cli_json_layout(r:, arity: 4, s: b"EnumVariant { enum_name: $J0, variant: $J1, args: $C2, span: $D3 }", edit buf:)
+		if r.tag==18: return cli_json_layout(r:, arity: 4, s: b"EnumMatch { subject: $D0, outcome: ?1Some($D1);~1None;, arms: $C2, span: $D3 }", edit buf:)
+		if r.tag==19: return cli_json_layout(r:, arity: 1, s: b"Hole($D0)", edit buf:)
+		if r.tag==20: return cli_json_layout(r:, arity: 3, s: b"OutcomeIs { subject: $D0, variant: $D1, span: $D2 }", edit buf:)
+		if r.tag==21: return cli_json_layout(r:, arity: 3, s: b"Arrow { params: $F0, body: $D1, span: $D2 }", edit buf:)
+		if r.tag==22: return cli_json_layout(r:, arity: 4, s: b"Let { name: $J0, value: $D1, body: $D2, span: $D3 }", edit buf:)
+		if r.tag==23: return cli_json_layout(r:, arity: 3, s: b"Typed($D0, $D1, $D2)", edit buf:)
+		return 0
+	if r.kind==59:
+		if r.tag==0: return cli_json_layout(r:, arity: 1, s: b"Text($J0)", edit buf:)
+		if r.tag==1: return cli_json_layout(r:, arity: 1, s: b"Expr($D0)", edit buf:)
+		return 0
+	if r.kind==78:
+		if r.tag==0: return cli_json_layout(r:, arity: 0, s: b"Ok", edit buf:)
+		if r.tag==1: return cli_json_layout(r:, arity: 0, s: b"Pending", edit buf:)
+		if r.tag==2: return cli_json_layout(r:, arity: 0, s: b"Failed", edit buf:)
+		if r.tag==3: return cli_json_layout(r:, arity: 0, s: b"Idle", edit buf:)
+		return 0
+	if r.kind==79:
+		if r.tag==0: return cli_json_layout(r:, arity: 3, s: b"OutcomeSubject { name: $J0, is_mutation: &1, gate: ?2Some($D2);~2None; }", edit buf:)
+		return 0
+	if r.kind==80:
+		if r.tag==0: return cli_json_layout(r:, arity: 3, s: b"Variant { qualifier: ?0Some($J0);~0None;, variant: $J1, bindings: $F2 }", edit buf:)
+		if r.tag==1: return cli_json_layout(r:, arity: 1, s: b"StrLits($F0)", edit buf:)
+		if r.tag==2: return cli_json_layout(r:, arity: 0, s: b"Wildcard", edit buf:)
+		return 0
+	if r.kind==81:
+		if r.tag==0: return cli_json_layout(r:, arity: 3, s: b"EnumMatchArm { pattern: $D0, body: $D1, span: $D2 }", edit buf:)
+		return 0
+	return 0

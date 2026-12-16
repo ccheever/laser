@@ -1,0 +1,14 @@
+// The successful axis pass already validated and deduplicated these
+// ordered, counted names. Include the ownership name on empty input.
+@export_abi
+pub fn forma_theme_axes(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<13: return FORMA_SHORT
+	var axis=forma_theme_axis_create(edit dst:)
+	var p: u32=0
+	while p<s.len:
+		let n=s.read_u32_le(p)
+		let name=s.tail(p+4).take(n)
+		if not forma_theme_axis_append(edit axis:,name:,edit dst:): return FORMA_SHORT
+		p+=4+n
+	return axis.end

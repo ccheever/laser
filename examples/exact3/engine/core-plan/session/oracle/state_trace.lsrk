@@ -1,0 +1,28 @@
+fn cp_test_state_view(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let selection=as_u32(msg[0])
+	let layout=as_u32(msg[1])
+	let accepted=msg[2]!=0
+	let loan=cp_session_state_borrow(selection:, layout:)
+	msg[0]=0
+	msg[1]=0
+	msg[2]=0
+	if loan==0: return 0
+	var states: Arena[CpState]=arena_new(0)
+	var fonts: Arena[CpRootFont]=arena_new(0)
+	var mount=cp_state_empty()
+	var state=cp_sample_state()
+	state.graph=31
+	let font=CpRootFont(host_bits: 99, size: 2, roots: 3, forward: 4)
+	if not cp_state_install(edit mount:, edit states:, edit fonts:, state:, font:, stateful: true, rooted: layout>=2, command: layout==3): return 8
+	if loan!=cp_session_state_layout(selection:, command: layout==3): return 8
+	var value=cp_state_get(mount:, states:)
+	msg[0]=as_u64(value.graph)
+	value.graph+=1
+	if not cp_state_set(mount:, edit states:, state: value): return 8
+	let changed=cp_state_resized(mount:, edit fonts:, accepted:, host: 103)
+	if changed!=(accepted and loan==3): return 8
+	msg[1]=as_u64(cp_state_get(mount:, states:).graph)
+	if loan==3: msg[2]=cp_state_font(mount:, fonts:).host_bits
+	if not cp_state_drop(edit mount:, edit states:, edit fonts:): return 8
+	return 0
