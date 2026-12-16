@@ -19,6 +19,7 @@ pub(super) fn viewport_cases() {
         var("v"), Expr::None(span), Expr::Some(Box::new(var("v")),span),
         choice(var("z"),var("x")),choice(var("v"),var("z")),
         bind("v",var("x"),var("v")),
+        bind("x",var("v"),var("z")),
         bind("x",var("v"),bind("v",var("z"),var("x"))),
         bind("x",var("v"),bind("x",var("x"),var("x"))),
         opt(var("v"),var("x"),var("z")),opt(var("z"),var("x"),var("x")),
