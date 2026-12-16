@@ -516,3 +516,22 @@ precondition. Eight changes have distinct observable outcomes. The wider
 ordinary limit is also checked inside p3_scratch_create. On an invalid
 call the output must retain its sentinel. The two mesh paths must accept
 the precise maximum without materializing a maximum-size buffer.
+
+## Compiler update 7
+
+The 3214567e merge supplied 355 provider files. The 42 changes are
+in core, data and math. The shared core additions cover look values,
+argument and resource bytes and staging. They do not yet supply the
+typed World transaction, marks and registry operations in NEEDS.md.
+
+Each test invocation in this crate names one file. The check requires
+the v2 report for that path and rejects incomplete entries, an empty
+case list, omitted cases and invalidations. Individual native executables
+may take up to 3,600,000 milliseconds on the shared machine. Mutated
+K still needs an actual failed case. Native builds of projected
+adapters keep their own independent bypass challenges.
+
+A Wasm function with local arenas can grow memory and detach a saved
+JavaScript typed array. Reload both the input and return views from
+the current memory buffer for every vector. This affects the observer
+only and leaves the K ABI unchanged.

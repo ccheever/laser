@@ -580,3 +580,8 @@ Three cases passed on all three arms and Wasm. Three invalid calls
 were rejected. Verification approved 10 sites and retained two per
 target. The initial Rust observer could not infer a type in
 `data.extend` for the added sparse cases. The counts now specify u32.
+
+The broadphase Proxy projection rejected 11 of 17 mutations. The
+remaining six weaken entry guards that both mask constructors enforce
+again before any side effect. No run timed out. The exact sites are
+in `broad/mutation-survivors.tsv`.
