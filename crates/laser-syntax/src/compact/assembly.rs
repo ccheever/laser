@@ -29,10 +29,14 @@ pub struct AsmVariant {
     inputs: Vec<String>,
     instructions: Vec<Instruction>,
     fixed: Option<super::MachineLeaf>,
+    reverse: Option<super::ReverseLoop>,
     result_record: Option<String>,
 }
 
 impl AsmVariant {
+    pub fn reverse(&self) -> Option<&super::ReverseLoop> {
+        self.reverse.as_ref()
+    }
     pub fn fixed(&self) -> Option<&super::MachineLeaf> {
         self.fixed.as_ref()
     }
@@ -65,6 +69,23 @@ impl AsmVariant {
         let ["fn", id, "(", params @ .., ")", "->", ty, ":"] = header else {
             return Err("expected a scalar function".into());
         };
+        if let ["reverse", ops @ ..] = body {
+            if arch != "arm64" || !name(ty) {
+                return Err("reverse requires an Arm64 target and a copy record result".into());
+            }
+            let args = super::expressions::parameters(params)?;
+            return Ok(Self {
+                line,
+                function: id.to_string(),
+                arch: arch.to_string(),
+                width: 64,
+                inputs: args.iter().map(|p| p.name.to_string()).collect(),
+                instructions: vec![],
+                fixed: None,
+                result_record: Some(ty.to_string()),
+                reverse: Some(super::ReverseLoop::parse(&args, ops)?),
+            });
+        }
         let block = body.first() == Some(&"block");
         let record = block
             && name(ty)
@@ -141,6 +162,7 @@ impl AsmVariant {
             inputs,
             instructions: vec![],
             fixed: None,
+            reverse: None,
             result_record: record.then(|| ty.to_string()),
         };
         if let Some(ops) = fixed {

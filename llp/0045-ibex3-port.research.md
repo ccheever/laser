@@ -326,3 +326,19 @@ K control. Selected vector inputs worked on uninterrupted
 runs but the compiler reconstructed them at the graph join.
 [The next trial](0046.040-maximum-control.research.md#execution-order)
 must include the actual caller and the stopping reduction.
+
+## Controlling a complete liveness loop
+
+[observed] [LLP 0046.041](0046.041-closed-reverse-loops.rfc.md#measurements)
+reproduced an independently assembled Arm64 loop on two Ibex3
+graphs. Both schedules agreed with Rust at the tested pass
+limits. Selected K took 14–16% less liveness time than the
+original rebuild and 15–18% more than compact Rust. Analysis
+took 6–9% more than compact Rust. Emission remains unresolved.
+Liveness peaked at 98,400 tracked bytes. The selected path
+has no allocation certificate or whole-machine proof.
+
+[inferred] Keep Rust in production and the unsplit broad K
+solver as the experimental control. The cost of validation,
+discovering runs and moving state between runs warrants a
+separate integrated comparison before choosing a threshold.

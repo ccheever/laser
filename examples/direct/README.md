@@ -408,3 +408,51 @@ portable. Compare `source_blake3`, `ir_blake3`, `witness_blake3` and
 entire function and does not establish its survival in the executable.
 The Darwin Arm64 [example](choose.py) checks the fixed symbols, linked
 words and all three builds against Rust. See [LLP 0046.025](../../llp/0046.025-select-exact-functions.rfc.md).
+
+## Author a reverse loop on Arm64
+
+[The Ibex3 example](../ibex3/bytecode/sweep.lsrk) keeps four
+vector registers live across a whole run of four-word rows.
+Try it from the repository root with a release compiler.
+
+```sh
+src=examples/ibex3/bytecode/sweep.lsrk
+target/release/laser query machine "$src" sweep --json
+out=$(mktemp -d)
+target/release/laser build "$src" --release --asm --emit-abi "$out" --static-lib "$out/sweep.a" --json
+```
+
+Use a private K function with one to four `Slice[u64]` arguments,
+marking each mutable column `edit`. Follow with two `u32` word
+indices and one to four pairs of `u64` state words. Return a copy
+record in state order. Start the body with `unsafe asm arm64 reverse`.
+Quote every instruction and both labels individually on that line.
+
+* Each `x` register starting at `x0` holds one end cursor. The
+  next holds the row count as a full 64-bit value. Consecutive
+  vector registers starting at `v0` hold input and result pairs.
+* Begin with `cbz xN, done` on the count and `row:`. Use one
+  decrement with `subs` and `b.ne row` or `sub` and `cbnz xN, row`.
+  End with `done:` and `ret`. The limit is 64 instructions.
+* Use `ldp` or `stp` on a pair of Q registers and move each cursor
+  back by 32 bytes exactly once, with pre-indexing or a separate
+  subtraction. All accesses must be to the current row. Combine
+  vectors with `and`, `orr`, `bic` or `eor` on `.16b` operands.
+  Available registers are v0–7 and v16–31. Define scratch values
+  before reading them on every trip.
+* Write the corresponding K implementation. Follow the example's
+  separate early returns for reversed bounds, each short column and
+  a partial row. Return the original state on each failure. Copy the
+  state into locals, walk down from the upper bound by four words,
+  use constant lane offsets and return all final lanes. The compiler
+  compares the typed K step and the decoded step, including stores.
+  It may reject algebraically equivalent expressions.
+
+Ordinary builds run portable K. Selection is **trusted**. Machine
+query reports `symbolic_step`, `proved: false` and `linked: false`.
+The caller must supply valid storage with exclusive edits. Read-only
+columns can overlap. Empty valid input takes the zero-count exit.
+Use separate buffers to compare the implementations. Instrumented
+fuel, `--check-asm` and `--prove-asm` are unsupported for this mode.
+See [LLP 0046.041](../../llp/0046.041-closed-reverse-loops.rfc.md#assessment)
+for linked inspection, the model proof and the cost of the caller.

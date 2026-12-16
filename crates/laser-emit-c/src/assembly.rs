@@ -295,7 +295,12 @@ fn render(
             .iter()
             .find(|f| f.name == v.function())
             .ok_or("no matching assembly function")?;
-        let row = if let Some(leaf) = v.fixed() {
+        let row = if let Some(spec) = v.reverse() {
+            if check || proof.is_some() {
+                return Err("reverse requires --asm and separate comparison buffers".into());
+            }
+            Some(crate::reverse::validate(m, f, v, spec)?)
+        } else if let Some(leaf) = v.fixed() {
             crate::machine::validate(m, f, v, leaf)?
         } else {
             validate(f, v)?;
@@ -311,7 +316,9 @@ fn render(
         {
             return Err("reference symbol collision".into());
         }
-        let body = if let Some(leaf) = v.fixed() {
+        let body = if let Some(spec) = v.reverse() {
+            crate::reverse::render(m, f, row.unwrap(), spec, &opts.symbol_prefix)?
+        } else if let Some(leaf) = v.fixed() {
             let reserved = format!("__k_fixed_{}", f.name);
             if m.functions.iter().any(|g| g.name == reserved) {
                 return Err("fixed symbol collision".into());

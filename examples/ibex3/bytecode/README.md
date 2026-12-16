@@ -695,3 +695,55 @@ Divide by 120 for a single small trial workload or `prep_flat`,
 The `runs` workload includes all 1,684 runs per repetition. See
 [LLP 0046.039](../../../llp/0046.039-register-carry.rfc.md#measurements)
 for the difference between matching a listing and proving a loop.
+
+## Complete reverse loops
+
+On Darwin Arm64 use the Ibex3 tree at 3b2d0647 with the same
+toolchain as [the carry trial](#carry-across-iterations). From
+the Laser root, set `IBEX` to that tree and run the following.
+
+```sh
+cargo build --offline --release -p laser-cli
+out=$(mktemp -d)
+python3 -B examples/ibex3/bytecode/sweep.py "$IBEX" \
+  --csv "$out/sweep.csv" --lengths "$out/sweep-lengths.csv"
+```
+
+Omit both output flags for the graph checks, memory counts, linked
+word comparisons and Lean replay alone. Use fresh output paths.
+The script builds in temporary storage using the local Rust, Lean
+and Laser toolchains. It modifies copies of the Ibex3 analyzer.
+Read [the selected loop](sweep.lsrk) next to
+[the reference](sweep_reference.s) and [the model](Sweep.lean).
+
+[Graph times](sweep.csv) use the preceding batch sizes.
+[Memory](sweep-memory.csv) counts Rust allocator calls and peak
+live requested bytes in a separate run. `kplain` and `kcarry`
+are unsplit release K. `kportable` groups runs and forces runtime
+checks. `kexact` selects the 17-word leaf with `--asm`. `replay`
+is an independent 18-word schedule. `prior` is the older narrow
+solver. `live_` compares to a rebuild of the original Rust,
+`analysis_` and `emit_` to shipping Cargo Rust. The suffixes
+`direct`, `internal` and `tuned` select a checked Rust solver,
+an internally prepared solver and compact Rust respectively.
+
+| Graph comparison | Candidate | Reference |
+| --- | --- | --- |
+| `rows_split` | Grouped portable K with forced checks | Safe Rust with the same runs |
+| `rows_split_exact` | Selected K | Safe Rust with the same runs |
+| `rows_hand` | Selected K | Rust calling the matching assembly through C |
+| `rows_vector` | Selected K | Rust calling Clang vectors through C |
+| `rows_words` | Selected K | Grouped portable K with forced checks |
+| `rows_unsplit` | Selected K | Unsplit release K with broad carry |
+| `rows_body` | Grouped portable K with forced checks | Unsplit release K with broad carry |
+| `rows_second` | Second schedule | Selected K |
+| `rows_exact`, `rows_replay` | First or second schedule | Unsplit checked Rust with broad carry |
+
+[Run length times](sweep-lengths.csv) use batches of 120 solves
+of the given graph or sets of application graphs. The candidate
+is selected K. References are unsplit release K (`usual`), unsplit
+K forcing all checks (`checked`) and grouped release K (`grouped`).
+`noise` runs unsplit release K on both sides. Each CSV row records
+12 reference/candidate pairs of batch nanoseconds for one process.
+See [LLP 0046.041](../../../llp/0046.041-closed-reverse-loops.rfc.md#measurements)
+for placement, uncertainty and limits.

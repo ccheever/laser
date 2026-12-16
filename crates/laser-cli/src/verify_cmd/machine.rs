@@ -16,6 +16,38 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
             .collect::<Vec<_>>()
             .join("\n"));
     }
+    if let Some(reverse) = variants
+        .iter()
+        .find(|v| v.function() == name)
+        .and_then(|v| v.reverse())
+    {
+        // @ref LLP 0046.041#revision — printing a closed loop requires
+        // the same comparison as selection and creates no proof packet.
+        if proof {
+            return Err("reverse has no Lean machine proof input".into());
+        }
+        emit_assembly(&module, &variants, "arm64", false, EmitOptions::default())?;
+        let count = reverse.edits().len();
+        let words = reverse
+            .words()
+            .iter()
+            .map(|w| format!("0x{w:08x}"))
+            .collect::<Vec<_>>();
+        let edits = reverse.edits();
+        let lanes = reverse.lanes();
+        return Ok(if json {
+            format!(
+                r#"{{"function":"{name}","target":"arm64","kind":"reverse","count":"x{count}","edit":{edits:?},"state_words":{lanes},"words":{words:?},"evidence":"symbolic_step","linked":false,"proved":false}}"#
+            )
+        } else {
+            format!(
+                "{name} arm64 reverse, end cursors x0..x{}, edit {edits:?}, u64 count x{count}, state v0..v{}\nsymbolic step checked, no proof or link check\n{}",
+                count - 1,
+                lanes / 2 - 1,
+                words.join(" ")
+            )
+        });
+    }
     let variant = variants
         .iter()
         .find(|v| v.function() == name && v.fixed().is_some())

@@ -213,7 +213,7 @@ def compile_engines(root, w, libs, broad=False):
         print("built",name,flush=True)
 
 
-def link(w, libs, order, broad=False):
+def link(w, libs, order, broad=False, sweep=False):
     cmd = FLAGS + ["-C", "lto=fat", "-L", f"dependency={libs['ibex_aot'].parent}", "-L", "."]
     if order == "memory":
         cmd += ["--cfg", 'feature="memory"']
@@ -226,6 +226,9 @@ def link(w, libs, order, broad=False):
         cmd += ["-l", "static=" + n]
     for f in ("walk_checks.rs","walk.rs"):
         shutil.copy(HERE/f,w)
+    if sweep:
+        shutil.copy(HERE/"sweep_compare.rs", w)
+        cmd += ["--cfg",'feature="sweep"',"-C","link-arg=call.o","-C","link-arg=reference.o"]
     exe = w/order
     subprocess.run(cmd+["walk.rs","-o",exe],cwd=w,check=True)
     return exe
@@ -358,7 +361,7 @@ def inspect(exe, packet):
     require(any("control7analyze16" in s for s in rust), "missing Rust comparison")
     addresses = []
     for symbol in [f"_{name}_solve" for name in K]+rust:
-        if symbol in ("_exact_solve","_replay_solve"):
+        if packet is not None and symbol in ("_exact_solve","_replay_solve"):
             found = observe(data,[packet],symbol)
             print(symbol,found["word_matches"][0]["offsets"],found["sha256"])
         out = subprocess.check_output(["llvm-objdump","--disassemble-symbols="+symbol,exe],text=True)
@@ -413,7 +416,11 @@ def run(args,w):
             memory(exe,apps,count)
     require(all(a != b for a,b in zip(layouts["normal"], layouts["reverse"])),
             "a K solver did not move")
-    if args.csv:
+    measure(w, apps, count, args.csv)
+
+
+def measure(w, apps, count, path):
+    if path:
         rows = []
         for i in range(9):
             for order in (("normal","reverse") if i%2==0 else ("reverse","normal")):
@@ -423,7 +430,7 @@ def run(args,w):
                     rows.append([order,*parts])
                 print("timed",order,i,flush=True)
         require(len(rows)==count*2*2*9*12,"time pairs")
-        retain(args.csv,rows)
+        retain(path,rows)
         summary(rows)
 
 

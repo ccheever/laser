@@ -4,6 +4,8 @@
 mod assembly;
 mod layout;
 mod machine;
+mod reverse;
+pub use reverse::ReverseLoop;
 pub use machine::{MachineInput, MachineLeaf, MachineLocation, ResultStores};
 pub use assembly::{AsmVariant, Instruction as AsmInstruction, Operand as AsmOperand};
 mod choices;

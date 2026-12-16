@@ -8,6 +8,8 @@ mod portable;
 #[cfg(feature = "broad")]
 mod prior;
 mod replay;
+#[cfg(feature = "sweep")]
+mod sweep_compare;
 mod walk_checks;
 
 use control::analyze::{
@@ -42,6 +44,12 @@ solver!(replay);
 #[cfg(feature = "broad")]
 solver!(prior);
 const SOLVERS: &[Solver] = &[
+    #[cfg(feature = "sweep")]
+    sweep_compare::solve::<0>,
+    #[cfg(feature = "sweep")]
+    sweep_compare::solve::<1>,
+    #[cfg(feature = "sweep")]
+    sweep_compare::solve::<2>,
     #[cfg(feature = "broad")]
     prior,
     plain,
@@ -74,6 +82,8 @@ fn main() {
     let check = action == "check";
     if check {
         walk_checks::cases();
+        #[cfg(feature = "sweep")]
+        sweep_compare::cases();
     }
     for arg in args {
         let p = std::path::Path::new(&arg);
@@ -150,6 +160,34 @@ fn main() {
             flow::solve::<false, false>
         };
         for (label, left, right) in [
+            #[cfg(feature = "sweep")]
+            (
+                "rows_split",
+                sweep_compare::solve::<0> as Solver,
+                portable as Solver,
+            ),
+            #[cfg(feature = "sweep")]
+            (
+                "rows_split_exact",
+                sweep_compare::solve::<0> as Solver,
+                exact as Solver,
+            ),
+            #[cfg(feature = "sweep")]
+            (
+                "rows_hand",
+                sweep_compare::solve::<1> as Solver,
+                exact as Solver,
+            ),
+            #[cfg(feature = "sweep")]
+            (
+                "rows_vector",
+                sweep_compare::solve::<2> as Solver,
+                exact as Solver,
+            ),
+            #[cfg(feature = "sweep")]
+            ("rows_second", exact as Solver, replay as Solver),
+            #[cfg(feature = "sweep")]
+            ("rows_unsplit", carry as Solver, exact as Solver),
             #[cfg(feature = "broad")]
             ("rows_broad", prior as Solver, carry as Solver),
             #[cfg(feature = "broad")]
