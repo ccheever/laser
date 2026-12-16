@@ -6,7 +6,7 @@ Window and lazy selection now share web_active_walk for transitive
 item, index and capture queries. The standalone ABI joins the frame
 walk in resources/heading.lsrk and plan_code_project from
 sources/vendor/plan/code/page.lsrk. No change to types is required.
-The supplemental libtests use these same peer implementations.
+The test drivers use these same peer implementations.
 
 For list_window_lazy.rs the remaining host queries are route_arm
 (including an unmatched route guard), is_component_region and the baked
