@@ -9,7 +9,7 @@ def measure():
     files=tree.production()
     codecs=sorted(str(p) for p in Path("oracle/adapter").glob("*.lsrk"))
     for name in files+codecs:
-        for fn in re.findall(r"^(?:pub )?fn (\w+)\(",Path(name).read_text(),re.M):
+        for fn in re.findall(r"^(?:pub )?fn (\w+)\(",tree.implementation_file(tree.here/name),re.M):
             assert fn not in owned
             owned[fn]=name
     hits=set()

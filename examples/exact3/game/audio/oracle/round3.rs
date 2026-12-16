@@ -157,3 +157,30 @@ fn levels_and_modes() {
     let samples = synthesize_modal_impact(impact);
     assert!(estimate_zero_crossing_hz(&samples) > 0.);
 }
+
+#[test]
+fn gain_answer() {
+    assert_eq!(Gain(32768).to_f32(), 0.5);
+}
+#[test]
+fn pitch_answer() {
+    assert_eq!(Pitch(98304).to_f32(), 1.5);
+}
+#[test]
+fn seed_and_silence() {
+    assert_ne!(Ledger::seeded(Fault::LedgerAliasesSource), Ledger::new());
+    for n in 1..=7 {
+        let f = AudioFacts::from_rendered(&Rendered {
+            rate: 44100,
+            samples: vec![f32::from_bits(0x35800000); n],
+            ..Default::default()
+        });
+        assert!(f.silent);
+        let e = AudioExpect {
+            require_audible: true,
+            ..Default::default()
+        };
+        assert!(format!("{:?}", f.check(&e))
+            .contains("audio mix was silent (peak=0.000001, -120.0 dBFS)"));
+    }
+}

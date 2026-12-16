@@ -521,3 +521,30 @@ pub fn cp_live_times_stage_context(edit rows: Slice[u64], edit bytes: Slice[u8],
 	let changed=cp_clocks_context_changed(a:, b:, left:, right:)
 	let prefix=changed and cp_clocks_prefix(a:, b:, left:, right:)
 	return cp_clocks_stage(edit rows:, edit bytes:, edit effects:, at:, epoch: f64_from_bits(b[0]), offset: f64_from_bits(b[1]), changed:, prefix:, checked:)
+
+// Compare two equally chunked locale/zone streams. Once the new key
+// ends, at most 704 more old bytes can affect /offset/epoch/ matching.
+// State holds the retained length and a mismatch flag. A mismatch
+// inside the common prefix precludes both equality and prefix reuse.
+@export_abi
+pub fn cp_clocks_context_chunk(a, b: Slice[u8], edit state: Slice[u32], edit tail: Slice[u8]) -> u32:
+	if state.len!=2 or tail.len<704 or state[0]>704 or state[1]>1: return 2
+	if state[1]!=0 or state[0]==704: return 0
+	if a.len<b.len or (state[0]!=0 and b.len!=0) or not a.eq_at(0,b):
+		state[1]=1
+		return 0
+	var n=state[0]
+	for i in b.len..<a.len:
+		if n==704: break
+		tail[n]=a[i]
+		n+=1
+	state[0]=n
+	return 0
+
+@export_abi
+pub fn cp_clocks_stage_stream(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at: f64, a, b: Slice[u64], state: Slice[u32], tail: Slice[u8], checked: bool) -> u32:
+	facets fuel
+	if a.len!=4 or b.len!=4 or state.len!=2 or state[0]>tail.len or state[1]>1: return 2
+	if state[1]==0:
+		return cp_live_times_stage_context(edit rows:, edit bytes:, edit effects:, at:, a:, b:, left: tail.take(state[0]), right: b"", checked:)
+	return cp_clocks_stage(edit rows:, edit bytes:, edit effects:, at:, epoch: f64_from_bits(b[0]), offset: f64_from_bits(b[1]), changed: true, prefix: false, checked:)

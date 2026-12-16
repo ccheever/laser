@@ -1,0 +1,62 @@
+// One slot holds layout/api's la_session_store_flow projection. Keep
+// head and count in slots. All buffer lengths and offers are u64 words.
+pub record FxPending:
+	head: u32
+	count: u32
+
+@export_abi
+pub fn fx_pending_new() -> FxPending:
+	facets no_gc
+	return FxPending(head: 0, count: 0)
+
+// Zero admits an append, one means exhausted. A larger number requests
+// a replacement span with the same prefix. Only compact after at least
+// half the queue drains, unless another slot would exceed the ABI limit.
+@export_abi
+pub fn fx_pending_need(q: FxPending, words: u32) -> u32:
+	facets no_gc
+	requires (q.head+q.count)*17<=words
+	let capacity=words/17
+	if q.count==252645135: return 1
+	if q.head+q.count<capacity: return 0
+	if capacity==0: return 34
+	if q.head>=q.count or capacity==252645135: return 0
+	if capacity>126322567: return 4294967295
+	return capacity*34
+
+@export_abi
+pub fn fx_pending_push(edit q: FxPending, edit slots: Slice[u64], entry: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires (q.head+q.count)*17<=slots.len and entry.len==17
+	let need=fx_pending_need(q:, words: slots.len)
+	if need!=0: return need
+	let live=q.count*17
+	if q.head+q.count==slots.len/17:
+		let start=q.head*17
+		for i in 0..<live:
+			slots[i]=slots[start+i]
+		q.head=0
+	let at=q.head*17+live
+	for i in 0..<17:
+		slots[at+i]=entry[i]
+	q.count=q.count+1
+	return 0
+
+@export_abi
+pub fn fx_pending_at(q: FxPending, slots: Slice[u64], index: u32, edit dst: Slice[u64]) -> void:
+	facets no_gc, fuel
+	requires (q.head+q.count)*17<=slots.len and index<q.count and dst.len==17
+	let at=(q.head+index)*17
+	for i in 0..<17:
+		dst[i]=slots[at+i]
+
+@export_abi
+pub fn fx_pending_pop(edit q: FxPending, slots: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	requires (q.head+q.count)*17<=slots.len and dst.len==17
+	if q.count==0: return false
+	fx_pending_at(q:, slots:, index: 0, edit dst:)
+	q.count=q.count-1
+	q.head=q.head+1
+	if q.count==0: q.head=0
+	return true

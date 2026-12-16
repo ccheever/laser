@@ -131,6 +131,13 @@ The caller discards all unpublished output on a trap.
   parse result, three zeroed state words and an order slot per ID.
   Actions select pass-through, parse, normal or terminal install, or
   refusal. Indices refer to the original loan even after replacement.
+  `cl_template_append` takes canonical CSS and its requested index.
+  Lend an initially empty word buffer and one more zeroed offset than
+  template IDs. K appends five words per track and publishes the next
+  end only on success (0). Grow to the returned capacity and retry on
+  a short loan. UINT32_MAX refuses the template. Only the prefix through
+  the last published offset is valid. The typed map is built from the
+  selected slices for driver installation.
 * For `cl_body_links`, lend offset and length pairs, the raw code pool,
   an order slot per pair and two step words per byte of the longest
   body. Status 2 means grow the output and retry before publication.
@@ -193,8 +200,8 @@ the other files. With no arguments it explicitly sweeps every file.
 The gate also runs seven named regressions on every invocation. See [research](research.md)
 for the mixed boundary, failure details and performance results.
 
-Scaffolding totals 6,094 physical lines, including 4,837 in the test
-harness and check script, 332 in shared projections and 925 in
+Scaffolding totals 6,376 physical lines, including 5,084 in the test
+harness and check script, 332 in shared projections and 960 in
 `oracle/adapter`. Unchanged vendor Rust helpers add 290 lines. These
 counts exclude vectors, result tables, generated bindings and vendored
-K. The 26 local implementation files contain 1,727 K lines.
+K. The 27 local implementation files contain 1,747 K lines.

@@ -92,8 +92,7 @@ assert all(extra[k] for k in ('ring','debug','filter','full','clear','tie','over
 killed = run()
 rows = list(csv.DictReader(Path('coverage.csv').open()))
 root=Path(os.environ['RUST_TREE'])
-scope={str(p.relative_to(root)) for area in ['src','tests','examples']
-       for p in (root/'game/audio'/area).rglob('*.rs')}
+scope={str(p.relative_to(root)) for p in (root/'game/audio').rglob('*.rs')}
 assert scope=={r['rust_path'] for r in rows} and len(rows)==len(scope)
 for r in rows:
     path=Path(os.environ['RUST_TREE'])/r['rust_path']
@@ -103,6 +102,9 @@ for r in rows:
 lines = Counter()
 for row in rows:
     lines[row['kind']] += int(row['rust_lines'])
+    if row['rust_path'].startswith('game/audio/web/'):
+        assert row['status']=='untouched' and row['rung']=='0' and row['notes']
+        continue
     assert row['rung']=='3'
     assert row['status']==('replayed' if row['kind']=='test' else 'complete')
 assert len(tests)==len(set(tests))

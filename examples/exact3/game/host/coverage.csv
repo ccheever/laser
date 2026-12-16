@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/host/src/anchors.rs,160,src,complete,3,anchors.lsrk,K writes bounded rows in caller storage
-game/host/src/audio.rs,77,src,untouched,0,,platform interface retained by host under PORTING.md
-game/host/src/lib.rs,225,src,partial,3,interface.lsrk bytes.lsrk placement.lsrk,K origin readback elapsed periods and failed counts. Rust world registry GPU and frame and timing types
+game/host/src/audio.rs,77,src,partial,3,audio.lsrk,K pause bits and sample rate limits. Rust AudioPull and MobileAudioStream callbacks for AVAudioSourceNode and AAudio
+game/host/src/lib.rs,225,src,partial,3,interface.lsrk bytes.lsrk placement.lsrk record.lsrk,K origin readback placement periods failed counts and MAX_RECORD_BYTES. Rust Registered.make and World dispatch plus GPU reexports and frame and timing types
 game/host/src/placement.rs,15,src,complete,3,placement.lsrk,exact clamp
 game/host/src/queue.rs,268,src,complete,3,queue.lsrk,K owns queue state. Use either inline events or adapter slot IDs 0..64
-game/host/src/record.rs,71,src,partial,3,record.lsrk,K owns invalidation and publication. Rust holds S and performs PartialEq and drop
+game/host/src/record.rs,71,src,partial,3,record.lsrk,K owns the write plan and invalidation and publication. Rust holds generic S and performs PartialEq and drop and calls the writer
 game/host/src/scale.rs,219,src,complete,3,scale.lsrk,split open protocol
-game/host/src/text.rs,17,src,untouched,0,,platform interface retained by host under PORTING.md
+game/host/src/text.rs,17,src,untouched,0,,Rust OsTextBridge only. Session JNI TextRunShaper and Canvas.drawGlyphs callbacks
 game/host/src/view.rs,26,src,complete,3,view.lsrk,zero dimensions signal refusal
 game/host/tests/drive.rs,1010,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
 game/host/tests/interim/mod.rs,596,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py

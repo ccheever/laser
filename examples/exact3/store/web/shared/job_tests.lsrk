@@ -1,0 +1,87 @@
+// Tests of the maintenance job on native and Wasm.
+from "job.lsrk" import SwJob, SwJobStage, sw_job_none, sw_job_flush, sw_job_merge, sw_job_valid, sw_job_takes, sw_job_inputs, sw_job_after, sw_job_stage_new, sw_job_stage_next
+
+fn sw_jt_is(j: SwJob, kind, frozen, from, to: u32) -> bool:
+	return j.kind==kind and j.frozen==frozen and j.from==from and j.to==to
+
+@export_abi
+pub fn test_sw_shared_job_make() -> bool:
+	if not sw_jt_is(j: sw_job_flush(to: 3), kind: 1, frozen: 1, from: 0, to: 3): return false
+	if not sw_jt_is(j: sw_job_merge(from: 2, to: 4), kind: 2, frozen: 0, from: 2, to: 4): return false
+	if not sw_jt_is(j: sw_job_none(kind: 3), kind: 3, frozen: 0, from: 0, to: 0): return false
+	if not sw_jt_is(j: sw_job_none(kind: 4), kind: 4, frozen: 0, from: 0, to: 0): return false
+	if not sw_jt_is(j: sw_job_none(kind: 0), kind: 0, frozen: 0, from: 0, to: 0): return false
+	if not sw_jt_is(j: sw_job_none(kind: 1), kind: 0, frozen: 0, from: 0, to: 0): return false
+	if not sw_jt_is(j: sw_job_none(kind: 2), kind: 0, frozen: 0, from: 0, to: 0): return false
+	return sw_jt_is(j: sw_job_none(kind: 5), kind: 0, frozen: 0, from: 0, to: 0)
+
+@export_abi
+pub fn test_sw_shared_job_flush() -> bool:
+	// A flush of its own run, of every run, and one past the list.
+	if not sw_job_valid(j: sw_job_flush(to: 0), runs: 0): return false
+	if not sw_job_valid(j: sw_job_flush(to: 6), runs: 6): return false
+	if sw_job_valid(j: sw_job_flush(to: 7), runs: 6): return false
+	if sw_job_valid(j: SwJob(kind: 1, frozen: 0, from: 0, to: 2), runs: 6): return false
+	if sw_job_valid(j: SwJob(kind: 1, frozen: 2, from: 0, to: 2), runs: 6): return false
+	if sw_job_valid(j: SwJob(kind: 1, frozen: 1, from: 1, to: 2), runs: 6): return false
+	if sw_job_valid(j: SwJob(kind: 1, frozen: 1, from: 3, to: 2), runs: 6): return false
+	return true
+
+@export_abi
+pub fn test_sw_shared_job_merge() -> bool:
+	if not sw_job_valid(j: sw_job_merge(from: 4, to: 6), runs: 6): return false
+	if not sw_job_valid(j: sw_job_merge(from: 0, to: 3), runs: 3): return false
+	if sw_job_valid(j: sw_job_merge(from: 4, to: 5), runs: 6): return false
+	if sw_job_valid(j: sw_job_merge(from: 5, to: 7), runs: 6): return false
+	if sw_job_valid(j: sw_job_merge(from: 3, to: 3), runs: 6): return false
+	if sw_job_valid(j: sw_job_merge(from: 4, to: 2), runs: 6): return false
+	if sw_job_valid(j: SwJob(kind: 2, frozen: 1, from: 0, to: 2), runs: 6): return false
+	return not sw_job_valid(j: SwJob(kind: 2, frozen: 1, from: 0, to: 0), runs: 6)
+
+@export_abi
+pub fn test_sw_shared_job_none() -> bool:
+	for kind in 0..<6:
+		let valid=sw_job_valid(j: SwJob(kind:, frozen: 0, from: 0, to: 0), runs: 0)
+		if valid!=(kind==0 or kind==3 or kind==4): return false
+	if sw_job_valid(j: SwJob(kind: 0, frozen: 1, from: 0, to: 0), runs: 2): return false
+	if sw_job_valid(j: SwJob(kind: 3, frozen: 0, from: 0, to: 1), runs: 2): return false
+	if sw_job_valid(j: SwJob(kind: 4, frozen: 1, from: 0, to: 0), runs: 2): return false
+	if sw_job_valid(j: SwJob(kind: 0, frozen: 0, from: 1, to: 1), runs: 2): return false
+	return not sw_job_valid(j: SwJob(kind: 5, frozen: 0, from: 0, to: 0), runs: 2)
+
+@export_abi
+pub fn test_sw_shared_job_takes() -> bool:
+	let j=sw_job_merge(from: 2, to: 4)
+	if sw_job_takes(j:, run: 1) or not sw_job_takes(j:, run: 2): return false
+	if not sw_job_takes(j:, run: 3) or sw_job_takes(j:, run: 4): return false
+	return not sw_job_takes(j: sw_job_flush(to: 0), run: 0)
+
+@export_abi
+pub fn test_sw_shared_job_counts() -> bool:
+	if sw_job_inputs(j: sw_job_flush(to: 3), runs: 6)!=4: return false
+	if sw_job_inputs(j: sw_job_flush(to: 0), runs: 6)!=1: return false
+	if sw_job_inputs(j: sw_job_merge(from: 1, to: 4), runs: 6)!=3: return false
+	if sw_job_inputs(j: sw_job_none(kind: 3), runs: 6)!=0: return false
+	if sw_job_inputs(j: sw_job_merge(from: 1, to: 2), runs: 6)!=4294967295: return false
+	if sw_job_inputs(j: sw_job_flush(to: 4294967295), runs: 4294967295)!=4294967296: return false
+	if sw_job_after(j: sw_job_flush(to: 0), runs: 5)!=6: return false
+	if sw_job_after(j: sw_job_flush(to: 5), runs: 5)!=1: return false
+	if sw_job_after(j: sw_job_merge(from: 3, to: 5), runs: 5)!=4: return false
+	if sw_job_after(j: sw_job_none(kind: 4), runs: 5)!=5: return false
+	if sw_job_after(j: sw_job_merge(from: 3, to: 6), runs: 5)!=4294967295: return false
+	if sw_job_after(j: sw_job_flush(to: 0), runs: 4294967295)!=4294967295: return false
+	return sw_job_after(j: sw_job_flush(to: 1), runs: 4294967295)==4294967295
+
+@export_abi
+pub fn test_sw_shared_job_stage() -> bool:
+	var st=sw_job_stage_new()
+	if st.stage!=0 or st.checksum!=0: return false
+	if not sw_job_stage_next(edit st:, checksum: 9): return false
+	if st.stage!=1 or st.checksum!=0: return false
+	if not sw_job_stage_next(edit st:, checksum: 77): return false
+	if st.stage!=2 or st.checksum!=77: return false
+	if sw_job_stage_next(edit st:, checksum: 5): return false
+	if st.stage!=2 or st.checksum!=77: return false
+	var odd=SwJobStage(stage: 3, checksum: 1)
+	if sw_job_stage_next(edit st: odd, checksum: 5): return false
+	return odd.stage==3 and odd.checksum==1

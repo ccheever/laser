@@ -1,0 +1,39 @@
+from "import_sources.lsrk" import CliImportSource, CliImportWalk, cli_import_begin, cli_import_entry, cli_import_supply, cli_import_find
+
+pub fn test_cli_json_tree() -> bool:
+	facets no_gc, fuel
+	var dirs: Arena[u32]=arena_new(0)
+	var sources: Arena[CliImportSource]=arena_new(0)
+	var w=cli_import_begin(root: 0,directory: true)
+	let end: u32=4294967295
+	if w.root!=0 or w.path!=0 or w.op!=1: return false
+	if cli_import_supply(edit walk: w,edit sources:,name: 0,text: 1): return false
+	for i in 1..<3:
+		if not cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: i,kind: 1,name: b"dir") or w.op!=4: return false
+	if not cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: 3,kind: 0,name: b"link.json") or w.op!=4: return false
+	if not cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: 4,kind: 2,name: b".json") or w.op!=4: return false
+	if not cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: end,kind: 0,name: b"") or w.path!=2 or w.op!=1: return false
+	if not cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: 5,kind: 3,name: b"a.JsOn") or w.op!=2 or w.path!=5: return false
+	if cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: end,kind: 0,name: b""): return false
+	if not cli_import_supply(edit walk: w,edit sources:,name: 2,text: 6) or w.op!=4: return false
+	if not cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: end,kind: 0,name: b"") or w.path!=1 or dirs.len!=0: return false
+	if not cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: end,kind: 0,name: b"") or w.op!=0: return false
+	if cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: end,kind: 0,name: b""): return false
+	return cli_import_find(sources:,name: 2)==0 and cli_import_find(sources:,name: 3)==end and sources.at(0).text==6
+
+pub fn test_cli_single_source() -> bool:
+	facets no_gc, fuel
+	var dirs: Arena[u32]=arena_new(1)
+	var small: Arena[CliImportSource]=arena_new(1)
+	var sources: Arena[CliImportSource]=arena_new(0)
+	var w=cli_import_begin(root: 4,directory: false)
+	if w.op!=2 or w.path!=4: return false
+	if cli_import_supply(edit walk: w,edit sources: small,name: 1,text: 2) or w.op!=2: return false
+	if cli_import_supply(edit walk: w,edit sources:,name: 4294967295,text: 0): return false
+	if cli_import_supply(edit walk: w,edit sources:,name: 0,text: 4294967295): return false
+	if not cli_import_supply(edit walk: w,edit sources:,name: 1,text: 0) or w.op!=0: return false
+	w=cli_import_begin(root: 4,directory: true)
+	if cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: 5,kind: 1,name: b"x") or w.op!=1: return false
+	for i in 1..<10000:
+		if not sources.push(CliImportSource(name: i,text: 0)): return false
+	return cli_import_entry(edit walk: w,edit pending: dirs,sources:,path: 6,kind: 2,name: b"x.json") and w.op==3 and w.path==6

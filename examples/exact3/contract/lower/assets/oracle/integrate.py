@@ -17,9 +17,24 @@ def workspace(tree,work):
 
 # A successful FFI call with a different valid result must also be
 # observable. This catches an adapter that only unwraps the status.
+private_faults={
+    'cl_assets_font_walk': ('leaves && out_ret>0','out_ret=0'),
+    'cl_assets_measure': ('out_ret>>32!=4294967295','out_ret=0xffffffff00000000u64'),
+    'cl_replace_family': ('answer.first()==Some(&91)','answer[0]=92'),
+    'cl_assets_syntax_attrs': ('field==7 && data.starts_with(b"font-family")',"data[0]=b'x'"),
+    'cl_assets_family_values': ('token && out_ret>0','out_ret=0'),
+}
+public_faults={
+    'cl_assets_sources': ('out_ret>0','out_ret=0'),
+    'cl_assets_declarations': ('out_ret>0 && matches!(field,3|4)','out_ret=0'),
+    'cl_declare_color_profiles': ('state[0]!=0','state[0]=0'),
+}
 corruptions={
+    **private_faults, **public_faults,
     'cl_font_axes_read': ('out_ret>0 && out_ret<4','out_ret=0'),
     'cl_icons_read_confined': ('out_ret==0 && job[7]==0 && job[6]>0','job[6]=0'),
+    'cl_assets_image_page': ('out_ret>=9 && expr.first()==Some(&0)', 'expr[..9].copy_from_slice(&[0,4,0,0,0,97,117,116,111]);out_ret=9'),
+    'cl_images_check_value': ('out_ret>0','out_ret=0'),
 }
 
 def stage(tree,work,oracle):
@@ -93,6 +108,9 @@ def stage(tree,work,oracle):
         pos=lock.index('dependencies = [',lock.index(f'name = "{crate}"'))+len('dependencies = [')
         lock=lock[:pos]+'\n "asset-ffi",'+lock[pos:]
     (copy/'Cargo.lock').write_text(lock+'\n[[package]]\nname = "asset-ffi"\nversion = "0.0.1"\n')
+    shutil.copy(oracle/'document.rs',package/'src/asset_document.rs')
+    with (package/'src/lib.rs').open('a') as root:
+        root.write('\nmod asset_document;\n')
     for shim in sorted((oracle/'adapter').glob('*.rs')):
         key=shim.stem
         path=package/'src'/('icons/confined.rs' if key=='confined' else shim.name)
@@ -156,6 +174,17 @@ def skip(trace,names,run,cwd,arguments):
         finally:
             del os.environ['ASSET_SKIP']
 
+def private_replacements(trace,copy,run,original):
+    for name in private_faults:
+        program=(trace/name).read_text()
+        os.environ['ASSET_CORRUPT']=name
+        try:
+            changed=run(program,'asset_private','--nocapture','--test-threads=1',
+                        cwd=copy/'contract/lower',log='corrupt_'+name)
+            assert 'CORRUPT '+name in changed and re.findall(r'OBS (.*)',changed)!=original,name
+        finally:
+            del os.environ['ASSET_CORRUPT']
+
 def integrate(tree,work,oracle,run):
     from harvest import runtime
     expected,calls=guard(oracle)
@@ -180,6 +209,7 @@ def integrate(tree,work,oracle,run):
     require(remaining,results['contract-lower']['entries'],'unit')
     skip(work/'trace/contract-lower',remaining,run,copy/'contract/lower',['--test-threads=1'])
     for name in corruptions:
+        if name in private_faults or name in public_faults: continue
         exe=(work/'trace/contract-lower'/name).read_text()
         os.environ['ASSET_CORRUPT']=name
         try:
@@ -190,6 +220,18 @@ def integrate(tree,work,oracle,run):
     trace=tracing(work,'supplement')
     adapted=runtime(copy,work,oracle,run,'adapted')
     assert stock==adapted, 'compare stock.log with adapted.log'
+    # Compare the complete public plan after removing the marker.
+    for name in public_faults:
+        os.environ['ASSET_CORRUPT']=name
+        try:
+            changed=run('./adapted',log='corrupt_'+name)
+            marker='CORRUPT '+name+'\n'
+            assert marker in changed and changed.replace(marker,'')!=stock,name
+            if name=='cl_assets_declarations':
+                for item in ['lower-font-unreadable','lower-sound-unreadable']:
+                    assert item in stock and item not in changed,item
+        finally:
+            del os.environ['ASSET_CORRUPT']
     entries=sorted(p.name for p in trace.iterdir())
     results['supplement']=dict(observations=len(stock.splitlines()),entries=entries)
     trace=tracing(work,'private')
@@ -200,6 +242,7 @@ def integrate(tree,work,oracle,run):
         require(required,results[suite]['entries'],suite)
     seen=set().union(*(v['entries'] for v in results.values()))
     require(calls,seen,'all suites')
+    private_replacements(trace,copy,run,original)
     skip(trace,expected['private'],run,copy/'contract/lower',['asset_private','--test-threads=1'])
     skip(work/'trace/supplement',set(expected['supplement'])-set(expected['private']),run,work,[])
     results['refused_bypasses']=sorted(calls)

@@ -12,6 +12,22 @@ def check_data():
     # Corrupt a successful typed return in the generated binding. The
     # alternate entry must actually propagate it to the caller.
     abi = (work/"abi/schema.rs").read_text()
+    for operation, fault in [("decode","out_ret.code=1; out_ret.at=37;"), ("encode","out_ret=0;")]:
+        start = abi.index("pub fn gc_schema_"+operation+"_args(")
+        end = abi.index("Ok(out_ret)", start)
+        begin = abi.index("{",start)+1
+        abi = abi[:end]+"""
+    if std::env::var("SCHEMA_SCALAR_CONTROL").as_deref()==Ok("alter-OP") {
+        eprintln!("altered OP");
+        FAULT
+    }
+""".replace("OP",operation).replace("FAULT",fault)+abi[end:]
+        abi = abi[:begin]+"""
+    if std::env::var("SCHEMA_SCALAR_CONTROL").as_deref()==Ok("skip-OP") {
+        eprintln!("skipped OP");
+        return Err(LaserError::ContractViolation);
+    }
+""".replace("OP",operation)+abi[begin:]
     i = abi.index("Ok(out_ret)",abi.index("pub fn gc_registration_read_rows("))
     altered = work/"typed.rs"
     altered.write_text(abi[:i]+"""
@@ -22,6 +38,8 @@ def check_data():
     """+abi[i:])
     env = dict(os.environ, SCHEMA_ABI=str(altered), CARGO_PKG_NAME="exact-game-core")
     env.pop("SCHEMA_ALTER_DATA",None)
+    env.pop("SCHEMA_SCALAR_CONTROL",None)
+    env.pop("SCHEMA_STRUCTURAL",None)
     libs = [Path(f) for line in Path("cargo.log").read_text().splitlines() if line.startswith("{")
             for f in json.loads(line).get("filenames", [])]
     core = next(p for p in libs if p.name == "libexact_game_core.rlib")
@@ -51,6 +69,26 @@ def check_data():
         assert passed==stock and codes and not skipped, (name,codes,skipped)
         stats[name] = dict(passed=passed, accepted=codes.count("0"), rejected=len(codes)-codes.count("0"),
                            fallback_passed=stock, fallback_calls=len(skipped))
+        if name=="data":
+            normal = Path("data-entry.log").read_text()
+            reads = re.findall("schema scalar read ([0-9]+) (true|false)",normal)
+            writes = re.findall("schema scalar write ([0-9]+)",normal)
+            assert {("1","false"),("2","false"),("4","true"),("5","true")} <= set(reads)
+            assert {"4","5"} <= set(writes)
+            assert "schema scalar" not in Path("data-stock.log").read_text()
+            previous, old_codes = observe(dict(env,SCHEMA_STRUCTURAL="1"),"-structural")
+            assert previous==passed and len(old_codes)==len(codes)+len(reads)
+            refused = []
+            for op in ("decode","encode"):
+                for action, marker in [("skip","skipped"),("alter","altered")]:
+                    key = action+"-"+op
+                    trial = subprocess.run(command+["a_float_is_its_bits_with_one_nan_and_a_kept_negative_zero"],
+                                           env=dict(env,SCHEMA_SCALAR_CONTROL=key),text=True,
+                                           stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+                    Path(key+".log").write_text(trial.stdout)
+                    assert trial.returncode and marker+" "+op in trial.stdout and "1 failed" in trial.stdout,key
+                    refused.append(key)
+            stats["scalar"]=dict(reads=reads,writes=writes,refused=refused,structural_calls=len(old_codes))
     assert stats["data"]["accepted"] and stats["data"]["rejected"], stats
     assert stats["derive_names"]["accepted"] and not stats["derive_names"]["rejected"], stats
     # The same public Opt65 decode must pass through the typed adapter too.

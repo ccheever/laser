@@ -1,0 +1,27 @@
+// Parsing and declaration lookup borrow workspaces for one inverse.
+// No declaration pointer survives the operation. A non-negative result
+// is a byte count, -1 means no unambiguous value, -2 asks for more room.
+pub fn sw_restore_lines(text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var scratch: FixedArray[u32,1]=fixed_new()
+	return forma_lines(src: text,edit rows: scratch.as_mut_slice().take_mut(0))
+
+pub fn sw_restore(text, name: Slice[u8], edit lines, edit words: Slice[u32], edit tmp, edit packet: Slice[u8], edit heads, edit rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let parsed=forma_parse(src: text,edit lines:,edit words:,edit tmp:,edit dst: packet)
+	if (parsed>>32)==2: return -2
+	if (parsed>>32)!=0: return -1
+	let t=packet.take(as_u32(parsed))
+	let n=forma_edit_names(t:,roles: SW_ROLES,edit heads:,edit rows:)
+	if n==FORMA_SHORT: return -2
+	let resolved=forma_edit_resolve(t:,roles: SW_ROLES,name:,heads:,rows: rows.take(n*8),edit err: tmp)
+	if (resolved>>32)==2: return -2
+	if (resolved>>32)!=0: return -1
+	let i=as_u32(resolved)*8
+	let kind=forma_edit_next(t:,i: rows[i])
+	var at=kind+8
+	if not forma_edit_is_dial(rows[i+3]) and t.read_u32_le(kind)!=FORMA_SHORT:
+		at+=t.read_u32_le(kind)
+	let size=t.read_u32_le(at)
+	if size>dst.len: return -2
+	return host_copy(s: t.tail(at+4).take(size),edit dst:)

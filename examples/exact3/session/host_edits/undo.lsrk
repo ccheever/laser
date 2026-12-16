@@ -1,0 +1,29 @@
+from "text.lsrk" import base_validate, base_compare
+
+// 1 unsupported, 2 nothing, 3 missing app, 4 check available host.
+@export_abi
+pub fn ses_host_undo(name: Slice[u8], held, in_place, app: bool) -> u32:
+	if base_validate(name)!=as_u64(name.len): return 0
+	if name.len<3 or not name.eq_at(0,b"web"): return 1
+	if name.len>3 and name[3]!=35: return 1
+	if not held: return 2
+	if not in_place: return 1
+	if not app: return 3
+	return 4
+
+// A barrier cannot be bypassed by naming an earlier edit. The expected
+// edit's ID is optional, so an empty but present string still compares.
+@export_abi
+pub fn ses_host_expect(splice, present: bool, expected, actual: Slice[u8]) -> u32:
+	if not splice: return 1
+	if present and base_compare(a: expected,b: actual)!=0: return 2
+	return 0
+
+// Resolve only after the canonical path is known to belong to this
+// app. Prefer the spelling the app used, then the canonical root.
+@export_abi
+pub fn ses_host_path(inside, original, rooted: bool) -> u32:
+	if not inside: return 0
+	if original: return 1
+	if rooted: return 2
+	return 3

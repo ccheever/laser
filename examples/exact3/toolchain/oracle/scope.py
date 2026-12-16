@@ -73,7 +73,7 @@ def scope(root, tree):
 # must match the same checkout, including its standalone K probe.
 def check_shared(group, data):
     import json
-    suites = {'storage': ('places',),
+    suites = {'payload': ('entries',), 'storage': ('places',),
               'catalog': ('signatures', 'verified'),
               'archive': ('parts',),
               'client': ('app',),
@@ -103,10 +103,34 @@ def check_shared(group, data):
                 raise ValueError(f'{group.name} did not link the tested {path}')
 
 
-def check_receipt(group, before, compiler, rust, expected):
+def mirrored(row):
+    return row['state']=='open' or (row['state']=='done' and row['group'] not in ('storage','rotation'))
+
+
+def mirror_path(work, name):
+    return work/'review'/name/'examples/exact3/toolchain'
+
+
+def joined_receipt(root, work, row):
+    """Only the owner writes group evidence. Keep differing reruns with the lead."""
+    name=row['group']
+    original=root/name/'evidence.json'
+    if not mirrored(row):
+        return original
+    fresh=mirror_path(work,name)/name/'evidence.json'
+    data=fresh.read_bytes()
+    if original.is_file() and original.read_bytes()==data:
+        return original
+    copy=root/'oracle/rechecks'/name/'evidence.json'
+    copy.parent.mkdir(parents=True,exist_ok=True)
+    copy.write_bytes(data)
+    return copy
+
+
+def check_receipt(group, before, compiler, rust, expected, receipt=None):
     """A successful child must have repeated its own differential and fault tests."""
     import json
-    file=group/'evidence.json'
+    file=receipt if receipt is not None else group/'evidence.json'
     if file.stat().st_mtime_ns==before:
         raise ValueError(f'{group.name} check left stale evidence')
     data=json.loads(file.read_bytes())

@@ -4,35 +4,86 @@
 fn scene_stack(selected: u32) -> u32:
 	return selected
 
+// The first visits.len slots name orders plus one, sorted by visit.
+// Upper bound picks the end of an equal run, where the newest order lives.
 fn scene_position(visits: Slice[u64], slots: Slice[u32], visit: u64) -> u32:
 	facets no_gc, fuel
-	if slots.len==0: return 4294967295
-	var i=as_u32(visit^(visit>>32))%slots.len
-	for probe in 0..<slots.len:
-		let index=slots[i]
-		if index==0 or visits[index-1]==visit: return i
-		i+=1
-		if i==slots.len: i=0
-	return 4294967295
+	var lo: u32=0
+	var hi=visits.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if visits[slots[mid]-1]<=visit:
+			lo=mid+1
+		else:
+			hi=mid
+	if lo==0 or visits[slots[lo-1]-1]!=visit: return 4294967295
+	return lo-1
 
-// Slots store order plus one. As with HashMap::insert, the last
-// occurrence wins for duplicate visits.
+// In-place binary radix partition. At most one deferred right range
+// per bit, with at most 64 passes over any order, even for equal IDs.
+fn scene_sort_visits(visits: Slice[u64], edit slots: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	var starts: FixedArray[u32, 65]=fixed_new()
+	var ends: FixedArray[u32, 65]=fixed_new()
+	var bits: FixedArray[u32, 65]=fixed_new()
+	starts[0]=0
+	ends[0]=visits.len
+	bits[0]=64
+	var pending: u32=1
+	while pending>0:
+		pending-=1
+		let lo=starts[pending]
+		let hi=ends[pending]
+		let bit=bits[pending]
+		if hi-lo<2: continue
+		if bit==0:
+			// All IDs in this range are equal. HashMap::insert keeps
+			// the last original order, independent of partition swaps.
+			var last=lo
+			for i in lo..<hi:
+				if slots[i]>slots[last]: last=i
+			let saved=slots[last]
+			slots[last]=slots[hi-1]
+			slots[hi-1]=saved
+			continue
+		let mask=as_u64(1)<<(bit-1)
+		var left=lo
+		var right=hi
+		while left<right:
+			let order=slots[left]
+			if (visits[order-1]&mask)==0:
+				left+=1
+			else:
+				right-=1
+				slots[left]=slots[right]
+				slots[right]=order
+		if hi-left>1:
+			starts[pending]=left
+			ends[pending]=hi
+			bits[pending]=bit-1
+			pending+=1
+		if left-lo>1:
+			starts[pending]=lo
+			ends[pending]=left
+			bits[pending]=bit-1
+			pending+=1
+
 fn scene_index(visits: Slice[u64], edit slots: Slice[u32], edit work: u64) -> bool:
 	facets no_gc, fuel
 	if visits.len>slots.len or visits.len>2147483648: return false
-	for i in 0..<slots.len:
-		slots[i]=0
 	for i in 0..<visits.len:
 		work+=1
-		let at=scene_position(visits:, slots:, visit: visits[i])
-		slots[at]=scene_entry_order(as_u64(i))+1
+		slots[i]=scene_entry_order(as_u64(i))+1
+	for i in visits.len..<slots.len:
+		slots[i]=0
+	scene_sort_visits(visits:, edit slots:)
 	return true
 
 fn scene_select(visits: Slice[u64], slots: Slice[u32], route, old: u32, visit: u64, edit work: u64) -> u64:
 	facets no_gc, fuel
 	work+=1
 	let at=scene_position(visits:, slots:, visit:)
-	if at>=slots.len or slots[at]==0: return as_u64(old)<<32
+	if at>=slots.len: return as_u64(old)<<32
 	return scene_node_key(node: slots[at]-1, generation: route)
 
 @export_abi
@@ -92,6 +143,12 @@ fn scene_positions(visits: Slice[u64], edit slots: Slice[u32]) -> u64:
 	if not scene_index(visits:, edit slots:, edit work:): return 18446744073709551615
 	return work
 
+// A matched linear order >= 2^31 returns the scene_entry_order refusal
+// in the low word. Inactive selections report zero comparisons even if
+// the input word has that same bit pattern.
+fn scene_linear_match(order, route: u32) -> u64:
+	return scene_node_key(node: scene_entry_order(as_u64(order)), generation: route)
+
 // Entry words pack order below presented_stack. No selection leaves
 // both fields untouched. A miss clears order and keeps the old stack.
 @export_abi
@@ -104,7 +161,7 @@ fn scene_present(visits: Slice[u64], slots: Slice[u32], route: u32, active, line
 	if linear:
 		for i in 0..<visits.len:
 			comparisons[0]+=1
-			if visits[i]==visit: return scene_node_key(node: scene_entry_order(as_u64(i)), generation: route)
+			if visits[i]==visit: return scene_linear_match(order: i, route:)
 		return as_u64(old)<<32
 	var work: u64=0
 	let selected=scene_select(visits:, slots:, route:, old:, visit:, edit work:)
@@ -119,3 +176,26 @@ fn test_scene_short_position_storage() -> bool:
 	slots[0]=17
 	if scene_positions(visits: ids.as_slice(), edit slots: slots.as_mut_slice())!=18446744073709551615: return false
 	return slots[0]==17
+
+@export_abi
+fn test_scene_stack_strides_and_limits() -> bool:
+	facets no_gc, fuel
+	if as_u32(scene_linear_match(order: 2147483647, route: 9))!=2147483647: return false
+	if as_u32(scene_linear_match(order: 2147483648, route: 9))!=4294967294: return false
+	var ids: FixedArray[u64, 8]=fixed_new()
+	var slots: FixedArray[u32, 8]=fixed_new()
+	var results: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<8:
+		ids[i]=as_u64(8-i)*8
+	ids[3]=ids[0]
+	ids[4]=18446744073709551615
+	ids[6]=0
+	ids[7]=ids[0]
+	let visits=ids.as_slice()
+	if scene_select_stack(visits:, roots: visits, wanted: visits, route: 9, edit slots: slots.as_mut_slice(), edit result: results.as_mut_slice())!=16: return false
+	for i in 0..<8:
+		var expected=i
+		if i==0 or i==3: expected=7
+		if results[i]!=scene_node_key(node: expected, generation: 9): return false
+		if i>0 and visits[slots[i-1]-1]>visits[slots[i]-1]: return false
+	return true

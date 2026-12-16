@@ -26,7 +26,7 @@ fn retry_work(n: usize, k: bool) -> Retry {
     let mut refused = Vec::new();
     let mut header = vec![0; 48];
     header[0] = 1;
-    header[44] = 11;
+    header[44..].copy_from_slice(&[11, 34, 1, b'I']);
     let (again, next, outside) = next_css(header, first, &tokens, &said, &mut refused);
     (again, next, outside, refused)
 }

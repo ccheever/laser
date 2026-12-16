@@ -1,0 +1,59 @@
+from "types.lsrk" import ClThemeEntry
+from "forma_types.lsrk" import FormaKind
+
+// Append in declaration order. The job owns the two arenas and interns
+// text (including role aliases) in one pool. Slices points to the count
+// followed by that many text IDs. Empty slices still have a count.
+pub record ClThemeStore:
+  generation: u64
+  entries: u32
+  words: u32
+  modes: u32
+
+pub fn cl_theme_begin(generation: u64) -> ClThemeStore:
+  return ClThemeStore(generation:, entries: 0, words: 0, modes: 1)
+
+fn cl_theme_undo(edit values: Arena[u32], start: u32) -> u32:
+  facets fuel
+  while values.len>start: values.pop()
+  return 4294967295
+
+pub fn cl_theme_add(edit store: ClThemeStore, edit rows: Arena[ClThemeEntry], edit values: Arena[u32], generation: u64, inherited: bool, name, role, value: u32, kind: FormaKind, span: u32, tuples: Slice[u32]) -> u32:
+  facets fuel
+  requires name<4294967295 and value<4294967295 and kind.tag<=8
+  if store.generation!=generation or store.entries!=rows.len or store.words!=values.len: return 4294967295
+  let start=values.len
+  if not values.push(tuples.len): return 4294967295
+  for i in 0..<tuples.len:
+    if tuples[i]==4294967295 or not values.push(tuples[i]): return cl_theme_undo(edit values:, start:)
+  let id=rows.len
+  let row=ClThemeEntry(inherited: as_u8(inherited), name:, role:, value:, slices: start, kind: kind.tag, span:)
+  if not rows.push(row): return cl_theme_undo(edit values:, start:)
+  store.entries=rows.len
+  store.words=values.len
+  if tuples.len>store.modes: store.modes=tuples.len
+  return id
+
+// A name and a role have equal priority. Match the first declaration
+// in either case. The absent handle denotes an empty component.
+pub fn cl_theme_find(store: ClThemeStore, rows: Arena[ClThemeEntry], generation: u64, word: u32) -> u32:
+  facets fuel
+  if store.generation!=generation or store.entries!=rows.len or word==4294967295: return 4294967295
+  for i in 0..<rows.len:
+    let row=rows.at(i)
+    if row.name==word or row.role==word: return i
+  return 4294967295
+
+// Zero means the default is constant. A missing row is distinct.
+pub fn cl_theme_count(store: ClThemeStore, rows: Arena[ClThemeEntry], values: Arena[u32], generation: u64, id: u32) -> u32:
+  if store.generation!=generation or store.entries!=rows.len or store.words!=values.len: return 4294967295
+  if id>=rows.len: return 4294967295
+  return values.at(rows.at(id).slices)
+
+// Modes absent from a short row, including 0xffffffff, use its default.
+pub fn cl_theme_value(store: ClThemeStore, rows: Arena[ClThemeEntry], values: Arena[u32], generation: u64, id, mode: u32) -> u32:
+  let count=cl_theme_count(store:, rows:, values:, generation:, id:)
+  if count==4294967295: return 4294967295
+  let row=rows.at(id)
+  if mode>=count: return row.value
+  return values.at(row.slices+1+mode)

@@ -27,7 +27,19 @@ fn main() {
         for i in 0..n {
             assert_eq!(
                 k::cl_assets_sound_step(
-                    1, b"", b"", text, &ends, i as u32, true, b"", b"", &mut wav, &mut dst,
+                    1,
+                    b"",
+                    b"",
+                    text,
+                    &ends,
+                    i as u32,
+                    true,
+                    b"",
+                    b"",
+                    0,
+                    &mut [0; 15],
+                    &mut wav,
+                    &mut dst,
                     &mut slots
                 )
                 .unwrap(),
@@ -37,7 +49,20 @@ fn main() {
         let sounds = now.elapsed().as_nanos();
         assert_eq!(
             k::cl_assets_sound_step(
-                1, b"", b"", text, &ends, 0, true, b"", b"", &mut wav, &mut dst, &mut slots
+                1,
+                b"",
+                b"",
+                text,
+                &ends,
+                0,
+                true,
+                b"",
+                b"",
+                0,
+                &mut [0; 15],
+                &mut wav,
+                &mut dst,
+                &mut slots
             )
             .unwrap(),
             8

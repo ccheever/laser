@@ -1,0 +1,30 @@
+// The session supplies UTF-8 plan strings and the location provider's
+// displayed refusal. Preflight every byte before changing the output.
+fn ce_routes_append(text: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	for i in 0..<text.len: dst[pos+i]=text[i]
+	return pos+text.len
+
+@export_abi
+pub fn ce_routes_refusal(url, name, reason: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let a=b"the location table refuses `"
+	let b=b"` (route `"
+	let c=b"`): "
+	let bytes=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(url.len)+as_u64(name.len)+as_u64(reason.len)
+	if bytes>as_u64(dst.len): return bytes
+	var p=ce_routes_append(text: a, pos: 0, edit dst:)
+	p=ce_routes_append(text: url, pos: p, edit dst:)
+	p=ce_routes_append(text: b, pos: p, edit dst:)
+	p=ce_routes_append(text: name, pos: p, edit dst:)
+	p=ce_routes_append(text: c, pos: p, edit dst:)
+	return as_u64(ce_routes_append(text: reason, pos: p, edit dst:))
+
+// The carrier is thread-local in the development API. Zero is absent.
+// Operation 0 clears, 1 installs a new result and 2 transfers it once.
+@export_abi
+pub fn ce_routes_diagnostic(op: u32, present: bool, edit slot: Slice[u32]) -> u32:
+	if slot.len==0 or op>2: return 2
+	let held=slot[0]
+	slot[0]=0
+	if op==1 and present: slot[0]=1
+	if op==2: return held
+	return 0

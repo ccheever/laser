@@ -87,7 +87,7 @@ pub(super) fn wheel(delta:MouseScrollDelta,scale:f64)->Capture{
         MouseScrollDelta::PixelDelta(p)=>(p.x,p.y,true),
     };
     let mut dst=[0;3];
-    assert!(gn::gn_wheel(x.to_bits(),y.to_bits(),pixels,scale,&mut dst).unwrap());
+    assert!(gn::gn_wheel(x.to_bits(),y.to_bits(),pixels,scale.to_bits(),&mut dst).unwrap());
     let [a,b,d]=dst.map(f64::from_bits);
     Capture::Wheel([a,b],d)
 }

@@ -1,7 +1,7 @@
 fn cli_fe_literal_equal(s: Slice[u8], rows: Slice[u32], a,b: u32) -> bool:
-	if rows[a+6]!=rows[b+6]: return false
+	if rows[a+6]%8!=rows[b+6]%8: return false
 	if cli_fe_equal_field(s:, rows:, a: a+7, b: b+7): return true
-	if rows[a+6]!=1: return false
+	if rows[a+6]%8!=1: return false
 	// The syntax bridge passes finite decimal numbers in Rust Display form.
 	let x=s.tail(rows[a+7]).take(rows[a+8])
 	let y=s.tail(rows[b+7]).take(rows[b+8])
@@ -14,34 +14,42 @@ fn cli_fe_equal_field(s: Slice[u8], rows: Slice[u32], a,b: u32) -> bool:
 	let n=rows[a+1]
 	return n==rows[b+1] and cli_fe_window(s:, offset: rows[a], needle: s.tail(rows[b]).take(n))
 
-fn cli_fe_same_block(s: Slice[u8], rows: Slice[u32], a,b: u32) -> bool:
-	return cli_fe_equal_field(s:, rows:, a:, b:) and cli_fe_equal_field(s:, rows:, a: a+2, b: b+2)
-
-fn cli_fe_lookup(s: Slice[u8], rows: Slice[u32], key,lo,hi: u32) -> u32:
+fn cli_fe_history_id(s: Slice[u8], rows: Slice[u32], field: u32) -> u32:
 	facets fuel
-	var p=lo
-	while p<hi:
-		if cli_fe_same_block(s:, rows:, a: p, b: key) and cli_fe_equal_field(s:, rows:, a: p+4, b: key+4): return p
-		p+=9
-	return CLI_FE_NONE
+	if rows[field+1]==0: return 0
+	var i=field%9
+	while i<field:
+		if cli_fe_equal_field(s:,rows:,a: i,b: field): return i/9+1
+		i+=9
+	return field/9+1
 
-fn cli_fe_order(s: Slice[u8], rows: Slice[u32], block,split: u32, after: bool, edit order: Arena[u32]) -> bool:
+fn cli_fe_history_key(s: Slice[u8], rows: Slice[u32], p: u32) -> CliHistoryKey:
+	return CliHistoryKey(style: cli_fe_history_id(s:,rows:,field: p),state: cli_fe_history_id(s:,rows:,field: p+2),row: cli_fe_history_id(s:,rows:,field: p+4))
+
+// Literal identity and source position are different. Equal numbers may
+// have distinct spellings, so only key lookup selects a serialization span.
+fn cli_fe_note_range(s: Slice[u8], rows: Slice[u32], end: u32, edit items: Arena[CliHistoryItem], edit read: CliHistoryRead) -> bool:
 	facets fuel
-	var lo: u32=0
-	var hi=split
-	var other=split
-	var end=rows.len
-	if after:
-		lo=split
-		hi=rows.len
-		other=0
-		end=split
-	var p=lo
-	while p<hi:
-		if cli_fe_same_block(s:, rows:, a: p, b: block) and cli_fe_border(s.tail(rows[p+4]).take(rows[p+5])):
-			if cli_fe_lookup(s:, rows:, key: p, lo: other, hi: end)!=CLI_FE_NONE:
-				if not order.push(p): return false
-		p+=9
+	for i in read.first..<end:
+		let p=9*i
+		var id=i
+		for j in 0..<i:
+			if cli_fe_literal_equal(s:,rows:,a: p,b: 9*j):
+				id=j
+				break
+		let key=cli_fe_history_key(s:,rows:,p:)
+		let border=cli_fe_border(s.tail(rows[p+4]).take(rows[p+5]))
+		let item=CliHistoryItem(key: key,literal: id,spread: rows[p+6]>=8,border: border)
+		if not cli_history_note(edit items:,edit read:,item:): return false
+	return true
+
+fn cli_fe_order(items: Arena[CliHistoryItem], read,other: CliHistoryRead, block: CliHistoryKey, edit order: Arena[u32]) -> bool:
+	for i in 0..<read.count:
+		let at=read.first+i
+		let item=items.at(at)
+		if item.border and item.key.style==block.style and item.key.state==block.state:
+			if cli_history_find(items:,read: other,key: item.key,spread: false)!=CLI_FE_NONE:
+				if not order.push(9*at): return false
 	return true
 
 fn cli_fe_write_order(s: Slice[u8], rows: Slice[u32], order: Arena[u32], edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
@@ -57,33 +65,40 @@ fn cli_fe_write_order(s: Slice[u8], rows: Slice[u32], order: Arena[u32], edit w:
 		if not cli_fe_put(edit w:, edit dst:, bytes: s.tail(rows[p+4]).take(rows[p+5])): return false
 	return true
 
-fn cli_fe_order_edit(s: Slice[u8], rows: Slice[u32], p,split: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+// Use one pair of order IDs per before-side block. An equal order has
+// one ID on both sides. Joined text is needed only for an emitted edit.
+fn cli_fe_order_edit(items: Arena[CliHistoryItem], a,b: CliHistoryRead, i: u32, edit edits: Arena[CliStateEdit], edit w: CliFeWriter, edit dst: Slice[u8], s: Slice[u8], rows: Slice[u32]) -> bool:
 	facets fuel
-	if rows[p+3]==0 or not cli_fe_border(s.tail(rows[p+4]).take(rows[p+5])): return true
-	var j: u32=0
-	while j<p:
-		if cli_fe_same_block(s:, rows:, a: j, b: p) and cli_fe_border(s.tail(rows[j+4]).take(rows[j+5])): return true
-		j+=9
-	var a: Arena[u32]=arena_new(0)
-	var b: Arena[u32]=arena_new(0)
-	if not cli_fe_order(s:, rows:, block: p, split:, after: false, edit order: a): return false
-	if not cli_fe_order(s:, rows:, block: p, split:, after: true, edit order: b): return false
-	var same=a.len==b.len
+	let item=items.at(i)
+	if not item.border or item.key.state==0: return true
+	let key=CliHistoryKey(style: item.key.style,state: item.key.state,row: CLI_FE_NONE)
+	if cli_state_find(edits:,first: 0,key:,order: true)!=CLI_FE_NONE: return true
+	var left: Arena[u32]=arena_new(0)
+	var right: Arena[u32]=arena_new(0)
+	if not cli_fe_order(items:,read: a,other: b,block: key,edit order: left): return false
+	if not cli_fe_order(items:,read: b,other: a,block: key,edit order: right): return false
+	var same=left.len==right.len
 	if same:
-		for i in 0..<a.len:
-			if not cli_fe_equal_field(s:, rows:, a: a.at(i)+4, b: b.at(i)+4): same=false
-	if same: return true
-	if not cli_fe_byte(edit w:, edit dst:, x: 1): return false
-	if not cli_fe_word(edit w:, edit dst:, x: p/9): return false
-	if not cli_fe_write_order(s:, rows:, order: a, edit w:, edit dst:): return false
-	return cli_fe_write_order(s:, rows:, order: b, edit w:, edit dst:)
+		for j in 0..<left.len:
+			if items.at(left.at(j)/9).key.row!=items.at(right.at(j)/9).key.row: same=false
+	let before=i*2
+	var after=before
+	if not same: after+=1
+	let n=edits.len
+	if not cli_state_order(edit edits:,first: 0,key:,before:,after:): return false
+	if edits.len==n: return true
+	let change=edits.at(n)
+	if not cli_fe_byte(edit w:,edit dst:,x: 1): return false
+	if not cli_fe_word(edit w:,edit dst:,x: change.before/2): return false
+	if not cli_fe_write_order(s:,rows:,order: left,edit w:,edit dst:): return false
+	return cli_fe_write_order(s:,rows:,order: right,edit w:,edit dst:)
 
 fn cli_fe_valid_history(s: Slice[u8], rows: Slice[u32]) -> bool:
 	facets fuel
 	if rows.len%9!=0: return false
 	var p: u32=0
 	while p<rows.len:
-		if rows[p+6]>4: return false
+		if rows[p+6]>12 or rows[p+6]%8>4: return false
 		for k in 0..<4:
 			var j=p+2*k
 			if k==3: j=p+7
@@ -101,49 +116,61 @@ pub fn cli_history_context(s: Slice[u8], rows: Slice[u32], before: u32, edit res
 	facets fuel
 	if result.len<2: return -1
 	if not cli_fe_valid_history(s:, rows:) or before>=rows.len/9: return -2
-	let key=rows.len-9
-	let split=before*9
-	let old=cli_fe_lookup(s:, rows:, key:, lo: 0, hi: split)
-	var end=split
-	if old!=CLI_FE_NONE: end=old
-	let now=cli_fe_lookup(s:, rows:, key:, lo: split, hi: key)
+	let last=rows.len/9-1
+	let key=cli_fe_history_key(s:,rows:,p: last*9)
+	var items: Arena[CliHistoryItem]=arena_new(0)
+	var a=cli_history_read(items:,rest: 0)
+	if not cli_fe_note_range(s:,rows:,end: before,edit items:,edit read: a): return -3
+	var today=cli_history_read(items:,rest: 0)
+	if not cli_fe_note_range(s:,rows:,end: last,edit items:,edit read: today): return -3
+	var edits: Arena[CliStateEdit]=arena_new(0)
+	let empty=cli_history_read(items:,rest: 0)
+	if not cli_state_edits(items:,a: empty,b: today,edit edits:): return -3
 	result[0]=CLI_FE_NONE
-	if now!=CLI_FE_NONE: result[0]=(now-split)/9
+	if cli_state_find(edits:,first: 0,key:,order: false)!=CLI_FE_NONE:
+		result[0]=cli_history_find(items:,read: today,key:,spread: false)-before
 	result[1]=0
-	let target=s.tail(rows[key+4]).take(rows[key+5])
-	var p=split
-	while p<key:
-		if cli_fe_same_block(s:, rows:, a: p, b: key) and not cli_fe_equal_field(s:, rows:, a: p+4, b: key+4):
-			let name=s.tail(rows[p+4]).take(rows[p+5])
-			if cli_history_overlap(a: name, b: target)==1 and cli_fe_lookup(s:, rows:, key: p, lo: 0, hi: end)==CLI_FE_NONE:
+	let old=cli_history_find(items:,read: a,key:,spread: false)
+	if old!=CLI_FE_NONE: a.count=old
+	let target=s.tail(rows[last*9+4]).take(rows[last*9+5])
+	for i in before..<last:
+		let other=items.at(i).key
+		if other.style==key.style and other.state==key.state and other.row!=key.row:
+			let name=s.tail(rows[i*9+4]).take(rows[i*9+5])
+			if cli_history_overlap(a: name,b: target)==1 and cli_history_find(items:,read: a,key: other,spread: false)==CLI_FE_NONE:
 				result[1]=1
 				break
-		p+=9
-	return 2
+	if result.len<3: return 2
+	result[2]=0
+	if cli_history_find(items:,read: today,key:,spread: true)!=CLI_FE_NONE: result[2]=1
+	return 3
 
 @export_abi
-pub fn cli_history_compare(s: Slice[u8], rows: Slice[u32], before: u32, edit dst: Slice[u8]) -> i64:
+pub fn cli_history_compare(s: Slice[u8], rows: Slice[u32], before: u32, old,fresh: Slice[u8], edit code: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	if code.len==0: return -1
 	if not cli_fe_valid_history(s:, rows:) or before>rows.len/9: return -2
-	let split=before*9
-	var p: u32=0
-	var w=CliFeWriter(n: 0, status: 0)
-	while p<rows.len:
-		if cli_fe_lookup(s:, rows:, key: p, lo: 0, hi: p)==CLI_FE_NONE:
-			let q=cli_fe_lookup(s:, rows:, key: p, lo: split, hi: rows.len)
-			if p>=split or q==CLI_FE_NONE or not cli_fe_literal_equal(s:, rows:, a: p, b: q):
-				var left=CLI_FE_NONE
-				var right=CLI_FE_NONE
-				if p<split: left=p/9
-				if q!=CLI_FE_NONE: right=q/9
-				if not cli_fe_byte(edit w:, edit dst:, x: 0): return -1
-				if not cli_fe_word(edit w:, edit dst:, x: left): return -1
-				if not cli_fe_word(edit w:, edit dst:, x: right): return -1
-		p+=9
-	p=0
-	while p<split:
-		if not cli_fe_order_edit(s:, rows:, p:, split:, edit w:, edit dst:): return -1
-		p+=9
+	var items: Arena[CliHistoryItem]=arena_new(0)
+	var a=cli_history_read(items:,rest: 0)
+	if not cli_fe_note_range(s:,rows:,end: before,edit items:,edit read: a): return -3
+	var id=a.rest
+	if not cli_fe_same(a: old,b: fresh): id=1
+	var b=cli_history_read(items:,rest: id)
+	if not cli_fe_note_range(s:,rows:,end: rows.len/9,edit items:,edit read: b): return -3
+	code[0]=0
+	if a.rest!=b.rest: code[0]=1
+	var edits: Arena[CliStateEdit]=arena_new(0)
+	if not cli_state_edits(items:,a:,b:,edit edits:): return -3
+	var w=CliFeWriter(n: 0,status: 0)
+	for i in 0..<edits.len:
+		let e=edits.at(i)
+		let left=cli_history_find(items:,read: a,key: e.key,spread: false)
+		let right=cli_history_find(items:,read: b,key: e.key,spread: false)
+		if not cli_fe_byte(edit w:,edit dst:,x: 0): return -1
+		if not cli_fe_word(edit w:,edit dst:,x: left): return -1
+		if not cli_fe_word(edit w:,edit dst:,x: right): return -1
+	for i in 0..<before:
+		if not cli_fe_order_edit(items:,a:,b:,i:,edit edits:,edit w:,edit dst:,s:,rows:): return -1
 	return cli_fe_done(w)
 
 // 0 already, 1 order conflict, 2 absent style, 3 moved, 4 multiline,
@@ -167,3 +194,18 @@ pub fn cli_revert_plan(order, unchanged, declared, current, spread, own, was, no
 // The all-ones length is reserved for absence in the wire format.
 fn cli_fe_order_length(n: u64) -> bool:
 	return n<0xffffffff
+
+// Syntax lends one physical line at a time. Carry the signed balance,
+// since a close on this line can match an open on the preceding one.
+@export_abi
+pub fn cli_fe_history_line(s: Slice[u8],edit depth: Slice[i64]) -> i64:
+	if depth.len==0: return -1
+	if base_validate(s)!=as_u64(s.len): return -2
+	let scan=cli_fe_scan(s)
+	depth[0]+=scan.balance
+	if depth[0]>0: return 2
+	var stop=scan.cut
+	if stop==CLI_FE_NONE: stop=s.len
+	let end=cli_fe_trim_right(s:,start: 0,end: stop)
+	if end!=0 and (s[end-1]==45 or s[end-1]==61): return 2
+	return 1

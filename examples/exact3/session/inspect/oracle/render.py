@@ -1,0 +1,53 @@
+import json
+from pathlib import Path
+
+
+def lit(s):
+    return 'b"'+''.join('\\x%02x' % c for c in s.encode())+'"'
+
+
+def replay():
+    cases=[]
+    for i,(s,lookup,provenance) in enumerate(json.loads(Path("oracle/positions.json").read_text())):
+        case=f"pub fn test_ses_inspect_place_{i}() -> bool:\n"
+        for fn,p in (("lookup",lookup),("provenance",provenance)):
+            case+=f"\tlet {fn}=ses_{fn}({lit(s)})\n"
+            case+="\tif "+" or ".join(f"{fn}.{k}!={v}" for k,v in zip(("kind","file","line","col"),p))+": return false\n"
+        cases.append(case+"\treturn true\n")
+    cases.extend(linked_cases())
+    return "\n".join(cases)
+
+
+def boolean(v):
+    return "true" if v else "false"
+
+
+def written(call, expected):
+    size=len(expected.encode())
+    name=call[:-1]+("" if call.endswith("()") else ", ")+"edit dst: buf.as_mut_slice().take_mut("
+    return (f"\tvar buf: FixedArray[u8, {size+1}]=fixed_new()\n"
+            f"\tif {name}{size-1}))!=-1: return false\n"
+            f"\tif {name}{size}))!={size}: return false\n"
+            f"\treturn buf.as_slice().eq_at(0,{lit(expected)})\n")
+
+
+def linked_cases():
+    for i,row in enumerate(Path("oracle/vectors.jsonl").read_text().splitlines()):
+        kind,*args=json.loads(row)
+        case=f"pub fn test_ses_inspect_{kind}_{i}() -> bool:\n"
+        if kind=="target":
+            h,t,p,tag,x,y,err=args
+            case+=f'\tlet q=ses_select(host: {lit(h or "")}, target: {lit(t or "")}, point: {lit(p or "")}, named: {boolean(t!=None)}, pointed: {boolean(p!=None)})\n'
+            case+=f"\tif q.tag!={tag} or q.x!={x} or q.y!={y}: return false\n"
+            case+=written("ses_inspect_target_error(tag: q.tag)",err) if err else "\treturn true\n"
+        elif kind=="describe":
+            tag,reason,node,label,file,start,end,revision,after,presented,answer=args
+            case+=written(f'ses_inspect_describe(tag: {tag}, reason: {reason}, node: {node}, has_id: {boolean(label!=None)}, label: {lit(label or "")}, file: {lit(file)}, start: {start}, end: {end}, revision: {lit(revision)}, after: {lit(after)}, presented: {presented})',answer)
+        elif kind=="board":
+            verb,action,id,text,op,inp,bounded,live,refreshes,wait,error=args
+            case+=f"\tlet b=ses_inspect_studio(verb: {lit(verb)}, action: {lit(action)}, id: {boolean(id)}, text: {boolean(text)}, has_live: {boolean(id)}, has_refreshes: {boolean(text)}, live: 8, refreshes: 0, wait_ms: {18446744073709551615 if id else 0})\n"
+            case+=f"\tif b.op!={op} or b.input!={inp} or b.bounded!={bounded} or b.live!={live} or b.refreshes!={refreshes} or b.wait_ms!={wait}: return false\n"
+            case+=written("ses_inspect_board_error()",error) if error else "\treturn true\n"
+        else:
+            raise ValueError(kind)
+        yield case

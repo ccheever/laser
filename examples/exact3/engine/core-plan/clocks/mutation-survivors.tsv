@@ -2,3 +2,4 @@ file	line	change	reason	sample
 format.lsrk	26	>= to >	At 2^64 the next arm saturates the signed conversion of 2^63 to i64::MAX and sets bit 63, yielding the same u64::MAX.	audit H
 format.lsrk	140	< to <=	The zero case returns now before the sign test.	prior
 live_time.lsrk	432	< to <=	At equality incoming already equals writes. Assigning the same u64 leaves all three loan sizes identical.	prior
+live_time.lsrk	66	>= to >	At n the old suffix ends at a zero-initialized byte. Every byte of the new numeric suffix is nonzero, so the adjacent byte comparison still rejects the prefix.	audit M4

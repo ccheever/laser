@@ -455,4 +455,42 @@ component Row:
           text `${x}`
 "#,
     ),
+    // Four nested loops of 100,000 rows each: an instance count past the
+    // compiler's counting range that no input names.
+    (
+        "rows_over_limit",
+        r#"component App:
+  view:
+    column:
+      for a in range(100000) key=a:
+        for b in range(100000) key=b:
+          for c in range(100000) key=c:
+            for d in range(100000) key=d:
+              text "x"
+"#,
+    ),
+    // A four-arm view match is three When regions with the match's span.
+    // Each evaluates the subject, whose filter makes the same warning:
+    // the compiler reports it once.
+    (
+        "match_arms_share_span",
+        r#"enum Load = Ready | Failed | Waiting | Gone
+component App:
+  state items: number[] = [1]
+  action add:
+    items = items.concat([1])
+  view:
+    column:
+      button "add" press=add
+      match (items.filter(x => x > 1).length > 0 ? Load.Ready : Load.Failed):
+        Ready:
+          text "ready"
+        Failed:
+          text "failed"
+        Waiting:
+          text "waiting"
+        Gone:
+          text "gone"
+"#,
+    ),
 ];

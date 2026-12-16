@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -23,8 +23,8 @@
         "cwd": "$WORK",
         "command": "$LASER build values.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libvalues.a",
         "exit": 0,
-        "approved": 961,
-        "residual": 663
+        "approved": 964,
+        "residual": 660
       },
       {
         "name": "verify_faces",
@@ -39,8 +39,8 @@
         "cwd": "$WORK",
         "command": "$LASER build faces.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libfaces.a",
         "exit": 0,
-        "approved": 1008,
-        "residual": 749
+        "approved": 1011,
+        "residual": 746
       },
       {
         "name": "verify_manifest_value",
@@ -55,8 +55,8 @@
         "cwd": "$WORK",
         "command": "$LASER build manifest_value.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libmanifest_value.a",
         "exit": 0,
-        "approved": 1025,
-        "residual": 722
+        "approved": 1028,
+        "residual": 719
       },
       {
         "name": "verify_projection",
@@ -71,8 +71,8 @@
         "cwd": "$WORK",
         "command": "$LASER build projection.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libprojection.a",
         "exit": 0,
-        "approved": 1069,
-        "residual": 761
+        "approved": 1072,
+        "residual": 758
       },
       {
         "name": "verify_mcp",
@@ -87,8 +87,8 @@
         "cwd": "$WORK",
         "command": "$LASER build mcp.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libmcp.a",
         "exit": 0,
-        "approved": 1061,
-        "residual": 733
+        "approved": 1064,
+        "residual": 730
       },
       {
         "name": "verify_web",
@@ -103,8 +103,8 @@
         "cwd": "$WORK",
         "command": "$LASER build web.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libweb.a",
         "exit": 0,
-        "approved": 1094,
-        "residual": 814
+        "approved": 1097,
+        "residual": 811
       },
       {
         "name": "verify_face_read",
@@ -119,8 +119,8 @@
         "cwd": "$WORK",
         "command": "$LASER build face_read.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libface_read.a",
         "exit": 0,
-        "approved": 810,
-        "residual": 652
+        "approved": 812,
+        "residual": 650
       },
       {
         "name": "verify_effects",
@@ -135,8 +135,8 @@
         "cwd": "$WORK",
         "command": "$LASER build effects.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libeffects.a",
         "exit": 0,
-        "approved": 289,
-        "residual": 193
+        "approved": 291,
+        "residual": 191
       },
       {
         "name": "verify_schema",
@@ -151,8 +151,8 @@
         "cwd": "$WORK",
         "command": "$LASER build schema.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libschema.a",
         "exit": 0,
-        "approved": 1137,
-        "residual": 889
+        "approved": 1140,
+        "residual": 886
       },
       {
         "name": "verify_tool_schema",
@@ -167,8 +167,8 @@
         "cwd": "$WORK",
         "command": "$LASER build tool_schema.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libtool_schema.a",
         "exit": 0,
-        "approved": 1179,
-        "residual": 954
+        "approved": 1182,
+        "residual": 951
       },
       {
         "name": "verify_routes",
@@ -183,8 +183,8 @@
         "cwd": "$WORK",
         "command": "$LASER build routes.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libroutes.a",
         "exit": 0,
-        "approved": 1203,
-        "residual": 1007
+        "approved": 1206,
+        "residual": 1004
       },
       {
         "name": "verify_agent_manifest",
@@ -199,8 +199,56 @@
         "cwd": "$WORK",
         "command": "$LASER build agent_manifest.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libagent_manifest.a",
         "exit": 0,
-        "approved": 1363,
-        "residual": 1186
+        "approved": 1366,
+        "residual": 1183
+      },
+      {
+        "name": "verify_commit",
+        "cwd": "$WORK",
+        "command": "$LASER verify commit.lsrk --lean",
+        "exit": 0,
+        "approved": 6,
+        "residual": 3
+      },
+      {
+        "name": "build_commit",
+        "cwd": "$WORK",
+        "command": "$LASER build commit.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libcommit.a",
+        "exit": 0,
+        "approved": 1418,
+        "residual": 1202
+      },
+      {
+        "name": "verify_web_rows",
+        "cwd": "$WORK",
+        "command": "$LASER verify web_rows.lsrk --lean",
+        "exit": 0,
+        "approved": 16,
+        "residual": 9
+      },
+      {
+        "name": "build_web_rows",
+        "cwd": "$WORK",
+        "command": "$LASER build web_rows.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libweb_rows.a",
+        "exit": 0,
+        "approved": 1113,
+        "residual": 820
+      },
+      {
+        "name": "build_web_rows_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build web_rows_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_web_rows_0 --wasm-export laser_test_cli_web_rows_1 --wasm-export laser_test_cli_web_rows_2 --wasm-export laser_test_cli_web_rows_3 --wasm-export laser_test_cli_web_rows_4 --wasm-export laser_test_cli_web_rows_5 --wasm-export laser_test_cli_web_rows_6 --wasm-export laser_test_cli_web_rows_7 --wasm-export laser_test_cli_web_rows_8 --wasm-export laser_test_cli_web_rows_9 --wasm-export laser_test_cli_web_rows_10 --wasm-export laser_test_cli_web_rows_11 --wasm-export laser_test_cli_web_rows_12 --wasm-export laser_test_cli_web_rows_13 --wasm-export laser_test_cli_web_rows_14 --wasm-export laser_test_cli_web_rows_15 --wasm-export laser_test_cli_web_rows_16 --wasm-export laser_test_cli_web_rows_17 --wasm-export laser_test_cli_web_rows_18 --wasm-export laser_test_cli_web_rows_19 --wasm-export laser_test_cli_web_rows_20 -o web_rows_wasm.wasm",
+        "exit": 0,
+        "approved": 1162,
+        "residual": 840
+      },
+      {
+        "name": "build_commit_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build commit_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_schema_loans --wasm-export laser_test_cli_schema_labels --wasm-export laser_test_cli_schema_walk --wasm-export laser_test_cli_output_short_rows --wasm-export laser_test_cli_manifest_loans --wasm-export laser_test_cli_schema_nested_rows --wasm-export laser_test_cli_tool_frames --wasm-export laser_test_cli_manifest_empty_plan --wasm-export laser_test_cli_transaction_refusal --wasm-export laser_test_cli_plan_0 --wasm-export laser_test_cli_plan_1 --wasm-export laser_test_cli_plan_2 --wasm-export laser_test_cli_plan_3 --wasm-export laser_test_cli_plan_4 --wasm-export laser_test_cli_plan_5 --wasm-export laser_test_cli_plan_6 --wasm-export laser_test_cli_plan_7 --wasm-export laser_test_cli_plan_8 --wasm-export laser_test_cli_plan_9 --wasm-export laser_test_cli_plan_10 --wasm-export laser_test_cli_plan_11 --wasm-export laser_test_cli_plan_12 --wasm-export laser_test_cli_plan_13 --wasm-export laser_test_cli_plan_14 --wasm-export laser_test_cli_plan_15 --wasm-export laser_test_cli_plan_16 --wasm-export laser_test_cli_plan_17 --wasm-export laser_test_cli_plan_18 --wasm-export laser_test_cli_plan_19 --wasm-export laser_test_cli_plan_20 --wasm-export laser_test_cli_plan_21 --wasm-export laser_test_cli_plan_22 --wasm-export laser_test_cli_plan_23 --wasm-export laser_test_cli_plan_24 --wasm-export laser_test_cli_plan_25 --wasm-export laser_test_cli_plan_26 --wasm-export laser_test_cli_plan_27 --wasm-export laser_test_cli_plan_28 --wasm-export laser_test_cli_plan_29 -o commit_wasm.wasm",
+        "exit": 0,
+        "approved": 1669,
+        "residual": 1406
       }
     ],
     "2": [
@@ -309,6 +357,7 @@
         "cwd": "$WORK",
         "command": "./projections",
         "exit": 0,
+        "public_tuples": 21,
         "cases": 154
       },
       {
@@ -348,6 +397,29 @@
         "exit": 0,
         "passed": 3,
         "tests": 3
+      },
+      {
+        "name": "generate_web_rows",
+        "cwd": "$WORK",
+        "command": "python3 $AGENT/oracle/web_replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_web_rows",
+        "cwd": "$WORK",
+        "command": "$LASER test web_rows_test.lsrk",
+        "exit": 0,
+        "passed": 21,
+        "tests": 21
+      },
+      {
+        "name": "wasm_web_rows_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js web_rows_wasm.wasm test_cli_web_rows_0 test_cli_web_rows_1 test_cli_web_rows_2 test_cli_web_rows_3 test_cli_web_rows_4 test_cli_web_rows_5 test_cli_web_rows_6 test_cli_web_rows_7 test_cli_web_rows_8 test_cli_web_rows_9 test_cli_web_rows_10 test_cli_web_rows_11 test_cli_web_rows_12 test_cli_web_rows_13 test_cli_web_rows_14 test_cli_web_rows_15 test_cli_web_rows_16 test_cli_web_rows_17 test_cli_web_rows_18 test_cli_web_rows_19 test_cli_web_rows_20",
+        "exit": 0,
+        "passed": 21,
+        "tests": 21,
+        "target": "wasm32"
       },
       {
         "name": "control_projects",
@@ -408,6 +480,20 @@
         "name": "bypass_compute_manifest_digest",
         "cwd": "$WORK",
         "command": "./projections compute_manifest_digest",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_skip_web_call",
+        "cwd": "$WORK",
+        "command": "./projections skip_web_call",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_replace_web_result",
+        "cwd": "$WORK",
+        "command": "./projections replace_web_result",
         "exit": 7,
         "refused": true
       },
@@ -554,6 +640,23 @@
         "tests": 38
       },
       {
+        "name": "replay_commit",
+        "cwd": "$WORK",
+        "command": "$LASER test commit_test.lsrk",
+        "exit": 0,
+        "passed": 39,
+        "tests": 39
+      },
+      {
+        "name": "wasm_commit_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js commit_wasm.wasm test_cli_schema_loans test_cli_schema_labels test_cli_schema_walk test_cli_output_short_rows test_cli_manifest_loans test_cli_schema_nested_rows test_cli_tool_frames test_cli_manifest_empty_plan test_cli_transaction_refusal test_cli_plan_0 test_cli_plan_1 test_cli_plan_2 test_cli_plan_3 test_cli_plan_4 test_cli_plan_5 test_cli_plan_6 test_cli_plan_7 test_cli_plan_8 test_cli_plan_9 test_cli_plan_10 test_cli_plan_11 test_cli_plan_12 test_cli_plan_13 test_cli_plan_14 test_cli_plan_15 test_cli_plan_16 test_cli_plan_17 test_cli_plan_18 test_cli_plan_19 test_cli_plan_20 test_cli_plan_21 test_cli_plan_22 test_cli_plan_23 test_cli_plan_24 test_cli_plan_25 test_cli_plan_26 test_cli_plan_27 test_cli_plan_28 test_cli_plan_29",
+        "exit": 0,
+        "passed": 39,
+        "tests": 39,
+        "target": "wasm32"
+      },
+      {
         "name": "control_manifest",
         "cwd": "$WORK",
         "command": "./manifest_cases control",
@@ -563,6 +666,27 @@
         "name": "bypass_manifest",
         "cwd": "$WORK",
         "command": "./manifest_cases agent_manifest",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "skip_commit",
+        "cwd": "$WORK",
+        "command": "./manifest_cases skip_commit",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "replace_commit",
+        "cwd": "$WORK",
+        "command": "./manifest_cases replace_commit",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "replace_tool",
+        "cwd": "$WORK",
+        "command": "./manifest_cases replace_tool",
         "exit": 7,
         "refused": true
       },
@@ -980,6 +1104,55 @@
             "result": "SURVIVED",
             "seconds": "22",
             "source": "if inputs<0: return inputs"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_commit",
+        "cwd": "$WORK/audit",
+        "command": "kmutate commit.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/commit-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test commit_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "a5952f5318ba2d8f79d271f783c38a1676fcffd322488c4c502638d363b624ae",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 37,
+        "seeded": 37,
+        "refused": 37,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_web_rows",
+        "cwd": "$WORK/audit",
+        "command": "kmutate web_rows.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/web_rows-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test web_rows_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "4471b90b4392c0828e1519cf45322ef005e3cd65f8776c8f56875502cc7a885d",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 100,
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "file": "web_rows.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "14",
+            "source": "while pos<src[list+5] and next<ids.len:"
+          },
+          {
+            "file": "web_rows.lsrk",
+            "line": "15",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "15",
+            "source": "if not cli_field(src:,data:,at: pos,key: b\"\",edit used:,edit rows:,edit buf:): return false"
           }
         ],
         "timeouts": []
