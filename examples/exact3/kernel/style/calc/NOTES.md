@@ -38,6 +38,26 @@ These operations are still needed at the group boundary.
   is visible until final drop. K owns both indexes and the decision
   to reclaim their backing. Rust owns generic values and weak refs.
 
+* For parse.rs, keep a published tree and return the shared comparison
+  key after author or canonical grid validation. The adapter still
+  applies the grid limit result and wraps a borrowed Node for the
+  Rust receiver. For substitute.rs, expose Dimension::resolve and
+  Comparison::wide as requests on the same held key, with the input
+  environment, presence of a basis and its binary64 bits. Return a
+  resolved KsDimension or the optional wide result. The linked
+  dimension helpers currently pack, unpack, find and validate records.
+  The Rust host still routes a comparison to wide, which calls the K
+  evaluator for a tree and asks the receiving row for held text.
+* The authored input to parse.rs and owner.rs is borrowed before
+  style.rs applies the 16 MiB limit on retained fallback text. For
+  input longer than one u32 slice, the shared parser interface needs
+  a way to ask for a byte window by u64 offset, report the final
+  window and retain offsets for a split token or block. KsCalcState
+  carries counters and mode. It provides no source window or pending
+  token. This affects the initial owner scan as well as a raw parse.
+  The adapter grows ordinary workspace up to u32::MAX. No claim is
+  made for a larger authored string.
+
 The K parse, simplification, CSS writer, substitution and wire checks
 use no copied provider declarations. Keep the immutable comparison
 pool, text and row owners alive for their entire borrowing interval.
