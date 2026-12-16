@@ -24,7 +24,9 @@
     "cargo test --locked --offline -p exact-apple-tool --lib -- build::swift_hooks::tests:: build::swift_hooks::row_raster::tests:: build::swift_hooks::swift_reference --test-threads=1",
     "laser test survey.lsrk --pilot-fuel 200000000 --json",
     "laser build survey.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o survey.wasm",
-    "node apple/tool/oracle/wasm.js survey.wasm 488"
+    "node apple/tool/oracle/wasm.js survey.wasm 488",
+    "rustc --edition=2021 -O -L . -lstatic=swiftk constants.rs",
+    "./constants"
   ],
   "rung2": {
     "arms": [
@@ -55,8 +57,221 @@
       "sha256": "68165196863be51fc7d7ec27e686af54456a4b8d8f8fe674c0907606e47ee3fa"
     }
   },
+  "checks": [
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 build::swift_hooks:: build::sdui::",
+      "label": "stock",
+      "exit": 0,
+      "passed": 54,
+      "failed": 0,
+      "summaries": [
+        [
+          "54",
+          "0",
+          "0",
+          "0",
+          "414"
+        ]
+      ],
+      "step": "stock",
+      "reference": true,
+      "ignored": 0,
+      "filtered": 414
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+      "label": "stock-limit",
+      "exit": 101,
+      "passed": 0,
+      "failed": 1,
+      "summaries": [
+        [
+          "0",
+          "1",
+          "0",
+          "0",
+          "467"
+        ]
+      ],
+      "step": "stock-limit",
+      "reference": true,
+      "ignored": 0,
+      "filtered": 467,
+      "failures": [
+        "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED",
+        "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])"
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 builder_wait_times_out_with_one_notice",
+      "label": "stock-timeout",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "summaries": [
+        [
+          "1",
+          "0",
+          "0",
+          "0",
+          "467"
+        ]
+      ],
+      "step": "stock-timeout",
+      "reference": true,
+      "ignored": 0,
+      "filtered": 467
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --test row_raster_link --test row_raster_runtime --test row_raster_host_sim -- --test-threads=1",
+      "label": "stock-rows",
+      "exit": 101,
+      "passed": 1,
+      "failed": 2,
+      "summaries": [
+        [
+          "0",
+          "1",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "1",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "step": "stock-rows",
+      "reference": true,
+      "ignored": 0,
+      "filtered": 0,
+      "failures": [
+        "test row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator ... FAILED",
+        "ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope",
+        "ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope",
+        "test row_raster_compiles_with_session_view_and_emits_zero_symbols_when_unselected ... FAILED"
+      ],
+      "device_requested": false
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 build::swift_hooks:: build::sdui::",
+      "label": "linked",
+      "exit": 0,
+      "passed": 54,
+      "failed": 0,
+      "summaries": [
+        [
+          "54",
+          "0",
+          "0",
+          "0",
+          "414"
+        ]
+      ],
+      "step": "linked",
+      "reference": false,
+      "ignored": 0,
+      "filtered": 414
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --test row_raster_link --test row_raster_runtime --test row_raster_host_sim -- --test-threads=1",
+      "label": "rows",
+      "exit": 101,
+      "passed": 1,
+      "failed": 2,
+      "summaries": [
+        [
+          "0",
+          "1",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "1",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "step": "rows",
+      "reference": false,
+      "ignored": 0,
+      "filtered": 0,
+      "failures": [
+        "test row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator ... FAILED",
+        "ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope",
+        "ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope",
+        "test row_raster_compiles_with_session_view_and_emits_zero_symbols_when_unselected ... FAILED"
+      ],
+      "device_requested": false
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-macos --lib -- --test-threads=1",
+      "label": "macos",
+      "exit": 0,
+      "passed": 13,
+      "failed": 0,
+      "summaries": [
+        [
+          "13",
+          "0",
+          "1",
+          "0",
+          "0"
+        ]
+      ],
+      "step": "macos",
+      "reference": false,
+      "ignored": 1,
+      "filtered": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+      "label": "library",
+      "exit": 101,
+      "passed": 423,
+      "failed": 1,
+      "summaries": [
+        [
+          "423",
+          "1",
+          "43",
+          "0",
+          "1"
+        ]
+      ],
+      "step": "library",
+      "reference": false,
+      "ignored": 43,
+      "filtered": 1,
+      "failures": [
+        "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED",
+        "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])"
+      ]
+    }
+  ],
   "rung3": {
     "claimed": false,
-    "status": "pending"
+    "live_simulator": false,
+    "pid_one": false
   }
 }
