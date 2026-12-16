@@ -1,7 +1,7 @@
 # Corpus ledger handoff
 
-The branch covers the six assigned paths at rung 2. No row advanced
-after the shared-type update. Main and shape were already complete.
+The branch covers all six assigned paths at rung 2. No row advanced
+during the compiler rerun. Main and shape were already complete.
 Four rows retain live work or unexecuted inputs. Rung 3 is blocked.
 
 | Highest rung | Complete source | Partial source | Partial test | Total |
@@ -11,58 +11,74 @@ Four rows retain live work or unexecuted inputs. Rung 3 is blocked.
 Rungs 1, 3 and 4 have zero rows as their highest rung. No test file is
 fully replayed. See coverage.csv for each path.
 
-## Shared types
+## What moved into K
 
-* ledger.rs now uses shared readings, captures, node visitors, digest
-  projection and consistency, distinct keys, outcomes and counts. K
-  sequences verification, floor checks and atomic refresh. The adapter
-  still iterates the live captures, retains storage and calls the solver.
-* reduce.rs now uses shared nodes, edit visitors, witnesses, reduced
-  candidates, clusters and session requests. Rust retains the live
-  child, measured trees and frame lists, performs the outer solve loop
-  and publishes the cluster file.
-* reduce_tests.rs exercises K through three offline tests. The fourth
-  requires a real browser, pinned font and shifted live geometry.
-* representatives.rs now uses the shared declaration map and HTML
-  reader. It calls the K reading classifier for frames and fragments.
-  Rust still drives the per-row calls to capture and engine, converts
-  seed text and formats rejected readings.
-* main.rs uses the shared file controller. shape.rs consumes the styles
-  declaration printer. The two rows have independent checks for
-  dependence on the returned answers.
+The [coverage table](coverage.csv) records the remaining calls for each path.
+The [reproductions](README.md#reproductions) isolate the four open rows.
 
-## Differential and integration evidence
+| Rust path | New K work | Still outside this group |
+|---|---|---|
+| ledger.rs | Assemble four spans, offsets, outcome and strata for each observation. Retain the diagnostic prefix across corpora and roll it back on a failed read. Render malformed seeds, refresh errors and temporary extensions. | The host supplies OS errors, process and file handles, live capture iteration, read_for and backing vectors. |
+| reduce.rs | Find the effective formatting parent through contents nodes. Return the stable witness ID, both displays, edge and signed change. | The adapter still drives live solver calls and the browser child. It retains candidate documents and frame lists and publishes the file. |
+| representatives.rs | Scan comments, CRLF and bare CR lines, parse u64 after HTML, compact rendered frames and quote rejected readings. | The host retains the loop, converts the Chrome field to the capture iterator, calls parse_frames and read_for and retains the returned data. |
+| reduce_tests.rs | Three original offline cases exercise the K-backed reducer. A separate K reproduction verifies the failed ready transition. | The fourth test needs live browser geometry and the engine's seeded shift. |
+| shape.rs and main.rs | Previously complete. Full key generation, dispatch and exit status still have independent answer substitution checks. | Process arguments, output, exit and calls to the selected siblings stay with the host. |
 
-The driver compares 392 committed Rust observations. All 490 tests
-passed on native O3, ASan/UBSan and Pilot, and 490 passed in Wasm.
-Lean reported 2,627 approved and 1,241 residual sites for the native
-library and 3,472 approved and 1,304 residual sites for the Wasm replay.
-All 49 named faults failed tests. The separate seed-1 kmutate sample
-refused 39 of 42 mutations with three equivalent survivors documented
-in mutation-survivors.tsv. All 24 individual forwarder substitutions
-were caught. Eleven original offline test bodies passed. Five read-only
-CLI comparisons matched the stock exit codes and diagnostic bytes.
-Replacing each of the parser, dispatch and exit results changed the
-compiled command's observable result. Replacing the returned cluster
-key with an empty prefix failed the original Rust assertion for
-`block[](block[width:1%])/1:width-1` as expected.
+## Checks
 
-The native checks compared 19,000 trees, 405 candidate sets, 14
-declaration tables, 18 stored cluster rows, 65,536 run and verdict
-probes and eight million generated inputs across eight families.
-The parent joined check ran from a scratch copy. All 16 groups joined
-in 167 sources with 28 imported records. Both builds reported 9,756
-approved and 3,479 residual sites. The shared suite passed 47 tests
-on each of the three backends and 47 in Wasm.
+The full pre-edit run reproduced the evidence at 2576b813ba byte for
+byte with the selected compiler. Its pin was
+`3214567e49a7c269f30b969994aa3e2fde1541a2`, identical to the one
+recorded before the rerun. Reruns used the pinned Rust 1.100.1 and
+locked offline Cargo. Each coverage edit had a full group run before
+commit. The ledger and representative adapters share the diagnostic formatter.
 
-The connected library reported 4,809 approved and 2,207 residual sites
-on each target. The corpus trace visited 51 K symbols, including the
-digest projection. The final group check exited successfully because
-it verifies exact agreement with stock, including the failure below.
+| Checkpoint | Tests per backend including Wasm | Named faults refused | Public entry substitutions refused |
+|---|---:|---:|---:|
+| Unchanged baseline | 490 | 49 | 24 |
+| Ledger observations and rollback | 494 | 51 | 26 |
+| Witness traversal | 497 | 52 | 27 |
+| Diagnostic formatting | 501 | 57 | 30 |
+| Representative rows | 504 | 60 | 33 |
 
-The paired strata benchmark included tree packing. Five pairs gave
-medians of 31.56 ms in Rust and 166.99 ms through K. Both arms peaked
-at 106,752 KiB RSS. See bench.json for the raw observations.
+The default group command checks exact agreement with stock, including
+the failure below. All 392 reharvested Rust observations agreed with
+the committed bytes. The last run passed native O3, ASan/UBSan, Pilot
+and Wasm. Native Lean approved 2,808 sites and retained 1,300
+runtime checks. Wasm replay approved 3,971 and retained 1,363.
+The connected library reported 4,990 approved and 2,266 residual
+on each target. Corpus tests visited 56 K symbols.
+
+The final three module samples refused 116 of 120 seeded faults with
+zero timeouts. The ledger module refused 37, the reducer 40 and the
+representative module 39. The four equivalent changes are explained in
+[mutation-survivors.tsv](mutation-survivors.tsv). Each sample has its
+own input hashes. The 39 refusals and three equivalent changes from the
+unchanged files remain separate historical results.
+
+The generated comparison covered 19,000 trees, observations, witness
+contexts and compact frame lists, 405 candidate sets, 14 declaration
+tables, 18 stored representatives and 65,536 run and verdict probes.
+A million iterations each covered command selection, differences, row
+fields, floors, edits, UTF-8, HTML, cluster grammar, line scanning,
+seed conversion and temporary extensions. Debug formatting also covered
+all 1,112,064 Unicode scalars. No production function in this group
+takes a floating-point parameter.
+
+Eleven offline Rust bodies passed. Five read-only CLI comparisons
+matched exit codes and diagnostic bytes. Substituting parser, dispatch,
+exit or cluster-key results changed the compiled command or failed the
+original Rust assertion. 24 vendored base files matched the newest
+published snapshot by content.
+
+The scratch parent check joined 16 groups in 170 sources with 28
+imported records. Both builds reported 9,937 approved and 3,538
+residual sites. The shared suite passed 47 tests on each of the four backends.
+
+The initial strata timing baseline includes tree packing. Five pairs
+gave medians of 31.56 ms in Rust and 166.99 ms through K. Both arms
+peaked at 106,752 KiB RSS. See [bench.json](bench.json) for the raw
+observations. These timings predate the latest changes.
 
 ## Blockers
 
@@ -107,7 +123,7 @@ called `Result::unwrap()` on an `Err` value: "browser exited before replying; se
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 432 filtered out
 ```
 
-The first repository gate timed out under load.
+A previous repository gate timed out under load.
 
 ```
 LLP references and metadata: spawnSync python3 ETIMEDOUT
@@ -116,8 +132,9 @@ Gate exceeded its 60-second budget.
 
 Running the prescribed components separately passed caps, all 22 caps
 tests, issue format and ref-check with 337 LLP documents, 2,371
-references and zero errors or unchecked references. A subsequent full
-`npm run check` passed in 51.51 seconds.
+references and zero errors or unchecked references. The final `npm run check` passed
+in 19.02 seconds with all 22 caps cases, issue format and 2,371
+references across 337 LLP documents.
 
 ## Corrected check failures
 
@@ -130,4 +147,14 @@ the adapter changed. Its results are excluded from the final evidence.
 A preliminary refusal injection left a stale comparison offset and
 panicked with `start byte index 3 is out of bounds for string of length 0`.
 Clearing the payload along with the changed tag fixed the injection.
-All 24 controls then rejected substitution of the original answer.
+The original 24 controls then rejected substitution of the Rust
+answer. The current gate checks 33 entries.
+
+An initial representative mutation changed the offset shift and
+stalled on a comment. I stopped that individual native process and
+put a plain line first. The rerun caught this fault directly and
+finished without timeouts. The first short-escape test also inspected
+a buffer after subsequent calls had overwritten it. The unchanged
+copy failed and no mutations were seeded. The corrected test inspects
+the completed write immediately. The current sweep results come from
+the corrected runs only.
