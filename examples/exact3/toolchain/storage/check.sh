@@ -10,4 +10,10 @@ mkdir -p "$CARGO_TARGET_DIR/xtc/storage/tmp"
 export XTC_SESSION_TMP="${XTC_SESSION_TMP:-${LANE_ROOT:-$CARGO_TARGET_DIR}/scratch}"
 mkdir -p "$XTC_SESSION_TMP"
 export TMPDIR="$CARGO_TARGET_DIR/xtc/storage/tmp"
-exec python3 -B storage/oracle/check.py "$@"
+case "${1:-full}" in
+    full)
+        python3 -B storage/oracle/check.py full
+        python3 -B storage/oracle/check.py edges
+        exec python3 -B storage/oracle/finish.py ;;
+    *) exec python3 -B storage/oracle/check.py "$@" ;;
+esac

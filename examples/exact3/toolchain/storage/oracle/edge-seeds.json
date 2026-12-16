@@ -1,0 +1,4 @@
+[
+ ["if j[5]+2>as_u64(ids.len): return 255","if j[5]+2>=as_u64(ids.len): return 255"],
+ ["if j[5]>8192: return xtc_resolve_finish","if j[5]>=8192: return xtc_resolve_finish"]
+]
