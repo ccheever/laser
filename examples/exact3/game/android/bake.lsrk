@@ -1,0 +1,37 @@
+// Indexes are one-based. Zero means missing. A repeated option replaces
+// its earlier value, including when its last occurrence has no argument.
+@export_abi
+pub fn ga_bake(state: GaBake, arg: Slice[u8], i,total: u32) -> GaBake:
+	var s=state
+	if i==0:
+		if total==0:
+			s.error=1
+			return s
+		if arg.len==8 and arg.eq_at(0,b"--verify"):
+			s.mode=1
+			if total<2: s.error=2
+			return s
+		if arg.len!=6 or not arg.eq_at(0,b"--game"):
+			if total!=1: s.error=1
+			return s
+		s.mode=2
+	if i!=s.next or s.mode!=2 or s.error!=0: return s
+	var value: u32=0
+	if i+1<total: value=i+2
+	if arg.len==6 and arg.eq_at(0,b"--game"): s.game=value
+	else if arg.len==5 and arg.eq_at(0,b"--out"): s.path=value
+	else if arg.len==6 and arg.eq_at(0,b"--meta"): s.meta=value
+	else:
+		s.error=3
+		return s
+	s.next=i+2
+	if s.next>=total:
+		if s.game==0: s.error=4
+		else if s.path==0: s.error=5
+	return s
+
+@export_abi
+pub fn ga_game(name: Slice[u8]) -> u32:
+	if name.len==5 and name.eq_at(0,b"drift"): return 1
+	if name.len==7 and name.eq_at(0,b"greybox"): return 2
+	return 0

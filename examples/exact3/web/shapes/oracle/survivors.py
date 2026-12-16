@@ -49,8 +49,8 @@ def site_progress(body):
 def additional(unclassified):
     dest=Path(os.environ['CARGO_TARGET_DIR'])/'shapes-survivors'
     dest.mkdir(exist_ok=True)
-    for f in [Path('../types.lsrk'),*Path('vendor/base').glob('*.lsrk')]:
-        shutil.copy(f,dest)
+    from modules import stage
+    stage(dest)
     files=[Path('writer.lsrk')]+sorted(p for p in Path('.').glob('*.lsrk') if p.name!='writer.lsrk')
     originals={str(p):p.read_text() for p in files}
     tests=Path('oracle/survivors.lsrk').read_text()
@@ -59,10 +59,11 @@ def additional(unclassified):
               'sites.lsrk':site_progress(unit['sites.lsrk'])}
         target=dest/'probes.lsrk'
         target.write_text('\n'.join(unit.values())+'\n'+site_budget(unit['shapes.lsrk'])+probes(unit['kept.lsrk'])+'\n'+tests)
-        result=subprocess.run([os.environ['LASER'],'test',target,'--json','--pilot-fuel','200000000'],
+        result=subprocess.run([os.environ['LASER'],'test',target,'--json','--native-timeout-ms','3600000','--pilot-fuel','200000000'],
              text=True,stdout=subprocess.PIPE,env=dict(os.environ,TMPDIR=str(dest)),check=False)
-        output=json.loads(result.stdout)
-        assert output['fuel_exhausted']==0 and output['passed']+output['failed']>0
+        from test_report import checked
+        output=checked(json.loads(result.stdout),target)
+        assert output['passed']+output['failed']>0
         assert output['ok']==(result.returncode==0)
         return output
     control=execute(originals)

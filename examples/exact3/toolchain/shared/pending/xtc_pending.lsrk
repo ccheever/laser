@@ -1,0 +1,32 @@
+pub record XtcTrustBridgeArgs:
+	root: u32
+	targets_key: u32
+	timestamp_key: u32
+
+pub fn xtc_trust_bridge_args_make(root: u32, targets_key: u32, timestamp_key: u32) -> XtcTrustBridgeArgs:
+	requires root>=1 and targets_key>=1 and timestamp_key>=1
+	return XtcTrustBridgeArgs(root:,targets_key:,timestamp_key:)
+
+pub record XtcPending:
+	path: u32
+	stage: u32
+	size: u64
+	seen: u32
+
+pub fn xtc_pending_make(path: u32, stage: u32, size: u64, seen: u32) -> XtcPending:
+	requires path>=1 and stage>=1 and seen<=2
+	return XtcPending(path:,stage:,size:,seen:)
+
+// A failed rename consumes the stage too. Zero means no notice.
+// 1 means other bytes, 2 means something else, 255 is a stale reply.
+pub fn xtc_pending_installed(edit row: XtcPending, stage: u32, ok: bool) -> u32:
+	if stage==0 or stage!=row.stage: return 255
+	row.stage=0
+	if ok: return row.seen
+	return 0
+
+pub fn xtc_bridge_path(row: XtcTrustBridgeArgs, role: u32) -> u32:
+	if role==1: return row.root
+	if role==2: return row.targets_key
+	if role==3: return row.timestamp_key
+	return 0

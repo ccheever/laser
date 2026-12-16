@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "3333b6107139b37198dac0dc430594dcbe720f9118bc0531a2d1b4b5ef4e7868",
+  "source_sha256": "058f58ad3118017a6c50c9a0141841655cafca3d994f5d952df1a6fc889f7c9a",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -26,7 +26,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test tests.lsrk",
+      "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -281,7 +281,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {

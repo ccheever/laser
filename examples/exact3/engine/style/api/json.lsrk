@@ -57,13 +57,13 @@ fn style_string(s: Slice[u8], start: u32, edit dst: Slice[u8], at: u32) -> u64:
 		next=i+2
 		var x=as_u32(esc)
 		if esc==117:
-			x=base_hex4(s:, at: next)
+			x=base_hex4_strict(s:, at: next)
 			if x>65535: return 0
 			next+=4
 			// IgnoredAny scans escapes without pairing surrogate halves. Mark
 			// isolated halves as invalid UTF-8 for the typed reader below.
 			if x>=55296 and x<=56319 and s.len-next>=6 and s[next]==92 and s[next+1]==117:
-				let y=base_hex4(s:, at: next+2)
+				let y=base_hex4_strict(s:, at: next+2)
 				if y>=56320 and y<=57343:
 					x=65536 +(x-55296)*1024+(y-56320)
 					next+=6

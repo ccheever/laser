@@ -4,12 +4,12 @@
 pub(crate) struct ContractOp {
     ids:[u32;10],
     text:Vec<String>,
-    attrs:Vec<(String,String)>,
+    param:Option<crate::forma_param_lines::ParamLine>,
 }
 impl ContractOp {
     fn read(r:&mut crate::fe_packet::Reader<'_>,kind:u8)->Result<Self,Value>{
         let mut text=vec![String::new()];
-        let mut attrs=vec![];
+        let mut param=None;
         let mut id=|s:Option<String>|s.map_or(u32::MAX,|v|{text.push(v);(text.len()-1) as u32});
         let mut args=[u32::MAX;7];
         match kind {
@@ -29,17 +29,22 @@ impl ContractOp {
                 }
             }
             4=>{
-                for a in &mut args[..4] {*a=id(Some(r.string()));}
-                attrs=r.pairs();
+                let line=crate::forma_param_lines::take_line(r);
+                let mut fields=crate::fe_packet::Reader(&line.0);
+                for a in &mut args[..4] {*a=id(Some(fields.string()));}
+                param=Some(line);
                 args[4]=0;
             }
             _=>unreachable!(),
         }
         let mut ids=[0;10];
-        if crate::fe::cli_fe_freeze(kind.into(),&args,&mut ids).unwrap()!=10 {
+        let (name,word)=if kind==4 {
+            (text[args[1] as usize].as_bytes(),text[args[2] as usize].as_bytes())
+        }else{(&[][..],&[][..])};
+        if crate::fe::cli_fe_freeze(kind.into(),&args,name,word,&mut ids).unwrap()!=10 {
             return Err(serde_json::json!({"message":"invalid frozen edit"}))
         }
-        Ok(Self{ids,text,attrs})
+        Ok(Self{ids,text,param})
     }
     fn declared(&self)->(&'static str,&str){
         (["style","component"][self.ids[1] as usize],&self.text[self.ids[2] as usize])
@@ -55,7 +60,7 @@ impl ContractOp {
             1=>WireOp::UnsetState{style:s(0),state:s(1),row:s(2)},
             2=>WireOp::SetRowAt(crate::forma_rows::AtRow{line:a[0],col:a[1],sha256:s(2),row:s(3),state:(a[4]!=u32::MAX).then(||s(4)),value:s(5)}),
             3=>WireOp::SetStyleRow{style:s(0),row:s(1),value:s(2)},
-            4=>WireOp::AddParam(crate::forma_param_lines::ParamLine{component:s(0),name:s(1),kind:s(2),default:s(3),attrs:[&self.attrs][a[4] as usize].clone()}),
+            4=>WireOp::AddParam([self.param.as_ref().unwrap()][a[4] as usize].clone()),
             5=>WireOp::RemoveParam{component:s(0),name:s(1)},
             _=>unreachable!(),
         }

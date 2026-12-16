@@ -1,1 +1,2 @@
 file	line	was	became	reason
+fixture.lsrk	138	true	false	The root phase compares ee_harness only with 1. An absent root yields 1 for either flag. With a root the flag chooses 0 or 2 and both continue to stage 1. The later element check uses the actual view.

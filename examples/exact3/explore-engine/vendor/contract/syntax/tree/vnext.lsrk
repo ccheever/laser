@@ -81,17 +81,32 @@ pub fn cs_file_data_decls(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
 // Search projected key pairs in Rust iteration order. Each pair has two
 // byte ranges. A route uses an empty second word. The result is an ordinal.
 fn cs_tree_find_pair(keys: Slice[u8], ends: Slice[u32], a, b: Slice[u8]) -> u32:
+  facets fuel
   if cs_invalid_utf8(a)!=CS_NONE or cs_invalid_utf8(b)!=CS_NONE: return CS_NONE
   if ends.len%2!=0: return CS_NONE
-  let count=ends.len/2
-  var start: u32=0
-  for i in 0..<count:
+  var lo: u32=0
+  var found=CS_NONE
+  var hi=ends.len/2
+  // Each step halves a u32-sized interval.
+  for step in 0..<32:
+    if lo>=hi: break
+    let i=lo+(hi-lo)/2
+    var start: u32=0
+    if i>0: start=ends[i*2-1]
     let mid=ends[i*2]
     let end=ends[i*2+1]
     if mid<start or end<mid or end>keys.len: return CS_NONE
-    if mid-start==a.len and end-mid==b.len and keys.eq_at(start,a) and keys.eq_at(mid,b): return i
-    start=end
-  return CS_NONE
+    let first=keys.tail(start)
+    var cmp=base_compare(a: first.take(mid-start), b: a)
+    if cmp==0:
+      let second=keys.tail(mid)
+      cmp=base_compare(a: second.take(end-mid), b:)
+      if cmp==0: found=i
+    if cmp<0:
+      lo=i+1
+    else:
+      hi=i
+  return found
 
 @export_abi
 pub fn cs_file_prop_default(keys: Slice[u8], ends: Slice[u32], component, prop: Slice[u8]) -> u32:

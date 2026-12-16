@@ -1,0 +1,81 @@
+// Look up the last unwritten expression for a row in source order.
+fn cl_class_last(row: u8, defaults: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var j=defaults.len
+  while j>0:
+    j-=1
+    if defaults[j]==row: return j
+  return CL_NONE
+
+// Status 0 means inconsistent defaults, 1 means explicit unset,
+// 2 selects an expression occurrence. Status 3 requests expression
+// equality between state[1] and the returned occurrence. Comparing
+// source ordinals alone would conflate value and syntax identity.
+@export_abi
+pub fn cl_styles_class_absent(name, rows, defaults: Slice[u8], reply: u32, edit state: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if state.len<2 or not cl_text(name) or reply>2: return CL_TAGS_BAD
+  if reply==0:
+    if cs_state_of(name)!=CS_NONE or rows.len==0: return cl_tags_failure(p: 1, size: 0)
+    state[0]=1
+    state[1]=cl_class_last(row: rows[0], defaults:)
+  else:
+    if state[0]<2 or state[0]>rows.len or state[1]>=defaults.len: return CL_TAGS_BAD
+    if reply==2: return 0
+  let first=state[1]
+  var i=state[0]
+  while i<rows.len:
+    let j=cl_class_last(row: rows[i], defaults:)
+    i+=1
+    if first==CL_NONE:
+      if j!=CL_NONE: return 0
+    else:
+      if j==CL_NONE: return 0
+      state[0]=i
+      return cl_tags_failure(p: 3, size: j)
+  if first==CL_NONE: return cl_tags_failure(p: 1, size: 0)
+  return cl_tags_failure(p: 2, size: first)
+
+fn cl_class_layer(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let at=cs_state_of(name)
+  if at==CS_NONE: return 0
+  return at
+
+fn cl_class_overlap(a, b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<a.len:
+    for j in 0..<b.len:
+      if a[i]==b[j]: return true
+  return false
+
+// Both class arms share one pool. Each peer is a length-prefixed name
+// followed by length-prefixed wire IDs. A different state layer never
+// causes expansion. Consume the entire pool even after finding a match.
+@export_abi
+pub fn cl_styles_class_split(name, rows, peers: Slice[u8], mixed: bool) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  let layer=name.take(cl_class_layer(name))
+  var shared=false
+  var p: u32=0
+  while p<peers.len:
+    if peers.len-p<4: return CL_NONE
+    let size=peers.read_u32_le(p)
+    p+=4
+    if size>peers.len-p: return CL_NONE
+    let other=peers.tail(p).take(size)
+    if not cl_text(other): return CL_NONE
+    p+=size
+    if peers.len-p<4: return CL_NONE
+    let n=peers.read_u32_le(p)
+    p+=4
+    if n>peers.len-p: return CL_NONE
+    let ids=peers.tail(p).take(n)
+    p+=n
+    if cl_same(a: name, b: other): continue
+    let side=other.take(cl_class_layer(other))
+    if not cl_same(a: side, b: layer): continue
+    if cl_class_overlap(a: rows, b: ids): shared=true
+  if mixed or shared: return 1
+  return 0

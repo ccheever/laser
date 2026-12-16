@@ -1,0 +1,19 @@
+// Keep the JVM tag bits. Only the raw zero word and misalignment are
+// invalid. The host provides the native alignment of ExactSduiHost.
+pub fn sh_jni_handle(raw,alignment: u64) -> bool:
+	return alignment!=0 and raw!=0 and raw%alignment==0
+
+// Java indices are signed. Arena, node and chart indices accept every
+// nonnegative jint, while cell indices must fit in the wire's u16.
+pub fn sh_jni_index(value: i32,cell: bool) -> i32:
+	if value<0 or (cell and value>65535): return -1
+	return value
+
+// copy_sized actions: 0 refuses, 1 requests a copy, 2 publishes.
+// The platform shim calls the particular FFI operation once per phase.
+pub fn sh_jni_copy(probe: bool,status: i32,size: u64) -> u32:
+	if status==0:
+		if probe and size!=0: return 1
+		return 2
+	if probe and status==-5: return 1
+	return 0

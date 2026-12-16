@@ -30,3 +30,14 @@ def compare(tmp,rust,run,report):
     assert min(report['generated'][k] for k in ('headers','messages'))>=1000000
     assert report['generated']['clock_inputs']>=1000 and report['generated']['visits']>=812
     assert report['generated']['invalid_utf8']>0
+    state=(root/'core-engine/src/state.rs').read_text()
+    program=Path('oracle/seams.rs').read_text()
+    for tag,source,method in [('NEXT_INDEX',state,'pub(super) fn next_index('),
+                              ('SINCE',state,'pub(super) fn since('),
+                              ('HOST_UPDATE',data,'pub fn update_host_facts(')]:
+        program=program.replace('// '+tag,item(source,method,'\n    }'))
+    (tmp/'seams.rs').write_text(program)
+    run('rustc','--edition=2021','-O','seams.rs','-L','.','-lstatic=data','-o','seams')
+    report['generated'].update(json.loads(run('./seams')))
+    for name in ('conditional','turns','host_updates'):
+        assert report['generated'][name]>0

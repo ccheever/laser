@@ -1,0 +1,48 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+from "expansion.lsrk" import ClExpansionOwner, cl_expansion_add, cl_expansion_carried
+from "table.lsrk" import base_map_bytes
+
+// Span keys are the four coordinates of Span::eq. A syntax extent is
+// not part of equality. Number the original visits before expanded rows.
+// Each row gives style, end of mentions and end of let initializers.
+@export_abi
+pub fn cl_var_tokens_carried(spans: Slice[u8], own: u32, rows: Slice[u32], edit keys: Slice[u64], edit slots: Slice[u64], edit ids: Slice[u32], edit selected: Slice[u32]) -> u32:
+  facets fuel
+  let count=spans.len/16
+  if spans.len%16!=0 or own>count or ids.len<count: return CL_NONE
+  if rows.len%3!=0 or selected.len<rows.len/3: return CL_NONE
+  for i in 0..<keys.len: keys[i]=0
+  for i in 0..<slots.len: slots[i]=0
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var owners: Arena[ClExpansionOwner]=arena_new(0)
+  for i in 0..<count:
+    let hit=base_map_bytes(edit slots: keys, data: spans, at: i*16, n: 16, op: 0, value: 0)
+    if (hit>>32)==1:
+      ids[i]=as_u32(hit)
+    else:
+      ids[i]=i
+    if i<own:
+      let visit=cl_occ_add(edit rows: visits, generation: 0, node: i, parent: CL_NONE, scope: 0)
+      if visit==CL_NONE: return CL_NONE
+      if hit==0:
+        if base_map_bytes(edit slots: keys, data: spans, at: i*16, n: 16, op: 1, value: i)!=0x200000000: return CL_NONE
+        if cl_expansion_add(edit rows: owners, edit slots:, generation: 0, context: 0, subject: i, owner_id: 0, expression: CL_NONE, original: visit)==CL_NONE: return CL_NONE
+      else if (hit>>32)!=1: return CL_NONE
+  var pos=own
+  var n: u32=0
+  let total=rows.len/3
+  for i in 0..<total:
+    let style=rows[i*3]
+    let mid=rows[i*3+1]
+    let end=rows[i*3+2]
+    if style>1 or mid<pos or end<mid or end>count: return CL_NONE
+    let visit=cl_occ_add(edit rows: visits, generation: 0, node: i, parent: CL_NONE, scope: 1)
+    if visit==CL_NONE: return CL_NONE
+    if cl_expansion_carried(rows: owners, edit slots:, generation: 0, file: 0, style: style==1, mentions: ids.tail(pos).take(mid-pos), initializers: ids.tail(mid).take(end-mid)):
+      let found=cl_occ_find(rows: visits, generation: 0, scope: 1, id: visit)
+      if found==CL_NONE: return CL_NONE
+      selected[n]=visits.at(found).node
+      n=n+1
+    pos=end
+  if pos!=count: return CL_NONE
+  return n

@@ -67,7 +67,15 @@ def adapt(name,s):
         s=replace(s,"self.contract_overlays.get(key).map(|s| s.to_string())",
                   "crate::session::lookup(&self.contract_overlays,key,key).map(str::to_owned)")
         assert s.count("*p == key")==2
-        s=s.replace("*p == key","equal(p,&key)").replace("*held == key","equal(held,&key)")
+        s=s.replace(".filter(|(p, _)| *p == key)",".filter(|(p, _)| design_matches(p,&key,true))")
+        s=s.replace("*p == key","design_matches(p,&key,false)").replace("*held == key","design_matches(held,&key,false)")
+        s=replace(s,'let cache = self.cache.as_deref_mut()?;',"""let cache = self.cache.as_deref_mut()?;
+        if k::cli_cx_cache_loan(&cache.owner,false).unwrap()==u32::MAX { return None; }""")
+        s=replace(s,'if let Some(cache) = self.cache.as_deref_mut() {',
+                  'if let Some(cache) = self.cache.as_deref_mut().filter(|c| k::cli_cx_cache_loan(&c.owner,true).unwrap()!=u32::MAX) {')
+        s=replace(s,'self.policy.as_ref().map(|p| p.root.as_path())',"""let mut view=k::cli_cx_empty().unwrap();
+        view.policy=self.policy.as_ref().map_or(u32::MAX, |_|0);
+        (k::cli_cx_policy_root(&view,0).unwrap()!=u32::MAX).then(||self.policy.as_ref().unwrap().root.as_path())""")
         return s
     if name=="retained.rs":
         s=(s[:s.index("/// Per-build retention state")]+(here/"retention.rs").read_text()+
@@ -76,13 +84,22 @@ def adapt(name,s):
         s=replace(s,'''*kept = match state.reused {
         true => state.kept,
         false => state.offered,
-    };''','''*kept = [state.offered,state.kept].into_iter().nth(
-        k::cli_retention_returned(state.state.reused!=0,0,1).unwrap() as usize).unwrap();''')
+    };''','''*kept = match k::cli_return_loan(&state.state).unwrap() {
+        0 => state.offered,
+        1 => state.kept,
+        u32::MAX => None,
+        _ => unreachable!(),
+    };''')
+        s=replace(s,'    Retained {\n        retention: state.capture.retention,','''    let result=k::cli_retention_finish(&state.state,0,0,0,0).unwrap();
+    Retained {
+        retention: state.capture.retention,''')
+        s=replace(s,'kept: state.kept,','kept: (result.kept!=u32::MAX).then(||state.kept.unwrap()),')
+        s=replace(s,'reused: state.reused,\n        stale: state.stale,','reused: result.reused!=0,\n        stale: result.stale!=0,')
         s=replace(s,'paths: state.paths,','paths: state.paths.ordered(),')
         s=replace(s,'first: result.err().and_then(|all| all.into_iter().next()),','first: result.err().and_then(|all| { let selected=k::cli_retention_result(&state.state, u32::try_from(all.len()).unwrap()).unwrap(); all.into_iter().nth(selected.first as usize) }),')
         s=replace(s,'std::env::var_os("EXACT_FORMA_RETENTION_VERIFY").is_some()','k::cli_verifying(std::env::var_os("EXACT_FORMA_RETENTION_VERIFY").map_or(u32::MAX, |_|0)).unwrap()')
         s=s.replace('reused: state.reused,','reused: state.state.reused!=0,')
-        return replace(s,'stale: state.stale,','stale: state.state.stale!=0,')
+        return s
     from session_stage import adapt_session
     return adapt_session(s,here)
 

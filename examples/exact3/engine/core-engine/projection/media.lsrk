@@ -1,0 +1,22 @@
+from "types.lsrk" import CeSpan
+from "image_sizes.lsrk" import ce_image_sizes, ce_image_sizes_for_scene
+
+// The owner validates the live view and its numbering on both sides
+// of the reader loan. A companion header need not have this generation.
+// Lend only mounted rows present in the last accepted projection.
+@export_abi
+pub fn ce_projection_media_batch(held: bool, before,after: u32, ranges: Slice[u64], words: Slice[u64], pool: Slice[u8], edit updates: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if words.len<7 or ranges.len%2!=0: return 16
+	if held:
+		if before==0 or after!=before: return 16
+	else:
+		if ranges.len!=0: return 16
+	for i in 0..<ranges.len/2:
+		let packed=ranges[i*2]
+		if packed==18446744073709551615: return 16
+		let r=CeSpan(first: as_u32(packed>>32),count: as_u32(packed))
+		if r.count>4294967295-r.first or as_u64(r.count)!=ranges[i*2+1]: return 16
+	if words[4]==0:
+		return ce_image_sizes_for_scene(words:,pool:,edit updates:)
+	return ce_image_sizes(words:,pool:,edit updates:)

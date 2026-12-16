@@ -1,0 +1,12 @@
+// One immutable table per product. Step offsets index evaluator words.
+// Count is in instructions. Each instruction occupies three words in
+// the provider's layout, including the trailing full pc table.
+pub record CpStepSpan:
+	id: u32
+	first: u32
+	count: u32
+
+pub record CpStepTable:
+	actions: bool
+	sealed: bool
+	holders: u64

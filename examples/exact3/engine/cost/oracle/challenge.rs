@@ -11,14 +11,20 @@ use std::cell::Cell;
 use std::process::Command;
 mod generated;
 mod port;
+mod press;
 
 thread_local! {
     static SKIP: Cell<&'static str> = const { Cell::new("") };
     static WATCH: Cell<&'static str> = const { Cell::new("") };
+    static ALSO: Cell<&'static str> = const { Cell::new("") };
+    static SECOND: Cell<bool> = const { Cell::new(false) };
     static HIT: Cell<bool> = const { Cell::new(false) };
 }
 
 fn returned(symbol: &str) {
+    if ALSO.get() == symbol {
+        SECOND.set(true);
+    }
     if WATCH.get() == symbol {
         if !cfg!(target_os = "macos") && symbol == "ec_bracket" {
             eprintln!("observed {symbol}");
@@ -30,16 +36,32 @@ fn skip(name: &str) -> bool {
     SKIP.get() == name
 }
 fn challenge<T>(name: &'static str, symbol: &'static str, mut entry: impl FnMut() -> T) -> T {
+    let second = match name {
+        "run_with" => "ec_run",
+        "rows_run" => "ec_rows_run",
+        "positioned" => "ec_witness",
+        _ => "",
+    };
+    ALSO.set(second);
+    SECOND.set(false);
     WATCH.set(symbol);
     HIT.set(false);
     SKIP.set(name);
     drop(entry());
-    assert!(!HIT.get(), "bypass still reached {symbol} for {name}");
+    assert!(
+        !HIT.get() && !SECOND.get(),
+        "bypass still reached {symbol} for {name}"
+    );
     SKIP.set("");
     let result = entry();
     assert!(HIT.get(), "{name} returned without {symbol}");
+    assert!(
+        second.is_empty() || SECOND.get(),
+        "{name} returned without {second}"
+    );
     WATCH.set("");
-    println!("refused {name} bypass, witnessed {symbol}");
+    ALSO.set("");
+    println!("refused {name} bypass, witnessed {symbol} {second}");
     result
 }
 fn styled<'a>(runs: &'a [TextRun<'a>], width: AxisOffer) -> Measurement<'a> {
@@ -132,7 +154,7 @@ fn main() {
     let a = port::Sample::default();
     challenge("same", "ec_same", || port::same(&a, &a)).unwrap();
     challenge("cost", "ec_cost", || a.cost());
-    challenge("summary", "ec_report", || {
+    challenge("summary", "ec_values_report", || {
         port::summary(std::slice::from_ref(&a))
     });
     let plan = challenge("rows_plan", "ec_rows_plan", port::rows_plan);
@@ -197,13 +219,17 @@ fn main() {
         challenge("run", "ec_run", || {
             port::run(port::core_engine(&notes), 10, 1)
         });
-        challenge("run_with", "ec_run", || {
+        challenge("run_with", "ec_drain", || {
             port::run_with(port::core_engine(&notes), 10, 1, true)
         });
-        challenge("rows_run", "ec_rows_run", || {
+        challenge("rows_run", "ec_witness", || {
             port::rows_run(port::core_engine(&plan), 10, 1)
         });
-        challenge("positioned", "ec_cell", port::rows::positioned_press_laws);
+        challenge(
+            "positioned",
+            "ec_press_report",
+            port::rows::positioned_press_laws,
+        );
     } else {
         for name in ["run", "run_with", "rows_run", "positioned"] {
             println!("not_run {name} requires macOS process counters");

@@ -1,0 +1,52 @@
+// First declaration wins at use sites. Argument pairs start at word 4.
+// Component headers are (name, prop count, prop offset). Props have
+// two additional words for the type tag and default presence.
+fn ct_cp_find(p: Slice[u32],a,key: Slice[u8],start,count,width: u32) -> u32:
+	for i in 0..<count:
+		let at=start+width*i
+		if ct_ag_eq(a: key,b: a.tail(p[at]).take(p[at+1])): return i+1
+	return 0
+
+fn ct_cp_target_props(p: Slice[u32],a: Slice[u8],row: u32,edit dst: Slice[u8]) -> u64:
+	let args=p[3]
+	let props=p[row+2]
+	let start=p[row+3]
+	var missing: u32=0
+	var absent: u32=0
+	var pos: u32=0
+	for i in 0..<props:
+		let at=start+4*i
+		let key=a.tail(p[at]).take(p[at+1])
+		let arg=ct_cp_find(p:,a:,key:,start: 4,count: args,width: 2)
+		if arg==0:
+			missing+=1
+			absent=i
+			if p[0]==0 or p[1]==0 or p[at+3]!=0: continue
+			pos=ct_ca_selector(n: pos,k: 3,edit dst:)
+			return ct_ag_result(code: 0,n: pos)
+		if p[0]==0: continue
+		var op: u32=1
+		if p[at+2]==11:
+			if p[1]==0: continue
+			op=2
+		pos=ct_ca_selector(n: pos,k: 4*i+op,edit dst:)
+		pos=ct_ca_selector(n: pos,k: arg-1,edit dst:)
+	var unknown: u32=0
+	for i in 0..<args:
+		let at=4+2*i
+		let key=a.tail(p[at]).take(p[at+1])
+		if ct_cp_find(p:,a:,key:,start:,count: props,width: 4)!=0: continue
+		if unknown==0: pos=ct_ca_selector(n: pos,k: 4*i,edit dst:)
+		unknown+=1
+	if p[0]==0 and missing==1 and unknown==1:
+		pos=ct_ca_selector(n: pos,k: absent,edit dst:)
+	return ct_ag_result(code: 0,n: pos)
+
+@export_abi
+pub fn ct_components_uses(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let first=4+2*p[3]
+	let id=ct_cp_find(p:,a:,key: b,start: first,count: p[2],width: 4)
+	if id==0: return 0
+	let result=ct_cp_target_props(p:,a:,row: first+4*(id-1),edit dst:)
+	if result==0xffffffffffffffff: return result
+	return result|(as_u64(id)<<32)

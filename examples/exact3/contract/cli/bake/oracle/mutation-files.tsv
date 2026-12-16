@@ -1,6 +1,6 @@
 file	sha256	compiler_pin	seeds	recheck	trials	initial_refusals	wasm_recheck_refusals	native_refusals	equivalent
 activities.lsrk	59e322405065ee0977c9197ee09cd6507355b880b22b5ec712ce84182d8b0c0b	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	40	0	0	0
-batch.lsrk	d3ee8b3a5910799848f295067721f5cee65ae5f89e25b9a0a82d0e5e758c0ef6	3214567e49a7c269f30b969994aa3e2fde1541a2	oracle/seams-seeds.tsv	oracle/seams-recheck.tsv	40	29	9	0	2
+batch.lsrk	3b2afc649469379e4923702dc7b1d401e806b84d420f40e2727fb5ef2cceba4a	3214567e49a7c269f30b969994aa3e2fde1541a2	oracle/revision-seeds.tsv	oracle/revision-recheck.tsv	40	36	4	0	0
 catalog.lsrk	80f8687ce98e59a4a10e508f84317d3fbef1e71dc2cb8a5802cdd453d4204dfa	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/update6-seeds.tsv	oracle/update6-recheck.tsv	40	39	1	0	0
 clock.lsrk	efc2829b734b1430a2a4d4417c2df14cd28966f17550c55d80b9d7a2c1d6113e	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	38	2	0	0
 deps.lsrk	f9ed4cd7003c4b4c6dc89a246a45770c11e58b10e3d9409d67ebc0de3034fa60	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	40	0	0	0
@@ -10,6 +10,7 @@ fragments.lsrk	24451a6f6a28d260417d0389e067fe588d7bb69465f908524edee90bdc9e3012	
 frames.lsrk	9f35565fe261338fe616b738995ed334f3fe8165a0ba7ff103d32e8c07930033	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	38	1	0	1
 layout.lsrk	a4dfecd2330e243b57edd96d39d098222b760d84bdd4ada934d61fa6a8ffab50	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	40	0	0	0
 leaf.lsrk	885ccb11a0faa0a399a31caa72010464ce08e631f7778159f6792a4a49daa9a4	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	40	0	0	0
+leases.lsrk	ce9f3405a55d18c8278ebd9160fdd9aaf9595dac06d92e39f56528402d41d9c3	3214567e49a7c269f30b969994aa3e2fde1541a2	oracle/revision-seeds.tsv	oracle/revision-recheck.tsv	40	36	4	0	0
 lint.lsrk	347b0ffb823263e2ad6737e589a96d10049e67636d31e5418384ff01374ec274	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	32	6	0	2
 live.lsrk	86d64937c374ce6d31c37ed2bb754826ae5236f329cfff65134c8cc3ecbd93c3	3214567e49a7c269f30b969994aa3e2fde1541a2	oracle/seams-seeds.tsv	oracle/seams-recheck.tsv	40	39	1	0	0
 members.lsrk	2119fa94a90dcaabfde1f0e49904e491b14c68cfcfa82b76f34461a0c6c362e4	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/update6-seeds.tsv	oracle/update6-recheck.tsv	40	40	0	0	0
@@ -17,6 +18,7 @@ memo.lsrk	d3d18c2532f258e551f34117555169d055d0ca8eb905e5ba83563fa8c3fa5102	335a4
 midi.lsrk	b90e8759fc648dbddc380ee10543f85de2eb2e2a198e35d51d90caa9882d88b8	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	40	0	0	0
 plan.lsrk	deb800a33265760f83e62de06cfe053af0e452dfdf8c974f86661ff500b3ad5c	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	37	3	0	0
 projection.lsrk	d45a4f9b8ccebfdcbc2eb7f3eaff6eb6b361fa67616e147dccc20113e6ccf16c	3214567e49a7c269f30b969994aa3e2fde1541a2	oracle/seams-seeds.tsv	oracle/seams-recheck.tsv	40	39	1	0	0
+publication.lsrk	5539bcf19f9be0f2fc9c0b163fd827c429ed574d73bd260de568842525208096	3214567e49a7c269f30b969994aa3e2fde1541a2	oracle/revision-seeds.tsv	oracle/revision-recheck.tsv	40	33	6	0	1
 resource.lsrk	7c8a587d6fa82bbaf6c885d5c79dedc1d41dccbf5fffa6423df6c63eedc614be	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	39	0	1	0
 scope.lsrk	51a1b1f850adc3a682c08500fc1fc334238dc5bc20c7d9c8e797fc08cb8496c3	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	40	0	0	0
 session.lsrk	43acd55cf3ecb0abe9c1420fa713bfc1185245cc570d731548e78803923e0eb5	3214567e49a7c269f30b969994aa3e2fde1541a2	oracle/seams-seeds.tsv	oracle/seams-recheck.tsv	40	38	0	0	2

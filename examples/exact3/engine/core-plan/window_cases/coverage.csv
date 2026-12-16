@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/state/list/revealed_tests.rs,1249,test,partial,2,oracle/replay.lsrk;../lists/oracle/traces.lsrk,27 cases with AppKit admission. K matches index and plan queries. Rust still stages mounted windows and feedback
+engine/core-plan/src/state/list/work_tests.rs,1496,test,partial,2,oracle/replay.lsrk;../lists/oracle/traces.lsrk,24 cases with 6804 geometry queries. Row charging and slot publication still use Rust
+engine/core-plan/src/state/list/work_tests/ordered_turns_tests.rs,564,test,partial,2,oracle/replay.lsrk;../lists/oracle/traces.lsrk,12 cases with 42 geometry queries. Rust stages ordered edits and row rollback
+engine/core-plan/src/state/list/work_tests/page_tests.rs,467,test,partial,2,oracle/replay.lsrk;../lists/oracle/traces.lsrk,12 cases with 73 geometry queries. Five have only delivery and session evidence. Rust still owns ticket and page state
+engine/core-plan/src/state/list/work_tests/streaming_tests.rs,170,test,partial,2,oracle/replay.lsrk;../lists/oracle/traces.lsrk,3 cases with 112 geometry queries. Rust still tracks row invalidation and scroll follow
+engine/core-plan/tests/hello/eager_lists.rs,510,test,replayed,2,../lists/oracle/traces.lsrk;../lists/inspect.lsrk;../lists/geometry.lsrk,All 13 cases and 83 inspections across 78 distinct plan inputs. The two boot paths also use the K session in the native run
