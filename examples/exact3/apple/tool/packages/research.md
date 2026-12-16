@@ -369,3 +369,22 @@ application again wrote “stale”. The verifier had already checked
 the nested and enclosing signatures. The UI result is a separate
 assertion about the selected page and removal of its superview.
 See appkit-evidence.json. This run used the 335a4d45 archive.
+
+## Device products
+
+[observed] The original control_readers_link_by_use passed in
+1,261.39 seconds using the 335a4d45 linked build. That run inspected
+the release link maps of all nine products, including the four input
+controls. See device-published-test.json for the exact result and
+per-product hashes. The earlier exact-name test checks a longer
+symbol with a matching prefix. Both cases call the symbols group's
+K ledger at run time. Keep native_input_links at rung 1 because
+these product executions use the native archive only. Their success
+does not exercise any of the nine simulator UI cases.
+
+[inferred] The shell environment matters to catalogue selection.
+Use oracle/device.sh to keep the publisher and test in the same
+shell. The two failed launchers and their original catalogue
+diagnostics remain in device-evidence.json and
+device-direct-evidence.json. The precise input responsible for
+the change of key remains unidentified.
