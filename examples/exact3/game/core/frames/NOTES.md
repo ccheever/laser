@@ -26,6 +26,25 @@ The remaining integrated paths need these shared interfaces.
   and reader indexes. The closed graphs use the new bank primitives
   with their fixed projections.
 
+### Published frame operations at 2eb275736a
+
+For src/present.rs the native GcFrameRun session calls gc_run_prepare,
+gc_run_declare and gc_run_drop with the shared owner and payload
+directory. The adapter supplies the typed buffer for the returned
+slot. The index clears the birth cookie when the key changes. The
+private forced-index fault allocates its OrderedMap for the original
+capacity test. The tests see the initialized K links, excluding unused
+arena capacity. Please provide actual retained capacity and release
+observations for the row, link and payload arenas. The immutable
+instance byte loans can be compared through gc_pieces_compare. Run
+still takes a contiguous GcInstanceKey with a u32 pool offset. Please
+add GcKeyHead to gc_owner_instance, gc_owner_clone, gc_owner_order
+and gc_owner_release so the same serial spans staging, log and proof.
+The typed sum and ordered fold are exercised directly. The generic
+Read::shared_fold still needs a registered body and typed result slot
+to run an arbitrary game's operation. A function pointer has neither
+a Source or Element tag nor a representation of borrowed Copy fields.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each
