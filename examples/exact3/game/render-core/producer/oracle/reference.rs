@@ -187,6 +187,7 @@ fn main() {
     uploads();
     loans();
     access();
+    issue();
 }
 
 // Exercise the public Adding loan repeatedly with the depth-only setup from
@@ -398,5 +399,13 @@ fn access() {
         let status=if i&32!=0 {0} else if i&16!=0 {1} else if i&8!=0 {2} else {0};
         row("access",vec![i,generation,len,lease.0,lease.1,live(lease,Lease{generation,len}) as u32,
             user_total(&counts),status]);
+    }
+}
+
+fn issue() {
+    for i in 0..32u32 {
+        let indices=(i%2!=0).then(||vec![0;3*(i as usize+1)]);
+        let (n,GeometryId(at,owner,epoch))=issued(i as usize+1,i+7,indices,17+i,(1u64<<40)+i as u64);
+        row("issue",vec![i,n,at,owner,epoch as u32,(epoch>>32) as u32]);
     }
 }

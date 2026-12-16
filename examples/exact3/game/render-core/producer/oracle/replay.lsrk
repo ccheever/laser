@@ -466,3 +466,14 @@ pub fn test_rc_variant_limits() -> bool:
 	if not rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 0xfffffffe,linear: 0xffffffff): return false
 	if rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 0xffffffff,linear: 1): return false
 	return book.used==2 and rc_scene_linear(book:,rows: rows.as_slice(),id: 0xfffffffe)==0xffffffff
+
+fn rc_case_issue(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	let issuer=RcRegistrar(producer: 17+i,epoch: 0x10000000000+as_u64(i))
+	var shape=rc_geometry_shape(vertices: i+7,indexed: (i&1)!=0,indices: 3*(i+1))
+	if shape.layout!=0 or shape.vertices!=0 or shape.indices!=0 or shape.arrival!=0 or shape.reaches!=0: return false
+	let id=rc_geometry_issue(edit shape:,issuer:,next: i)
+	if shape.elements!=v.read_u32_le(4) or id.index!=v.read_u32_le(8): return false
+	if shape.layout!=i or shape.vertices!=i or shape.indices!=i or shape.arrival!=i or shape.reaches!=i: return false
+	return id.owner==v.read_u32_le(12) and id.renderer==v.read_u64_le(16)

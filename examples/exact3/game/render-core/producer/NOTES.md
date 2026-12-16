@@ -56,3 +56,19 @@ and declarations.lsrk in the join. The focused joined probe rejected
 needs are a renderer-lifetime name, layout and texture table for the
 publicly writable Pipeline fields and a scoped call for Producer::layer
 and other external producer methods. RcProducerCalls stores neither.
+
+### producer/registrar.rs
+
+issue.lsrk imports RcRegistrar, RcGeometry and RcGeometryId from types.
+Registration stamps the descriptor with the dense resource index from
+the producer array and returns the issuer's owner and renderer. Share
+shape.elements with arrival, GPU, batch and asset consumers. The
+unchanged geometry test requires fault injection and measured descending
+insertion work. At N=8192 a single sorted prefix in contracts/reach.lsrk
+moves 33,550,336 rows for descending distinct inserts, above the
+212,992 limit in tests/unit/reaches.rs. Assets needs a bounded insertion
+structure with comparisons(), moves() and the SortedVec fault before
+replacing KeyMap. Also missing are typed pose-order and UniformWrite
+calls and renderer-lifetime loans of vertex and index buffers. Focused
+check passed 32 Rust geometry vectors, 7 mutations, 17 wrong answers
+and cargo check.

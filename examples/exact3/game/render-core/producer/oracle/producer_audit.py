@@ -60,6 +60,8 @@ def check(src,group,original):
 
 # Corrupt only successful results or output rows in the test binding.
 FAULTS={
+    'rc_geometry_issue':'out_ret.owner=0;',
+    'rc_geometry_shape':'out_ret.elements=0;',
     'rc_post_actions':'out_ret=0;',
     'rc_layer_install':'hooks.layers=0; out_ret=0;',
     'rc_sync_payload':'out_ret=false;',

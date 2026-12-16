@@ -163,3 +163,7 @@ fn stock_image(binding:u32,size:[u32;2],count:u32,mip:bool)->LoanImage {
         f.write('fn live(held:(u32,u32),id:Lease)->bool{'+live[1:-1]+'}\nstruct Lease{generation:u32,len:u32}\n')
         payload_sum=cut(sync,'named.values().sum()',');')
         f.write('fn user_total(named:&std::collections::BTreeMap<u32,u32>)->u32{'+payload_sum+'}\n')
+        geo=(src/'records/geometry.rs').read_text()
+        shape=cut(geo,'        let elements = indices.as_ref()', '        let indices = indices.map')
+        stamp=cut(r,'        GeometryId(\n','\n    }').replace('self.registered.geometry.len()','size').replace('self.registered.owner','owner').replace('self.registered.renderer','renderer')
+        f.write('struct GeometryId(u32,u32,u64);\nfn issued(size:usize,count:u32,indices:Option<Vec<u32>>,owner:u32,renderer:u64)->(u32,GeometryId){\n'+shape+'(elements,'+stamp+')}\n')

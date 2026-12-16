@@ -65,4 +65,12 @@
     assert_eq!(k::rc_layer_install(&mut hooks,false).unwrap(),2);
     assert_eq!(hooks.layers,2);
 }
+{
+    let mut shape=k::rc_geometry_shape(7,true,3).unwrap();
+    assert_eq!(shape.elements,3);
+    let issuer=k::RcRegistrar{producer:11,epoch:1<<42};
+    let id=k::rc_geometry_issue(&mut shape,issuer,9).unwrap();
+    assert_eq!((id.index,id.owner,id.renderer),(9,11,1<<42));
+    assert_eq!((shape.vertices,shape.indices,shape.elements),(9,9,3));
+}
 }

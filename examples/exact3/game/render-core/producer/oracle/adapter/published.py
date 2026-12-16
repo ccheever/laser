@@ -71,3 +71,27 @@ impl Registered {
     edit(src,'renderer','if let Some(hooks) = registered.post {','if let Some(hooks) = registered.post_hooks() {')
     for name in ('renderer','gpu/pipelines'):
         edit(src,name,'if let Some(hooks) = registered.layers {','if let Some(hooks) = registered.layer_hooks() {')
+    # Keep mirrors and the instrumented game-core reach map with assets.
+    # The single live element count belongs to the shared descriptor.
+    edit(src,'records/geometry','pub elements: u32,','pub shape: k::RcGeometry,')
+    edit(src,'records/geometry','let elements=indices.as_ref().map_or(count,|v|v.len() as u32);',
+        '''let shape=k::rc_geometry_shape(count,indices.is_some(),indices.as_ref().map_or(0,|v|v.len() as u32)).unwrap();
+        let elements=shape.elements;''')
+    edit(src,'records/geometry','            elements,\n','            shape,\n')
+    for file,field in [('records/geometry','self'),('gpu','g'),('gpu/pipelines','registered'),
+                       ('arrival','g'),('batch','geometry')]:
+        p=src/(file+'.rs')
+        key=field+'.elements'
+        assert key in p.read_text()
+        p.write_text(p.read_text().replace(key,field+'.shape.elements'))
+    edit(src,'producer/registrar','''let geometry = Geometry::new(self.registered.name, layout, vertices, indices);
+        self.registered.geometry.push(geometry);
+        GeometryId(
+            self.registered.geometry.len() as u32 - 1,
+            self.registered.header.owner,
+            self.registered.header.renderer,
+        )''','''let r=&mut self.registered;
+        let mut geometry=Geometry::new(r.name,layout,vertices,indices);
+        let id=k::rc_geometry_issue(&mut geometry.shape,r.book.owner,r.geometry.len().try_into().unwrap()).unwrap();
+        r.geometry.push(geometry);
+        GeometryId(id.index,id.owner,id.renderer)''')
