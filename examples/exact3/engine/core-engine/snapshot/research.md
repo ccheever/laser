@@ -316,3 +316,32 @@ generating the current tree and theme entries together. The core-eval
 consumer module offers a resumable evaluator over serialized inputs.
 The shared CeDevScope is a handle descriptor. Adapting that module
 requires the live plan, value and route projections listed in NOTES.md.
+
+## Repeat measurements with 3214567e
+
+The [repeat](baseline-3214567e.txt) used the same 128-node workload
+and compared the output after every pair. The median for 4,000 calls
+was 6,448,400 ns in Rust and 37,637,110 ns in K. Writable table sizes
+stayed at 11,352 and 1,544 bytes respectively. K took longer in all
+ten pairs. Both sets of times varied substantially under shared load.
+This measures the index only. It excludes evaluation and the storage of
+borrowed values. The earlier baseline is retained separately.
+
+The owner sweep reported one changed comparison on line 266 without
+a column. Separate Wasm builds isolated the two operators. Changing
+only the tree comparison passed all 13 tests. Changing only the dark
+comparison failed laser_test_ce_snapshot_identity. The survival entry
+therefore applies only to the first comparison.
+
+The default check used the git hash printed by the sourced compiler,
+3214567e, and Exact3 fa6a2bcc. The base 006 copies of text and JSON
+match 007 byte for byte. All eight parts and their join passed native64
+and wasm32 Lean verification, including a separate build with an absent
+Rust tree. The join had 1,312 approved and 764 residual sites per target.
+The three-arm replay and Wasm replay each passed 206 cases. All 64
+targeted mutations failed, including the eight skipped sets of entries.
+The stock harvest matched all 140 committed vectors. A million cases
+per generated entry agreed, including 541,214 decoded values, 386,369
+lowered programs and 171,652 detected lookups. The stress samples were
+97,151 microseconds for 200,000 roots, 288 for 20,000 chained derives
+and 6,131 for 50,000 programs under the same shared load.
