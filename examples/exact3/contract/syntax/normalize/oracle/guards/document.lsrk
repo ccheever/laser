@@ -1,0 +1,17 @@
+// A span cannot be emitted into a three-word row loan. No list range
+// may be published after that failure.
+@export_abi
+pub fn test_cs_norm_document() -> bool:
+  var a: FixedArray[u64, 128]=fixed_new()
+  a[0]=2
+  let child=cs_norm_new(edit a: a.as_mut_slice(), kind: 2, tag: 0, n: 5)
+  let list=cs_norm_ls1(edit a: a.as_mut_slice(), f0: child)
+  var t=cs_tree_new()
+  var rows: FixedArray[u32, 3]=fixed_new()
+  var cells: FixedArray[u64, 5]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var kinds: FixedArray[u8, 1]=fixed_new()
+  var items: FixedArray[u32, 1]=fixed_new()
+  var buf: FixedArray[u8, 1]=fixed_new()
+  let result=cs_norm_emit(edit a: a.as_mut_slice(), root: list, edit t:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: items.as_mut_slice(), edit buf: buf.as_mut_slice())
+  return result==CS_NONE and t.ranges==0

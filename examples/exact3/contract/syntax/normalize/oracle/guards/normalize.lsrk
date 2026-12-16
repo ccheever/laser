@@ -1,0 +1,45 @@
+// A component can have chrome metadata without a route. Installing a route
+// enables its title, unless an earlier bind diagnostic has stopped the pass.
+fn cs_norm_check_pass(edit a: Slice[u64], route, bad, local: bool) -> u64:
+  a[0]=2
+  a[1]=0
+  let name=cs_norm_text(edit a:, s: b"A")
+  let vn=cs_norm_new(edit a:, kind: 84, tag: 0, n: 15)
+  let names=cs_norm_new(edit a:, kind: 16, tag: 0, n: 7)
+  let file=cs_norm_new(edit a:, kind: 20, tag: 0, n: 27)
+  cs_norm_set(edit a:, x: file, i: 7, v: cs_norm_ls0(edit a:))
+  let c=cs_norm_new(edit a:, kind: 39, tag: 0, n: 17)
+  cs_norm_set(edit a:, x: names, i: 6, v: vn)
+  cs_norm_set(edit a:, x: file, i: 0, v: names)
+  cs_norm_set(edit a:, x: file, i: 26, v: cs_norm_ls1(edit a:, f0: c))
+  cs_norm_set(edit a:, x: c, i: 0, v: name)
+  let attrs=cs_norm_ls0(edit a:)
+  if bad: cs_norm_push(edit a:, x: attrs, value: cs_norm_ls1(edit a:, f0: cs_norm_text(edit a:, s: b"bind")))
+  let node=cs_norm_row6(edit a:, k: 54, t: 0, f0: name, f1: 0, f2: attrs, f3: cs_norm_ls0(edit a:), f4: 0, f5: 0)
+  cs_norm_set(edit a:, x: c, i: 16, v: cs_norm_ls1(edit a:, f0: node))
+  let title=cs_norm_row2(edit a:, k: 58, t: 1, f0: name, f1: 0)
+  let chrome=cs_norm_ls2(edit a:, f0: name, f1: cs_norm_ls1(edit a:, f0: title))
+  cs_norm_set(edit a:, x: vn, i: 5, v: cs_norm_ls1(edit a:, f0: chrome))
+  if route:
+    let r=cs_norm_new(edit a:, kind: 0, tag: 0, n: 8)
+    cs_norm_set(edit a:, x: r, i: 7, v: name)
+    cs_norm_set(edit a:, x: file, i: 1, v: cs_norm_ls3(edit a:, f0: 0, f1: 0, f2: cs_norm_ls1(edit a:, f0: r)))
+  if local:
+    let key=cs_norm_ls2(edit a:, f0: name, f1: cs_norm_text(edit a:, s: b"unused"))
+    cs_norm_set(edit a:, x: vn, i: 3, v: cs_norm_ls1(edit a:, f0: cs_norm_ls2(edit a:, f0: key, f1: name)))
+  let start=a[0]
+  cs_norm_normalize(edit a:, file:)
+  if a[0]==0 or (a[1]!=0)!=bad: return 0
+  let result=cs_norm_get(a:, x: cs_norm_get(a:, x: c, i: 16), i: 0)
+  let heads=cs_norm_len(a:, x: cs_norm_get(a:, x: result, i: 3))
+  if (heads==1)!=(route and not bad): return 0
+  return a[0]-start
+
+@export_abi
+pub fn test_cs_norm_normalize() -> bool:
+  var a: FixedArray[u64, 2048]=fixed_new()
+  let plain=cs_norm_check_pass(edit a: a.as_mut_slice(), route: false, bad: false, local: false)
+  let expanded=cs_norm_check_pass(edit a: a.as_mut_slice(), route: false, bad: false, local: true)
+  if plain==0 or expanded<=plain: return false
+  if cs_norm_check_pass(edit a: a.as_mut_slice(), route: true, bad: true, local: false)==0: return false
+  return cs_norm_check_pass(edit a: a.as_mut_slice(), route: true, bad: false, local: false)!=0

@@ -1,0 +1,38 @@
+fn cs_norm_check_outcome(edit a: Slice[u64]) -> bool:
+  a[0]=2
+  let name=cs_norm_text(edit a:, s: b"r")
+  let names=cs_norm_ls0(edit a:)
+  let node=cs_norm_row1(edit a:, k: 54, t: 9, f0: name)
+  cs_norm_shadow(edit a:, names:, x: node, i: 1, free: false)
+  if cs_norm_len(a:, x: names)!=0: return false
+  cs_norm_shadow(edit a:, names:, x: node, i: 2, free: false)
+  if cs_norm_last(a:, x: names)!=name: return false
+  let ctx=cs_norm_row5(edit a:, k: 0, t: 0, f0: 0, f1: 0, f2: 0, f3: 0, f4: names)
+  // Rewriting must leave terminal objects shared, including type and gate metadata.
+  let ty=cs_norm_row2(edit a:, k: 38, t: 2, f0: name, f1: 0)
+  let sub=cs_norm_row3(edit a:, k: 79, t: 0, f0: name, f1: 1, f2: 0)
+  let leaves=cs_norm_ls3(edit a:, f0: name, f1: ty, f2: sub)
+  let copy=cs_norm_rewrite(edit a:, ctx:, root: leaves, target: 0)
+  if copy==leaves or not cs_norm_eq(a:, x: copy, y: leaves): return false
+  let c=cs_norm_new(edit a:, kind: 0, tag: 0, n: 17)
+  let r=cs_norm_new(edit a:, kind: 0, tag: 0, n: 12)
+  cs_norm_set(edit a:, x: c, i: 8, v: cs_norm_ls1(edit a:, f0: r))
+  cs_norm_set(edit a:, x: r, i: 0, v: name)
+  // With no pages, the shadow list stays empty. Five headers and eight fields.
+  let before=a[0]
+  cs_norm_outcomes(edit a:, c:, shapes: 0)
+  if a[0]!=before+33: return false
+  let id=cs_norm_row2(edit a:, k: 58, t: 7, f0: name, f1: 0)
+  let expr=cs_norm_row3(edit a:, k: 58, t: 8, f0: id, f1: cs_norm_text(edit a:, s: b"err"), f2: 0)
+  let pages=cs_norm_row6(edit a:, k: 0, t: 0, f0: 0, f1: 0, f2: cs_norm_text(edit a:, s: b"p"), f3: 0, f4: name, f5: expr)
+  cs_norm_set(edit a:, x: r, i: 7, v: pages)
+  cs_norm_outcomes(edit a:, c:, shapes: 0)
+  if cs_norm_tag(a:, x: cs_norm_get(a:, x: pages, i: 5))!=8: return false
+  cs_norm_set(edit a:, x: pages, i: 4, v: 0)
+  cs_norm_outcomes(edit a:, c:, shapes: 0)
+  return a[0]!=0 and cs_norm_tag(a:, x: cs_norm_get(a:, x: pages, i: 5))==10
+
+@export_abi
+pub fn test_cs_norm_outcome() -> bool:
+  var work: FixedArray[u64, 1024]=fixed_new()
+  return cs_norm_check_outcome(edit a: work.as_mut_slice())

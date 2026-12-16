@@ -1,0 +1,28 @@
+fn cs_norm_check_objects(edit a: Slice[u64]) -> bool:
+  a[0]=2
+  let xs=cs_norm_ls0(edit a:)
+  if cs_norm_pop(edit a:, x: xs)!=0 or cs_norm_len(a:, x: xs)!=0: return false
+  if cs_norm_copy(edit a:, x: 0)!=0 or cs_norm_word(a:, x: 0, s: b""): return false
+  let x=cs_norm_text(edit a:, s: b"ab")
+  let y=cs_norm_text(edit a:, s: b"a")
+  if cs_norm_less(a:, x:, y:) or not cs_norm_less(a:, x: y, y: x): return false
+  let first=cs_norm_ls1(edit a:, f0: x)
+  let last=cs_norm_ls1(edit a:, f0: x)
+  let pairs=cs_norm_ls2(edit a:, f0: first, f1: last)
+  if cs_norm_find(a:, xs: pairs, name: x, reverse: true)!=last: return false
+  if cs_norm_find(a:, xs: pairs, name: x, reverse: false)!=first: return false
+  let pat=cs_norm_row1(edit a:, k: 1, t: 1, f0: x)
+  return cs_norm_pattern(a:, x: pat)==0
+
+@export_abi
+pub fn test_cs_norm_objects() -> bool:
+  var work: FixedArray[u64, 128]=fixed_new()
+  if not cs_norm_check_objects(edit a: work.as_mut_slice()): return false
+  var a: FixedArray[u64, 9]=fixed_new()
+  a[0]=2
+  let xs=cs_norm_ls0(edit a: a.as_mut_slice())
+  cs_norm_push(edit a: a.as_mut_slice(), x: xs, value: 7)
+  if a[0]!=9: return false
+  cs_norm_push(edit a: a.as_mut_slice(), x: xs, value: 8)
+  cs_norm_insert(edit a: a.as_mut_slice(), x: xs, pos: 0, value: 9)
+  return a[0]==0 and a[7]==7 and a[8]==8
