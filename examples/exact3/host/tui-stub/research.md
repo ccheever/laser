@@ -783,3 +783,28 @@ returned 69 both times. These checks are external to build mode.
 The full combined run passed all seven groups on the same pin and
 left the evidence unchanged. No K implementation or vector changed,
 so no mutation sweep ran.
+
+### Reproducing the fleet result at aa4e82d684f
+
+The 04:32 UTC fetch on December 16 returned the same revision. I ran
+its unchanged checkout and reproduced exit 2 with
+
+```
+usage: ./check.sh [check|k|replay|record|mutate|bench|seam|prefixes|payload-bench|units]
+```
+
+I isolated the build dispatch, usage entry and oracle/build.py in a
+two-file patch against that revision. This excludes the later surface
+and credit benchmark commands. Applying the patch to an independent
+checkout reproduced the same Git tree as the isolated build commit.
+Reversing it restored the original tree. The full lane fast-forwarded
+that base in scratch. Both clean builds used fresh caches with the
+same command restrictions as the first run.
+
+The isolated build took 18.167 seconds and the full lane took 19.390
+seconds. The generated source, native archive and Wasm module in each
+case matched the corresponding earlier outputs byte for byte. The
+isolated patch also propagated a forced exit 69 on either build, with
+no second invocation after a native failure. The patch is available
+in the lane root as `host-tui-stub-build.patch` for the pinned snapshot.
+Its SHA-256 is `70b2e0c8a99de91f413df4c51953d1ebc123df9df7e3855d28c31b95122882dd`.

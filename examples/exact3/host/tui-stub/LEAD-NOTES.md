@@ -15,6 +15,13 @@ the integration snapshot and the clean lane checkout passed both Lean
 targets. Keep production controllers at the group root, fixed replays
 under oracle and sibling records in the shared catalog.
 
+The 04:32 UTC fetch still returned aa4e82d684f and no new requests.
+That exact tree exits 2 on `./check.sh build`. The lane includes the
+fix and can fast-forward that tip. The lane root also has an isolated
+`host-tui-stub-build.patch` for reproducing the two-target check on
+aa4e82d684f alone. It leaves the old benchmark modes unchanged. The
+normal lane merge includes the fix and needs no additional patch.
+
 ## Serve integration
 
 The 03:39 and 03:58 UTC merges on December 16 found aa4e82d684

@@ -61,7 +61,12 @@ which the runtime archive does not yet consume.
 The two build files alone also worked on aa4e82d684f in 9.526 seconds.
 A command log recorded two release builds with Lean and no tests or Rust
 commands. Deliberate native and Wasm compiler failures both propagated.
-The integration branch itself still needs the coordinator's merge.
+At 04:32 UTC on December 16 the integration branch still pointed to
+aa4e82d684f. Its original command printed usage and exited 2. A clean
+clone of that revision with only the build patch passed in 18.167 seconds.
+A second clean clone with the full lane merged locally passed in 19.390
+seconds. Each produced the same archive and Wasm bytes as its earlier
+run. The integration branch still needs the coordinator's merge.
 
 ## Verification
 
