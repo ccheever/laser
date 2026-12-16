@@ -88,6 +88,9 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* The sixteen-group library built for native64 and wasm32. The
+  joined implementation has 5,189 Lean approvals and 3,315 residual
+  checks per target. The build includes the release output reset.
 * The expanded sixteen-group replay passed 2,592 tests on native
   O3, ASan/UBSan and Pilot, including a registry and resident
   publication test. The complete wasm32 replay and a repeat with
