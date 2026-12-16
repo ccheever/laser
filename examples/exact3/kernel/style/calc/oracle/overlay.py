@@ -24,6 +24,7 @@ def apply(dest):
     s=body(s,'pub fn parse(name:', '''        let unit=laser_style::ks_calc_unit(name.as_bytes()).unwrap();
         Self::ALL.get(unit.checked_sub(13)? as usize).copied()''')
     s=body(s,'pub fn value(&self, env: &Env, basis: Option<f64>', '        bridge::value(self,env,basis)')
+    s=s.replace("self.tree(|t| t.value(env, basis))","self.tree(|t| bridge::project(self.identity() as u64,t,env,basis))")
     s=body(s,'pub fn narrow(v:', '    f32::from_bits(laser_style::ks_style_calc_narrow(v.to_bits()).unwrap())')
     s=s[:s.index('/// A simplified tree as the dimension')]+"""pub(crate) fn dimension(tree: Node)->Dimension {bridge::compact(tree)}
 
@@ -55,10 +56,7 @@ def apply(dest):
     (root/'k_parse.rs').write_text(prefix+number+(here/'parse.inc').read_text())
     s=(root/'wire.rs').read_text()
     s=body(s,'pub(super) fn encode(', '    super::bridge::encode(entry,w)')
-    s=s[:s.index("/// `rem`'s unit tag")]+s[s.index('/// Read an entry'):]
-    s=s.replace('    let mut nodes = 0;\n','').replace('node(r, 0, &mut nodes)','super::bridge::scan(r)')
-    s=body(s,'pub(super) fn within_author_limits(', '    super::bridge::limits(tree)')
-    (root/'k_wire.rs').write_text(s[:s.index('/// The values `n` holds')])
+    (root/'k_wire.rs').write_text(s[:s.index("/// `rem`'s unit tag")]+(here/'wire.inc').read_text())
     p=root/'text.rs'
     s=body(p.read_text(),'fn value(v:', '''    let mut b=[0;384];
     let n=laser_style::ks_calc_literal(v.to_bits(),unit.name().as_bytes(),&mut b).unwrap();

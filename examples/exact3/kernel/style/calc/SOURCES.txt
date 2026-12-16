@@ -10,3 +10,4 @@ substitute.lsrk
 parse.lsrk
 dimension.lsrk
 index.lsrk
+admit.lsrk

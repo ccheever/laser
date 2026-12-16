@@ -106,3 +106,23 @@ wire limits are separate. The 97 initial parser records compare the
 first error, candidate selection, canonical bytes, flags and compact
 forms. K reads the shared record and the original num and environment
 implementations through the group join.
+
+[observed] The replacement index keeps six u64 words per slot and six
+for metadata. Under the Rust mutex, K rethreads both chains on growth,
+checks a slot's nonreused ID, and preflights both predecessors before
+unlinking either chain. The adapter supplies the generic key, hash,
+weak upgrade, actual Arc, and a resizable slab. Slot zero is reserved.
+The two stock intern tests stress 4,096 live keys and eight concurrent
+writers. The first fallback and dual-index overlay replayed 1,604
+records, passed both suites (153 and 30) and rejected the two previously
+missed binding skips. Its four seeded million-input jobs agreed.
+
+[observed] The wire admission path checks the original preorder pairs
+against the K parse of K canonical CSS. No Rust parser is involved in
+that round trip. Text entries request the outside row's conversion,
+then compare its entire key, including StyleId, in K. The reader remains
+a Rust carrier, including the final advance by K's count. The wire cases
+check the reader position after early errors. The shared comparison
+pool stages one resolved tree for a wide comparison. Repeated queries
+still create new projections in the Rust ABI. A caller that retains a
+snapshot must retire it when its environment changes.

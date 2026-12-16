@@ -107,7 +107,7 @@ fn ks_calc_token(s: Slice[u8],at: u32) -> KsCalcToken:
 			p+=1
 	else if c==39 or c==34:
 		t.kind=261
-		while p<s.len:
+		while p < s.len:
 			let x=s[p]
 			if x==10 or x==12 or x==13:
 				t.kind=262

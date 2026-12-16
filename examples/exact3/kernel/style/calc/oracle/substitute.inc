@@ -1,15 +1,24 @@
-use super::super::{Dimension,Env};
+use super::super::{Dimension, Env};
 pub(super) fn substitute(text: &str, env: &Env) -> Option<String> {
-    let ctx=[env.cols as u32,env.rows as u32,env.segments.len().try_into().unwrap(),
-             u32::from(env.titlebar_area.is_some())];
-    let mut dst=vec![0;text.len()+8];
+    let ctx = [
+        env.cols as u32,
+        env.rows as u32,
+        env.segments.len().try_into().unwrap(),
+        u32::from(env.titlebar_area.is_some()),
+    ];
+    let mut dst = vec![0; text.len() + 8];
     loop {
-        let v=laser_style::ks_calc_substitute(text.as_bytes(),super::env::linked(),&ctx,&mut dst).unwrap();
-        match v>>32 {
-            0=>return None,
-            1=>{dst.truncate(v as u32 as usize);return Some(String::from_utf8(dst).unwrap())},
-            2=>dst.resize(dst.len()*2,0),
-            _=>unreachable!(),
+        let v =
+            laser_style::ks_calc_substitute(text.as_bytes(), super::env::linked(), &ctx, &mut dst)
+                .unwrap();
+        match v >> 32 {
+            0 => return None,
+            1 => {
+                dst.truncate(v as u32 as usize);
+                return Some(String::from_utf8(dst).unwrap());
+            }
+            2 => dst.resize(dst.len() * 2, 0),
+            _ => unreachable!(),
         }
     }
 }

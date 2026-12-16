@@ -71,3 +71,25 @@ slotIdentity	if a[pos]!=id: return 0	if a[pos]==id: return 0
 slotReuse	id<=a[3]	id<a[3]
 slotLookup	if a[pos]==value: return as_u32(slot)	if a[pos]!=value: return as_u32(slot)
 localPoints	let edge=as_u32(code>>8)-4	let edge=as_u32(code>>8)-3
+fullIndex	a[1]>a[0] or cursor>size	a[1]>=a[0] or cursor>size
+invalidIndex	a[0]!=as_u64(size) or a[1]>a[0]	a[0]!=as_u64(size) and a[1]>a[0]
+indexOperation	op!=4 or cursor==0	op!=4 and cursor==0
+containerSign	if not math and tag==9 and tree.len==2 and tree[0]>=3328 and tree[0]<=4608:	if false:
+firstCorner	t<8 or (t>=16 and t<=19)	t<8 or (t>16 and t<=19)
+wireAdmit	if tree[j]!=dst[j]: return 0	if tree[j]==dst[j]: return 0
+textEncoding	if not num_utf8(s.tail(5).take(n))	if num_utf8(s.tail(5).take(n))
+rowKey	key.len-7!=text.len	key.len-7==text.len
+snapshotReturn	return valid and retired	return valid and not retired
+segmentDigit	if not ks_calc_digit(s[i]): return 0	if false: return 0
+noneKeyword	else if ks_calc_word(s:,t:,word: b"none"): return 7	else if false: return 7
+clampUnits	if a[cur]!=code: return node	if false: return node
+clampMiddle	if (mask&1)!=0: middle=as_u32	if false: middle=as_u32
+wrapperCapacity	if a.len-used<4: return 0	if a.len-used<=4: return 0
+coefficient	if op==3 and coefficient!=0:	if op==3 or coefficient!=0:
+collapse	if head!=0 and a[head+3]==0: return head	if false: return head
+oddInput	if tree.len==0 or (tree.len&1)!=0: return 0	if tree.len==0 and (tree.len&1)!=0: return 0
+reduceRefusal	if reduced==0: return 0xffffffff	if false: return 0xffffffff
+escapeLine	c!=10 and c!=12 and c!=13	c!=10 or c!=12 and c!=13
+hexEnd	if p<s.len and ks_space(s[p]):	if p<=s.len and ks_space(s[p]):
+quotedEnd	if x==c: break	if x!=c: break
+stringScan	while p < s.len:	while false:
