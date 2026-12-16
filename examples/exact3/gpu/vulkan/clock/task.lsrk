@@ -1,0 +1,56 @@
+from "worker_control.lsrk" import GvPacingWorker, gv_worker_control_find, gv_worker_control_store, gv_worker_control_stop, gv_worker_control_collect
+
+// One owner is created for a single run. Handles are indices in that
+// worker's binding. They never cross a session. Collection retires the
+// entire row and a later Drop must not signal it a second time.
+fn gv_clock_task(edit workers: Arena[GvPacingWorker], event, reply: u32) -> u32:
+	facets fuel
+	let i=gv_worker_control_find(rows: workers, run: 1)
+	var task=GvPacingWorker(run: 1, thread: 1, control: 1, opened: 1, stopping: 0, collected: 0)
+	var q: FixedArray[u64,4]=fixed_new()
+	if i!=workers.len:
+		task=workers.at(i)
+		if event==0: return 4
+		if task.collected==0: q[0]=1
+		q[1]=as_u64(task.stopping)
+	q[2]=as_u64(event)
+	q[3]=as_u64(reply)
+	let action=gv_clock_worker(edit q: q.as_mut_slice())
+	if action==4 or action==3: return action
+	if i==workers.len and event!=0: return action
+	task.stopping=as_u32(q[1])
+	task.collected=0
+	if q[0]==0:
+		task.collected=1
+		task.thread=0
+		task.control=0
+		task.opened=0
+	if not gv_worker_control_store(edit rows: workers, item: task): return 22
+	return action
+
+owner GvClockTask:
+	workers: Arena[GvPacingWorker]=arena_new(0)
+
+	fn task(event, reply: u32) -> u32:
+		facets fuel
+		return gv_clock_task(edit workers:, event:, reply:)
+
+// The platform supplies only the OS error's Display bytes, if any.
+// Query length with an empty loan. Short loans remain untouched.
+fn gv_clock_render(prefix, detail, suffix: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let size=as_u64(prefix.len)+as_u64(detail.len)+as_u64(suffix.len)
+	if size>as_u64(dst.len): return size
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<detail.len: dst[prefix.len+i]=detail[i]
+	for i in 0..<suffix.len: dst[prefix.len+detail.len+i]=suffix[i]
+	return size
+
+@export_abi
+pub fn gv_clock_message(code: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if code==5: return gv_clock_render(prefix: b"Android pacing thread ended at startup; fix: retry updates", detail: b"", suffix: b"", edit dst:)
+	if code==8: return gv_clock_render(prefix: b"Android pacing join failed (", detail:, suffix: b"); fix: retry source shutdown", edit dst:)
+	if code==9: return gv_clock_render(prefix: b"Android pacing thread did not close normally; fix: open a new executor", detail: b"", suffix: b"", edit dst:)
+	if code==10: return gv_clock_render(prefix: b"ALooper_pollOnce failed; fix: recover the Android pacing thread", detail: b"", suffix: b"", edit dst:)
+	return 0

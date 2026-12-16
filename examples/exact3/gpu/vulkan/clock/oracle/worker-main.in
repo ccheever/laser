@@ -1,0 +1,34 @@
+mod clock_bridge;
+mod task_owner;
+mod clock_task;
+mod thread_join;
+mod stock;
+mod adapted;
+
+#[derive(Default)]
+struct UpdateSink(std::cell::RefCell<Option<String>>);
+impl UpdateSink {
+    fn exited(&self,text:String) { *self.0.borrow_mut()=Some(text) }
+}
+fn main(){
+    std::panic::set_hook(Box::new(|info| {
+        if info.payload().downcast_ref::<&str>() != Some(&"scripted exit") {
+            eprintln!("{info}");
+        }
+    }));
+    let mut n=0;
+    for fail in [false,true] {
+        let expected=stock::trace(fail);
+        let actual=adapted::trace(fail);
+        assert_eq!(expected,actual);
+        n+=actual.0.len();
+    }
+    for event in [-4,-3,-1,0,1,i32::MIN,i32::MAX] {
+        let a=UpdateSink::default();
+        let b=UpdateSink::default();
+        assert_eq!(stock::poll_continues(event,&a),adapted::poll_continues(event,&b));
+        assert_eq!(a.0.into_inner(),b.0.into_inner());
+        n+=1;
+    }
+    println!("{n}");
+}

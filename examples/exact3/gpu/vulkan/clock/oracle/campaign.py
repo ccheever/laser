@@ -44,13 +44,14 @@ def sweep(stem):
         header=Path("clock.lsrk").read_bytes()+e.units["sink.lsrk"]
         files.update({k:v for k,v in e.deps.items() if k in ("update_source.lsrk","display_update.lsrk","device_fault.lsrk")})
         header=b''.join(line for line in Path("sink.lsrk").read_bytes().splitlines(True) if line.startswith(b'from "'))+header
+    if stem=="task": header=e.units["worker.lsrk"]
     if stem=="session":
         header=Path("clock.lsrk").read_bytes()+b"\n".join(e.units[k+".lsrk"] for k in ("sink","executor","recovery"))
     if stem=="mode": header=Path("../core/timing.lsrk").read_bytes()
     if stem=="registry": header=Path("../core/timing.lsrk").read_bytes()+e.units["mode.lsrk"]
     files.update(prefix=header,tests=f.test_exports(tests))
     cmds=f.commands("cat "+name+" prefix tests > mutated.lsrk && " if stem!="executor" else "cat prefix "+name+" tests > mutated.lsrk && ")
-    if stem in ("mode","sink","registry","session"):
+    if stem in ("mode","sink","registry","session","task"):
         cmds=f.commands('grep "^from " '+name+' > mutated.lsrk && cat prefix >> mutated.lsrk && grep -v "^from " '+name+' >> mutated.lsrk && cat tests >> mutated.lsrk && ')
     key="clock/"+stem
     path=Path("oracle",stem+"-sweep.json")

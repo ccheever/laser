@@ -50,5 +50,6 @@ def execute(folder,raw):
         args+=["--extern",n+"="+libs[n]]
     g.run(args,"host-test")
     log=g.run([exe,"--test-threads=1"],"host-wake")
-    assert "1 passed; 0 failed" in log
-    return dict(package="exact-game-android",test="vulkan_executor",passed=1,hostless=True)
+    passed=sum(line.startswith("test ") and line.endswith(" ... ok") for line in log.splitlines())
+    assert passed and "0 failed" in log
+    return dict(package="exact-game-android",test="vulkan_executor",passed=passed,hostless=True)

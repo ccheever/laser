@@ -55,11 +55,11 @@ def adapt(crate):
     s=replace(p.read_text(),"    pub fn new(","impl<T: Control> Drop",(here/"worker.rs").read_text())
     s=replace(s,"    if result == ALOOPER_POLL_ERROR","pub(crate) trait Control",'''    let mut q=[result as u32 as u64,0,0,1];
     let good=clock_bridge::gv_clock_poll(&mut q).unwrap()==1;
-    if q[1]!=0 {sink.exited("ALooper_pollOnce failed; fix: recover the Android pacing thread".into())}
+    if q[1]!=0 {sink.exited(crate::clock_task::message(10,""))}
     good
 }
 ''')
-    p.write_text(s.replace("stopping: bool,","q: [u64;4],"))
+    p.write_text(s.replace("stopping: bool,","task: crate::clock_task::Task,"))
     p=src/"ffi/clock.rs"
     s=p.read_text().replace("unsafe { GetTickCount64() * 1_000_000 }",'''let mut q=[1,0,unsafe{GetTickCount64()},0,0];
     assert_eq!(clock_bridge::gv_clock_ns(&mut q).unwrap(),0);
@@ -76,11 +76,13 @@ def adapt(crate):
         target.write_text(re.sub(r"(?<!crate::)clock_bridge::","crate::clock_bridge::",target.read_text()))
     shutil.copyfile(g.S/"abi/unit.rs",src/"clock_bridge.rs")
     shutil.copyfile(g.S/"ownerabi/gvclock.rs",src/"clock_owner.rs")
+    shutil.copyfile(g.S/"taskabi/gvtask.rs",src/"task_owner.rs")
+    shutil.copyfile(here/"task.rs",src/"clock_task.rs")
     shutil.copyfile(here/"session.rs",src/"clock_session.rs")
     p=src/"lib.rs"
-    p.write_text(p.read_text()+"\n#[cfg(test)]\n#[allow(unsafe_code)]\nmod clock_bridge;\n#[allow(unsafe_code)]\nmod clock_owner;\n#[allow(unsafe_code)]\nmod clock_session;\n")
+    p.write_text(p.read_text()+"\n#[cfg(test)]\n#[allow(unsafe_code)]\nmod clock_bridge;\n#[allow(unsafe_code)]\nmod clock_owner;\n#[allow(unsafe_code)]\nmod clock_session;\n#[allow(unsafe_code)]\nmod task_owner;\n#[allow(unsafe_code)]\nmod clock_task;\n")
     p=crate/"build.rs"
-    p.write_text(p.read_text().replace("fn main() {}",'fn main() { println!("cargo:rustc-link-search=native='+str(g.S)+'"); println!("cargo:rustc-link-lib=static=extended"); println!("cargo:rustc-link-lib=static=gvclock"); }'))
+    p.write_text(p.read_text().replace("fn main() {}",'fn main() { println!("cargo:rustc-link-search=native='+str(g.S)+'"); println!("cargo:rustc-link-lib=static=extended"); println!("cargo:rustc-link-lib=static=gvclock"); println!("cargo:rustc-link-lib=static=gvtask"); }'))
 
 def suite(ws,which):
     args=["cargo","test","--offline","--locked","--release","--config","profile.release.package.exact-gpu-vulkan.opt-level=0","--manifest-path",ws/"Cargo.toml","-p","exact-gpu-vulkan","--features","frame-pacing,surface-tests","--lib","--","--test-threads=1"]

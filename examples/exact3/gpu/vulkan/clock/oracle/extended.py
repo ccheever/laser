@@ -32,6 +32,14 @@ body=prefix+b'\n'.join(units.values())
 (work/'unit.lsrk').write_bytes(body)
 g.S=work
 
+def task_owner():
+    parts=[deps["worker_control.lsrk"],units["worker.lsrk"],units["task.lsrk"]]
+    source=re.sub(rb'(?m)^@export_abi\n',b'',b'\n'.join(parts))
+    source=re.sub(rb'(?m)^pub fn ',b'fn ',source)
+    (work/"gvtask.lsrk").write_bytes(source)
+    out=g.run([g.laser,"build",work/"gvtask.lsrk","--owner","GvClockTask","--release","--lean","--emit-abi",work/"taskabi","--static-lib",work/"libgvtask.a"],"task-owner")
+    return dict(sha256=f.digest(source),build=out.splitlines()[-1].replace(str(work),"$S"))
+
 def owner():
     # The native owner ABI needs a single translation unit. Stage all
     # published declarations and functions verbatim with private linkage.
@@ -47,7 +55,7 @@ def owner():
 def build():
     out=g.run([g.laser,"build",work/"unit.lsrk","--release","--lean","--emit-abi",work/"abi","--static-lib",work/"libextended.a"],"extended")
     ok,total=map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
-    return dict(owner=owner(),approved=ok,total=total,residual=total-ok,sha256=f.digest(body),siblings=f.inputs(deps))
+    return dict(task_owner=task_owner(),owner=owner(),approved=ok,total=total,residual=total-ok,sha256=f.digest(body),siblings=f.inputs(deps))
 
 def capture():
     s=(src/"pacing.rs").read_text()

@@ -1,5 +1,7 @@
 mod clock_bridge;
 mod clock_owner;
+mod clock_task;
+mod task_owner;
 mod clock_session;
 
 fn main() {
@@ -35,5 +37,13 @@ fn main() {
     assert_eq!(map[0],1);
 }
 fn worker_control() {
+    let mut task=clock_task::Task::new();
+    assert_eq!(task.step(1,0),1);
+    assert_eq!(task.step(3,0),6);
+    assert_eq!(task.step(3,0),7);
+    assert_eq!(task.step(4,0),1);
+    assert_eq!(task.step(4,1),0);
+    assert_eq!(task.step(2,0),0);
+    assert_eq!(clock_task::message(8,"β"),"Android pacing join failed (β); fix: retry source shutdown");
     assert_eq!(clock_bridge::gv_clock_worker(&mut [1,0,2,0]).unwrap(),6);
 }
