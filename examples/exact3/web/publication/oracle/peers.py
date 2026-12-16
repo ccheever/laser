@@ -35,6 +35,6 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as dest:
     src.write_text(adapter(work))
     result=subprocess.run([os.environ['LASER'],'test',src,'--json'],text=True,stdout=subprocess.PIPE)
     info=json.loads(result.stdout)
-    assert result.returncode==0 and info['ok'] and info['passed']==4,info
+    assert result.returncode==0 and info['ok'] and info['passed']==5,info
     complete(info,src)
     print(info['passed'],info['arms'])

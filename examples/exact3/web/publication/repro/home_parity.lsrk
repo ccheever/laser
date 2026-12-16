@@ -1,0 +1,8 @@
+// Native and fixture runners must supply both board text sequences
+// at one live clock value. Retain the two settled rows independently.
+pub fn test_web_publication_parity_boundary() -> bool:
+	var native: FixedArray[u8,12]=fixed_new()
+	var fixture: FixedArray[u8,12]=fixed_new()
+	if web_publication_board(text: b"div0", edit dst: native.as_mut_slice())!=12: return false
+	if web_publication_board(text: b"div1", edit dst: fixture.as_mut_slice())!=12: return false
+	return not native.as_slice().eq_at(0,fixture.as_slice())
