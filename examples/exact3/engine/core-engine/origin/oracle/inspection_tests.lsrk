@@ -253,4 +253,6 @@ pub fn test_ce_origin_turn_owner() -> bool:
 	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:18446744073709551614)!=2: return false
 	let last=ce_latest_turn(store:,handles:h.as_slice())
 	if last.first!=1 or last.count!=1: return false
-	return ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:18446744073709551615)==8589934592 and store.count==2
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:18446744073709551615)!=8589934592 or store.count!=2: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:18446744073709551615,edit released:r.as_mut_slice())!=1: return false
+	return store.count==1 and h[0]==1 and store.log.forgotten==18446744073709551614
