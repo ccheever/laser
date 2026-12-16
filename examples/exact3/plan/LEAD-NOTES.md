@@ -845,3 +845,29 @@ shared/ now also publishes stdlib.lsrk (Stdlib by wire index and the
 source classes), the plan_code_* walk, package and view lookups and
 plan_region_is_component in plan.lsrk. Import them instead of joining
 schema/descriptors or semantics/lookups when a new consumer needs them.
+
+## Integration at aec770d832 (compiler 3214567e)
+
+Merged origin/port/exact3. In plan/, semantics changed its overlay and
+checks; kernel-helpers and observe are other crates' directories. They
+are not in GROUPS.tsv, and neither the combined check nor the aggregate
+reads them. `./check.sh build` passes from an archived copy of the
+merged tree in 49 s: wasm32 -O3, 520,828 bytes, Lean 7,237 of 10,466
+sites approved. A full combined check of aec770d832 is running in
+scratch/cycle.Z2TtyqO6.
+
+### semantics
+
+Its overlay now imports plan_pool, plan_str, the four plan_edit_*
+operations, plan_view_by_tag and plan_packages_by_extension from
+shared/plan.lsrk rather than keeping private copies. Those names and
+their records are fixed as EXPORTS.md publishes them. Any change to them
+is a new name, not an edit. The request does not change: lib.rs stays
+partial while Rows::to_mut and the other Plan fields lend growable Vecs.
+That decision is the coordinator's. It is recorded in BLOCKERS.md, "The
+Rust interface lends Vecs". publication.lsrk is already in the
+production join through semantics/order.
+
+### schema
+
+No new request since the dee7cc48f9 answer.
