@@ -116,12 +116,18 @@
         "007"
       ]
     },
-    "definitions": 248,
-    "source_sha256": "aafb43730bdd446caf577d80537f2f17d59ac74931a2d839c9f85188389b2ee3",
+    "mutation_manifests": {
+      "device": "597f2891dfdf6ba61ed15f0c66cc2077de9773be954b3b7e4d05163771fedfa1",
+      "media": "623194af209470fcb2e3d81047261a9c4fb070d461190c049c3d0a45d584485f",
+      "photos": "c9e5cfe746554927bd8943ee10f5973dedd559483adead54bc7bcb5221ae66f3",
+      "sign-in": "5ae7fec66f29851a5f0df5260b585d84f69118d46f9645df0707f96ea103a63d"
+    },
+    "definitions": 250,
+    "source_sha256": "e3ee0a845c5f7621d9da04df285a757f27982587239a1b8bfc10a36d13f11c87",
     "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 1716,
-    "residual": 713
+    "approved": 1724,
+    "residual": 720
   },
   "integration": {
     "commands": [
