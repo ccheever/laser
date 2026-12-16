@@ -222,9 +222,9 @@ None of this scaffolding counts toward coverage.
 | archive | 504 | 200 | 202 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
 | native | 1943 | 667 | 1145 | 157 | 18 | 34 |
-| pacing | 296 | 152 | 244 | 37 | 17 | 0 |
-| surfaces | 234 | 23 | 96 | 16 | 17 | 0 |
-| resources | 329 | 93 | 125 | 55 | 17 | 0 |
+| pacing | 1112 | 332 | 655 | 295 | 33 | 16 |
+| surfaces | 797 | 469 | 1057 | 507 | 48 | 0 |
+| resources | 1020 | 640 | 1017 | 579 | 80 | 44 |
 | passes | 139 | 22 | 75 | 29 | 17 | 0 |
 | transfers | 134 | 82 | 49 | 28 | 17 | 0 |
 | queue | 309 | 150 | 47 | 21 | 17 | 0 |

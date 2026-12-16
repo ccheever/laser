@@ -2,9 +2,10 @@
 
 Reports is done at rung 3. The lead owns native for pacing, surfaces and
 resources. All nine other groups are open for staffing and
-can start against the published interfaces. All directories already
-contain lead work. Keep the existing implementations, vectors and
-controls. No group NOTES.md request was present at merge aa4e82d684.
+can start against the published interfaces. All directories have landed. The pacing,
+resources and surfaces decisions below answer their NOTES.md at
+9103dc16d5. Use their current group implementations, vectors and
+controls. The earlier lead pacing prototype is superseded.
 The original inventory in [SEAMS.tsv](SEAMS.tsv)
 comes from the blocker log and the eleven coverage tables.
 Line counts overlap. The order covers the original waiting population,
@@ -98,6 +99,27 @@ batch. The optional sample loan still crosses render and compute as a
 native tuple. The shared GmSample storage interface remains published.
 
 ## resources
+
+Accept the generation-scoped registry. Queue owns publication and
+retirement. GmPrepared.stages and GmPipeline.stages identify the same
+immutable stage span. GmComputeState.slots selects its binding span.
+Keep a separate byte column for names and use offsets. Pin the library
+token, workgroup shape, size fields and vertex slots through the last
+accepted pipeline. Abort drops the unpublished loan. Replacement and
+device loss close admission before draining existing loans. Continue
+using gm_resources_choose and gm_resources_probe with the existing
+Rust backing until manifest supplies persistent variants and device
+supplies descriptor and reflection loans in [NEEDS.md](NEEDS.md).
+Keep the indirect windows and u32 request counts unchanged.
+
+The merged resource sweep check currently fails with
+`AssertionError: stale mutation vendor_sha256` in oracle/sweeps.py.
+The live inventory has 49 files versus 46 recorded, including three new
+device shared modules and the move to base 007. The resources generator
+hash also changed with the lead's archive-only generate branch. Scope
+the historical digest to the imports and generator used by this replay
+and keep the independent current vendor comparison. Do not bless
+different provider bytes or count an invalidated sample.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
@@ -293,6 +315,30 @@ the retained layers after detach.
 
 ## surfaces
 
+Keep the full u64 read ID. Presence is separate from its bits, including
+zero and u64::MAX. Queue owns GmDetachedLayer retirement after last_present.
+Validation owns staged descriptor columns and resources owns live keys.
+Lend both to gm_object_resolve with staged precedence. Keep the two
+candidate loans until their owners can lend the complete columns.
+Transfer must consume the GmSnapshotRead ID and move the target and
+pixels under the sink lock in the same change as the reader. Preserve
+the public atomics and replaceable frame.
+
+Use pacing's GmPacingCell and gm_pacing_exchange for the shared pending
+update. See the lock and generation decision under pacing. Native owns
+signal tags 0 and 2, plus the tag 1 SDK registration. The recording
+callback owns publication to its ticket and the single history shared
+with pacing. A queue snapshot must preserve the newest 600 entries
+in arrival order, including owned error bytes.
+
+Keep the GmSurfacesWindow installer bit separate from hosted. For an
+asynchronous resize the host must own a cancellable weak ticket, layer
+retain and error bytes through dispatch. A dead target cancels publication.
+GmWindowSize carries the completion only. Keep the three identity words
+and installed view behind the host retain, pending the device identity
+loan. Recovery must read the same GmDeviceThread.host projection before
+the duplicate flag can be removed. No frozen layout changes.
+
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
 | surface.rs, window.rs | MetalDevice.layers | gm_layers.lsrk | Find the ordered slot with gm_layers_find. Only the directory owner calls gm_layers_edit. |
@@ -412,14 +458,33 @@ resource directory's two-word key.
 
 ## pacing
 
-For surfaces and executor, import gm_pacing_source, gm_pacing_status,
-gm_pacing_take, gm_pacing_claim and gm_pacing_join from pacing/gm_detach.lsrk.
-The caller holds the slot lock for each claim or delivery. Read the
-detach report once before asking whether the thread has finished.
-A failed join wins over a reported outcome. A missing report is a
-different failure from invalidation. Keep the displaced retain alive
-until the slot is unlocked. See [pacing](pacing/README.md).
+Use the five modules in [join.txt](pacing/join.txt). In place of the
+old detach helpers use gm_link_slot, gm_link_take, gm_link_retire,
+gm_pacing_state and gm_pacing_start from gm_pacing_owner. Keep the
+join result and failed detach until the claim is resolved.
 
+* Accepted the one-cell representation. Occupancy belongs to
+  GmPacingSlot.pending. Token 1 denotes the native retain and index 0
+  denotes the sole update. A tick with no drawable still occupies the
+  slot. Surfaces and executor must use gm_pacing_exchange in
+  gm_pacing_store under the same lock. Keep the generation, retain,
+  timestamp bits and fault intact on a rejected exchange.
+* Keep the stable GmPaced and reason in the run owner through join.
+  GmPacingShared.slot, GmBinding, GmPacedSource and GmExecutorSlot
+  must address that run. The host upgrades the weak link, lends the
+  locked slot for one decision and drops displaced retains after unlock.
+  The independent executor Arc cannot be removed until both ends change.
+  Arena indexes expire at return and cannot serve as persistent handles.
+* Keep GmLinkControl.jobs, the run loop and GmLinkThread.thread in
+  the same host run. Use gm_link_post and gm_link_step for the ticket
+  and operation. The host wakes that loop, delivers the matching reply,
+  closes the channel and consumes the join handle once. Do not recycle
+  this run's tickets into a new receiver. The weak native reference
+  and thread-affine release still need the retained-object provider.
+* Native now applies gm_layer_claim under the SDK monitor. Pass the
+  orphan token returned by gm_link_detached to the same release path
+  on success. Preserve it on failure. No second association table.
+  The presentation history is shared with surfaces as described above.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
