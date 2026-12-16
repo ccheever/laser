@@ -1,161 +1,161 @@
-file	line	class	was	became	result	seconds	source
-view.lsrk	24	2	+	-	refused	7	return CliEmitType(kind: p.read_u32_le(at+0), elem: p.read_u32_le(at+4), start: p.read_u32_le(at+8), size: p.read_u32_le(at+12), name: p.read_u32_le(at+16))
-view.lsrk	24	2	+	-	refused	4	return CliEmitType(kind: p.read_u32_le(at+0), elem: p.read_u32_le(at+4), start: p.read_u32_le(at+8), size: p.read_u32_le(at+12), name: p.read_u32_le(at+16))
-view.lsrk	33	2	+	-	SURVIVED	5	return CliEmitField(name: p.read_u32_le(at+0), ty: p.read_u32_le(at+4))
-view.lsrk	43	2	+	-	refused	5	let at=p.read_u32_le(24)+16*i
-view.lsrk	44	2	+	-	refused	5	return CliEmitSource(name: p.read_u32_le(at+0), start: p.read_u32_le(at+4), size: p.read_u32_le(at+8), ty: p.read_u32_le(at+12))
-view.lsrk	63	2	+	-	refused	5	return CliEmitModule(source: p.read_u32_le(at+0), extension: p.read_u32_le(at+4), declared: p.read_u32_le(at+8), send: p.read_u32_le(at+12), live: p.read_u32_le(at+16), substitute: p.read_u32_le(at+20))
-view.lsrk	63	2	+	-	refused	4	return CliEmitModule(source: p.read_u32_le(at+0), extension: p.read_u32_le(at+4), declared: p.read_u32_le(at+8), send: p.read_u32_le(at+12), live: p.read_u32_le(at+16), substitute: p.read_u32_le(at+20))
-view.lsrk	84	2	+	-	refused	13	let at=p.read_u32_le(64)+12*i
-view.lsrk	85	2	+	-	refused	7	return CliEmitTheme(name: p.read_u32_le(at+0), role: p.read_u32_le(at+4), kind: p.read_u32_le(at+8))
-view.lsrk	93	2	+	-	refused	7	let at=p.read_u32_le(72)+8*i
-names.lsrk	5	1	false	true	refused	6	if s.len==0: return false
-names.lsrk	5	1	==	!=	refused	7	if s.len==0: return false
-names.lsrk	11	1	==	!=	refused	7	return words.len-start==s.len and words.eq_at(start,s)
-names.lsrk	14	1	>=	>	refused	5	return c>=48 and c<=57
-names.lsrk	31	1	true	false	refused	4	boundary=true
-names.lsrk	34	1	c>=128 and c<192	false	refused	4	if c>=128 and c<192: continue
-names.lsrk	34	1	and	or	refused	7	if c>=128 and c<192: continue
-names.lsrk	42	1	and	or	refused	5	if scoped and boundary and c>=97 and c<=122: c-=32
-names.lsrk	54	1	cli_emit_word(s: dst.take(n), words: CLI_EMIT_WORDS)	false	refused	6	if cli_emit_word(s: dst.take(n), words: CLI_EMIT_WORDS): prefix=2
-names.lsrk	73	1	base_validate(s)!=as_u64(s.len)	false	refused	4	if base_validate(s)!=as_u64(s.len): return -2
-common.lsrk	8	1	>	>=	refused	5	if s.len>dst.len-w.pos:
-common.lsrk	60	1	==	!=	refused	4	if cli_emit_compare(p:, a: id, b: src.name)==0: return false
-common.lsrk	67	1	cli_emit_compare(p:, a: id, b: cli_emit_extra(p:, i: i))==0	false	refused	4	if cli_emit_compare(p:, a: id, b: cli_emit_extra(p:, i: i))==0: return true
-common.lsrk	96	1	p.read_u32_le(8*i)!=end or size>(p.len-end)/width	true	refused	6	if p.read_u32_le(8*i)!=end or size>(p.len-end)/width: return false
-common.lsrk	98	1	bytes!=end	false	refused	5	if bytes!=end: return false
-common.lsrk	101	1	>	>=	refused	5	if span.offset>p.len-bytes or span.size>p.len-bytes-span.offset: return false
-common.lsrk	106	1	or	and	refused	9	if t.start>fieldCount or t.size>fieldCount-t.start: return false
-common.lsrk	113	1	r.name>=strCount or r.ty>=typeCount	false	refused	4	if r.name>=strCount or r.ty>=typeCount: return false
-common.lsrk	122	1	false	true	refused	6	if cli_emit_fetch(p:, i: i)>=sourceCount: return false
-common.lsrk	130	1	false	true	refused	8	if span.offset>p.len-bytes or span.size>p.len-bytes-span.offset: return false
-texts.lsrk	3	1	s.len==0 or cli_emit_digit(s[0])	true	refused	5	if s.len==0 or cli_emit_digit(s[0]): return false
-texts.lsrk	6	1	and	or	refused	4	if not cli_emit_letter(c) and not cli_emit_digit(c) and c!=95 and c!=36: return false
-texts.lsrk	13	1	not cli_emit_debug_body(edit w:, edit dst:, s:)	true	refused	5	if not cli_emit_debug_body(edit w:, edit dst:, s:): return false
-texts.lsrk	20	1	i<s.len	false	refused	5	while i<s.len:
-texts.lsrk	29	1	c==10	true	refused	4	if c==10: escaped=110
-texts.lsrk	69	1	true	false	refused	5	if not lines: return true
-texts.lsrk	73	1	==	!=	refused	3	if dst[j]==226 and w.pos-j>=3 and dst[j+1]==128 and (dst[j+2]==168 or dst[j+2]==169):
-texts.lsrk	96	1	w.status<0	false	refused	4	if w.status<0: return false
-texts.lsrk	100	1	==	!=	refused	4	if style==1 or style==2:
-texts.lsrk	101	1	==	!=	refused	5	let n=cli_emit_ident(s:, field: style==1, edit dst: dst.tail_mut(w.pos))
-index.lsrk	17	1	==	!=	refused	4	if node.letter==letter: return at
-index.lsrk	48	1	size>2147483647	true	refused	15	if size>2147483647: return CLI_EMIT_NONE
-index.lsrk	57	1	n>=0	true	refused	5	if n>=0: return cli_emit_intern(edit keys:, key: small.as_slice().take(as_u32(n)), item:)
-index.lsrk	65	1	<	<=	refused	0	for i in start..<cap:
-index.lsrk	68	1	size>=0	false	refused	20	if size>=0: return cli_emit_intern(edit keys:, key: scratch.as_slice().take(as_u32(size)), item:)
-index.lsrk	78	1	and	or	refused	4	if node.item!=CLI_EMIT_NONE and not named.push(node.item): return false
-index.lsrk	78	1	false	true	refused	5	if node.item!=CLI_EMIT_NONE and not named.push(node.item): return false
-index.lsrk	78	1	node.item!=CLI_EMIT_NONE and not named.push(node.item)	false	refused	4	if node.item!=CLI_EMIT_NONE and not named.push(node.item): return false
-index.lsrk	79	1	node.child!=0	true	refused	5	if node.child!=0:
-index.lsrk	84	1	at==0 and pending.len>0	true	refused	11	if at==0 and pending.len>0:
-reach.lsrk	10	1	sources	false	refused	5	if sources:
-reach.lsrk	21	1	false	true	refused	7	return false
-reach.lsrk	30	1	==	!=	refused	6	if previous==-3:
-reach.lsrk	49	1	>=	>	refused	5	if id>=typeCount:
-reach.lsrk	49	1	id>=typeCount	true	refused	5	if id>=typeCount:
-reach.lsrk	54	1	and	or	refused	4	if t.kind!=4 and t.kind!=5: break
-reach.lsrk	97	1	t.kind==1	true	refused	4	if t.kind==1:
-reach.lsrk	99	1	t.kind==2	true	refused	4	if t.kind==2:
-reach.lsrk	121	1	t.kind==4 or t.kind==5	false	refused	5	if t.kind==4 or t.kind==5:
-reach.lsrk	121	1	==	!=	refused	8	if t.kind==4 or t.kind==5:
-rust.lsrk	37	1	<	<=	refused	5	while i<s.len:
-rust.lsrk	109	1	<	<=	refused	0	for j in 0..<t.size:
-rust.lsrk	136	1	true	false	refused	5	return true
-rust.lsrk	166	1	not	(removed)	refused	9	if not cli_emit_check_type(p:, edit w:, edit dst:, id: arg): return false
-rust.lsrk	184	1	not cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 0)	false	refused	7	if not cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 0): return false
-rust.lsrk	260	1	not cli_emit_reach(p:, edit w:, edit dst:, edit keys:, root: cli_emit_param(p:, i: r.start+j))	true	refused	6	if not cli_emit_reach(p:, edit w:, edit dst:, edit keys:, root: cli_emit_param(p:, i: r.start+j)): return false
-rust.lsrk	265	1	not cli_emit_sorted(keys:, edit named:)	true	refused	5	if not cli_emit_sorted(keys:, edit named:):
-rust.lsrk	269	1	false	true	refused	5	"if opts.emit_value==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b""ContractValue""): return false"
-rust.lsrk	270	1	false	true	refused	5	"if dispatch and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b""Sources""): return false"
-rust.lsrk	272	1	"opts.emit_json==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b""ContractJson"")"	true	refused	4	"if opts.emit_json==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b""ContractJson""): return false"
-substitute.lsrk	19	1	tag>=16	false	refused	26	if tag>=16: return cli_emit_empty()
-substitute.lsrk	24	1	or	and	refused	7	active=tag==1 or tag==3
-substitute.lsrk	24	1	==	!=	refused	5	active=tag==1 or tag==3
-substitute.lsrk	29	1	tag==5 and state[1]==1	false	refused	8	if tag==5 and state[1]==1:
-substitute.lsrk	49	1	<	<=	refused	0	for i in 0..<size:
-substitute.lsrk	55	1	<	<=	refused	7	if n<0:
-substitute.lsrk	75	1	false	true	refused	9	return false
-substitute.lsrk	82	1	json.tag!=3	true	refused	5	if json.tag!=3: return false
-substitute.lsrk	99	1	<	<=	refused	1	for i in 0..<moduleCount:
-substitute.lsrk	101	1	cli_emit_compare(p:, a: extension, b: m.extension)!=0	false	refused	8	if cli_emit_compare(p:, a: extension, b: m.extension)!=0: continue
-module_rust.lsrk	5	1	==	!=	refused	7	if t.kind==4: ty=t.elem
-module_rust.lsrk	5	1	t.kind==4	true	refused	10	if t.kind==4: ty=t.elem
-module_rust.lsrk	6	1	ty==CLI_EMIT_NONE	true	refused	14	if ty==CLI_EMIT_NONE: return ty
-module_rust.lsrk	28	1	<	<=	refused	7	if w.status<0: return false
-module_rust.lsrk	50	1	id==f.ty	false	refused	7	if id==f.ty:
-module_rust.lsrk	159	1	cli_emit_whole(p:, edit w:, m:, id: 0, answer: true)	false	refused	12	if cli_emit_whole(p:, edit w:, m:, id: 0, answer: true):
-module_rust.lsrk	163	1	==	!=	refused	7	return w.status==0
-module_rust.lsrk	227	1	<	<=	refused	0	for i in 0..<moduleCount:
-module_rust.lsrk	229	1	!=	==	refused	7	if cli_emit_compare(p:, a: extension, b: m.extension)!=0: continue
-module_rust.lsrk	244	1	<	<=	refused	0	for j in 0..<named.len:
-typescript.lsrk	16	1	false	true	refused	4	if not cli_emit_digit(s[j]): numeric=false
-typescript.lsrk	42	1	false	true	refused	5	return false
-typescript.lsrk	84	1	at<left.len and at<right.len	false	refused	6	while at<left.len and at<right.len:
-typescript.lsrk	84	1	<	<=	SURVIVED	5	while at<left.len and at<right.len:
-typescript.lsrk	92	1	<	<=	refused	6	if at<right.len: bEnd=as_u32(base_scalar(s: right, at:)>>32)
-typescript.lsrk	102	1	true	false	refused	5	if filter and not cli_emit_app(p:, id:, ts: true): return true
-typescript.lsrk	130	1	<	<=	refused	0	for j in 0..<count:
-typescript.lsrk	135	1	kind==4	true	refused	7	if kind==4: width=8
-typescript.lsrk	213	1	>=	>	refused	4	"while s.len-at>=7 and s.eq_at(at,b""-exact-""): at+=7"
-typescript.lsrk	238	1	role	false	refused	4	if role: id=t.role
-tools.lsrk	14	1	==	!=	refused	4	if state[1]==0 or (state[1]==1 and tag==1): continue
-tools.lsrk	15	1	not	(removed)	refused	3	if not open:
-tools.lsrk	48	1	n==-2	true	refused	4	if n==-2: return true
-tools.lsrk	49	1	>=	>	SURVIVED	7	if n>=0:
-tools.lsrk	66	1	not cli_emit_types(p:, edit w:, edit dst:)	false	refused	4	if not cli_emit_types(p:, edit w:, edit dst:): return false
-tools.lsrk	70	1	"not cli_emit_tokens(p:, edit w:, edit dst:, kind: 2, label: b""NumberToken"", description: b""A number token"")"	false	refused	3	"if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 2, label: b""NumberToken"", description: b""A number token""): return false"
-tools.lsrk	71	1	"not cli_emit_tokens(p:, edit w:, edit dst:, kind: 3, label: b""BoxShadowToken"", description: b""A `box-shadow` token"")"	true	refused	4	"if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 3, label: b""BoxShadowToken"", description: b""A `box-shadow` token""): return false"
-tools.lsrk	72	1	not	(removed)	refused	3	"if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 4, label: b""TextShadowToken"", description: b""A `text-shadow` token""): return false"
-tools.lsrk	73	1	false	true	refused	5	"if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 5, label: b""TypeToken"", description: b""A type token""): return false"
-tools.lsrk	90	1	not cli_emit_valid(p)	false	refused	4	if not cli_emit_valid(p): return -2
-requests.lsrk	9	1	==	!=	refused	5	if completed==5: return 0
-requests.lsrk	34	1	order==0	false	refused	4	if order==0: return n
-requests.lsrk	56	1	>	>=	refused	8	if start>end or end>pool.len: return -2
-requests.lsrk	58	1	base_validate(name)!=as_u64(name.len)	true	refused	4	if base_validate(name)!=as_u64(name.len): return -2
-requests.lsrk	76	1	kind==2	false	refused	4	if kind==2: op=8
-requests.lsrk	82	1	!=	==	refused	4	if op==0 or op>=10 and op!=12: return 11
-requests.lsrk	93	1	op==4	false	refused	4	if op==4: index+=1
-requests.lsrk	97	1	==	!=	refused	4	if op==5 and index==modules: op=12
-requests.lsrk	101	1	==	!=	refused	6	if op==10: return 10
-requests.lsrk	118	1	==	!=	refused	5	if mode<16 and (mode&6)==4: return 2
-diagnostics.lsrk	10	1	==	!=	refused	3	"if tag==5: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""WrongSurface { plan: \x02, host: \x02 }"")"
-diagnostics.lsrk	17	1	tag==12	true	refused	3	"if tag==12: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""TrailingBytes(\x01)"")"
-diagnostics.lsrk	19	1	==	!=	refused	5	"if tag==14: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""BadReference { table: \x02, row: \x01, field: \x02 }"")"
-diagnostics.lsrk	33	1	tag==28	true	refused	5	"if tag==28: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""FaceSource { face: \x01 }"")"
-diagnostics.lsrk	34	1	==	!=	refused	5	"if tag==29: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""DuplicateFace { family: \x01, face: \x01, weight: \x01, italic: \x03 }"")"
-diagnostics.lsrk	51	1	==	!=	refused	3	"if tag==7: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""NoReturn"")"
-diagnostics.lsrk	51	1	tag==7	true	refused	6	"if tag==7: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""NoReturn"")"
-diagnostics.lsrk	72	1	c>4	false	refused	4	if c>4:
-diagnostics.lsrk	78	1	>	>=	refused	6	if size>p.len-at: return -2
-diagnostics.lsrk	89	1	n>1	false	refused	4	if n>1: return -2
-driver.lsrk	48	1	!=	==	refused	32	if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
-driver.lsrk	48	1	or	and	refused	34	if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
-driver.lsrk	53	1	>	>=	refused	30	if i>0 and kind==3 and op!=31: return 11
-driver.lsrk	53	1	!=	==	refused	43	if i>0 and kind==3 and op!=31: return 11
-driver.lsrk	56	1	i==2 and op!=23	true	refused	44	if i==2 and op!=23: return 11
-driver.lsrk	57	1	>=	>	refused	40	if i>=3:
-driver.lsrk	77	1	not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false)	true	refused	0	if not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false): return 11
-driver.lsrk	92	1	fields.len%6!=0	false	refused	27	if fields.len%6!=0: return -2
-driver.lsrk	103	1	not cli_diagnostic_write(rows:, batch:, index: i, edit dst: dst.tail_mut(i*6))	true	refused	0	if not cli_diagnostic_write(rows:, batch:, index: i, edit dst: dst.tail_mut(i*6)): return -1
-driver.lsrk	131	1	not	(removed)	refused	30	if not deps.push(CliPackage(name: packages[at], version: packages[at+1], root: packages[at+2], manifest: packages[at+3])): return -3
-editor.lsrk	8	1	false	true	refused	37	let row=CliTsType(kind: 0, elem: CLI_EMIT_NONE, first: 0, count: 0, name: CLI_EMIT_NONE, alias: CLI_EMIT_NONE, present: false)
-editor.lsrk	16	1	answers.len-at<5	false	refused	29	if answers.len-at<5: return -2
-editor.lsrk	25	1	alias!=CLI_EMIT_NONE and alias>=strings	true	refused	34	if alias!=CLI_EMIT_NONE and alias>=strings: return -2
-editor.lsrk	26	1	true	false	refused	36	let row=CliTsType(kind:, elem: nodes.len, first: fields.len, count:, name:, alias:, present: true)
-editor.lsrk	30	1	==	!=	refused	37	if node.kind==4 or node.kind==5:
-editor.lsrk	32	1	<	<=	refused	0	for j in 0..<count:
-editor.lsrk	37	1	not cli_emit_pending(edit nodes:)	false	refused	33	if not cli_emit_pending(edit nodes:): return -3
-editor.lsrk	60	1	not cli_emit_inline(p:, nodes:, fields:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4	false	refused	58	if not cli_emit_inline(p:, nodes:, fields:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4: return w.status
-editor.lsrk	61	1	found.len==0 or (found.len-1)/2<noted.len	true	refused	33	if found.len==0 or (found.len-1)/2<noted.len: return -1
-editor.lsrk	86	1	ids.len<count	true	refused	37	if ids.len<count: return -1
-summary.lsrk	4	1	!=	==	refused	40	if fields.len!=0: return fields.at(i)
-summary.lsrk	16	1	t.kind==1	true	refused	40	if t.kind==1:
-summary.lsrk	19	1	==	!=	refused	34	if t.size==0:
-summary.lsrk	48	1	not cli_ts_note(edit nodes:, id: i, node: cli_ts_plan_node(row:))	true	refused	0	if not cli_ts_note(edit nodes:, id: i, node: cli_ts_plan_node(row:)): return false
-summary.lsrk	77	1	==	!=	refused	33	let parens=t.kind==5 and (inner.kind==4 or (inner.kind==2 and inner.count>1))
-summary.lsrk	78	1	frame.next==0	false	refused	53	if frame.next==0:
-summary.lsrk	94	1	!=	==	refused	41	if span.size!=0 and (not body or top!=0):
-summary.lsrk	103	1	!=	==	refused	38	if frame.next!=0:
-summary.lsrk	145	1	j>0	true	refused	44	if j>0:
-summary.lsrk	187	1	true	false	refused	37	if not cli_emit_inline(p:, nodes:, fields:, edit w:, edit dst:, edit noted:, id: i, body: true): return false
+file	line	class	was	became	result	seconds	execution_limit	source
+view.lsrk	24	2	+	-	refused	1		return CliEmitType(kind: p.read_u32_le(at+0), elem: p.read_u32_le(at+4), start: p.read_u32_le(at+8), size: p.read_u32_le(at+12), name: p.read_u32_le(at+16))
+view.lsrk	24	2	+	-	refused	1		return CliEmitType(kind: p.read_u32_le(at+0), elem: p.read_u32_le(at+4), start: p.read_u32_le(at+8), size: p.read_u32_le(at+12), name: p.read_u32_le(at+16))
+view.lsrk	33	2	+	-	SURVIVED	3		return CliEmitField(name: p.read_u32_le(at+0), ty: p.read_u32_le(at+4))
+view.lsrk	43	2	+	-	refused	1		let at=p.read_u32_le(24)+16*i
+view.lsrk	44	2	+	-	refused	1		return CliEmitSource(name: p.read_u32_le(at+0), start: p.read_u32_le(at+4), size: p.read_u32_le(at+8), ty: p.read_u32_le(at+12))
+view.lsrk	63	2	+	-	refused	1		return CliEmitModule(source: p.read_u32_le(at+0), extension: p.read_u32_le(at+4), declared: p.read_u32_le(at+8), send: p.read_u32_le(at+12), live: p.read_u32_le(at+16), substitute: p.read_u32_le(at+20))
+view.lsrk	63	2	+	-	refused	1		return CliEmitModule(source: p.read_u32_le(at+0), extension: p.read_u32_le(at+4), declared: p.read_u32_le(at+8), send: p.read_u32_le(at+12), live: p.read_u32_le(at+16), substitute: p.read_u32_le(at+20))
+view.lsrk	84	2	+	-	refused	1		let at=p.read_u32_le(64)+12*i
+view.lsrk	85	2	+	-	refused	1		return CliEmitTheme(name: p.read_u32_le(at+0), role: p.read_u32_le(at+4), kind: p.read_u32_le(at+8))
+view.lsrk	93	2	+	-	refused	1		let at=p.read_u32_le(72)+8*i
+names.lsrk	5	1	false	true	refused	4		if s.len==0: return false
+names.lsrk	5	1	==	!=	refused	2		if s.len==0: return false
+names.lsrk	11	1	==	!=	refused	1		return words.len-start==s.len and words.eq_at(start,s)
+names.lsrk	14	1	>=	>	refused	1		return c>=48 and c<=57
+names.lsrk	31	1	true	false	refused	1		boundary=true
+names.lsrk	34	1	c>=128 and c<192	false	refused	3		if c>=128 and c<192: continue
+names.lsrk	34	1	and	or	refused	1		if c>=128 and c<192: continue
+names.lsrk	42	1	and	or	refused	1		if scoped and boundary and c>=97 and c<=122: c-=32
+names.lsrk	54	1	cli_emit_word(s: dst.take(n), words: CLI_EMIT_WORDS)	false	refused	1		if cli_emit_word(s: dst.take(n), words: CLI_EMIT_WORDS): prefix=2
+names.lsrk	73	1	base_validate(s)!=as_u64(s.len)	false	refused	2		if base_validate(s)!=as_u64(s.len): return -2
+common.lsrk	8	1	>	>=	refused	1		if s.len>dst.len-w.pos:
+common.lsrk	60	1	==	!=	refused	2		if cli_emit_compare(p:, a: id, b: src.name)==0: return false
+common.lsrk	67	1	cli_emit_compare(p:, a: id, b: cli_emit_extra(p:, i: i))==0	false	refused	1		if cli_emit_compare(p:, a: id, b: cli_emit_extra(p:, i: i))==0: return true
+common.lsrk	96	1	p.read_u32_le(8*i)!=end or size>(p.len-end)/width	true	refused	1		if p.read_u32_le(8*i)!=end or size>(p.len-end)/width: return false
+common.lsrk	98	1	bytes!=end	false	refused	3		if bytes!=end: return false
+common.lsrk	101	1	>	>=	refused	1		if span.offset>p.len-bytes or span.size>p.len-bytes-span.offset: return false
+common.lsrk	106	1	or	and	refused	2		if t.start>fieldCount or t.size>fieldCount-t.start: return false
+common.lsrk	113	1	r.name>=strCount or r.ty>=typeCount	false	refused	2		if r.name>=strCount or r.ty>=typeCount: return false
+common.lsrk	122	1	false	true	refused	2		if cli_emit_fetch(p:, i: i)>=sourceCount: return false
+common.lsrk	130	1	false	true	refused	2		if span.offset>p.len-bytes or span.size>p.len-bytes-span.offset: return false
+texts.lsrk	3	1	s.len==0 or cli_emit_digit(s[0])	true	refused	1		if s.len==0 or cli_emit_digit(s[0]): return false
+texts.lsrk	6	1	and	or	refused	2		if not cli_emit_letter(c) and not cli_emit_digit(c) and c!=95 and c!=36: return false
+texts.lsrk	13	1	not cli_emit_debug_body(edit w:, edit dst:, s:)	true	refused	1		if not cli_emit_debug_body(edit w:, edit dst:, s:): return false
+texts.lsrk	20	1	i<s.len	false	refused	1		while i<s.len:
+texts.lsrk	29	1	c==10	true	refused	2		if c==10: escaped=110
+texts.lsrk	69	1	true	false	refused	3		if not lines: return true
+texts.lsrk	73	1	==	!=	refused	1		if dst[j]==226 and w.pos-j>=3 and dst[j+1]==128 and (dst[j+2]==168 or dst[j+2]==169):
+texts.lsrk	96	1	w.status<0	false	refused	4		if w.status<0: return false
+texts.lsrk	100	1	==	!=	refused	1		if style==1 or style==2:
+texts.lsrk	101	1	==	!=	refused	1		let n=cli_emit_ident(s:, field: style==1, edit dst: dst.tail_mut(w.pos))
+index.lsrk	17	1	==	!=	refused	1		if node.letter==letter: return at
+index.lsrk	48	1	size>2147483647	true	refused	9		if size>2147483647: return CLI_EMIT_NONE
+index.lsrk	57	1	n>=0	true	refused	2		if n>=0: return cli_emit_intern(edit keys:, key: small.as_slice().take(as_u32(n)), item:)
+index.lsrk	65	1	<	<=	refused	0		for i in start..<cap:
+index.lsrk	68	1	size>=0	false	refused	11		if size>=0: return cli_emit_intern(edit keys:, key: scratch.as_slice().take(as_u32(size)), item:)
+index.lsrk	78	1	and	or	refused	1		if node.item!=CLI_EMIT_NONE and not named.push(node.item): return false
+index.lsrk	78	1	false	true	refused	2		if node.item!=CLI_EMIT_NONE and not named.push(node.item): return false
+index.lsrk	78	1	node.item!=CLI_EMIT_NONE and not named.push(node.item)	false	refused	1		if node.item!=CLI_EMIT_NONE and not named.push(node.item): return false
+index.lsrk	79	1	node.child!=0	true	refused	1		if node.child!=0:
+index.lsrk	84	1	at==0 and pending.len>0	true	refused	1		if at==0 and pending.len>0:
+reach.lsrk	10	1	sources	false	refused	2		if sources:
+reach.lsrk	21	1	false	true	refused	1		return false
+reach.lsrk	30	1	==	!=	refused	1		if previous==-3:
+reach.lsrk	49	1	>=	>	refused	2		if id>=typeCount:
+reach.lsrk	49	1	id>=typeCount	true	refused	1		if id>=typeCount:
+reach.lsrk	54	1	and	or	refused	5		if t.kind!=4 and t.kind!=5: break
+reach.lsrk	97	1	t.kind==1	true	refused	1		if t.kind==1:
+reach.lsrk	99	1	t.kind==2	true	refused	3		if t.kind==2:
+reach.lsrk	121	1	t.kind==4 or t.kind==5	false	refused	1		if t.kind==4 or t.kind==5:
+reach.lsrk	121	1	==	!=	refused	1		if t.kind==4 or t.kind==5:
+rust.lsrk	37	1	<	<=	refused	1		while i<s.len:
+rust.lsrk	109	1	<	<=	refused	0		for j in 0..<t.size:
+rust.lsrk	136	1	true	false	refused	1		return true
+rust.lsrk	166	1	not	(removed)	refused	1		if not cli_emit_check_type(p:, edit w:, edit dst:, id: arg): return false
+rust.lsrk	184	1	not cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 0)	false	refused	1		if not cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 0): return false
+rust.lsrk	260	1	not cli_emit_reach(p:, edit w:, edit dst:, edit keys:, root: cli_emit_param(p:, i: r.start+j))	true	refused	1		if not cli_emit_reach(p:, edit w:, edit dst:, edit keys:, root: cli_emit_param(p:, i: r.start+j)): return false
+rust.lsrk	265	1	not cli_emit_sorted(keys:, edit named:)	true	refused	1		if not cli_emit_sorted(keys:, edit named:):
+rust.lsrk	269	1	false	true	refused	1		"if opts.emit_value==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b""ContractValue""): return false"
+rust.lsrk	270	1	false	true	refused	3		"if dispatch and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b""Sources""): return false"
+rust.lsrk	272	1	"opts.emit_json==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b""ContractJson"")"	true	refused	1		"if opts.emit_json==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b""ContractJson""): return false"
+substitute.lsrk	19	1	tag>=16	false	refused	32	all 30s	if tag>=16: return cli_emit_empty()
+substitute.lsrk	24	1	or	and	refused	1		active=tag==1 or tag==3
+substitute.lsrk	24	1	==	!=	refused	2		active=tag==1 or tag==3
+substitute.lsrk	29	1	tag==5 and state[1]==1	false	refused	1		if tag==5 and state[1]==1:
+substitute.lsrk	49	1	<	<=	refused	0		for i in 0..<size:
+substitute.lsrk	55	1	<	<=	refused	2		if n<0:
+substitute.lsrk	75	1	false	true	refused	4		return false
+substitute.lsrk	82	1	json.tag!=3	true	refused	2		if json.tag!=3: return false
+substitute.lsrk	99	1	<	<=	refused	0		for i in 0..<moduleCount:
+substitute.lsrk	101	1	cli_emit_compare(p:, a: extension, b: m.extension)!=0	false	refused	7		if cli_emit_compare(p:, a: extension, b: m.extension)!=0: continue
+module_rust.lsrk	5	1	==	!=	refused	2		if t.kind==4: ty=t.elem
+module_rust.lsrk	5	1	t.kind==4	true	refused	6		if t.kind==4: ty=t.elem
+module_rust.lsrk	6	1	ty==CLI_EMIT_NONE	true	refused	1		if ty==CLI_EMIT_NONE: return ty
+module_rust.lsrk	28	1	<	<=	refused	2		if w.status<0: return false
+module_rust.lsrk	50	1	id==f.ty	false	refused	1		if id==f.ty:
+module_rust.lsrk	159	1	cli_emit_whole(p:, edit w:, m:, id: 0, answer: true)	false	refused	2		if cli_emit_whole(p:, edit w:, m:, id: 0, answer: true):
+module_rust.lsrk	163	1	==	!=	refused	5		return w.status==0
+module_rust.lsrk	227	1	<	<=	refused	0		for i in 0..<moduleCount:
+module_rust.lsrk	229	1	!=	==	refused	2		if cli_emit_compare(p:, a: extension, b: m.extension)!=0: continue
+module_rust.lsrk	244	1	<	<=	refused	0		for j in 0..<named.len:
+summary.lsrk	4	1	!=	==	refused	2		if fields.len!=0: return fields.at(i)
+summary.lsrk	16	1	t.kind==1	true	refused	2		if t.kind==1:
+summary.lsrk	19	1	==	!=	refused	2		if t.size==0:
+summary.lsrk	48	1	not cli_ts_note(edit nodes:, id: i, node: cli_ts_plan_node(row:))	true	refused	0		if not cli_ts_note(edit nodes:, id: i, node: cli_ts_plan_node(row:)): return false
+summary.lsrk	77	1	==	!=	refused	2		let parens=t.kind==5 and (inner.kind==4 or (inner.kind==2 and inner.count>1))
+summary.lsrk	78	1	frame.next==0	false	refused	3		if frame.next==0:
+summary.lsrk	94	1	!=	==	refused	2		if span.size!=0 and (not body or top!=0):
+summary.lsrk	103	1	!=	==	refused	2		if frame.next!=0:
+summary.lsrk	145	1	j>0	true	refused	2		if j>0:
+summary.lsrk	187	1	true	false	refused	2		if not cli_emit_inline(p:, nodes:, fields:, edit w:, edit dst:, edit noted:, id: i, body: true): return false
+typescript.lsrk	16	1	false	true	refused	2		if not cli_emit_digit(s[j]): numeric=false
+typescript.lsrk	42	1	false	true	refused	6		return false
+typescript.lsrk	84	1	at<left.len and at<right.len	false	refused	2		while at<left.len and at<right.len:
+typescript.lsrk	84	1	<	<=	SURVIVED	5		while at<left.len and at<right.len:
+typescript.lsrk	92	1	<	<=	refused	2		if at<right.len: bEnd=as_u32(base_scalar(s: right, at:)>>32)
+typescript.lsrk	102	1	true	false	refused	4		if filter and not cli_emit_app(p:, id:, ts: true): return true
+typescript.lsrk	130	1	<	<=	refused	0		for j in 0..<count:
+typescript.lsrk	135	1	kind==4	true	refused	2		if kind==4: width=8
+typescript.lsrk	213	1	>=	>	refused	7		"while s.len-at>=7 and s.eq_at(at,b""-exact-""): at+=7"
+typescript.lsrk	238	1	role	false	refused	2		if role: id=t.role
+tools.lsrk	14	1	==	!=	refused	3		if state[1]==0 or (state[1]==1 and tag==1): continue
+tools.lsrk	15	1	not	(removed)	refused	2		if not open:
+tools.lsrk	48	1	n==-2	true	refused	2		if n==-2: return true
+tools.lsrk	49	1	>=	>	SURVIVED	5		if n>=0:
+tools.lsrk	66	1	not cli_emit_types(p:, edit w:, edit dst:)	false	refused	2		if not cli_emit_types(p:, edit w:, edit dst:): return false
+tools.lsrk	70	1	"not cli_emit_tokens(p:, edit w:, edit dst:, kind: 2, label: b""NumberToken"", description: b""A number token"")"	false	refused	5		"if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 2, label: b""NumberToken"", description: b""A number token""): return false"
+tools.lsrk	71	1	"not cli_emit_tokens(p:, edit w:, edit dst:, kind: 3, label: b""BoxShadowToken"", description: b""A `box-shadow` token"")"	true	refused	2		"if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 3, label: b""BoxShadowToken"", description: b""A `box-shadow` token""): return false"
+tools.lsrk	72	1	not	(removed)	refused	2		"if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 4, label: b""TextShadowToken"", description: b""A `text-shadow` token""): return false"
+tools.lsrk	73	1	false	true	refused	5		"if not cli_emit_tokens(p:, edit w:, edit dst:, kind: 5, label: b""TypeToken"", description: b""A type token""): return false"
+tools.lsrk	90	1	not cli_emit_valid(p)	false	refused	5		if not cli_emit_valid(p): return -2
+requests.lsrk	9	1	==	!=	refused	2		if completed==5: return 0
+requests.lsrk	34	1	order==0	false	refused	2		if order==0: return n
+requests.lsrk	56	1	>	>=	refused	2		if start>end or end>pool.len: return -2
+requests.lsrk	58	1	base_validate(name)!=as_u64(name.len)	true	refused	2		if base_validate(name)!=as_u64(name.len): return -2
+requests.lsrk	76	1	kind==2	false	refused	6		if kind==2: op=8
+requests.lsrk	82	1	!=	==	refused	2		if op==0 or op>=10 and op!=12: return 11
+requests.lsrk	93	1	op==4	false	refused	2		if op==4: index+=1
+requests.lsrk	97	1	==	!=	refused	1		if op==5 and index==modules: op=12
+requests.lsrk	101	1	==	!=	refused	2		if op==10: return 10
+requests.lsrk	118	1	==	!=	refused	2		if mode<16 and (mode&6)==4: return 2
+diagnostics.lsrk	10	1	==	!=	refused	2		"if tag==5: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""WrongSurface { plan: \x02, host: \x02 }"")"
+diagnostics.lsrk	17	1	tag==12	true	refused	2		"if tag==12: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""TrailingBytes(\x01)"")"
+diagnostics.lsrk	19	1	==	!=	refused	1		"if tag==14: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""BadReference { table: \x02, row: \x01, field: \x02 }"")"
+diagnostics.lsrk	33	1	tag==28	true	refused	2		"if tag==28: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""FaceSource { face: \x01 }"")"
+diagnostics.lsrk	34	1	==	!=	refused	3		"if tag==29: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""DuplicateFace { family: \x01, face: \x01, weight: \x01, italic: \x03 }"")"
+diagnostics.lsrk	51	1	==	!=	refused	2		"if tag==7: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""NoReturn"")"
+diagnostics.lsrk	51	1	tag==7	true	refused	2		"if tag==7: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b""NoReturn"")"
+diagnostics.lsrk	72	1	c>4	false	refused	1		if c>4:
+diagnostics.lsrk	78	1	>	>=	refused	1		if size>p.len-at: return -2
+diagnostics.lsrk	89	1	n>1	false	refused	5		if n>1: return -2
+editor.lsrk	8	1	false	true	refused	3		let row=CliTsType(kind: 0, elem: CLI_EMIT_NONE, first: 0, count: 0, name: CLI_EMIT_NONE, alias: CLI_EMIT_NONE, present: false)
+editor.lsrk	16	1	answers.len-at<5	false	refused	2		if answers.len-at<5: return -2
+editor.lsrk	25	1	alias!=CLI_EMIT_NONE and alias>=strings	true	refused	2		if alias!=CLI_EMIT_NONE and alias>=strings: return -2
+editor.lsrk	26	1	true	false	refused	2		let row=CliTsType(kind:, elem: nodes.len, first: fields.len, count:, name:, alias:, present: true)
+editor.lsrk	30	1	==	!=	refused	2		if node.kind==4 or node.kind==5:
+editor.lsrk	32	1	<	<=	refused	0		for j in 0..<count:
+editor.lsrk	37	1	not cli_emit_pending(edit nodes:)	false	refused	2		if not cli_emit_pending(edit nodes:): return -3
+editor.lsrk	60	1	not cli_emit_inline(p:, nodes:, fields:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4	false	refused	3		if not cli_emit_inline(p:, nodes:, fields:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4: return w.status
+editor.lsrk	61	1	found.len==0 or (found.len-1)/2<noted.len	true	refused	2		if found.len==0 or (found.len-1)/2<noted.len: return -1
+editor.lsrk	86	1	ids.len<count	true	refused	2		if ids.len<count: return -1
+driver.lsrk	48	1	!=	==	refused	3		if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
+driver.lsrk	48	1	or	and	refused	3		if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
+driver.lsrk	53	1	>	>=	refused	3		if i>0 and kind==3 and op!=31: return 11
+driver.lsrk	53	1	!=	==	refused	3		if i>0 and kind==3 and op!=31: return 11
+driver.lsrk	56	1	i==2 and op!=23	true	refused	4		if i==2 and op!=23: return 11
+driver.lsrk	57	1	>=	>	refused	5		if i>=3:
+driver.lsrk	77	1	not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false)	true	refused	0		if not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false): return 11
+driver.lsrk	92	1	fields.len%6!=0	false	refused	2		if fields.len%6!=0: return -2
+driver.lsrk	103	1	not cli_diagnostic_write(rows:, batch:, index: i, edit dst: dst.tail_mut(i*6))	true	refused	0		if not cli_diagnostic_write(rows:, batch:, index: i, edit dst: dst.tail_mut(i*6)): return -1
+driver.lsrk	131	1	not	(removed)	refused	3		if not deps.push(CliPackage(name: packages[at], version: packages[at+1], root: packages[at+2], manifest: packages[at+3])): return -3
