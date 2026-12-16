@@ -1163,3 +1163,53 @@ A clean K-only archive at 9f99471796 built native64 and wasm32. Lean
 approved 6,454 sites with 3,184 residual in the core and 6,801 with
 3,281 residual in the Apple provider on each target. The archive's
 source manifest was unchanged after the run.
+
+### Adapter and mutation checks after the second review
+
+The native driver compared all three million review entries successfully.
+The recorded failing index sets yielded the three expected digests.
+All 448 schema functions were entered on a separate trace build.
+A four-case follow-up caught a distinction between a lexer refusal
+and the type parser's identical message. An unqualified substitution
+had exercised only the later parser, which the lexer normally bypasses.
+The check now tests both. The buffered wide-integer check has the
+same issue, so it too has a private case and a separate public fault.
+
+The aliased Rust fallback returned the original package ID despite
+K returning a different valid ID. It passed 34 tests and all 44 call
+markers, then failed the new challenge with “module_schema_from_toml
+ignored the changed K package ID”. Early challenge trials failed to
+observe seven results. Some callers observe only the success status.
+The surface now also checks those results, and the binding challenge
+can change status. All 75 independent Rust substitutions were rejected
+in a separate run. See AUDIT-RESPONSE.md for the limits of this check.
+
+A preliminary seed sweep found escapes on short buffers in the
+reserved-name formatter, core and view construction, boolean output,
+and the “one of ” prefix in TOML diagnostics. It also found an unchecked
+digit separator and an overly broad struct tag range. Added checks
+include direct calls to catch errors before public retry logic can
+mask them. The compiler caught the deliberately faulty boolean write
+with “bytes.set(0) out of bounds (len=0)” in Pilot and the native
+arms indicated traps. Three other surviving edits are equivalent.
+The reasons are in mutation-survivors.tsv.
+
+Clean archive 2a4b5c8e1d passed 2,102 vectors, 20 boundaries and 232
+named faults. It stopped at “AssertionError” on toml_decode.lsrk:206,
+where dropping “one of ” on a short buffer survived the independent
+sample. Archive 4f5bdb35a2 passed the 2,102 vectors and 21 boundaries.
+I stopped that run when the first run's per-trial logs showed two
+syntax rejections, “expected exclusive upper bound '..<'”. kmutate
+can change a range into ..<=, which is invalid K. It also prints rows
+in source order rather than trial order. The runner now associates
+outcomes with unique source lines, records both rejections separately
+and runs a fourth candidate in each affected file. Neither rejection
+counts as a test failure. Scratch copies containing only the candidate
+source were used to inspect the emitted edits. They supply no evidence.
+
+I compared all nine Contract and two Plan files byte for byte with
+their recorded aa1a78cb3 revisions. The frozen types also match the
+current integrated files. Two current Contract cursor files add public
+entry points and the Plan lookup file has changed since that pin.
+The Plan extension operation still takes arenas. The TOML formatter
+matches base/toml/diagnostic.lsrk, outside the numbered 007 snapshot.
