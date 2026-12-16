@@ -308,6 +308,33 @@ fn portable_k(src: &str) -> Result<String, String> {
     Ok(beam)
 }
 
+// @ref LLP 0041.005#lowering-for-inspection — Beam has implicit host
+// calls. Recompiling a formatted view must not hide an unresolved K name.
+fn checked_view(path: &Path, source: &str) -> Result<String, String> {
+    let reject = |d: &Diagnostic| format!("[{}] {}", d.code, d.message);
+    if laser_syntax::compact::has_native_import(source) {
+        let graph = load_k_program(path)?;
+        if let Some(d) = graph.diagnostics.iter()
+            .chain(graph.modules.iter().flat_map(|m| &m.diagnostics))
+            .find(|d| d.severity == Severity::Error)
+        {
+            return Err(reject(d));
+        }
+        let stem = path.file_stem().and_then(|s| s.to_str()).ok_or("invalid K entry")?;
+        if graph.k_sources.get(stem).is_none_or(|map| map.source != source) {
+            return Err("K input changed during lowering".into());
+        }
+        return graph.modules.into_iter().find(|m| m.name == stem)
+            .map(|m| m.source).ok_or_else(|| "missing checked K entry".into());
+    }
+    let beam = portable_k(source)?;
+    let module = elaborate_k("view", &beam, &[], None).0;
+    if let Some(d) = module.diagnostics.iter().find(|d| d.severity == Severity::Error) {
+        return Err(reject(d));
+    }
+    Ok(beam)
+}
+
 fn cmd_lower_k(args: &[String]) -> i32 {
     let [path] = args else {
         eprintln!("usage: laser lower-k <file.lsrk>");
@@ -315,11 +342,7 @@ fn cmd_lower_k(args: &[String]) -> i32 {
     };
     let result = fs::read_to_string(path)
         .map_err(|e| e.to_string())
-        .and_then(|source| if laser_syntax::compact::has_native_import(&source) {
-            laser_syntax::compact::lower_native_module(&source).map(|m| m.beam)
-        } else {
-            portable_k(&source)
-        })
+        .and_then(|source| checked_view(Path::new(path), &source))
         .and_then(|beam| format_source(&beam).map_err(|e| format!("{e:?}")));
     match result {
         Ok(beam) => {

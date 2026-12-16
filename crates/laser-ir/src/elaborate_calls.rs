@@ -31,7 +31,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
 
     // @ref LLP 0043.025.011#temporary-edit — a writable row descriptor
     // exists only in a direct call slot. Do not make it a general expression.
-    fn call_operand(
+    pub(crate) fn call_operand(
         &mut self,
         arg: &CallArg,
         param: Option<&(String, ParamMode, Ty, bool)>,
@@ -784,24 +784,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
             if let Some((cid, skip)) = resolved {
                 let sig_params = self.elab.fn_sigs[cid.0 as usize].params.clone();
                 let sig_ret = self.elab.fn_sigs[cid.0 as usize].ret_ty;
-                let mut cargs = Vec::new();
-                let runtime = args.iter().enumerate()
-                    .filter_map(|(j, arg)| (Some(j) != skip).then_some(arg));
-                for (i, a) in runtime.enumerate() {
-                    let param = sig_params.get(i);
-                    let mode = a.mode.or_else(|| param.map(|p| p.1)).unwrap_or(ParamMode::In);
-                    let boundary = out.len();
-                    let pe = self.call_operand(a, param, out);
-                    self.sequence_before(
-                        cargs
-                            .iter_mut()
-                            .filter_map(|(mode, value)| (*mode == ParamMode::In).then_some(value)),
-                        boundary,
-                        out,
-                    );
-                    let pe = self.check_arg(pe, name, param);
-                    cargs.push((mode, pe));
-                }
+                let normal = !is_try && self.elab.fn_sigs[cid.0 as usize].facets.fail_sum.is_none();
+                let (cargs, commits) = self.runtime_args(name, args, skip, &sig_params, normal, out);
                 let dst = if sig_ret == Ty::Scalar(ScalarTy::Unit) {
                     None
                 } else {
@@ -817,6 +801,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     site_id: 0,
                     span,
                 });
+                out.extend(commits);
                 return match dst {
                     Some(d) => PureExpr::Local(d, sig_ret, span),
                     None if self.elab.k_imports => PureExpr::Hole {
@@ -1170,22 +1155,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         }
                     }
                 }
-                let mut cargs = Vec::new();
-                for (i, a) in args.iter().enumerate() {
-                    let param = imp.params.get(i);
-                    let mode = a.mode.or_else(|| param.map(|p| p.1)).unwrap_or(ParamMode::In);
-                    let boundary = out.len();
-                    let pe = self.call_operand(a, param, out);
-                    self.sequence_before(
-                        cargs
-                            .iter_mut()
-                            .filter_map(|(mode, value)| (*mode == ParamMode::In).then_some(value)),
-                        boundary,
-                        out,
-                    );
-                    let pe = self.check_arg(pe, name, param);
-                    cargs.push((mode, pe));
-                }
+                let normal = !is_try && imp.facets.fail_sum.is_none();
+                let (cargs, commits) = self.runtime_args(name, args, None, &imp.params, normal, out);
                 let dst = if imp.ret_ty == Ty::Scalar(ScalarTy::Unit) {
                     None
                 } else {
@@ -1200,6 +1171,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     site_id: 0,
                     span,
                 });
+                out.extend(commits);
                 return match dst {
                     Some(d) => PureExpr::Local(d, imp.ret_ty, span),
                     None if self.elab.k_imports => PureExpr::Hole {

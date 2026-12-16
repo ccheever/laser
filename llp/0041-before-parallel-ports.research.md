@@ -537,19 +537,22 @@ input, a let binding and the index of a counted loop. This can hide
 a port defect even when every execution arm agrees.
 
 [observed] The [argument checker](../crates/laser-ir/src/elaborate_stmt.rs)
-now requires a writable variable or edit parameter in K. It rejects
+initially required a writable variable or edit parameter in K. It rejected
 a value expression, temporary, field, loop index or read-only binding
-with LSR1003. The supported spelling for an individual field is to
+with LSR1003. The original workaround for an individual field was to
 copy it to a var, edit that local, then assign it back. Writable slices
 and row views mutate the borrowed contents, so an immutable descriptor
-still works. Ordinary Beam call rules are unchanged.
+still works. That change preserved Beam call rules.
 
 [observed] The [tests](../crates/laser-cli/tests/outcomes/edits.rs)
 exercise local and imported functions including repeated builds,
 forwarding, explicit writeback and borrowed slice updates. The same
 21 assembled Exact3 inputs used for loop comparisons plus route and
-device passed check with no diagnostics. No field projection syntax
-or writeback ordering has been added.
+device passed check with no diagnostics. The later
+[field argument trial](0043.030.001-field-arguments.rfc.md#commit)
+adds checked writeback on normal return in K. See also
+[saved views](0041.005-byte-windows-and-calls.rfc.md#lowering-for-inspection)
+for the Beam diagnostic.
 
 ## Wasm storage
 

@@ -15,6 +15,7 @@ mod byte_window;
 mod elaborate_calls;
 mod elaborate_expr;
 mod elaborate_stmt;
+mod field_edits;
 mod field_reads;
 mod fixed_fields;
 pub mod ir;

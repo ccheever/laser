@@ -149,6 +149,24 @@ fn an_empty_window_cannot_certify_a_read_and_temporary_loans_end_only_for_tempor
 #[test]
 fn unknown_names_and_invalid_operands_must_not_disappear() {
     let t = Trial::new("closed");
+    for provider in ["", "fn missing_update(edit y:u32) -> u32:\n  y+=1\n  return y\n"] {
+        t.write("score.lsrk", &format!(
+            "{provider}pub fn score(x:u32) -> u32:\n  var y=x\n  let _=missing_update(edit y:)\n  return y\n"
+        ));
+        let output = std::process::Command::new(LASER)
+            .args(["lower-k", "score.lsrk"])
+            .current_dir(&t.0)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.success(), !provider.is_empty(), "{output:?}");
+        if provider.is_empty() {
+            let err = String::from_utf8_lossy(&output.stderr);
+            assert!(err.contains("LSR0102") && err.contains("missing_update"), "{err}");
+            assert!(output.stdout.is_empty());
+        } else {
+            assert!(String::from_utf8_lossy(&output.stdout).contains("fn score"));
+        }
+    }
     t.build(
         "pub fn f(x: u32) -> u32:\n\tfacets no_gc\n\treturn x\n",
         true,
@@ -443,6 +461,7 @@ fn reject_unresolved_calls_in_modules_and_missing_backend_handlers() {
         for args in [
             &["check", "app.lsrk", "--json"][..],
             &["check", ".", "--k-modules", "--json"],
+            &["lower-k", "app.lsrk"],
         ] {
             let s = t.run(LASER, args, valid);
             if !valid {

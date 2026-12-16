@@ -218,6 +218,39 @@ impl<'a> Emitter<'a> {
         expr(t)
     }
 
+    // @ref LLP 0043.030.000#evaluation — do not run a user call
+    // between the row snapshot and the store, even underneath a guard.
+    fn indexed_write(
+        &mut self,
+        root: &str,
+        index: &[&str],
+        path: &[&str],
+        op: &str,
+        rhs: &[&str],
+    ) -> Result<()> {
+        if !name(root) || op != "="
+            || !path.chunks(2).all(|pair| matches!(pair, [".", field] if name(field)))
+        {
+            return Err("use rows[index].field = value".into());
+        }
+        for operand in [index, rhs] {
+            if operand.windows(2).any(|w| {
+                w[1] == "(" && name(w[0]) && !matches!(w[0], "and" | "or" | "not")
+            })
+            {
+                return Err("bind calls before an indexed field assignment".into());
+            }
+        }
+        let p = self.tag.clone();
+        let key = expr(index)?;
+        self.push(&format!("let {p}index: u32 = {key}"));
+        self.push(&format!("var {p}item = {root}.at({p}index)"));
+        let value = self.value(rhs)?;
+        self.push(&format!("{p}item{} = {value}", path.concat()));
+        self.push(&format!("{root}.set({p}index, {p}item)"));
+        Ok(())
+    }
+
     fn simple(&mut self, t: &[&str]) -> Result<()> {
         let line = match t {
             ["return"] => "return".into(),
@@ -237,27 +270,16 @@ impl<'a> Emitter<'a> {
                     return Err("use an explicit return, binding or assignment".into());
                 };
                 let op = t[i];
+                // @ref LLP 0043.030.000#revision — value() can emit guard
+                // statements, so select the target before expanding the RHS.
+                if let [s, "[", ..] = &t[..i] {
+                    let end = 1 + close(&t[1..i])?;
+                    if t.get(end + 1) == Some(&".") {
+                        return self.indexed_write(s, &t[2..end], &t[end + 1..i], op, &t[i + 1..]);
+                    }
+                }
                 let rhs = self.value(&t[i + 1..])?;
                 match &t[..i] {
-                    // @ref LLP 0034.010.001#one-statement-one-field — capture
-                    // each operand once. No call can intervene between the
-                    // checked read and write of the current element.
-                    [s, "[", idx, "]", ".", field] if name(s) && name(field) => {
-                        let atom = |t: &str| name(t) || (!t.is_empty() && t.bytes().all(|b| b.is_ascii_digit()));
-                        let simple = match &t[i + 1..] {
-                            [v] => atom(v),
-                            [v, ".", f] => name(v) && name(f),
-                            _ => false,
-                        };
-                        if op != "=" || !atom(idx) || !simple {
-                            return Err("use a simple index and bind the new field value before assignment".into());
-                        }
-                        let p = self.tag.clone();
-                        self.push(&format!("let {p}index = {idx}"));
-                        self.push(&format!("var {p}item = {s}.at({p}index)"));
-                        self.push(&format!("{p}item.{field} = {rhs}"));
-                        format!("{s}.set({p}index, {p}item)")
-                    }
                     [s, ".", field, "[", idx @ .., "]"] if name(s) && name(field) && op == "=" => {
                         format!("{s}.{field}.set({}, {rhs})", expr(idx)?)
                     }

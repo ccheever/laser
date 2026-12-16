@@ -41,7 +41,7 @@ fn reject_discarded_writes_before_build_even_with_an_unchanged_provider() {
             "./libapp.a",
         ];
         t.run(LASER, &build, true);
-        for expr in ["pair.left", "x", "old", "4", "item+0", "bump(edit n:item)"] {
+        for expr in ["x", "old", "4", "item+0", "bump(edit n:item)"] {
             let bad = src.replace("forward(edit n:item)", &format!("bump(edit n:{expr})"));
             t.write("app.lsrk", &bad);
             for cmd in [&["check", "app.lsrk"][..], &build[..]] {

@@ -132,54 +132,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
         span: Span,
         out: &mut Vec<IrStmt>,
     ) -> Result<(), String> {
-        let mut fields = Vec::new();
-        let mut root = target;
-        while let Expr::Field { base, field, .. } = root {
-            fields.push(field);
-            root = base;
-        }
-        let Expr::Ident(name, _) = root else {
-            return Err("nested writes require a local record or edit parameter".into());
-        };
-        let id = self
-            .lookup(name)
-            .ok_or_else(|| format!("unknown record binding `{name}`"))?;
-        let binding = &self.locals[id.0 as usize];
-        if !binding.is_mut
-            || binding.is_project
-            || (binding.is_param && binding.mode != ParamMode::InOut)
-        {
-            return Err(format!(
-                "nested write requires a var or edit record `{name}`"
-            ));
-        }
-        let mut ty = binding.ty;
-        let mut path = Vec::new();
-        for field in fields.into_iter().rev() {
-            let Ty::Record(rid) = ty else {
-                return Err(format!("expected a record before `{field}`"));
-            };
-            let record = &self.elab.records[rid.0 as usize];
-            if record.ownership != OwnershipKind::Copy
-                || record.layout_kind != LayoutKind::Default
-                || record.size == 0
-            {
-                return Err(format!(
-                    "nested write through `{}` requires an ordinary Copy record",
-                    record.name
-                ));
-            }
-            let (index, child) = self
-                .find_field(rid, field)
-                .ok_or_else(|| format!("no field `{field}` on `{}`", record.name))?;
-            path.push((rid, index));
-            ty = child;
-        }
-        if !matches!(ty, Ty::Scalar(_) | Ty::Record(_))
-            || self.elab.type_defs().ownership(ty) != OwnershipKind::Copy
-        {
-            return Err("nested writes require a scalar or Copy record leaf".into());
-        }
+        let place = self.field_place(target)?;
+        let ty = place.ty;
         let rhs = self.lower_expr_to_pure(value, Some(ty), out);
         let checked = self.check_type(rhs, ty);
         let tmp = self.fresh_tmp(ty, span);
@@ -188,15 +142,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             value: checked,
             span,
         });
-        let (record, field_idx) = path.remove(0);
-        out.push(IrStmt::FieldAssign {
-            base: id,
-            record,
-            field_idx,
-            nested: path,
-            value: PureExpr::Local(tmp, ty, span),
-            span,
-        });
+        out.push(place.store(PureExpr::Local(tmp, ty, span), span));
         Ok(())
     }
 
@@ -1025,7 +971,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
         // @ref LLP 0041#writeback-for-edit-arguments — a mutable slice
         // writes through its descriptor. A value needs a writable local
         // that both Pilot and the native call will update on success.
-        if self.elab.k_imports
+        // @ref LLP 0041.005#lowering-for-inspection — Beam has no
+        // field commit. Reject a discarded write even in a saved K view.
+        if (self.elab.k_imports || matches!(arg, PureExpr::FieldGet { .. }))
             && matches!(mode, ParamMode::InOut | ParamMode::Out)
             && !matches!(ty, Ty::Slice { writable: true, .. } | Ty::RowEdit(_))
             && !matches!(arg, PureExpr::ErrorWrap { .. } | PureExpr::Hole { .. })

@@ -535,6 +535,17 @@ write or call. If verification reports `LEAN_UNTRACKED_FIELD`, bind the
 current field to a local **after** the last possible change and guard that
 local before using it. See [the limits](llp/0034.007-agent-authoring.rfc.md#guarded-record-reads).
 
+[observed] Use `items[group.last].next=index` to update a row
+in an editable record slice, arena or local fixed array. The compiler
+checks the row before evaluating the value. Arithmetic, nested fields
+and indexed reads work on either side. Bind calls separately.
+
+[observed] A helper can edit a field of a mutable Copy record with
+`clear(edit n: c.total)`. Use that record in only one argument.
+A normal return writes the field back, including when the result
+is false. A trap skips that write. Keep an explicit local if the
+caller decides whether to commit. See [the examples and limits](llp/0043.030.001-field-arguments.rfc.md#extent).
+
 ### TypeScript and K
 
 [observed] [Executable builds](crates/laser-cli/src/bridge/program.rs) can
@@ -1023,7 +1034,10 @@ target/debug/laser build examples/pcm_history.lsrk --owner History --release --l
 [observed] This is a single-module experiment. It excludes imports, type
 declarations other than records, slabs and owners, and multiline expressions. Layout diagnostics use K lines.
 Downstream diagnostics refer to the generated Beam buffer before formatting.
-`lower-k` displays a formatted view. The canonical language remains the
+`lower-k` checks K names and types before printing a formatted view.
+Build the original `.lsrk` file. Compiling a saved view as Beam
+selects different language rules, including how writable arguments
+are passed. The canonical language remains the
 one described in [LLP 0011.000](llp/0011.000-laser-v2-core-spec.spec.md).
 
 ### Experimental ThinLTO for Rust consumers

@@ -3,21 +3,26 @@
 use laser_syntax::{BinOp, UnaryOp};
 
 use crate::elaborate::FnElab;
-use crate::{IrStmt, OwnershipKind, PureExpr, ScalarTy, Ty};
+use crate::{IrStmt, LocalDecl, OwnershipKind, PureExpr, ScalarTy, Ty};
 
-fn must_sequence(value: &PureExpr, effects: &[IrStmt]) -> bool {
+fn must_sequence(value: &PureExpr, effects: &[IrStmt], locals: &[LocalDecl]) -> bool {
     use PureExpr::*;
     match value {
         Local(id, ..) | ContainerLen { container: id, .. } | SliceLen { slice: id, .. } => {
             let mut touched = false;
-            crate::loop_writes::visit_operand_writes(effects, &mut |dst| touched |= dst == *id);
+            // @ref LLP 0043.030.001#revision — two distinct exported
+            // parameters can be views of the same caller storage.
+            let param = locals[id.0 as usize].is_param;
+            crate::loop_writes::visit_operand_writes(effects, &mut |dst| {
+                touched |= dst == *id || (param && locals[dst.0 as usize].is_param);
+            });
             touched
         }
-        FieldGet { base, .. } => must_sequence(base, effects),
-        Cast { expr, .. } => must_sequence(expr, effects),
+        FieldGet { base, .. } => must_sequence(base, effects, locals),
+        Cast { expr, .. } => must_sequence(expr, effects, locals),
         Unary { op, ty, expr, .. } => {
             (*op == UnaryOp::Neg && matches!(ty, Ty::Scalar(ScalarTy::I32 | ScalarTy::I64)))
-                || must_sequence(expr, effects)
+                || must_sequence(expr, effects, locals)
         }
         Binary {
             op, lhs, rhs, ty, ..
@@ -27,11 +32,11 @@ fn must_sequence(value: &PureExpr, effects: &[IrStmt]) -> bool {
                     op,
                     BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem
                 ))
-                || must_sequence(lhs, effects)
-                || must_sequence(rhs, effects)
+                || must_sequence(lhs, effects, locals)
+                || must_sequence(rhs, effects, locals)
         }
         RecordLit { fields, .. } | SumLit { fields, .. } => {
-            fields.iter().any(|e| must_sequence(e, effects))
+            fields.iter().any(|e| must_sequence(e, effects, locals))
         }
         _ => false,
     }
@@ -61,7 +66,7 @@ impl FnElab<'_, '_> {
                     | Ty::FixedArray { .. }
                     | Ty::V128U8
             ) || self.elab.type_defs().ownership(ty) != OwnershipKind::Copy
-                || !must_sequence(expr, &out[boundary..])
+                || !must_sequence(expr, &out[boundary..], &self.locals)
             {
                 continue;
             }
