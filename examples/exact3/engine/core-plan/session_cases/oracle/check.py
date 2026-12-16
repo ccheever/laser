@@ -17,19 +17,21 @@ from pins import pins
 import parity_report
 from session.oracle.inputs import dependencies
 
-RUST = Path(os.environ["RUST_TREE"]).resolve()
+REPLAY = sys.argv[1:] == ["replay"]
+RUST = None if REPLAY else Path(os.environ["RUST_TREE"]).resolve()
 TARGET = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 LASER = os.environ["LASER"]
 TARGET.mkdir(parents=True, exist_ok=True)
 WORK = Path(tempfile.mkdtemp(dir=TARGET, prefix="session_cases_"))
 os.environ["TMPDIR"] = str(WORK)
-report = dict(**pins(RUST, LASER), rungs={"1": [], "2": [], "3": []})
+report = dict(**({} if REPLAY else pins(RUST, LASER)), rungs={"1": [], "2": [], "3": []})
 
 
 def public(value):
     for path, var in [(WORK, "BUILD"), (LASER, "LASER"), (RUST, "RUST_TREE"),
                       (TARGET, "CARGO_TARGET_DIR"), (ROOT, "PLAN")]:
-        value = value.replace(str(path), "$" + var)
+        if path is not None:
+            value = value.replace(str(path), "$" + var)
     return value
 
 
@@ -123,8 +125,7 @@ def replay(stem, source, tests, mutations):
     print(f'{stem} passed {n} three-arm and wasm tests, rejected {len(mutations)} mutations', flush=True)
 
 
-def main():
-    data = clock_vectors()
+def clock(data):
     replay('clock', (ROOT / 'session/clock.lsrk').read_text(), clock_tests(data), [
         ('limit', 'now>9007199254740991.0', 'now>=9007199254740991.0'),
         ('finite', 'return 3', 'return 4'),
@@ -133,14 +134,70 @@ def main():
     ])
 
 
+def portable():
+    import route
+    import suite
+    read = lambda name: (HERE / 'oracle' / name).read_text()
+    clock(read("clock.tsv"))
+    replay('store', suite.subset(suite.SETTINGS), suite.setting_tests(read('settings.tsv')), suite.STORE_EDITS)
+    replay('forged', route.provider(), route.tests(read('route.tsv')), route.EDITS)
+    replay('turns', suite.provider(), suite.tests(suite.expand(read('calls.tsv'))), suite.TURN_EDITS)
+
+
+def finish(stock, integrated):
+    import cases
+    import suite
+    tests = cases.inventory(RUST)
+    raw = (integrated/'observed.txt').read_text()
+    if raw != (integrated/'mounted.txt').read_text():
+        raise RuntimeError('Different session answers')
+    data = suite.decode(raw)
+    agree('calls.tsv', suite.compact(data))
+    report['calls.tsv'].update(cases=len(data), calls=sum(map(len, data.values())))
+    forged = 'a_forged_route_keeps_neither_a_duplicate_identity_nor_an_unmatched_url'
+    unresolved = sorted(set(tests) - set(data) - {forged})
+    report['rust_only'] = unresolved
+    assert set(data) < set(tests) and forged in tests
+    assert unresolved == ['route_font_size_checks_closed_alternatives_for_named_text_styles',
+                          'state::work_tests::the_window_payload_keeps_the_region_and_prepared_sizes']
+    red = cases.compare(report, tests, stock, integrated)
+    if red:
+        report['failure'] = 'Package checks failed. See rung 3 for individual diagnostics.'
+    return int(red)
+
+
+def main():
+    import cases
+    import native
+    import route
+    import suite
+    if REPLAY:
+        portable()
+        return 0
+    clock_vectors()
+    agree('settings.tsv', suite.settings(run, RUST, WORK, dependencies(run, RUST, False)))
+    agree('route.tsv', route.harvest(run, RUST, WORK, dependencies(run, RUST, False)))
+    agree('font.tsv', route.pending(run, RUST, WORK, dependencies(run, RUST, False)))
+    portable()
+    for package in cases.PACKAGES:
+        cases.execute(WORK, RUST, 'stock', package, ['--', '--test-threads=2'], report['rungs']['3'], public)
+    native.build(WORK, run, LASER)
+    cases.mounted(WORK, RUST, TARGET, report, public)
+    return finish(WORK, WORK)
+
+
 if __name__ == '__main__':
     try:
-        main()
+        status = main()
     except Exception as error:
         print('Retained', WORK)
         report['failure'] = public(str(error))
         raise
     else:
+        if status:
+            print(report['failure'])
         shutil.rmtree(WORK)
     finally:
-        (HERE / 'evidence.json').write_text(json.dumps(report, indent=2) + '\n')
+        if not REPLAY:
+            (HERE / 'evidence.json').write_text(json.dumps(report, indent=2) + '\n')
+    sys.exit(status)

@@ -1,0 +1,34 @@
+// Run the same edits on the decoded router. Check the full positional
+// values before asking the provider to revalidate each one.
+pub fn test_cp_session_cases_forged() -> bool:
+  facets no_gc, fuel
+  let plan=PLAN_DATA
+  var data: FixedArray[u32,4096]=fixed_new()
+  var heap: FixedArray[u32,8192]=fixed_new()
+  let h=heap.as_mut_slice()
+  let count=plan.len/4
+  for i in 0..<count: data[i]=plan.read_u32_le(i*4)
+  if cr_new(p: data.as_slice().take(count), edit h:)!=0: return false
+  let v=cr_launch(raw: LAUNCH_DATA, fallback: b"/", rooted: 0, boot: 0, edit h:)
+  if not cp_session_cases_matches(h:, root: v, bytes: ORIGINAL_DATA): return false
+  let r=cr_router(v:, rooted: false, edit h:)
+  if r==0: return false
+  let copied=cr_value(r:, edit h:)
+  if not cp_session_cases_matches(h:, root: copied, bytes: ORIGINAL_DATA): return false
+  let tab=rtAt(a: rtTabs(r:, h:), i: 0, h:)
+  let stack=rtStack(tab:, h:)
+  let first=rtAt(a: stack, i: 0, h:)
+  let second=rtAt(a: stack, i: 1, h:)
+  let prior=rtGet(a: second, key: b"id", h:)
+  let same=rtGet(a: first, key: b"id", h:)
+  let _=rtPut(a: second, key: b"id", v: same, edit h:)
+  let duplicate=cr_value(r:, edit h:)
+  if not cp_session_cases_matches(h:, root: duplicate, bytes: DUPLICATE_DATA): return false
+  if cr_router(v: duplicate, rooted: false, edit h:)!=0: return false
+  let _=rtPut(a: second, key: b"id", v: prior, edit h:)
+  let url=rtStr(s: MISSING_DATA, edit h:)
+  let _=rtPut(a: second, key: b"url", v: url, edit h:)
+  let unmatched=cr_value(r:, edit h:)
+  if not cp_session_cases_matches(h:, root: unmatched, bytes: UNMATCHED_DATA): return false
+  if cr_router(v: unmatched, rooted: false, edit h:)!=0: return false
+  return cr_router(v: 0, rooted: false, edit h:)==0 and h[5]==0
