@@ -170,7 +170,7 @@ Rust's standard conversion directly. The host retains the process results,
 library storage and ABI carrier. An abort during an outstanding effect
 cannot roll it back.
 
-## Entry selection and proof checks
+## Initial entry selection and proof checks
 
 [observed] gb_hold consumes the original entry order, stages and locations
 and calls the unchanged gm_serves over a layout loan. The Rust ENTRIES
@@ -221,7 +221,7 @@ a test literal repeated implementation text. The seed driver now requires
 one match in the implementation and mutates that occurrence in the joined
 program. A guard against incomplete test entries checks the JSON status.
 
-## Integrated results
+## Initial integrated results before Update 7
 
 [observed] The stock and scratch workspaces agree on the names and
 statuses of all 35 bake and 67 painter tests on the macOS host. The
@@ -417,3 +417,71 @@ macOS run also exercises both original exact-gpu-metal hostile tests.
 The unchanged export declarations remain Rust. The row is an adapter.
 All 40 mutations of the publication code were rejected. The run passed
 694 cases on four execution modes with 752 of 1,177 sites approved.
+
+## Segmented writer output
+
+The original adapter resized a Vec by four and lent its entire new
+length to a binding with a u32 limit. Large streams now enter a second
+K owner for the ID sets and instruction cursor. Its largest instruction
+loan is 65,535 words. On insertion the host lends windows in descending
+order with four spare words. K moves the words and constructs the new
+constant. Generated direct comparisons exercise one million streams with
+move windows of one through 63 words. A separate 1,048,585-word module
+exercises automatic routing. These checks use modest allocations. The
+largest address was not physically allocated. The contract remains
+immediate writer output with valid nonzero IDs.
+
+The first sweep exposed missing checks for an empty relocation and its
+overlap. A four-word spare region must remain untouched on an intermediate
+move. The retained sweep refused all 40 mutations. The first full check
+then stopped at `AssertionError: one=fresh` because both repairs use that
+assignment. Adding the following lines to the two affected patterns
+restored one unique source match for each of the 39 directed faults.
+
+## Reading the final results
+
+The first sections record the initial runs. The Update 7 sections
+supersede their ownership and test counts. See evidence.json for the
+inventory from the latest successful invocation. The implementation has
+no floating-point parameters. There are no min or max ties to retest.
+Fixture nonces wrap explicitly as in Rust. Platform tool calls and
+shader translation have real costs beyond the coordinate benchmark.
+
+The counts for generated inputs are per named comparison. Several
+comparisons consume different projections of the same generated input.
+They cover Rust private blocks, typed standard-library operations,
+original crate functions and transport round trips. They are not all
+independent end-to-end shader compilations. MIR checks cover the
+reviewed adapter entries. Only the coordinate and manifest bypasses
+also force failures in the original Cargo tests. The standalone example
+uses a controlled clock and an instrumented validator. Neither those
+controls nor a passing dependent establish full replacement of Naga,
+the platform drivers or unbounded serialization.
+
+The last full check passed 729 cases on all four execution modes,
+including 691 vectors and 38 private tests. Lean approved 770 of 1,202
+production sites and 2,761 of 3,328 Wasm suite sites. All 33 named
+generated comparisons ran one million iterations each. All 39 directed
+faults and 34 adapter substitutions were refused. The 23 pinned sweeps
+refused 904 of 916 mutations. The other 12 are documented identities
+or equivalents. The isolated build passed with RUST_TREE unset.
+
+The final coordinate benchmark again alternated the order of the arms.
+Median times were 8.763 ms Rust and 7.773 ms K. The separate macOS
+high-water readings are bytes. These small inputs use the ordinary
+repair path. Memory differences varied in sign between runs.
+
+```text
+coordinate 100000 Rust_ns=13341041 K_ns=8569708 words=4457097
+coordinate 100000 Rust_ns=8801625 K_ns=7972541 words=4457097
+coordinate 100000 Rust_ns=8836166 K_ns=7977125 words=4457097
+coordinate 100000 Rust_ns=8761375 K_ns=7832042 words=4457097
+coordinate 100000 Rust_ns=8799292 K_ns=7692083 words=4457097
+coordinate 100000 Rust_ns=8765333 K_ns=7617709 words=4457097
+coordinate 100000 Rust_ns=8746583 K_ns=7747792 words=4457097
+coordinate 100000 Rust_ns=8712250 K_ns=7738917 words=4457097
+coordinate 100000 Rust_ns=8709000 K_ns=7775333 words=4457097
+coordinate 100000 Rust_ns=8719042 K_ns=7770541 words=4457097
+rust ru_maxrss 2818048
+k ru_maxrss 2654208
+```

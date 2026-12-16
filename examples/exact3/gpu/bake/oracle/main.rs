@@ -9,6 +9,8 @@
 mod generated;
 #[path="owned/reading.rs"] mod reading;
 #[path="owned/projection.rs"] mod projection;
+#[allow(unused_imports)]
+mod streaming {include!(concat!(env!("S"),"/stream/streaming.rs"));}
 mod reflection;
 use exact_gpu_bake::bake_metal;
 mod metal;
@@ -158,6 +160,31 @@ fn main() {
         Some("reflect_table") => {let n=std::env::args().nth(2).unwrap().parse().unwrap();reflect_table::run(n,false)},
         Some("reflect_table_vectors") => reflect_table::run(12,true),
         Some("hlsl") => samplers::scale(),
+        Some("streaming_vectors")=>{
+            for input in cases.into_iter().filter(|w|w[3]!=0) {
+                let mut expected=input.clone();match_coordinate_type(&mut expected);
+                println!("stream {} {}",words(&input),words(&expected));
+            }
+        }
+        Some("streaming")=>{
+            let n:usize=std::env::args().nth(2).unwrap().parse().unwrap();
+            let mut seed=4071;
+            for i in 0..n {
+                let input=random(&mut seed);
+                let mut expected=input.clone();
+                let mut actual=input.clone();
+                match_coordinate_type(&mut expected);
+                adapter::segmented(&mut actual,1+i%63);
+                assert_eq!(actual,expected,"{i} {input:?}");
+            }
+            let mut actual=module(false,&[[4,4]]);
+            actual.resize((1<<20)+9,1<<16);
+            let mut expected=actual.clone();
+            match_coordinate_type(&mut expected);
+            adapter::match_coordinate_type(&mut actual);
+            assert_eq!(actual,expected);
+            println!("streamed_coordinate {n}");
+        }
         Some("scale") => {
             let mut seed = 7891;
             let mut n = 0;

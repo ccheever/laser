@@ -41,13 +41,13 @@ buffers. Only host operations can have externally visible effects.
 | File | K owns | Rust and host responsibilities |
 |---|---|---|
 | owned/reading | gb_reading selects seeds and paths. gb_fixture plans shader requests and orders the results | The host reads the clock, creates frames, writes files and runs tools |
-| coordinate_one | gb_coordinate rewrites SPIR-V composites and the ID bound | The driver loans initialized words and truncates the result |
+| coordinate_one, owned/streaming | gb_coordinate and WordStream rewrite SPIR-V composites and the ID bound | The driver loans initialized words and truncates the result |
 | compiler, route, output, owned/libraries | Library retains pending payloads and enforces ordered completion before publication. gb_compile selects operation, retry, file index and cleanup. gb_command, gb_temp, gb_version, gb_env, gb_route, gb_output and gb_metal_abi handle tool inputs and results | The shim retains OS paths, status text and transient I/O buffers. gb_project controls publication. Rust converts output values to MetalAbi and byte vectors |
 | game, owned/census, owned/dxc | gb_lookup finds the game. gb_census checks and groups jobs. gb_key_order determines final order. The sibling K backend encodes manifests | Rust projects input fields and calls the selected platform |
 | reflect, sampling, entries, owned/reflect_table | gb_fields orders bindings, inputs and interfaces. gb_conflict resolves vertex declarations. gb_stage_kind checks dimensions. gb_override denies constants. gb_key hashes validated text. gb_effect writes the probe. gb_filter follows calls and loads. gb_vertex_kind and gb_binding classify fields | Rust parses and validates WGSL, flattens Naga nodes, lays out types, builds reflection records and checks the effect signature |
-| metal, entries, owned/pipeline | gb_pipeline selects Naga stage and pulling. gb_slot_text formats failures. gb_admit and gb_hold select entries. gb_slots and gb_mapping allocate resource slots and check layout limits | Rust packs Naga options, emits MSL, constructs and verifies the artifact |
-| rewrite, variants, owned/required | gb_key_order selects unique sources. gb_required checks both stage tables. gb_compact remaps live bytes. gb_handles resolves generations. gb_layout and gb_variants order and deduplicate jobs. gb_publish orders the temporary file effects | Rust traverses typed frames, gathers reflection and entry names and encodes manifests. Host owns the file descriptor |
-| vulkan, owned/diagnostic, owned/dxc | gb_target and gb_key_order choose admission and layout order. gb_validator_error formats diagnostics. gb_spirv_open, gb_spirv_args, gb_spirv_bytes and gb_spirv_validate select the version, bytes, request order and first error | Rust retains the path and child handles and builds, writes and seals SPIR-V modules |
+| metal, entries, owned/pipeline | gb_pipeline selects Naga stage and pulling. gb_slot_text formats failures. gb_admit and gb_hold select entries. gb_slots and gb_mapping allocate resource slots and check layout limits | Rust packs Naga options and calls the MSL writer. The K manifest backend constructs and verifies the artifact in Cargo |
+| rewrite, variants, owned/required | gb_key_order selects unique sources. gb_required checks both stage tables. gb_compact remaps live bytes. gb_handles resolves generations. gb_layout and gb_variants order and deduplicate jobs. gb_publish orders the temporary file effects | Rust traverses typed frames, gathers reflection and entry names and passes values to the K manifest backend. Host owns the file descriptor |
+| vulkan, owned/diagnostic, owned/dxc | gb_target and gb_key_order choose admission and layout order. gb_validator_error formats diagnostics. gb_spirv_open, gb_spirv_args, gb_spirv_bytes and gb_spirv_validate select the version, bytes, request order and first error | Rust retains the path and child handles, requests SPIR-V and assembles module fields. The K manifest backend seals and verifies the result in Cargo |
 | dxil, owned/dxc | gb_samplers rewrites HLSL. gb_dxc_open and gb_dxc_space check the SDK and bind groups. gb_target and gb_key_order select stages and order layout digests | Naga emits HLSL. Rust still drives the Windows compiler, validator, signing and packaging |
 
 A request loop starts with a zeroed job and a zero completion. The caller
@@ -64,6 +64,12 @@ Set RUST_TREE to the pinned Exact3 tree and supply LASER, LASER_LEAN_CHECK,
 K_PIN, EXACT3_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR from the port
 environment. Use the pinned Rust toolchain. Run ./check.sh for evidence,
 ./check.sh build for K alone and ./check.sh bench for paired measurements.
+The check builds the two native owner bindings and a standalone library
+for the sibling K manifest backend. Cargo tests use this backend. The
+separate original oracle and portable HLSL and Vulkan transport observers
+link the pinned Rust manifest crate. The Windows module is enabled in
+scratch with Naga hlsl-out for five tests. Two require actual signing.
+The example comparison controls the clock and the validator process.
 The default check rebuilds the Rust oracle offline with the lockfile,
 compares committed vectors, runs the three K builds, executes Wasm in
 Node, checks directed mutations and compares the stock and overlay Cargo
@@ -77,11 +83,19 @@ Run `bash oracle/sweeps.sh` separately for the longer kmutate sweeps.
 The default check audits the saved TSVs and reruns the directed faults.
 The sweep driver writes to the target directory. See
 [the survivor log](mutation-survivors.tsv) for equivalence arguments.
-Scaffolding counts are tracked separately from K port coverage in research.md.
+The oracle and replay scaffolding contain 3,805 lines, the bake
+adapter 1,429, and check.sh 67. The vendored manifest adapter contributes
+854 more lines. These counts cover K, Python, Rust, JavaScript and shell
+source including blank lines. Data files, generated code and scaffolding
+earn no implementation credit. The bake implementation and declarations
+contain 1,459 K lines outside vendor and oracle.
 
 ## Coordinate repair
 
 gb_coordinate operates on the writer's valid word stream. It returns the
 new word count or zero on invalid framing or storage refusal. K owns
-temporary ID sets, selection, insertion, reindexing and cleanup. The
-adapter lends a private Vec with four spare words. See research.md.
+temporary ID sets, selection, insertion, reindexing and cleanup. For at most 1,048,576 words
+the adapter lends a private Vec with four spare words. Larger inputs use
+the native WordStream owner with instruction windows of at most 65,535
+words, a u64 position, and backward moves of at most 1,048,576 words.
+Its four-word overlap is internal to successive calls. See research.md.

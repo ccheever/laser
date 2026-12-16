@@ -29,7 +29,7 @@ body=body.replace('metal_variants.push(bake_metal(&source.wgsl, vertices, target
 '''+body.replace('in &frames {','in frames {').replace('in &sources {','in sources {')+'''
     Ok((metal_variants,!layouts_by_shader.is_empty(),requested.into_iter().flat_map(|r|r.0.0).collect()))
 }''')
-cmd=['rustc','-O','--edition=2024','oracle/main.rs','-o',str(s/'oracle'),'-L',str(s),'-lstatic=bake','-L',str(s/'store'),'-lstatic=libraries']
+cmd=['rustc','-O','--edition=2024','oracle/main.rs','-o',str(s/'oracle'),'-L',str(s),'-lstatic=bake','-L',str(s/'store'),'-lstatic=libraries','-L',str(s/'stream'),'-lstatic=streaming']
 for path in sorted(set(p.parent for p in deps.values())):
     cmd+=['-L','dependency='+str(path)]
 for name in ['exact_gpu_bake','exact_gpu_manifest','exact_gpu_device','spirv','naga']:

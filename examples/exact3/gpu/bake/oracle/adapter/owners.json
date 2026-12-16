@@ -30,7 +30,16 @@
     "calls": {
       "gb_coordinate": 1
     },
-    "sha256": "4df2b2b0a7846084a7d6531e59f6b3e2bb5bd4aeb5df47cd172624fe4c749680"
+    "sha256": "21d90b7bbe1f5c01c46b0760f63e49e0dfd8af1df888be2dccc06f8cfed53868"
+  },
+  "coordinate_one.segmented": {
+    "calls": {
+      "gb_begin": 1,
+      "gb_end": 1,
+      "gb_feed": 1,
+      "gb_shift": 1
+    },
+    "sha256": "503875f4901b47a1d635debc6033a15eb611c5c74f8fe3a9530da8b2d89f0bf5"
   },
   "dxil.bake_dxil": {
     "calls": {

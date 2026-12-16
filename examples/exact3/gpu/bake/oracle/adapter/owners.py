@@ -115,7 +115,7 @@ def build(test=None):
          '-Awarnings','--cfg','feature="vulkan"','--emit=mir',str(work/'lib.rs'),'-o',str(work/'check.mir')]
     if test:
         cmd=['rustc','--edition=2024','--test','--crate-name=bake_portable','-Awarnings',
-             '--cfg','feature="vulkan"',str(test/'lib.rs'),'-o',str(s/'hlsl-tests'),'-L',str(s),'-lstatic=bake','-L',str(s/'store'),'-lstatic=libraries']
+             '--cfg','feature="vulkan"',str(test/'lib.rs'),'-o',str(s/'hlsl-tests'),'-L',str(s),'-lstatic=bake','-L',str(s/'store'),'-lstatic=libraries','-L',str(s/'stream'),'-lstatic=streaming']
     for path in sorted(set(p.parent for p in deps.values())):
         cmd+=['-L','dependency='+str(path)]
     for name in ['exact_gpu_manifest','exact_gpu_device','naga','naga_types','spirv']:

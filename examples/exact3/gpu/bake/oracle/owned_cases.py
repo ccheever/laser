@@ -14,7 +14,9 @@ def suite(name):
     yield base.with_suffix('.lsrk').read_text()
     for i,line in enumerate(base.with_suffix('.vectors').read_text().splitlines()):
         kind,*a=line.split()
-        if kind=='projection':
+        if kind=='stream':
+            expr=f'gb_stream_test(data: {pack(a[0])}, expected: {pack(a[1])})'
+        elif kind=='projection':
             expr=f'gb_result_test(count: {a[0]}, full: {a[1]}, expected: {raw(a[2])})'
         elif kind=='reading':
             expr=f'gb_paths_test(step: {a[0]}, nonce: {a[1]}, result: {a[2]}, expected: {raw(a[3])})'

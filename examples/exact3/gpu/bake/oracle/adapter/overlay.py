@@ -22,6 +22,10 @@ mod bindings {
 }
 use bindings::ffi;
 #[allow(unsafe_code, unused_imports, dead_code)]
+mod streaming {
+    include!(concat!(env!("S"), "/stream/streaming.rs"));
+}
+#[allow(unsafe_code, unused_imports, dead_code)]
 mod storage {
     include!(concat!(env!("S"), "/store/libraries.rs"));
 }''')
@@ -30,6 +34,9 @@ mod storage {
     println!("cargo:rustc-link-lib=static=bake");
     println!("cargo:rustc-link-search=native={}/store",std::env::var("S").unwrap());
     println!("cargo:rustc-link-lib=static=libraries");
+    println!("cargo:rustc-link-search=native={}/stream",std::env::var("S").unwrap());
+    println!("cargo:rustc-link-lib=static=streaming");
+    println!("cargo:rerun-if-changed={}/stream/libstreaming.a",std::env::var("S").unwrap());
     println!("cargo:rerun-if-changed={}/store/liblibraries.a",std::env::var("S").unwrap());
     println!("cargo:rerun-if-changed={}/libbake.a",std::env::var("S").unwrap());
 }''')

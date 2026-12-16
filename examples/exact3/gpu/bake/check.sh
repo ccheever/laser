@@ -14,7 +14,8 @@ for file in vendor/base/*/*.lsrk; do
 done
 for file in vendor/{device,manifest}/*.lsrk; do cmp "$file" "../${file#vendor/}"; done
 bash oracle/manifest.sh
-mkdir -p "$S/store"
+mkdir -p "$S/store" "$S/stream"
+"$LASER" build owned/streaming.lsrk --owner WordStream --release --lean --emit-abi "$S/stream" --static-lib "$S/stream/libstreaming.a"
 "$LASER" build owned/libraries.lsrk --owner Library --release --lean --emit-abi "$S/store" --static-lib "$S/store/liblibraries.a"
 python3 oracle/join.py >"$S/bake.lsrk"
 "$LASER" build "$S/bake.lsrk" --target=native64 --release --lean --emit-abi "$S/abi" --static-lib "$S/libbake.a" >"$S/build.log"

@@ -30,6 +30,7 @@ out["rung1"] = dict(
     command="laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
     manifest="bash oracle/manifest.sh",
     manifest_proof=(s/"gm-build.log").read_text().splitlines()[2].strip(),
+    streaming_owner="laser build owned/streaming.lsrk --owner WordStream --release --lean --emit-abi stream --static-lib stream/libstreaming.a",
     owner="laser build owned/libraries.lsrk --owner Library --release --lean --emit-abi store --static-lib store/liblibraries.a",
     approved=approved, residual=residual,
     wasm="laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate")
