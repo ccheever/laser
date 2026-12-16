@@ -153,7 +153,7 @@
       "passed": 48,
       "failed": [
         "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo",
-        "hourly::regressions_tests::cargo_admission::cargo_output_selectors_used_by_hourly_rows_are_admitted",
+        "hourly::artifact_tests::undeclared_builds_run_with_private_ownership_and_keep_their_verdict",
         "units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths"
       ]
     },
