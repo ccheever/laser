@@ -42,6 +42,7 @@ with tempfile.TemporaryDirectory() as temp:
         lines[line-1] = lines[line-1].replace(old, new)
         path.write_text(''.join(lines))
         test = 'test_ct_cmap' if file == 'cmap' else 'test_ct_tables'
+        if i == 10: test = 'test_ct_face_identities'
         replay(copy, test)
         print(f'M{i} refused by {test}', flush=True)
         path.write_text(original)
