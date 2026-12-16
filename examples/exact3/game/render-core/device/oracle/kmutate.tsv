@@ -242,3 +242,43 @@ device/pipelines.lsrk	15	and	or	refused
 device/pipelines.lsrk	15	and	or	refused
 device/pipelines.lsrk	15	!=	==	refused
 device/pipelines.lsrk	15	0	1	refused
+device/zero_resources.lsrk	41	enabled	true	refused
+device/zero_resources.lsrk	67	<=	<	refused
+device/zero_resources.lsrk	67	==	!=	refused
+device/zero_resources.lsrk	67	first==0 or end<=first	true	refused
+device/zero_resources.lsrk	67	first==0 or end<=first	false	refused
+device/zero_resources.lsrk	68	offset<base or offset-base>255 or offset%256!=0	false	refused
+device/zero_resources.lsrk	68	or	and	refused
+device/zero_resources.lsrk	68	<	<=	refused
+device/zero_resources.lsrk	68	or	and	refused
+device/zero_resources.lsrk	70	or	and	refused
+device/zero_resources.lsrk	70	false	true	refused
+device/zero_resources.lsrk	71	as_u64(src.len)>18446744073709551615-offset	true	refused
+device/zero_resources.lsrk	71	false	true	refused
+device/zero_resources.lsrk	71	>	>=	refused
+device/zero_resources.lsrk	71	as_u64(src.len)>18446744073709551615-offset	false	refused
+device/zero_resources.lsrk	75	true	false	refused
+device/zero_resources.lsrk	81	==	!=	refused
+device/zero_resources.lsrk	82	==	!=	refused
+device/zero_resources.lsrk	82	state.scratch==0	true	refused
+device/zero_resources.lsrk	83	state.capacity>=wanted	true	refused
+device/zero_resources.lsrk	83	state.capacity>=wanted	false	refused
+device/zero_resources.lsrk	88	<=	<	refused
+device/zero_resources.lsrk	88	or	and	refused
+device/zero_resources.lsrk	88	==	!=	refused
+device/zero_resources.lsrk	97	<=	<	refused
+device/zero_resources.lsrk	98	>=	>	refused
+device/zero_resources.lsrk	99	==	!=	refused
+device/zero_resources.lsrk	99	or	and	refused
+device/zero_resources.lsrk	99	==	!=	refused
+device/zero_resources.lsrk	99	or	and	refused
+device/zero_resources.lsrk	99	==	!=	refused
+device/zero_resources.lsrk	100	false	true	refused
+device/zero_resources.lsrk	100	!=	==	refused
+device/zero_resources.lsrk	100	group==0 or row.token!=0	false	refused
+device/zero_resources.lsrk	101	or	and	refused
+device/zero_resources.lsrk	101	row.offset>state.capacity or row.size>state.capacity-row.offset	false	refused
+device/zero_resources.lsrk	101	row.offset>state.capacity or row.size>state.capacity-row.offset	true	refused
+device/zero_resources.lsrk	105	now==1	true	refused
+device/zero_resources.lsrk	105	now==1	false	refused
+device/zero_resources.lsrk	115	true	false	refused

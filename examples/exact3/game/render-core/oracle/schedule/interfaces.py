@@ -10,7 +10,7 @@ def compile_pair(work, stock, overlay, target, compile_frame, compare_frames, na
     def build(workspace, binary):
         before=os.environ.get('CARGO_PKG_NAME')
         try:
-            if name=='payload':
+            if name in ('payload','zero'):
                 os.environ['CARGO_PKG_NAME']='exact-game-render-core'
             compile_frame(workspace,binary,source)
         finally:
@@ -128,5 +128,63 @@ fn main(){
         assert_eq!(renderer.target_format(),format);
     }
     println!("{} {sum} 2048 2048",start.elapsed().as_nanos());
+}
+"""
+
+
+def zero(stock):
+    # Use a single marked entity and the fixture's actual TwoBand producer.
+    tests=stock/'game/render-core/tests'
+    fixture=(tests/'zero_base.rs').read_text()
+    common=(tests/'common/mod.rs').read_text()
+    stage=(tests/'unit/payload_runs.rs').read_text()
+    body=fixture[fixture.index('struct TwoBand'):fixture.index('fn render_once')]
+    scene=stage[stage.index('#[derive(Clone, Debug, PartialEq)]'):stage.index('impl Producer for Probe')]
+    view='fn view(_: &Read, _: &mut ViewTick) {}'
+    assert scene.count(view)==1
+    scene=scene.replace(view,'''fn view(_: &Read, v: &mut ViewTick) {
+        v.camera(Camera::new(math::Pose::IDENTITY,Lens::orthographic(64.0)));
+    }''')
+    quad=common[common.index('pub const QUAD:'):common.index('impl Producer for Rings')]
+    return """
+use exact_game_render_core::*;
+use exact_game_core::*;
+use exact_gpu_device::{Capabilities,Command,Handle,PresentTarget,SurfaceId,VertexFormat,encode};
+use std::{hint::black_box,time::Instant};
+""" + scene + quad + body.replace('::<Ring>', '::<Mark>') + """
+fn main(){
+    let mut sim=Sim::new::<Scene>((),1,Identity::default()).unwrap();
+    let mut view=View::new(ViewId(0),Size{width:64.0,height:64.0},1.0);
+    let mut renderer=Renderer::new(Capabilities::default(),1,1);
+    renderer.set_zero_base_instance(true);
+    renderer.add(TwoBand{batch_a:None,batch_b:None});
+    renderer.advance(&mut sim,&mut [&mut view],0,&Settings::default());
+    let mut render=|| renderer.frame(&sim,&view,0.0,PresentTarget::Surface{
+        surface:SurfaceId(1),texture:Handle::new(1,1),
+    });
+    let mut hash=14695981039346656037u64;
+    let mut bytes=0;
+    for _ in 0..11 {
+        let frame=render();
+        let mut draws=0;
+        for command in &frame.commands {
+            if let Command::Draw(_,s)|Command::DrawIndexed(_,_,s)=command {
+                assert_eq!(s.start,0);
+                assert!(s.end>0);
+                draws+=1;
+            }
+        }
+        assert!(draws>=2);
+        let packet=encode(&frame);
+        bytes+=packet.len();
+        hash=packet.iter().fold(hash,|h,b|(h ^ u64::from(*b)).wrapping_mul(1099511628211));
+    }
+    let start=Instant::now();
+    let mut sum=0;
+    for _ in 0..1000 {
+        let f=black_box(render());
+        sum+=f.commands.len()+f.bytes.len();
+    }
+    println!("{} {hash} {sum} {bytes}",start.elapsed().as_nanos());
 }
 """

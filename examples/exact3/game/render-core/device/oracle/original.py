@@ -1,4 +1,6 @@
 """Compile render-core decisions from the pin against a recording command sink."""
+from pathlib import Path
+
 def prepare(work,src):
     def read(name):return (src/(name+'.rs')).read_text()
     def cut(s,a,b):
@@ -85,4 +87,12 @@ let presented=|_|present;
 '''
     original+=cut(m,'        Some((size, format)) == drawing','            || named.is_some_and').replace('gpu.target_format','target')
     original+=' || matching}\n'
+    frame=read('frame')
+    whole=cut(frame,'pub(crate) fn whole(', 'pub(crate) fn extent(')
+    (work/'zero_body.rs').write_text(whole+z[z.index('const ALIGN:'):])
+    for file,unit,symbol in [('pose','poses','POSE_BYTES'),('record','records','RECORD_BYTES')]:
+        line,=[s for s in read(unit).splitlines() if f'const {symbol}:' in s]
+        (work/(file+'_stride.rs')).write_text(line)
+    (work/'zero_reference.rs').write_bytes((Path(__file__).with_name('zero_reference.rs')).read_bytes())
+    original+='mod zero_trace { include!(concat!(env!("OUT_DIR"),"/zero_reference.rs")); }\n'
     (work/'original.rs').write_text(original)

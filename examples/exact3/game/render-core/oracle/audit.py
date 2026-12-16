@@ -28,6 +28,20 @@ def audit_seams(rows, combined, joined):
         prior = count
         waiting.update(paths)
     assert {k for k,v in by_path.items() if v['status']=='partial'} <= waiting
+    handoff = joined['contracts']
+    from contracts import inventory
+    assert handoff['sampled']==inventory()
+    lib=Path('shared/contracts')
+    assert (lib/'types.lsrk').read_bytes()==Path('types.lsrk').read_bytes()
+    assert handoff['sources']=={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+        for folder in (lib,Path('vendor/game/core/shared')) for p in folder.glob('*.lsrk')}
+    assert set(handoff['tests'])=={p.name for p in lib.glob('*_test.lsrk')}
+    for result in handoff['tests'].values():
+        assert result['native']==result['wasm']>0 and result['native_arms']==3
+    for file in lib.glob('*.lsrk'):
+        if file.stem.endswith('_test'):continue
+        for symbol in re.findall(r'^pub (?:fn|record) (\w+)',file.read_text(),re.M):
+            assert symbol in Path('EXPORTS.md').read_text(),symbol
     proof = joined['shared']
     assert proof['native'] == proof['wasm'] and proof['native']>0
     assert proof['native_arms']==3
@@ -69,6 +83,11 @@ def audit_seams(rows, combined, joined):
         assert calls <= combined['refused_bypasses'].keys()
         assert calls <= set(combined['refused_replacements'])
         assert 'time.rs' in combined['files']
+    calls={name for file in Path('device').glob('zero*.lsrk')
+           for name in re.findall(r'@export_abi\npub fn (rc_zero_\w+)',file.read_text())}
+    assert len(calls)==11 and calls<=combined['refused_bypasses'].keys()
+    assert {'rc_zero_enable','rc_zero_lookup','rc_zero_begin','rc_zero_publish'} <= combined['diagnostics'].keys()
+    assert 'zero_base.rs' in combined['files']
     print('Seams',dict(Counter(e['state'] for e in entries)))
 
 

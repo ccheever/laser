@@ -8,6 +8,9 @@ fn row(name: &str, v: Vec<u32>) {
     println!()
 }
 fn main() {
+    for n in [1,2,63,64,65,127] {
+        for now in 0..2 { row("zero_trace", zero_trace::trace(n,now)); }
+    }
     for i in 0..128u32 {
         let b = |n: u32| i & (1 << n) != 0;
         let mut users = Row {

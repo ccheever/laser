@@ -21,6 +21,18 @@ def publish(work):
         assert (staged/name).read_bytes() == (root/name).read_bytes(), name
     for path in (root/'vendor').rglob('*.lsrk'):
         assert (staged/path.relative_to(root)).read_bytes() == path.read_bytes(), path
+    # Sibling contracts are checked separately from the linked library.
+    # A newer handoff needs its own run even if production is unchanged.
+    sibling = Path('shared/contracts')
+    def contents(folder):
+        return {p.name:p.read_bytes() for p in (folder/sibling).iterdir()
+                if p.suffix in ('.lsrk', '.tsv')}
+    checks = work
+    if contents(staged) != contents(root):
+        from tempfile import mkdtemp
+        checks = Path(mkdtemp(prefix='handoff.',dir=work))
+        subprocess.run([sys.executable,root/'oracle/contracts.py',checks], check=True)
+    joined['contracts'] = json.loads((checks/'contracts.json').read_text())
     joined['shared'] = json.loads((work/'shared.json').read_text())
     # This checks the Wasm entry guards, including unchanged caller memory.
     # Run it on the same linked graph before exporting any group evidence.
@@ -39,6 +51,9 @@ def publish(work):
     }
     for name in ('rc_deadline_first','rc_deadline_resume','rc_deadline_admit','rc_hook_install'):
         expected[name]='the producer deadline includes tick five only'
+    for name in ('rc_zero_enable','rc_zero_lookup','rc_zero_begin'):
+        expected[name]='zero_base must emit first_instance == 0'
+    expected['rc_zero_publish']='scratch offset must be 256-byte aligned'
     expected['rc_device_retarget']='generation 3 is no later than 2'
     expected['rc_slot_find']='producer was not synced'
     expected.update(rc_payload_issue='which it does not hold',
@@ -66,7 +81,7 @@ def publish(work):
             def owner(k):
                 if k.startswith('rc_slot_'): return 'sync'
                 if k.startswith('rc_payload_'): return 'records'
-                if k.startswith('rc_device_'): return 'device'
+                if k.startswith(('rc_device_', 'rc_zero_')): return 'device'
                 return 'producer'
             affected={k:v for k,v in expected.items() if owner(k)==group}
             proof['diagnostics'] = affected

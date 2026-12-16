@@ -750,3 +750,20 @@ loans (2,718 each), and pixel hooks (2,715). Each weight counts
 all consumers at the original inventory. The standalone suite passed
 14 tests on three native builds and Wasm, rejecting 359 sampled
 edits in total. This publication advances no integrated file status.
+
+## Zero-base resource experiment
+
+The resource changes are under combined validation. The previous
+complete run above remains the integrated baseline. This run passed
+26 device tests per target and rejected 38 directed faults. The
+unchanged default suites passed 736 cases. The supplemental GPU
+comparison matched six packets totaling 64,236 bytes. The model
+mutation also failed in the expected case. Keep Rust for the
+[measured regression](research.md#zero-base-instance-fallback-on-3214567e).
+
+The first recorder invocation stopped at a missing rc_case_zero_trace.
+After adding the consumer, a mixed shift and comparison returned LSR0010.
+Explicit grouping fixed it. The first independent sample refused 36
+of 40 faults. Tests for the last aligned page and for excess padding
+caught all 40 on repeat. The first stock benchmark stopped with
+`the view has no camera`. Both arms now supply the same camera.

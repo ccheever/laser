@@ -1,4 +1,4 @@
-"""Measure the two ownership changes in isolation against optimized Rust."""
+"""Measure shared operations in isolation against optimized Rust."""
 from pathlib import Path
 import csv
 import os
@@ -13,13 +13,18 @@ def section(name,work):
     harness=Path(__file__).parent/(name+'.rs')
     command=['rustc','--edition=2021','-O','-C','codegen-units=1','-C','overflow-checks=yes',
              harness.resolve(),'-Lnative='+str(work),'-lstatic=joined','-o',work/name]
-    if name=='slot_section':
+    if name=='zero_section':
+        src=(game/'render-core/src/zero_base.rs').read_text()
+        find=src[src.index('    pub(crate) fn find('):src.index('    pub(crate) fn release_groups(')]
+        (work/'stock_lookup.rs').write_text('impl Stock {\n'+find+'}\n')
+    if name in ('slot_section','zero_section'):
         build=subprocess.check_output(['cargo','build','--offline','--locked','--release',
             '--message-format=json','-p','exact-game-render-core'],cwd=game,text=True)
         files=[f for row in build.splitlines() if row.startswith('{')
                for f in json.loads(row).get('filenames',[])]
-        rlib=next(f for f in files if 'libexact_game_core-' in f and f.endswith('.rlib'))
-        command+=['--extern','exact_game_core='+rlib]
+        crate='exact_gpu_device' if name=='zero_section' else 'exact_game_core'
+        rlib=next(f for f in files if 'lib'+crate+'-' in f and f.endswith('.rlib'))
+        command+=['--extern',crate+'='+rlib]
         command+=['-Ldependency='+p for p in sorted({str(Path(f).parent) for f in files})]
     subprocess.run(command,env=dict(os.environ,OUT_DIR=str(work)),cwd=game,check=True)
     output=subprocess.check_output([work/name],cwd=work,text=True)

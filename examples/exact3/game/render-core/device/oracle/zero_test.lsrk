@@ -1,0 +1,105 @@
+fn rc_zero_blank() -> RcZeroGroup:
+	return RcZeroGroup(producer: 1,first: 2,end: 3,offset: 0,size: 8,token: 0)
+
+pub fn test_rc_zero_lifetime() -> bool:
+	var state=rc_zero_new(enabled: false)
+	if state.enabled!=0 or state.live!=0 or state.scratch!=0 or state.capacity!=0: return false
+	if rc_zero_begin(edit state:)!=0 or rc_zero_enable(edit state:,enabled: true)!=1: return false
+	if rc_zero_storage(state:,wanted: 0)!=3 or rc_zero_storage(state:,wanted: 256)!=1: return false
+	if rc_zero_install(edit state:,wanted: 256,token: 0): return false
+	if rc_zero_install(edit state:,wanted: 0,token: 18): return false
+	if not rc_zero_install(edit state:,wanted: 512,token: 18): return false
+	if rc_zero_storage(state:,wanted: 511)!=0 or rc_zero_storage(state:,wanted: 512)!=0: return false
+	if rc_zero_storage(state:,wanted: 513)!=2: return false
+	if rc_zero_install(edit state:,wanted: 512,token: 19): return false
+	if state.scratch!=18 or state.capacity!=512: return false
+	var rows: FixedArray[RcZeroGroup,3]=fixed_new()
+	rows[0]=RcZeroGroup(producer: 6,first: 8,end: 10,offset: 0,size: 8,token: 4294967297)
+	rows[1]=RcZeroGroup(producer: 6,first: 8,end: 12,offset: 256,size: 16,token: 4294967298)
+	rows[2]=RcZeroGroup(producer: 7,first: 8,end: 10,offset: 512,size: 8,token: 11)
+	state.live=2
+	if rc_zero_lookup(state:,rows: rows.as_slice(),producer: 6,first: 8,end: 10)!=4294967297: return false
+	if rc_zero_lookup(state:,rows: rows.as_slice(),producer: 6,first: 8,end: 12)!=4294967298: return false
+	if rc_zero_lookup(state:,rows: rows.as_slice(),producer: 6,first: 9,end: 12)!=0: return false
+	if rc_zero_lookup(state:,rows: rows.as_slice(),producer: 7,first: 8,end: 10)!=0: return false
+	if rc_zero_enable(edit state:,enabled: false)!=0: return false
+	if rc_zero_lookup(state:,rows: rows.as_slice(),producer: 6,first: 8,end: 10)!=0: return false
+	if rc_zero_begin(edit state:)!=2 or state.live!=0: return false
+	state=rc_zero_new(enabled: true)
+	state.live=3
+	return rc_zero_begin(edit state:)==4294967299 and state.live==0
+
+pub fn test_rc_zero_pack() -> bool:
+	var row=rc_zero_blank()
+	var dst: FixedArray[u8,259]=fixed_new()
+	for i in 0..<259: dst[i]=0xee
+	for i in 0..<9:
+		var base: u64=1
+		var offset: u64=256
+		var first=1
+		var end=2
+		if i==0: first=0
+		if i==1: end=1
+		if i==2: end=0
+		if i==3: base=257
+		if i==4: base=0
+		if i==5: offset=255
+		if i==6: base=2
+		if i==7: base=256
+		if i==8: offset=513
+		if rc_zero_pack(edit row:,producer: 4,first:,end:,base:,offset:,src: b"abcd",edit dst: dst.as_mut_slice()): return false
+		if row.producer!=1 or dst[0]!=238 or dst[258]!=238: return false
+	if rc_zero_pack(edit row:,producer: 4,first: 2,end: 4,base: 1,offset: 256,src: b"abcd",edit dst: dst.as_mut_slice().take_mut(254)): return false
+	if not rc_zero_pack(edit row:,producer: 4,first: 2,end: 4,base: 1,offset: 256,src: b"abcd",edit dst: dst.as_mut_slice()): return false
+	for i in 0..<255:
+		if dst[i]!=0: return false
+	if dst[255]!=97 or dst[256]!=98 or dst[257]!=99 or dst[258]!=100: return false
+	if row.offset!=256 or row.size!=4 or row.producer!=4 or row.first!=2 or row.end!=4 or row.token!=0: return false
+	if not rc_zero_pack(edit row:,producer: 4,first: 1,end: 2,base: 4294967296,offset: 4294967296,src: b"abcd",edit dst: dst.as_mut_slice().take_mut(4)): return false
+	return row.offset==4294967296 and dst[0]==97 and dst[3]==100
+
+pub fn test_rc_zero_bind() -> bool:
+	var state=rc_zero_new(enabled: true)
+	let inputs=RcZeroInputs(globals: 10,globals_bytes: 336,pose0: 11,pose1: 12,first: 7,second: 2,records: 13,record_count: 9)
+	var bindings: FixedArray[RcZeroBinding,5]=fixed_new()
+	var row=rc_zero_blank()
+	if rc_zero_publish(edit state:,edit row:,group: 9,inputs:,now: 0,edit bindings: bindings.as_mut_slice()): return false
+	if not rc_zero_install(edit state:,wanted: 512,token: 14): return false
+	for i in 0..<6:
+		row=rc_zero_blank()
+		state.enabled=1
+		state.live=0
+		var group: u64=9
+		if i==0: state.enabled=0
+		if i==1: state.live=0xffffffff
+		if i==2: group=0
+		if i==3: row.token=8
+		if i==4: row.offset=513
+		if i==5: row.offset=505
+		if rc_zero_publish(edit state:,edit row:,group:,inputs:,now: 0,edit bindings: bindings.as_mut_slice()): return false
+		if bindings[0].buffer!=0: return false
+	for now in 0..<2:
+		row=rc_zero_blank()
+		row.offset=504
+		if not rc_zero_publish(edit state:,edit row:,group: 9,inputs:,now:,edit bindings: bindings.as_mut_slice()): return false
+		if row.token!=9 or state.live!=now+1: return false
+		for i in 0..<4:
+			if bindings[i].offset!=0: return false
+		if bindings[0].buffer!=10 or bindings[0].size!=336: return false
+		if bindings[1].buffer!=12-as_u64(now) or bindings[1].size!=360: return false
+		if bindings[2].buffer!=11+as_u64(now) or bindings[2].size!=360: return false
+		if bindings[3].buffer!=13 or bindings[3].size!=180: return false
+		if bindings[4].buffer!=14 or bindings[4].offset!=504 or bindings[4].size!=8: return false
+	return true
+
+pub fn test_rc_zero_last_page() -> bool:
+	var row=rc_zero_blank()
+	var src: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,260]=fixed_new()
+	src[254]=93
+	let last: u64=0xffffffffffffff00
+	if rc_zero_pack(edit row:,producer: 4,first: 1,end: 2,base: 0,offset: 256,src: b"abcd",edit dst: dst.as_mut_slice()): return false
+	if rc_zero_pack(edit row:,producer: 4,first: 1,end: 2,base: last,offset: last,src: src.as_slice(),edit dst: dst.as_mut_slice().take_mut(256)): return false
+	if row.producer!=1 or dst[254]!=0: return false
+	if not rc_zero_pack(edit row:,producer: 4,first: 1,end: 2,base: last,offset: last,src: src.as_slice().take(255),edit dst: dst.as_mut_slice().take_mut(255)): return false
+	return row.offset==last and row.size==255 and dst[254]==93

@@ -663,7 +663,7 @@ ranges of bytes without the Component::LISTED type witness.
 See NEEDS.md for the consumers and line counts. No local replica
 of an externally owned type was introduced.
 
-The next internal owner, frame::Writer, crosses gpu/device on every
+The frame::Writer contract crosses gpu/device on every
 command. In frame.rs Writer::write submits Command::WriteBuffer
 with a typed handle and a ByteRange into the final frame. The byte
 copy is in K. A Slice[u8] or an arena scoped to a Wasm call cannot
@@ -727,3 +727,10 @@ an explicit RcAttachmentSize import despite inferring the variable
 from rc_size_new. An omitted return type was refused on the pixel
 reset, and `out` was reserved. The reset now reports whether it
 released cached state. The shared checks passed after these edits.
+
+### Grouped bit operations
+
+In a new guard `action>>32!=1` returned LSR0010. Writing
+`(action>>32)!=1` made the grouping explicit. No compiler change
+is needed. One scratch append, including padding, must fit a single
+u32 byte loan. The final frame itself uses u32 byte ranges.

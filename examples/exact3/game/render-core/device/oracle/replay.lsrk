@@ -146,3 +146,62 @@ fn rc_case_mixed(v: Slice[u8]) -> bool:
 		rows[3*i+2]=1
 		if i>=a: rows[3*i+2]=2
 	return rc_frame_declare(rows: rows.as_slice().take(n*3),binding: 11,bytes: 4,stages: v.read_u32_le(8))==(v.read_u32_le(12)!=0)
+
+// Reconstruct each transition of the three-frame Rust command trace.
+// Rows contain retirements, allocation, group, five bindings and upload.
+fn rc_case_zero_trace(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=v.read_u32_le(0)
+	let now=v.read_u32_le(4)
+	if n>127 or now>1: return false
+	var at: u32=8
+	var state=rc_zero_new(enabled: false)
+	if rc_zero_enable(edit state:,enabled: true)!=1: return false
+	var next: u32=1048576
+	let inputs=RcZeroInputs(globals: 10,globals_bytes: 336,pose0: 11,pose1: 12,first: 7,second: 2,records: 13,record_count: 9)
+	var bindings: FixedArray[RcZeroBinding,5]=fixed_new()
+	var src: FixedArray[u8,508]=fixed_new()
+	var dst: FixedArray[u8,508]=fixed_new()
+	var rows: FixedArray[RcZeroGroup,1]=fixed_new()
+	for i in 0..<508: src[i]=as_u8((i+4)&255)
+	for frame in 0..<3:
+		if at>v.len or v.len-at<88: return false
+		let action=rc_zero_begin(edit state:)
+		if (action>>32)!=1: return false
+		var retired=as_u32(action&0xffffffff)
+		if retired!=0 and as_u64(v.read_u32_le(at+4))!=rows[0].token: return false
+		var size: u32=4
+		if frame==2: size=4*n
+		var row=rc_zero_blank()
+		let end=1+size/4
+		if not rc_zero_pack(edit row:,producer: 0,first: 1,end:,base: 0,offset: 0,src: src.as_slice().take(size),edit dst: dst.as_mut_slice().take_mut(size)): return false
+		let wanted=rc_zero_capacity(n: as_u64(size))
+		let change=rc_zero_storage(state:,wanted:)
+		if change>2: return false
+		if change==2:
+			if as_u64(v.read_u32_le(at+8))!=state.scratch: return false
+			retired+=1
+		var created: u64=0
+		if change!=0:
+			if not rc_zero_install(edit state:,wanted:,token: as_u64(next)): return false
+			next+=1
+			created=wanted
+		if v.read_u32_le(at)!=retired or as_u64(v.read_u32_le(at+12))!=state.scratch: return false
+		if created!=as_u64(v.read_u32_le(at+16)): return false
+		if not rc_zero_publish(edit state:,edit row:,group: as_u64(next),inputs:,now:,edit bindings: bindings.as_mut_slice()): return false
+		rows[0]=row
+		next+=1
+		if rc_zero_lookup(state:,rows: rows.as_slice(),producer: 0,first: 1,end:)!=as_u64(v.read_u32_le(at+20)): return false
+		for i in 0..<5:
+			let pos=at+24+(i*12)
+			let b=bindings[i]
+			if b.buffer!=as_u64(v.read_u32_le(pos)) or b.offset!=as_u64(v.read_u32_le(pos+4)) or b.size!=as_u64(v.read_u32_le(pos+8)): return false
+		if v.read_u32_le(at+84)!=size: return false
+		at+=88
+		if size>v.len-at: return false
+		for i in 0..<size:
+			if v[at+i]!=dst[i]: return false
+		at+=size
+	if rc_zero_enable(edit state:,enabled: false)!=0: return false
+	if rc_zero_lookup(state:,rows: rows.as_slice(),producer: 0,first: 1,end: n+1)!=0: return false
+	return rc_zero_begin(edit state:)==1 and state.live==0 and v.len-at==4 and rows[0].token==as_u64(v.read_u32_le(at))

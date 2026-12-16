@@ -984,3 +984,61 @@ as a substitute for a renderer would omit the owner's storage and
 the cost of publishing changes. No adoption or speed claim follows
 until the consumers run the integrated comparisons. Astra 6.3,
 Fable and Neon remain open under the lane restriction.
+
+## Zero-base instance fallback on 3214567e
+
+[observed] The simulation target enables the fallback by default.
+A rebuild keeps the opt-in and drops resources. At each frame start
+rc_zero_begin retires the live prefix, including on a transition to
+disabled. A first-occurrence pass picks unique nonzero spans before
+the order bytes are borrowed. Each range has its own 256-byte-aligned
+start. K chooses whether to keep or replace the power-of-two buffer.
+The tests compare the five bindings in order with both pose rotations.
+The host owns typed handles and the backing allocations. It flattens
+an input span to 12 bytes. A live K group occupies 40 bytes compared
+with 24 for Rust's lookup entry. Rust also stages offsets separately
+during preparation. K retains them with the group. The K header takes
+24 bytes in addition to the host vector. The span and data vectors
+are temporary. Each append including its padding is one u32 loan.
+
+The [lookup samples](oracle/integrated/seam13/zero_section.csv)
+exercise 131,072 queries in a 64-entry table with hits and misses.
+K was 57.09% slower than the extracted Rust lookup (95% interval
+−16.47% to +143.13%) and 47.13% slower than optimized Rust over
+the K layout (+12.49% to +83.71%). The first interval crosses zero.
+The first run of the integrated scene failed in stock Rust with
+`the view has no camera`. The benchmark now installs the same
+orthographic camera on both sides. The producer emits two bands.
+The timed comparison checks the initial packet digest, draw spans,
+frame bytes and checksum. A timing sample never substitutes for the
+original device readbacks.
+
+[observed] The [integrated run](oracle/integrated/seam13/) rotated
+shipping Rust, the uninstrumented adapter and a second Rust process
+in 21 triples after three warmups. Intervals bound the middle 95%
+of 10,000 bootstrapped paired medians. Positive changes mean slower.
+[Repeats](oracle/integrated/seam13/repeat/) used the same executables.
+Peak RSS is the median in bytes for the first comparison.
+
+| Scene | K change [95% interval] | Repeat [95% interval] | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| Ordinary frame | +48.17% [−13.40, +79.33] | +22.61% [+1.17, +86.46] | 3,522,560 | 3,620,864 |
+| Displayed time | +47.18% [+31.32, +74.34] | +87.95% [+11.25, +180.73] | 3,555,328 | 3,604,480 |
+| Deadline | +52.76% [+42.47, +62.98] | +52.37% [+0.66, +66.79] | 3,538,944 | 3,637,248 |
+| Payload | −19.95% [−35.75, +4.39] | −23.88% [−53.74, −7.87] | 4,521,984 | 4,702,208 |
+| Device | +27.21% [+16.53, +37.89] | +38.84% [+32.33, +385.34] | 2,686,976 | 2,719,744 |
+| Zero base | +53.54% [+9.86, +139.81] | +31.97% [+12.29, +67.91] | 3,686,400 | 3,719,168 |
+
+The second Rust process on zero base showed −0.17% [−24.76, +18.19].
+The ordinary [profile](oracle/integrated/seam13/profile.csv) saw
+190,226 boundary calls across 70 of 315 entry points, including
+one initialization and 1,011 preparations with no scratch group.
+It cannot tell us what an enabled draw costs.
+
+[inferred] Keep Rust. The adapter invokes a frame transition even
+with no fallback and no retained groups. Profile that empty path,
+then measure a batched lookup with a view-local index against both
+controls. Preserve stale-token checks and first-use order. The
+[split loan proposal](device/research.md#rfc-candidate-for-disjoint-subranges)
+also applies to in-place span compaction. Review seats for Astra 6.3,
+Fable and Neon remain open under the lane restriction.

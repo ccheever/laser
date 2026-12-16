@@ -147,6 +147,7 @@ def frame_bench():
     interfaces.compile_pair(*args,'deadline',interfaces.deadline(template))
     interfaces.compile_pair(*args,'payload',interfaces.payload(rust))
     interfaces.compile_pair(*args,'device',interfaces.device())
+    interfaces.compile_pair(*args,'zero',interfaces.zero(rust))
     from delivery import compare
     compare(run, compile_frame, oracle, work, overlay)
 

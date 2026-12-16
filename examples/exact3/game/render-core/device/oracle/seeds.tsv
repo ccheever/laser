@@ -27,3 +27,12 @@ release	w==width and h==height	w==width or h==height
 samples	not disabled and lit	not disabled or lit
 blend	if alpha: return 3	if alpha: return 2
 lazy	not eager and left!=0	not eager or left!=0
+zero_mode	state.enabled=1	state.enabled=0
+zero_old	let old=state.live	let old=0
+zero_match	row.first==first	row.first!=first
+zero_data	dst[pad+i]=src[i]	dst[pad+i]=0
+zero_reuse	state.capacity>=wanted	state.capacity>wanted
+zero_publish	state.capacity=wanted	state.capacity=0
+zero_previous	before=inputs.pose0	before=inputs.pose1
+zero_records	as_u64(inputs.record_count)*20	as_u64(inputs.record_count)*16
+zero_scratch	offset: row.offset,size: row.size	offset: 0,size: row.size

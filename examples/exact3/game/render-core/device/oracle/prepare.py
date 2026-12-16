@@ -4,6 +4,9 @@ def splice(s,start,end,body):
     return s[:i]+body+s[s.index(end,i):]
 
 def gpu(s):
+    set_mode='gpu.zero_base.prepare = self.zero_base.prepare;'
+    assert s.count(set_mode)==1
+    s=s.replace(set_mode,'gpu.zero_base.set_enabled(self.zero_base.state.enabled != 0);')
     s=splice(s,'        let limit = (u32::MAX','\n    }','''        k::rc_gpu_fits(offset as u64,length as u64,isize::MAX as u64).unwrap()''')
     s=splice(s,'        let handle = Handle::new(self.next','\n    }','''        let h=k::rc_gpu_handle(std::slice::from_mut(&mut self.next),self.generation).unwrap();
         assert_ne!(h,u64::MAX);
@@ -74,22 +77,14 @@ def emit(s):
 ''')
 
 def zero(s):
-    s=s.replace('const ALIGN: usize = 256;','')
-    s=splice(s,'        let mut needed:','        if needed.is_empty()', '''        let mut needed=Vec::new();
-        for plan in planned.iter().flatten(){
-            for batch in &plan.batches{
-                for &(start,end) in &batch.spans{needed.extend([plan.producer as u32,start,end]);}
-            }
-        }
-        let unique=k::rc_zero_spans(&mut needed).unwrap() as usize;
-        assert!(unique<=needed.len()/3);
-        needed.truncate(3*unique);
-''')
-    s=s.replace('Vec::with_capacity(needed.len());','Vec::with_capacity(unique);').replace(
-        'for (producer, start, end) in needed {','''for row in needed.chunks_exact(3){
-            let (producer,start,end)=(row[0] as usize,row[1],row[2]);''')
-    s=s.replace('(data.len() + (ALIGN - 1)) & !(ALIGN - 1)','k::rc_zero_offset(data.len() as u64).unwrap() as usize')
-    return s.replace('(data.len().max(ALIGN)).next_power_of_two() as u64','k::rc_zero_capacity(data.len() as u64).unwrap()')
+    from pathlib import Path
+    assert 'type PrepareFn =' in s and 'pub(crate) fn prepare_zero_base(' in s
+    return (Path(__file__).with_name('zero.rs')).read_text()
+
+def zero_frame(s):
+    return splice(s, '        if let Some(prepare) = self.gpu.zero_base.prepare {',
+                  '        // Each texture a pass of this frame drew',
+                  '        self.gpu.prepare_zero_base(&mut w, &self.slots, &planned, now);\n')
 
 def named(s):
     s=splice(s,'        let needs_attachment =','        let (view, mut attachment)','''        let old=self.named_target(view_id,name);
@@ -133,6 +128,6 @@ def pipelines(s):
 
 def install(src):
     for file,adapt in [('gpu',gpu),('gpu/emit',emit),('gpu/msaa',msaa),('gpu/named',named),
-                       ('gpu/pipelines',pipelines),('buffers',buffers),('zero_base',zero)]:
+                       ('gpu/pipelines',pipelines),('buffers',buffers),('frame',zero_frame),('zero_base',zero)]:
         p=src/(file+'.rs')
         p.write_text(adapt(p.read_text()).replace('k::rc_','crate::rc_native::rc_'))
