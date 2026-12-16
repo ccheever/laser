@@ -204,6 +204,15 @@ selecting imports so the list covers every use. Stage types.lsrk unchanged
 beside api.lsrk and combined.lsrk for both targets. The old LSR0203 and Wasm refusals in
 BLOCKERS.md describe the previous compiler.
 
+The lead stages the Plan builder imports that it actually finds in
+shared production files. For the collection save functions and the
+Forma probe it checks overlapping declarations before reusing them.
+Four Forma math and UTF-8 helpers and their callers need distinct
+names. Keep them private to the join. Import component_lookup with
+checked, lexical and inferred. The kernel API already contains all
+217 declarations used by the linked theme resolver. Use the same
+source bundle for consumers. See EXPORTS.md for sibling imports.
+
 ### Landed group order at d45a2a5d3
 
 After the common base modules, supply plan/types, plan/reader,
