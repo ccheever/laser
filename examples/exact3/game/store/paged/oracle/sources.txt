@@ -1,1 +1,2 @@
 difference.lsrk
+schema.lsrk

@@ -11,6 +11,14 @@ fn text(keyed: bool, present: bool, s: &str) {
 }
 pub fn observe() {
     byte_slots();
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    sequence::<()>();
+    std::panic::set_hook(hook);
+    sequence::<u8>();
+    sequence::<u32>();
+    sequence::<u64>();
+    sequence::<[u32; 2]>();
     for n in [0, 1, 2, 63, 64, 65, 511, 512, 513, 600, 1024, 1025] {
         let a: PagedVec<u32> = (0..n).collect();
         for op in 0..4 {
@@ -92,4 +100,27 @@ fn byte_slots() {
         let value = page.get(i);
         println!("slotdata,0,{i},0,{},{}", value.is_some() as u32, value.copied().unwrap_or(0));
     }
+}
+
+fn sequence<T: exact_game_data::Data + Copy + 'static>() {
+    use exact_game_data::{Data, Shape};
+    let mut output = [0u8; 128];
+    let minimum = T::shape().least();
+    let (cap, size) = match std::panic::catch_unwind(PagedVec::<T>::shape) {
+        Ok(Shape::Seq(item, cap)) => {
+            assert_eq!(item.least(), minimum);
+            (cap.0, 0)
+        }
+        Ok(_) => panic!("expected a sequence"),
+        Err(payload) => {
+            let text = payload.downcast_ref::<&'static str>().unwrap();
+            output[..text.len()].copy_from_slice(text.as_bytes());
+            (0, text.len())
+        }
+    };
+    print!("pageseq,{},{},{cap},{size}", minimum as u32, minimum >> 32);
+    for v in output.chunks_exact(4) {
+        print!(",{}", u32::from_le_bytes(v.try_into().unwrap()));
+    }
+    println!();
 }

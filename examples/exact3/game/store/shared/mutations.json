@@ -3108,5 +3108,99 @@
         "result": "refused"
       }
     ]
+  },
+  {
+    "file": "paged/schema.lsrk",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "179f9f367f20d6aa6cb82a1b45f35595ebf8090594f3737c3c1782f118665513",
+    "seed": 1,
+    "seeded": 14,
+    "refused": 14,
+    "edits": [
+      {
+        "line": "6",
+        "was": "0xffffffff00000000",
+        "became": "0xffffffff00000001",
+        "result": "refused"
+      },
+      {
+        "line": "6",
+        "was": "0xffffffff00000000",
+        "became": "0xfffffffeffffffff",
+        "result": "refused"
+      },
+      {
+        "line": "7",
+        "was": "not checking or minimum!=0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "7",
+        "was": "not checking or minimum!=0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "7",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": "7",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "7",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "7",
+        "was": "0",
+        "became": "1",
+        "result": "refused"
+      },
+      {
+        "line": "9",
+        "was": "diagnostic.len<text.len",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "9",
+        "was": "diagnostic.len<text.len",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "9",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": "9",
+        "was": "4294967295",
+        "became": "4294967296",
+        "result": "refused"
+      },
+      {
+        "line": "9",
+        "was": "4294967295",
+        "became": "4294967294",
+        "result": "refused"
+      },
+      {
+        "line": "10",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      }
+    ]
   }
 ]

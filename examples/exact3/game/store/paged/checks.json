@@ -5,7 +5,8 @@
     "pagewalk",
     "pagebytes",
     "pagetext",
-    "slotdata"
+    "slotdata",
+    "pageseq"
   ],
   "owners": []
 }
