@@ -160,10 +160,23 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
     let option=|key|args.get(crate::ffi::t262_option(&data,&ends,key).unwrap() as usize);
     let cores=std::thread::available_parallelism().map_or(1,|n|n.get());
     let jobs=crate::ffi::t262_jobs(option(0).map_or(&[],String::as_bytes),cores as u64).unwrap() as usize;''')
-    replace('cli','            features.entry(f)', '        }\n        records', '''            let f=features.entry(f).or_default();
-            let mut counts=f.map(|n|n as u64);
-            assert!(crate::ffi::t262_feature(&mut counts,state.index() as u32).unwrap());
-            *f=counts.map(|n|n as usize);''')
+    replace('cli','use std::collections::BTreeMap;','use std::io::', 'use crate::ffi::{T262Row,T262Span};')
+    replace('cli','    let mut features: BTreeMap','    let mut records', """    let mut feature_data=Vec::new();
+    let mut features=Vec::new();""")
+    replace('cli','            features.entry(f)', '        }\n        records', """            let lo=feature_data.len().try_into().unwrap();
+            feature_data.extend_from_slice(f.as_bytes());
+            let key=T262Span{lo,hi:feature_data.len().try_into().unwrap()};
+            features.push(T262Row{key,tag:state.index() as u32});""")
+    replace('cli','    for (r, n) in totals.ranked()', '    println!(\n        "\\n{} distinct', """    for (i,(r,n)) in totals.ranked().into_iter().enumerate(){
+        let mut buf=vec![0;r.len()*2+40];
+        let len=crate::ffi::t262_reason_row(i as u32,r.as_bytes(),n as u64,&mut buf).unwrap();
+        if len==0 {break;}
+        print!("{}",std::str::from_utf8(&buf[..len as usize]).unwrap());
+    }""")
+    replace('cli','    let mut by_fail:', '    if totals.counted()', """    let mut buf=vec![0;feature_data.len()+4096];
+    let mut order=vec![0;features.len()];
+    let len=crate::ffi::t262_features(&feature_data,&features,&mut order,&mut buf).unwrap();
+    print!("{}",std::str::from_utf8(&buf[..len as usize]).unwrap());""")
     replace('cli','value("--records")',' {\n        std::fs::write','option(1)')
     replace('cli','args.iter().any(|a| a == "--write-ledger")',' {\n        return std::fs::write','option(2).is_some()')
     replace('ibex3','compile_source(TEST_HOST',', &script_options("host.js")','compile_source(&test_host()')

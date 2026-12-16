@@ -236,3 +236,14 @@ capacity check leaves both the byte loan and interval table untouched.
 Context diagnostics use a K renderer. The focused run passed 255 K cases,
 4,096 generated cases per operation and the 14 rules tests. The foreign
 scope walk and actual trait calls are still in the integration.
+
+## CLI feature report
+
+[Observed] The host lends the path bytes and a row per feature
+occurrence. K groups the ordered rows, accumulates their three counters,
+keeps a stable top forty and renders the escaped reason and feature
+rows. The BTreeMap and sorting closures have left the CLI adapter.
+The native oracle also checks 0, 1, 39, 40, 41 and 91 groups with
+ties, duplicates and non-ASCII labels. The focus run passed 21 K tests,
+4,096 generated cases per operation and 14 rules tests. An initial
+binding called fail was reserved. The column now uses misses.
