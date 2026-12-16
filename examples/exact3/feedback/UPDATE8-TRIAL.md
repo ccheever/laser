@@ -14,6 +14,12 @@
 | 05 Arena bindings | Partly | 29 | 21,380 | 0 | 21,380 |
 | 65 Weak handles | Not satisfied | 1 | 906 | 0 | 906 |
 | 38 Panic propagation | Not satisfied | 1 | 461 | 0 | 461 |
+| 36 End a named view at last use | Satisfied | — | — | — | — |
+| 40 Reordered fields and mixed indentation | Partly | — | — | — | — |
+| 70 Indexed field assignments | Satisfied | — | — | — | — |
+| 71 Pass a field for editing | Satisfied | — | — | — | — |
+| 73 Prove the short-circuit length guard | Satisfied | — | — | — | — |
+| 87 Reject missing callees before lowering | Satisfied | — | — | — | — |
 
 [inferred] **Hold the fleet update until four ports can supply their
 standard functions before lowering.** All 11 requested joined builds
@@ -36,12 +42,21 @@ one of 37 K snippets to fail on the trial. All 37 pass on the pin.
 The [Beam import](repro/10-std-import-target.lsr) uses
 `use std.sha256.{sha256_digest}`. With `--std-dir "$STD"` both compilers
 pass `laser test` on all three arms, build both targets and pass the
-wasm32 test. This verifies the small example. The four ports still
-need a way to name these functions in K or a change to their joins.
+wasm32 test. This verifies the small example. Copy each K reduction
+to `app.lsrk` and prepend `from "std:sha256" import sha256_digest`
+or the corresponding import of `sha256_compress` or `validate_utf8_range`
+from `std:sha256` or `std:utf8` respectively. Both `check` and `lower-k` on both compilers give
+`K line 1: unknown bundled K module. Expected "std:fmt_bytes"`.
+
+[inferred] Resolve declared standard functions during K lowering.
+Keep rejecting genuinely missing callees. The four ports need either
+that support or a change to their joins.
 
 [observed] The trial is `ea114b5aa98ba1f8df6bd15910f314c2e783712d`.
 The fleet pin is `3214567e49a7c269f30b969994aa3e2fde1541a2`. Both
 use the same Lean checker. The 14 commits leave its sources unchanged.
+Clang 21.1.8 and LLD 23.1.5 were on the build path. These runs do
+not repeat the historical Clang 18 or macOS linker comparisons.
 The trial was built with `cargo build --release --bin laser` in a
 separate clone. The shared compiler and pin stay in place.
 
@@ -52,9 +67,14 @@ entries. Of those, 517 have a matching [shape](seam-shapes.tsv).
 Classify the new workspace object in `apple/tool` as an owner and
 the two catalogue payloads and `contract/cli` terminal payload as values.
 Read the first five fields where a ledger also supplies a filename.
+Of the 521 entries, 409 map to a request. The 1,299 links include 56
+to tests, examples and build scripts. Eight seams have only these links.
+Count all open seams, then filter to `coverage kind=src` for lines.
 Use `coverage.csv` source lines once per distinct Rust path per request,
 including rows with other statuses while their seam is open. The ten
-requests together reach **179,977 distinct lines**. Do not sum the rows.
+requests with open seams reach **179,977 distinct lines** in 351 files.
+The last six rows show changes without a separate census assignment.
+Do not sum overlapping rows.
 
 [inferred] Credit a build only for an identified implementation on both
 native64 and wasm32, allowing the port's source join or a mechanical
@@ -63,7 +83,9 @@ in a row's `k_paths` to build. One owner builds directly, 19 after joining
 and one after splitting a record input. The [file results](update8/owners.tsv)
 cover 20 Rust rows. This measures the reach of the owner interface.
 It does not implement a missing provider or finish those rows.
-The remaining 137 rows have no matching owner file in their coverage.
+Of the 16,771 lines, 16,428 have a build without changing the owner
+interface. The other 343 need scalar inputs. The remaining 137 Rust
+rows have no matching owner file in their coverage.
 A zero elsewhere means no demonstrated conversion of the waiting seam.
 A passing reduction alone earns no lines.
 
@@ -74,6 +96,12 @@ and a fresh writable `OUT` per invocation. For 08 copy the `.lsrk.txt`
 input into scratch under its `.lsrk` name first and use the recorded
 memory bound plus an eight-second timeout. The check results include
 standalone provider files and the root of each example graph.
+Of 994 command pairs, 399 succeed twice, 524 fail twice, 67 start
+succeeding and four start failing. All four are the lowering probes
+in 87. A test input without a test function gives
+``no zero-arg `test_*` functions found``. These counts include such
+refusals, intentionally invalid programs and repeated inputs under
+different flags.
 
 [observed] The trial satisfies both explicit targets for `OwSnapshot`
 and the plain `OrHolder` record return. The pin refuses both target flags.
@@ -81,11 +109,23 @@ The trial runs the [forwarded predicate](repro/15-forward.lsrk) and
 [record input](repro/15-input.lsrk) on all three test arms and wasm32.
 Both were rejected at the pin. The new check and Lean verification
 also accept 36's last use, 40's reordered fields, both indexed writes
-in 70 and the field edit in 71. Mixed indentation in 40 still fails.
-These last reductions have no independent line assignment in the census.
+in 70 and the field edit in 71. In 73 the [length guard](repro/73-length-guard.lsrk)
+goes from `73-length-guard.four failed certify bounds_eliminated` to
+1/1 Lean sites approved and both builds pass. The [mask](repro/74-mask.lsrk)
+still gives `74-mask.read failed certify bounds_eliminated`.
 
-[observed] Another change affects the safety of existing builds.
-For [87](repro/delivery-undefined-call.md) both compilers reject direct
+[observed] Exercise 40's existing test. For 36, 70 and 71 append one
+boolean test in scratch per input. Read a one-byte
+zeroed buffer and require length and byte both 1 for 36. For 70 pass
+three zeroed cells and slot 2. Only cell 2 changes, to 2 with the
+indexed write and 3 with the computed value. For 71 start at 17 and
+require zero after `reset`. Run `laser test main.lsrk --json` and
+`laser build main.lsrk --release --lean --target=wasm32 -o a.wasm`
+followed by `node "$FEEDBACK/examples/tests.cjs" 1`. The pin refuses
+all five inputs at the same operations as in the command pairs.
+The trial passes all five on the three arms and wasm32.
+
+[observed] For [87](repro/delivery-undefined-call.md) both compilers reject direct
 K checks. On the pin, lowering first, building the Beam and running the
 Rust caller gives `Ok(1) [0]`. On the trial, `laser lower-k probe.lsrk`
 stops with ``[LSR0102] unknown K function `missing_initializer` ``.
@@ -96,7 +136,8 @@ stops with ``[LSR0102] unknown K function `missing_initializer` ``.
 to a request. They are upper bounds on the work a compiler change could
 remove. In particular, an absent K implementation is not a compiler
 refusal. Run `laser check` on each linked input except where a build is
-specified.
+specified. Outside the line ranking, [mixed indentation](repro/40-mixed-indentation.lsrk)
+in 40 still gives `K line 5: mixed indentation. Use one tab or two spaces per level throughout the file`.
 
 | Waiting lines | Capability still needed | Trial refusal |
 |---:|---|---|
@@ -218,7 +259,7 @@ allowing whitespace after the colon. Of those, 61 check on both versions,
 An isolated fragment can lack a provider. No new private function
 parameter case in this scan establishes a completed runtime callback.
 
-[observed] The [608 paired commands](update8/requests.tsv) include checks
+[observed] The [994 paired commands](update8/requests.tsv) include checks
 of all 200 original K and Beam files and eleven new inputs. The guide's
 `python3 examples/check.py` also passed all 12 examples on each compiler.
 A Rust client and a Node instance each added child 42 to `OwSnapshot`
@@ -235,14 +276,26 @@ results agree on both compilers. Use the corresponding build in the
 * After the native export, `clang -I "$OUT/abi" 05-slice-i64-driver.c "$OUT/abi/05-slice-i64-export.c" -o "$OUT/driver"`
   gives `passing 'LaserSliceU8' to parameter of incompatible type 'LaserSliceI64'`.
   The old driver uses a different slice type from the generated header.
+  For 05 the native arena build still emits
+  `// C only. No Rust ABI for ab_refresh.`.
+* Build 32's private file, then its exported file at the same path
+  `visibility.lsrk` with the same cache. Use `laser build "$file" --release --lean --target=native64 --emit-abi "$OUT/abi" --static-lib "$OUT/lib.a"`
+  with separate output directories. `nm -g "$OUT/lib.a"` shows
+  `T laser_vs_value` only for the export. Its fresh-cache header
+  matches and the symbol remains. For 41 the same build with
+  `/usr/bin:/bin` as the search path gives `T laser_sl_id`.
+* On wasm32, 30's two 1 MiB flag spellings both give
+  `__stack_pointer.value` of 1048576. In 47 the storage module exports
+  `__stack_pointer` and `__heap_base` at 65536 and 65552.
+  `laser_grow(1,p)` on a fresh page returns status 0 and writes 1.
 * `rustc -O --crate-name zero_ties 88-zero-ties.rs -o "$OUT/zero"`
   followed by `"$OUT/zero"` selects the second zero's sign in all four
   columns. Both K test runs agree on all four input pairs.
 
 ## Fleet impact
 
-[inferred] **No partial row is demonstrated finishable from this compiler
-change alone.** Eleven lanes gain a portable build for owners used by
+[inferred] **The trial alone closes no verified partial row.**
+Eleven lanes gain a portable build for owners used by
 20 partial rows. Of those, 19 rows (16,428 lines) also wait on at least
 one other numbered request. The one remaining candidate,
 [engine/core/src/slot.rs](../engine/core/coverage.csv), still needs generic
