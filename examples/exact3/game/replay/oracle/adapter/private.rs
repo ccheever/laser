@@ -9,3 +9,11 @@ pub fn audit_token(which: &str, input: &str) -> Result<Vec<u8>, Error> {
         _ => unreachable!(),
     }
 }
+
+pub fn audit_frame(input: &[u8]) -> Result<Vec<u8>, exact_game_data::DecodeError> {
+    #[cfg(gr_overlay)]
+    let frame = codec::decoded_frame(input)?;
+    #[cfg(not(gr_overlay))]
+    let frame: capsule::FrameData = exact_game_data::decode(input)?;
+    Ok(exact_game_data::encode(&frame))
+}

@@ -1,0 +1,53 @@
+file	line	class	was	became	result	seconds	source
+shared/retained_api.lsrk	10	1	dir.len==0 or dir[0]>(dir.len-1)/2	false	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	1	or	and	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	1	>	>=	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	1	==	!=	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	1	dir.len==0 or dir[0]>(dir.len-1)/2	true	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	2	-	+	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	3	2	3	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	3	2	1	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	3	0	1	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	3	1	2	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	3	1	0	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	3	0xffffffffffffffff	0x10000000000000000	refused	0	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	10	3	0	1	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+shared/retained_api.lsrk	11	3	2	3	refused	1	var s=AhNodeRows(count:dir[0],used:dir[2*dir[0]])
+shared/retained_api.lsrk	11	3	2	1	refused	1	var s=AhNodeRows(count:dir[0],used:dir[2*dir[0]])
+shared/retained_api.lsrk	11	3	0	1	refused	1	var s=AhNodeRows(count:dir[0],used:dir[2*dir[0]])
+shared/retained_api.lsrk	11	3	0	1	refused	1	var s=AhNodeRows(count:dir[0],used:dir[2*dir[0]])
+shared/retained_api.lsrk	12	1	s.used>data.len	true	refused	1	if s.used>data.len: return 0xffffffffffffffff
+shared/retained_api.lsrk	12	1	>	>=	refused	1	if s.used>data.len: return 0xffffffffffffffff
+shared/retained_api.lsrk	12	1	s.used>data.len	false	refused	2	if s.used>data.len: return 0xffffffffffffffff
+shared/retained_api.lsrk	12	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if s.used>data.len: return 0xffffffffffffffff
+shared/retained_api.lsrk	12	3	0xffffffffffffffff	0x10000000000000000	refused	0	if s.used>data.len: return 0xffffffffffffffff
+shared/retained_api.lsrk	14	1	or	and	refused	1	if r.first>r.after or r.after>s.used: return 0xffffffffffffffff
+shared/retained_api.lsrk	14	1	>	>=	refused	1	if r.first>r.after or r.after>s.used: return 0xffffffffffffffff
+shared/retained_api.lsrk	14	1	r.first>r.after or r.after>s.used	false	refused	1	if r.first>r.after or r.after>s.used: return 0xffffffffffffffff
+shared/retained_api.lsrk	14	1	r.first>r.after or r.after>s.used	true	refused	1	if r.first>r.after or r.after>s.used: return 0xffffffffffffffff
+shared/retained_api.lsrk	14	1	>	>=	refused	1	if r.first>r.after or r.after>s.used: return 0xffffffffffffffff
+shared/retained_api.lsrk	14	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if r.first>r.after or r.after>s.used: return 0xffffffffffffffff
+shared/retained_api.lsrk	14	3	0xffffffffffffffff	0x10000000000000000	refused	0	if r.first>r.after or r.after>s.used: return 0xffffffffffffffff
+shared/retained_api.lsrk	15	1	==	!=	refused	1	if r.found and r.after-r.first==value.len:
+shared/retained_api.lsrk	15	1	and	or	refused	1	if r.found and r.after-r.first==value.len:
+shared/retained_api.lsrk	15	1	r.found and r.after-r.first==value.len	false	refused	1	if r.found and r.after-r.first==value.len:
+shared/retained_api.lsrk	15	1	r.found and r.after-r.first==value.len	true	refused	1	if r.found and r.after-r.first==value.len:
+shared/retained_api.lsrk	15	2	-	+	refused	1	if r.found and r.after-r.first==value.len:
+shared/retained_api.lsrk	16	1	true	false	refused	1	var same=true
+shared/retained_api.lsrk	17	1	<	<=	refused	0	for i in 0..<value.len:
+shared/retained_api.lsrk	18	1	data[r.first+i]!=value[i]	true	refused	1	if data[r.first+i]!=value[i]: same=false
+shared/retained_api.lsrk	18	1	false	true	refused	1	if data[r.first+i]!=value[i]: same=false
+shared/retained_api.lsrk	18	1	!=	==	refused	1	if data[r.first+i]!=value[i]: same=false
+shared/retained_api.lsrk	18	1	data[r.first+i]!=value[i]	false	refused	1	if data[r.first+i]!=value[i]: same=false
+shared/retained_api.lsrk	18	2	+	-	refused	1	if data[r.first+i]!=value[i]: same=false
+shared/retained_api.lsrk	19	1	same	false	refused	1	if same: return 0
+shared/retained_api.lsrk	19	1	same	true	refused	1	if same: return 0
+shared/retained_api.lsrk	19	3	0	1	refused	1	if same: return 0
+shared/retained_api.lsrk	20	1	false	true	refused	1	let need=ah_rows_edit(edit s:,edit dir:,edit data:,id:,src:value,erase:false)
+shared/retained_api.lsrk	21	1	need!=0	false	refused	1	if need!=0: return need
+shared/retained_api.lsrk	21	1	need!=0	true	refused	1	if need!=0: return need
+shared/retained_api.lsrk	21	1	!=	==	refused	1	if need!=0: return need
+shared/retained_api.lsrk	21	3	0	1	refused	1	if need!=0: return need
+shared/retained_api.lsrk	22	3	1	0	refused	1	return 1
+shared/retained_api.lsrk	22	3	1	2	refused	1	return 1

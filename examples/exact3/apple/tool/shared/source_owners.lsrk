@@ -1,0 +1,36 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_find
+from "source_roots.lsrk" import at_source_root_add
+
+// The complete owner set includes local packages outside the selected
+// closure. These owners can shadow a selected ancestor.
+pub record AtSourceScope:
+	path: u32
+	flags: u32
+
+pub fn at_source_owner_add(edit owners: Arena[AtInputName], edit bytes: Arena[u8], directory: Slice[u8], path: u32) -> bool:
+	facets fuel
+	requires path!=4294967295
+	return at_source_root_add(edit roots: owners, edit bytes:, path: directory, value: path)
+
+pub fn at_source_scope(roots, owners: Arena[AtInputName], bytes: Arena[u8], key: AtSpan) -> AtSourceScope:
+	facets no_gc, fuel
+	requires key.start+key.length<=bytes.len
+	let root=at_input_name_find(rows: roots, bytes:, key:)
+	let owner=at_input_name_find(rows: owners, bytes:, key:)
+	if root!=4294967295:
+		if owner!=4294967295: return AtSourceScope(path: root, flags: 3)
+		return AtSourceScope(path: root, flags: 1)
+	if owner!=4294967295: return AtSourceScope(path: owner, flags: 2)
+	return AtSourceScope(path: 4294967295, flags: 0)
+
+// Search the target's parent and successive ancestors in caller order.
+// If none owns the target, use the parent directory itself.
+pub fn at_source_nearest(owners: Arena[AtInputName], bytes: Arena[u8], ancestors: Arena[AtInputName]) -> u32:
+	facets no_gc, fuel
+	if ancestors.len==0: return 4294967295
+	for i in 0..<ancestors.len:
+		let key=ancestors.at(i).key
+		let owner=at_input_name_find(rows: owners, bytes:, key:)
+		if owner!=4294967295: return owner
+	return ancestors.at(0).value

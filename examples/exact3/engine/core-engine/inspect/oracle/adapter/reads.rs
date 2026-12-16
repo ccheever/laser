@@ -1,27 +1,54 @@
-    let chain:Vec<u64>=scopes.iter().map(|s|u64::from(s.id.0)|((s.use_id.is_some() as u64)<<32)).collect();
-    let mut seen=vec![0;plan.derives.len()];
-    let (mut out,mut todo)=(BTreeSet::new(),vec![(code,frames.len() as u32)]);
-    while let Some((code,depth))=todo.pop() {
-        let Ok(ins)=exact_plan::bytecode::instructions(plan.code(code)).collect::<Result<Vec<_>,_>>() else {continue};
-        for i in ins {
-            let request=k::ce_inspect_read(i.op as u8,i.args[0] as u32,depth,&mut seen).unwrap();
-            let at=request as u32 as usize;
-            match request>>32 {
-                0=>(),
-                1=>out.extend(plan.slots.get(at).map(|s|plan.str(s.name).to_string())),
-                2=>out.extend(plan.resources.get(at).map(|s|plan.str(s.name).to_string())),
-                3=>out.extend(plan.mutations.get(at).map(|s|plan.str(s.name).to_string())),
-                4=>{
-                    if let Some((_,body))=node.argument(at as u32) {
-                        todo.push((body,k::ce_inspect_depth(&chain,true,0).unwrap()));
-                    } else if let Some(d)=plan.derives.get(at) {
-                        let owner=d.owner.map_or(u64::MAX,|id|u64::from(id.0));
-                        todo.push((d.body,k::ce_inspect_depth(&chain,false,owner).unwrap()));
-                    }
+        let live:Vec<_>=self.style_snapshot().ok().map(|snap|snap.active_regions().iter()
+            .map(|&(region,arm,caller)|k::CeActiveRegion{
+                region:region.0,arm:arm as u64,present:caller.is_some() as u32,caller:caller.map_or(0,|v|v.0)
+            }).collect()).unwrap_or_default();
+        let mut files=InspectPaths::default();
+        let mut out=Vec::new();
+        let names:Vec<_>=plan.slots.iter().map(|s|plan.str(s.name))
+            .chain(plan.resources.iter().map(|s|plan.str(s.name)))
+            .chain(plan.mutations.iter().map(|s|plan.str(s.name))).collect();
+        let mut text=Vec::new();
+        let ends:Vec<_>=names.iter().map(|s|{
+            text.extend_from_slice(s.as_bytes());
+            text.len().try_into().unwrap()
+        }).collect();
+        let span=|body:exact_plan::Code| k::CeSpan{first:body.offset,count:body.len};
+        let mut order=vec![0;ends.len()];
+        let mut chosen=vec![0;ends.len()];
+        let mut seen=vec![0;plan.derives.len()];
+        let mut jobs=vec![k::CeInspectJob::default();seen.len()+1];
+        let mut paths=vec![0;ends.len()];
+        for node in declared {
+            let scopes:Vec<_>=node.arms().iter().map(|s|{
+                let region=plan.arm(s.id).region;
+                let r=plan.region(region);
+                k::CeInspectScope{
+                    id:s.id.0,arms:k::CeSpan{first:r.arms.start,count:r.arms.len},region:region.0,
+                    present:s.use_id.is_some() as u32,caller:s.use_id.map_or(0,|v|v.0),
+                    kind:r.kind as u8,subject:span(r.subject),
                 }
-                5=>if let Some(row)=frames.get(at){out.extend(row.iter().cloned())},
-                _=>unreachable!()
-            }
-        }
-    }
-    out.into_iter().collect()
+            }).collect();
+            let derives:Vec<_>=plan.derives.iter().enumerate().map(|(i,d)|{
+                let argument=node.argument(i.try_into().unwrap());
+                k::CeInspectDerive{body:span(d.body),owner:d.owner.map_or(u64::MAX,|v|v.0.into()),
+                    present:argument.is_some() as u32,argument:argument.map(|(_,v)|span(v)).unwrap_or_default()}
+            }).collect();
+            let mut chain=vec![0;scopes.len()];
+            let mut frames=vec![k::CeSpan::default();scopes.len()];
+            let reply=loop {
+                let r=k::ce_inspect_exclusion(&plan.code,&scopes,&live,&derives,plan.slots.len().try_into().unwrap(),
+                    plan.resources.len().try_into().unwrap(),&text,&ends,&mut order,&mut chosen,&mut seen,
+                    &mut jobs,&mut chain,&mut frames,&mut paths).unwrap();
+                if r.status!=1 {break r}
+                paths.resize((paths.len()*2).max(4),0);
+            };
+            let (kind,now)=match reply.status {
+                0=>continue,
+                2=>("condition","false"),3=>("condition","true"),
+                4=>("list","empty"),5=>("match","none"),6=>("match","some"),
+                _=>unreachable!(),
+            };
+            let region=scopes[reply.scope as usize].region;
+            let at=reply.reads.first as usize;
+            let reads=paths[at..at+reply.reads.count as usize].iter()
+                .map(|&i|names[order[i as usize] as usize].to_owned()).collect();

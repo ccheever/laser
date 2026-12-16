@@ -29,6 +29,9 @@ def run(*cmd,cwd=None,fail=False):
 def sources(files=None):
     if files is None: files=P("join.list").read_text().splitlines()
     body=re.sub(r'^from .*$', '', '\n'.join(P(p).read_text() for p in ['../types.lsrk']+files),flags=re.M)+'\n'
+    if "subjects.lsrk" in files:
+        from providers import providers
+        body=providers()+body
     return re.sub(r'^(  )+',lambda m:'\t'*(len(m[0])//2),body,flags=re.M)
 
 def harvest():
@@ -54,6 +57,15 @@ def harvest():
     assert values==path.read_text()
     stage['vectors']=len(values.splitlines())
 
+def entries(root):
+    types=(root/'shared.lsrk').read_text()
+    rows=(root/'shared/development.lsrk').read_text()
+    records=[]
+    for name in ['CliDevelopmentLocation','CliDevelopmentTable']:
+        start=types.index('pub record '+name+':')
+        records.append(types[start:types.index('\n\n',start)])
+    return '\n\n'.join(records)+rows[rows.index('\n\n'):].replace('pub fn ', 'fn ')
+
 def main():
     global stage
     stage=evidence['rungs'][1]={}
@@ -72,6 +84,7 @@ def main():
         if original.exists(): assert file.read_bytes()==original.read_bytes()
     loc=P("../../../contract/cli/locations")
     if loc.exists():
+        assert entries(loc.parent)==P('support/entries.lsrk').read_text()
         for name in ['digest.lsrk','map/table.lsrk']:
             assert (loc/name).read_bytes()==(P("vendor/locations")/P(name).name).read_bytes()
         for name,fn in [('encode','cli_loc_copy'),('declarations','cli_loc_raw')]:
@@ -111,6 +124,19 @@ def main():
     stage['wasm']=int(run('node','../oracle/wasm_test.js',wasm))
     assert n==stage['wasm']
     stage['refused']=[]
+    # These helpers are now internal to a typed K transaction. Challenge
+    # their contributions as well as bypassing the outer ABI in Rust.
+    internal=[
+        ('ledger','turns.take_mut(live+1),index:', 'turns.take_mut(live+1),index:0'),
+        ('ledger','ce_inspect_mask(native:,secure:,refusal:', 'ce_inspect_mask(native:,secure:false,refusal:'),
+        ('ledger','key:input.tail(key.first).take(key.count)', 'key:b""'),
+        ('catalog','if index<as_i64(store.count):','if index>as_i64(store.count):'),
+        ('walk','ce_scene(readable:row.readable!=0','ce_scene(readable:false'),
+        ('walk','if not ce_inspect_push(children:', 'if ce_inspect_push(children:'),
+        ('subjects','active:ce_inspect_active(live:,key:)', 'active:false'),
+        ('subjects','ce_inspect_read(op:as_u8(args[0])','ce_inspect_read(op:0'),
+        ('subjects','ce_inspect_paths(text:,ends:,edit rows:order)','ce_inspect_paths(text:b"",ends:,edit rows:order)'),
+    ]
     for old,new in [
         ('tail[mid]=58','tail[mid]=59'),('cols>=2','cols>2'),
         ('seeds&60','seeds&28'),('events=513','events=2'),
@@ -120,8 +146,8 @@ def main():
         ('if test and not native:', 'if test and native:'),
         ('if completed==3 and not opened:', 'if completed==3 and opened:'),
         ('if verification: mode=3','if verification: mode=1'),
-        ('if a[i]<b[i]: return -1','if a[i]<b[i]: return 1'),
-        ('if tag>=kinds.len:', 'if tag<kinds.len:')]:
+        ('if duplicate: continue','if duplicate: break'),
+        ('if tag>=kinds.len:', 'if tag<kinds.len:')]+[(a,b) for _,a,b in internal]:
         assert body.count(old)==1,old
         test=replay.tests()
         suite='lifecycle'
@@ -131,14 +157,18 @@ def main():
         if old.startswith('line'): suite='decl'
         if old.startswith('if tag=='): suite='keys'
         if old.startswith('if tag>='): suite='event'
-        if old.startswith('if a['): suite='select'
+        if old.startswith('if duplicate'): suite='select'
         if old.startswith('if verification'): suite='compile'
         if old.startswith('if turns'): suite='history'
         if old.startswith('if kind'): suite='arms'
+        for group,needle,_ in internal:
+            if old==needle: suite=group
         selected=[c for c in re.split(r'(?=@export_abi\npub fn test_ce_)',test) if 'fn test_ce_inspect_'+suite in c]
         assert selected
         mutant=work/'mutant.lsrk'
-        modules={'design':['publication'], 'compile':['publication','compile'],
+        modules={'ledger':['runtime','ledger'],'catalog':['publication','catalog'],
+                 'walk':['runtime','walk'],'subjects':['runtime','selection','subjects'],
+                 'design':['publication'], 'compile':['publication','compile'],
                  'select':['selection'], 'event':['selection'], 'image':['canonical'],
                  'place':['vendor/base/007/radix','place']}
         files=['vendor/base/007/text']+modules.get(suite,['runtime'])

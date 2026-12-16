@@ -131,7 +131,7 @@ impl<T: Value> Interner<T> {
                 5 => return None,
                 _ => panic!("invalid interned value"),
             }
-            let cap = self.words.len().max(256).checked_mul(2).unwrap();
+            let cap = lists_k::abi_trace::grow(self.words.len(), self.words.len().max(256).checked_mul(2).unwrap());
             assert!(cap <= u32::MAX as usize, "interner exhausted");
             self.words.resize(cap, 0);
         };

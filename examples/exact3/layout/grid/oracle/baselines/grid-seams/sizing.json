@@ -1,0 +1,15 @@
+{
+  "workload": "fractional tracks through LayoutJob with one-credit polls",
+  "pairs": 11,
+  "jobs_per_sample": 2000,
+  "k_change_pct_p25_median_p75": [
+    9.52,
+    20.52,
+    36.37
+  ],
+  "control_change_pct_p25_median_p75": [
+    -16.82,
+    12.89,
+    32.26
+  ]
+}

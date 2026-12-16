@@ -371,3 +371,20 @@ and coverage cache reserve by counted deficit now. A bounded Wasm
 memory probe checks the result when growth fails. The original sweep
 was invalidated by that source change. Only the replacement sweep
 counts for the changed sources.
+
+### Web and joined owner names at 3214567e
+
+The private snapshot owner and public projection record both used
+CeProjection. Each file in isolation could name it. The joint manifest
+reported both declarations. The lead now emits CeSnapshotMount for
+the private session only and uses that owner for its native archive.
+A module-qualified private name in a multi-owner archive would avoid
+the scratch rename. The posted, projection, publisher and drawing
+session ABIs remain isolated with distinct symbol prefixes.
+
+The web entry exposes an ordered request and completion protocol.
+It still needs a live core-plan session to admit and open a plan,
+take work and deliver replies, the route provider to launch URLs,
+the evaluator to execute code, and the style and head providers to
+supply rows and apply a tree. The 2,295 consumer lines are recorded
+separately. No web source row receives coverage from this publication.

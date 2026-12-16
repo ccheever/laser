@@ -1,0 +1,87 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsExprView, cs_ast_open, cs_ast_span, cs_expr_read, cs_file_publish, cs_file_statements, cs_statement_children
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index, cl_syntax_find, cl_syntax_visit
+
+// The adapter may lend a prefix of standalone spans and numeric
+// expressions. A published File instead names each use in preorder.
+// Write the original coordinates in comparison order, omitting the
+// parser's expression extent from both equality and stable sorting.
+fn cl_wc_count_position(edit t:Slice[u8],at,x:u32) -> unit:
+  for i in 0..<4:
+    t[at+i]=as_u8(x>>((3-i)*8))
+
+fn cl_wc_count_project(edit t:Slice[u8],lease:CsAstLease,edit entries:Arena[CsAstEntry],cells:Slice[u64],uses:Arena[ClSyntaxUse],sites:Slice[u32]) -> bool:
+  facets no_gc, fuel
+  var visits:Arena[ClOccurrence]=arena_new(0)
+  var p:u32=0
+  var next:u32=0
+  while p<t.len:
+    let tag=t[p+20]
+    if tag==53 or tag==54 or tag==56:
+      if next>=sites.len: return false
+      var node=sites[next]
+      next+=1
+      if lease.root!=CL_WC_BAD:
+        if cl_syntax_find(lease:,uses:,id:node)==CL_WC_BAD: return false
+        let item=uses.at(node)
+        if item.attr or item.end<=node or item.end>uses.len: return false
+        if tag==53:
+          let template=cs_expr_read(lease:,edit entries:,cells:,node:item.node)
+          if template.tag!=2: return false
+        if tag==54:
+          if item.parent>=node or uses.at(item.parent).end<=node: return false
+          let outer=cs_expr_read(lease:,edit entries:,cells:,node:uses.at(item.parent).node)
+          if outer.tag!=2: return false
+        let visit=cl_syntax_visit(lease:,uses:,edit visits:,id:node,parent:CL_WC_BAD,scope:0)
+        if visit==CL_WC_BAD: return false
+        node=visits.at(visit).node
+      if node>=entries.len: return false
+      if tag==56:
+        let expr=cs_expr_read(lease:,edit entries:,cells:,node:)
+        if expr.tag!=0: return false
+        for j in 0..<8: t[p+21+j]=as_u8(expr.bits>>(8*j))
+      else:
+        let kind=entries.at(node).kind
+        if kind!=2 and kind!=58: return false
+        let span=cs_ast_span(lease:,edit entries:,cells:,node:)
+        cl_wc_count_position(edit t:,at:p+21,x:span.source_id)
+        cl_wc_count_position(edit t:,at:p+25,x:span.line)
+        cl_wc_count_position(edit t:,at:p+29,x:span.col)
+        cl_wc_count_position(edit t:,at:p+33,x:span.end_col)
+    p=cl_wc_first(t:,p:)
+  return next==sites.len
+
+// The live Rust Checked loan has spans and binary64s but no CsFile ID.
+pub fn cl_warnings_count_sites(edit t:Slice[u8],rows:Slice[u32],cells:Slice[u64],sites,ranges:Slice[u32],kinds:Slice[u8],edges:Slice[u32],text:Slice[u8],root:u32,edit statements,edit offsets,edit children:Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not cl_wc_validate(t:,counts:true): return false
+  var entries:Arena[CsAstEntry]=arena_new(0)
+  var links:Arena[CsAstEdge]=arena_new(0)
+  var uses:Arena[ClSyntaxUse]=arena_new(0)
+  var lease=cs_ast_open(generation:1,edit entries:,edit links:,rows:,cells:,ranges:,kinds:,edges:,text:)
+  if lease.generation!=1: return false
+  if root!=CL_WC_BAD:
+    let n=cl_wc_count_document(edit lease:,root:,edit entries:,edit links:,cells:,edit uses:,edit statements:,edit offsets:,edit children:)
+    if n!=statements.len: return false
+  return cl_wc_count_project(edit t:,lease:,edit entries:,cells:,uses:,sites:)
+
+// Full syntax owners provide a published file. The use table retains
+// the nearest attribute/expression parent and exclusive subtree end.
+// Statement offsets index immediate children in the separate edge loan.
+fn cl_wc_count_document(edit lease:CsAstLease,root:u32,edit entries:Arena[CsAstEntry],edit links:Arena[CsAstEdge],cells:Slice[u64],edit uses:Arena[ClSyntaxUse],edit statements,edit offsets,edit children:Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if lease.generation==0 or lease.generation==CL_WC_BAD or root==CL_WC_BAD: return CL_WC_BAD
+  if lease.root==CL_WC_BAD:
+    if not cs_file_publish(edit lease:,edit entries:,edit links:,cells:,root:,diagnostics:statements.take(0)): return CL_WC_BAD
+  if lease.root!=root: return CL_WC_BAD
+  if not cl_syntax_index(lease:,edit entries:,edit links:,cells:,edit uses:,generation:lease.generation,root:lease.root): return CL_WC_BAD
+  let n=cs_file_statements(lease:,edit entries:,edit links:,edit ids:statements)
+  if n>=offsets.len or n>statements.len: return CL_WC_FULL
+  var end:u32=0
+  for i in 0..<n:
+    offsets[i]=end
+    let node=statements[i]
+    let size=cs_statement_children(lease:,edit entries:,edit links:,node:,edit dst:children.tail_mut(end))
+    if size>children.len-end: return CL_WC_FULL
+    end+=size
+  offsets[n]=end
+  return n

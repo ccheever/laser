@@ -4,6 +4,7 @@ from "state_rows.lsrk" import CtEntry, CtWindow, CtRun, CtGlyph, CtName
 // When it grows, leave the old span behind and double reserved space,
 // bounding abandoned storage by the sum of high-water capacities.
 owner CtSession:
+	resolutions: Arena[u64]=arena_new(0)
 	names: Arena[CtName]=arena_new(0)
 	letters: Arena[u8]=arena_new(0)
 	windows: Arena[CtWindow]=arena_new(0)
@@ -15,6 +16,7 @@ owner CtSession:
 
 	fn ct_reset_bank() -> bool:
 		facets no_gc
+		resolutions.clear()
 		names.clear()
 		letters.clear()
 		windows.clear()
@@ -24,6 +26,38 @@ owner CtSession:
 		keys.clear()
 		data.clear()
 		return true
+
+	// Plans include stack and style. The low word holds the full face
+	// index, so absence needs a separate flag even for index 0xffffffff.
+	fn ct_resolved(plan: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if dst.len==0: return false
+		for i in 0..<resolutions.len:
+			let row=resolutions.at(i)
+			if as_u32(row>>32)==plan:
+				dst[0]=as_u32(row)
+				return true
+		return false
+
+	fn ct_remember(plan,face: u32) -> bool:
+		facets no_gc, fuel
+		let row=(as_u64(plan)<<32)|as_u64(face)
+		for i in 0..<resolutions.len:
+			if as_u32(resolutions.at(i)>>32)==plan:
+				resolutions[i]=row
+				return true
+		return resolutions.push(row)
+
+	fn ct_invalidate(stack: u32) -> u32:
+		facets no_gc, fuel
+		var n: u32=0
+		for i in 0..<resolutions.len:
+			let row=resolutions.at(i)
+			if ct_keep_stack(row:,stack:):
+				resolutions[n]=row
+				n=n+1
+		while resolutions.len>n: resolutions.pop()
+		return n
 
 	fn ct_put(a,b,c: u64, scalar: bool, words: Slice[u32]) -> bool:
 		facets no_gc, fuel
@@ -288,3 +322,6 @@ fn ct_compact_windows(edit windows: Arena[CtWindow], edit runs: Arena[CtRun], ed
 		windows[i]=x
 	windows.pop()
 	return true
+
+fn ct_keep_stack(row: u64, stack: u32) -> bool:
+	return stack<=65535 and (as_u32(row>>32)&65535)!=stack

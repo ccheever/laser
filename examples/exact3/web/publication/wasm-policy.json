@@ -1,8 +1,12 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "calls": 693,
+  "calls": 700,
   "counts": {
+    "collect": 2,
+    "seal": 2,
+    "missing": 2,
+    "provenance": 1,
     "regions": 312,
     "cover": 256,
     "fallback": 16,

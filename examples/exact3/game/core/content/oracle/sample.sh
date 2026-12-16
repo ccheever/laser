@@ -7,8 +7,9 @@ echo "$work"
 mkdir "$work/group"
 cp -r join *.lsrk oracle "$work/group"
 # No unrelated schemas, test replacements or fixture helpers.
-(cd ..; cat types.lsrk vendor/game/data/current/{primitives,sip,text,digest}.lsrk
- PYTHONPATH=oracle python3 -c 'from shared import joined; print(joined(),end="")'
+(cd ..; cat types.lsrk vendor/game/data/current/{primitives,sip,text,digest}.lsrk $(cat base/data.join)
+ PYTHONPATH=oracle python3 -c 'from pathlib import Path; from base.wire_provider import source; print(source(Path.cwd(),False),end="")'
+    PYTHONPATH=oracle python3 -c 'from shared import joined; print(joined(),end="")'
  sed -n '/^fn gc_schema_compare(/,/^$/p' schema/registry.lsrk
  sed -n '/^const GC_WORLD_HEAD:/p; /^pub fn gc_world_new(/,/^$/p' world/world.lsrk
  cat world/access.lsrk world/resources.lsrk

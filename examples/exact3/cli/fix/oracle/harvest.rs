@@ -24,6 +24,14 @@ fn part(d: &mut Vec<u8>, raw: &[u8]) {
     put(d, raw.len());
     d.extend(raw)
 }
+// Independent stock serialization for the committed projection input.
+fn append_names(d: &mut Vec<u8>, item: &Item) -> (u32,u32) {
+    let first=d.len().try_into().unwrap();
+    part(d,item.file.identity.as_os_str().as_encoded_bytes());
+    let second=d.len().try_into().unwrap();
+    part(d,item.file.written.as_bytes());
+    (first,second)
+}
 fn render(items: &[Item], records: &[&Diagnostic], dry: bool) -> (Vec<u8>, Vec<u8>) {
     let producer = dry.then(|| vec!["exact".to_string(), "check".into(), "file".into()]);
     let mut data = loan::Data::items(items, records);

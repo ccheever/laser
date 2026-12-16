@@ -1,0 +1,11 @@
+// Simulator::fresh_named must create the device before it can return
+// this loan. A pin or a recorded framework alone cannot supply it.
+from "types.lsrk" import AtSimulator
+
+pub fn at_packages_owned_device(s: AtSimulator) -> u32:
+	if s.owns_device==0: return 0xffffffff
+	return s.id
+
+pub fn test_at_no_simulator() -> bool:
+	let s=AtSimulator(id: 0, owns_device: 0, pids: 0, bundles: 0, name: 0, pin: 0)
+	return at_packages_owned_device(s)==0xffffffff

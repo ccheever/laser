@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+boot.lsrk	17	1	last==0	true	refused
+boot.lsrk	20	1	task==3	false	refused
+boot.lsrk	21	1	==	!=	refused
+boot.lsrk	21	1	task==4	false	refused
+boot.lsrk	21	1	task==4	true	refused
+boot.lsrk	25	1	last==1	true	refused
+boot.lsrk	25	1	==	!=	refused
+boot.lsrk	26	1	==	!=	refused
+boot.lsrk	26	1	last==2	true	refused
+boot.lsrk	29	1	==	!=	refused
+boot.lsrk	32	1	last==4	true	refused
+boot.lsrk	33	1	not	(removed)	refused
+boot.lsrk	35	1	last==5	false	refused
+boot.lsrk	36	1	not	(removed)	refused
+boot.lsrk	42	1	last==9	false	refused
+boot.lsrk	42	1	==	!=	refused
+boot.lsrk	42	1	last==9	true	refused
+boot.lsrk	45	1	last==8 or last==10	true	refused
+boot.lsrk	46	1	not ready	true	refused
+boot.lsrk	48	1	==	!=	refused
+boot.lsrk	48	1	last==11	false	refused
+boot.lsrk	51	1	==	!=	refused
+boot.lsrk	51	1	last==21	false	refused
+boot.lsrk	52	1	last==22	true	refused
+boot.lsrk	52	1	==	!=	refused
+boot.lsrk	53	1	==	!=	refused
+boot.lsrk	54	1	last==24	false	refused
+boot.lsrk	54	1	==	!=	refused
+boot.lsrk	55	1	==	!=	refused
+boot.lsrk	56	1	or	and	refused
+boot.lsrk	56	1	last==26 or last==27	true	refused
+boot.lsrk	61	1	req.op==1	false	refused
+boot.lsrk	61	1	req.op==1	true	refused
+boot.lsrk	62	1	req.op==2	false	refused
+boot.lsrk	63	1	last==26	false	refused
+boot.lsrk	67	1	==	!=	refused
+boot.lsrk	69	1	last==31 or last==32 or last==34	false	refused
+boot.lsrk	69	1	or	and	refused
+boot.lsrk	69	1	==	!=	refused
+boot.lsrk	70	1	task!=5	true	refused

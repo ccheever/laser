@@ -1,0 +1,74 @@
+file	line	class	was	became	result	seconds	source
+shared/flags.lsrk	9	1	>	>=	SURVIVED	1	requires dir.len>0
+shared/flags.lsrk	9	3	0	1	refused	1	requires dir.len>0
+shared/flags.lsrk	14	1	>	>=	SURVIVED	1	requires dir.len>0
+shared/flags.lsrk	14	3	0	1	refused	1	requires dir.len>0
+shared/flags.lsrk	15	1	<	<=	SURVIVED	1	requires s.rows.count<dir.len
+shared/flags.lsrk	17	1	or	and	refused	1	if not r.found or r.first>=data.len: return 0
+shared/flags.lsrk	17	1	not r.found or r.first>=data.len	false	refused	1	if not r.found or r.first>=data.len: return 0
+shared/flags.lsrk	17	1	not r.found or r.first>=data.len	true	refused	1	if not r.found or r.first>=data.len: return 0
+shared/flags.lsrk	17	1	not	(removed)	refused	1	if not r.found or r.first>=data.len: return 0
+shared/flags.lsrk	17	1	>=	>	refused	1	if not r.found or r.first>=data.len: return 0
+shared/flags.lsrk	17	3	0	1	refused	1	if not r.found or r.first>=data.len: return 0
+shared/flags.lsrk	22	1	>	>=	SURVIVED	1	requires dir.len>0
+shared/flags.lsrk	22	3	0	1	refused	2	requires dir.len>0
+shared/flags.lsrk	23	1	!=	==	refused	1	if ids.len!=marks.len: return 0xffffffffffffffff
+shared/flags.lsrk	23	1	ids.len!=marks.len	false	refused	1	if ids.len!=marks.len: return 0xffffffffffffffff
+shared/flags.lsrk	23	1	ids.len!=marks.len	true	refused	1	if ids.len!=marks.len: return 0xffffffffffffffff
+shared/flags.lsrk	23	3	0xffffffffffffffff	0x10000000000000000	refused	0	if ids.len!=marks.len: return 0xffffffffffffffff
+shared/flags.lsrk	23	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if ids.len!=marks.len: return 0xffffffffffffffff
+shared/flags.lsrk	24	3	0	1	refused	1	var count: u32=0
+shared/flags.lsrk	25	1	<	<=	refused	0	for i in 0..<ids.len:
+shared/flags.lsrk	26	1	>	>=	refused	1	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	26	1	i>0 and ids[i-1]>=ids[i]	false	refused	1	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	26	1	and	or	refused	1	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	26	1	i>0 and ids[i-1]>=ids[i]	true	refused	1	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	26	1	>=	>	refused	2	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	26	2	-	+	refused	1	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	26	3	1	2	refused	1	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	26	3	0xffffffffffffffff	0x10000000000000000	refused	0	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	26	3	1	0	refused	2	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	26	3	0	1	refused	1	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	26	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+shared/flags.lsrk	27	1	(marks[i]&8)!=0	false	refused	1	if (marks[i]&8)!=0: count+=1
+shared/flags.lsrk	27	1	(marks[i]&8)!=0	true	refused	1	if (marks[i]&8)!=0: count+=1
+shared/flags.lsrk	27	1	!=	==	refused	1	if (marks[i]&8)!=0: count+=1
+shared/flags.lsrk	27	2	&	|	refused	1	if (marks[i]&8)!=0: count+=1
+shared/flags.lsrk	27	3	1	2	refused	1	if (marks[i]&8)!=0: count+=1
+shared/flags.lsrk	27	3	1	0	refused	1	if (marks[i]&8)!=0: count+=1
+shared/flags.lsrk	27	3	8	9	refused	1	if (marks[i]&8)!=0: count+=1
+shared/flags.lsrk	27	3	8	7	refused	2	if (marks[i]&8)!=0: count+=1
+shared/flags.lsrk	27	3	0	1	refused	1	if (marks[i]&8)!=0: count+=1
+shared/flags.lsrk	28	3	0	1	refused	1	let need=ah_rows_need(count:,remaining:0,n:count)
+shared/flags.lsrk	29	1	not	(removed)	refused	1	if not ah_rows_fits(lengths:need,directory:dir.len,words:data.len): return need
+shared/flags.lsrk	29	1	not ah_rows_fits(lengths:need,directory:dir.len,words:data.len)	true	refused	0	if not ah_rows_fits(lengths:need,directory:dir.len,words:data.len): return need
+shared/flags.lsrk	29	1	not ah_rows_fits(lengths:need,directory:dir.len,words:data.len)	false	refused	0	if not ah_rows_fits(lengths:need,directory:dir.len,words:data.len): return need
+shared/flags.lsrk	30	3	0	1	refused	1	var at: u32=0
+shared/flags.lsrk	31	1	<	<=	refused	0	for i in 0..<ids.len:
+shared/flags.lsrk	32	1	(marks[i]&8)==0	true	refused	1	if (marks[i]&8)==0: continue
+shared/flags.lsrk	32	1	(marks[i]&8)==0	false	refused	1	if (marks[i]&8)==0: continue
+shared/flags.lsrk	32	1	==	!=	refused	1	if (marks[i]&8)==0: continue
+shared/flags.lsrk	32	2	&	|	refused	1	if (marks[i]&8)==0: continue
+shared/flags.lsrk	32	3	8	9	refused	1	if (marks[i]&8)==0: continue
+shared/flags.lsrk	32	3	8	7	refused	1	if (marks[i]&8)==0: continue
+shared/flags.lsrk	32	3	0	1	refused	2	if (marks[i]&8)==0: continue
+shared/flags.lsrk	33	2	+	-	refused	1	dir[1+2*at]=ids[i]
+shared/flags.lsrk	33	3	1	0	refused	1	dir[1+2*at]=ids[i]
+shared/flags.lsrk	33	3	1	2	refused	1	dir[1+2*at]=ids[i]
+shared/flags.lsrk	33	3	2	1	refused	1	dir[1+2*at]=ids[i]
+shared/flags.lsrk	33	3	2	3	refused	1	dir[1+2*at]=ids[i]
+shared/flags.lsrk	34	2	>>	<<	refused	2	data[at]=4|((marks[i]>>4)&3)
+shared/flags.lsrk	34	2	&	|	refused	1	data[at]=4|((marks[i]>>4)&3)
+shared/flags.lsrk	34	2	|	&	refused	1	data[at]=4|((marks[i]>>4)&3)
+shared/flags.lsrk	34	3	3	4	refused	1	data[at]=4|((marks[i]>>4)&3)
+shared/flags.lsrk	34	3	4	5	refused	1	data[at]=4|((marks[i]>>4)&3)
+shared/flags.lsrk	34	3	4	3	refused	1	data[at]=4|((marks[i]>>4)&3)
+shared/flags.lsrk	34	3	3	2	refused	3	data[at]=4|((marks[i]>>4)&3)
+shared/flags.lsrk	34	3	4	5	refused	1	data[at]=4|((marks[i]>>4)&3)
+shared/flags.lsrk	34	3	4	3	refused	1	data[at]=4|((marks[i]>>4)&3)
+shared/flags.lsrk	35	3	1	2	refused	1	at+=1
+shared/flags.lsrk	35	3	1	0	refused	2	at+=1
+shared/flags.lsrk	36	3	2	1	refused	1	dir[2*at]=at
+shared/flags.lsrk	36	3	2	3	refused	1	dir[2*at]=at
+shared/flags.lsrk	37	3	0	1	refused	1	dir[0]=count
+shared/flags.lsrk	39	3	0	1	refused	1	return 0

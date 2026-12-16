@@ -15,103 +15,224 @@ pub enum FileProtectionClass {
     None,
 }
 
-// The serializer requires static variant names. The K policy codec owns
-// both directions of the name table.
-const CLASSES: [FileProtectionClass; 4] = [
-    FileProtectionClass::Complete,
-    FileProtectionClass::CompleteUnlessOpen,
-    FileProtectionClass::CompleteUntilFirstUserAuthentication,
-    FileProtectionClass::None,
+// The static strings are Serde's type and field tokens. All choices of
+// ordinal, error and field order are made by K, including sequence input.
+use serde::de::{Error as _, Unexpected, VariantAccess, Visitor};
+use serde::ser::{SerializeStruct, SerializeStructVariant};
+use std::fmt;
+const PROTECTION: &[&str] = &[
+    "complete",
+    "complete-unless-open",
+    "complete-until-first-user-authentication",
+    "none",
 ];
-fn protection_names() -> &'static [&'static str; 4] {
-    static LABELS: OnceLock<[&str; 4]> = OnceLock::new();
-    static NAMES: OnceLock<[String; 4]> = OnceLock::new();
-    LABELS.get_or_init(|| {
-        NAMES
-            .get_or_init(|| {
-                std::array::from_fn(|i| {
-                    let mut buf = [0; 48];
-                    let n = k::doc_protection_name(i as u32, &mut buf).unwrap();
-                    string(&buf[..n as usize])
-                })
-            })
-            .each_ref()
-            .map(String::as_str)
-    })
+const IDENTITIES: &[&str] = &["Posix", "WindowsNtfs", "AndroidSaf", "LinuxXdgPortal"];
+
+fn expectation(kind: u32, seq: bool) -> String {
+    let mut bytes = [0; 96];
+    let n = k::doc_serde_expect(kind, seq, &mut bytes).unwrap();
+    string(&bytes[..n as usize])
 }
-impl Serialize for FileProtectionClass {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_unit_variant(
-            "FileProtectionClass",
-            *self as u32,
-            protection_names()[*self as usize],
-        )
-    }
-}
-struct ClassId(FileProtectionClass);
-impl<'de> Deserialize<'de> for ClassId {
+struct Key<const KIND: u32>(u64);
+impl<'de, const KIND: u32> Deserialize<'de> for Key<KIND> {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct Id;
-        impl serde::de::Visitor<'_> for Id {
-            type Value = ClassId;
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("variant identifier")
+        struct Id<const N: u32>;
+        impl<const N: u32> Visitor<'_> for Id<N> {
+            type Value = Key<N>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str(if matches!(N, 7 | 13) {
+                    "variant identifier"
+                } else {
+                    "field identifier"
+                })
             }
-            fn visit_u64<E: serde::de::Error>(self, i: u64) -> Result<ClassId, E> {
-                CLASSES
-                    .get(i as usize)
-                    .filter(|_| i < 4)
-                    .copied()
-                    .map(ClassId)
-                    .ok_or_else(|| {
-                        E::invalid_value(
-                            serde::de::Unexpected::Unsigned(i),
+            fn visit_u64<E: serde::de::Error>(self, i: u64) -> Result<Key<N>, E> {
+                if matches!(N, 7 | 13) {
+                    return match k::doc_variant(N, i).unwrap() {
+                        u32::MAX => Err(E::invalid_value(
+                            Unexpected::Unsigned(i),
                             &"variant index 0 <= i < 4",
-                        )
-                    })
+                        )),
+                        tag => Ok(Key(tag as u64)),
+                    };
+                }
+                Ok(Key(i))
             }
-            fn visit_bytes<E: serde::de::Error>(self, s: &[u8]) -> Result<ClassId, E> {
-                self.visit_str(&String::from_utf8_lossy(s))
+            fn visit_bytes<E: serde::de::Error>(self, s: &[u8]) -> Result<Key<N>, E> {
+                let id = if N == 13 {
+                    k::doc_protection_tag(s).unwrap()
+                } else {
+                    k::doc_key(N, s).unwrap()
+                };
+                match (N, id) {
+                    (7, u32::MAX) => {
+                        Err(E::unknown_variant(&String::from_utf8_lossy(s), IDENTITIES))
+                    }
+                    (13, u32::MAX) => {
+                        Err(E::unknown_variant(&String::from_utf8_lossy(s), PROTECTION))
+                    }
+                    _ => Ok(Key(id as u64)),
+                }
             }
-            fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<ClassId, E> {
-                CLASSES
-                    .get(k::doc_protection_tag(s.as_bytes()).unwrap() as usize)
-                    .copied()
-                    .map(ClassId)
-                    .ok_or_else(|| E::unknown_variant(s, protection_names()))
+            fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<Key<N>, E> {
+                self.visit_bytes(s.as_bytes())
             }
         }
-        d.deserialize_identifier(Id)
+        d.deserialize_identifier(Id::<KIND>)
+    }
+}
+
+impl Serialize for FileProtectionClass {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let i = k::doc_variant(13, *self as u64).unwrap();
+        s.serialize_unit_variant("FileProtectionClass", i, PROTECTION[i as usize])
     }
 }
 impl<'de> Deserialize<'de> for FileProtectionClass {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         struct Class;
-        impl<'de> serde::de::Visitor<'de> for Class {
+        impl<'de> Visitor<'de> for Class {
             type Value = FileProtectionClass;
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("enum FileProtectionClass")
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str(&expectation(13, false))
             }
             fn visit_enum<A: serde::de::EnumAccess<'de>>(
                 self,
                 a: A,
             ) -> Result<Self::Value, A::Error> {
-                let (ClassId(id), v) = a.variant::<ClassId>()?;
-                serde::de::VariantAccess::unit_variant(v)?;
-                Ok(id)
+                let (Key(id), v) = a.variant::<Key<13>>()?;
+                v.unit_variant()?;
+                use FileProtectionClass::*;
+                Ok([
+                    Complete,
+                    CompleteUnlessOpen,
+                    CompleteUntilFirstUserAuthentication,
+                    None,
+                ][id as usize])
             }
         }
-        d.deserialize_enum("FileProtectionClass", protection_names(), Class)
+        d.deserialize_enum("FileProtectionClass", PROTECTION, Class)
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+struct Fields<const KIND: u32>;
+macro_rules! record {
+    ($kind:literal, $ty:ident, $($ctor:ident)::+, $($i:literal => $field:ident),+) => {
+        impl Fields<$kind> {
+            const NAMES: &'static [&'static str]=&[$(stringify!($field)),+];
+        }
+        impl<'de> Visitor<'de> for Fields<$kind> {
+            type Value=$ty;
+            fn expecting(&self,f:&mut fmt::Formatter)->fmt::Result {f.write_str(&expectation($kind,false))}
+            fn visit_map<A:serde::de::MapAccess<'de>>(self,mut a:A)->Result<$ty,A::Error> {
+                let mut seen=[0];
+                $(let mut $field=None;)+
+                while let Some(Key(index))=a.next_key::<Key<$kind>>()? {
+                    match k::doc_fields($kind,0,index,&mut seen).unwrap(){
+                        $($i => $field=Some(a.next_value()?),)+
+                        4=>{a.next_value::<serde::de::IgnoredAny>()?;},
+                        c @ 5..=8=>return Err(A::Error::duplicate_field(Self::NAMES[(c-5) as usize])),
+                        _=> unreachable!(),
+                    }
+                }
+                match k::doc_fields($kind,1,0,&mut seen).unwrap() {
+                    13 => Ok($($ctor)::+ {$($field:$field.unwrap()),+}),
+                    c => Err(A::Error::missing_field(Self::NAMES[(c-9) as usize])),
+                }
+            }
+            fn visit_seq<A:serde::de::SeqAccess<'de>>(self,mut a:A)->Result<$ty,A::Error>{
+                let mut seen=[0];
+                $(let mut $field=None;)+
+                loop {
+                    match k::doc_fields($kind,2,0,&mut seen).unwrap() {
+                        $($i => $field=Some(a.next_element()?.ok_or_else(||
+                            A::Error::invalid_length($i,&expectation($kind,true).as_str()))?),)+
+                        13=>return Ok($($ctor)::+ {$($field:$field.unwrap()),+}),
+                        _=>unreachable!(),
+                    }
+                }
+            }
+        }
+    };
+}
+macro_rules! send {
+    ($dst:ident,$kind:literal,$($i:literal => $value:expr),+) => {{
+        let mut seen=[0];
+        loop {
+            match k::doc_fields($kind,2,0,&mut seen).unwrap() {
+                $($i => $dst.serialize_field(Fields::<$kind>::NAMES[$i],$value)?,)+
+                13 => break $dst.end(),
+                _=>unreachable!(),
+            }
+        }
+    }}
+}
+macro_rules! plain {
+    ($kind:literal,$ty:ident,$($i:literal => $field:ident),+) => {
+        record!($kind,$ty,$ty,$($i => $field),+);
+        impl Serialize for $ty {
+            fn serialize<S:serde::Serializer>(&self,s:S)->Result<S::Ok,S::Error>{
+                let mut dst=s.serialize_struct(stringify!($ty),k::doc_arity($kind).unwrap() as usize)?;
+                send!(dst,$kind,$($i => &self.$field),+)
+            }
+        }
+        impl<'de> Deserialize<'de> for $ty {
+            fn deserialize<D:serde::Deserializer<'de>>(d:D)->Result<Self,D::Error>{
+                d.deserialize_struct(stringify!($ty),Fields::<$kind>::NAMES,Fields::<$kind>)
+            }
+        }
+    };
+}
+plain!(6,KeptDocumentEntry,0=>doc_number,1=>display_name,2=>read_write,3=>identity);
+plain!(12,FileStoragePolicy,0=>ios_protection,1=>exclude_from_icloud_backup);
+
+macro_rules! variants {
+    ($($tag:literal,$kind:literal,$name:ident,{$($i:literal=>$field:ident),+});+) => {
+        $(record!($kind,KeptDocumentIdentity,KeptDocumentIdentity::$name,$($i=>$field),+);)+
+        impl Serialize for KeptDocumentIdentity {
+            fn serialize<S:serde::Serializer>(&self,s:S)->Result<S::Ok,S::Error>{
+                match self {
+                    $(Self::$name{$($field),+}=>{
+                        let tag=k::doc_variant(7,$tag).unwrap();
+                        let mut dst=s.serialize_struct_variant("KeptDocumentIdentity",tag,IDENTITIES[tag as usize],k::doc_arity($kind).unwrap() as usize)?;
+                        send!(dst,$kind,$($i=>$field),+)
+                    },)+
+                }
+            }
+        }
+        impl<'de> Deserialize<'de> for KeptDocumentIdentity {
+            fn deserialize<D:serde::Deserializer<'de>>(d:D)->Result<Self,D::Error>{
+                struct Identity;
+                impl<'de> Visitor<'de> for Identity {
+                    type Value=KeptDocumentIdentity;
+                    fn expecting(&self,f:&mut fmt::Formatter)->fmt::Result{f.write_str(&expectation(7,false))}
+                    fn visit_enum<A:serde::de::EnumAccess<'de>>(self,a:A)->Result<Self::Value,A::Error>{
+                        let (Key(tag),v)=a.variant::<Key<7>>()?;
+                        match tag {
+                            $($tag=>v.struct_variant(Fields::<$kind>::NAMES,Fields::<$kind>),)+
+                            _=>unreachable!(),
+                        }
+                    }
+                }
+                d.deserialize_enum("KeptDocumentIdentity",IDENTITIES,Identity)
+            }
+        }
+    }
+}
+variants! {
+    0,8,Posix,{0=>device,1=>inode};
+    1,9,WindowsNtfs,{0=>volume_serial,1=>file_index};
+    2,10,AndroidSaf,{0=>persistable_uri,1=>is_tree};
+    3,11,LinuxXdgPortal,{0=>portal_doc_id}
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileStoragePolicy {
     pub ios_protection: FileProtectionClass,
     pub exclude_from_icloud_backup: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum KeptDocumentIdentity {
     /// POSIX `(st_dev, st_ino)`.
     Posix { device: u64, inode: u64 },
@@ -126,7 +247,7 @@ pub enum KeptDocumentIdentity {
     LinuxXdgPortal { portal_doc_id: String },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KeptDocumentEntry {
     pub doc_number: u64,
     pub display_name: String,
@@ -375,7 +496,13 @@ impl CrossPlatformKeptStore {
                 _ => unreachable!(),
             }
         };
-        self.views = (0..self.len()).map(|_| OnceLock::new()).collect();
+        let change = k::doc_view_change(&self.index, self.views.len() as u32).unwrap();
+        let slot = change as u32 as usize;
+        match change >> 32 {
+            0 => self.views[slot] = OnceLock::new(),
+            1 => self.views.insert(slot, OnceLock::new()),
+            _ => unreachable!(),
+        }
         // Retry serialization only. The successful insertion is already live.
         let mut bytes = vec![0; self.blob.len().saturating_add(160).min(u32::MAX as usize)];
         loop {
@@ -411,8 +538,8 @@ impl StreamingMultipartReader {
         let kinds = parts
             .iter()
             .map(|p| match p {
-                MultipartPart::Text { .. } => 0,
-                MultipartPart::Stream { name, .. } => 1 + name.is_empty() as u8,
+                MultipartPart::Text { name, .. } => k::doc_part(false, name.as_bytes()).unwrap(),
+                MultipartPart::Stream { name, .. } => k::doc_part(true, name.as_bytes()).unwrap(),
             })
             .collect();
         Ok(Self {
@@ -447,17 +574,27 @@ impl StreamingMultipartReader {
 impl Read for StreamingMultipartReader {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let part = self.cursor[2] as usize;
-        if self.cursor[0] == 0 && self.cursor[1] == 0 && !buf.is_empty() {
-            self.frame = match self.parts.get(part).and_then(Option::as_ref) {
-                Some(MultipartPart::Text { name, value }) => self.header(0, name, value, ""),
-                Some(MultipartPart::Stream {
-                    name,
-                    filename,
-                    content_type,
-                    ..
-                }) => self.header(1, name, filename, content_type),
-                None => self.header(2, "", "", ""),
-            };
+        let kind = k::doc_frame(
+            &self.cursor,
+            &self.kinds,
+            buf.len().min(u32::MAX as usize) as u32,
+        )
+        .unwrap();
+        match kind {
+            0 | 1 => {
+                self.frame = match self.parts[part].as_ref().unwrap() {
+                    MultipartPart::Text { name, value } => self.header(kind, name, value, ""),
+                    MultipartPart::Stream {
+                        name,
+                        filename,
+                        content_type,
+                        ..
+                    } => self.header(kind, name, filename, content_type),
+                };
+            }
+            2 => self.frame = self.header(kind, "", "", ""),
+            3 => {}
+            _ => unreachable!(),
         }
         let mut result =
             k::doc_read(&mut self.cursor, &self.kinds, &self.frame, false, 0, buf).unwrap();

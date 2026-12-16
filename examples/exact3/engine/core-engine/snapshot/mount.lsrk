@@ -1,14 +1,30 @@
+from "../shared/evaluation.lsrk" import CeEvalState, CeEvalResource, CeEvalMutation, CeDevScope, CeEvaluation, ce_eval_new, ce_eval_hold, ce_eval_scope, ce_eval_inner, ce_eval_begin, ce_eval_complete, ce_eval_resource, ce_eval_mutation
+from "../shared/scope_cache.lsrk" import CeTailCell, CeDeriveChoice, ce_tail_put, ce_tail_read, ce_cache_init, ce_cache_steps, ce_derive_choose
 from "types.lsrk" import CeSpan, CeSsrCollection, CeSsrCollectionRow, CeDevStyleSnapshot
 from "../shared/frames.lsrk" import CeDevFrame, CeFrameBinding, ce_frame_push, ce_frame_get, ce_frame_put, ce_frame_lookup, ce_frame_export
 from "../shared/views.lsrk" import CeMountedView, CeViewToken, CeCollectionLink, CeActiveRegion, ce_view_new, ce_view_tuple, ce_view_get, ce_token_find, ce_token_put, ce_collection_begin, ce_collection_add, ce_collection_next, ce_region_insert, ce_region_lower, ce_snapshot_note
-from "../shared/projection_store.lsrk" import CeDevBuilder, CeSnapshotOwner, CeSnapshotPair, ce_builder_new, ce_snapshot_pair, ce_snapshot_view, ce_snapshot_node, ce_builder_publish
-from "snapshot.lsrk" import ce_snapshot_scope_read, ce_dev_style_snapshot_view_site_path
+from "../shared/projection_store.lsrk" import CeDevBuilder, CeSnapshotOwner, CeSnapshotPair, ce_builder_new, ce_snapshot_pair, ce_snapshot_view, ce_snapshot_node, ce_builder_publish, CeDevSlotLink, ce_builder_op, ce_slot_enter, ce_slot_find, ce_slot_caller
+from "snapshot.lsrk" import ce_snapshot_scope_resource, ce_snapshot_scope_mutation, ce_snapshot_scope_read, ce_dev_style_snapshot_view_site_path
 
 // One session slot per candidate. Each single-instance table or external
 // loan has handle 1 in its own namespace. Zero denotes absence.
-owner CeProjection:
+owner CeSnapshotMount:
+	states: Arena[CeEvalState]=arena_new(0)
+	values: Arena[u32]=arena_new(0)
+	resources: Arena[CeEvalResource]=arena_new(0)
+	mutations: Arena[CeEvalMutation]=arena_new(0)
+	tails: Arena[CeTailCell]=arena_new(0)
+	jobs: Arena[CeEvaluation]=arena_new(0)
+	level: u32=0
+	reads: Arena[u64]=arena_new(0)
+	cells: Arena[u32]=arena_new(0)
+	constants: Arena[u32]=arena_new(0)
+	roots: Arena[u32]=arena_new(0)
+
 	builders: Arena[CeDevBuilder]=arena_new(0)
 	snapshots: Arena[CeSnapshotOwner]=arena_new(0)
+	slots: Arena[CeDevSlotLink]=arena_new(0)
+	delivered: u32=0
 	ops: Arena[u32]=arena_new(0)
 	frames: Arena[CeDevFrame]=arena_new(0)
 	bindings: Arena[CeFrameBinding]=arena_new(0)
@@ -24,6 +40,42 @@ owner CeProjection:
 		if builders.len!=0: return false
 		let b=ce_builder_new(plan:1,index:1,eval:1,ops:1,views:1,frames:1,tokens:1,collections:1,regions:1,journal:1,keyframes:1)
 		return builders.push(b)
+
+	fn enter(prev, definition, arm, has_arm, leaf, caller, has_caller: u32) -> u32:
+		if builders.len==0 or snapshots.len!=0 or prev>slots.len or leaf>frames.len: return 0
+		if has_arm>1 or has_caller>1: return 0
+		let item=CeDevSlotLink(prev:,definition:,arm:,has_arm:,leaf:,caller:,has_caller:)
+		return ce_slot_enter(edit links:slots,item:)
+
+	fn slot(head, definition: u32, edit dst: Slice[u32]) -> i32:
+		facets fuel
+		if head>slots.len or dst.len<5: return -1
+		let id=ce_slot_find(edit links:slots,head:,definition:)
+		if id==0: return 0
+		let link=ce_slot_caller(edit links:slots,id:)
+		dst[0]=link.prev
+		dst[1]=link.arm
+		dst[2]=link.leaf
+		dst[3]=link.caller
+		dst[4]=link.has_caller
+		return 1
+
+	fn append_op(handle: u32) -> bool:
+		if builders.len==0 or handle==0 or snapshots.len!=0: return false
+		return ce_builder_op(builder:builders.at(0),edit ops:,handle:)
+
+	// The first loan builds the style tree. The second installs live
+	// overrides selected after walking that tree. Never replay a prefix.
+	fn pending() -> u32:
+		return ops.len-delivered
+
+	fn batch(edit dst: Slice[u32]) -> bool:
+		facets fuel
+		if snapshots.len!=0 or dst.len!=ops.len-delivered: return false
+		for i in 0..<dst.len:
+			dst[i]=ops.at(delivered+i)
+		delivered=ops.len
+		return true
 
 	fn push_frame(prev, tag, region, position, value, key_text, key_value, definition, caller: u32) -> u32:
 		if builders.len==0 or snapshots.len!=0: return 0
@@ -193,6 +245,7 @@ owner CeProjection:
 	fn publish(identity, applied: bool) -> bool:
 		facets fuel
 		if builders.len==0 or snapshots.len!=0: return false
+		if delivered!=ops.len or (delivered!=0 and not applied): return false
 		if identity:
 			if pairs.len!=0: return false
 			for i in 0..<views.len:
@@ -201,6 +254,9 @@ owner CeProjection:
 		let result=ce_builder_publish(edit builder:b,edit snapshots:,edit ops:,tree:1,roots:1,pairs:1,reads:1,applied:)
 		if result==0: return false
 		builders[0]=b
+		slots.clear()
+		ops.clear()
+		delivered=0
 		return true
 
 	fn dark() -> bool:
@@ -232,3 +288,153 @@ owner CeProjection:
 		dst[0]=p.node
 		dst[1]=v.node
 		return true
+
+	// The same owner type serves three lifetimes. A plan holds constant
+	// handles, a snapshot holds roots, and a scope holds local programs.
+	fn cache_init(count: u32) -> bool:
+		facets fuel
+		if cells.len!=0: return false
+		return ce_cache_init(edit cells:,count:)
+
+	fn cached(id: u32) -> u32:
+		if id>=cells.len: return 0
+		return cells.at(id)
+
+	fn remember(id, handle: u32) -> bool:
+		if id>=cells.len or handle==0: return false
+		ce_cache_steps(edit extra:cells,id:,program:handle)
+		return true
+
+	// A host loan cannot alias two retained sessions. Stage only the
+	// requested plan and snapshot handles before selecting the source.
+	fn choose(id, component, compiled, plan_value, root_value, completed: u32, same, owned, constant, find: bool, edit dst: Slice[u32]) -> u32:
+		facets fuel
+		if dst.len<2: return 8
+		if same and id<cells.len:
+			while constants.len<=id:
+				if not constants.push(0): return 8
+			while roots.len<=id:
+				if not roots.push(0): return 8
+			constants[id]=plan_value
+			roots[id]=root_value
+		let result: CeDeriveChoice=ce_derive_choose(edit constants:,edit roots:,edit extra:cells,same:,owned:,constant:,find:,id:,component:,compiled:,completed:)
+		dst[0]=result.cache
+		dst[1]=result.handle
+		return result.source
+
+	fn hold(count, routes: u32, now_ms: f64) -> bool:
+		facets fuel
+		if states.len!=0 or cells.len!=0: return false
+		if not ce_cache_init(edit cells:,count:): return false
+		let state=ce_eval_new(plan:1,index:1,slots:1,resources:1,tail:1,mutations:1,routes:,roots:1,now_ms:)
+		return ce_eval_hold(edit states:,state:)==1
+
+	fn time_ms() -> f64:
+		if states.len==0: return 0.0
+		return states.at(0).now_ms
+
+	fn write_slot(id, value: u32) -> bool:
+		if value==0 or id>values.len: return false
+		if id==values.len: return values.push(value)
+		values[id]=value
+		return true
+
+	fn root_slot(id: u32) -> u32:
+		if id>=values.len: return 0
+		return values.at(id)
+
+	fn add_resource(value, failure: u32, placeholder, pending, current: bool) -> bool:
+		return resources.push(CeEvalResource(value:,placeholder:,pending:,current:,failure:))
+
+	fn add_mutation(pending: bool, failure: u32) -> bool:
+		return mutations.push(CeEvalMutation(pending:,failure:))
+
+	fn put_tail(index, more, capped, pending, failed, failure: u32) -> bool:
+		facets fuel
+		let item=CeTailCell(index:,more:,capped:,pending:,failed:,failure:)
+		return ce_tail_put(edit rows:tails,item:)
+
+	// Handles 1..4 in the input pool denote unit, false, true and NONE.
+	// An absent named resource is different from loading unit in bytecode.
+	fn resource(id, part: u32) -> u64:
+		facets fuel
+		if part>=4 and part<=8: return ce_tail_read(edit rows:tails,index:id,part:,no:2,none:4)
+		let r=ce_eval_resource(edit resources:,id:)
+		if part==9: return as_u64(r.value)
+		if part==10:
+			if r.placeholder: return 3
+			return 2
+		if part==11:
+			if r.failure==0: return 4
+			return as_u64(r.failure)
+		if part>3: return 0
+		let reply=ce_snapshot_scope_resource(part:,present:r.value!=0,pending:r.pending,failed:r.failure!=0,current:r.current,tail:false)
+		if as_u32(reply)==4: return (reply&18446744069414584320)|as_u64(r.value)
+		return reply+1
+
+	fn mutation(id, query: u32) -> u32:
+		let m=ce_eval_mutation(edit mutations:,id:)
+		let tag=ce_snapshot_scope_mutation(query:,pending:m.pending,present:m.failure!=0,none:false)
+		if tag==3: return m.failure
+		if tag<=2: return tag+2
+		return 0
+
+	// Nested primary-key probes can call back into derive. Reuse stack
+	// slots only after the inner job has finished, including on errors.
+	fn evaluate(plan, leaf, offset, size, pk: u32, tracking: bool) -> u32:
+		if states.len==0 or plan==0: return 0
+		var stream: u32=0
+		if tracking:
+			if level!=0: return 0
+			reads.clear()
+			stream=1
+		let scope: CeDevScope=ce_eval_scope(edit states:,id:1,plan:,leaf:,extra:1,reads:stream)
+		let job=ce_eval_begin(edit states:,scope:,offset:,size:,pk:,scratch:2)
+		if level==jobs.len:
+			if not jobs.push(job): return 0
+		else:
+			jobs[level]=job
+		level+=1
+		return job.action
+
+	fn advance(value, error: u32) -> u32:
+		if level==0 or (value!=0 and error!=0): return 0
+		var job=jobs.at(level-1)
+		if job.action>6 or (job.action>=4 and value==0 and error==0): return 0
+		let next=ce_eval_complete(edit job:,value:,error:)
+		jobs[level-1]=job
+		return next
+
+	fn request(edit dst: Slice[u32]) -> bool:
+		if level==0 or dst.len<9: return false
+		let job=jobs.at(level-1)
+		dst[0]=job.program
+		dst[1]=job.key
+		dst[2]=job.list
+		dst[3]=job.answer
+		dst[4]=job.scope.extra
+		dst[5]=job.scope.leaf
+		dst[6]=job.offset
+		dst[7]=job.size
+		dst[8]=job.scope.plan
+		return true
+
+	fn finish() -> bool:
+		if level==0: return false
+		level-=1
+		return true
+
+	fn track(inner: bool, opcode, id: u32) -> bool:
+		if level==0: return false
+		let job=jobs.at(level-1)
+		var scope=job.scope
+		if inner: scope=ce_eval_inner(scope)
+		if scope.reads==0: return true
+		return reads.push((as_u64(opcode)<<32)|as_u64(id))
+
+	fn read_count() -> u32:
+		return reads.len
+
+	fn read_at(i: u32) -> u64:
+		if i>=reads.len: return 0
+		return reads.at(i)

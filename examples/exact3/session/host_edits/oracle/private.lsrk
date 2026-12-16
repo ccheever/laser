@@ -1,0 +1,30 @@
+pub fn test_ses_host_refusal_edges() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	if ses_host_refusal(kind:0,a:b"",b:b"",detail:b"",start:0,end:0,recovery:false,edit dst:dst.as_mut_slice())!=-1: return false
+	if ses_host_refusal(kind:5,a:b"\xff",b:b"",detail:b"",start:0,end:0,recovery:false,edit dst:dst.as_mut_slice())!=-1: return false
+	if ses_host_refusal(kind:5,a:b"",b:b"\xff",detail:b"",start:0,end:0,recovery:false,edit dst:dst.as_mut_slice())!=-1: return false
+	if ses_host_refusal(kind:5,a:b"",b:b"",detail:b"\xff",start:0,end:0,recovery:false,edit dst:dst.as_mut_slice())!=-1: return false
+	let n=ses_host_refusal(kind:3,a:b"x",b:b"f",detail:b"",start:0,end:18446744073709551615,recovery:false,edit dst:dst.as_mut_slice())
+	if n<=0 or not dst.as_slice().eq_at(0,b"The next edit is x at f:0..18446744073709551615. Retry with that edit id."): return false
+	for i in 0..<as_u32(n):
+		if ses_host_refusal(kind:3,a:b"x",b:b"f",detail:b"",start:0,end:18446744073709551615,recovery:false,edit dst:dst.as_mut_slice().take_mut(i))!=-1: return false
+	return true
+
+pub fn test_ses_host_splice_edges() -> bool:
+	var dst: FixedArray[u8,66]=fixed_new()
+	if ses_host_design(before:b"\xff",after:b"")!=18446744073709551615: return false
+	if ses_host_design(before:b"",after:b"\xff")!=18446744073709551615: return false
+	if ses_host_splice(before:b"a",after:b"b",start:0,end:1,edit dst:dst.as_mut_slice().take_mut(65))!=-1: return false
+	if ses_host_splice(before:b"a",after:b"b",start:0,end:1,edit dst:dst.as_mut_slice())!=66: return false
+	if dst[64]!=97 or dst[65]!=98: return false
+	if ses_host_splice(before:b"a",after:b"b",start:1,end:0,edit dst:dst.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"a",after:b"b",start:0,end:2,edit dst:dst.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"a",after:b"",start:0,end:0,edit dst:dst.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"a",after:b"",start:1,end:1,edit dst:dst.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"\xff",after:b"",start:0,end:1,edit dst:dst.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"",after:b"\xff",start:0,end:0,edit dst:dst.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"\xc3\xa9",after:b"aa",start:1,end:2,edit dst:dst.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"\xc3\xa9",after:b"aa",start:0,end:1,edit dst:dst.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"aa",after:b"\xc3\xa9",start:1,end:2,edit dst:dst.as_mut_slice())!=-2: return false
+	if ses_host_splice(before:b"aa",after:b"\xc3\xa9",start:0,end:1,edit dst:dst.as_mut_slice())!=-2: return false
+	return true

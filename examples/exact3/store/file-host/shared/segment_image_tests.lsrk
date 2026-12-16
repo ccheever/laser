@@ -1,0 +1,27 @@
+from "types.lsrk" import FhSeg, FhRange
+from "segment_image.lsrk" import image_resize
+@export_abi
+pub fn test_fh_image() -> bool:
+	facets fuel
+	var records: Arena[FhRange]=arena_new(0)
+	var bytes: FixedArray[u8, 6]=fixed_new()
+	var s=FhSeg(file: 0,frame: 0,epoch: 0,first: 0,image: 0,size: 6,logical: 6,repair: 4294967295,framed: 0)
+	bytes[2]=99
+	bytes[3]=88
+	bytes[5]=77
+	if image_resize(edit segment: s,edit records:,edit image: bytes.as_mut_slice(),end: 3)!=2: return false
+	s.repair=1
+	if image_resize(edit segment: s,edit records:,edit image: bytes.as_mut_slice(),end: 4294967296)!=3 or s.size!=6: return false
+	if not records.push(FhRange(start: 1,count: 2)) or not records.push(FhRange(start: 3,count: 1)): return false
+	if image_resize(edit segment: s,edit records:,edit image: bytes.as_mut_slice(),end: 3)!=1 or records.len!=1 or s.size!=3: return false
+	if image_resize(edit segment: s,edit records:,edit image: bytes.as_mut_slice(),end: 3)!=0: return false
+	if image_resize(edit segment: s,edit records:,edit image: bytes.as_mut_slice(),end: 6)!=0: return false
+	return s.logical==6 and s.size==6 and bytes[2]==99 and bytes[3]==0 and bytes[5]==0 and records.len==1
+
+@export_abi
+pub fn test_fh_image_shorter_without_records() -> bool:
+	facets fuel
+	var records: Arena[FhRange]=arena_new(0)
+	var bytes: FixedArray[u8, 6]=fixed_new()
+	var s=FhSeg(file: 0,frame: 0,epoch: 0,first: 0,image: 0,size: 6,logical: 6,repair: 1,framed: 0)
+	return image_resize(edit segment: s,edit records:,edit image: bytes.as_mut_slice(),end: 5)==1 and s.logical==5 and s.size==5

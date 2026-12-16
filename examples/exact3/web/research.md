@@ -331,7 +331,7 @@ and export every public function; the embed calls pass on the joined Wasm.
 A link is not a behaviour claim: each group's own ledger states what its
 K computes and what still comes from Rust.
 
-## Shared seams under Update 6 (compiler 335a4d45)
+## Shared seams under Update 6 (compilers 335a4d45 and 3214567e)
 
 [observed] Most partial rows stay partial because a type that crosses a
 group boundary is still held by Rust (SEAMS.tsv). The lead now publishes
@@ -376,9 +376,35 @@ compares bytes in loops, a group crosses the host boundary through one
 exported root that loads and stores a flat list, and the joined build
 stages file_map.lsrk as a side module (BLOCKERS.md, items 11 to 13).
 
-[observed] Evidence: shared/evidence.json, which covers Lean on native64 and
-wasm32, the tests on three native arms and Wasm, and the seeded faults.
-The kmutate sweeps are recorded in shared/mutation-results.tsv. There
+[observed] Evidence is in shared/evidence.json, rerun under compiler
+3214567e after the 7602c1a53b merge. It covers Lean on native64 and
+wasm32, the tests on the three native arms and on Wasm, and the seeded
+faults:
+- plan_view.lsrk: 94 approved sites and 64 residual checks on each
+  target, 9 tests on each arm and 9 on Wasm, and 15 seeded faults
+  refused;
+- file_map.lsrk: 102 approved and 45 residual on each target, 10 tests,
+  10 on Wasm, and 16 seeded faults refused.
+
+kmutate made 200 faults per file (seed 1, compiler 3214567e;
+shared/mutation-results.tsv):
+- plan_view.lsrk: 197 refused and 3 survived. All 3 survivors are
+  equivalent.
+- file_map.lsrk: 168 refused and 32 survived. Of the survivors, 17 sit in
+  guards no caller can reach (for example, web_files_store checks the
+  whole record before its writers do), 7 are equivalent, 5 need an arena
+  near 4 GiB, and 3 need an allocation refusal, which a test cannot
+  provoke.
+
+Each survivor has its reason in shared/mutation-survivors.tsv. The
+unreachable guards were kept, not removed, because they keep each
+function safe on its own if a later caller skips the outer check.
+
+[observed] The joined build at 7602c1a53b includes all 42 landed groups
+and shared/plan_view.lsrk, with no holds. It gives 43,325 approved sites
+and 18,877 residual on each target, 1,787 exports, and 189 embed calls
+on a 5,049,563-byte module (LEAD-NOTES.md). file_map.lsrk joins only
+once a group imports it. There
 are no timing measurements for the shared files yet. Under CLAUDE.md
 the facts rows keep Rust in place until parity is measured. The
 adopted plan view adds one full table conversion per adapter call, and

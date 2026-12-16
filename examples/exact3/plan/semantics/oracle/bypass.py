@@ -26,7 +26,19 @@ def check(tree, work, run):
     }}'''
         edited,count=re.subn(pattern,inject,edited)
         assert count==1,name
-    assert {'plan_semantics_component_call','plan_is_portable_asset_path'}<=names
+    # A Rust substitution can make a binding disappear from the scan.
+    # Require every operation independently of the overlay text.
+    required=set("""
+        plan_account_field plan_fetch_parts plan_hatch_platform_bit
+        plan_host_owned_source plan_is_account_source plan_is_css_family_name
+        plan_is_portable_asset_path plan_owner_region plan_route_hold_slot
+        plan_runner_owned_source plan_semantics_at plan_semantics_call
+        plan_semantics_component_call plan_semantics_data plan_semantics_design
+        plan_semantics_display plan_semantics_edit plan_semantics_icon
+        plan_semantics_icon_debug plan_semantics_lookup plan_semantics_redecode
+        plan_semantics_source
+    """.split())
+    assert required<=names,('missing K calls',sorted(required-names))
     binding.write_text(edited)
     try:
         examples=['probes','ids','replay_sources','replay_edits','replay_validate','replay_paths']

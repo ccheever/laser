@@ -16,6 +16,7 @@ def prepare_benchmark(rust):
     (src/'seed_patches.rs').write_text(Path('oracle/adapter/seed_patches.rs').read_text().replace('mod native {','pub(crate) mod native {'))
     shutil.copyfile('oracle/adapter/names.rs',src/'names.rs')
     shutil.copyfile('oracle/adapter/wire.rs',src/'wire.rs')
+    shutil.copyfile('oracle/adapter/wide.rs',src/'wide.rs')
     return project
 
 def benchmark(rust):

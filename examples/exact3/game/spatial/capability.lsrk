@@ -1,0 +1,23 @@
+// Public capability operations report requests for the engine to perform.
+// 0 keep, 1 refresh, 2 snapshot, 3 install a snapshot, 4 invalidate,
+// 5 append a u64 count. A normal checkpoint and save carry no state.
+@export_abi
+pub fn game_space_capability(op: u32, once, ticked: bool, tick, prior: u64, keep, held, reset, save: bool) -> u32:
+	facets no_gc
+	if op==0:
+		if once and ticked and tick==prior: return 0
+		return 1
+	if op==1 and keep: return 2
+	if op==2:
+		if held: return 3
+		if reset: return 4
+	if op==3 and save: return 5
+	if op==4: return 4
+	return 0
+
+@export_abi
+pub fn game_space_inject(seeds: u64, bit: u32) -> u64:
+	facets no_gc
+	if bit>=64: return seeds
+	let one: u64=1
+	return seeds|(one<<bit)

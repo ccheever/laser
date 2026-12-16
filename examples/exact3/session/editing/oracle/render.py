@@ -17,13 +17,110 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="domain":
+            _,label,variant,slots,writes,states,strings,derives,text,pool,domain,answers=row
+            def words(items):
+                return b"".join(int(x).to_bytes(4,"little") for x in items)
+            rows=bytearray()
+            for slot,items in domain.items():
+                rows.extend(words((slot,0xffffffff)))
+                for item in items:
+                    raw=item.encode()
+                    rows.extend(words((slot,len(raw)))+raw)
+            tests=bytearray()
+            for op,arg,name,id,wanted in answers:
+                raw=name.encode()
+                key=id.encode()
+                tests.extend(words((op,arg,len(raw),len(key)))+bytes([wanted])+raw+key)
+            s+=f"""
+pub fn test_ses_edit_domain_{i}() -> bool:
+	return ses_edit_domain_case(slots: {lit(words(slots))},writes: {lit(words(writes))},states: {lit(words(states))},strings: {lit(words(strings))},derives: {lit(words(derives))},text: {lit(text)},pool: {lit(pool)},expected: {lit(rows)},queries: {lit(tests)})
+"""
+            continue
+        if row[0]=="value":
+            _,rows,pool,body,answer=row
+            data=lit(b"".join(v.to_bytes(4,"little") for v in rows))
+            expected=lit(b"".join(v.to_bytes(8,"little") for v in answer or []))
+            s+=f"""
+pub fn test_ses_edit_value_{i}() -> bool:
+	return ses_edit_value_case(rows: {data},pool: {lit(pool)},body: {lit(body)},expected: {expected})
+"""
+            continue
+        if row[0]=="mapped":
+            _,rows,text,path,line,col,answer=row
+            data=lit(b"".join(v.to_bytes(4,"little") for v in rows))
+            expected=lit(b"".join(v.to_bytes(4,"little") for v in answer))
+            s+=f"""
+pub fn test_ses_edit_mapped_{i}() -> bool:
+	return ses_edit_mapped_case(rows: {data},text: {lit(text)},path: {lit(path)},line: {line},col: {col},expected: {expected})
+"""
+            continue
+        if row[0]=="single":
+            _,code,answer=row
+            expected=lit(b"".join(v.to_bytes(8,"little") for v in answer or []))
+            s+=f"""
+pub fn test_ses_edit_instruction_{i}() -> bool:
+	return ses_edit_instruction_case(code: {lit(code)},expected: {expected})
+"""
+            continue
+        if row[0]=="numeric":
+            _,tag,child,result=row
+            s+=f"""
+pub fn test_ses_edit_numeric_{i}() -> bool:
+	return ses_edit_numeric(tag: {tag},child: {child})=={b(result)}
+"""
+            continue
         if row[0]=="calls":
-            _,n,rows,queries=row
+            _,n,rows,queries,walk,origins=row
             def words(items):
                 return lit(b"".join(x.to_bytes(4,"little") for x in items))
             s+=f"""
 pub fn test_ses_edit_index_{i}() -> bool:
-	return ses_edit_calls_case(n: {n},rows: {words(rows)},queries: {words(queries)})
+	return ses_edit_calls_case(n: {n},rows: {words(rows)},queries: {words(queries)},walk: {words(walk)},origins: {words(origins)})
+"""
+            continue
+        if row[0]=="input":
+            _,app,root,host,path,reason,note=row
+            s+=f"""
+pub fn test_ses_edit_input_{i}() -> bool:
+	return ses_edit_input_case(app: {lit(app)},root: {lit(root)},host: {lit(host)},path: {lit(path)},reason: {lit(reason)},captured: {b(host is not None)},note: {lit(note)})
+"""
+            continue
+        if row[0]=="compile":
+            _,app,root,host,id,message,file,related,note=row
+            rows=b"".join((0xffffffff if p is None else len(p)).to_bytes(4,"little")+bytes(p or []) for p in related)
+            s+=f"""
+pub fn test_ses_edit_compile_{i}() -> bool:
+	return ses_edit_compile_case(app: {lit(app)},root: {lit(root)},host: {lit(host)},id: {lit(id)},message: {lit(message)},file: {lit(file)},related: {lit(rows)},captured: {b(host is not None)},named: {b(file is not None)},note: {lit(note)})
+"""
+            continue
+        if row[0]=="name":
+            _,expr,id,kind=row
+            s+=f"""
+pub fn test_ses_edit_name_{i}() -> bool:
+	return ses_edit_may_name(expr: {lit(expr)},id: {lit(id)})=={kind}
+"""
+            continue
+        if row[0]=="choice":
+            _,id,kinds,sites,called,accepted,error=row
+            names=[site[0] for site in sites]
+            picks=[names.index(name)+1 for name in called]
+            def encode(site):
+                name,line,col=site
+                text=name.encode()
+                return b"".join(n.to_bytes(4,"little") for n in (line,col,len(text)))+text
+            data=b"".join(encode(sites[j-1]) for j in picks)
+            found=names.index(accepted)+1 if accepted is not None else 0
+            s+=f"""
+pub fn test_ses_edit_choice_{i}() -> bool:
+	return ses_edit_choice_case(id: {lit(id)},kinds: {lit(kinds)},requests: {lit(picks)},sites: {lit(data)},note: {lit(error)},accepted: {found})
+"""
+            continue
+        if row[0]=="header":
+            _,text,line,col,end,source,last,point=row
+            s+=f"""
+pub fn test_ses_edit_header_{i}() -> bool:
+	return ses_edit_header_case(src: {lit(text)},line: {line},col: {col},end_col: {end},source_id: {source},last_line: {last})=={point}
 """
             continue
         if row[0]=="lines":

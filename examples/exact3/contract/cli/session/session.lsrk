@@ -1,16 +1,13 @@
 pub fn cli_compile_session_new(cache, overlays: u32) -> CliCompileSession:
-	let n=CLI_SESSION_NONE
-	return CliCompileSession(observed_paths: n, contract_overlays: overlays, design_overlay: n, workspace_policy: n, retained: n, cache:)
+	return cli_session_new(store: overlays, cache:)
 
 pub fn cli_compile_session_with_workspace_policy(cache, overlays, policy: u32) -> CliCompileSession:
 	var s=cli_compile_session_new(cache:, overlays:)
-	s.workspace_policy=policy
+	let _=cli_session_policy(edit session: s, policy:)
 	return s
 
 pub fn cli_compile_session_set_workspace_policy(edit s: CliCompileSession, policy: u32) -> u32:
-	let old=s.workspace_policy
-	s.workspace_policy=policy
-	return old
+	return cli_session_policy(edit session: s, policy:)
 
 pub fn cli_compile_session_workspace_policy(s: CliCompileSession) -> u32:
 	return s.workspace_policy
