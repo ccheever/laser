@@ -76,3 +76,23 @@ a launch or adapter row only on request 3646.
 | 17–21 | loaded flag, unread flag, save, open replacement, write envelope |
 | 23–27 | drop device, close directory, select adapter, drop adapter, find wgpu adapter |
 | 28–31 | check quad, read quad, emit row, terminal |
+
+### Frame sets
+
+gv_readings_frames takes 183 zeroed u64 words. Set generation in 0,
+process in 6 and set kind in 7 (free, held or sampling, from zero).
+Words 1–5 carry ticket, op, executor, frame count and extra samples per
+frame. Word 8 counts private blocks and 9 tracks the load retry. Reply
+with generation, ticket, error or cancellation flag in 10–12 and up to
+three observation words in 13–15. Exit code and published count are
+16 and 17. Read the executor-major block triples from 18 and 90 only
+after publication. From 162 read seven median/min/max triples, first
+paired ratios then CPU, wall and off-CPU per executor. Sampling instead
+publishes eight counter triples per arm and a nanosecond cost in 162.
+
+3649 reads thermal status. 3650 reads load bits. 3651 sleeps for the
+requested seconds. 3652 warms and drains, 3653 reads a drained block
+and 3654 returns elapsed thread nanoseconds for the control loop.
+3655 is terminal. Each block uses one submission per frame and the
+processor's observer. The enclosing attempt must withhold accepted sets
+until all its required sets have qualified.

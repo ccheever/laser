@@ -67,3 +67,13 @@ The first sweep left two mutations in acquisition tracking. Cancelling and
 failing at every suspension now tests the held set and release order.
 The graph build reports both CAS hits and Lean ratios. The first cache
 snapshot read the former by mistake. The corrected parser requires LEAN.
+
+## Frame sets
+
+The original timed and sampling loops ran with a seeded sequence of
+drained observations, clocks and synthetic devices. Ten traces cover all
+three process offsets, a load retry and refusals before, during and after
+the set. The K set keeps private block triples and calls the processor
+provider for the seven spreads. The observation double folds the 100
+individual frames into one event and verifies the device at drain.
+This cannot show reply validity, counter fidelity or affinity on a phone.

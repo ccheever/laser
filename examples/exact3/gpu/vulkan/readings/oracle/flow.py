@@ -120,3 +120,29 @@ def launches(old):
     result = dict(lean=lean,traces=len(data),**replay("launch",files,src,code.encode()))
     if g.mode!="test": result["mutations"]=sweep("launch",files,old.get("mutations"))
     return result
+
+def frames(old):
+    files,src,lean = build("frames",[Path("../shared.lsrk"),Path("../processor/processor.lsrk")])
+    runner = (rust/"gpu/vulkan/examples/reading/run.rs").read_text()
+    code = runner[runner.index("const FRAMES:"):runner.index("/// The clock reads")]
+    code += runner[runner.index("fn sampling("):runner.index("/// What a launch is read")]
+    (S/"sets.in").write_text(code.replace("std::thread::sleep(","sleep("))
+    blocks = (rust/"gpu/measurements/frame_blocks.rs").read_text()
+    (S/"spread.in").write_text(blocks[blocks.index("pub(super) fn spread"):blocks.index("pub(super) fn first")])
+    shutil.copyfile("oracle/frames.rs",S/"sets.rs")
+    run(["rustc","--edition=2024","-Awarnings","-O",S/"sets.rs","-o",S/"sets"],"sets-build")
+    data = run([S/"sets"],"sets-emit")
+    saved = Path("oracle/sets.jsonl")
+    if g.mode=="record": saved.write_text(data)
+    assert data==saved.read_text()
+    code = Path("oracle/set_tests.lsrk").read_text()
+    for i,line in enumerate(data.splitlines()):
+        process,kind,status,events,expected = json.loads(line)
+        trace = vectors.literal(b"".join(struct.pack("<7Q",*e) for e in events))
+        answer = vectors.literal(struct.pack("<"+"Q"*len(expected),*expected))
+        code += f'''\npub fn test_gv_readings_set_{i}() -> bool:
+\treturn gv_readings_set_trace(process:{process},kind:{kind},code:{status},events:{trace},answer:{answer})
+'''
+    result = dict(lean=lean,traces=len(data.splitlines()),**replay("frames",files,src,code.encode()))
+    if g.mode!="test": result["mutations"]=sweep("frames",files,old.get("mutations"))
+    return result

@@ -1,0 +1,91 @@
+from "processor.lsrk" import gv_processor_spread
+from "shared.lsrk" import GvRequest
+
+// The set keeps 48 block triples in executor-major order. The last
+// 21 words are the published paired spread and six time spreads.
+fn gv_readings_columns(edit q:Slice[u64]) -> bool:
+	var tmp: FixedArray[u64,27]=fixed_new()
+	for column in 0..<7:
+		for i in 0..<24:
+			if column==0:
+				let a=f64_from_bits(q[18+i*3])
+				let b=f64_from_bits(q[90+i*3])
+				tmp[3+i]=f64_to_bits(a/b)
+			else:
+				let j=column-1
+				tmp[3+i]=q[18+(j/3)*72+i*3+j%3]
+		if gv_processor_spread(edit q:tmp.as_mut_slice())!=0: return false
+		for k in 0..<3:
+			q[162+column*3+k]=tmp[k]
+	return true
+
+fn gv_readings_set_request(edit q:Slice[u64], op:u32, device,frames,again:u64) -> u32:
+	let req=GvRequest(generation:as_u32(q[0]),ticket:q[1]+1,operation:3648+op,target:device,first:frames,second:again,start:0,count:0)
+	q[1]=req.ticket
+	q[2]=as_u64(req.operation)
+	q[3]=req.target
+	q[4]=req.first
+	q[5]=req.second
+	return 1
+
+fn gv_readings_next_block(edit q:Slice[u64]) -> u32:
+	let pair=q[8]/2
+	let side=q[8]%2
+	if q[7]==2:
+		let extra=((pair+side)%2)*16
+		return gv_readings_set_request(edit q:,op:5,device:0,frames:100,again:extra)
+	let device=(q[6]+pair+side)%2
+	return gv_readings_set_request(edit q:,op:5,device:,frames:100,again:0)
+
+fn gv_readings_set_done(edit q:Slice[u64], code:u64) -> u32:
+	q[2]=3655
+	q[16]=code
+	if code!=0: return 2
+	q[17]=q[8]
+	return 0
+
+// One held or free set, or the sampling control. A block completion
+// includes its drain. Aborting leaves its unseen prefix unpublished.
+@export_abi
+pub fn gv_readings_frames(edit q:Slice[u64]) -> u32:
+	if q.len<183: return 3
+	if q[0]>4294967295 or q[6]>2 or q[7]>2: return 4
+	if q[2]==0:
+		if q[1]!=0: return 4
+		if q[7]==2: return gv_readings_next_block(edit q:)
+		return gv_readings_set_request(edit q:,op:1,device:0,frames:0,again:0)
+	if q[2]<3649 or q[2]>=3655 or q[10]!=q[0] or q[11]!=q[1]: return 4
+	if q[12]!=0: return gv_readings_set_done(edit q:,code:1)
+	let op=q[2]-3648
+	if op==1:
+		if q[13]>=2: return gv_readings_set_done(edit q:,code:77)
+		if q[8]==0 and q[1]==1 or q[8]==48:
+			return gv_readings_set_request(edit q:,op:2,device:0,frames:0,again:0)
+		return gv_readings_next_block(edit q:)
+	if op==2:
+		if f64_from_bits(q[13])>40.0:
+			if q[9]!=0 or q[8]!=0: return gv_readings_set_done(edit q:,code:77)
+			q[9]=1
+			return gv_readings_set_request(edit q:,op:3,device:0,frames:300,again:0)
+		if q[8]==48:
+			if not gv_readings_columns(edit q:): return gv_readings_set_done(edit q:,code:1)
+			return gv_readings_set_done(edit q:,code:0)
+		return gv_readings_set_request(edit q:,op:4,device:0,frames:200,again:0)
+	if op==3: return gv_readings_set_request(edit q:,op:2,device:0,frames:0,again:0)
+	if op==4:
+		if q[3]==0: return gv_readings_set_request(edit q:,op:4,device:1,frames:200,again:0)
+		return gv_readings_set_request(edit q:,op:1,device:0,frames:0,again:0)
+	if op==6:
+		q[162]=f64_to_bits(i64_to_f64(as_i64(q[13]))/10000.0)
+		return gv_readings_set_done(edit q:,code:0)
+	var side=q[3]
+	if q[7]==2: side=q[5]/16
+	let row=as_u32(side*24+q[8]/2)
+	for k in 0..<3:
+		q[18+row*3+k]=q[13+k]
+	q[8]+=1
+	if q[7]==2:
+		if q[8]==16: return gv_readings_set_request(edit q:,op:6,device:0,frames:10000,again:0)
+		return gv_readings_next_block(edit q:)
+	if q[8]%2==1: return gv_readings_next_block(edit q:)
+	return gv_readings_set_request(edit q:,op:1,device:0,frames:0,again:0)

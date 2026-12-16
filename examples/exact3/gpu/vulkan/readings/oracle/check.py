@@ -26,6 +26,7 @@ if old and group.mode!="test":
     saved.write_text(json.dumps(old,indent=2)+"\n")
 data["cache"] = flow.cache(old.get("cache",{}))
 data["launch"] = flow.launches(old.get("launch",{}))
+data["frames"] = flow.frames(old.get("frames",{}))
 data["admission"] = judge.check()
 data["commands"] = group.commands
 if group.mode!="test":

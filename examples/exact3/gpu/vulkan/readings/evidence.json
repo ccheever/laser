@@ -159,6 +159,30 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $S/frames_unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libframes.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings -O $S/sets.rs -o $S/sets",
+      "exit": 0
+    },
+    {
+      "command": "$S/sets",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/frames_tests.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/frames_tests.lsrk --target=wasm32 --release --lean -o $S/frames_tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ../oracle/wasm.cjs $S/frames_tests.wasm",
+      "exit": 0
+    },
+    {
       "command": "$LASER build $S/measure.lsrk --release --lean --emit-abi $S/judge --static-lib $S/libmeasure.a",
       "exit": 0
     },
@@ -316,6 +340,60 @@
         "../mutants.tsv"
       ],
       "inputs_sha256": "21f791ebf731c24d550480ae29fb58eec233da957ffd95d2e7df5ffc0a516f86",
+      "seeded": 40,
+      "refused": 40,
+      "fast_refused": 40,
+      "full_runs": 0,
+      "equivalent": []
+    }
+  },
+  "frames": {
+    "lean": {
+      "approved": 114,
+      "total": 185,
+      "residual": 71,
+      "compiler": "3214567e49a7",
+      "sha256": "d5563acf2745e6834c4b60ff12a18c2c2e41b4c97641d84c4b7a86d7e228c6ac"
+    },
+    "traces": 10,
+    "tests": 11,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot",
+      "wasm32"
+    ],
+    "mutations": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "frames.lsrk": "1e650c0d13a2c20edea2c7f094188c9ccb6dee9bc57b04680fcab8d6650a9ecf",
+        "processor.lsrk": "6b359c6ff4283c9ec7a6d7195c1a4a735c274928b29c8b2f750c9bc67d7d11e9",
+        "readings.lsrk": "72dea680e92fab4f3f95f3656741250754b52f6b35146a40681da80d46ba43f1",
+        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+        "tests": "d0d7fd950f9005580cb368a8cd27db27398d83febe9694aabff990db43181d8c",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      },
+      "command": [
+        "kmutate",
+        "frames.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--max",
+        "40",
+        "--seed",
+        "1",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat frames.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat frames.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+        "--out",
+        "../mutants.tsv"
+      ],
+      "inputs_sha256": "61ef0eacec40b2d4acf7d5a680f7c169dd2da424693a55ed4ff27cb9bdbfc9b4",
       "seeded": 40,
       "refused": 40,
       "fast_refused": 40,
