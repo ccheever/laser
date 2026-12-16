@@ -319,6 +319,13 @@ fn main() {
             turn.to_string().as_bytes(),
             "case {i} {turn:?}"
         );
+        let rendered = k::sa_format(54, &src, &mut tape, &mut nodes, &mut text, &mut dst).unwrap();
+        assert_eq!(rendered, n, "format case {i} {turn:?}");
+        assert_eq!(
+            &dst[..rendered as usize],
+            turn.to_string().as_bytes(),
+            "format {i}"
+        );
         let mut wire = Vec::new();
         send(&mut wire, &turn).unwrap();
         let n = k::sa_send(&src, &mut dst).unwrap();

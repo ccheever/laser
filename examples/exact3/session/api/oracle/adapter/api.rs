@@ -39,7 +39,7 @@ pub fn parse_checkpoint(id: &str) -> Option<(u64, u64)> {
         .then_some((pair[0], pair[1]))
 }
 pub fn send<T: Serialize>(to: &mut impl io::Write, record: &T) -> io::Result<()> {
-    let payload = encode::<T>(&serde_json::to_vec(record)?, true)?;
+    let payload = encode::<T>(&serde_json::to_vec(record)?, true, false)?;
     let limit = || io::Error::other("session output exceeds storage limit");
     let size = u32::try_from(payload.len())
         .ok()
@@ -166,10 +166,10 @@ fn read_original<T: DeserializeOwned>(line: &[u8]) -> io::Result<Option<T>> {
 // Convert the foreign Serde representation to the local record schema.
 // Types outside this crate have no session-specific policy.
 fn wire<T>(src: &[u8]) -> io::Result<Vec<u8>> {
-    encode::<T>(src, false)
+    encode::<T>(src, false, false)
 }
 
-fn encode<T>(src: &[u8], outbound: bool) -> io::Result<Vec<u8>> {
+fn encode<T>(src: &[u8], outbound: bool, display: bool) -> io::Result<Vec<u8>> {
     let name = std::any::type_name::<T>();
     let kind = if name.starts_with("exact_session_api::") {
         match name.rsplit("::").next().unwrap() {
@@ -219,7 +219,8 @@ fn encode<T>(src: &[u8], outbound: bool) -> io::Result<Vec<u8>> {
     let mut dst = vec![0; capacity as usize];
     let (mut tape, mut nodes, mut text) = (Vec::new(), Vec::new(), Vec::new());
     loop {
-        let n = k::sa_encode(kind, src, &mut tape, &mut nodes, &mut text, &mut dst)
+        let call = if display { k::sa_format } else { k::sa_encode };
+        let n = call(kind, src, &mut tape, &mut nodes, &mut text, &mut dst)
             .map_err(|_| io::Error::other("session wire trap"))?;
         if n == -3 {
             let size = nodes

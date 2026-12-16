@@ -8,6 +8,12 @@ import subprocess
 # The successful binding is the only thing changed. Each challenge has a
 # separate process and a precise public answer, including the Option tag.
 CHALLENGES = {
+    "display": ("sa_format", {
+        "display_text": ("dst[6] = b'D';", "press Demo"),
+    }),
+    "citation": ("sa_cite", {
+        "turn": ("dst[8] = b'7';", "7 point"),
+    }),
     "checkpoint": ("sa_checkpoint", {
         "digit": ("dst[0] = b'7';", "72.000000000000dead"),
         "length": ("out_ret -= 1;", "12.000000000000dea"),
@@ -214,8 +220,7 @@ def entry_checks(exe, installed, work, run, section):
     """Compare each public operation separately with the Rust oracle."""
     receive = ("sa_fill", "sa_receive", "sa_encode")
     entries = {"receive": receive, "receive_handle": receive, "receive_deep": receive, "receive_record": receive,
-               "send": ("sa_encode", "sa_send", "sa_write"),
-               "display": ("sa_encode", "sa_render")}
+               "send": ("sa_encode", "sa_send", "sa_write")}
     for label in ("send_deep", "send_value", "send_record"):
         entries[label] = entries["send"]
     entries.update({key: (name,) for key, (name, _) in CHALLENGES.items()})

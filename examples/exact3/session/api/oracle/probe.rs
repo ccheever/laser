@@ -104,6 +104,26 @@ fn entry(op: &str) {
         }
         "delivery_errors" => delivery_errors(),
         "number_sweep" => number_sweep(),
+        "citation" => {
+            let item = Recorded {
+                turn: 1,
+                checkpoint: "point".into(),
+                input: Input::Back,
+                arrival: None,
+                handler: Handler::Router,
+                writes: vec![],
+                issued: vec![],
+                cancelled: vec![],
+                completed: None,
+                commit: Commit::Accepted,
+                url: "/".into(),
+                revisions: Revisions::default(),
+                mounted: vec![],
+                unmounted: vec![],
+            };
+            let by = Cited::of(&item);
+            println!("{} {}", by.turn, by.checkpoint);
+        }
         "display" => {
             let input: Input = serde_json::from_str(r#"{"press":{"target":"demo"}}"#).unwrap();
             println!("{input}");
