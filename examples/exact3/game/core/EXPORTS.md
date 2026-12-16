@@ -1717,3 +1717,28 @@ matched runs with gs_fetch_run and values with gs_fetch_find.
 Use gc_game_replace for a matched exclusive term after retaining
 any old payload needed for release. Mark changes at the World
 boundary. Close with gs_fetch_close, including on early return.
+
+## Scratch values
+
+Import shared/scratchslot.lsrk and scratchslot_ops generated
+by oracle/base/scratchslot_provider.py from world/scratch.lsrk.
+Keep one initialized World word directory and two empty arenas,
+one of GcScratchValue and one of u64, per World. Bind each type
+key to its declared form before use. A Buffer has form 1, a
+Leaking counter has form 2 and a Panics vector with a one-shot
+clear failure has form 3.
+
+Call gc_scratch_begin for the edit or tick and gc_slot_take for
+each use. Status 1 refuses recursive use. Status 2 needs another
+slot. Status 3 means counter exhaustion. Status 4 refuses an
+invalid binding. Status 5 returns a caught clear panic with the
+slot restored and its epoch invalid. Only status zero starts the
+callback. Always give its ticket back through gc_scratch_return,
+passing false on unwind. An escaping panic still poisons the Sim.
+
+Use gc_slot_push and gc_slot_read on vector forms. Request an exact
+minimum capacity with gc_slot_reserve. The limit caps the shared
+word count. A failed growth leaves the old ranges intact. gc_slot_set
+writes the Leaking counter or arms the Panics clear. Resolve all
+access by live ticket. Growing another vector can move this one.
+Keep these values out of the save, hash and checkpoint.

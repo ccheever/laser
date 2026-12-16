@@ -3851,3 +3851,22 @@ After adding short banks and a 512-row page, 39 of 40 faults
 were rejected. The remaining Store write refusal is excluded
 by the preflight. The numeric writer field works around LSR1003
 on a Boolean in a record slice.
+
+## Scratch values behind loan tickets
+
+The observer uses World::with_scratch and the actual clear bodies
+from scratch.rs and scratch_boundaries.rs. Twelve edits cover
+repeated use, a nested different type, refusal of the same type,
+clear failures and caught callback panics. The live epoch stays
+invalid until successful return. A vector grows by shifting later
+ranges and updating their slot offsets. Other active loans use
+tickets. The nested control reads back the shifted vector.
+The byte wrapper uses one K word per byte, so matching element
+capacities do not imply matching allocator bytes.
+
+Four tests passed on three native arms and Wasm. Both targets
+matched 144 Rust observations and rejected the two bypasses.
+Lean approved 96 of 233 sites on each target. The last sweep
+refused 40 of 40 faults. The earlier ones missed stale loan writes,
+failed reserves and the doubling limit. The limit test calls the
+growth calculation directly without requesting the allocation.

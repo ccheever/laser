@@ -4054,3 +4054,14 @@ the bundle operation fresh exclusive pages and a live index,
 then publish the spawn break. Use the same Store query stack
 for these terms and nested borrows. See EXPORTS.md for the
 limits, version handling and release responsibilities.
+
+## Scratch value ownership
+
+### World and Integration
+
+Use gc_slot_take from shared/scratchslot.lsrk with the World loan
+directory for the Buffer, Leaking and Panics wrappers. Keep the
+word bank with the World. It owns values across callbacks and
+clears on first use in a new epoch. Preserve the existing unwind
+return path. Refuse a different form for an existing key. Other
+game-specific clear and default bodies still need registration.

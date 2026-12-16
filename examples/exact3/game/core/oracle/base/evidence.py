@@ -207,6 +207,10 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('scratchslot', 4, 'words', 144, 'scratchslot observations')
+    assert digest(g/'oracle/base/scratchslot-input.txt') == digest('scratchslot-input.txt')
+    from scratchslot_provider import source as scratchslot_source
+    assert Path('shared/scratchslot_ops.lsrk').read_text() == scratchslot_source(g)
     verify_trace('gameterms', 4, 'words', 215, 'gameterms observations')
     assert digest(g/'oracle/base/gameterms-input.txt') == digest('gameterms-input.txt')
     verify_trace('scopeloans', 3, 'words', 312, 'scopeloans observations')
