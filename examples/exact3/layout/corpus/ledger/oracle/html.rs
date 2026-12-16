@@ -31,7 +31,7 @@ pub fn parse_table(html: &str, rows: &Declarations) -> Result<document::Node, St
     let mut nodes = vec![0; 8 * (1 + html.len() / 10)];
     let mut props = vec![0; 6 * (1 + html.len() / 2)];
     let mut bytes = vec![0; html.len()];
-    let mut stack = vec![0; nodes.len() / 8];
+    let capacity = nodes.len() / 8;
     let mut dst = vec![0; html.len() * 4 + 512];
     let count = k::lc_representatives_parse(
         html.as_bytes(),
@@ -42,7 +42,9 @@ pub fn parse_table(html: &str, rows: &Declarations) -> Result<document::Node, St
         &mut nodes,
         &mut props,
         &mut bytes,
-        &mut stack,
+        &mut vec![0; capacity],
+        &mut vec![0; capacity],
+        &mut vec![0; capacity],
         &mut dst,
     )
     .unwrap();
@@ -131,7 +133,8 @@ pub fn declarations(corpus: Corpus) -> Declarations {
             &boundaries,
             &mut t.extra,
             &mut vec![0; cap],
-            &mut vec![0; cap],
+            &mut vec![0; 64 * cap],
+            &mut vec![0; 4 * cap],
             &mut keys,
             &mut ends,
             &mut values,

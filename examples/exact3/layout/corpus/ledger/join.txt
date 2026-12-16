@@ -9,13 +9,13 @@ command.lsrk
 outcome.lsrk
 summary.lsrk
 binding.lsrk
-html.lsrk
+representative_html.lsrk
 publication.lsrk
 candidates.lsrk
 recovery.lsrk
 selection.lsrk
-declarations.lsrk
+declaration_index.lsrk
 replay_set.lsrk
 report.lsrk
 tree_plan.lsrk
-session.lsrk
+browser_session.lsrk

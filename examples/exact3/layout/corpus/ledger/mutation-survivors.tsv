@@ -1,3 +1,4 @@
 file	line	change	reason
 floor.lsrk	49	begin<0 to begin<=0	Both headers are nonempty. lcl_begin returns -1 or a nonnegative position plus a positive length. Zero cannot occur.
 reduce.lsrk	32	at==0xffffffff to false	The failed emit already returned the sentinel. Every later emit refuses it without a store. The final check still returns -1 for that unpublished draft.
+representative_html.lsrk	180	used<0 to used<=0	The style parser executes at least once. Unknown names return a negative error. A successful first lc_document_set inserts a row into an empty prefix and later replacements never decrease its length. Zero cannot occur.
