@@ -119,14 +119,15 @@
       "report": "5306032c2cff6181985135fa7f0cdf51c6e8929315306e271e10f4373efe21fe"
     },
     "item_owner": {
-      "joined": "3221e0a1fe9b438708bde1f2f27b5978f44c793cfa551727eef0d910ba9262da",
-      "fast": false,
+      "joined": "ae0ce2ebe36f9181105cba7bfc091648233919bc44b8756e007211ab111d5b99",
+      "fast": true,
       "inputs": {
-        "item_owner.lsrk": "a81ec928380eaa45ea0a470b0fe4a0390f276c6f65c5b6903ef3bec1fb9925e2",
+        "item_owner.lsrk": "f6359eaecf25a38e2f807849db297ebdae1e36cb0f9b43981eb4163ee73b3cc4",
         "oracle/sweep.py": "aecbe47b3d9d5885da08988d0222c9003d0227561472f9273d8e38e077673fe0",
-        "oracle/store.rs": "efb4ca97dd83bcf09d4b8b03b197e9e6c3d8389d8ebbcf7fb8685205103b646a"
+        "oracle/store.rs": "6655345fdc9e4fed71d30b92004eb4e288941aca658ff92ee059a15940e6752d",
+        "oracle/sample.py": "8b11d66647ac7846bf0bae42afc0936bec7c676e0ceced7b2df61336ce9c9262"
       },
-      "report": "972ef164ded069d7fd1f7a9c372987c6e7c97b8542b2c02fc4e7981760443527"
+      "report": "84fd17e1f204e4e56efa0d3b62da3711968c5b6dbfe796444702fc0ecf50c5ea"
     },
     "owner": {
       "joined": "cab876181d7e9bae142d037003a344b4694fdb7d756e8649bc6649905f94e91a",

@@ -31,16 +31,38 @@ def build():
     return deps
 
 
+def overflow():
+    log=q.run("cargo","build","--locked","--offline","-p","exact-text","-p","exact-layout","--message-format=json",
+          cwd=q.scratch/"stock")
+    debug=q.release.parent/"debug"
+    paths={str(q.Path(file).parent) for entry in map(json.loads,filter(lambda x:x.startswith("{"), log.splitlines()))
+           if entry["reason"]=="compiler-artifact" for file in entry["filenames"]
+           if file.endswith((".rlib",".rmeta"))}
+    deps=[arg for path in sorted(paths) for arg in ("-L","dependency="+path)]
+    shutil.copyfile(q.oracle/"overflow.rs",q.scratch/"overflow.rs")
+    results={}
+    for checks,assertions in [("yes","no"),("no","yes")]:
+        q.run("rustc","--edition=2021","-C","overflow-checks="+checks,"-C","debug-assertions="+assertions,
+              "-L","native=.","-L","dependency=.",*deps,
+              "--extern",f"exact_text={debug}/libexact_text.rlib",
+              "--extern",f"exact_layout={debug}/libexact_layout.rlib",
+              "--extern","engine_k=libengine_k.rlib","--extern","paragraph_k=libparagraph_k.rlib",
+              "overflow.rs","-o","overflow")
+        results[checks]=int(q.run("./overflow",checks))
+    return results
+
+
 if __name__ == "__main__":
     pin=q.compiler_pin()
     version=q.run(q.laser, "--version").strip()
     assert "git="+pin in version
     deps=build()
-    valid, invalid=map(int, q.run("./generated", "1000000").split())
+    valid, invalid, extra=map(int, q.run("./generated", "1000000").split())
     assert min(valid, invalid)>=1000000 and pin==q.compiler_pin()
+    checked=overflow()
     faults=controls.controls(deps)
     assert q.compiler_pin()==pin
-    result=dict(controls=faults,ok=True, rust_pin=q.rust_pin, compiler_pin=pin, compiler=version,
-                rustc=q.run("rustc","--version").strip(), valid=valid, invalid=invalid, commands=q.commands)
+    result=dict(controls=faults, overflow=checked,ok=True, rust_pin=q.rust_pin, compiler_pin=pin, compiler=version,
+                rustc=q.run("rustc","--version").strip(), valid=valid, invalid=invalid, alignment_cases=extra, commands=q.commands)
     (q.here/"generated.json").write_text(json.dumps(result,indent=2)+"\n")
     print(valid, invalid)

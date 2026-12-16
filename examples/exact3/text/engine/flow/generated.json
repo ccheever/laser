@@ -50,8 +50,10 @@
       "store.attach",
       "store.count",
       "store.descriptor",
+      "store.detail",
       "store.end_drain",
       "store.front",
+      "store.front_count",
       "store.insert",
       "store.items",
       "store.length",
@@ -59,6 +61,7 @@
       "store.page",
       "store.position",
       "store.release",
+      "store.spans",
       "store.text"
     ],
     "skip": [
@@ -120,7 +123,10 @@
       56,
       57,
       58,
-      59
+      59,
+      60,
+      61,
+      62
     ],
     "replace": [
       1,
@@ -181,8 +187,15 @@
       56,
       57,
       58,
-      59
+      59,
+      60,
+      61,
+      62
     ]
+  },
+  "overflow": {
+    "yes": 39,
+    "no": 39
   },
   "ok": true,
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -191,6 +204,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "valid": 1000000,
   "invalid": 1000000,
+  "alignment_cases": 2078,
   "commands": [
     "$LASER --version",
     "(cd $TMPDIR/stock && cargo build --release --offline --locked -p exact-text -p exact-layout -p exact-text-tables --message-format=json)",
@@ -203,6 +217,11 @@
     "rustc --crate-type=rlib --crate-name paragraph_k --edition=2021 -O -L native=. -l static=paragraph paragraph/paragraph.rs -o libparagraph_k.rlib",
     "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L native=. -L dependency=. -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$CARGO_TARGET_DIR/release/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib --extern engine_k=libengine_k.rlib --extern paragraph_k=libparagraph_k.rlib generated.rs -o generated",
     "./generated 1000000",
+    "(cd $TMPDIR/stock && cargo build --locked --offline -p exact-text -p exact-layout --message-format=json)",
+    "rustc --edition=2021 -C overflow-checks=yes -C debug-assertions=no -L native=. -L dependency=. -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/64c082a66fef6d53/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout/4f0380296e65dac4/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/4624c6f6d9c93f60/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-text/7763bd7d1a62d8dd/out -L dependency=$CARGO_TARGET_DIR/debug/build/foldhash/482979eb4a376a75/out -L dependency=$CARGO_TARGET_DIR/debug/build/hashbrown/d6d0c140cbc1d4a8/out --extern exact_text=$CARGO_TARGET_DIR/debug/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/debug/libexact_layout.rlib --extern engine_k=libengine_k.rlib --extern paragraph_k=libparagraph_k.rlib overflow.rs -o overflow",
+    "./overflow yes",
+    "rustc --edition=2021 -C overflow-checks=no -C debug-assertions=yes -L native=. -L dependency=. -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/64c082a66fef6d53/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout/4f0380296e65dac4/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/4624c6f6d9c93f60/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-text/7763bd7d1a62d8dd/out -L dependency=$CARGO_TARGET_DIR/debug/build/foldhash/482979eb4a376a75/out -L dependency=$CARGO_TARGET_DIR/debug/build/hashbrown/d6d0c140cbc1d4a8/out --extern exact_text=$CARGO_TARGET_DIR/debug/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/debug/libexact_layout.rlib --extern engine_k=libengine_k.rlib --extern paragraph_k=libparagraph_k.rlib overflow.rs -o overflow",
+    "./overflow no",
     "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=flow faults.rs -o libfaults.rlib",
     "rustc --crate-type=rlib --crate-name paragraph_k --edition=2021 -O -L native=. -l static=paragraph faults/paragraph.rs -o libsessionfaults.rlib",
     "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L native=. -L dependency=. -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$CARGO_TARGET_DIR/release/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib --extern engine_k=libfaults.rlib --extern paragraph_k=libsessionfaults.rlib controls.rs -o controls",
@@ -325,6 +344,12 @@
     "./controls 256 -58",
     "./controls 256 59",
     "./controls 256 -59",
+    "./controls 256 60",
+    "./controls 256 -60",
+    "./controls 256 61",
+    "./controls 256 -61",
+    "./controls 256 62",
+    "./controls 256 -62",
     "rustc --version"
   ]
 }

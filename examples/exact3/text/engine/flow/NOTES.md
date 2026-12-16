@@ -50,11 +50,10 @@ atomic ID before retaining those endpoints.
 
 ## Typed release
 
-The shared retirement FIFO now runs under TeItemsOwner. The Rust
-projection groups typed values by the K page ID. It hands deferred
-pages to FragmentArena through an iterator. The iterator borrows the
-next ID, takes exactly that page, acknowledges its length and returns
-the typed page to the layout destructor. After the last page, layout
+The shared retirement FIFO now runs under TeItemsOwner. The sole Rust
+projection is contiguous. FragmentArena drives a deferred iterator
+that borrows the next ID and length, consumes exactly that many
+projected rows and acknowledges the page. After the last page, layout
 polls once more. No change to the lead's generic Parts adapter is needed.
 
 ### Items after adopting the published types
@@ -68,10 +67,12 @@ are still missing for items.rs.
 * Provide a read-only UTF-8 loan and an ordered typed Item loan lasting
   until the next mutable access to Items. An ID or a copied seven-word
   projection cannot supply the existing Rust references.
-* Expose the box table's direction, continuation, edges, paint and
-  vertical alignment by checked payload ID. TeAtomicCell.vertical_align
-  currently indexes the attached layout value. A typed release of
-  those holds needs an acknowledgement from FragmentArena.
+* Please expose lossless access to AuthoredPercentage's two coefficient
+  words and exponent in layout. The item owner now holds node identity,
+  direction, paint, continuation, signed edges and alignment by checked
+  payload ID. The exceptional authored decimal remains opaque. The
+  public fraction() conversion loses precision. A shared record for
+  this value would let us drop the temporary Rust loan.
 * Supply a layout paragraph handle that retains its data while a Flow
   is borrowed, plus a way to keep public cell and edge edits in sync
   with the sealed K columns. Direct edits can currently bypass any K

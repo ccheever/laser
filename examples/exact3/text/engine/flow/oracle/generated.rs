@@ -80,6 +80,7 @@ fn main() {
     std::panic::set_hook(Box::new(|err| {
         INPUT.with(|input| eprintln!("first mismatch (case, seed, input) {:?} {err}",input.borrow()));
     }));
+    let extra=extra_inputs();
     let mut seed=0xf10a_77e1_0123_4567;
     let tokens=["","a","b"," ","  ","\t","\r","\n","\r\n","\u{b}","\u{c}","\u{85}","\u{ad}",
         "\u{2028}","\u{2029}","\u{2067}","\u{2069}","\u{200b}","\u{200e}","\u{61c}","\u{202e}",
@@ -110,5 +111,62 @@ fn main() {
         }
         invalid+=1;
     }
-    println!("{valid} {invalid}");
+    println!("{valid} {invalid} {extra}");
+}
+
+fn extra_inputs() -> usize {
+    use exact_layout::{VerticalAlign::*, LengthValue::*, CalcId, SizeKeyword::*};
+    let mut values=vec![Baseline, Sub, Super, Top, TextTop, Middle, Bottom, TextBottom, Length(Auto),
+        Length(Calc(CalcId(u32::MAX))), Length(AuthoredPercent("-12.0305e2".parse().unwrap()))];
+    for k in [MinContent,MaxContent,FitContent,Stretch,Content] { values.push(Length(Keyword(k))); }
+    let mut seed=0x8629c50c32312;
+    for bits in [0u32,1,0x80000000,0xff800000,0x7f800000,0x7fc12345,0xffa00001].into_iter()
+        .chain((0..1024).map(|_|step(&mut seed) as u32)) {
+        values.push(Length(Px(f32::from_bits(bits))));
+        values.push(Length(Percent(f32::from_bits(bits))));
+    }
+    let bits=|a| match a {
+        Length(Px(x)) | Length(Percent(x)) => Some(x.to_bits()), _=>None
+    };
+    let node=NodeKey {index:u32::MAX,generation:27};
+    let unit=LayoutUnit::from_raw;
+    let mut count=0;
+    for align in values {
+        let mut a=original::Items::default();
+        let mut b=items::Items::default();
+        macro_rules! fill {
+            ($v:ident,$m:ident) => {{
+                use $m::ItemKind::*;
+                $v.push(InlineBoxStart {node,direction:Direction::Rtl,continuation:true,
+                    padding_start:unit(i32::MIN),border_start:unit(-5),margin_start:unit(i32::MAX),
+                    vertical_align:align,paint_only:true},0..0,0);
+                $v.push(AtomicInline {node,width:unit(-1),height:unit(27),baseline:unit(-31),
+                    vertical_align:align,out_of_flow:true},0..1,0);
+                $v.push(InlineBoxEnd {node,padding_end:unit(-17),border_end:unit(23),margin_end:unit(-99)},1..1,0);
+                $v.push_text("a\t中",u32::MAX as usize-1,usize::MAX);
+                $v.push(Tab,usize::MAX..3,usize::MAX);
+            }};
+        }
+        fill!(a,original);
+        fill!(b,items);
+        let copy=b.clone();
+        assert_eq!(a.text(),copy.text());
+        assert_eq!(a.items().len(),b.items().len());
+        assert_eq!(format!("{:?}",a.items()),format!("{:?}",b.items()));
+        assert_eq!(format!("{:?}",a.items()),format!("{:?}",copy.items()));
+        for (l,r) in a.items().iter().zip(b.items()) {
+            macro_rules! alignment {
+                ($v:ident,$m:ident) => {{
+                    use $m::ItemKind::*;
+                    match $v.kind {
+                        InlineBoxStart {vertical_align,..}|AtomicInline {vertical_align,..} => bits(vertical_align),
+                        _=>None
+                    }
+                }};
+            }
+            assert_eq!(alignment!(l,original),alignment!(r,items),"{count}");
+        }
+        count+=1;
+    }
+    count
 }
