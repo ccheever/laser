@@ -1,0 +1,128 @@
+// A column for fully initialized byte representations. Every directory
+// entry has three descriptors: current, retained and reusable. At most
+// two different byte blocks exist per touched page. A capture shares
+// current by offset, so arena relocation never invalidates the snapshot.
+fn gs_bytes_empty() -> GsByteSlot:
+	return GsByteSlot(id: 0, base: 0, rows: 0, stride: 0, end: 0)
+
+fn gs_bytes_grow(edit table: Arena[GsByteSlot], count: u32) -> bool:
+	let start=table.len
+	for i in start..<count:
+		if not table.push(gs_bytes_empty()):
+			let added=table.len-start
+			for j in 0..<added: table.pop()
+			return false
+	return true
+
+// Capture, restore and release cannot allocate. Restore leaves the
+// snapshot readable. A live page added since capture becomes a hole.
+fn gs_bytes_snapshot(edit table: Arena[GsByteSlot], edit held: u32, action: u32) -> bool:
+	if action==1:
+		if held!=0: return false
+	else:
+		if held==0 or (action!=2 and action!=3): return false
+	let pages=table.len/3
+	for i in 0..<pages:
+		let at=3*i
+		let live=table.at(at)
+		let saved=table.at(at+1)
+		if action==1:
+			table[at+1]=live
+		else if action==2:
+			if live.rows!=0 and (saved.rows==0 or live.base!=saved.base):
+				table[at+2]=live
+			table[at]=saved
+		else:
+			if saved.rows!=0 and saved.base!=live.base: table[at+2]=saved
+			table[at+1]=gs_bytes_empty()
+	held=1
+	if action==3: held=0
+	return true
+
+// The caller has checked the value length, the row and any required
+// presence bit. Reserve the destination before changing any pointer.
+fn gs_bytes_private(edit table: Arena[GsByteSlot], edit bytes: Arena[u8], page, width, stride, limit: u32) -> bool:
+	let at=page*3
+	let old=table.len
+	if not gs_bytes_grow(edit table:, count: at+3): return false
+	let live=table.at(at)
+	let saved=table.at(at+1)
+	if live.rows!=0 and (saved.rows==0 or live.base!=saved.base): return true
+	var slot=table.at(at+2)
+	if slot.rows==0:
+		slot=gs_slot_claim(edit bytes:, id: page, rows: width, stride:, limit:)
+		if slot.rows==0:
+			let extra=table.len-old
+			for i in 0..<extra: table.pop()
+			return false
+	else:
+		table[at+2]=gs_bytes_empty()
+	if live.rows==0:
+		// Reusing a page after restoring a hole discards all its old rows.
+		for i in 0..<64: bytes[slot.base+i]=0
+	else:
+		let size=live.end-live.base
+		for i in 0..<size: bytes[slot.base+i]=bytes.at(live.base+i)
+	table[at]=slot
+	return true
+
+// A generation-qualified store supplies only live indices. MAX is never
+// issued. Restrict each write to one row and never write the fallback.
+fn gs_bytes_put(edit table: Arena[GsByteSlot], edit bytes: Arena[u8], width, stride, limit, index: u32, erase: bool, value: Slice[u8]) -> bool:
+	if width==0 or not gs_loan_contains(start: index, len: GS_NONE): return false
+	if not erase and value.len!=stride: return false
+	let page=index/width
+	let at=page*3
+	var loan=gs_loan_open(start: index, len: index+1, rows: width)
+	let row=loan.first
+	if erase:
+		if at>=table.len: return false
+		if not gs_slot_find(edit bytes:, slot: table.at(at), row:): return false
+	if gs_loan_write(loan:)!=1: return false
+	if not gs_bytes_private(edit table:, edit bytes:, page:, width:, stride:, limit:): return false
+	let slot=table.at(at)
+	var untracked: FixedArray[u64,1]=fixed_new()
+	if not gs_loan_publish(edit loan:, edit marks: untracked.as_mut_slice(), track: false): return false
+	if erase: return gs_slot_erase(edit bytes:, slot:, row:)
+	return gs_slot_write(edit bytes:, slot:, row:, value:)
+
+fn gs_bytes_get(table: Arena[GsByteSlot], edit bytes: Arena[u8], width, index, snapshot: u32, edit dst: Slice[u8]) -> bool:
+	if width==0 or not gs_loan_contains(start: index, len: GS_NONE): return false
+	let at=(index/width)*3+snapshot
+	if at>=table.len: return false
+	let slot=table.at(at)
+	let row=index%width
+	if not gs_slot_find(edit bytes:, slot:, row:): return false
+	return gs_slot_read(edit bytes:, slot:, row:, edit dst:)
+
+// The public operations below accept a single registered width per
+// session. One retained capture can be restored repeatedly until release.
+owner GsByteColumn:
+	table: Arena[GsByteSlot]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	held: u32=0
+	width: u32=0
+	stride: u32=0
+	limit: u32=0
+
+	fn gs_column_init(rows, size, budget: u32) -> bool:
+		facets no_gc
+		if width!=0 or (rows!=64 and rows!=512): return false
+		width=rows
+		stride=size
+		limit=budget
+		return true
+
+	fn gs_column_snapshot(action: u32) -> bool:
+		facets no_gc, fuel
+		if width==0: return false
+		return gs_bytes_snapshot(edit table:, edit held:, action:)
+
+	fn gs_column_put(index: u32, erase: bool, value: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return gs_bytes_put(edit table:, edit bytes:, width:, stride:, limit:, index:, erase:, value:)
+
+	fn gs_column_get(index, snapshot: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if snapshot>held: return false
+		return gs_bytes_get(table:, edit bytes:, width:, index:, snapshot:, edit dst:)
