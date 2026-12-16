@@ -212,6 +212,15 @@ fn seeded_comparisons() {
             1 => 0x3f800000,
             _ => 0x3d000000 | (next() as u32 & 0x03ffffff),
         };
+        let edges = [0, 0x80000000, 0x7f800000, 0xff800000, 0x7fc12345, 1];
+        let bits = edges.get(i as usize).copied().unwrap_or(bits);
+        for zero in [false, true] {
+            let slope = f32::from_bits(bits);
+            let expected = if zero { 0.0 } else { slope };
+            let pair = crate::k::wg_bias(start as u32, bits, zero).unwrap();
+            assert_eq!(pair as u32, expected.to_bits());
+            assert_eq!((pair >> 32) as u32, if zero { 0 } else { start as u32 });
+        }
         let want = ticks_to_nanos(start, end, f32::from_bits(bits));
         let got = (crate::k::wg_ticks(start, end, bits, true).unwrap() != 0)
             .then(|| crate::k::wg_ticks(start, end, bits, false).unwrap());
@@ -296,6 +305,18 @@ fn generated_span(mut x: u64, i: u32) {
         "batch {tags:?} {at}"
     );
     let limit = (x % 12) as u32;
+    let mut original=OriginalQueries {capacity:limit, passes:vec![], overflow:vec![]};
+    let mut rows=[crate::k::WgPass::default();24];
+    let mut counts=[0;2];
+    for (j, &tag) in tags.iter().enumerate() {
+        if !matches!(tag,12|32) {continue}
+        let id=(x as u32).wrapping_add(j as u32);
+        let slot=original.alloc(id).unwrap_or(u32::MAX);
+        assert!(crate::k::wg_record_pass(&mut rows,&mut counts,id,slot).unwrap());
+    }
+    assert_eq!(counts[0] as usize,original.passes.len());
+    assert!(rows[..counts[1] as usize].iter().map(|row|row.id)
+            .eq(original.passes.iter().chain(&original.overflow).copied()),"queries {tags:?} {limit}");
     let enabled = i % 7 != 0;
     let drop_queries = i % 11 == 0;
     let queries = tags

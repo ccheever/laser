@@ -5,7 +5,6 @@ browser.lsrk
 window.lsrk
 vendor/device/types.lsrk
 vendor/base/007/text.lsrk
-types.lsrk
 execute.lsrk
 upload.lsrk
 lib.lsrk

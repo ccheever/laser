@@ -17,7 +17,7 @@ pub(crate) fn random_setup(bits: u64) {
         usage: U::RENDER_ATTACHMENT,
     };
     let want=original.describe();
-    let row=crate::k::WgWindowRow{format:bits as u32%3,space:((bits>>3)&1) as _,mode:((bits>>2)&1) as _,usage:original.usage.bits(),latency,color:(bits&1) as _};
+    let row=crate::k::WgWindowRow{format:(bits%3) as u32,space:((bits>>3)&1) as _,mode:((bits>>2)&1) as _,usage:original.usage.bits(),latency,color:(bits&1) as _};
     let read=bits & 16 != 0;
     let new_latency=1+(bits as u32%3);
     let candidate=crate::k::wg_candidate(&row,read,new_latency).unwrap();

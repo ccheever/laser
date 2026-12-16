@@ -539,3 +539,15 @@ pub fn test_wg_transfer_rows() -> bool:
 	if wg_transfer(edit cursor: cursor.as_mut_slice(), edit rows: rows.as_mut_slice(), done: 1, candidate: c)!=2 or rows[1].latency!=2: return false
 	cursor[2]=2
 	return wg_transfer(edit cursor: cursor.as_mut_slice(), edit rows: rows.as_mut_slice(), done: 1, candidate: a)==3
+
+pub fn test_wg_record_pass() -> bool:
+	var rows: FixedArray[WgPass,2]=fixed_new()
+	var counts: FixedArray[u32,2]=fixed_new()
+	if wg_record_pass(edit rows: rows.as_mut_slice(), edit counts: counts.as_mut_slice(), id: 5, slot: 1): return false
+	if not wg_record_pass(edit rows: rows.as_mut_slice(), edit counts: counts.as_mut_slice(), id: 7, slot: 0): return false
+	if not wg_record_pass(edit rows: rows.as_mut_slice(), edit counts: counts.as_mut_slice(), id: 11, slot: 4294967295): return false
+	if wg_record_pass(edit rows: rows.as_mut_slice(), edit counts: counts.as_mut_slice(), id: 12, slot: 4294967295): return false
+	if counts[0]!=1 or counts[1]!=2 or rows[0].id!=7 or rows[1].id!=11 or rows[0].slot!=0 or rows[1].slot!=4294967295: return false
+	counts[0]=0
+	counts[1]=1
+	return not wg_record_pass(edit rows: rows.as_mut_slice(), edit counts: counts.as_mut_slice(), id: 12, slot: 1)

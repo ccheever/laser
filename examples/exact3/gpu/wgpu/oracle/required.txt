@@ -60,6 +60,7 @@ wg_read_limit
 wg_readback
 wg_receipt
 wg_receive
+wg_record_pass
 wg_recover
 wg_samples
 wg_scope

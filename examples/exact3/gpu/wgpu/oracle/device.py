@@ -8,6 +8,7 @@ def joint(impl,scratch,run,laser):
     out.mkdir(exist_ok=True)
     for name in ['number.lsrk','fields.lsrk']:
         shutil.copy(Path('vendor/base/007')/name,out/name)
+    shutil.copy('types.lsrk',out)
     shutil.copy('window_types.lsrk',out)
     parts=['vendor/base/007/checksum','vendor/base/007/radix','schema','types','lifecycle','pacing',
            'shader','wire','table','commands','bindings','compute','render','errors','validate',

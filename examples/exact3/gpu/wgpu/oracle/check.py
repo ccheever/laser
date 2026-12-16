@@ -26,6 +26,7 @@ def run(*cmd, cwd=root, expect=0):
     return msg
 
 def modules():
+    shutil.copy("types.lsrk",scratch)
     shutil.copy("window_types.lsrk",scratch)
     for name in ['number.lsrk','fields.lsrk']:
         shutil.copy(Path('vendor/base/007')/name,scratch/name)
@@ -63,7 +64,7 @@ if mode=='replay':
     lines=vectors.read_text().splitlines()+Path('oracle/products.txt').read_text().splitlines()+Path('oracle/batches.txt').read_text().splitlines()
     if 'WG_FILE' in env:
         impl=Path(env['WG_FILE']).read_text()
-        if env["WG_FILE"]=="execute.lsrk": impl="\n".join(Path(p).read_text() for p in ["types.lsrk","vendor/device/types.lsrk","vendor/base/007/text.lsrk"])+impl
+        if env["WG_FILE"]=="execute.lsrk": impl+="\n"+"\n".join(Path(p).read_text() for p in ["vendor/device/types.lsrk","vendor/base/007/text.lsrk"])
         names=set(re.findall(r'pub fn (wg_\w+)',impl))
         if env['WG_FILE']=='attachments.lsrk':
             impl+='\n'+Path('vendor/base/007/text.lsrk').read_text()
@@ -208,7 +209,12 @@ fresh()
 link(src,scratch)
 shutil.copy('oracle/dictionary.rs',src)
 with (src/'convert.rs').open('a') as f: f.write(Path('oracle/random_conversion.rs').read_text())
-with (src/'execute.rs').open('a') as f: f.write('\n'+Path('oracle/random.rs').read_text())
+# Exercise the original allocator body without manufacturing GPU objects.
+execution=(src/'execute.rs').read_text()
+alloc=execution[execution.index('    pub(crate) fn alloc('):execution.index('    pub(crate) fn is_empty(')]
+with (src/'execute.rs').open('a') as f:
+    f.write('\nstruct OriginalQueries { capacity:u32, passes:Vec<u32>, overflow:Vec<u32> }\n')
+    f.write('impl OriginalQueries {\n'+alloc+'}\n'+Path('oracle/random.rs').read_text())
 with (src/'window.rs').open('a') as f: f.write('\n'+Path('oracle/random_window.rs').read_text())
 random=run(*cargo,'--release','--lib','seeded_comparisons','--','--nocapture',cwd=gpu)
 trials,valid,quoted,formatted=map(int,re.search(r'RANDOM (\d+) (\d+) (\d+) (\d+)',random).groups())
@@ -216,7 +222,7 @@ assert trials>=1_000_000
 masks,requests,refusals=map(int,re.search(r'CONVERSIONS (\d+) (\d+) (\d+)',random).groups())
 assert masks>=1_000_000 and requests>=1_000_000 and 0<refusals<requests
 diff.update(texture_masks=masks,buffer_masks=masks,feature_requests=requests,feature_refusals=refusals)
-diff.update(batch_model=trials,query_model=trials,directory_find=trials,directory_edit=trials,window_setup=trials,acquire_errors=trials,native_diagnostics=trials,nonempty_diagnostics=formatted,error_spans=trials,timestamp_pairs=trials,unpad=trials,copy=trials,native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
+diff.update(batch_model=trials,query_model=trials,query_rows=trials,window_candidates=trials,bias_pairs=trials*2,directory_find=trials,directory_edit=trials,window_setup=trials,acquire_errors=trials,native_diagnostics=trials,nonempty_diagnostics=formatted,error_spans=trials,timestamp_pairs=trials,unpad=trials,copy=trials,native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
 save()
 controls={
     'diagnostic':('if not error or base_validate(message)','if error or base_validate(message)'),
