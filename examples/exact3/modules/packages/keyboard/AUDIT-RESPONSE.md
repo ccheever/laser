@@ -1,0 +1,19 @@
+# Independent audit response for keyboard
+
+## F1. The snapshot gate stopped the check
+
+I reproduced `base differs from 007: schema/vendor/base/toml/reader.lsrk` in the integration archive. I refreshed the peer sources and nested base copies. A comparison against the integration Git index verified 226 vendored K files, including 25 base copies. The snapshot gate in `oracle/run.py` compares each file with the newest published snapshot before integration or standalone testing. The TOML reader stays outside the joined package.
+
+## F2. The adapter could discard a successful return
+
+The separate test executable checks all 11 package exports. Its clean run must pass. `SKIP_ENTRY` returns an error before the call. `WRONG_ENTRY` preserves the K call and its buffer writes, then returns a different successful value. Each trial must exit through the Rust test harness with a failed assertion or panic and the matching binding marker. A timeout, a missing marker and an unexpected success all fail the driver. The two refusal lists in `evidence.json` identify each tested entry.
+
+The keyboard wake probe turns a real wake into an empty result. This exercises the consumer without continually creating work. The clean control includes the unclaimed reply and queue size tests in `oracle/audit.rs`.
+
+## F3. Keyboard replay
+
+The reviewer reported no keyboard survivor. The fixed and private K tests still cover decimal width, slot capacity and movement, dismissal, duration and destroyed sessions. All three K sources, replay vectors and private tests are unchanged. Their seed 1 results retain the Update 6 pin from `72263197da`.
+
+## Coverage and reproduction
+
+Run `./check.sh k-only`, `./check.sh` and `./check.sh bench` with the environment described in the README. The adapter retains the caller-selected generic serde traits named in `coverage.csv`. The serializer, associated error type and borrowing lifetime are outside the K interface. The standalone probe in `repro/serde.lsrk` still fails to compile on Update 7. The library stays partial. Host projections and external effects are also listed in the table. Results here are for Linux. The reviewer's Darwin native linker failure remains unverified on this host.

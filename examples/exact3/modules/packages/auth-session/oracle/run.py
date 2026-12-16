@@ -101,6 +101,9 @@ def scan():
         with survivors.open() as stream:
             for row in csv.DictReader(stream, delimiter='\t'):
                 assert row['reason'].strip()
+                # Keep historical equivalences distinct from this seed.
+                if row.get('suite','sample')!='sample':
+                    continue
                 exceptions.add(tuple(row[k] for k in ('file','line','was','became','source')))
     result = {}
     previous = json.loads((root/'evidence.json').read_text())['rung2']['kmutate']

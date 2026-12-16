@@ -111,3 +111,35 @@ fn streamed_message() {
         assert_eq!(native::message(&error), format!("{error:?}"));
     }
 }
+
+#[test]
+fn double_callback_bytes() {
+    let env = StepEnv {
+        now_ms: 0,
+        target: Target::Ios,
+        provider: "default".into(),
+        grants: Default::default(),
+        binding: exact_module_door::Binding::Double,
+    };
+    let input = ReducerInput::Call {
+        request_id: 1,
+        operation: "openAuthSession".into(),
+        args: [
+            ("callback".into(), "exactapp://auth/callback".into()),
+            ("state".into(), "csrf-state-canonical-01".into()),
+            ("ephemeral".into(), true.into()),
+        ]
+        .into(),
+    };
+    let (_, effects) = AuthSessionReducer.step(&AuthSessionReducer.initial_state(), &input, &env);
+    let [ReducerEffect::Reply {
+        result: Ok(value), ..
+    }] = effects.as_slice()
+    else {
+        panic!("missing double reply")
+    };
+    assert_eq!(
+        value["callbackUrl"],
+        "exactapp://auth/callback?code=double-auth-code&state=csrf-state-canonical-01"
+    );
+}
