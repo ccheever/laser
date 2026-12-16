@@ -121,7 +121,7 @@ def schema_panics(oracle,run):
         if mutate:
             i=src.index('k::xcli_schema_error(')
             j=src.index('.unwrap()',i)+len('.unwrap()')
-            src=src[:i]+'{ let n='+src[i:j]+'; if n>0 { dst[0]=b\'!\'; } n }'+src[j:]
+            src=src[:i]+'{ let n='+src[i:j]+'; if n>0 { dst[n as usize - 1]^=1; } n }'+src[j:]
         path=run.work/'failure_probe.rs'
         path.write_text(head+'\nmod schema {\n'+src+'\n}\n'+tail)
         run.link(path,'failure_probe','-L','.','-lstatic=manual')
@@ -129,7 +129,8 @@ def schema_panics(oracle,run):
         if not mutate:
             assert actual==original
         else:
-            for changed,rust in zip(json.loads(actual),json.loads(original),strict=True):
+            assert len(json.loads(actual))==len(json.loads(original))
+            for changed,rust in zip(json.loads(actual),json.loads(original)):
                 assert changed[:3]==rust[:3] and changed[3]!=rust[3]
                 count+=1
     return count

@@ -10,7 +10,8 @@ import tempfile
 
 root=Path(__file__).resolve().parents[2]
 oracle=root/'catalog/oracle'
-modules=['build','types','output','failures','ingest','input','version','help','operations','explain','revision']
+# This adoption edits only the producers of XcliParseFailure.
+modules=['types','failures']
 
 
 def digest():
@@ -20,9 +21,11 @@ def digest():
         for path in sorted((root/directory).rglob('*')):
             if not path.is_file() or path.name in {'evidence.json','directed.json','bench.json','sweep.json','k-only.json','integration.json','differential.json'}:
                 continue
+            if path.name in {'seams.json','generated.json','joined.json'}:
+                continue
             if path.suffix in {'.lsrk','.py','.mjs','.sh','.bin','.json','.jsonl'} or path.name in {'join.list','imports'}:
                 h.update(str(path.relative_to(root)).encode()+b'\0'+hashlib.sha256(path.read_bytes()).digest())
-    for name in ['shared.lsrk','GROUPS.tsv']:
+    for name in ['shared.lsrk','GROUPS.tsv','shared/cli_transfers.lsrk']:
         h.update((root/name).read_bytes())
     return h.hexdigest()
 
@@ -35,6 +38,8 @@ def sweep():
         stage.mkdir()
         for name in ['GROUPS.tsv','shared.lsrk']:
             shutil.copy(root/name,stage)
+        (stage/'shared').mkdir()
+        shutil.copy(root/'shared/cli_transfers.lsrk',stage/'shared')
         for name in ['catalog','manual','parse','vendor','oracle']:
             shutil.copytree(root/name,stage/name)
         for module in modules:
@@ -66,6 +71,7 @@ def recorded():
     assert result['sha256']==digest()
     assert sorted(result['files'])==sorted('catalog/'+m+'.lsrk' for m in modules)
     rows=[r for f in result['files'].values() for r in f['rows']]
+    assert all(r['result']=='refused' for r in rows),rows
     return dict(sha256=result['sha256'],files=len(modules),tried=len(rows),
                 refused=sum(r['result']=='refused' for r in rows),
                 survivors=[r for r in rows if r['result']=='SURVIVED'])

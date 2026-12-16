@@ -25,13 +25,27 @@ oracle=Path('catalog/oracle').resolve()
 assert (oracle.parent/'vendor/base/dg_reader.lsrk').read_bytes()==b'\n'.join(
     (oracle.parent/'vendor/toml'/(module+'.lsrk')).read_bytes()
     for module in ('reader','position','diagnostic'))
+if mode!='sample':
+    base=oracle.parents[2]/'base'
+    snapshot=max(p for p in (base/'snapshot').iterdir() if p.name.isdecimal())
+    matched={}
+    for src in [*Path('vendor/base').glob('*.lsrk'),Path('catalog/vendor/base/digest.lsrk'),
+                *Path('catalog/vendor/toml').glob('*.lsrk')]:
+        name=Path('toml')/src.name if src.parent.name=='toml' else Path(src.name)
+        ref=snapshot/name
+        if name==Path('toml/diagnostic.lsrk') and not ref.exists():
+            ref=base/name
+        assert src.read_bytes()==ref.read_bytes(),src
+        matched[str(src)]=str(ref.relative_to(base))
+    run.report['base']=matched
+    print('Base sources',matched,flush=True)
 work=run.work
 print(work,flush=True)
 stitch(work,[r for r in groups() if r['group'] in ('manual','parse','catalog')])
 body=(work/'joined.lsrk').read_text()
 if mode in ('all','bench','diff'):
     run.report['rustc']=run.run('rustc','--version').strip()
-    run.link('../catalog/oracle/schemas.rs','schemas')
+    run.link('../catalog/oracle/schemas.rs','schemas',crates=('toml','serde'))
     run.link('../catalog/oracle/invalid.rs','invalid')
     run.link('../catalog/oracle/fixtures.rs','fixtures-run')
     run.run(work/'fixtures-run')
@@ -157,6 +171,10 @@ if mode in ('all','bench','diff'):
     run.report["schema_panic_replacements_refused"]=schema_panics(oracle,run)
     run.report['builder_bypass_refused']=build_answers(oracle,run)
     run.report['bypass_refused']=typed(oracle,run)
+if mode in ('all','diff'):
+    from generated import compare
+    run.report['generated']=compare(run,oracle)
+    print(run.report['generated'],flush=True)
 if mode=='bench':
     from timing import measure
     measure(work,oracle,run.report)

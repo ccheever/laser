@@ -141,9 +141,17 @@ def error_mutations(body,oracle):
     ]:
         test=parts[0]+prefix+parts[rows.index(name)+1]
         yield name,change(body,'types',before,after),test
+    for label,before,after in [
+        ('table span','first: as_u32(span>>32)','first: 0'),
+        ('table status','xcli_p_u(edit d: dst, edit p:, x: 1)','xcli_p_u(edit d: dst, edit p:, x: 0)'),
+        ('table path','tables/operations.toml','tables/other.toml'),
+    ]:
+        yield label,change(body,'types',before,after),parts[0]+prefix+parts[rows.index('syntax')+1]
     prefix='pub fn test_xcli_catalog_invalid_'
     parts=refusals.replay(oracle).split(prefix)
     for name,before,after,i in [
+        ('EOF span','if tag>19 and first!=0:', 'if first!=0:',0),
+        ('schema label','the output of ', 'the output for ',0),
         ('line counting','line+=1','line+=2',40),
         ('JSON column','state[0]-start','state[0]-start+1',0),
         ('refusal prefix','the refused result of','the result of',1),

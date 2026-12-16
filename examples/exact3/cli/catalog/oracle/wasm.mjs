@@ -315,6 +315,13 @@ assert.deepEqual(mem.subarray(start(9),start(9)+fileResult.length),fileResult)
         assert.deepEqual(mem.subarray(start(9),start(9)+size),want,name)
         assert.equal(table(src,unix,size-1),-1,name)
     }
+    const bad=Buffer.from([97,61,34,255,34])
+    const error=Buffer.from("error: tables/operations.toml does not parse: invalid UTF-8\n\n")
+    assert.equal(invoke('build_table',loan(0,bad),1,slice(2,65536),slice(5,131072),slice(8,256),slice(9,256)),error.length+4)
+    assert.equal(mem.readUInt32LE(start(9)),1)
+    assert.equal(mem.readUInt32LE(start(8)+12),3)
+    assert.equal(mem.readUInt32LE(start(8)+16),3)
+    assert.deepEqual(mem.subarray(start(9)+4,start(9)+4+error.length),error)
     const [,,at,n]=rows[2]
     const minimum=data.subarray(at,at+n)
     assert.equal(table(Buffer.from(minimum.toString().replace('verbs=1','verbs=-1')),1,4096),-3)

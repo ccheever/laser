@@ -61,6 +61,8 @@ def replay(oracle):
 	if n!=code: return false
 	if xcli_schema_error(g:, row: 4, edit tape: tape.as_mut_slice(), edit result: result.as_mut_slice(), edit failure: failure.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len-1))!=-1: return false
 	let count=xcli_schema_error(g:, row: 4, edit tape: tape.as_mut_slice(), edit result: result.as_mut_slice(), edit failure: failure.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	if code==-2 and g.len==105 and g[104]==91:
+		if failure[12]!=1 or failure[16]!=1: return false
 	return count==as_i64(want.len) and dst.as_slice().eq_at(0,want)
 ''']
     for i, (doc, refused, code, expected) in enumerate(json.loads((oracle/'invalid.json').read_text())):

@@ -324,3 +324,23 @@ including whitespace, UTF-8 and EOF. Definition collisions are
 semantic errors and keep their original message. The native control
 changes the first byte returned by xcli_schema_error before raising
 the panic through the actual Rust adapter.
+
+## Generated comparisons and the byte boundary
+
+The direct Rust builder and the K host compared all 62 sandboxed
+tables and five Git and Windows cases in scratch. Replacing one reply
+at a time from xcli_metadata, xcli_git_text and xcli_build_table
+changed the observed outcome in each control. The standalone Rust
+builder used the locked dependencies of exact-governs with the
+original build.rs. It did not require a working exact-cli release.
+
+The first generated run stopped with Utf8Error at byte 115 of the
+rendered message. The untyped probe sends malformed bytes past the
+point where read_to_string normally refuses them. Copying the offending
+line into the diagnostic also invalidated the message. K now keeps
+the first rejected byte offset and reports invalid UTF-8 without that
+line. The build script still calls read_to_string on the host as the
+pin does. The host file error and the raw reader status are different
+interfaces. The fixed raw probe compares status, offset and every byte
+of the UTF-8 diagnostic. The generated comparison checks the offset
+against str::from_utf8.
