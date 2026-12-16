@@ -1,0 +1,121 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_empty, gc_payload_release
+from "capture_ops.lsrk" import GcHistoryResource, gc_history_resource, gc_history_resource_share, gc_history_resource_restore
+
+// One ordered row per schema slot. A cached zero differs from no digest.
+// Each roots arena belongs to a single live world or checkpoint.
+pub record GcCaptureRow:
+	item: GcHistoryResource
+	content: bool
+	hashed: bool
+
+pub record GcCaptureSet:
+	schema: u64
+	count: u32
+	ready: bool
+
+pub record GcCaptureMove:
+	next: GcCaptureRow
+	old: GcPayload
+	changed: bool
+
+pub fn gc_captured_empty() -> GcCaptureSet:
+	return GcCaptureSet(schema: 0, count: 0, ready: false)
+
+pub fn gc_captured_slot(kind: u64, content: bool) -> GcCaptureRow:
+	return GcCaptureRow(item: gc_history_resource(kind), content:, hashed: false)
+
+fn gc_captured_release(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit rows: Arena[GcCaptureRow], count: u32) -> bool:
+	requires pool.used<=bytes.len
+	for i in 0..<count:
+		let row=rows.at(i)
+		var root=row.item.root
+		if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+		rows[i]=gc_captured_slot(kind: root.kind, content: row.content)
+	return true
+
+// The caller excludes writers for the duration of this pass. A failed
+// hold drops only the acquired prefix. An ordinary cache stays live in
+// the world and never enters the capture.
+pub fn gc_captured_hold(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], schema: u64, edit live: Arena[GcCaptureRow], edit capture: GcCaptureSet, edit saved: Arena[GcCaptureRow]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	if capture.ready or schema==0: return false
+	var count: u32=0
+	for i in 0..<live.len:
+		let src=live.at(i)
+		var row=gc_captured_slot(kind: src.item.root.kind, content: src.content)
+		if i==saved.len and not saved.push(row): break
+		var copy=row.item
+		if not gc_history_resource_share(edit cells:, source: src.item, edit dst: copy): break
+		copy.revision=0
+		row.hashed=src.content and src.hashed
+		if not row.hashed: copy.digest=0
+		row.item=copy
+		saved[i]=row
+		count+=1
+	if count!=live.len:
+		let _=gc_captured_release(edit pool:, edit cells:, edit bytes:, edit rows: saved, count:)
+		return false
+	capture=GcCaptureSet(schema:, count:, ready: true)
+	return true
+
+// Stage all replacements before publication. next borrows unchanged
+// roots and owns one claim for each changed root. old is borrowed until
+// the commit, after which each changed old root is owned by moves.
+pub fn gc_captured_restore(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], schema: u64, edit live: Arena[GcCaptureRow], capture: GcCaptureSet, edit saved: Arena[GcCaptureRow], edit moves: Arena[GcCaptureMove], edit held: GcCaptureSet, revision: u64) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	if held.ready or not capture.ready or capture.schema!=schema: return false
+	if capture.count!=live.len or saved.len<live.len: return false
+	var staged: u32=0
+	for i in 0..<live.len:
+		let row=live.at(i)
+		let prior=row.item.root
+		let src=saved.at(i)
+		if row.content!=src.content: break
+		var old=gc_payload_empty(prior.kind)
+		if moves.len==i and not moves.push(GcCaptureMove(next: row, old:, changed: false)): break
+		var item=row.item
+		if not gc_history_resource_restore(edit cells:, saved: src.item, edit slot: item, edit held: old, revision:): break
+		let changed=prior.slot!=item.root.slot or prior.generation!=item.root.generation
+		var next=row
+		if changed:
+			next.item=item
+			next.hashed=src.hashed
+		moves[i]=GcCaptureMove(next:, old:, changed:)
+		staged+=1
+	if staged!=live.len:
+		for i in 0..<staged:
+			let entry=moves.at(i)
+			if not entry.changed: continue
+			var root=entry.next.item.root
+			let _=gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:)
+		return false
+	for i in 0..<staged: live[i]=moves.at(i).next
+	held=GcCaptureSet(schema:, count: staged, ready: true)
+	return true
+
+// Only changed entries participate. Even an absent displaced value is
+// an entry in the replacement list. Retire that list after publication.
+pub fn gc_captured_finish(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit held: GcCaptureSet, edit moves: Arena[GcCaptureMove]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	if not held.ready or held.count>moves.len: return false
+	for i in 0..<held.count:
+		var entry=moves.at(i)
+		if not entry.changed: continue
+		var old=entry.old
+		if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: old): return false
+		entry.old=old
+		entry.changed=false
+		moves[i]=entry
+	held=gc_captured_empty()
+	return true
+
+pub fn gc_captured_drop(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit capture: GcCaptureSet, edit saved: Arena[GcCaptureRow]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	if not capture.ready or capture.count>saved.len: return false
+	if not gc_captured_release(edit pool:, edit cells:, edit bytes:, edit rows: saved, count: capture.count): return false
+	capture=gc_captured_empty()
+	return true

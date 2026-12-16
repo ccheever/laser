@@ -3471,3 +3471,22 @@ report and section machinery. Continue to retain the separate
 Game Data field report, custom type defaults, allocator validation
 and column run ordering. Use only a registered codec. A type with
 custom decoding still needs its own concrete game implementation.
+
+## Whole resource captures
+
+### History, Content, World and Saves
+
+Use shared/capture.lsrk for the values and content_hashes vectors of
+resources::ResourceCapture. For checkpoint pins and restores share
+one GcCaptureSet per saved arena. Each GcCaptureRow includes the
+existing GcHistoryResource plus flags for a content slot and a
+present hash. Transfer the payload claim and its digest together.
+Keep the single-slot u32 specialization in World for the separate
+numeric version pool.
+
+Use gc_captured_restore for staging a whole set and retain the returned
+moves until installation is complete. Release old claims with
+gc_captured_finish. gc_captured_drop handles a checkpoint's own
+references. Keep slot loans, schema lifetime and concrete codecs with
+the registered provider. The new directory reuses the History hold
+and restore operations with their existing payloads.

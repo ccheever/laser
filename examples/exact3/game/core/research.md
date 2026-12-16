@@ -3259,3 +3259,29 @@ respectively and refused each skipped and replaced call. Lean approved
 50 of 119 and 237 of 353 sites per target. Fresh fixed-vector sweeps
 refused all 40 path faults and 39 of 40 prepare faults. See the width
 equivalence in shared/mutation-survivors.tsv.
+
+## Resource capture sets
+
+History can restore each slot using the payload pool. The shared
+directory preserves the extra state in Resources::capture and
+Resources::restore. An ordinary cached hash is excluded. Each sealed
+hash is optional, including Some(0). A changed slot gets the supplied
+revision and any captured content digest. An unchanged slot keeps its
+existing mark and cache. Changed slots keep displaced claims until
+the caller explicitly releases the batch. During a failed restore a
+partial batch releases only newly acquired references.
+
+The Rust observer compiles the original capture, restore, replace,
+marked and is_present methods on their exercised fields. The fixture
+uses Rc<u64> values in place of erased trait objects and the u64
+revision representation. It uses actual Rc::ptr_eq and strong counts.
+Eight slots include an equal value on a new allocation, two different
+kinds of absence, unchanged references and an optional zero digest.
+Two restores distinguish one replacement from a repeated visit.
+
+One control test passed on all three native arms and Wasm. Both
+release clients matched 292 Rust observations. Each bypass and
+replacement failed comparison. Lean approved 51 of 153 sites per
+target. After strengthening the controls the fixed-vector sweep
+refused 39 of 40 faults. The remaining edit releases an empty
+displaced claim and is documented in shared/mutation-survivors.tsv.

@@ -729,3 +729,21 @@ if (name === 'prepare') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 126)], values)
   console.log('Wasm matched', values.length, 'Rust prepare observations')
 }
+
+if (name === 'capture') {
+  const input = readFileSync(new URL('../oracle/base/capture-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/capture.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 64)
+  assert.equal(values.length, 292)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 64, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 292, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 64).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 292 * 8).fill(0xff)
+  assert.equal(k.laser_gc_capture_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 292)], values)
+  console.log('Wasm matched', values.length, 'Rust capture observations')
+}

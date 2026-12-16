@@ -54,6 +54,8 @@ def internal(path):
                 assert (directory.parent/"history/checkpoints.lsrk").is_file()
             elif dependency == "plan_ops.lsrk":
                 assert (directory.parent/"saves/plan.lsrk").is_file()
+            elif dependency == "capture_ops.lsrk":
+                assert (directory.parent/"history/resources.lsrk").is_file()
             elif dependency == 'seal_hash.lsrk':
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
@@ -94,6 +96,7 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
         excluded.add("prepare.lsrk")
     if not history:
         excluded.add("roots.lsrk")
+        excluded.add("capture.lsrk")
     if not views:
         excluded.add("rigslot.lsrk")
     if not frames:

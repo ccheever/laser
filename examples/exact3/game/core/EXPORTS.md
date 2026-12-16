@@ -1116,3 +1116,27 @@ Finish the remaining sections with the Saves reader, rewriter and
 writer. Pass the first error or code zero to gc_prepare_ready. Only
 stage 3 authorizes load_ready on a migrated candidate. Forward
 continued, the resulting identity and any setup content loan.
+
+## Resource capture sets
+
+Use shared/capture.lsrk and shared/payload.lsrk. Generate
+capture_ops.lsrk with oracle/base/capture_provider.py to reuse the
+per-slot History operations. In a source join enable history. Keep one
+ordered GcCaptureRow arena for the world. The schema id must be nonzero
+and identify this registration, its slot order and its payload pool.
+Use gc_captured_slot to establish each kind and content flag.
+A present root has one claim. The hashed bit distinguishes an absent
+hash from a cached digest of zero.
+
+Exclude writers for gc_captured_hold. Supply a separate empty
+GcCaptureSet and a private saved arena. Keep both alive together.
+An ordinary cached hash stays in the world. Only a content hash
+can accompany the captured root. On refusal the caller still owns
+the live roots and can retry allocation.
+
+With exclusive access use gc_captured_restore with a separate moves
+arena and empty held set. A changed slot gets the new revision. Unchanged
+slots keep their cached state and mark. On success retain the displaced
+claims in changed rows until all installation work is complete, then
+call gc_captured_finish before reusing the moves arena. gc_captured_drop
+releases a saved set. Do not retain offsets across a release.

@@ -49,3 +49,4 @@ maker.lsrk	53	count>temporary.len	false	A successful gc_content_resolve requires
 actions.lsrk	182	pool.used>bytes.len	false	gc_actions_drop requires pool.used<=bytes.len on entry. Its only loop mutation, gc_instance_drop, preserves or reduces pool.used while leaving bytes.len unchanged.
 runindex.lsrk	70	>	>=	The previous balance guard returns when delta is between -1 and 1 inclusive. The sign comparison only runs on deltas that cannot equal zero.
 prepare.lsrk	63	or	and	Within this closed registration p.old differs from p.now exactly when the byte length changes. The only width-changing steps are u32 to u64 and back, and the two-bool transform keeps both tag and length. The record id check still runs separately.
+capture.lsrk	106	not entry.changed	false	For an unchanged slot the displaced root is always empty. gc_payload_release returns true immediately on generation zero, and assigning that same empty root and false changes no state.
