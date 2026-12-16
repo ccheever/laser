@@ -183,3 +183,6 @@ if count>0: job[0]=2	if count>0: job[0]=3
 if slot+1==count: job[0]=3	if slot+1==count: job[0]=2
 if not ok: job[0]=6	if not ok: job[0]=4
 entry=ses_edit_copy(s: b"/",at: entry,edit dst:)	entry=ses_edit_copy(s: b"_",at: entry,edit dst:)
+let tail=before.len-stop	let tail=before.len-start
+col=extent[2]	col=extent[1]
+if not after.eq_at(0,before.take(start)) or	if not after.eq_at(0,before.take(start)) and

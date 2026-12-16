@@ -308,6 +308,30 @@ pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
 	return ses_edit_test_candidates(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)},replies: {lit(answers)},id: {lit(key)},expected: {lit(want)})
 """
             continue
+        if row[0]=="publish":
+            _,before,after,start,stop,at,replacement,place=row
+            arg=replacement is not None
+            if arg:
+                lo=start
+                hi=start+len(replacement.encode())
+                assert after.encode()[lo:hi]==replacement.encode() and place is None
+            else:
+                _,lo,hi=place
+            head,extent=at or ([],[])
+            s+=f"""
+pub fn test_ses_edit_publish_{i}() -> bool:
+	var head: FixedArray[u32,4]=fixed_new()
+	var extent: FixedArray[u32,4]=fixed_new()
+	var result: FixedArray[u32,2]=fixed_new()
+"""
+            for key,seq in [("head",head),("extent",extent)]:
+                for j,num in enumerate(seq or []):
+                    s+=f"\t{key}[{j}]={num}\n"
+            s+=f"""
+	if not ses_edit_publish(before: {lit(before)},after: {lit(after)},start: {start},stop: {stop},argument: {b(arg)},head: head.as_slice().take({len(head)}),extent: extent.as_slice().take({len(extent or [])}),edit result: result.as_mut_slice()): return false
+	return result[0]=={lo} and result[1]=={hi}
+"""
+            continue
         if row[0]=="open":
             _,app,root,error,keys,result=row
             s+=f"""

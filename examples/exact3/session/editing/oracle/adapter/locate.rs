@@ -88,7 +88,7 @@ fn locate_in_with<'a>(
         call,
     } = selection;
     let value = value.into();
-    let (app,entry,overlays,graph)=edit_open(app,overlays,host)?;
+    let (app, entry, overlays, graph) = edit_open(app, overlays, host)?;
     let compile_error = |error| compile_refusal(error, &app, host);
     let mut row = [0; 9];
     row[0] = u32::from(place.is_some());
@@ -259,8 +259,20 @@ fn locate_in_with<'a>(
             12 => {
                 let (path, after, diff, at, cut) = edited.unwrap();
                 let before = files[&path].0.to_owned();
+                let mut loan = [0; 2];
+                assert!(k::ses_edit_publish(
+                    before.as_bytes(),
+                    after.as_bytes(),
+                    cut.start.try_into().unwrap(),
+                    cut.end.try_into().unwrap(),
+                    true,
+                    &[],
+                    &[],
+                    &mut loan
+                )
+                .unwrap());
                 let argument_replacement =
-                    Some(after[cut.start..after.len() - (before.len() - cut.end)].to_owned());
+                    Some(after[loan[0] as usize..loan[1] as usize].to_owned());
                 return Ok(Edit {
                     path,
                     before,
@@ -333,8 +345,7 @@ fn locate_in_with<'a>(
     }
     let compiled = build.as_ref().map(|(plan, map)| Compiled { plan, map });
     let (before, file) = files.remove(&path).unwrap();
-    let end = file.names.extents.get(&head).copied().unwrap_or(head);
-    let extent = byte_range(before, head, end);
+    let extent = file.names.extents.get(&head).copied().map(edit_span_words);
     let (after, diff, at, cut) = apply_to(
         before,
         file,
@@ -345,10 +356,22 @@ fn locate_in_with<'a>(
         compiled.as_ref().map(|c| (c, path.as_path())),
         expect.map(|s| (name, s)),
     )?;
+    let mut loan = [0; 2];
+    assert!(k::ses_edit_publish(
+        before.as_bytes(),
+        after.as_bytes(),
+        cut.start.try_into().unwrap(),
+        cut.end.try_into().unwrap(),
+        false,
+        &edit_span_words(head),
+        extent.as_ref().map_or(&[], |span| span.as_slice()),
+        &mut loan
+    )
+    .unwrap());
     let declaration = Some(Place {
         file: name.into(),
-        start: extent.start as u32,
-        end: extent.end as u32,
+        start: loan[0],
+        end: loan[1],
     });
     Ok(Edit {
         path,

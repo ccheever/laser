@@ -145,20 +145,48 @@ fn location_case(text: &str, id: &str, property: &str, next: &str, variant: &str
         property_rows
     ]);
     let answer = match locate_in_with(&app, target, property, next, &overlays, None, None) {
-        Ok(edit) => serde_json::json!([
-            1,
-            edit.path.strip_prefix(&app).unwrap(),
-            edit.before,
-            edit.after,
-            edit.diff,
-            edit_span_words(edit.at),
-            edit.cut.start,
-            edit.cut.end,
-            edit.argument_replacement,
-            edit.declaration.as_ref().map(span),
-            edit.entry.strip_prefix(&app).unwrap(),
-            edit.overlays.len()
-        ]),
+        Ok(edit) => {
+            let at = edit.declaration.as_ref().map(|place| {
+                let parsed = contract_syntax::parse(&edit.before).unwrap();
+                let head = declaration_at(&edit.before, &parsed, place).unwrap();
+                (
+                    edit_span_words(head),
+                    parsed
+                        .names
+                        .extents
+                        .get(&head)
+                        .copied()
+                        .map(edit_span_words),
+                )
+            });
+            println!(
+                "{}",
+                serde_json::json!([
+                    "publish",
+                    edit.before,
+                    edit.after,
+                    edit.cut.start,
+                    edit.cut.end,
+                    at,
+                    edit.argument_replacement,
+                    edit.declaration.as_ref().map(span)
+                ])
+            );
+            serde_json::json!([
+                1,
+                edit.path.strip_prefix(&app).unwrap(),
+                edit.before,
+                edit.after,
+                edit.diff,
+                edit_span_words(edit.at),
+                edit.cut.start,
+                edit.cut.end,
+                edit.argument_replacement,
+                edit.declaration.as_ref().map(span),
+                edit.entry.strip_prefix(&app).unwrap(),
+                edit.overlays.len()
+            ])
+        }
         Err(why) => {
             let diag = why.diagnostic();
             serde_json::json!([

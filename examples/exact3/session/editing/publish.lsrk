@@ -1,0 +1,29 @@
+// A checked edit exposes exactly one of two loans. A component
+// argument returns its replacement inside the new text. A direct
+// edit returns its declaration extent in the original text. If the
+// parser had no extent for this node, use its own head span.
+@export_abi
+pub fn ses_edit_publish(before, after: Slice[u8], start, stop: u32, argument: bool, head, extent: Slice[u32], edit result: Slice[u32]) -> bool:
+	facets fuel
+	if result.len<2 or not ses_edit_range(text: before,start:,end: stop): return false
+	if argument:
+		let tail=before.len-stop
+		if tail>after.len or start>after.len-tail: return false
+		let end=after.len-tail
+		if not ses_edit_range(text: after,start:,end:): return false
+		if not after.eq_at(0,before.take(start)) or not after.eq_at(end,before.tail(stop)): return false
+		result[0]=start
+		result[1]=end
+		return true
+	if head.len!=4 or (extent.len!=0 and extent.len!=4): return false
+	var line=head[0]
+	var col=head[2]
+	if extent.len!=0:
+		line=extent[0]
+		col=extent[2]
+	let first=ses_edit_offset(text: before,line: head[0],col: head[1])
+	let end=ses_edit_offset(text: before,line:,col:)
+	if first<0 or first>end or end>as_i64(before.len): return false
+	result[0]=as_u32(first)
+	result[1]=as_u32(end)
+	return true

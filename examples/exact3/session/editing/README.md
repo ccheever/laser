@@ -584,3 +584,12 @@ after all paths have been accepted does K request the held graph.
 The host performs filesystem operations and the graph provider
 retains the captured files. On short storage the pending request
 and overlay index stay unchanged. Retry uses the same completion.
+
+## Publication spans
+
+K returns one offset pair with a checked edit. For a mounted argument
+the pair borrows its replacement from the new source after checking
+the preserved prefix and suffix. A direct edit instead borrows the
+declaration span from the preimage. Missing extents fall back to
+the element head. Twelve graph results compare these ranges and
+replacement bytes including multiline and CRLF declarations.
