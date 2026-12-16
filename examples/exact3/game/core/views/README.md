@@ -125,9 +125,9 @@ a candidate vectors file in scratch. Review any changes before copying
 data into the checkout. The default check compares the recording with
 oracle/vectors and never rewrites it.
 
-The harness outside oracle/adapter has 6,038 physical lines in
-oracle/ (2,615 driver and recorder lines, 1,876 K test lines and
-1,547 data lines). The adapter directory adds 1,606 lines including
+The harness outside oracle/adapter has 6,338 physical lines in
+oracle/ (2,709 driver and recorder lines, 2,040 K test lines and
+1,589 data lines). The adapter directory adds 2,016 lines including
 the probes and site contract. The top-level check.sh adds 42 lines.
 These counts use wc -l on tracked files. All are excluded from port
 coverage.
@@ -360,7 +360,9 @@ equality, including the absence of a request for a hidden value.
 The generated game compares 1,024 frames with the unmodified crate.
 Two views interleave additions, substitutions, reuse, reordering and
 removal. Every frame also runs present_all. The trace compares reports,
-serials, owners, present and previous values and the proof outcome.
+serials, owners, present and previous values and the seven shared
+fields of the live report on proof success. It also checks the
+absence of a debug-only outside read for this game.
 The check suppresses each adapter entry separately. It also changes
 each result after the native operation returns, preserving edits to
 the cursor or session.

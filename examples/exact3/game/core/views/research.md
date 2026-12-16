@@ -733,3 +733,94 @@ and unused Scopes::since generated warnings.
   identical checksums. The medians in [bench.csv](bench.csv) were
   6.302 ms in Rust and 10.487 ms through the native K binding,
   with median peak RSS of 12,288 KiB each.
+
+## Detached presentation from aa4e82d684
+
+The [scope provider](../shared/proof.lsrk) is imported directly
+by [snapshot.lsrk](snapshot.lsrk). The native owner is built with
+the lead's visibility projection. The combined join also uses
+with_meter to share the published Store counter layout with World.
+No local proof layout or copy of the provider was added.
+
+### Lifetime and publication
+
+Before the live run, the adapter traverses the actual physical
+Indexed values in clone order, retaining the native sparse map,
+key index and holes. A registered one-word Token projects its
+current value and any previous box, even when the previous change
+is hidden. A slot in the loan carries the actual look ID, birth,
+change serial and K claims. The shared snapshot pins those claims.
+An unregistered row remains in the typed projection and lends
+no word claim. A previous token failure rolls back the current
+claim and all earlier snapshot pins. The containing guard releases
+the root before clearing the source and cloned boxes on normal
+return, mismatch or unwind.
+
+[The argument conversion](oracle/adapter/scopes.rs) lends clocks,
+sequence and restart flags, per-group and per-scope state, own
+column words and all dependency variants. It preserves outside
+and staged outside reads separately. GcProofSnapshot retains those
+four-word records and the exact ordered pending entities. Only
+the active branch consumes the old world's notification vector.
+The proof reads its own cursor in pages of 256 records. The last
+page returns the pinned values, notifications, absent settings and
+cleared faults. The open driver still needs typed group directories,
+staging and game-specific lifetimes. See [NOTES.md](NOTES.md).
+
+### First difference
+
+[The comparison](difference.lsrk) calls gc_looks_first_unlike in
+sorted pair order, then in log order, then on the two stores'
+metadata. It checks owner bytes, look identity and change serial
+before requesting a comparison. The adapter lends the actual u32
+for registered scalars and invokes same for open values. K tests
+previous visibility independently at the two serials. It requests
+the previous words only if both are visible and current values
+match. A hidden word never invokes the game's comparison. A key
+or value difference keeps the left key, with the right key used
+for a right-only tail. The original live PresentReport survives
+a successful proof.
+
+During development a test at serial zero exposed a comparison of
+the previous word during the current phase. The code now enables
+the previous field only in its own comparison phase. The generated
+differential checks the owner and previous-value rules over arbitrary
+byte tails. Passing a whole Debug report across profiles initially
+differed at the development-only outside_read field. It was None
+on every frame. The trace now compares all seven common fields
+and independently asserts that outside_read is absent.
+
+### Control fixes
+
+The first tracker rejected snapshot_acquire because the method
+and receiver were on separate lines. Tracking now identifies the
+method token. Changing the temporary acquisition word also became
+ineffective once the proof read its retained copy. The post-return
+fault now changes the returned claim used to pin the bank.
+
+The first sample accepted two snapshot changes. The initial test
+had already attempted a failed pin before its first valid capture.
+It also drained the cursor before testing retirement. A separate
+test now captures directly into a fresh root and interrupts the
+live branch before the first read. The original comparison sample
+missed replacing an OR by AND on the minimum record length. Row
+width validation masked the change. The new cases supply a short
+log entry on each side independently.
+
+The second sweep refused 40/40 changes in each implementation
+with zero timeouts. The unchanged historical rows keep their own
+pins. Across the sixteen files the sample now totals 719 changes,
+712 refusals and seven documented equivalents. No other K file
+was swept again.
+
+The shared scratch volume filled during testing. The preliminary
+run at 4c42fe7c21 had passed the 189 regular and fault checks when
+I stopped that older run to switch to the new fixtures. Its graph
+log recorded a clang output failure. The first attempt to export
+8c1b440064 also reported no space left. I restarted from a new
+Git export. To rule out disk-related false refusals I independently
+replayed the early edits overlapping the storage issue. The two
+unchanged controls passed. Twenty-three changed programs failed
+assertions, including the fresh-capture test. One more removed
+the capture call and failed with LSR0202 for an unused import.
+The replay included both locations of a repeated comparison.
