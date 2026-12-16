@@ -69,7 +69,7 @@ def exercise(work,tree,cargo,run,inspect=False):
                 if inspect:
                     print(file,full,calls,flush=True)
                 else:
-                    assert need and set(need)<=set(calls),(full,need,calls)
+                    assert need and all(set(names.split("|")) & set(calls) for names in need),(full,need,calls)
                 hits[file][name]=calls
     finally:
         for path,text in saved.items():

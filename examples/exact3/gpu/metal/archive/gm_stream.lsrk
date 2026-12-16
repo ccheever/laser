@@ -1,0 +1,71 @@
+// Join after the complete, unchanged base digest in scratch. Each update
+// retains only the partial block, the eight chaining words and a u64 size.
+@export_abi
+pub fn gm_stream_update(edit state: Slice[u32], edit tail: Slice[u8], prior: u64, data: Slice[u8]) -> u64:
+  facets fuel
+  var h=base_sha256_init_state()
+  if prior!=0:
+    for i in 0..<8:
+      h[i]=state[i]
+  var block: FixedArray[u8,64]=fixed_new()
+  var n=as_u32(prior&63)
+  for i in 0..<n:
+    block[i]=tail[i]
+  for i in 0..<data.len:
+    block[n]=data[i]
+    n+=1
+    if n==64:
+      let compressed=base_sha256_compress(edit h:, block:)
+      n=0
+  for i in 0..<8:
+    state[i]=h[i]
+  for i in 0..<n:
+    tail[i]=block[i]
+  return prior+as_u64(data.len)
+
+@export_abi
+pub fn gm_stream_finish(state: Slice[u32], tail: Slice[u8], size: u64, edit digest: Slice[u8]) -> u32:
+  facets fuel
+  var h=base_sha256_init_state()
+  if size!=0:
+    for i in 0..<8:
+      h[i]=state[i]
+  var block: FixedArray[u8,64]=fixed_new()
+  let n=as_u32(size&63)
+  for i in 0..<n:
+    block[i]=tail[i]
+  block[n]=128
+  if n>=56:
+    let first=base_sha256_compress(edit h:, block:)
+    for i in 0..<64:
+      block[i]=0
+  let _=base_pad256(edit block:, size:)
+  let last=base_sha256_compress(edit h:, block:)
+  for i in 0..<32:
+    digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+  return 32
+
+// The first digest is either the archive key or the build digest.
+// Only a key record includes the GPU digest and family bits.
+@export_abi
+pub fn gm_stream_header(first, gpu: Slice[u8], families: u32, edit header: Slice[u8]) -> u32:
+  let magic=b"EXMTLAR2"
+  for i in 0..<8:
+    header[i]=magic[i]
+  for i in 0..<32:
+    header[8+i]=first[i]
+  if gpu.len==0: return 40
+  for i in 0..<32:
+    header[40+i]=gpu[i]
+  header[72]=as_u8(families)
+  header[73]=as_u8(families>>8)
+  return 74
+
+@export_abi
+pub fn gm_stream_end(total: u64) -> u64:
+  if total<72: return 0
+  return total-32
+
+@export_abi
+pub fn gm_stream_accept(header, key, seal, expected: Slice[u8]) -> bool:
+  return header.eq_at(0,b"EXMTLAR2") and header.eq_at(8,key) and seal.eq_at(0,expected)

@@ -27,6 +27,10 @@ def check(work,laser,run):
             ("return n\n\n// The previous","return 0\n\n// The previous"),
             ("if previous==0: return 1","if previous==0: return 0"),
             ("if previous==5: return 6","if previous==5: return 0")],
+        "digest":[("  return 32\n\n// The first digest", "  if size==3: digest[0]=digest[0]^1\n  return 32\n\n// The first digest"),
+                  ("  if gpu.len==0: return 40","  if gpu.len==0:\n    header[0]=header[0]^1\n    return 40"),
+                  ("header[72]=as_u8(families)", "header[72]=as_u8(families)^1"),
+                  ("return header.eq_at", "return not header.eq_at")],
         "gm_revision":[("return 2","return 0")],
     }.items():
         p=trial/(file+".lsrk")
@@ -47,6 +51,10 @@ def check(work,laser,run):
         "payload":"let _ = challenge_payload(bytes,key);",
         "publish":"let _ = challenge_publish(staged,path);",
         "discard_after":"let _ = self.challenge_discard_after(|| ());",
+        "stream_hash":"let _=challenge_stream_hash(parts);",
+        "wide_key":"let _=challenge_wide_key(build,gpu,families,seals);",
+        "wide_envelope":"let _=challenge_wide_envelope(key,data.clone());",
+        "wide_payload":"let _=challenge_wide_payload(bytes,key);",
         "matches":"let _ = self.challenge_matches(path,key);",
     }
     assert set(entries)==calls.keys() and len(entries)==len(calls),entries
@@ -57,7 +65,13 @@ def check(work,laser,run):
         adapter=source
         if entry:
             signature,body=function(source,entry)
-            _,native=function(original,entry)
+            stock_call={
+                "stream_hash":"super::sha256(&parts.concat())",
+                "wide_key":"super::key_for(build,gpu,families,seals.chunks_exact(32).map(|s|s.try_into().unwrap()))",
+                "wide_envelope":"super::envelope(key,data)",
+                "wide_payload":"super::payload(bytes,key)",
+            }
+            native=stock_call[entry] if entry in stock_call else function(original,entry)[1]
             hidden=signature.replace("fn "+entry,"fn challenge_"+entry)
             replacement=hidden+body+"\n"+signature+"{"+calls[entry]+native+"}"
             adapter=adapter.replace(signature+body,replacement)

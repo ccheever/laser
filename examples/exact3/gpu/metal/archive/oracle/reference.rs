@@ -1,9 +1,16 @@
 include!("original.rs");
+include!("stream_cases.rs");
 #[allow(dead_code, unused_imports)]
 mod candidate {
     include!("abi/gm_archive.rs");
 }
 
+mod streamed {
+    mod gm_digest {
+        include!("abi/digest.rs");
+    }
+    include!("wide.rs");
+}
 fn literal(bytes: &[u8]) -> String {
     let mut out = String::from("b\"");
     for x in bytes {
@@ -19,6 +26,7 @@ fn main() {
     }
     io_cases();
     revisions();
+    stream_cases();
     // A valid checksum cannot repair the wrong magic, nor a header
     // that aliases the first checksum byte with the last key byte.
     for n in [39, 40] {
@@ -102,6 +110,33 @@ fn generate() {
         seed
     };
     let mut counts = [0; 4];
+    let block: Vec<_> = (0..65536).map(|i| (i * 7 + 5) as u8).collect();
+    let repeats = 65536;
+    let mut loans = vec![block.as_slice(); repeats];
+    let tail = &block[..129];
+    loans.push(tail);
+    let streamed_bytes = loans.iter().map(|s| s.len() as u64).sum::<u64>();
+    assert_eq!(
+        streamed::stream_hash(&loans),
+        repeated_hash(&block, repeats, tail)
+    );
+    let mut boundaries = 0;
+    for n in [65535, 65536, 65537, 131071, 131072, 131073, 1048577] {
+        let data: Vec<_> = (0..n).map(|i| (i * 91 + 17) as u8).collect();
+        let name = "g".repeat(n);
+        let seals = &data[..n / 32 * 32];
+        let key = key_for(
+            &data,
+            &name,
+            0x12ab,
+            seals.chunks_exact(32).map(|s| s.try_into().unwrap()),
+        );
+        assert_eq!(streamed::wide_key(&data, &name, 0x12ab, seals), key);
+        let record = envelope(key, data.clone());
+        assert_eq!(streamed::wide_envelope(key, data), record);
+        assert_eq!(streamed::wide_payload(&record, key), payload(&record, key));
+        boundaries += 1;
+    }
     for i in 0..1_000_000 {
         let mut bytes = [0; 264];
         for c in bytes.chunks_exact_mut(8) {
@@ -132,11 +167,21 @@ fn generate() {
             n as usize == 74 + seals.len() && result == key,
             "key {i} {build:?} {gpu:?} {f} {seals:?}"
         );
+        assert_eq!(
+            streamed::wide_key(build, gpu, f, seals),
+            key,
+            "streamed key {i}"
+        );
         counts[0] += 1;
         let mut record = envelope(key, data.to_vec());
         let mut encoded = [0; 329];
         let n = candidate::gm_archive_seal(&key, data, &mut encoded).unwrap();
         assert_eq!(record, &encoded[..n as usize], "seal {i} {key:?} {data:?}");
+        assert_eq!(
+            streamed::wide_envelope(key, data.to_vec()),
+            record,
+            "streamed envelope {i}"
+        );
         counts[1] += 1;
         let mut k = key;
         let j = rng() as usize;
@@ -154,12 +199,17 @@ fn generate() {
         let end = candidate::gm_archive_payload(&record, &k).unwrap() as usize;
         let got = (end != 0).then(|| &record[40..end]);
         assert_eq!(got, want, "payload {i} {k:?} {record:?}");
+        assert_eq!(
+            streamed::wide_payload(&record, k),
+            want,
+            "streamed payload {i}"
+        );
         counts[2] += 1;
         counts[3] += usize::from(want.is_none());
     }
     println!(
-        "{{\"keys\":{},\"envelopes\":{},\"payloads\":{},\"misses\":{}}}",
-        counts[0], counts[1], counts[2], counts[3]
+        "{{\"keys\":{},\"envelopes\":{},\"payloads\":{},\"misses\":{},\"streamed_bytes\":{streamed_bytes},\"chunk_boundaries\":{boundaries},\"streamed\":{}}}",
+        counts[0], counts[1], counts[2], counts[3], counts[2]
     );
 }
 

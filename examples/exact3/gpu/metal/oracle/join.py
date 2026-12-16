@@ -96,7 +96,8 @@ def joined(work, run, test):
     run([laser, "build", path/"schema_test.lsrk", "--release", "--lean",
          "--static-lib", path/"libschema.a"], "schema-lean.log")
     shutil.copyfile("vendor/base/007/libm/integral.lsrk", path/"integral.lsrk")
-    shutil.copyfile("vendor/base/007/digest.lsrk", path/"digest.lsrk")
+    import archive_digest
+    archive_digest.stage(".",path)
     expected, imports, calls, order = [], [], [], []
     for source in sorted(Path("shared").glob("gm_*.lsrk")):
         shutil.copyfile(source, path/source.name)

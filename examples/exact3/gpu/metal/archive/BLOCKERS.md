@@ -13,8 +13,7 @@ The native collection still owns retained pipeline descriptors, typed
 layout and shader inputs and staging. No shared typed descriptor or
 persistent variant loan for building the ordered archive is present.
 The three fixture examples depend on baking or loading that variant and
-registering it on the real Metal device. See ../NEEDS.md. The public
-base SHA-256 interface needs one contiguous slice. The private compression
-function cannot be imported. For a payload of 4,294,967,224 bytes the
-72-byte envelope exceeds the u32 result of gm_archive_seal. The stock
-Vec can hold it. This size difference remains a defect.
+registering it on the real Metal device. See ../NEEDS.md.
+
+The former contiguous-size limit is resolved. See the wide archive
+check in README.md. The base digest file stays byte-identical.

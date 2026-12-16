@@ -192,8 +192,8 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1393 | 515 | 1274 | 294 | 22 | 71 |
-| archive | 355 | 141 | 117 | 72 | 17 | 0 |
+| reports | 1393 | 515 | 1296 | 294 | 22 | 71 |
+| archive | 485 | 200 | 166 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
 | native | 1391 | 508 | 665 | 157 | 18 | 34 |
 | pacing | 155 | 41 | 78 | 19 | 17 | 0 |

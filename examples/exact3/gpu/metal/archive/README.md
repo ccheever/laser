@@ -14,14 +14,14 @@ rename and metadata acquisition. Rust issues those requests, retains the
 file lock to the terminal reply and formats host errors. The reference
 replays all three outcomes at each request and changes each identity word
 independently. The Rust collection, native load and save and staging
-directory still own their lifetimes. The wire adapter uses contiguous
-u32 loans. It cannot represent the full Rust usize range.
+directory still own their lifetimes. The wire adapter switches to a sequence of
+64 KiB loans when an input exceeds a single window.
 
 The first sweep found that corrupting magic without resealing also
 failed the checksum. Two additional records have valid checksums with
 bad magic or a one-byte overlap between key and seal.
 
-Scaffolding includes 355 Rust oracle lines and 141 Rust adapter lines.
+Scaffolding includes 485 Rust oracle lines and 200 Rust adapter lines.
 The [parent inventory](../README.md#scaffolding) also counts overlay edits.
 
 ## Saved files and adapter checks
@@ -35,8 +35,25 @@ varies each field separately and observes whether it asked for metadata.
 The group check changes K replies in a scratch library and tests each
 production adapter against those replies. For each entry it then compiles
 a second adapter that calls the changed K and returns the original Rust
-body's answer. All six must fail their named assertions. The parent check
+body's answer. All ten must fail their named assertions. The parent check
 runs each archive and registration case alone and observes completed
 bindings across threads. See oracle/cases.json for required calls. A
 registration case covers its command stream through the queue scan.
 This evidence does not transfer shader registration ownership to K.
+
+## Wide archive records
+
+The build joins the full byte-identical base digest and gm_stream.lsrk
+in scratch. This keeps the compression function file-private and the
+vendored file unchanged. K holds eight chaining words, a partial block
+and a u64 byte count. It decides the header, padding, digest, admitted
+span and checksum match. Rust lends the input windows and concatenates
+the requested prefix, original payload and seal into the returned Vec.
+
+The generated run compares both paths against a million Rust keys,
+envelopes and admissions. Seven additional sizes cross one or more loan
+boundaries. The large hash consumes 65,536 repeated 64 KiB windows plus
+129 bytes and compares the result with the pinned Rust compression and
+finalization code. This exercises the 4 GiB carry without allocating a
+4 GiB Vec. The Metal check separately verifies the actual dispatch at
+the loan cutoff and checks all three wide-path bypasses.

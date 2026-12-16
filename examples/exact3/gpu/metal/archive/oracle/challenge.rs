@@ -2,6 +2,7 @@
 mod trial {
     use super::*;
     use super::candidate as gm_archive;
+    mod gm_digest { include!("abi/digest.rs"); }
     mod gm_revision {
         include!("abi/gm_revision.rs");
     }
@@ -27,6 +28,16 @@ mod trial {
         alternate[0] ^= 1;
         assert_eq!(envelope(expected, vec![3, 4]), alternate, "stock result: envelope");
         assert!(payload(&bytes, expected).is_none(), "stock result: payload");
+        let mut hash=super::sha256(b"abc");
+        hash[0]^=1;
+        assert_eq!(stream_hash(&[b"a",b"bc"]),hash,"stock result: stream_hash");
+        let changed=super::key_for(b"a","b",18,[[7;32]].into_iter());
+        assert_eq!(wide_key(b"a","b",19,&[7;32]),changed,"stock result: wide_key");
+        let end=alternate.len()-32;
+        let altered_seal=super::sha256(&alternate[..end]);
+        alternate[end..].copy_from_slice(&altered_seal);
+        assert_eq!(wide_envelope(expected,vec![3,4]),alternate,"stock result: wide_envelope");
+        assert!(wide_payload(&bytes,expected).is_none(),"stock result: wide_payload");
         START.set(5);
         assert!(publish(path, path).unwrap().is_none(), "stock result: publish");
         START.set(0);

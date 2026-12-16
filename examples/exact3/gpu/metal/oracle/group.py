@@ -44,6 +44,14 @@ def test(negative=False):
 def generate():
     expressions=Path("oracle/vectors").read_text().splitlines()
     rows=[Path("oracle/replay.lsrk").read_text()]
+    if group=="archive":
+        stream=Path("oracle/stream_test.lsrk").read_text()
+        if mode=="replay" and os.environ.get("GM_FOCUS")=="stream":
+            expressions=[x for x in expressions if x.startswith(("gm_test_stream(","gm_test_header(","gm_stream_"))]
+            rows=[stream]
+        else:
+            imports,*body=stream.splitlines()
+            rows=[imports,rows[0],*body]
     chunk=getattr(spec,"batch",10)
     for i in range(0,len(expressions),chunk):
         rows += [f"pub fn test_gm_{group}_{i}() -> bool:", "\tfacets fuel"]
@@ -73,6 +81,9 @@ module=work/("gm_"+group+".lsrk")
 for path in [Path("../shared.lsrk"),Path("../vendor/base/007/digest.lsrk"),Path("../reports/duration.lsrk"),
              *(Path(s) for s in Path("join.txt").read_text().splitlines())]:
     shutil.copyfile(path,work/path.name)
+if group=="archive":
+    import archive_digest
+    archive_digest.stage("..",work)
 entry=module
 if getattr(spec,"link",False):
     entry=work/"link.lsrk"
@@ -92,6 +103,8 @@ else:
 if mode=="build": sys.exit()
 root=Path(os.environ["RUST_TREE"])/"gpu/metal"
 (work/"original.rs").write_text(spec.source(root))
+if group=="archive":
+    shutil.copyfile("oracle/adapter/wide.rs",work/"wide.rs")
 for source in Path("oracle").glob("*.rs"):
     shutil.copyfile(source, work/source.name)
 run(["rustc","--edition=2024","-O",*getattr(spec,"flags",[]),work/"reference.rs","-L",work,"-lstatic=candidate",

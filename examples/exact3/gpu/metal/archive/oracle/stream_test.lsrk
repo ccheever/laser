@@ -1,0 +1,32 @@
+from "digest.lsrk" import gm_stream_update, gm_stream_finish, gm_stream_header, gm_stream_end, gm_stream_accept, base_sha256
+
+fn gm_test_stream(a,b,want: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u32,8]=fixed_new()
+	var tail: FixedArray[u8,64]=fixed_new()
+	var result: FixedArray[u8,32]=fixed_new()
+	for i in 0..<8:
+		state[i]=0x5a
+	// Rust chunks() yields no loans at all for an empty message.
+	if a.len==0 and b.len==0:
+		if gm_stream_finish(state: state.as_slice(), tail: tail.as_slice(), size: 0, edit digest: result.as_mut_slice())!=32: return false
+		if not result.as_slice().eq_at(0,want): return false
+	let n=gm_stream_update(edit state: state.as_mut_slice(), edit tail: tail.as_mut_slice(), prior: 0, data: a)
+	if n!=as_u64(a.len): return false
+	let total=gm_stream_update(edit state: state.as_mut_slice(), edit tail: tail.as_mut_slice(), prior: n, data: b)
+	if total!=n+as_u64(b.len): return false
+	if gm_stream_finish(state: state.as_slice(), tail: tail.as_slice(), size: total, edit digest: result.as_mut_slice())!=32: return false
+	return result.as_slice().eq_at(0,want)
+
+fn gm_test_header(first,gpu: Slice[u8],family: u32,expected,envelope: Slice[u8]) -> bool:
+	facets fuel
+	var header: FixedArray[u8,74]=fixed_new()
+	var hash: FixedArray[u8,32]=fixed_new()
+	if gm_stream_header(first:, gpu:, families: family, edit header: header.as_mut_slice())!=74: return false
+	if base_sha256(s: header.as_slice(), edit dst: hash.as_mut_slice())!=32: return false
+	if not hash.as_slice().eq_at(0,expected): return false
+	if gm_stream_header(first: expected, gpu: b"", families: 0, edit header: header.as_mut_slice().take_mut(40))!=40: return false
+	return header.as_slice().eq_at(0,envelope)
+
+pub fn test_gm_wide_sizes() -> bool:
+	return gm_stream_end(total: 0x100000000)==0xffffffe0 and gm_stream_end(total: 0x100000021)==0x100000001
