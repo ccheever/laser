@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/row_raster.rs,445,src,untouched,0,,Interface only
-apple/tool/src/build/sdui.rs,134,src,untouched,0,,Interface only
-apple/tool/src/build/swift_hooks.rs,1499,src,partial,1,catalogue.lsrk,Catalogue priority and image suffix
+apple/tool/src/build/row_raster.rs,445,src,partial,1,row_raster.lsrk selection.lsrk headers.lsrk,List composition pending
+apple/tool/src/build/sdui.rs,134,src,partial,1,sdui.lsrk,Command and reply boundary pending integration
+apple/tool/src/build/swift_hooks.rs,1499,src,partial,1,catalogue.lsrk archives.lsrk launch.lsrk headers.lsrk,Composite pending
 apple/tool/src/build/swift_hooks_tests.rs,1500,test,untouched,0,,Interface only
 apple/tool/tests/row_raster_host_sim.rs,1098,test,untouched,0,,Interface only
 apple/tool/tests/row_raster_link.rs,102,test,untouched,0,,Interface only

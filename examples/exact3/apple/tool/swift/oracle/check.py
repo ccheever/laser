@@ -33,7 +33,8 @@ def compare(path, data):
     assert data == Path(path).read_text(), path
 
 def source():
-    return '\n'.join(Path(f).read_text() for f in Path("order").read_text().splitlines())
+    from join import join
+    return join(work)
 
 def test_source():
     tests = []
@@ -57,7 +58,7 @@ def main():
     (work/'swift.lsrk').write_text(source())
     build=run(laser,'build','swift.lsrk','--release','--lean','--static-lib','libswiftk.a','--emit-abi','abi')
     print(build[-500:])
-    a,t=map(int,re.search(r"(\d+)/(\d+) CheckIr",build).groups())
+    a,t=map(int,(re.search(r"LEAN (\d+)/(\d+)",build) or re.search(r"(\d+)/(\d+) CheckIr",build)).groups())
     evidence["rung1"]=dict(approved=a,residual=t-a)
     if mode==["build"]: return
     if mode==['bench']:

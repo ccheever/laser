@@ -31,3 +31,18 @@ Rust/Rust 1.026 (0.968–1.080). The sum of returned capacities for 32
 choices was 1024 bytes for the K adapter and 677 for Rust. This excludes
 allocator overhead and temporary buffers. No integrated parity claim.
 The simple wide counter works without a language change.
+
+## Archive and source selection
+
+[observed] The build uses base snapshot 007 unchanged for UTF-8, numeric
+decoding, JSON events, decoded keys and the controls cursor. K reads
+environment before the manifest, declines incompatible worker handles
+before either read, and serializes paths as length-delimited OS bytes.
+Only display paths undergo lossy conversion. SDUI requests the first
+matching archive. The session builder needs the last match. The local
+core artifact reader implements the latter until core lands.
+
+The command and output windows live with the parent. Wide counters
+separate required capacity from the u32 indices. Short buffers can hold
+private partial bytes. Callers discard them. The spelling of grouped
+edit parameters cost a rebuild. Prefer explicit modes on each parameter.

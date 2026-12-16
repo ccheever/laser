@@ -1,0 +1,100 @@
+// Every argument is a little-endian byte length followed by its bytes.
+// Labels are offsets into this candidate only. A refused buffer is discarded.
+fn at_swift_begin(edit n: u64) -> u64:
+	let pos=n
+	n+=4
+	return pos
+
+fn at_swift_end(edit dst: Slice[u8], n, pos: u64) -> unit:
+	if n>as_u64(dst.len): return
+	let length=as_u32(n-pos-4)
+	for i in 0..<4:
+		dst[as_u32(pos)+i]=as_u8(length>>(8*i))
+
+fn at_swift_arg(edit dst: Slice[u8], edit n: u64, s: Slice[u8]) -> unit:
+	facets fuel
+	let pos=at_swift_begin(edit n:)
+	at_swift_put(edit dst:, edit n:, s:)
+	at_swift_end(edit dst:, n:, pos:)
+
+fn at_swift_package(piece: Slice[u8], edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	at_swift_put(edit dst:, edit n:, s: b"exact-apple-")
+	for i in 0..<piece.len:
+		var x=piece[i]
+		if x==95: x=45
+		if n<as_u64(dst.len): dst[as_u32(n)]=x
+		n+=1
+
+fn at_swift_cfg(catalogue: Slice[u8], edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	let vectors=base_find(s: catalogue, needle: b"vectors", start: 0)>=0
+	let admission=base_find(s: catalogue, needle: b"admission", start: 0)>=0
+	let native=admission or base_find(s: catalogue, needle: b"native", start: 0)>=0
+	let typography=native or base_find(s: catalogue, needle: b"typography", start: 0)>=0
+	let images=catalogue.len>=7 and catalogue.eq_at(catalogue.len-7,b"-images")
+	if not vectors and not typography and not images: return
+	at_swift_arg(edit dst:, edit n:, s: b"--config")
+	let pos=at_swift_begin(edit n:)
+	at_swift_put(edit dst:, edit n:, s: b"build.rustflags=[")
+	if vectors:
+		at_swift_put(edit dst:, edit n:, s: b"'--cfg','exact_vectors'")
+	if typography:
+		if vectors: at_swift_put(edit dst:, edit n:, s: b",")
+		at_swift_put(edit dst:, edit n:, s: b"'--cfg','exact_typography'")
+	if native: at_swift_put(edit dst:, edit n:, s: b",'--cfg','exact_native'")
+	if admission: at_swift_put(edit dst:, edit n:, s: b",'--cfg','exact_scene_admission'")
+	if images:
+		if vectors or typography: at_swift_put(edit dst:, edit n:, s: b",")
+		at_swift_put(edit dst:, edit n:, s: b"'--cfg','exact_vector_images'")
+	at_swift_put(edit dst:, edit n:, s: b"]")
+	at_swift_end(edit dst:, n:, pos:)
+
+@export_abi
+pub fn at_optional_feature_archive_args(target, catalogue, piece: Slice[u8], gestures, ibex_carrier: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not gestures and not ibex_carrier: return -4294967296
+	if base_validate(target)!=as_u64(target.len) or base_validate(piece)!=as_u64(piece.len) or base_validate(catalogue)!=as_u64(catalogue.len): return -4294967296
+	var n: u64=0
+	let pkg=at_swift_begin(edit n:)
+	at_swift_package(piece:, edit dst:, edit n:)
+	at_swift_end(edit dst:, n:, pos: pkg)
+	let lib=at_swift_begin(edit n:)
+	at_swift_put(edit dst:, edit n:, s: b"exact_apple_")
+	at_swift_put(edit dst:, edit n:, s: piece)
+	at_swift_end(edit dst:, n:, pos: lib)
+	at_swift_arg(edit dst:, edit n:, s: b"rustc")
+	at_swift_arg(edit dst:, edit n:, s: b"--locked")
+	at_swift_arg(edit dst:, edit n:, s: b"-p")
+	let package=at_swift_begin(edit n:)
+	at_swift_package(piece:, edit dst:, edit n:)
+	at_swift_end(edit dst:, n:, pos: package)
+	at_swift_arg(edit dst:, edit n:, s: b"--features")
+	let direct=(piece.len==7 and piece.eq_at(0,b"session")) or (piece.len==13 and piece.eq_at(0,b"image_reports"))
+	let features=at_swift_begin(edit n:)
+	if gestures:
+		if not direct: at_swift_put(edit dst:, edit n:, s: b"exact-apple-session/")
+		at_swift_put(edit dst:, edit n:, s: b"gestures")
+	if ibex_carrier:
+		if gestures: at_swift_put(edit dst:, edit n:, s: b",")
+		if not direct: at_swift_put(edit dst:, edit n:, s: b"exact-apple-session/")
+		at_swift_put(edit dst:, edit n:, s: b"ibex-carrier")
+	at_swift_end(edit dst:, n:, pos: features)
+	at_swift_arg(edit dst:, edit n:, s: b"--release")
+	at_swift_arg(edit dst:, edit n:, s: b"--lib")
+	at_swift_arg(edit dst:, edit n:, s: b"--target")
+	at_swift_arg(edit dst:, edit n:, s: target)
+	at_swift_arg(edit dst:, edit n:, s: b"--crate-type")
+	at_swift_arg(edit dst:, edit n:, s: b"staticlib")
+	at_swift_arg(edit dst:, edit n:, s: b"--target-dir")
+	let path=at_swift_begin(edit n:)
+	at_swift_put(edit dst:, edit n:, s: b"target/skelios/")
+	at_swift_put(edit dst:, edit n:, s: catalogue)
+	if gestures: at_swift_put(edit dst:, edit n:, s: b"-gestures")
+	if ibex_carrier: at_swift_put(edit dst:, edit n:, s: b"-ibex")
+	at_swift_end(edit dst:, n:, pos: path)
+	at_swift_arg(edit dst:, edit n:, s: b"--config")
+	at_swift_arg(edit dst:, edit n:, s: b"toolchain/device/release.toml")
+	at_swift_arg(edit dst:, edit n:, s: b"--message-format=json-render-diagnostics")
+	at_swift_cfg(catalogue:, edit dst:, edit n:)
+	return at_swift_finish(n:, capacity: dst.len)
