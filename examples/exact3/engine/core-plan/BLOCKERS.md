@@ -609,3 +609,20 @@ I wanted to keep this loop directly after the producer match.
 Moving that single loop into cp_write_journal retained the
 same refusal and rollback. The three direct tests then passed
 native and wasm32 under the Lean gate.
+
+### Editing a nested read set on 3214567e
+
+The settled guard resource set in state/settlement.rs needs
+insertion into the inactive bank. With CpGuardSet from
+shared/guard_types.lsrk and cp_image_insert from shared/image.lsrk
+the attempted call in an edit function was
+
+```k
+return cp_image_insert(edit reads: state.next, edit keys: work, id: resource)
+```
+
+The compiler issued `[LSR1003] edit argument `reads` of
+`cp_image_insert` needs a writable variable`. I wanted to edit that
+field directly. The implementation now binds the record to a local,
+performs the insertion and writes it back on success. A pre-sized
+writable prefix can use take_mut, since take returns a read loan.

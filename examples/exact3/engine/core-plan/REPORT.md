@@ -10,10 +10,10 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 
 ## Coverage
 
-All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,661 production K lines respectively.
-The shared modules contain another 1,254 production lines. All twenty
-other groups can start from the published interfaces and linked slices.
+All 115 paths remain in their original groups. The lead keeps session
+with 3,674 production K lines. The index handoff preserves 1,770
+production K lines in place. All 21 other groups are open and every
+group is ready. Shared modules contain 1,845 production lines.
 Ten collaborator directories have landed through 03cc742837. The
 lead answered their notes without changing the shared layout. All
 499 vendored K files and three bridge files match upstream. All
@@ -1572,3 +1572,25 @@ two survivors change the pivot or include the equality case
 after the equality branch has returned. See mutation-survivors.tsv.
 The current stock package rerun passed 457 cases and failed only
 app_and_declared_fixture_plans with the same census checksum.
+
+## Index handoff and session callbacks on 3214567e
+
+Commit 9c3f6d223f releases index and changes GROUPS.tsv alone.
+The root checks retain the index oracle and accept a separate
+writer ledger after all three rows arrive. A scratch replacement
+gave identical totals. Dropping work.rs correctly failed validation.
+The index loans and capacity tests passed 3/3 on native and wasm32,
+destination payloads 2/2 and guard banks and scanning 3/3. These
+are published modules. They add no complete file claims.
+
+The session replay now covers 12,496 default and 90 AppKit records
+including three independent settlement notices from the same
+ActionHook. Native parity and wasm32 passed 418/418 each. The wasm
+build certified 7,405/10,124 sites. Stock rerun in a previously
+shared target failed before tests at build.rs:117 with
+`called Result::unwrap() on an Err value: NotPresent`. This was a
+cached build script from the adapter. The isolated stock retry
+reached the original census failure. Stock exact-core-cost passed
+25 cases with six ignored. The native adapter run is in progress.
+The next session change preserves the full resource id in the
+action demand map.
