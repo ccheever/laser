@@ -38,3 +38,9 @@ grammar and shared single-precision math. No new shared declarations.
   2 requests gradient.rs resolution before a second call with ready,
   3 clears interpolation and 4 requests the reference bounds panic.
   Low bits give the returned count. See ../EXPORTS.md for colors.
+
+The shared check currently stops in oracle/shared.py waiting() with
+KeyError ('StyleValue', 'kernel/style/src/style/cells.rs'). Refresh
+SEAMS.tsv from current ledgers, including the gradient pin line counts
+1179, 145 and 674. The focused run uses the parent provider and overlay
+helpers independently of the waiting ledger.

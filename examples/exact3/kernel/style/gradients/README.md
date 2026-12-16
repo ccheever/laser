@@ -39,3 +39,25 @@ by class. Positions and geometry otherwise retain all binary32 bits.
 
 The Rust harness has 615 lines and the adapter has 321 lines.
 They share another 73 lines of ABI conversions. None count as K.
+
+## Interface and ownership
+
+The parent inventory names the logical interfaces. The table maps them
+to the group ABI. New entries marked planned are the remaining work.
+
+| Rust | K projection or entry | Owner |
+|---|---|---|
+| MAX_STOPS, MAX_LAYERS | ks_grad_finish (64), ks_grad_layers (4) | grammar |
+| REFUSED, refused_function, split_top | ks_grad_diagnostic, ks_grad_refused, ks_grad_split | grammar borrows UTF-8 |
+| link, BackgroundImage::parse | ks_gradient_link, ks_background_image_parse (planned) | artifact link state |
+| BackgroundImage, check, check_mask, gradient, layers | KsBackgroundImage span, ks_grad_layers, ks_grad_header, ks_grad_mask, first and all projections | snapshot retains ordered layers |
+| Gradient, Stop, StopUnit | KsGradient, KsStop, ks_grad_stop, ks_grad_result, ks_grad_finish, ks_color_set | snapshot retains positions, authored colors and interpolation |
+| GradientKind, Direction, Extent, RadialSize, Length | KsGradientKind, KsDirection, ordinal, KsRadialSize, KsGradientLength in the header | layer owns descriptor |
+| Direction::axis, Geometry, Gradient::geometry | ks_grad_axis, KsGeometry, ks_grad_geometry | call publishes copied geometry |
+| Gradient::needs_box, placed, placed_with | ks_grad_needs_box, ks_grad_place, ks_grad_publish, ks_grad_average | placement call owns temporary cycles, caller keeps committed ramp |
+| Lookup | captured or live wide table responses | color owner retains registry through last read |
+| Gradient::is_scheme_aware, interpolation | ks_gradient_is_scheme_aware, ks_gradient_interpolation (planned) | reader borrows appearance and lookup results |
+| Gradient::resolved, resolved_with, interpolated | ks_gradient_samples (planned) | sampling call owns stop sequence and output cursor |
+| premultiplied_ramp | ks_grad_premultiply | painter retains returned prefix |
+| BackgroundImage::css, wire and Gradient::css, wire | ks_gradient_text (planned) | writer borrows layer data and publishes UTF-8 |
+| ColorText, color_css, color_text | mode ordinal and ks_gradient_color_text (planned) | writer borrows registry text |
