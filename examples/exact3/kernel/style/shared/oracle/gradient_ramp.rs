@@ -106,4 +106,166 @@ fn main() {
         }
         println!();
     }
+    cross_space();
+}
+
+fn cross_space() {
+    use HueMethod::{Decreasing, Increasing, Longer, Shorter};
+    let half = |space, c, mask: u8| Wide {
+        space,
+        c,
+        alpha: 1.0,
+        missing: std::array::from_fn(|i| mask & (1 << i) != 0),
+    };
+    let hsl = |h| half(Space::Hsl, [h, 90.0, 50.0], 0);
+    let red = half(Space::Srgb, [1.0, 0.0, 0.0], 0);
+    let blue = half(Space::Srgb, [0.0, 0.0, 1.0], 0);
+    let green = half(Space::Srgb, [0.0, 1.0, 0.0], 0);
+    for (i, (space, target, hue, left, right)) in [
+        (MixSpace::Hsl, 16u16, Shorter, hsl(0.0), hsl(180.0000005)),
+        (MixSpace::Hsl, 16, Shorter, hsl(180.0000005), hsl(0.0)),
+        (MixSpace::Hsl, 16, Longer, red, green),
+        (MixSpace::Hsl, 16, Increasing, hsl(300.0), hsl(60.0)),
+        (MixSpace::Hsl, 16, Decreasing, hsl(30.0), hsl(90.0)),
+        (MixSpace::Hsl, 16, Increasing, hsl(30.0), hsl(90.0)),
+        (
+            MixSpace::Oklch,
+            12,
+            Shorter,
+            half(Space::Oklab, [0.0, 0.1, -0.1], 1),
+            red,
+        ),
+        (
+            MixSpace::Oklab,
+            11,
+            Shorter,
+            half(Space::Oklch, [0.0, 0.15, 40.0], 1),
+            green,
+        ),
+        (
+            MixSpace::Hsl,
+            16,
+            Shorter,
+            half(Space::Hwb, [0.0, 10.0, 30.0], 1),
+            blue,
+        ),
+        (
+            MixSpace::Hwb,
+            17,
+            Shorter,
+            half(Space::Hsl, [0.0, 80.0, 60.0], 1),
+            blue,
+        ),
+        (
+            MixSpace::SrgbLinear,
+            1,
+            Shorter,
+            half(Space::Srgb, [0.5, 0.0, 0.0], 4),
+            blue,
+        ),
+        (MixSpace::Oklch, 12, Shorter, red, blue),
+        (
+            MixSpace::Srgb,
+            0,
+            Shorter,
+            half(Space::SrgbLinear, [0.0, 0.25, 0.5], 1),
+            red,
+        ),
+        (
+            MixSpace::Lab,
+            9,
+            Shorter,
+            half(Space::Lch, [0.0, 20.0, 60.0], 1),
+            red,
+        ),
+        (
+            MixSpace::Hsl,
+            16,
+            Shorter,
+            red,
+            half(Space::Hwb, [270.0, 0.0, 0.0], 0),
+        ),
+        (
+            MixSpace::Hsl,
+            16,
+            Shorter,
+            half(Space::Srgb, [0.0, 0.7, 0.3], 1),
+            red,
+        ),
+        (
+            MixSpace::SrgbLinear,
+            1,
+            Shorter,
+            half(Space::Srgb, [0.5, 0.3, 0.0], 4),
+            green,
+        ),
+        (
+            MixSpace::Srgb,
+            0,
+            Shorter,
+            half(Space::Hsl, [0.0, 90.0, 60.0], 1),
+            green,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let lookup = |id: u16| {
+            Some(Arc::new(WideValue {
+                light: [left, right][id as usize],
+                dark: None,
+                text: "".into(),
+                modern: [true; 2],
+            }))
+        };
+        let gradient = Gradient {
+            repeating: false,
+            kind: GradientKind::Linear(Direction::Angle(90.0)),
+            stops: [0u16, 1]
+                .into_iter()
+                .map(|id| Stop {
+                    color: ColorValue::Wide(id),
+                    at: f32::from(id) * 100.0,
+                    unit: StopUnit::Percent,
+                })
+                .collect(),
+            interpolation: Some(Interpolation { space, hue }),
+        };
+        let route = 1024 | target | ((hue as u16) << 5);
+        print!("{:02x}", 12 + i);
+        for b in (route as u64).to_le_bytes() {
+            print!("{b:02x}");
+        }
+        for w in [left, right] {
+            let flags = w
+                .missing
+                .iter()
+                .enumerate()
+                .fold(w.space as u64, |bits, (k, missing)| {
+                    bits | (u64::from(*missing) << (k + 8))
+                });
+            for word in [
+                w.c[0].to_bits(),
+                w.c[1].to_bits(),
+                w.c[2].to_bits(),
+                w.alpha.to_bits(),
+                flags,
+            ] {
+                for b in word.to_le_bytes() {
+                    print!("{b:02x}");
+                }
+            }
+        }
+        for (position, color) in gradient.resolved_with(false, &lookup) {
+            for b in position
+                .to_bits()
+                .to_le_bytes()
+                .into_iter()
+                .chain(color.0.to_le_bytes())
+            {
+                print!("{b:02x}");
+            }
+        }
+        println!();
+    }
 }

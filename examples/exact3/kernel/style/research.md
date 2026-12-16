@@ -1942,3 +1942,13 @@ enum byte and atomic failure for every shorter output. All 40 grid
 and 40 role changes failed. The five wide tests detected 37 out
 of 40 changes. The three equivalent bounds appear in the survivor
 ledger.
+
+The first sweep left 18 of 40 changes alive. The additional Rust
+vectors bring the total to 30 gradients and 556 samples. Authored
+hues just outside a half turn exercise the distinction between a
+written hue and one reached by conversion. The tests also move
+missing components among sRGB, linear sRGB, Lab, LCH, Oklab, Oklch,
+HSL and HWB. All 33 client tests pass on native and Wasm. Changing
+the interior weights fails 26 cases. Of 40 mutations, 39 fail.
+Changing a strict sign comparison is equivalent because the enclosing
+guard already requires a difference close to a half turn.
