@@ -181,6 +181,29 @@ pub fn plan_admit(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64
 	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
 	return plan_validate_admitted(header:, tables:, cells:, data:, spans: flat, text: text.as_slice(), bytes:, code:, admitted: plan_schema_all_mask(), edit scratch:)
 
+// Plan::package_extensions of an opened or edited plan: one (extension,
+// package) string-ID pair per extension text, in extension order, the
+// last of the modules, views and module events rows naming it winning
+// (Rust's BTreeMap<&str, &str>). Each is appended to dst as
+// extension | package<<32; read both with plan_str. False when dst is
+// not empty (dst unchanged) or cannot grow.
+pub fn plan_packages_by_extension(tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], owned: Arena[u8], data: Slice[u8], edit dst: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=0: return false
+	var text: Arena[u8]=arena_new(0)
+	var flat: Arena[PlanText]=arena_new(0)
+	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return false
+	return plan_package_extensions(tables:, cells:, data:, spans: flat, text: text.as_slice(), edit dst:)
+
+// Plan::view_named: the first views row whose tag is tag, or PLAN_NONE
+// (also when the strings cannot be gathered).
+pub fn plan_view_by_tag(tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], owned: Arena[u8], data, tag: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var text: Arena[u8]=arena_new(0)
+	var flat: Arena[PlanText]=arena_new(0)
+	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return PLAN_NONE
+	return plan_view_named(tables:, cells:, data:, spans: flat, text: text.as_slice(), tag:)
+
 // Plan::encode of an opened or edited plan: its canonical bytes are
 // appended to dst. A refusal leaves dst's earlier bytes unchanged.
 pub fn plan_save(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], owned: Arena[u8], data, bytes, code: Slice[u8], edit dst: Arena[u8]) -> bool:

@@ -18,8 +18,8 @@ From STEER (other leads' NEEDS.md), largest first.
 | contract/cli | Value: compound values across evaluation, cache and frame writes; aliases and equality | 5493 | shared/records.lsrk, shared/values.lsrk | A value store (slots and cells) the caller owns holds every compound value. `plan_value_retain` and `plan_value_release` are Rust's clone and drop of a holder, with strong counts, identity and pointer equality for aliases; `plan_value_eq` is Rust's equality; `plan_value_to_bytes` and `plan_value_from_bytes` give a cache form; Debug and JSON text match Rust. The evaluator that writes frames stays the caller's | published |
 | contract/lower | BindingsRow: attach the ordered Plan cells to the active builder and return its admitted row range (lower stages with the vendored plan_bindings_append and plan_bindings_read) | 4473 | shared/records.lsrk, shared/rows.lsrk, shared/tables.lsrk, shared/builder.lsrk | `plan_builder_attach_bindings(edit tables, edit cells, edit capacity, staged, staged_cells, data, part) -> PlanRange` appends rows `part` of the staged bindings table in order and returns the range they occupy, or start PLAN_NONE with nothing attached; `plan_builder_node_attached` builds the node over that range, as PlanBuilder::node does. `plan_builder_bindings` (from an Arena[PlanBindingsRow]), `plan_builder_node` and `plan_builder_set_looks` remain | published |
 | contract/cli | Code: typed bytecode rows and checked ranges for cached derives and dependency walks | 1842 | shared/records.lsrk, shared/tables.lsrk, shared/plan.lsrk | `plan_code_checked(code, span)` is Plan::code's range check (false where Rust panics); the body is then `code.tail(span.offset).take(span.len)`. `plan_code_cursor`, `plan_code_next` and `plan_code_failed` are bytecode::instructions as PlanInstruction rows (op 255 ends a body; after a malformed instruction its pc is DecodeError's). `plan_code_derives` projects the derives table once; over it `plan_code_read` is Plan::read_code (the derive an alias resolves to) and `plan_code_dependencies` is transitive_instructions into an Arena[PlanInstruction]. Derive rows and their PlanCode ranges are `plan_derives_of` and `plan_derives_read` | published |
-| contract/types | Stdlib: the standard library signatures by name for checker resolution | 1497 | — | In progress | open |
-| apple/tool | Plan: validated module package names and plan string rows for local selection | 1343 | shared/records.lsrk, shared/tables.lsrk, shared/plan.lsrk (vendor/plan) | Package iteration: `plan_open` validates and lends the tables; `let t=plan_modules_of(tables)`; for i in 0..<t.rows, `plan_modules_read(t:, cells:, data:, id: i)` gives a PlanModulesRow whose `package` (and extension, declared, request, sync, substitute) is a PlanStrId; `plan_str(spans:, id: row.package.index)` is the name, a span of data (lent) or of owned text after edits | to confirm |
+| contract/types | Stdlib: the standard library signatures by name for checker resolution, and runner-owned sources | 1497 | shared/records.lsrk, shared/stdlib.lsrk | An entry is its wire index (Stdlib::ALL order, listed under shared/stdlib.lsrk). `plan_stdlib_from_name` is Stdlib::from_name (PLAN_NONE for None); `plan_stdlib_name`, `_param_count`, `_param`, `_result`, `_locale`, `_call_arity`, `_call_min_arity`, `_default_count`, `_default` and `_omitted_defaults` are name, params, returns, localized, arity, min_arity, defaults and omitted; names and types are spans of the text `plan_stdlib_text` appends. `plan_source_runner_owned`, `plan_source_account` and `plan_source_host_owned` are runner_owned_source, is_account_source and host_owned_source | published |
+| apple/tool | Plan: validated module package names and plan string rows for local selection | 1343 | shared/records.lsrk, shared/tables.lsrk, shared/plan.lsrk | Confirmed package iteration: `plan_open` validates (Plan::decode) and lends the tables; `let t=plan_modules_of(tables)`, then for i in 0..<t.rows `plan_modules_read(t:, cells:, data:, id: i)` is `plan.modules[i]`, whose package, extension, declared, request, sync and substitute are PlanStrIds; `plan_str(spans:, id: row.package.index)` is `plan.str(m.package)`, a span of data (lent) or of owned text after edits. Views are `plan_views_of` and `plan_views_read`. `plan_packages_by_extension` is Plan::package_extensions and `plan_view_by_tag` Plan::view_named. These are the same production functions as the vendor/plan provider, made public | published |
 | contract/lower | CollectionPlan: check the ordinary, paged or account declaration and return the first refusal or encoded table after the account callback | 781 | shared/records.lsrk, shared/plan.lsrk | Over an opened or edited plan (plan_open's stores) and one declaration that lends from the caller's text: `plan_collection_save` is CollectionPlan::from_plan, `plan_collection_save_paged` from_plan_paged and `plan_collection_save_account` from_plan_account (keep_sealed is policy 0). Each returns PlanCollectionError (tag 0 accepted, 1 plan error, 2 named Refusal), appends the envelope to dst and sets the opened PlanCollectionPlan; dst and opened are unchanged on refusal. `plan_collection_origin_order` is encode_origin_order and `plan_collection_display` the error's Display | published |
 | web | typed plan rows: NodesRow, RegionsRow, ArmsRow, BindingsRow, HandlersRow, ActionsRow, DerivesRow with their Range and Code fields, and the string table | 0 | shared/records.lsrk, shared/tables.lsrk, shared/plan.lsrk | Each row is a fixed-width `pub record` (PlanNodesRow … PlanDerivesRow) in records.lsrk. `plan_open` lends every table from the encoded bytes; `plan_<t>_of(tables)` and `plan_<t>_read(t, cells, data, id)` read one typed row; `plan_str(spans, id)` reads the string table; bytecode is the Code row's `plan_code_*` | to confirm |
 | web | Value and its canonical encoding | 0 | shared/records.lsrk, shared/values.lsrk | PlanValue in a caller-owned store (slots and cells), as in contract/cli's Value row. Canonical encoding: `plan_value_encode` is Value::encode (a tag byte then the payload, appended to dst) and `plan_value_to_bytes` is to_bytes; `plan_value_decode(…, edit r, data)` is Value::decode at the reader, and `plan_value_from_bytes` is from_bytes (exactly one value, trailing bytes refused) | to confirm |
@@ -198,6 +198,8 @@ publish.py; only the functions below are public.
 | plan_collection_save_account(…, texts: Arena[PlanText], partition: PlanAccountPartition, edit body, edit scratch, edit map, edit dst: Arena[u8], edit opened: PlanCollectionPlan) -> PlanCollectionError | CollectionPlan::from_plan_account: as plan_collection_save, then the partition (policy 0, keep_sealed) checked against the plan's `exactAccount` resource and the account envelope appended; opened.account is the policy. An AccountFetch refusal's source is a span of the plan's text, which plan_collection_display reads as resource |
 | plan_collection_origin_order(key, field: u32, descending: bool, edit dst: Arena[u8]) -> bool | encode_origin_order appended to dst |
 | plan_collection_display(e: PlanCollectionError, source, resource, a, b, c: Slice[u8], edit dst: Arena[u8]) -> bool | Error's Display appended to dst; a plan error's table, field and code labels are a, b and c; false (dst unchanged) for tag 0 |
+| plan_packages_by_extension(tables, cells, spans, owned: Arena[u8], data: Slice[u8], edit dst: Arena[u64]) -> bool | Plan::package_extensions: per extension text, in order, extension \| package<<32 string IDs, the last of the modules, views and module events rows winning; false when dst is not empty (dst unchanged) or cannot grow |
+| plan_view_by_tag(tables, cells, spans, owned: Arena[u8], data, tag: Slice[u8]) -> u32 | Plan::view_named: the first views row whose tag is tag, or PLAN_NONE |
 | plan_code_checked(code: Slice[u8], span: PlanCode) -> bool | Plan::code's range check over the code pool; false where Rust panics |
 | plan_code_cursor() -> PlanReader | a cursor at a body's start: pos 0, not sticky, error PLAN_OK naming no table, row or field (PLAN_NONE) |
 | plan_code_next(edit r: PlanReader, body: Slice[u8]) -> PlanInstruction | bytecode::instructions' next item; op 255 when done, and after a malformed instruction (plan_code_failed true) the answer's pc is DecodeError's pc |
@@ -288,3 +290,37 @@ Release the last holder to free its storage; a released value is dead
 and later calls on it refuse.
 
 See shared/README.md for the Rust each replaces and the import rules.
+
+## shared/stdlib.lsrk
+
+contract/types' Stdlib: the standard library signatures the checker
+resolves by name, and the source classes. It imports records.lsrk.
+publish.py generates its tables from schema/inputs/format.json.gz, the
+stdlib list Rust's build.rs generates Stdlib from; K answers every
+query from them. An entry is its wire index f:
+
+0 performanceNow, 1 formatTime, 2 length, 3 isEmpty, 4 toString, 5 floor, 6 max, 7 min, 8 open, 9 push, 10 replace, 11 back, 12 select, 13 go, 14 reset, 15 stack, 16 top, 17 depth, 18 params, 19 searchParam, 20 encodeURIComponent, 21 encodeRouteSegment, 22 includes, 23 trim, 24 first, 25 t, 26 map, 27 filter, 28 join, 29 formatDate, 30 formatNumber, 31 frame, 32 measure, 33 at, 34 startsWith, 35 endsWith, 36 slice, 37 replaceAll, 38 toLowerCase, 39 concat, 40 indexOf, 41 split, 42 elementFromPoint, 43 elementsFromPoint, 44 querySelectorAll, 45 parseNumber, 46 ceil, 47 round, 48 calendarDiff, 49 toFixed, 50 formatDecimal, 51 formatDay, 52 sin, 53 cos, 54 sum, 55 sortBy, 56 toUpperCase, 57 range, 58 flat, 59 rangeFrame, 60 sharedFiles, 61 fragment, 62 escapeHtml.
+
+Spans (PlanBytes) index the text `plan_stdlib_text` appends: with start
+the arena's length before the call, a span s reads
+`text.as_slice().tail(start+s.offset).take(s.len)`. An absent f answers
+PLAN_NONE, a span or text at offset PLAN_NONE, or false.
+
+| Function | Result |
+|---|---|
+| plan_stdlib_count() -> u32 | Stdlib::ALL.len() (63) |
+| plan_stdlib_text(edit dst: Arena[u8]) -> bool | appends the names and spelled types; false leaves dst as it was |
+| plan_stdlib_from_name(name: Slice[u8]) -> u32 | Stdlib::from_name, PLAN_NONE for None |
+| plan_stdlib_name(f: u32) -> PlanBytes | name() |
+| plan_stdlib_param_count(f: u32) -> u32 | params().len() |
+| plan_stdlib_param(f, i: u32) -> PlanBytes | params()[i], the type as the table spells it |
+| plan_stdlib_result(f: u32) -> PlanBytes | returns() |
+| plan_stdlib_locale(f: u32) -> bool | localized() |
+| plan_stdlib_call_arity(f: u32) -> u32 | arity(): params, plus the locale of a localized entry |
+| plan_stdlib_call_min_arity(f: u32) -> u32 | min_arity() |
+| plan_stdlib_default_count(f: u32) -> u32 | defaults().len() |
+| plan_stdlib_default(f, i: u32) -> PlanStdlibDefault | defaults()[i]: Number(f64::MAX) is is_text false with bits 0x7fefffffffffffff, Str("") is is_text true with an empty text |
+| plan_stdlib_omitted_defaults(f, given: u32) -> PlanRange | omitted(given) as a range of default indices |
+| plan_source_runner_owned(name: Slice[u8]) -> bool | runner_owned_source |
+| plan_source_account(name: Slice[u8]) -> bool | is_account_source (account_source) |
+| plan_source_host_owned(name: Slice[u8]) -> bool | host_owned_source |

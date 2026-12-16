@@ -9,8 +9,8 @@ Plan admit and encode for contract/lower	operation	contract/lower	8090	published
 Value for contract/cli	storage	contract/cli	5493	published
 BindingsRow for contract/lower	operation	contract/lower	4473	published
 Code for contract/cli	operation	contract/cli	1842	published
-Stdlib for contract/types	operation	contract/types	1497	open
-Plan for apple/tool	storage	apple/tool	1343	open
+Stdlib for contract/types	operation	contract/types	1497	published
+Plan for apple/tool	storage	apple/tool	1343	published
 CollectionPlan for contract/lower	operation	contract/lower	781	published
 typed plan rows for web	storage	web	0	open
 Value for web	storage	web	0	open
