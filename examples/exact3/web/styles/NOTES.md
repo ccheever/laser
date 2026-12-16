@@ -26,7 +26,7 @@ edits, verify and build in native64 and wasm32. Both export all 40
 styles functions. The lead Wasm harness passed 189 embed calls.
 The file `oracle/lead-join.json` records the group order and hashes.
 
-The larger join on e8e8008207 includes all landed groups except windows,
+The larger join at 50af3e9cf5 includes all landed groups except windows,
 modules and history. These 39 groups assemble without declaration
 conflicts but native verification fails with LSR0203 on line 3 of
 webjoined.lsrk. The import of web_assets_url_for in nodes/bytes.lsrk

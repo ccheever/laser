@@ -151,3 +151,29 @@ Wasm build contains no test exports. The test module is built separately.
 The refusal totals and additional invalid-byte probes are in
 `evidence.json`. All 40 edits sampled in the repaired reader and all
 40 sampled in the option proof failed their replay.
+
+## Linked results for G2
+
+The default `./check.sh` returned 1 after the complete integration.
+The linked copy kept all six assigned test files byte-identical.
+The eight style tests passed with ignored cases enabled. The browser
+fixture matched all 1,166 stock cases. Dimensions passed 18 and failed
+two with both observed publication maps identical to the stock failures.
+The two inherited-dial and three value-projection tests passed.
+
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| exact-static-web, 88 targets | 1,034 | 50 | 250 |
+| exact-web-routes-check | 85 | 6 | 21 |
+
+All 24 control_slice tests passed on this run. No retry or count
+adjustment was needed. Each failure-name set, including nested reports,
+equals its stock counterpart in ../oracle/failures/stock-*.txt.
+The counts use the final summary per target. The remaining failures
+include publication and script baselines, missing esbuild and blocked
+sockets. Rung 3 requires the unmodified suites to pass.
+
+The separate ten-group join including styles and edits passed both
+targets and 189 embed calls. In the 39-group assembly the native
+verifier reports an unresolved images import from nodes. NOTES.md
+gives the diagnostic, reproduction and comparison without styles.

@@ -126,7 +126,7 @@ cache. None of the test programs or fixtures are edited.
 | `./check.sh integrate` | Relink scoped, crate and dependent tests after vectors |
 | `./check.sh bench` | Seven timed pairs for the HTML attribute workload and peak RSS |
 
-The harness counts 3,484 lines of Python, Rust, JavaScript and K under
+The harness counts 3,494 lines of Python, Rust, JavaScript and K under
 oracle, plus 784 Rust lines in oracle/adapter. The integration driver
 retains the Rust type declarations and literal root constants in scratch.
 Scaffolding and dependencies are excluded from source coverage.

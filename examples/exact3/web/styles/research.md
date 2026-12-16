@@ -306,3 +306,14 @@ target through the same linked adapter and offline Cargo harness.
 All 24 passed. The second log is oracle/failures/rerun-control-slice.txt.
 I also repeated the concurrent styles.lsrk mutation sample. All 40
 edit identities and outcomes matched, with no timeouts on either run.
+
+## Update 7 integration
+
+The new combined test report names every one of the 185 expected tests
+and marks the entry complete. The stricter report checks also passed
+for all seven expected failures. The full web run reached all 88 targets,
+including 24 of 24 passes in control_slice without a retry. The final
+summaries total 1,034 passes, 50 failures and 250 ignored tests. The
+51 unique failure names including nested tests match the stock log.
+The dependent has the same six failures as its stock log. The separate
+lead build and the larger join's images import failure are in NOTES.md.
