@@ -8,7 +8,7 @@ work = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'cp_tabs'
 work.mkdir(parents=True, exist_ok=True)
 os.environ['TMPDIR'] = str(work)
 laser = Path(os.environ['LASER']).resolve()
-sys.path.insert(0, str(root.parent/'oracle'))
+sys.path.append(str(root.parent/'oracle'))
 from pins import pins
 mode = sys.argv[1] if len(sys.argv)>1 else 'all'
 evidence = dict(rungs={'1':[], '2':[], '3':[]})
