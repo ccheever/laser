@@ -29,7 +29,10 @@ leaves=run('cargo','run',*cargo,'--example','leaves')
 if sys.argv[2]=='record':
     P('oracle/leaves.txt').write_text(leaves)
 if leaves!=P('oracle/leaves.txt').read_text(): sys.exit('reference drift')
-src=P('machine.lsrk').read_text()
+src='\n'.join(P(path).read_text() for path in ['vendor/plan/records.lsrk','opcode.lsrk','machine.lsrk'])
+native=work/'native.lsrk'
+native.write_text(src+'\n'+P('owner.lsrk').read_text())
+evidence['owner']=json.loads(run(laser,'build',native,'--owner','VmMachine','--release','--lean','--emit-abi',work/'native','--static-lib',work/'libvm.a','--json'))
 tests='\npub fn test_vm_leaves() -> bool:\n'
 for line in leaves.splitlines():
     a,b,x,y,want = line.split()

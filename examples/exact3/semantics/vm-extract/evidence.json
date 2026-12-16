@@ -5,11 +5,33 @@
   "commands": [
     "rustc --version",
     "cargo run --release --offline --locked --manifest-path $WORK/reference/Cargo.toml --example leaves",
+    "$LASER build $WORK/native.lsrk --owner VmMachine --release --lean --emit-abi $WORK/native --static-lib $WORK/libvm.a --json",
     "$LASER test $WORK/cases.lsrk --json",
     "$LASER build $WORK/cases.lsrk --release --lean --emit-abi $WORK/abi --json",
     "$LASER test $WORK/cases.lsrk --json"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "owner": {
+    "module": "native",
+    "owner": "VmMachine",
+    "paged": false,
+    "verification_mode": "lean4",
+    "assembly": null,
+    "lean_ir": {
+      "approved": 162,
+      "total": 247
+    },
+    "checks_emitted": 85,
+    "checks_elided": 19,
+    "backend_guarded_loops": 0,
+    "backend_guarded_checks": 0,
+    "backend_bounded_remainders": 0,
+    "backend_guarded_sums": 0,
+    "trusted_opt": {
+      "validated_pair_sites": [],
+      "new_alias_assumptions": 0
+    }
+  },
   "tests": 1,
   "vectors": 24,
   "build": {
@@ -18,24 +40,162 @@
     "opt": "-O3",
     "verification_mode": "lean4",
     "cache_hit": false,
-    "elapsed_ms": 146.808,
-    "lsri_hash": "066a0fc8dda986028ea1421dae8b98a03d31c5d6acd3119f6966ed539fb2f6a7",
-    "ir_hash": "9e42430a9a6b3f7701211245d8b037c0de0c3ae0f731472532b259a6222a0196",
+    "elapsed_ms": 203.699,
+    "lsri_hash": "de44ec4c469fd8e78cce90e7e0a04b50d9e919022528246e5607c52aec101643",
+    "ir_hash": "2b1f2d5333af8af739078ff0f5dd983b33b706ebdb301455734c785d68ed0c17",
     "obj_hash": "54c02d36b83dec0cad6ce1446fcf2572557706bc0c065d769fdd3115b0260370",
-    "checks_elided": 0,
-    "checks_emitted": 0,
-    "cache_bytes": 8842,
-    "lean_approved": 24,
-    "lean_total": 24,
+    "checks_elided": 19,
+    "checks_emitted": 85,
+    "cache_bytes": 709929,
+    "lean_approved": 185,
+    "lean_total": 270,
     "portable_k": {
       "output_writes": "completed",
-      "sites": "24/24 CheckIr sites approved by Lean",
-      "residual_sites": 0,
+      "sites": "185/270 CheckIr sites approved by Lean",
+      "residual_sites": 85,
       "certify": "none requested",
       "functions": [
         {
           "fn": "vm_equal_leaf",
           "export_abi": true,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_trap",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_type",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_ask",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_push",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_pop",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_trim",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_boolean",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_eq_start",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_eq_finish",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_equal",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_jump",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_unary",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_binary",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_arguments",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_exec",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_abort_begin",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_advance",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_step",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_callback",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_ins",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_reply",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_image",
+          "export_abi": false,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "vm_exchange",
+          "export_abi": false,
           "certify_requests": [],
           "lean_ensures": []
         },
