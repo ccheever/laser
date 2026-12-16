@@ -194,4 +194,7 @@ pub fn xtc_marker_decode(s: Slice[u8], edit scratch: Slice[u8], edit buf: Slice[
 	if meta[7]>as_u64(order.len): return false
 	let count=xtc_marker_order(buf:, rows:, edit order:, count: as_u32(meta[7]))
 	meta[7]=as_u64(count)
-	return true
+	// Publish only after the compact names, sorted indices and stamp
+	// payloads form one consistent table. The loans stay with the caller.
+	var row=xtc_complete_new()
+	return xtc_complete_bind(edit row:, meta: meta.take(8), buf:, stamps: rows, order:)

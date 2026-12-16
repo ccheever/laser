@@ -434,6 +434,7 @@ fn xtc_marker_trial(input, expected, digest: Slice[u8], accepted: bool) -> bool:
 	if not accepted: return false
 	var name: FixedArray[u8, 256]=fixed_new()
 	var stamps: FixedArray[u64, 64]=fixed_new()
+	if not xtc_storage_index(meta: meta.as_slice(),buf: buf.as_slice(),rows: rows.as_slice(),order: order.as_slice()): return false
 	let count=as_u32(meta[7])
 	let at=xtc_marker_pack(buf: buf.as_slice(), rows: rows.as_slice(), order: order.as_slice().take(count), edit name: name.as_mut_slice(), edit stamps: stamps.as_mut_slice())
 	if at==0xffffffff: return false
@@ -862,3 +863,19 @@ fn xtc_resolved_table_private() -> bool:
 	header[0]=2
 	header[1]=4
 	return not xtc_place_add(edit header: header.as_mut_slice().take_mut(2),edit bytes: bytes.as_mut_slice(),edit ends: ends.as_mut_slice(),edit seen: seen.as_mut_slice(),path: b"",present: false,dev: 1,ino: 2)
+
+
+fn xtc_storage_index(meta: Slice[u64],buf: Slice[u8],rows: Slice[u64],order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if meta.len!=8: return false
+	var view=xtc_complete_new()
+	if not xtc_complete_bind(edit row: view,meta: meta,buf: buf,stamps: rows,order: order): return false
+	if view.count>order.len or view.used>buf.len: return false
+	let count=view.count
+	for i in 0..<count:
+		let p=order[i]*10
+		let key=buf.tail(as_u32(rows[p])).take(as_u32(rows[p+1]))
+		let slot=xtc_complete_find(row: view,buf: buf,stamps: rows,order: order,name: key)
+		if slot!=order[i]+1: return false
+	if xtc_complete_find(row: view,buf: buf,stamps: rows,order: order,name: b"missing")!=0: return false
+	return true

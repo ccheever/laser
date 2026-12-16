@@ -11,7 +11,7 @@ from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/storage'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('build','harvest','full','mutate','replay','resolve','marker','walk')
+assert mode in ('bench','integration','build','harvest','full','mutate','replay','resolve','marker','walk')
 if mode=='mutate':
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
@@ -21,6 +21,9 @@ if sys.platform=='darwin':
     if s:os.environ['SDKROOT']=str(s)
     print('storage SDK',Path(s).name if s else 'default',flush=True)
 source=assemble(root,work,{'storage'})
+assert (src/'vendor/xtc_complete.lsrk').read_bytes()==(root/'shared/complete/xtc_complete.lsrk').read_bytes()
+for path in [root/'shared/lease.lsrk',root/'shared/paths/paths.lsrk']:
+    shutil.copyfile(path,work/path.name)
 sha=lambda b:hashlib.sha256(b).hexdigest()
 report={'modules':{f:sha((work/f).read_bytes()) for f in sorted(set(re.findall(r'from "([^"]+)" import',source)))},
         'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
@@ -34,8 +37,32 @@ def run(rung,args,refuse=False,directory=work,record=report['rungs']):
     if refuse and result.returncode and re.search(r'Error: storage assertion [1-9][0-9]*', log):
         entry['expected']='storage assertion'
     elif result.returncode or refuse:
-        raise RuntimeError(entry['command']+'\n'+log[-2100:])
+        raise RuntimeError(entry['command']+'\n'+log[:1400]+log[-950:])
     return log
+
+def benchmark(exe):
+    # wait4 reports each fresh child separately. Darwin reports bytes.
+    def sample(engine):
+        with tempfile.TemporaryFile() as out:
+            p=subprocess.Popen([exe,'bench',engine],cwd=work,stdout=out)
+            _,status,usage=os.wait4(p.pid,0)
+            p.returncode=os.waitstatus_to_exitcode(status)
+            assert p.returncode==0,engine
+            out.seek(0)
+            row=json.load(out)
+            row['rss_bytes']=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
+            return row
+    for engine in ['rust','k']:sample(engine)
+    pairs=[]
+    for i in range(7):
+        engines=['rust','k'] if i%2==0 else ['k','rust']
+        pair=[sample(e) for e in engines+['rust']]
+        assert len({(x['inputs'],x['bytes']) for x in pair})==1
+        pairs.append(pair)
+        print(json.dumps(pair),flush=True)
+    (src/'baseline.json').write_text(json.dumps(dict(workload='marker round trip',
+        compiler=report['compiler'],rustc=report['rustc'],host=report['host'],
+        source=report['source_sha256'],pairs=pairs),indent=2)+'\n')
 
 def harvest():
     tree=Path(os.environ['RUST_TREE'])
@@ -82,6 +109,7 @@ def harvest():
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=storage'])
     exe=target/'release/xtc-storage-oracle'
+    if mode=='bench':return benchmark(exe)
     report['rungs']['2']['walk_pairs']=int(run(2,[exe,'walk']))
     print(report['rungs']['2']['walk_pairs'],'cache walk comparisons',flush=True)
     report['rungs']['2']['admit_pairs']=int(run(2,[exe,'admit']))
@@ -217,10 +245,10 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('storage Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
-        run(2,[root/'shared/places/check.sh'])
+        run(2,[root/'shared/places/check.sh','--mutate'])
         report['places_sha256']=sha((root/'shared/places/evidence.json').read_bytes())
         data=harvest()
-        if mode in ('resolve','marker','walk'):return
+        if mode in ('bench','resolve','marker','walk'):return
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)
             return

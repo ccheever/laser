@@ -15,6 +15,9 @@ mod xtc;
 use exact_toolchain::{component_entry, Component};
 include!("validation_reference.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return markers::bench(&std::env::args().nth(2).unwrap());
+    }
     if std::env::args().nth(1).as_deref() == Some("tree") {
         println!("{}", markers::tree_pairs());
         return;

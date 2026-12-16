@@ -2,6 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 : "${CARGO_TARGET_DIR:?}" "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}"
+if [ -z "${RUST_TREE:-}" ] && [ -n "${LANE_ROOT:-}" ]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 export XTC_SDK="${XTC_SDK-${SDKROOT:-}}" CARGO_NET_OFFLINE=true PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$CARGO_TARGET_DIR/xtc/storage/tmp"
 export TMPDIR="$CARGO_TARGET_DIR/xtc/storage/tmp"

@@ -1,4 +1,6 @@
 [
+ ["if cmp==0: return slot+1", "if cmp==0: return slot"],
+ ["meta[5]>1 or meta[6]", "meta[5]>0 or meta[6]"],
  ["origin.len<4", "origin.len<=4"],
  ["c!=43", "c!=44"],
  ["if path.len==0: return 1", "if path.len==0: return 2"],
