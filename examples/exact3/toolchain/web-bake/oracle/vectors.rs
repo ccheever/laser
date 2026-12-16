@@ -274,18 +274,19 @@ fn module_cases(tests: &str, reply: &str) {
     ] {
         case(&clean, Some(&b));
     }
-    // global.get in constant expressions: a defined global, an unknown
-    // index and an import (kmutate found these untested).
+    // global.get in constant expressions: a defined global and an unknown
+    // index (kmutate found these untested). Admission refuses imports
+    // before validation, so an imported global cannot be reached.
     for wat in [
-        "(module (global i32 (i32.const 1)) (global i32 (global.get 0)))",
-        "(module (global i32 (global.get 3)))",
-        "(module (import \"a\" \"b\" (global i32)) (global i32 (global.get 0)))",
-        "(module (import \"a\" \"b\" (global i32)) (global i32 (global.get 1)))",
+        "(module (memory 1 1) (global i32 (i32.const 1)) (global i32 (global.get 0)))",
+        "(module (memory 1 1) (global i32 (global.get 3)))",
+        "(module (memory 1 1) (global (mut i32) (i32.const 1)) (global i32 (global.get 0)))",
     ] {
         case(wat, None);
     }
     // br_on_cast flags: 3 (both nullable) is the largest valid value.
-    let cast = wat::parse_str("(module (func (param anyref) (result anyref) local.get 0 br_on_cast 0 anyref anyref))").unwrap();
+    // No reference type before it, so the reader meets the flags first.
+    let cast = wat::parse_str("(module (memory 1 1) (func unreachable br_on_cast 0 anyref anyref unreachable))").unwrap();
     let at = cast.windows(3).position(|w| w == [0xfb, 0x18, 0x03]).unwrap();
     for flags in [3u8, 4] {
         let mut m = cast.clone();
