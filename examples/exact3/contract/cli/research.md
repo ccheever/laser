@@ -1276,3 +1276,13 @@ Temporary observers now log the plan and viewport at boot, each
 action or URL, ID lookup, node request and event. K checks the
 framing, plan data, test payloads and selection table digests.
 Rust executes the engine and supplies the observations.
+
+### Component outcomes
+
+The final comparison alone misses an accepted plan or a refusal
+on either side of a compiled and inline pair. The observer records
+both sides before the test compares them. Three larger outcomes
+exhausted the default 4,096 words of temporary storage. Replaying
+the same three with 32,768 words succeeded. The component group
+uses the larger allocation for every plan and retains the original
+plan bytes in the observer digest.
