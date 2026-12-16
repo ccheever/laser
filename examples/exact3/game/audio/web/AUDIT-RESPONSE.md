@@ -19,3 +19,7 @@ The previous seven mutations.tsv files contained 89 trials. Separate trace.tsv, 
 | Rust suite | Group | Passed |
 |---|---|---:|
 | exact-game-audio-web | stock | 0 |
+
+## Coverage ownership
+
+The four rows here cover this package. At 31a620780c the parent game/audio/coverage.csv also included four untouched placeholders for the same paths. Those parent rows are outside the assigned directory. The integration report records the duplicate and a patch for the parent owner. Exclude the four placeholders from aggregated totals.
