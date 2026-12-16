@@ -42,3 +42,19 @@ def integrate(ref,work,abi,run):
             results[who+"_"+name]=count(log)
     for suffix in ("","_vulkan","_metal"): assert results["stock"+suffix]==results["adapter"+suffix]
     return results
+
+def bypass(ref,work,abi,run):
+    # Ensure the original assertions really depend on K's returned classification.
+    scratch=work/"bypass"
+    scratch.mkdir(exist_ok=True)
+    adapter(ref,scratch)
+    path=scratch/"admission.rs"
+    s=path.read_text()
+    assert s.count("match f.status {")==1
+    path.write_text(s.replace("match f.status {","match 0u32 {"))
+    os.environ["GM_ABI"]=str(abi/"measure.rs")
+    exe=scratch/"tests"
+    run("rustc","--edition=2024","--test",path,"-Lnative="+str(abi),"-lstatic=measure","-o",exe)
+    log=run(exe,"--test-threads=1",reject=True)
+    assert "seeded_readings_over_each_admission_threshold_are_refused ... FAILED" in log
+    return int(re.search(r"test result: FAILED\. \d+ passed; (\d+) failed",log)[1])

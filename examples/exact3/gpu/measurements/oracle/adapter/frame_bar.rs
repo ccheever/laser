@@ -21,40 +21,54 @@ pub(super) fn text(f: impl Fn(&mut [u8]) -> Result<u32, LaserError>) -> String {
     }
 }
 impl Work {
-    fn args(&self) -> Option<GmWork> {
+    fn args(&self) -> Option<[u64; 5]> {
         match self {
             Self::Unread(_) => None,
             Self::Counted {
                 cycles: [a, b],
                 core,
-            } => Some(GmWork {
-                ours: (a >> 1) as u64,
-                half: (a & 1) as u32,
-                theirs: (b >> 1) as u64,
-                other: (b & 1) as u32,
-                core: *core as u64,
-            }),
+            } => Some([
+                *a as u64,
+                (a >> 64) as u64,
+                *b as u64,
+                (b >> 64) as u64,
+                *core as u64,
+            ]),
         }
     }
     pub fn met(&self) -> Option<bool> {
-        self.args().map(|w| gm_met(&w).unwrap())
+        self.args().map(|[a, b, c, e, _]| {
+            match gm_wide_met(a, b, c, e, cfg!(debug_assertions)).unwrap() {
+                0 => false,
+                1 => true,
+                _ => panic!("attempt to multiply with overflow"),
+            }
+        })
     }
     pub fn ratio(&self) -> Option<f64> {
-        self.args().map(|w| gm_ratio(&w).unwrap())
+        self.args()
+            .map(|[a, b, c, e, _]| gm_wide_ratio(a, b, c, e).unwrap())
     }
     pub fn medians(&self) -> Option<[String; 2]> {
-        self.args().map(|w| {
-            [(w.ours, w.half), (w.theirs, w.other)].map(|(x, h)| text(|d| gm_halved(x, h, d)))
+        self.args().map(|[a, b, c, e, _]| {
+            [(a, b), (c, e)].map(|(lo, hi)| text(|d| gm_wide_half(lo, hi, d)))
         })
     }
     pub fn said(&self, of: &str, frame: &str) -> String {
         let reason = match self {
-            Self::Unread(s) => s.as_bytes(),
+            Self::Unread(x) => x.as_bytes(),
             _ => &[],
         };
+        let [a, b, c, e, core] = self.args().unwrap_or_default();
         text(|d| {
-            gm_said(
-                &self.args().unwrap_or_default(),
+            gm_wide_said(
+                a,
+                b,
+                c,
+                e,
+                core,
+                self.args().is_some(),
+                cfg!(debug_assertions),
                 of.as_bytes(),
                 frame.as_bytes(),
                 reason,
@@ -88,9 +102,10 @@ impl Evidence {
         while gm_evidence(self.0.as_bytes(), &mut words, &mut bytes).unwrap() == u32::MAX {
             bytes.resize(bytes.len() * 2, 0)
         }
+        // Keep the two Rust array bounds separate when projecting the ABI.
+        let [n, a, h, b, j, core] = words.as_chunks::<12>().0[p].as_chunks::<6>().0[w];
         let index = 6 * (p * 2 + w);
         let offset = words[..index].iter().step_by(6).sum::<u64>() as usize;
-        let [n, a, h, b, j, core] = words[index..index + 6].try_into().unwrap();
         if n != 0 {
             return Work::Unread(
                 String::from_utf8(bytes[offset..offset + n as usize].to_vec()).unwrap(),

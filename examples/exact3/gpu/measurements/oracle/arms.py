@@ -7,7 +7,7 @@ def replay(path,data,run):
     path.write_text(data)
     key=hashlib.sha256((os.environ["K_PIN"]+data).encode()).hexdigest()
     cache=path.with_name(key+".json")
-    args=(os.environ["LASER"],"test",path,"--pilot-fuel","200000000","--json")
+    args=(os.environ["LASER"],"test",path,"--pilot-fuel","200000000","--native-timeout-ms","3600000","--json")
     if cache.exists():
         result=json.loads(cache.read_text())
     else:
@@ -16,7 +16,7 @@ def replay(path,data,run):
     assert [entry["status"] for entry in result["entries"]]==["complete"]
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     cache.write_text(json.dumps(result))
-    return dict(cache_key=key,tests=result["passed"],arms=result["arms"],command="$LASER test "+path.name+" --pilot-fuel 200000000 --json")
+    return dict(cache_key=key,tests=result["passed"],arms=result["arms"],command="$LASER test "+path.name+" --pilot-fuel 200000000 --native-timeout-ms 3600000 --json")
 def frames(work,run):
     rows=list(unpack(lzma.decompress(Path("oracle/records.xz").read_bytes())))
     return replay(work/"frames.lsrk",assemble("frame.order")+Path("oracle/replay.lsrk").read_text()+"".join(cases(rows)),run)

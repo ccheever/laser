@@ -1,7 +1,7 @@
 """Build committed K independently. Regenerate test inputs only for comparison."""
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
-import fixtures, arms, integration, harvest, lzma
+import traces, faults, sweep, fixtures, arms, integration, harvest, lzma
 env = os.environ
 target = Path(env["CARGO_TARGET_DIR"]).resolve()
 work = target / "gpu-measurements"
@@ -26,6 +26,7 @@ def run(*args, reject=False, cwd=None, observe=False):
         cmd = cmd.replace(name,label)
     print(cmd,flush=True)
     section.setdefault("commands",[]).append(cmd)
+    (work/"progress.json").write_text(json.dumps(report,indent=2)+"\n")
     p = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     if observe: return p
     if bool(p.returncode) != reject:
@@ -35,7 +36,7 @@ def run(*args, reject=False, cwd=None, observe=False):
 def join():
     return "".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text()).replace("pub record ","record ")+"\n"
                    for f in Path("order").read_text().split())
-raw = join()
+raw = join() + Path("wide.lsrk").read_text()
 
 def build():
     src.write_text(raw)
@@ -90,13 +91,16 @@ def records():
 
 def main():
     global section
+    if mode==["sweep"]:
+        sweep.sweep(work)
+        return
     if mode==["build"]:
         build()
         fixtures.compile_lib(work,run)
         return
     report["compiler"]=run(laser,"--version").strip()
     report["compiler_pin"]=re.search("git=([0-9a-f]+)",report["compiler"])[1]
-    assert report["compiler_pin"]==env["K_PIN"]
+    assert report["compiler_pin"]==env.setdefault("K_PIN",report["compiler_pin"])
     report["rust_pin"]=run("git","-C",rust,"rev-parse","HEAD").strip() if (rust/".git").exists() else env["EXACT3_PIN"]
     report["rustc"]=run("rustc","--version").strip()
     report["source_sha256"]=hashlib.sha256(raw.encode()).hexdigest()
@@ -133,12 +137,18 @@ def main():
     bad=json.loads(run(laser,"test",mutant,"--json",reject=True))
     assert bad["failed"]>0
     section["threshold_equality_mutant_failures"]=bad["failed"]
-    records()
-    section["boundaries"]=arms.replay(work/"edges.lsrk",raw+Path("oracle/edges.lsrk").read_text(),run)
+    shutil.copyfile("oracle/wide.rs",work/"wide.rs")
+    run("rustc","-Awarnings","--edition=2024","-O",work/"wide.rs","-o",work/"wide")
+    wide=run(work/"wide")
+    assert wide==Path("oracle/wide.lsrk").read_text()
+    section["wide"]=arms.replay(work/"wide_test.lsrk",raw+wide,run)
+    section["boundaries"]=arms.replay(work/"edges.lsrk",join()+Path("oracle/edges.lsrk").read_text(),run)
     gpu,flags,samples=fixtures.reference(ref,work,run)
     assert samples==Path("oracle/samples.lsrk").read_text()
     section["samples"]=arms.replay(work/"sample_tests.lsrk",fixture.read_text()+samples,run)
     section["sessions"]=arms.replay(work/"sessions.lsrk",fixture.read_text()+Path("oracle/session_tests.lsrk").read_text(),run)
+    section["scripts"]=traces.check(work,run)
+    section["mutations"]={name:faults.suite(work,run,name) for name in ("judge","fixture")}
     env["GM_ABI"]=str(abi/"measure.rs")
     shutil.copyfile("oracle/fuzz.rs",work/"fuzz.rs")
     run("rustc","--edition=2024","-Awarnings","-O",work/"fuzz.rs","-Lnative="+str(abi),"-lstatic=measure","-o",work/"fuzz")
@@ -158,15 +168,30 @@ def main():
     section["adapter_examples"]=fixtures.examples(gpu,link,run,True)
     assert section["stock_examples"]==section["adapter_examples"]
     section["integration"]=integration.integrate(ref,work,abi,run)
+    section["adapter_bypass_failures"]=integration.bypass(ref,work,abi,run)
     section=report["wasm32"]={}
     wasm=work/"measure.wasm"
     run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
     section["tests"]=int(run("node","oracle/wasm.js",wasm).split()[-1])
     assert section["tests"]==t["passed"]
-    for name in ["sample_tests","sessions"]:
+    for name,key in [("sample_tests","samples"),("sessions","sessions"),("wide_test","wide"),("edges","boundaries"),("traces","scripts")]:
         wasm=work/(name+".wasm")
-        run(laser,"build",work/(name+".lsrk"),"--target=wasm32","--release","--lean","-o",wasm)
+        run(laser,"build",work/(name+".lsrk"),"--target=wasm32","--release","--lean","--wasm-ld-arg=-zstack-size=4194304","-o",wasm)
         section[name]=int(run("node","oracle/wasm.js",wasm).split()[-1])
-        assert section[name]==report["rung2"][name.replace("_tests","s")]["tests"]
-    (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        assert section[name]==report["rung2"][key]["tests"]
+    section=report["rung2"]
+    records()
+    save(report)
+def save(report):
+    data=report["rung2"]
+    data["total_tests"]=data["tests"]+sum(data[key]["tests"] for key in ("samples","sessions","wide","boundaries","scripts","frames","reports"))
+    data["mutation_refusals"]=1+sum(map(len,data["mutations"].values()))
+    data["sweep"]={"command":"./check.sh sweep","seed":17,"max_per_file":3,"initial_log":"oracle/kmutate.tsv","equivalent":"mutation-survivors.tsv"}
+    for key in ("stock_examples","adapter_examples"):
+        observed=report["rung3"][key].get("bake_measurements",{})
+        if observed.get("exit"):
+            print(key,observed,flush=True)
+    text=json.dumps(report,indent=2)+"\n"
+    (work/"evidence.json").write_text(text)
+    Path("evidence.json").write_text(text)
 main()

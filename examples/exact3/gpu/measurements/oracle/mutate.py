@@ -4,6 +4,7 @@ from pathlib import Path
 from vectors import unpack,literal
 from arms import assemble
 def checks(group):
+    if group=="wide": return Path("oracle/wide.lsrk").read_text()
     if group=="fixture":
         return Path("oracle/samples.lsrk").read_text()+Path("oracle/session_tests.lsrk").read_text()
     parts=[Path("oracle/"+name+".lsrk").read_text() for name in ["threshold","replay","reports","edges"]]
@@ -13,6 +14,7 @@ def checks(group):
     return "".join(parts)
 def main(group):
     body=assemble("fixture.order" if group=="fixture" else "order")
+    if group=="wide": body+=Path("wide.lsrk").read_text()
     data=checks(group)
     names=re.findall(r'^pub fn (test_\w+)\(',data,re.M)
     assert names and len(names)==len(set(names))

@@ -37,12 +37,22 @@ pairs of separate optimized processes. Both count 100550 misses in
 remove temporary vectors. This shared-machine sample measures neither
 the full parser nor adoption parity.
 
-[inferred] Unread diagnostics on malformed counter text need more work.
-Rust Debug escapes additional Unicode characters. The public Work enum
-also permits manually supplied u128 counts beyond the 65-bit record
-domain. The adapter currently represents only the record domain.
-Admission errors preserve the rejected launch line but some other
-Rust assertion diagnostics are collapsed to the offending line.
+[observed] An early adapter truncated manually constructed Work values to
+the record domain. The final ABI splits both u128 values into high and low
+words. Four base-2^32 limbs suffice for the scaled low product, and the
+carry selects checked overflow. The 41 wide vectors include checked and
+wrapping modes, ties, a zero denominator and the top of the u128 range.
+The host selects checked arithmetic in debug builds. Rust configurations
+that independently override arithmetic checks are outside the comparison.
+A committed Unicode transition table represents the pinned standard
+library's string Debug escape set. The check regenerates this property for
+every scalar. The K formatter performs the escaping itself.
+
+[observed] gm_readings returns classified errors and the failed byte span.
+The launch parts assertion carries its original line. Some other malformed
+inputs return the failed line through the adapter where Rust reports a
+parse, indexing or assertion diagnostic. Rejection is checked independently
+from the exact payload. This leaves admission partial.
 
 ## Recordings and host requests
 
@@ -72,3 +82,61 @@ at painter/examples/bake_measurements.rs:56:5 with
 The registration says Texture where the bake says TextureUnfilterable.
 The pinned registration remains the constructor oracle. The GPU tests
 themselves pass with four upstream ignores in bars.
+
+## Evidence and limits
+
+[observed] The unmodified Metal bars test prepares 24 pipelines, corrupts a
+library, restores it, registers the result and calls first. The Metal
+no_translator target uses quad_frame. The Painter memory_and_seeds target
+actually submits canvas and read recordings and drains real replies.
+Stock and adapted runs passed 2, 1 and 12 tests respectively. Quads ran
+against live Metal and wgpu, with identical wgpu.frame SHA-256. Both
+examples exercise the pixel assertions. These clients are examples, so the
+two registrations and quads.rs only claim rung 2. Neither the original
+Painter failure nor the four ignored performance tests count as passes.
+
+[observed] A million deterministic small records matched row recognition,
+six unread results, admissions and launches on the native ABI. They mix
+sixteen input families and do not replace the captured complete records.
+A second million mutated EGPU inputs included repaired checksums. Both
+decoders accepted 405270 and rejected 594730. Accepted inputs had equal
+read counts. No platform transcendental functions were needed.
+
+[observed] The 33 initial kmutate samples used seed 17 and three faults in
+each executable K file. Six survived. The targeted suite now refuses the
+short load output, nonfinite time, verdict buffer, capacity limit and signed
+process faults. The unchanged structural validation after gm_variant
+construction is redundant for valid loans. The Unicode revision required
+another three text samples, one of which removed only an early exit from
+decimal division. Both equivalent changes are in mutation-survivors.tsv.
+The samples are deliberately limited and are not an exhaustive mutation
+audit. The fixed suite seeds one fault per copied call path and demands
+each named case fail. An initial cycle comparison mutation needed an exact
+tie. A short words loan needed a sufficiently large text buffer to isolate
+the refusal. Both controls now fail for the seeded changes. Discarding
+gm_judge's status in a disposable adapter failed two original tests.
+
+[observed] The 447 three-build cases comprise 74 threshold cases, 134
+frame results, 134 report groups, 41 wide-count cases, 10 boundary tests,
+27 fixture cases, seven private session cases and 20 scripted traces.
+In the host comparison, the original and replacement receive identical
+poll batches. The portable replay compares success, submissions and polls
+and checks publication tokens. The native replay additionally hashes
+the submitted bytes and outcome. Seeds and wire checks do not prove the
+absence of defects for adversarial records, noncanonical NaN payloads or
+clock and serial overflow. The two Lean runs leave residual checks in both
+libraries. Keep those checks enabled.
+
+[observed] Compilation uses the version from the lane environment. Record
+imports alone did not cover all shared return types. Early probes failed
+with unknown u128, unsupported function-typed fields and unknown panic.
+The local equivalents are limbs, explicit actions and refusal codes.
+The wide helper initially used the reserved parameter name out. Renaming
+it limbs resolved "expected parameter name; found `out`".
+
+[observed] The first combined wasm32 build stopped with
+"stack frame size (262208) exceeds limit (65536) in 'laser_test_pixels'".
+The 256 by 256 RGBA oracle alone holds 262144 bytes. The runner supplies
+`--wasm-ld-arg=-zstack-size=4194304` for the auxiliary Wasm suites.
+All 179 selected Wasm cases passed in Node. The two large record suites
+run on the native and Pilot arms. The host harness is native only.

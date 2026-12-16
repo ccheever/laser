@@ -83,7 +83,7 @@ def examples(gpu,link,run,adapted):
     out=gpu/("baked_k" if adapted else "baked_stock")
     out.mkdir(exist_ok=True)
     results={}
-    for pkg,name in [("painter","bake_measurements"),("wgpu","matched_wgpu")]:
+    for pkg,name in [("painter","bake_measurements"),("wgpu","matched_wgpu"),("metal","matched_metal")]:
         extra=["--",*link] if adapted else []
         messages=run("cargo","rustc","--offline","--locked","--manifest-path",gpu/"Cargo.toml",
                      "-p","exact-gpu-"+pkg,"--example",name,"--message-format=json",*extra)

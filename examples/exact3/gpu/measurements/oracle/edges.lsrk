@@ -8,11 +8,13 @@ pub fn test_short_reports() -> bool:
 	if gm_verdict(states: b"\x00\x01\x02", edit d: d.as_mut_slice())!=GM_SHORT: return false
 	if gm_verdict(states: b"\x03\x01\x02", edit d: d.as_mut_slice())!=GM_SHORT: return false
 	if gm_verdict(states: b"", edit d: d.as_mut_slice())!=GM_SHORT: return false
-	return gm_evidence(s: b"", edit words: v.as_mut_slice().take_mut(35), edit d: d.as_mut_slice())==GM_SHORT
+	var full: FixedArray[u8, 512]=fixed_new()
+	return gm_evidence(s: b"", edit words: v.as_mut_slice().take_mut(35), edit d: full.as_mut_slice())==GM_SHORT
 
 pub fn test_large_cycles() -> bool:
 	let w=GmWork(ours: 15679732462653118872, theirs: 18446744073709551614, half: 0, other: 1, core: 7)
 	if not gm_met(w): return false
+	if not gm_met(GmWork(ours: 85, theirs: 100, half: 0, other: 0, core: 7)): return false
 	var over=w
 	over.ours+=1
 	return not gm_met(over) and gm_ratio(w)==0.85
@@ -52,3 +54,27 @@ pub fn test_debug_text() -> bool:
 	let want=b"\x22\x5c0\x5ct\x5cn\x5cr\x5cu{1f}\x5c\x22\x5c\x5c\xc3\xa9\x5cu{301}\x5cu{200d}\x22"
 	let n=gm_quote(s:, r: gm_span(s), edit d: d.as_mut_slice(), start: 0)
 	return n==want.len and d.as_slice().eq_at(0,want)
+
+pub fn test_signed_slot() -> bool:
+	var procs: FixedArray[GmProcess, 3]=fixed_new()
+	var sets: FixedArray[GmSet, 6]=fixed_new()
+	var bank: FixedArray[u64, 1]=fixed_new()
+	let s=b"# complete\x09+2"
+	let r=gm_span(s)
+	let err=gm_collect(s:, line: r, trimmed: r, kind: 3, edit procs: procs.as_mut_slice(), edit sets: sets.as_mut_slice(), edit bank: bank.as_mut_slice())
+	return err.code==0 and procs[0].done==0 and procs[1].done==1 and procs[2].done==0
+
+pub fn test_short_median() -> bool:
+	var v: FixedArray[u64, 9]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	for i in 0..<9: v[i]=as_u64(i+1)
+	if gm_medians(v: v.as_slice().take(8), edit result: r.as_mut_slice()): return false
+	if gm_medians(v: v.as_slice(), edit result: r.as_mut_slice().take_mut(1)): return false
+	return gm_medians(v: v.as_slice(), edit result: r.as_mut_slice()) and r[0]==5 and r[1]==6
+
+pub fn test_reason_loan() -> bool:
+	var d: FixedArray[u8, 32]=fixed_new()
+	let s=b"the record holds no held set"
+	let n=gm_describe(s: b"", issue: gm_issue(12), edit d: d.as_mut_slice())
+	if n!=s.len or not d.as_slice().eq_at(0,s): return false
+	return gm_describe(s: b"", issue: gm_issue(12), edit d: d.as_mut_slice().take_mut(n-1))==GM_SHORT
