@@ -56,7 +56,8 @@ fn main(){
             }
         }
         assert_eq!(exact_forma::parse(&s),stock::parse(&s),"parse #{i}: {s:?}");
+        assert_eq!(exact_forma::format(&s),stock::format(&s),"format #{i}: {s:?}");
         done+=1;
     }
-    println!("forma_lines {done}\nforma_parse {done}");
+    println!("forma_lines {done}\nforma_parse {done}\nforma_format {done}");
 }

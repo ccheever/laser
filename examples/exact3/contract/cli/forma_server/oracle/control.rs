@@ -11,6 +11,18 @@ fn observes(entry: &str) -> bool {
     let mut ids = [0; 3];
     let mut order = [0; 256];
     match entry {
+        "cli_fs_leaf" => cli_fs_leaf(b"a/")==Ok(1),
+        "cli_fs_path_key" => cli_fs_path_key(b"/",&mut dst)==Ok(1) && dst[0]==1,
+        "cli_fs_ir_plan" => cli_fs_ir_plan(false,&[1])==Ok(3),
+        "cli_fs_eval" => cli_fs_eval(b"a",b"p.",b"",false,&mut [])==Ok(1),
+        "cli_fs_profiled" => cli_fs_profiled(b"color(--",&[1])==Ok(true),
+        "cli_fs_refusals" => cli_fs_refusals(b"app.forma",&[9],&mut ids)==Ok(1) && ids[0]==0,
+        "cli_fs_counted" => {
+            let v=b": 0 tokens, 0 axes (0 tuples): checked\n";
+            cli_fs_counted(&packet(0,0,&[]),0,0,0,&mut dst)==Ok(v.len() as i64) && &dst[..v.len()]==v
+        },
+        "forma_format" => parser::forma_format(b"forma t\n",&mut [0;12],&mut [0;128],&mut [0;128],
+            &mut [0;128],&mut dst)==Ok(8) && &dst[..8]==b"forma t\n",
         "forma_lines" => parser::forma_lines(b"forma t",&mut [])==Ok(1),
         "forma_parse" => parser::forma_parse(b"forma t",&mut [0;6],&mut [0;8],&mut [0;48],&mut dst)==Ok(21)
             && dst[20]==b't' && dst[4]==1,

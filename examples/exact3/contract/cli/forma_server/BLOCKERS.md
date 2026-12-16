@@ -10,7 +10,14 @@
   This is a missing producer. The line count is the size of the file
   held at partial, including the K sections that already run.
 
-The watch and view groups currently publish only assignment ledgers.
+- contract/cli/src/forma.rs, 513 assigned lines, partial.
+  Missing capability is the loaded parameter graph from cli_params_of_in.
+  See repro/params.lsrk and the same providers.py command. The adjacent
+  words module supplies name tests. It has no app loader, so the
+  verifier reports LSR0203. See NOTES.md for the requested lease.
+
+The watcher has only an assignment ledger. The view group supplies a
+temporary-name helper.
 Server::walk, Checker::known, scrub frames, describe, resolve, explain and
 packaged asset responses have no K implementation in the CLI join. The
 same is true of the app param and uses loader. A snapshot must refer to
@@ -28,6 +35,25 @@ isolates stack_depth::deep_whens_fit_a_small_stack. The full reference
 results and counts are in the group evidence.
 
 ## Friction
+
+- repro/path_key.lsrk records the first path encoder. The diagnostic
+  was "Lean certify gate failed on `path_key` (32 residual site(s))"
+  and "See loops on K lines 14, 19, 32." Moving the component copy
+  to cli_fs_normal with requires dst.len>0 proved the join. A diagnostic
+  naming the missing invariant would help. The trial filename first
+  gave "invalid native K module name: cli-test.lsrk". Use cli_test.
+- The generated checker found "profile #23: "color(-\n-" [2, 1]
+  BoundsTrap" in cli_generated.rs. eq_at requires the entire needle
+  to fit. Checking the remaining length first fixed it. The split
+  marker is now a permanent negative test. Consider a library
+  starts_with helper for a suffix of unknown length.
+- The path benchmark initially reported "E0277: can't compare &Vec
+  with Vec" at path_bench.rs:26. Borrow both sides.
+- The first diagnostics sweep left three changes alive. Two needed
+  the exact eight-byte suffix and offset zero for a private helper.
+  The third cannot distinguish zero from a negative byte count since
+  base_digits never returns zero. Replay slow results explicitly in
+  one Wasm module to distinguish startup delays from test failures.
 
 - The first standalone parser join failed with "K line 492:
   [LSR0102] unknown K function `base_digits`". Adding number.lsrk
@@ -93,7 +119,6 @@ checker. Three tests need the importer and compiler and two need
 the complete package slot chains. The adapted
 binary still uses Rust for loader and compiler results, per-method
 JSON, snapshots, locks and pending journal validation.
-The K command and SVG path routines cover ordinary Unix paths. Ordering
-of unusual path spellings and segmentation beyond a u32 packet remain
-outside the verified subset. The median reader ratio is 1.99 times
+K now compares Unix path components, including redundant separators
+and dot components. Segmentation beyond a u32 packet is still missing. The median reader ratio is 1.99 times
 Rust. Retain Rust pending integrated optimization and remeasurement.

@@ -1,0 +1,39 @@
+pub fn test_cli_fs_profile_location() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,3]=fixed_new()
+	let s=b"a\ncolor(--\r\n color(--\n"
+	if not cli_fs_profiled(src: s,lines: rows.as_slice().take(0)): return false
+	if cli_fs_profiled(src: s,lines: rows.as_slice()): return false
+	rows[0]=2
+	rows[1]=1
+	if cli_fs_profiled(src: b"color(-\n-",lines: rows.as_slice().take(2)): return false
+	rows[0]=3
+	rows[1]=2
+	rows[2]=3
+	if not cli_fs_profiled(src: s,lines: rows.as_slice()): return false
+	rows[1]=4
+	if cli_fs_profiled(src: s,lines: rows.as_slice()): return false
+	rows[1]=5
+	if cli_fs_profiled(src: s,lines: rows.as_slice()): return false
+	rows[1]=1
+	return not cli_fs_profiled(src: s,lines: rows.as_slice())
+
+pub fn test_cli_fs_admission_rows() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	if cli_fs_refusals(data: b"",ends: ends.as_slice().take(0),edit ids: ids.as_mut_slice())!=0: return false
+	if cli_fs_refusals(data: b"",ends: ends.as_slice(),edit ids: ids.as_mut_slice())!= -2: return false
+	let s=b"app.formaXapp.forma/a/app.forma/."
+	ends[0]=9
+	ends[1]=19
+	ends[2]=s.len
+	if cli_fs_refusals(data: s,ends: ends.as_slice(),edit ids: ids.as_mut_slice())!=2: return false
+	if ids[0]!=0 or ids[1]!=2: return false
+	if cli_fs_refusals(data: s,ends: ends.as_slice(),edit ids: ids.as_mut_slice().take_mut(1))!= -1: return false
+	ends[2]=s.len+1
+	if cli_fs_refusals(data: s,ends: ends.as_slice(),edit ids: ids.as_mut_slice())!= -3: return false
+	ends[2]=18
+	if cli_fs_refusals(data: s,ends: ends.as_slice(),edit ids: ids.as_mut_slice())!= -3: return false
+	ends[2]=19
+	return cli_fs_refusals(data: s,ends: ends.as_slice(),edit ids: ids.as_mut_slice())== -3

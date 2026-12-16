@@ -5,12 +5,12 @@ vendor=Path('vendor/forma')
 
 def grammar():
     return ('from "number.lsrk" import base_digits\nfrom "types.lsrk" import FormaScan\nfrom "text.lsrk" import base_validate, base_scalar, base_whitespace\n'+
-            '\n'.join(re.sub(r'(?m)^from .*\n','',(vendor/(p+'.lsrk')).read_text()) for p in ['name','lex','conditions','grammar']))
+            '\n'.join(re.sub(r'(?m)^from .*\n','',(vendor/(p+'.lsrk')).read_text()) for p in ['name','lex','conditions','grammar','fmt']))
 
 def build(w,run):
     group=Path('../../../forma')
     for f in vendor.iterdir():
-        original=group/('oracle/adapter' if f.name=='syntax.rs' else '.' if f.name=='types.lsrk' else 'core')/f.name
+        original=group/('oracle/adapter' if f.suffix=='.rs' else '.' if f.name=='types.lsrk' else 'core')/f.name
         assert f.read_bytes()==original.read_bytes(),f
     shutil.copy(vendor/'types.lsrk',w)
     (w/'design.lsrk').write_text(grammar())
@@ -38,6 +38,12 @@ def replay(w,rust,run,report,count):
     reference+='\nmod lex{\n'+lex[lex.index('use crate::Diagnostic;'):lex.index('#[cfg(test)]')]+'\n}\n'
     (w/'lex_reference.rs').write_text(reference)
     original=original.replace('0=>return Ok(design(bytes)),','0=>{#[cfg(test)] println!("parsed with K");return Ok(design(bytes))},')
+    fmt=(vendor/'fmt.rs').read_text()
+    fmt=fmt[fmt.index('pub fn format('):fmt.index('fn replace(')]
+    fmt=fmt.replace('crate::syntax::diagnostics','diagnostics')
+    fmt=fmt.replace('width=width.checked_mul(2).unwrap();nlines=nlines.checked_mul(2).unwrap();',
+                    'let cap=u32::MAX as usize; assert!(width<cap-1 || nlines<cap); width=(width*2).min(cap-1);nlines=(nlines*2).min(cap);')
+    original+='\n'+fmt
     (w/'convert.rs').write_text(original)
     callers=hashlib.sha256((original+Path('oracle/design.rs').read_text()).encode()).hexdigest()
     assert callers==Path('oracle/design.sha256').read_text().strip()
@@ -48,7 +54,7 @@ def replay(w,rust,run,report,count):
     run(2,*cfg,'-o','compare_design')
     result=run(2,'./compare_design',str(count))
     parsed={t.split()[0]:int(t.split()[1]) for t in result.splitlines()}
-    assert len(parsed)==2 and all(n==count for n in parsed.values())
+    assert len(parsed)==3 and all(n==count for n in parsed.values())
     report['generated'].update(parsed)
     run(2,*cfg,'--test','-o','direct')
     result=run(2,'./direct','--test-threads=1','--show-output')

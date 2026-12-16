@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma.rs,513,src,partial,2,command.lsrk admission.lsrk,Admission and SVG ordering plus argument dispatch and mode parsing with fold and format selection
+contract/cli/src/forma.rs,513,src,partial,2,command.lsrk admission.lsrk presentation.lsrk diagnostics.lsrk vendor/forma/grammar.lsrk vendor/forma/fmt.lsrk,K dispatches and parses local designs and modes. K formats and selects SVGs and diagnostics and writes summaries and eval lines. Rust retains params_of and fold_with and icon Home and compile results and IR JSON plus std::fs and stdout.
 contract/cli/src/forma_serve.rs,1436,src,partial,2,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk history.lsrk receipts.lsrk,K owns framing and routing and SHA256 plus revision and journal decisions and the client and inverse arenas. Rust retains the watcher and snapshots and method JSON and journal validation plus std::fs and process locks.
 contract/cli/tests/it/forma_cli.rs,314,test,partial,0,command.lsrk,Seven CLI cases enter K. Three imports call Rust libraries directly.
 contract/cli/tests/it/forma_serve.rs,1123,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk,All 22 cases enter K through the adapter. Rust still supplies method results.

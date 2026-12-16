@@ -49,6 +49,14 @@ projection at the editor boundary.
 | tests/it/forma_serve_shadow_columns.rs | Host schema and view columns still supply platform and shadow values. |
 | tests/it/forma_serve_slots.rs | Two timing cases call the lowerer directly. The other ten need watcher and package slot chains. |
 
+For the CLI stage presentation.lsrk and diagnostics.lsrk after order,
+adding the base_digits import as in oracle/check.py. The vendored
+Forma library builds separately. The test reader provides the Design
+type expected by Rust. Direct parse calls in the binary and the local
+design check use that reader. Package fold_with remains a provider call.
+The new words and temporary-name helpers in the neighboring groups do
+not load the graph or answer a retained watch.
+
 The sibling exact-forma folding implementation has its own tests. It
 does not provide the missing CLI app graph. This group uses Rust as
 an explicit stand-in at that boundary and takes no credit for it.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+diagnostics.lsrk	6	1	<	<=	refused	3	for i in 0..<lines.len:
+diagnostics.lsrk	8	1	false	true	refused	57	if goal==0: return false
+diagnostics.lsrk	8	1	goal==0	true	refused	6	if goal==0: return false
+diagnostics.lsrk	11	1	row<goal	false	refused	40	while row<goal:
+diagnostics.lsrk	12	1	at==src.len	false	refused	12	if at==src.len: return false
+diagnostics.lsrk	12	1	==	!=	refused	29	if at==src.len: return false
+diagnostics.lsrk	12	1	false	true	refused	7	if at==src.len: return false
+diagnostics.lsrk	13	1	==	!=	refused	64	if src[at]==10: row+=1
+diagnostics.lsrk	13	1	src[at]==10	true	refused	3	if src[at]==10: row+=1
+diagnostics.lsrk	15	1	false	true	refused	31	var found=false
+diagnostics.lsrk	16	1	<	<=	refused	29	while at<src.len and src[at]!=10:
+diagnostics.lsrk	16	1	and	or	refused	85	while at<src.len and src[at]!=10:
+diagnostics.lsrk	16	1	!=	==	refused	2	while at<src.len and src[at]!=10:
+diagnostics.lsrk	17	1	and	or	refused	59	if src.len-at>=8 and src.eq_at(at,b"color(--"):
+diagnostics.lsrk	17	1	>=	>	SURVIVED	17	if src.len-at>=8 and src.eq_at(at,b"color(--"):
+diagnostics.lsrk	21	1	not	(removed)	refused	12	if not found: return false
+diagnostics.lsrk	21	1	not found	true	refused	5	if not found: return false
+diagnostics.lsrk	34	1	end<start or end>data.len	true	refused	68	if end<start or end>data.len: return -3
+diagnostics.lsrk	34	1	end<start or end>data.len	false	refused	42	if end<start or end>data.len: return -3
+diagnostics.lsrk	34	1	or	and	refused	3	if end<start or end>data.len: return -3
+diagnostics.lsrk	37	1	==	!=	refused	38	if n>=9 and (n==9 or path[n-10]==47) and path.eq_at(n-9,b"app.forma"):
+diagnostics.lsrk	37	1	>=	>	refused	59	if n>=9 and (n==9 or path[n-10]==47) and path.eq_at(n-9,b"app.forma"):
+diagnostics.lsrk	37	1	and	or	refused	4	if n>=9 and (n==9 or path[n-10]==47) and path.eq_at(n-9,b"app.forma"):
+diagnostics.lsrk	37	1	n>=9 and (n==9 or path[n-10]==47) and path.eq_at(n-9,b"app.forma")	true	refused	2	if n>=9 and (n==9 or path[n-10]==47) and path.eq_at(n-9,b"app.forma"):
+diagnostics.lsrk	38	1	>=	>	refused	87	if used>=ids.len: return -1
+diagnostics.lsrk	42	1	start!=data.len	false	refused	53	if start!=data.len: return -3
+diagnostics.lsrk	43	1	==	!=	refused	3	if used==0 and ends.len!=0: return -2
+diagnostics.lsrk	43	1	!=	==	refused	2	if used==0 and ends.len!=0: return -2
+diagnostics.lsrk	48	1	pos<0	false	refused	12	if pos<0: return pos
+diagnostics.lsrk	48	1	<	<=	SURVIVED	15	if pos<0: return pos
+diagnostics.lsrk	48	1	pos<0	true	refused	4	if pos<0: return pos
+diagnostics.lsrk	49	1	false	true	refused	54	let n=base_digits(bits: count,is_signed: false,edit dst: dst.tail_mut(as_u32(pos)))
+diagnostics.lsrk	50	1	n<0	false	refused	37	if n<0: return n
+diagnostics.lsrk	50	1	<	<=	SURVIVED	32	if n<0: return n
+diagnostics.lsrk	58	1	not	(removed)	refused	5	if not cli_fe_valid(kinds): return -2
+diagnostics.lsrk	61	1	<	<=	refused	12	for i in 0..<count:
+diagnostics.lsrk	63	1	not	(removed)	refused	68	if cli_fe_size(s: kinds,i:)!=4 or not kinds.eq_at(s,b"icon"):
+diagnostics.lsrk	63	1	!=	==	refused	8	if cli_fe_size(s: kinds,i:)!=4 or not kinds.eq_at(s,b"icon"):
+diagnostics.lsrk	63	1	cli_fe_size(s: kinds,i:)!=4 or not kinds.eq_at(s,b"icon")	false	refused	5	if cli_fe_size(s: kinds,i:)!=4 or not kinds.eq_at(s,b"icon"):
+diagnostics.lsrk	68	1	count!=0	false	refused	57	if count!=0:

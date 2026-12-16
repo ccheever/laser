@@ -18,24 +18,26 @@ The neighboring README and NOTES describe ownership by file.
 ## Verification
 
 - Compiler 3214567e and base snapshot 007. Release K and Lean approved
-  982 of 1,518 sites in the server and 73 of 98 in the history owner.
-  The Forma parser approved 557 of 1,056.
-  The two Wasm replays approved 2,155 of 2,696 and 208 of 233.
-  Residual checks remain enabled.
-- All 216 original tests (173 vectors and 43 private tests) plus
-  five history tests passed optimized native, ASan/UBSan, Pilot and
-  Wasm. A separate last-ID test passed all three native test arms.
-  The owner replay includes twelve recorded Rust receipt names.
-- The seeded server comparison passed one million iterations for
-  each of eight operations. The K Forma lexer and parser matched
-  the pinned Rust on one million inputs each. All 28 binding bypasses
-  and 28 right-answer
-  replacements were detected. The staged Rust callers are pinned.
-- Seven 40-fault samples gave 266 initial refusals. Follow-ups caught
-  13 more. One initialization is equivalent. No timeouts. The server
-  run first reported "Mutation survivors require review. See
-  oracle/mutations/." The new last-ID test rejects both possible
-  operator positions for that change. The collect run includes it.
+  1,048 of 1,617 sites in the server, 73 of 98 in the history owner and
+  643 of 1,207 in the parser and formatter. The two Wasm replays
+  approved 2,360 of 2,935 and 208 of 233. Residual checks remain enabled.
+- All 230 checks passed on optimized native, ASan/UBSan, Pilot and
+  Wasm. These include the original 173 Rust vectors and 43 private
+  tests, five history tests and nine presentation and diagnostic tests.
+  A separate last-ID test passed all three native test arms.
+- Each of eight server operations, twelve command operations and
+  three syntax operations passed one million seeded comparisons.
+  All 36 binding bypasses and 36 right-answer replacements were
+  detected. The staged Rust callers and parser conversion are pinned.
+- Nine samples of 40 faults each gave 343 initial refusals. Follow-up
+  tests caught 15 more. Two edits are equivalent. One initial value
+  is overwritten. The other tests zero on a path that returns a
+  positive count or -1. The first server run reported "Mutation
+  survivors require review. See oracle/mutations/." The last-ID test
+  rejects both possible operator positions for its missed edit.
+  The diagnostics follow-up ran 21 variants, including all 19
+  potentially slow checks. It requires a test result from Wasm.
+  No timeout is counted as a rejection. See oracle/diagnostics_review.json.
 - The unmodified selection passed 79 of 79 on stock and on the
   expanded adapter. Of those, 73 enter the adapted
   binary. A separate native replay of the original direct check
@@ -67,6 +69,10 @@ The neighboring README and NOTES describe ownership by file.
   ranged from 0.47 to 1.78. Peak process RSS for the 4,096-issue
   sample was 7,503,872 bytes for K and 3,899,392 bytes for Rust.
   See history-baseline.json. Keep shipping Rust.
+- The path sample took 1.27 times Rust at the median across 11 pairs,
+  range 0.91 to 2.12. The second Rust arm ranged from 0.79 to 1.12.
+  Peak process RSS was 3,145,728 bytes for K and 2,736,128 bytes
+  for Rust. See path-baseline.json.
 - An earlier program startup stall cleared on retry. See
   oracle/interruptions.json for the interrupted adapter, mutation and
   unit checks and the early sweep misses. Three npm runs passed caps,
@@ -91,11 +97,12 @@ editor and loaded graph. The Rust stand-ins also supply locks, startup
 validation, journal decoding, snapshots, method JSON and replies.
 The history owner now retains the client, counter, issued directory
 and inverse payloads. Rust converts a selected entry to editor input.
-Unusual Unix path spellings, segmentation over u32 packet sizes and
-counter exhaustion still need work. See BLOCKERS.md and repro/.
+The CLI now uses K for local parse, format, path keys, eval lines,
+the check summary, diagnostic filtering and IR section selection.
+Rust still serializes IR and supplies CSS values. Segmentation over
+u32 packet sizes and counter exhaustion still need work. See BLOCKERS.md and repro/.
 
-Once the producers can join, repeat the library-only cases and the
-full comparison with the Rust bodies removed. The dependent currently
+Once the producers can join, repeat the full comparison with the Rust bodies removed. The dependent currently
 tests the library only. The stock failures and stack overflow need
 resolution before rung 3. Profile the integrated subsystem separately.
 The lane disallows reviewers, leaving Astra, Fable and Neon seats open.

@@ -32,7 +32,12 @@ cache and target variables. Use `./check.sh bench` for the paired sample.
 
 K parses arguments, including delegation before help, and chooses the
 mode pins, path kind, fold, format decision, admission route and SVG
-order. The server frames input, validates UTF-8 and JSON for dispatch,
+order. The presentation module makes component-ordered Unix path
+keys, classifies trailing separators, filters parameter tokens, formats
+evaluation lines and selects IR sections. The diagnostics module
+matches profile lines, selects design errors and prints counts. A
+separate static library uses exact-forma's K grammar and formatter for
+local designs. The server frames input, validates UTF-8 and JSON for dispatch,
 hashes bytes and chooses retention reuse. CliFsHistory owns the hello
 client, name prefix, counter and ordered receipt directory. It searches
 by serial after validating the session and the exact decimal spelling.
@@ -47,8 +52,8 @@ decisions. All public names in the table have an experimental entry.
 not imply full method ownership.
 
 The adapter still runs the original loader, folding, compilation,
-presentation, worker, read and edit providers. It stores the Value tree,
-snapshots, temporary editor projections and file handles. It formats diagnostics and
+IR serialization, worker, read and edit providers. It stores the Value tree,
+snapshots, temporary editor projections and file handles. It still formats error messages and
 replies and reads existing journal JSON. In particular, an accepted test
 through this adapter does not prove that the Rust modules can be deleted.
 The public CLI is a binary. The dependent exercises the library, with no
@@ -65,9 +70,9 @@ extracted verbatim only for the oracle. K requires no Rust source to build.
 
 ## Size and evidence
 
-The eight K implementation files total 791 lines. The adapter has 496
+The ten K implementation files total 956 lines. The adapter has 576
 lines under oracle/adapter, including staging code. The other oracle
-sources have 1,809 lines, including private checks and harness scripts.
+sources have 2,500 lines, including private checks and harness scripts.
 Counts exclude copied libraries, generated bindings, vectors and evidence.
 
 Five Rust test files have native K replays of every case. The
@@ -90,14 +95,16 @@ a digest over its inputs and the compiler pin. The follow-up digest
 also covers the added boundary cases, script, tables and equivalence
 ledger. Unchanged sweeps can be reused.
 
-The generated section checks use seed 0x17355aa0 for the server.
+The generated section checks use seed 0x17355aa0 for the server,
+0xbad1731 for CLI operations and 173 for Forma syntax and formatting.
+The commands python3 -B oracle/path_bench.py and python3 -B
+oracle/history_bench.py use the last build's staged Rust and K inputs.
 Full runs use one million comparisons per reported operation. See the
 generated counts and the per-binding default and right-answer controls
 in evidence.json. oracle/callers.sha256 pins the staged Rust callers.
 Changing them requires auditing the use of each call result. The
 controls do not establish ownership of the remaining Rust code.
-Run python3 -B oracle/history_bench.py after the check to reproduce
-the history section baseline.
+See BLOCKERS.md for the scope limits of these measurements.
 
 The imported emitter arguments file has a final blank line. It stays
 byte-identical to the source, including that git diff --check finding.

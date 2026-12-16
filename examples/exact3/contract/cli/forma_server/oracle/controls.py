@@ -6,8 +6,13 @@ from adapter.install import command, server
 # Rust-side results of the fixed witnesses, including their observable
 # output loans. These faults deliberately pass the ordinary answer check.
 answers={
+    'cli_fs_profiled':'true','cli_fs_refusals':'ids[0]=0;1',
+    'cli_fs_counted':'let v=b": 0 tokens, 0 axes (0 tuples): checked\\n"; dst[..v.len()].copy_from_slice(v);v.len() as i64',
+    'forma_format':'dst[..8].copy_from_slice(b"forma t\\n");8',
     'forma_lines':'1',
     'forma_parse':'for (j,v) in [21u32,1,1,1,1].iter().enumerate(){dst[4*j..4*j+4].copy_from_slice(&v.to_le_bytes())}dst[20]=116;21',
+    'cli_fs_leaf':'1','cli_fs_path_key':'dst[0]=1;1',
+    'cli_fs_ir_plan':'3','cli_fs_eval':'1',
     'cli_forma_run':'ids[0]=1;ids[1]=2;11',
     'cli_fs_modes':'rows.copy_from_slice(&[0,1,3]);1',
     'cli_forma_design':'2', 'cli_fs_fold':'5','cli_fs_format':'1',

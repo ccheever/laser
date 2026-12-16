@@ -1,0 +1,75 @@
+// Rust lines omit the empty segment after a final LF. Diagnostic
+// numbers are one-based and may be repeated and out of order.
+@export_abi
+pub fn cli_fs_profiled(src: Slice[u8], lines: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<lines.len:
+		let goal=lines[i]
+		if goal==0: return false
+		var at: u32=0
+		var row: u32=1
+		while row<goal:
+			if at==src.len: return false
+			if src[at]==10: row+=1
+			at+=1
+		var found=false
+		while at<src.len and src[at]!=10:
+			if src.len-at>=8 and src.eq_at(at,b"color(--"):
+				found=true
+				break
+			at+=1
+		if not found: return false
+	return true
+
+// Path::ends_with examines the final normal component. Empty slices
+// also encode absent paths. Negative one denotes a short output loan,
+// negative two a failure outside the design, negative three a bad tape.
+@export_abi
+pub fn cli_fs_refusals(data: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	var start: u32=0
+	var used: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>data.len: return -3
+		let path=data.tail(start).take(end-start)
+		let n=cli_fs_leaf(path)
+		if n>=9 and (n==9 or path[n-10]==47) and path.eq_at(n-9,b"app.forma"):
+			if used>=ids.len: return -1
+			ids[used]=i
+			used+=1
+		start=end
+	if start!=data.len: return -3
+	if used==0 and ends.len!=0: return -2
+	return as_i64(used)
+
+fn cli_fs_plural(edit dst: Slice[u8], pos: i64, count: u64, one, many: Slice[u8]) -> i64:
+	facets fuel
+	if pos<0: return pos
+	let n=base_digits(bits: count,is_signed: false,edit dst: dst.tail_mut(as_u32(pos)))
+	if n<0: return n
+	if count==1: return cli_fe_put(edit dst:,p: pos+n,s: one)
+	return cli_fe_put(edit dst:,p: pos+n,s: many)
+
+// Count parameters separately. An icon is absent from folding.tokens.
+@export_abi
+pub fn cli_fs_counted(kinds: Slice[u8], total, axes, tuples: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(kinds): return -2
+	let count=kinds.read_u32_le(0)
+	var tokens=total
+	for i in 0..<count:
+		let s=cli_fe_start(s: kinds,i:)
+		if cli_fe_size(s: kinds,i:)!=4 or not kinds.eq_at(s,b"icon"):
+			if tokens==0: return -2
+			tokens-=1
+	var p=cli_fe_put(edit dst:,p: 0,s: b": ")
+	p=cli_fs_plural(edit dst:,pos: p,count: tokens,one: b" token",many: b" tokens")
+	if count!=0:
+		p=cli_fe_put(edit dst:,p:,s: b", ")
+		p=cli_fs_plural(edit dst:,pos: p,count: as_u64(count),one: b" param",many: b" params")
+	p=cli_fe_put(edit dst:,p:,s: b", ")
+	p=cli_fs_plural(edit dst:,pos: p,count: axes,one: b" axis",many: b" axes")
+	p=cli_fe_put(edit dst:,p:,s: b" (")
+	p=cli_fs_plural(edit dst:,pos: p,count: tuples,one: b" tuple",many: b" tuples")
+	return cli_fe_put(edit dst:,p:,s: b"): checked\n")

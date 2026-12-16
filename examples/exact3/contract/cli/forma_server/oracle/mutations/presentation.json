@@ -1,0 +1,10 @@
+{
+  "command": "kmutate presentation.lsrk --root . --max 40 --seed 173 --jobs 2 --fast python3 -B oracle/presentation.py fast --run python3 -B oracle/presentation.py test --out oracle/mutations/presentation.tsv",
+  "exit": 0,
+  "output": "kmutate: presentation.lsrk: 222 possible faults, trying 40; unchanged copy passed in 3 s\nkmutate: presentation.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: presentation.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
+  "seeded": 40,
+  "refused": 40,
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "hash": "6996e35b793def1a494a259fb5225d319eb0b2ac2298b4aab25239f7e76ca6b2",
+  "table_hash": "496986dcbbf43c9716d7dee9a622cd1542d567ea7f4db8bc7a273f36ba8b32e0"
+}

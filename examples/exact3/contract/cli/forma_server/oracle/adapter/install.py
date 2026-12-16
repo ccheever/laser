@@ -37,7 +37,26 @@ def command(s):
     }
 }
 '''+snippet('packet')
-    return s
+    s=s.replace('input.as_os_str().as_encoded_bytes(),input.is_dir()', 'extension_bytes(input),input.is_dir()')
+    s=s.replace('Path::new(&input).extension().is_some_and(|e| e == "forma")',
+        'crate::fs_ffi::cli_forma_design(extension_bytes(Path::new(&input)),false,false).unwrap()==0')
+    s=splice(s,'    let tokens = folding\n        .tokens','    ExitCode::SUCCESS',snippet('eval'))
+    s=s.replace('    if app.tokens.is_empty() && app.library.is_empty() {',
+        '''    let flags=app.library.iter().map(|(_,_,d)|u8::from(d.library)).collect::<Vec<_>>();
+    let plan=crate::fs_ffi::cli_fs_ir_plan(!app.tokens.is_empty(),&flags).unwrap();
+    if plan==0 {''')
+    s=s.replace('if !app.tokens.is_empty() || app.library.iter().any(|(_, _, d)| d.library) {','if plan&1!=0 {')
+    s=s.replace('if !app.library.is_empty() {','if plan&2!=0 {')
+    s=s.replace('exact_forma::parse(', 'crate::fs_design::parse(')
+    s=s.replace('exact_forma::format(', 'crate::fs_design::format(')
+    s=s.replace('exact_forma::check(&src, &contract_lower::forma_vocab())',
+        'crate::fs_design::parse(&src).and_then(|d|exact_forma::check_design(d, &contract_lower::forma_vocab()))')
+    s=splice(s,'            let design = &folding.design;', '            ExitCode::SUCCESS',snippet('checked'))
+    s=splice(s,'            let lines: Vec<&str>', '                eprintln!("contract forma: a profile',
+        """            let lines=all.iter().map(|d|d.line).collect::<Vec<_>>();
+            if crate::fs_ffi::cli_fs_profiled(src.as_bytes(),&lines).unwrap() {""")
+    s=splice(s,'            let (design, other)', '\n        }\n    }\n}',snippet('refusals'))
+    return s+'\n'+snippet('path')
 
 def server(s):
     s=s.replace('use sha2::{Digest, Sha256};','').replace('pub const PROTOCOL: &str = "forma/1.18";','').replace('"protocol": PROTOCOL','"protocol": protocol()')
@@ -71,9 +90,12 @@ def install(work,tree,cli):
     for name,fn in [('forma.rs',command),('forma_serve.rs',server)]:
         path=src/name
         path.write_text(fn(path.read_text()))
-    with (src/'main.rs').open('a') as f: f.write('\nmod fs_ffi;\nmod fs_history;\n')
+    with (src/'main.rs').open('a') as f: f.write('\nmod fs_ffi;\nmod fs_history;\nmod fs_design;\n')
     shutil.copy(work/'abi/server.rs',src/'fs_ffi.rs')
     shutil.copy(work/'history_abi/history.rs',src/'fs_history.rs')
+    conversion=(work/'convert.rs').read_text()
+    shutil.copy(work/'design_abi/design.rs',src/'fs_parser.rs')
+    (src/'fs_design.rs').write_text('use exact_forma::*;\nmod k {include!("fs_parser.rs");}\n'+conversion)
     import hashlib
     joined=''.join((src/f).read_text() for f in ['forma.rs','forma_serve.rs'])
     assert hashlib.sha256(joined.encode()).hexdigest()==(base.parent/'callers.sha256').read_text().strip()
@@ -82,6 +104,8 @@ def install(work,tree,cli):
         println!("cargo:rustc-link-search=native={folder}");
         println!("cargo:rustc-link-lib=static=server");
         println!("cargo:rustc-link-lib=static=history");
+        println!("cargo:rustc-link-lib=static=design");
+        println!("cargo:rerun-if-changed={folder}/libdesign.a");
         println!("cargo:rerun-if-changed={folder}/libhistory.a");
         println!("cargo:rerun-if-changed={folder}/libserver.a");
     }''')

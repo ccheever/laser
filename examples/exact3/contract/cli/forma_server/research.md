@@ -193,3 +193,35 @@ compares line contents, indentation and locations against the original
 private lexer. Rust already enforces UTF-8 here. K dispatch tests cover
 invalid bytes at the binary boundary. No change to the shared dependency
 or its language is proposed.
+
+## Paths, diagnostics and local designs
+
+[observed] The CLI now uses the sibling parser for standalone and
+parameter-only designs and for IR input. Its formatter emits complete
+bytes or an ordered diagnostic stream. The separate Rust checker,
+publisher and package fold still use external types. Comparison covers
+the original Rust lines, parse and format on seeded UTF-8. Another
+generator exercises command dispatch, modes, extension classification,
+path ordering, SVG deduplication, eval output, IR choices, formatting
+choices, summaries and two diagnostic filters. The command loops and
+summary and eval formatting come from the pin with output capture and
+simple field providers. Path comparison uses std::path directly.
+Float values arrive as CSS text. No floating argument crosses this ABI.
+
+[observed] The first comparison on unnormalized paths was incomplete.
+The new key encodes root, current and parent directories before ordinary
+components and escapes the two lowest bytes. Ties preserve the spelling
+of the chosen source path. Input includes invalid UTF-8 and zero bytes
+in synthetic Unix paths. This tests Path ordering without opening them.
+A profile detector tried eq_at on a final one-byte fragment. Checking
+the available bytes fixed the trap without changing the Rust oracle.
+
+[observed] path-baseline.json compares 2,048 rounds of 32 tuples per
+arm with ordering, duplicate removal and equality checks. The direct
+Rust sort and dedup are the shipping tuple stage. K with conversion
+took 1.27 times Rust at the median, range 0.91 to 2.12 for 11 pairs
+after warmup. The second Rust arm ranged from 0.79 to 1.12. Peak
+process RSS was 3,145,728 bytes for K and 2,736,128 for Rust.
+Retain Rust. Profile path-key allocation and the order of moves
+separately when the origin provider can join. No language change is
+proposed for this library work.

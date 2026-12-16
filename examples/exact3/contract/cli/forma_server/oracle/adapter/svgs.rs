@@ -1,7 +1,9 @@
     let mut spans=Vec::new();
     let mut data=Vec::new();
     for (path,name,package) in &svgs {
-        for bytes in [path.as_os_str().as_encoded_bytes(),name.as_bytes(),package.as_ref().map_or(&[][..],|p|p.as_os_str().as_encoded_bytes())] {
+        let first=ordered_path(path);
+        let root=package.as_deref().map(ordered_path).unwrap_or_default();
+        for bytes in [first.as_slice(),name.as_bytes(),root.as_slice()] {
             spans.push(u32::try_from(data.len()).unwrap());
             spans.push(u32::try_from(bytes.len()).unwrap());
             data.extend_from_slice(bytes);

@@ -86,6 +86,8 @@ if __name__=='__main__':
     print('base snapshot',latest.name)
     report['base_snapshot']=latest.name
     src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
+    src='from "number.lsrk" import base_digits\n'+src
+    src+='\n'+Path('presentation.lsrk').read_text()+Path('diagnostics.lsrk').read_text()
     (work/'server.lsrk').write_text(src)
     run(1,laser,'build','server.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libserver.a')
     import history, direct
@@ -101,13 +103,15 @@ if __name__=='__main__':
     import review
     from bench_report import summarize
     report['baseline']=summarize(Path('samples.txt').read_text())
-    tests=replay(vectors)+extra()+review.tests()
+    import presentation, cli_generated, diagnostics
+    tests=replay(vectors)+extra()+review.tests()+presentation.cases()+diagnostics.cases()+Path('oracle/diagnostics_limits.lsrk').read_text()
     (work/'tests.lsrk').write_text(src+tests)
     run(2,laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000')
     from fast import wasm
     report["wasm"]=wasm(work,src,tests,run)
     history.compare(work,run,report,history_src)
     history.generated(work,rust,run,report,1000000 if sys.argv[1:] in ([],['collect']) else 1024)
+    cli_generated.generated(work,rust,run,report,1000000 if sys.argv[1:] in ([],['collect']) else 4096)
     direct.replay(work,rust,run,report,1000000 if sys.argv[1:] in ([],['collect']) else 4096)
     if not sys.argv[1:]: save()
     import controls
@@ -141,6 +145,17 @@ if __name__=='__main__':
         import last_receipt
         report['history_review']=last_receipt.verify(report)
         save()
+        report['presentation_mutations']=presentation.sweep(report['compiler_pin'])
+        report['diagnostics_mutations']=diagnostics.sweep(report['compiler_pin'])
+        save()
+        import diagnostics_review
+        report['diagnostics_review']=diagnostics_review.verify(report['diagnostics_mutations'])
+        save()
+        if not report['diagnostics_review']['complete']:
+            sys.exit('Review diagnostics mutations.')
+        save()
+        if report['presentation_mutations']['refused']!=report['presentation_mutations']['seeded']:
+            sys.exit('Review presentation mutations.')
         if report['review']['survived'] or report['history_mutations']['refused']+report['history_review']['refused']!=report['history_mutations']['seeded']:
             sys.exit('Mutation survivors require review. See oracle/mutations/.')
         if not report['integrated']:

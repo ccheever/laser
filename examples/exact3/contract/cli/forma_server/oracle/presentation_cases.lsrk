@@ -1,0 +1,39 @@
+pub fn test_cli_fs_leaf_paths() -> bool:
+	facets fuel
+	if cli_fs_leaf(b"")!=0 or cli_fs_leaf(b"/")!=0 or cli_fs_leaf(b"..")!=2: return false
+	if cli_fs_leaf(b"./")!=1 or cli_fs_leaf(b"/a/.//.//")!=2: return false
+	if cli_fs_leaf(b"/a/..//")!=5 or cli_fs_leaf(b"f.forma/.")!=7: return false
+	return cli_fs_leaf(b"f.contract//") == 10
+
+pub fn test_cli_fs_path_components() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	if cli_fs_path_key(path: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if cli_fs_path_key(path: b"/",edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if cli_fs_path_key(path: b"/a//./../b.",edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x04a\x00\x03\x04b.\x00"): return false
+	if cli_fs_path_key(path: b"./.././x/",edit dst: dst.as_mut_slice().take_mut(5))!=5: return false
+	if not dst.as_slice().eq_at(0,b"\x02\x03\x04x\x00"): return false
+	let s=b"\x00\x01\x02\xff"
+	for i in 0..<8:
+		if cli_fs_path_key(path: s,edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	if cli_fs_path_key(path: s,edit dst: dst.as_mut_slice().take_mut(8))!=8: return false
+	return dst.as_slice().eq_at(0,b"\x04\x01\x01\x01\x02\x02\xff\x00")
+
+pub fn test_cli_fs_ir_projection() -> bool:
+	if cli_fs_ir_plan(tokens: false,flags: b"")!=0 or cli_fs_ir_plan(tokens: true,flags: b"")!=1: return false
+	if cli_fs_ir_plan(tokens: false,flags: b"\x00")!=2 or cli_fs_ir_plan(tokens: true,flags: b"\x00")!=3: return false
+	return cli_fs_ir_plan(tokens: false,flags: b"\x00\x01") == 3
+
+pub fn test_cli_fs_output_line() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if cli_fs_eval(name: b"p.a",prefix: b"p.",css: b"",ready: false,edit dst: dst.as_mut_slice())!=0: return false
+	if cli_fs_eval(name: b"a",prefix: b"p.",css: b"",ready: false,edit dst: dst.as_mut_slice())!=1: return false
+	if cli_fs_eval(name: b"\xff",prefix: b"p.",css: b"",ready: true,edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fs_eval(name: b"a",prefix: b"\xff",css: b"x",ready: true,edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fs_eval(name: b"a",prefix: b"p.",css: b"\xff",ready: true,edit dst: dst.as_mut_slice())!=-2: return false
+	for i in 0..<7:
+		if cli_fs_eval(name: b"a",prefix: b"p.",css: b"12",ready: true,edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	if cli_fs_eval(name: b"a",prefix: b"p.",css: b"12",ready: true,edit dst: dst.as_mut_slice().take_mut(7))!=7: return false
+	return dst.as_slice().eq_at(0,b"a = 12\n")
