@@ -1,24 +1,24 @@
 {
   "base": {
-    "ascii.lsrk": "006",
-    "checksum.lsrk": "006",
-    "codec.lsrk": "006",
-    "cursor.lsrk": "006",
-    "digest.lsrk": "006",
-    "fields.lsrk": "006",
-    "ignore.lsrk": "006",
-    "json.lsrk": "006",
-    "libm/remainder.lsrk": "006",
-    "merge.lsrk": "006",
-    "narrow.lsrk": "006",
-    "number.lsrk": "006",
-    "order.lsrk": "006",
-    "pull.lsrk": "006",
-    "radix.lsrk": "006",
-    "sizes.lsrk": "006",
-    "table.lsrk": "006",
-    "text.lsrk": "006",
-    "vector.lsrk": "006"
+    "ascii.lsrk": "007",
+    "checksum.lsrk": "007",
+    "codec.lsrk": "007",
+    "cursor.lsrk": "007",
+    "digest.lsrk": "007",
+    "fields.lsrk": "007",
+    "ignore.lsrk": "007",
+    "json.lsrk": "007",
+    "libm/remainder.lsrk": "007",
+    "merge.lsrk": "007",
+    "narrow.lsrk": "007",
+    "number.lsrk": "007",
+    "order.lsrk": "007",
+    "pull.lsrk": "007",
+    "radix.lsrk": "007",
+    "sizes.lsrk": "007",
+    "table.lsrk": "007",
+    "text.lsrk": "007",
+    "vector.lsrk": "007"
   },
   "bindings_sha256": "3f6f672b8805968f2b4ba9d4736a4c8953923a09cecfedbc917304c66c67f2d3",
   "rung3": {
@@ -30,6 +30,13 @@
     ],
     "suites": {
       "retained_rust_target_literal": "refused",
+      "discarded_k_answer": "refused",
+      "conditional_rust_fallback": "refused",
+      "per_entry": {
+        "entries": 66,
+        "refused": 132,
+        "controls": 132
+      },
       "contract-lower": {
         "passed": 205,
         "failed": 0,
@@ -127,7 +134,7 @@
           "cl_values_target_literal": "refused",
           "cl_values_whole_i64": "refused"
         },
-        "vectors": 2910,
+        "vectors": 3105,
         "calls": [
           "arms",
           "box_transform",
@@ -145,101 +152,193 @@
           "value_edit"
         ]
       }
-    }
+    },
+    "installed_manifest_sha256": "427f0494c4f4e67911b998f934e1d4d04f5f1e5d206762e520ad717bc8d800e1"
   },
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
-  "compiler_sha256": "b60f32518b880c0c35fc139b16fff07f96496210f53885143ad7d2071732113f",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "source_sha256": "6f7e72635f57fb8f5b8d27eb01345adc1a393d322b86db3ee82f6db79660a98b",
-  "vectors_sha256": "ca7ba10faa5e6be4cd1580e6d1258eae3f1843ba0241b6431127ef4841ee15f0",
+  "vectors_sha256": "752be49060c3538b2404b76c804caab8dbda7dc5588246453adfdf697c58d6e4",
   "rung1": {
     "commands": [
       "laser verify values.lsrk --lean",
       "laser build values.lsrk --release --lean --static-lib libvalues.a --emit-abi abi"
     ],
-    "approved": 2708,
-    "residual": 1351
+    "approved": 2711,
+    "residual": 1348
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower --lib values::values_capture:: -- --test-threads=1",
       "rustc --edition=2024 -O bench.rs -L . -l static=values",
       "./bench",
-      "laser test parity.lsrk",
-      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_sc_unicode --wasm-export laser_test_sc_rows --wasm-export laser_test_sc_nodes --wasm-export laser_test_sc_metrics --wasm-export laser_test_cl_values_position_bad --wasm-export laser_test_cl_values_unknown_spelling --wasm-export laser_test_cl_values_malformed_field --wasm-export laser_test_cl_values_gap_request --wasm-export laser_test_cl_values_style_requests --wasm-export laser_test_cl_values_diagnostic_requests --wasm-export laser_test_cl_values_target_bytes --wasm-export laser_test_cl_values_prop_bytes --wasm-export laser_test_cl_values_shift_limits --wasm-export laser_test_cl_values_metric_limits --wasm-export laser_test_cl_values_arm_layout --wasm-export laser_test_cl_values_axis_limits --wasm-export laser_test_cl_values_overflow_limits --wasm-export laser_test_cl_values_position_limits --wasm-export laser_test_cl_values_grid_limits --wasm-export laser_test_cl_values_style_boundaries --wasm-export laser_test_cl_values_face_requests --wasm-export laser_test_cl_values_format_limits --wasm-export laser_test_cl_values_field_limits --wasm-export laser_test_cl_values_height_limits --wasm-export laser_test_cl_values_edit_limits --wasm-export laser_test_cl_values_box_limits --wasm-export laser_test_cl_values_request_limits --wasm-export laser_test_cl_values_literal_limits --wasm-export laser_test_cl_values_glass_limits --wasm-export laser_test_cl_values_extra_calls --wasm-export laser_test_cl_values_target_0 --wasm-export laser_test_cl_values_target_12 --wasm-export laser_test_cl_values_target_24 --wasm-export laser_test_cl_values_target_36 --wasm-export laser_test_cl_values_target_48 --wasm-export laser_test_cl_values_target_60 --wasm-export laser_test_cl_values_prop_0 --wasm-export laser_test_cl_values_prop_12 --wasm-export laser_test_cl_values_prop_24 --wasm-export laser_test_cl_values_prop_36 --wasm-export laser_test_cl_values_prop_48 --wasm-export laser_test_cl_values_prop_60 --wasm-export laser_test_cl_values_prop_72 --wasm-export laser_test_cl_values_prop_84 --wasm-export laser_test_cl_values_prop_96 --wasm-export laser_test_cl_values_prop_108 --wasm-export laser_test_cl_values_prop_120 --wasm-export laser_test_cl_values_prop_132 --wasm-export laser_test_cl_values_prop_144 --wasm-export laser_test_cl_values_prop_156 --wasm-export laser_test_cl_values_prop_168 --wasm-export laser_test_cl_values_prop_180 --wasm-export laser_test_cl_values_prop_192 --wasm-export laser_test_cl_values_prop_204 --wasm-export laser_test_cl_values_prop_216 --wasm-export laser_test_cl_values_prop_228 --wasm-export laser_test_cl_values_prop_240 --wasm-export laser_test_cl_values_prop_252 --wasm-export laser_test_cl_values_prop_264 --wasm-export laser_test_cl_values_prop_276 --wasm-export laser_test_cl_values_prop_288 --wasm-export laser_test_cl_values_prop_300 --wasm-export laser_test_cl_values_prop_312 --wasm-export laser_test_cl_values_prop_324 --wasm-export laser_test_cl_values_prop_336 --wasm-export laser_test_cl_values_prop_348 --wasm-export laser_test_cl_values_prop_360 --wasm-export laser_test_cl_values_prop_372 --wasm-export laser_test_cl_values_prop_384 --wasm-export laser_test_cl_values_prop_396 --wasm-export laser_test_cl_values_prop_408 --wasm-export laser_test_cl_values_prop_420 --wasm-export laser_test_cl_values_prop_432 --wasm-export laser_test_cl_values_prop_444 --wasm-export laser_test_cl_values_prop_456 --wasm-export laser_test_cl_values_prop_468 --wasm-export laser_test_cl_values_prop_480 --wasm-export laser_test_cl_values_prop_492 --wasm-export laser_test_cl_values_prop_504 --wasm-export laser_test_cl_values_prop_516 --wasm-export laser_test_cl_values_prop_528 --wasm-export laser_test_cl_values_prop_540 --wasm-export laser_test_cl_values_grouped_0 --wasm-export laser_test_cl_values_metric_0 --wasm-export laser_test_cl_values_style_0 --wasm-export laser_test_cl_values_style_12 --wasm-export laser_test_cl_values_style_24 --wasm-export laser_test_cl_values_style_36 --wasm-export laser_test_cl_values_style_48 --wasm-export laser_test_cl_values_style_60 --wasm-export laser_test_cl_values_style_72 --wasm-export laser_test_cl_values_style_84 --wasm-export laser_test_cl_values_style_96 --wasm-export laser_test_cl_values_style_108 --wasm-export laser_test_cl_values_style_120 --wasm-export laser_test_cl_values_style_132 --wasm-export laser_test_cl_values_style_144 --wasm-export laser_test_cl_values_style_156 --wasm-export laser_test_cl_values_style_168 --wasm-export laser_test_cl_values_style_180 --wasm-export laser_test_cl_values_style_192 --wasm-export laser_test_cl_values_style_204 --wasm-export laser_test_cl_values_style_216 --wasm-export laser_test_cl_values_style_228 --wasm-export laser_test_cl_values_style_240 --wasm-export laser_test_cl_values_style_252 --wasm-export laser_test_cl_values_style_264 --wasm-export laser_test_cl_values_style_276 --wasm-export laser_test_cl_values_style_288 --wasm-export laser_test_cl_values_style_300 --wasm-export laser_test_cl_values_overflow_0 --wasm-export laser_test_cl_values_overflow_12 --wasm-export laser_test_cl_values_overflow_24 --wasm-export laser_test_cl_values_overflow_36 --wasm-export laser_test_cl_values_overflow_48 --wasm-export laser_test_cl_values_overflow_60 --wasm-export laser_test_cl_values_overflow_72 --wasm-export laser_test_cl_values_overflow_84 --wasm-export laser_test_cl_values_overflow_96 --wasm-export laser_test_cl_values_overflow_108 --wasm-export laser_test_cl_values_overflow_120 --wasm-export laser_test_cl_values_overflow_132 --wasm-export laser_test_cl_values_overflow_144 --wasm-export laser_test_cl_values_overflow_156 --wasm-export laser_test_cl_values_overflow_168 --wasm-export laser_test_cl_values_overflow_180 --wasm-export laser_test_cl_values_overflow_192 --wasm-export laser_test_cl_values_overflow_204 --wasm-export laser_test_cl_values_overflow_216 --wasm-export laser_test_cl_values_overflow_228 --wasm-export laser_test_cl_values_height_0 --wasm-export laser_test_cl_values_height_12 --wasm-export laser_test_cl_values_height_24 --wasm-export laser_test_cl_values_height_36 --wasm-export laser_test_cl_values_height_48 --wasm-export laser_test_cl_values_height_60 --wasm-export laser_test_cl_values_height_72 --wasm-export laser_test_cl_values_height_84 --wasm-export laser_test_cl_values_role_0 --wasm-export laser_test_cl_values_role_12 --wasm-export laser_test_cl_values_role_24 --wasm-export laser_test_cl_values_edit_0 --wasm-export laser_test_cl_values_edit_12 --wasm-export laser_test_cl_values_edit_24 --wasm-export laser_test_cl_values_edit_36 --wasm-export laser_test_cl_values_box_0 --wasm-export laser_test_cl_values_box_12 --wasm-export laser_test_cl_values_box_24 --wasm-export laser_test_cl_values_box_36 --wasm-export laser_test_cl_values_box_48 --wasm-export laser_test_cl_values_flex_0 --wasm-export laser_test_cl_values_flex_12 --wasm-export laser_test_cl_values_flex_24 --wasm-export laser_test_cl_values_flex_36 --wasm-export laser_test_cl_values_number_0 --wasm-export laser_test_cl_values_number_12 --wasm-export laser_test_cl_values_glass_0 --wasm-export laser_test_cl_values_admit_0 --wasm-export laser_test_cl_values_admit_12 --wasm-export laser_test_cl_values_admit_24 --wasm-export laser_test_cl_values_admit_36 --wasm-export laser_test_cl_values_admit_48 --wasm-export laser_test_cl_values_admit_60 --wasm-export laser_test_cl_values_admit_72 --wasm-export laser_test_cl_values_admit_84 --wasm-export laser_test_cl_values_admit_96 --wasm-export laser_test_cl_values_admit_108 --wasm-export laser_test_cl_values_admit_120 --wasm-export laser_test_cl_values_admit_132 --wasm-export laser_test_cl_values_admit_144 --wasm-export laser_test_cl_values_admit_156 --wasm-export laser_test_cl_values_admit_168 --wasm-export laser_test_cl_values_admit_180 --wasm-export laser_test_cl_values_admit_192 --wasm-export laser_test_cl_values_admit_204 --wasm-export laser_test_cl_values_admit_216 --wasm-export laser_test_cl_values_admit_228 --wasm-export laser_test_cl_values_admit_240 --wasm-export laser_test_cl_values_admit_252 --wasm-export laser_test_cl_values_admit_264 --wasm-export laser_test_cl_values_admit_276 --wasm-export laser_test_cl_values_admit_288 --wasm-export laser_test_cl_values_admit_300 --wasm-export laser_test_cl_values_admit_312 --wasm-export laser_test_cl_values_admit_324 --wasm-export laser_test_cl_values_admit_336 --wasm-export laser_test_cl_values_admit_348 --wasm-export laser_test_cl_values_admit_360 --wasm-export laser_test_cl_values_admit_372 --wasm-export laser_test_cl_values_admit_384 --wasm-export laser_test_cl_values_admit_396 --wasm-export laser_test_cl_values_admit_408 --wasm-export laser_test_cl_values_material_0 --wasm-export laser_test_cl_values_material_12 --wasm-export laser_test_cl_values_material_24 --wasm-export laser_test_cl_values_material_36 --wasm-export laser_test_cl_values_field_0 --wasm-export laser_test_cl_values_field_12 --wasm-export laser_test_cl_values_field_24 --wasm-export laser_test_cl_values_field_36 --wasm-export laser_test_cl_values_field_48 --wasm-export laser_test_cl_values_field_60 --wasm-export laser_test_cl_values_scheme_0 --wasm-export laser_test_cl_values_scheme_12 --wasm-export laser_test_cl_values_scheme_24 --wasm-export laser_test_cl_values_scheme_36 --wasm-export laser_test_cl_values_scheme_48 --wasm-export laser_test_cl_values_scheme_60 --wasm-export laser_test_cl_values_scheme_72 --wasm-export laser_test_cl_values_scheme_84 --wasm-export laser_test_cl_values_scheme_96 --wasm-export laser_test_cl_values_scheme_108 --wasm-export laser_test_cl_values_scheme_120 --wasm-export laser_test_cl_values_scheme_132 --wasm-export laser_test_cl_values_scheme_144 --wasm-export laser_test_cl_values_scheme_156 --wasm-export laser_test_cl_values_scheme_168 --wasm-export laser_test_cl_values_scheme_180 --wasm-export laser_test_cl_values_scheme_192 --wasm-export laser_test_cl_values_scheme_204 --wasm-export laser_test_cl_values_scheme_216 --wasm-export laser_test_cl_values_scheme_228 --wasm-export laser_test_cl_values_scheme_240 --wasm-export laser_test_cl_values_scheme_252 --wasm-export laser_test_cl_values_pair_0 --wasm-export laser_test_cl_values_pair_12 --wasm-export laser_test_cl_values_grid_0 --wasm-export laser_test_cl_values_describe_0 --wasm-export laser_test_cl_values_describe_12 --wasm-export laser_test_cl_values_describe_24 --wasm-export laser_test_cl_values_describe_36 --wasm-export laser_test_cl_values_describe_48 --wasm-export laser_test_cl_values_describe_60 --wasm-export laser_test_cl_values_describe_72 --wasm-export laser_test_cl_values_describe_84 --wasm-export laser_test_cl_values_describe_96 --wasm-export laser_test_cl_values_describe_108 --wasm-export laser_test_cl_values_describe_120 --wasm-export laser_test_cl_values_describe_132 --wasm-export laser_test_cl_values_guard_0 --wasm-export laser_test_cl_values_guard_12 --wasm-export laser_test_cl_values_guard_24 --wasm-export laser_test_cl_values_guard_36 --wasm-export laser_test_cl_values_guard_48 --wasm-export laser_test_cl_values_guard_60 --wasm-export laser_test_cl_values_abs_0 --wasm-export laser_test_cl_values_abs_12 --wasm-export laser_test_cl_values_abs_24 --wasm-export laser_test_cl_values_abs_36 --wasm-export laser_test_cl_values_abs_48 --wasm-export laser_test_cl_values_position_0 --wasm-export laser_test_cl_values_position_12 --wasm-export laser_test_cl_values_position_24 --wasm-export laser_test_cl_values_position_36 --wasm-export laser_test_cl_values_position_48 --wasm-export laser_test_cl_values_position_60 --wasm-export laser_test_cl_values_position_72 --wasm-export laser_test_cl_values_position_84 --wasm-export laser_test_cl_values_position_96 --wasm-export laser_test_cl_values_position_108 --wasm-export laser_test_cl_values_position_120 --wasm-export laser_test_cl_values_position_132 --wasm-export laser_test_cl_values_position_144 --wasm-export laser_test_cl_values_position_156 --wasm-export laser_test_cl_values_position_168 --wasm-export laser_test_cl_values_position_180 --wasm-export laser_test_cl_values_position_192 --wasm-export laser_test_cl_values_position_204 --wasm-export laser_test_cl_values_position_216 --wasm-export laser_test_cl_values_position_228 --wasm-export laser_test_cl_values_position_240 --wasm-export laser_test_cl_values_position_252 --wasm-export laser_test_cl_values_position_264 --wasm-export laser_test_cl_values_position_276 --wasm-export laser_test_cl_values_position_288 --wasm-export laser_test_cl_values_position_300 --wasm-export laser_test_cl_values_position_312 --wasm-export laser_test_cl_values_position_324 --wasm-export laser_test_cl_values_position_336 --wasm-export laser_test_cl_values_position_348 --wasm-export laser_test_cl_values_position_360 --wasm-export laser_test_cl_values_position_372 --wasm-export laser_test_cl_values_position_384 --wasm-export laser_test_cl_values_position_396 --wasm-export laser_test_cl_values_arms_0",
-      "node ./oracle/wasm.js 285",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
-      "laser test fault.lsrk",
+      "laser test parity.lsrk --json --native-timeout-ms 3600000",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_sc_unicode --wasm-export laser_test_sc_rows --wasm-export laser_test_sc_nodes --wasm-export laser_test_sc_metrics --wasm-export laser_test_cl_values_position_bad --wasm-export laser_test_cl_values_unknown_spelling --wasm-export laser_test_cl_values_malformed_field --wasm-export laser_test_cl_values_gap_request --wasm-export laser_test_cl_values_style_requests --wasm-export laser_test_cl_values_diagnostic_requests --wasm-export laser_test_cl_values_target_bytes --wasm-export laser_test_cl_values_prop_bytes --wasm-export laser_test_cl_values_shift_limits --wasm-export laser_test_cl_values_metric_limits --wasm-export laser_test_cl_values_arm_layout --wasm-export laser_test_cl_values_axis_limits --wasm-export laser_test_cl_values_overflow_limits --wasm-export laser_test_cl_values_position_limits --wasm-export laser_test_cl_values_grid_limits --wasm-export laser_test_cl_values_style_boundaries --wasm-export laser_test_cl_values_face_requests --wasm-export laser_test_cl_values_format_limits --wasm-export laser_test_cl_values_field_limits --wasm-export laser_test_cl_values_height_limits --wasm-export laser_test_cl_values_edit_limits --wasm-export laser_test_cl_values_box_limits --wasm-export laser_test_cl_values_request_limits --wasm-export laser_test_cl_values_literal_limits --wasm-export laser_test_cl_values_glass_limits --wasm-export laser_test_cl_values_extra_calls --wasm-export laser_test_cl_values_target_0 --wasm-export laser_test_cl_values_target_12 --wasm-export laser_test_cl_values_target_24 --wasm-export laser_test_cl_values_target_36 --wasm-export laser_test_cl_values_target_48 --wasm-export laser_test_cl_values_target_60 --wasm-export laser_test_cl_values_prop_0 --wasm-export laser_test_cl_values_prop_12 --wasm-export laser_test_cl_values_prop_24 --wasm-export laser_test_cl_values_prop_36 --wasm-export laser_test_cl_values_prop_48 --wasm-export laser_test_cl_values_prop_60 --wasm-export laser_test_cl_values_prop_72 --wasm-export laser_test_cl_values_prop_84 --wasm-export laser_test_cl_values_prop_96 --wasm-export laser_test_cl_values_prop_108 --wasm-export laser_test_cl_values_prop_120 --wasm-export laser_test_cl_values_prop_132 --wasm-export laser_test_cl_values_prop_144 --wasm-export laser_test_cl_values_prop_156 --wasm-export laser_test_cl_values_prop_168 --wasm-export laser_test_cl_values_prop_180 --wasm-export laser_test_cl_values_prop_192 --wasm-export laser_test_cl_values_prop_204 --wasm-export laser_test_cl_values_prop_216 --wasm-export laser_test_cl_values_prop_228 --wasm-export laser_test_cl_values_prop_240 --wasm-export laser_test_cl_values_prop_252 --wasm-export laser_test_cl_values_prop_264 --wasm-export laser_test_cl_values_prop_276 --wasm-export laser_test_cl_values_prop_288 --wasm-export laser_test_cl_values_prop_300 --wasm-export laser_test_cl_values_prop_312 --wasm-export laser_test_cl_values_prop_324 --wasm-export laser_test_cl_values_prop_336 --wasm-export laser_test_cl_values_prop_348 --wasm-export laser_test_cl_values_prop_360 --wasm-export laser_test_cl_values_prop_372 --wasm-export laser_test_cl_values_prop_384 --wasm-export laser_test_cl_values_prop_396 --wasm-export laser_test_cl_values_prop_408 --wasm-export laser_test_cl_values_prop_420 --wasm-export laser_test_cl_values_prop_432 --wasm-export laser_test_cl_values_prop_444 --wasm-export laser_test_cl_values_prop_456 --wasm-export laser_test_cl_values_prop_468 --wasm-export laser_test_cl_values_prop_480 --wasm-export laser_test_cl_values_prop_492 --wasm-export laser_test_cl_values_prop_504 --wasm-export laser_test_cl_values_prop_516 --wasm-export laser_test_cl_values_prop_528 --wasm-export laser_test_cl_values_prop_540 --wasm-export laser_test_cl_values_grouped_0 --wasm-export laser_test_cl_values_metric_0 --wasm-export laser_test_cl_values_style_0 --wasm-export laser_test_cl_values_style_12 --wasm-export laser_test_cl_values_style_24 --wasm-export laser_test_cl_values_style_36 --wasm-export laser_test_cl_values_style_48 --wasm-export laser_test_cl_values_style_60 --wasm-export laser_test_cl_values_style_72 --wasm-export laser_test_cl_values_style_84 --wasm-export laser_test_cl_values_style_96 --wasm-export laser_test_cl_values_style_108 --wasm-export laser_test_cl_values_style_120 --wasm-export laser_test_cl_values_style_132 --wasm-export laser_test_cl_values_style_144 --wasm-export laser_test_cl_values_style_156 --wasm-export laser_test_cl_values_style_168 --wasm-export laser_test_cl_values_style_180 --wasm-export laser_test_cl_values_style_192 --wasm-export laser_test_cl_values_style_204 --wasm-export laser_test_cl_values_style_216 --wasm-export laser_test_cl_values_style_228 --wasm-export laser_test_cl_values_style_240 --wasm-export laser_test_cl_values_style_252 --wasm-export laser_test_cl_values_style_264 --wasm-export laser_test_cl_values_style_276 --wasm-export laser_test_cl_values_style_288 --wasm-export laser_test_cl_values_style_300 --wasm-export laser_test_cl_values_style_312 --wasm-export laser_test_cl_values_style_324 --wasm-export laser_test_cl_values_overflow_0 --wasm-export laser_test_cl_values_overflow_12 --wasm-export laser_test_cl_values_overflow_24 --wasm-export laser_test_cl_values_overflow_36 --wasm-export laser_test_cl_values_overflow_48 --wasm-export laser_test_cl_values_overflow_60 --wasm-export laser_test_cl_values_overflow_72 --wasm-export laser_test_cl_values_overflow_84 --wasm-export laser_test_cl_values_overflow_96 --wasm-export laser_test_cl_values_overflow_108 --wasm-export laser_test_cl_values_overflow_120 --wasm-export laser_test_cl_values_overflow_132 --wasm-export laser_test_cl_values_overflow_144 --wasm-export laser_test_cl_values_overflow_156 --wasm-export laser_test_cl_values_overflow_168 --wasm-export laser_test_cl_values_overflow_180 --wasm-export laser_test_cl_values_overflow_192 --wasm-export laser_test_cl_values_overflow_204 --wasm-export laser_test_cl_values_overflow_216 --wasm-export laser_test_cl_values_overflow_228 --wasm-export laser_test_cl_values_overflow_240 --wasm-export laser_test_cl_values_overflow_252 --wasm-export laser_test_cl_values_overflow_264 --wasm-export laser_test_cl_values_overflow_276 --wasm-export laser_test_cl_values_overflow_288 --wasm-export laser_test_cl_values_overflow_300 --wasm-export laser_test_cl_values_overflow_312 --wasm-export laser_test_cl_values_overflow_324 --wasm-export laser_test_cl_values_overflow_336 --wasm-export laser_test_cl_values_overflow_348 --wasm-export laser_test_cl_values_height_0 --wasm-export laser_test_cl_values_height_12 --wasm-export laser_test_cl_values_height_24 --wasm-export laser_test_cl_values_height_36 --wasm-export laser_test_cl_values_height_48 --wasm-export laser_test_cl_values_height_60 --wasm-export laser_test_cl_values_height_72 --wasm-export laser_test_cl_values_height_84 --wasm-export laser_test_cl_values_role_0 --wasm-export laser_test_cl_values_role_12 --wasm-export laser_test_cl_values_role_24 --wasm-export laser_test_cl_values_role_36 --wasm-export laser_test_cl_values_role_48 --wasm-export laser_test_cl_values_edit_0 --wasm-export laser_test_cl_values_edit_12 --wasm-export laser_test_cl_values_edit_24 --wasm-export laser_test_cl_values_edit_36 --wasm-export laser_test_cl_values_edit_48 --wasm-export laser_test_cl_values_box_0 --wasm-export laser_test_cl_values_box_12 --wasm-export laser_test_cl_values_box_24 --wasm-export laser_test_cl_values_box_36 --wasm-export laser_test_cl_values_box_48 --wasm-export laser_test_cl_values_flex_0 --wasm-export laser_test_cl_values_flex_12 --wasm-export laser_test_cl_values_flex_24 --wasm-export laser_test_cl_values_flex_36 --wasm-export laser_test_cl_values_number_0 --wasm-export laser_test_cl_values_number_12 --wasm-export laser_test_cl_values_glass_0 --wasm-export laser_test_cl_values_admit_0 --wasm-export laser_test_cl_values_admit_12 --wasm-export laser_test_cl_values_admit_24 --wasm-export laser_test_cl_values_admit_36 --wasm-export laser_test_cl_values_admit_48 --wasm-export laser_test_cl_values_admit_60 --wasm-export laser_test_cl_values_admit_72 --wasm-export laser_test_cl_values_admit_84 --wasm-export laser_test_cl_values_admit_96 --wasm-export laser_test_cl_values_admit_108 --wasm-export laser_test_cl_values_admit_120 --wasm-export laser_test_cl_values_admit_132 --wasm-export laser_test_cl_values_admit_144 --wasm-export laser_test_cl_values_admit_156 --wasm-export laser_test_cl_values_admit_168 --wasm-export laser_test_cl_values_admit_180 --wasm-export laser_test_cl_values_admit_192 --wasm-export laser_test_cl_values_admit_204 --wasm-export laser_test_cl_values_admit_216 --wasm-export laser_test_cl_values_admit_228 --wasm-export laser_test_cl_values_admit_240 --wasm-export laser_test_cl_values_admit_252 --wasm-export laser_test_cl_values_admit_264 --wasm-export laser_test_cl_values_admit_276 --wasm-export laser_test_cl_values_admit_288 --wasm-export laser_test_cl_values_admit_300 --wasm-export laser_test_cl_values_admit_312 --wasm-export laser_test_cl_values_admit_324 --wasm-export laser_test_cl_values_admit_336 --wasm-export laser_test_cl_values_admit_348 --wasm-export laser_test_cl_values_admit_360 --wasm-export laser_test_cl_values_admit_372 --wasm-export laser_test_cl_values_admit_384 --wasm-export laser_test_cl_values_admit_396 --wasm-export laser_test_cl_values_admit_408 --wasm-export laser_test_cl_values_material_0 --wasm-export laser_test_cl_values_material_12 --wasm-export laser_test_cl_values_material_24 --wasm-export laser_test_cl_values_material_36 --wasm-export laser_test_cl_values_field_0 --wasm-export laser_test_cl_values_field_12 --wasm-export laser_test_cl_values_field_24 --wasm-export laser_test_cl_values_field_36 --wasm-export laser_test_cl_values_field_48 --wasm-export laser_test_cl_values_field_60 --wasm-export laser_test_cl_values_scheme_0 --wasm-export laser_test_cl_values_scheme_12 --wasm-export laser_test_cl_values_scheme_24 --wasm-export laser_test_cl_values_scheme_36 --wasm-export laser_test_cl_values_scheme_48 --wasm-export laser_test_cl_values_scheme_60 --wasm-export laser_test_cl_values_scheme_72 --wasm-export laser_test_cl_values_scheme_84 --wasm-export laser_test_cl_values_scheme_96 --wasm-export laser_test_cl_values_scheme_108 --wasm-export laser_test_cl_values_scheme_120 --wasm-export laser_test_cl_values_scheme_132 --wasm-export laser_test_cl_values_scheme_144 --wasm-export laser_test_cl_values_scheme_156 --wasm-export laser_test_cl_values_scheme_168 --wasm-export laser_test_cl_values_scheme_180 --wasm-export laser_test_cl_values_scheme_192 --wasm-export laser_test_cl_values_scheme_204 --wasm-export laser_test_cl_values_scheme_216 --wasm-export laser_test_cl_values_scheme_228 --wasm-export laser_test_cl_values_scheme_240 --wasm-export laser_test_cl_values_scheme_252 --wasm-export laser_test_cl_values_pair_0 --wasm-export laser_test_cl_values_pair_12 --wasm-export laser_test_cl_values_grid_0 --wasm-export laser_test_cl_values_describe_0 --wasm-export laser_test_cl_values_describe_12 --wasm-export laser_test_cl_values_describe_24 --wasm-export laser_test_cl_values_describe_36 --wasm-export laser_test_cl_values_describe_48 --wasm-export laser_test_cl_values_describe_60 --wasm-export laser_test_cl_values_describe_72 --wasm-export laser_test_cl_values_describe_84 --wasm-export laser_test_cl_values_describe_96 --wasm-export laser_test_cl_values_describe_108 --wasm-export laser_test_cl_values_describe_120 --wasm-export laser_test_cl_values_describe_132 --wasm-export laser_test_cl_values_guard_0 --wasm-export laser_test_cl_values_guard_12 --wasm-export laser_test_cl_values_guard_24 --wasm-export laser_test_cl_values_guard_36 --wasm-export laser_test_cl_values_guard_48 --wasm-export laser_test_cl_values_guard_60 --wasm-export laser_test_cl_values_abs_0 --wasm-export laser_test_cl_values_abs_12 --wasm-export laser_test_cl_values_abs_24 --wasm-export laser_test_cl_values_abs_36 --wasm-export laser_test_cl_values_abs_48 --wasm-export laser_test_cl_values_position_0 --wasm-export laser_test_cl_values_position_12 --wasm-export laser_test_cl_values_position_24 --wasm-export laser_test_cl_values_position_36 --wasm-export laser_test_cl_values_position_48 --wasm-export laser_test_cl_values_position_60 --wasm-export laser_test_cl_values_position_72 --wasm-export laser_test_cl_values_position_84 --wasm-export laser_test_cl_values_position_96 --wasm-export laser_test_cl_values_position_108 --wasm-export laser_test_cl_values_position_120 --wasm-export laser_test_cl_values_position_132 --wasm-export laser_test_cl_values_position_144 --wasm-export laser_test_cl_values_position_156 --wasm-export laser_test_cl_values_position_168 --wasm-export laser_test_cl_values_position_180 --wasm-export laser_test_cl_values_position_192 --wasm-export laser_test_cl_values_position_204 --wasm-export laser_test_cl_values_position_216 --wasm-export laser_test_cl_values_position_228 --wasm-export laser_test_cl_values_position_240 --wasm-export laser_test_cl_values_position_252 --wasm-export laser_test_cl_values_position_264 --wasm-export laser_test_cl_values_position_276 --wasm-export laser_test_cl_values_position_288 --wasm-export laser_test_cl_values_position_300 --wasm-export laser_test_cl_values_position_312 --wasm-export laser_test_cl_values_position_324 --wasm-export laser_test_cl_values_position_336 --wasm-export laser_test_cl_values_position_348 --wasm-export laser_test_cl_values_position_360 --wasm-export laser_test_cl_values_position_372 --wasm-export laser_test_cl_values_position_384 --wasm-export laser_test_cl_values_position_396 --wasm-export laser_test_cl_values_arms_0",
+      "node ./oracle/wasm.js 300",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
+      "laser test fault.lsrk --json --native-timeout-ms 3600000",
       "cargo test --offline --locked -p contract-lower --lib values::generated::cross_check -- --nocapture --test-threads=1"
     ],
     "reachable_functions": 127,
     "kmutate": {
       "commands": [
-        "kmutate values.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/values.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py target",
-        "kmutate arms.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/arms.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py arms",
         "kmutate overflow.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/overflow.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py overflow",
-        "kmutate metrics.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/metrics.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py metric grouped",
-        "kmutate prop_syntax.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/prop_syntax.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py prop",
-        "kmutate contain.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/contain.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py position abs",
         "kmutate style_syntax.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/style_syntax.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py style grid",
-        "kmutate containment.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/containment.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py height",
         "kmutate edits.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/edits.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py edit role",
-        "kmutate box_transform.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/box_transform.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py box",
-        "kmutate flex.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/flex.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py flex",
-        "kmutate literals.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/literals.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py glass number",
-        "kmutate format.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/format.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py height role",
-        "kmutate admission.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/admission.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py admit material",
-        "kmutate describe.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/describe.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py describe",
-        "kmutate fields.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/fields.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py field scheme pair",
-        "kmutate style_checks.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/style_checks.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py guard"
+        "kmutate format.lsrk --root . --max 3 --jobs 1 --seed 41 --out $WORK/format.tsv --run if [ -n \"${CL_VALUES_ENV:-}\" ]; then . \"$CL_VALUES_ENV\"; fi; python3 -B oracle/mutate.py height role"
       ],
-      "seeded": 51,
-      "refused": 50,
-      "equivalent": 1,
-      "refused_by_module": {
-        "values": 3,
-        "arms": 3,
-        "overflow": 3,
-        "metrics": 3,
-        "prop_syntax": 3,
-        "contain": 3,
-        "style_syntax": 3,
-        "containment": 2,
-        "edits": 3,
-        "box_transform": 3,
-        "flex": 3,
-        "literals": 3,
-        "format": 3,
-        "admission": 3,
-        "describe": 3,
-        "fields": 3,
-        "style_checks": 3
+      "seeded": 12,
+      "refused": 12,
+      "retained": 39,
+      "modules": {
+        "values": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "1cf29d3509ec3f4b9a54e2883bfd41fd910d4d28e9e3cb66131f32e6ace71af4",
+          "retained": true
+        },
+        "arms": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "db6e6ceadd6a58bd114a1ec9d5e04b4ec15ff383074e10411f46053b60f2ed77",
+          "retained": true
+        },
+        "overflow": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "input_sha256": "40e4e2eb15f417fce3150fcb06567a2e0a9539c9592b0ad0f34935e211412b01",
+          "retained": false
+        },
+        "metrics": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "7397e46e25aafa360ae44bb30cff2d7f81d0ebf04926e7a9c4ec9c9a61aca4ff",
+          "retained": true
+        },
+        "prop_syntax": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "66c98c28cf2d05837c05a9ea2505f92a830d7191f20e9ef8554a5bafc0b43b67",
+          "retained": true
+        },
+        "contain": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "819403e83f131b88bc8c0e3f2da3674c3ce3ce0a932b544fcff76f0a149f8d61",
+          "retained": true
+        },
+        "style_syntax": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "input_sha256": "d4982549e8645713facb7b8ae385058b70ce1914b002bcfa3c9b7dc2d4d63437",
+          "retained": false
+        },
+        "containment": {
+          "seeded": 3,
+          "refused": 2,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "b94cdb29680f73138216b01d04f89e0e4fb5f5baaa2d85354f6655c1edb28832",
+          "retained": true
+        },
+        "edits": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "input_sha256": "4a960a2f48c85741609c0bf38079fac1a672f1cb4c3b983a964ddd46f72ee90c",
+          "retained": false
+        },
+        "box_transform": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "c038fe8597bbc3842904852c601d6aff15360b3654bf383413b8a011743a454b",
+          "retained": true
+        },
+        "flex": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "a1e6f78a875a3432bcb3fa81d06aed969c11bc8e5b24e76f055022c5a56c0633",
+          "retained": true
+        },
+        "literals": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "3b6adbe9e777384e0532639c710ac02b6f0653c1fc3d8efaa521b6f09766d6c4",
+          "retained": true
+        },
+        "format": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "input_sha256": "210b796d95d040f2f370776901a7ec91fede6a1a5b6e6aad0feea2f2b3287614",
+          "retained": false
+        },
+        "admission": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "ecc315bb7b9bb1703634eb9943e59e6e30b106624a5e3b2986c5f75f9106c53e",
+          "retained": true
+        },
+        "describe": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "274fcd9094eaf14fc23b1c76a10acc6736d12ca719708a16fed1226f0a23d078",
+          "retained": true
+        },
+        "fields": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "d60a86d900db59bd49f11d3de5ff9c2c2a145f1f244b63d09e4f2d703388a802",
+          "retained": true
+        },
+        "style_checks": {
+          "seeded": 3,
+          "refused": 3,
+          "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "input_sha256": "01e562bb25a341e8101f214d102146cf4ffdba7d167c986eee95a8ae938b421f",
+          "retained": true
+        }
       }
     },
     "generated_parsers": {
@@ -258,6 +357,7 @@
       "contains_absolute": 1000000,
       "positioned": 1000000,
       "role_hint": 1000000,
+      "role_boundaries": 1000000,
       "value_edit": 1000000,
       "grid_tokens": 1000000,
       "check_prop_value": 1000000,
@@ -274,11 +374,11 @@
       "prop": 546,
       "grouped": 2,
       "metric": 10,
-      "style": 302,
-      "overflow": 230,
+      "style": 333,
+      "overflow": 350,
       "height": 90,
-      "role": 27,
-      "edit": 44,
+      "role": 59,
+      "edit": 56,
       "box": 51,
       "flex": 42,
       "number": 14,
@@ -296,8 +396,8 @@
       "arms": 8
     },
     "generated_targets": 1000000,
-    "tests": 285,
-    "wasm_tests": 285,
-    "mutations_refused": 24
+    "tests": 300,
+    "wasm_tests": 300,
+    "mutations_refused": 26
   }
 }

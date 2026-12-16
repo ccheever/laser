@@ -5,7 +5,8 @@
 The reviewer confirmed nine complete source files and one replayed
 test file at rung 3. No K and Rust answer differed in that review.
 The new fixed capture keeps all 2,910 earlier observations, adds the
-157 cases in the report and includes seven additional controls.
+157 cases in the report and includes seven additional controls. The
+Update 7 sweep added 31 style rows, for 3,105 in all.
 
 ### F1 · Closing parenthesis after a role
 
@@ -60,18 +61,49 @@ space. [The replay](oracle/overflow_replay.lsrk) repeats every
 single-node attribute with exactly two words per pair buffer, checks
 the same answer and catches that extra write.
 
+### Per-entry adapter controls
+
+A lesson added to WORKAROUNDS.md after this review asks for one
+control per adapter entry, generated from the entry list. The check
+now builds two installed-source mutants for each of the 66 manifest
+entries. The first routes every call of that entry to a Rust body and
+must fail the binding check with exactly that entry missing. The
+second also leaves a dead mention of the K call, so the textual check
+passes, and the reviewed digests must refuse it. All 132 are refused
+before any build. The runtime stage still skips each of the 64 ABI
+functions in its own process and requires a changed answer. That is
+the per-entry behavioural control: an entry whose K answer is
+discarded would survive it.
+
+### A fresh sweep on Update 7
+
+The default 40-fault sample ran again for all 17 K files on compiler
+3214567e instead of reusing the 335a4d45 results. It found one
+unguarded line that the retained result had refused, because the
+driver began translating inclusive loop bounds into valid K after that
+result was recorded. With one more iteration, the side-family loop in
+style_syntax.lsrk line 8 calls `eq_at` past the 40-byte table and
+traps. No vector passed four rows outside the ten families. Thirty-one
+Rust rows now pass reversed families, three-row prefixes, five-row
+extensions and four unrelated rows. That mutant and the same change to
+the seven-pair loop both fail on them. A rerun of style_syntax on the
+new vectors refused 39 of 40, and the survivor is the ledgered rank
+equivalent. [mutation-audit.json](mutation-audit.json) holds the
+result: 671 of 680 refused, nine ledgered equivalents, no unexpected
+survivor, and every module measured on 3214567e.
+
 ### Reproduction under Update 7
 
-The public test gate validates version 2 JSON from `laser test`,
-including the requested entry, all declared tests, all three arms,
-completion and exit status. An invalidated entry cannot count as a
-refused directed fault. The two new seeds and the earlier 24 run
-in the default check. The [mutation baseline](oracle/mutation-baseline.json)
-records the earlier pin and results. The selected vector rows or
-focused tests changed for edits, format and overflow. The other 14
-modules retain the previous results after comparing input hashes.
-The [research notes](research.md) distinguish retained measurements
-from the new runs. All 19 shared base files match snapshot 007.
+The test gate validates version 2 JSON from `laser test`: the requested
+entry, every declared test, all three arms, completion and exit status.
+An invalidated entry cannot count as a refused directed fault. The two
+new seeds and the earlier 24 run in the default check. The seed-41
+sample of three faults per file measures again each file whose input
+hash changed. These are edits, format, overflow and style_syntax. The
+other 13 keep their 335a4d45 result, as STEER allows. The fresh
+40-fault sweep above covers all 17 on the current compiler. All 19
+shared base files equal snapshot 007. The counts of the final run
+are in REPORT.md and [evidence.json](evidence.json).
 
 ## Earlier review of f96717252
 
