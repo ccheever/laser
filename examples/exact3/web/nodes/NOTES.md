@@ -58,3 +58,30 @@ For nodes.rs the shared event reader now supplies route-aware events.
 Please expose an ordered binding expression walk with active slot loads,
 resource reads and action stores, plus scoped finite alternatives for
 plan_element_in. A handler lookup alone cannot settle changing membership.
+
+For idref.rs, K now reads the parent chain and intermediate arms from
+the shared view. For the declaration proof please supply id_text on
+the unselected plan and finite on the selected scope, keyed by binding
+and site, with constant, open prefix and suffix, and unknown results.
+The dialog diagnostic also needs the authored origin chain per site.
+
+## For the lead
+
+At aa4e82d684, oracle/join.py assemble over the 42 landed groups with
+no holds reports ten conflicting declarations. The first nine are
+rtQuoted, rtParse, rtComponent, rtSegment, rtSearch, rtFragment,
+rtCanonical, rtIncoming and rtProtocol in bindings' core-eval vendor
+(route/codec.lsrk and route/location.lsrk) versus routing's
+vendor/route/routing_route.lsrk. Please align the route snapshots.
+The tenth is web_split_stack in split/selector.lsrk versus
+history/route_split_cold.lsrk. Please choose one owner or prefix the
+private helper. The local join of sanitize, images, styles, hooks and
+nodes pulls shared as a peer and assembles with all six query and reader
+definitions checked for uniqueness.
+
+For a checked subset at aa4e82d684 include sanitize, active, edits,
+nodes and their transitive GROUPS.tsv dependencies in table order.
+Events uses active's walk and expressions calls edits' paint_parts.
+The resulting 19 groups and shared peer assembled from 404 inputs.
+laser check passed on all four modules, 59,557 joined lines and zero
+diagnostics. The all-group conflicts above remain.
