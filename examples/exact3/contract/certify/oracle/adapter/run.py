@@ -49,20 +49,69 @@ if p=='validate':
     if (here/'dag.rs').exists():
         shell='pub mod dag;\n'+shell
         dag=(original/'src/dag.rs').read_text()
-        (src/'dag.rs').write_text(dag[dag.index('use std'):dag.index('pub struct DagArena')]+(here/'dag.rs').read_text())
+        body=(here/'dag.rs').read_text()
+        if sys.argv[1:]==['poison']:body=instrument(body)
+        (src/'dag.rs').write_text(dag[dag.index('use std'):dag.index('pub struct DagArena')]+body)
 else:
     shell=lib[lib.index('#[derive'):lib.index('#[derive(Default)]')]
-(src/'lib.rs').write_text(shell+(here/'lib.rs').read_text())
+# R9 per entry: in the poison build every public fn of the adapter names
+# itself on entry, and the binding skips K for calls made under the entry
+# named by PORT_R9_ENTRY (none when unset). PORT_R9_IMMUNE leaves one entry
+# unnamed: the control in which that entry returns Rust's answer.
+def entries(text):
+    found=[]
+    for m in re.finditer(r'\bpub fn (\w+)',text):
+        i,depth=text.index('(',m.end()),0
+        while True:
+            depth+={'(':1,')':-1}.get(text[i],0)
+            if depth==0:break
+            i+=1
+        found.append((m.group(1),text.index('{',i)))
+    return found
+def instrument(text):
+    for name,at in reversed(entries(text)):
+        text=text[:at+1]+f' let _r9 = bindings::r9_enter("{name}");'+text[at+1:]
+    return text
+poison=sys.argv[1:]==['poison']
+adapter_files=[f for f in ('lib.rs','dag.rs') if (here/f).exists()]
+names=[n for f in adapter_files for n,_ in entries((here/f).read_text())]
+assert len(names)==len(set(names)),names
+(src/'lib.rs').write_text(shell+(instrument if poison else str)((here/'lib.rs').read_text()))
 shutil.copy(here/'project.rs',src)
+if (here/'tape.inc').exists():shutil.copy(here/'tape.inc',src)
 bindings=(d/(prefix+'.rs')).read_text()
-if sys.argv[1:]==['poison']:
-    # R9: the binding answers without calling K. Certify gets an Unknown
-    # verdict with an empty reason (and requires_discharged true); validate
-    # gets an empty report. The check requires the suites to fail.
+if poison:
+    # R9: under the poisoned entry each binding answers without calling K.
+    # Certify gets an Unknown verdict with an empty reason (and
+    # requires_discharged true); validate gets an empty answer. The check
+    # requires the suites or the public comparison to fail.
     answer='[1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]' if p=='certify' else '[]'
-    head=f'pub fn {prefix}_run('
-    at=bindings.index('{',bindings.index(head))+1
-    bindings=bindings[:at]+f'\n    let skip: &[u8] = &{answer}; d[..skip.len()].copy_from_slice(skip); if !skip.is_empty() || d.len() > 0 {{ return Ok(skip.len() as u32); }}'+bindings[at:]
+    for head in [h for h in (f'pub fn {prefix}_run(',f'pub fn {prefix}_resume(') if h in bindings]:
+        at=bindings.index('{',bindings.index(head))+1
+        bindings=bindings[:at]+f'\n    if r9_poisoned() {{ let skip: &[u8] = &{answer}; d[..skip.len()].copy_from_slice(skip); return Ok(skip.len() as u32); }}'+bindings[at:]
+    bindings+='''
+thread_local! {
+    static R9_STACK: std::cell::RefCell<Vec<&'static str>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+pub(crate) struct R9Guard(bool);
+impl Drop for R9Guard {
+    fn drop(&mut self) {
+        if self.0 {
+            R9_STACK.with(|s| s.borrow_mut().pop());
+        }
+    }
+}
+pub(crate) fn r9_enter(name: &'static str) -> R9Guard {
+    let named = std::env::var("PORT_R9_IMMUNE").map_or(true, |v| v != name);
+    if named {
+        R9_STACK.with(|s| s.borrow_mut().push(name));
+    }
+    R9Guard(named)
+}
+fn r9_poisoned() -> bool {
+    std::env::var("PORT_R9_ENTRY").is_ok_and(|e| R9_STACK.with(|s| s.borrow().iter().any(|n| *n == e)))
+}
+'''
 (src/'bindings.rs').write_text(bindings)
 (base/'build.rs').write_text(f'''fn main() {{
     println!("cargo:rustc-link-search=native={d}");
@@ -80,7 +129,7 @@ env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',HOME=str(home),CARGO_NET_OFFLIN
          RUSTUP_HOME=os.environ.get('RUSTUP_HOME',str(Path.home()/'.rustup')),
          RUST_TEST_THREADS='3',EXACT_SESSION_TEST_PREBUILT='1')
 
-def compare_public(strict=True):
+def compare_public(strict=True,env=env):
     # A second pass through the Rust surface catches state and codec errors
     # that the raw K entry and the upstream tests could miss.
     examples=base/'examples'
@@ -88,6 +137,9 @@ def compare_public(strict=True):
     for f in (d/'stock'/'contract'/p/'examples').glob('fixture*'):
         shutil.copy(f,examples)
     shutil.copy(here/'project.rs',examples/'project.inc')
+    if (here/'tape.inc').exists():
+        shutil.copy(here/'tape.inc',examples)
+        shutil.copy(here.parent/'arb.rs',examples/'arb.inc')
     source=(here.parent/'main.rs').read_text()
     expected=(d/'vectors.txt').read_text().splitlines()
     if p=='certify':
@@ -96,7 +148,10 @@ def compare_public(strict=True):
         source=source[:source.index('#[path =')]+ 'fn extra() {\n'+source[source.index('    for op in ['):]
         source=source[:source.index('    let bogus:')]+source[source.index('    for limit in ['):]
         source=source.replace('    generated_linear();\n','',1)
-        expected=[line for line in expected if bytes.fromhex(line[512:520])[0] not in (2,4)]
+        # Op 5 (the Debug text alone) has no public entry either.
+        source=source.replace('    debug_cases();\n','',1).replace('    wrap_cases();\n','',1)
+        source=source.replace('    if wrap_mode() {\n        return;\n    }\n','',1)
+        expected=[line for line in expected if bytes.fromhex(line[512:520])[0] not in (2,4,5)]
     name='forward_'+p
     (examples/(name+'.rs')).write_text(source)
     # Build first: a comparison that does not compile must fail, and must
@@ -127,20 +182,39 @@ if sys.argv[1:]==['compare']:
     compare_public()
     sys.exit(0)
 
-if sys.argv[1:]==['poison']:
-    # Exit 0 only when skipping K changes the answer of every public entry.
+# Public fns that construct the caller's loan and call no K body.
+NO_K={'certify':{'new':'CertifySession::new allocates an empty session loan',
+                 'with_step_limit':'CertifySession::with_step_limit stores the limit K reads per call'},
+      'validate':{}}[p]
+if poison:
+    # For each adapter entry, skip K under that entry alone: the crate tests
+    # or the public comparison must change. Then the control: the same run
+    # with the entry immune, as if it returned Rust's answer, must change
+    # nothing, so the check refuses that bypass. Exit 0 only when both hold
+    # for every entry that calls K.
     full=['cargo','test','--no-fail-fast','-p','contract-'+p,'--offline','--locked']
-    print(' '.join(full),flush=True)
-    tests=subprocess.run(full,cwd=work,env=env).returncode
-    unaffected=[]
-    for op,(n,m) in sorted(compare_public(strict=False).items()):
-        print(f'K skipped, request op {op}: {m} of {n} public vectors differ',flush=True)
-        if m==0:unaffected.append(op)
-    print('crate tests with K skipped:','failed' if tests else 'passed',flush=True)
-    if unaffected:
-        print('R9: request ops',unaffected,'give the Rust answer with K skipped',flush=True)
+    subprocess.run([*full,'--no-run'],cwd=work,env=env,check=True)
+    def observe(extra):
+        e=dict(env,**extra)
+        tests=subprocess.run(full,cwd=work,env=e,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode
+        ops=compare_public(strict=False,env=e)
+        return tests!=0,sum(m for n,m in ops.values()),sum(n for n,m in ops.values())
+    missed,controls=[],[]
+    for name in names:
+        if name in NO_K:
+            print(f'R9 entry {name}: calls no K ({NO_K[name]})',flush=True)
+            continue
+        failed,m,n=observe({'PORT_R9_ENTRY':name})
+        print(f'R9 entry {name} skipped: crate tests {"failed" if failed else "passed"}, {m} of {n} public vectors differ',flush=True)
+        if not failed and m==0:missed.append(name)
+        failed,m,n=observe({'PORT_R9_ENTRY':name,'PORT_R9_IMMUNE':name})
+        print(f'R9 control {name} returns Rust\'s answer: crate tests {"failed" if failed else "passed"}, {m} of {n} public vectors differ',flush=True)
+        if failed or m:controls.append(name)
+    checked=len(names)-len(NO_K)
+    print(f'R9: {len(names)} adapter entries, {checked} call K, {checked-len(missed)} refused when K is skipped; {checked-len(controls)} of {checked} controls refused',flush=True)
+    if missed or controls:
+        print('R9: entries',missed,'give the Rust answer with K skipped; controls',controls,'changed an answer',flush=True)
         sys.exit(1)
-    print('public comparison failed with K skipped',flush=True)
     sys.exit(0)
 
 for cmd in [['test','--no-fail-fast','-p','contract-'+p],
