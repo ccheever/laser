@@ -1,0 +1,490 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "$LASER build manual.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build manual.lsrk --target=wasm32 --lean --release --wasm-export laser_xcli_terminal --wasm-export laser_xcli_raw --wasm-export laser_xcli_term_args --wasm-export laser_xcli_term_text --wasm-export laser_test_xcli_term_0 --wasm-export laser_test_xcli_term_1 --wasm-export laser_test_xcli_term_2 --wasm-export laser_test_xcli_term_3 --wasm-export laser_test_xcli_term_4 --wasm-export laser_test_xcli_term_5 --wasm-export laser_test_xcli_term_6 --wasm-export laser_test_xcli_term_7 --wasm-export laser_test_xcli_term_8 --wasm-export laser_test_xcli_term_9 --wasm-export laser_test_xcli_term_10 --wasm-export laser_test_xcli_term_11 --wasm-export laser_test_xcli_term_12 --wasm-export laser_test_xcli_term_13 --wasm-export laser_test_xcli_term_14 --wasm-export laser_test_xcli_term_15 --wasm-export laser_test_xcli_term_16 --wasm-export laser_test_xcli_term_17 --wasm-export laser_test_xcli_term_18 --wasm-export laser_test_xcli_term_19 --wasm-export laser_test_xcli_term_20 --wasm-export laser_test_xcli_term_21 --wasm-export laser_test_xcli_term_22 --wasm-export laser_test_xcli_term_23 --wasm-export laser_test_xcli_term_24 --wasm-export laser_test_xcli_term_25 --wasm-export laser_test_xcli_term_26 --wasm-export laser_test_xcli_term_27 --wasm-export laser_test_xcli_term_28 --wasm-export laser_test_xcli_term_29 --wasm-export laser_test_xcli_term_30 --wasm-export laser_test_xcli_term_31 --wasm-export laser_test_xcli_term_32 --wasm-export laser_test_xcli_term_33 --wasm-export laser_test_xcli_term_34 --wasm-export laser_test_xcli_term_35 --wasm-export laser_test_xcli_term_36 --wasm-export laser_test_xcli_term_37 --wasm-export laser_test_xcli_term_38 --wasm-export laser_test_xcli_term_39 --wasm-export laser_test_xcli_term_40 --wasm-export laser_test_xcli_term_41 --wasm-export laser_test_xcli_term_42 --wasm-export laser_test_xcli_term_43 --wasm-export laser_test_xcli_term_44 --wasm-export laser_test_xcli_term_45 --wasm-export laser_test_xcli_term_46 --wasm-export laser_test_xcli_term_47 --wasm-export laser_test_xcli_term_48 --wasm-export laser_test_xcli_term_49 --wasm-export laser_test_xcli_term_50 --wasm-export laser_test_xcli_term_51 --wasm-export laser_test_xcli_term_52 --wasm-export laser_test_xcli_term_53 --wasm-export laser_test_xcli_term_54 --wasm-export laser_test_xcli_term_55 --wasm-export laser_test_xcli_term_56 --wasm-export laser_test_xcli_term_57 --wasm-export laser_test_xcli_term_58 --wasm-export laser_test_xcli_term_59 --wasm-export laser_test_xcli_term_60 --wasm-export laser_test_xcli_term_61 --wasm-export laser_test_xcli_term_62 --wasm-export laser_test_xcli_term_63 --wasm-export laser_test_xcli_term_64 --wasm-export laser_test_xcli_term_65 --wasm-export laser_test_xcli_term_66 --wasm-export laser_test_xcli_term_67 --wasm-export laser_test_xcli_term_68 --wasm-export laser_test_xcli_term_69 --wasm-export laser_test_xcli_term_70 --wasm-export laser_test_xcli_term_71 --wasm-export laser_test_xcli_term_72 --wasm-export laser_test_xcli_term_73 --wasm-export laser_test_xcli_term_74 --wasm-export laser_test_xcli_term_75 --wasm-export laser_test_xcli_term_76 --wasm-export laser_test_xcli_term_77 --wasm-export laser_test_xcli_term_78 --wasm-export laser_test_xcli_term_79 --wasm-export laser_test_xcli_term_80 --wasm-export laser_test_xcli_term_81 --wasm-export laser_test_xcli_term_82 --wasm-export laser_test_xcli_term_83 --wasm-export laser_test_xcli_term_text_0 --wasm-export laser_test_xcli_term_text_1 --wasm-export laser_test_xcli_term_text_2 --wasm-export laser_test_xcli_term_text_3 --wasm-export laser_test_xcli_term_text_4 --wasm-export laser_test_xcli_term_text_5 --wasm-export laser_test_xcli_term_text_6 --wasm-export laser_test_xcli_term_args_3 --wasm-export laser_test_xcli_term_args_4 --wasm-export laser_test_xcli_term_args_5 --wasm-export laser_test_xcli_term_args_8 --wasm-export laser_test_xcli_term_args_9 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "node ./dev/oracle/wasm.mjs 96",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Cpanic=abort -L . -lstatic=manual terminal_cases.rs -o terminal_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/terminal_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ],
+  "lean": {
+    "approved": 104,
+    "residual": 46,
+    "modules": 2
+  },
+  "tests": {
+    "ok": true,
+    "passed": 96,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 3408.508,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_xcli_term_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_75",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_76",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_77",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_78",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_79",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_80",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_81",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_82",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_83",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_text_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_text_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_text_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_text_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_text_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_text_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_text_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_args_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_args_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_args_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_args_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_term_args_9",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "wasm32": {
+    "calls": 711,
+    "approved": 218,
+    "residual": 48
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "terminal": 13392,
+  "mutations": [
+    "stdin",
+    "ci",
+    "saved",
+    "panic",
+    "suspend",
+    "resume",
+    "restore",
+    "read",
+    "cleanup",
+    "signal",
+    "trim",
+    "truncated",
+    "lossy",
+    "failure"
+  ]
+}

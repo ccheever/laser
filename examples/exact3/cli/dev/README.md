@@ -17,3 +17,17 @@ are the planned interfaces. See ../coverage.csv for what has run.
 The host supplies filesystem and TTY observations and performs
 requested child, listener and timer operations. Tests model the
 terminal devices and the panic hook in private memory.
+
+Run ./dev/check.sh for the K, Wasm, Rust and directed fault checks.
+The k mode needs no Rust checkout. The sample mode exports the
+replay tests to Node and reads any replacement source below
+KMUTATE_ROOT. The bench mode also records paired costs.
+
+The terminal task codes are 0 enter, 1 suspend, 2 release, 3 panic
+and 4 interactive detection. The caller starts with operation 0 and
+returns the previous request number, OS success and observation.
+Requests 1 and 2 query TTYs, 3 reads the mode, 4 sets raw mode, 5
+restores, 6 registers the hook, 7 invokes the callback and 8 and 9
+read the two environment flags. Returns 10 through 13 mean finished,
+failed, interactive and noninteractive. Zero rejects a bad completion.
+The host owns the child process, hook, mode bytes and callback result.

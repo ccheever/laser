@@ -2,6 +2,14 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 21:48 Pacific
+
+The terminal guard moved to rung 2. Its 13,392 simulated transcripts
+matched, 96 tests passed per backend and Wasm made 711 calls. All 14
+directed mutations failed, including the truncated UTF-8 case missed
+by the initial sweep. The next file is dev/watch.rs. See the
+[dev study](dev/research.md) for timings and the host boundary.
+
 ## December 15, 21:38 Pacific
 
 The lead completed the manual, parse, fix, launch, process and feedback
@@ -234,9 +242,9 @@ reader changes. This is not a shipping replacement.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 12 | 6,008 | 4 source files and 8 Rust test files |
+| 0 | 11 | 5,878 | 3 source files and 8 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 51 | 12,708 | Twenty-five complete sources, ten partial sources and sixteen replayed test files |
+| 2 | 52 | 12,838 | Twenty-six complete sources, ten partial sources and sixteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
