@@ -3,7 +3,7 @@ engine/core-products/build.rs,93,build,partial,2,port.lsrk,"K owns the 65-case c
 engine/core-products/examples/adapter_block_option.rs,16,example,partial,1,port.lsrk,K selects block-option.with.rs and block-option.plan with mask 33554588. Generated exact_core_plan::Links callbacks remain Rust.
 engine/core-products/examples/adapter_bound_scroll.rs,16,example,partial,1,port.lsrk,K selects bound-overflow.with.rs and bound-overflow.plan with mask 156. Generated exact_core_plan::Links callbacks remain Rust.
 engine/core-products/examples/adapter_colour.rs,15,example,partial,1,port.lsrk,K selects colour.links.rs and colour.plan with mask 124. Generated exact_core_plan::Links callbacks remain Rust.
-engine/core-products/examples/adapter_hello.rs,15,example,partial,1,port.lsrk,Select hello fixture and flags. Rust holds linked constants and engine state.
+engine/core-products/examples/adapter_hello.rs,15,example,partial,1,port.lsrk,K selects hello.links.rs and hello.plan with mask 0. Generated exact_core_plan::Links callbacks remain Rust.
 engine/core-products/examples/adapter_list.rs,15,example,partial,1,port.lsrk,Select list fixture and flags. Rust holds linked constants and engine state.
 engine/core-products/examples/adapter_named.rs,15,example,partial,1,port.lsrk,Select named fixture and flags. Rust holds linked constants and engine state.
 engine/core-products/examples/adapter_opacity.rs,16,example,partial,1,port.lsrk,Select opacity-only fixture and flags. Rust holds linked constants and engine state.
