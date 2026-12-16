@@ -571,3 +571,11 @@ codes, text and source positions. In the gesture profile it also checks
 the independent input suite and stock source contracts. Both Cargo
 exit codes and failures remain visible when they agree. A stock failure
 blocks rung 3.
+
+The [paired samples](oracle/gesture-sample.tsv) compare the same 144
+edits in the same per-file order on compiler 3214567e and seed 43.
+I checked the raw TSV digests against the two sweep manifests before
+pairing the file, line, class, replacement and source text. All 144
+were refused with the additional checks. No test timed out. Both
+comparisons at queues.lsrk line 60 appear separately because the two
+operators on that line were changed independently.
