@@ -42,6 +42,13 @@ def gates():
     targets=join['targets']
     assert set(targets['modules'])=={p.name for p in Path('shared').glob('*.lsrk') if not p.stem.endswith('_tests')}
     assert len(targets['boundary_controls'])==3
+    sweep=read('checks/ledger-sweeps.json')
+    if sweep['compiler_sha256']==root['compiler_sha256']:
+        assert targets['store_sweep']['sha256']==sweep['sha256']
+        assert targets['store_sweep']['edits']==sum(map(len,sweep['results'].values()))
+        assert targets['store_sweep']['refused']==sum(row[-1]=='refused' for rows in sweep['results'].values() for row in rows)
+    else:
+        assert 'store_sweep' not in targets
     assert targets['retirement']['snapshots']==targets['wasm32']['retire_snapshots']==525
     assert len(set(targets['retirement']['rejected']))==10
     assert targets['retirement']['generated_paths']==1000000

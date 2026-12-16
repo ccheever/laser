@@ -183,6 +183,14 @@ vendored K and result digest before accepting a previous sweep.
 inputs. `python3 -B checks/mutation_inputs.py` regenerates the source
 and tests and verifies the saved results without running Rust.
 
+The store adapter also sends batch lengths and a 14-word ledger
+to the web-host K provider. The differential checks every edited word
+and query after each transition. It omits and separately corrupts each
+of four bindings. `python3 -B checks/ledger_sweeps.py record` runs
+the independent store sweep with kmutate. The root check verifies the
+recorded inputs and edits on that compiler. Other compiler builds omit
+that historical result and run their own targeted checks.
+
 For successive lead joins, `FH_RESUME=1 ./check.sh` checks the
 inventory, imports, Lean and native join again and reuses only locally
 validated group runs with unchanged program, harness, reference,
