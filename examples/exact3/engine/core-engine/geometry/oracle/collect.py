@@ -50,6 +50,10 @@ def capture(tree, out, env, flags):
     for name in ('preferences', 'root_lengths', 'text_size', 'container_units'):
         body, n = re.subn(r'#\[path = "[^"]+/' + name + r'.rs"\]\s*mod ' + name + r';', '', body)
         assert n == 1
+    # Trait UFCS skips Deref. Send the one explicit call through the
+    # same observer as the method calls. It forwards to the stock trait.
+    assert body.count('EnvViewport::resize_with_sample(') == 1
+    body = body.replace('EnvViewport::resize_with_sample(', 'CoreEngine::resize_with_sample(')
     entry = tests / 'ce_geometry.rs'
     entry.write_text(body.replace('use exact_core_engine::CoreEngine;', wrapper))
     out.unlink(missing_ok=True)
