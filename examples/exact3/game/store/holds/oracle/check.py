@@ -134,6 +134,8 @@ def generated():
 
 
 def check():
+    report['removed_calls_rejected']=overlay['preflight'](rust,work)
+    print('Removed calls refused',len(report['removed_calls_rejected']),flush=True)
     driver.phase='oracle'
     report['rustc']=run('rustc','--version').strip()
     report['base_snapshots']=verify_snapshots()
