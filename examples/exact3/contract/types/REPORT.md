@@ -1869,3 +1869,18 @@ the Unicode whitespace comparison over 1,112,064 scalar values.
 The lead alone and all groups joined each passed the same 285
 active Cargo cases, with three lower tests ignored. The independent
 group builds are a separate part of the full check.
+
+## Publishing actual checked files
+
+The first standalone Rust link failed with `Not an int attribute`
+when the platform linker read LLVM 23 bitcode with LLVM 21.
+Using the reference runner's `-Clto=thin` resolved it. A test
+borrowed `b` for an empty slice while editing `b`, giving LSR1003
+on lines 34 and 39. Giving the empty input its own loan fixed it.
+The producer passed three tests per native arm and Wasm. The host
+linked to shipping `check_all` and `check_all_expanded` produced
+four successes, 14 expression rows, one impure expression,
+two external calls with failed direct inference and one refusal.
+The expanded case included state lifted from a child. The adapter
+does not replace the Rust expansion and driver. `lib.rs` remains
+partial while those services are required.

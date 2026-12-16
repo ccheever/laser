@@ -5,6 +5,36 @@ its defining file. Public record layouts stay fixed. The original
 [handle schema](shared.lsrk) remains available to existing consumers.
 No handle or byte range crosses its check's lifetime.
 
+## Checked results from the running checker
+
+| Consumer | Request | Files to vendor | Lines waiting |
+|---|---|---|---:|
+| `contract/cli` | `Checked` producer | [publish.lsrk](shared/publish.lsrk), [checked.lsrk](shared/checked.lsrk) and [inferred.lsrk](shared/inferred.lsrk) | 5,542 |
+
+Use the [bridge](oracle/producer/bridge.rs) with the result of
+`check_all` or `check_all_expanded`. It borrows the actual expanded
+root, registered component and shapes. It projects states, derives,
+provides, view expressions and route pages. Use `expression` with
+the active scope and occurrence for additional sites or local
+bindings. Retain the actual check result and the returned storage
+for every read. The [fixture](oracle/producer/main.rs) runs both
+expansion modes, including a lifted child, effectful descendant,
+external routes and a failed check.
+
+In K, `ct_publish_begin` opens both stores. `ct_publish_type` interns
+actual inferred types children first. `ct_publish_expression` takes
+eight words in order, occurrence, lexical scope, expanded expression,
+span handle, inferred type ID, reference kind and index, namespace
+mask. A failed inference is 4294967294. The mask's low six bits
+indicate a function, static data, shape, tagged enum, Plan builtin
+or status call. The preorder walk gives variant (0 other, 1 name,
+2 call), byte start and length. `ct_expression_tags` computes
+assertion expression purity over the entire walk and the external
+pages tag from the root. Component and statement purity are
+separate CLI checks. `ct_publish_finish` preflights all refusals,
+copies the seven fields of each `CtRefusalSite` in order and seals
+the lease. A short refusal buffer is safe to grow and retry.
+
 ## Files to vendor for lower and CLI
 
 | Consumer | Rust request | K entry points | Files to vendor together | Lines waiting |

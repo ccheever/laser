@@ -125,6 +125,8 @@ def generated(ctx,tree,lib):
 def check(ctx):
     info=ctx.step("combined")
     tree,lib=stage(ctx)
+    import publication
+    publication.check(ctx,tree)
     generated(ctx,tree,lib)
     compare(ctx,tree,ctx.step("suppressed"))
     ctx.stage=info

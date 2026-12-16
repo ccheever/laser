@@ -585,3 +585,12 @@ together in [test_handoff.lsrk](shared/test_handoff.lsrk).
 These are producer results. Lower and CLI still own conversion of
 their waiting rows. The [driver](driver/coverage.csv) remains
 partial pending the inputs in [NEEDS.md](NEEDS.md).
+
+## Producer requests at 16:29 Pacific
+
+The local merge at `f4d5ec050` brought in `03cc742837`. Update 7
+is current. CLI can vendor `shared/publish.lsrk` with the existing
+checked and inferred modules for the eight rows (5,542 lines) in
+[SEAMS.tsv](SEAMS.tsv). Call `ct_publish_expression` before sealing.
+See the [live bridge](oracle/producer/bridge.rs) for the checker
+inputs. File and component expansion still use the existing driver.
