@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+shared/exchanges_api.lsrk	10	1	st.len<2 or st[1]>as_u64((st.len-2)/3)	true	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	1	st.len<2 or st[1]>as_u64((st.len-2)/3)	false	refused	3	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	1	or	and	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	1	<	<=	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	1	>	>=	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	2	-	+	refused	2	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	3	1	2	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	3	2	1	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	3	2	1	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	3	2	3	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	3	3	2	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	3	3	4	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	3	2	3	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	10	3	1	0	refused	1	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	12	1	<	<=	refused	0	for i in 0..<as_u32(st[1]):
+shared/exchanges_api.lsrk	12	3	1	0	refused	1	for i in 0..<as_u32(st[1]):
+shared/exchanges_api.lsrk	12	3	1	2	refused	1	for i in 0..<as_u32(st[1]):
+shared/exchanges_api.lsrk	13	1	not ah_exchanges_visit(edit s:,status:st[4+i*3])	true	refused	1	if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	13	1	not ah_exchanges_visit(edit s:,status:st[4+i*3])	false	refused	1	if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	13	1	not	(removed)	refused	1	if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	13	2	+	-	refused	1	if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	13	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	13	3	0xffffffffffffffff	0x10000000000000000	refused	0	if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	13	3	4	5	refused	1	if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	13	3	4	3	refused	1	if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	13	3	3	4	refused	1	if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	13	3	3	2	refused	1	if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+shared/exchanges_api.lsrk	14	1	false	true	refused	1	return ah_exchanges_find(s:,start:false)

@@ -55,22 +55,40 @@ def run(work, paths):
     data, observed = vectors(paths)
     probes, n = generate(data)
     source = kernel()
+    original = Path('../viewport/sample.lsrk').read_text()
+    assert source.count(original) == 1 and original.count('dst[0]=w\n') == 1
+    mutant = source.replace(original, original.replace('dst[0]=w\n', 'dst[0]=h\n'))
+    result = verify(work, 'geometry', source, probes, n, mutant, 'replace width by height')
+    result.update(cases=observed, comparisons=len(data)//7)
+    return result
+
+
+def verify(work, name, source, probes, n, mutant, change):
     laser = os.environ['LASER']
-    path = work / 'geometry.lsrk'
+    path = work / (name + '.lsrk')
     path.write_text(source + probes)
     cmd = [laser, 'test', path.name, '--json', '--native-timeout-ms', '3600000']
-    checks = json.loads(subprocess.check_output(cmd, cwd=work, text=True))
+    run = subprocess.run(cmd, cwd=work, text=True, capture_output=True)
+    (work / (name + '-tests.log')).write_text(run.stdout + run.stderr)
+    run.check_returncode()
+    checks = json.loads(run.stdout)
     assert checks['ok'] and checks['passed'] == n
     assert [(e['path'], e['status']) for e in checks['entries']] == [(path.name, 'complete')]
+    sites = {}
+    commands = []
+    for arch in ['native64', 'wasm32']:
+        check = [laser, 'verify', path.name, '--lean', '--target=' + arch, '--json']
+        stats = json.loads(subprocess.check_output(check, cwd=work, text=True))
+        assert stats['ok'] and stats['lean_certify_ok'] and stats['verification_mode'] == 'lean4'
+        approved = stats['lean_approved_sites']
+        sites[arch] = dict(approved=approved, residual=stats['lean_total_sites'] - approved)
+        commands.append('laser ' + ' '.join(check[1:]))
     wasm = path.with_suffix('.wasm')
     build = [laser, 'build', path.name, '--target=wasm32', '--release', '--lean', '-o', wasm.name]
     log = subprocess.check_output(build, cwd=work, text=True)
     assert 'LEAN' in log
     wasm_count = int(subprocess.check_output(['node', '../oracle/wasm_test.js', wasm], text=True))
     assert wasm_count == n
-    original = Path('../viewport/sample.lsrk').read_text()
-    assert source.count(original) == 1 and original.count('dst[0]=w\n') == 1
-    mutant = source.replace(original, original.replace('dst[0]=w\n', 'dst[0]=h\n'))
     path.write_text(mutant + probes)
     try:
         negative = subprocess.run(cmd, cwd=work, capture_output=True, text=True)
@@ -79,8 +97,8 @@ def run(work, paths):
         assert result['entries'][0]['status'] == 'complete'
     finally:
         path.write_text(source + probes)
-    return dict(commands=['laser ' + ' '.join(x[1:]) for x in (cmd, build)] +
-                         ['node ../oracle/wasm_test.js geometry.wasm', 'repeat with width replaced by height'],
-                source=hashlib.sha256(path.read_bytes()).hexdigest(), cases=observed, comparisons=len(data)//7,
+    return dict(verified=sites, commands=commands + ['laser ' + ' '.join(x[1:]) for x in (cmd, build)] +
+                         [f'node ../oracle/wasm_test.js {name}.wasm', change],
+                source=hashlib.sha256(path.read_bytes()).hexdigest(),
                 tests=n, wasm_tests=wasm_count, arms=['Native -O3', 'ASan/UBSan', 'Pilot'],
                 mutated_failures=result['failed'])

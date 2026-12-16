@@ -1,0 +1,602 @@
+file	line	was	became	result	source
+route_instance_plan.lsrk	5	pos<0 or pos>=as_i64(dst.len)	false	refused	if pos<0 or pos>=as_i64(dst.len): return -1
+route_instance_plan.lsrk	5	pos<0 or pos>=as_i64(dst.len)	true	refused	if pos<0 or pos>=as_i64(dst.len): return -1
+route_instance_plan.lsrk	5	<	<=	refused	if pos<0 or pos>=as_i64(dst.len): return -1
+route_instance_plan.lsrk	5	or	and	refused	if pos<0 or pos>=as_i64(dst.len): return -1
+route_instance_plan.lsrk	5	>=	>	refused	if pos<0 or pos>=as_i64(dst.len): return -1
+route_instance_plan.lsrk	12	data.len!=0 or m.len<15	false	refused	if data.len!=0 or m.len<15: return -3
+route_instance_plan.lsrk	12	data.len!=0 or m.len<15	true	refused	if data.len!=0 or m.len<15: return -3
+route_instance_plan.lsrk	12	!=	==	refused	if data.len!=0 or m.len<15: return -3
+route_instance_plan.lsrk	12	or	and	refused	if data.len!=0 or m.len<15: return -3
+route_instance_plan.lsrk	12	<	<=	refused	if data.len!=0 or m.len<15: return -3
+route_instance_plan.lsrk	13	<	<=	refused	for i in 0..<12:
+route_instance_plan.lsrk	14	m[i]>1	false	refused	if m[i]>1: return -3
+route_instance_plan.lsrk	14	m[i]>1	true	refused	if m[i]>1: return -3
+route_instance_plan.lsrk	14	>	>=	refused	if m[i]>1: return -3
+route_instance_plan.lsrk	15	m[12]>(m.len-15)/2	false	refused	if m[12]>(m.len-15)/2: return -3
+route_instance_plan.lsrk	15	m[12]>(m.len-15)/2	true	refused	if m[12]>(m.len-15)/2: return -3
+route_instance_plan.lsrk	15	>	>=	refused	if m[12]>(m.len-15)/2: return -3
+route_instance_plan.lsrk	17	m[13]>(m.len-slots)/2	false	SURVIVED	if m[13]>(m.len-slots)/2: return -3
+route_instance_plan.lsrk	17	m[13]>(m.len-slots)/2	true	refused	if m[13]>(m.len-slots)/2: return -3
+route_instance_plan.lsrk	17	>	>=	refused	if m[13]>(m.len-slots)/2: return -3
+route_instance_plan.lsrk	19	m[14]>(m.len-handlers)/2	false	SURVIVED	if m[14]>(m.len-handlers)/2: return -3
+route_instance_plan.lsrk	19	m[14]>(m.len-handlers)/2	true	refused	if m[14]>(m.len-handlers)/2: return -3
+route_instance_plan.lsrk	19	>	>=	refused	if m[14]>(m.len-handlers)/2: return -3
+route_instance_plan.lsrk	22	m[0]==0	false	refused	if m[0]==0:
+route_instance_plan.lsrk	22	m[0]==0	true	SURVIVED	if m[0]==0:
+route_instance_plan.lsrk	22	==	!=	refused	if m[0]==0:
+route_instance_plan.lsrk	23	<	<=	refused	for i in 0..<m[12]:
+route_instance_plan.lsrk	25	owner==0 or m[16+i*2]!=0	false	refused	if owner==0 or m[16+i*2]!=0: continue
+route_instance_plan.lsrk	25	owner==0 or m[16+i*2]!=0	true	refused	if owner==0 or m[16+i*2]!=0: continue
+route_instance_plan.lsrk	25	==	!=	refused	if owner==0 or m[16+i*2]!=0: continue
+route_instance_plan.lsrk	25	or	and	refused	if owner==0 or m[16+i*2]!=0: continue
+route_instance_plan.lsrk	25	!=	==	refused	if owner==0 or m[16+i*2]!=0: continue
+route_instance_plan.lsrk	26	false	true	refused	var delayed=false
+route_instance_plan.lsrk	27	<	<=	refused	for j in 0..<m[13]:
+route_instance_plan.lsrk	28	m[slots+2*j]==owner and m[slots+2*j+1]!=0	false	SURVIVED	if m[slots+2*j]==owner and m[slots+2*j+1]!=0:
+route_instance_plan.lsrk	28	m[slots+2*j]==owner and m[slots+2*j+1]!=0	true	refused	if m[slots+2*j]==owner and m[slots+2*j+1]!=0:
+route_instance_plan.lsrk	28	==	!=	SURVIVED	if m[slots+2*j]==owner and m[slots+2*j+1]!=0:
+route_instance_plan.lsrk	28	and	or	refused	if m[slots+2*j]==owner and m[slots+2*j+1]!=0:
+route_instance_plan.lsrk	28	!=	==	refused	if m[slots+2*j]==owner and m[slots+2*j+1]!=0:
+route_instance_plan.lsrk	29	true	false	SURVIVED	delayed=true
+route_instance_plan.lsrk	31	not	(removed)	refused	if not delayed: n=web_history_task(edit dst:, pos: n, op: 1, index: i)
+route_instance_plan.lsrk	31	not delayed	false	refused	if not delayed: n=web_history_task(edit dst:, pos: n, op: 1, index: i)
+route_instance_plan.lsrk	31	not delayed	true	SURVIVED	if not delayed: n=web_history_task(edit dst:, pos: n, op: 1, index: i)
+route_instance_plan.lsrk	32	m[6]!=0	false	refused	if m[6]!=0: n=web_history_task(edit dst:, pos: n, op: 2, index: 0)
+route_instance_plan.lsrk	32	m[6]!=0	true	refused	if m[6]!=0: n=web_history_task(edit dst:, pos: n, op: 2, index: 0)
+route_instance_plan.lsrk	32	!=	==	refused	if m[6]!=0: n=web_history_task(edit dst:, pos: n, op: 2, index: 0)
+route_instance_plan.lsrk	33	m[3]==0 and m[5]==0	false	SURVIVED	if m[3]==0 and m[5]==0:
+route_instance_plan.lsrk	33	m[3]==0 and m[5]==0	true	SURVIVED	if m[3]==0 and m[5]==0:
+route_instance_plan.lsrk	33	==	!=	SURVIVED	if m[3]==0 and m[5]==0:
+route_instance_plan.lsrk	33	and	or	SURVIVED	if m[3]==0 and m[5]==0:
+route_instance_plan.lsrk	33	==	!=	SURVIVED	if m[3]==0 and m[5]==0:
+route_instance_plan.lsrk	34	<	<=	refused	for i in 0..<m[14]:
+route_instance_plan.lsrk	35	m[handlers+2*i]==1 and m[handlers+2*i+1]!=0	false	SURVIVED	if m[handlers+2*i]==1 and m[handlers+2*i+1]!=0: n=web_history_task(edit dst:, pos: n, op: 3, index: i)
+route_instance_plan.lsrk	35	m[handlers+2*i]==1 and m[handlers+2*i+1]!=0	true	refused	if m[handlers+2*i]==1 and m[handlers+2*i+1]!=0: n=web_history_task(edit dst:, pos: n, op: 3, index: i)
+route_instance_plan.lsrk	35	==	!=	SURVIVED	if m[handlers+2*i]==1 and m[handlers+2*i+1]!=0: n=web_history_task(edit dst:, pos: n, op: 3, index: i)
+route_instance_plan.lsrk	35	and	or	refused	if m[handlers+2*i]==1 and m[handlers+2*i+1]!=0: n=web_history_task(edit dst:, pos: n, op: 3, index: i)
+route_instance_plan.lsrk	35	!=	==	refused	if m[handlers+2*i]==1 and m[handlers+2*i+1]!=0: n=web_history_task(edit dst:, pos: n, op: 3, index: i)
+route_instance_plan.lsrk	37	i>0	false	refused	while i>0:
+route_instance_plan.lsrk	37	>	>=	refused	while i>0:
+route_instance_plan.lsrk	39	m[15+2*i]!=0	false	refused	if m[15+2*i]!=0:
+route_instance_plan.lsrk	39	m[15+2*i]!=0	true	refused	if m[15+2*i]!=0:
+route_instance_plan.lsrk	39	!=	==	refused	if m[15+2*i]!=0:
+route_instance_plan.lsrk	42	m[1]==1	false	refused	if m[1]==1: return web_history_task(edit dst:, pos: n, op: 5, index: 0)
+route_instance_plan.lsrk	42	m[1]==1	true	refused	if m[1]==1: return web_history_task(edit dst:, pos: n, op: 5, index: 0)
+route_instance_plan.lsrk	42	==	!=	refused	if m[1]==1: return web_history_task(edit dst:, pos: n, op: 5, index: 0)
+route_instance_plan.lsrk	43	m[2]==1 and m[0]==0	false	refused	if m[2]==1 and m[0]==0:
+route_instance_plan.lsrk	43	m[2]==1 and m[0]==0	true	refused	if m[2]==1 and m[0]==0:
+route_instance_plan.lsrk	43	==	!=	refused	if m[2]==1 and m[0]==0:
+route_instance_plan.lsrk	43	and	or	refused	if m[2]==1 and m[0]==0:
+route_instance_plan.lsrk	43	==	!=	refused	if m[2]==1 and m[0]==0:
+route_instance_plan.lsrk	45	<	<=	refused	for i in 0..<count:
+route_instance_plan.lsrk	46	m[nodes+i]==1	false	refused	if m[nodes+i]==1: n=web_history_task(edit dst:, pos: n, op: 6, index: i)
+route_instance_plan.lsrk	46	m[nodes+i]==1	true	refused	if m[nodes+i]==1: n=web_history_task(edit dst:, pos: n, op: 6, index: i)
+route_instance_plan.lsrk	46	==	!=	refused	if m[nodes+i]==1: n=web_history_task(edit dst:, pos: n, op: 6, index: i)
+route_instance_plan.lsrk	48	<	<=	refused	for j in 0..<m[13]:
+route_instance_plan.lsrk	49	m[slots+2*j]!=0 and m[slots+2*j+1]!=0	false	SURVIVED	if m[slots+2*j]!=0 and m[slots+2*j+1]!=0: delay=1
+route_instance_plan.lsrk	49	m[slots+2*j]!=0 and m[slots+2*j+1]!=0	true	refused	if m[slots+2*j]!=0 and m[slots+2*j+1]!=0: delay=1
+route_instance_plan.lsrk	49	!=	==	SURVIVED	if m[slots+2*j]!=0 and m[slots+2*j+1]!=0: delay=1
+route_instance_plan.lsrk	49	and	or	refused	if m[slots+2*j]!=0 and m[slots+2*j+1]!=0: delay=1
+route_instance_plan.lsrk	49	!=	==	refused	if m[slots+2*j]!=0 and m[slots+2*j+1]!=0: delay=1
+route_instance_plan.lsrk	51	m[7]==1	false	SURVIVED	if m[7]==1: n=web_history_task(edit dst:, pos: n, op: 8, index: 0)
+route_instance_plan.lsrk	51	m[7]==1	true	refused	if m[7]==1: n=web_history_task(edit dst:, pos: n, op: 8, index: 0)
+route_instance_plan.lsrk	51	==	!=	refused	if m[7]==1: n=web_history_task(edit dst:, pos: n, op: 8, index: 0)
+route_instance_plan.lsrk	52	m[11]==1	false	SURVIVED	if m[11]==1: n=web_history_task(edit dst:, pos: n, op: 9, index: 0)
+route_instance_plan.lsrk	52	m[11]==1	true	refused	if m[11]==1: n=web_history_task(edit dst:, pos: n, op: 9, index: 0)
+route_instance_plan.lsrk	52	==	!=	refused	if m[11]==1: n=web_history_task(edit dst:, pos: n, op: 9, index: 0)
+route_instance_plan.lsrk	53	delay==1	false	SURVIVED	if delay==1:
+route_instance_plan.lsrk	53	delay==1	true	refused	if delay==1:
+route_instance_plan.lsrk	53	==	!=	refused	if delay==1:
+route_instance_plan.lsrk	54	m[8]==1	false	SURVIVED	if m[8]==1: n=web_history_task(edit dst:, pos: n, op: 9, index: 1)
+route_instance_plan.lsrk	54	m[8]==1	true	SURVIVED	if m[8]==1: n=web_history_task(edit dst:, pos: n, op: 9, index: 1)
+route_instance_plan.lsrk	54	==	!=	SURVIVED	if m[8]==1: n=web_history_task(edit dst:, pos: n, op: 9, index: 1)
+route_instance_plan.lsrk	57	m[10]==1	false	refused	if m[10]==1: n=web_history_task(edit dst:, pos: n, op: 10, index: 0)
+route_instance_plan.lsrk	57	m[10]==1	true	refused	if m[10]==1: n=web_history_task(edit dst:, pos: n, op: 10, index: 0)
+route_instance_plan.lsrk	57	==	!=	refused	if m[10]==1: n=web_history_task(edit dst:, pos: n, op: 10, index: 0)
+route_instance_plan.lsrk	59	m[8]==0	false	refused	if m[8]==0: ordinary=1
+route_instance_plan.lsrk	59	m[8]==0	true	refused	if m[8]==0: ordinary=1
+route_instance_plan.lsrk	59	==	!=	refused	if m[8]==0: ordinary=1
+route_instance_plan.lsrk	63	m[2]==1 and (m[3]==1 or m[4]==1)	false	refused	if m[2]==1 and (m[3]==1 or m[4]==1): routed=1
+route_instance_plan.lsrk	63	m[2]==1 and (m[3]==1 or m[4]==1)	true	refused	if m[2]==1 and (m[3]==1 or m[4]==1): routed=1
+route_instance_plan.lsrk	63	==	!=	refused	if m[2]==1 and (m[3]==1 or m[4]==1): routed=1
+route_instance_plan.lsrk	63	and	or	refused	if m[2]==1 and (m[3]==1 or m[4]==1): routed=1
+route_instance_plan.lsrk	63	==	!=	SURVIVED	if m[2]==1 and (m[3]==1 or m[4]==1): routed=1
+route_instance_plan.lsrk	63	or	and	refused	if m[2]==1 and (m[3]==1 or m[4]==1): routed=1
+route_instance_plan.lsrk	63	==	!=	refused	if m[2]==1 and (m[3]==1 or m[4]==1): routed=1
+route_instance_plan.lsrk	65	m[7]==1	false	SURVIVED	if m[7]==1: n=web_history_task(edit dst:, pos: n, op: 14, index: 0)
+route_instance_plan.lsrk	65	m[7]==1	true	refused	if m[7]==1: n=web_history_task(edit dst:, pos: n, op: 14, index: 0)
+route_instance_plan.lsrk	65	==	!=	refused	if m[7]==1: n=web_history_task(edit dst:, pos: n, op: 14, index: 0)
+route_instance_plan.lsrk	73	m.len!=2	false	refused	if m.len!=2: return -3
+route_instance_plan.lsrk	73	m.len!=2	true	refused	if m.len!=2: return -3
+route_instance_plan.lsrk	73	!=	==	refused	if m.len!=2: return -3
+route_instance_plan.lsrk	74	base_validate(data)!=as_u64(data.len)	false	refused	if base_validate(data)!=as_u64(data.len): return -2
+route_instance_plan.lsrk	74	base_validate(data)!=as_u64(data.len)	true	refused	if base_validate(data)!=as_u64(data.len): return -2
+route_instance_plan.lsrk	74	!=	==	refused	if base_validate(data)!=as_u64(data.len): return -2
+route_instance_plan.lsrk	78	op==1	false	refused	if op==1:
+route_instance_plan.lsrk	78	op==1	true	refused	if op==1:
+route_instance_plan.lsrk	78	==	!=	refused	if op==1:
+route_instance_plan.lsrk	84	op==2	false	refused	if op==2:
+route_instance_plan.lsrk	84	op==2	true	refused	if op==2:
+route_instance_plan.lsrk	84	==	!=	refused	if op==2:
+route_instance_plan.lsrk	87	not	(removed)	refused	if not web_history_replace(edit buf: first, s: data, old: WEB_HISTORY_SCRIPT_OLD_0, fresh: WEB_HISTORY_SCRIPT_NEW_0): return -1
+route_instance_plan.lsrk	87	not web_history_replace(edit buf: first, s: data, old: WEB_HISTORY_SCRIPT_OLD_0, fresh: WEB_HISTORY_SCRIPT_NEW_0)	false	refused	if not web_history_replace(edit buf: first, s: data, old: WEB_HISTORY_SCRIPT_OLD_0, fresh: WEB_HISTORY_SCRIPT_NEW_0): return -1
+route_instance_plan.lsrk	87	not web_history_replace(edit buf: first, s: data, old: WEB_HISTORY_SCRIPT_OLD_0, fresh: WEB_HISTORY_SCRIPT_NEW_0)	true	refused	if not web_history_replace(edit buf: first, s: data, old: WEB_HISTORY_SCRIPT_OLD_0, fresh: WEB_HISTORY_SCRIPT_NEW_0): return -1
+route_instance_plan.lsrk	88	not	(removed)	refused	if not web_history_replace(edit buf: second, s: first.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_1, fresh: WEB_HISTORY_SCRIPT_NEW_1): return -1
+route_instance_plan.lsrk	88	not web_history_replace(edit buf: second, s: first.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_1, fresh: WEB_HISTORY_SCRIPT_NEW_1)	false	refused	if not web_history_replace(edit buf: second, s: first.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_1, fresh: WEB_HISTORY_SCRIPT_NEW_1): return -1
+route_instance_plan.lsrk	88	not web_history_replace(edit buf: second, s: first.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_1, fresh: WEB_HISTORY_SCRIPT_NEW_1)	true	refused	if not web_history_replace(edit buf: second, s: first.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_1, fresh: WEB_HISTORY_SCRIPT_NEW_1): return -1
+route_instance_plan.lsrk	90	op==4 or op==16	false	refused	if op==4 or op==16:
+route_instance_plan.lsrk	90	op==4 or op==16	true	refused	if op==4 or op==16:
+route_instance_plan.lsrk	90	==	!=	refused	if op==4 or op==16:
+route_instance_plan.lsrk	90	or	and	refused	if op==4 or op==16:
+route_instance_plan.lsrk	90	==	!=	refused	if op==4 or op==16:
+route_instance_plan.lsrk	91	op==4	false	refused	if op==4: n=web_history_add(edit dst:, pos: n, s: b"s")
+route_instance_plan.lsrk	91	op==4	true	refused	if op==4: n=web_history_add(edit dst:, pos: n, s: b"s")
+route_instance_plan.lsrk	91	==	!=	refused	if op==4: n=web_history_add(edit dst:, pos: n, s: b"s")
+route_instance_plan.lsrk	94	op==4	false	refused	if op==4: n=web_history_add(edit dst:, pos: n, s: b"\x00routeLocal(")
+route_instance_plan.lsrk	94	op==4	true	refused	if op==4: n=web_history_add(edit dst:, pos: n, s: b"\x00routeLocal(")
+route_instance_plan.lsrk	94	==	!=	refused	if op==4: n=web_history_add(edit dst:, pos: n, s: b"\x00routeLocal(")
+route_instance_plan.lsrk	97	op==4	false	refused	if op==4: return web_history_add(edit dst:, pos: n, s: b",k).value")
+route_instance_plan.lsrk	97	op==4	true	refused	if op==4: return web_history_add(edit dst:, pos: n, s: b",k).value")
+route_instance_plan.lsrk	97	==	!=	refused	if op==4: return web_history_add(edit dst:, pos: n, s: b",k).value")
+route_instance_plan.lsrk	99	op==9	false	refused	if op==9:
+route_instance_plan.lsrk	99	op==9	true	refused	if op==9:
+route_instance_plan.lsrk	99	==	!=	refused	if op==9:
+route_instance_plan.lsrk	100	id==0	false	refused	if id==0: return web_history_add(edit dst:, pos: n, s: b"JSON.parse(key||'[]').slice(0,routeDepth[slot])\x00(routeDepth[slot]<0?JSON.parse(key||'[]'):JSON.parse(key||'[]').slice(0,routeDepth[slot]))")
+route_instance_plan.lsrk	100	id==0	true	refused	if id==0: return web_history_add(edit dst:, pos: n, s: b"JSON.parse(key||'[]').slice(0,routeDepth[slot])\x00(routeDepth[slot]<0?JSON.parse(key||'[]'):JSON.parse(key||'[]').slice(0,routeDepth[slot]))")
+route_instance_plan.lsrk	100	==	!=	refused	if id==0: return web_history_add(edit dst:, pos: n, s: b"JSON.parse(key||'[]').slice(0,routeDepth[slot])\x00(routeDepth[slot]<0?JSON.parse(key||'[]'):JSON.parse(key||'[]').slice(0,routeDepth[slot]))")
+route_instance_plan.lsrk	101	id==1	false	refused	if id==1: return web_history_add(edit dst:, pos: n, s: b"keptValue(slot,key)\x00keptValue(slot,key,init)")
+route_instance_plan.lsrk	101	id==1	true	refused	if id==1: return web_history_add(edit dst:, pos: n, s: b"keptValue(slot,key)\x00keptValue(slot,key,init)")
+route_instance_plan.lsrk	101	==	!=	refused	if id==1: return web_history_add(edit dst:, pos: n, s: b"keptValue(slot,key)\x00keptValue(slot,key,init)")
+route_instance_plan.lsrk	102	id==2	false	refused	if id==2: return web_history_add(edit dst:, pos: n, s: b"function routeLocal(slot,key){\x00function routeLocal(slot,key,init){")
+route_instance_plan.lsrk	102	id==2	true	refused	if id==2: return web_history_add(edit dst:, pos: n, s: b"function routeLocal(slot,key){\x00function routeLocal(slot,key,init){")
+route_instance_plan.lsrk	102	==	!=	refused	if id==2: return web_history_add(edit dst:, pos: n, s: b"function routeLocal(slot,key){\x00function routeLocal(slot,key,init){")
+route_instance_plan.lsrk	103	id==3	false	refused	if id==3: return web_history_add(edit dst:, pos: n, s: b"{value:read()[slot]}\x00{value:init?init():read()[slot]}")
+route_instance_plan.lsrk	103	id==3	true	SURVIVED	if id==3: return web_history_add(edit dst:, pos: n, s: b"{value:read()[slot]}\x00{value:init?init():read()[slot]}")
+route_instance_plan.lsrk	103	==	!=	refused	if id==3: return web_history_add(edit dst:, pos: n, s: b"{value:read()[slot]}\x00{value:init?init():read()[slot]}")
+route_instance_plan.lsrk	104	op==10	false	refused	if op==10:
+route_instance_plan.lsrk	104	op==10	true	refused	if op==10:
+route_instance_plan.lsrk	104	==	!=	refused	if op==10:
+route_instance_plan.lsrk	108	op==11	false	refused	if op==11: return web_history_add(edit dst:, pos: n, s: b"ordinary-local")
+route_instance_plan.lsrk	108	op==11	true	refused	if op==11: return web_history_add(edit dst:, pos: n, s: b"ordinary-local")
+route_instance_plan.lsrk	108	==	!=	refused	if op==11: return web_history_add(edit dst:, pos: n, s: b"ordinary-local")
+route_instance_plan.lsrk	109	op==12	false	refused	if op==12: return web_history_add(edit dst:, pos: n, s: b"route-locals")
+route_instance_plan.lsrk	109	op==12	true	refused	if op==12: return web_history_add(edit dst:, pos: n, s: b"route-locals")
+route_instance_plan.lsrk	109	==	!=	refused	if op==12: return web_history_add(edit dst:, pos: n, s: b"route-locals")
+route_instance_plan.lsrk	110	op==13	false	refused	if op==13:
+route_instance_plan.lsrk	110	op==13	true	refused	if op==13:
+route_instance_plan.lsrk	110	==	!=	refused	if op==13:
+route_instance_plan.lsrk	113	op==15	false	refused	if op==15:
+route_instance_plan.lsrk	113	op==15	true	SURVIVED	if op==15:
+route_instance_plan.lsrk	113	==	!=	refused	if op==15:
+route_instance_plan.lsrk	114	id==1	false	refused	if id==1: n=web_history_add(edit dst:, pos: n, s: b"{routeSeen=scopeNew();return ")
+route_instance_plan.lsrk	114	id==1	true	refused	if id==1: n=web_history_add(edit dst:, pos: n, s: b"{routeSeen=scopeNew();return ")
+route_instance_plan.lsrk	114	==	!=	refused	if id==1: n=web_history_add(edit dst:, pos: n, s: b"{routeSeen=scopeNew();return ")
+script_parts.lsrk	8	m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255	false	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	8	m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255	true	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	8	!=	==	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	8	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	8	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	8	or	and	SURVIVED	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	8	>	>=	SURVIVED	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	8	or	and	SURVIVED	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	8	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	8	or	and	SURVIVED	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	8	>	>=	SURVIVED	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
+script_parts.lsrk	9	base_validate(s)!=as_u64(s.len)	false	SURVIVED	if base_validate(s)!=as_u64(s.len): return -2
+script_parts.lsrk	9	base_validate(s)!=as_u64(s.len)	true	refused	if base_validate(s)!=as_u64(s.len): return -2
+script_parts.lsrk	9	!=	==	refused	if base_validate(s)!=as_u64(s.len): return -2
+script_parts.lsrk	11	!=	==	refused	var escaped=(m[2]&256)!=0
+script_parts.lsrk	14	i<s.len	false	refused	while i<s.len:
+script_parts.lsrk	14	<	<=	refused	while i<s.len:
+script_parts.lsrk	16	m[1]==1 and quote!=0	false	refused	if m[1]==1 and quote!=0:
+script_parts.lsrk	16	m[1]==1 and quote!=0	true	refused	if m[1]==1 and quote!=0:
+script_parts.lsrk	16	==	!=	refused	if m[1]==1 and quote!=0:
+script_parts.lsrk	16	and	or	refused	if m[1]==1 and quote!=0:
+script_parts.lsrk	16	!=	==	refused	if m[1]==1 and quote!=0:
+script_parts.lsrk	17	escaped	false	SURVIVED	if escaped: escaped=false
+script_parts.lsrk	17	escaped	true	refused	if escaped: escaped=false
+script_parts.lsrk	17	false	true	SURVIVED	if escaped: escaped=false
+script_parts.lsrk	18	ch==92	false	refused	else if ch==92: escaped=true
+script_parts.lsrk	18	ch==92	true	refused	else if ch==92: escaped=true
+script_parts.lsrk	18	==	!=	refused	else if ch==92: escaped=true
+script_parts.lsrk	18	true	false	refused	else if ch==92: escaped=true
+script_parts.lsrk	19	ch==quote	false	refused	else if ch==quote: quote=0
+script_parts.lsrk	19	ch==quote	true	refused	else if ch==quote: quote=0
+script_parts.lsrk	19	==	!=	refused	else if ch==quote: quote=0
+script_parts.lsrk	20	m[1]==1 and (ch==39 or ch==34 or ch==96)	false	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	20	m[1]==1 and (ch==39 or ch==34 or ch==96)	true	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	20	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	20	and	or	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	20	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	20	or	and	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	20	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	20	or	and	SURVIVED	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	20	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	22	(i!=0 or m[3]==0) and as_u32(ch)==m[4]	false	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	22	(i!=0 or m[3]==0) and as_u32(ch)==m[4]	true	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	22	!=	==	SURVIVED	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	22	or	and	SURVIVED	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	22	==	!=	SURVIVED	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	22	and	or	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	22	==	!=	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	23	m[1]==0 or ident==0 or not web_history_ident(s:, at: i)	false	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	23	m[1]==0 or ident==0 or not web_history_ident(s:, at: i)	true	SURVIVED	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	23	==	!=	SURVIVED	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	23	or	and	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	23	==	!=	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	23	or	and	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	23	not	(removed)	SURVIVED	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	26	m[1]==1 and web_history_ident(s:, at: i)	false	refused	if m[1]==1 and web_history_ident(s:, at: i): ident=512
+script_parts.lsrk	26	m[1]==1 and web_history_ident(s:, at: i)	true	refused	if m[1]==1 and web_history_ident(s:, at: i): ident=512
+script_parts.lsrk	26	==	!=	refused	if m[1]==1 and web_history_ident(s:, at: i): ident=512
+script_parts.lsrk	26	and	or	refused	if m[1]==1 and web_history_ident(s:, at: i): ident=512
+script_parts.lsrk	29	escaped	false	refused	if escaped: state=state|256
+script_parts.lsrk	29	escaped	true	refused	if escaped: state=state|256
+script_parts.lsrk	37	m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len	false	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	37	m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len	true	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	37	!=	==	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	37	or	and	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	37	>	>=	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	37	or	and	SURVIVED	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	37	>	>=	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	37	or	and	SURVIVED	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	37	==	!=	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	37	or	and	SURVIVED	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	37	>	>=	SURVIVED	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	40	base_validate(key)!=as_u64(key.len)	false	SURVIVED	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	40	base_validate(key)!=as_u64(key.len)	true	refused	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	40	!=	==	refused	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	42	web_history_matches(s: text, at: 0, word: key)	false	refused	if web_history_matches(s: text, at: 0, word: key):
+script_parts.lsrk	42	web_history_matches(s: text, at: 0, word: key)	true	refused	if web_history_matches(s: text, at: 0, word: key):
+script_parts.lsrk	44	m[2]==1	false	refused	if m[2]==1:
+script_parts.lsrk	44	m[2]==1	true	refused	if m[2]==1:
+script_parts.lsrk	44	==	!=	refused	if m[2]==1:
+script_parts.lsrk	46	m[1]==1 and web_history_before(s: key, at: key.len)	false	refused	if m[1]==1 and web_history_before(s: key, at: key.len):
+script_parts.lsrk	46	m[1]==1 and web_history_before(s: key, at: key.len)	true	refused	if m[1]==1 and web_history_before(s: key, at: key.len):
+script_parts.lsrk	46	==	!=	refused	if m[1]==1 and web_history_before(s: key, at: key.len):
+script_parts.lsrk	46	and	or	refused	if m[1]==1 and web_history_before(s: key, at: key.len):
+script_parts.lsrk	48	web_history_ident(s: text, at: key.len)	false	refused	if web_history_ident(s: text, at: key.len): result=0
+script_parts.lsrk	48	web_history_ident(s: text, at: key.len)	true	refused	if web_history_ident(s: text, at: key.len): result=0
+script_parts.lsrk	56	m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2	false	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	56	m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2	true	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	56	!=	==	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	56	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	56	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	56	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	56	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	56	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	56	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	56	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	56	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	57	base_validate(key)!=as_u64(key.len)	false	timeout	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	57	base_validate(key)!=as_u64(key.len)	true	refused	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	57	!=	==	refused	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	58	dst.len==0	false	refused	if dst.len==0: return -1
+script_parts.lsrk	58	dst.len==0	true	refused	if dst.len==0: return -1
+script_parts.lsrk	58	==	!=	refused	if dst.len==0: return -1
+script_parts.lsrk	60	m[4]==1	false	refused	if m[4]==1:
+script_parts.lsrk	60	m[4]==1	true	refused	if m[4]==1:
+script_parts.lsrk	60	==	!=	refused	if m[4]==1:
+script_parts.lsrk	62	m[3]==1	false	refused	if m[3]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
+script_parts.lsrk	62	m[3]==1	true	refused	if m[3]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
+script_parts.lsrk	62	==	!=	refused	if m[3]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
+script_parts.lsrk	65	m[1]==1	false	refused	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"event attachment needs exactly one \"")
+script_parts.lsrk	65	m[1]==1	true	refused	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"event attachment needs exactly one \"")
+script_parts.lsrk	65	==	!=	refused	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"event attachment needs exactly one \"")
+script_parts.lsrk	67	m[2]==0	false	refused	if m[2]==0: return n
+script_parts.lsrk	67	m[2]==0	true	refused	if m[2]==0: return n
+script_parts.lsrk	67	==	!=	refused	if m[2]==0: return n
+script_parts.lsrk	81	m[0]==3	false	refused	if m[0]==3:
+script_parts.lsrk	81	m[0]==3	true	refused	if m[0]==3:
+script_parts.lsrk	81	==	!=	refused	if m[0]==3:
+script_parts.lsrk	82	m.len!=3 or data.len!=0	false	refused	if m.len!=3 or data.len!=0: return -3
+script_parts.lsrk	82	m.len!=3 or data.len!=0	true	refused	if m.len!=3 or data.len!=0: return -3
+script_parts.lsrk	82	!=	==	refused	if m.len!=3 or data.len!=0: return -3
+script_parts.lsrk	82	or	and	refused	if m.len!=3 or data.len!=0: return -3
+script_parts.lsrk	82	!=	==	refused	if m.len!=3 or data.len!=0: return -3
+script_parts.lsrk	83	m[1]!=2	false	refused	if m[1]!=2:
+script_parts.lsrk	83	m[1]!=2	true	refused	if m[1]!=2:
+script_parts.lsrk	83	!=	==	refused	if m[1]!=2:
+script_parts.lsrk	84	m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15	false	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	84	m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15	true	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	84	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	84	and	or	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	84	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	84	and	or	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	84	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	84	and	or	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	84	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	89	m.len<4 or data.len!=12	false	refused	if m.len<4 or data.len!=12: return -3
+script_parts.lsrk	89	m.len<4 or data.len!=12	true	refused	if m.len<4 or data.len!=12: return -3
+script_parts.lsrk	89	<	<=	refused	if m.len<4 or data.len!=12: return -3
+script_parts.lsrk	89	or	and	refused	if m.len<4 or data.len!=12: return -3
+script_parts.lsrk	89	!=	==	refused	if m.len<4 or data.len!=12: return -3
+script_parts.lsrk	92	m.len==4 or (m[1]==1 and m[2]==0)	false	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	92	m.len==4 or (m[1]==1 and m[2]==0)	true	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	92	==	!=	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	92	or	and	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	92	==	!=	SURVIVED	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	92	and	or	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	92	==	!=	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	93	m[1]==1	false	refused	if m[1]==1: return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)
+script_parts.lsrk	93	m[1]==1	true	refused	if m[1]==1: return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)
+script_parts.lsrk	93	==	!=	refused	if m[1]==1: return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)
+script_parts.lsrk	94	m[3]==1	false	refused	if m[3]==1: n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)
+script_parts.lsrk	94	m[3]==1	true	refused	if m[3]==1: n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)
+script_parts.lsrk	94	==	!=	refused	if m[3]==1: n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)
+script_parts.lsrk	102	m.len==0	false	refused	if m.len==0: return -3
+script_parts.lsrk	102	m.len==0	true	refused	if m.len==0: return -3
+script_parts.lsrk	102	==	!=	refused	if m.len==0: return -3
+script_parts.lsrk	103	m[0]==0	false	refused	if m[0]==0: return web_history_seek(m:, s: data, edit dst:)
+script_parts.lsrk	103	m[0]==0	true	refused	if m[0]==0: return web_history_seek(m:, s: data, edit dst:)
+script_parts.lsrk	103	==	!=	refused	if m[0]==0: return web_history_seek(m:, s: data, edit dst:)
+script_parts.lsrk	104	m[0]==1	false	refused	if m[0]==1: return web_history_verify(m:, data:, edit dst:)
+script_parts.lsrk	104	m[0]==1	true	refused	if m[0]==1: return web_history_verify(m:, data:, edit dst:)
+script_parts.lsrk	104	==	!=	refused	if m[0]==1: return web_history_verify(m:, data:, edit dst:)
+script_parts.lsrk	105	m[0]==3 or m[0]==4	false	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+script_parts.lsrk	105	m[0]==3 or m[0]==4	true	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+script_parts.lsrk	105	==	!=	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+script_parts.lsrk	105	or	and	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+script_parts.lsrk	105	==	!=	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+script_parts.lsrk	106	m[0]==2	false	refused	if m[0]==2: return web_history_hook_part(m:, key: data, edit dst:)
+script_parts.lsrk	106	m[0]==2	true	refused	if m[0]==2: return web_history_hook_part(m:, key: data, edit dst:)
+script_parts.lsrk	106	==	!=	refused	if m[0]==2: return web_history_hook_part(m:, key: data, edit dst:)
+web_keep.lsrk	7	m.len!=0	false	refused	if m.len!=0: return -3
+web_keep.lsrk	7	m.len!=0	true	refused	if m.len!=0: return -3
+web_keep.lsrk	7	!=	==	refused	if m.len!=0: return -3
+web_keep.lsrk	10	<	<=	refused	for i in 0..<domain.len:
+web_keep.lsrk	11	not	(removed)	refused	if not input.push(domain[i]): return -1
+web_keep.lsrk	11	not input.push(domain[i])	false	refused	if not input.push(domain[i]): return -1
+web_keep.lsrk	11	not input.push(domain[i])	true	refused	if not input.push(domain[i]): return -1
+web_keep.lsrk	12	<	<=	refused	for i in 0..<data.len:
+web_keep.lsrk	13	not	(removed)	refused	if not input.push(data[i]): return -1
+web_keep.lsrk	13	not input.push(data[i])	false	refused	if not input.push(data[i]): return -1
+web_keep.lsrk	13	not input.push(data[i])	true	refused	if not input.push(data[i]): return -1
+web_keep.lsrk	19	data.len!=12	false	refused	if data.len!=12: return -3
+web_keep.lsrk	19	data.len!=12	true	refused	if data.len!=12: return -3
+web_keep.lsrk	19	!=	==	refused	if data.len!=12: return -3
+web_keep.lsrk	20	base_validate(data)!=12	false	refused	if base_validate(data)!=12: return -2
+web_keep.lsrk	20	base_validate(data)!=12	true	refused	if base_validate(data)!=12: return -2
+web_keep.lsrk	20	!=	==	refused	if base_validate(data)!=12: return -2
+web_keep.lsrk	26	<	<=	refused	for i in 0..<m.len:
+web_keep.lsrk	27	i!=0	false	refused	if i!=0: n=web_history_add(edit dst:, pos: n, s: b",")
+web_keep.lsrk	27	i!=0	true	refused	if i!=0: n=web_history_add(edit dst:, pos: n, s: b",")
+web_keep.lsrk	27	!=	==	refused	if i!=0: n=web_history_add(edit dst:, pos: n, s: b",")
+web_keep.lsrk	35	i<s.len	false	refused	while i<s.len:
+web_keep.lsrk	35	<	<=	refused	while i<s.len:
+web_keep.lsrk	36	web_history_matches(s:, at: i, word: old)	false	refused	if web_history_matches(s:, at: i, word: old):
+web_keep.lsrk	36	web_history_matches(s:, at: i, word: old)	true	refused	if web_history_matches(s:, at: i, word: old):
+web_keep.lsrk	37	<	<=	refused	for j in 0..<fresh.len:
+web_keep.lsrk	38	not	(removed)	refused	if not buf.push(fresh[j]): return false
+web_keep.lsrk	38	not buf.push(fresh[j])	false	refused	if not buf.push(fresh[j]): return false
+web_keep.lsrk	38	not buf.push(fresh[j])	true	refused	if not buf.push(fresh[j]): return false
+web_keep.lsrk	38	false	true	refused	if not buf.push(fresh[j]): return false
+web_keep.lsrk	41	not	(removed)	refused	if not buf.push(s[i]): return false
+web_keep.lsrk	41	not buf.push(s[i])	false	refused	if not buf.push(s[i]): return false
+web_keep.lsrk	41	not buf.push(s[i])	true	refused	if not buf.push(s[i]): return false
+web_keep.lsrk	41	false	true	SURVIVED	if not buf.push(s[i]): return false
+web_keep.lsrk	43	true	false	refused	return true
+web_keep.lsrk	50	m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1	false	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	50	m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1	true	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	50	<	<=	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	50	or	and	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	50	<	<=	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	50	or	and	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	50	>	>=	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	50	or	and	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	50	>	>=	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	50	or	and	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	50	>	>=	refused	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+web_keep.lsrk	52	base_validate(s)!=as_u64(s.len)	false	refused	if base_validate(s)!=as_u64(s.len): return -2
+web_keep.lsrk	52	base_validate(s)!=as_u64(s.len)	true	refused	if base_validate(s)!=as_u64(s.len): return -2
+web_keep.lsrk	52	!=	==	refused	if base_validate(s)!=as_u64(s.len): return -2
+web_keep.lsrk	53	m.len==3 or (m[0]==1 and m[1]==0)	false	refused	if m.len==3 or (m[0]==1 and m[1]==0): return web_history_add(edit dst:, pos: 0, s:)
+web_keep.lsrk	53	m.len==3 or (m[0]==1 and m[1]==0)	true	refused	if m.len==3 or (m[0]==1 and m[1]==0): return web_history_add(edit dst:, pos: 0, s:)
+web_keep.lsrk	53	==	!=	refused	if m.len==3 or (m[0]==1 and m[1]==0): return web_history_add(edit dst:, pos: 0, s:)
+web_keep.lsrk	53	or	and	refused	if m.len==3 or (m[0]==1 and m[1]==0): return web_history_add(edit dst:, pos: 0, s:)
+web_keep.lsrk	53	==	!=	SURVIVED	if m.len==3 or (m[0]==1 and m[1]==0): return web_history_add(edit dst:, pos: 0, s:)
+web_keep.lsrk	53	and	or	refused	if m.len==3 or (m[0]==1 and m[1]==0): return web_history_add(edit dst:, pos: 0, s:)
+web_keep.lsrk	53	==	!=	refused	if m.len==3 or (m[0]==1 and m[1]==0): return web_history_add(edit dst:, pos: 0, s:)
+web_keep.lsrk	54	m[0]==1	false	refused	if m[0]==1:
+web_keep.lsrk	54	m[0]==1	true	refused	if m[0]==1:
+web_keep.lsrk	54	==	!=	refused	if m[0]==1:
+web_keep.lsrk	56	not	(removed)	refused	if not web_history_replace(edit buf: head, s:, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2): return -1
+web_keep.lsrk	56	not web_history_replace(edit buf: head, s:, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)	false	refused	if not web_history_replace(edit buf: head, s:, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2): return -1
+web_keep.lsrk	56	not web_history_replace(edit buf: head, s:, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)	true	refused	if not web_history_replace(edit buf: head, s:, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2): return -1
+web_keep.lsrk	59	prefix<0	false	SURVIVED	if prefix<0: return prefix
+web_keep.lsrk	59	prefix<0	true	refused	if prefix<0: return prefix
+web_keep.lsrk	59	<	<=	SURVIVED	if prefix<0: return prefix
+web_keep.lsrk	61	m[2]==0	false	SURVIVED	if m[2]==0:
+web_keep.lsrk	61	m[2]==0	true	SURVIVED	if m[2]==0:
+web_keep.lsrk	61	==	!=	SURVIVED	if m[2]==0:
+web_keep.lsrk	62	<	<=	refused	for i in 0..<s.len:
+web_keep.lsrk	63	not	(removed)	refused	if not step0.push(s[i]): return -1
+web_keep.lsrk	63	not step0.push(s[i])	false	refused	if not step0.push(s[i]): return -1
+web_keep.lsrk	63	not step0.push(s[i])	true	refused	if not step0.push(s[i]): return -1
+web_keep.lsrk	65	not	(removed)	refused	if not web_history_replace(edit buf: step0, s: s, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3): return -1
+web_keep.lsrk	65	not web_history_replace(edit buf: step0, s: s, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)	false	SURVIVED	if not web_history_replace(edit buf: step0, s: s, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3): return -1
+web_keep.lsrk	65	not web_history_replace(edit buf: step0, s: s, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)	true	refused	if not web_history_replace(edit buf: step0, s: s, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3): return -1
+web_keep.lsrk	67	not	(removed)	refused	if not web_history_replace(edit buf: step1, s: step0.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_4, fresh: WEB_HISTORY_SCRIPT_NEW_4): return -1
+web_keep.lsrk	67	not web_history_replace(edit buf: step1, s: step0.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_4, fresh: WEB_HISTORY_SCRIPT_NEW_4)	false	refused	if not web_history_replace(edit buf: step1, s: step0.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_4, fresh: WEB_HISTORY_SCRIPT_NEW_4): return -1
+web_keep.lsrk	67	not web_history_replace(edit buf: step1, s: step0.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_4, fresh: WEB_HISTORY_SCRIPT_NEW_4)	true	refused	if not web_history_replace(edit buf: step1, s: step0.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_4, fresh: WEB_HISTORY_SCRIPT_NEW_4): return -1
+web_keep.lsrk	69	not	(removed)	refused	if not web_history_replace(edit buf: step2, s: step1.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_5, fresh: WEB_HISTORY_SCRIPT_NEW_5): return -1
+web_keep.lsrk	69	not web_history_replace(edit buf: step2, s: step1.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_5, fresh: WEB_HISTORY_SCRIPT_NEW_5)	false	refused	if not web_history_replace(edit buf: step2, s: step1.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_5, fresh: WEB_HISTORY_SCRIPT_NEW_5): return -1
+web_keep.lsrk	69	not web_history_replace(edit buf: step2, s: step1.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_5, fresh: WEB_HISTORY_SCRIPT_NEW_5)	true	refused	if not web_history_replace(edit buf: step2, s: step1.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_5, fresh: WEB_HISTORY_SCRIPT_NEW_5): return -1
+web_keep.lsrk	71	not	(removed)	refused	if not web_history_replace(edit buf: step3, s: step2.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_6, fresh: WEB_HISTORY_SCRIPT_NEW_6): return -1
+web_keep.lsrk	71	not web_history_replace(edit buf: step3, s: step2.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_6, fresh: WEB_HISTORY_SCRIPT_NEW_6)	false	refused	if not web_history_replace(edit buf: step3, s: step2.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_6, fresh: WEB_HISTORY_SCRIPT_NEW_6): return -1
+web_keep.lsrk	71	not web_history_replace(edit buf: step3, s: step2.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_6, fresh: WEB_HISTORY_SCRIPT_NEW_6)	true	refused	if not web_history_replace(edit buf: step3, s: step2.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_6, fresh: WEB_HISTORY_SCRIPT_NEW_6): return -1
+web_keep.lsrk	80	m.len<2 or m[0]>15 or m[1]>(m.len-2)/3	false	refused	if m.len<2 or m[0]>15 or m[1]>(m.len-2)/3: return -3
+web_keep.lsrk	80	m.len<2 or m[0]>15 or m[1]>(m.len-2)/3	true	refused	if m.len<2 or m[0]>15 or m[1]>(m.len-2)/3: return -3
+web_keep.lsrk	80	<	<=	refused	if m.len<2 or m[0]>15 or m[1]>(m.len-2)/3: return -3
+web_keep.lsrk	80	or	and	refused	if m.len<2 or m[0]>15 or m[1]>(m.len-2)/3: return -3
+web_keep.lsrk	80	>	>=	refused	if m.len<2 or m[0]>15 or m[1]>(m.len-2)/3: return -3
+web_keep.lsrk	80	or	and	refused	if m.len<2 or m[0]>15 or m[1]>(m.len-2)/3: return -3
+web_keep.lsrk	80	>	>=	refused	if m.len<2 or m[0]>15 or m[1]>(m.len-2)/3: return -3
+web_keep.lsrk	82	dst.len<count	false	refused	if dst.len<count: return -1
+web_keep.lsrk	82	dst.len<count	true	refused	if dst.len<count: return -1
+web_keep.lsrk	82	<	<=	refused	if dst.len<count: return -1
+web_keep.lsrk	83	<	<=	refused	for i in 0..<count:
+web_keep.lsrk	86	m[0]!=0 or m[at]!=1	false	refused	if m[0]!=0 or m[at]!=1: continue
+web_keep.lsrk	86	m[0]!=0 or m[at]!=1	true	refused	if m[0]!=0 or m[at]!=1: continue
+web_keep.lsrk	86	!=	==	refused	if m[0]!=0 or m[at]!=1: continue
+web_keep.lsrk	86	or	and	refused	if m[0]!=0 or m[at]!=1: continue
+web_keep.lsrk	86	!=	==	refused	if m[0]!=0 or m[at]!=1: continue
+web_keep.lsrk	87	not	(removed)	refused	if not web_history_span(m:, at: at+1, data:): return -2
+web_keep.lsrk	87	not web_history_span(m:, at: at+1, data:)	false	refused	if not web_history_span(m:, at: at+1, data:): return -2
+web_keep.lsrk	87	not web_history_span(m:, at: at+1, data:)	true	refused	if not web_history_span(m:, at: at+1, data:): return -2
+web_keep.lsrk	90	p<m.len	false	refused	while p<m.len:
+web_keep.lsrk	90	<	<=	refused	while p<m.len:
+web_keep.lsrk	91	m.len-p<3 or m[p+2]>(m.len-p-3)/4	false	SURVIVED	if m.len-p<3 or m[p+2]>(m.len-p-3)/4: return -3
+web_keep.lsrk	91	m.len-p<3 or m[p+2]>(m.len-p-3)/4	true	refused	if m.len-p<3 or m[p+2]>(m.len-p-3)/4: return -3
+web_keep.lsrk	91	<	<=	refused	if m.len-p<3 or m[p+2]>(m.len-p-3)/4: return -3
+web_keep.lsrk	91	or	and	SURVIVED	if m.len-p<3 or m[p+2]>(m.len-p-3)/4: return -3
+web_keep.lsrk	91	>	>=	refused	if m.len-p<3 or m[p+2]>(m.len-p-3)/4: return -3
+web_keep.lsrk	92	not	(removed)	refused	if not web_history_span(m:, at: p, data:): return -2
+web_keep.lsrk	92	not web_history_span(m:, at: p, data:)	false	SURVIVED	if not web_history_span(m:, at: p, data:): return -2
+web_keep.lsrk	92	not web_history_span(m:, at: p, data:)	true	refused	if not web_history_span(m:, at: p, data:): return -2
+web_keep.lsrk	95	web_history_equal(a: src.take(m[at+2]), b: fetch.take(m[p+1]))	false	refused	if web_history_equal(a: src.take(m[at+2]), b: fetch.take(m[p+1])):
+web_keep.lsrk	95	web_history_equal(a: src.take(m[at+2]), b: fetch.take(m[p+1]))	true	SURVIVED	if web_history_equal(a: src.take(m[at+2]), b: fetch.take(m[p+1])):
+web_keep.lsrk	97	<	<=	refused	for j in 0..<headers:
+web_keep.lsrk	99	not	(removed)	refused	if not web_history_span(m:, at: h, data:) or not web_history_span(m:, at: h+2, data:): return -2
+web_keep.lsrk	99	not web_history_span(m:, at: h, data:) or not web_history_span(m:, at: h+2, data:)	false	SURVIVED	if not web_history_span(m:, at: h, data:) or not web_history_span(m:, at: h+2, data:): return -2
+web_keep.lsrk	99	not web_history_span(m:, at: h, data:) or not web_history_span(m:, at: h+2, data:)	true	refused	if not web_history_span(m:, at: h, data:) or not web_history_span(m:, at: h+2, data:): return -2
+web_keep.lsrk	99	or	and	SURVIVED	if not web_history_span(m:, at: h, data:) or not web_history_span(m:, at: h+2, data:): return -2
+web_keep.lsrk	99	not	(removed)	refused	if not web_history_span(m:, at: h, data:) or not web_history_span(m:, at: h+2, data:): return -2
+web_keep.lsrk	103	base_find(s: value.take(m[h+3]), needle: b"{", start: 0)>=0 or base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie")	false	refused	if base_find(s: value.take(m[h+3]), needle: b"{", start: 0)>=0 or base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie"):
+web_keep.lsrk	103	base_find(s: value.take(m[h+3]), needle: b"{", start: 0)>=0 or base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie")	true	refused	if base_find(s: value.take(m[h+3]), needle: b"{", start: 0)>=0 or base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie"):
+web_keep.lsrk	103	>=	>	SURVIVED	if base_find(s: value.take(m[h+3]), needle: b"{", start: 0)>=0 or base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie"):
+web_keep.lsrk	103	or	and	refused	if base_find(s: value.take(m[h+3]), needle: b"{", start: 0)>=0 or base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie"):
+web_keep.lsrk	103	or	and	refused	if base_find(s: value.take(m[h+3]), needle: b"{", start: 0)>=0 or base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie"):
+wide.lsrk	7	size<0	false	refused	if size<0: return size
+wide.lsrk	7	size<0	true	refused	if size<0: return size
+wide.lsrk	7	<	<=	refused	if size<0: return size
+wide.lsrk	10	k<0	false	SURVIVED	if k<0: return k
+wide.lsrk	10	k<0	true	refused	if k<0: return k
+wide.lsrk	10	<	<=	SURVIVED	if k<0: return k
+wide.lsrk	15	m.len!=5 or m[4]>1 or m[3]>1	false	refused	if m.len!=5 or m[4]>1 or m[3]>1: return -3
+wide.lsrk	15	m.len!=5 or m[4]>1 or m[3]>1	true	refused	if m.len!=5 or m[4]>1 or m[3]>1: return -3
+wide.lsrk	15	!=	==	refused	if m.len!=5 or m[4]>1 or m[3]>1: return -3
+wide.lsrk	15	or	and	refused	if m.len!=5 or m[4]>1 or m[3]>1: return -3
+wide.lsrk	15	>	>=	refused	if m.len!=5 or m[4]>1 or m[3]>1: return -3
+wide.lsrk	15	or	and	refused	if m.len!=5 or m[4]>1 or m[3]>1: return -3
+wide.lsrk	15	>	>=	refused	if m.len!=5 or m[4]>1 or m[3]>1: return -3
+wide.lsrk	20	m[4]==1 and found==0	false	refused	if m[4]==1 and found==0:
+wide.lsrk	20	m[4]==1 and found==0	true	refused	if m[4]==1 and found==0:
+wide.lsrk	20	==	!=	refused	if m[4]==1 and found==0:
+wide.lsrk	20	and	or	refused	if m[4]==1 and found==0:
+wide.lsrk	20	==	!=	refused	if m[4]==1 and found==0:
+wide.lsrk	22	at>=0	false	refused	if at>=0:
+wide.lsrk	22	at>=0	true	refused	if at>=0:
+wide.lsrk	22	>=	>	refused	if at>=0:
+wide.lsrk	28	m[2]==0	false	refused	else if m[2]==0:
+wide.lsrk	28	m[2]==0	true	refused	else if m[2]==0:
+wide.lsrk	28	==	!=	refused	else if m[2]==0:
+wide.lsrk	30	used<marker.len	false	SURVIVED	if used<marker.len: return -3
+wide.lsrk	30	used<marker.len	true	refused	if used<marker.len: return -3
+wide.lsrk	30	<	<=	SURVIVED	if used<marker.len: return -3
+wide.lsrk	32	used>0 and (s[used]&192)==128	false	refused	while used>0 and (s[used]&192)==128: used-=1
+wide.lsrk	32	>	>=	SURVIVED	while used>0 and (s[used]&192)==128: used-=1
+wide.lsrk	32	and	or	refused	while used>0 and (s[used]&192)==128: used-=1
+wide.lsrk	32	==	!=	refused	while used>0 and (s[used]&192)==128: used-=1
+wide.lsrk	33	n==0	false	refused	if n==0: n=web_history_add(edit dst:, pos: 8, s: s.take(used))
+wide.lsrk	33	n==0	true	refused	if n==0: n=web_history_add(edit dst:, pos: 8, s: s.take(used))
+wide.lsrk	33	==	!=	refused	if n==0: n=web_history_add(edit dst:, pos: 8, s: s.take(used))
+wide.lsrk	34	n<0	false	refused	if n<0: return n
+wide.lsrk	34	n<0	true	refused	if n<0: return n
+wide.lsrk	34	<	<=	SURVIVED	if n<0: return n
+wide.lsrk	39	m.len<5 or m[3]!=0	false	refused	if m.len<5 or m[3]!=0: return -3
+wide.lsrk	39	m.len<5 or m[3]!=0	true	refused	if m.len<5 or m[3]!=0: return -3
+wide.lsrk	39	<	<=	refused	if m.len<5 or m[3]!=0: return -3
+wide.lsrk	39	or	and	refused	if m.len<5 or m[3]!=0: return -3
+wide.lsrk	39	!=	==	refused	if m.len<5 or m[3]!=0: return -3
+wide.lsrk	40	false	true	refused	var hydrate=false
+wide.lsrk	41	<	<=	refused	for i in 5..<m.len:
+wide.lsrk	42	m[4]==m[i]	false	refused	if m[4]==m[i]: hydrate=true
+wide.lsrk	42	m[4]==m[i]	true	refused	if m[4]==m[i]: hydrate=true
+wide.lsrk	42	==	!=	refused	if m[4]==m[i]: hydrate=true
+wide.lsrk	42	true	false	refused	if m[4]==m[i]: hydrate=true
+wide.lsrk	44	hydrate and m[1]==1	false	refused	if hydrate and m[1]==1:
+wide.lsrk	44	hydrate and m[1]==1	true	refused	if hydrate and m[1]==1:
+wide.lsrk	44	and	or	refused	if hydrate and m[1]==1:
+wide.lsrk	44	==	!=	refused	if hydrate and m[1]==1:
+wide.lsrk	49	hydrate and m[2]==1	false	refused	if hydrate and m[2]==1: n=web_history_add(edit dst:, pos: n, s: b")")
+wide.lsrk	49	hydrate and m[2]==1	true	refused	if hydrate and m[2]==1: n=web_history_add(edit dst:, pos: n, s: b")")
+wide.lsrk	49	and	or	refused	if hydrate and m[2]==1: n=web_history_add(edit dst:, pos: n, s: b")")
+wide.lsrk	49	==	!=	refused	if hydrate and m[2]==1: n=web_history_add(edit dst:, pos: n, s: b")")
+wide.lsrk	50	n<0	false	refused	if n<0: return n
+wide.lsrk	50	n<0	true	refused	if n<0: return n
+wide.lsrk	50	<	<=	SURVIVED	if n<0: return n
+wide.lsrk	55	m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2	false	refused	if m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2: return -3
+wide.lsrk	55	m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2	true	refused	if m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2: return -3
+wide.lsrk	55	!=	==	refused	if m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2: return -3
+wide.lsrk	55	or	and	refused	if m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2: return -3
+wide.lsrk	55	>	>=	refused	if m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2: return -3
+wide.lsrk	55	or	and	refused	if m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2: return -3
+wide.lsrk	55	!=	==	refused	if m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2: return -3
+wide.lsrk	55	or	and	refused	if m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2: return -3
+wide.lsrk	55	>	>=	refused	if m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2: return -3
+wide.lsrk	57	<	<=	refused	for i in 0..<dst.len:
+wide.lsrk	58	as_u64(i)>=6*as_u64(s.len)+2	false	SURVIVED	if as_u64(i)>=6*as_u64(s.len)+2: break
+wide.lsrk	58	as_u64(i)>=6*as_u64(s.len)+2	true	refused	if as_u64(i)>=6*as_u64(s.len)+2: break
+wide.lsrk	58	>=	>	SURVIVED	if as_u64(i)>=6*as_u64(s.len)+2: break
+wide.lsrk	59	not	(removed)	refused	if not buf.push(0): return -1
+wide.lsrk	59	not buf.push(0)	false	refused	if not buf.push(0): return -1
+wide.lsrk	59	not buf.push(0)	true	refused	if not buf.push(0): return -1
+wide.lsrk	61	length<2	false	SURVIVED	if length<2: return -1
+wide.lsrk	61	length<2	true	refused	if length<2: return -1
+wide.lsrk	61	<	<=	refused	if length<2: return -1
+wide.lsrk	63	m[1]==1	false	refused	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"<script>(()=>{const h=document.getElementById(")
+wide.lsrk	63	m[1]==1	true	refused	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"<script>(()=>{const h=document.getElementById(")
+wide.lsrk	63	==	!=	refused	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"<script>(()=>{const h=document.getElementById(")
+wide.lsrk	64	n<0	false	refused	if n<0: return n
+wide.lsrk	64	n<0	true	refused	if n<0: return n
+wide.lsrk	64	<	<=	SURVIVED	if n<0: return n
+wide.lsrk	71	size<0	false	SURVIVED	if size<0: return size
+wide.lsrk	71	size<0	true	refused	if size<0: return size
+wide.lsrk	71	<	<=	SURVIVED	if size<0: return size
+wide.lsrk	73	m[2]==1	false	refused	if m[2]==1: n=web_history_tab_tail(m: m.tail(4), edit dst:, pos: n)
+wide.lsrk	73	m[2]==1	true	refused	if m[2]==1: n=web_history_tab_tail(m: m.tail(4), edit dst:, pos: n)
+wide.lsrk	73	==	!=	refused	if m[2]==1: n=web_history_tab_tail(m: m.tail(4), edit dst:, pos: n)
+wide.lsrk	74	n<0	false	refused	if n<0: return n
+wide.lsrk	74	n<0	true	refused	if n<0: return n
+wide.lsrk	74	<	<=	SURVIVED	if n<0: return n
+wide.lsrk	80	m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32)	false	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	80	m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32)	true	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	80	<	<=	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	80	or	and	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	80	>	>=	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	80	or	and	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	80	>	>=	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	80	or	and	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	80	==	!=	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	80	and	or	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	80	<	<=	refused	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+wide.lsrk	81	dst.len<8	false	refused	if dst.len<8: return -1
+wide.lsrk	81	dst.len<8	true	refused	if dst.len<8: return -1
+wide.lsrk	81	<	<=	refused	if dst.len<8: return -1
+wide.lsrk	82	m[0]==2	false	refused	if m[0]==2:
+wide.lsrk	82	m[0]==2	true	refused	if m[0]==2:
+wide.lsrk	82	==	!=	refused	if m[0]==2:
+wide.lsrk	83	m.len!=4	false	refused	if m.len!=4: return -3
+wide.lsrk	83	m.len!=4	true	refused	if m.len!=4: return -3
+wide.lsrk	83	!=	==	refused	if m.len!=4: return -3
+wide.lsrk	87	n== -10	false	refused	if n== -10:
+wide.lsrk	87	n== -10	true	refused	if n== -10:
+wide.lsrk	87	==	!=	refused	if n== -10:
+wide.lsrk	92	valid>as_u64(data.len) or (m[2]==1 and valid!=as_u64(data.len))	false	refused	if valid>as_u64(data.len) or (m[2]==1 and valid!=as_u64(data.len)): return -2
+wide.lsrk	92	valid>as_u64(data.len) or (m[2]==1 and valid!=as_u64(data.len))	true	refused	if valid>as_u64(data.len) or (m[2]==1 and valid!=as_u64(data.len)): return -2
+wide.lsrk	92	>	>=	refused	if valid>as_u64(data.len) or (m[2]==1 and valid!=as_u64(data.len)): return -2
+wide.lsrk	92	or	and	refused	if valid>as_u64(data.len) or (m[2]==1 and valid!=as_u64(data.len)): return -2
+wide.lsrk	92	==	!=	refused	if valid>as_u64(data.len) or (m[2]==1 and valid!=as_u64(data.len)): return -2
+wide.lsrk	92	and	or	refused	if valid>as_u64(data.len) or (m[2]==1 and valid!=as_u64(data.len)): return -2
+wide.lsrk	92	!=	==	refused	if valid>as_u64(data.len) or (m[2]==1 and valid!=as_u64(data.len)): return -2
+wide.lsrk	94	m[0]==0	false	refused	if m[0]==0: return web_history_part_commit(m:, s:, edit dst:)
+wide.lsrk	94	m[0]==0	true	refused	if m[0]==0: return web_history_part_commit(m:, s:, edit dst:)
+wide.lsrk	94	==	!=	refused	if m[0]==0: return web_history_part_commit(m:, s:, edit dst:)
+wide.lsrk	95	m[0]==1	false	refused	if m[0]==1: return web_history_part_init(m:, s:, edit dst:)
+wide.lsrk	95	m[0]==1	true	refused	if m[0]==1: return web_history_part_init(m:, s:, edit dst:)
+wide.lsrk	95	==	!=	refused	if m[0]==1: return web_history_part_init(m:, s:, edit dst:)
+wide.lsrk	96	m[0]==3	false	refused	if m[0]==3: return web_history_part_tab(m:, s:, edit dst:)
+wide.lsrk	96	m[0]==3	true	refused	if m[0]==3: return web_history_part_tab(m:, s:, edit dst:)
+wide.lsrk	96	==	!=	refused	if m[0]==3: return web_history_part_tab(m:, s:, edit dst:)

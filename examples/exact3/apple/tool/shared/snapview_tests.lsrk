@@ -1,0 +1,41 @@
+from "snapshot_rows.lsrk" import AtWatchedInput
+from "snapshot_slice.lsrk" import at_snapshot_slice_find, at_snapshot_slice_present, at_snapshot_slice_watch, at_snapshot_slice_first_change
+
+@export_abi
+pub fn test_at_snapshot_borrow() -> bool:
+	let absent: u32=4294967295
+	var files: FixedArray[AtWatchedInput,3]=fixed_new()
+	var one: FixedArray[AtWatchedInput,1]=fixed_new()
+	if not at_snapshot_slice_watch(edit files: one.as_mut_slice(), slot: 0, state: absent): return false
+	files[0]=one[0]
+	files[1]=AtWatchedInput(path: 1, state: 0)
+	if not at_snapshot_slice_watch(edit files: files.as_mut_slice(), slot: 2, state: 4294967294): return false
+	if at_snapshot_slice_watch(edit files: files.as_mut_slice(), slot: 1, state: absent): return false
+	if at_snapshot_slice_find(files: files.as_slice(), path: 0)!=0 or at_snapshot_slice_find(files: files.as_slice(), path: 2)!=2: return false
+	if at_snapshot_slice_find(files: files.as_slice(), path: 3)!=absent: return false
+	if at_snapshot_slice_present(files: files.as_slice(), slot: 0): return false
+	if not at_snapshot_slice_present(files: files.as_slice(), slot: 1): return false
+	if not at_snapshot_slice_present(files: files.as_slice(), slot: 2): return false
+	files[1]=AtWatchedInput(path: 0, state: 8)
+	if at_snapshot_slice_find(files: files.as_slice(), path: 1)!=absent: return false
+	return not at_snapshot_slice_present(files: files.as_slice(), slot: 1)
+
+@export_abi
+pub fn test_at_snapshot_borrow_order() -> bool:
+	facets fuel
+	var files: FixedArray[AtWatchedInput,2]=fixed_new()
+	files[0]=AtWatchedInput(path: 0, state: 4294967295)
+	files[1]=AtWatchedInput(path: 1, state: 8)
+	var order: FixedArray[u32,2]=fixed_new()
+	order[0]=1
+	var after: FixedArray[u32,2]=fixed_new()
+	after[0]=8
+	after[1]=4294967295
+	if at_snapshot_slice_first_change(files: files.as_slice(), order: order.as_slice(), after: after.as_slice())!=4294967295: return false
+	after[1]=0
+	if at_snapshot_slice_first_change(files: files.as_slice(), order: order.as_slice(), after: after.as_slice())!=0: return false
+	after[0]=9
+	if at_snapshot_slice_first_change(files: files.as_slice(), order: order.as_slice(), after: after.as_slice())!=1: return false
+	order[0]=2
+	if at_snapshot_slice_first_change(files: files.as_slice(), order: order.as_slice(), after: after.as_slice()) != -1: return false
+	return at_snapshot_slice_first_change(files: files.as_slice(), order: order.as_slice().take(0), after: after.as_slice()) == -1

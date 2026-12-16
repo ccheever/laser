@@ -338,3 +338,37 @@ no SUN_LEN errors. 29 failures mention playwright-core, 34 report
 or directory". See oracle/failures/session-{first,short}.txt. These
 files retain failing names, test totals and diagnostics up to 520
 characters per line. This is not a passing dependent run.
+
+## Compiler update 7
+
+The third top-level gate stopped with "5 check(s) failed in 62.10s."
+All four subprocesses logged ETIMEDOUT. Running them separately at
+790335553e with the nodes updates passed seven budget categories, 22
+caps tests, issue formatting and 337 LLP docs, 2,288 references in
+58,251 files, zero errors and zero unchecked.
+
+The primary and pre-projection Laser tests have one source entry each.
+On 3214567e the check requires a v2 report with zero entry errors, the
+intended path, a complete entry and a passed status for each case. The
+timeout allows an hour of native execution under machine load. The
+production K, vectors and test bodies are unchanged since 335a4d45.
+Retain the kmutate samples per update 7.
+
+## Shared property lookup
+
+The previous adapter selected property rows in Rust and converted
+instructions into tags. plan.lsrk now queries the shared view by absolute
+binding index and borrows raw code. The direct string path applies to the
+target and hatch word. General literals still call lower for nontrivial
+expressions. The lead's view conversion currently allocates per call.
+No timing improvement is claimed. All eight base dependencies matched
+snapshot 007. The first replay rejected positional test arguments with
+LSR0108. The replacement uses named arguments.
+
+## Control inputs
+
+K folds the detached handler range using web_view_event. Route readers
+must contribute both bits even when the raw event was already a press.
+K now selects text-input subtypes from raw literal code, requesting
+lowering for other expressions. General element resolution and active
+walks remain host dependencies. See the shared-view tests in oracle/replay.lsrk.

@@ -1,4 +1,6 @@
 #[cfg(windows)]
+use exact_windows::ffi;
+#[cfg(windows)]
 mod win32;
 
 #[cfg(windows)]

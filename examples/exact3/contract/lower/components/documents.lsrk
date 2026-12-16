@@ -1,0 +1,61 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsFileView, CsAttrView, CsExprView, cs_ast_open, cs_file_publish, cs_file_read, cs_attr_read, cs_expr_read, cs_ast_text
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index, cl_syntax_find, cl_syntax_visit
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add
+
+// Read an authored attribute or expression in a complete document.
+// For an isolated syntax fragment, supply its original node instead of
+// the file use ordinal and leave root absent. The output retains both
+// original span IDs, the written flag and exact literal bits.
+@export_abi
+pub fn cl_components_document(generation, root, item: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text, resource: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if generation==0 or generation==CL_NONE or dst.len<8: return CL_NONE
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var lease=cs_ast_open(generation:,edit entries:,edit links:,rows:,cells:,ranges:,kinds:,edges:,text:)
+  if lease.generation!=generation: return CL_NONE
+  var node=item
+  var ordinal=item
+  if root!=CL_NONE:
+    if not cs_file_publish(edit lease:,edit entries:,edit links:,cells:,root:,diagnostics: edges.take(0)): return CL_NONE
+    let file=cs_file_read(lease:,edit entries:,edit links:)
+    if file.root!=root: return CL_NONE
+    if not cl_syntax_index(lease:,edit entries:,edit links:,cells:,edit uses:,generation:,root:): return CL_NONE
+    if cl_syntax_find(lease:,uses:,id: item)==CL_NONE: return CL_NONE
+    node=uses.at(item).node
+  if node>=entries.len: return CL_NONE
+  var span=CL_NONE
+  var written: u32=0
+  var name=CL_NONE
+  if entries.at(node).kind==55:
+    let a=cs_attr_read(lease:,edit entries:,cells:,node:)
+    span=a.span
+    written=a.written
+    name=a.name
+    node=a.value
+    ordinal+=1
+  let expr=cs_expr_read(lease:,edit entries:,cells:,node:)
+  if expr.body==CL_NONE: return CL_NONE
+  var id=CL_NONE
+  if root==CL_NONE:
+    id=cl_occ_add(edit rows: visits,generation: as_u64(generation),node:,parent: CL_NONE,scope: 0)
+  else:
+    id=cl_syntax_visit(lease:,uses:,edit visits:,id: ordinal,parent: CL_NONE,scope: 0)
+  if id==CL_NONE or visits.at(id).node!=node: return CL_NONE
+  var flags: u32=0
+  if expr.tag==1 or expr.tag==7:
+    let len=cs_ast_text(lease:,id: expr.name,ranges:,kinds:,text:,edit dst: scratch)
+    if len>scratch.len: return CL_NONE
+    if expr.tag==1 and base_compare(a: scratch.take(len),b: b"auto")==0: flags=4
+    if expr.tag==7 and base_compare(a: scratch.take(len),b: resource)==0: flags=1
+  dst[0]=name
+  dst[1]=span
+  dst[2]=written
+  dst[3]=visits.at(id).node
+  dst[4]=expr.span
+  dst[5]=expr.tag
+  dst[6]=as_u32(expr.bits)
+  dst[7]=as_u32(expr.bits>>32)
+  return flags

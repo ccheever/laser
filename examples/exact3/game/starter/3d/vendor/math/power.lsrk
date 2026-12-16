@@ -1,0 +1,229 @@
+// fdlibm algorithms from libm 0.2.16. See libm-LICENSE.txt.
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this software is freely
+// granted, provided that this notice is preserved.
+
+// exp and pow only need exponents from -150 to 128. A double
+// product by a power of two is exact before the final f32 rounding.
+fn gm_scale(x: f32, n: i32) -> f32:
+	let factor=f64_from_bits(as_u64(as_u32(n+%1023))<<52)
+	return f64_to_f32(f32_to_f64(x)*factor)
+
+pub fn gm_exp(x: f32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	let exp_ln2_hi: f32=6.9314575195e-01
+	let exp_ln2_lo: f32=1.4286067653e-06
+	let exp_inv_ln2: f32=1.4426950216e+00
+	let exp_p1: f32=1.6666625440e-1
+	let exp_p2: f32=-2.7667332906e-3
+	let m=gm_mag(x)
+	if m>0x7f800000: return x
+	if x>=f32_from_bits(0x42b17218): return f32_from_bits(0x7f800000)
+	if x<=-f32_from_bits(0x42cff1b5): return zero
+	if m<=0x39000000: return one+x
+	var n: i32=0
+	var hi=x
+	var lo=zero
+	if m>0x3eb17218:
+		var k=gm_signed(v: one, x:)
+		if m>0x3f851592:
+			let biased=exp_inv_ln2*x+gm_signed(v: half, x:)
+			k=f64_to_f32(i32_to_f64(f64_to_i32_sat(f32_to_f64(biased))))
+		n=f64_to_i32_sat(f32_to_f64(k))
+		hi=x-k*exp_ln2_hi
+		lo=k*exp_ln2_lo
+	let a=hi-lo
+	let xx=a*a
+	let c=a-xx*(exp_p1+xx*exp_p2)
+	let y=one+(a*c/(two-c)-lo+hi)
+	return gm_scale(x: y, n:)
+
+fn gm_high(x: f32) -> f32:
+	return f32_from_bits(f32_to_bits(x)&0xfffff000)
+
+fn gm_log(x: f32, binary: bool) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	let log_ln2_hi: f32=6.9313812256e-01
+	let log_ln2_lo: f32=9.0580006145e-06
+	let log_lg1: f32=0.66666662693
+	let log_lg2: f32=0.40000972152
+	let log_lg3: f32=0.28498786688
+	let log_lg4: f32=0.24279078841
+	var ix=f32_to_bits(x)
+	if x==zero: return f32_from_bits(0xff800000)
+	if (ix>>31)!=0: return gm_nan()
+	if ix>=0x7f800000: return x
+	if x==one: return zero
+	var k: i32=0
+	if ix<0x00800000:
+		k=-25
+		ix=f32_to_bits(x*f32_from_bits(0x4c000000))
+	ix=ix+%0x4afb0d
+	k=k+%as_i32(ix>>23)-%127
+	let dk=f64_to_f32(i32_to_f64(k))
+	let f=f32_from_bits((ix&0x007fffff)+%0x3f3504f3)-one
+	let s=f/(two+f)
+	let z=s*s
+	let w=z*z
+	let r=z*(log_lg1+w*log_lg3)+w*(log_lg2+w*log_lg4)
+	let h=half*f*f
+	if not binary: return s*(h+r)+dk*log_ln2_lo-h+f+dk*log_ln2_hi
+	let hi=gm_high(f-h)
+	let lo=f-hi-h+s*(h+r)
+	let inv=f32_from_bits(0x3fb8b000)
+	return (lo+hi)*f32_from_bits(0xb9389ad4)+lo*inv+hi*inv+dk
+
+pub fn gm_ln(x: f32) -> f32:
+	return gm_log(x:, binary: false)
+
+pub fn gm_log2(x: f32) -> f32:
+	return gm_log(x:, binary: true)
+
+// Keep the high and low terms separate through multiplication by y.
+fn gm_pow_log(m: u32, huge: bool) -> GMSplit:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let pow_l1: f32=6.0000002384e-01
+	let pow_l2: f32=4.2857143283e-01
+	let pow_l3: f32=3.3333334327e-01
+	let pow_l4: f32=2.7272811532e-01
+	let pow_l5: f32=2.3066075146e-01
+	let pow_l6: f32=2.0697501302e-01
+	let pow_cp: f32=9.6179670095e-01
+	let pow_cp_h: f32=9.6191406250e-01
+	let pow_cp_l: f32=-1.1736857402e-04
+	let pow_ivln2: f32=1.4426950216e+00
+	let pow_ivln2_h: f32=1.4426879883e+00
+	let pow_ivln2_l: f32=7.0526075433e-06
+	if huge:
+		let quarter: f32=0.25
+		let third: f32=0.333333333333
+		let t=f32_from_bits(m)-one
+		let w=t*t*(half-t*(third-t*quarter))
+		let u=pow_ivln2_h*t
+		let v=t*pow_ivln2_l-w*pow_ivln2
+		let hi=gm_high(u+v)
+		return GMSplit(hi:, lo: v-(hi-u))
+	var ix=m
+	var n: i32=0
+	if ix<0x800000:
+		n=-24
+		ix=f32_to_bits(f32_from_bits(ix)*f32_from_bits(0x4b800000))
+	n=n+%as_i32(ix>>23)-%127
+	let j=ix&0x7fffff
+	ix=j|0x3f800000
+	var bp=one
+	var dph=zero
+	var dpl=zero
+	var adjust: u32=0x400000
+	if j>=0x5db3d7:
+		n=n+%1
+		ix=ix-%0x800000
+	else if j>0x1cc471:
+		bp=one+half
+		dph=f32_from_bits(0x3f15c000)
+		dpl=f32_from_bits(0x35d1cfdc)
+		adjust=0x600000
+	let a=f32_from_bits(ix)
+	let u=a-bp
+	let v=one/(a+bp)
+	let s=u*v
+	let sh=gm_high(s)
+	let th=f32_from_bits((((ix>>1)&0xfffff000)|0x20000000)+%adjust)
+	let tl=a-(th-bp)
+	let sl=v*((u-sh*th)-sh*tl)
+	let z=s*s
+	let poly=pow_l1+z*(pow_l2+z*(pow_l3+z*(pow_l4+z*(pow_l5+z*pow_l6))))
+	let r=z*z*poly+sl*(sh+s)
+	let three: f32=3.0
+	let h=gm_high(three+sh*sh+r)
+	let l=r-((h-three)-sh*sh)
+	let p=sh*h
+	let q=sl*h+l*s
+	let ph=gm_high(p+q)
+	let pl=q-(ph-p)
+	let zh=pow_cp_h*ph
+	let zl=pow_cp_l*ph+pl*pow_cp+dpl
+	let t=f64_to_f32(i32_to_f64(n))
+	let hi=gm_high(zh+zl+dph+t)
+	return GMSplit(hi:, lo: zl-(((hi-t)-dph)-zh))
+
+fn gm_pow_exp(logarithm: GMSplit, y: f32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	let pow_p1: f32=1.6666667163e-01
+	let pow_p2: f32=-2.7777778450e-03
+	let pow_p3: f32=6.6137559770e-05
+	let pow_p4: f32=-1.6533901999e-06
+	let pow_p5: f32=4.1381369442e-08
+	let pow_lg2: f32=6.9314718246e-01
+	let pow_lg2_h: f32=6.93145752e-01
+	let pow_lg2_l: f32=1.42860654e-06
+	let pow_ovt: f32=4.2995665694e-08
+	let y1=gm_high(y)
+	let pl=(y-y1)*logarithm.hi+y*logarithm.lo
+	var ph=y1*logarithm.hi
+	let total=pl+ph
+	let upper: f32=128.0
+	let lower: f32=-150.0
+	if total>upper or (total==upper and pl+pow_ovt>total-ph): return f32_from_bits(0x7f800000)
+	if total<lower or (total==lower and pl<=total-ph): return zero
+	var n: i32=0
+	if gm_abs(total)>half:
+		let integer=gm_round(total)
+		n=f64_to_i32_sat(f32_to_f64(integer))
+		ph=ph-integer
+	let t=f32_from_bits(f32_to_bits(pl+ph)&0xffff8000)
+	let u=t*pow_lg2_h
+	let v=(pl-(t-ph))*pow_lg2+t*pow_lg2_l
+	let z=u+v
+	let w=v-(z-u)
+	let a=z*z
+	let poly=pow_p1+a*(pow_p2+a*(pow_p3+a*(pow_p4+a*pow_p5)))
+	let b=z-a*poly
+	let r=z*b/(b-two)-(w+z*w)
+	return gm_scale(x: one-(r-z), n:)
+
+pub fn gm_powf(x, y: f32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	let ix=gm_mag(x)
+	let iy=gm_mag(y)
+	if iy==0 or x==one: return one
+	if ix>0x7f800000 or iy>0x7f800000: return gm_nan()
+	let infinity=f32_from_bits(0x7f800000)
+	if iy==0x7f800000:
+		if ix==0x3f800000: return one
+		if (ix>0x3f800000)==(y>zero): return infinity
+		return zero
+	if y==one: return x
+	if y==-one: return one/x
+	if y==two: return x*x
+	let neg=(f32_to_bits(x)>>31)!=0
+	if y==half and not neg: return gm_sqrt(x)
+	var sign=one
+	if neg:
+		if gm_floor(y)!=y:
+			if ix!=0 and ix!=0x7f800000: return gm_nan()
+		else if iy<0x4b800000:
+			if (as_u32(f64_to_i32_sat(f32_to_f64(y)))&1)!=0: sign=-one
+	if ix==0 or ix==0x7f800000 or ix==0x3f800000:
+		if y<zero: return sign/gm_abs(x)
+		return sign*gm_abs(x)
+	let huge=iy>0x4d000000
+	if huge and (ix<0x3f7ffff8 or ix>0x3f800007):
+		if (ix>0x3f800000)==(y>zero): return infinity
+		return zero
+	return sign*gm_pow_exp(logarithm: gm_pow_log(m: ix, huge:), y:)

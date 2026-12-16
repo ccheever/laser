@@ -1,7 +1,7 @@
 """Link whole declarations reachable from the lane, retaining original vendor files."""
 from pathlib import Path
 import re
-def joined(wire=False):
+def joined(wire=False, test_roots=""):
     impl='\n'.join(Path(x).read_text() for x in Path('order').read_text().split())
     definitions={}
     for p in sorted(Path('vendor').rglob('*.lsrk')):
@@ -12,7 +12,7 @@ def joined(wire=False):
             assert key not in definitions,(p,key)
             end=items[i+1].start() if i+1<len(items) else len(s)
             definitions[key]=s[m.start():end]
-    pending=[impl]
+    pending=[impl, test_roots]
     if wire: pending.append(" ".join(k for k in definitions if k.startswith(("sw_","Sw","SW_"))))
     used=set()
     while pending:

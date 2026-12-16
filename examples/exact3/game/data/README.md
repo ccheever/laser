@@ -152,6 +152,15 @@ reuse the crate's schema, evolution, conversion, path and slot answers.
 The shared check also verifies Lean on both targets and runs the
 clients and the replay on Wasm.
 
+kmutate (seed 1, 40 mutants per API file, 120 in all) left 48
+survivors in the shared API. New client tests refuse 44. The other
+four are equivalent, and each has a line in mutation-survivors.tsv.
+shared/mutation-sample.tsv has the counts. shared/regressions.json
+holds 50 refused pairs, one for each occurrence where kmutate's change
+was ambiguous. shared/oracle/mutate.py regenerates each module from
+its edited API and requires a failing client test, so the shared
+check enforces every refusal.
+
 ## Accounting
 
 The ledger uses wc -l on the pinned Rust files. Of 5,765 lines in 18
@@ -170,10 +179,10 @@ plus 1,643 committed Rust answers. The adapter has 1,488 lines including
 fixtures and generated replay pages are excluded.
 
 The shared modules have 800 lines of hand-written K API and 122
-lines of published records. Their clients add 337 lines of K tests,
+lines of published records. Their clients add 585 lines of K tests,
 the shared replay adds 431 lines of K and 87 of Python, the vector
-writer oracle/shared.rs adds 481 lines of Rust, and the generator and
-check add 90 more. The generated modules total 2,367 lines, of which
+writer oracle/shared.rs adds 481 lines of Rust, and the generator,
+mutant replay and check add 140 more. The generated modules total 2,367 lines, of which
 the private crate copies account for all but the API.
 
 ## Measurement

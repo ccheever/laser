@@ -14,7 +14,7 @@ The 18 traces include the seven calls from the original fixtures, an empty regis
 
 A separate scratch build combines save-check with the checked-in core/saves, core/schema and data/slots providers. It uses their actual Rust adapters for the save protocol, registration layout checks and default-field cursor. It checks each original test file against the reference bytes before running every case separately, including the ignored guide case. See core_cases in evidence.json for each successful K entry and the entry whose forced absence failed each case. The combined run exercises specific K operations inside the typed game. It does not establish a full K implementation of Sim, the game callbacks or the derived codecs.
 
-Of 47 cases, 46 both completed a K call and failed when an entry was skipped. The remaining registration test passes a panic closure directly to the Rust refusal harness. The closure never invokes a game operation. Its file stays partial.
+Of 47 cases, 46 both completed a K call and failed when an entry was skipped. The remaining registration test passes a panic closure directly to the Rust refusal harness. The closure never invokes a game operation. The additional test-helper replay below exercises the caught panic through K.
 
 ## Additional refusal tests
 
@@ -26,16 +26,16 @@ The workload is 1,000 full runs of one plain fixture, counting successful checks
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 100.35 | 66.29–129.18 | 9984–11520 |
-| K | 80.32 | 64.76–139.81 | 9984–11520 |
+| Rust | 90.59 | 57.00–230.80 | 9984–11520 |
+| K | 138.51 | 81.39–151.22 | 9984–11520 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 53 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed both WebAssembly groups. The suite rejected 18 source mutations. Lean approved 145 sites with 79 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The original suite passed 46 tests and ignored one. Both stock and overlay Belfry passed five and failed one. The error appears before the public check call.
+[Evidence](evidence.json) records 145 Rust comparisons in 3 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 3 WebAssembly groups. The suite rejected 23 source mutations. Lean approved 146 sites with 78 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The original suite passed 46 tests and ignored one. Both stock and overlay Belfry passed five and failed one. The error appears before the public check call.
 
 ## Generated comparisons
 
-The seeded run compared 2,000,000 results across 2 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 3 skipped calls.
+The seeded run compared 3,000,000 results across 3 operations. Inputs are shared across related operations. [The fixture generator](oracle/generated.rs) and [the registration generator](oracle/registration.rs) define the input grammars and seeds. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 3 skipped calls.
 
 ## Registration outcomes
 
@@ -44,3 +44,7 @@ The unchanged test binaries still show zero game calls for the seeded panic. The
 The replay covers the five refusal test functions, including both calls in the chain test. A separate original case tests direct migrations through the save provider. The checker requires the seeded panic to produce a panic tag and false, records stock answers for fixed examples and compares one million generated typed errors. Skipping the K predicate must fail every participating test. The additional replay leaves the original Rust suite and the independent zero-call assertion intact.
 
 The [registration sweep](oracle/kmutate-registration.tsv) on 3214567e rejected 29 of 30 changes. Removing the outcome guard is equivalent on callback inputs. Only the InitialContent variant has a code field and every other tag fails the next guard. The original check.lsrk sample is unchanged.
+
+## Combined provider versions
+
+The first combined run after the merge stopped on duplicate base_find, base_scalar and base_validate definitions and a missing GDReader.absolute field. The core join now supplies those three text functions. The additional replay imports just the complete base_compare function from snapshot 007 and uses the GDReader declaration from game/data/types.lsrk alongside the matching codec and slots. This keeps the absolute position as u64. The 6,230-line join checked without diagnostics. Neither the core nor the data checkout is modified.

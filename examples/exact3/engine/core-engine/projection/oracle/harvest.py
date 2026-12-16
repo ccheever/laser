@@ -13,6 +13,7 @@ def prepare():
     if not tree.exists():
         shutil.copytree(original,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
     for name in ['Cargo.lock','engine/core-engine/Cargo.toml','engine/core-engine/build.rs',
+                 'engine/core-engine/src/routing.rs','engine/core-engine/src/native.rs','engine/core-engine/src/publish.rs',
                  'engine/core-engine/src/state.rs','engine/core-engine/src/publication.rs','engine/core-engine/src/image_sizes.rs',
                  'engine/core-engine/src/publication/structure.rs']:
         shutil.copy(original/name,tree/name)

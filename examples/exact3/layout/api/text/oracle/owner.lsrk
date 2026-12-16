@@ -77,3 +77,24 @@ owner LaTextStorage:
 			if not bytes.push(dst[j]): return 0
 		digest=la_text_extend(hash: digest, scalar:)
 		return n
+
+	// Only the host graph owns typed values. The packed block has no
+	// nested destructors, so retirement never needs a second Steps queue.
+	// 0 keeps the view, 1 hands it back, 2 leaves it with outside readers.
+	fn finish(op, id: u32, refs: u64, edit s: Slice[u32]) -> u32:
+		if op==5:
+			let pending=la_text_line_op(op:, id:, edit tree:, edit store:, edit s:)
+			if pending!=0:
+				let freed=la_line_free_block(edit store:, p: pending)
+			return 1
+		var lease: u32=0
+		if refs>1: lease=la_interned_lines_read(tree:, edit store:, id:)
+		let p=la_interned_lines_release(edit tree:, edit store:, id:)
+		if p==LA_LINE_NONE: return LA_LINE_NONE
+		if lease!=0:
+			let ended=la_interned_lines_end_read(edit store:, p: lease)
+		if p!=0:
+			let freed=la_line_free_block(edit store:, p:)
+		if la_line_find(tree:, id:)!=0: return 0
+		if lease!=0: return 2
+		return 1

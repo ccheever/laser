@@ -1,0 +1,23 @@
+from "types.lsrk" import FhHandle
+
+pub fn handle_open(generation: u64, store: u32, disk: u32, debt: u32, service: u32, options: u32, held: u64) -> FhHandle:
+	return FhHandle(generation:,store:,disk:,debt:,service:,options:,slices: 0,peak_size: held)
+
+pub fn handle_find(rows: Arena[FhHandle], disk: u32, generation: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let h=rows.at(i)
+		if h.disk==disk and h.generation==generation: return i
+	return 4294967295
+
+pub fn handle_charge(edit h: FhHandle, held: u64) -> u64:
+	if held>h.peak_size: h.peak_size=held
+	return held
+
+pub fn handle_slices(edit h: FhHandle, take: bool) -> u64:
+	let old=h.slices
+	if take:
+		h.slices=0
+		return old
+	h.slices=old+%1
+	return h.slices

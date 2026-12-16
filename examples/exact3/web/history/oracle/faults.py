@@ -11,6 +11,9 @@ def closure(body, tests, entries):
             imports[module]=names.split(', ')
     for match in re.finditer(r'(?m)^(?:pub )?(?:fn|record|const) (\w+)[^\n]*(?:\n\t[^\n]*)*',body):
         blocks[match[1]]=match[0]
+    # Test helpers live beside the tests and are taken only when used.
+    for match in re.finditer(r'(?m)^fn (web_test_\w+)[^\n]*(?:\n\t[^\n]*)*',tests):
+        blocks[match[1]]=match[0]
     code='\n'.join(m[0] for m in re.finditer(r'(?m)^pub fn test_web_(\w+)_(\d+)\(\)[^\n]*(?:\n\t[^\n]*)*',tests) if m[1] in entries)
     assert code,entries
     needed=set()
@@ -103,14 +106,36 @@ def mutate(body,tests,work):
         print('refused',entry,old[:45],flush=True)
         yield [entry,old,new]
 
+BLOCK=r'(?m)^(?:pub )?(?:fn|record|const) (\w+)'
+
+def reaching(root,group,body,tests,file):
+    # Test every entry whose dependency closure holds the edited block, so
+    # a helper shared across files is tested by every writer that calls it.
+    mutated=(root/file).read_text()
+    original=(group/file).read_text()
+    if mutated==original:
+        targets={m[1] for m in re.finditer(BLOCK,original)}
+    else:
+        at=next(i for i,(a,b) in enumerate(zip(mutated,original)) if a!=b) if mutated[:len(original)]!=original else len(original)
+        targets={[m[1] for m in re.finditer(BLOCK,mutated) if m.start()<=at][-1]}
+    names=sorted({m[1] for m in re.finditer(r'(?m)^pub fn test_web_(\w+)_(\d+)\(\)',tests)})
+    return [n for n in names if targets & set(re.findall(r'\b\w+\b',closure(body,tests,[n])))]
+
 if __name__=='__main__':
     root=Path.cwd()
     body='\n'.join(f.read_text() for f in sorted(root.glob('*.lsrk')))
-    os.chdir(Path(__file__).resolve().parents[1])
+    group=Path(__file__).resolve().parents[1]
+    os.chdir(group)
     import check
+    tests=check.tests()
+    entries=sys.argv[1:]
+    if entries[:1]==['--reach']:
+        entries=reaching(root,group,body,tests,entries[1])
+        # A block no test reaches is a survivor by construction.
+        if not entries: sys.exit(0)
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as temp:
         work=Path(temp)
         for f in list(Path('vendor').rglob('*.lsrk'))+[Path('../types.lsrk')]:
             shutil.copy(f,work/f.name)
-        src=closure(body,check.tests(),sys.argv[1:])
+        src=closure(body,tests,entries)
         sys.exit(0 if try_test(src,work/'probe.lsrk') else 1)

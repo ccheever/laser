@@ -1,0 +1,31 @@
+// Publish commands in block order. Each command borrows its original
+// declarations from that block. No Rust side count or first-theme scan.
+@export_abi
+pub fn forma_theme_sheet(s: Slice[u8],deep: u32,tail: bool,edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var book=forma_sheet_create(deep:,tail:)
+	var p: u32=0
+	// Every block consumes at least sixteen bytes. Include one attempt
+	// for a possible truncated final block, even with an empty directory.
+	for j in 0..<s.len/16+1:
+		if p==s.len: break
+		p=forma_sheet_append(edit book:,s:,at: p,edit rows: tab)
+		if p==0: return FORMA_SHORT
+	var pos=forma_write(edit dst:,pos: 0,v: book.source)
+	pos=forma_write(edit dst:,pos:,v: book.first)
+	for seq in 0..<book.used:
+		let i=forma_sheet_find(book:,seq:)-1
+		let action=tab[i]
+		pos=forma_write(edit dst:,pos:,v: action)
+		if action==0: continue
+		let at=tab[i+1]
+		let length=s.read_u32_le(at+12)
+		pos=forma_string(edit dst:,pos:,s: s.tail(at+16).take(length))
+		if action==2:
+			pos=forma_write(edit dst:,pos:,v: tab[i+3])
+		else:
+			let start=tab[i+2]
+			var end=tab[i+4]
+			if s.read_u32_le(at+8)!=3: end-=4
+			pos=forma_string(edit dst:,pos:,s: s.tail(start).take(end-start))
+	return pos
