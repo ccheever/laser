@@ -1383,3 +1383,33 @@ A separate [copy profile](cow-profile.json) measured no allocation
 for clean borrowed text and 6,274 bytes with an eager copy. On dirty
 text both allocate 6,274 bytes. Keep the borrowing contract. The wide
 control ranges and regressions rule out adoption. Keep shipping Rust.
+
+### Verification on the final graph
+
+[observed] The [integrated program](evidence.json) has 998 approved
+sites and 728 residual checks on each target. The [joined graph](shared/evidence.json)
+has 1,444 approved and 934 residual per target. The previous joined
+counts were 1,389 and 876. Both increased as the graph grew.
+The shared sibling suite retains 43 approved sites and no residual
+checks. No previously recorded approval count fell.
+
+The [default and release suites](evidence.json) matched in all 99
+executed cases per implementation. The supplemental observer matched
+292 values. The [fault build](skips.json) refused each of 104 early
+returns and detected four corrupted results after successful dispatch.
+Both implementations of the scan protocol passed eight cancellation
+cases. The window harness counted live Rust rows at cancellation and
+after releasing the private result. The prior session also exercised
+rollback and recreation of an empty owner.
+
+[scope] The root rerun uses scratch copies of each open group. The
+separate [group record](group-lean.json) keeps current verification
+counts without overwriting the records each group owns. Flow was
+repeated against the final core/work.lsrk after the integrated run.
+Its 762 input vectors, digests, 223 tests per arm, 33 Wasm tests and
+65 targeted refusals matched. The separate paragraph owner now has
+285 approved and 202 residual checks, matching the integrated build.
+The timed
+repository gate expired twice at the reference check. Its four
+components passed separately. The [blocker log](BLOCKERS.md#repository-gate-on-3214567e)
+preserves the wrapper failures.

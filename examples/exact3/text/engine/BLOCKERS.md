@@ -37,6 +37,31 @@ now give the following results.
 | columns.lsrk | Numeric row slice accepted |
 | writable.lsrk | LSR0105 expects MutSlice[u32] and finds Slice[u32] |
 
+### Repository gate on 3214567e
+
+The first wrapper attempt reached reference validation after passing
+budget, cap and issue checks. Its final diagnostic follows.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.02s.
+```
+
+The unmodified retry reached the same point.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+Running node scripts/caps.mjs, node scripts/caps.test.mjs,
+node scripts/issue.mjs check and python3 ref-check individually
+passed seven budget categories, 22 cap tests, issue format and
+337 LLP documents with 2,305 references in 60,874 files. No
+reference errors or unchecked references remained.
+
 ## Update 6 on 335a4d45
 
 Compiler update 6 admits mutable shared records, numeric row loans,

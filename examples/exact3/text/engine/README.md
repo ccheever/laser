@@ -362,12 +362,12 @@ Each stateful owner builds in a separate closed unit. The full check records the
 digests, both pins and the tiny-arena regression probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-Across the nine oracle directories there are 2,220 lines of Rust
+Across the nine oracle directories there are 2,348 lines of Rust
 recording and test code, 696 of timing and memory measurement and
-935 of Rust adapters. The harness has 2,848 lines of Python including
-staging templates, 1,680 of K replay and probes, 99 of native export
+991 of Rust adapters. The harness has 3,021 lines of Python including
+staging templates, 1,906 of K replay and probes, 104 of native export
 lists, 38 of C headers and 17 of JavaScript. The nine check scripts
-have 148 lines. Each run records fresh little-endian
+have 150 lines. Each run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
 Set EXACT_UCD_DIR only with the complete pinned external data. The check
 verifies its listed digests before running the additional four cases.
