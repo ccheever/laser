@@ -1,18 +1,26 @@
-// The view parser compares all keys, including earlier prefixed keys.
-// Borrow the unallocated byte tail for each step. An attribute value
-// or a rewritten name can grow the document between steps.
-fn cs_source_state_step(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], part: bool, head, base, count, start: u32, rows: Slice[u32], cells: Slice[u64], ranges, stack: Slice[u32], edit decl: Slice[u32], edit buf: Slice[u8], edit events: Slice[u32], edit msg: Slice[u8]) -> CsResult:
-  let full=CsResult(status: CS_TEXT_FULL, value: 0)
-  if count>decl.len: return full
+fn cs_source_state_keys(base, count, start: u32, rows: Slice[u32], cells: Slice[u64], ranges, stack: Slice[u32], edit decl: Slice[u32], edit buf: Slice[u8]) -> u32:
+  if count>decl.len: return CS_NONE
   var end=start
   for i in 0..<count:
     let id=cs_ex_cell(rows:, cells:, id: stack[base+i], field: 0)
     let key=cs_tree_range(id:, ranges:)
     end=cs_source_state_copy(edit buf:, end:, key:)
-    if end==CS_NONE: return full
+    if end==CS_NONE: return CS_NONE
     decl[i]=end-start
+  return end
+
+// The view parser compares all keys, including earlier prefixed keys.
+// Borrow the unallocated byte tail for each step. An attribute value
+// or a rewritten name can grow the document between steps.
+fn cs_source_state_step(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], part: bool, owner: CsRange, head, base, count, start: u32, rows: Slice[u32], cells: Slice[u64], ranges, stack: Slice[u32], edit decl: Slice[u32], edit buf: Slice[u8], edit events: Slice[u32], edit msg: Slice[u8]) -> CsResult:
+  let full=CsResult(status: CS_TEXT_FULL, value: 0)
+  let end=cs_source_state_keys(base:, count:, start:, rows:, cells:, ranges:, stack:, edit decl:, edit buf:)
+  if end==CS_NONE: return full
   var n=cs_bytes(edit dst: buf, pos: end, src: b"\x60")
-  n=cs_p_print_atom(t: cs_token_at(tokens:, idx: head), text:, edit dst: buf, pos: n)
+  if head==CS_NONE:
+    n=cs_source_state_copy(edit buf:, end: n, key: owner)
+  else:
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: head), text:, edit dst: buf, pos: n)
   n=cs_bytes(edit dst: buf, pos: n, src: b"\x60")
   if n==CS_NONE: return full
   var unused: FixedArray[u32,1]=fixed_new()
@@ -50,7 +58,7 @@ fn cs_source_state(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], 
   let part=cs_p_at_part(p:, tokens:, text:)
   var declared=x.top
   while true:
-    let r=cs_source_state_step(edit p:, tokens:, text:, edit f: f.as_mut_slice(), part:, head: node.head, base:, count: x.top-base, start: x.tree.doc.bytes, rows:, cells:, ranges:, stack:, edit decl:, edit buf:, edit events:, edit msg:)
+    let r=cs_source_state_step(edit p:, tokens:, text:, edit f: f.as_mut_slice(), part:, owner: CsRange(start: 0, end: 0), head: node.head, base:, count: x.top-base, start: x.tree.doc.bytes, rows:, cells:, ranges:, stack:, edit decl:, edit buf:, edit events:, edit msg:)
     if r.status==0: return true
     if r.status==CS_VIEW_ATTRS:
       let logs=x.logs

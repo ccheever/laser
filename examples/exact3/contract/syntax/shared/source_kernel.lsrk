@@ -346,6 +346,12 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         result=cs_source_style(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:, edit q: lines)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_DECORATION or op==CS_D_ATOM:
+        slot=8
+        if op==CS_D_ATOM: slot=10
+        result=cs_source_decoration(atom: op==CS_D_ATOM, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_COLOR_PROFILE:
         slot=14
         result=cs_source_profile(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit decl:, edit msg:)
@@ -452,7 +458,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
       x=cs_source_discard(before:, after: x, edit side:)
       continue
     if op==CS_D_COLLECTION or op==CS_D_API: continue
-    if slot==CS_SOURCE_APP or slot==CS_SOURCE_DATA or slot==7 or slot==12 or slot==13 or (slot==2 and decl[2]!=0):
+    if slot==CS_SOURCE_APP or slot==CS_SOURCE_DATA or slot==7 or slot==8 or slot==10 or slot==12 or slot==13 or (slot==2 and decl[2]!=0):
       var name=head+1
       if slot==2: name=decl[3]
       if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: name, c: 0): return 2

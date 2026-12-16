@@ -664,6 +664,15 @@ fn cs_probe_styles(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[
       result=cs_probe_literals(hash: result*%257+%103, attrs: reduced, sites: true, edit right:, payload:, spans:, items:, bytes:)
     let attrs=as_u32(payload[style.start+3])
     result=cs_probe_literals(hash: result, attrs:, sites: false, edit right:, payload:, spans:, items:, bytes:)
+  for d in 0..<2:
+    let field=8+2*d
+    let entries=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: field))
+    for j in spans[2*entries]..<spans[2*entries+1]:
+      let style=right.at(items[j])
+      let site=right.at(as_u32(payload[style.start+5]))
+      result=(result*%257+%field)*%257+%as_u32(payload[site.start])
+      result=cs_probe_word(hash: result, id: as_u32(payload[style.start]), spans:, bytes:)
+      result=cs_probe_literals(hash: result, attrs: as_u32(payload[style.start+3]), sites: true, edit right:, payload:, spans:, items:, bytes:)
   let profiles=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 14))
   for i in spans[2*profiles]..<spans[2*profiles+1]:
     let profile=right.at(items[i])
@@ -1614,3 +1623,9 @@ fn test_cs_bound_view_loop() -> bool:
 
 fn test_cs_read_app() -> bool:
   return cs_probe_view_fields(src: b"app Root uses [storage,http(\x22https://a.example/\x22),timers,routes,custom]\ncomponent Root:\n  view:\n    div\n", digest: 536314271)
+
+fn test_cs_read_decoration() -> bool:
+  return cs_probe_style_fields(src: b"decoration Fancy:\n  color=\x22lime\x22\n  width=2\n", digest: 4209416432)
+
+fn test_cs_read_atom() -> bool:
+  return cs_probe_style_fields(src: b"atom Tag link=\x22a\x22\n  :hover:\n    color=\x22red\x22\n    width=1\n  :checked:\n    width=2\n", digest: 2618742046)

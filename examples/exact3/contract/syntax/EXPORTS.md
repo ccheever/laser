@@ -389,6 +389,9 @@ adapter, fixture or host parsing callback enters the module.
   ordinary attributes. Field 4 holds the reduced-motion rows from
   when env.reducedMotion and supported media blocks. Read the
   normalized lease for inherited and folded attributes.
+  Fields 8 and 10 hold decorations and atoms as type 29 rows.
+  Atom states prefix the nested attribute name, retaining the
+  literal and its source coordinates. Both lists use declaration order.
   Field 14 stores ordered type 107 color profiles. Each row keeps
   the full dashed name, a list of descriptor attributes and a span.
   Field 15 is the optional type 108 theme. Its type 55 entries keep

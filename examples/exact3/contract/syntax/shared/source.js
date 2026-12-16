@@ -10,6 +10,20 @@ const sections = ['@header:\n      text "Title"', '@header', '@header:', '@heade
   '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
   ...sections,
+  'atom Tag\n  :hover:\n    /- color="green"\n    width=2\n',
+  'atom Tag\n  :hover:\n    /- color="green"\n',
+  ...['', ' color="red"', ' width=12 color="accent"', ' color=x', ' width=12px',
+    ' width=1 width=2', ' color: "red"', ' value', ':\n  color="lime"\n  width=2',
+    ':\n  width=2\n  width=3', '\n  width=2\n  /- width=3', ':\n  /- color="red"\n  width=2',
+    ':\n  width=3\ncomponent Root:\n  view:\n    div'].map(body=>'decoration Fancy'+body+'\n'),
+  ...['', ' prefix="@"', ' link="relative" role="tag"', ' link=x', ' prefix=1 prefix=2',
+    ' prefix="@"\n  color="red"', ' prefix="@"\n  /- color="red"\n  width=2',
+    ' prefix="@"\n  :hover\n    color="red"', ' link="a"\n  :hover:\n    color="red"\n    width=1\n  :checked:\n    width=2',
+    '\n  :hover:\n    /- color="green"\n    color="blue"', '\n  :hover:\n    color=x',
+    '\n  :hover:\n    width=1\n    width=2', '\n  :hover:\n    width=1\n  :hover:\n    color="red"',
+    '\n  :checked:', '\n  :unknown:\n    width=1', '\n  /- :hover:\n    color="green"\n  width=3',
+    '\n  :hover:\n    color="red"\n  color="blue"', '\n  width=1\n  width=2'].map(body=>'atom Tag'+body+'\n'),
+  'decoration A x=2\natom Tag prefix="@"\ndecoration B y=1\n', 'decoration 3\n', 'atom 2\n',
   ...['', ' uses []', ' uses [storage,http("https://a.example/"),timers,routes,custom]',
     ' uses [/- timers,storage,storage,/- http("a"),custom,]', ' uses [http("a"),http("b")]',
     ' uses [storage,/- routes]', ' uses [/- storage]', ' uses [custom,custom]'].map(

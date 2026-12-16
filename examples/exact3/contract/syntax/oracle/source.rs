@@ -743,6 +743,14 @@ fn main() {
                         }
                         literals(&mut add, &style.attrs, false);
                     }
+                    for (field, entries) in [(8, &f.decorations), (10, &f.atoms)] {
+                        for style in entries {
+                            add(field);
+                            add(style.span.line);
+                            word(&mut add, &style.name);
+                            literals(&mut add, &style.attrs, true);
+                        }
+                    }
                     for profile in &f.color_profiles {
                         add(107);
                         add(profile.span.line);

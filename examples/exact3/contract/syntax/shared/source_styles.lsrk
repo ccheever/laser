@@ -176,3 +176,70 @@ fn cs_source_style(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x
   let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: h[10])
   let start=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 29, tag: 0, n: 6, a: name, b: parent, c: params, d: attrs, e: motion, g: start)
+
+// An atom state uses the same prefix and duplicate rules as a view
+// state, with literal values and a quoted declaration as its owner.
+fn cs_source_atom_state(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8], owner: CsRange, base: u32) -> bool:
+  var f: FixedArray[u32,32]=fixed_new()
+  f[1]=p.pos
+  f[4]=CS_NONE
+  f[7]=1
+  while true:
+    let r=cs_source_state_step(edit p:, tokens:, text:, edit f: f.as_mut_slice(), part: false, owner:, head: CS_NONE, base:, count: x.top-base, start: x.tree.doc.bytes, rows:, cells:, ranges:, stack:, edit decl:, edit buf:, edit events:, edit msg:)
+    if r.status==0: return true
+    if r.status==CS_VIEW_LITERAL:
+      let label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(f[3]))
+      if label==CS_NONE: return false
+      let context=cs_tree_range(id: label, ranges:)
+      // State rows are appended by the child even when its parser
+      // side effects are rolled back by the block.
+      let logs=x.logs
+      var saved=p
+      if r.value==CS_P_DISCARD: saved=cs_p_discard_begin(edit p:)
+      if cs_source_style_row(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, owner: context, base:, r:, discard: false, n: f[3])==CS_NONE: return false
+      if r.value==CS_P_DISCARD:
+        let restored=cs_p_discard_end(edit p:, saved:)
+        x.logs=logs
+    else if r.status==107:
+      let attr=stack[base+r.value]
+      if not cs_source_state_rename(edit x:, rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, attr:, msg:, n: f[3]): return false
+    else:
+      let error=cs_source_state_error(edit x:, tokens:, rows:, cells:, stack:, base:, r:, f: f.as_slice(), edit msg:)
+      return false
+  return false
+
+fn cs_source_decoration(atom: bool, edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8]) -> u32:
+  let head=p.pos
+  let base=x.top
+  var f: FixedArray[u32,32]=fixed_new()
+  f[1]=head
+  var owner=CsRange(start: 0, end: 0)
+  while true:
+    let first=f[0]==0
+    var r=CsResult(status: 0, value: 0)
+    if atom:
+      r=cs_p_atom(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: decl, keys: stack.take(0), names: b"", context: buf.tail(owner.start).take(owner.end-owner.start), edit dst: msg, edit events:)
+    else:
+      r=cs_p_decoration(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: decl, keys: stack.take(0), names: b"", context: buf.tail(owner.start).take(owner.end-owner.start), edit dst: msg, edit events:)
+    if r.status==0: break
+    if first:
+      if r.status!=CS_VIEW_LITERAL and r.status!=106: return cs_source_view_error(edit x:, tokens:, r:, n: f[3])
+      let label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(f[3]))
+      if label==CS_NONE: return CS_NONE
+      owner=cs_tree_range(id: label, ranges:)
+      if r.status==106: continue
+    if r.status==CS_VIEW_NEST_STATE:
+      if not cs_source_atom_state(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, owner:, base:): return CS_NONE
+    else:
+      if cs_source_style_row(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, owner:, base:, r:, discard: false, n: f[3])==CS_NONE: return CS_NONE
+  let count=x.top-base
+  let start=x.tree.doc.bytes
+  let end=cs_source_state_keys(base:, count:, start:, rows:, cells:, ranges:, stack:, edit decl:, edit buf:)
+  if end==CS_NONE: return cs_ex_full(edit x:)
+  let done=cs_view_unique(keys: decl.take(count), names: buf.tail(start).take(end-start), context: buf.tail(owner.start).take(owner.end-owner.start), edit f: f.as_mut_slice(), edit dst: msg)
+  if done.status!=0: return cs_source_state_error(edit x:, tokens:, rows:, cells:, stack:, base:, r: done, f: f.as_slice(), edit msg:)
+  let attrs=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+  let empty=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(0))
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[10])
+  let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 29, tag: 0, n: 6, a: name, b: CS_NONE, c: empty, d: attrs, e: empty, g: at)

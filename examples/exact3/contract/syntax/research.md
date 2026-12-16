@@ -2879,3 +2879,11 @@ A disabled declaration ignores an earlier app for duplicate checking.
 The normalized comparison distinguishes missing root errors from
 parse errors. All 27 new fixtures agreed with Rust. The 50 tests
 passed on all three engines. All 2385 native responses matched Wasm.
+
+Atom states share the state key and prefix machinery with ordinary
+views. A disabled line inside a literal state rolls back the side
+maps but retains the value appended by the state child. A slashdash
+before a decoration row instead produces syntax-expected-attr. All
+36 new Rust checks passed after correcting this distinction. The
+52 tests passed on all three engines. All 2421 native responses
+matched Wasm.
