@@ -47,6 +47,10 @@ def examples():
     yield case(a,artifact(manifest_path="/second/Cargo.toml"),script(),
                extra={"build/x/output":"cargo:rerun-if-changed=moved"})
     yield case('{"reason":"noise","reason":"compiler-artifact","package_id":"x","manifest_path":"m","target":{"src_path":"src.rs"},"filenames":["build/deps/libx.a"]}',dep="x: src.rs")
+    yield case(artifact(package_id=""),script(package_id=""),extra={"build/x/output":""})
+    yield case(artifact(manifest_path=""))
+    yield case(artifact(target={"src_path":""}),dep="x: /w/pkg")
+    yield case(artifact(filenames=[""]))
     yield case(artifact(package_id='a"b',manifest_path='dir/文.toml',target={'src_path':'dir/猫.rs'}),
                script(package_id='a"b'),dep="x: 猫.rs",extra={"build/x/output":"cargo:rerun-if-changed=🙃"})
 
@@ -162,7 +166,7 @@ from "pull.lsrk" import base_pull
 from "json.lsrk" import base_json, base_unquote
 '''
     body=head+body+"\n"+Path("oracle/plan_expect.lsrk").read_text()
-    tests=list(cases())+private_cases()
+    tests=list(cases())+private_cases()+list(capacity_cases())
     (folder/"plan_test.lsrk").write_text(body+"\n"+"\n".join(tests))
     return len(tests)
 
@@ -220,3 +224,93 @@ def private_cases():
 	return audit_short(output:, data: b"", cuts: cuts.as_slice().take(1), slot: 99)==3
 """
     return [helper+"\n".join(code),protocol]
+
+
+def capacity_cases():
+    # Probe each independently resizable loan with prefix completions.
+    # Lengths are byte counts, including the empty-string cases.
+    def artifact(**extra):
+        return dict(dict(reason="compiler-artifact",package_id="x",manifest_path="/w/p/m",
+                    target={"src_path":"/w/p/src"},filenames=["deps/libx.a"]),**extra)
+    def script(**extra):
+        return dict(dict(reason="build-script-executed",package_id="x",out_dir="build/a/out"),**extra)
+    def output(*messages):
+        return b"\n".join(json.dumps(m,separators=(",",":")).encode() for m in messages)
+    normal=output(artifact())
+    both=output(artifact(),script())
+    data=b"x: p/src"
+    cols=["tape","canonical","file","package","source","decoded","record","path","scratch","reply","dst"]
+    fixtures=[
+        (b"",[],[("reply",2,4),("reply",3,3),("dst",0,4),("dst",len(b"Cargo reported no compiler dependency records"),3)]),
+        (normal,[],[("file",1,4),("file",6,4),("file",8,4),("file",11,1),
+                      ("package",4,1),("record",8,1),("scratch",7,4),("dst",7,4),("dst",8,1)]),
+        (normal,[data],[("path",8,0),("scratch",8,0),("reply",4,0),("dst",8,0),("dst",7,4)]),
+        (output(artifact(),script(out_dir="")),[data],[("file",96,2)]),
+        (normal,[data,b""],[("reply",32,5)]),
+        (normal,[b"bad"],[("dst",1,4)]),
+        (normal,[b"x: /longer/name"],[("path",3,4),("path",12,0)]),
+        (normal,[b"x: src"],[("path",6,4)]),
+        (normal,[b"x: src much-longer"],[("path",8,4)]),
+        (normal,[b"x: p/src much-longer"],[("path",8,4)]),
+        (normal,[b"x: p/srczzzz"],[("path",96,3)]),
+        (output(artifact(filenames=["/"])),[],[("dst",1,4),("dst",len(b"Cargo artifact lacks its directory"),3)]),
+        (both,[data],[("record",9,4),("record",len(b"build/a/run/stdout"),2)]),
+        (both,[data,b"",b"cargo:rerun-if-env-changed=z"],[("dst",2,4)]),
+        (both,[data,b"",b"cargo:rerun-if-changed=longer"],[("path",8,4)]),
+        (output(artifact(),script(out_dir="a/very/long/subdirectory")),[data],[("file",11,4)]),
+    ]
+    import re
+    helper=Path("oracle/plan_expect.lsrk").read_text().split("\tif got!=")[0]
+    helper=helper.replace("audit_expect(","audit_limited(").replace("code: u32, want: Slice[u8], reads: u32, ends: Slice[u8]","slot, cap: u32").replace(" -> bool:"," -> u32:")
+    limits=[]
+    for j,var in enumerate(cols):
+        n=re.search(r"var "+var+r": FixedArray\[u(?:8|32),(\d+)\]",helper)[1]
+        limits.extend([f"\tvar size_{var}: u32={n}",f"\tif slot=={j}: size_{var}=cap"])
+        helper=helper.replace(f"edit {var}: {var}.as_mut_slice()",f"edit {var}: {var}.as_mut_slice().take_mut(size_{var})")
+    helper=helper.replace("\tlet got=", "\n".join(limits)+"\n\tlet got=")+"\treturn got\n"
+    for i,(stream,parts,checks) in enumerate(fixtures):
+        code=[f"pub fn test_at_plan_capacity_{i}() -> bool:","\tfacets fuel",f"\tvar cuts: FixedArray[u32,{len(parts)+1}]=fixed_new()",
+              "\tlet output="+literal(stream),"\tlet data="+literal(b"".join(parts))]
+        for j in range(len(parts)):code.append(f"\tcuts[{j+1}]={len(b''.join(parts[:j+1]))}")
+        for column,limit,want in checks:
+            code.append(f"\tif audit_limited(output:, data:, cuts: cuts.as_slice(), slot: {cols.index(column)}, cap: {limit})!={want}: return false")
+        code.append("\treturn true\n")
+        yield (helper if not i else "")+"\n".join(code)
+    yield r'''pub fn test_at_plan_order_encoding() -> bool:
+	facets fuel
+	var rows: Arena[AtInputName]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var buf: FixedArray[u8,5]=fixed_new()
+	for i in 0..<5:
+		if at_audit_key(edit rows:, edit keys:, path: b"\x00\x01\x02", edit buf: buf.as_mut_slice().take_mut(i))!=2: return false
+	if at_audit_key(edit rows:, edit keys:, path: b"\x00\x01\x02", edit buf: buf.as_mut_slice())!=1: return false
+	return buf.as_slice().eq_at(0,b"\x01\x01\x01\x02\x02")
+'''
+    yield r'''pub fn test_at_plan_resolve_limits() -> bool:
+	facets fuel
+	var path: FixedArray[u8,3]=fixed_new()
+	var normalized: FixedArray[u8,3]=fixed_new()
+	if at_audit_resolves(base: b"a", first: b"b", source: b"a/b", edit path: path.as_mut_slice().take_mut(2), edit normalized: normalized.as_mut_slice())!=2: return false
+	if at_audit_resolves(base: b"a", first: b"b", source: b"a/b", edit path: path.as_mut_slice(), edit normalized: normalized.as_mut_slice().take_mut(1))!=2: return false
+	if at_audit_resolves(base: b"a", first: b"b", source: b"a/b", edit path: path.as_mut_slice(), edit normalized: normalized.as_mut_slice())!=1: return false
+	if at_audit_resolves(base: b"a", first: b"b", source: b"a", edit path: path.as_mut_slice(), edit normalized: normalized.as_mut_slice())!=0: return false
+	return at_audit_resolves(base: b"", first: b".", source: b"", edit path: path.as_mut_slice(), edit normalized: normalized.as_mut_slice())==1
+'''
+    yield r'''pub fn test_at_plan_private_loans() -> bool:
+	facets fuel
+	var paths: Arena[AtInputName]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var spans: Arena[AtSpan]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var records: Arena[AtInputName]=arena_new(0)
+	var path: FixedArray[u8,4]=fixed_new()
+	var scratch: FixedArray[u8,4]=fixed_new()
+	var tape: FixedArray[u32,1]=fixed_new()
+	var reply: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	if at_audit_publish(paths:, spans:, bytes:, records:, edit reply: reply.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=4: return false
+	if at_audit_publish(paths:, spans:, bytes:, records:, edit reply: reply.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_audit_script_paths(value: b"cargo:rerun-if-changed=x", dir: b"", edit paths:, edit path_keys: keys, edit spans:, edit bytes:, edit path: path.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit tape: tape.as_mut_slice(), edit reply: reply.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if at_audit_add_path(edit rows: paths, edit keys:, edit spans:, edit bytes:, base: b"", name: b"abcde", edit path: path.as_mut_slice(), edit key: scratch.as_mut_slice()): return false
+	return at_audit_add_path(edit rows: paths, edit keys:, edit spans:, edit bytes:, base: b"", name: b"abcd", edit path: path.as_mut_slice(), edit key: scratch.as_mut_slice())
+'''

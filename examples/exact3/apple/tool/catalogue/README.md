@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 806 Rust reference and probe lines, 897 Rust adapter lines and 2,960 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 806 Rust reference and probe lines, 897 Rust adapter lines and 3,054 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -203,7 +203,7 @@ The generated driver now also checks hourly declarations, Cargo argument spans, 
 
 ## Compiler input planner
 
-Run ./check.sh targets and ./check.sh audit from the crate directory with one dedicated AT_WORK. The second command compares the current graph with the built source before using the archive. It first probes individual providers, then replaces check_compiler_inputs itself. Each invocation uses a fresh disposable Rust tree. The standalone catalogue build replays 53 traces from the pinned compiler audit and two private capacity and framing checks.
+Run ./check.sh targets and ./check.sh audit from the crate directory with one dedicated AT_WORK. The second command compares the current graph with the built source before using the archive. It first probes individual providers, then replaces check_compiler_inputs itself. Each invocation uses a fresh disposable Rust tree. The standalone catalogue build replays 57 traces from the pinned compiler audit and 21 private capacity and framing checks.
 
 at_audit_plan accepts the original stream, workspace and an append-only list of successful observations. A read request receives record bytes. A file probe receives one byte for true or no bytes for false. The K job rebuilds its private maps on each resume and requests only the first missing observation. The host must preserve prior completions, grow private loans on status 4 and discard them on failure. No completed operation repeats. Status 0 publishes the path bytes, record count and ordered path ends. A malformed filename is inspected only after any earlier record has been processed.
 

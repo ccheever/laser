@@ -1523,3 +1523,7 @@ Three original tier cases exercised six adapters. The compiler input test exerci
 The original device_inputs_tests.rs log test passed with the K reader and failed after either skipping or replacing it. Both controls passed when substituting the Rust result. All 100 seeded faults were refused. The 72 new cases include both pinned log formats, missing CLI records and Unicode whitespace.
 
 The catalogue passed 924 cases plus 55 planner cases on O3, ASan/UBSan, Pilot and Wasm. One million generated comparisons per reader passed, now including configuration logs and hourly products paths. The 485-source graph built natively and on Wasm with 15,784 approvals and 8,952 residual sites per target. All five Wasm calls passed. See joined-cargo-configuration.json and catalogue/oracle/configuration-check.json. No rung change.
+
+## Planner boundaries
+
+The initial 505-fault sweep rejected 387 changes and left 118 for review. The expanded planner suite passes 57 original-function traces and 21 private tests on O3, ASan/UBSan, Pilot and Wasm. The Wasm replay had 1,118 approvals and 583 residual sites. A fixture with an empty out_dir correctly refused to read a record outside the build tree. Its path request is now tested without servicing that read. The full fault sweep is running again. Earlier replay counts and the planner's partial status stand.
