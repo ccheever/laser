@@ -1202,3 +1202,78 @@ border.lsrk	35	1	and	or	refused	else if s.ink.fixed!=3 and (not text or s.ink.cu
 border.lsrk	35	1	or	and	refused	else if s.ink.fixed!=3 and (not text or s.ink.current==0):
 border.lsrk	36	1	true	false	refused	return true
 border.lsrk	37	1	false	true	refused	return false
+dimension_store.lsrk	9	1	or	and	refused	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+dimension_store.lsrk	9	1	<	<=	refused	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+dimension_store.lsrk	9	1	<	<=	refused	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+dimension_store.lsrk	9	1	state.len<3 or result.len<5 or key.len<5	true	refused	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+dimension_store.lsrk	9	1	or	and	refused	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+dimension_store.lsrk	11	1	state[0]==0 or state[0]==5	false	refused	if state[0]==0 or state[0]==5:
+dimension_store.lsrk	13	1	<	<=	refused	if store.len<2: return CE_BAD
+dimension_store.lsrk	13	1	store.len<2	true	refused	if store.len<2: return CE_BAD
+dimension_store.lsrk	16	1	count>room or store[1]>count	true	refused	if count>room or store[1]>count: return CE_BAD
+dimension_store.lsrk	16	1	count>room or store[1]>count	false	refused	if count>room or store[1]>count: return CE_BAD
+dimension_store.lsrk	16	1	>	>=	refused	if count>room or store[1]>count: return CE_BAD
+dimension_store.lsrk	16	1	>	>=	refused	if count>room or store[1]>count: return CE_BAD
+dimension_store.lsrk	18	1	==	!=	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	18	1	==	!=	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	18	1	or	and	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	18	1	==	!=	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	18	1	action==1 or action==3 or action==4	false	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	18	1	or	and	refused	if action==1 or action==3 or action==4:
+dimension_store.lsrk	20	1	==	!=	refused	else if action==2:
+dimension_store.lsrk	20	1	action==2	false	refused	else if action==2:
+dimension_store.lsrk	21	1	>=	>	refused	if state[1]>=count: return CE_BAD
+dimension_store.lsrk	24	1	action==6	false	refused	else if action==6: action=3
+dimension_store.lsrk	26	1	==	!=	refused	while action==2:
+dimension_store.lsrk	26	1	action==2	false	refused	while action==2:
+dimension_store.lsrk	28	1	<	<=	refused	for j in 0..<5: row[j]=store[at+j]
+dimension_store.lsrk	29	1	==	!=	refused	if key[0]==9 and row[0]==9:
+dimension_store.lsrk	29	1	key[0]==9 and row[0]==9	false	refused	if key[0]==9 and row[0]==9:
+dimension_store.lsrk	32	1	false	true	SURVIVED	action=cl_table(put:,id:,count:,key:,item: row.as_slice(),same: false,edit state:)
+dimension_store.lsrk	33	1	==	!=	refused	if action==3:
+dimension_store.lsrk	33	1	action==3	false	refused	if action==3:
+dimension_store.lsrk	33	1	action==3	true	refused	if action==3:
+dimension_store.lsrk	34	1	==	!=	refused	if count==room:
+dimension_store.lsrk	36	1	==	!=	refused	if room==858993458: return CE_BAD
+dimension_store.lsrk	36	1	room==858993458	true	refused	if room==858993458: return CE_BAD
+dimension_store.lsrk	37	1	room==0	true	refused	if room==0: result[0]=7
+dimension_store.lsrk	37	1	room==0	false	refused	if room==0: result[0]=7
+dimension_store.lsrk	44	1	<	<=	refused	for j in 0..<5: store[at+j]=key[j]
+dimension_store.lsrk	52	1	action==4	false	refused	if action==4:
+dimension_store.lsrk	52	1	action==4	true	refused	if action==4:
+dimension_store.lsrk	53	1	state[1]>=count	true	refused	if state[1]>=count: return CE_BAD
+grid_step.lsrk	7	1	state.len<4 or order.len<ids.len or ends.len<=ids.len	false	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	<	<=	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	or	and	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	<	<=	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	state.len<4 or order.len<ids.len or ends.len<=ids.len	true	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	<=	<	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	1	or	and	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	3	4	5	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	7	3	4	3	refused	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+grid_step.lsrk	8	1	==	!=	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	1	state[2]==1 and parsed	false	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	1	state[2]==1 and parsed	true	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	1	and	or	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	3	2	3	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	3	1	0	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	3	2	1	refused	if state[2]==1 and parsed:
+grid_step.lsrk	8	3	1	2	refused	if state[2]==1 and parsed:
+grid_step.lsrk	9	1	state[0]>=ids.len	false	refused	if state[0]>=ids.len: return CE_BAD
+grid_step.lsrk	9	1	state[0]>=ids.len	true	refused	if state[0]>=ids.len: return CE_BAD
+grid_step.lsrk	9	1	>=	>	refused	if state[0]>=ids.len: return CE_BAD
+grid_step.lsrk	9	3	0	1	refused	if state[0]>=ids.len: return CE_BAD
+grid_step.lsrk	10	3	0	1	refused	let need=cl_template_append(css:,index: state[0],edit ends:,edit words:)
+grid_step.lsrk	11	1	need==CE_BAD	false	refused	if need==CE_BAD: return 4
+grid_step.lsrk	11	1	need==CE_BAD	true	refused	if need==CE_BAD: return 4
+grid_step.lsrk	11	1	==	!=	refused	if need==CE_BAD: return 4
+grid_step.lsrk	11	3	4	5	refused	if need==CE_BAD: return 4
+grid_step.lsrk	11	3	4	3	refused	if need==CE_BAD: return 4
+grid_step.lsrk	12	1	need!=0	false	refused	if need!=0:
+grid_step.lsrk	12	1	!=	==	refused	if need!=0:
+grid_step.lsrk	12	1	need!=0	true	refused	if need!=0:
+grid_step.lsrk	12	3	0	1	refused	if need!=0:
+grid_step.lsrk	13	3	3	2	refused	state[3]=need
+grid_step.lsrk	13	3	3	4	refused	state[3]=need
+grid_step.lsrk	14	3	6	7	refused	return 6
+grid_step.lsrk	14	3	6	5	refused	return 6

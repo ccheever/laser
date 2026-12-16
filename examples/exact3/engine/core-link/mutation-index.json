@@ -357,5 +357,27 @@
       "requires side<sides.len",
       "return true"
     ]
+  },
+  "dimension_store.lsrk": {
+    "command": "kmutate dimension_store.lsrk --root . --jobs 1 --seed 1 --out $WORK/dimension_store.lsrk.tsv --run './check.sh fault dimension_store.lsrk'",
+    "exit": 1,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "352093eaa47573f96321b1dcb8d54916bf58d0fdf23c8f39981f6cd9b0555d6e",
+    "results_sha256": "bcf022d5f91f3300b13441bdb3a09247cc86fa3dfba8337a5c6d5ff93bcb2992",
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "action=cl_table(put:,id:,count:,key:,item: row.as_slice(),same: false,edit state:)"
+    ]
+  },
+  "grid_step.lsrk": {
+    "command": "kmutate grid_step.lsrk --root . --jobs 1 --seed 1 --out $WORK/grid_step.lsrk.tsv --run './check.sh fault grid_step.lsrk'",
+    "exit": 0,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "5042e311017c599f2ad25e15cb61d06a4c78862f1c7fd1721f896bb3ac41af61",
+    "results_sha256": "2ddc2c79b6470ce59e16bcc49c6625d48670083d8a1ce901f5a551b8a1a7247a",
+    "seeded": 35,
+    "refused": 35,
+    "survivors": []
   }
 }
