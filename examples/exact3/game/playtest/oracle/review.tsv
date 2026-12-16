@@ -39,6 +39,46 @@ actionability.lsrk	144	1	duplicate	false	refused	if duplicate: continue
 actionability.lsrk	144	1	duplicate	true	refused	if duplicate: continue
 actionability.lsrk	145	1	>=	>	refused	if groups>=cap:
 actionability.lsrk	151	1	target!=0	true	refused	if target!=0: break
+contacts.lsrk	14	1	>	>=	refused	if phase>3: return -2
+contacts.lsrk	14	1	phase>3	true	refused	if phase>3: return -2
+contacts.lsrk	14	1	phase>3	false	refused	if phase>3: return -2
+contacts.lsrk	15	1	row.player>255	false	refused	if row.player>255: return -2
+contacts.lsrk	15	1	row.player>255	true	refused	if row.player>255: return -2
+contacts.lsrk	15	1	>	>=	refused	if row.player>255: return -2
+contacts.lsrk	29	1	<=	<	refused	requires order.len<=dst.len
+contacts.lsrk	31	1	n>order.len	true	refused	if n>order.len: return n
+contacts.lsrk	31	1	n>order.len	false	refused	if n>order.len: return n
+contacts.lsrk	31	1	>	>=	refused	if n>order.len: return n
+contacts.lsrk	32	1	<	<=	refused	for i in 0..<n:
+contacts.lsrk	35	1	tag==3	false	refused	if tag==3:
+contacts.lsrk	35	1	==	!=	refused	if tag==3:
+contacts.lsrk	35	1	tag==3	true	refused	if tag==3:
+contacts.lsrk	36	2	+	-	refused	dst[i]=PtContact(player: who,view: s.read_u32_le(p+6),x: s.read_u32_le(p+10),y: s.read_u32_le(p+14),width: s.read_u32_le(p+18),height: s.read_u32_le(p+22),scale: s.read_u32_le(p+26))
+contacts.lsrk	46	1	==	!=	refused	if op==8 or op==9: return -3
+contacts.lsrk	46	1	==	!=	refused	if op==8 or op==9: return -3
+contacts.lsrk	46	1	op==8 or op==9	true	refused	if op==8 or op==9: return -3
+contacts.lsrk	46	1	or	and	refused	if op==8 or op==9: return -3
+contacts.lsrk	46	1	op==8 or op==9	false	refused	if op==8 or op==9: return -3
+contacts.lsrk	47	1	(op&16)!=0	true	refused	if (op&16)!=0: return pt_input(s:,op: op&15,player:,id:,data: name,edit dst:)
+contacts.lsrk	47	1	(op&16)!=0	false	refused	if (op&16)!=0: return pt_input(s:,op: op&15,player:,id:,data: name,edit dst:)
+contacts.lsrk	47	1	!=	==	refused	if (op&16)!=0: return pt_input(s:,op: op&15,player:,id:,data: name,edit dst:)
+contacts.lsrk	52	1	size==0	false	refused	"if size==0: return pt_template(pattern: b""must be non-empty"",msg: b"""",a: 0,b: 0,edit dst:)"
+contacts.lsrk	52	1	==	!=	refused	"if size==0: return pt_template(pattern: b""must be non-empty"",msg: b"""",a: 0,b: 0,edit dst:)"
+contacts.lsrk	52	1	size==0	true	refused	"if size==0: return pt_template(pattern: b""must be non-empty"",msg: b"""",a: 0,b: 0,edit dst:)"
+contacts.lsrk	59	1	>=	>	refused	requires dst.len>=192
+contacts.lsrk	60	1	code==5	true	refused	"if code==5: return as_u32(pt_template(pattern: b""view_size [$, %] exceeds u32 1/64-pt range"",msg: b"""",a: as_u64(x),b: as_u64(y),edit dst:))"
+contacts.lsrk	60	1	code==5	false	refused	"if code==5: return as_u32(pt_template(pattern: b""view_size [$, %] exceeds u32 1/64-pt range"",msg: b"""",a: as_u64(x),b: as_u64(y),edit dst:))"
+contacts.lsrk	60	1	==	!=	refused	"if code==5: return as_u32(pt_template(pattern: b""view_size [$, %] exceeds u32 1/64-pt range"",msg: b"""",a: as_u64(x),b: as_u64(y),edit dst:))"
+contacts.lsrk	62	1	==	!=	refused	"if code==3: n=pt_append(edit dst:,at: n,data: b""scale "")"
+contacts.lsrk	62	1	code==3	true	refused	"if code==3: n=pt_append(edit dst:,at: n,data: b""scale "")"
+contacts.lsrk	62	1	code==3	false	refused	"if code==3: n=pt_append(edit dst:,at: n,data: b""scale "")"
+contacts.lsrk	64	1	false	true	refused	n+=as_u32(base_display(bits: as_u64(x),single: true,json: false,edit dst: dst.tail_mut(n)))
+contacts.lsrk	64	1	true	false	refused	n+=as_u32(base_display(bits: as_u64(x),single: true,json: false,edit dst: dst.tail_mut(n)))
+contacts.lsrk	65	1	code==3	true	refused	"if code==3: return pt_append(edit dst:,at: n,data: b"" must be finite and > 0"")"
+contacts.lsrk	65	1	code==3	false	refused	"if code==3: return pt_append(edit dst:,at: n,data: b"" must be finite and > 0"")"
+contacts.lsrk	65	1	==	!=	refused	"if code==3: return pt_append(edit dst:,at: n,data: b"" must be finite and > 0"")"
+contacts.lsrk	67	1	false	true	refused	n+=as_u32(base_display(bits: as_u64(y),single: true,json: false,edit dst: dst.tail_mut(n)))
+contacts.lsrk	67	1	true	false	refused	n+=as_u32(base_display(bits: as_u64(y),single: true,json: false,edit dst: dst.tail_mut(n)))
 diagnostic.lsrk	5	1	code==1	true	refused	"if code==1: return pt_template(pattern: b""trailing characters after JSON"",msg:,a: pos,b: 0,edit dst:)"
 diagnostic.lsrk	6	1	code==2	false	refused	"if code==2: return pt_template(pattern: b""JSON nesting exceeds MAX_JSON_DEPTH (32)"",msg:,a: pos,b: 0,edit dst:)"
 diagnostic.lsrk	6	1	code==2	true	refused	"if code==2: return pt_template(pattern: b""JSON nesting exceeds MAX_JSON_DEPTH (32)"",msg:,a: pos,b: 0,edit dst:)"

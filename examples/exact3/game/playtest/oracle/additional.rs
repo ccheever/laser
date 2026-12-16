@@ -1,6 +1,8 @@
 #[test]
 fn supplemental_wire_cases() {
     let mut s = new_session();
+    let invalid = s.pointer(Player(0), ViewId(0), PointerPhase::Down, 1., 1., [2, 2], -0.);
+    assert!(matches!(invalid, Err(PlaytestError::InvalidScale(msg)) if msg == "scale -0 must be finite and > 0"));
     for line in [
         r#"{"op":"checkpoint","name":"\uDBFF\uDFFF"}"#,
         r#"{"op":"checkpoint","name":"\uDBFF\uE000"}"#,

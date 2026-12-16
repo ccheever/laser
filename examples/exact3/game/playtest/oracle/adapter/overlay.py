@@ -34,7 +34,7 @@ def overlay(src):
         i=code.index(begin)
         j=code.index(end,i+len(begin))
         return code[:i]+body+'\n'+code[j:]
-    code=splice(code,'#[derive(Clone, Debug, PartialEq, Eq)]\nstruct GestureLease','/// A checkpoint','')
+    code=splice(code,'#[derive(Clone, Copy, Debug, PartialEq)]\npub(crate) struct ActivePointer','/// A checkpoint','')
     code=splice(code,'    pub fn active_gesture(','    pub fn sim(','')
     code=splice(code,'    pub(crate) active_pointers:', '    look_provider:', '    leases: Vec<u8>,')
     code=splice(code,'            active_pointers: BTreeMap::new()', '            look_provider:', '            leases: Vec::new(),')
@@ -42,19 +42,17 @@ def overlay(src):
     session.write_text(code.replace('use std::collections::{BTreeMap, BTreeSet};',''))
     f=src/'session/input.rs'
     code=splice(f.read_text(),'    fn validate_gesture_id','    pub fn press(',(here/'input.rs').read_text())
-    code=code.replace('ActivePointer, GestureLease,','ActivePointer,').replace(', MAX_RETIRED_GESTURES','').replace('use std::collections::BTreeSet;','')
-    code=splice(code,'        let pointers: Vec<','        let actions =','''        let pointers:Vec<_>=self.active_rows(3,player.0 as u32).into_iter().map(|i|{
-        let (_,v,ap)=self.pointer_row(i); (v,ap)
-        }).collect();''')
-    code=splice(code,'        match phase {','        Ok(())','''        self.pointer_state(player,gid.as_deref(),view,ActivePointer{pos_px:[x_px,y_px],view_size_px,scale},phase);''')
+    code=code.replace('ActivePointer, GestureLease,','').replace(', MAX_GESTURE_ID_BYTES, MAX_RETIRED_GESTURES','').replace('use std::collections::BTreeSet;','')
+    code=splice(code,'        let pointers: Vec<','        let actions =','''        let pointers=self.active_rows(3,player.0 as u32);''')
+    code=splice(code,'        match phase {','        Ok(())','''        self.pointer_state(player,gid.as_deref(),view,[x_px,y_px],view_size_px,scale,phase);''')
     f.write_text(code)
     f=src/'session/observe.rs'
     f.write_text(splice(f.read_text(),'        let active_gestures:', '        Observation {','''        let active_gestures=self.active_rows(1,256).into_iter().map(|i|{
-            let p=self.leases[i as usize+1];
+            let p=i.player as u8;
             (p,self.active_gesture(exact_game_core::Player(p)).unwrap().to_owned())
         }).collect();
         let active_pointers=self.active_rows(3,256).into_iter().map(|i|{
-            let (p,v,_)=self.pointer_row(i); (p,v.0)
+            (i.player as u8,i.view)
         }).collect();'''))
     (src/'lib.rs').write_text((src/'lib.rs').read_text()+'\nmod clock;\n')
     shutil.copy(here/'clock.rs',src/'clock.rs')

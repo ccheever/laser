@@ -3,6 +3,7 @@ clock.rs	pt_validate
 gestures.rs	pt_budget
 gestures.rs	pt_flick_detail
 gestures.rs	pt_gesture
+gestures.rs	pt_point_detail
 gestures.rs	pt_target
 gestures.rs	pt_timed
 json.rs	pt_accept_line
@@ -51,13 +52,13 @@ session.rs	pt_sync
 session.rs	pt_sync
 session.rs	pt_sync
 session/input.rs	pt_actions
-session/input.rs	pt_active
-session/input.rs	pt_commit
-session/input.rs	pt_input
+session/input.rs	pt_contacts
+session/input.rs	pt_id_detail
 session/input.rs	pt_lease
 session/input.rs	pt_lease
-session/input.rs	pt_pointer_operation
+session/input.rs	pt_pointer_commit
 session/input.rs	pt_schedule
+session/input.rs	pt_submit
 session/observe.rs	pt_contains
 session/observe.rs	pt_contains
 session/observe.rs	pt_contains

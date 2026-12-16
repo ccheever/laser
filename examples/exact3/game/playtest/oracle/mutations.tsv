@@ -194,3 +194,5 @@ owners	fn pt_same(src: Slice[u8], a,b,n: u32) -> bool:\n\tfor i in 0..<n:	fn pt_
 wire	if tag==5: p=gd_len(edit dst:,at: p,size: second)	if tag==5: p=gd_len(edit dst:,at: p,size: first)
 wire	if v[9]==1:	if v[9]==0:
 wire	p=gd_put(edit dst:,at: p,kind: 9,bits: v[4])	p=gd_put(edit dst:,at: p,kind: 3,bits: v[4])
+contacts	p: 16,x: row.height	p: 16,x: row.width
+contacts	op==8 or op==9	op==8 and op==9

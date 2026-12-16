@@ -1267,3 +1267,39 @@ pub fn test_pt_wire_bounds() -> bool:
 	if pt_wire(tag: 7,recorded: false,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice())!=1056: return false
 	v[9]=2
 	return pt_wire(tag: 3,recorded: true,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_pt_contacts_0() -> bool:
+	var a: FixedArray[u8,96]=fixed_new()
+	var b: FixedArray[u8,96]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[PtContact,1]=fixed_new()
+	let first=PtContact(player: 255,view: 99,x: 0x80000000,y: 1,width: 412,height: 93,scale: 0x40000000)
+	let invalid=PtContact(player: 256,view: 0,x: 0,y: 0,width: 0,height: 0,scale: 0)
+	if pt_pointer_commit(s: b"",id: b"",phase: 0,row: invalid,edit dst: a.as_mut_slice())!=-2: return false
+	if pt_pointer_commit(s: b"",id: b"",phase: 4,row: first,edit dst: a.as_mut_slice())!=-2: return false
+	if pt_pointer_commit(s: b"",id: b"",phase: 3,row: first,edit dst: a.as_mut_slice())!=0: return false
+	if pt_pointer_commit(s: b"",id: b"g",phase: 0,row: first,edit dst: a.as_mut_slice())!=38: return false
+	if pt_contacts(s: a.as_slice().take(38),tag: 3,player: 255,edit order: order.as_mut_slice(),edit dst: rows.as_mut_slice())!=1: return false
+	let r=rows[0]
+	if r.player!=255 or r.view!=99 or r.x!=0x80000000 or r.y!=1 or r.width!=412 or r.height!=93 or r.scale!=0x40000000: return false
+	if pt_contacts(s: a.as_slice().take(38),tag: 1,player: 256,edit order: order.as_mut_slice(),edit dst: rows.as_mut_slice())!=1: return false
+	if rows[0].player!=255 or rows[0].view!=0 or rows[0].x!=0 or rows[0].y!=0 or rows[0].width!=0 or rows[0].height!=0 or rows[0].scale!=0: return false
+	if pt_pointer_commit(s: a.as_slice().take(38),id: b"g",phase: 1,row: first,edit dst: b.as_mut_slice())!=38: return false
+	if pt_pointer_commit(s: b.as_slice().take(38),id: b"g",phase: 2,row: first,edit dst: a.as_mut_slice())!=7 or a[0]!=4: return false
+	if pt_contacts(s: b"\x01\x02\x00\x00\x00\x00\x01\x03\x00\x00\x00\x00",tag: 1,player: 256,edit order: order.as_mut_slice(),edit dst: rows.as_mut_slice())!=0xffffffff: return false
+	if pt_submit(s: b"",operation: 1,admitted: false,player: 4,id: b"a",name: b"run",edit dst: a.as_mut_slice())!=-3: return false
+	if pt_submit(s: b"",operation: 8,admitted: true,player: 4,id: b"",name: b"",edit dst: a.as_mut_slice())!=-3: return false
+	if pt_submit(s: b"",operation: 1,admitted: true,player: 4,id: b"a",name: b"run",edit dst: a.as_mut_slice())!=16: return false
+	if pt_submit(s: a.as_slice().take(16),operation: 2,admitted: true,player: 4,id: b"a",name: b"run",edit dst: b.as_mut_slice())!=7 or b[0]!=4: return false
+	if pt_submit(s: b"",operation: 0,admitted: true,player: 4,id: b"a",name: b"run",edit dst: a.as_mut_slice().tail_mut(83))!=7 or a[83]!=4: return false
+	if pt_id_detail(size: 0,edit dst: a.as_mut_slice())!=17 or not a.as_slice().eq_at(0,b"must be non-empty"): return false
+	return pt_id_detail(size: 129,edit dst: a.as_mut_slice())==28 and a.as_slice().eq_at(0,b"length 129 exceeds 128 bytes")
+
+@export_abi
+pub fn test_pt_contacts_detail() -> bool:
+	var d: FixedArray[u8,192]=fixed_new()
+	if pt_point_detail(code: 3,x: 0x80000000,y: 0,edit dst: d.as_mut_slice())!=31 or not d.as_slice().eq_at(0,b"scale -0 must be finite and > 0"): return false
+	if pt_point_detail(code: 4,x: 0x3f800000,y: 0x40000000,edit dst: d.as_mut_slice())!=40 or not d.as_slice().eq_at(0,b"pointer (1, 2) exceeds i32 1/64-pt range"): return false
+	if pt_point_detail(code: 5,x: 7,y: 9,edit dst: d.as_mut_slice())!=42 or not d.as_slice().eq_at(0,b"view_size [7, 9] exceeds u32 1/64-pt range"): return false
+	return true

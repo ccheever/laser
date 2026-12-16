@@ -6,7 +6,7 @@ game/playtest/src/json/encode.rs,295,src,complete,3,encode.lsrk render.lsrk vend
 game/playtest/src/json/parse.rs,512,src,complete,3,parse.lsrk fields.lsrk diagnostic.lsrk request.lsrk,Grammar tape typed readers defaults and diagnostics. Host lends storage and binds Rust StopOn. Only the line driver limits bytes
 game/playtest/src/lib.rs,32,src,untouched,0,,Interface only
 game/playtest/src/session.rs,468,src,partial,3,session.lsrk observe.lsrk directory.lsrk drive.lsrk,Clock admission provider state checkpoint directory and drive encoding. Rust retains generic Sim Rc log objects and G::Args encoding
-game/playtest/src/session/input.rs,675,src,partial,3,gestures.lsrk input.lsrk,K validates lease bytes and owns lease and pointer rows plus drag and admission. Rust supplies Sim and G::Args Data encoding
+game/playtest/src/session/input.rs,675,src,partial,3,gestures.lsrk input.lsrk contacts.lsrk,K owns lease validation and diagnostics plus contact rows and post-admission commits. Rust binds Sim and encodes arbitrary G::Args with Data
 game/playtest/src/session/observe.rs,233,src,complete,3,observe.lsrk session.lsrk,Channel selection and draining plus baseline changes and ordered projections. Host binds provider callbacks and typed values
 game/playtest/src/session_tests.rs,554,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls
 game/playtest/src/stdio.rs,534,src,partial,3,stdio.lsrk interop.lsrk drive.lsrk vendor/base/codec.lsrk vendor/id-pass vendor/replay/search.lsrk vendor/core/saves/head.lsrk,K frames IO and handles base64 save identity search event encoding detail selection indexed ID raster and replay decisions. Rust performs reads writes Sim Recorder and Capsule effects plus metadata lookup and Debug

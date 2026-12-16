@@ -24,7 +24,7 @@ def instrument(code):
     }
     # Select a populated result, e.g. the fill call after the array sizing
     # query or the actual provider request after its state initialization.
-    when={"pt_children":"!dst.is_empty()", "pt_sync":"op == 2 && out_ret != 0",
+    when={"pt_contacts":"out_ret > 0", "pt_children":"!dst.is_empty()", "pt_sync":"op == 2 && out_ret != 0",
           "pt_identity_changed":"out_ret", "pt_unhex":"out_ret >= 0"}
     for name in sorted(required()):
         pos=code.index(f'pub fn {name}(')
