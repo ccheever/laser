@@ -1,0 +1,118 @@
+// The provider lends validated DeliveryBootstrap fields in type order.
+// Text cuts end domain, channel, origin, root_text, target, optional id
+// (empty if absent), then sorted grants and linked capabilities.
+fn at_distribution_string(edit w: AtDistributionWriter, edit dst: Slice[u8], data: Slice[u8], cuts: Slice[u32], index: u32) -> bool:
+	var start: u32=0
+	if index!=0: start=cuts[index-1]
+	return at_distribution_quote(edit w:, edit dst:, s: data.tail(start).take(cuts[index]-start))
+
+fn at_distribution_set(edit w: AtDistributionWriter, edit dst: Slice[u8], data: Slice[u8], cuts: Slice[u32], start, end: u32) -> bool:
+	let open=at_distribution_put(edit w:, edit dst:, b: 91)
+	for i in start..<end:
+		if i!=start:
+			let sep=at_distribution_put(edit w:, edit dst:, b: 44)
+		let item=at_distribution_string(edit w:, edit dst:, data:, cuts:, index: i)
+	return at_distribution_put(edit w:, edit dst:, b: 93)
+
+@export_abi
+pub fn at_distribution_canonical(data: Slice[u8], cuts: Slice[u32], nums: Slice[u64], edit dst: Slice[u8]) -> i64:
+	if nums.len!=9 or cuts.len<6: return -1
+	if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return -1
+	for i in 3..<6:
+		if nums[i]>4294967295: return -1
+	var start: u32=0
+	for i in 0..<cuts.len:
+		let end=cuts[i]
+		if end<start or end>data.len: return -1
+		if base_validate(data.tail(start).take(end-start))!=as_u64(end-start): return -1
+		start=end
+	if start!=data.len: return -1
+	let split=6+as_u32(nums[8])
+	for pass in 0..<2:
+		var w=AtDistributionWriter(n: 0, emit: as_u8(pass))
+		let key0=at_distribution_bytes(edit w:, edit dst:, s: b"{\"domain\":")
+		let field0=at_distribution_string(edit w:, edit dst:, data:, cuts:, index: 0)
+		let key1=at_distribution_bytes(edit w:, edit dst:, s: b",\"channel\":")
+		let field1=at_distribution_string(edit w:, edit dst:, data:, cuts:, index: 1)
+		let key2=at_distribution_bytes(edit w:, edit dst:, s: b",\"origin\":")
+		let field2=at_distribution_string(edit w:, edit dst:, data:, cuts:, index: 2)
+		let key3=at_distribution_bytes(edit w:, edit dst:, s: b",\"root_version\":")
+		let field3=at_distribution_decimal(edit w:, edit dst:, x: nums[0])
+		let key4=at_distribution_bytes(edit w:, edit dst:, s: b",\"root_text\":")
+		let field4=at_distribution_string(edit w:, edit dst:, data:, cuts:, index: 3)
+		let key5=at_distribution_bytes(edit w:, edit dst:, s: b",\"targets_seq_floor\":")
+		let field5=at_distribution_decimal(edit w:, edit dst:, x: nums[1])
+		let key6=at_distribution_bytes(edit w:, edit dst:, s: b",\"time_floor\":")
+		let field6=at_distribution_decimal(edit w:, edit dst:, x: nums[2])
+		let key7=at_distribution_bytes(edit w:, edit dst:, s: b",\"target\":")
+		let field7=at_distribution_string(edit w:, edit dst:, data:, cuts:, index: 4)
+		let key8=at_distribution_bytes(edit w:, edit dst:, s: b",\"runtime_abi\":")
+		let field8=at_distribution_decimal(edit w:, edit dst:, x: nums[3])
+		let key9=at_distribution_bytes(edit w:, edit dst:, s: b",\"plan_format\":")
+		let field9=at_distribution_decimal(edit w:, edit dst:, x: nums[4])
+		let key10=at_distribution_bytes(edit w:, edit dst:, s: b",\"schema_version\":")
+		let field10=at_distribution_decimal(edit w:, edit dst:, x: nums[5])
+		let key11=at_distribution_bytes(edit w:, edit dst:, s: b",\"grants\":")
+		let field11=at_distribution_set(edit w:, edit dst:, data:, cuts:, start: 6, end: split)
+		let key12=at_distribution_bytes(edit w:, edit dst:, s: b",\"linked_capabilities\":")
+		let field12=at_distribution_set(edit w:, edit dst:, data:, cuts:, start: split, end: cuts.len)
+		let key13=at_distribution_bytes(edit w:, edit dst:, s: b",\"min_schema_version\":")
+		if nums[6]==4294967296:
+			let absent=at_distribution_bytes(edit w:, edit dst:, s: b"null")
+		else:
+			let field13=at_distribution_decimal(edit w:, edit dst:, x: nums[6])
+		let key14=at_distribution_bytes(edit w:, edit dst:, s: b",\"embedded_bundle_id\":")
+		if nums[7]==0:
+			let absent=at_distribution_bytes(edit w:, edit dst:, s: b"null")
+		else:
+			let field14=at_distribution_string(edit w:, edit dst:, data:, cuts:, index: 5)
+		let close=at_distribution_put(edit w:, edit dst:, b: 125)
+		if w.n>as_u64(dst.len): return -as_i64(w.n)
+		if pass==1: return as_i64(w.n)
+	return -1
+
+// A build uses the signed delivery provider's online entry, including
+// its size limit before parsing and wall-clock root validation.
+@export_abi
+pub fn at_distribution_validate(length: u64) -> u32:
+	return del_bootstrap(done: 0, failed: false, length:, online: true, valid: false, domain: false, channel: false, version: 0, expected: 0)
+
+@export_abi
+pub fn at_distribution_error(phase: u32, path, detail, target: Slice[u8], length: u64, edit dst: Slice[u8]) -> i64:
+	if at_failure_class(4)!=4: return -1
+	for pass in 0..<2:
+		var w=AtDistributionWriter(n: 0, emit: as_u8(pass))
+		if phase==17:
+			let message=at_distribution_bytes(edit w:, edit dst:, s: b"the archive path is not UTF-8")
+		else if phase==19 or phase==20:
+			if phase==20:
+				let missing=at_distribution_bytes(edit w:, edit dst:, s: b"Cargo did not report the ")
+			let prefix=at_distribution_bytes(edit w:, edit dst:, s: b"exact-apple-")
+			let unit=at_distribution_bytes(edit w:, edit dst:, s: path)
+			if phase==20:
+				let archive=at_distribution_bytes(edit w:, edit dst:, s: b" archive")
+			else:
+				let failed=at_distribution_bytes(edit w:, edit dst:, s: b" build failed for ")
+				let triple=at_distribution_bytes(edit w:, edit dst:, s: target)
+				let colon=at_distribution_bytes(edit w:, edit dst:, s: b": ")
+				let why=at_distribution_bytes(edit w:, edit dst:, s: detail)
+		else:
+			if phase==2 or phase==5:
+				let read=at_distribution_bytes(edit w:, edit dst:, s: b"read ")
+			else:
+				let invalid=at_distribution_bytes(edit w:, edit dst:, s: b"invalid ")
+			let file=at_distribution_bytes(edit w:, edit dst:, s: path)
+			let sep=at_distribution_bytes(edit w:, edit dst:, s: b": ")
+			if phase==7:
+				let large=at_distribution_bytes(edit w:, edit dst:, s: b"invalid delivery bootstrap: delivery.json (")
+				let count=at_distribution_decimal(edit w:, edit dst:, x: length)
+				let cap=at_distribution_bytes(edit w:, edit dst:, s: b" bytes) exceeds 32768 bytes")
+			else:
+				let reason=at_distribution_bytes(edit w:, edit dst:, s: detail)
+			if phase==2:
+				let remedy=at_distribution_bytes(edit w:, edit dst:, s: b"; supply a readable delivery.json")
+			if phase==3 or phase==7:
+				let fix=at_distribution_bytes(edit w:, edit dst:, s: b"; fix the signed root or delivery.json fields")
+		if w.n>as_u64(dst.len): return -as_i64(w.n)
+		if pass==1: return as_i64(w.n)
+	return -1

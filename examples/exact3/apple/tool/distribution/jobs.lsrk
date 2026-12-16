@@ -1,0 +1,128 @@
+// Prefix is AtJob then AtRequest. Word 17 holds immutable option bits,
+// 18 the job kind, 19 the selected environment path. The handle is the
+// phase. The caller retains the corresponding loans through completion.
+fn at_distribution_issue(edit j: Slice[u64], phase: u64) -> u32:
+	if phase==0:
+		j[3]=0
+		j[8]=1
+		return 0
+	var op: u64=4
+	if phase==2 or phase==5: op=8
+	if phase==6 or phase==8 or phase==9 or phase==10: op=7
+	if phase==12: op=9
+	if phase==13: op=10
+	if phase==15 or phase==16: op=24
+	if phase==19: op=21
+	j[1]+=1
+	j[2]=phase
+	j[3]=op
+	j[9]=j[0]
+	j[10]=j[1]
+	j[11]=op
+	j[12]=phase
+	j[13]=phase
+	j[14]=0
+	j[15]=0
+	j[16]=j[17]
+	return 0
+
+fn at_distribution_after_read(bits, kind: u64) -> u64:
+	if (bits&1)!=0: return 6
+	if kind==1: return 9
+	return 0
+
+fn at_distribution_start(edit j: Slice[u64], kind: u64, enabled, origin, carrier, launch: bool) -> u32:
+	if j.len!=20: return 1
+	if j[1]!=0 or j[3]!=0 or j[8]!=0: return 2
+	var bits: u64=0
+	if enabled: bits+=1
+	if origin: bits+=2
+	if carrier: bits+=4
+	if launch: bits+=8
+	j[17]=bits
+	j[18]=kind
+	var phase=at_distribution_after_read(bits:, kind:)
+	if carrier and kind!=3: phase=5
+	if kind==0: phase=1
+	if kind==4: phase=15
+	return at_distribution_issue(edit j:, phase:)
+
+@export_abi
+pub fn at_delivery_prepare(edit j: Slice[u64]) -> u32:
+	return at_distribution_start(edit j:, kind: 0, enabled: false, origin: false, carrier: false, launch: false)
+
+@export_abi
+pub fn at_delivery_stage_bundle_assets(edit j: Slice[u64], enabled, origin, carrier, launch: bool) -> u32:
+	return at_distribution_start(edit j:, kind: 1, enabled:, origin:, carrier:, launch:)
+
+@export_abi
+pub fn at_delivery_write_bundle(edit j: Slice[u64], enabled, origin, carrier, launch: bool) -> u32:
+	return at_distribution_start(edit j:, kind: 2, enabled:, origin:, carrier:, launch:)
+
+@export_abi
+pub fn at_distribution_begin_record(edit j: Slice[u64], enabled, carrier, launch: bool) -> u32:
+	return at_distribution_start(edit j:, kind: 3, enabled:, origin: false, carrier:, launch:)
+
+@export_abi
+pub fn at_distribution_begin_archive(edit j: Slice[u64]) -> u32:
+	return at_distribution_start(edit j:, kind: 4, enabled: false, origin: false, carrier: false, launch: false)
+
+// Echo generation, sequence, op and handle before spending progress.
+// is_file/exists absorb stat errors. Stale EXLS removal is best effort.
+// Read completion of the bootstrap publishes the loan to the validator.
+@export_abi
+pub fn at_distribution_step(edit j: Slice[u64], done: Slice[u64]) -> u32:
+	if j.len!=20: return 1
+	if j[3]==0 or j[8]!=0: return 2
+	if done.len!=8: return 3
+	for i in 0..<4:
+		if j[9+i]!=done[i]: return 3
+	let last=j[2]
+	let bits=j[17]
+	let kind=j[18]
+	j[6]+=1
+	j[3]=0
+	if done[5]!=0 and last!=1 and last!=11 and last!=12:
+		j[4]=done[5]
+		j[8]=1
+		return 0
+	if j[5]!=0:
+		j[8]=1
+		return 4
+	var next: u64=0
+	if last==1 and done[4]!=0 and done[5]==0: next=2
+	if last==5: next=at_distribution_after_read(bits:, kind:)
+	if last==6: next=8
+	if last==8 and kind==1: next=9
+	if last==9:
+		next=11
+		if (bits&8)!=0: next=10
+	if last==10 or last==11 or last==12:
+		if (bits&4)!=0: next=13
+		if last==11 and done[4]!=0 and done[5]==0: next=12
+	if last==15 or last==16:
+		if done[4]!=0: j[19]=last-14
+		if last==15 and done[4]==0: next=16
+		else: next=19
+	return at_distribution_issue(edit j:, phase: next)
+
+// The plan, origin envelope and carrier loans stay in the caller.
+// Origin metadata excludes launch rows even though staging still writes them.
+@export_abi
+pub fn at_distribution_selection(bits: u64) -> u32:
+	if (bits&2)!=0: return 2
+	if (bits&8)!=0: return 1
+	return 0
+
+@export_abi
+pub fn at_distribution_path(phase: u32, edit dst: Slice[u8]) -> i64:
+	if phase==1 or phase==2 or phase==6: return at_distribution_copy(s: b"delivery.json", edit dst:)
+	if phase==3: return at_distribution_copy(s: b"apple/delivery/swift/DeliveryHost.swift", edit dst:)
+	if phase==4: return at_distribution_copy(s: b"origin.plan", edit dst:)
+	if phase==5 or phase==13: return at_distribution_copy(s: b"app.ibc", edit dst:)
+	if phase==8: return at_distribution_copy(s: b"delivery-assets.json", edit dst:)
+	if phase==9: return at_distribution_copy(s: b"hello.plan", edit dst:)
+	if phase==10 or phase==11 or phase==12: return at_distribution_copy(s: b"launch.exls", edit dst:)
+	if phase==15: return at_distribution_copy(s: b"EXACT_HOURLY_PRIVATE_TARGET", edit dst:)
+	if phase==16: return at_distribution_copy(s: b"EXACT_HOURLY_PRODUCTS", edit dst:)
+	return 0

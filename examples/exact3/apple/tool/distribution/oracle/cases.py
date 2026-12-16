@@ -58,3 +58,94 @@ def archives(data):
         yield output(f"dir_{i}",f"at_distribution_directory(mode: {mode}, base: {literal(base)}, unit: {literal(unit)}",directory)
         for j,arg in enumerate(argv+[lib,""]):
             yield output(f"arg_{i}_{j}",f"at_delivery_build_archive(slot: {j}, target: {literal(target)}, directory: {literal(directory)}, unit: {literal(unit)}",arg)
+
+def array(name,width,items):
+    return f"\tvar {name}: FixedArray[u{width},{len(items)}]=fixed_new()\n"+''.join(
+        f"\t{name}[{i}]={x}\n" for i,x in enumerate(items))
+
+def build_cases(data):
+    build=data["build"]
+    for i,(c,answer) in enumerate(build["configs"]):
+        strings=[c[k] for k in ("domain","channel","origin","root_text","target")]
+        strings+=[c["embedded_bundle_id"] or ""]+c["grants"]+c["linked_capabilities"]
+        cuts=[]
+        raw=b''
+        for value in strings:
+            raw+=value.encode()
+            cuts.append(len(raw))
+        nums=[c[k] for k in ("root_version","targets_seq_floor","time_floor","runtime_abi","plan_format","schema_version")]
+        nums+=[c["min_schema_version"] if c["min_schema_version"] is not None else 1<<32,int(c["embedded_bundle_id"] is not None),len(c["grants"])]
+        case=output(f"canonical_{i}",f"at_distribution_canonical(data: {literal(raw)}, cuts: cuts.as_slice(), nums: nums.as_slice()",answer)
+        yield case.replace("\tvar dst:",array("cuts",32,cuts)+array("nums",64,nums)+"\tvar dst:")
+    for i,(n,detail,why) in enumerate(build["errors"]):
+        yield output(f"reason_{i}",f'at_distribution_error(phase: {7 if n>32768 else 3}, path: b"app/delivery.json", detail: {literal(detail)}, target: b"", length: {n}',why)
+    for i,(phase,path,detail,target,answer) in enumerate([
+        (2,"a","denied","","read a: denied; supply a readable delivery.json"),
+        (5,"file","gone","","read file: gone"),
+        (17,"","","","the archive path is not UTF-8"),
+        (19,"auth","bad","mac","exact-apple-auth build failed for mac: bad"),
+        (20,"delivery","","","Cargo did not report the exact-apple-delivery archive")]):
+        yield output(f"failure_{i}",f'at_distribution_error(phase: {phase}, path: {literal(path)}, detail: {literal(detail)}, target: {literal(target)}, length: 0',answer)
+    for bit,files in build["stages"]:
+        origin=bool(bit&2)
+        args=f'enabled: {flag(bit&1)}, carrier: {flag(bit&4)}, launch: false, name: {literal("origin.plan" if origin else "hello.plan")}, plan: {literal("envelope" if origin else files["hello.plan"])}, ibc: {literal(files.get("app.ibc",""))}, exls: b""'
+        yield output(f"staged_{bit}",f"at_delivery_record({args}",files.get("delivery-assets.json",""))
+    paths={1:'delivery.json',2:'delivery.json',3:'apple/delivery/swift/DeliveryHost.swift',4:'origin.plan',5:'app.ibc',6:'delivery.json',8:'delivery-assets.json',9:'hello.plan',10:'launch.exls',11:'launch.exls',12:'launch.exls',13:'app.ibc',15:'EXACT_HOURLY_PRIVATE_TARGET',16:'EXACT_HOURLY_PRODUCTS'}
+    for phase in range(18):
+        yield output(f"path_{phase}",f"at_distribution_path(phase: {phase}",paths.get(phase,''))
+    yield from jobs()
+
+def jobs():
+    starts=["at_delivery_prepare","at_delivery_stage_bundle_assets","at_delivery_write_bundle","at_distribution_begin_record","at_distribution_begin_archive"]
+    for kind in range(5):
+        for bits in range(32 if kind==1 else 16 if kind==2 else 8 if kind==3 else 4):
+            opt=[flag(bits&mask) for mask in (1,2,4,8)]
+            steps=[]
+            args=""
+            if kind==0:
+                steps=[1]+([2] if bits&1 else [])
+            elif kind==4:
+                steps=[15]+([] if bits&1 else [16])+[19]
+            else:
+                if kind==3:
+                    args=f", enabled: {opt[0]}, carrier: {opt[1]}, launch: {opt[2]}"
+                else:
+                    args=f", enabled: {opt[0]}, origin: {opt[1]}, carrier: {opt[2]}, launch: {opt[3]}"
+                    if bits&4: steps.append(5)
+                if bits&1: steps.extend([6,8])
+                if kind==1:
+                    steps+=[9]+([10] if bits&8 else [11,12] if bits&16 else [11])
+                    if bits&4: steps+=[13]
+            yield f"""
+pub fn test_steps_{kind}_{bits}() -> bool:
+	var j: FixedArray[u64,20]=fixed_new()
+	j[0]=87
+	j[7]=123
+	if {starts[kind]}(edit j: j.as_mut_slice(){args})!=0: return false
+	return at_distribution_trace(edit j: j.as_mut_slice(), steps: {literal(steps)}, kind: {kind}, bits: {bits})
+"""
+    yield open("oracle/jobs.lsrk").read()
+
+def count_tests(tests):
+    return sum(s.count("pub fn test_") for s in tests)
+
+def replay(rows):
+    for i,(enabled,name,plan,ibc,exls,answer) in enumerate(rows):
+        args = f'enabled: {flag(enabled)}, carrier: {flag(ibc!=None)}, launch: {flag(exls!=None)}, name: {literal(name)}, plan: {literal(plan)}, ibc: {literal(ibc)}, exls: {literal(exls)}'
+        n = len(answer)
+        yield f"""
+pub fn test_assets_{i}() -> bool:
+	var dst: FixedArray[u8,{max(n,1)}]=fixed_new()
+	let size=at_delivery_record({args}, edit dst: dst.as_mut_slice())
+	if size!={n}: return false
+	return dst.as_slice().eq_at(0,{literal(answer)})
+"""
+        if n:
+            yield f"""
+pub fn test_credit_{i}() -> bool:
+	var dst: FixedArray[u8,{n-1}]=fixed_new()
+	dst[0]=99
+	let size=at_delivery_record({args}, edit dst: dst.as_mut_slice())
+	return size==-{n} and dst[0]==99
+"""
+

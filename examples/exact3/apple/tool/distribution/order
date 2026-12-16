@@ -11,3 +11,6 @@ vendor/base/radix.lsrk
 vendor/base/pull.lsrk
 vendor/base/json.lsrk
 archive.lsrk
+jobs.lsrk
+vendor/delivery/startup.lsrk
+bootstrap.lsrk
