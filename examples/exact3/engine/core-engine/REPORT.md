@@ -128,6 +128,14 @@ tests in 24 shared modules passed. The seam and mutation audit passed.
 Of 954 recorded faults, 936 were rejected and 18 have equivalence
 notes. Only the two fresh sweeps have verified input hashes.
 
+The aggregate credits the standalone Windows replay only when its
+report contains the verified compiler, reference, eight input hashes
+and complete sampling result. Ten report checks exercised missing
+evidence, the original sweep, replay with and without a later stock
+failure, and six altered reports. Separate checks rejected a changed
+runner and an edited vector. The full run launched before this
+reporting change needs its Windows evidence checked separately.
+
 [The updated providers](shared/providers-evidence.json) matched all
 36 pinned row-pair observations, 1,000,369 saved images and a million
 value cases. The repository check passed all 22 policy checks and

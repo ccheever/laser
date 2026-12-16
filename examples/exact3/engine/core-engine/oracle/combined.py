@@ -236,6 +236,10 @@ def group_result(name, code, evidence):
             reason = report.get('rung3')
             detail = f' ({reason})' if isinstance(reason, str) else ''
             raise ValueError(f'{name} evidence has no rung results{detail}')
+        if name == 'windows':
+            import group_sweeps
+            group_sweeps.verify_windows_report(report)
+            info['sweep'] = 'verified existing report with sampling.sample(rerun=False)'
         failed = report.get('passed') is False or any(
             isinstance(r, dict) and r.get('passed') is False for r in report['rungs'].values())
         info['passed'] = code == 0 and not failed
@@ -292,8 +296,6 @@ def group_checks(c, groups, result):
             run = subprocess.run(cmd, cwd=path / name, stdout=stream, stderr=subprocess.STDOUT,
                                  env=env, pass_fds=(lock.fileno(),))
         info = group_result(name, run.returncode, evidence)
-        if name == 'windows':
-            info['sweep'] = 'verified existing report with sampling.sample(rerun=False)'
         if name == 'native':
             info['command'] = 'cd native && python3 -B ../oracle/group_sweeps.py native'
         if not info['passed']:

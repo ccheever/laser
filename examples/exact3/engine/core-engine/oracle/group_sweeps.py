@@ -53,6 +53,20 @@ def windows_sample(tmp, sampling, app, cases, laser):
     return result
 
 
+def verify_windows_report(report):
+    """Only credit a replay when the group actually reached the verifier."""
+    prior = json.loads(Path('oracle/windows-sweep.json').read_text())
+    for key in ('compiler', 'exact3', 'sha256'):
+        if report.get(key) != prior[key]:
+            raise ValueError(f'Windows {key} differs from the verified sweep')
+    expected = prior['sweep']
+    expected['original_command'] = expected['command']
+    expected['command'] = 'sampling.sample(rerun=False)'
+    two = report['rungs'].get('2')
+    if not isinstance(two, dict) or two.get('kmutate') != expected:
+        raise ValueError('Windows sweep replay missing or inconsistent')
+
+
 def stage_windows(base):
     # Only an isolated group-check tree may select the replay argument.
     assert base.resolve() != Path.cwd().resolve()
