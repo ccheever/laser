@@ -144,6 +144,12 @@ fn ah_generated() {
         let n = k::ah_jni_aborted(&ids, ids.len() as u64, true, &mut dst).unwrap();
         assert_eq!(&dst[..n as usize], want, "{i} {ids:?}");
         let v = random();
+        let tag = 1 + (i % 5) as u32;
+        let label = "dynamic-palette";
+        assert_eq!(
+            convert::notice(tag, label, v as usize, v as i32),
+            vm::notice(tag, label, v as usize, v as i32)
+        );
         {
             use exact_engine_api::WindowIntent;
             let inputs = || {
@@ -232,7 +238,7 @@ fn ah_generated() {
     std::fs::write(
         path,
         format!(
-            "utf16 {total} {} {}\nrefusal {total} {} {}\nintents {total}\nplan {total}\ngestures {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
+            "utf16 {total} {} {}\nrefusal {total} {} {}\nintents {total}\nplan {total}\nnotices {total}\ngestures {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
             counts[1], counts[0], counts[1], counts[0]
         ),
     )

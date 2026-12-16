@@ -196,3 +196,12 @@ pub(crate) fn plan(app: bool, refusal: &str) -> String {
     });
     String::from_utf8(bytes).unwrap()
 }
+pub(crate) fn notice(tag: u32, label: &str, n: usize, got: i32) -> String {
+    // The sole label is the static palette name. Two 64-bit decimal
+    // fields and all diagnostic literals fit in the remaining 96 bytes.
+    let mut bytes = vec![0; label.len() + 96];
+    let size = k::ah_jni_notice(tag, label.as_bytes(), n as u64, got, &mut bytes).unwrap();
+    assert!(size as usize <= bytes.len());
+    bytes.truncate(size as usize);
+    String::from_utf8(bytes).unwrap()
+}

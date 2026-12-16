@@ -31,6 +31,12 @@ data["commands"].append(" ".join(cmd))
 data["source_hashes"]="oracle/sources.json"
 data["workspace"]=dict(packages=len(packages),dependents=sorted(p["name"] for p in packages
     if any(d["name"]=="exact-android" for d in p["dependencies"])))
+streams={"regions":"ah_generated_regions"}
+data["generated_streams"]={}
+for key, case in streams.items():
+    for phase in ("capture","integrated"):
+        assert re.search(r"^test [^ ]*::"+case+r" \.\.\. ok$",(work/(phase+".log")).read_text(),re.M)
+    data["generated_streams"][key]=dict(count=1000000,bytes=(work/(key+".bin")).stat().st_size)
 original_cases={}
 for phase,name in [("capture","reference"),("integrated","adapter")]:
     log=(work/f"{phase}.log").read_text()

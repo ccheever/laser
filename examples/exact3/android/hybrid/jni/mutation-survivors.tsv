@@ -1,3 +1,4 @@
 file	line	was	became	reason
 jni/columns.lsrk	20	3	4	The callee only touches slots 0 through 2. Only the prefix of two or three slots is published. A fourth local scratch slot is unread.
 jni/columns.lsrk	34	<	<=	For zero the unmodified fallthrough returns as_u32(0) and the edit returns the identical zero. Other inputs take the same path.
+jni/notices.lsrk	15	>	>=	At start equal to capacity zero bytes remain. The decimal width starts at one and never decreases so the second comparison already refuses the write.

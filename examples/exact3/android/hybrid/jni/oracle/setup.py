@@ -31,6 +31,7 @@ def extra(pkg,oracle):
             if let Some(w)=JniWakeBox::new(env,obj) {w.wake();}
         }
         """)
+    lookup+=(oracle/"regions.rs").read_text()
     lookup+=(oracle/"bytes.rs").read_text()
     lookup+=(oracle/"text.rs").read_text()
     lookup+=runpy.run_path(str(oracle/"policy.py"))["tests"](pkg/"src","original_units" in (pkg/"src/jni.rs").read_text())
@@ -98,6 +99,16 @@ def patch(pkg,oracle,capture):
     flat=cut(w,"let mut flat = Vec::with_capacity(intents.len()", "    new_string_array(env, &flat)")
     if capture:
         helper=(oracle/"trace.rs").read_text()+reference(j,g,w,l,t)
+        formats=[cut(src,'format!("'+name,');') for src,name in [
+            (j,"jni.string-overflow"),(j,"jni.array-overflow"),(r,"jni.array-overflow"),
+            (r,"{label}.null")]]
+        formats.append(cut(r,'format!("{label}.length','),')+')')
+        helper+="""
+        pub fn notice(tag:u32,label:&str,n:usize,len:i32)->String {
+            struct Size(usize);
+            impl Size { fn len(&self)->usize {self.0} }
+            let (units,items,data,N)=(Size(n),Size(n),Size(n),n);
+            match tag {"""+",".join(str(i+1)+"=>"+fmt.rstrip().rstrip(",") for i,fmt in enumerate(formats))+",_=>unreachable!()}}"
         helper+="pub fn original_units(s:&str)->Vec<u16>{"+units+"units}\n"
         helper+="pub fn original_safe(message:&str)->String{"+safe+"safe}\n"
         helper+="pub fn original_frame(aborted:Vec<u64>)->Vec<u8>{"+frame+"frame}\n"
@@ -196,6 +207,9 @@ def install(pkg,oracle):
     return {**lifetime,
         "ah_jni_launch":("0","exact_android","ah_vm_launch"),
         "ah_jni_plan":("0","exact_android","ah_vm_launch"),
+        "ah_jni_notice":("0","exact_android","ah_vm_palette"),
+        "ah_jni_copy":("false","exact_android","ah_vm_bytes"),
+        "ah_jni_throw":("0","exact_android","ah_vm_strings"),
         "ah_jni_columns":("0","exact_android","ah_vm_projection"),
         "ah_jni_hits":("0","exact_android","ah_vm_projection"),
         "motion_gesture_commit_format_payload":("NumWrite{end:0,left:0,needed:0,status:0}","exact_android","ah_vm_projection"),
@@ -287,4 +301,4 @@ def install_effects(pkg,oracle):
     text=path.read_text()
     path.write_text(replace(text,cut(text,"    if handle == 0", "\n}"),(a/"palette.rs").read_text()))
     path=base/"raw.rs"
-    path.write_text(path.read_text().split("/// The bytes of")[0]+(a/"bytes.rs").read_text()+(a/"raw.rs").read_text())
+    path.write_text(path.read_text().split("pub(super) unsafe fn throw_refusal")[0].replace("{c_char, CString}","c_char")+(a/"throw.rs").read_text()+(a/"bytes.rs").read_text()+(a/"raw.rs").read_text())

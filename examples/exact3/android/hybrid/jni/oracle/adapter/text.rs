@@ -5,10 +5,7 @@ unsafe fn new_jstring(env: JNIEnv, s: &str) -> JString {
     let mut state = [0; 5];
     match transfer::ah_transfer_start(&mut state, 4, true, units.len() as u64).unwrap() {
         3 => {
-            throw_refusal(
-                env,
-                &format!("jni.string-overflow: {} utf16 units", units.len()),
-            );
+            throw_refusal(env, &vm::notice(1, "", units.len(), 0));
             ptr::null_mut()
         }
         13 => {
@@ -78,7 +75,7 @@ unsafe fn new_string_array(env: JNIEnv, items: &[String]) -> JObjectArray {
             0 => return ptr::null_mut(),
             2 => return arr,
             3 => {
-                throw_refusal(env, &format!("jni.array-overflow: {} items", items.len()));
+                throw_refusal(env, &vm::notice(2, "", items.len(), 0));
                 return ptr::null_mut();
             }
             16 => {

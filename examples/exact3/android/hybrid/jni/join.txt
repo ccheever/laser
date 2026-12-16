@@ -27,3 +27,4 @@ vendor/num/num_text.lsrk
 vendor/gesture_commit.lsrk
 columns.lsrk
 launch.lsrk
+notices.lsrk

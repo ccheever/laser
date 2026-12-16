@@ -78,3 +78,15 @@ tests with 12 ignored. Both targets recorded 535 approved and 242 residual.
 The harness checked 8 million-case comparisons, 368 vectors, 10 joined
 and 3 focused tests, 43 bypass and stock controls and 39 directed edits.
 The mutation reports have 358 refusals and 2 documented equivalents.
+
+Full check after raw.rs on 3214567e passed 195 reference and 194 adapter
+tests with 12 ignored. Both targets recorded 557 approved and 253 residual.
+The harness checked 9 million-case comparisons, 368 vectors, 10 joined
+and 4 focused tests, 46 bypass and stock controls and 39 directed edits.
+The mutation reports have 397 refusals and 3 documented equivalents.
+A separate million region calls compared exact returned bytes, allocation
+and release events, and JNI_ABORT against the original Rust functions.
+The guard tests cover missing classes and pending exceptions, byte and
+integer lengths, failed element access, null allocation, and failed
+region operations. Only the VM table invocation and temporary ABI loans
+remain in the raw adapter. This is the basis for complete at rung 2.

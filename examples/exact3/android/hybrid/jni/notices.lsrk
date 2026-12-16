@@ -1,0 +1,56 @@
+// Tags 1 through 3 are NewString, NewObjectArray and NewByteArray.
+// Tags 4 and 5 are the exact-width int[] read. Only that read has a label.
+fn ah_notice_bytes(edit dst: Slice[u8],start: u32,src: Slice[u8]) -> u32:
+	if start>dst.len or src.len>dst.len-start: return 0xffffffff
+	for i in 0..<src.len: dst[start+i]=src[i]
+	return start+src.len
+
+fn ah_notice_count(edit dst: Slice[u8],start: u32,x: u64) -> u32:
+	facets fuel
+	var n: u32=1
+	var rest=x
+	while rest>=10:
+		rest=rest/10
+		n+=1
+	if start>dst.len or n>dst.len-start: return 0xffffffff
+	rest=x
+	for i in 0..<n:
+		dst[start+n-1-i]=48+as_u8(rest%10)
+		rest=rest/10
+	return start+n
+
+@export_abi
+pub fn ah_jni_notice(tag: u32,label: Slice[u8],count: u64,got: i32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if tag==0 or tag>5: return 0xffffffff
+	var at: u32=0
+	if tag==1: at=ah_notice_bytes(edit dst:,start:0,src:b"jni.string-overflow: ")
+	else if tag<=3: at=ah_notice_bytes(edit dst:,start:0,src:b"jni.array-overflow: ")
+	else:
+		at=ah_notice_bytes(edit dst:,start:0,src:label)
+		if tag==4: at=ah_notice_bytes(edit dst:,start:at,src:b".null: expected ")
+		else: at=ah_notice_bytes(edit dst:,start:at,src:b".length: expected ")
+	at=ah_notice_count(edit dst:,start:at,x:count)
+	if tag==1: return ah_notice_bytes(edit dst:,start:at,src:b" utf16 units")
+	if tag==2: return ah_notice_bytes(edit dst:,start:at,src:b" items")
+	if tag==3: return ah_notice_bytes(edit dst:,start:at,src:b" bytes")
+	if tag==4: return ah_notice_bytes(edit dst:,start:at,src:b" words")
+	at=ah_notice_bytes(edit dst:,start:at,src:b" words, got ")
+	if got<0:
+		at=ah_notice_bytes(edit dst:,start:at,src:b"-")
+		return ah_notice_count(edit dst:,start:at,x:as_u64(0-as_i64(got)))
+	return ah_notice_count(edit dst:,start:at,x:as_u64(got))
+
+// CheckException, FindClass, ThrowNew, DeleteLocalRef.
+@export_abi
+pub fn ah_jni_throw(op: u32,yes: bool) -> u32:
+	if op==1 and not yes: return 2
+	if op==2 and yes: return 3
+	if op==3: return 4
+	return 0
+
+@export_abi
+pub fn ah_jni_copy(src: Slice[u8],edit dst: Slice[u8]) -> bool:
+	if dst.len!=src.len: return false
+	for i in 0..<src.len: dst[i]=src[i]
+	return true

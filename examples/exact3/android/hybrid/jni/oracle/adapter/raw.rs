@@ -14,18 +14,8 @@ pub(super) unsafe fn read_int_array<const N: usize>(
         let result = match op {
             0 => return None,
             2 => return Some(words),
-            4 => {
-                throw_refusal(env, &format!("{label}.null: expected {N} words"));
-                return None;
-            }
-            5 => {
-                throw_refusal(
-                    env,
-                    &format!(
-                        "{label}.length: expected {N} words, got {}",
-                        state[2] as i32
-                    ),
-                );
+            4 | 5 => {
+                throw_refusal(env, &super::vm::notice(op, label, N, state[2] as i32));
                 return None;
             }
             6 => {
