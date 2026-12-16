@@ -1,0 +1,59 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsFileView, cs_ast_open, cs_ast_empty, cs_file_publish, cs_file_read, cs_file_declaration, cs_ast_child, cs_ast_field
+
+// One synchronous projection owns the row and pool loans. A published
+// file is the last row. Earlier rows may include candidate edit bodies.
+fn cl_params_document(edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8]) -> CsAstLease:
+  facets fuel
+  let generation: u32=1
+  var lease=cs_ast_open(generation:, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.rows==0: return cs_ast_empty()
+  let root=lease.rows-1
+  if not cs_file_publish(edit lease:, edit entries:, edit links:, cells:, root:, diagnostics: rows.take(0)): return cs_ast_empty()
+  return lease
+
+// File components in source order, then the app design followed by
+// package designs. Emit an original (component, parameter) pair per
+// token and preserve the difference between absent and empty identity.
+@export_abi
+pub fn cl_params_file(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit present: Slice[u32], edit params: Slice[u32], edit designs: Slice[u32]) -> u32:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let lease=cl_params_document(edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.generation==0: return 0
+  let file=cs_file_read(lease:, edit entries:, edit links:)
+  if file.root!=lease.root or file.components!=present.len: return 0
+  var n: u32=0
+  let header=entries.at(file.root)
+  let length=header.count
+  var d: u32=0
+  let app=cs_file_declaration(lease:, edit entries:, edit links:, field: 16, index: 0)
+  if app!=CL_NONE:
+    if designs.len==0: return 0
+    designs[0]=app
+    d=1
+  for k in 0..<length:
+    let edge=links.at(header.first+k)
+    if edge.field==17:
+      if d>=designs.len: return 0
+      designs[d]=edge.child
+      d=d+1
+    if edge.field!=26: continue
+    let component=edge.child
+    let i=edge.index
+    let group=cs_ast_child(lease:, edit entries:, edit links:, node: component, field: 17, index: 0)
+    if group==CL_NONE: return 0
+    let identity=cs_ast_field(lease:, edit entries:, cells:, node: group, field: 0)
+    present[i]=0
+    if identity!=4294967295: present[i]=1
+    let item=entries.at(group)
+    let size=item.count
+    for j in 0..<size:
+      let param=links.at(item.first+j)
+      if params.len-n<2: return 0
+      params[n]=i
+      params[n+1]=param.index
+      n=n+2
+  if n!=params.len: return 0
+  if d!=designs.len: return 0
+  return 1

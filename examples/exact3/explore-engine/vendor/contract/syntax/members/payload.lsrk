@@ -77,3 +77,13 @@ pub fn cs_member_constant(id: u32, edit dst: Slice[u8]) -> u32:
   if id==6: return cs_copy_table(table: CS_CALL_WORDS, edit dst:)
   if id==7: return cs_copy_table(table: CS_STEP_KINDS, edit dst:)
   return CS_NONE
+
+// Disjoint chunks cross as u32 loans. Keep the logical offset in u64.
+// Bound the number of input elements by the widest output per element.
+@export_abi
+pub fn cs_mem_window(total, offset: u64, stride: u32) -> u32:
+  if offset>total or stride==0 or stride==CS_NONE: return CS_NONE
+  let room=4294967294/stride
+  let remaining=total-offset
+  if remaining>as_u64(room): return room
+  return as_u32(remaining)

@@ -1,0 +1,129 @@
+// Offsets in a single parsed document. A token has seven words (line,
+// col, end_col, kind, raw presence and two words for the parser reply).
+// Attribute handles point into 16-word rows. See README for the layout.
+fn cs_mg_at(lines: Arena[u32], line, col: u32) -> u32:
+  return lines.at(line-1)+(col-1)
+
+fn cs_mg_name(text: Slice[u8], data: Slice[u32], i: u32, word: Slice[u8]) -> bool:
+  return data[i+1]-data[i]==word.len and text.eq_at(data[i],word)
+
+fn cs_mg_next(src: Slice[u8], at: u32) -> u32:
+  var i=at
+  while i<src.len:
+    if src[i]==10: return i+1
+    i+=1
+  return i
+
+fn cs_mg_before(src: Slice[u8], at: u32) -> u32:
+  var i=at
+  while i>0 and cs_space(src[i-1]): i-=1
+  return i
+
+fn cs_mg_line(src: Slice[u8], at: u32) -> u32:
+  var i=at
+  while i>0 and src[i-1]!=10: i-=1
+  return i
+
+fn cs_mg_skip(src: Slice[u8], at: u32) -> u32:
+  var i=at
+  while i<src.len and cs_space(src[i]): i+=1
+  return i
+
+fn cs_mg_removal(src: Slice[u8], lo, hi: u32) -> CsRange:
+  let next=cs_mg_skip(src:, at: hi)
+  if next<src.len and src[next]!=10 and src[next]!=13: return CsRange(start: lo, end: next)
+  let before=cs_mg_before(src:, at: lo)
+  if before>0 and src[before-1]!=10: return CsRange(start: before, end: hi)
+  return CsRange(start: before, end: cs_mg_next(src:, at: next))
+
+fn cs_mg_put(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+  for i in 0..<s.len:
+    if not buf.push(s[i]): return false
+  return true
+
+fn cs_mg_stage(edit rows: Arena[CsRepairRange], lo, hi, start, end: u32) -> bool:
+  return cs_repair_insert(edit rows:, item: CsRepairRange(lo:, hi:, start:, end:))
+
+fn cs_mg_replace(edit rows: Arena[CsRepairRange], edit buf: Arena[u8], lo, hi: u32, s: Slice[u8]) -> bool:
+  let start=buf.len
+  if not cs_mg_put(edit buf:, s:): return false
+  return cs_mg_stage(edit rows:, lo:, hi:, start:, end: buf.len)
+
+fn cs_mg_trim(s: Slice[u8]) -> u32:
+  var i: u32=0
+  while i<s.len:
+    let c=base_scalar(s:, at: i)
+    if not base_whitespace(as_u32(c)): break
+    i=as_u32(c>>32)
+  return i
+
+// Preserve comments in the gaps inside a removed argument, including
+// comments between the value and the separator on the following line.
+fn cs_mg_remove_appearance(src: Slice[u8], t, a: Slice[u32], old: u32, lines: Arena[u32], edit rows: Arena[CsRepairRange], edit buf: Arena[u8]) -> bool:
+  var first: u32=0
+  while first<t.len:
+    if t[first]>a[old+2] or (t[first]==a[old+2] and (t[first+1]>a[old+3] or (t[first+1]==a[old+3] and t[first+4]!=0))): break
+    first+=7
+  var end=first
+  while end<t.len:
+    if t[end]>a[old+13] or (t[end]==a[old+13] and t[end+1]>a[old+14]): break
+    end+=7
+  if end==first or end==t.len: return false
+  if t[end+3]==10:
+    end+=7
+  else:
+    if first>=7 and t[first-4]==10: first-=7
+  let line=lines.at(t[first]-1)
+  let lo=line+(t[first+1]-1)
+  let hi=cs_mg_at(lines:, line: t[end-7], col: t[end-5])
+  let indent=cs_mg_skip(src:, at: line)-line
+  let start=buf.len
+  var i=first
+  while i+7<end:
+    var pos=cs_mg_at(lines:, line: t[i], col: t[i+2])
+    i+=7
+    let limit=cs_mg_at(lines:, line: t[i], col: t[i+1])
+    while pos<limit:
+      let stop=cs_mg_next(src: src.take(limit), at: pos)
+      let gap=src.tail(pos).take(stop-pos)
+      let n=cs_mg_trim(gap)
+      if n<gap.len:
+        if not cs_mg_put(edit buf:, s: src.tail(line).take(indent)): return false
+        if not cs_mg_put(edit buf:, s: gap.tail(n)): return false
+      pos=stop
+  if buf.len!=start:
+    if not cs_mg_stage(edit rows:, lo: line, hi: line, start:, end: buf.len): return false
+  var cut=cs_mg_removal(src:, lo:, hi:)
+  if hi<src.len and src[hi]==58: cut=CsRange(start: cs_mg_before(src:, at: lo), end: hi)
+  return cs_mg_stage(edit rows:, lo: cut.start, hi: cut.end, start: 0, end: 0)
+
+fn cs_mg_list(src: Slice[u8], t, a: Slice[u32], text: Slice[u8], begin, end: u32, lines: Arena[u32], edit rows: Arena[CsRepairRange], edit buf: Arena[u8]) -> bool:
+  var old=CS_NONE
+  var style=CS_NONE
+  var i=begin
+  while i<end:
+    if cs_mg_name(text:, data: a, i:, word: b"class"): return true
+    if cs_mg_name(text:, data: a, i:, word: b"appearance"):
+      if old!=CS_NONE: return true
+      old=i
+    if cs_mg_name(text:, data: a, i:, word: b"listStyle"):
+      if style!=CS_NONE: return true
+      style=i
+    i+=16
+  if old==CS_NONE or a[old+5]!=1: return true
+  let auto=cs_mg_name(text:, data: a, i: old+6, word: b"auto")
+  if style==CS_NONE:
+    if not auto and not cs_mg_name(text:, data: a, i: old+6, word: b"none"): return true
+    let lo=cs_mg_at(lines:, line: a[old+2], col: a[old+3])
+    let hi=cs_mg_at(lines:, line: a[old+2], col: a[old+4])
+    if not cs_mg_replace(edit rows:, edit buf:, lo:, hi:, s: b"listStyle"): return false
+    if auto:
+      let left=cs_mg_at(lines:, line: a[old+10], col: a[old+11])
+      let right=cs_mg_at(lines:, line: a[old+10], col: a[old+12])
+      return cs_mg_replace(edit rows:, edit buf:, lo: left, hi: right, s: b"\"inset-grouped\"")
+    return true
+  if not auto or a[style+5]!=1 or a[old+13]==0: return true
+  let name=text.tail(a[style+6]).take(a[style+7]-a[style+6])
+  if cs_p_exact_id(id: name, word: b"plain") or cs_p_exact_id(id: name, word: b"grouped") or cs_p_exact_id(id: name, word: b"inset-grouped"):
+    return cs_mg_remove_appearance(src:, t:, a:, old:, lines:, edit rows:, edit buf:)
+  return true

@@ -45,7 +45,14 @@ pub fn ce_material_row(node: u32, material, style: Slice[u8], button: bool, grou
 				else: spacing=r
 			else if display==3:
 				spacing=r
-				if c<=r: spacing=c
+				// gap_tags bits 4 and 5 select the first operand of min
+				// for (-0,+0) and (+0,-0) respectively.
+				if c<=r:
+					var first=false
+					if r==0.0 and c==0.0:
+						if f32_to_bits(r)==0: first=(gap_tags&32)!=0
+						else: first=(gap_tags&16)!=0
+					if not first: spacing=c
 		else:
 			group=2
 			spacing=ce_fields_spacing(f64_to_f32(v))

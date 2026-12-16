@@ -1,0 +1,12 @@
+@export_abi
+pub fn cs_is_retired(id: Slice[u8]) -> bool:
+  return cs_p_retired_id(id)
+
+@export_abi
+pub fn cs_is_slate_legacy(id: Slice[u8]) -> bool:
+  if cs_p_exact_id(id:, word: b"syntax-legacy-shape"): return true
+  if cs_p_exact_id(id:, word: b"syntax-legacy-enum"): return true
+  if cs_p_exact_id(id:, word: b"syntax-legacy-fn-return"): return true
+  if cs_p_exact_id(id:, word: b"syntax-legacy-boolean-op"): return true
+  if cs_p_exact_id(id:, word: b"syntax-legacy-else-if"): return true
+  return cs_p_exact_id(id:, word: b"syntax-legacy-brace-block")

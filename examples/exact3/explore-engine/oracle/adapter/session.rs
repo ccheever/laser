@@ -349,7 +349,7 @@ impl Session {
             )
             .unwrap();
             if status >> 32 == 1 {
-                self.0.resize(n.checked_mul(2).unwrap(), 0);
+                self.0.resize(crate::capacity::grow(n), 0);
                 continue;
             }
             assert_eq!(status >> 32, 0, "model session {mode}, input {text}");
@@ -377,15 +377,21 @@ impl Session {
             let mut copy = self.0.clone();
             copy.resize(size, 0);
             let mut dst = vec![0; if key { size } else { 0 }];
-            let n =
-                crate::ffi::ee_history(&mut copy, cursor, key, &mut vec![0; dst.len()], &mut dst)
-                    .unwrap();
+            let n = crate::ffi::ee_history(
+                &mut copy,
+                cursor,
+                key,
+                &mut vec![0; cursor.len() / 2],
+                &mut vec![0; dst.len()],
+                &mut dst,
+            )
+            .unwrap();
             assert_ne!(n, u32::MAX);
             if n != 0 {
                 dst.truncate(n as usize - 1);
                 return (copy, dst);
             }
-            size = size.checked_mul(2).unwrap();
+            size = crate::capacity::grow(size);
         }
     }
     pub fn history(&self, cursor: &[u64]) -> Vec<Record> {

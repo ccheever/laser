@@ -1,0 +1,103 @@
+from "types.lsrk" import ClThemeOrigin
+from "forma_types.lsrk" import FormaDesign
+from "forma_inputs.lsrk" import FormaDesignRows, forma_design_create, forma_design_merge, forma_materialize
+from "source_map.lsrk" import ClSourceMap, cl_source_map_open, cl_source_map_line
+
+// Only admitted packages can contribute tokens. The app is the fixed
+// comparison table for every package, even with duplicate declarations.
+// Projected package records end in the local token or icon ordinal.
+fn cl_var_tokens_admit(package, wire: Slice[u8], count: u32) -> bool:
+  facets fuel
+  var start: u32=0
+  for i in 0..<package.len:
+    if package[i]==47: start=i+1
+  let ns=package.tail(start)
+  var p: u32=0
+  var n: u32=0
+  while p<wire.len:
+    if wire.len-p<20: return false
+    let size=wire.read_u32_le(p)
+    let tag=wire.read_u32_le(p+4)
+    let len=wire.read_u32_le(p+16)
+    if size<20 or size>wire.len-p or len>size-20: return false
+    let name=wire.tail(p+20).take(len)
+    if p==0:
+      if tag!=1 or not cl_same(a: ns, b: name): return false
+    else:
+      if tag!=4 and tag!=5: return false
+      if size-20-len<4 or wire.read_u32_le(p+size-4)!=n: return false
+      if name.len<=ns.len or name[ns.len]!=46 or not name.eq_at(0,ns): return false
+      if cl_params_scale_row(name:)!=CL_NONE: return false
+      n=n+1
+    p=p+size
+  return p!=0 and n==count
+
+// Return 1 on admission, 2 on policy refusal and 0 for a broken loan.
+// The first coordinate of an omitted row is absent. Every selected
+// declaration and condition retains its own value and name coordinates.
+@export_abi
+pub fn cl_var_tokens_package(app, wire, package, home: Slice[u8], band, lines: u32, ends: Slice[u32], edit coords: Slice[u32], edit data: Slice[u8], edit rows: Slice[u8]) -> u32:
+  facets fuel
+  if band>=256 or lines>=1048576 or not cl_var_tokens_admit(package:, wire:, count: ends.len): return 2
+  if data.len<4: return 0
+  let map=cl_source_map_open(generation: 1, tag: 0, payload: 0, packages: band+1, defaults: 0, lines: 0)
+  let offset=cl_source_map_line(map:, generation: 1, package: band, line: 0)
+  if offset==CL_NONE: return 0
+  var book=forma_design_create()
+  if forma_design_merge(edit book:, s: app, home: b"", source: 0, band: 0, edit dst: data)!=0: return 0
+  var designs: Arena[FormaDesign]=arena_new(0)
+  let at=forma_materialize(data: data.take(book.end), chosen: ends.take(0), stem: b"", at: 4, edit dst: rows, edit designs:)
+  if at==0: return 0
+  if forma_design_merge(edit book:, s: wire, home:, source: band+1, band: offset, edit dst: data)!=0: return 0
+  if forma_materialize(data: data.take(book.end), chosen: ends.take(0), stem: b"", at:, edit dst: rows, edit designs:)==0: return 0
+  let merged=designs.at(1)
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<=start or end>coords.len or end%2!=0: return 0
+    coords[start]=CL_NONE
+    start=end
+  if start!=coords.len: return 0
+  for k in 0..<2:
+    var p=merged.tokens
+    if k==1: p=merged.icons
+    while p!=0:
+      if rows.read_u32_le(p+4)!=0:
+        let i=rows.read_u32_le(p+16+rows.read_u32_le(p+20))
+        start=0
+        if i!=0: start=ends[i-1]
+        coords[start]=rows.read_u32_le(p+28)
+        let end=ends[i]
+        let first=start+1
+        for j in first..<end:
+          coords[j]=cl_source_map_line(map:, generation: 1, package: band, line: coords[j])
+          if coords[j]==CL_NONE: return 0
+      p=rows.read_u32_le(p)
+  return 1
+
+// The zip has already produced checked declaration ordinals. Resolve
+// those ordinals from the first tuple of each non-icon result.
+@export_abi
+pub fn cl_var_tokens_kinds(answers: Slice[u8], h: u32, offsets: Slice[u32], selected: Slice[u32], edit kinds: Slice[u32]) -> u32:
+  facets fuel
+  if selected.len%2!=0 or selected.len/2!=kinds.len: return 0
+  if h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+  var n: u32=0
+  var at: u32=0
+  for i in 0..<kinds.len:
+    let want=selected[i*2+1]
+    kinds[i]=CL_NONE
+    if want==CL_NONE: continue
+    while at<offsets.len:
+      let p=offsets[at]
+      at=at+1
+      if p>answers.len or answers.len-p<12: return 0
+      let kind=answers.read_u32_le(p+4)
+      if kind==9 or answers.read_u32_le(p+8)!=0: continue
+      if n==want:
+        kinds[i]=kind
+        n=n+1
+        break
+      n=n+1
+    if kinds[i]==CL_NONE: return 0
+  return 1

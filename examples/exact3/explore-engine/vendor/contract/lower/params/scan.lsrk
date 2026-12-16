@@ -1,0 +1,102 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsExprView, cs_expr_read, cs_attr_at
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index, cl_syntax_visit
+from "occurrences.lsrk" import ClOccurrence
+from "checked.lsrk" import CtFileLease, ct_checked_create, ct_checked_find, ct_checked_seal, ct_checked_release
+from "facts.lsrk" import cl_facts_match
+
+fn cl_var_tokens_contains(text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if text.len<4: return false
+  let n=text.len-3
+  for i in 0..<n:
+    if (text[i]|32)==118 and (text[i+1]|32)==97 and (text[i+2]|32)==114 and text[i+3]==40: return true
+  return false
+
+// Template text has the outer span. Its holes are independent visits.
+fn cl_var_tokens_named(item: CsExprView, entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8]) -> bool:
+  facets fuel
+  if item.tag==1:
+    let pos=2*item.name
+    return cl_var_tokens_contains(text: text.tail(ranges[pos]).take(ranges[pos+1]-ranges[pos]))
+  if item.tag!=2: return false
+  let list=2*as_u32(cells[entries.at(item.body).start])
+  let start=ranges[list]
+  let end=ranges[list+1]
+  for j in start..<end:
+    let part=entries.at(edges[j])
+    if part.tag!=0: continue
+    let pos=2*as_u32(cells[part.start])
+    if cl_var_tokens_contains(text: text.tail(ranges[pos]).take(ranges[pos+1]-ranges[pos])): return true
+  return false
+
+// One pass over authored uses. Flags 1 and 2 mean a value-position
+// mention and a mention in a let initializer respectively. An ignored
+// computation may still contain another let. Its initializer counts.
+@export_abi
+pub fn cl_var_tokens_scan(own: bool, checked, parents: Slice[u32], rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit contexts: Slice[u32], edit found: Slice[u32]) -> u32:
+  facets fuel
+  if parents.len%3!=0: return CL_NONE
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let lease=cl_params_document(edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.generation==0: return CL_NONE
+  var source=lease.root
+  if checked.len!=0:
+    if own or checked.len!=3: return CL_NONE
+    let authored=checked[0]
+    let expanded=checked[1]
+    let types=checked[2]
+    if authored>=lease.root or types==CL_NONE or expanded==CL_NONE: return CL_NONE
+    if entries.at(authored).kind!=20: return CL_NONE
+    var file: FixedArray[u32,7]=fixed_new()
+    if not ct_checked_create(edit file: file.as_mut_slice(), generation: lease.generation, authored:, expanded:, types:): return CL_NONE
+    if not ct_checked_seal(edit file: file.as_mut_slice(), generation: lease.generation): return CL_NONE
+    if not cl_facts_match(file: file.as_slice(), generation: lease.generation, syntax: authored, expanded: lease.root, types:): return CL_NONE
+    let bound=ct_checked_find(file: file.as_slice(), generation: lease.generation)
+    source=bound.file
+    if not ct_checked_release(edit file: file.as_mut_slice(), generation: lease.generation): return CL_NONE
+  if source==CL_NONE: return CL_NONE
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  if not cl_syntax_index(lease:, edit entries:, edit links:, cells:, edit uses:, generation: lease.generation, root: lease.root): return CL_NONE
+  let count=uses.len
+  if contexts.len<count: return CL_NONE
+  var attr: u32=0
+  var style: u32=0
+  var n: u32=0
+  for i in 0..<count:
+    let item=uses.at(i)
+    if item.attr:
+      if attr>=parents.len/3: return CL_NONE
+      let parent=parents[3*attr]
+      let ordinal=parents[3*attr+1]
+      style=parents[3*attr+2]
+      if style>1 or cs_attr_at(lease:, edit entries:, edit links:, parent:, index: ordinal)!=item.node: return CL_NONE
+      contexts[i]=1
+      attr=attr+1
+      continue
+    if attr==0 or item.parent>=i: return CL_NONE
+    let visit=cl_syntax_visit(lease:, uses:, edit visits:, id: i, parent: CL_NONE, scope: source)
+    if visit==CL_NONE: return CL_NONE
+    let node=visits.at(visit).node
+    let expr=cs_expr_read(lease:, edit entries:, cells:, node:)
+    let parent=uses.at(item.parent)
+    var flags=contexts[item.parent]
+    if not parent.attr and not own:
+      let p=cs_expr_read(lease:, edit entries:, cells:, node: parent.node)
+      let first=item.parent+1==i
+      if p.tag==22:
+        if first: flags=flags|2
+      else if p.tag==14 or p.tag==15:
+        if first: flags=0
+      else if p.tag!=2 and p.tag!=23 and not (p.tag==13 and p.op==0): flags=0
+    contexts[i]=flags
+    if style==0 or flags==0 or (expr.tag!=1 and expr.tag!=2): continue
+    if not own and not cl_var_tokens_named(item: expr, entries:, cells:, ranges:, edges:, text:): continue
+    if n>=found.len/3: return CL_NONE
+    found[3*n]=attr-1
+    found[3*n+1]=expr.span
+    found[3*n+2]=flags
+    n=n+1
+  if attr!=parents.len/3: return CL_NONE
+  return n

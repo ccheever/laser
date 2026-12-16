@@ -1,0 +1,32 @@
+// After check_finite, the first failing domain rule wins. The two
+// dimension predicates can apply to the same field. Preserve order.
+// Low byte is StyleId. High byte is the predicate:
+// 1 line height, 2 auto, 3 percent, 5 tracks, 6 placement,
+// 7 transition, 8 animation, 9 finite-ending animation.
+const KS_DOMAIN_RULES: Slice[u8]=b"\x06\x02\x07\x02\x08\x02\x09\x02\x25\x05\x26\x05\x27\x06\x28\x06\x31\x02\x32\x02\x33\x02\x34\x02\x45\x01\x4c\x07\x6c\x02\x6d\x02\x6e\x02\x6f\x08\x70\x02\x71\x02\x8e\x09\x8f\x07\xb5\x03\xc2\x02\xc3\x02\xc4\x02\xc5\x02\xcf\x02\xcf\x03\xd0\x02\xd0\x03\xd1\x02\xd1\x03\xd2\x02\xd2\x03\xdd\x02\xdd\x03\xe5\x02\xe5\x03\xe6\x02\xe6\x03\xe7\x02\xe7\x03\xe8\x02\xe8\x03\xf3\x02\xf3\x03\xf4\x02\xf4\x03\xf5\x02\xf5\x03\xf6\x02\xf6\x03\xfd\x03"
+
+// Zero starts the scan. Feed the exact request back with its outcome.
+// 1 succeeds. A negative result is -(1 + row + 256 * error ordinal).
+// A malformed continuation returns zero without requesting a read.
+@export_abi
+pub fn ks_style_props_validate_domain(mask: Slice[u64],last: u32,valid: bool) -> i32:
+	if mask.len!=4: return 0
+	var offset: u32=0
+	if last!=0:
+		offset=last>>16
+		if offset<2 or offset>KS_DOMAIN_RULES.len or (offset&1)!=0: return 0
+		let id=as_u32(KS_DOMAIN_RULES[offset-2])
+		let rule=as_u32(KS_DOMAIN_RULES[offset-1])
+		if (last&65535)!=(id|(rule<<8)) or not ks_storage_has(words: mask,id:): return 0
+		if not valid:
+			var tag=rule
+			if tag==1: tag=0
+			if tag==9: tag=8
+			return -1-as_i32(id|(tag<<8))
+	while offset<KS_DOMAIN_RULES.len:
+		let id=as_u32(KS_DOMAIN_RULES[offset])
+		let rule=as_u32(KS_DOMAIN_RULES[offset+1])
+		offset+=2
+		if ks_storage_has(words: mask,id:):
+			return as_i32((offset<<16)|(rule<<8)|id)
+	return 1
