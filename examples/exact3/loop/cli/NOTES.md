@@ -12,8 +12,11 @@ The lead check stops on the inventory ledger first. Counts of duplicated
 rows by group here are inventory 10, policy 6, storage 5 and cli 4.
 The separate joined check with group launches disabled passed native
 and Wasm compilation, the three test arms and the shared-record probe.
-The full indexed Cargo comparison recorded the same 39 failures on
-both builds. See oracle/full.json and the two failure logs.
+The latest full indexed Cargo comparison has 39 stock failures and
+40 adapter failures. The extra nested-candidate cleanup failure also
+reproduced in an isolated stock run. See oracle/full.json, the two
+failure logs and oracle/defects-retries.json. Please keep this visible
+to the process and defects groups.
 
 The CLI consumes LoSpan and LoUnitTime from the frozen declarations.
 Please expose the PLAN step interfaces for queue and dispatch with

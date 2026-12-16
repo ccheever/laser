@@ -139,7 +139,7 @@ separate the focused overlays and each indexed workspace. Full-suite
 counts use the last libtest summary per Cargo target because subprocesses
 also print their own libtest reports.
 
-## Indexed package comparison
+## Initial indexed package comparison at a00eaf5b06
 
 The two indexed workspaces each ran
 `cargo test --offline --locked -p exact-loop --no-fail-fast -- --test-threads=1`.
@@ -165,8 +165,7 @@ integrated rung unclaimed.
 | queue_receipts | 13 | 27 | 0 |
 | Doc tests | 0 | 0 | 0 |
 
-See [failure names](oracle/full.json), [stock output](oracle/stock-failures.log)
-and [adapter output](oracle/adapter-failures.log). Observed messages
+The original comparison is preserved at a00eaf5b06. Observed messages
 include `sh: bun: command not found`, `xcrun: error: unable to find
 utility "simctl"`, wide process argument assertions, gate fixture
 failures, undeclared fixed lookups and the defects census. Matching
@@ -306,3 +305,33 @@ The parent ledger still fails on the inventory overlap. The independent
 joined build with group launches disabled passed 7 group round trips,
 89 records, 503 fields and 978 scheduler observations. Each combined
 production target had 7,366 approvals and 6,791 residual sites.
+
+## Indexed adapter check at 2935745ab1
+
+I repeated the entire adapter side on the final K archive. The saved
+control at the same Exact3 pin used the same Cargo command. All 909
+files under loop/ matched the pinned sources byte for byte. The saved
+control report also matched the indexed stock report in scratch. The
+archive hash is in [the retry record](oracle/defects-retries.json).
+
+| Full run | Targets | Passed | Failed | Ignored | Cargo exit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stock control | 12 | 586 | 39 | 12 | 101 |
+| Updated adapter | 12 | 585 | 40 | 12 | 101 |
+
+The comparison **failed**. The additional name was
+`runner::an_hourly_kill_reaps_nested_candidates`. At runner.rs line 530
+the fixture found its candidate alive after the hourly job ended.
+All other failure names matched. See [comparison](oracle/full.json),
+[stock output](oracle/stock-failures.log) and
+[adapter output](oracle/adapter-failures.log).
+
+Rerunning the full defects_census target on the same two indexed copies
+gave 49 passes and one failure on each side. Only defects_census failed.
+I then ran the unchanged child-process case five times per build,
+alternating which side ran first. The same assertion failed once in
+stock and twice in the adapter. Both builds can reproduce the problem.
+These runs cannot establish its cause or whether its frequency changed.
+The additional failure remains in the indexed comparison. The retries
+preserve the commands and failure output. The runner and process
+cleanup implementations belong to other groups.
