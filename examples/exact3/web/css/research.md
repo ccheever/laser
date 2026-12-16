@@ -306,3 +306,23 @@ The harness now requires version 2 of the test report, checks the
 one expected file with status complete and matches every passing
 name against the generated tests. A one-hour native limit accommodates
 the load on the shared machine.
+
+Lean approved 400 sites on each target with 370 residual checks.
+The version 2 report confirmed all 332 tests on native-o3,
+native-asan-ubsan and Pilot. All four million generated comparisons,
+2,033 vectors and 1,884 Wasm comparisons passed. The release Wasm
+was 231,367 bytes. The first attempt at reusing a sweep stopped
+with `TypeError: string indices must be integers` because the name
+of the report was also a loop variable for the replaced expression.
+After fixing this, the run resumed from comparisons.json with the two
+pins, source hash and complete replay file checked. Normalize, properties,
+JavaScript and attributes needed new mutation runs because their closed
+test programs changed. The six unchanged programs retain their results
+from 335a4d45. The combined results reject 19 deliberate and 18 executable
+sampled changes, with the malformed range still separate.
+
+A direct single-thread retry ran the linked delivery executable with
+`seeded_web_delivery_mutations_are_refused --exact`. The unmutated
+JavaScript copy again failed before the Rust test reached its seed loop.
+Several Bun cases exceeded their deadlines and other assertions also
+failed. See [the retry output](oracle/delivery-retry-failure.txt).

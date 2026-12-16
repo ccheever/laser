@@ -1,6 +1,7 @@
 from workspace import HERE,OUT,mirror,run,settle,suite
 from groups import gate
 from geo import project
+import hashlib
 import shutil
 from adapter.integrate import prepare
 from importlib import util
@@ -39,6 +40,13 @@ def install(src,linked):
     assert job.resolve().is_relative_to(src.resolve().parents[1])
     body=job.read_text()
     if linked:
+        # job.rs calls flex_k directly. Cargo tracks the --extern path
+        # but may reuse an API crate linked to an older archive there.
+        digest=hashlib.sha256()
+        for target in ("native","wasm"):
+            binding=OUT/(src.parents[2].name+"-"+target)/"libflex_k.rlib"
+            digest.update(binding.read_bytes())
+        body+="\n// flex_k bindings "+digest.hexdigest()+"\n"
         guard="if (if q.solver==Solver::Flex{flex_k::fx_f_unsupported(writing.mode as u32).unwrap()}else{writing.mode.is_unsupported()}) {"
     else:
         guard="""#[cfg(not(target_arch="wasm32"))]

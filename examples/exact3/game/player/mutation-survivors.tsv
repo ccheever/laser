@@ -1,5 +1,13 @@
 file	line	was	became	reason
-output.lsrk	130	>=	>	Exactly 32 bytes leave no command payload. Only a zero count fits, identical to the default.
-player.lsrk	119	>	>=	On equality n already equals limit. The u32 conversion is exact because n is a u32.
-player.lsrk	287	<	<=	At 32 bytes the payload length is zero. A nonzero count fails the next test and a zero count asks for zero rows.
 messages.lsrk	10	10	11	A u32 rate needs at most ten decimal digits. Only the returned digit prefix is read, so the extra byte is unused.
+packets.lsrk	17	and	or	Weakens a queue precondition. All rings built by ply_queue and advanced through the public API satisfy the original bound. Invalid states are outside the contract.
+packets.lsrk	17	and	or	Weakens a queue precondition. All rings built by ply_queue and advanced through the public API satisfy the original bound. Invalid states are outside the contract.
+packets.lsrk	17	>	>=	Weakens a queue precondition. All rings built by ply_queue and advanced through the public API satisfy the original bound. Invalid states are outside the contract.
+packets.lsrk	17	and	or	Weakens a queue precondition. All rings built by ply_queue and advanced through the public API satisfy the original bound. Invalid states are outside the contract.
+packets.lsrk	17	<	<=	Weakens a queue precondition. All rings built by ply_queue and advanced through the public API satisfy the original bound. Invalid states are outside the contract.
+packets.lsrk	40	start==4294967295	false	Removing the early sentinel check still rejects via ply_transfer for every storage loan up to 2 MiB. Only a foreign UINT32_MAX source and an empty destination can distinguish it.
+fifo.lsrk	15	12	11	Weakening the precondition admits a too-short count array. Every legal caller supplies at least twelve words, and ply_tick still accesses word eleven.
+enqueue.lsrk	6	0	1	ply_admit tests commands only against the realtime ceiling of 1024. Both 0 and 1 are below it and the field is never stored.
+player.lsrk	120	>	>=	On equality n already equals limit. The u32 conversion is exact because n is a u32.
+player.lsrk	288	<	<=	At 32 bytes the payload length is zero. A nonzero count fails the next test and a zero count asks for zero rows.
+output.lsrk	131	>=	>	Exactly 32 bytes leave no command payload. Only a zero count fits, identical to the default.

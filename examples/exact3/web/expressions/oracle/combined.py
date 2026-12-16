@@ -2,22 +2,40 @@
 from pathlib import Path
 import json,os,subprocess,sys
 
-groups=['sanitize','facts','edits','lower','expressions']
+groups=['sanitize','facts','edits','lower','active','expressions']
 
 def assemble(dest):
     # Resolve the web lead's owners and assembly helpers from the web root.
     script="""import sys
 from pathlib import Path
 sys.path.insert(0,'oracle')
-from join import assemble
-assemble(sys.argv[2:], Path(sys.argv[1]), {})
+import join
+sources=join.sources
+def selected(group):
+    if group=="active":
+        return [Path("active",p+".lsrk") for p in ["vendor/plan/types","vendor/plan/entry","vendor/plan/reader","vendor/plan/code/layout","vendor/plan/code/decode","auth","walk"]]
+    return sources(group)
+# walk uses one private helper from active/auth. Avoid importing the
+# account runtime and its unrelated event/command dependencies.
+declarations=join.declarations
+def closure(content,path,imports):
+    blocks=declarations(content,path,imports)
+    if path==Path("active/auth.lsrk"):
+        blocks=[b for b in blocks if b[0]=="web_active_index"]
+        assert len(blocks)==1
+    return blocks
+join.declarations=closure
+join.sources=selected
+join.assemble(sys.argv[2:], Path(sys.argv[1]), {})
 """
     subprocess.run(['python3','-B','-c',script,dest,*groups],cwd='..',check=True)
 
 def combined(work,stage):
     dest=work/'webjoin'
     dest.mkdir(exist_ok=True)
+    for staged in dest.glob('*.lsrk'): staged.unlink()
     stage['groups']=groups
+    stage['active_sources']=['vendor/plan/types','vendor/plan/entry','vendor/plan/reader','vendor/plan/code/layout','vendor/plan/code/decode','auth::web_active_index','walk']
     assemble(dest)
     src=dest/'webjoined.lsrk'
     for target in ['native64','wasm32']:

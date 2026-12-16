@@ -4,68 +4,94 @@
 fn la_tree_child(h: Slice[u64], base, i: u32) -> u32:
 	return la_tree_row(as_u32(h[base+i]))
 
-fn la_tree_group(m: Slice[u64], r: u32) -> LaSpan:
-	var a=r
-	if m[r+23]==0: a=la_tree_row(as_u32(m[r+22]))
-	return LaSpan(start: as_u32(m[a+22]), count: as_u32(m[a+23]))
+// A job lends just the sibling list. Each local slot has one packed
+// ordinal. Sessions use the same edit algorithm over full slot rows.
+record LaTreeOrder:
+	dense: bool
+	writes: u64
+
+record LaTreeOrdinal:
+	at: u32
+	length: u32
+	offset: u32
+
+fn la_tree_ordinal(m: Slice[u64], slot: u32, dense: bool) -> LaTreeOrdinal:
+	if dense:
+		let word=m[slot]
+		return LaTreeOrdinal(at: as_u32(word), length: as_u32((word>>32)&255), offset: as_u32((word>>40)&255))
+	let r=la_tree_row(slot)
+	return LaTreeOrdinal(at: as_u32(m[r+22]), length: as_u32(m[r+23]), offset: as_u32(m[r+24]))
+
+fn la_tree_put_ordinal(edit m: Slice[u64], slot: u32, dense: bool, at, length, offset: u32) -> void:
+	if dense:
+		m[slot]=0x1000000000000|as_u64(at)|(as_u64(length)<<32)|(as_u64(offset)<<40)
+	else:
+		let r=la_tree_row(slot)
+		m[r+22]=as_u64(at)
+		m[r+23]=as_u64(length)
+		m[r+24]=as_u64(offset)
+
+fn la_tree_group(m: Slice[u64], slot: u32, dense: bool) -> LaSpan:
+	var a=la_tree_ordinal(m:, slot:, dense:)
+	if a.length==0: a=la_tree_ordinal(m:, slot: a.at, dense:)
+	return LaSpan(start: a.at, count: a.length)
 
 fn la_simple_tree_child_index(m: Slice[u64], child: LaNodeKey) -> u32:
 	if not la_simple_tree_contains(m:, key: child): return LA_TREE_NONE
 	let r=la_tree_row(child.index)
 	if m[r+2]==0: return LA_TREE_NONE
-	let anchor=la_tree_group(m:, r:)
+	let anchor=la_tree_group(m:, slot: child.index, dense: false)
 	return la_tree_project_index(parent: true, at: as_u32(m[r+22]), length: as_u32(m[r+23]), offset: as_u32(m[r+24]), anchor: anchor.start)
 
-fn la_tree_number(edit m: Slice[u64], h: Slice[u64], base, start, end: u32) -> void:
+fn la_tree_number(edit m: Slice[u64], h: Slice[u64], base, start, end: u32, edit ctx: LaTreeOrder) -> void:
 	facets fuel
 	if start>=end: return
 	let head=as_u32(h[base+start])
-	let a=la_tree_row(head)
-	m[a+22]=as_u64(start)
-	m[a+23]=as_u64(end-start)
-	m[a+24]=0
-	m[9]=m[9]+as_u64(end-start)
+	let _=la_tree_put_ordinal(edit m:, slot: head, dense: ctx.dense, at: start, length: end-start, offset: 0)
+	ctx.writes=ctx.writes+as_u64(end-start)
 	var j=start+1
 	while j<end:
-		let r=la_tree_child(h:, base:, i: j)
-		m[r+22]=as_u64(head)
-		m[r+23]=0
-		m[r+24]=as_u64(j-start)
+		let _=la_tree_put_ordinal(edit m:, slot: as_u32(h[base+j]), dense: ctx.dense, at: head, length: 0, offset: j-start)
 		j=j+1
 
-fn la_tree_split(edit m: Slice[u64], h: Slice[u64], base, start, end: u32) -> void:
+fn la_tree_split(edit m: Slice[u64], h: Slice[u64], base, start, end: u32, edit ctx: LaTreeOrder) -> void:
 	facets fuel
 	var middle=start
 	if end-start>128:
 		middle=start+(end-start)/2
-		let _=la_tree_number(edit m:, h:, base:, start:, end: middle)
-	let _=la_tree_number(edit m:, h:, base:, start: middle, end:)
+		let _=la_tree_number(edit m:, h:, base:, start:, end: middle, edit ctx:)
+	let _=la_tree_number(edit m:, h:, base:, start: middle, end:, edit ctx:)
 
-fn la_tree_shift_groups(edit m: Slice[u64], h: Slice[u64], base, start, end: u32) -> void:
+fn la_tree_shift_groups(edit m: Slice[u64], h: Slice[u64], base, start, end: u32, edit ctx: LaTreeOrder) -> void:
 	facets fuel
 	var i=start
 	while i<end:
-		let a=la_tree_child(h:, base:, i:)
-		m[a+22]=as_u64(i)
-		i=i+as_u32(m[a+23])
-		m[9]=m[9]+1
+		let slot=as_u32(h[base+i])
+		let a=la_tree_ordinal(m:, slot:, dense: ctx.dense)
+		let _=la_tree_put_ordinal(edit m:, slot:, dense: ctx.dense, at: i, length: a.length, offset: 0)
+		i=i+a.length
+		ctx.writes=ctx.writes+1
 
-fn la_tree_offsets(edit m: Slice[u64], h: Slice[u64], base, anchor, start, end: u32) -> void:
+fn la_tree_offsets(edit m: Slice[u64], h: Slice[u64], base, anchor, start, end: u32, edit ctx: LaTreeOrder) -> void:
 	facets fuel
 	var i=start
+	let head=as_u32(h[base+anchor])
 	while i<end:
-		let a=la_tree_child(h:, base:, i:)
-		m[a+24]=as_u64(i-anchor)
+		let _=la_tree_put_ordinal(edit m:, slot: as_u32(h[base+i]), dense: ctx.dense, at: head, length: 0, offset: i-anchor)
 		i=i+1
-	m[9]=m[9]+as_u64(end-start)
+	ctx.writes=ctx.writes+as_u64(end-start)
 
 fn la_tree_reserve_child(edit m: Slice[u64], edit h: Slice[u64], r: u32) -> bool:
 	facets fuel
 	let cap=as_u32(m[r+19])
 	if m[r+18]<as_u64(cap): return true
 	var n: u32=4
-	if cap>0: n=cap*2
-	let base=la_tree_alloc(edit h:, words: n+(n+63)/64+1)
+	if cap>0:
+		if cap>0x7fffffff: return false
+		n=cap*2
+	let words=as_u64(n)+(as_u64(n)+63)/64+1
+	if words>as_u64(h.len): return false
+	let base=la_tree_alloc(edit h:, words: as_u32(words))
 	if base==0: return false
 	let old=as_u32(m[r+17])
 	for j in 0..<cap:
@@ -85,12 +111,20 @@ fn la_tree_insert_at(edit m: Slice[u64], edit h: Slice[u64], r, i: u32, key: LaN
 	let b=la_tree_bitmap(m:, h:, r:, op: 0, i:, to: 0, refused:)
 	let base=as_u32(m[r+17])
 	let n=as_u32(m[r+18])
+	var ctx=LaTreeOrder(dense: false, writes: m[9])
+	let _=la_tree_order_insert(edit m:, edit h:, base:, n:, i:, key:, edit ctx:)
+	m[9]=ctx.writes
+	m[r+18]=as_u64(n+1)
+	return b
+
+fn la_tree_order_insert(edit m: Slice[u64], edit h: Slice[u64], base, n, i: u32, key: LaNodeKey, edit ctx: LaTreeOrder) -> void:
+	facets fuel
 	var g=LaSpan(start: n, count: 0)
 	if i<n:
-		g=la_tree_group(m:, r: la_tree_child(h:, base:, i:))
+		g=la_tree_group(m:, slot: as_u32(h[base+i]), dense: ctx.dense)
 	else:
 		if n!=0:
-			let last=la_tree_group(m:, r: la_tree_child(h:, base:, i: n-1))
+			let last=la_tree_group(m:, slot: as_u32(h[base+n-1]), dense: ctx.dense)
 			if last.count<128: g=last
 	if i==n:
 		var head: u32=0
@@ -98,32 +132,24 @@ fn la_tree_insert_at(edit m: Slice[u64], edit h: Slice[u64], r, i: u32, key: LaN
 		var plan: FixedArray[u32, 4]=fixed_new()
 		let _=la_tree_project_append(end: n, head:, start: g.start, length: g.count, edit dst: plan.as_mut_slice())
 		h[base+n]=la_tree_pack(key)
-		m[r+18]=as_u64(n+1)
-		let slot=la_tree_row(key.index)
-		m[slot+22]=as_u64(plan[0])
-		m[slot+23]=as_u64(plan[1])
-		m[slot+24]=as_u64(plan[2])
-		if plan[3]!=0: m[la_tree_row(head)+23]=as_u64(plan[3])
-		m[9]=m[9]+1
-		return b
+		let _=la_tree_put_ordinal(edit m:, slot: key.index, dense: ctx.dense, at: plan[0], length: plan[1], offset: plan[2])
+		if plan[3]!=0:
+			let _=la_tree_put_ordinal(edit m:, slot: head, dense: ctx.dense, at: g.start, length: plan[3], offset: 0)
+		ctx.writes=ctx.writes+1
+		return
 	var j=n
 	while j>i:
 		h[base+j]=h[base+j-1]
 		j=j-1
 	h[base+i]=la_tree_pack(key)
-	m[r+18]=as_u64(n+1)
 	let end=g.start+g.count+1
 	if i!=g.start and g.count<128:
-		let a=la_tree_child(h:, base:, i: g.start)
-		m[a+23]=m[a+23]+1
-		let slot=la_tree_row(key.index)
-		m[slot+22]=as_u64(as_u32(h[base+g.start]))
-		m[slot+23]=0
-		let _=la_tree_offsets(edit m:, h:, base:, anchor: g.start, start: i, end:)
+		let _=la_tree_put_ordinal(edit m:, slot: as_u32(h[base+g.start]), dense: ctx.dense, at: g.start, length: g.count+1, offset: 0)
+		let _=la_tree_offsets(edit m:, h:, base:, anchor: g.start, start: i, end:, edit ctx:)
 	else:
-		let _=la_tree_split(edit m:, h:, base:, start: g.start, end:)
-	let _=la_tree_shift_groups(edit m:, h:, base:, start: end, end: n+1)
-	return b
+		let _=la_tree_split(edit m:, h:, base:, start: g.start, end:, edit ctx:)
+	let _=la_tree_shift_groups(edit m:, h:, base:, start: end, end: n+1, edit ctx:)
+	return
 
 fn la_tree_detach_at(edit m: Slice[u64], edit h: Slice[u64], r: u32, key: LaNodeKey) -> LaTreeBitmapEdit:
 	facets fuel
@@ -131,26 +157,32 @@ fn la_tree_detach_at(edit m: Slice[u64], edit h: Slice[u64], r: u32, key: LaNode
 	let i=la_simple_tree_child_index(m:, child: key)
 	let n=as_u32(m[r+18])
 	let b=la_tree_bitmap(m:, h:, r:, op: 1, i:, to: n-1, refused: false)
-	let g=la_tree_group(m:, r: la_tree_row(key.index))
+	var ctx=LaTreeOrder(dense: false, writes: m[9])
+	let _=la_tree_order_detach(edit m:, edit h:, base:, n:, i:, key:, edit ctx:)
+	m[9]=ctx.writes
+	m[r+18]=as_u64(n-1)
+	return b
+
+fn la_tree_order_detach(edit m: Slice[u64], edit h: Slice[u64], base, n, i: u32, key: LaNodeKey, edit ctx: LaTreeOrder) -> void:
+	facets fuel
+	let g=la_tree_group(m:, slot: key.index, dense: ctx.dense)
 	var end=g.start+g.count
 	let join=g.count<=64 and end<n
 	if join:
-		let next=la_tree_group(m:, r: la_tree_child(h:, base:, i: end))
+		let next=la_tree_group(m:, slot: as_u32(h[base+end]), dense: ctx.dense)
 		end=end+next.count
 	var j=i
 	while j<n-1:
 		h[base+j]=h[base+j+1]
 		j=j+1
-	m[r+18]=as_u64(n-1)
 	if i!=g.start and not join:
-		let a=la_tree_child(h:, base:, i: g.start)
-		m[a+23]=m[a+23]-1
-		m[9]=m[9]+1
-		let _=la_tree_offsets(edit m:, h:, base:, anchor: g.start, start: i, end: end-1)
+		let _=la_tree_put_ordinal(edit m:, slot: as_u32(h[base+g.start]), dense: ctx.dense, at: g.start, length: g.count-1, offset: 0)
+		ctx.writes=ctx.writes+1
+		let _=la_tree_offsets(edit m:, h:, base:, anchor: g.start, start: i, end: end-1, edit ctx:)
 	else:
-		let _=la_tree_split(edit m:, h:, base:, start: g.start, end: end-1)
-	let _=la_tree_shift_groups(edit m:, h:, base:, start: end-1, end: n-1)
-	return b
+		let _=la_tree_split(edit m:, h:, base:, start: g.start, end: end-1, edit ctx:)
+	let _=la_tree_shift_groups(edit m:, h:, base:, start: end-1, end: n-1, edit ctx:)
+	return
 
 fn la_tree_move_at(edit m: Slice[u64], edit h: Slice[u64], r: u32, key: LaNodeKey, to: u32) -> LaTreeBitmapEdit:
 	facets fuel
@@ -158,13 +190,21 @@ fn la_tree_move_at(edit m: Slice[u64], edit h: Slice[u64], r: u32, key: LaNodeKe
 	let i=la_simple_tree_child_index(m:, child: key)
 	if i==to: return la_tree_no_bits()
 	let b=la_tree_bitmap(m:, h:, r:, op: 2, i:, to:, refused: false)
+	let n=as_u32(m[r+18])
+	var ctx=LaTreeOrder(dense: false, writes: m[9])
+	let _=la_tree_order_move(edit m:, edit h:, base:, n:, i:, key:, to:, edit ctx:)
+	m[9]=ctx.writes
+	return b
+
+fn la_tree_order_move(edit m: Slice[u64], edit h: Slice[u64], base, n, i: u32, key: LaNodeKey, to: u32, edit ctx: LaTreeOrder) -> void:
+	facets fuel
 	var low=i
 	var high=to
 	if i>to:
 		low=to
 		high=i
-	let first=la_tree_group(m:, r: la_tree_child(h:, base:, i: low))
-	let last=la_tree_group(m:, r: la_tree_child(h:, base:, i: high))
+	let first=la_tree_group(m:, slot: as_u32(h[base+low]), dense: ctx.dense)
+	let last=la_tree_group(m:, slot: as_u32(h[base+high]), dense: ctx.dense)
 	var j=i
 	while j!=to:
 		var next=j
@@ -176,10 +216,10 @@ fn la_tree_move_at(edit m: Slice[u64], edit h: Slice[u64], r: u32, key: LaNodeKe
 	let end=last.start+last.count
 	if first.start==last.start:
 		if low==first.start:
-			let _=la_tree_number(edit m:, h:, base:, start: first.start, end:)
+			let _=la_tree_number(edit m:, h:, base:, start: first.start, end:, edit ctx:)
 		else:
-			let _=la_tree_offsets(edit m:, h:, base:, anchor: first.start, start: low, end: high+1)
-		return b
+			let _=la_tree_offsets(edit m:, h:, base:, anchor: first.start, start: low, end: high+1, edit ctx:)
+		return
 	var a=first.start+first.count
 	var z=last.start
 	if i<to:
@@ -189,18 +229,18 @@ fn la_tree_move_at(edit m: Slice[u64], edit h: Slice[u64], r: u32, key: LaNodeKe
 		a=a+1
 		z=z+1
 	if a==z and (a-first.start<64 or end-z<64):
-		let _=la_tree_split(edit m:, h:, base:, start: first.start, end:)
-		return b
-	let _=la_tree_split(edit m:, h:, base:, start: first.start, end: a)
-	let _=la_tree_shift_groups(edit m:, h:, base:, start: a, end: z)
-	let _=la_tree_split(edit m:, h:, base:, start: z, end:)
+		let _=la_tree_split(edit m:, h:, base:, start: first.start, end:, edit ctx:)
+		return
+	let _=la_tree_split(edit m:, h:, base:, start: first.start, end: a, edit ctx:)
+	let _=la_tree_shift_groups(edit m:, h:, base:, start: a, end: z, edit ctx:)
+	let _=la_tree_split(edit m:, h:, base:, start: z, end:, edit ctx:)
 	if a<z and a-first.start<64:
-		let next=la_tree_group(m:, r: la_tree_child(h:, base:, i: a))
-		let _=la_tree_split(edit m:, h:, base:, start: first.start, end: next.start+next.count)
+		let next=la_tree_group(m:, slot: as_u32(h[base+a]), dense: ctx.dense)
+		let _=la_tree_split(edit m:, h:, base:, start: first.start, end: next.start+next.count, edit ctx:)
 	if a<z and end-z<64:
-		let prev=la_tree_group(m:, r: la_tree_child(h:, base:, i: z-1))
-		let _=la_tree_split(edit m:, h:, base:, start: prev.start, end:)
-	return b
+		let prev=la_tree_group(m:, slot: as_u32(h[base+z-1]), dense: ctx.dense)
+		let _=la_tree_split(edit m:, h:, base:, start: prev.start, end:, edit ctx:)
+	return
 
 // Rust's Ordinal stores a slot number in a follower and an absolute
 // index in a head. The adapter lends both candidate coordinates.

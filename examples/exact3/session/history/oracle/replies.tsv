@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+replies.lsrk	7	1	or	and	refused	1	return verdict==15 or verdict==21
+replies.lsrk	7	1	==	!=	refused	1	return verdict==15 or verdict==21
+replies.lsrk	7	1	==	!=	refused	1	return verdict==15 or verdict==21
+replies.lsrk	7	3	21	22	refused	2	return verdict==15 or verdict==21
+replies.lsrk	7	3	15	14	refused	1	return verdict==15 or verdict==21
+replies.lsrk	7	3	15	16	refused	2	return verdict==15 or verdict==21
+replies.lsrk	7	3	21	20	refused	2	return verdict==15 or verdict==21
+replies.lsrk	11	1	and	or	refused	1	return delivery and ticket==candidate
+replies.lsrk	11	1	==	!=	refused	3	return delivery and ticket==candidate
+replies.lsrk	16	1	authorized	true	refused	1	if authorized: return 1
+replies.lsrk	16	1	authorized	false	refused	2	if authorized: return 1
+replies.lsrk	16	3	1	2	refused	1	if authorized: return 1
+replies.lsrk	16	3	1	0	refused	2	if authorized: return 1
+replies.lsrk	17	1	verdict==8 and owner==0	false	refused	1	if verdict==8 and owner==0: return 2
+replies.lsrk	17	1	verdict==8 and owner==0	true	refused	2	if verdict==8 and owner==0: return 2
+replies.lsrk	17	1	and	or	refused	1	if verdict==8 and owner==0: return 2
+replies.lsrk	17	1	==	!=	refused	2	if verdict==8 and owner==0: return 2
+replies.lsrk	17	1	==	!=	refused	2	if verdict==8 and owner==0: return 2
+replies.lsrk	17	3	2	3	refused	1	if verdict==8 and owner==0: return 2
+replies.lsrk	17	3	8	9	refused	2	if verdict==8 and owner==0: return 2
+replies.lsrk	17	3	2	1	refused	2	if verdict==8 and owner==0: return 2
+replies.lsrk	17	3	8	7	refused	2	if verdict==8 and owner==0: return 2
+replies.lsrk	17	3	0	1	refused	2	if verdict==8 and owner==0: return 2
+replies.lsrk	18	3	0	1	refused	3	return 0
+replies.lsrk	24	1	admitted	false	refused	1	if admitted:
+replies.lsrk	24	1	admitted	true	refused	2	if admitted:
+replies.lsrk	25	1	not saved	true	refused	1	if not saved: return 3
+replies.lsrk	25	1	not	(removed)	refused	2	if not saved: return 3
+replies.lsrk	25	1	not saved	false	refused	1	if not saved: return 3
+replies.lsrk	25	3	3	4	refused	2	if not saved: return 3
+replies.lsrk	25	3	3	2	refused	2	if not saved: return 3
+replies.lsrk	26	3	2	1	refused	2	return 2
+replies.lsrk	26	3	2	3	refused	2	return 2
+replies.lsrk	27	1	next>turns	false	refused	1	if next>turns: return 1
+replies.lsrk	27	1	next>turns	true	refused	1	if next>turns: return 1
+replies.lsrk	27	1	>	>=	refused	1	if next>turns: return 1
+replies.lsrk	27	3	1	0	refused	3	if next>turns: return 1
+replies.lsrk	27	3	1	2	refused	2	if next>turns: return 1
+replies.lsrk	28	3	0	1	refused	3	return 0
+replies.lsrk	32	1	and	or	refused	2	return is_verdict and model_delivered(verdict)

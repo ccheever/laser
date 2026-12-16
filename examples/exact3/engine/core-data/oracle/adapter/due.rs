@@ -19,9 +19,8 @@ impl Deadlines {
     }
     pub(crate) fn first(&self) -> Option<(u64, Due)> {
         let mut s = self.0.borrow_mut();
-        let pair = s.first_kind(0).unwrap();
-        let i = usize::try_from(pair & u64::from(u32::MAX)).unwrap();
-        let due = match pair >> 32 {
+        let i = usize::try_from(s.first_id(0).unwrap()).unwrap();
+        let due = match s.first_kind(0).unwrap() {
             0 => return None,
             1 => Due::Then(i),
             2 => Due::Queue(i),

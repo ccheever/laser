@@ -1,0 +1,3 @@
+pub const fn ea_default_posture() -> u32:
+	facets no_gc
+	return 0

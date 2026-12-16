@@ -1,0 +1,60 @@
+pub record XtcTransportPolicy:
+	loopback: u32
+	dev_ca: u32
+
+pub fn xtc_transport_policy_make(loopback: u32, dev_ca: u32) -> XtcTransportPolicy:
+	requires loopback<=1 and dev_ca<=1
+	return XtcTransportPolicy(loopback:,dev_ca:)
+
+pub record XtcDownload:
+	base: u32
+	deadline: u32
+	policy: u32
+
+pub fn xtc_download_make(base: u32, deadline: u32, policy: u32) -> XtcDownload:
+	requires base>=1 and deadline>=1 and policy>=1
+	return XtcDownload(base:,deadline:,policy:)
+
+pub record XtcDirectory:
+	root: u32
+	deadline: u32
+
+pub fn xtc_directory_make(root: u32, deadline: u32) -> XtcDirectory:
+	requires root>=1 and deadline>=1
+	return XtcDirectory(root:,deadline:)
+
+pub record XtcTlsConfig:
+	roots: u32
+	bundle: u32
+	provider: u32
+
+pub fn xtc_tls_config_make(roots: u32, bundle: u32, provider: u32) -> XtcTlsConfig:
+	requires provider<=2
+	return XtcTlsConfig(roots:,bundle:,provider:)
+
+pub record XtcDirectoryRead:
+	directory: u32
+	object: u32
+	ticket: u64
+	state: u32
+
+pub fn xtc_directory_read_make(directory: u32, object: u32, ticket: u64, state: u32) -> XtcDirectoryRead:
+	requires directory>=1 and object>=1 and state<=2
+	return XtcDirectoryRead(directory:,object:,ticket:,state:)
+
+// Provider 0 platform, 1 development bundle, 2 macOS SSL_CERT_FILE.
+// An explicitly empty environment value still has a nonzero slot.
+pub fn xtc_download_config(policy: XtcTransportPolicy,mac: bool,exact,curl,ssl: u32) -> XtcTlsConfig:
+	if policy.dev_ca!=0:
+		if exact!=0: return xtc_tls_config_make(roots: 0,bundle: exact,provider: 1)
+		if curl!=0: return xtc_tls_config_make(roots: 0,bundle: curl,provider: 1)
+	if mac and ssl!=0: return xtc_tls_config_make(roots: 0,bundle: ssl,provider: 2)
+	return xtc_tls_config_make(roots: 0,bundle: 0,provider: 0)
+
+// Only a live job may resolve the requested directory read. A timeout
+// consumes the request even when a worker still holds the directory.
+pub fn xtc_read_resolve(edit row: XtcDirectoryRead,ticket: u64,late: bool) -> bool:
+	if row.state!=0 or row.ticket!=ticket: return false
+	row.state=1
+	if late: row.state=2
+	return true

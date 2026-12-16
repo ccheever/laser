@@ -1,0 +1,60 @@
+// Encode one complete record component. An empty destination measures
+// without writing. The host lends exactly that many bytes on retry.
+fn and_word(edit dst:Slice[u8],p:u32,v:u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<8:
+		dst[p+i]=as_u8(v>>(i*8))
+	return p+8
+
+fn and_bytes(edit dst:Slice[u8],p:u32,s:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len: dst[p+i]=s[i]
+	return p+s.len
+
+@export_abi
+pub fn and_control(has:bool,lo,hi,notices:u64,diagnostic:Slice[u8],edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var need=as_u64(diagnostic.len)+17
+	if has: need+=16
+	if as_u64(dst.len)<need: return need
+	dst[0]=0
+	var p:u32=1
+	if has:
+		dst[0]=1
+		p=and_word(edit dst:,p:,v:lo)
+		p=and_word(edit dst:,p:,v:hi)
+	p=and_word(edit dst:,p:,v:as_u64(diagnostic.len))
+	p=and_word(edit dst:,p:,v:notices)
+	return as_u64(and_bytes(edit dst:,p:,s:diagnostic))
+
+// Kinds 0 verdict, 1 opened, 2 refused, 3 stopped.
+@export_abi
+pub fn and_notice(kind,code:u32,sequence:u64,text,fix:Slice[u8],unrun:Slice[u64],edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var need=as_u64(text.len)+18
+	if kind==2: need+=9+as_u64(fix.len)
+	if kind==3: need=10+as_u64(unrun.len)*8
+	if as_u64(dst.len)<need: return need
+	if kind==3:
+		dst[0]=2
+		dst[1]=as_u8(code)
+		var pos=and_word(edit dst:,p:2,v:as_u64(unrun.len))
+		for i in 0..<unrun.len:
+			pos=and_word(edit dst:,p:pos,v:unrun[i])
+		return as_u64(pos)
+	dst[0]=0
+	var p=and_word(edit dst:,p:1,v:sequence)
+	dst[p]=as_u8(code)
+	if kind!=0:
+		dst[0]=1
+		dst[p]=1
+		if kind==2:
+			dst[p]=0
+			p+=1
+			dst[p]=as_u8(code)
+	p=and_word(edit dst:,p:p+1,v:as_u64(text.len))
+	p=and_bytes(edit dst:,p:,s:text)
+	if kind==2:
+		p=and_word(edit dst:,p:,v:as_u64(fix.len))
+		p=and_bytes(edit dst:,p:,s:fix)
+	return as_u64(p)

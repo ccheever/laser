@@ -1,0 +1,28 @@
+from "calls.lsrk" import SesCallSite, ses_call_save, ses_call_key
+from "visit.lsrk" import ses_calls_count
+
+// Borrow the ordered node walk. Each row is kind, file rank, line,
+// column and argument count. Each selected site keeps its ordinal in
+// that walk, where its own borrowed argument list starts at zero.
+@export_abi
+pub fn ses_edit_capture(walk: Slice[u32], edit keys: Slice[u32], edit origin: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets fuel
+	if walk.len%5!=0: return -1
+	var sites: Arena[SesCallSite]=arena_new(0)
+	for i in 0..<walk.len/5:
+		let at=i*5
+		let tag=walk[at]
+		if tag==0: continue
+		let file=walk[at+1]
+		if tag!=1 or file==0: return -1
+		let count=walk[at+4]
+		if not ses_call_save(edit sites:,file:,line: walk[at+2],col: walk[at+3],span: i+1,first: 0,count:,limit: count): return -1
+	let n=ses_calls_count(edit sites:,first: 0)
+	if keys.len<n*3 or origin.len<n*2 or order.len<n: return -1
+	for i in 0..<n:
+		if not ses_call_key(edit sites:,slot: i,edit key: keys.tail_mut(i*3)): return -1
+		let site=sites.at(i)
+		origin[i*2]=site.span
+		origin[i*2+1]=site.count
+	if not ses_edit_calls(keys: keys.take(n*3),edit order: order.take_mut(n)): return -1
+	return as_i64(n)

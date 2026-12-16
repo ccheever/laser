@@ -27,7 +27,17 @@ fn ce_fields_source(data: Slice[u8], files: Slice[u32], file: u32, want: Slice[u
     for i,(kind,h,answer,*more) in enumerate(rows):
         code += f'\n@export_abi\npub fn test_ce_fields_site_{i}() -> bool:\n'
         if kind=='sha':
-            code+=f'\treturn ce_fields_digest(data:{lit(h)},expected:{lit(answer)})\n'
+            code+=f"""	let data={lit(h)}
+	let expected={lit(answer)}
+	var state: FixedArray[u32,8]=fixed_new()
+	if not ce_fields_digest(data:,expected:): return false
+	if not ce_fields_sha_page(data:,total:{len(h)//2},first:true,last:true,expected:,edit state:state.as_mut_slice()): return false
+"""
+            if len(h)>=128:
+                code+=f"""	if not ce_fields_sha_page(data:data.take(64),total:{len(h)//2},first:true,last:false,expected:,edit state:state.as_mut_slice()): return false
+	if not ce_fields_sha_page(data:data.tail(64),total:{len(h)//2},first:false,last:true,expected:,edit state:state.as_mut_slice()): return false
+"""
+            code+='\treturn true\n'
             continue
         if not more or not more[-1]:
             status=0 if answer=='ok' else 3 if 'mismatch' in answer else 2

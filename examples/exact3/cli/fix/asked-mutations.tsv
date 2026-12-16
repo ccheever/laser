@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+fix/asked.lsrk	9	1	<=	<	refused	2	requires s.bound<=files.len
+fix/asked.lsrk	14	1	<=	<	refused	3	requires s.bound<=files.len
+fix/asked.lsrk	15	1	<=	<	refused	2	requires s.used<=groups.len

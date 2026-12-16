@@ -1,0 +1,320 @@
+fn cs_st_during(value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  var count: u32=0
+  while i<value.len:
+    let ch=cs_decode(text: value, i:)
+    if base_whitespace(ch.code):
+      i+=ch.size
+      continue
+    let start=i
+    while i<value.len:
+      let c=cs_decode(text: value, i:)
+      if base_whitespace(c.code): break
+      i+=c.size
+    let tail=value.tail(start)
+    let w=tail.take(i-start)
+    if count==0:
+      let tag=cs_table_index(table: b"tree\x00layout\x00state\x00logs\x00clock\x00screenshot\x00", word: w)
+      if tag!=5: return tag!=CS_NONE
+    if count==2: return not cs_st_equal(x: w, y: b"over")
+    count+=1
+  return count!=0
+
+fn cs_st_drag(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], target, span: u32) -> u32:
+  facets no_gc, fuel
+  var dx: f64=0.0
+  var dy: f64=0.0
+  var to=CS_NONE
+  if cs_st_eat(edit p:, tokens:, text:, word: b"to"):
+    let id=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the testId the drag ends on")
+    if s.code!=0: return CS_NONE
+    let dest=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: id)
+    if s.code!=0: return CS_NONE
+    var at=CS_NONE
+    if cs_st_eat(edit p:, tokens:, text:, word: b"at"):
+      let x=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the end's x in the node's box")
+      if s.code!=0: return CS_NONE
+      let y=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the end's y in the node's box")
+      if s.code!=0: return CS_NONE
+      var payload0: FixedArray[u64, 2]=fixed_new()
+      payload0[0]=f64_to_bits(x)
+      payload0[1]=f64_to_bits(y)
+      at=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 195, tag: 0, payload: payload0.as_slice())
+      if s.code!=0: return CS_NONE
+    var payload1: FixedArray[u64, 2]=fixed_new()
+    payload1[0]=as_u64(dest)
+    payload1[1]=as_u64(at)
+    to=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 196, tag: 0, payload: payload1.as_slice())
+    if s.code!=0: return CS_NONE
+  else:
+    dx=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the drag's dx in points")
+    if s.code!=0: return CS_NONE
+    dy=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the drag's dy in points")
+    if s.code!=0: return CS_NONE
+  var origin=CS_NONE
+  var mouse=false
+  var into=CS_NONE
+  var press=CS_NONE
+  var over=CS_NONE
+  var hold=CS_NONE
+  let base=s.top
+  while cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"from mouse into during press over hold"):
+    if (cs_p_at_ident(p:, tokens:, text:, word: b"from") and origin!=CS_NONE) or (cs_p_at_ident(p:, tokens:, text:, word: b"mouse") and mouse) or (cs_p_at_ident(p:, tokens:, text:, word: b"into") and into!=CS_NONE) or (cs_p_at_ident(p:, tokens:, text:, word: b"press") and press!=CS_NONE) or (cs_p_at_ident(p:, tokens:, text:, word: b"over") and over!=CS_NONE) or (cs_p_at_ident(p:, tokens:, text:, word: b"hold") and hold!=CS_NONE):
+      var message2: u32=0
+      message2=cs_bytes(edit dst: msg, pos: message2, src: b"`")
+      message2=cs_p_print_atom(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message2)
+      message2=cs_bytes(edit dst: msg, pos: message2, src: b"` is given twice in one drag")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message2)
+      return CS_NONE
+    if cs_st_eat(edit p:, tokens:, text:, word: b"mouse"): mouse=true
+    else if cs_st_eat(edit p:, tokens:, text:, word: b"into"):
+      cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: false, word: b"keyboard")
+      if s.code!=0: return CS_NONE
+      into=cs_st_text(edit s:, edit ranges:, edit kinds:, edit buf:, value: b"keyboard")
+      if s.code!=0: return CS_NONE
+    else if cs_st_eat(edit p:, tokens:, text:, word: b"from"):
+      let sx=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the start's x in the node's box")
+      if s.code!=0: return CS_NONE
+      let sy=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the start's y in the node's box")
+      if s.code!=0: return CS_NONE
+      var payload3: FixedArray[u64, 2]=fixed_new()
+      payload3[0]=f64_to_bits(sx)
+      payload3[1]=f64_to_bits(sy)
+      origin=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 195, tag: 0, payload: payload3.as_slice())
+      if s.code!=0: return CS_NONE
+    else if cs_st_eat(edit p:, tokens:, text:, word: b"during"):
+      while cs_p_peek_kind(p:, tokens:)==CS_T_STR:
+        let idx=p.pos
+        let t=cs_p_next(edit p:, tokens:)
+        let op=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+        if s.code!=0: return CS_NONE
+        let rest=text.tail(t.text.start)
+        if not cs_st_during(rest.take(t.text.end-t.text.start)):
+          var message4: u32=0
+          message4=cs_bytes(edit dst: msg, pos: message4, src: b"`during` ")
+          message4=cs_type_word(id: op, ranges:, text: buf, quote: true, at: message4, edit dst: msg)
+          message4=cs_bytes(edit dst: msg, pos: message4, src: b" is not a read or the clock (tree, layout, state, logs, screenshot, clock)")
+          cs_st_error(edit s:, code: 501, idx: p.pos, end: message4)
+          return CS_NONE
+        cs_st_push(edit s:, edit stack:, id: op)
+        if s.code!=0: return CS_NONE
+      if s.top==base:
+        var message5: u32=0
+        message5=cs_bytes(edit dst: msg, pos: message5, src: b"`during` takes a quoted op, as during \x22clock +500\x22, and it is the last option")
+        cs_st_error(edit s:, code: 501, idx: p.pos, end: message5)
+        return CS_NONE
+      if cs_p_peek_kind(p:, tokens:)!=CS_T_NEWLINE and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+        var message6: u32=0
+        message6=cs_bytes(edit dst: msg, pos: message6, src: b"`during` is the last option of a drag")
+        cs_st_error(edit s:, code: 501, idx: p.pos, end: message6)
+        return CS_NONE
+      break
+    else:
+      let option=cs_p_next(edit p:, tokens:)
+      let ms=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"milliseconds")
+      if s.code!=0: return CS_NONE
+      var payload7: FixedArray[u64, 1]=fixed_new()
+      payload7[0]=f64_to_bits(ms)
+      let duration=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 179, tag: 0, payload: payload7.as_slice())
+      if s.code!=0: return CS_NONE
+      if cs_token_word(t: option, text:, word: b"press"): press=duration
+      else if cs_token_word(t: option, text:, word: b"over"): over=duration
+      else: hold=duration
+  let during=cs_st_list(edit s:, edit ranges:, edit kinds:, edit edges:, stack:, start: base)
+  if s.code!=0: return CS_NONE
+  var payload8: FixedArray[u64, 12]=fixed_new()
+  payload8[0]=as_u64(target)
+  payload8[1]=f64_to_bits(dx)
+  payload8[2]=f64_to_bits(dy)
+  payload8[3]=as_u64(to)
+  payload8[4]=as_u64(origin)
+  payload8[5]=as_u64(cs_st_bool(mouse))
+  payload8[6]=as_u64(into)
+  payload8[7]=as_u64(press)
+  payload8[8]=as_u64(over)
+  payload8[9]=as_u64(hold)
+  payload8[10]=as_u64(during)
+  payload8[11]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 1, payload: payload8.as_slice())
+
+fn cs_st_form(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32]) -> u32:
+  if cs_p_at_ident(p:, tokens:, text:, word: b"mediasession"): return cs_p_tap_media_session(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)
+  if cs_st_eat(edit p:, tokens:, text:, word: b"into"):
+    let key=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the row's key")
+    if s.code!=0: return CS_NONE
+    let name=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: key)
+    if s.code!=0: return CS_NONE
+    var payload9: FixedArray[u64, 1]=fixed_new()
+    payload9[0]=as_u64(name)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 157, tag: 4, payload: payload9.as_slice())
+  if cs_st_eat(edit p:, tokens:, text:, word: b"history"):
+    let delta=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the history delta, a nonzero integer")
+    if s.code!=0: return CS_NONE
+    if delta==0.0 or delta< -2147483648.0 or delta>2147483647.0 or not cs_st_whole(delta):
+      var message10: u32=0
+      message10=cs_bytes(edit dst: msg, pos: message10, src: b"`history` takes a nonzero 32-bit integer")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message10)
+      return CS_NONE
+    let signed=as_u32(f64_to_i64_sat(delta))
+    var payload11: FixedArray[u64, 1]=fixed_new()
+    payload11[0]=as_u64(signed)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 157, tag: 5, payload: payload11.as_slice())
+  if cs_st_eat(edit p:, tokens:, text:, word: b"pinch"):
+    let scale=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the pinch's scale, a number greater than 0")
+    if s.code!=0: return CS_NONE
+    if scale<=0.0:
+      var message12: u32=0
+      message12=cs_bytes(edit dst: msg, pos: message12, src: b"`pinch` takes a scale greater than 0")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message12)
+      return CS_NONE
+    var at=CS_NONE
+    if cs_st_eat(edit p:, tokens:, text:, word: b"at"):
+      let x=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the pinch's x in the node's box")
+      if s.code!=0: return CS_NONE
+      let y=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the pinch's y in the node's box")
+      if s.code!=0: return CS_NONE
+      var payload13: FixedArray[u64, 2]=fixed_new()
+      payload13[0]=f64_to_bits(x)
+      payload13[1]=f64_to_bits(y)
+      at=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 195, tag: 0, payload: payload13.as_slice())
+      if s.code!=0: return CS_NONE
+    var payload14: FixedArray[u64, 2]=fixed_new()
+    payload14[0]=f64_to_bits(scale)
+    payload14[1]=as_u64(at)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 157, tag: 6, payload: payload14.as_slice())
+  if cs_st_eat(edit p:, tokens:, text:, word: b"wheel"):
+    let dx=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the wheel's dx, in points")
+    if s.code!=0: return CS_NONE
+    let dy=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the wheel's dy, in points")
+    if s.code!=0: return CS_NONE
+    var payload15: FixedArray[u64, 2]=fixed_new()
+    payload15[0]=f64_to_bits(dx)
+    payload15[1]=f64_to_bits(dy)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 157, tag: 7, payload: payload15.as_slice())
+  var tag: u32=0
+  if cs_st_eat(edit p:, tokens:, text:, word: b"hover"): tag=1
+  else if cs_st_eat(edit p:, tokens:, text:, word: b"dblclick"): tag=2
+  else if cs_st_eat(edit p:, tokens:, text:, word: b"contextmenu"): tag=3
+  var payload16: FixedArray[u64, 1]=fixed_new()
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 157, tag: tag, payload: payload16.as_slice().take(0))
+
+fn cs_st_tap(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], span: u32) -> u32:
+  if cs_p_at_ident(p:, tokens:, text:, word: b"midi"): return cs_p_tap_midi(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  let idx=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a testId")
+  if s.code!=0: return CS_NONE
+  let target=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+  if s.code!=0: return CS_NONE
+  if cs_st_eat(edit p:, tokens:, text:, word: b"drag"): return cs_st_drag(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, target:, span:)
+  let form=cs_st_form(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)
+  if s.code!=0: return CS_NONE
+  var modifiers=CS_NONE
+  if cs_tree_tag(id: form, rows:)==0 and cs_st_eat(edit p:, tokens:, text:, word: b"modifiers"):
+    let raw=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the modifiers held, as \x22Shift+Meta\x22")
+    if s.code!=0: return CS_NONE
+    modifiers=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: raw)
+    if s.code!=0: return CS_NONE
+  else:
+    modifiers=cs_st_text(edit s:, edit ranges:, edit kinds:, edit buf:, value: b"")
+    if s.code!=0: return CS_NONE
+  var payload17: FixedArray[u64, 4]=fixed_new()
+  payload17[0]=as_u64(target)
+  payload17[1]=as_u64(form)
+  payload17[2]=as_u64(modifiers)
+  payload17[3]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 0, payload: payload17.as_slice())
+
+fn cs_st_type(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], span: u32) -> u32:
+  let idx=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a testId")
+  if s.code!=0: return CS_NONE
+  let target=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+  if s.code!=0: return CS_NONE
+  if cs_st_eat(edit p:, tokens:, text:, word: b"key"):
+    let name=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the key's name")
+    if s.code!=0: return CS_NONE
+    let key=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: name)
+    if s.code!=0: return CS_NONE
+    var phase=CS_NONE
+    var duration=CS_NONE
+    if cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"down up"):
+      phase=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: p.pos)
+      if s.code!=0: return CS_NONE
+      let consumed=cs_p_next(edit p:, tokens:)
+    else if cs_st_eat(edit p:, tokens:, text:, word: b"for"):
+      let ms=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"milliseconds the key stays down")
+      if s.code!=0: return CS_NONE
+      if ms<0.0:
+        var message18: u32=0
+        message18=cs_bytes(edit dst: msg, pos: message18, src: b"`for` takes a nonnegative number of milliseconds")
+        cs_st_error(edit s:, code: 501, idx: p.pos, end: message18)
+        return CS_NONE
+      var payload19: FixedArray[u64, 1]=fixed_new()
+      payload19[0]=f64_to_bits(ms)
+      duration=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 179, tag: 0, payload: payload19.as_slice())
+      if s.code!=0: return CS_NONE
+    if (phase!=CS_NONE and cs_p_at_ident(p:, tokens:, text:, word: b"for")) or (duration!=CS_NONE and cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"down up")):
+      var message20: u32=0
+      message20=cs_bytes(edit dst: msg, pos: message20, src: b"`key` takes `down`, `up`, or `for <ms>`, not both")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message20)
+      return CS_NONE
+    var payload21: FixedArray[u64, 5]=fixed_new()
+    payload21[0]=as_u64(target)
+    payload21[1]=as_u64(key)
+    payload21[2]=as_u64(phase)
+    payload21[3]=as_u64(duration)
+    payload21[4]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 17, payload: payload21.as_slice())
+  if cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"copy cut paste"):
+    let action=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: p.pos)
+    if s.code!=0: return CS_NONE
+    let op=cs_p_next(edit p:, tokens:)
+    var content=CS_NONE
+    if cs_token_word(t: op, text:, word: b"paste"):
+      let pasted=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the pasted text")
+      if s.code!=0: return CS_NONE
+      content=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: pasted)
+      if s.code!=0: return CS_NONE
+    else:
+      content=cs_st_text(edit s:, edit ranges:, edit kinds:, edit buf:, value: b"")
+      if s.code!=0: return CS_NONE
+    var payload22: FixedArray[u64, 4]=fixed_new()
+    payload22[0]=as_u64(target)
+    payload22[1]=as_u64(action)
+    payload22[2]=as_u64(content)
+    payload22[3]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 20, payload: payload22.as_slice())
+  let raw=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the text")
+  if s.code!=0: return CS_NONE
+  let value=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: raw)
+  if s.code!=0: return CS_NONE
+  let append=cs_st_eat(edit p:, tokens:, text:, word: b"append")
+  var payload23: FixedArray[u64, 4]=fixed_new()
+  payload23[0]=as_u64(target)
+  payload23[1]=as_u64(value)
+  payload23[2]=as_u64(cs_st_bool(append))
+  payload23[3]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 16, payload: payload23.as_slice())
+
+fn cs_st_pick(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], span: u32) -> u32:
+  facets no_gc, fuel
+  let idx=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the picker's node id, or its capability")
+  if s.code!=0: return CS_NONE
+  let target=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+  if s.code!=0: return CS_NONE
+  let base=s.top
+  if not cs_st_eat(edit p:, tokens:, text:, word: b"cancel"):
+    while true:
+      let raw=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a path to choose, or `cancel`")
+      if s.code!=0: return CS_NONE
+      let path=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: raw)
+      if s.code!=0: return CS_NONE
+      cs_st_push(edit s:, edit stack:, id: path)
+      if s.code!=0: return CS_NONE
+      if cs_p_peek_kind(p:, tokens:)!=CS_T_STR: break
+  let paths=cs_st_list(edit s:, edit ranges:, edit kinds:, edit edges:, stack:, start: base)
+  if s.code!=0: return CS_NONE
+  var payload24: FixedArray[u64, 3]=fixed_new()
+  payload24[0]=as_u64(target)
+  payload24[1]=as_u64(paths)
+  payload24[2]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 18, payload: payload24.as_slice())

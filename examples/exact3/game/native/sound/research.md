@@ -1,0 +1,31 @@
+The unmodified sound and guide tests exercise K through a disposable copy. The ring skip control breaks both ring cases. The device test is ignored by its author and remains so. Held and live simulations, sample equality, the seeded publication gate, callback allocations, retries and stale opens are exercised in Rust. Isolated K vectors include the actual interleave loop extracted from handoff.rs with synthetic planar inputs. Tests for device and output policy inspect private decisions separately.
+
+The adapter retains Rust storage for opaque values and shared atomics. Calls to the Sound, Player, native session, CPAL and Wake APIs remain Rust. No independent reimplementation of those dependencies is included here. The header reader uses gd_take and gd_length from game/data. Its codec and text helpers are unchanged copies from math/vendor/game-data. The eight-frame mono benchmark uses the original Rust loop and one generated ABI call for each loan. The call costs dominate on these tiny blocks. It does not measure a hardware callback.
+
+The sound session now owns the outstanding credit and retry state in K. The adapter supplies a persistent array in place of separate Rust fields. A short-array test now feeds a refusal for the current generation, so skipping validation produces a visible result. Callback and teardown interleavings beyond the supplied tests remain a risk. The sound and audio ports do not replace the required opaque Rust Player and session callbacks in this integration.
+
+The worker marks an open before sampling the generation and clears the mark before deciding whether to publish a stream. K requests the two observations in order. The private test covers cancellation before and after the platform call, failed and retained pauses, stale opens, reopening and close. A real device and thread scheduling remain outside the trace.
+
+## Measurements
+
+One million mono interleaves of eight stereo frames. The table gives medians of seven alternating optimized pairs with matching checksums. See baseline.json for raw samples. Linux process peak RSS includes startup and can reflect the parent high-water mark. It does not isolate heap allocation.
+
+| Arm | Wall time in ms | Peak RSS in KiB |
+|---|---:|---:|
+| Rust | 7.044 | 18432 |
+| K | 35.048 | 18432 |
+
+## Fault injection
+
+The full check runs the fixed edits in oracle/mutations.json. The separate kmutate runs in oracle/sweeps.tsv sampled each implementation file. No sample timed out. Use `kmutate FILE.lsrk --root . --run "python3 oracle/sweep.py FILE.lsrk"` to replay the relevant tests for one file. The sweep selects tests that reach that file and retains their transitive calls. See mutation-survivors.tsv for each equivalent edit.
+
+| Source | Seeded | Refused | Equivalent |
+|---|---:|---:|---:|
+| handoff.lsrk | 40 | 38 | 2 |
+| heard.lsrk | 40 | 40 | 0 |
+| ring.lsrk | 26 | 26 | 0 |
+| launch.lsrk | 23 | 23 | 0 |
+| session.lsrk | 40 | 40 | 0 |
+| system.lsrk | 18 | 18 | 0 |
+| device.lsrk | 33 | 32 | 1 |
+| worker.lsrk | 40 | 40 | 0 |

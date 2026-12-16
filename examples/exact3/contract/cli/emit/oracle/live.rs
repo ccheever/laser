@@ -72,10 +72,17 @@ fn emit_runtime_calls() {
     compare!("cli_emit_overlay+cli_emit_exports", from_overlay());
     {
         // DRIVE
-        compare!(
-            "cli_emit_driver+cli_emit_lease+cli_emit_records",
-            from_contract().map(|(plan, names)| (plan.encode(), names))
-        );
+        // The invalid design stops the loader before it can publish units.
+        compare!("cli_emit_driver+cli_emit_batch", {
+            let errors = from_contract().err().unwrap();
+            assert_eq!(errors[0].id, "forma-unreadable");
+            errors
+        });
+        std::fs::remove_file(&design).unwrap();
+        compare!("cli_emit_driver+cli_emit_lease+cli_emit_records", {
+            let (plan, names) = from_contract().unwrap();
+            (plan.encode(), names)
+        });
         std::fs::write(&path, src).unwrap();
     }
     std::fs::write(&design, source).unwrap();
@@ -90,6 +97,7 @@ fn emit_runtime_calls() {
     );
     compare!("cli_emit_parameter", parameter("default"));
     compare!("cli_emit_parameter", parameter("abc"));
+    compare!("cli_emit_editor", crate::symbols::emit_checked_cases());
     let mut partial = Noted::default();
     compare!(
         "cli_emit_editor",
@@ -169,7 +177,7 @@ fn emit_runtime_calls() {
         assert!(unknown.iter().all(
             |e| e.message.contains("save") || e.related.iter().any(|r| r.note.contains("save"))
         ));
-        (&first.id, &first.message, &errors)
+        (first.id.clone(), first.message.clone(), errors)
     });
     std::fs::write(&path, contract).unwrap();
     let dts = crate::typescript(&cli_plan).unwrap();
@@ -177,6 +185,7 @@ fn emit_runtime_calls() {
     p.types[0].name.0 = u32::MAX;
     compare!("cli_emit_invalid", crate::typescript(&p));
     compare!("cli_emit_invalid", crate::rust(&p, &names));
+    let mut checked = 0u32;
     let mut generated = 0u32;
     for first in (0..1_000_000u32).step_by(1000) {
         let end = first + 1000;
@@ -194,8 +203,16 @@ fn emit_runtime_calls() {
             "cli_emit_resume",
             (first..end).map(design_sample).collect::<Vec<_>>()
         );
+        compare!(
+            "cli_emit_editor",
+            (first..end)
+                .map(crate::symbols::emit_checked_sample)
+                .collect::<Vec<_>>()
+        );
+        checked += end - first;
         generated += end - first;
     }
+    println!("checked owner cases {checked}");
     println!("generated clients {generated}");
     println!("emit calls {count}");
 }

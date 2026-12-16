@@ -11,26 +11,24 @@ fn motion_clock_boundary(duration: f64, direction: u32, now,origin: f64) -> f64:
 	if period-into<0.000000001: return now
 	return now-into
 
-// Names are case-sensitive UTF-8, including embedded zeros. Return an
-// insertion point and an exact-match flag in the count field.
+// A name is checked on every external read and before an edit. Both
+// buffers remain opaque to the adapter, including their live lengths.
 @export_abi
-fn motion_clock_find(name,text: Slice[u8], ends: Slice[u32]) -> MotionSpan:
-	let invalid=MotionSpan(first: MOTION_NONE, count: 0)
-	if not num_utf8(name): return invalid
-	var at=0
-	let n=ends.len
-	for i in 0..<n:
-		let stop=ends[i]
-		if stop<at or stop>text.len: return invalid
-		let rest=text.tail(at)
-		let current=rest.take(stop-at)
-		if not num_utf8(current): return invalid
-		let order=base_compare(a: name, b: current)
-		if order==0: return MotionSpan(first: i, count: 1)
-		if order<0: return MotionSpan(first: i, count: 0)
-		at=stop
-	if at!=text.len: return invalid
-	return MotionSpan(first: n, count: 0)
+fn motion_clock_find(name,text: Slice[u8], rows: Slice[u64]) -> MotionClockPosition:
+	if not num_utf8(name):
+		return MotionClockPosition(index: MOTION_NONE, found: false, value: clock_origin_new(now: 0.0, pending: false))
+	return clock_find(name:, text:, rows:)
+
+@export_abi
+fn motion_clock_apply(name: Slice[u8], now: f64, action: u32, edit text: Slice[u8], edit rows: Slice[u64]) -> MotionClockEdit:
+	if action>2 or not num_utf8(name): return MotionClockEdit(code: 0, words: 0, bytes: 0)
+	if action==0: return MotionClockEdit(code: 1, words: 0, bytes: 0)
+	let value=clock_origin_new(now:, pending: action==2)
+	return clock_update(name:, value:, edit text:, edit rows:)
+
+@export_abi
+fn motion_clock_pending(rows: Slice[u64]) -> bool:
+	return clock_waiting(rows)
 
 @export_abi
 fn motion_engine_set_animation_clock(has,had: bool, name,prior: Slice[u8]) -> u32:
@@ -89,6 +87,6 @@ fn motion_clock_origin(bound,pending: bool, origin: f64) -> MotionNumber:
 	return motion_result(origin)
 
 @export_abi
-fn motion_clock_start(frame: f64, all: bool, begin,origin: f64) -> MotionNumber:
-	if not all and begin>frame: return motion_no_number()
-	return motion_result(origin+motion_nonnegative(frame-begin))
+fn motion_clock_start(frame: f64, all: bool, edit rows: Slice[u64]) -> bool:
+	if rows.len==0: return true
+	return clock_advance(frame:, all:, edit rows:)

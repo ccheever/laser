@@ -76,20 +76,28 @@ pub fn test_la_txn_capture_retry() -> bool:
 	let a=la_session_tree_bind(job:, identity: 7, slot: 6, node: LaNodeKey(index: 0, generation: 0))
 	if not la_txn_attach(a:, job:, slot: 6, edit m: m.as_mut_slice(), h: h.as_slice(), edit key:, edit row: row.as_mut_slice()): return false
 	if key.grew!=1: return false
+	m[27]=111
+	m[28]=88
+	m[35]=42
+	m[36]=2
+	m[38]=1
+	m[39]=5
 	var refs: FixedArray[u32, 1]=fixed_new()
 	let leaf=LaLeafValue(state: 3, source: 0)
 	var saved=la_txn_blank_node()
 	if la_txn_save_node(m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 5, leaf:, edit refs: refs.as_mut_slice(), edit saved:): return false
-	if h[id-1]!=1 or saved.style.box_id!=0: return false
+	if h[id-1]!=1 or saved.fields.styles.box_id!=0: return false
 	refs[0]=1
 	for n in 23..<25:
 		if la_txn_save_node(m: m.as_slice().take(n), edit h: h.as_mut_slice(), key:, depth: 5, leaf:, edit refs: refs.as_mut_slice(), edit saved:): return false
 	if not la_txn_save_node(m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 5, leaf:, edit refs: refs.as_mut_slice(), edit saved:): return false
 	if la_txn_save_node(m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 6, leaf:, edit refs: refs.as_mut_slice(), edit saved:): return false
+	let snap=saved.fields
+	if snap.epoch!=111 or snap.style_epoch!=88 or snap.member!=2 or snap.final_height!=1 or snap.reason!=5 or snap.limit!=42: return false
 	if refs[0]!=2 or h[id-1]!=2 or saved.leaf.depth!=5: return false
 	if la_txn_detach(a:, job:, slot: 7, edit m: m.as_mut_slice(), h: h.as_slice(), key:, edit row: row.as_mut_slice()): return false
 	if not la_txn_detach(a:, job:, slot: 6, edit m: m.as_mut_slice(), h: h.as_slice(), key:, edit row: row.as_mut_slice()): return false
-	var style=saved.style
+	var style=saved.fields.styles
 	if la_txn_drop_styles(edit saved: style, identity: 8, edit h: h.as_mut_slice()): return false
 	if not la_txn_drop_styles(edit saved: style, identity: 7, edit h: h.as_mut_slice()): return false
 	return h[id-1]==1 and row[5]==as_u64(id) and saved.leaf.live==1
