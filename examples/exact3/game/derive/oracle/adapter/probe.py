@@ -35,6 +35,15 @@ def declarations(args):
     data=runfile(args+["--crate-name","declarations"],src,"adapted_declarations")
     assert data==Path("oracle/declarations.txt").read_text(),data
     return len(data.splitlines())
+def flags(cmd):
+    outputs=[]
+    for debug in ("yes","no"):
+        for enabled in ([],["--cfg","exact_game_development"]):
+            out=work/"flags"
+            sp.run(cmd+["oracle/adapter/flags.rs","-Cdebug-assertions="+debug,*enabled,"-o",out],check=True)
+            outputs.append(sp.check_output([out],text=True).strip())
+    return outputs
+
 def probe():
     lib=work/"libgdr.rlib"
     macro=compile_macro(ref/"game/derive/src","gd_macro",lib)
@@ -45,7 +54,9 @@ def probe():
     stock[replace]="exact_game_derive="+str(macro)
     built=harvest(stock+["--extern",f"gdr={lib}"])
     assert built==Path("oracle/builds.txt").read_text(),built
-    return {"builds":len(built.splitlines()),"records":records(args),"declarations":declarations(args)}
+    cases=flags(rust())
+    assert cases==flags(stock+["--extern",f"gdr={lib}"]) and len(set(cases))==2,cases
+    return {"development_flags":len(cases),"builds":len(built.splitlines()),"records":records(args),"declarations":declarations(args)}
 if __name__=="__main__":
     os.environ["CARGO_PKG_NAME"]="gdr-oracle"
     if "build" in sys.argv: bridge()

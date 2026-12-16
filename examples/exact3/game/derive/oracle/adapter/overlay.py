@@ -169,13 +169,25 @@ def library(s):
                     (parsed.code==0).then_some(parsed.value)
                 });''')
 
+def development(s):
+    s=replace(s,"!matches!(declaration.data, syn::Data::Enum(_)) || !declaration.generics.params.is_empty()", "!gdr::gdr_commands(matches!(declaration.data,syn::Data::Enum(_)),!declaration.generics.params.is_empty()).unwrap()")
+    s=replace(s,'pub fn only(input: TokenStream) -> TokenStream {','''pub fn only(input: TokenStream) -> TokenStream {
+    // rustc knows the target flags. Emit just the combinations K selects.
+    let mut selected=Vec::new();
+    for (d,debug) in [(false,quote!(not(debug_assertions))),(true,quote!(debug_assertions))] {
+        for (e,enabled) in [(false,quote!(not(exact_game_development))),(true,quote!(exact_game_development))] {
+            if gdr::gdr_development(d,e).unwrap() { selected.push(quote!(all(#debug,#enabled))); }
+        }
+    }''')
+    return replace(s,"any(debug_assertions, exact_game_development)","any(#(#selected),*)")
+
 def overlay():
     ref.mkdir(exist_ok=True)
     for p in root.iterdir():
         if p.name!="game" and not (ref/p.name).exists(): (ref/p.name).symlink_to(p)
     if not (ref/"game").exists(): shutil.copytree(root/"game",ref/"game",symlinks=True)
     src=ref/"game/derive/src"
-    for f,fn in [("lib",library),("list",listing),("data",data),("assets",assets),("development",lambda s:replace(s,"!matches!(declaration.data, syn::Data::Enum(_)) || !declaration.generics.params.is_empty()", "!gdr::gdr_commands(matches!(declaration.data,syn::Data::Enum(_)),!declaration.generics.params.is_empty()).unwrap()"))]:
+    for f,fn in [("lib",library),("list",listing),("data",data),("assets",assets),("development",development)]:
         (src/f"{f}.rs").write_text(fn((root/f"game/derive/src/{f}.rs").read_text()))
     for p in (src/"tests").iterdir(): assert p.read_bytes()==(root/"game/derive/src/tests"/p.name).read_bytes()
     # classified and deadline invoke standalone rustc, outside Cargo. Supply
