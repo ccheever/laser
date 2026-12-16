@@ -1,0 +1,92 @@
+from "records.lsrk" import GdsGraph, GdsShape, GdsCursor, GdsEvent, GdsWriter
+from "shapes.lsrk" import gds_shape_read
+from "values.lsrk" import gds_read_begin, gds_read_next, gds_write_begin, gds_write_number, gds_write_open, gds_write_text, gds_write_close
+from "kind.lsrk" import GsRegistration
+from "columnkind.lsrk" import GcColumnKind
+
+// A staging owns both initialized prefixes until commit or cancel.
+// Text events address owned bytes directly. Other offsets stay relative
+// to the original input, which can be dropped on return.
+pub record GcRowBuffer:
+	events: u32
+	used: u32
+
+pub record GcReadRow:
+	id: u64
+	first: u32
+	count: u32
+	reader: GdsCursor
+
+// Called after the World has checked writer, ordinal and occupancy.
+// Use the registered shape with capacities. Never trust a save header.
+// A failure may grow spare capacity but cannot publish a partial row.
+pub fn gc_rowread_decode(kind: GcColumnKind, graph: GdsGraph, words: Slice[u64], src: Slice[u8], edit stack: Slice[u32], edit state: GcRowBuffer, edit events: Arena[GdsEvent], edit heap: Slice[u8]) -> GcReadRow:
+	facets no_gc, fuel
+	let shape=gds_shape_read(graph:, words:, shape: kind.shape)
+	var reader=gds_read_begin(graph:, words:, shape: kind.shape, start: 0)
+	let id=kind.item.id
+	var row=GcReadRow(id:, first: state.events, count: 0, reader:)
+	if kind.item.class!=0 or kind.item.codec!=1 or shape.declared!=1 or shape.id!=id:
+		row.reader.code=9
+		return row
+	var next=state.events
+	var used=state.used
+	if next>events.len or used>heap.len:
+		row.reader.code=8
+		return row
+	while reader.done==0:
+		var step=gds_read_next(graph:, words:, edit c: reader, src:, edit stack:)
+		if step.kind==5:
+			row.reader=reader
+			return row
+		if step.kind==0: break
+		if step.kind==2:
+			if step.len>heap.len-used:
+				row.reader.code=8
+				return row
+			for i in 0..<step.len: heap[used+i]=src[step.at+4+i]
+			step.at=used
+			used+=step.len
+		if next<events.len:
+			events[next]=step
+		else:
+			if not events.push(step):
+				row.reader.code=8
+				return row
+		next+=1
+	row.reader=reader
+	if reader.pos!=src.len:
+		row.reader.code=2
+		row.reader.why=5
+		row.reader.at=reader.pos
+		return row
+	row.count=next-state.events
+	state.events=next
+	state.used=used
+	return row
+
+// Re-encode the committed events. Reading the original wire here would
+// miss changes to the decoded value and fail to canonicalize float NaNs.
+pub fn gc_rowread_encode(row: GcReadRow, graph: GdsGraph, words: Slice[u64], state: GcRowBuffer, edit events: Arena[GdsEvent], heap: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	if row.reader.code!=0 or row.count==0 or row.first>state.events: return none
+	if row.count>state.events-row.first or state.events>events.len or state.used>heap.len: return none
+	let shape=gds_shape_read(graph:, words:, shape: row.reader.shape)
+	if shape.declared!=1 or shape.id!=row.id: return none
+	var w=gds_write_begin(graph:, words:, shape: row.reader.shape, start: 0)
+	for i in row.first..<row.first+row.count:
+		let e=events.at(i)
+		var ok=false
+		if e.kind==1: ok=gds_write_number(graph:, words:, edit w:, edit stack:, edit dst:, bits: e.bits)
+		if e.kind==2:
+			if e.at>state.used or e.len>state.used-e.at: return none
+			ok=gds_write_text(graph:, words:, edit w:, edit stack:, edit dst:, text: heap.tail(e.at).take(e.len))
+		if e.kind==3:
+			var n=e.len
+			if e.shape==17: n=e.variant
+			ok=gds_write_open(graph:, words:, edit w:, edit stack:, edit dst:, n:)
+		if e.kind==4: ok=gds_write_close(graph:, words:, edit w:, edit stack:)
+		if not ok: return none
+	if w.done==0: return none
+	return w.pos

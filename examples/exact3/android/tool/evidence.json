@@ -1,40 +1,40 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "audit": {
-      "declarations": 406,
+      "declarations": 421,
       "duplicates": [],
       "nonliteral_needles": 9,
-      "max_numeric_local_array_bytes": 3400,
+      "max_numeric_local_array_bytes": 3664,
       "signed_slices": 0,
       "float32_types": 0
     },
     "command": "laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json",
     "native": {
       "ok": true,
-      "lean_approved": 2138,
-      "lean_total": 3503,
-      "checks_emitted": 1229,
-      "checks_elided": 1322,
-      "residual": 1365
+      "lean_approved": 2258,
+      "lean_total": 3697,
+      "checks_emitted": 1282,
+      "checks_elided": 1377,
+      "residual": 1439
     },
     "wasm32": {
       "ok": true,
-      "lean_approved": 2138,
-      "lean_total": 3503,
-      "checks_emitted": 1229,
-      "checks_elided": 1322,
-      "residual": 1365
+      "lean_approved": 2258,
+      "lean_total": 3697,
+      "checks_emitted": 1282,
+      "checks_elided": 1377,
+      "residual": 1439
     },
     "wasm_command": "laser build android.lsrk --release --lean --target=wasm32 -o android.wasm --json"
   },
   "rung2": {
     "command": "laser test suite.lsrk --json",
     "oracle": "cargo build --offline --locked -p exact-android-tool --lib --message-format=json",
-    "private_vectors": 1676,
+    "private_vectors": 1677,
     "generated_iterations": {
       "world_stem": 1000000,
       "half": 1000000,
@@ -127,7 +127,11 @@
         "at_preflight",
         "at_directory",
         "at_footer",
+        "at_signature_footer",
+        "at_signature_head",
         "at_signature",
+        "at_entry_offset",
+        "at_entry_local",
         "at_entry",
         "at_elf",
         "at_measure",
@@ -160,6 +164,8 @@
         "directory_in_range/at_footer",
         "elf/at_elf",
         "entry/at_entry",
+        "entry/at_entry_local",
+        "entry/at_entry_offset",
         "exports/at_export_list",
         "exports/at_export_names",
         "exports/at_exports",
@@ -181,21 +187,35 @@
         "shader_bundle/at_shader",
         "shader_marker/at_wgsl",
         "signature/at_signature",
+        "signature/at_signature_footer",
+        "signature/at_signature_head",
         "signed_scheme/at_scheme",
         "signer/at_signer",
         "std_name/at_std",
         "validate_vectors_bin/at_vectors"
       ],
+      "rust_answer": {
+        "functions": 30,
+        "generated": 25,
+        "refused": 25,
+        "not_generated": [
+          "jdk_release",
+          "product_badge",
+          "shader_marker",
+          "signed_scheme",
+          "std_name"
+        ]
+      },
       "entry": "world_stem",
       "exit": 101
     },
     "wasm_command": "node oracle/wasm.js suite.wasm",
     "world_vectors": 76,
     "world_generated": 1000000,
-    "wasm_tests": 1807,
+    "wasm_tests": 1812,
     "tests": {
       "ok": true,
-      "passed": 1807,
+      "passed": 1812,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -204,7 +224,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "failures": []
+      "test_report_version": 2
     },
     "refused": [
       [
@@ -224,8 +244,8 @@
       ],
       [
         "verify.lsrk",
-        "size>local.len-start",
-        "start+size>local.len"
+        "as_u64(size)>available-as_u64(start)",
+        "as_u64(start+size)>available"
       ],
       [
         "manifest.lsrk",
@@ -294,8 +314,8 @@
       ],
       [
         "ledger.lsrk",
-        "if n!=676",
-        "if n==676"
+        "if n!=832",
+        "if n==832"
       ],
       [
         "ledger.lsrk",
@@ -385,10 +405,14 @@
         "failed": 1,
         "ignored": 10
       },
+      "failed": [
+        "probe_schedule::ignored_probes_are_scheduled"
+      ],
+      "binaries": 6,
       "errors": [
         "test probe_schedule::ignored_probes_are_scheduled ... FAILED",
         "called `Result::unwrap()` on an `Err` value: \"expected the Android hybrid test with RUSTFLAGS\"",
-        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 3.19s",
+        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.58s",
         "error: test failed, to rerun pass `-p exact-android-tool --test apk`",
         "error: 1 target failed:"
       ]
@@ -401,16 +425,20 @@
         "failed": 1,
         "ignored": 10
       },
+      "failed": [
+        "probe_schedule::ignored_probes_are_scheduled"
+      ],
+      "binaries": 6,
       "errors": [
         "test probe_schedule::ignored_probes_are_scheduled ... FAILED",
         "called `Result::unwrap()` on an `Err` value: \"expected the Android hybrid test with RUSTFLAGS\"",
-        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 2.64s",
+        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.59s",
         "error: test failed, to rerun pass `-p exact-android-tool --test apk`",
         "error: 1 target failed:"
       ]
     },
     "adapter_wiring": {
-      "named": 69,
+      "named": 73,
       "called": [
         "at_activity",
         "at_app_worlds",
@@ -480,17 +508,23 @@
       ],
       "unreached": {
         "at_asset": "game APK build only (tests/game.rs hourly build, ignored without SDK, NDK and spirv-val); harness edge asset_bundle/at_asset in oracle/adapter-calls.tsv",
-        "at_bound": "native view staging with a byte bound; not reached by a default Rust test; see check.sh sdk trace in oracle/sdk.json",
-        "at_class_name": "Activity compilation (javac and d8), ignored without the SDK; see check.sh sdk trace in oracle/sdk.json",
-        "at_class_step": "Activity compilation (javac and d8), ignored without the SDK; see check.sh sdk trace in oracle/sdk.json",
-        "at_class_text": "Activity compilation (javac and d8), ignored without the SDK; see check.sh sdk trace in oracle/sdk.json",
+        "at_bound": "native view staging with a byte bound; reached by no Rust test, including the check.sh sdk selection; compared with Rust directly (oracle/host.rs, oracle/control_cases.rs) but no harness edge",
+        "at_class_name": "Activity compilation (javac and d8), ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)",
+        "at_class_step": "Activity compilation (javac and d8), ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)",
+        "at_class_text": "Activity compilation (javac and d8), ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)",
+        "at_entry_local": "payload ends at 2^32 or beyond only (no Rust caller passes one); harness edge entry/at_entry_local and wide_indices in oracle/parts.rs",
+        "at_entry_offset": "payload ends at 2^32 or beyond only (no Rust caller passes one); harness edge entry/at_entry_offset and wide_indices in oracle/parts.rs",
         "at_footer": "APKs of 4 GiB or more only; harness edge directory_in_range/at_footer and the 4 GiB cases in oracle/parts.rs",
-        "at_java_file": "Activity compilation (javac and d8), ignored without the SDK; see check.sh sdk trace in oracle/sdk.json",
+        "at_java_file": "copying a module's own Java sources into Activity compilation; no Rust test supplies one, including the check.sh sdk selection; compared with Rust directly (java_file family, oracle/activity.rs) but no harness edge",
         "at_measure_parts": "APKs of 4 GiB or more only; harness edge measure/at_measure_parts and the 4 GiB cases in oracle/parts.rs",
-        "at_scheme": "apksigner inspection, ignored without the SDK; harness edge signed_scheme/at_scheme",
-        "at_strings_xml": "Activity compilation (aapt2), ignored without the SDK; see check.sh sdk trace in oracle/sdk.json",
-        "at_verify_text": "zipalign, apksigner and aapt2 inspection, ignored without the SDK; see check.sh sdk trace in oracle/sdk.json"
+        "at_scheme": "apksigner inspection, ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json); harness edge signed_scheme/at_scheme",
+        "at_signature_footer": "signing blocks ending at 2^32 or beyond only (no Rust caller passes such a directory); harness edge signature/at_signature_footer and wide_indices in oracle/parts.rs",
+        "at_signature_head": "signing blocks ending at 2^32 or beyond only (no Rust caller passes such a directory); harness edge signature/at_signature_head and wide_indices in oracle/parts.rs",
+        "at_strings_xml": "Activity compilation (aapt2), ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)",
+        "at_verify_text": "zipalign, apksigner and aapt2 inspection, ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)"
       }
-    }
-  }
+    },
+    "mixed_matches_reference": true
+  },
+  "verdict": "pass"
 }

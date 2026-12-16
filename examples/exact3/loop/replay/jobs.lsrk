@@ -1,0 +1,97 @@
+from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage, LoCatalogCopy, lo_catalog_load, lo_catalog_hourly_host, lo_catalog_word, lo_catalog_is_absent, lo_catalog_gate
+from "types.lsrk" import LoSpan
+from "schedule.lsrk" import lo_schedule_dependencies
+
+// Rows are four words: range of declaring catalog indices, undeclared
+// artifact, reading presence, reading bits.
+// Each range contains sorted, unique indices. The catalog's last gate
+// unit wins (the last unit if no member is blocking).
+fn lo_replay_representative(units: Arena[LoCatalogUnit], members: Slice[u32]) -> u32:
+	facets fuel
+	var best=LO_REPLAY_NONE
+	var blocking=false
+	for j in 0..<members.len:
+		let index=members[j]
+		if index>=units.len or (j>0 and members[j-1]>=index): return LO_REPLAY_NONE
+		let gate=lo_catalog_gate(units.at(index))
+		if gate or not blocking: best=index
+		if gate: blocking=true
+	return best
+
+fn lo_replay_copy_names(labels: Arena[LoSpan], s: LoSpan, start: u32, edit names: Slice[u64]) -> bool:
+	facets fuel
+	if s.count>names.len-start: return false
+	for k in 0..<s.count:
+		names[start+k]=lo_catalog_word(labels.at(s.start+k))
+	return true
+
+fn lo_replay_span(start, count: u32) -> u64:
+	return (as_u64(start)<<32)|as_u64(count)
+
+// Publication rows and names use the scheduler's packed span interface.
+// Names reference catalog text, with build-directory appended by the
+// caller. Status 3 asks for more storage and publishes no rows.
+@export_abi
+pub fn lo_replay_jobs(w: Slice[u64], text: Slice[u8], rows: Slice[u64], members: Slice[u32], pools: Slice[u64], build_name: u64, edit jobs: Slice[u64], edit names: Slice[u64], edit publications: Slice[u64], edit edges: Slice[u32]) -> u32:
+	facets fuel
+	let n=rows.len/4
+	if rows.len%4!=0 or pools.len!=3: return 1
+	if not lo_replay_fits(span: build_name, capacity: text.len): return 1
+	if as_u32(build_name)!=15 or not text.eq_at(as_u32(build_name>>32),b"build-directory"): return 1
+	if jobs.len/9<n or publications.len/2<n: return 3
+	var units: Arena[LoCatalogUnit]=arena_new(0)
+	var packages: Arena[LoCatalogPackage]=arena_new(0)
+	var copies: Arena[LoCatalogCopy]=arena_new(0)
+	var labels: Arena[LoSpan]=arena_new(0)
+	var numbers: Arena[u64]=arena_new(0)
+	let bad=lo_catalog_load(w:, text:, edit units:, edit packages:, edit copies:, edit labels:, edit numbers:)
+	if bad!=0: return 1
+	var used: u32=0
+	for i in 0..<n:
+		let at=i*4
+		let pos=i*9
+		let ids=rows[at]
+		if not lo_replay_fits(span: ids, capacity: members.len): return 1
+		if rows[at+1]>1 or rows[at+2]>1: return 1
+		let group=members.tail(as_u32(ids>>32)).take(as_u32(ids))
+		let chosen=lo_replay_representative(units:, members: group)
+		if chosen==LO_REPLAY_NONE and group.len!=0: return 1
+		let start=used
+		var quiet=rows[at+1]
+		for j in 0..<group.len:
+			let u=units.at(group[j])
+			if (u.flags&4)!=0: quiet=1
+			if not lo_replay_copy_names(labels:, s: u.exclusive, start: used, edit names:): return 3
+			used+=u.exclusive.count
+		if rows[at+1]!=0:
+			if used==names.len: return 3
+			names[used]=build_name
+			used+=1
+		jobs[pos+7]=lo_replay_span(start:, count: used-start)
+		jobs[pos+1]=quiet
+		jobs[pos+2]=0
+		jobs[pos+3]=1
+		for k in 0..<3: jobs[pos+4+k]=pools[k]
+		publications[i*2]=0xffffffffffffffff
+		let reads=used
+		let recorded=rows[at+2]!=0
+		let reading=rows[at+3]
+		if chosen!=LO_REPLAY_NONE:
+			let u=units.at(chosen)
+			if not lo_catalog_is_absent(u.publishes):
+				publications[i*2]=lo_catalog_word(u.publishes)
+				jobs[pos+2]=1
+			if not lo_replay_copy_names(labels:, s: u.prebuilt, start: used, edit names:): return 3
+			used+=u.prebuilt.count
+			if (u.present&32)!=0: jobs[pos+3]=u.simulator_slots
+			jobs[pos]=lo_replay_priority(present: u.present, linux: lo_catalog_hourly_host(u)==0, hourly: u.hourly_seconds, budget: u.linux_budget_ms, measured: u.measured_ms, recorded:, reading:)
+		else:
+			jobs[pos]=0
+			if recorded: jobs[pos]=reading
+		let span=lo_replay_span(start: reads, count: used-reads)
+		jobs[pos+8]=span
+		publications[i*2+1]=span
+	let status=lo_schedule_dependencies(rows: publications.take(n*2), names: names.take(used), text:, edit dst: edges)
+	if (status>>32)==2: return 3
+	if (status>>32)!=0: return 2
+	return 0

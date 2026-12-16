@@ -12,7 +12,7 @@ def install_state(state, directory, replace):
             """        let (3, MountedState::Extended(pair)) = (self.state.loan(), &self.state) else {
             return None;
         };
-        Some(pair.1.as_ref()?.size)""")
+        Some(pair.1.as_ref()?.preference())""")
     replace(font, "        if SELECT & crate::STATEFUL == 0 {", "    pub(super) fn effective(",
             """        match (self.loan(), self) {
             (1, Self::Plain(value)) => Some((value.as_mut(), None)),
@@ -39,7 +39,7 @@ def install_state(state, directory, replace):
         2 | 3 => {
             let forward = links.property_mask & crate::CONTROLS != 0;
             let font = (layout == 3)
-                .then(|| root_font::RootFont::new(p, order, core.body_font(), forward));
+                .then(|| root_font::RootFont::new(p, order, core.body_font(), forward, session.port.clone()));
             MountedState::Extended(Box::new((state, font)))
         }
         _ => return Err("invalid mounted state layout".into()),

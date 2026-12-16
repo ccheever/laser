@@ -1,0 +1,5 @@
+file	line	was	became	reason
+landing.lsrk	7	>=	>	At exponent 2048 the sign bit is set. Every such bit pattern is above the positive infinity threshold in the other disjunct.
+landing.lsrk	97	>	>=	At the exact quotient of u64::MAX by 3 the triple is u64::MAX. The observed time never exceeds it so either guard suppresses this line.
+measure.lsrk	91	<	<=	The previous branch returns on equality. The ordering test only sees nonzero comparisons.
+bytes.lsrk	17	>	>=	Equality returns the same 0xffffffff sentinel and cannot copy any bytes within the supported output loans (less than 0xffffffff bytes). There is no published prefix at overflow.

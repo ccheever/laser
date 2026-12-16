@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-compare.lsrk	14	1	<	<=	refused	1	while i<h[a]:
-compare.lsrk	16	1	i+j<h[a]	true	SURVIVED	10	if i+j<h[a]: raw[j]=as_u8(h[a+1+i+j])
-compare.lsrk	16	1	i+j<h[a]	false	refused	1	if i+j<h[a]: raw[j]=as_u8(h[a+1+i+j])
-compare.lsrk	43	1	bracket	false	refused	2	if bracket: return vl_wrap(edit h:, left: b"[", a: s, right: b"]")
-compare.lsrk	43	1	bracket	true	refused	1	if bracket: return vl_wrap(edit h:, left: b"[", a: s, right: b"]")
-compare.lsrk	51	1	tag==0	false	refused	1	if tag==0: return vl_wrap(edit h:, left: b"Number(", a: vl_decimal(edit h:, x: as_u64(x)|(as_u64(h[node+2])<<32)), right: b")")
-compare.lsrk	54	1	x==0	true	refused	2	if x==0: return vl_str(edit h:, t: b"Bool(false)")
-compare.lsrk	56	1	==	!=	refused	2	if tag==3: return vl_str(edit h:, t: b"None")
-compare.lsrk	57	1	tag==4	true	refused	2	if tag==4: return vl_str(edit h:, t: b"Unit")
-compare.lsrk	57	1	tag==4	false	refused	2	if tag==4: return vl_str(edit h:, t: b"Unit")
-compare.lsrk	57	1	==	!=	refused	1	if tag==4: return vl_str(edit h:, t: b"Unit")
-compare.lsrk	59	1	tag==5	false	refused	2	if tag==5: return vl_wrap(edit h:, left: b"Slot(", a: num, right: b")")
-compare.lsrk	60	1	==	!=	refused	2	if tag==6: return vl_wrap(edit h:, left: b"Param(", a: num, right: b")")
-compare.lsrk	61	1	==	!=	refused	2	if tag==7: return vl_wrap(edit h:, left: b"Derive(", a: num, right: b")")
-compare.lsrk	61	1	tag==7	true	refused	2	if tag==7: return vl_wrap(edit h:, left: b"Derive(", a: num, right: b")")
-compare.lsrk	61	1	tag==7	false	refused	2	if tag==7: return vl_wrap(edit h:, left: b"Derive(", a: num, right: b")")
-compare.lsrk	65	1	tag==10	false	refused	2	if tag==10: return vl_wrap(edit h:, left: b"Unary(", a: vl_comma(edit h:, a: num, b: ids), right: b")")
-compare.lsrk	66	1	tag==11	false	refused	2	if tag==11: return vl_wrap(edit h:, left: b"Binary(", a: vl_comma(edit h:, a: num, b: ids), right: b")")
-compare.lsrk	67	1	tag==12	true	refused	2	if tag==12: return vl_wrap(edit h:, left: b"Concat(", a: ids, right: b")")
-compare.lsrk	70	1	tag==15	false	refused	2	if tag==15: return vl_wrap(edit h:, left: b"List(", a: ids, right: b")")
-compare.lsrk	70	1	==	!=	refused	2	if tag==15: return vl_wrap(edit h:, left: b"List(", a: ids, right: b")")
-compare.lsrk	71	1	==	!=	refused	2	if tag==16: return vl_wrap(edit h:, left: b"Record(", a: vl_comma(edit h:, a: num, b: ids), right: b")")
-compare.lsrk	78	1	and	or	refused	2	while a!=0 and h[2]==0:
-compare.lsrk	90	1	==	!=	refused	2	while a!=0 and h[2]==0:
-compare.lsrk	94	1	h[e+1]!=2	true	refused	2	if h[e+1]!=2:
-compare.lsrk	96	1	h[e+1]==0	false	refused	1	if h[e+1]==0: item=vl_wrap(edit h:, left: b"Send(", a: vl_comma(edit h:, a: n, b: tail), right: b")")
-compare.lsrk	108	1	!=	==	refused	1	while a!=0 and b!=0:
-compare.lsrk	109	1	h[a]!=h[b] or not vl_same(h:, a: h[a+1], b: h[b+1])	true	refused	2	if h[a]!=h[b] or not vl_same(h:, a: h[a+1], b: h[b+1]): return false
-compare.lsrk	109	1	not	(removed)	refused	2	if h[a]!=h[b] or not vl_same(h:, a: h[a+1], b: h[b+1]): return false
-compare.lsrk	109	1	false	true	refused	1	if h[a]!=h[b] or not vl_same(h:, a: h[a+1], b: h[b+1]): return false
-compare.lsrk	118	1	a!=0 and b!=0	false	refused	1	while a!=0 and b!=0:
-compare.lsrk	121	1	not vl_same(h:, a: h[x], b: h[y]) or h[x+1]!=h[y+1] or h[x+2]!=h[y+2]	false	refused	2	if not vl_same(h:, a: h[x], b: h[y]) or h[x+1]!=h[y+1] or h[x+2]!=h[y+2]: return false
-compare.lsrk	122	1	not	(removed)	refused	2	if not vl_eq(h:, a: h[x+3], b: h[y+3]) or not vl_same_ids(h:, a: h[x+4], b: h[y+4]): return false
-compare.lsrk	122	1	not	(removed)	refused	1	if not vl_eq(h:, a: h[x+3], b: h[y+3]) or not vl_same_ids(h:, a: h[x+4], b: h[y+4]): return false
-compare.lsrk	133	1	h[15]==0	false	refused	2	if h[15]==0: return vl_str(edit h:, t: b"VM body wrote slot outside declared action write allowlist")
-compare.lsrk	134	1	not vl_same(h:, a: ast, b: vm)	true	refused	1	if not vl_same(h:, a: ast, b: vm):
-compare.lsrk	138	1	y==0	false	refused	1	if y==0: return 0
-compare.lsrk	140	1	not	(removed)	refused	2	if not vl_same_writes(h:, rows: writes, other: h[10]): return vl_mismatch(edit h:, prefix: b"write mismatch: ", a: vl_writes(edit h:, rows: writes), b: vl_writes(edit h:, rows: h[10]))
-compare.lsrk	140	1	not vl_same_writes(h:, rows: writes, other: h[10])	false	refused	2	if not vl_same_writes(h:, rows: writes, other: h[10]): return vl_mismatch(edit h:, prefix: b"write mismatch: ", a: vl_writes(edit h:, rows: writes), b: vl_writes(edit h:, rows: h[10]))
-compare.lsrk	143	1	not vl_allowed(h:, slot: h[a])	false	refused	2	if not vl_allowed(h:, slot: h[a]): return vl_wrap(edit h:, left: b"slot ", a: vl_num(edit h:, n: h[a]), right: b" missing from declared write table")
+compare.lsrk	14	1	<	<=	refused	3	while i<h[a]:
+compare.lsrk	16	1	i+j<h[a]	true	SURVIVED	16	if i+j<h[a]: raw[j]=as_u8(h[a+1+i+j])
+compare.lsrk	16	1	i+j<h[a]	false	refused	3	if i+j<h[a]: raw[j]=as_u8(h[a+1+i+j])
+compare.lsrk	43	1	bracket	false	refused	4	if bracket: return vl_wrap(edit h:, left: b"[", a: s, right: b"]")
+compare.lsrk	43	1	bracket	true	refused	6	if bracket: return vl_wrap(edit h:, left: b"[", a: s, right: b"]")
+compare.lsrk	51	1	tag==0	false	refused	3	if tag==0: return vl_wrap(edit h:, left: b"Number(", a: vl_decimal(edit h:, x: as_u64(x)|(as_u64(h[node+2])<<32)), right: b")")
+compare.lsrk	54	1	x==0	true	refused	4	if x==0: return vl_str(edit h:, t: b"Bool(false)")
+compare.lsrk	56	1	==	!=	refused	3	if tag==3: return vl_str(edit h:, t: b"None")
+compare.lsrk	57	1	tag==4	true	refused	3	if tag==4: return vl_str(edit h:, t: b"Unit")
+compare.lsrk	57	1	tag==4	false	refused	3	if tag==4: return vl_str(edit h:, t: b"Unit")
+compare.lsrk	57	1	==	!=	refused	4	if tag==4: return vl_str(edit h:, t: b"Unit")
+compare.lsrk	59	1	tag==5	false	refused	3	if tag==5: return vl_wrap(edit h:, left: b"Slot(", a: num, right: b")")
+compare.lsrk	60	1	==	!=	refused	5	if tag==6: return vl_wrap(edit h:, left: b"Param(", a: num, right: b")")
+compare.lsrk	61	1	==	!=	refused	5	if tag==7: return vl_wrap(edit h:, left: b"Derive(", a: num, right: b")")
+compare.lsrk	61	1	tag==7	true	refused	3	if tag==7: return vl_wrap(edit h:, left: b"Derive(", a: num, right: b")")
+compare.lsrk	61	1	tag==7	false	refused	3	if tag==7: return vl_wrap(edit h:, left: b"Derive(", a: num, right: b")")
+compare.lsrk	65	1	tag==10	false	refused	4	if tag==10: return vl_wrap(edit h:, left: b"Unary(", a: vl_comma(edit h:, a: num, b: ids), right: b")")
+compare.lsrk	66	1	tag==11	false	refused	3	if tag==11: return vl_wrap(edit h:, left: b"Binary(", a: vl_comma(edit h:, a: num, b: ids), right: b")")
+compare.lsrk	67	1	tag==12	true	refused	3	if tag==12: return vl_wrap(edit h:, left: b"Concat(", a: ids, right: b")")
+compare.lsrk	70	1	tag==15	false	refused	6	if tag==15: return vl_wrap(edit h:, left: b"List(", a: ids, right: b")")
+compare.lsrk	70	1	==	!=	refused	3	if tag==15: return vl_wrap(edit h:, left: b"List(", a: ids, right: b")")
+compare.lsrk	71	1	==	!=	refused	3	if tag==16: return vl_wrap(edit h:, left: b"Record(", a: vl_comma(edit h:, a: num, b: ids), right: b")")
+compare.lsrk	78	1	and	or	refused	4	while a!=0 and h[2]==0:
+compare.lsrk	90	1	==	!=	refused	3	while a!=0 and h[2]==0:
+compare.lsrk	94	1	h[e+1]!=2	true	refused	5	if h[e+1]!=2:
+compare.lsrk	96	1	h[e+1]==0	false	refused	4	if h[e+1]==0: item=vl_wrap(edit h:, left: b"Send(", a: vl_comma(edit h:, a: n, b: tail), right: b")")
+compare.lsrk	108	1	!=	==	refused	4	while a!=0 and b!=0:
+compare.lsrk	109	1	h[a]!=h[b] or not vl_same(h:, a: h[a+1], b: h[b+1])	true	refused	4	if h[a]!=h[b] or not vl_same(h:, a: h[a+1], b: h[b+1]): return false
+compare.lsrk	109	1	not	(removed)	refused	5	if h[a]!=h[b] or not vl_same(h:, a: h[a+1], b: h[b+1]): return false
+compare.lsrk	109	1	false	true	refused	4	if h[a]!=h[b] or not vl_same(h:, a: h[a+1], b: h[b+1]): return false
+compare.lsrk	118	1	a!=0 and b!=0	false	refused	4	while a!=0 and b!=0:
+compare.lsrk	121	1	not vl_same(h:, a: h[x], b: h[y]) or h[x+1]!=h[y+1] or h[x+2]!=h[y+2]	false	refused	3	if not vl_same(h:, a: h[x], b: h[y]) or h[x+1]!=h[y+1] or h[x+2]!=h[y+2]: return false
+compare.lsrk	122	1	not	(removed)	refused	3	if not vl_eq(h:, a: h[x+3], b: h[y+3]) or not vl_same_ids(h:, a: h[x+4], b: h[y+4]): return false
+compare.lsrk	122	1	not	(removed)	refused	3	if not vl_eq(h:, a: h[x+3], b: h[y+3]) or not vl_same_ids(h:, a: h[x+4], b: h[y+4]): return false
+compare.lsrk	133	1	h[15]==0	false	refused	4	if h[15]==0: return vl_str(edit h:, t: b"VM body wrote slot outside declared action write allowlist")
+compare.lsrk	134	1	not vl_same(h:, a: ast, b: vm)	true	refused	3	if not vl_same(h:, a: ast, b: vm):
+compare.lsrk	138	1	y==0	false	refused	5	if y==0: return 0
+compare.lsrk	140	1	not	(removed)	refused	3	if not vl_same_writes(h:, rows: writes, other: h[10]): return vl_mismatch(edit h:, prefix: b"write mismatch: ", a: vl_writes(edit h:, rows: writes), b: vl_writes(edit h:, rows: h[10]))
+compare.lsrk	140	1	not vl_same_writes(h:, rows: writes, other: h[10])	false	refused	4	if not vl_same_writes(h:, rows: writes, other: h[10]): return vl_mismatch(edit h:, prefix: b"write mismatch: ", a: vl_writes(edit h:, rows: writes), b: vl_writes(edit h:, rows: h[10]))
+compare.lsrk	143	1	not vl_allowed(h:, slot: h[a])	false	refused	3	if not vl_allowed(h:, slot: h[a]): return vl_wrap(edit h:, left: b"slot ", a: vl_num(edit h:, n: h[a]), right: b" missing from declared write table")

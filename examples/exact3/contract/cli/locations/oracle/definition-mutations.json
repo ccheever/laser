@@ -1,0 +1,29 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+    "lean": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "script": "ece6b81a08c14ad216558297bc8cd9755c04521899f4d434391737d0855e2f40",
+    "source": "055be112812ec613c656b261368f94f3c8f28cb29dd1b63779714493014e93fe",
+    "tests": "8f7f9ed0e70ff2f6040da8f4d48bf3d07b50bdf04278f57a304295dd5738a46c",
+    "flags": [
+      "--root",
+      ".",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--seed",
+      "1",
+      "--fast",
+      "if [ -n \"${LOC_SHELL_ENV:-}\" ]; then . \"$LOC_SHELL_ENV\"; fi; exec python3 oracle/definition_audit.py fast",
+      "--run",
+      "if [ -n \"${LOC_SHELL_ENV:-}\" ]; then . \"$LOC_SHELL_ENV\"; fi; exec python3 oracle/definition_audit.py full"
+    ]
+  },
+  "report": "8d87e13e33f7383949f7b4904d4a6731baee215a779e668d77db5e102e557e3b",
+  "sampled": 40,
+  "refused": 40,
+  "syntax_rejections": 2
+}

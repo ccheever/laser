@@ -1,0 +1,43 @@
+{
+  "sha256": "643b2b49ce62744e0b1227a468799d65df11e1b3472c845f1f6b723ff6ad36b8",
+  "refused": [
+    "separator",
+    "trailing dot",
+    "parent",
+    "UTF-8",
+    "installed first",
+    "invalid pin",
+    "file component",
+    "compiled revision",
+    "source presence",
+    "executable read",
+    "read error",
+    "read detail",
+    "digest input",
+    "digest length",
+    "host subject",
+    "property subject",
+    "absolute",
+    "relative",
+    "parent path",
+    "app file",
+    "refusal text",
+    "build text",
+    "subject field",
+    "typed record"
+  ],
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ]
+}

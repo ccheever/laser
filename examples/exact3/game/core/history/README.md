@@ -10,12 +10,12 @@ for the scope of each claim.
 | Path | K implementation | Remaining integration |
 |---|---|---|
 | physics | Complete clock and canonical hash for unit arguments and empty registration. | None for this example. |
-| checkpoints | Generation and reference table, capture, open, typed Anchor page and capability snapshots, detached argument queues, staged resource slots, trace window, fork, restore, provenance, admission and ordered teardown. | Bind each payload provider to the retained roots and run its actual capability, install and drop operations. |
-| sim | Construction over an admitted state, loan and poison transitions, registration and callbacks for four closed games, decoded argument admission, pause folding, advance phases, edit and rebuild boundaries, Probe log, confirmation, delivery, digest, pending cues and discard. | General game registration, typed callbacks, codec, initialization, propagation, frame publication, counters and debug faults. |
+| checkpoints | Generation and reference table, capture, open, typed Anchor page and capability snapshots, detached argument queues, staged resource slots, sealed Blob and queued edit with Seen copy on write, trace window, fork, restore, provenance, admission and ordered teardown. | Bind each payload provider to the retained roots and run its actual capability, install and drop operations. |
+| sim | Construction over an admitted state, loan and poison transitions, registration and callbacks for four closed games, decoded argument admission, pause folding, advance phases, edit and rebuild boundaries, Probe log, Blob initialization, LoadHook selection, confirmation, delivery, digest, pending cues and discard. | General game registration, typed callbacks, codec, initialization, propagation, frame publication, counters and debug faults. |
 | types | Portable fields, finding and audit layouts, Identity bytes, unique stamps, Content selection and DecodeError fragments. | Rust owns the live reference graphs, generated traits, game-specific shapes and provider error details. |
-| tests | Twins, Double, Signed, Uneven, Keeper, Brittle, Tally and Dialed observations plus frontier and delivery cases. | Full replay of every game, saved value, rendering effect and seeded provider fault. |
+| tests | Bell, Ordinary, Twins, Double, Signed, Uneven, Keeper, Brittle, Tally and Dialed observations plus frontier and delivery cases. | Full replay of every game, saved value, rendering effect and seeded provider fault. |
 
-The native adapter substitutes the complete example and 23 entries
+The native adapter substitutes the complete example and 24 entries
 in the three source modules. K selects the next request during open,
 restore, setup, tick, edit and rebuild. It decides confirmation, pause
 backlog, tick publication, frame selection, delivery policy, poison
@@ -29,9 +29,16 @@ scratch buffer includes five bytes for its receipt. DecodeError uses
 GdsFragment for u32 offsets and lengths and preserves wider inputs
 via the original Game Data wire formatter.
 
+The live delivery adapter encodes the two streams under an exclusive
+World loan. K borrows the detached image, selects the confirmed
+prefixes and returns the new cursor and stable order. The adapter
+drains both prefixes and moves each original typed value to the
+returned position. It resets the private cue index when cues leave.
+Discard without delivery still uses the provider's in-place operation.
+
 The general game still runs Rust callbacks with real world, input and
-display providers. The K root table, private simulation owner, outbox
-and Identity codec run in the differential suite. The detached load
+display providers. The K root table, private simulation owner,
+outbox writer and Identity codec run in the differential suite. The detached load
 path constructs a World, acquires all roots, waits for rebuild and
 boundary completion, and publishes only on commit. The provider still
 decodes the typed save and performs the game's rebuild. The table below
@@ -93,9 +100,9 @@ specializations do not supply a general codec or unwind a host stack.
 | function `Checkpoint::release_inputs` | `gc_checkpoint_release_inputs` | history | src/checkpoints.rs#46 |
 | function `Checkpoint::input_log_usage` | `gc_checkpoint_input_log_usage` | history | src/checkpoints.rs#51 |
 | function `Checkpoint::tick` | `gc_checkpoint_tick` | history | src/checkpoints.rs#55 |
-| function `Checkpoint::open` | `gc_checkpoint_open` | history | src/checkpoints.rs#61 |
+| function `Checkpoint::open` | `gc_checkpoint_open`, `gc_history_restore_content` | history | src/checkpoints.rs#61 |
 | function `Sim::checkpoint` | `gc_sim_checkpoint` | history | src/checkpoints.rs#217 |
-| function `Sim::restore` | `gc_sim_restore` | history | src/checkpoints.rs#234 |
+| function `Sim::restore` | `gc_sim_restore`, `gc_history_restore_content` | history | src/checkpoints.rs#234 |
 | function `Sim::fork` | `gc_sim_fork` | history | src/checkpoints.rs#272 |
 | trait `Game` | `GcGame (specialize)` | history | src/sim.rs#29 |
 | assoc type `Game::Args` | `gc_game_Args` | history | src/sim.rs#31 |
@@ -109,7 +116,7 @@ specializations do not supply a general codec or unwind a host stack.
 | struct `Sim` | `GcSim` | history | src/sim.rs#140 |
 | function `Sim::registered_name` | `gc_sim_registered_name` | history | src/sim.rs#208 |
 | function `Sim::describe` | `gc_sim_describe` | history | src/sim.rs#213 |
-| function `Sim::new` | `gc_sim_new` | history | src/sim.rs#257 |
+| function `Sim::new` | `gc_sim_new`, `gc_history_make` | history | src/sim.rs#257 |
 | function `Sim::new_with` | `gc_sim_new_with` | history | src/sim.rs#263 |
 | function `Sim::input_work` | `gc_sim_input_work` | history | src/sim.rs#394 |
 | function `Sim::step` | `gc_sim_step` | history | src/sim.rs#473 |
@@ -124,7 +131,7 @@ specializations do not supply a general codec or unwind a host stack.
 | function `Sim::confirmed_through` | `gc_sim_confirmed_through` | history | src/sim.rs#689 |
 | function `Sim::hold_confirmation` | `gc_sim_hold_confirmation` | history | src/sim.rs#696 |
 | function `Sim::confirm` | `gc_sim_confirm` | history | src/sim.rs#701 |
-| function `Sim::deliver` | `gc_sim_deliver` | history | src/sim.rs#715 |
+| function `Sim::deliver` | `gc_sim_deliver`, `gc_history_mail_plan` | history | src/sim.rs#715 |
 | function `Sim::discard_confirmed` | `gc_sim_discard_confirmed` | history | src/sim.rs#767 |
 | function `Sim::emitted_digest` | `gc_sim_emitted_digest` | history | src/sim.rs#775 |
 | function `Sim::pending_cues` | `gc_sim_pending_cues` | history | src/sim.rs#782 |
@@ -174,7 +181,7 @@ Other results, including refusal text, must match exactly.
   and wasm32. It reharvests against the unmodified release crate,
   compares committed vectors byte for byte, runs laser test, calls
   the production Wasm ABI and the Wasm replay, compares a million
-  generated inputs per codec or formatting entry, refuses the fixed
+  generated inputs per entry including delivery, refuses the fixed
   mutations and runs both Cargo suites. A separate scenario compares
   the native adapter with the original Rust fixture. The call names
   and counts in each source must match oracle/adapter/entries.py before
@@ -199,19 +206,21 @@ Other results, including refusal text, must match exactly.
   frozen cases. `./check.sh record` refreshes the vectors deliberately.
   `./check.sh differential` stops before the adapter and writes a
   separate receipt in its build directory. Use `./check.sh edges` for
-  the supplemental Cache, Signed, Uneven, Keeper, Twins and Double fixtures, or `./check.sh record-edges`
+  the supplemental Cache, Signed, Uneven, Keeper, Twins, Double, Bell and Ordinary fixtures, or `./check.sh record-edges`
   to refresh only those vectors. The default check verifies both sets.
 - `bash oracle/sweep.sh` runs kmutate on every local implementation.
   It builds the checked Pilot interpreter from this Laser checkout and
   runs both frozen vector sets and the private tests in each copy.
   It rejects timeouts and compares passing edits with the explanations
   in mutation-survivors.tsv. Use the compiler checkout matching the pin.
-  Repeat the seven-provider sweep with
+  Repeat the latest sweep with
+  `bash oracle/sweep.sh incoming.lsrk mailbox.lsrk initial.lsrk retained.lsrk`.
+  Repeat the preceding provider sweep with
   `bash oracle/sweep.sh sections.lsrk hooks.lsrk interruptions.lsrk versions.lsrk fragments.lsrk types.lsrk`.
   To repeat the earlier audit sweep run
   `bash oracle/sweep.sh types.lsrk control.lsrk sim.lsrk`. The output
   directory includes a receipt for the exact Pilot join and inputs.
-- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk loaded.lsrk physics.lsrk arguments.lsrk retries.lsrk resources.lsrk dispatch.lsrk sections.lsrk hooks.lsrk interruptions.lsrk versions.lsrk fragments.lsrk`
+- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk loaded.lsrk physics.lsrk arguments.lsrk retries.lsrk resources.lsrk dispatch.lsrk sections.lsrk hooks.lsrk interruptions.lsrk versions.lsrk fragments.lsrk incoming.lsrk mailbox.lsrk initial.lsrk retained.lsrk`
   samples each implementation with kmutate seed 1. Inspect the TSV
   files in CARGO_TARGET_DIR. The regular check also runs targeted
   regressions including faults found through this sampling.
@@ -226,13 +235,18 @@ by path. That file is a generated compatibility layer. Run
 with Game Data when present and verifies the entire generated projection
 even in an isolated Core archive. The local manifest order is the bridge,
 physics, control, types, checkpoints, sim, delivery, loaded, arguments, retries, resources,
-dispatch, sections, hooks, interruptions, versions and fragments.
+dispatch, sections, hooks, interruptions, versions, fragments, incoming, mailbox, initial and retained.
 The root join supplies the shared prelude and providers
 once. Standalone replay selects whole declarations from the base,
-World, Delivery, Events, Queue, Schema and shared sources. The edge replay adds Saves. See [NOTES.md](NOTES.md) for the
+World, Delivery, Events, Queue, Schema and shared sources, including the Saves parser and route selector. See [NOTES.md](NOTES.md) for the
 session and release protocol.
 
 ## Native limits
+
+Delivery currently takes one ABI call. Both encoded streams, their
+offset arrays and the combined output order must each fit a u32
+element count. The adapter allocates scratch proportional to pending
+output. No such restriction applies to the original native vectors.
 
 The host lends at most the fixed payload width plus one trailing byte
 for Identity, Signed and Double. Scalar decoders need at most nine bytes. K
@@ -251,9 +265,9 @@ K result back before panicking.
 
 ## Scaffolding
 
-The adapter directory contains 407 lines of Rust, 422 of Python, 40 of
+The adapter directory contains 453 lines of Rust, 424 of Python, 40 of
 JavaScript and 44 of shell. The other test and driver files in oracle
-contain 886 lines of Rust, 2,285 of K, 804 of Python, 30 of JavaScript
+contain 1,108 lines of Rust, 2,653 of K, 851 of Python, 30 of JavaScript
 and 75 of shell including check.sh. These counts use file extensions.
 They exclude generated builds, original Rust fixtures and negative
 probes in repro. No scaffolding contributes to the port total.

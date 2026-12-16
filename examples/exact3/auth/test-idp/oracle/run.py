@@ -195,7 +195,16 @@ def harvest():
     (work/"inputs.rs").write_text(declarations)
 harvest()
 def rust_tests(pkg):
-    result=run("cargo","test",*cargo,"-p",pkg,"--no-fail-fast","--","--test-threads=1")
+    try:
+        result=run("cargo","test",*cargo,"-p",pkg,"--no-fail-fast","--","--test-threads=1")
+    except RuntimeError:
+        # Keep every target's counts and failing test names in the evidence.
+        log=(work/"last.log").read_text()
+        section[pkg]=dict(passed_lines=len(re.findall(r"(?m)^test \S+ \.\.\. ok$",log)),
+                          results=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",log),
+                          failed=re.findall(r"(?m)^test (\S+) \.\.\. FAILED$",log),
+                          unfinished=re.findall(r"(?m)^test (\S+) \.\.\. (?:error|$)",log))
+        raise
     counts=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",result)
     assert counts
     section[pkg]=dict(passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
@@ -288,9 +297,10 @@ def integrate():
     section["socket_cases"]=int(re.search(r"sockets (\d+)", checks)[1])
     assert section["cli_cases"] and section["socket_cases"]
     rust_tests(package)
-    rust_tests("exact-auth-oauth")
 
     # Build a scratch copy with independently selectable missing calls.
+    # This runs before the dependent suite so that a dependent failure
+    # cannot hide it.
     # Compare each faulty input through the same clients as the positive run.
     lib=crate/"src/lib.rs"
     binary=crate/"src/bin/exact-auth-idp.rs"
@@ -319,5 +329,6 @@ def integrate():
     finally:
         os.environ.pop("SKIP_IDP",None)
         for path,old in zip((lib,binary),intact): path.write_text(old)
+    rust_tests("exact-auth-oauth")
 
 main()

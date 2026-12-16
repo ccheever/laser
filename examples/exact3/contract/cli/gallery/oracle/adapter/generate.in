@@ -1,0 +1,30 @@
+    let mut state=[0u64;4];
+    let mut event=0;
+    let mut initial=Vec::new();
+    loop {
+        let refused:Vec<u8>=cells.iter().map(|c|c.refused.is_some() as u8).collect();
+        let op=cli_k::generate::cli_generate(&refused,event,&mut state).unwrap();
+        let only=match op {
+            1=>None,
+            2=>Some(state[2] as usize),
+            3=>return Ok(Gallery{source:path,cells}),
+            4=>return Err(format!("the gallery does not compile: {}",initial.first().map(describe).unwrap_or_default())),
+            5=>return Err("the gallery does not compile".into()),
+            _=>unreachable!("invalid gallery completion"),
+        };
+        let s=source(&placed,&file,&shapes,&compiler,&inert,&cells,only);
+        write(&s.text)?;
+        event=match crate::compile_path_all(&path,false) {
+            Ok(_)=>1,
+            Err(errors)=>if let Some(i)=only {
+                let warnings:Vec<_>=errors.iter().map(|e|e.is_warning() as u8).collect();
+                let k=cli_k::generate::cli_gallery_first_error(&warnings).unwrap();
+                cells[i].refused=Some(errors.get(k as usize).map(|e|line_of(&e.message)).unwrap_or_default());
+                2
+            } else {
+                let (moved,unplaced)=refuse(&errors,&path,&s,&placed,&file,&mut cells);
+                initial=errors;
+                2+(moved as u32)+2*(unplaced as u32)
+            }
+        };
+    }

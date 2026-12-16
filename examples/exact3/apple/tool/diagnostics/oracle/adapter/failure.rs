@@ -1,11 +1,23 @@
-use crate::diag_k;
+use crate::{diag_k, grow, text_credit, PIECE};
 use exact_diag::{Action, Applicability, Fix};
 
+// K validates and copies the message in windows cut where K's lossy cut
+// says, so a message of any length is constructed as Rust constructs it.
 fn capture(tag: u32, text: String) -> String {
-    let mut v = vec![0; text.len()];
-    let n = diag_k::at_failure_new(tag, text.as_bytes(), &mut v).unwrap();
-    assert_eq!(n as usize, text.len());
-    String::from_utf8(v).unwrap()
+    let bytes = text.as_bytes();
+    let mut v = vec![0; bytes.len()];
+    let mut at = 0;
+    loop {
+        let end = bytes.len().min(at + PIECE);
+        let cut = at + diag_k::at_lossy_cut(&bytes[at..end], end == bytes.len()).unwrap() as usize;
+        assert!(cut > at || bytes.is_empty(), "K refused a {}-byte window", end - at);
+        let n = diag_k::at_failure_new(tag, &bytes[at..cut], &mut v[at..cut]).unwrap();
+        assert_eq!(n as usize, cut - at);
+        at = cut;
+        if at == bytes.len() {
+            return String::from_utf8(v).unwrap();
+        }
+    }
 }
 fn written(mut size: usize, mut call: impl FnMut(&mut [u8]) -> u32) -> String {
     loop {
@@ -16,7 +28,7 @@ fn written(mut size: usize, mut call: impl FnMut(&mut [u8]) -> u32) -> String {
             v.truncate(n as usize);
             return String::from_utf8(v).unwrap();
         }
-        size = size.checked_mul(2).unwrap();
+        size = grow(size);
     }
 }
 fn compiler(e: &contract::CompileError, debug: bool) -> String {
@@ -35,6 +47,8 @@ fn from_rank(rank: u32) -> Class {
     }
 }
 fn packet(tag: u32, id: Option<Id>, text: &str, argv: Vec<String>) -> Diagnostic {
+    let refusal = text_credit(text.len());
+    let text = refusal.as_deref().unwrap_or(text);
     let (name, rank, level) = match id {
         None => ("", 0, 0),
         Some(id) => (id.name, id.class as u32 + 1, id.severity as u32),

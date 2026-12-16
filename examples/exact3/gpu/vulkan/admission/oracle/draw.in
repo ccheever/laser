@@ -1,0 +1,121 @@
+
+// Drive the original private methods with checked fixture views, changing
+// just the native state that the shared validator normally guarantees.
+fn check_tail(mut q:Vec<u64>,accepted:u64,result:Result<(),String>)->u32 {
+    q[1]=q.len() as u64;
+    let code=result.map_or_else(|e|reason(&e),|_|0);
+    let mut after=q.clone();
+    after[0]=accepted+u64::from(code==0);
+    compare!(gv_preflight_begin,q,after,code);
+    code
+}
+
+#[test]
+fn audit_extents(){
+    let mut d=fixture_queue();
+    d.cx.max_buffer_size=u64::MAX;
+    for size in u64::MAX-5..=u64::MAX {
+        probes(&[(Command::CreateBuffer(Handle::new(1,1),BufferDesc{size,usage:BufferUsage::UNIFORM}),
+            0,vec![1,size,d.cx.max_buffer_size])],&d);
+    }
+    let frame=Frame{bytes:vec![],commands:vec![Command::CreateBuffer(Handle::new(1,1),
+        BufferDesc{size:256,usage:BufferUsage::UNIFORM})]};
+    let mut p=Preflight::new(&d,&frame);
+    for (w,h) in [(7,4),(4,7)]{
+            p.pass.size=(w,h);
+            for (x,y) in [(0,3),(0,4),(0,6),(0,7),(3,0),(4,0),(6,0),(7,0),(0,u32::MAX)] {
+                let r=validate_native(&frame,&d.table,|_,v|{
+                let mut q=vec![999,0];
+                event(&mut q,12,&[1,0,w as u64,h as u64,1,4,4096,4096]);
+                event(&mut q,18,&[x as u64,y as u64,1,1]);
+                let c=Command::SetScissor(Rect{x,y,width:1,height:1});
+                check_tail(q,1,p.other(&c, v));
+                Ok(())
+                });
+                assert!(r.is_ok());
+            }
+        }
+}
+
+#[test]
+fn audit_draws(){
+    use Command::*;
+    let zero=Span{start:0,end:1};
+    let draw=|n|Draw(Span{start:0,end:n},zero.clone());
+    let indexed=|n|DrawIndexed(Span{start:0,end:n},0,zero.clone());
+    let mut seen=std::collections::BTreeSet::new();
+    for group in [false,true] {
+        let f=device_frames::frames().into_iter().map(|g|g.frame).find(|f|
+            f.commands.iter().any(|c|matches!(c,Draw(..))) &&
+            if group { f.commands.iter().any(|c| matches!(c,CreateSampler(..))) }
+            else { f.commands.iter().any(|c|matches!(c,CreateRenderPipeline(_,p)
+                if p.vertices.len()==1 && p.vertices[0].attributes.len()==1 &&
+                   p.vertices[0].stride!=0 && p.vertices[0].attributes[0].format!=VertexFormat::Unorm8x4)) }
+        ).unwrap();
+        for seed in 0..21 {
+            if group!=(seed==2 || seed==3 || seed==19){continue;}
+            let mut d=fixture_queue();
+            d.cx.profile.maintenance5=seed!=11;
+            d.cx.profile.robustness2=matches!(seed,11|12|13);
+            if seed==13 {d.cx.profile.vertex_binding=Path::Core;}
+            if seed==3 {
+                for row in d.formats.features.values_mut(){row.optimal_tiling_features=Default::default();}
+            }
+            let mut reached=false;
+            let _=validate_native(&f,&d.table,|cmd,v|{
+                if !matches!(cmd,Draw(..)) || reached {return Ok(());}
+                reached=true;
+                let (_,desc)=v.drawing();
+                let mut p=Preflight::new(&d,&f);
+                let mut q=vec![999,0];
+                let mut count=1;
+                let samples=if seed==0 {SampleCount::Four}else{desc.samples};
+                p.pass.samples=Some(samples);
+                event(&mut q,12,&[1,0,8,8,cv::samples(samples).as_raw() as u64,4,4096,4096]);
+                p.pass.pipeline=Some(5);
+                if seed!=1 {event(&mut q,13,&[5]); count+=1;}
+                if group {
+                    if seed==2 {p.minimums.entry(5).or_default().insert((0,2),1);}
+                    for binding in v.group(0)? {
+                        if let BindingResource::Sampler(h)=binding.resource{
+                            p.samplers.insert(h.index,(false,true));
+                        }
+                    }
+                } else {
+                    let vertex=&desc.vertices[0];
+                    let attr=&vertex.attributes[0];
+                    let mut size=attr.offset+vertex_width(attr.format)+vertex.stride*2;
+                    if seed==18 {size-=1;}
+                    let offset=u64::from(seed==4);
+                    let whole=!matches!(seed,4|12|13|14|15);
+                    p.pass.vertices.set(0,Bound{buffer:1,offset,size,whole});
+                    event(&mut q,15,&[0,1,offset,size,16,if whole {size}else{size+1}]);
+                    count+=1;
+                }
+                if seed!=7 {
+                    let fmt=if seed==6 {IndexFormat::Uint32}else{IndexFormat::Uint16};
+                    p.pass.index=Some((fmt,6));
+                    event(&mut q,16,&[fmt as u64,6]);
+                    count+=1;
+                }
+                p.caps=if seed==20 {Capabilities::BASE_INSTANCE}else{Capabilities::default()};
+                let (op,c)=match seed {
+                    5|20=>(19,Draw(zero.clone(),Span{start:1,end:2})),
+                    6|7|14=>(20,indexed(3)),8=>(20,indexed(4)),
+                    10..=13=>(22,DrawIndexedIndirect(Handle::new(3,1),0)),
+                    15=>(21,DrawIndirect(Handle::new(3,1),0)),
+                    16=>(19,draw(4)),17=>(19,draw(0)),
+                    _=>(19,draw(3)),
+                };
+                event(&mut q,op,&draw_words(&p,&c,&v)?);
+                if seed==1 {p.pass.pipeline=None;}
+                let code=check_tail(q,count,p.draw(&c,&v));
+                if seed==9 {assert_eq!(code,0);}
+                seen.insert(code);
+                Ok(())
+            });
+            assert!(reached,"draw seed {seed}");
+        }
+    }
+    for code in std::iter::once(0).chain(40..=51){assert!(seen.contains(&code),"missing {code} in {seen:?}");}
+}

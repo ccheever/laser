@@ -1,0 +1,161 @@
+from "scale_ops.lsrk" import cl_token_pair, cl_text, cl_scale_values, cl_scale_column, cl_scale_request, cl_scale_plan, cl_scale_evaluate, cl_scale_finish, cl_scale_shadow_reason, cl_scale_refusal, cl_scale_expanded, cl_scale_place
+
+// The job lends one stable byte buffer and an empty value arena. The
+// declared prefix survives successive tuples. Only the committed prefix
+// is readable. Drop both together when the design generation changes.
+pub record ClScaleBatch:
+  generation: u64
+  declared: u32
+  end: u32
+  count: u32
+
+// Kind 0 other, 1 length, 2 box shadow, 3 text shadow.
+pub record ClScaleInput:
+  generation: u64
+  span: u32
+  kind: u32
+
+// Authored bytes occupy [source, columns). The column pairs follow up
+// to end. Status 1 reports an unfolded length and 2 a codec error.
+pub record ClScaleValue:
+  item: ClScaleInput
+  source: u32
+  columns: u32
+  end: u32
+  status: u32
+  column: u32
+  bad_start: u32
+  bad_end: u32
+
+pub fn cl_scale_input(generation: u64, span, kind: u32) -> ClScaleInput:
+  requires span<4294967295 and kind<=3
+  return ClScaleInput(generation:, span:, kind:)
+
+pub fn cl_scale_new(generation: u64) -> ClScaleBatch:
+  return ClScaleBatch(generation:, declared: 0, end: 0, count: 0)
+
+pub fn cl_scale_declare(edit batch: ClScaleBatch, generation: u64, name: Slice[u8], edit data: Slice[u8]) -> bool:
+  facets fuel
+  if generation!=batch.generation: return false
+  if batch.count!=0 or not cl_text(name): return false
+  var state: FixedArray[u32,2]=fixed_new()
+  state[0]=batch.declared
+  if not cl_token_pair(key: name, value: b"", edit dst: data, edit state: state.as_mut_slice()): return false
+  batch.declared=state[0]
+  batch.end=state[0]
+  return true
+
+pub fn cl_scale_lookup(batch: ClScaleBatch, generation: u64, name, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if generation!=batch.generation: return 4294967295
+  if batch.declared>data.len: return 4294967295
+  return cl_scale_values(text: name, declared: data.take(batch.declared), edit dst:)
+
+// Distinguish an exhausted loan from an expression the kernel rejects.
+// A failed expression has no upper word. Success carries its CSS length.
+fn cl_scale_fold_column(value: Slice[u8], column: u32, shadow: bool, edit plan: Slice[u32], edit replies: Slice[u32], edit expr: Slice[u8], edit scratch: Slice[u8], edit css: Slice[u8]) -> u64:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  let n=cl_scale_plan(value:, column:, shadow:, edit rows: plan, edit dst: expr)
+  if n>plan.len/4 or n>replies.len: return bad
+  for i in 0..<n:
+    let part=expr.take(plan[4*i+3]).tail(plan[4*i+2])
+    if scratch.len<part.len or scratch.len-part.len<32: return bad
+    let bits=cl_scale_evaluate(expr: part, column:, edit scratch:)
+    if bits==0: return 0
+    replies[i]=as_u32(bits)
+  let size=cl_scale_finish(value:, rows: plan.take(4*n), replies: replies.take(n), edit dst: css)
+  if size==4294967295: return bad
+  return 0x100000000|as_u64(size)
+
+// For a length, one failed column restores the plain tuple. For a
+// shadow, omit only failed folds. Keep invalid but folded shadows for
+// expanded and place. Preserve the earliest failure for refusal.
+pub fn cl_scale_by_column(edit batch: ClScaleBatch, item: ClScaleInput, value: Slice[u8], edit values: Arena[ClScaleValue], edit data: Slice[u8], edit request: Slice[u8], edit plan: Slice[u32], edit replies: Slice[u32], edit expr: Slice[u8], edit scratch: Slice[u8], edit css: Slice[u8]) -> bool:
+  facets fuel
+  if item.generation!=batch.generation or item.span==4294967295: return false
+  let none: u32=4294967295
+  if batch.count!=values.len or item.kind>3: return false
+  let shadow=item.kind>=2
+  var mode: u32=0
+  if shadow: mode=2
+  let n=cl_scale_request(value:, mode:, edit dst: request)
+  if n==none: return false
+  var state: FixedArray[u32,2]=fixed_new()
+  state[0]=batch.end
+  let plus=b"+"
+  var marker: u32=0
+  if n!=0: marker=1
+  if not cl_token_pair(key: plus.take(marker), value:, edit dst: data, edit state: state.as_mut_slice()): return false
+  var source=state[0]-value.len
+  var columns=state[0]
+  var status: u32=0
+  var column: u32=0
+  var bad_start: u32=0
+  var bad_end: u32=0
+  var key: FixedArray[u8,16]=fixed_new()
+  var reason: FixedArray[u8,128]=fixed_new()
+  for i in 0..<5:
+    if n==0: break
+    let result=cl_scale_fold_column(value: request.take(n), column: i, shadow:, edit plan:, edit replies:, edit expr:, edit scratch:, edit css:)
+    if result==0xffffffffffffffff: return false
+    if result==0:
+      if status==0 and item.kind!=0:
+        status=1
+        column=i
+      if shadow: continue
+      state[0]=batch.end
+      if not cl_token_pair(key: b"", value:, edit dst: data, edit state: state.as_mut_slice()): return false
+      source=state[0]-value.len
+      columns=state[0]
+      break
+    let text=css.take(as_u32(result))
+    let size=cl_scale_column(column: i, edit dst: key.as_mut_slice())
+    if not cl_token_pair(key: key.as_slice().take(size), value: text, edit dst: data, edit state: state.as_mut_slice()): return false
+    if shadow and status==0:
+      if scratch.len<text.len: return false
+      let length=cl_scale_shadow_reason(tag: item.kind, text:, edit paint: scratch, edit dst: reason.as_mut_slice())
+      if length==none: return false
+      if length!=0:
+        status=2
+        column=i
+        bad_start=state[0]-text.len
+        bad_end=state[0]
+  let row=ClScaleValue(item:, source:, columns:, end: state[0], status:, column:, bad_start:, bad_end:)
+  if not values.push(row): return false
+  batch.end=state[0]
+  batch.count=values.len
+  return true
+
+// Expanded ranges are relative to the column table after the declared
+// prefix. Pass the same generation to all queries.
+pub fn cl_scale_distinct(batch: ClScaleBatch, generation: u64, data: Slice[u8], edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if generation!=batch.generation: return 4294967295
+  if batch.declared>batch.end or batch.end>data.len: return 4294967295
+  return cl_scale_expanded(data: data.take(batch.end).tail(batch.declared), edit rows:)
+
+pub fn cl_scale_location(batch: ClScaleBatch, generation: u64, data, px: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if generation!=batch.generation: return 4294967295
+  if batch.declared>batch.end or batch.end>data.len: return 4294967295
+  return cl_scale_place(data: data.take(batch.end).tail(batch.declared), px:, edit dst:)
+
+pub fn cl_scale_message(batch: ClScaleBatch, row: ClScaleValue, data, name: Slice[u8], edit paint: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if row.item.generation!=batch.generation: return 4294967295
+  let none: u32=4294967295
+  if row.source<batch.declared or row.source>row.columns or row.columns>row.end or row.end>batch.end or batch.end>data.len: return none
+  if row.status==0: return 0
+  if row.column>=5 or row.bad_start>row.bad_end or row.bad_end>row.end: return none
+  var key: FixedArray[u8,16]=fixed_new()
+  let size=cl_scale_column(column: row.column, edit dst: key.as_mut_slice())
+  let text=data.take(row.bad_end).tail(row.bad_start)
+  var reason: FixedArray[u8,128]=fixed_new()
+  var length: u32=0
+  if row.status==2:
+    if paint.len<text.len: return none
+    length=cl_scale_shadow_reason(tag: row.item.kind, text:, edit paint:, edit dst: reason.as_mut_slice())
+    if length==0 or length==none: return none
+  let value=data.take(row.columns).tail(row.source)
+  return cl_scale_refusal(kind: row.item.kind, name:, value:, column: key.as_slice().take(size), text:, reason: reason.as_slice().take(length), status: row.status, edit dst:)

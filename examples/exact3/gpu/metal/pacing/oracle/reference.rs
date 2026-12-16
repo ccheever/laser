@@ -2,6 +2,8 @@ mod oracle {
     use std::sync::{Condvar, Mutex, MutexGuard};
     include!("original.rs");
     include!("host.rs");
+    #[cfg(limits)]
+    include!("limits.rs");
     include!("dispatch.rs");
     include!("device.rs");
     #[cfg(generated)]
@@ -100,13 +102,13 @@ mod oracle {
             }
         }
         for op in 0..6 {
-            for mask in 0..16 {
+            for mask in 0..if op == 1 { 32 } else { 16 } {
                 let held = mask & 1 != 0;
                 let paused = mask & 2 != 0;
                 let stopping = mask & 4 != 0;
                 let stale = mask & 8 != 0;
                 let flag = match op {
-                    1 => true,
+                    1 => mask & 16 == 0,
                     2 => !held,
                     4 => !stale,
                     _ => false,
@@ -115,10 +117,14 @@ mod oracle {
                     if op != 1 && idle != 2 {
                         continue;
                     }
-                    let shared = if op == 4 && !flag {
+                    let shared = if (op == 1 || op == 4) && !flag {
                         #[cfg(target_os = "macos")]
                         {
-                            Shared::seeded(pacing_tests::PacingSeed::ResumeKeepsGeneration)
+                            Shared::seeded(if op == 1 {
+                                pacing_tests::PacingSeed::DeliverWhilePaused
+                            } else {
+                                pacing_tests::PacingSeed::ResumeKeepsGeneration
+                            })
                         }
                         #[cfg(not(target_os = "macos"))]
                         {
@@ -202,6 +208,9 @@ mod oracle {
     }
 }
 use oracle::pacing_tests;
+#[cfg(limits)]
+fn main() { oracle::limits() }
+#[cfg(not(limits))]
 fn main() {
     oracle::run()
 }

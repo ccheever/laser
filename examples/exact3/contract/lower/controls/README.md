@@ -46,13 +46,14 @@ evidence file to receive a copy of that output. The optional
 `bash check.sh k-only` uses the committed inputs without the Rust checkout.
 The driver compares fresh captures against both TSVs without modifying them.
 For a deliberate refresh, review picker.log and test.tsv in the scratch
-directory. A clean target runs kmutate on every implementation file.
-Only the local target's mutations.json is a cache. Its fingerprint includes
-the compiler, joined program, raw shared and vendored sources, schema,
-replay code, vectors, kmutate executable, seed and sample size. The
-committed oracle/mutations.json records the actual rows for inspection.
-Use `bash check.sh resweep` to force all sweeps. The four targeted audit
-mutations run on every full invocation, even with a warm target.
+directory. The driver validates the committed per-file sweeps even on
+a clean target. Each record identifies its seed, tool, compiler, sources,
+shared and vendored inputs, builder, test code and the selected vectors.
+A changed input triggers a new sweep of the affected family with two jobs
+and a small K-only replay before its full replay. The full check still
+runs the 14 independent audit mutations every time. The adapter loan
+sweep has a separate record because only the adapter joins that export.
+Reserve `bash check.sh resweep` for the coordinated freeze.
 `python3 -B oracle/anatomy.py` runs the supplemental joined fixture.
 
 Use the parent's oracle/groups.py and [sources.txt](sources.txt) for
@@ -65,7 +66,10 @@ those paths. The controls adapter installs with
 `oracle/adapter/install.py`'s `install(lower)`, where lower is the
 scratch copy of contract/lower/src. It expects generated cl_ffi bindings
 for cl_controls_run, cl_fields_default, cl_controls_accept_tokens,
-cl_controls_accept_part and cl_controls_media_accept.
+cl_controls_accept_part, cl_controls_media_accept and cl_controls_loan.
+For the Rust adapter append `oracle/adapter/loans.lsrk` after the ordinary
+join as `adapter_program()` does. The parent K job consumes checked syntax
+directly and has no Rust loan adapter.
 
 ## Ownership at the call
 
@@ -74,8 +78,24 @@ K publishes the bytes to append, the last non-whitespace byte count
 and the end of each token. Rust owns the growing Vec and passes the
 two u64 byte counts to the next call. The media check validates the
 prefix with the first chunk and lends that same prefix with successive
-subtype chunks. Private syntax packets still use one u32-addressable
-occurrence tree. Reply growth saturates at the ABI maximum.
+subtype chunks. Reply growth saturates at the ABI maximum.
+
+For menu removal, menu keys, field appearance and headings, the adapter
+also lends individual fields longer than 128 bytes in UTF-8 chunks of
+at most 1 MiB. K carries the state across chunks. These four replies
+never quote the original field. K produces a short spelling that gives
+the same control decision, then runs the ordinary dispatcher on the
+projected tree. The menu state retains one spelling of each repeated
+modifier. The heading state tracks the exponent, decimal position, 64
+significant digits and a sticky digit for rounding ties. Field appearance
+tests a finite set of short string literals. Long values cannot match any
+of them. The original syntax stays with the caller.
+
+The projected record tree still uses u32 offsets. A tree with more than
+4,294,967,295 projected bytes, or a single field that large in an operation
+without this projection, cannot cross this interface. The streaming test
+uses a repeated 1 MiB loan followed by a suffix. It does not construct
+a multi-gigabyte Rust syntax tree.
 
 
 The caller lends a checked tree of source occurrences. Each record starts
@@ -131,7 +151,7 @@ those reference answers.
 The seeded generator streams fresh Rust observations to the native K
 library. It checks valid and invalid picker bytes, every Unicode scalar's
 whitespace classification, menu placement, removal and key grammar, file
-inputs, local drop types, heading levels, transitions and animations.
+inputs, local drop types, field appearances, heading levels, transitions and animations.
 The seed and the failing packet identify the first mismatch. Numeric
 results here are public strings or decision codes. NaN payloads are never
 compared. Raw UTF-8 bytes and all other reply bytes must match exactly.

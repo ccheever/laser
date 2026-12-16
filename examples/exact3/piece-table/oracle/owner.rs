@@ -93,5 +93,8 @@ fn adapter_results() {
         assert_eq!(r.source_owner("a/x"), Some("b"));
     }
     check_replies();
+    let replaced = adapter::k::replaced();
+    assert_eq!(replaced, 0x7f);
+    println!("runtime substituted mask {replaced}");
     println!("piece-table adapter propagated substituted K results for every runtime entry");
 }

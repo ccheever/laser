@@ -20,24 +20,24 @@ def digest(source):
 def providers():
     snapshots = Path(os.environ.get("AT_BASE_SNAPSHOTS", root.parents[1]/"base/snapshot"))
     releases = sorted(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
+    newest = max(releases, key=lambda p: int(p.name))
     checked = {}
     for p in Path("order").read_text().splitlines():
         if "/vendor/base/" not in p:
             continue
         name = p.split("/vendor/base/")[-1]
-        matches = [d.name for d in releases if (d/name).is_file()
-                   and (d/name).read_bytes() == Path(p).read_bytes()]
-        if not matches:
-            raise ValueError(f"{p} is not a published base file")
-        print(p, "matches", matches[-1], flush=True)
-        checked[p] = matches[-1]
+        current = newest/name
+        if not current.is_file() or current.read_bytes() != Path(p).read_bytes():
+            raise ValueError(f"{p} differs from newest snapshot {newest.name}")
+        print(p, "matches", newest.name, flush=True)
+        checked[p] = newest.name
     if not checked:
         raise RuntimeError("missing base inputs")
     return checked
 
 
 def finish(folder, identity, invocation, native, wasm, command, generated, seeds, survey, loans,
-           integrated, full=None):
+           integrated, mutation_inputs, handoff):
     import replay
     program = replay.source()
     data = replay.rows()
@@ -62,7 +62,13 @@ def finish(folder, identity, invocation, native, wasm, command, generated, seeds
         if integrated[field] != value:
             raise RuntimeError("integration changed " + field)
     names = [p for p in Path("order").read_text().splitlines() if not p.startswith("../")]
-    if set(survey) != set(names):
+    adapter = integrated["adapter"]
+    entries = set(adapter["observed_calls"])
+    if (set(adapter["witnesses"]) != entries or
+            any(adapter[k] != len(entries) for k in ("bypasses_refused", "changed_returns",
+                                                     "restored_records_rejected"))):
+        raise RuntimeError("incomplete adapter controls")
+    if set(survey) | {"handoff.lsrk"} != set(names) or not handoff["sweep"]["rows"]:
         raise RuntimeError("missing mutation results")
     missed = [name for name, row in survey.items() if row["result"] != "refused"]
     if missed:
@@ -73,6 +79,9 @@ def finish(folder, identity, invocation, native, wasm, command, generated, seeds
         hashes[name] = digest(Path(name))
     for path in sorted(Path("oracle").rglob("*")):
         if path.suffix in (".rs", ".py", ".jsonl"):
+            hashes[str(path)] = digest(path)
+    for path in [Path("oracle/handoff_test.lsrk"), *sorted(Path("repro").glob("*"))]:
+        if path.is_file():
             hashes[str(path)] = digest(path)
     previous = {}
     for record, path in [("../tier2.json", "apple/tool/src/tier2_selection_tests.rs"),
@@ -87,16 +96,17 @@ def finish(folder, identity, invocation, native, wasm, command, generated, seeds
         rustc=subprocess.check_output(["rustc","--version"], text=True).strip(),
         host=platform.platform(), invocation=invocation, source_sha256=hashes, base=providers(),
         rung1=dict(library=native, wasm_tests=wasm),
-        history="oracle/previous.json", prior_host_checks=previous,
+        history=["oracle/previous.json", "oracle/pre-steer.json", "oracle/baseline.json"], prior_host_checks=previous,
         rung2=dict(commands=[command, "cmp actual.jsonl oracle/vectors.jsonl",
             native_report.command("selection_test.lsrk"),
             "node ../oracle/wasm.js selection.wasm " + str(count),
-            "python3 -B oracle/query_seeds.py", "python3 -B oracle/survey.py"],
+            "python3 -B repro/host_inputs.py", "cc expected.o libselection.a -lm -o control && ./control"],
+            mutation_inputs=mutation_inputs, handoff=handoff,
             vectors=len(data), private_checks=count-len(data), native=count, arms=report["arms"],
             wasm=count, generated=generated, query_seeds=seeds, loans=loans,
             survey=dict(command="kmutate FILE --root . --jobs 1 --max 1 --seed 1 --out result.tsv --run 'python3 -B $SELECTION_SURVEY FILE'",
                         files=len(survey), refused=len(survey)-len(missed), results=survey),
-            exhaustive=full), rung3=integrated)
+            exhaustive=None), rung3=integrated)
     compiler_guard.verify(identity)
     Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
     if integrated["differences"]:

@@ -1,0 +1,67 @@
+fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op>=16 and op<=18: return forma_ex_mark_probe(op:,s:,edit dst:)
+	if op==14 or op==15: return forma_ex_batch_probe(op:,s:,x:,edit dst:)
+	if op==9: return forma_export_read_css(s:,edit dst:)
+	if op==11: return forma_export_curve(s:,edit dst:)
+	if op==12: return forma_export_members(s:,edit dst:)
+	if op==8 or op==10 or op==13:
+		if dst.len<1: return FORMA_SHORT
+		var yes=false
+		if op==8: yes=forma_export_names(s:,name: x)
+		if op==10: yes=forma_export_same_css(a: s,b: x)
+		if op==13: yes=forma_export_json_alike(a: s,b: x)
+		dst[0]=0
+		if yes: dst[0]=1
+		return 1
+	if op==7: return forma_export_baseline(s:,rows: x,edit dst:)
+	if op==4: return forma_export_sides(s:,dial: x[0]!=0,edit dst:)
+	if op==5: return forma_export_contexts(s:,tuple: as_u32(x[0]),side: as_u32(x[1]),edit dst:)
+	if op==6: return forma_write(edit dst:,pos: 0,v: forma_export_branch(s:,dark: x[0]!=0))
+	if op==0: return forma_export_named(s:,edit dst:)
+	var words: FixedArray[u32,1024]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	var tape: FixedArray[u8,4096]=fixed_new()
+	let n=forma_import_json(s:,bounded: false,edit tape: words.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst: tape.as_mut_slice())
+	if n==FORMA_SHORT or tape.as_slice().read_u32_le(0)!=0: return FORMA_SHORT-2
+	let data=tape.as_slice().take(n)
+	if op==1: return forma_export_metadata(s: data,edit dst:)
+	var buf: FixedArray[u8,4096]=fixed_new()
+	if op==2:
+		let size=forma_export_context_map(s: data,edit dst: buf.as_mut_slice())
+		if size>4: return forma_export_context_map(s: data,edit dst:)
+		return forma_add(edit dst:,pos: 0,s: buf.as_slice().take(size))
+	var state: FixedArray[u64,4]=fixed_new()
+	let limit=as_u64(x.read_u32_le(0))
+	let begun=forma_work_begin(edit state: state.as_mut_slice(),limit:)
+	let size=forma_export_tokens(s: data,edit budget: state.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: buf.as_mut_slice())
+	let p=forma_add(edit dst:,pos: 0,s: buf.as_slice().take(size))
+	let q=forma_write(edit dst:,pos: p,v: as_u32(limit-state[1]))
+	return forma_write(edit dst:,pos: q,v: 0)
+
+fn forma_export_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let op=data.read_u32_le(i)
+		let n=data.read_u32_le(i+4)
+		i+=8
+		let s=data.tail(i).take(n)
+		i+=n
+		let m=data.read_u32_le(i)
+		let x=data.tail(i+4).take(m)
+		i+=4+m
+		let size=data.read_u32_le(i)
+		i+=4
+		if size!=0:
+			if forma_export_probe(op:,s:,x:,edit dst: dst.as_mut_slice().take_mut(size-1))!=FORMA_SHORT: return false
+		let used=forma_export_probe(op:,s:,x:,edit dst: dst.as_mut_slice().take_mut(size))
+		if used!=size or not data.eq_at(i,dst.as_slice().take(size)): return false
+		i+=size
+	return true
+
+@export_abi
+pub fn test_forma_export_utf8() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=forma_export_named(s: b"x=\xff, light",edit dst: dst.as_mut_slice())
+	return n==4 and dst.as_slice().read_u32_le(0)==0

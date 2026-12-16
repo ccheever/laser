@@ -3,8 +3,10 @@ from pathlib import Path
 import os, subprocess, sys
 table=(Path(os.environ['RUST_TREE'])/'engine/wire/tables/actor_v2.toml').read_text()
 enum=table[table.index('[enum]'):table.index('[message.')]
+versions = {f"v{v}": table.replace("version = 2", f"version = {v}") for v in (32767,32768,65535,65536)}
 cases=[
  ('pinned',table),
+ *versions.items(),
  ('eighth',table+'\n[message.Zed]\nid = 8\nfields = ["x:u8"]\n'),
  ('fifth',table.replace('[enum]','[enum]\nAnother = ["A", "B"]')),
  ('comment','# version = 9\n'+table),
@@ -57,7 +59,7 @@ with open('tables.lsrk','w') as f:
         print('pub fn test_wire_table_'+key+'() -> bool:', file=f)
         print('\treturn wire_page(table: '+literal(s.encode())+', expected: '+literal(expected)+')',file=f)
 
-        if key in ('pinned','unicode','all_fields','tiny_ok','bad_fields','bad_enum','bad_msg','tiny','no_colon','scalar_enum'):
+        if key in versions or key in ('pinned','unicode','all_fields','tiny_ok','bad_fields','bad_enum','bad_msg','tiny','no_colon','scalar_enum'):
             want=b'' if r.returncode else (out/'wire.rs').read_bytes()
             print('pub fn test_wire_rust_'+key+'() -> bool:', file=f)
             print('\treturn wire_source(table: '+literal(s.encode())+', expected: '+literal(want)+')',file=f)

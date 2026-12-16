@@ -130,7 +130,8 @@ fn push_driver(
         )
         .unwrap();
         if n == -1 {
-            let size = bytes.len() * 2;
+            let size = bytes.len().saturating_mul(2).min(u32::MAX as usize);
+            assert!(size > bytes.len());
             for buf in [&mut bytes, &mut stage, &mut parsed, &mut verdict] {
                 buf.resize(size, 0)
             }

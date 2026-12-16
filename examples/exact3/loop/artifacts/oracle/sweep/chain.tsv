@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+chain.lsrk	12	1	>	>=	refused	61	if s.len>dst.len-n: return LO_ARTIFACTS_NONE
+chain.lsrk	12	1	s.len>dst.len-n	false	refused	6	if s.len>dst.len-n: return LO_ARTIFACTS_NONE
+chain.lsrk	13	1	<	<=	refused	1	for i in 0..<s.len: dst[n+i]=s[i]
+chain.lsrk	34	1	(mask&2)!=0	false	refused	5	if (mask&2)!=0: q=39
+chain.lsrk	47	1	q!=0	true	refused	10	if q!=0:
+chain.lsrk	65	1	==	!=	refused	92	if words.len==0: return 0
+chain.lsrk	69	1	pair<words.len and lo_artifacts_is(data:,span: words[pair],word: b"bun")	false	refused	7	if pair<words.len and lo_artifacts_is(data:,span: words[pair],word: b"bun"): bun+=1
+chain.lsrk	97	1	==	!=	refused	6	if size==LO_ARTIFACTS_ABSENT: return 0

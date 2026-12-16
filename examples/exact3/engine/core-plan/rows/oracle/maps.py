@@ -33,9 +33,9 @@ def suite(literal):
     for line in Path('oracle/maps.tsv').read_text().splitlines():
         cell,key,value,pos,length,cells,ids=map(json.loads,line.split('\t'))
         packed=[b for a in ids for b in [len(a),*a]]
-        data.extend(struct.pack('<IQQIBBBBB',cell,value,pos,length,len(ids),len(key),4*len(cells),len(packed),int(key in ids)))
+        data.extend(struct.pack('<QQQIBBBBB',cell,value,pos,length,len(ids),len(key),8*len(cells),len(packed),int(key in ids)))
         data.extend(key)
-        for c in cells:data.extend(struct.pack('<I',c))
+        for c in cells:data.extend(struct.pack('<Q',c))
         data.extend(packed)
     return (Path('oracle/maps.lsrk').read_text()+'\nconst CP_ROWS_VECTORS: Slice[u8]='+literal(data)+'\n'
             +Path('oracle/map_replay.lsrk').read_text())

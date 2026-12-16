@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	8	1	<	<=	refused	0	for i in 0..<labels.len:
+selection.lsrk	21	1	!=	==	refused	1	if lo_catalog_load(w:,text:,edit units:,edit packages:,edit copies:,edit labels:,edit numbers:)!=0: return 1
+selection.lsrk	23	1	not lo_replay_fits(span: ids[i],capacity: text.len)	true	refused	1	if not lo_replay_fits(span: ids[i],capacity: text.len): return 1
+selection.lsrk	32	1	used>=members.len	false	refused	1	if used>=members.len: return 3
+selection.lsrk	45	1	or	and	refused	1	if flags.len!=early.len or ends.len!=flags.len or dst.len==0: return 0
+selection.lsrk	51	1	or	and	refused	1	if f>=32768 or early[i]>1 or ends[i]<begin: return 0
+selection.lsrk	52	1	!=	==	refused	1	if lo_replay_shared(flags: f,early: early[i]!=0) and not lo_replay_product(f) and lo_replay_artifact(f):
+selection.lsrk	66	1	first[i]!=i	false	refused	1	if first[i]!=i: return i+1

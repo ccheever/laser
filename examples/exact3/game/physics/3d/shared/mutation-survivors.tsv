@@ -22,3 +22,23 @@ shared/ledger.lsrk	41	2	3	greater	At 47467334ce, the private comparator has only
 shared/ledger.lsrk	49	2	3	lower bound	At 47467334ce, the unbounded search can choose any pivot inside the half-open range. Dividing by three still shrinks the range on both branches.
 shared/changed_paths.lsrk	13	<=	<	loan start	At equality the remaining length is zero. The second check already requires seven words.
 shared/kernel.lsrk	30	false	true	initial readiness	The next if and else both assign ready before its first read. The branch callbacks depend only on cached and current.
+shared/adjacent.lsrk	22	<	<=	endpoint order	At 47467334ce, the branch is reached only for unequal endpoints.
+shared/adjacent.lsrk	23	<	<=	endpoint order	At 47467334ce, the branch is reached only for unequal endpoints.
+shared/adjacent.lsrk	32	2	3	lower bound	At 47467334ce, the unbounded search can choose any pivot inside the half-open range. Dividing by three still shrinks the range on both branches.
+shared/adjacent.lsrk	60	1	0	first equal row	At 47467334ce, the removal branch has already established that the first row is equal. Rescanning it leaves the same end index.
+shared/mesh_view.lsrk	17	>	>=	start at loan end	At equality the remaining extent is zero. Opening needs a header and a borrowed view requires positive length. Both paths already refuse.
+shared/mesh_view.lsrk	48	>	>=	start at loan end	At equality the remaining extent is zero. Opening needs a header and a borrowed view requires positive length. Both paths already refuse.
+shared/mesh_view.lsrk	55	>	>=	start at loan end	At equality the remaining extent is zero. Opening needs a header and a borrowed view requires positive length. Both paths already refuse.
+shared/mesh_view.lsrk	17	<	<=	header minimum	Lengths 11 and 12 contain all four header words but cannot satisfy the complete extent. Three vertices and one triangle require at least 57 words.
+shared/mesh_view.lsrk	17	12	11	header minimum	Lengths 11 and 12 contain all four header words but cannot satisfy the complete extent. Three vertices and one triangle require at least 57 words.
+shared/mesh_view.lsrk	17	12	13	header minimum	Lengths 11 and 12 contain all four header words but cannot satisfy the complete extent. Three vertices and one triangle require at least 57 words.
+shared/mesh_view.lsrk	58	>	>=	empty incident list	The follow-up also varied the second comparison. At first equal to end no unsigned position is below end minus first.
+shared/overlaps.lsrk	44	false	true	left mark	The all-pairs callback ignores both marks. The marked path has a separate callback.
+shared/overlaps.lsrk	44	false	true	right mark	The all-pairs callback ignores both marks. The marked path has a separate callback.
+shared/workspace.lsrk	40	>=	>	reservation unchanged	When n equals count, both loops are empty and both returns equal zero. Neither branch touches a slot.
+shared/feature_keys.lsrk	35	2	3	lower bound	At b1e300bd0c the unbounded search can choose any pivot in the half-open range. Either branch shrinks the range for division by three.
+shared/worklists.lsrk	15	2	3	lower bound pivot	At a8a3b0ad82 this changes only the pivot within the half-open interval. Either branch still shrinks and preserves the first eligible key.
+shared/flights.lsrk	76	>=	>	first limit	At equality the capacity is zero by subtraction. A second endpoint over budget still takes the early return.
+shared/flights.lsrk	76	>=	>	second limit	At equality the capacity is zero by subtraction. A first endpoint over budget still takes the early return.
+shared/flights.lsrk	77	>	>=	equal advances	Either subtraction has the same operands when the two advances agree.
+shared/known.lsrk	10	2	3	known-directory pivot at 0210e3a1fa	The original search continues until the half-open interval is empty. The altered pivot stays in that interval and both branches shrink.

@@ -19,3 +19,14 @@ fn selector() -> Vec<u8> {
 fn manifest() -> Vec<u8> {
     exact_store_web::native::manifest_shown(1,2,6,[0,4]).unwrap()
 }
+fn list_layout(file: u32) -> runs::Layout {
+    let mut l = runs::Layout {
+        store: 7,
+        commit: 2,
+        files: vec![runs::RunFile::stated(20, 1, 0, 0)],
+        ..runs::Layout::default()
+    };
+    l.list.root = Some(parts::table::Ref { file, offset: 4096, checksum: 9 });
+    l.list.count = 1;
+    l
+}

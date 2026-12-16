@@ -1,3 +1,18 @@
 file	line	change	reason
 handles.lsrk	49	> to >=	An output exactly as long as the session prefix has no room for either suffix. Both return -1. No bytes of a failed name loan are published.
 handles.lsrk	155	< to <=	A three-word loan holds the header and zero waiters. An initialized empty header has all three words zero. Resetting that header or returning immediately both leave three zeros and return 0.
+workers.lsrk	35	< to <=	The prefix Some( is five bytes. ses_jobs_add returns -1 or at least five, never zero.
+workers.lsrk	37	< to <=	Unsigned base_digits returns -1 or at least one digit, including for zero.
+declarations.lsrk	6	0 to 1	forma_lines writes six words per row. Both lengths have zero row capacity and only report the count.
+declarations.lsrk	21	2048 to 2047	The Forma diagnostic keeps 1024 payload bytes and needs at most 1088 total. Both arrays fit and only the success flag escapes.
+declarations.lsrk	21	2048 to 2049	The Forma diagnostic uses at most 1088 bytes. A larger array cannot affect the returned span.
+declarations.lsrk	23	>= to >	For a paired index, success is strictly below the declaration count. All error codes are at least 2^32, above any possible count.
+declarations.lsrk	23	8 to 7	The looser threshold is still above every successful index and below 2^32, the smallest error code. The stride for actual addressing stays eight.
+payloads.lsrk	52	< to <=	Seven bytes hold only the prefix. Both reject the call because at least one digit must follow. No buffer is published on failure.
+payloads.lsrk	56	< to <=	Unsigned base_digits returns -1 or a positive digit count. Zero cannot occur.
+manifest.lsrk	24	event>=16 to false	base_pull latches all parse failures in state[7]. Repeating the pull to the byte bound returns the same missing-path sentinel. No partial name is exposed.
+manifest.lsrk	24	>= to >	Event 16 is EOF in an array. The latched event repeats to the byte bound and returns the same missing-path sentinel.
+schema.lsrk	13	<= to <	Only initial Z differs. No role in the pinned kernel image starts with Z. Every output byte is checked.
+schema.lsrk	13	65 to 64	Only initial @ differs. No role in the pinned kernel image starts with @. Every output byte is checked.
+schema.lsrk	13	90 to 91	Only initial [ differs. No role in the pinned kernel image starts with [. Every output byte is checked.
+schema.lsrk	13	90 to 89	Only initial Z differs. No role in the pinned kernel image starts with Z. Every output byte is checked.

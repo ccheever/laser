@@ -1,9 +1,20 @@
 use exact_game_data as gd;
-#[derive(Clone, Debug, PartialEq)]
-pub struct Shapes3D {
-    hulls: Shared<Vec<Shared<ConvexHull3D>>>,
-    meshes: Shared<Vec<Shared<TriMesh3D>>>,
-    store: Shared<Vec<u32>>,
+use std::cell::RefCell;
+
+// The Rust World clones just this opaque session reference. K owns the
+// immutable words, hull and mesh directory, and validated mesh views.
+#[derive(Clone)]
+pub struct Shapes3D(Shared<RefCell<kg::bank::host::Session>>);
+impl std::fmt::Debug for Shapes3D {
+    fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result {
+        f.debug_struct("Shapes3D").field("hulls",&self.count(1)).field("meshes",&self.count(2)).finish()
+    }
+}
+impl PartialEq for Shapes3D {
+    fn eq(&self,other:&Self)->bool {
+        let words=other.words(0,0);
+        self.0.borrow_mut().matches(0,&words).unwrap()
+    }
 }
 impl Shapes3D {
     pub fn seal(hulls:Vec<ConvexHull3D>,meshes:Vec<TriMesh3D>)->Result<Self,StepError>{
@@ -15,18 +26,28 @@ impl Shapes3D {
         assert_eq!(status,0);
         Ok(Self::project_table(store))
     }
-    fn project_table(mut store:Vec<u32>)->Self{
-        store.truncate(store[2] as usize);
-        let mut items=&store[3..];
-        let hulls=(0..store[0]).map(|_|{
-            let n=kg::p3_hull_words(items[0],items[1],items[2]).unwrap();
-            Shared::new(ConvexHull3D::project(items.split_off(..n as usize).unwrap().to_vec()))
-        }).collect();
-        let meshes=(0..store[1]).map(|_|{
-            let n=kg::p3_mesh_words(items[0],items[1]).unwrap();
-            Shared::new(TriMesh3D::project(items.split_off(..n as usize).unwrap().to_vec()))
-        }).collect();
-        Self{hulls:Shared::new(hulls),meshes:Shared::new(meshes),store:Shared::new(store)}
+    fn project_table(store:Vec<u32>)->Self{
+        let mut bank=kg::bank::host::Session::new(1).unwrap();
+        bank.create(0).unwrap();
+        assert!(bank.load(0,&store).unwrap());
+        Self(Shared::new(RefCell::new(bank)))
+    }
+    fn count(&self,kind:u32)->u32{
+        self.0.borrow_mut().count(0,kind).unwrap()
+    }
+    fn words(&self,kind:u32,ordinal:u32)->Vec<u32>{
+        let mut bank=self.0.borrow_mut();
+        let n=bank.read(0,kind,ordinal.into(),&mut []).unwrap();
+        assert_ne!(n,0);
+        let mut words=vec![0;n as usize];
+        assert_eq!(bank.read(0,kind,ordinal.into(),&mut words).unwrap(),n);
+        words
+    }
+    fn hull(&self,i:u32)->Shared<ConvexHull3D>{
+        Shared::new(ConvexHull3D::project(self.words(1,i)))
+    }
+    fn mesh(&self,i:u32)->Shared<TriMesh3D>{
+        Shared::new(TriMesh3D::project(self.words(2,i)))
     }
 }
 impl gd::Named for Shapes3D {const NAME:&'static str="exact.physics.shapes_3d";}
@@ -68,8 +89,10 @@ impl Data for Shapes3D {
         shape
     }
     fn encode(&self,w:&mut gd::Writer){
-        let mut bytes=vec![0;self.store.len()*4];
-        let len=kg::p3_shapes_encode(&self.store,&mut bytes,0).unwrap();
+        let words=self.words(0,0);
+        let n=kg::bank::p3_bank_scale(words.len().try_into().unwrap(),4).unwrap();
+        let mut bytes=vec![0;n as usize];
+        let len=kg::p3_shapes_encode(&words,&mut bytes,0).unwrap();
         w.raw(&bytes[..len as usize]);
     }
     fn decode(r:&mut gd::Reader)->Result<Self,gd::DecodeError>{
@@ -83,11 +106,17 @@ impl Data for Shapes3D {
             return Ok(Self::seal(hulls,meshes).unwrap());
         }
         let base=r.position();
-        let mut size=64;
+        let mut size=64u32;
         loop{
-            let mut store=vec![0;size*4];
-            let result=kg::p3_shapes_decode(r.rest(),0,&mut vec![0;size],&mut store,&mut vec![0;size*4]).unwrap();
-            if result.code==8{size*=2;continue;}
+            let capacity=kg::bank::p3_bank_scale(size,4).unwrap() as usize;
+            let mut store=vec![0;capacity];
+            let result=kg::p3_shapes_decode(r.rest(),0,&mut vec![0;size as usize],&mut store,&mut vec![0;capacity]).unwrap();
+            if result.code==8{
+                let next=kg::bank::p3_bank_grow(size,64).unwrap();
+                assert!(next>size,"sealed table exceeds one ABI slice");
+                size=next;
+                continue;
+            }
             r.take(result.pos as usize)?;
             let at=base+result.at as usize;
             return match (result.code,result.why){

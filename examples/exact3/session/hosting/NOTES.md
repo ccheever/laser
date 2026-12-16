@@ -8,22 +8,26 @@ host writer, engine verdicts and checkpoint routines must remain together.
 The standalone build stages waits/condition with its base_validate import,
 carriers/wake as carriers.lsrk and host_edits/lookup as host_edits.lsrk.
 The lead assembler resolves these imports from the three groups. The
-ten-group replay uses the default Wasm linker because cross-module arena
-loans exclude the custom stack-size argument used by archive.
+dependency replay includes jobs and the editing/lines.lsrk provider
+needed by host_edits. The full assembly has a separate command in README.md.
 
 ## For the lead
 
-Please include hosting in the renderer list in oracle/suite.py. The command
-`python3 -B oracle/join.py --replay` uses the lead assembly order and selects
-only hosting's cases. Six names now start with ses_hosting_ to avoid
-collisions with host_edits. No change to the 49 session layouts is needed.
+The lookup now imports SesHostVisit and SesHostLink. Hosting uses
+ses_host_alias_insert, ses_host_launch_complete and SesHostingOffer so
+host_edits can export ses_host_link, ses_host_complete and SesHostOffer.
+No shared layout edits are needed. Please include hosting in the session
+suite's renderers if it is still absent.
 
-We now retain SesAcceptedEdit rows and use ses_host_argument. Please expose
-a way to read the private SavedSplice.argument and undid values when
-converting those edits, and a shared payload representation for Record,
-Answered, Completion, Place and Identity. The saved splice reference
-currently selects a single Rust payload. undo::argument_splice checks that
-one element's private argument flag. The Rust provider also handles inverse
-metadata and performs the source edit. The K host provider still lacks a
-wire and Debug representation for the entire graph. The Identity Debug
-form omits enclosing callers, so equality currently uses complete wire data.
+We need a shared payload format for Record, Answered, Completion, Place
+and Identity. The Debug form omits enclosing callers, so equality needs
+the full Identity. For our splice projection the Rust undo owner reads
+the private SavedSplice.argument using a one-edit lookup before replay.
+K stores presence and the argument flag. The inverse field is unused by
+this projection and is set to zero. Undo links and the physical source
+edit still live with the Rust owner.
+
+At 31a620780c, checks/oracle/stage.py rejects the vendored contract
+syntax/members/test_steps.lsrk. Full editing staging separately refuses
+vendor/forma/edit/packet.lsrk. The corresponding groups need to refresh
+or reconcile these copies for the full join.

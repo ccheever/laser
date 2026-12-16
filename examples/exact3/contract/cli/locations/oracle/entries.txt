@@ -7,6 +7,7 @@ cli_loc_call_records
 cli_loc_compile
 cli_loc_context
 cli_loc_create
+cli_loc_definitions
 cli_loc_design
 cli_loc_designs
 cli_loc_error

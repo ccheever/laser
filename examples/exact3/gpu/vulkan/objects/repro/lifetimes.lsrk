@@ -1,0 +1,11 @@
+from "flight.lsrk" import GvFlightEntry, gv_flight_prefix
+
+// The later submission has finished. The native wait and reply publisher
+// must establish the first submission's outcome before advancing.
+pub fn test_gv_objects_outstanding_flight() -> bool:
+	facets fuel
+	var flights: Arena[GvFlightEntry]=arena_new(0)
+	for i in 0..<2:
+		let row=GvFlightEntry(serial: as_u64(i)+1, submission: 9+as_u64(i), encoder: i, passes: 0, leases: 0, transfers: 0, timestamps: 0, completed: i)
+		if not flights.push(row): return false
+	return gv_flight_prefix(rows: flights)==0

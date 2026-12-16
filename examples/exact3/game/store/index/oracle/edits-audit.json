@@ -1,0 +1,364 @@
+{
+  "environment": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "vendors": {
+      "vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/data/codec.lsrk": "cc12504ed9eaff96bb29ceef2457420501d50d24bb709574ff8458c1315a2a98",
+      "vendor/data/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
+      "vendor/data/refusal.lsrk": "990307623c2e55a95b0d13e9f9ae434cc26bb8eb3b32809ce3eb5fbf4ee9322c",
+      "vendor/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+      "vendor/data/types.lsrk": "4d41854129e2bfabcea786cc0c1155b4b32f3ba86c24654b453c3ac105969712"
+    },
+    "inputs": {
+      "index/edits.lsrk": "5ed944c3bd2951ac1514b26351b6727d7e21167b70052d21bc5d25d78cccbd81",
+      "types.lsrk": "8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131",
+      "shared/groups/fields.lsrk": "3a6167f6070d0b9a3c3fb9e2325af0f7001a47ad206d34f6221de52ce0a4c2d3",
+      "index/oracle/observe.rs": "64605c50644864dab47b2f68fa6d7e34cb6ad7748f2a8bf299ef1aaff5e1433d",
+      "index/oracle/vectors.csv": "8883bdd93fbd7b29315f763263a65cce539660cfa3581604b84783f64d2c61bd",
+      "index/oracle/replay.lsrk": "32a4d4cd44761f93ebfd471fa6324972f743bacf37c9ae682027bbc26db00613",
+      "index/oracle/sources.txt": "2400ebf39cd56ab0741175aaaa9004b16ba73a32ef610945d64e83f53679e52b",
+      "oracle/isolate.py": "c5b9302ce947a9c0cb8ad8366639edb8eff9840edf68792aeb996a4b605844c8",
+      "oracle/fast.py": "67492ea1211c53374a4148b44db87ee0c99b89ae036eff7b0ca871137cf2d2c5",
+      "oracle/local.py": "339ba1eeb39f05beaf87eebdbd5cf674a7c212559c432aa449b5a3ee968d012e",
+      "oracle/wasm.js": "8ac2bd5db7afd11e0d0e381367c8fdba913fd2b93a2fcf3df3b887c315ef2d73",
+      "oracle/test_report.py": "c1da4caca49009b479cef85e16e72a003a898a74f360452b47c00864a2b7db83",
+      "oracle/mutation.py": "ebd7eee1cd6c94fbc2546104b29d20df4436767453004bad4efa058e4e748592",
+      "oracle/records.py": "14bfdb86711809b98b7caeeb03ed1fcd95dd7a2d3726830dfbf4e3e227598ede",
+      "index/bands.lsrk": "77eb81e5da87ec035316cad3c023e6332ba4821425bfcb4e72f381895f79ae4a",
+      "index/indexed.lsrk": "e34ef4be368383d5e99d7d729ec2a805fee29ecee3254b6fb5179de82e6f376d",
+      "index/prepared.lsrk": "d6630c96ba4c6c32789c1538e6cfe73bc50e0541c53a1656b1dc70dfd0fdb937",
+      "index/sparse.lsrk": "c1a363e3c1368ea7569f609ff40b6d264804c85bca9f01da2a090280beae5c45",
+      "index/staging.lsrk": "882407aab7d764fee4d12d9488bd90d8ff1070e4ced7ae85542bd104f1c12528"
+    },
+    "vector_program_sha256": "b4db668a41c5e809e6857bd8e1b0d322bf7a08b5652c5887d269bf99309e7b34"
+  },
+  "seed": 1,
+  "jobs": 2,
+  "fast": "python3 -B oracle/fast.py index/edits.lsrk",
+  "command": "python3 -B oracle/fast.py index/edits.lsrk && python3 -B oracle/mutation.py index/edits.lsrk",
+  "edits": [
+    {
+      "line": "11",
+      "class": "1",
+      "was": "edits.len!=4",
+      "became": "true",
+      "result": "refused",
+      "source": "if edits.len!=4: return invalid"
+    },
+    {
+      "line": "11",
+      "class": "1",
+      "was": "edits.len!=4",
+      "became": "false",
+      "result": "refused",
+      "source": "if edits.len!=4: return invalid"
+    },
+    {
+      "line": "12",
+      "class": "1",
+      "was": "action==1",
+      "became": "false",
+      "result": "refused",
+      "source": "if action==1:"
+    },
+    {
+      "line": "12",
+      "class": "1",
+      "was": "action==1",
+      "became": "true",
+      "result": "refused",
+      "source": "if action==1:"
+    },
+    {
+      "line": "12",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if action==1:"
+    },
+    {
+      "line": "13",
+      "class": "1",
+      "was": "edits[0]==18446744073709551615",
+      "became": "true",
+      "result": "refused",
+      "source": "if edits[0]==18446744073709551615: return overflow"
+    },
+    {
+      "line": "13",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if edits[0]==18446744073709551615: return overflow"
+    },
+    {
+      "line": "19",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if action==2:"
+    },
+    {
+      "line": "19",
+      "class": "1",
+      "was": "action==2",
+      "became": "true",
+      "result": "refused",
+      "source": "if action==2:"
+    },
+    {
+      "line": "19",
+      "class": "1",
+      "was": "action==2",
+      "became": "false",
+      "result": "refused",
+      "source": "if action==2:"
+    },
+    {
+      "line": "20",
+      "class": "1",
+      "was": "edits[1]>=limit",
+      "became": "true",
+      "result": "refused",
+      "source": "if edits[1]>=limit: return overflow"
+    },
+    {
+      "line": "22",
+      "class": "1",
+      "was": "edits[1]<=free",
+      "became": "true",
+      "result": "refused",
+      "source": "if edits[1]<=free: return ok"
+    },
+    {
+      "line": "22",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "SURVIVED",
+      "source": "if edits[1]<=free: return ok"
+    },
+    {
+      "line": "24",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if action==3:"
+    },
+    {
+      "line": "24",
+      "class": "1",
+      "was": "action==3",
+      "became": "false",
+      "result": "refused",
+      "source": "if action==3:"
+    },
+    {
+      "line": "25",
+      "class": "1",
+      "was": "edits[2]>=limit",
+      "became": "true",
+      "result": "refused",
+      "source": "if edits[2]>=limit: return overflow"
+    },
+    {
+      "line": "25",
+      "class": "1",
+      "was": "edits[2]>=limit",
+      "became": "false",
+      "result": "refused",
+      "source": "if edits[2]>=limit: return overflow"
+    },
+    {
+      "line": "25",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if edits[2]>=limit: return overflow"
+    },
+    {
+      "line": "28",
+      "class": "1",
+      "was": "action==4",
+      "became": "true",
+      "result": "refused",
+      "source": "if action==4:"
+    },
+    {
+      "line": "29",
+      "class": "1",
+      "was": "edits[1]!=0 or edits[2]!=0",
+      "became": "false",
+      "result": "refused",
+      "source": "if edits[1]!=0 or edits[2]!=0: return skip"
+    },
+    {
+      "line": "29",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if edits[1]!=0 or edits[2]!=0: return skip"
+    },
+    {
+      "line": "29",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if edits[1]!=0 or edits[2]!=0: return skip"
+    },
+    {
+      "line": "29",
+      "class": "1",
+      "was": "edits[1]!=0 or edits[2]!=0",
+      "became": "true",
+      "result": "refused",
+      "source": "if edits[1]!=0 or edits[2]!=0: return skip"
+    },
+    {
+      "line": "29",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if edits[1]!=0 or edits[2]!=0: return skip"
+    },
+    {
+      "line": "31",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if action==5:"
+    },
+    {
+      "line": "31",
+      "class": "1",
+      "was": "action==5",
+      "became": "true",
+      "result": "refused",
+      "source": "if action==5:"
+    },
+    {
+      "line": "31",
+      "class": "1",
+      "was": "action==5",
+      "became": "false",
+      "result": "refused",
+      "source": "if action==5:"
+    },
+    {
+      "line": "32",
+      "class": "1",
+      "was": "arrivals>limit",
+      "became": "false",
+      "result": "refused",
+      "source": "if arrivals>limit: return overflow"
+    },
+    {
+      "line": "35",
+      "class": "1",
+      "was": "arrivals>free",
+      "became": "true",
+      "result": "refused",
+      "source": "if arrivals>free: needed=arrivals-free"
+    },
+    {
+      "line": "35",
+      "class": "1",
+      "was": "arrivals>free",
+      "became": "false",
+      "result": "refused",
+      "source": "if arrivals>free: needed=arrivals-free"
+    },
+    {
+      "line": "35",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "source": "if arrivals>free: needed=arrivals-free"
+    },
+    {
+      "line": "36",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "source": "if limit-needed<32: return GsProjection(value: limit, present: 1)"
+    },
+    {
+      "line": "36",
+      "class": "1",
+      "was": "limit-needed<32",
+      "became": "true",
+      "result": "refused",
+      "source": "if limit-needed<32: return GsProjection(value: limit, present: 1)"
+    },
+    {
+      "line": "36",
+      "class": "1",
+      "was": "limit-needed<32",
+      "became": "false",
+      "result": "refused",
+      "source": "if limit-needed<32: return GsProjection(value: limit, present: 1)"
+    },
+    {
+      "line": "38",
+      "class": "1",
+      "was": "action==6",
+      "became": "true",
+      "result": "refused",
+      "source": "if action==6:"
+    },
+    {
+      "line": "39",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if edits[3]!=0: return skip"
+    },
+    {
+      "line": "39",
+      "class": "1",
+      "was": "edits[3]!=0",
+      "became": "true",
+      "result": "refused",
+      "source": "if edits[3]!=0: return skip"
+    },
+    {
+      "line": "39",
+      "class": "1",
+      "was": "edits[3]!=0",
+      "became": "false",
+      "result": "refused",
+      "source": "if edits[3]!=0: return skip"
+    },
+    {
+      "line": "41",
+      "class": "1",
+      "was": "action==7",
+      "became": "false",
+      "result": "refused",
+      "source": "if action==7:"
+    },
+    {
+      "line": "41",
+      "class": "1",
+      "was": "action==7",
+      "became": "true",
+      "result": "refused",
+      "source": "if action==7:"
+    }
+  ],
+  "initial_observer_sha256": "9d746692a87bb0392bd033d354ec8c2c1aefc25e7046b77176999b79fc59ad94"
+}

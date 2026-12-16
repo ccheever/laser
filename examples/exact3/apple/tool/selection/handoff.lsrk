@@ -1,0 +1,36 @@
+// The caller lends successive byte windows with a 30-byte overlap.
+// The longest symbol has 31 bytes. Byte seven carries membership
+// across windows. Repeated matches cannot affect declaration order.
+@export_abi
+pub fn at_selection_image_page(symbols: Slice[u8], edit state: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len<8: return PLAN_NONE
+	var ids: FixedArray[u8, 7]=fixed_new()
+	let count=at_selection_image_roots(symbols:, edit dest: ids.as_mut_slice())
+	var seen=as_u32(state[7])
+	for i in 0..<count:
+		seen=seen|(1<<as_u32(ids[i]))
+	state[7]=as_u8(seen)
+	var used: u32=0
+	for i in 0..<7:
+		if (seen&(1<<i))!=0:
+			state[used]=as_u8(i)
+			used+=1
+	return used
+
+// The ancestor walk is finished before its stack becomes the ordered
+// vector of node IDs. Return -1 for another loan and -2 for bad input.
+@export_abi
+pub fn at_selection_vector_ids(sites, roots, parents, boundaries: Slice[u32], edit stack: Slice[u32], edit marked: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if sites.len==0: return -2
+	if stack.len<parents.len: return -1
+	let status=at_selection_vector_sites(sites:, roots:, parents:, boundaries:, edit stack:, edit marked:, edit dst:)
+	if status==2: return -1
+	if status!=0: return -2
+	var count: u32=0
+	for i in 0..<parents.len:
+		if dst[i]!=0:
+			stack[count]=i
+			count+=1
+	return as_i64(count)

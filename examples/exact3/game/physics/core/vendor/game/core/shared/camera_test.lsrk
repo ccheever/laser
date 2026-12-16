@@ -1,0 +1,161 @@
+from "camera.lsrk" import GcCameraFrame, GcRigHistory, GcCameraLoan, gc_camera_identity, gc_camera_reason, gc_camera_make, gc_camera_history, gc_camera_update, gc_camera_clear, gc_camera_borrow, gc_camera_live, gc_camera_read
+
+@export_abi
+pub fn gc_camera_trace(edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=96: return false
+	for rig in 0..<2:
+		var history=gc_camera_history(view: 0, lifetime: 11, generation: 1)
+		var tick: u32=0
+		for i in 0..<8:
+			if i!=0 and i!=2: tick+=1
+			let hand=i==3 or i==5 or i==6
+			var camera=gc_camera_identity()
+			if hand or rig==1:
+				camera.size=f32_to_bits(10.0)
+				var count: f32=1.0
+				for j in 0..<tick: count+=1.0
+				camera.x=f32_to_bits(count)
+				if hand: camera.x=f32_to_bits(90.0)
+				if not gc_camera_update(edit history:, frame: camera, tick: as_u64(tick), cut: i==5, moving: not hand): return false
+			else:
+				if not gc_camera_clear(edit history:): return false
+			let loan=gc_camera_borrow(history:)
+			let at=(rig*8+i)*6
+			for j in 0..<6: dst[at+j]=0
+			if gc_camera_read(history:, loan:, before: false, edit result: camera):
+				dst[at]=1
+				dst[at+1]=camera.x
+			if gc_camera_read(history:, loan:, before: true, edit result: camera):
+				dst[at+2]=1
+				dst[at+3]=camera.x
+			if history.moving: dst[at+4]=1
+			dst[at+5]=tick
+	return true
+
+pub fn test_gc_camera_rig() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32, 96]=fixed_new()
+	if not gc_camera_trace(edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0 or dst[18]!=1 or dst[19]!=1119092736 or dst[20]!=0: return false
+	if dst[48]!=1 or dst[49]!=1065353216 or dst[50]!=0 or dst[52]!=1: return false
+	if dst[55]!=1073741824 or dst[57]!=1065353216 or dst[63]!=1065353216: return false
+	return dst[69]==1073741824 and dst[75]==1119092736 and dst[80]==0 and dst[86]==0 and dst[91]==1088421888
+
+pub fn test_gc_camera_bits() -> bool:
+	var words: FixedArray[u32, 10]=fixed_new()
+	for i in 0..<10: words[i]=i
+	words[0]=0x80000000
+	words[1]=0x7fc00125
+	var frame=gc_camera_identity()
+	if frame.perspective or frame.size!=1065353216 or frame.near!=0 or frame.shift_x!=0 or frame.shift_y!=0: return false
+	if frame.x!=0 or frame.y!=0 or frame.z!=0 or frame.qx!=0 or frame.qy!=0 or frame.qz!=0: return false
+	if frame.qw!=1065353216 or frame.sx!=frame.qw or frame.sy!=frame.qw or frame.sz!=frame.qw: return false
+	if gc_camera_make(edit result: frame, pose: words.as_slice().take(9), perspective: false, size: 1, near: 1, shift_x: 0, shift_y: 0)!=6: return false
+	if gc_camera_make(edit result: frame, pose: words.as_slice(), perspective: true, size: 0x40490fda, near: 1, shift_x: 0x80000000, shift_y: 0xff7fffff)!=0: return false
+	if frame.x!=0x80000000 or frame.y!=0x7fc00125 or frame.z!=2 or frame.qx!=3 or frame.qy!=4 or frame.qz!=5: return false
+	if frame.qw!=6 or frame.sx!=7 or frame.sy!=8 or frame.sz!=9 or frame.near!=1 or frame.size!=0x40490fda: return false
+	if not frame.perspective or frame.shift_x!=0x80000000 or frame.shift_y!=0xff7fffff: return false
+	if gc_camera_make(edit result: frame, pose: words.as_slice(), perspective: true, size: 0x40490fdb, near: 0, shift_x: 0, shift_y: 0)!=2: return false
+	if not frame.perspective or frame.size!=0x40490fda: return false
+	frame.near=0
+	if gc_camera_reason(frame:)!=3: return false
+	frame.near=0x7f800000
+	if gc_camera_reason(frame:)!=3: return false
+	frame.size=0
+	if gc_camera_reason(frame:)!=2: return false
+	frame.perspective=false
+	if gc_camera_reason(frame:)!=1: return false
+	frame.size=0x80000000
+	if gc_camera_reason(frame:)!=1: return false
+	frame.size=0x7f800000
+	if gc_camera_reason(frame:)!=1: return false
+	frame.size=1
+	frame.shift_x=0xff7fffff
+	if gc_camera_reason(frame:)!=0: return false
+	frame.shift_x=0xff800000
+	frame.shift_y=0x7f800000
+	if gc_camera_reason(frame:)!=4: return false
+	frame.shift_x=0
+	if gc_camera_reason(frame:)!=5: return false
+	if gc_camera_make(edit result: frame, pose: words.as_slice(), perspective: false, size: 0x7f7fffff, near: 90, shift_x: 0, shift_y: 0)!=0: return false
+	return not frame.perspective and frame.near==0
+
+pub fn test_gc_camera_expiry() -> bool:
+	var h=gc_camera_history(view: 7, lifetime: 24, generation: 5)
+	var f=gc_camera_identity()
+	if h.sequence!=0 or h.tick!=0 or h.showing or h.previous or h.moving: return false
+	if gc_camera_borrow(history: h).sequence!=0: return false
+	if not gc_camera_update(edit history: h, frame: f, tick: 4, cut: false, moving: true): return false
+	let first=gc_camera_borrow(history: h)
+	if first.sequence!=1 or first.view!=7 or first.generation!=5 or first.lifetime!=24 or h.tick!=4: return false
+	var other=first
+	other.view=9
+	if gc_camera_live(history: h, loan: other): return false
+	other=first
+	other.lifetime=23
+	if gc_camera_live(history: h, loan: other): return false
+	other=first
+	other.generation=6
+	if gc_camera_live(history: h, loan: other): return false
+	f.size=0
+	if gc_camera_update(edit history: h, frame: f, tick: 5, cut: true, moving: false): return false
+	if not gc_camera_live(history: h, loan: first) or not h.moving: return false
+	f=gc_camera_identity()
+	f.x=0x80000000
+	if not gc_camera_update(edit history: h, frame: f, tick: 5, cut: false, moving: false): return false
+	if gc_camera_read(history: h, loan: first, before: false, edit result: f): return false
+	let second=gc_camera_borrow(history: h)
+	if gc_camera_read(history: h, loan: second, before: true, edit result: f) or f.x!=0x80000000: return false
+	f.y=0x7fc00001
+	if not gc_camera_update(edit history: h, frame: f, tick: 6, cut: false, moving: true): return false
+	if not gc_camera_update(edit history: h, frame: f, tick: 7, cut: false, moving: true): return false
+	let last=gc_camera_borrow(history: h)
+	if not gc_camera_read(history: h, loan: last, before: true, edit result: f) or f.y!=0x7fc00001: return false
+	if not gc_camera_update(edit history: h, frame: gc_camera_identity(), tick: 8, cut: true, moving: true): return false
+	if h.previous or gc_camera_read(history: h, loan: gc_camera_borrow(history: h), before: true, edit result: f): return false
+	if not gc_camera_clear(edit history: h) or gc_camera_live(history: h, loan: last) or h.moving or h.previous or h.showing or h.sequence!=6: return false
+	if gc_camera_borrow(history: h).sequence!=0: return false
+	h.sequence=18446744073709551615
+	if gc_camera_update(edit history: h, frame: f, tick: 8, cut: false, moving: false): return false
+	return not gc_camera_clear(edit history: h)
+
+pub fn test_gc_camera_components() -> bool:
+	facets no_gc, fuel
+	let base=gc_camera_identity()
+	var empty=gc_camera_history(view: 0, lifetime: 0, generation: 1)
+	if gc_camera_update(edit history: empty, frame: base, tick: 0, cut: false, moving: false): return false
+	empty=gc_camera_history(view: 0, lifetime: 2, generation: 0)
+	if gc_camera_update(edit history: empty, frame: base, tick: 0, cut: false, moving: false): return false
+	for i in 0..<15:
+		var h=gc_camera_history(view: 1, lifetime: 2, generation: 3)
+		var a=base
+		if i==14:
+			a.perspective=true
+			a.near=1
+		var b=a
+		if i==0: b.x=1
+		if i==1: b.y=1
+		if i==2: b.z=1
+		if i==3: b.qx=1
+		if i==4: b.qy=1
+		if i==5: b.qz=1
+		if i==6: b.qw=1
+		if i==7: b.sx=1
+		if i==8: b.sy=1
+		if i==9: b.sz=1
+		if i==10: b.size=1
+		if i==11: b.shift_x=1
+		if i==12: b.shift_y=1
+		if i==13:
+			b.perspective=true
+			b.near=1
+		if i==14: b.near=2
+		if not gc_camera_update(edit history: h, frame: a, tick: 0, cut: false, moving: false): return false
+		if not gc_camera_update(edit history: h, frame: b, tick: 1, cut: false, moving: false): return false
+		let loan=gc_camera_borrow(history: h)
+		if not gc_camera_read(history: h, loan:, before: true, edit result: b): return false
+		if not gc_camera_update(edit history: h, frame: a, tick: 1, cut: false, moving: false): return false
+		let next=gc_camera_borrow(history: h)
+		if gc_camera_read(history: h, loan: next, before: true, edit result: b): return false
+	return true

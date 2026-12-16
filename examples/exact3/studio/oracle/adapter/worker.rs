@@ -43,7 +43,9 @@ impl<'a> Worker<'a> {
         loop {
             let [m, u, v, t] = fields;
             let pc = if fields.iter().any(|b| !fits(b.len())) {
-                ffi::studio_worker(&mut s, 2, 0, empty, empty, empty, empty)
+                let (m, v) = loans::compare(m, v);
+                let (u, t) = loans::compare(u, t);
+                ffi::studio_worker(&mut s, x, y, m, u, v, t)
             } else {
                 ffi::studio_worker(&mut s, x, y, m, u, v, t)
             }
@@ -136,11 +138,7 @@ impl<'a> Worker<'a> {
                 },
                 20 => {
                     let key = &self.host().about().design;
-                    if fits(key.len()) {
-                        design = key.clone();
-                    } else {
-                        x = 2;
-                    }
+                    design = key.clone();
                     continue;
                 }
                 21 => Record::Url,
@@ -204,7 +202,7 @@ impl<'a> Worker<'a> {
                         Answered::Texts(_) => 4,
                         Answered::Style(_) => 5,
                         Answered::Input { verdict, .. } | Answered::Replied(verdict) => {
-                            detail = format!("{verdict:?}");
+                            detail = loans::verdict(*verdict);
                             y = *verdict as u64;
                             7
                         }

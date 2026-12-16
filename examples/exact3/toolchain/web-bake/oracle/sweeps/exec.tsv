@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+exec.lsrk	119	1	>	>=	refused	29	while vals.len>n:
+exec.lsrk	219	1	or	and	SURVIVED	380	if want>=0x100000000 or want>WB_TABLE or want>max: return 0xffffffff
+exec.lsrk	298	1	>	>=	refused	28	if src+n>len: return WT_TABLE
+exec.lsrk	358	1	==	!=	refused	28	if op==IR_CONST:
+exec.lsrk	359	1	not vals.push(as_u64(idx[pc+1])|(as_u64(idx[pc+2])<<32))	false	refused	22	if not vals.push(as_u64(idx[pc+1])|(as_u64(idx[pc+2])<<32)): return WT_STACK
+exec.lsrk	392	1	op==IR_JUMP	false	refused	33	if op==IR_JUMP:
+exec.lsrk	505	1	op==0x1109	true	refused	27	if op==0x1109:
+exec.lsrk	591	1	==	!=	refused	27	if idx[row]==0:

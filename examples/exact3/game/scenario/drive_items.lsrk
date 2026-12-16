@@ -1,0 +1,19 @@
+from "types.lsrk" import ScStored, ScAuthored, ScOperands, ScDriveItem
+
+// Read the operands once. Only input-producing steps need a host value.
+@export_abi
+pub fn sc_drive_item(rows: Slice[ScStored], at: u32, edit dst: Slice[ScDriveItem]) -> bool:
+	if at>=rows.len or dst.len!=1: return false
+	let row=rows[at].line
+	var op=row.tag
+	if op>18: return false
+	var ticks: u64=0
+	var inputs: u64=0
+	if op==17: op=13
+	else if op>=12: op=14
+	else if op==2: ticks=row.args.b
+	else if op==6 or op==8 or op==9:
+		ticks=row.args.a
+		if op==9: inputs=row.args.b
+	dst[0]=ScDriveItem(op:,ticks:,inputs:)
+	return true

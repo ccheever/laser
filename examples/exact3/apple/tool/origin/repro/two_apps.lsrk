@@ -1,0 +1,4 @@
+// Distinct build outputs are required. An account map cannot prove
+// the absence of an account unit in the Hello executable.
+pub fn at_origin_repro_two_apps(account_map, hello_map: u32) -> bool:
+	return account_map!=0xffffffff and hello_map!=0xffffffff and account_map!=hello_map

@@ -295,7 +295,7 @@ so this proposal does not block a source file.
 
 ## Assembly and linked controls
 
-The [joined build](combined.json) at 03cc742837 includes all 42 groups
+The earlier joined build at 03cc742837 includes all 42 groups
 and 688 source paths. It passed with 43,848 approved sites and 19,129
 retained on each target. The export check found 42 bindings functions.
 The 5,091,671-byte Wasm passed 189 embed calls. Running the bindings
@@ -305,7 +305,7 @@ and nine keys. One also ran nine scope projections. The other ran 68
 cold lengths. This clears the prior images and expressions join
 failures. The lexical and publication calls in NOTES remain missing.
 
-On Update 7 the [linked run](integration.json) passed 1,038 web and
+On Update 7 the earlier linked run at 95b1fe9996 passed 1,038 web and
 85 routes tests. It failed 46 web and six routes cases. The restored
 [control](stock.json) matched every failing name and panic location,
 and the 11 sets of printed assertion values also matched. The full
@@ -345,11 +345,11 @@ The control column uses the same range for two runs of Rust.
 
 | Workload | K / Rust ms | K/Rust median [range] | Rust/Rust range | K / Rust peak RSS bytes | K / Rust result capacity bytes |
 |---|---|---|---|---|---|
-| [Rollback](baseline.json) | 1.624 / 2.086 | 0.779 [0.055, 11.707] | 0.259–2.257 | 2,605,056 / 2,686,976 | 1,161,216 / 430,080 |
-| [DOM](dom-baseline.json) | 106.862 / 82.315 | 1.531 [0.792, 2.365] | 0.377–2.101 | 2,588,672 / 2,949,120 | 20,504,576 / 6,189,056 |
-| [Versions](versions-baseline.json) | 1.591 / 1.213 | 1.162 [0.332, 1.473] | 0.429–1.350 | 2,801,664 / 2,768,896 | 98,304 / 98,304 |
-| [Membership](member-baseline.json) | 1.903 / 5.814 | 0.596 [0.196, 2.425] | 0.171–6.269 | 2,654,208 / 2,867,200 | 2,097,152 / 638,976 |
-| [Constants](constant-baseline.json) | 4.790 / 3.561 | 1.644 [0.258, 2.843] | 0.109–4.203 | 10,420,224 / 10,485,760 | typed values |
+| [Rollback](baseline.json) | 1.708 / 1.761 | 0.970 [0.735, 1.238] | 0.716–1.408 | 2,605,056 / 2,686,976 | 1,161,216 / 430,080 |
+| [DOM](dom-baseline.json) | 115.739 / 46.959 | 1.901 [1.419, 5.047] | 0.535–1.277 | 2,605,056 / 2,949,120 | 20,504,576 / 6,189,056 |
+| [Versions](versions-baseline.json) | 1.798 / 1.144 | 1.456 [1.141, 2.442] | 0.160–11.232 | 2,801,664 / 2,768,896 | 98,304 / 98,304 |
+| [Membership](member-baseline.json) | 4.696 / 2.451 | 1.576 [0.422, 3.394] | 0.695–1.749 | 2,654,208 / 2,850,816 | 2,097,152 / 638,976 |
+| [Constants](constant-baseline.json) | 6.087 / 2.456 | 2.392 [2.048, 2.969] | 1.028–1.180 | 10,518,528 / 10,518,528 | typed values |
 
 All paired counts and checksums matched. No workload established
 parity. Rust control variation limits any estimate of the size of
@@ -388,9 +388,10 @@ stack with a local loop over the allowed instructions. For two numeric
 operands, K inspects the integer words before arithmetic and quiets
 a signaling operand first. Both operands and their cross product are
 tested, including the smallest subnormal, signed zeros, both infinities
-and multiple NaNs. The 405 extra pairs and 27 new constant vectors
-agree with Rust. The signed payload behavior is measured on this host.
-Recheck on other architectures before adopting the rule elsewhere.
+and multiple NaNs. The original 405 extra pairs and 27 constant vectors
+agreed on arm64. The second audit subsequently identified two
+nonportable results. The mixed-NaN vector now has separate answers
+for the two architectures.
 
 The earlier linked run and a constant benchmark stopped when the
 steering changed. Their partial outputs contribute no suite or timing
@@ -457,9 +458,9 @@ decode into a fresh arena and byte buffer on each call.
 
 | Workload | K / Rust ms | K/Rust median [range] | Rust/Rust range | K / Rust peak RSS bytes |
 |---|---|---|---|---|
-| [512 replies, one lookup each](symbol-baseline.json) | 8.609 / 4.957 | 1.968 [1.668, 2.081] | 0.533–1.386 | 4,571,136 / 5,046,272 |
-| [32 replies, 16 lookups each](cached-baseline.json) | 10.603 / 0.485 | 26.009 [12.242, 30.303] | 0.228–1.385 | 4,571,136 / 5,046,272 |
-| [4,096 reached-slot queries](reached-baseline.json) | 9.098 / 4.400 | 1.563 [0.994, 4.062] | 0.239–8.363 | 11,419,648 / 11,534,336 |
+| [512 replies, one lookup each](symbol-baseline.json) | 10.300 / 5.530 | 1.863 [1.341, 2.125] | 0.866–1.287 | 4,587,520 / 5,095,424 |
+| [32 replies, 16 lookups each](cached-baseline.json) | 9.857 / 0.586 | 17.144 [13.638, 20.893] | 0.706–1.606 | 4,587,520 / 5,062,656 |
+| [4,096 reached-slot queries](reached-baseline.json) | 3.675 / 3.744 | 1.004 [0.756, 1.133] | 0.917–1.234 | 11,567,104 / 11,632,640 |
 
 Both symbol ranges favor Rust. The second workload repeats one
 location to isolate reuse. Publication may query other locations.
@@ -473,6 +474,52 @@ process RSS before trading transient allocation for a longer loan.
 The walk compares the unmodified active::reached with the actual
 K adapter on a reused virtualized list plan, including the conversion
 of plan facts on each K call. The Rust plan can retain its writable
-set. The Rust control range was very wide. A fresh-plan comparison
+set. The paired time range crosses one. A fresh-plan comparison
 and a profile separating the projection from the walk are needed.
 Neither the walk nor any other primary workload establishes parity.
+
+
+## Round 2 reassessment
+
+The [audit response](AUDIT-RESPONSE.md) records the failing words
+and the new checks. An explicit target argument keeps the K function
+portable across native and Wasm replay. Signaling priority is visible
+in the integer predicates. A target flag outside this loop would miss
+nested map calls. Preserving both signs and payloads also prevents a
+NaN-class comparison from concealing a serialization change. The
+compiler needs no new syntax for this operation. A future numeric
+intrinsic would need a specified target argument and tests of the
+emitted words on both architectures to replace this function safely.
+
+The revised scratch helper takes the final representable loan before
+returning exhaustion. The original retry doubled past the u32 limit.
+Attempting the maximum allocation in a shared process would make a
+test depend on host memory pressure. The test exercises the size
+calculation, and smaller buffers exercise actual writes and retries.
+Fields larger than a slice and allocation exhaustion at the maximum
+remain unmeasured.
+
+The new comparison uses the same c0a832f4265e build for all eight
+workloads. The central paired ranges for DOM, versions, constants
+and both symbol workloads favor Rust. The other ranges cross one.
+The changed arithmetic and allocation policy share one build and
+the host load varies. The results cannot assign the constant gap to
+one particular guard or allocation. Profile packing, cold allocations
+and repeated decode before optimizing. Reuse a workspace only when
+the plan generation and output loans are disjoint. The integrated
+publication cost is still unknown.
+
+At 9103dc16d5 the [joined run](combined.json) found nine incompatible
+route declarations and two definitions of web_split_stack. Restricting
+the build to the 14 groups needed by the consumer probes and shared
+gave 20,916 approvals and 9,831 residual checks on each target.
+That Wasm ran all 6,728 bindings cases, the scope and window probes
+and 189 embed calls. The full join remains blocked.
+
+The [full comparison](evidence.json) finished with matching failure
+sets and an incomplete rung 3. Both publication controls passed 100
+times. There were 46 web and six routes failures. Restoring the
+original Rust reproduced all names, panic locations and all 11 printed
+assertion comparisons. The harness now distinguishes a matched baseline
+from passing suites. The [second audit response](AUDIT-RESPONSE.md)
+explains the remaining Linux verification gap.

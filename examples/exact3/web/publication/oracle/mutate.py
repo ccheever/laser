@@ -42,6 +42,8 @@ elif unit=='effects':
 elif unit=='identity':
     s=read('identity.lsrk')+script[script.index('fn web_publication_push'):script.index('fn web_publication_put')]
     s+=identity.tests({})+read('oracle/identity_bad.lsrk')
+elif unit=='handoff':
+    s=whole+priv.split('pub fn test_web_publication_retry')[0]+read('oracle/handoff.lsrk')
 elif unit=='bundle':
     s=whole+vectors.bundle_tests({})+subset(read('oracle/misuse.lsrk'),'module_invalid')
 elif unit in ('admission','entry'):
@@ -64,6 +66,10 @@ if len(sys.argv)>2:
     before,after=sys.argv[2:4]
     assert s.count(before)==1
     s=s.replace(before,after)
+if os.getenv('PUBLICATION_FAST'):
+    import fast
+    fast.run(src,s)
+    sys.exit()
 src.write_text(s)
 p=subprocess.run([os.environ['LASER'],'test',src,'--json'],stdout=subprocess.PIPE,text=True)
 r=json.loads(p.stdout)

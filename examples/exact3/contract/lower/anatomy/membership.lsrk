@@ -1,0 +1,25 @@
+from "component_names.lsrk" import ClComponentName, cl_component_names_add, cl_component_package
+
+// Borrow one canonical table per File. Authored components stay in file
+// order, even when two declarations have identical names. The two outputs
+// have different domains. Flags cover every declaration. The dense prefix
+// of selected holds (component ordinal, package ID) for the host scan.
+// Discard both on refusal.
+@export_abi
+pub fn cl_anatomy_membership(text: Slice[u8], ends, packages, exports, names, identities: Slice[u32], slots, parts: Slice[u8], edit flags: Slice[u8], edit selected: Slice[u64]) -> u32:
+  facets fuel
+  let n=names.len
+  if identities.len!=n or slots.len!=n or parts.len!=n or flags.len<n: return CL_NONE
+  var rows: Arena[ClComponentName]=arena_new(0)
+  var used: u32=0
+  for i in 0..<n:
+    if names[i]==CL_NONE: return CL_NONE
+    let id=cl_component_names_add(edit rows:,generation: 0,name: names[i],identity: identities[i],slot: slots[i]!=0,parts: parts[i]!=0,text:,ends:,packages:,exports:)
+    if id!=i: return CL_NONE
+    flags[i]=as_u8(rows.at(id).flags)
+    let package=cl_component_package(rows:,generation: 0,component: id)
+    if package==CL_NONE: continue
+    if used>=selected.len: return CL_NONE
+    selected[used]=(as_u64(i)<<32)|as_u64(package)
+    used+=1
+  return used

@@ -119,48 +119,65 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 |---|---:|---:|---:|
 | [Lead](evidence.json) | 131 | 46 | 16 |
 | [Generate](generate/evidence.json) | 78 | 28 | 12 |
-| [Driver](driver/evidence.json) | 70 | 12 | 4 |
+| [Driver](driver/evidence.json) | 73 | 34 | 4 |
 | [Scripts](scripts/evidence.json) | 41 | 15 | 5 |
 | [Properties](properties/evidence.json) | 32 | 11 | 6 |
 | [Semantics](semantics/evidence.json) | 37 | 14 | 10 |
-| [Compare](compare/evidence.json) | 465 | 122 | 45 |
+| [Compare](compare/evidence.json) | 469 | 149 | 50 |
 | [Validation](validation/evidence.json) | 46 | 20 | 5 |
 | [Verification](verification/evidence.json) | 83 | 14 | 6 |
-| [Commands](commands/evidence.json) | 43 | 21 | 4 |
-| **Total** | **1,026** | **303** | **113** |
+| [Commands](commands/evidence.json) | 86 | 40 | 12 |
+| **Total** | **1,076** | **371** | **126** |
 
 The [fixed sweeps](oracle/seeded) record the first failed Wasm test
-for each of the 303 faults. Each ordinary run verifies the inputs
+for each of the 371 faults. Each ordinary run verifies the inputs
 and results by hash and executes the original tests again. The
 [negative controls](oracle/test_sweeps.py) cover changed code,
 imports, scripts, vectors, pins, fault order and results.
 
 The separate record probe exercises all 42 layouts and 194 fields on
 four builds. Four RNG guard checks also passed. The joined native and
-Wasm libraries each have 2,156 sites approved by Lean and 1,632 residual
-checks. All vendored base files match snapshot 007. The Plan, Core,
+Wasm libraries each have 2,324 sites approved by Lean and 1,671 residual
+checks. The command parsers account for 24 new approvals and 11
+remaining checks on arithmetic, bounds and prefix length. The
+[review](commands/research.md) covers every new site. All vendored
+base files match snapshot 007. The Plan, Core,
 Contract, Origin State and Exact Num sources match the integration
-tree byte for byte. Core now publishes the style operand separately.
-The joined build includes that file ahead of the Core types.
+tree byte for byte. Core now publishes its journal stamps separately.
+The joined build includes the journal and style files ahead of the
+Core types.
 A separate Contract probe replays five checked documents and two request
 traces on four builds. Its Wasm proof has 1,104 approved and 230
-residual sites. The live checked-document producer remains in Rust.
+residual sites. A [new provider probe](oracle/contract_driver_tests.lsrk)
+exercises four Contract sequences and three Core Plan due decisions
+on four builds, with 509 approved and 355 residual sites in Wasm.
+The protocol tests supply synthetic replies. Live compilation, checked
+documents and session execution still require Rust.
 The toolchain is identified by the pin printed in the evidence.
 No recorded group or provider approval count decreased from Update 6.
 
-The harness rejected 113 skipped calls and detected 113 altered replies,
+The harness rejected 126 skipped calls and detected 126 altered replies,
 including one changed projection of a property step.
-The substitution checks cover all 113 selected entries. For groups
+The substitution checks cover all 126 selected entries. For groups
 with a direct Rust counterpart, the probe substitutes the stock
 result after K finishes. The [12 generator](generate/research.md)
-and [45 comparison](compare/research.md) entries include internal
+and [50 comparison](compare/research.md) entries include internal
 helpers. Where Rust has no such entry the control replaces the
 enclosing operation’s answer or uses its original Rust expression.
 Those tests observe the caller’s result.
 
 The Lean writer, lowering categories and hex adapter split large inputs.
-The gate's packed input and observation offsets remain constrained by
-the ABI. See [the limits](research.md) before increasing input sizes.
+The [gate writer](compare/research.md) now streams UTF-8 fragments
+through K. A million generated records matched both writers. The
+original Rust expression matched all 27 combinations of column
+lengths from zero through two. The adapter no longer
+packs the whole record into one loan. The new [digest implementation](compare/digest_piece.lsrk) also
+streams module bytes and ordered file frames. The packed path and
+comparison tables retain [single-loan limits](research.md).
+The [separate gate sample](compare/oracle/record-stream.tsv) rejected
+38 of 40 changes with no timeouts. Both survivors extend a negative
+check to include zero. That cursor is unreachable before a packed
+value. A zero-byte streaming step already leaves its job unchanged.
 
 Million-input comparisons run on the native ABI. For example, the
 generation harness checked 3,213,761 choices across 5,668 programs
@@ -184,15 +201,74 @@ Both peaked at 1,536 KiB. The measurement includes one ABI call per draw.
 checks gave 4.83 ms in Rust and 6.42 ms in K, with the same checksums
 and peak memory. The ranges overlap on this shared machine.
 
-Both complete runs verified all 19 fixed sweep records. The
-[portable check](portable.json) passed the joined build, the category
-sample and all ten groups with RUST_TREE, EXACT3_BASE and LANE_ROOT
-unset. Its joined
-source hash, test arms and proof counts match the standalone run.
-The repository check passed 22 tests, issue formatting and reference
-validation.
+The [driver](driver/research.md) streams observation fields and
+source hashes. The Rust probe checked a million values, quotes
+and numbers each and two million hashes. One new test catches a
+failed closing write that the outer renderer masked. The [repeat
+sample](driver/oracle/printer-stream.tsv) rejected 39 of 40 changes
+with no timeouts. The remaining change toggles uppercase for a hex
+digit that can only be 0 or 1. Simulated cursors cross 2^32 without
+allocating multi-gigabyte inputs.
+
+After merging 31a620780c the [full check](combined.json) and
+[portable check](portable.json) passed all 16 stages and verified all
+19 fixed sweep records. The portable check ran the joined build,
+five mutation samples and all ten groups with RUST_TREE,
+EXACT3_BASE and LANE_ROOT unset. Its joined source hash, test arms and proof counts
+match the standalone run.
+The repository check passed 22 tests, issue formatting and validation
+of 2,475 references across 337 LLP documents. Six tests of saved
+sweeps and two tests of production build behavior also passed.
+
+## Gate hashing
+
+The adapter previously collected every file frame into one buffer.
+It now feeds K one frame or header and body fragments at a time.
+One million generated hashes, headers and equalities each matched
+Rust. K and the original sha2 implementation also produced identical
+digests over 4,295,032,832 bytes using 65,537 varying chunks.
+The [digest sample](compare/oracle/digest-stream.tsv) rejected 40
+changes with no timeouts. Its [receipt](compare/oracle/digest-stream.json)
+covers the staged Base implementation as well as the local code.
+The [review](compare/research.md) accounts for 17 additional Lean
+approvals and 15 residual checks.
+
+The first staging attempt mixed two-space and tab indentation.
+The isolated and joined builds now append the helper to a scratch
+copy of the unmodified Base digest source. A test binding named
+out produced LSR0002 and was renamed to output.
+
+## Argument parsing
+
+The [command parser](commands/trials.lsrk) now handles random,
+lowering, numbers, arith, types, expansion, show and quick revisions.
+K owns numeric parsing, option precedence, defaults and refusals.
+Rust holds selected paths and revisions, formats diagnostics and
+calls the remaining providers. The native harness compares a million
+inputs for each of the 12 command entries. An additional million
+count and batch conversions matched Rust's u32 results. All 289
+prior vectors are unchanged. The [expanded replay](commands/oracle/vectors.txt)
+adds 296 vectors. The first independent sample caught 39 changes.
+Adding a narrow lone-plus case caught the boundary error missed in
+that run. The [repeated sample](commands/oracle/trials-stream.tsv)
+rejected all 40 with no timeouts. See [the command study](commands/research.md)
+for the 32-bit overflow case and mutation checks.
 
 ## Environment and test harness
+
+The first command harvest reached the replay before the new file
+existed and reported FileNotFoundError for trial_replay.lsrk.
+The shared probes rejected a stale joined hash when the 32-bit
+overflow fix changed the assembled source. Fresh runs used the
+completed command replay and the updated joined source.
+
+The first incremental writer replay used take on mutable prefixes,
+which gave LSR0105 followed by LSR1003. The tests now use take_mut.
+The first check of the new mutation sample found the old survivor
+list. The [original seven entries](compare/oracle/record-retest-survivors.tsv)
+are archived with their earlier sample. The current check requires
+the two explanations for the current source and rejects any missing
+survivor. The four sweep and two build control tests passed.
 
 The earlier portable run stopped after one corpus mutation produced
 `native-asan-ubsan: missing native test row`. The report marked the
@@ -254,9 +330,9 @@ Rung 3 remains blocked.
 
 * Both default suites ran the same 112 names with identical test name
   hashes. Each had 101 passes, one failure and ten ignored tests.
-  The adapted suite called 82 distinct K bindings, including the
-  Contract literal writer and four navigation bindings. Every required
-  binding was observed across the runs.
+  The adapted suite called 85 distinct K bindings. Both that suite
+  and the fresh Lean derivation called dt_gate_piece and dt_gate_header.
+  Every required binding was observed across the runs.
 * The opt-in suites had matching test names and results, five passes
   and five failures each. The live state-path comparison and modified
   record refusal passed separately as well. The original recorded gate
@@ -267,7 +343,10 @@ Rung 3 remains blocked.
 * All seven RNG operations ran through the public Cargo API and matched
   2,004 Rust streams byte for byte. The two binaries agreed on the
   seeded runner-only verification, overflow, absent proof argument,
-  unknown option and help. The five exits were 0, 2, 2, 2 and 0.
+  unknown option and help. They also agreed on invalid arguments
+  for all eight added parsers and the program and events printed
+  for show +7 with an extra argument. Of 14 invocations, three
+  exited successfully and eleven returned the usage error code 2.
   The command log uses the target directory variable in place of
   local executable paths.
 
@@ -300,7 +379,8 @@ The lane's BLOCKERS.md has commands and diagnostics for each group.
 
 * Generate needs Contract compilation for send-twice retries. Recursive
   emission and environment state remain Rust.
-* Driver needs Core Plan Session::due and run_due for the live runner.
+* Driver needs live candidate collection and execution for
+  Session::due and run_due. K can choose among supplied candidates.
   Host answers, storage, transcripts and timing remain Rust.
 * Scripts needs that driver for settlement, Contract for authored tests,
   and Bun and JSON for launch facts.
@@ -317,5 +397,5 @@ The lane's BLOCKERS.md has commands and diagnostics for each group.
   The four opcode disagreements also block opt-in lowering checks.
 * Verification needs the mapped compiler, live driver, property checker
   and Lean embedding. Rust retains prefix state, identity and proofs.
-* Commands needs those complete execution paths. Other subcommand
-  parsers, git, sorting, scheduling and reporting remain Rust.
+* Commands needs those complete execution paths. Corpus and explore
+  file handling, git, sorting, scheduling and reporting remain Rust.

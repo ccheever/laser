@@ -1,0 +1,84 @@
+0 0 0 1|tty=false|1|raw=false|previous|end
+0 0 1 1|tty=false|1|raw=false|7|raw=false|previous|previous|end
+0 0 2 1|tty=false|1|raw=false|7|raw=false|previous|raw=false|7|previous|end
+1 0 0 1|2|tty=false|1|2|raw=false|previous|end
+1 0 1 1|2|tty=false|1|2|raw=false|7|raw=false|previous|previous|end
+1 0 2 1|2|tty=false|1|2|raw=false|7|raw=false|previous|raw=false|7|previous|end
+2 0 0 1|tty=false|1|raw=false|previous|end
+2 0 1 1|tty=false|1|raw=false|7|raw=false|previous|previous|end
+2 0 2 1|tty=false|1|raw=false|7|raw=false|previous|raw=false|7|previous|end
+3 0 0 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+3 0 1 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+3 0 2 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+3 1 0 1|2|8|9|tty=true|1|2|3|err=stty -g failed: ! mode|end
+3 1 1 1|2|8|9|tty=true|1|2|3|err=stty -g failed: ! mode|end
+3 1 2 1|2|8|9|tty=true|1|2|3|err=stty -g failed: ! mode|end
+3 2 0 1|2|8|9|tty=true|1|2|3|err=cannot read terminal state with stty:  á: OS error |end
+3 2 1 1|2|8|9|tty=true|1|2|3|err=cannot read terminal state with stty:  á: OS error |end
+3 2 2 1|2|8|9|tty=true|1|2|3|err=cannot read terminal state with stty:  á: OS error |end
+3 3 0 1|2|8|9|tty=true|1|2|3|4|5:mode|err=stty failed to configure interactive mode|end
+3 3 1 1|2|8|9|tty=true|1|2|3|4|5:mode|err=stty failed to configure interactive mode|end
+3 3 2 1|2|8|9|tty=true|1|2|3|4|5:mode|err=stty failed to configure interactive mode|end
+3 6 0 1|2|8|9|tty=true|1|2|3|4|5:mode|err=cannot enter raw terminal mode:  á: OS error |end
+3 6 1 1|2|8|9|tty=true|1|2|3|4|5:mode|err=cannot enter raw terminal mode:  á: OS error |end
+3 6 2 1|2|8|9|tty=true|1|2|3|4|5:mode|err=cannot enter raw terminal mode:  á: OS error |end
+3 9 0 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+3 9 1 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+3 9 2 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+3 18 0 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+3 18 1 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+3 18 2 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+3 27 0 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+3 27 1 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+3 27 2 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+3 54 0 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+3 54 1 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+3 54 2 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+3 81 0 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+3 81 1 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+3 81 2 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+3 162 0 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+3 162 1 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+3 162 2 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+3 243 0 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+3 243 1 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+3 243 2 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+3 486 0 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+3 486 1 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+3 486 2 1|2|8|9|tty=true|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+4 0 0 1|tty=false|1|raw=false|previous|end
+4 0 1 1|tty=false|1|raw=false|7|raw=false|previous|previous|end
+4 0 2 1|tty=false|1|raw=false|7|raw=false|previous|raw=false|7|previous|end
+5 0 0 1|2|tty=false|1|2|raw=false|previous|end
+5 0 1 1|2|tty=false|1|2|raw=false|7|raw=false|previous|previous|end
+5 0 2 1|2|tty=false|1|2|raw=false|7|raw=false|previous|raw=false|7|previous|end
+6 0 0 1|tty=false|1|raw=false|previous|end
+6 0 1 1|tty=false|1|raw=false|7|raw=false|previous|previous|end
+6 0 2 1|tty=false|1|raw=false|7|raw=false|previous|raw=false|7|previous|end
+7 0 0 1|2|8|tty=false|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+7 0 1 1|2|8|tty=false|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+7 0 2 1|2|8|tty=false|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+8 0 0 1|tty=false|1|raw=false|previous|end
+8 0 1 1|tty=false|1|raw=false|7|raw=false|previous|previous|end
+8 0 2 1|tty=false|1|raw=false|7|raw=false|previous|raw=false|7|previous|end
+9 0 0 1|2|tty=false|1|2|raw=false|previous|end
+9 0 1 1|2|tty=false|1|2|raw=false|7|raw=false|previous|previous|end
+9 0 2 1|2|tty=false|1|2|raw=false|7|raw=false|previous|raw=false|7|previous|end
+10 0 0 1|tty=false|1|raw=false|previous|end
+10 0 1 1|tty=false|1|raw=false|7|raw=false|previous|previous|end
+10 0 2 1|tty=false|1|raw=false|7|raw=false|previous|raw=false|7|previous|end
+11 0 0 1|2|8|9|tty=false|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+11 0 1 1|2|8|9|tty=false|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+11 0 2 1|2|8|9|tty=false|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
+12 0 0 1|tty=false|1|raw=false|previous|end
+12 0 1 1|tty=false|1|raw=false|7|raw=false|previous|previous|end
+12 0 2 1|tty=false|1|raw=false|7|raw=false|previous|raw=false|7|previous|end
+13 0 0 1|2|tty=false|1|2|raw=false|previous|end
+13 0 1 1|2|tty=false|1|2|raw=false|7|raw=false|previous|previous|end
+13 0 2 1|2|tty=false|1|2|raw=false|7|raw=false|previous|raw=false|7|previous|end
+14 0 0 1|tty=false|1|raw=false|previous|end
+14 0 1 1|tty=false|1|raw=false|7|raw=false|previous|previous|end
+14 0 2 1|tty=false|1|raw=false|7|raw=false|previous|raw=false|7|previous|end
+15 0 0 1|2|8|tty=false|1|2|3|4|6|raw=true|5:mode|5:mode|previous|end
+15 0 1 1|2|8|tty=false|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|5:mode|previous|end
+15 0 2 1|2|8|tty=false|1|2|3|4|6|raw=true|5:mode|7|4|raw=true|5:mode|previous|5:mode|raw=false|7|5:mode|previous|end
