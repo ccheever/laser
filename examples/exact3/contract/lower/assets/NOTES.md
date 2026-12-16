@@ -18,6 +18,29 @@ in `cl_icons_kept`. Their callers lend only input and result arrays.
 
 ## For the lead
 
+**Plan at aa4e82d684, compiler 3214567e.** The flat lower join already
+includes Plan's row readers and records. `oracle/shared.py:builder_sources`
+currently selects roots only from `shared/admission.lsrk`. Please include
+the imports in `assets/builder.txt`'s files when computing that closure
+and join the files after `assets/sources.txt`. For fonts this adds
+`plan_builder_empty`, `plan_codec_empty_header`, `plan_builder_new`,
+`plan_strings_new`, `plan_builder_pair`, `plan_builder_font_family`,
+`plan_builder_font_stack` and the four typed `plan_*_of` table accessors.
+Keep the shared record, table and builder definitions unique. The group
+join selects these imports from the four unchanged published modules
+and checks common declarations.
+
+Use `cl_assets_add_family` with the active job's mutable tables, cells,
+capacity, string pool, spans, text and index. It returns family and stack
+IDs in the high and low halves. Discard a refused builder. Look up each
+fallback through `cl_assets_plan_member` on those live tables. The host
+test instead admits a private transaction, publishes K's typed rows and
+maps its local family reference to the Rust owner's global ID. Neither
+Rust's private builder nor the synchronous Wasm boundary gives this
+group the retained K arenas or a host row attachment API. Do not replay
+a second family or stack after a live K append. The snapshot and width
+requests below still apply.
+
 **Sounds.** File field 4 and every path and authored source now
 come from cs_file_declaration, cs_ast_text and cs_ast_span. File reads
 and hash/parser windows already use u64 offsets. Please expose a paged

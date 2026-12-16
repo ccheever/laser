@@ -1,0 +1,93 @@
+@export_abi
+pub fn test_cl_assets_plan_family() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,27]=fixed_new()
+  var result: FixedArray[u32,20]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  for i in 0..<3:
+    let at=9*i
+    rows[at]=i
+    rows[at+1]=i+1
+    rows[at+3]=300+i*200
+    rows[at+4]=300+i*200
+    rows[at+5]=80
+    rows[at+6]=115
+    rows[at+7]=1
+    rows[at+8]=1
+  rows[20]=1
+  if cl_declare_fonts(s: b"aab",edit rows: rows.as_mut_slice())!=2: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice(),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())!=2: return false
+  if not dst.as_slice().eq_at(0,b"abMono") or result[0]!=2 or result[1]!=6 or result[2]!=0 or result[3]!=0: return false
+  if result[4]!=0 or result[5]!=1 or result[6]!=300 or result[7]!=500 or result[8]!=80 or result[9]!=115 or result[10]!=0 or result[11]!=1000: return false
+  if result[12]!=1 or result[13]!=2 or result[14]!=700 or result[15]!=700 or result[18]!=1 or result[19]!=1401: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(5),edit result: result.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice(),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice().take_mut(19))!=CL_NONE: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"",merged: rows.as_slice().take(0),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())!=0 or result[0]!=0 or result[1]!=4: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice().take(8),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"aa",merged: rows.as_slice(),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  rows[20]=2
+  if cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice(),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  rows[20]=1
+  rows[24]=65536
+  return cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice(),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_plan_stacks() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,65]=fixed_new()
+  var pairs: FixedArray[u64,65]=fixed_new()
+  var result: FixedArray[u64,65]=fixed_new()
+  for i in 0..<65:
+    ends[i]=i+1
+    pairs[i]=plan_builder_pair(first: 0,second: i)
+  if cl_assets_plan_stack(ends: ends.as_slice(),members: pairs.as_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_plan_stack(ends: ends.as_slice().take(64),members: pairs.as_slice().take(64),edit result: result.as_mut_slice())!=64 or result[63]!=pairs[63]: return false
+  if cl_assets_plan_stack(ends: ends.as_slice().take(1),members: pairs.as_slice().take(1),edit result: result.as_mut_slice())!=CL_NONE: return false
+  ends[0]=2
+  ends[1]=3
+  pairs[0]=plan_builder_pair(first: 8,second: CL_NONE)
+  if cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice().take(3),edit result: result.as_mut_slice())!=2 or result[0]!=pairs[0] or result[1]!=pairs[2]: return false
+  if cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice().take(3),edit result: result.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice().take(2),edit result: result.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  pairs[0]=plan_builder_pair(first: 0,second: CL_NONE)
+  if cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice().take(3),edit result: result.as_mut_slice())!=CL_NONE: return false
+  pairs[0]=plan_builder_pair(first: 9,second: CL_NONE)
+  return cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice().take(3),edit result: result.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_plan_retained() -> bool:
+  facets fuel
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return false
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var row: FixedArray[u32,9]=fixed_new()
+  row[1]=1
+  row[8]=1
+  for i in 0..<3:
+    let pair=cl_assets_add_family(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,name: b"same",data: b"f",merged: row.as_slice())
+    if pair!=cl_assets_span(a: i,b: 8+i): return false
+  if pool.count!=2 or text.len!=5: return false
+  let stacks=plan_stacks_of(tables)
+  let members=plan_stack_members_of(tables)
+  if cl_assets_plan_member(stacks:,members:,cells:,id: 11,offset: 0)!=CL_ASSETS_ABSENT: return false
+  if cl_assets_plan_member(stacks:,members:,cells:,id: 10,offset: 1)!=CL_ASSETS_ABSENT: return false
+  let member=cl_assets_plan_member(stacks:,members:,cells:,id: 10,offset: 0)
+  if member!=plan_builder_pair(first: 0,second: 2): return false
+  let families=plan_families_of(tables)
+  var faces=plan_faces_of(tables)
+  var result: FixedArray[u32,12]=fixed_new()
+  if cl_assets_plan_family_rows(families:,faces:,cells:,spans:,family: 2,member:,edit result: result.as_mut_slice())!=1: return false
+  faces.rows=1
+  if cl_assets_plan_family_rows(families:,faces:,cells:,spans:,family: 2,member:,edit result: result.as_mut_slice())!=CL_NONE: return false
+  faces.rows=2
+  if cl_assets_plan_family_rows(families:,faces:,cells:,spans:,family: 2,member:,edit result: result.as_mut_slice())!=CL_NONE: return false
+  faces.rows=3
+  spans.pop()
+  return cl_assets_plan_family_rows(families:,faces:,cells:,spans:,family: 2,member:,edit result: result.as_mut_slice())==CL_NONE
