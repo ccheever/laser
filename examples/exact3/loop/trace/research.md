@@ -7,7 +7,7 @@ styles. The K writer retains the three booleans and a byte cursor. Base
 snapshot 007 supplies UTF-8 validation. The scanner and quoting policy
 are local. Exact buffers and one-short buffers run on every vector. The
 oracle example adds a sibling to a scratch crate to see private functions.
-The first 489 message comparisons passed all three modes. Returning the
+All 489 message comparisons passed the three modes. Returning the
 sentinel invalidates all output bytes. A caller can retry because there
 is no persistent state or host operation.
 
@@ -46,8 +46,10 @@ With the system Command Line Tools, the guard control reported
 The driver selects the installed Xcode developer directory for both test
 processes when available. It does not change the machine selection.
 
-Both versions passed 17 library cases and the macOS binary test. The
-latter exercises a missing timing input, successful selective refresh,
+Both versions passed 18 library cases and the macOS binary test. The
+selection includes the daily reader whose hourly publisher advertises
+a trace, plus the all-tier selection and two table checks. The
+binary exercises a missing timing input, successful selective refresh,
 missing capture, exit failure and interruption, checking durable bytes.
 The review fixture adds eight event logs under the original Guard and
 21 audit calls from the checks tests. Generated bindings check every
@@ -146,3 +148,14 @@ pin and per-change result. A separate diff dump disambiguated the two
 false literals in the present-set insertion. The survivor changes the
 replace flag. The two equivalence arguments are in
 mutation-survivors.tsv. This is a sample of mutations.
+
+## Cost and scope
+
+The audit and snapshot indices use binary search and insertion into
+contiguous arrays. Reverse-order insertion may move a quadratic number
+of elements. The parser compares each id with prior rows after the
+entire input has decoded. That preserves Rust's error precedence but
+makes repeated-id detection quadratic in the number of unique rows.
+The original table checks exercise the checked-in file. There is no
+large synthetic scaling or multi-window claim. The benchmark cannot
+predict the cost of these operations.

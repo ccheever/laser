@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/checks/tests/apple_trace.rs,278,test,replayed,1,audit.lsrk parse.lsrk codec.lsrk message.lsrk,All ten original cases in indexed overlay and 21 captured audits
-loop/src/hourly/apple_trace.rs,408,src,partial,1,message.lsrk codec.lsrk parse.lsrk audit.lsrk selection.lsrk capture.lsrk refresh.lsrk,K owns row algorithms and refresh sequencing. Rust still walks directories and assembles outputs. See README
-loop/src/hourly/apple_trace_tests.rs,241,test,partial,1,codec.lsrk parse.lsrk audit.lsrk,Original tests run. Guard and reservation cases bypass the observation module
-loop/tests/apple_trace_refresh.rs,115,test,replayed,1,refresh.lsrk selection.lsrk capture.lsrk codec.lsrk,Real macOS dispatch and interruption via the K overlay
+loop/src/checks/tests/apple_trace.rs,278,test,replayed,2,audit.lsrk parse.lsrk codec.lsrk message.lsrk,Ten original cases plus 21 captured audits with findings and counters on all arms
+loop/src/hourly/apple_trace.rs,408,src,partial,2,message.lsrk codec.lsrk parse.lsrk audit.lsrk selection.lsrk capture.lsrk refresh.lsrk,Differential for the exercised K logic. Rust retains live objects and report Value plus OS calls and other groups. See README
+loop/src/hourly/apple_trace_tests.rs,241,test,partial,1,codec.lsrk parse.lsrk audit.lsrk,Table helpers and provisional case use K. Two Guard tests and a reservation fixture exercise other owners
+loop/tests/apple_trace_refresh.rs,115,test,replayed,1,refresh.lsrk selection.lsrk capture.lsrk codec.lsrk,Native macOS dispatch and interruption via K overlay. No portable replay of the complete binary workflow
