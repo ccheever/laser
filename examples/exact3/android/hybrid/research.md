@@ -1992,3 +1992,35 @@ sweep directories match the new 74 input hashes. A separate local
 receipt reader initially compared the scratch symlink with its
 resolved destination and raised ValueError. Resolving both roots
 before checking the digests fixed the local reader.
+
+## Segmented queues for effects
+
+The merged effects release uses ten previously published interfaces
+for local-call loans, continuation releases, scripts, sequences,
+pending output, started HTTP requests, aborts, exchanges, deadline
+slots and clock samples. It also uses the shared diagnostics.
+Deadline storage and the capability-door test reached rung 2.
+The active adapter still has contiguous queue limits and treats zero
+as exhaustion. See [the requested additions](EXPORTS.md#segmented-effects-queues).
+They leave the existing fast path intact. The effects lane needs to
+connect them before either partial source can be promoted.
+
+The five extensions passed 15 three-arm cases and the same 15 on
+Wasm. The first Wasm probe caught a missing test name prefix and
+refused to run an empty selection. A subsequent standalone report
+used the compiler's single-file CheckIr format. The parser now
+handles both single-file and sibling builds. Rust compared a million
+generated cases per module. The byte transfer included 744,959 splits
+and 583,340 ranges ending above 32 bits. The allocator observed
+856,061 inserts, 128,788 replacements and 15,151 checked overflows.
+Packet scans removed 885,715 descriptors. Dispatch generated
+1,384,614 revocations and 1,258,740 frame spans. Cases use sparse
+logical positions and small actual pages. This tests wide arithmetic
+without a multi-gigabyte physical allocation.
+
+Short loans, cursor retries and exact capacities exposed additional
+mutation survivors in early passes. The final samples refused 193
+of 200 changes. The seven [equivalences](shared/mutation-survivors.tsv)
+cover equal bounds, a zero-trip copy and two redundant checks.
+[Input digests](shared/oracle/wide_stamp.json) cover each modified
+file and its tests, runner, compiler pin and imported sources.

@@ -18,11 +18,11 @@ Session sent_children	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.
 Session sent_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	adopted
 Session snapshot_back_popped	payload	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
 JNI string and array loans	payload	android/hybrid/src/jni.rs,android/hybrid/src/jni/gestures.rs,android/hybrid/src/jni/layout.rs,android/hybrid/src/jni/raw.rs,android/hybrid/src/jni/window.rs	2699	published
-LocalCalls pending	payload	android/hybrid/src/jni.rs,android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	2571	published
-DeadlineState arm	storage	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	published
-PauseableClock	object	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	published
-PendingHttp started	payload	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	published
-QueueTransport aborted	storage	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	published
+LocalCalls pending	payload	android/hybrid/src/jni.rs,android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	2571	adopted
+DeadlineState arm	storage	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	adopted
+PauseableClock	object	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	adopted
+PendingHttp started	payload	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	adopted
+QueueTransport aborted	storage	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	adopted
 PendingInvokerTransition queue	storage	android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2176	adopted
 JniMeasure bridge	object	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	published
 ScopedEnv release	callback	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	published
@@ -34,9 +34,9 @@ HybridGestureSession pending_haptics	payload	android/hybrid/src/gestures.rs,andr
 AndroidApp registration	object	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	published
 JniWakeBox wake	callback	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	published
 Window before_open	callback	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	published
-LocalCalls active	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
-LocalCalls continuations	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
-LocalCalls scripts	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
-LocalCalls sequences	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
-QueueTransport exchanges	map	android/hybrid/src/http.rs,android/hybrid/src/lib.rs	1091	published
+LocalCalls active	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	adopted
+LocalCalls continuations	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	adopted
+LocalCalls scripts	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	adopted
+LocalCalls sequences	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	adopted
+QueueTransport exchanges	map	android/hybrid/src/http.rs,android/hybrid/src/lib.rs	1091	adopted
 Tier2SessionOps	callback	android/hybrid/src/jni/tier2.rs,android/hybrid/src/tier2_text.rs	490	adopted
