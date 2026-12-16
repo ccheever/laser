@@ -204,5 +204,101 @@
       "passed": 316
     },
     "seeded": 32
+  },
+  "integration": {
+    "stock": {
+      "lib": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "suites": 1,
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "filtered": 1,
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ],
+        "passed_names_sha256": "ed558bc4bc704e463ca6600a990178f5352444b43049561f9ba9bfd89ee82006",
+        "output": "st simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1058935648) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 824.65s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      },
+      "assigned": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --no-fail-fast --test images --test image_load --test image_resident --test vectors -- --test-threads=1 --skip network::",
+        "exit": 101,
+        "suites": 4,
+        "passed": 18,
+        "failed": 1,
+        "ignored": 19,
+        "filtered": 4,
+        "failures": [
+          "arguments::argument_fixture_has_an_executed_scene_reference"
+        ],
+        "passed_names_sha256": "61a9790d823a3d8e2f8b3891cbd17c737f4ebf98405972be498209e6c902e8d0",
+        "output": " in 0.29s\n\n     Running tests/vectors.rs ($WORK/linked/debug/build/exact-apple-tool/1abc667379b6fec0/out/vectors-1abc667379b6fec0)\n\nrunning 14 tests\ntest arguments::argument_fixture_has_an_executed_scene_reference ... FAILED\ntest arguments::fixture_hooks_refuse_absent_and_duplicate_anchors ... ok\ntest arguments::literal_argument_publications_match_chrome ... ignored, compares development and release UIKit cells with Chrome at 2x and 3x\ntest arguments::literal_arguments_build_for_device ... ignored, links all literal selections into an unsigned device release product\ntest arguments::literal_arguments_match_the_engine_scene_on_uikit ... ignored, presents literal selections, bake seeds and counted work on an owned simulator\ntest arguments::pixel_rule_refuses_sparse_channels_mean_error_and_padded_stride_seed ... ok\ntest resident_show_and_icon_button_press ... ignored, opens the real CLI session, observes a named native image and presses its icon-only button\ntest vector_and_image_catalogue_keeps_image_symbols ... ignored, links the combined catalogue as the real unwanted-dependency seed\ntest vector_byte_ceiling_rejects_each_extra_byte_and_accepts_shrinkage ... ok\ntest vector_feature_bytes_are_attributed ... ignored, links the device fixture and its geometry-free control, then attributes the feature bytes\ntest vector_fixture_builds_without_apple_findings ... ignored, builds the real iOS fixture with its selected archives\ntest vector_fixture_compiles ... ok\ntest vector_only_link_check_refuses_the_image_symbol_catalogue ... ok\ntest vectors_match_native_views_and_refuse_mutations ... ignored, presents vector rows, accessibility, colour changes and work counts on an owned simulator\n\nfailures:\n\n---- arguments::argument_fixture_has_an_executed_scene_reference stdout ----\n\nthread 'arguments::argument_fixture_has_an_executed_scene_reference' (1058997278) panicked at apple/tool/tests/vectors/arguments.rs:64:172:\ncalled `Result::unwrap()` on an `Err` value: \"fixture hook \\\"  view\\\\n    svg\\\": expected one anchor, got 0\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    arguments::argument_fixture_has_an_executed_scene_reference\n\ntest result: FAILED. 5 passed; 1 failed; 8 ignored; 0 measured; 0 filtered out; finished in 5.72s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test vectors`\nerror: 1 target failed:\n    `-p exact-apple-tool --test vectors`\n"
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "exit": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "filtered": 0,
+        "failures": [],
+        "passed_names_sha256": "97e9f5b72b647f0db5109b870dbde1d946e95f8b4e0e434849d36445c30b3609"
+      }
+    },
+    "linked": {
+      "lib": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "suites": 1,
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "filtered": 1,
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ],
+        "passed_names_sha256": "ed558bc4bc704e463ca6600a990178f5352444b43049561f9ba9bfd89ee82006",
+        "output": "st simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1060635503) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 363.09s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      },
+      "assigned": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --no-fail-fast --test images --test image_load --test image_resident --test vectors -- --test-threads=1 --skip network::",
+        "exit": 101,
+        "suites": 4,
+        "passed": 18,
+        "failed": 1,
+        "ignored": 19,
+        "filtered": 4,
+        "failures": [
+          "arguments::argument_fixture_has_an_executed_scene_reference"
+        ],
+        "passed_names_sha256": "61a9790d823a3d8e2f8b3891cbd17c737f4ebf98405972be498209e6c902e8d0",
+        "output": " in 0.37s\n\n     Running tests/vectors.rs ($WORK/linked/debug/build/exact-apple-tool/2d4dc78a1ad48b03/out/vectors-2d4dc78a1ad48b03)\n\nrunning 14 tests\ntest arguments::argument_fixture_has_an_executed_scene_reference ... FAILED\ntest arguments::fixture_hooks_refuse_absent_and_duplicate_anchors ... ok\ntest arguments::literal_argument_publications_match_chrome ... ignored, compares development and release UIKit cells with Chrome at 2x and 3x\ntest arguments::literal_arguments_build_for_device ... ignored, links all literal selections into an unsigned device release product\ntest arguments::literal_arguments_match_the_engine_scene_on_uikit ... ignored, presents literal selections, bake seeds and counted work on an owned simulator\ntest arguments::pixel_rule_refuses_sparse_channels_mean_error_and_padded_stride_seed ... ok\ntest resident_show_and_icon_button_press ... ignored, opens the real CLI session, observes a named native image and presses its icon-only button\ntest vector_and_image_catalogue_keeps_image_symbols ... ignored, links the combined catalogue as the real unwanted-dependency seed\ntest vector_byte_ceiling_rejects_each_extra_byte_and_accepts_shrinkage ... ok\ntest vector_feature_bytes_are_attributed ... ignored, links the device fixture and its geometry-free control, then attributes the feature bytes\ntest vector_fixture_builds_without_apple_findings ... ignored, builds the real iOS fixture with its selected archives\ntest vector_fixture_compiles ... ok\ntest vector_only_link_check_refuses_the_image_symbol_catalogue ... ok\ntest vectors_match_native_views_and_refuse_mutations ... ignored, presents vector rows, accessibility, colour changes and work counts on an owned simulator\n\nfailures:\n\n---- arguments::argument_fixture_has_an_executed_scene_reference stdout ----\n\nthread 'arguments::argument_fixture_has_an_executed_scene_reference' (1060674779) panicked at apple/tool/tests/vectors/arguments.rs:64:172:\ncalled `Result::unwrap()` on an `Err` value: \"fixture hook \\\"  view\\\\n    svg\\\": expected one anchor, got 0\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    arguments::argument_fixture_has_an_executed_scene_reference\n\ntest result: FAILED. 5 passed; 1 failed; 8 ignored; 0 measured; 0 filtered out; finished in 2.06s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test vectors`\nerror: 1 target failed:\n    `-p exact-apple-tool --test vectors`\n"
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "exit": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "filtered": 0,
+        "failures": [],
+        "passed_names_sha256": "97e9f5b72b647f0db5109b870dbde1d946e95f8b4e0e434849d36445c30b3609"
+      }
+    },
+    "differences": [],
+    "loader": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --lib --message-format=json",
+      "driver": "rustc --edition=2021 oracle/loader.rs (Cargo artifact paths)",
+      "helper": "images/links.rs loader_links",
+      "bytes": 10832,
+      "sha256": "3d352838b2d97589d2a531fa7bb4e370227d6b81d9919cc014e5b130962a3763"
+    }
+  },
+  "rung3": {
+    "claimed": false,
+    "reason": "Stock failures and excluded PID 1 and network cases. See integration."
   }
 }

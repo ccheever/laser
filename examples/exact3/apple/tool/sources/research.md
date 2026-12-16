@@ -178,3 +178,19 @@ catalogue_inputs and sources. The 14-group attempt hit duplicated
 numeric declarations. Repeating it without sources produced the same
 NumDecimal conflict. No source in this group declares that type.
 The compiler and other groups remain unchanged.
+
+[observed] The unmodified tests passed through the scratch overlay
+with the same outcomes as stock. The library returned 423 passes and
+one failure. The four assigned executables had 18 passes and one
+failure. The real dependent exact-macos passed all 128 active cases.
+There were 139 ignored and five filtered executions per run. The Swift
+line ceiling and the missing vector fixture anchor failed in both builds.
+The first overlay started before the pointer changes. The final overlay
+repeated all three suites against the same stock control and matched
+again. The lane did not change the fixtures or run the PID 1 and
+loopback cases. These results cannot support rung 3 or adoption.
+
+[decision] Keep the three source rows at rung 2. Keep the 15 test and
+helper rows at rung 0 where the complete acceptance path was unavailable
+or belonged to a different group. See coverage.csv for the reason on
+each row. No reviewer was called under this lane's constraints.

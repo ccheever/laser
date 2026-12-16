@@ -8,7 +8,7 @@ apple/tool/tests/images.rs,272,test,untouched,0,,Ignored loader builds require a
 apple/tool/tests/images/accessibility.rs,113,test,untouched,0,,Accessibility plan projected. Runtime assertions require the external image scene and session publisher.
 apple/tool/tests/images/admission.rs,75,test,untouched,0,,Projected apple-images hello notes and ratchet plans. Selection styles and captured session error lifecycle are separate owners.
 apple/tool/tests/images/bytes.rs,190,test,untouched,0,,Product link is ignored. Its control repeats height at line 31. Map seeds exercise ledger and symbol analysis outside these selectors.
-apple/tool/tests/images/links.rs,6,test,untouched,0,,Helper only. Requires SwiftHooks::emit for the complete loader. Empty image callbacks replayed.
+apple/tool/tests/images/links.rs,6,test,untouched,0,,No independent cases. The linked helper matched all 10832 bytes. K emitted the empty callback section. SwiftHooks owns assembly.
 apple/tool/tests/images/natural.rs,189,test,untouched,0,,Projected twelve-image plan. Layout turns and invalid sizes are image engine and session inputs.
 apple/tool/tests/images/network.rs,234,test,untouched,0,,Both TCP loopback cases excluded by the lane network fence.
 apple/tool/tests/images/product.rs,296,test,untouched,0,,Mount and app plans projected. Ignored product test needs live simulator and delayed HTTP fixtures.
