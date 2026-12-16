@@ -1,0 +1,79 @@
+from "component_lookup.lsrk" import ct_component_begin, ct_component_scope, ct_component_child, ct_component_find, ct_infer_occurrence
+from "inferred.lsrk" import CtInferred, ct_ty_find
+from "checked.lsrk" import CtCheckedExpr, ct_checked_create, ct_checked_edit, ct_checked_seal
+
+// One component and its action children share a private directory.
+// Counts include injected props. Candidate resource and router rows
+// precede actions. The type owner filters shadowed synthetic names.
+@export_abi
+pub fn cl_components_scope(generation, component: u32, types, counts, rows: Slice[u32], edit directory, edit scopes, edit bindings: Slice[u32]) -> u32:
+  facets fuel
+  if directory.len<4 or scopes.len<11: return 2
+  if types.len<3 or types[0]!=generation or component==CL_NONE: return 5
+  if ct_component_begin(edit directory:,edit scopes:,generation:)==0: return 5
+  let frame=ct_component_scope(edit directory:,edit scopes:,edit bindings:,types:,generation:,component:,counts:,rows:)
+  if frame==CL_NONE: return 2
+  if frame>=4294967293: return 5
+  return frame
+
+// Count in words so the exact u16 operand boundary can be tested
+// without allocating the frames for a maximal action.
+fn cl_components_param_width(words: u32) -> u32:
+  if words%4!=0: return 4294967293
+  if words/4>65536: return 4294967292
+  return 0
+
+// Loan a parameter name and checked type in columns zero and three.
+// K supplies the reference kind and operand, then commits a sibling
+// frame under the component, never under the preceding action.
+@export_abi
+pub fn cl_components_params(generation, component: u32, directory, types: Slice[u32], edit scopes, edit bindings, edit params: Slice[u32]) -> u32:
+  facets fuel
+  if directory.len<4 or scopes.len<11 or types.len<3: return 4294967293
+  let width=cl_components_param_width(words: params.len)
+  if width!=0: return width
+  let parent=ct_component_find(directory:,generation:,component:)
+  if parent>=4294967293: return 4294967293
+  for i in 0..<params.len/4:
+    params[4*i+1]=6
+    params[4*i+2]=i
+  return ct_component_child(edit scopes:,edit bindings:,types:,generation:,parent:,kind: 0,rows: params)
+
+// The expression kind is computed (0), number, string, bool, none,
+// hole or identifier (6). Builtins hold the five checked leaf types.
+// A computed miss requests the exact generation, scope and occurrence.
+// A failed check is a distinct result, lowered as Unknown for style
+// validation. Status 1 asks, 2 returns a type, 3 returns the fallback.
+@export_abi
+pub fn cl_components_infer(generation, component, frame, occurrence, kind, name: u32, directory, scopes, bindings, types, builtins, reply: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if directory.len<4 or scopes.len<11 or types.len<3 or builtins.len!=5 or dst.len<1: return 5
+  let parent=ct_component_find(directory:,generation:,component:)
+  if parent>=4294967293 or frame>=scopes[1] or frame>=(scopes.len-3)/4: return 5
+  if frame!=parent and scopes[3+4*frame]!=parent: return 5
+  if kind>6 or (kind==6)!=(name!=CL_NONE): return 5
+  var file: FixedArray[u32,7]=fixed_new()
+  var entries: FixedArray[u32,9]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored: component,expanded: component,types: 0): return 5
+  var checked=CL_NONE
+  if kind>0 and kind<6:
+    checked=builtins[kind-1]
+    if checked>=4294967293: return 5
+  if reply.len!=0:
+    if reply.len!=4 or checked!=CL_NONE: return 5
+    if reply[0]!=generation or reply[1]!=frame or reply[2]!=occurrence or reply[3]==CL_NONE: return 5
+    checked=reply[3]
+  if checked!=CL_NONE:
+    let row=CtCheckedExpr(occurrence:,scope: frame,ty: checked,purity: 0,external: CL_NONE,expanded: component,span: occurrence,kind: CL_NONE,index: CL_NONE)
+    if not ct_checked_edit(edit file: file.as_mut_slice(),edit entries: entries.as_mut_slice(),generation:,row:): return 5
+  if not ct_checked_seal(edit file: file.as_mut_slice(),generation:): return 5
+  let ty=ct_infer_occurrence(file: file.as_slice(),entries: entries.as_slice(),scopes:,bindings:,types:,generation:,occurrence:,scope: frame,name:)
+  if ty==CL_NONE: return 1
+  if ty==4294967293: return 5
+  if ty==4294967294:
+    let unknown=ct_ty_find(types:,generation:,ty: builtins[4])
+    if unknown.tag!=12: return 5
+    dst[0]=builtins[4]
+    return 3
+  dst[0]=ty
+  return 2

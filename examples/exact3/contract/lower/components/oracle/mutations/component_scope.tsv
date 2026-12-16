@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+component_scope.lsrk	12	1	types.len<3 or types[0]!=generation or component==CL_NONE	true	refused	9	if types.len<3 or types[0]!=generation or component==CL_NONE: return 5
+component_scope.lsrk	13	1	ct_component_begin(edit directory:,edit scopes:,generation:)==0	false	refused	9	if ct_component_begin(edit directory:,edit scopes:,generation:)==0: return 5
+component_scope.lsrk	15	1	frame==CL_NONE	false	refused	9	if frame==CL_NONE: return 2
+component_scope.lsrk	16	1	>=	>	refused	9	if frame>=4294967293: return 5
+component_scope.lsrk	16	1	frame>=4294967293	true	refused	6	if frame>=4294967293: return 5
+component_scope.lsrk	22	1	!=	==	refused	7	if words%4!=0: return 4294967293
+component_scope.lsrk	23	1	words/4>65536	false	refused	14	if words/4>65536: return 4294967292
+component_scope.lsrk	23	1	words/4>65536	true	refused	11	if words/4>65536: return 4294967292
+component_scope.lsrk	32	1	directory.len<4 or scopes.len<11 or types.len<3	false	refused	3	if directory.len<4 or scopes.len<11 or types.len<3: return 4294967293
+component_scope.lsrk	32	1	or	and	refused	9	if directory.len<4 or scopes.len<11 or types.len<3: return 4294967293
+component_scope.lsrk	32	1	<	<=	refused	8	if directory.len<4 or scopes.len<11 or types.len<3: return 4294967293
+component_scope.lsrk	32	1	<	<=	refused	6	if directory.len<4 or scopes.len<11 or types.len<3: return 4294967293
+component_scope.lsrk	34	1	!=	==	refused	7	if width!=0: return width
+component_scope.lsrk	34	1	width!=0	true	refused	7	if width!=0: return width
+component_scope.lsrk	36	1	parent>=4294967293	true	refused	10	if parent>=4294967293: return 4294967293
+component_scope.lsrk	37	1	<	<=	refused	0	for i in 0..<params.len/4:
+component_scope.lsrk	50	1	<	<=	refused	10	if directory.len<4 or scopes.len<11 or types.len<3 or builtins.len!=5 or dst.len<1: return 5
+component_scope.lsrk	50	1	or	and	refused	10	if directory.len<4 or scopes.len<11 or types.len<3 or builtins.len!=5 or dst.len<1: return 5
+component_scope.lsrk	50	1	<	<=	refused	8	if directory.len<4 or scopes.len<11 or types.len<3 or builtins.len!=5 or dst.len<1: return 5
+component_scope.lsrk	50	1	!=	==	refused	12	if directory.len<4 or scopes.len<11 or types.len<3 or builtins.len!=5 or dst.len<1: return 5
+component_scope.lsrk	53	1	frame!=parent and scopes[3+4*frame]!=parent	true	refused	8	if frame!=parent and scopes[3+4*frame]!=parent: return 5
+component_scope.lsrk	54	1	!=	==	refused	15	if kind>6 or (kind==6)!=(name!=CL_NONE): return 5
+component_scope.lsrk	54	1	kind>6 or (kind==6)!=(name!=CL_NONE)	false	refused	14	if kind>6 or (kind==6)!=(name!=CL_NONE): return 5
+component_scope.lsrk	54	1	>	>=	refused	3	if kind>6 or (kind==6)!=(name!=CL_NONE): return 5
+component_scope.lsrk	57	1	not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored: component,expanded: component,types: 0)	false	refused	16	if not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored: component,expanded: component,types: 0): return 5
+component_scope.lsrk	57	1	not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored: component,expanded: component,types: 0)	true	refused	8	if not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored: component,expanded: component,types: 0): return 5
+component_scope.lsrk	59	1	<	<=	refused	7	if kind>0 and kind<6:
+component_scope.lsrk	59	1	kind>0 and kind<6	true	refused	11	if kind>0 and kind<6:
+component_scope.lsrk	62	1	!=	==	refused	16	if reply.len!=0:
+component_scope.lsrk	64	1	!=	==	refused	15	if reply[0]!=generation or reply[1]!=frame or reply[2]!=occurrence or reply[3]==CL_NONE: return 5
+component_scope.lsrk	64	1	==	!=	refused	11	if reply[0]!=generation or reply[1]!=frame or reply[2]!=occurrence or reply[3]==CL_NONE: return 5
+component_scope.lsrk	64	1	reply[0]!=generation or reply[1]!=frame or reply[2]!=occurrence or reply[3]==CL_NONE	false	refused	19	if reply[0]!=generation or reply[1]!=frame or reply[2]!=occurrence or reply[3]==CL_NONE: return 5
+component_scope.lsrk	64	1	reply[0]!=generation or reply[1]!=frame or reply[2]!=occurrence or reply[3]==CL_NONE	true	refused	12	if reply[0]!=generation or reply[1]!=frame or reply[2]!=occurrence or reply[3]==CL_NONE: return 5
+component_scope.lsrk	66	1	!=	==	refused	8	if checked!=CL_NONE:
+component_scope.lsrk	71	1	==	!=	refused	9	if ty==CL_NONE: return 1
+component_scope.lsrk	71	1	ty==CL_NONE	true	refused	14	if ty==CL_NONE: return 1
+component_scope.lsrk	72	1	ty==4294967293	true	refused	9	if ty==4294967293: return 5
+component_scope.lsrk	72	1	==	!=	refused	13	if ty==4294967293: return 5
+component_scope.lsrk	73	1	ty==4294967294	true	refused	10	if ty==4294967294:
+component_scope.lsrk	75	1	unknown.tag!=12	false	refused	7	if unknown.tag!=12: return 5

@@ -5,7 +5,7 @@ from check import tests,join,group,root,work,parent
 
 def single(name):
     prefix='const CL_NONE: u32=4294967295\n'
-    if name in ('design_cache','plan_rows','svg_calls','publication_calls','file_names','shape_runs','equality_calls','providers','scope_reads','families','documents','checked_types'):
+    if name in ('design_cache','plan_rows','svg_calls','publication_calls','file_names','shape_runs','equality_calls','component_scope','providers','scope_reads','families','documents','checked_types'):
         from seams import providers,additions
         path=group/(name+'.lsrk')
         from cli import reachable

@@ -3,6 +3,9 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('scope','return frame','return 0','component_frames',''),
+    ('params','params[4*i+1]=6','params[4*i+1]=5','component_frames',''),
+    ('infer','dst[0]=ty','dst[0]=0','component_checks',''),
     ('sharing_equality','return job.status','return 0','thunk_equality',''),
     ('shapes','dst[3*i]=id','dst[3*i]=i','root_shapes',''),
     ('file_names','if i!=0: latest','if i==0: latest','file_spelling',''),

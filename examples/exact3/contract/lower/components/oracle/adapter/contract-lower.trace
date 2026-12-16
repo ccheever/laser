@@ -17,6 +17,7 @@ cl_components_forest
 cl_components_frame_visits
 cl_components_frames
 cl_components_groups
+cl_components_infer
 cl_components_lifted
 cl_components_link
 cl_components_literal
@@ -34,6 +35,7 @@ cl_components_prune
 cl_components_publish
 cl_components_reads
 cl_components_results
+cl_components_scope
 cl_components_select
 cl_components_shapes
 cl_components_style_reads

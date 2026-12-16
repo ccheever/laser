@@ -13,6 +13,28 @@ fn next(x: &mut u32) -> u32 {
     *x
 }
 fn case(i: u32, random: u32, tag: &[u8], name: &[u8]) {
+    let types=[1,5,0,3,0,0,0,4,0,0,0,5,0,0,0,12,0,0,0,7,3,0,0];
+    let mut directory=[0;4];
+    let mut scopes=[0;15];
+    let mut bindings=[0;12];
+    let prop=random%3;
+    let param=(prop+1)%3;
+    let candidate=i+(random&1);
+    assert_eq!(cl_components_scope(1,i,&types,&[1,0,0,0,0,0],&[i,prop,candidate,2,NONE,0],
+        &mut directory,&mut scopes,&mut bindings).unwrap(),1);
+    assert_eq!(scopes[2],1+(random&1));
+    if candidate!=i {assert_eq!(bindings[4..8],[candidate,2,NONE,2]);}
+    assert_eq!(cl_components_params(1,i,&directory,&types,&mut scopes,&mut bindings,&mut [i,0,0,param]).unwrap(),2);
+    let mut out=[NONE];
+    let mut infer=|frame,kind,key,reply:&[u32]|{
+        let status=cl_components_infer(1,i,frame,i,kind,key,&directory,&scopes,&bindings,&types,&[0,1,2,4,3],reply,&mut out).unwrap();
+        (status,out[0])
+    };
+    assert_eq!(infer(1,6,i,&[]),(2,prop));
+    assert_eq!(infer(2,6,i,&[]),(2,param));
+    assert_eq!(infer(1,0,NONE,&[]).0,1);
+    assert_eq!(infer(1,0,NONE,&[1,1,i,NONE-1]),(3,3));
+    assert_eq!(infer(2,0,NONE,&[1,2,i,random%5]),(2,random%5));
     let mut dst = vec![0; 2 * name.len() + 256];
     let mut state = [0; 5];
     let mut header = [0; 15];

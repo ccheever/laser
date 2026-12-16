@@ -12,6 +12,7 @@ contract-lower.
 | CompiledDef, Compiled, Mappings | ClCompiledDef, ClCompiled, ClMappings | job owns definition index, prop and action captures, active mapping and restore stack |
 | Prepared, AdmissionWork, prepare, prepare_with_expanded_tier | ClPrepared, three work counters, components_prepare_with_expanded_tier | preparation owns ordered template, site and definition maps and selected expansion until handoff |
 | declare_component_defs | components_file_names, components_declare | builder reserves arms and ordered ranges before bodies |
+| expanded_style_refusals, lower_bodies | components_scope, components_params, components_infer | component owns the lexical directory, each action extends its declaration frame, style visits own their checks |
 | lower_component_bodies, in_declaration | components_bodies, components_mapping | job saves scope and dispatches bodies, restores on refusal |
 | lower_component_use, lower_component_slot | components_use, components_slot | builder owns bindings, fill arms and published slots |
 | framed_candidate, has_children_slot, direct_use_targets | components_frames, components_children, components_targets | admission borrows generation and owns feature and edge lists |
@@ -177,8 +178,37 @@ cl_components_publish checks all five payload lengths before editing
 the imported ClCompiledDef and ClRange arrays. cl_components_lookup
 searches the sorted site and definition keys with the four Span
 coordinates in Rust order. cl_components_mapping removes and restores
-the one-based loan for a declaration. Rust holds each live scope for
-the enclosing builder and converts the selected ranges for that call.
+the one-based loan for a declaration. The adapter converts K frame rows into
+native scopes for the enclosing builder.
+
+## Component scopes
+
+component_scope.lsrk imports the component_lookup, checked and inferred
+modules from the contract types provider. Frame zero stays empty.
+Frame one holds the component. Each action gets a sibling child.
+The six counts cover properties including injections, slots, derives,
+resources, mutations and actions. Name and type pairs follow this
+order with two optional pairs before actions for the resource manager
+and router. K checks the type IDs and suppresses hidden synthetic
+bindings. Each output row holds name ID, reference kind, operand
+and type ID. Parameter rows supply the outer two words. K assigns the
+middle two, rejects partial rows and signals an operand overflow at
+65,537 parameters with 4294967292. The original refusal uses the first
+unrepresentable parameter's span.
+
+Style admission sends one occurrence ordinal per expression in visit
+order. A lexical hit or a leaf type returns 2. A miss returns 1 and
+requests a checked result for that generation, frame and occurrence.
+A failed result returns 3 with the Unknown type. A malformed response
+returns 5. The checker returns computed answers in a batch. K interns
+their types after the original prefix. The adapter keeps the native
+payloads for downstream style validation.
+
+For integration, stage.py copies contract/types to the scratch overlay
+and appends the two accessors in oracle/adapter/scope_metadata.rs.
+They expose private metadata and collection read membership. The
+reference harvest and original tests use the pinned sources. A caller
+using install(lower) directly must stage those accessors too.
 
 ## Reproduction and remaining ownership
 
@@ -195,7 +225,7 @@ replacing any. Use a separate CARGO_TARGET_DIR for concurrent runs.
 |---|---|---|
 | Admission | Reachability, pruning, specialization, ancestor context, literal policy, span refusal, convergence, depth, read masks | Checked tree and style facts, expansion, template and retained-site maps |
 | Frame helpers | Graph construction, closed view rules, prop and style reads, type interning and reindexing, named class filtering, family lookup and projection refusal | Traversal of syntax and statements, type constructors, effect facts, conditional classes, family parsing and generation storage |
-| Component emission | Definition rows and ranges, captures, action write sets, body jobs, binding order, slot rows, coercion checks, message and span storage | Live name tables, argument and code providers, builder, sites and declaration restoration |
+| Component emission | Declaration and parameter frames, definition rows and ranges, captures, action write sets, body jobs, binding order, slot rows, coercion checks, message and span storage | Scope metadata, checked misses, argument and code providers, builder, sites and declaration restoration |
 | Shared expressions | Bucket construction, lookup order, typed thunk receipts, cache and depth state, lexical resolution, Plan frame cuts, region dispatch, leaf code admission, SVG selection and hoisting | Syntax equality, scope and checked type loans, compound expression compilation, builder and site writes |
 
 Entry supplies the live declaration swap. The graphics group supplies
@@ -291,6 +321,9 @@ the same Plan, Num and foundation definitions as the style folds.
 | cl_components_diagnostic | Failure code, origin, five coordinates and UTF-8 message | Generation-local diagnostic fields, bytes and original span handle |
 | cl_components_document | Syntax buffers and either file use ordinal or leaf node | Attribute handles, occurrence, original spans, literal flags and raw bits |
 | cl_components_type_table | Postorder constructors and ordered enum and action edges | Interned type IDs, completeness and action signature flags |
+| cl_components_scope | Checked declaration pairs and six counts | Directory and declaration frame including visible synthetic names |
+| cl_components_params | Component ID and ordered parameter rows | Child scope ID and indexed parameter bindings |
+| cl_components_infer | Scope, visit, expression kind, optional name and check | Checked type ID, request for a missing check or failure fallback |
 | cl_components_checked | One checked visit, producer handles and two canonical types | Shared coercion code from a sealed checked lease |
 | cl_sharing_scope | Reader or owner region depth, visible bindings and operand binder events | Corresponding half of each free reference pair for cl_sharing_reads |
 | cl_components_named | Raw declarations and attribute names, explicit names and class handle | Inherited ordinals in authored order after explicit overrides |
@@ -334,8 +367,8 @@ substituted for the count observed from the run.
 
 ## Source accounting
 
-sources.txt lists 33 production fragments with 2,558 lines. The
-independent oracle files contain 5,533 lines of Rust, Python, JS
-and K. The adapter adds 3,130 lines of Rust and Python. The driver
+sources.txt lists 34 production fragments with 2,637 lines. The
+independent oracle files contain 5,936 lines of Rust, Python, JS
+and K. The adapter adds 3,516 lines of Rust and Python. The driver
 has 36 shell lines. Raw tables, traces, diagnostic reproductions and
 sibling projections are excluded from the production count.

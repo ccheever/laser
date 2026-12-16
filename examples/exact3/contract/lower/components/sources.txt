@@ -31,3 +31,4 @@ publication_calls.lsrk
 file_names.lsrk
 shape_runs.lsrk
 equality_calls.lsrk
+component_scope.lsrk
