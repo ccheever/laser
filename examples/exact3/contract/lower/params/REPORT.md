@@ -15,86 +15,89 @@ and the same-pin Rust control both returned 101 there. Both reported
 the same six failing targets, including a stack overflow and a cost
 overrun. The instruction counts differ. See Additional CLI failure.
 
-## Shared File, Expr, Attr and Checked services
+## Design, Folding and linked kernel style
 
-The following commits use the published records and services in
-descending order of file size. See NOTES.md for the remaining
-requests to the lead and research.md for projection boundaries.
+Four assigned files use newly published services, in descending
+size order. They account for 2,771 physical lines. All four remain
+partial. Mutation and direct comparison evidence covers the new
+operations. Only calls traced in the passing suites count toward
+rung 3. The 950-line params/rewrite.rs row keeps its earlier result.
 
-| File | New work in K | Commit |
+| File | Additional work in K | Commit |
 |---|---|---|
-| params.rs | Read component headers, preserve empty identities, return parameter and design order | a82eb667f1 |
-| var_tokens.rs | Match authored and expanded loans, index literal and template uses, stage carried edits and republish | b84f72880a |
-| params/rewrite.rs | Distinguish data, symbol and URL subtrees and commit style changes as a batch | 5a90b02452 |
-| motion.rs | Select repeated attribute names by parent and ordinal and commit all proposed row changes together | 170bdc323c |
+| params.rs | Materialize overrides and dial readers, seal checked replies, index first token and icon by name | 7fe9747bdb |
+| var_tokens.rs | Apply app precedence, map package lines, project first-tuple token kinds | ec89636a87 |
+| motion.rs | Share package materialization and select first-tuple timing ranges | 078b3101c9 |
+| scale.rs | Read column names, evaluate lengths and validate shadow paints and platform references | eb426f3105, 635445f337 |
 
-Rust still projects syntax, supplies metadata, callbacks, candidate
-values and token payloads, and writes returned edits into caller
-objects. The File loans are synchronous projections of the fields
-used by each operation. A checked type handle cannot supply a
-missing inference result. The direct controls show the tested consumers depend
-on K. The remaining host work prevents whole-file completion.
+The first mixed scale comparison failed on an unfinished nested
+`CaLc(radius.full`. Rust closes an open CSS function at EOF. K now
+retries rejected syntax with the missing closing parentheses up to
+the kernel's depth limit. All 100,000 scale probes then agreed.
+The first additional CLI run found one added failure for a
+platform color with asset name `space.md`. K now validates the
+reference and checks its fallback without changing the published
+spelling. The first Wasm build also rejected a public Forma arena
+parameter. Keeping both arena helpers private in the flat module
+fixed that build. See BLOCKERS.md and research.md for details.
 
 ## Evidence
 
-* The clean clone at fae5278236 used compiler 3214567e, Exact3
-  fa6a2bcc and rustc 1.100.1 with LANE and LANE_ROOT unset. The
-  library and replay modes passed separately with the Rust tree
-  variables also unset.
-* Lean certified 2,063 of 3,593 production sites and retained 1,530
-  checks. The lead's frozen-record import verified and built with
-  the same counts. The Wasm suite certified 4,012 of 5,865 sites and
-  retained 1,853 checks.
-* All 21 sibling tests passed on three engines. All 780 fixed
-  records in 29 families matched. All 167 combined tests passed on
-  optimized native, ASan/UBSan and Pilot. The Wasm runner also passed
-  all 167 tests. Every one of the 63 targeted mutations produced a
-  failed test in a complete three-engine report.
+* Clean checkout 6963758193 used compiler 3214567e, Exact3 fa6a2bcc
+  and rustc 1.100.1 with LANE and LANE_ROOT unset. The Rust-free
+  library and replay modes passed separately.
+* Lean certified 4,155 of 7,112 sites with 2,957 residual checks.
+  The Wasm build certified 6,238 of 9,600 sites with 3,362 retained.
+* All 25 sibling tests passed on three engines. The 780 records
+  in 29 families matched. All 171 tests passed on optimized native,
+  ASan/UBSan and Pilot. All 171 also passed under Node on Wasm.
+  Each of the 72 targeted mutations failed a test in a complete
+  three-engine report.
 * All 57 generated groups matched over a million iterations each,
   plus 858,537 invalid UTF-8 probes and 1,112,064 whitespace cases.
-  The negative controls rejected 63 bypasses, 66 removed calls and
-  14 altered answers. The new document controls use fixed witnesses.
+  Negative controls caught 72 bypasses, 75 removed forwarding sites,
+  and 23 changed answers including the token name.
 * The private comparisons matched 10,000 expression edits, 3,970
   ordered sites in 10,000 motion expressions, 2,500 expanded views
   and 5,000 override designs before layout. Resolver, scale and
   depth probes matched 840,000, 100,000 and ten cases.
-* The contract-lower suite passed 205 tests with 3 ignored and
-  traced 40 K entries. All 25 exact-core-eval tests passed and
-  traced 11. Both reached cl_params_file, cl_var_tokens_scan and
-  cl_params_publish. Neither reached cl_params_parts or cl_motion_rows.
-  The failing CLI exercised all five. Only passing overlaps count.
-* The complete exact-engine-origin suite passed 177 tests with
-  2 ignored and traced 18 K entries. It reached the same three new
-  operations as the evaluator. It also shared cl_motion_is_row and
-  cl_scale_values with the lowerer and called cl_motion_design.
-* Token-name medians over nine batches of 20,000 were 8.369 ms for
-  Rust and 3.613 ms for K. Every checksum was 58,760,000. Peak
-  combined RSS was 70,592 KiB. Display at 100,000 names took
-  38.48 ms for Rust and 147.37 ms for K. All 236,770 bytes matched.
-  See baseline.txt for the load-sensitive timings.
-* Two repository checks hit the 60-second limit in reference
-  validation. The unchanged retry passed in 51.43 seconds with
-  seven budget categories, 22 regression tests, issue format and
-  2,305 references checked. The first clean group check stopped when
-  Node read a detached Wasm buffer. BLOCKERS.md describes the fix.
+* The lowerer passed 205 tests with 3 ignored and traced 44 K
+  entries. It reached cl_params_material, cl_params_checked,
+  cl_params_pick and cl_var_tokens_kinds. All 25 exact-core-eval tests
+  passed with 11 traced K entries. The exact-engine-origin suite
+  passed 177 with 2 ignored and traced 18. The additional CLI
+  exercised all nine new K entries. Neither passing dependent
+  reached those nine. Their existing shared calls support rung 3
+  for the earlier subsets only. The failed CLI adds no rung credit.
+* Median time over nine batches of 20,000 token names was 6.927 ms
+  for Rust and 5.376 ms for K. Every checksum was 58,760,000.
+  Combined peak RSS was 71,792 KiB. Display at 100,000 names took
+  37.45 ms for Rust and 116.58 ms for K. All 236,770 bytes agreed.
+  See baseline.txt for individual load-sensitive measurements.
+* Two unchanged npm run check attempts exceeded the 60-second
+  budget at 60.32 and 60.22 seconds. A retry passed in 44.89
+  seconds, covering seven budget categories, all 22 caps tests,
+  issue format, and 2,377 references in 337 LLP documents.
 
 ### Mutation sweep
 
-Only file, scan, publish, parts and motion_rows were sampled with
-40 changes each. The tests rejected 187 changes. Thirteen survived
-and none timed out. The tool exited nonzero. The 24 unchanged production
-files retain their earlier 921 refusals, 16 timeouts and 23 survivors. The timeouts
-are inconclusive. See oracle/kmutate.tsv and mutation-survivors.tsv.
-The reasoning assumes successful allocation on bounded inputs.
-No allocation failure was injected.
+Only material, checked_values, packages, timing and kernel were
+sampled, with 40 mutations each. The tests rejected 184, while 16
+survived and none timed out. Each file's tool run exited nonzero.
+The 29 unchanged implementations retain 1,108 refusals, 36 survivors
+and 16 timeouts. Those timeouts remain inconclusive. The combined
+archive has 1,292 refusals, 52 survivors and 16 timeouts across
+1,360 trials. See oracle/kmutate.tsv and
+mutation-survivors.tsv. Five follow-up tests passed on all three
+engines, including short-header and short-scratch loans. They do
+not change the recorded mutation outcomes. The reasoning assumes
+successful allocation on bounded inputs.
 
 ### Crate join
 
-The lead's unmodified aggregate resolved the previous vendor
-conflict. All 29 params sources were present in the 558 input files.
-Both Lean verification and the release archive with ABI succeeded.
-Lean certified 31,848 of 50,178 sites. This checks assembly and
-compilation. It gives no extra behavioral coverage.
+All 35 params inputs are present in the lead's 598-file join,
+including the isolated kernel projection. Lean certified 34,440 of
+54,734 sites. The release archive and ABI built.
 
 Resolution includes empty tokens. At an unmatched param. marker,
 an empty display key can make the Rust scanner loop. K skips such
@@ -102,17 +105,18 @@ a match. The display comparison excludes this nonterminating case.
 
 ## Additional CLI failure
 
-Both runs reported 1,793 passes, 83 failures and 1 ignored case.
-The stack overflow left some results unreported. Both reported the
-same six failing targets. The adapter reached 59 K entries. See
-oracle/cli-current.json for the paired failures. The adapter measured
-36,977,685 Notes instructions and the matched control measured
-33,903,785. Both exceeded the 33,762,858 ceiling. The control tree
-matched the pinned Rust sources and emitted no K receipt. The log
-comparison checked every completed target against its Cargo summary.
-All 1,877 reported statuses match. The abort prevents a complete
-comparison of the remaining cases. The additional 3,073,900
-instructions over the stock measurement remain a cost concern.
+The control and adapter each reported 1,793 passes, 83 failures
+and 1 ignored test. The comparison matched all 1,877 reported
+statuses, 25 completed summaries and the same six failing targets.
+Both aborted on a stack overflow. The unreported tests remain
+unverified. The adapter reached 68 K entries. See
+oracle/cli-current.json for the paired results.
+
+The Notes measurement was 36,971,151 instructions for the adapter
+and 33,903,785 for the same-pin Rust control. Both exceed the
+33,762,858 ceiling. The extra 3,067,366 instructions in the adapter
+remain a performance concern. The control used the pinned Rust
+sources and produced no K receipts.
 
 ```
 fatal runtime error: stack overflow, aborting
@@ -186,8 +190,8 @@ in the pipeline. None is a compiler failure.
 | params.rs | Checked Forma alias and override folds | 39.2% |
 | params/rewrite.rs | Mutable component view with checked expansion ownership | 68.2% |
 | motion.rs | Merged and checked timing tokens applied to the view | 51.8% |
-| scale.rs | Per-column kernel expression evaluation and shadow codec | 41.1% |
-| var_tokens.rs | Role and kind providers, FileTokens storage and checked row publication | 51.3% |
+| scale.rs | LowerCx declarations and typed by_column projection | 15.8% |
+| var_tokens.rs | Checked Forma producer, role validation, FileTokens storage and row publication | 51.3% |
 
 The lead removed its duplicate rows. Across Exact3 each of the five
 assigned files now appears once. The shared foundation matches

@@ -1,7 +1,8 @@
 # Joining the params group
 
 Use sources.txt, or append `python3 -B oracle/join.py --body` after the
-foundation, frozen records, Forma records, contract syntax document,
+foundation, frozen records, Forma records and core grammar,
+Forma design, folding and materialization, contract syntax document,
 contract types (lexical, inferred, checked, checked_shapes, ternaries)
 and shared design, occurrences, expansion, classes, syntax_index, facts and source_map. Include base/table and base/number. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.

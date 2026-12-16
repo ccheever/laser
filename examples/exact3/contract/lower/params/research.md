@@ -1206,3 +1206,12 @@ column text. Nested commas are skipped. A registered color profile
 still needs the caller's registry. Direct tests cover both shadow
 kinds, a light-dark fallback, an invalid native name, a truncated
 reference and a reference inside another function.
+
+The clean check on 6963758193 matched the production, vector, test,
+sibling and compiler hashes in evidence.json. All 72 targeted changes
+failed at least one test with a complete report. The platform shadow
+test passed in the rerun. All 1,877 reported CLI outcomes matched
+the stock run. Both aborted, leaving six failed targets and missing
+results after the stack overflow. The measured adapter cost was
+36,971,151 Notes instructions, 3,067,366 above the control. The
+unchanged repository gate passed in 44.89 seconds after two timeouts.
