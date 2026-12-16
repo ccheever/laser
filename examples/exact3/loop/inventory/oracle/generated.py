@@ -84,3 +84,16 @@ def cache_cases(base,examples):
     adapted.write_text('use crate::inventory;\n'+stock.read_text())
     adapter.cache_methods(adapted)
     shutil.copy('oracle/cache_cases.rs',examples)
+
+def odd_names(run,stock,builder,work):
+    import os,tempfile
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        base=P(tmp)
+        (base/'src').mkdir()
+        (base/'Cargo.toml').write_bytes(b"manifest")
+        count=0
+        for raw in [b"\x80",b"\xf0\x9f",b"\xe2\x82Z",b"\xff",b"\xfe",b"\x01",b"\xef\xbf\xbd"]:
+            (base/'src'/os.fsdecode(raw)).write_bytes(raw)
+            count+=1
+        assert run([stock],base)==run([builder],base)
+        return count

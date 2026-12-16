@@ -211,3 +211,11 @@ project.lsrk	55	1	i-start==as_u32(spans[k]) and names.eq_at(as_u32(spans[k]>>32)
 project.lsrk	55	1	==	!=	refused	20	if i-start==as_u32(spans[k]) and names.eq_at(as_u32(spans[k]>>32),key.tail(start).take(i-start)): return 1
 project.lsrk	68	1	rows[j]>keys.len or rows[j+1]>keys.len-rows[j]	false	refused	27	if rows[j]>keys.len or rows[j+1]>keys.len-rows[j]: return -1
 project.lsrk	89	1	seen[i]==0	true	refused	26	if seen[i]==0: continue
+build.lsrk	8	1	!=	==	refused	15	while next!=0:
+build.lsrk	35	1	phase==50	false	refused	19	if phase==50:
+build.lsrk	42	1	==	!=	refused	14	if phase==52:
+build.lsrk	49	1	tag>1 or end==begin+1 or end==as_u32(s[24])	false	refused	13	if tag>1 or end==begin+1 or end==as_u32(s[24]): return lo_inventory_finish(edit s:,code:7,start:0,size:0)
+build.lsrk	49	1	>	>=	refused	26	if tag>1 or end==begin+1 or end==as_u32(s[24]): return lo_inventory_finish(edit s:,code:7,start:0,size:0)
+build.lsrk	75	1	>	>=	refused	21	if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53,start:0,size:0)
+build.lsrk	83	1	s[0]==1	false	refused	22	if s[0]==1:
+build.lsrk	86	1	s[4]==51	true	refused	17	if s[4]==51:

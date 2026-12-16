@@ -48,7 +48,6 @@ fn lo_inventory_build_drive(phase: u64, edit s: Slice[u64], edit b: Slice[u8]) -
 				end+=1
 			if tag>1 or end==begin+1 or end==as_u32(s[24]): return lo_inventory_finish(edit s:,code:7,start:0,size:0)
 			let len=end-begin-1
-			if base_validate(b.tail(begin+1).take(len))!=as_u64(len): return lo_inventory_finish(edit s:,code:7,start:0,size:0)
 			let node=s[19]
 			s[6]=node+12
 			if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
@@ -71,11 +70,11 @@ fn lo_inventory_build_drive(phase: u64, edit s: Slice[u64], edit b: Slice[u8]) -
 	let row=as_u32(s[20])
 	let start=as_u64(b.read_u32_le(row+4))
 	let size=as_u64(b.read_u32_le(row+8))
-	s[6]=s[19]+size+8
+	s[6]=lo_inventory_lossy(edit b:,start:,size:,pos:s[19],write:false)+8
 	if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
 	if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53,start:0,size:0)
 	s[20]=as_u64(b.read_u32_le(row))
-	s[19]=lo_inventory_copy(edit b:,pos:s[19],start:,size:)+8
+	s[19]=lo_inventory_lossy(edit b:,start:,size:,pos:s[19],write:true)+8
 	return lo_inventory_request(edit s:,op:3,stage:54,start:,size:)
 
 fn lo_inventory_build_reply(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
@@ -93,3 +92,25 @@ fn lo_inventory_build_reply(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]
 	let _=lo_inventory_word(edit b:,pos:s[9]-4,x:0)
 	s[19]=s[9]+r[5]
 	return lo_inventory_build_drive(phase:53,edit s:,edit b:)
+
+// File lookup and PathBuf ordering use native bytes. Rust only performs
+// lossy conversion for the name fed into SHA. A truncated final scalar
+// consumes the rest of the name as a single replacement.
+fn lo_inventory_lossy(edit b: Slice[u8], start, size, pos: u64, write: bool) -> u64:
+	facets no_gc, fuel
+	var i=as_u32(start)
+	let stop=as_u32(start+size)
+	var written=pos
+	while i<stop:
+		let scalar=base_scalar(s:b.take(stop),at:i)
+		let next=as_u32(scalar>>32)
+		if as_u32(scalar)==0xffffffff:
+			if write: written=lo_inventory_put(edit dst:b,pos:written,s:b"\xef\xbf\xbd")
+			else: written+=3
+			if next==0: break
+			i+=next
+		else:
+			if write: written=lo_inventory_copy(edit b:,pos:written,start:as_u64(i),size:as_u64(next-i))
+			else: written+=as_u64(next-i)
+			i=next
+	return written

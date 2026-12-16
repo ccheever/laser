@@ -7,16 +7,16 @@
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
   "vectors": 179,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 228,
+  "passed_per_arm": 230,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
     "approved": 1607,
-    "residual": 1352
+    "residual": 1357
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
     "approved": 1607,
-    "residual": 1352,
+    "residual": 1357,
     "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
     "vectors": 133
   },
@@ -85,6 +85,7 @@
         "lockfiles_refuse_every_stale_manifest_without_writing_and_allow_unused_packages"
       ]
     },
+    "odd_names": 7,
     "implementation_key": "b25938b759f5a433c22362d1ea1c6d501ba431eb025f04c53b284fa5418a53f1",
     "inventory_counts": "Counts { file_content_reads: 16067, bytes_hashed: 222746995, object_id_lookups: 0, git_subprocesses: 1, revision_check_file_visits: 16067, main_history_calls: 0, changed_input_projections: 0, replay_admission_visits: 0, replay_timing_lines: 0, apple_trace_files: 0, apple_trace_rows: 0, apple_trace_rename_visits: 0 }",
     "ignored": "tests::work_law::real_repository_inventory_counts",
@@ -154,8 +155,32 @@
   },
   "mutations": {
     "command": "laser test mutants.lsrk --json",
-    "refused": 99,
+    "refused": 103,
     "faults": [
+      [
+        "build_drive",
+        "tag>1 or end==begin+1 or end==as_u32(s[24])",
+        "false",
+        "bad_directory"
+      ],
+      [
+        "build_reply",
+        "if s[0]==1",
+        "if false",
+        "bad_directory"
+      ],
+      [
+        "lossy",
+        "if next==0",
+        "if true",
+        "lossy_names"
+      ],
+      [
+        "lossy",
+        "written+=3",
+        "written+=2",
+        "lossy_names"
+      ],
       [
         "project",
         "rows[j]>keys.len or rows[j+1]>keys.len-rows[j]",

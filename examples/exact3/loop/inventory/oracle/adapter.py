@@ -112,6 +112,8 @@ def exercise(run,tree,overlay,work,stage,cargo):
     original,=stock.glob('*/out/build_script_build')
     directives=run([original],tree/'loop')
     assert directives==run([builder],tree/'loop')
+    import generated
+    results['odd_names']=generated.odd_names(run,original,builder,work)
     results['implementation_key']=directives.split('EXACT_LOOP_IMPLEMENTATION=')[1].strip()
     assert inventory_counts[0]==inventory_counts[1]
     results['inventory_counts']=inventory_counts[0]

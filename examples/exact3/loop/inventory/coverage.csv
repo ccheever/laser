@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/build.rs,35,build,partial,2,build.lsrk hash.lsrk lockfiles.lsrk,Directory stack and ordering plus hash framing and Cargo directives. Whole-input limit and UTF-8 paths.
+loop/build.rs,35,build,partial,2,build.lsrk hash.lsrk lockfiles.lsrk,K orders raw paths and hashes lossy names and frames and emits Cargo directives. Rust calls read_dir and is_dir and read. Aggregate SHA input limited to one u32 loan.
 loop/src/lib.rs,83,src,partial,2,paths.lsrk cache.lsrk diagnostic.lsrk lockfiles.lsrk,K schedules read and write visitors and classifies absence and IO and corruption. Rust retains generic serde schemas and Path display and filesystem calls.
 loop/src/tree.rs,290,src,partial,2,hash.lsrk tree.lsrk inventory_walk.lsrk prefetch.lsrk snapshot.lsrk catalog.lsrk directories.lsrk lockfiles.lsrk,K owns input index and directory traversal. Rust retains OnceLock bytes and tempfile and OS files and Git execution.
 loop/src/work.rs,107,src,partial,2,work.lsrk,K owns sorted listing storage and all additions. Rust still dispatches caller closures and serializes Counts and executes processes.

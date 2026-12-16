@@ -3,6 +3,10 @@ import re
 import json
 
 faults=[
+    ('build_drive', 'tag>1 or end==begin+1 or end==as_u32(s[24])', 'false', 'bad_directory'),
+    ('build_reply', 'if s[0]==1', 'if false', 'bad_directory'),
+    ('lossy', 'if next==0', 'if true', 'lossy_names'),
+    ('lossy', 'written+=3', 'written+=2', 'lossy_names'),
     ('project', 'rows[j]>keys.len or rows[j+1]>keys.len-rows[j]', 'false', 'bad_key'),
     ('resolve', 'key[dep.len]>32', 'key[dep.len]>=32', 'dependency_prefix'),
     ('project', 'if choice==2', 'if choice==3', 'empty_word'),

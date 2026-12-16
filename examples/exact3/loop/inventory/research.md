@@ -228,3 +228,18 @@ Both stock and adapted runs passed 17 selected tests. The check rejected
 99 named mutations and 26 controls each for skipped and corrupted calls.
 Paths, locks, listings and the four tree comparisons ran at one million each.
 The typed cache comparison matched on 130 reads.
+
+## Build checkpoint
+
+Raw directory entry bytes determine ordering and filesystem access.
+K computes the lossy name size before projecting replacement characters
+into the hash framing. Both build programs also ran on a temporary crate
+with invalid, truncated and valid UTF-8 names. The isolated sweep exposed
+missing cases for bad directory tags and insufficient growth replies.
+
+Passed 230 tests per arm including 179 Rust vectors. Lean approved
+1,607 checks with 1,357 residual on each target. Wasm replayed 133 cases.
+Both stock and adapted runs passed 17 selected tests. The check rejected
+103 named mutations and 26 controls each for skipped and corrupted calls.
+Paths, locks, listings and the four tree comparisons ran at one million each.
+The typed cache comparison matched on 130 reads. The build fixture used 7 filenames.
