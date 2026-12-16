@@ -2219,3 +2219,15 @@ nine independently shortened source counts. In a separate trace
 copy one flipped final bit was detected at case 393, output byte
 1023, mode 22. The 152-source ledger agreed with the README.
 No group or caller rows were promoted for these focused checks.
+
+## Joined inspection after splitting the fixture generator
+
+The aggregate at 43f7933bf1 passed the joined builds, shared
+checks and 394 source replays, then inspection.py stopped with
+ModuleNotFoundError for file_data in file_vectors.py. The generator
+was run with runpy from the fresh scratch directory. That call does
+not add the directory of a plain script to the module search path.
+Temporarily adding shared for the duration of the generator restored
+the import. The independent replay passed all four tests on optimized
+native, ASan/UBSan and Pilot. See scratch/cycle-220/full.log and
+scratch/cycle-220/inspection-fix.log.
