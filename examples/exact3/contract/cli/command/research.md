@@ -95,10 +95,10 @@ timed out running rustc, cargo and Laser version probes.
 [inferred] Keep the base 007 codec, fields and number modules unchanged.
 Reject plus explicitly before base_unhex because Rust decodes each nibble
 with to_digit. The extra scan is a cost to measure. No language change
-suggested. K borrows a half-input output loan and error storage. Rust
-still deserializes Result<Vec<String>,Value>, chooses the executable,
-selects plan sources and operates the child. The isolated publication
-order helper needs producer-owned IDs at the join.
+suggested. K borrows a half-input output loan and error storage. The initial Rust
+adapter deserialized Result<Vec<String>,Value>, chose the executable,
+selected plan sources and operated the child. The update 7 results
+below supersede that division of work.
 
 ## Dispatch, reporting and producer boundaries
 
@@ -150,7 +150,7 @@ tool override filters out an empty value. Adding a file at the relative
 destination and tracking presence independently of byte length gave
 100/100 matches, including short and exact destination sizes. The K
 candidate is a raw Unix path. The path probe still belongs to the host.
-The adapter in the suite below still uses Rust for driver discovery.
+The initial adapter used Rust for discovery until update 7.
 There is no benchmark for this isolated helper. No syntax change proposed.
 
 [observed] A separate native join passes the actual selected tail to
@@ -303,3 +303,80 @@ missing malformed delimiters. Truncation alone did not expose the
 wrong opening or closing character. Rust now supplies both bad cases.
 The reduced reply run passed all 60 fixed tests and 25,000 generated
 cases after that change.
+
+## Differential findings on update 7
+
+[observed] The first full generated dispatch comparison stopped at
+`["build", "--stdin-as", "", ""]`. K returned input offset 12 and
+overlay offset 11. The observer expected 11 twice. Two empty Rust
+Strings shared a dangling pointer. The observer used pointer identity
+to find a borrowed argument. Reserving a byte for each empty argument
+preserves its value and makes each identity unique. An explicit check
+now precedes generated dispatch. The 30,000-case rerun passed. No
+change to the K implementation or fixed replay was needed.
+
+[observed] The driver and edits probes in repro/ now use the merged
+producers. Disk and overlay compilation are pending at stages 10
+and 11, respectively. The edits revision changes between bobcat and
+hstack. The diagnostic input remains supplied. The probes establish
+neither a compiler result nor an end-to-end check report. The seven
+entries completed on optimized native, sanitizer and Pilot.
+
+[observed] The [second parser sample](oracle/options/update7.txt)
+on 3214567e has 15 alternating pairs of 130,000 calls, with medians
+of 818,167 ns Rust and 11,770,583 ns K. Median K/Rust was 11.17×,
+range 4.06–21.14×. Rust repeat/first was 1.03×, range 0.30–3.72×.
+The 32-byte output loan and 104-byte Rust result exclude input storage.
+The flat argv is prepared outside the measured region. ABI entry and
+validation still cost time in every K iteration. No evidence supports
+replacing the shipping parser.
+
+## Integrated timing after the ownership changes
+
+[observed] The [raw paired samples](oracle/after-steer.txt) cover
+15 rounds of four launches per workload. The arms were matched rustc
+-O, the CLI overlay at the same settings, Cargo release from the
+command check and a repeat of matched Rust. Alternate which of the
+first two runs first. Check status, stdout, stderr and all artifacts
+after every launch. Use the same input path and remove generated
+outputs before the next invocation. Startup, I/O and child waits are
+timed. Fixture setup and reading the outputs back are outside the
+timer. RSS comes from wait4 on the CLI process, in macOS bytes. It
+does not sum concurrent memory across the process tree.
+
+| Workload | Matched Rust ms | Overlay ms | Cargo ms | Repeat ms | Overlay / matched | Overlay / Cargo | Repeat / matched |
+|---|---:|---:|---:|---:|---|---|---|
+| Usage | 130.68 | 809.43 | 162.27 | 173.80 | 0.775 (0.037–130.021) | 1.923 (0.056–31.282) | 0.572 (0.010–172.218) |
+| Warning build | 115.39 | 102.79 | 173.79 | 141.97 | 0.788 (0.070–40.825) | 0.935 (0.034–37.238) | 0.802 (0.109–65.700) |
+| TS fixture | 407.95 | 366.49 | 372.56 | 339.28 | 0.827 (0.220–2.640) | 1.055 (0.231–4.024) | 0.951 (0.400–2.252) |
+
+| Median peak RSS | Matched Rust | Overlay | Cargo | Repeat |
+|---|---:|---:|---:|---:|
+| Usage | 3,948,544 | 3,588,096 | 3,817,472 | 3,948,544 |
+| Warning build | 11,599,872 | 11,812,864 | 11,616,256 | 11,616,256 |
+| TS fixture | 12,861,440 | 12,910,592 | 12,877,824 | 12,910,592 |
+
+[observed] Each time is a median. The ratios are medians of pairs,
+with their full range. Launch delays distort both, to the point of
+reversing their directions on usage. The warning input comes from
+build_warnings. The TS input uses the web app fixture and a Python
+child supplying a fixed valid reply. It covers the request, response
+and publication costs without measuring the real native tool pack.
+The Cargo arm uses the lane's release build with LTO disabled. Shipping
+workspace LTO settings, native TS work and Windows remain unmeasured.
+
+[inferred] Retain Rust. A repeat launch under this load can exceed
+the difference between implementations by orders of magnitude.
+Measure again with a stable host after producer integration. Then
+profile the command as a whole, checking the repeated argument scans,
+byte copies when adapting the plan and the cost of rebuilding state
+from the completion history. The evidence does not isolate a bottleneck
+yet. No change to the language is proposed.
+
+[observed] After merging 9103dc16d5 the first vocabulary stage stopped
+with AssertionError at the comparison in stage.py line 13. The merged
+syntax/members/idioms.lsrk adds cs_argument_overflows. The vocabulary
+copy did not have that entry. The command join now stages the latest
+base snapshot and the current syntax and lower modules in scratch,
+checks the copies and calls the vocabulary owner's prepare function.
+The unchanged five stock comparisons passed. No producer file changed.
