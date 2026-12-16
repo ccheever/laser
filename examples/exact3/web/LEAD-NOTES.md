@@ -699,7 +699,7 @@ under style-parts, but its notes name the style patch bridge
 not `Parts`. `Parts` frees nothing there.
 
 Evidence is in shared/evidence.json (style_parts.lsrk: Lean on both
-targets, 7 tests on the three arms and on Wasm, 17 seeded faults). No
+targets, 8 tests on the three arms and on Wasm, 17 seeded faults). No
 row is freed by this seam on its own.
 
 ### facts under Update 7
