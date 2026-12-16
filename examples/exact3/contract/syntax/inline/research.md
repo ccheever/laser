@@ -86,8 +86,8 @@ real shared type ordinals before the result schema and substitute
 environment existed. The price is repeated copying. The Rust harness
 clones a projected document and backs off to larger buffers on each
 retry. The process can hold several copies of a nested AST at once.
-An untrusted caller cannot construct arbitrary offsets for the internal
-entry. A full document boundary needs the public codec and validation.
+The internal entry assumes trusted object offsets. A full document
+boundary needs the public codec and validation.
 There is no direct exact-motion dependency. Sorted work lists replace
 Rust maps and sets. The work stack, byte comparison, UTF-8 name
 construction and small decimal formatting use K, including the
@@ -157,3 +157,21 @@ entry exposed dispatch changes which direct helper calls missed.
 One early sweep used moving inputs from a different graph and failed
 the unchanged-copy check. Its results were discarded. Subsequent
 sweeps used a frozen graph and comparison file for each run.
+
+## Final run
+
+The 69-source production join certified 5,685 of 7,043 sites. The
+isolated graph with test peers certified 2,946 of 3,219, with 273
+residual sites. These are different graphs, so their counts do not
+compare proof strength. Both pins and the source digests are in
+evidence.json. The last replay passed 320 structural queries and
+44 name tests on native O3, ASan/UBSan, Pilot and Wasm. It rejected
+all 26 targeted changes. All 167 syntax tests and the one dependent
+test passed. The outlet bypass control failed as intended.
+
+Across the eight samples in oracle/bench.csv, median elapsed time
+per 100,000 lifted names was 3.647 ms in Rust and 1.696 ms through
+the generated K binding. The largest name required 14 output bytes
+and the driver lent 19 bytes. This measures one name operation on
+a shared machine. It cannot predict full-view performance or peak
+resident memory.

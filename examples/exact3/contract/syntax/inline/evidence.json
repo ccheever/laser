@@ -17,7 +17,12 @@
     ],
     "approved": 2946,
     "total": 3219,
-    "residual": 273
+    "residual": 273,
+    "production_join": {
+      "approved": 5685,
+      "total": 7043,
+      "sha256": "298b5beae716a2b78d0235b01606e76426da126dc45a06d64f4f5a338407afcb"
+    }
   },
   "rung2": {
     "commands": [
@@ -27,9 +32,9 @@
       "laser build seedN.lsrk --release --lean --target=wasm32 + node oracle/wasm.js"
     ],
     "names": 44,
-    "passed": 357,
-    "queries": 313,
-    "wasm": 357,
+    "passed": 364,
+    "queries": 320,
+    "wasm": 364,
     "seeds": [
       [
         "dst[name.len]=35",
@@ -135,7 +140,13 @@
         "b\"syntax-no-slot\"",
         "b\"syntax-no-slox\""
       ]
-    ]
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "seed_count": 26
   },
   "rung3": {
     "command": "cargo test --offline --locked -p contract-syntax -p contract-validate",
@@ -170,6 +181,50 @@
       1,
       0,
       0
+    ],
+    "inline_without_observed_call": [
+      "inline::tests::a_renamed_expression_let_preserves_call_heads_and_renames_value_references",
+      "inline::tests::a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block",
+      "inline::tests::shared_prop_reads_preserve_substitution_under_branches_and_binders",
+      "inline::tests::substitution_never_captures_a_replacements_free_name"
+    ],
+    "observed_ops": [
+      3,
+      16,
+      17,
+      23,
+      24,
+      25,
+      29,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      39,
+      40,
+      43,
+      44,
+      47,
+      48,
+      49,
+      56,
+      57,
+      58,
+      59,
+      60,
+      63,
+      64,
+      65,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      76
     ]
   }
 }
