@@ -136,5 +136,11 @@ paths. Each root creates and budgets its own arenas and lends
 them to the imported operations. Keep data and row arenas paired.
 For a native owner, stage the executable bodies in its entry file if
 necessary. Only declaration modules can be imported by that backend.
+On 3214567e the owner still rejects an imported helper even when it
+returns a constant. A borrowed slice cannot leave an owner method.
+Keep typed event loans with motion and pass numeric IDs to the Apple
+owner. Cross-module record arenas use direct arena arguments. An arena
+of records cannot provide a slice view. A payload sum stays private.
+See the minimal programs in the lane's BLOCKERS.md.
 See [LEAD-NOTES.md](LEAD-NOTES.md) for replacements by group and
 [NEEDS.md](NEEDS.md) for the types retained by other providers.

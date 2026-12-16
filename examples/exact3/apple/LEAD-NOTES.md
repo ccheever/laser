@@ -1,7 +1,8 @@
 # Apple integration notes
 
 The frozen record file and the 47 path assignments are unchanged.
-Commit ba7a3ec489 opened every group except lead. Each existing group
+Commit ba7a3ec489 opened every group except lead. The lead resumed
+snapshot in 3be651feae. Each existing group
 directory has its own ledger and check. Use that work when taking a group.
 The lead runs the combined tests in scratch. Only a group writer updates
 that group's implementation or report.
@@ -65,6 +66,22 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 - `apple/src/snapshot.rs` (805) — `RevisionLoan`, `Held`
 
 ## Gestures
+
+**Decision on the typed batch request at aa4e82d684.** Keep
+`AppleGestureLoan` unchanged. The provider must lend the original
+`&[GestureProgramEvent]`, including string-bearing commits, from publication
+until the next publish or drop. Continue using the zero-based IDs for K
+queue and visitor operations. Do not turn those IDs into addresses or keep
+the visitor's borrowed bytes after callback return. The [motion request](NEEDS.md)
+is still open. Its private sum and per-variant records in motion/types.lsrk
+do not expose a contiguous borrowed Rust slice. I built
+[the numeric reproducer](gestures/repro/event_loan.lsrk) on 3214567e.
+The compiler rejected line 8 with `a borrowed slice cannot escape an owner method`.
+Keep the typed batch loan and foreign callbacks in the provider facade and
+the row partial until the provider and owner ABI can supply that view.
+The full image test build still hits the same seven stock diagnostics.
+The separate image consumer and both visitor tests passed with all nine
+adapters in the joined profile. No change to the frozen records is needed.
 
 The gesture adapter now uses the shared tags for haptic emission and
 reorder visits. It passes the real row callback to the host visitor.
