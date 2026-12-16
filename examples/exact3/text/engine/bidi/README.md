@@ -55,7 +55,7 @@ follow the shared u32 representation. See [BLOCKERS.md](BLOCKERS.md).
 
 Excluding parent files and generated bindings, this directory contains
 427 lines of Rust adapter code and 1045 other Rust harness lines.
-The checks use 612 K test lines, 1005 Python lines,
+The checks use 612 K test lines, 1067 Python lines,
 37 JavaScript lines and 11 shell lines.
 These counts are excluded from coverage.
 
@@ -78,8 +78,8 @@ refusal, compares a million generated inputs per entry, and tests invalid
 UTF-8. A 4 GiB probe streams repeated loans into one compact ASCII job.
 The separate negative build skips calls, substitutes refusals and changes
 successful returns one entry at a time. A missing marker or a passing
-caller test fails that stage. Two Rust substitutions exercise the check
-itself. The optional full Unicode fixtures require EXACT_UCD_DIR.
+caller test fails that stage. A second pass substitutes a recorded return for each corrupted
+binding. Two more substitutions compute the answer directly in Rust. The optional full Unicode fixtures require EXACT_UCD_DIR.
 
 The command writes $CARGO_TARGET_DIR/exact-text-bidi/evidence.json.
 The committed evidence.json is a snapshot. For fixed-vector replay alone

@@ -5,6 +5,46 @@ from run import run, scratch
 
 folder=Path(__file__).resolve().parent
 
+def replay_wrapper(key,signature,body,change):
+    # In a separate process, replace the selected result with a script of
+    # Rust values captured from this exact test without corruption. Keep
+    # the K call and side effects. Only the returned scalar and the output
+    # slot targeted by the fault need a script. These are test doubles,
+    # never an oracle for correctness.
+    ret=signature.split(" -> ")[1].split(" {")[0]
+    kind=ret.split("<")[1].split(",")[0]
+    cast="saved!=0" if kind=="bool" else "saved as "+kind
+    slot=re.search(r"arg_\w+",change)
+    read,write="0u64",""
+    if slot:
+        arg=slot[0]
+        read=f"{arg}.first().copied().unwrap_or(0) as u64"
+        write=f"if let Some(dst)={arg}.first_mut() {{ *dst=output as _; }}"
+    return f"""
+        let result=(|| -> {ret} {{{body}
+        }})();
+        if probe=="record:{key}" {{
+            let answer=result?;
+            eprintln!("TE_RETURN {{}} {{}}",answer as u64,{read});
+            return Ok(answer);
+        }}
+        if probe=="wrong:{key}" && std::env::var_os("TE_REPLAY").is_some() {{
+            let received=result?;
+            static SCRIPT: std::sync::OnceLock<std::sync::Mutex<std::vec::IntoIter<u64>>>=std::sync::OnceLock::new();
+            let mut script=SCRIPT.get_or_init(|| {{
+                let file=std::fs::read_to_string(std::env::var_os("TE_REPLAY").unwrap()).unwrap();
+                let values:Vec<u64>=file.split_whitespace().map(|s|s.parse().unwrap()).collect();
+                std::sync::Mutex::new(values.into_iter())
+            }}).lock().unwrap();
+            let saved=script.next().unwrap();
+            let output=script.next().unwrap();
+            if saved!=received as u64 || output!=({read}) {{ eprintln!("TE_DISCARDED {key}"); }}
+            {write}
+            if script.len()==0 {{eprintln!("TE_END {key}");}}
+            return Ok({cast});
+        }}
+        result"""
+
 def check():
     root=scratch/"negative"
     if root.exists(): shutil.rmtree(root)
@@ -99,6 +139,11 @@ def check():
             text=text[:pos]+f'\n        if probe=="replace:{key}" {{eprintln!("TE_FAULT {{probe}}");return Err({error});}}'+text[pos:]
             if key in corrupt:
                 text=text[:pos]+f'\n        if probe=="wrong:{key}" {{eprintln!("TE_FAULT {{probe}}");{corrupt[key]}}}'+text[pos:]
+                start=text.index("\n",p)+1
+                stop=text.index("\n    }" if owner else "\n}",start)
+                inner=text.index('\n',text.index('if probe=="skip:',start))
+                wrapper=replay_wrapper(key,text[p:start],text[inner:stop],corrupt[key])
+                text=text[:inner]+wrapper+text[stop:]
         path=root/(lib+".rs")
         path.write_text(text)
         run("rustc","--crate-type=rlib","--crate-name",lib,"--edition=2021","-O","-L","native=.",
@@ -127,6 +172,7 @@ def check():
                 and "test result: FAILED" in proc.stdout)
     results={}
     discarded=[]
+    replayed=[]
     assert unit
     for action in ["skip","replace","wrong"]:
         refused=[]
@@ -144,6 +190,21 @@ def check():
             from run import commands
             commands[-1]="TE_FAULT="+seed+" "+commands[-1]
             assert detected(proc,seed),(seed,test,proc.stdout[-900:])
+            if action=="wrong":
+                clean=run(binary,"--exact",test,"--nocapture",cwd=dest/"text/engine",
+                          env=dict(env,TE_FAULT="record:"+key))
+                commands[-1]="TE_FAULT=record:"+key+" "+commands[-1]
+                rows=re.findall(r"TE_RETURN (\d+ \d+)",clean)
+                assert rows and "1 passed" in clean,key
+                script=root/(key+".returns")
+                script.write_text("\n".join(rows)+"\n")
+                fake=run(binary,"--exact",test,"--nocapture",cwd=dest/"text/engine",
+                         env=dict(env,TE_FAULT=seed,TE_REPLAY=str(script)),probe=True)
+                commands[-1]=f"TE_REPLAY=$TMPDIR/negative/{script.name} TE_FAULT={seed} "+commands[-1]
+                assert fake.returncode==0 and "1 passed" in fake.stdout,(key,fake.stdout[-500:])
+                assert "TE_DISCARDED "+key in fake.stdout and "TE_END "+key in fake.stdout,key
+                assert "TE_FAULT "+seed in fake.stdout and not detected(fake,seed)
+                replayed.append(key)
             if action=="wrong" and key in {"te_bidi_level","te_css_original"}:
                 shadow=run(binary,"--exact",test,"--nocapture",cwd=dest/"text/engine",
                            env=dict(env,TE_FAULT=seed,TE_DISCARD="1"),probe=True)
@@ -156,6 +217,7 @@ def check():
             refused.append(key)
         results[action]=refused
         print(action,len(refused),"refused",flush=True)
+    results["scripted_substitution_refused"]=replayed
     results["rust_substitution_refused"]=discarded
     return results
 

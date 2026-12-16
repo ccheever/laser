@@ -31,7 +31,15 @@ wrong value. Changes include bool statuses, offsets, returned buffers,
 projection, accounting and callback replies. [Consumer tests](oracle/consume.rs)
 check values that the first incidental caller did not always inspect.
 
-Two separate scratch adapters use the Rust Paragraph::level expression
+For every binding a separate passing process records the scalar return
+and any output slot targeted by the change. A Rust test double calls
+the corrupted binding, discards the answer and returns the recorded
+values. It must consume the whole trace and observe at least one actual
+difference. The caller passes, so the same corruption check refuses
+that adapter. All 43 substitutions were caught. The scripts test the
+detector. Rust recordings and stock suites supply correctness evidence.
+
+Two separate scratch substitutions use the Rust Paragraph::level expression
 and the original identity map for a plain ASCII projection. Both call K
 and discard a deliberately wrong answer. Their Rust tests pass with the
 fault marker present. Both fail the ordinary corruption acceptance check.
