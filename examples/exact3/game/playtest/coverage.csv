@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/playtest/src/actionability.rs,126,src,complete,3,actionability.lsrk types.lsrk,K resolves and groups owners including equal bounds. Host passes the target zero ordering and maps typed owners
+game/playtest/src/actionability.rs,126,src,partial,2,actionability.lsrk types.lsrk,K vectors match but F2 requires proof that each caller uses owner data
 game/playtest/src/gestures.rs,349,src,complete,3,gestures.lsrk input.lsrk,Timed transaction and lease commit. Host binds look and admission requests and restores capacity panic. Plans must fit a u32 slice
 game/playtest/src/json.rs,551,src,complete,3,json.lsrk request.lsrk reply.lsrk diagnostic.lsrk,K chooses typed readers commands nested batch continuations and all response formatting. Host binds session services
 game/playtest/src/json/encode.rs,295,src,complete,3,encode.lsrk render.lsrk vendor/base/codec.lsrk,All encoders including quote run in K. Rust supplies typed observations and result storage
