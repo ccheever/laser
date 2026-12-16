@@ -160,7 +160,7 @@ common consumer. [Native result evidence](adapter/native-evidence.json)
 covers the adoption. [Wasm evidence](wasm-evidence.json) also checks the
 original generated K tests and schema on wasm32.
 
-Update 7 adds 1,039 production K lines to adapter. Its [current line
+Update 7 adds 1,205 production K lines to adapter. Its [current line
 counts](adapter/README.md#scaffolding) include the older scalar and result
 oracles above. Do not add those older counts a second time. All counts
 exclude generated bindings and vectors.

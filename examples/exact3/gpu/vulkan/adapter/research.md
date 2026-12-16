@@ -120,9 +120,42 @@ mutation sweep missed a short input header. The final check lends every
 short prefix of the two-reason input.
 
 Two live host paths remain partial. The instance path needs the instance
-loader, platform extension negotiation, actual selected-device allocator,
+loader, native dispatch, actual selected-device allocator,
 shader registry and manifest. The adapter path needs physical-device
 enumeration and profile admission wired through to native or provider
 creation and its callback lifetime. Separate plan comparisons leave those
 integrations unqualified. The remaining five rows are native fixtures or
 Rust audits with no full replay on this host.
+
+## Instance planning and partial context cleanup
+
+The harness lifts the loader ceiling check and the block that constructs
+InstanceCreateInfo from the pinned ffi.rs. The runtime-creation feature
+is enabled. A recording entry supplies the loader version, extension
+properties and query failures. A provider supplies borrowed C strings.
+The production SurfacePlatform methods decide which extensions are
+required. The fixture examines the original ash pointers while their
+storage is live. It checks names, ordered layers, settings and callback
+flags, including the matched engine selection. The scalar handle for an
+unknown extension can exceed 32 bits. These tests cover the construction
+plan before native creation. A provider's version constraint remains
+covered independently by the runtime comparison.
+
+The other harness executes the original on_adapter body from the
+platform lookup through return. The scripted compiler, prepare, allocator
+and destructor record arguments and ordering. A failed second allocation
+drops the temporary first allocation before the device. K publishes the
+two handles only after both requests succeed. The trace records host
+destruction on failure. The existing lifetime test checks the inner
+teardown. Neither fixture loads ash dispatch tables or allocates real GPU
+memory. The two tests exercise 472 instance decisions and 558 setup
+steps across 75 context scenarios. Six instance and 22 context bypass
+or substituted answers failed their Rust comparisons.
+
+Two initial context mutations survived because the short row started
+with an unknown operation, and the unknown-operation row had an empty
+failure code. Use an actual start and a populated cleanup row for the
+respective tests. The rerun rejected all 40. The two equal-ceiling
+assignments in instance.lsrk have the same result at the boundary.
+Both cases run in the vectors. The [survivor ledger](mutation-survivors.tsv)
+records each equality separately.

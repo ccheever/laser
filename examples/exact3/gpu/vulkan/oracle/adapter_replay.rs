@@ -154,6 +154,8 @@ fn main() {
         ("audit", bridge::gv_audit_next),
         ("note", bridge::gv_note_next),
         ("device", bridge::gv_device_next),
+        ("instance", bridge::gv_instance_next),
+        ("bootstrap", bridge::gv_bootstrap_next),
     ] {
         println!("{name} {}", replay(name, next));
     }

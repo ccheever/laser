@@ -254,6 +254,11 @@ table remain planned until their file ledgers claim them.
 | processor | gv_processor_mean, spread | Consume a typed snapshot and a scratch column. No parsing at the K boundary. |
 | readings | gv_readings_directory, spans, thermal | File metadata and clocks come from the host. K checks access and computes measurement outcomes. |
 
+The adapter also provides [gv_instance_next and gv_bootstrap_next](adapter/README.md#instance-setup)
+for version and extension negotiation, verification settings, queue
+preparation and two-pool creation. The caller retains all native handles
+and callback storage until K requests cleanup or publishes the context.
+
 The remaining two groups, walk and corpus, are test drivers. They use the
 present and commands implementations respectively and supply no duplicate
 production code. Admission uses vendor/device/types.lsrk unchanged in the

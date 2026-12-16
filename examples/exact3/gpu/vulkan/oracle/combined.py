@@ -118,7 +118,7 @@ def combine(rows):
     flow=int(run(["node","adapter/oracle/runtime.cjs",S/"vulkan.wasm","adapter/oracle/runtime-vectors"],"joined-runtime"))
     assert flow==Path("adapter/oracle/runtime-vectors").read_text().count("step ")
     requests={}
-    for name in ("submit","rules","lifetime","probe","model","audit","note","device"):
+    for name in ("submit","rules","lifetime","probe","model","audit","note","device","instance","bootstrap"):
         vectors=Path("adapter/oracle")/(name+"-vectors")
         count=int(run(["node","adapter/oracle/driver.cjs",S/"vulkan.wasm",vectors,"gv_"+name+"_next"],"joined-"+name))
         assert count==vectors.read_text().count("step ")
@@ -177,7 +177,7 @@ def exercise_archive(checks):
 
 def adapter_reports(folder):
     counts = {}
-    for name in ("native","runtime","submit","rules","lifetime","probe","model","audit","note","device"):
+    for name in ("native","runtime","submit","rules","lifetime","probe","model","audit","note","device","instance","bootstrap"):
         report = folder/(name+"-evidence.json")
         data = json.loads(report.read_text())
         assert data["compiler"]==os.environ["K_PIN"] and data["exact3"]==os.environ["EXACT3_PIN"]

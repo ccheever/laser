@@ -229,9 +229,56 @@ a byte length and little-endian words after the four-word header. K
 renders the original message, including the empty list and separators,
 in storage starting at the input end. Word 3 returns its byte length.
 
+## Instance setup
+
+[gv_instance_next](instance.lsrk) returns 90 on success and zero for a
+malformed loan or insufficient space. Word zero is the operation and
+then the answer. The [472 comparisons](instance-evidence.json) use the
+original loader checks, platform methods and ash creation structures.
+
+* Start at 1 with the loader version in word 1, zero if absent. Status 2
+  indicates loader failure (95), another nonzero status indicates query
+  failure (94). Below 1.1 returns 91. On success use the clamped word 1
+  as the ceiling for provider negotiation.
+* Start at 2 with platform, validation, available count and provider count
+  in words 1–4. Supply the two lists at word 8 followed by room for the
+  output. Intern names by exact bytes for this loan. Surface is 1,
+  headless through Android are 2–5 in platform order, maintenance and
+  capabilities are 6–7 and debug utils is 8. Assign other names unique
+  u64 values above 8. A nonzero query status returns 93 when a query is
+  required. On 92 word 7 identifies the first missing extension. On 90
+  read maintenance and count in 5–6 and the ordered enabled suffix after
+  both input lists. Ignore scratch beyond the published count.
+* Start at 3 with selected API, validation and matched-engine selection
+  in 1–3. Use 4–10 for application API, application and engine versions,
+  validation layer count, setting bits for synchronization and best
+  practices, severity and type masks. Nonzero versions select the
+  original application and engine names. Chain the messenger before
+  the settings when validation is enabled.
+
+## Context creation
+
+[gv_bootstrap_next](bootstrap.lsrk) drives [75 context scenarios](bootstrap-evidence.json).
+Start at 1 with platform, instance, physical device, profile, requested
+capabilities and saved cache length in 1–6. Lend 18 words throughout.
+Supply the completed handle in 17 and preserve the row between requests.
+
+| Request | Host action |
+|---|---|
+| 11–13 | Create the device and its queue, load extensions, then create WSI only for a surface. |
+| 14–16 | Install a compiler with a null cache, run the existing queue preparation protocol, then install the compiler with the prepared cache. |
+| 17–18 | Create separate device and staging pools. Use the two allocation sizes and buffer address flag in 10–12. |
+| 19–20 | Release an unpublished first pool on staging failure and run context teardown. |
+
+On 90, word 15 authorizes publication of the device, cache and two pools
+in 7, 8, 13 and 14. Word 9 retains the raw cache refusal from a successful
+prepare. Status is nonzero on failure. Answers 91, 92 and 93 distinguish
+creation, preparation and allocation failures. Preserve the original
+host error until cleanup has completed.
+
 ## Scaffolding
 
 The original 91 Rust template lines are in *.in. The other adapter oracle
-files contain 1,927 Rust, 401 Python, 101 JavaScript and 722 K lines.
+files contain 2,614 Rust, 417 Python, 101 JavaScript and 848 K lines.
 The local shell runner adds 29 lines. Counts exclude vectors and generated
-bindings. The 1,230 production K lines here exclude all this scaffolding.
+bindings. The 1,396 production K lines here exclude all this scaffolding.
