@@ -94,7 +94,7 @@ def timings():
             row[exe]={'ns':int(log.read_text()),'peak_rss_bytes':int(Path(exe+'.rss').read_text())*1024 if sys.platform=='linux' else ru.ru_maxrss}
         print(row,flush=True)
         if i:samples.append(row)
-    Path('bench.json').write_text(json.dumps(dict(workload="10000 clone and resolve local timeline P",host=ev['host'],compiler=ev['compiler'],rustc=ev['rustc'],samples=samples),indent=2)+'\n')
+    Path('bench.json').write_text(json.dumps(dict(workload="10000 clone and resolve local timeline P",host=ev['host'],compiler=ev['compiler'],rustc=ev['rustc'],samples=samples,scale_ns=ev["scale_ns"]),indent=2)+'\n')
     print(work/'bench.json')
 ev['compiler']=re.search(r'git=(\w+)',run(laser,'--version')).group(1)
 assert ev['compiler']==env['K_PIN']
@@ -151,6 +151,18 @@ run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-name','contract_synta
 driver('probe',work/'libadapt.rlib','adapted')
 run('./adapted',name='adapted.txt')
 compare('ref.txt','adapted.txt')
+shutil.copyfile(oracle/'scale.rs','scale.rs')
+ev['scale_ns']={}
+for exe,lib in [('stock_scale',syntax),('adapted_scale',work/'libadapt.rlib')]:
+    driver('scale',lib,exe)
+    output=run('./'+exe)
+    ev['scale_ns'][exe]=dict((n,int(t)) for n,t in re.findall(r'^ns (\d+) (\d+)$',output,re.M))
+    data=re.sub(r'^ns .*?\n','',output,flags=re.M)
+    assert len(data.splitlines())==15000
+    Path(exe+'.txt').write_text(data)
+compare('stock_scale.txt','adapted_scale.txt')
+ev['scale_sha256']=sha('stock_scale.txt')
+print(ev['scale_ns'],flush=True)
 if bench:
     timings()
     sys.exit()

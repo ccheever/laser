@@ -96,23 +96,100 @@ fn cs_sc_format(edit p: CsScopePass, edit ranges: Slice[u32], edit buf: Slice[u8
   let end=p.bytes
   return cs_sc_range(edit p:,edit ranges:,start:,end:)
 
-// Table rows are namespace, spelling, target and declaring unit. Separate
-// ranges of namespaces hold loader metadata. Preserve loader order.
-fn cs_sc_lookup(ns,key: u32, table,ranges: Slice[u32], buf: Slice[u8]) -> u32:
-  for i in 0..<table.len/4:
-    if table[4*i]==ns and cs_sc_eq(a:key,b:table[4*i+1],ranges:,buf:): return table[4*i+2]
+// Each row also owns a bucket head. Links are original loader indices.
+// Hashing chooses candidates only. Resolve collisions by comparing bytes.
+record CsScopeSlot:
+  ns: u32
+  key: u32
+  target: u32
+  owner: u32
+  head: u32
+  next: u32
+
+fn cs_sc_hash(ns: u32,word: Slice[u8]) -> u32:
+  var h: u32=2166136261^ns
+  for i in 0..<word.len:
+    h=(h^as_u32(word[i]))*%16777619
+  return h^(h>>16)
+
+fn cs_sc_bucket(ns,key,size: u32,ranges: Slice[u32],buf: Slice[u8]) -> u32:
+  let s=buf.tail(ranges[2*key]).take(cs_walk_len(id:key,ranges:))
+  return cs_sc_hash(ns:,word:s)%size
+
+fn cs_sc_link(edit table: Arena[CsScopeSlot],ranges: Slice[u32],buf: Slice[u8]) -> unit:
+  let n=table.len
+  for i in 0..<n:
+    var row=table[i]
+    let j=cs_sc_bucket(ns:row.ns,key:row.key,size:n,ranges:,buf:)
+    row.next=table[j].head
+    table[i]=row
+    var bucket=table[j]
+    bucket.head=i
+    table[j]=bucket
+  return
+
+fn cs_sc_index(raw: Slice[u32],edit table: Arena[CsScopeSlot],ranges: Slice[u32],buf: Slice[u8]) -> bool:
+  for i in 0..<raw.len/4:
+    let j=i*4
+    if not table.push(CsScopeSlot(ns:raw[j],key:raw[j+1],target:raw[j+2],owner:raw[j+3],head:CS_NONE,next:CS_NONE)): return false
+  cs_sc_link(edit table:,ranges:,buf:)
+  return true
+
+// The last different owner wins for foreign shapes. All other namespaces
+// are maps. Returning the original row keeps loader metadata on its loan.
+fn cs_sc_match(ns,unit: u32,other: bool,word: Slice[u8],table: Arena[CsScopeSlot],ranges: Slice[u32],buf: Slice[u8]) -> u32:
+  facets fuel
+  if table.len==0: return CS_NONE
+  var i=table[cs_sc_hash(ns:,word:)%table.len].head
+  while i!=CS_NONE:
+    let row=table[i]
+    if row.ns==ns and (not other or row.owner!=unit) and cs_sc_word(id:row.key,ranges:,buf:,word:): return i
+    i=row.next
   return CS_NONE
 
-fn cs_sc_local(key: u32, bound: Arena[u64], ranges: Slice[u32], buf: Slice[u8]) -> u32:
+fn cs_sc_find(ns,key,unit: u32,other: bool,table: Arena[CsScopeSlot],ranges: Slice[u32],buf: Slice[u8]) -> u32:
+  if key==CS_NONE: return CS_NONE
+  let word=buf.tail(ranges[2*key]).take(cs_walk_len(id:key,ranges:))
+  return cs_sc_match(ns:,unit:,other:,word:,table:,ranges:,buf:)
+
+fn cs_sc_lookup(ns,key: u32,table: Arena[CsScopeSlot],ranges: Slice[u32],buf: Slice[u8]) -> u32:
+  let i=cs_sc_find(ns:,key:,unit:0,other:false,table:,ranges:,buf:)
+  if i==CS_NONE: return CS_NONE
+  return table[i].target
+
+// Prefix [bucket count, heads...] followed by frame marks and pairs of
+// undo link and binding. Undoing a push restores a shadowed name in O(1).
+fn cs_sc_open_index(edit bound: Arena[u64],n: u32) -> bool:
+  if not bound.push(as_u64(n)): return false
+  for i in 0..<n:
+    if not bound.push(0): return false
+  return true
+
+fn cs_sc_bind(key,callable: u32,edit bound: Arena[u64],ranges: Slice[u32],buf: Slice[u8]) -> bool:
+  let j=1+cs_sc_bucket(ns:0,key:,size:as_u32(bound[0]),ranges:,buf:)
+  let prev=bound[j]
+  if not bound.push((as_u64(j)<<32)|prev): return false
+  if not bound.push((as_u64(callable)<<32)|as_u64(key)): return false
+  bound[j]=as_u64(bound.len-1)
+  return true
+
+fn cs_sc_local(key: u32,bound: Arena[u64],ranges: Slice[u32],buf: Slice[u8]) -> u32:
   facets fuel
-  var i=bound.len
-  while i>0:
-    i-=1
+  let j=1+cs_sc_bucket(ns:0,key:,size:as_u32(bound[0]),ranges:,buf:)
+  var i=as_u32(bound[j])
+  while i!=0:
     let x=bound[i]
     if cs_sc_eq(a:key,b:as_u32(x),ranges:,buf:): return as_u32(x>>32)
+    i=as_u32(bound[i-1])
   return CS_NONE
 
-fn cs_sc_pop(edit bound: Arena[u64], mark: u32) -> unit:
+fn cs_sc_pop(edit bound: Arena[u64],mark: u32) -> unit:
   facets fuel
-  while bound.len>mark: bound.pop()
+  while bound.len>mark:
+    let x=bound[bound.len-1]
+    bound.pop()
+    if as_u32(x)==CS_NONE: break
+    let undo=bound[bound.len-1]
+    bound.pop()
+    bound[as_u32(undo>>32)]=as_u64(as_u32(undo))
   return

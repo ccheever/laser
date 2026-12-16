@@ -20,16 +20,10 @@ fn cs_clock_decide(name: Slice[u8], quoted,visible,shadowed: bool) -> u32:
   if cs_clock_keyword(name): return 0
   return 2
 
-fn cs_clock_target(key,file: u32, own: bool, table,rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32], buf: Slice[u8]) -> u32:
-  if not own: return cs_sc_lookup(ns:6,key:,table:,ranges:,buf:)
-  let list=cs_sc_get(id:file,n:13,rows:,cells:)
-  for i in 0..<cs_walk_len(id:list,ranges:):
-    let decl=cs_sc_item(list:,n:i,ranges:,edges:)
-    let name=cs_sc_get(id:decl,n:0,rows:,cells:)
-    if cs_sc_eq(a:name,b:key,ranges:,buf:): return name
-  return CS_NONE
+fn cs_clock_target(key,file: u32, own: bool, table: Arena[CsScopeSlot],rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32], buf: Slice[u8]) -> u32:
+  return cs_sc_lookup(ns:6,key:,table:,ranges:,buf:)
 
-fn cs_clock_attr(edit unknown: u32, a,file: u32, own: bool, table: Slice[u32], bound: Arena[u64], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edges: Slice[u32], edit buf: Slice[u8], edit p: CsScopePass, edit log: Slice[u32]) -> bool:
+fn cs_clock_attr(edit unknown: u32, a,file: u32, own: bool, table: Arena[CsScopeSlot], bound: Arena[u64], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edges: Slice[u32], edit buf: Slice[u8], edit p: CsScopePass, edit log: Slice[u32]) -> bool:
   let prop=cs_sc_get(id:a,n:0,rows:,cells:)
   let e=cs_sc_get(id:a,n:1,rows:,cells:)
   let tag=cs_walk_tag(id:e,rows:)
@@ -59,7 +53,7 @@ fn cs_clock_attr(edit unknown: u32, a,file: u32, own: bool, table: Slice[u32], b
   if tag==7 and unknown==CS_NONE: unknown=a
   return true
 
-fn cs_clock_attrs(list,style,file: u32, own: bool, table: Slice[u32], bound: Arena[u64], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edges: Slice[u32], edit buf: Slice[u8], edit p: CsScopePass, edit log: Slice[u32]) -> bool:
+fn cs_clock_attrs(list,style,file: u32, own: bool, table: Arena[CsScopeSlot], bound: Arena[u64], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edges: Slice[u32], edit buf: Slice[u8], edit p: CsScopePass, edit log: Slice[u32]) -> bool:
   var unknown=CS_NONE
   for i in 0..<cs_walk_len(id:list,ranges:):
     let a=cs_sc_item(list:,n:i,ranges:,edges:)
@@ -86,7 +80,7 @@ record CsClockFrame:
   mark: u32
   child: u32
 
-fn cs_clock_locals(c: u32, rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32], edit bound: Arena[u64]) -> bool:
+fn cs_clock_locals(c: u32, rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32], buf: Slice[u8], edit bound: Arena[u64]) -> bool:
   let fields=b"\x01\x02\x05\x07\x08\x09\x0a\x13"
   for j in 0..<fields.len:
     let n=as_u32(fields[j])
@@ -94,7 +88,18 @@ fn cs_clock_locals(c: u32, rows: Slice[u32], cells: Slice[u64], ranges,edges: Sl
     if n==19: list=cs_sc_get(id:list,n:2,rows:,cells:)
     for i in 0..<cs_walk_len(id:list,ranges:):
       let item=cs_sc_item(list:,n:i,ranges:,edges:)
-      if not bound.push(as_u64(cs_sc_get(id:item,n:0,rows:,cells:))): return false
+      if not cs_sc_bind(key:cs_sc_get(id:item,n:0,rows:,cells:),callable:0,edit bound:,ranges:,buf:): return false
+  return true
+
+fn cs_clock_index(file: u32,own: bool,table,rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],buf: Slice[u8],edit index: Arena[CsScopeSlot]) -> bool:
+  if own:
+    let list=cs_sc_get(id:file,n:13,rows:,cells:)
+    for i in 0..<cs_walk_len(id:list,ranges:):
+      let decl=cs_sc_item(list:,n:i,ranges:,edges:)
+      let name=cs_sc_get(id:decl,n:0,rows:,cells:)
+      if not index.push(CsScopeSlot(ns:6,key:name,target:name,owner:0,head:CS_NONE,next:CS_NONE)): return false
+    cs_sc_link(edit table:index,ranges:,buf:)
+  else if not cs_sc_index(raw:table,edit table:index,ranges:,buf:): return false
   return true
 
 @export_abi
@@ -103,21 +108,24 @@ pub fn cs_resolve_clock_timelines(file: u32, own: bool, table: Slice[u32], edit 
   var p=cs_sc_begin(meta:,mode:0)
   var bound: Arena[u64]=arena_new(0)
   var stack: Arena[CsClockFrame]=arena_new(0)
+  var index: Arena[CsScopeSlot]=arena_new(0)
+  if not cs_clock_index(file:,own:,table:,rows:,cells:,ranges:,edges:,buf:,edit index:): return CS_NONE
+  if not cs_sc_open_index(edit bound:,n:rows.len/4+1): return CS_NONE
+  let base=bound.len
   let styles=cs_sc_get(id:file,n:7,rows:,cells:)
   for i in 0..<cs_walk_len(id:styles,ranges:):
     let s=cs_sc_item(list:styles,n:i,ranges:,edges:)
     let name=cs_sc_get(id:s,n:0,rows:,cells:)
     let attrs=cs_sc_get(id:s,n:3,rows:,cells:)
-    if not cs_clock_attrs(list:attrs,style:name,file:,own:,table:,bound:,edit rows:,edit cells:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
+    if not cs_clock_attrs(list:attrs,style:name,file:,own:,table:index,bound:,edit rows:,edit cells:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
     if p.status!=0: return cs_sc_finish(p:,edit meta:)
-  if own and cs_walk_len(id:cs_sc_get(id:file,n:13,rows:,cells:),ranges:)==0: return cs_sc_finish(p:,edit meta:)
-  if not own and table.len==0: return cs_sc_finish(p:,edit meta:)
+  if index.len==0: return cs_sc_finish(p:,edit meta:)
   let comps=cs_sc_get(id:file,n:26,rows:,cells:)
   for i in 0..<cs_walk_len(id:comps,ranges:):
     let c=cs_sc_item(list:comps,n:i,ranges:,edges:)
-    if not cs_clock_locals(c:,rows:,cells:,ranges:,edges:,edit bound:): return CS_NONE
+    if not cs_clock_locals(c:,rows:,cells:,ranges:,edges:,buf:,edit bound:): return CS_NONE
     let view=cs_sc_get(id:c,n:16,rows:,cells:)
-    if not stack.push(CsClockFrame(list:view,next:0,mark:0,child:0)): return CS_NONE
+    if not stack.push(CsClockFrame(list:view,next:0,mark:base,child:0)): return CS_NONE
     while stack.len>0:
       let top=stack.len-1
       var frame=stack[top]
@@ -128,7 +136,7 @@ pub fn cs_resolve_clock_timelines(file: u32, own: bool, table: Slice[u32], edit 
         continue
       if frame.child==0 and cs_walk_tag(id:node,rows:)==0:
         let attrs=cs_sc_get(id:node,n:2,rows:,cells:)
-        if not cs_clock_attrs(list:attrs,style:CS_NONE,file:,own:,table:,bound:,edit rows:,edit cells:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
+        if not cs_clock_attrs(list:attrs,style:CS_NONE,file:,own:,table:index,bound:,edit rows:,edit cells:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
         if p.status!=0: return cs_sc_finish(p:,edit meta:)
       var cur=cs_scoped_child_lists(root:node,mutable:true,rows:,cells:,ranges:)
       cur.front=frame.child
@@ -145,6 +153,6 @@ pub fn cs_resolve_clock_timelines(file: u32, own: bool, table: Slice[u32], edit 
       while true:
         let key=cs_binds_at(names:item.binds.names,single:item.single,index:item.binds.index,at:j,ranges:,edges:)
         if key==CS_NONE: break
-        if not bound.push(as_u64(key)): return CS_NONE
+        if not cs_sc_bind(key:,callable:0,edit bound:,ranges:,buf:): return CS_NONE
         j+=1
   return cs_sc_finish(p:,edit meta:)

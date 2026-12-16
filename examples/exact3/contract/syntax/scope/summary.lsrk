@@ -66,13 +66,15 @@ fn cs_sc_seen(edit p: CsScopePass,edit log: Slice[u32],ns,key: u32,ranges: Slice
 
 fn cs_sc_binding(job: CsScopeJob,edit p: CsScopePass,edit log: Slice[u32],edit bound: Arena[u64],rows: Slice[u32],cells: Slice[u64],ranges: Slice[u32],buf: Slice[u8]) -> bool:
   facets fuel
-  if job.op==CS_SC_OPEN: return bound.push(as_u64(CS_NONE))
+  if job.op==CS_SC_OPEN:
+    if p.mode!=2: return true
+    return bound.push(as_u64(CS_NONE))
   if job.op==CS_SC_CLOSE:
-    while bound.len>0:
-      let top=bound[bound.len-1]
-      bound.pop()
-      if as_u32(top)==CS_NONE: return true
-    return false
+    if p.mode!=2: return true
+    let base=1+as_u32(bound[0])
+    if bound.len<=base: return false
+    cs_sc_pop(edit bound:,mark:base)
+    return true
   if job.op==CS_SC_MEMBERS or job.op==CS_SC_GLOBAL:
     p.members=job.op==CS_SC_MEMBERS
     return true
@@ -81,7 +83,7 @@ fn cs_sc_binding(job: CsScopeJob,edit p: CsScopePass,edit log: Slice[u32],edit b
   if job.op==CS_SC_PARAM or job.op==CS_SC_OUTER:
     key=cs_sc_get(id:job.id,n:0,rows:,cells:)
     if job.op==CS_SC_OUTER: callable=cs_sc_get(id:job.id,n:1,rows:,cells:)
-  if not bound.push((as_u64(callable)<<32)|as_u64(key)): return false
+  if p.mode==2: return cs_sc_bind(key:,callable:,edit bound:,ranges:,buf:)
   var ns=0
   if p.members and p.mode==0: ns=1
   return cs_sc_seen(edit p:,edit log:,ns:,key:,ranges:,buf:)
@@ -95,7 +97,7 @@ fn cs_sc_declared(root,key: u32,rows: Slice[u32],cells: Slice[u64],ranges,edges:
       if cs_sc_eq(a:key,b:cs_sc_get(id:decl,n:0,rows:,cells:),ranges:,buf:): return true
   return false
 
-fn cs_sc_schedule(job: CsScopeJob,root,vn,mode: u32,edit jobs: Arena[CsScopeJob],rows: Slice[u32],cells: Slice[u64],ranges,edges,table: Slice[u32],buf: Slice[u8]) -> bool:
+fn cs_sc_schedule(job: CsScopeJob,root,vn,mode: u32,edit jobs: Arena[CsScopeJob],rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],table: Arena[CsScopeSlot],buf: Slice[u8]) -> bool:
   let k=rows[4*job.id]
   if k==58: return cs_sc_expr(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:)
   if k==55: return cs_sc_attr(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:)
@@ -118,6 +120,7 @@ fn cs_sc_is_name(op: u32) -> bool:
 fn cs_sc_collect(root,mode: u32,rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],buf: Slice[u8],edit log: Slice[u32]) -> u32:
   facets fuel
   var p=CsScopePass(texts:0,bytes:0,count:0,status:0,unit:0,mode:,members:false)
+  var table: Arena[CsScopeSlot]=arena_new(0)
   let vn=cs_sc_vn(root:,rows:,cells:)
   var jobs: Arena[CsScopeJob]=arena_new(0)
   var bound: Arena[u64]=arena_new(0)
@@ -139,7 +142,7 @@ fn cs_sc_collect(root,mode: u32,rows: Slice[u32],cells: Slice[u64],ranges,edges:
         if not cs_sc_seen(edit p:,edit log:,ns:,key:,ranges:,buf:): return CS_NONE
     else if op!=CS_SC_REKEY:
       let base=jobs.len
-      if not cs_sc_schedule(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:rows.take(0),buf:): return CS_NONE
+      if not cs_sc_schedule(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:): return CS_NONE
       cs_sc_reverse(edit jobs:,base:)
   return p.count
 

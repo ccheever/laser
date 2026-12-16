@@ -1,4 +1,4 @@
-fn cs_sc_file(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+fn cs_sc_file(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32],table: Arena[CsScopeSlot], buf: Slice[u8]) -> bool:
   facets fuel
   let id=job.id
   let kind=rows[4*id]
@@ -115,7 +115,7 @@ fn cs_sc_file(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], 
         if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:0,rows:,cells:),aux:0,ranges:,edges:): return false
   return true
 
-fn cs_sc_component(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+fn cs_sc_component(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32],table: Arena[CsScopeSlot], buf: Slice[u8]) -> bool:
   facets fuel
   let id=job.id
   let kind=rows[4*id]
@@ -214,7 +214,7 @@ fn cs_sc_component(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJ
     if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
   return true
 
-fn cs_sc_vnext(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+fn cs_sc_vnext(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32],table: Arena[CsScopeSlot], buf: Slice[u8]) -> bool:
   facets fuel
   let id=job.id
   let kind=rows[4*id]
@@ -283,7 +283,7 @@ fn cs_sc_vnext(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob],
     if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
   return true
 
-fn cs_sc_stmt(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+fn cs_sc_stmt(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32],table: Arena[CsScopeSlot], buf: Slice[u8]) -> bool:
   facets fuel
   let id=job.id
   let kind=rows[4*id]
@@ -393,7 +393,7 @@ fn cs_sc_stmt(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], 
     if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
   return true
 
-fn cs_sc_attr(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+fn cs_sc_attr(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32],table: Arena[CsScopeSlot], buf: Slice[u8]) -> bool:
   facets fuel
   let id=job.id
   let kind=rows[4*id]
@@ -433,7 +433,7 @@ fn cs_sc_attr(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], 
   if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:e,aux:0): return false
   return true
 
-fn cs_sc_expr(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+fn cs_sc_expr(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32],table: Arena[CsScopeSlot], buf: Slice[u8]) -> bool:
   facets fuel
   let id=job.id
   let kind=rows[4*id]
