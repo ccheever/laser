@@ -5,6 +5,19 @@ file unchanged beside its consumers. Import each record directly from
 its defining file. Keep the layout of a published record fixed. The
 older declarations in types.lsrk remain frozen.
 
+## Callbacks requested by other crates
+
+| Importer | Operation | Vendor entry and source | Public calls | Lines waiting in importer |
+|---|---|---|---|---:|
+| contract/lower | [Theme role or color conversion](#theme-role-or-color-conversion-for-contractlower) | `resolve` from [resolve.lsrk](shared/linked/resolve.lsrk) | `ks_theme_color` returns the admitted value or first failure. Use `ks_theme_color_reason` for the diagnostic. | 2,989 |
+| contract/cli | [StyleNodeRef::computed_row](#stylenoderefcomputed_row-for-contractcli) | `computed` from [computed.lsrk](shared/linked/computed.lsrk) | `ks_style_node_ref_computed_row` reads direction and inherited font size for `cli_layout_text`. | 632 |
+
+Run `python3 -B shared/vendor.py /path/to/api.lsrk resolve` or
+`python3 -B shared/vendor.py /path/to/api.lsrk computed` to include
+the required providers. [SEAMS.tsv](SEAMS.tsv) tracks the first
+callback as `theme::resolved` and the second as
+`StyleNodeRef::computed_row`. Its totals also include local rows.
+
 ## Frozen records and environment
 
 [shared/types.lsrk](shared/types.lsrk) is the sibling import of the
