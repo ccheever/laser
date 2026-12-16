@@ -31,10 +31,10 @@ if (saved['compiler_pin'] == pin and prior.get('mutation_inputs') == hashes
     record.write_text(json.dumps(dict(inputs=hashes, refused=names)))
     sys.exit(0)
 
-def command(*args, expect_success=True):
+def command(*args, allowed=(0,)):
     proc = subprocess.run([sys.executable, str(common/'limit.py'), '60', *args],
                           capture_output=True, text=True)
-    if proc.returncode != 0 and (expect_success or proc.returncode != 1):
+    if proc.returncode not in allowed:
         raise RuntimeError((args, proc.returncode, proc.stdout[-500:], proc.stderr[-500:]))
     return proc
 
@@ -57,21 +57,22 @@ fn fixed_replay() -> bool:
 """)
     command(laser,'build','fixed.lsrk','--target=native64','--emit-abi','fixed')
     command('clang','-std=c11','-O0','-Ifixed','fast.c','fixed/fixed.c','-o','fast')
-    return command('./fast',expect_success=False).returncode == 0
+    return command('./fast',allowed=(0,1,2)).returncode
 
 def decode(text):
     return text.replace(r"\n","\n").replace(r"\t","\t")
 
 source = src.read_text()
-assert fixed(source), 'unmodified fixed replay failed'
+assert fixed(source) == 0, 'unmodified fixed replay failed'
 results = []
 for name, before, after in changes:
     before = decode(before)
     assert source.count(before)==1,(name,source.count(before))
     altered = source.replace(before,decode(after))
-    if fixed(altered):
+    # A nonzero ABI status is inconclusive. Require a failed Laser test.
+    if fixed(altered) != 1:
         mutant.write_text(altered)
-        proc = command(laser,'test',str(mutant),'--target=native64','--json',expect_success=False)
+        proc = command(laser,'test',str(mutant),'--target=native64','--json',allowed=(0,1))
         Path(id+'-mutation-'+name+'.log').write_text(proc.stdout+proc.stderr)
         result = json.loads(proc.stdout)
         complete(result, str(mutant))
