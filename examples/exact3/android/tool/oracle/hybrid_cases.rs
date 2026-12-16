@@ -196,6 +196,8 @@ mod generated_cases {
         shader_err: Option<String>,
         inspect_err: Option<String>,
         debuggable: bool,
+        surface_symbols: Option<String>,
+        tree: Option<String>,
         opts: HybridVerifyOptions,
     }
 
@@ -286,7 +288,7 @@ mod generated_cases {
         out
     }
 
-    fn post(rng: &mut Rng, plan_ibc: bool) -> Post {
+    fn post(rng: &mut Rng, plan_ibc: bool, has_world: bool) -> Post {
         let mut exports = String::from("Java_exact_android_Native_sessionCreate T 00001000 00000010\n");
         let ibex = ["Java_exact_android_IbexNative_createWithKeptAndIbc T 00001100 00000010", "Java_exact_android_IbexNative_createInAppWithIbc T 00001200 00000010", "Java_exact_android_IbexNative_other T 1 2"];
         if plan_ibc {
@@ -338,7 +340,48 @@ mod generated_cases {
         let needed_refs: Vec<&str> = needed_pool.iter().map(String::as_str).collect();
         let needed = if rng.chance(60) { format!("{}\n{}\n", lib("libc.so"), lib("libm.so")) } else { pick_lines(rng, &needed_refs, 3) };
         let surface_needed = if rng.chance(60) { format!("{}\n{}\n", lib("libandroid.so"), lib("libc.so")) } else { pick_lines(rng, &needed_refs, 3) };
+        // Unstripped surface symbols: release guards, drivers, naga, worlds.
+        let surface_symbols = if rng.chance(40) {
+            let mut text = String::from("0000000000001000 T JNI_OnLoad\n");
+            text.push_str(&pick_lines(rng, &[
+                "0000000000002000 t exact_game_core::development::delivery",
+                "0000000000002100 t exact_game_core::development::reserved",
+                "0000000000002100 t exact_game_core::development::recording\r",
+                "0000000000002200 t exact_game_core::development::other",
+                "0000000000002300 t naga::front::wgsl",
+                "0000000000002300 t _ZN4naga5Module",
+                "0000000000002400 t exact_apple_world::x",
+                "0000000000002500 t exact_game_plant_life::sim",
+                "0000000000002500 t exact_game_vector_swarm::sim",
+                "0000000000002500 t chronobounce::sim",
+                "0000000000002500 t exact_game_drift::sim",
+                "0000000000002500 t exact_game_greybox::sim",
+                "0000000000002600 t Exact_Runner::Agent::Handle",
+                "   ",
+            ], 3));
+            if rng.chance(5) {
+                text = " \n\t\n".into();
+            }
+            Some(text)
+        } else {
+            None
+        };
+        // The application's cleartext attribute lines.
+        let tree = if rng.chance(25) {
+            let attr = |v: &str| format!("        A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)={v}\n");
+            let mut t = String::from("N: android=http://schemas.android.com/apk/res/android (line=1)\n  E: manifest (line=1)\n      E: application (line=2)\n        A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=false\n");
+            for _ in 0..rng.below(3) {
+                t.push_str(&attr(["false", "true", "@bool/x", "(type 0x12)0xffffffff", "fälse"][rng.below(5)]));
+            }
+            if rng.chance(15) {
+                t.push_str("      E: application (line=9)\n");
+            }
+            Some(t)
+        } else {
+            None
+        };
         let opts = HybridVerifyOptions {
+            unstripped_surface: if (has_world && surface_symbols.is_some()) || rng.chance(3) { Some("surface.so".into()) } else { None },
             unstripped_android: if rng.chance(70) { Some("android.so".into()) } else { None },
             expect_dynamic_colours: rng.chance(20),
             expect_native_views: [None, None, Some(true), Some(false)][rng.below(4)],
@@ -353,6 +396,8 @@ mod generated_cases {
             shader_err: if rng.chance(5) { Some("shader bundle refused".into()) } else { None },
             inspect_err: if rng.chance(3) { Some("aapt2 failed".into()) } else { None },
             debuggable: rng.chance(3),
+            surface_symbols,
+            tree,
             opts,
         }
     }
@@ -508,7 +553,7 @@ mod generated_cases {
                     descriptors.push(format!("Lexact/android/app/ExactModuleRelease_{:x};", hash.finalize()));
                 }
             }
-            let mut post_case = post(&mut rng, kind == 9);
+            let mut post_case = post(&mut rng, kind == 9, world.is_some());
             if post_case.opts.expect_dynamic_colours && rng.chance(70) {
                 descriptors.push("Lexact/android/DynamicPaletteNative;".into());
                 post_case.symbols.push_str("0000000000001100 T Java_exact_android_DynamicPaletteNative_setDynamicPalette\n");
@@ -545,29 +590,37 @@ mod generated_cases {
             }
             post_walk = Some(post_case);
         }
-        for _ in 0..rng.below(6) {
-            let it = extra(&mut rng, world.as_deref());
-            let at = rng.below(items.len() + 1);
-            items.insert(at, it);
-        }
-        if rng.chance(15) && !items.is_empty() {
-            items.remove(rng.below(items.len()));
-        }
-        if rng.chance(8) {
-            let k = rng.below(items.len());
-            let dup = Item { name: items[k].name.clone(), data: items[k].data.clone(), method: items[k].method, flags: 0, ulen: None };
-            items.push(dup);
-        }
-        for _ in 0..[0, 0, 1, 1, 2][rng.below(5)] {
-            mutate(&mut rng, &mut items);
-        }
-        let mut apk = zip(&items, !rng.chance(5));
-        if rng.chance(6) {
-            let j = rng.below(apk.len());
-            apk[j] ^= 1 << rng.below(8);
-        }
-        if rng.chance(3) {
-            apk.truncate(rng.below(apk.len()));
+        // A post-walk case keeps a clean walk four times in five, so the
+        // checks after it are reached.
+        let noisy = post_walk.is_none() || rng.chance(20);
+        let mut apk;
+        if noisy {
+            for _ in 0..rng.below(6) {
+                let it = extra(&mut rng, world.as_deref());
+                let at = rng.below(items.len() + 1);
+                items.insert(at, it);
+            }
+            if rng.chance(15) && !items.is_empty() {
+                items.remove(rng.below(items.len()));
+            }
+            if rng.chance(8) {
+                let k = rng.below(items.len());
+                let dup = Item { name: items[k].name.clone(), data: items[k].data.clone(), method: items[k].method, flags: 0, ulen: None };
+                items.push(dup);
+            }
+            for _ in 0..[0, 0, 1, 1, 2][rng.below(5)] {
+                mutate(&mut rng, &mut items);
+            }
+            apk = zip(&items, !rng.chance(5));
+            if rng.chance(6) {
+                let j = rng.below(apk.len());
+                apk[j] ^= 1 << rng.below(8);
+            }
+            if rng.chance(3) {
+                apk.truncate(rng.below(apk.len()));
+            }
+        } else {
+            apk = zip(&items, true);
         }
         Case { apk, world, cleartext, post: post_walk }
     }
@@ -580,8 +633,31 @@ mod generated_cases {
         std::panic::set_hook(Box::new(|_| {}));
         let mut vec = std::env::var("AT_HYBRID_VEC").ok().map(|p| std::io::BufWriter::new(std::fs::File::create(p).unwrap()));
         let mut shapes = std::collections::HashMap::<String, u32>::new();
+        // AT_HYBRID_PICK names the cases whose at_hybrid_after calls the
+        // overlay's binding records (oracle/hybrid.py); the others are skipped.
+        let picks: Option<std::collections::HashSet<usize>> = std::env::var("AT_HYBRID_PICK")
+            .ok()
+            .map(|p| std::fs::read_to_string(p).unwrap().split_whitespace().map(|n| n.parse().unwrap()).collect());
+        let transcript = std::env::var_os("AT_HYBRID_TRANSCRIPT_OUT");
         for n in 0..count {
+            if picks.as_ref().is_some_and(|p| !p.contains(&n)) {
+                continue;
+            }
             let c = case(n);
+            if let Some(path) = &transcript {
+                std::env::remove_var("AT_HYBRID_TRANSCRIPT");
+                if c.apk.len() > 4000 {
+                    continue;
+                }
+                let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+                let dir = match crate::verify::directory_in_range(&c.apk, 4, 512) {
+                    Some((end, start, count)) => format!("{start} {end} {count}"),
+                    None => "- - -".into(),
+                };
+                let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+                writeln!(f, "case {n} {} {} {} {dir}", hex(&c.apk), c.world.as_deref().map_or("-".into(), |w| hex(w.as_bytes())), c.cleartext as u8).unwrap();
+                std::env::set_var("AT_HYBRID_TRANSCRIPT", path);
+            }
             let package = if c.world.is_some() { "org.exact3.plant_life" } else { "com.exact.hello" };
             let mut opts = HybridVerifyOptions { unstripped_android: Some("android.so".into()), ..Default::default() };
             let exp = HybridExpectation {
@@ -599,6 +675,12 @@ mod generated_cases {
                 tools.surface_needed = p.surface_needed.clone();
                 tools.shader_err = p.shader_err.clone();
                 tools.inspect_err = p.inspect_err.clone();
+                if let Some(text) = &p.surface_symbols {
+                    tools.surface_symbols = text.clone();
+                }
+                if let Some(tree) = &p.tree {
+                    tools.tree = tree.clone();
+                }
                 opts = p.opts.clone();
             }
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| verify_hybrid_with(&c.apk, &opts, &exp, &tools)));
@@ -639,6 +721,161 @@ mod generated_cases {
                     writeln!(v, "{n} {} {} {} {dir} {answer}", hex(&c.apk), c.world.as_deref().map_or("-".into(), |w| hex(w.as_bytes())), c.cleartext as u8).unwrap();
                 }
             }
+        }
+    }
+
+    // resolve_expectations: generated app directories and flag values.
+    // Pieces of package ids and world names, chosen to reach each of Rust's
+    // refusals (no dot, a byte outside [A-Za-z0-9._-], empty after trim).
+    const PIECES: [&str; 22] = ["com", "a", ".", "-", "_", "exact", " ", "\t", "\n", "9", "b", "é", "/", "x-y", "..", "Z", "", "org", "\u{0}", "\"", "app", "exact-game-"];
+
+    fn text(rng: &mut Rng) -> String {
+        match rng.below(10) {
+            0 => ["com.example.app", "org.exact.app", "  a.b  ", "nodot", "", "a.b", ".", "exact-game-plant-life", "chronobounce", "9bad"][rng.below(10)].into(),
+            _ => (0..rng.below(7)).map(|_| PIECES[rng.below(PIECES.len())]).collect(),
+        }
+    }
+
+    fn app_json(rng: &mut Rng) -> String {
+        use serde_json::{json, Map, Value};
+        let mut doc = Map::new();
+        match rng.below(8) {
+            0 => {}
+            1 => { doc.insert("id".into(), json!(text(rng))); }
+            2 => { doc.insert("app".into(), json!({"id": text(rng)})); }
+            3 => { doc.insert("app".into(), json!({"id": text(rng)})); doc.insert("id".into(), json!(text(rng))); }
+            4 => { doc.insert("app".into(), json!({"id": 7})); doc.insert("id".into(), json!(text(rng))); }
+            5 => { doc.insert("app".into(), json!({"name": "x"})); }
+            6 => { doc.insert("app".into(), json!(5)); doc.insert("id".into(), json!(null)); }
+            _ => { doc.insert("app".into(), json!({"id": text(rng)})); doc.insert("id".into(), json!(9)); }
+        }
+        let worlds: Option<Value> = match rng.below(10) {
+            0 | 1 => None,
+            2 => Some(Value::Null),
+            3 => Some(json!({})),
+            4 | 5 | 6 => Some(json!({"world": text(rng)})),
+            7 => Some(json!({"world": 5})),
+            8 => Some(json!({"world": "a", "other": "b"})),
+            _ => Some([json!([]), json!("world"), json!({"w": "plant"})][rng.below(3)].clone()),
+        };
+        if let Some(w) = worlds { doc.insert("worlds".into(), w); }
+        let mut out = Value::Object(doc).to_string();
+        if rng.chance(3) { out.truncate(rng.below(out.len())); }
+        out
+    }
+
+    #[test]
+    fn generated_expectations() {
+        let Ok(path) = std::env::var("AT_EXPECT_OUT") else { return };
+        let count: usize = std::env::var("AT_EXPECT_CASES").unwrap().parse().unwrap();
+        let mut out = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+        std::panic::set_hook(Box::new(|_| {}));
+        let root = tempfile::tempdir().unwrap();
+        let prefix = root.path().display().to_string();
+        // 2000 directories: 0 has no app.json, 1 has an app.json directory,
+        // 2 does not exist, the rest have a generated app.json.
+        let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
+        let dirs: Vec<std::path::PathBuf> = (0..2000).map(|i| {
+            let dir = root.path().join(format!("d{i}"));
+            match i {
+                0 => std::fs::create_dir(&dir).unwrap(),
+                1 => std::fs::create_dir_all(dir.join("app.json")).unwrap(),
+                2 => {}
+                _ => {
+                    std::fs::create_dir(&dir).unwrap();
+                    std::fs::write(dir.join("app.json"), app_json(&mut rng)).unwrap();
+                }
+            }
+            dir
+        }).collect();
+        for n in 0..count {
+            let mut rng = Rng((n as u64 + 1).wrapping_mul(0x2545_f491_4f6c_dd1d) | 1);
+            let options = HybridVerifyOptions {
+                app_dir: (!rng.chance(10)).then(|| dirs[rng.below(dirs.len())].clone()),
+                package_override: rng.chance(35).then(|| text(&mut rng)),
+                world_override: match rng.below(4) {
+                    0 => Some(None),
+                    1 => Some(Some(text(&mut rng))),
+                    _ => None,
+                },
+                allow_cleartext: rng.chance(50),
+                ..Default::default()
+            };
+            let line = match std::panic::catch_unwind(|| resolve_expectations(&options)) {
+                Ok(Ok(e)) => format!("ok {:?} {:?} {} {}", e.package, e.world, e.min_sdk, e.allow_cleartext),
+                Ok(Err(e)) => format!("err {:?}", e.replace(&prefix, "<tmp>")),
+                Err(_) => "panic".into(),
+            };
+            writeln!(out, "{n} {line}").unwrap();
+        }
+    }
+
+    // The helpers the Rust tests call directly: map_world_crate,
+    // check_surface_world_isolation, check_platform_needed, check_cleartext.
+    const SURFACE_LINES: [&str; 16] = [
+        "0000000000001000 T JNI_OnLoad",
+        "0000000000002400 t exact_apple_world::x",
+        "0000000000002400 t exact_apple_world:",
+        "0000000000002500 t exact_game_plant_life::sim",
+        "0000000000002500 t exact_game_vector_swarm::sim",
+        "0000000000002500 t chronobounce::sim",
+        "0000000000002500 t xchronobounce::sim",
+        "0000000000002500 t exact_game_drift::sim",
+        "0000000000002500 t exact_game_greybox::sim",
+        "0000000000002500 t exact_game_greybox:sim",
+        "exact_game_drift::",
+        "",
+        "   ",
+        "\u{e9}chronobounce::",
+        "chronobounce::\0",
+        "exact_game_plant_life::exact_game_drift::",
+    ];
+    const STEMS: [&str; 10] = ["plant-life", "vector-swarm", "chronobounce", "drift", "greybox", "", "Drift", "drift ", "new\nline", "caf\u{e9}"];
+
+    fn helper_line(rng: &mut Rng, pool: &[&str]) -> String {
+        (0..rng.below(5)).map(|_| {
+            let mut l = pool[rng.below(pool.len())].to_string();
+            if rng.chance(10) { l.insert_str(0, PIECES[rng.below(PIECES.len())]); }
+            l + ["\n", "\r\n", "\n\n", ""][rng.below(4)]
+        }).collect()
+    }
+
+    #[test]
+    fn generated_helpers() {
+        let Ok(path) = std::env::var("AT_HELPER_OUT") else { return };
+        let count: usize = std::env::var("AT_HELPER_CASES").unwrap().parse().unwrap();
+        let mut out = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+        std::panic::set_hook(Box::new(|_| {}));
+        let lib = |name: &str| format!(" 0x0000000000000001 (NEEDED) Shared library: [{name}]");
+        let needed_pool: Vec<String> = vec![lib("libc.so"), lib("libm.so"), lib("libvulkan.so"), lib("libdl.so"), lib("liblog.so"), lib("libaaudio.so"),
+            lib("libandroid.so"), lib("libfoo.so"), lib("libc.so]"), lib(""), lib("libc.so ") , " (NEEDED) libc.so".into(),
+            "Shared library: [libz.so]".into(), lib("libandroid.so") + "\r", "(NEEDED)Shared library: [libm.so]".into(), " 0x1 (SONAME) Library soname: [x.so]".into()];
+        let needed_refs: Vec<&str> = needed_pool.iter().map(String::as_str).collect();
+        for n in 0..count {
+            let mut rng = Rng((n as u64 + 7).wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
+            let name = text(&mut rng);
+            let world = if rng.chance(80) { STEMS[rng.below(STEMS.len())].to_string() } else { text(&mut rng) };
+            let symbols = helper_line(&mut rng, &SURFACE_LINES);
+            let entry = ["lib/arm64-v8a/libexact_android.so", "lib/arm64-v8a/libexact_surface.so", "", "x\"y"][rng.below(4)];
+            let dynamic = helper_line(&mut rng, &needed_refs);
+            // Most trees open with one application element, so the values decide.
+            let mut tree = if rng.chance(80) { String::from("      E: application (line=2)\n") } else { String::new() };
+            for _ in 0..rng.below(4) {
+                match rng.below(10) {
+                    0 => tree.push_str("      E: application (line=2)\n"),
+                    1 => tree.push_str("    E: application (line=2)\n"),
+                    2 => tree.push_str("        E: activity (line=3)\n"),
+                    _ => tree.push_str(&format!("        A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)={}\n",
+                        ["false", "true", "@bool/x", "(type 0x12)0xffffffff", "f\u{e4}lse", "", "\"false\"", "false "][rng.below(8)])),
+                }
+            }
+            let allow = rng.chance(30);
+            let r = |f: &dyn Fn() -> String| std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|_| "panic".into());
+            let a = r(&|| format!("{:?}", map_world_crate(&name)));
+            let b = r(&|| format!("{:?}", crate::hybrid_verify::check_surface_world_isolation(&world, &symbols)));
+            let c = r(&|| format!("{:?}", check_platform_needed(entry, &dynamic)));
+            let d = r(&|| format!("{:?}", check_cleartext(&tree, allow)));
+            writeln!(out, "{n} {a} | {b} | {c} | {d}").unwrap();
         }
     }
 }

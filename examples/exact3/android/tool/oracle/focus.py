@@ -26,6 +26,7 @@ def program(group,literal):
     tests+=[body for name,body,_ in declarations(helpers) if name.startswith('test_')]
     tests.extend(parts.replay(literal))
     tests.extend(hybrid.replay(literal))
+    tests.extend(hybrid.replay_after(literal))
     if group=='world_table':
         for i,row in enumerate(Path('oracle/world.vec').read_text().splitlines()):
             value,status=row.split(' ')

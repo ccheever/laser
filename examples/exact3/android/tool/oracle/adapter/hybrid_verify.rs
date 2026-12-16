@@ -104,3 +104,118 @@ fn validate_vectors_bin(bytes: &[u8]) -> Result<()> {
         _ => unreachable!(),
     })
 }
+// The directory checks and the app.json read are OS calls and the parse is
+// serde_json; K picks the package, world and min SDK (at_hybrid_expect).
+pub(crate) fn resolve_expectations(options: &HybridVerifyOptions) -> Result<HybridExpectation> {
+    let mut app_id: Option<String> = None;
+    let mut app_read = false;
+    if let Some(app_dir) = &options.app_dir {
+        if !app_dir.is_dir() {
+            return Err(format!(
+                "--app-dir {} does not exist or is not a directory",
+                app_dir.display()
+            ));
+        }
+        let app_json = app_dir.join("app.json");
+        if !matches!(app_json.symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+        {
+            if !app_json.is_file() {
+                return Err(format!(
+                    "read {}: expected a regular file",
+                    app_json.display()
+                ));
+            }
+            let text = fs::read_to_string(&app_json)
+                .map_err(|e| format!("read {}: {e}", app_json.display()))?;
+            let value: serde_json::Value = serde_json::from_str(&text)
+                .map_err(|e| format!("parse {}: {e}", app_json.display()))?;
+            app_id = value
+                .get("app")
+                .and_then(|a| a.get("id"))
+                .and_then(|v| v.as_str())
+                .or_else(|| value.get("id").and_then(|v| v.as_str()))
+                .map(str::to_owned);
+            app_read = true;
+        }
+    }
+    let id = app_id.as_deref().unwrap_or("");
+    let over = options.package_override.as_deref().unwrap_or("");
+    let explicit = options.world_override.as_ref();
+    let mut flags = (options.package_override.is_some() as u32)
+        | ((app_id.is_some() as u32) << 1)
+        | ((explicit.is_some() as u32) << 2)
+        | ((matches!(explicit, Some(Some(_))) as u32) << 3)
+        | ((app_read as u32) << 5);
+    let mut app_world = None;
+    let mut dst = vec![0; 13 + id.len() + over.len()];
+    let mut state = [0u64; 4];
+    loop {
+        match crate::ffi::at_hybrid_expect(flags, id.as_bytes(), over.as_bytes(), &mut dst, &mut state).unwrap() {
+            0 => break,
+            1 => return Err(format!("invalid Android package identifier {id:?}")),
+            2 => return Err(format!("invalid Android package identifier {over:?}")),
+            3 => {
+                app_world = parse_app_worlds(options.app_dir.as_ref().unwrap())?.map(|spec| spec.stem);
+                flags |= (app_world.is_some() as u32) << 4;
+            }
+            _ => panic!("at_hybrid_expect refused the adapter's buffers"),
+        }
+    }
+    dst.truncate(state[1] as usize);
+    Ok(HybridExpectation {
+        package: String::from_utf8(dst).unwrap(),
+        world: match state[3] {
+            0 => None,
+            1 => explicit.cloned().flatten(),
+            _ => app_world,
+        },
+        min_sdk: state[2] as u32,
+        allow_cleartext: options.allow_cleartext,
+    })
+}
+// The helpers the tests call directly run the K the machines use.
+pub(crate) fn map_world_crate(crate_name: &str) -> Result<Option<String>> {
+    match crate::ffi::at_world_crate(crate_name.as_bytes()).unwrap() {
+        0 => Ok(None),
+        span => Ok(Some(crate::world_table::world_stem(&crate_name[(span >> 32) as usize..span as u32 as usize])?)),
+    }
+}
+pub(crate) fn check_surface_world_isolation(expected_world: &str, symbols: &str) -> Result<()> {
+    let wdebug = format!("{expected_world:?}");
+    let mut state = [0u64; 24];
+    let mut text = vec![0; 256 + wdebug.len()];
+    match crate::ffi::at_hybrid_isolation(expected_world.as_bytes(), wdebug.as_bytes(), symbols.as_bytes(), &mut state, &mut text).unwrap() {
+        0 => Ok(()),
+        1 => Err(String::from_utf8(text[..state[17] as usize].to_vec()).unwrap()),
+        _ => panic!("at_hybrid_isolation refused the adapter's buffers"),
+    }
+}
+pub(crate) fn check_platform_needed(entry_name: &str, dynamic: &str) -> Result<()> {
+    let mut state = [0u64; 24];
+    let mut text = vec![0; 128 + entry_name.len() + dynamic.len()];
+    match crate::ffi::at_hybrid_needed(entry_name.as_bytes(), dynamic.as_bytes(), &mut state, &mut text).unwrap() {
+        0 => Ok(()),
+        1 => Err(String::from_utf8(text[..state[17] as usize].to_vec()).unwrap()),
+        _ => panic!("at_hybrid_needed refused the adapter's buffers"),
+    }
+}
+pub(crate) fn check_cleartext(tree: &str, allow_cleartext: bool) -> Result<()> {
+    // verify::attribute is K (at_attribute); the Debug text is the host's.
+    let values = verify::attribute(
+        tree,
+        "      E: application ",
+        "usesCleartextTraffic(0x010104ec)",
+    )
+    .ok_or("AndroidManifest.xml must declare exactly one <application>; rebuild the manifest")?;
+    let mut list = Vec::new();
+    for v in &values {
+        list.extend_from_slice(&(v.len() as u32).to_le_bytes());
+        list.extend_from_slice(v.as_bytes());
+    }
+    if !crate::ffi::at_hybrid_plain(&list, allow_cleartext).unwrap() {
+        return Err(format!(
+            "release hybrid APK declares non-false android:usesCleartextTraffic ({values:?}); omit cleartext traffic or pass --allow-cleartext for local dev"
+        ));
+    }
+    Ok(())
+}

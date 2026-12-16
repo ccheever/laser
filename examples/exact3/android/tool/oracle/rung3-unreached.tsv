@@ -14,3 +14,4 @@ at_signature_footer	signing blocks ending at 2^32 or beyond only (no Rust caller
 at_signature_head	signing blocks ending at 2^32 or beyond only (no Rust caller passes such a directory); harness edge signature/at_signature_head and wide_indices in oracle/parts.rs
 at_strings_xml	Activity compilation (aapt2), ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)
 at_verify_text	zipalign, apksigner and aapt2 inspection, ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)
+at_hybrid_bake	LiveTools shader bundle verification (cargo bake_shaders or game::verify_bundles_with), which needs the SDK and runs in no Rust test; compared with unmodified Rust's BUILT_IN_WORLDS lookup on a million generated worlds (oracle/hybrid_bake.rs, hybrid_bake in evidence.json) but no harness edge
