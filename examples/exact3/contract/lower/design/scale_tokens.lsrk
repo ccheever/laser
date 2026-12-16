@@ -1,0 +1,45 @@
+// Rebuild the generation's ordered declaration prefix on a private
+// loan. The high word is the committed prefix size and the low word
+// is the byte length of the distinct pixel values for query.
+@export_abi
+pub fn cl_theme_scale_names(names, query: Slice[u8], edit data, edit dst: Slice[u8]) -> u64:
+  facets fuel
+  var batch=cl_scale_new(1)
+  var at: u32=0
+  while at<names.len:
+    let end=cl_design_end(data: names,i: at)
+    if end==0: return 0xffffffffffffffff
+    if not cl_scale_declare(edit batch:,generation: 1,name: names.tail(at+4).take(end-at-4),edit data:): return 0xffffffffffffffff
+    at=end
+  let size=cl_scale_lookup(batch:,generation: 1,name: query,data:,edit dst:)
+  if size==CL_NONE: return 0xffffffffffffffff
+  return (as_u64(batch.declared)<<32)|as_u64(size)
+
+// A packet contains one length-prefixed UTF-8 value per tuple. Jobs
+// select the first refusal (0), distinct ranges (1) or location (2).
+// Span handles are ordinals in the caller's original tuple list.
+@export_abi
+pub fn cl_theme_scale_tuples(job, kind: u32, packet, key: Slice[u8], edit data, edit request, edit expr, edit scratch, edit css, edit dst: Slice[u8], edit plan, edit replies, edit ranges: Slice[u32]) -> u32:
+  facets fuel
+  if job>2 or kind>3: return CL_NONE
+  var batch=cl_scale_new(1)
+  var values: Arena[ClScaleValue]=arena_new(0)
+  var at: u32=0
+  while at<packet.len:
+    let end=cl_design_end(data: packet,i: at)
+    if end==0: return CL_NONE
+    if values.len==CL_NONE: return CL_NONE
+    let item=cl_scale_input(generation: 1,span: values.len,kind:)
+    let value=packet.tail(at+4).take(end-at-4)
+    if not cl_scale_by_column(edit batch:,item:,value:,edit values:,edit data:,edit request:,edit plan:,edit replies:,edit expr:,edit scratch:,edit css:): return CL_NONE
+    if job==0:
+      let row=values.at(item.span)
+      if row.status!=0:
+        if ranges.len==0: return CL_NONE
+        ranges[0]=1
+        if kind>=2: ranges[0]=2
+        return cl_scale_message(batch:,row:,data:,name: key,edit paint: scratch,edit dst:)
+    at=end
+  if job==0: return 0
+  if job==2: return cl_scale_location(batch:,generation: 1,data:,px: key,edit dst:)
+  return cl_scale_distinct(batch:,generation: 1,data:,edit rows: ranges)

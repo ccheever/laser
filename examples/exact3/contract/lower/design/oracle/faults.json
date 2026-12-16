@@ -6,7 +6,7 @@
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "command": "laser test faults.lsrk --json",
-  "refused": 51,
+  "refused": 55,
   "compared": {
     "cl_package_band_line": 30,
     "cl_theme_banded": 31,
@@ -58,8 +58,12 @@
     "cl_theme_role_rows": 3,
     "cl_theme_scan_fonts": 10,
     "cl_theme_scan_font_row": 10,
-    "cl_theme_declared_changed": 18
+    "cl_theme_declared_changed": 18,
+    "cl_theme_scan_ident": 44,
+    "cl_theme_color_read": 22,
+    "cl_theme_scale_names": 12,
+    "cl_theme_scale_tuples": 11
   },
-  "source_sha256": "5a625d7790a92adcaea9f835778a3ebda62ec424c2b35fa70640f5b4f94c152f",
-  "suite_sha256": "2f33800e856bdb18c1ba5c8b16e021dfa6de1bae5d886c5e70b62e422c85fc4c"
+  "source_sha256": "0fa0f76b663acc7c38eff22e852204134807fca7130aa28b843d5e912eb41b58",
+  "suite_sha256": "c8862df6a48e486d9493cafacfd8bc87570be99ae03b156ac013f40f655cce60"
 }

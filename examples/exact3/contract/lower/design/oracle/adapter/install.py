@@ -124,6 +124,20 @@ def install(lower,work):
     binder.install(src)
     from . import origins
     origins.install(src)
+    shutil.copyfile(here/'scale.rs',src/'theme/design_scale.rs')
+    with theme.open('a') as f:
+        f.write('\nmod design_scale;\n')
+    for path in (theme,src/'theme/bind.rs'):
+        text=path.read_text()
+        for op in ('declare','expanded','place','values'):
+            text=text.replace('crate::scale::'+op+'(', 'crate::theme::design_scale::'+op+'(')
+        if path.name=='bind.rs':
+            a=text.index('        let refused = std::iter::once(&value)')
+            b=text.index('        if let Some((id, message)) = refused',a)
+            text=text[:a]+'''        let tuple=std::iter::once(&value).chain(&slices).cloned().collect::<Vec<_>>();
+        let refused=super::design_scale::refusal(t.kind,&name,&tuple);
+'''+text[b:]
+        path.write_text(text)
     link(src,work,True)
 
 def link(src,work,observe=False):

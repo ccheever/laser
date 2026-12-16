@@ -12,7 +12,7 @@ modules={'occurrences':'shared/occurrences','expansion':'shared/expansion',
 
 modules.update({n:'shared/'+n for n in ('views','classes','filters','font_store','scans')})
 modules.update(document='vendor/contract/syntax/shared/document',syntax_index='shared/syntax_index')
-modules.update(asset_catalog='shared/asset_catalog',source_map='shared/source_map',role_store='shared/role_store')
+modules.update(scale_batch='shared/scale_batch',asset_catalog='shared/asset_catalog',source_map='shared/source_map',role_store='shared/role_store')
 modules.update({n:'vendor/contract/types/shared/'+n for n in ('lexical','inferred','checked','component_lookup')})
 staged=['scale_ops','font_ops','inherit_ops','scan_ops','role_ops','origin_ops']
 
@@ -37,15 +37,20 @@ def stage_kernel(work):
     ops=work/'scale_ops.lsrk'
     scale=re.findall(r'^pub fn (\w+)\(',ops.read_text(),re.M)
     calls=[n if n in names[:3] else 'cl_params_ks_'+n for n in names]
-    code=shared.reachable(source,[]+calls).replace('@export_abi\\n','')
-    for name in []+calls:
+    code=shared.reachable(source,scale+calls).replace('@export_abi\n','')
+    for name in scale+calls:
         code=re.sub('^fn '+name+r'\(', 'pub fn '+name+'(',code,flags=re.M)
     ops.write_text(code.replace('BaseCursor','ClDesignScaleCursor'))
+    # The flat parent has one cl_text. The standalone scale graph and
+    # the design root would both export laser_cl_text at link time.
+    for name in ('scale_batch','scale_ops'):
+        path=work/(name+'.lsrk')
+        path.write_text(re.sub(r'\bcl_text\b','cl_design_scale_text',path.read_text()))
 
 def build(work):
-    stage_kernel(work)
     for name,path in modules.items():
         shutil.copyfile(root.parent/(path+'.lsrk'),work/(name+'.lsrk'))
+    stage_kernel(work)
     shared.stage_inherit(root.parent,work)
     shared.stage_scan(root.parent,work)
     rows=root.parent/'design_rows'
