@@ -120,3 +120,31 @@ All 52 were refused, with no timeouts and no survivors. This is a
 sample. The older equivalence notes in mutation-survivors.tsv describe
 previous wider sweeps. The per-file log, source, compiler, script,
 vector and joined replay hashes are in sweep.json.
+
+## Extended constructor and combined gate
+
+The rerun using the K convex constructor had identical test status
+hashes, totals and normalized assertions to the initial run for each
+of the four suites. All 202 test and fixture files checked against the
+pin were unchanged. The copied core module reconstructs private Vec
+fields from the K-packed convex. K computes the segment edge, polygon
+normals and the second winding of a two-sided triangle. Only the
+extended Cargo build uses that projection. The independent query
+bypass control still links the stock optimized physics-core crate.
+
+The lead's check.sh build-joined in a scratch copy passed all 14 groups.
+I compared the recorded source digest with the live joined sources.
+It was eeabd3934dc6c04f60d3b52ff98386e98eb8a22f9d59325a2570647b327286e7.
+Lean reported 4,395 approved and 1,786 residual sites each on native64
+and wasm32. Five import tests and 71 tests in 23 shared modules passed.
+The shared modules also refused 84 invalid preconditions. The contact
+limits test ran 104 calls, rejected 15 seeded faults and recorded four
+equivalent changes. These counts describe the lead's shared gate.
+They are separate from the geometry sweep and the 215 seeded edits.
+
+The final check.sh bench linked an identical generated source, binding
+and object to the extended integration run. Over 11 pairs of 200,000
+calls the medians were 3,463,505 ns for Rust, 5,175,376 ns through K
+and 3,505,925 ns for the Rust control. Process peak RSS was 12,492,800
+bytes. The K median was about 1.49 times the Rust median on this run.
+The raw samples, compiler and toolchain are in bench.json.

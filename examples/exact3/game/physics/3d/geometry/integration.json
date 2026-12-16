@@ -3,7 +3,24 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-  "commands": [],
+  "commands": [
+    {
+      "command": "$LASER build geometry.lsrk --release --lean --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "command": "clang -std=c11 -O3 -ffp-contract=off -c abi/geometry.c -o group.o",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libgroup.a group.o",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=group_bridge abi/geometry.rs -L. -lstatic=group -o libgroup_bridge.rlib",
+      "exit": 0
+    }
+  ],
   "results": {
     "corpus": {
       "commands": [
@@ -418,10 +435,11 @@
     "game/physics/3d/tests/unit/corpus/scenes.rs": "e7690a422c80cebd436d357b8d4729670a700f99012e6b6566d31ba972b414d4",
     "game/physics/hulls/tests/world_sources.rs": "0e61e2e6868575ee65140ad1e36435baf86c2ec26d09d946248cde70f533c074"
   },
-  "source": "7ddcbb4234f707fd7de76cea4fcf655906566c7f0f5ee1e4de75363e79b57c85",
-  "bindings": "9c76961bc7f4cc2b9f2f1c2bc38e29fbee142525324bcc441e0fe4cee885e04f",
-  "object": "663630d325e4825a640e7642104789b283fab7a52a77be862c5d51f07d1e442c",
+  "source": "4bbc5ee7f564c2c9e184304d19a3fe0b95c68ba959e346c0ba80e543d9269c88",
+  "bindings": "d0ed288f6018dfda22b7eaaaf0d6ac5bc6e844d8d4d49033ab47f19151ae28df",
+  "object": "284d69bff87b0928650f47b44fa07b5829b3f82a1cd12484713d1bb5f066e143",
   "adapter": {
+    "geometry/oracle/adapter/convex.rs": "267aea9828793ecb97411249b32ae99784eaabbf0fb4d1e5ee51c6bcc017e49a",
     "geometry/oracle/adapter/frame.rs": "f8aa902584e7914d282a29f93b2bafd1694e5155ff9c788e7d8778cae1495426",
     "geometry/oracle/adapter/mass.rs": "21ab08db2009005beb161bd029eee6580fe6b479b95a654a6b34d766a9060792",
     "geometry/oracle/adapter/mesh_contact.rs": "62f4a5da8a4d80e98cf608e1837bea355faeaffa35659adcad032ce779afeea9",
