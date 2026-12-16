@@ -1,0 +1,40 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "cases.json": "bd6e546533c9568c364bb01d67d8479ae482da875a584fb391bd1c99357ae4cc",
+    "deps.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "exports": "b3f257b893ce2abaf1381d5f1cbdf6743b29f4cc6fa1645b01f8883129b959a1",
+    "fault.py": "59c6cec658766546104f639b66e54b2a3da4eea3108ff7b8f06ee7cc41fab47b",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "import.lsrk": "fb046ab699b0b0c5a2e7c28290b824a83602eb2a8471c25c1c8d44bf3948226b",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "limits.js": "a5828ab332e34a4e077ab201deddcf9961e1e5e196ef52b1847f0caf8a13eb0a",
+    "lookup.lsrk": "6caa77bb8a73a6ab18de73737bb1606d2b2f7c591e9d9f2fb3689c83b62ede47",
+    "namespace_rows.lsrk": "609478c4cf449e28ca29897d8918d13053e2ab64665bc4cc5daecef2ce51575d",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "order": "973dee9df37d2b52d629dab61c3050b333024260613f82b5e8cff1c7819e0b69",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "wasm.js": "b58db4d46857e5d924976074d21c44e2e53f1b0ea4f3cf604725cfe2f5b4de0d",
+    "writer.lsrk": "93f436c2a61fe189af5855bc6882020eb278bb7d5f39e62512b6975b342fb1bf"
+  },
+  "command": [
+    "kmutate",
+    "namespace_rows.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--fast",
+    "python3 fault.py",
+    "--run",
+    "node limits.js",
+    "--out",
+    "results.tsv"
+  ],
+  "result": "14511822bfccc1c84fc1954bc4843b4a6c4ce43d19544139fe86ea4c3542fb7b"
+}

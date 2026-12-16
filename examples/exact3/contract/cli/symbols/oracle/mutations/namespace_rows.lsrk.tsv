@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+namespace_rows.lsrk	10	1	<	<=	SURVIVED	1	requires entry.ordinal<count

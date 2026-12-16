@@ -30,8 +30,9 @@ def assemble():
     for f in [*Path('vendor/base').glob('*.lsrk'),Path('../shared.lsrk')]:
         shutil.copyfile(f,work/f.name)
     from join import assemble_group
-    from extended import source
-    src=assemble_group(root)+source()
+    from extended import source, imports
+    shutil.copyfile('namespace_rows.lsrk',work/'namespace_rows.lsrk')
+    src=imports()+assemble_group(root)+source()
     (work/'symbols.lsrk').write_text(src)
     report['source_sha256']=hashlib.sha256(src.encode()).hexdigest()
     log=run(1,[laser,'build','symbols.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libsymbols.a'])

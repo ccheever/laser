@@ -112,3 +112,18 @@ from the pin with terminal output suppressed. It returns the two mode
 bits and the exact path and optional name, or the exit category.
 The initial isolated sweep failed to build because writer imported
 two unused shared types. The isolated join now imports only CliSpan.
+
+## Namespace lookup
+
+[observed] A shared numeric binding row and an edited K arena replace
+the Rust name, duplicate and ID indexes in the live build. K selects
+the last local on the supplied scope stack. Only rows since the source
+reset are eligible. The reduced check compared 1,280 inputs against
+the pinned methods and an ordered local lookup, with 120 fixed cases.
+
+[inferred] A linear scan and packing all current declarations for each
+query can be quadratic for a large walk. The Rust owner still supplies
+declaration storage, slot effects, local lifetime and syntax traversal.
+Build one persistent K index when that document lease is available.
+The web group's source_symbols schema holds resolved edges. It does
+not provide component and owner namespace keys.

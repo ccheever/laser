@@ -18,6 +18,7 @@ def install(work,tree,rust,live):
         subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','cli_k','-O','abi/symbols.rs','-L','native=.','-lstatic=symbols','-o','libcli_k.rlib'],cwd=work,check=True)
         os.environ.update(RUSTDOCFLAGS=f'-L dependency={work} --extern cli_k={work}/libcli_k.rlib',
                           RUSTC_WRAPPER=str(wrapper),CLI_WORK=str(work))
+        text=namespace(text)
         text=text[:text.index('    fn json(')]+'}\n'+text[text.index('/// The JSON object'):]
         text=text[:text.index('fn write_symbol(')]+text[text.index('/// What [`symbols_json`]'):]
         text=text.replace('mod elements;','').replace('use elements::Element;','').replace('    elements: Vec<Element>,','').replace('    io::Write,','')
@@ -32,6 +33,9 @@ def install(work,tree,rust,live):
         txt=a.read_text()
         if live and name=='types':
             txt=txt[:txt.index('/// `shapes`:')]
+        if live and name=='partial':
+            txt=txt.replace('graph.index.clear();','graph.scope_first=graph.definitions.len();')
+            txt=txt.replace('graph.ids.clear();','').replace('graph.ambiguous.clear();','')
         from .hooks import patch
         b.write_text(patch(name,txt,live)+"\n"+(here/(name+".rs")).read_text())
     original=(source/'lib.rs').read_text()
@@ -46,3 +50,21 @@ def restore(work,rust):
     for name in ['symbols.rs','lib.rs','symbols/types.rs','symbols/hints.rs','symbols/partial.rs']:
         shutil.copyfile(rust/'contract/cli/src'/name,dest/name)
     (dest/'symbols/pack.rs').unlink(missing_ok=True)
+
+def namespace(text):
+    # Keep the typed document and the reference sink on the existing resolver.
+    # Remove both Rust lookup indexes, including their insertion and reset code.
+    def change(start,end,replacement=''):
+        nonlocal text
+        a=text.index(start)
+        text=text[:a]+replacement+text[text.index(end,a):]
+    change('type Names =','/// A shape')
+    change('    // Nested namespace','    /// What the syntax','    scope_first: usize,\n')
+    change('        // Locals use','        self.definitions.push')
+    change('        if kind == "id"','        index\n')
+    change('    /// The one definition','    fn refer(')
+    change('    fn id(&mut self, name:','    fn json(')
+    change('        if let Some((_, to)) = self.locals','            return;', '''        if let Some(to) = local_target(&self.locals,name) {
+            self.graph.refer(span,to);
+''')
+    return text+'\n'+(here/'lookup.rs').read_text()

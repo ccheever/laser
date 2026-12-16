@@ -5,6 +5,9 @@ from pathlib import Path
 def additions():
     return Path('extensions').read_text().split()
 
+def imports():
+    return 'from "namespace_rows.lsrk" import CliSymbolBinding, cli_symbol_index_add\n'
+
 def source():
     return ''.join('\n'+Path(name).read_text() for name in additions())
 
@@ -21,6 +24,18 @@ def vectors(work,rust,run,report,trials=1_000_000):
     compare=common[common.index('fn compare('):common.index('fn main()')]
     src='#[path="abi/symbols.rs"] mod cli_k;\nmod pack;\nuse pack::Pack;\n'+compare+body
     shutil.copyfile('oracle/case-index.json',work/'case-index.json')
+    if 'lookup.lsrk' in additions():
+        from boundary import function
+        text=(rust/'contract/cli/src/symbols.rs').read_text()
+        src+='use std::collections::{BTreeMap,BTreeSet};\nuse contract_syntax::Span;\n'
+        src+=text[text.index('struct Definition'):text.index('/// A shape')]
+        src+="#[derive(Default)] struct Graph {definitions:Vec<Definition>,references:Vec<Reference>,index:BTreeMap<&'static str,BTreeMap<String,Owners>>,ids:BTreeMap<String,Vec<usize>>,ambiguous:BTreeSet<usize>,hidden:Vec<Shadow>}\n"
+        partial=(rust/'contract/cli/src/symbols/partial.rs').read_text()
+        src+=partial[partial.index('pub(super) struct Shadow'):partial.index('impl Shadow')].replace('pub(super)','')
+        src+='impl Shadow {\n'+function(partial,'pub(super) fn hides(').replace('pub(super)','')+'}\n'
+        src+='impl Graph {\n'+''.join(function(text,f) for f in ('fn define(','fn unique(','fn refer(','fn id('))+'}\n'
+        src+=Path('oracle/adapter/lookup.rs').read_text().split('impl Graph')[0]
+
     for f in additions():
         src+=Path('oracle/'+Path(f).stem+'.rs').read_text()+'\n'
     src+='\nfn main(){\n'+''.join(Path(f).stem+'('+str(trials)+');\n' for f in additions())+'}\n'
@@ -40,9 +55,10 @@ def vectors(work,rust,run,report,trials=1_000_000):
 def mutants(work,cases,report):
     counts=report['mutations']
     saved=Path('oracle/mutations')
-    for name in additions():
+    for target in additions()+['namespace_rows.lsrk']:
+        name='lookup.lsrk' if target=='namespace_rows.lsrk' else target
         key=Path(name).stem
-        site=work/('faults-'+key)
+        site=work/('faults-'+Path(target).stem)
         if site.exists(): shutil.rmtree(site)
         site.mkdir()
         exports=re.findall(r'@export_abi\s+pub fn (cli_\w+)',Path(name).read_text())
@@ -54,16 +70,21 @@ def mutants(work,cases,report):
             shutil.copyfile(file,site/file.name)
         writer=site/'writer.lsrk'
         writer.write_text(writer.read_text().replace('CliElement, CliSpan, CliShadow','CliSpan'))
-        (site/'order').write_text('writer.lsrk\n'+name+'\n')
+        units=['writer.lsrk',name]
+        if name=='lookup.lsrk':
+            shutil.copyfile('namespace_rows.lsrk',site/'namespace_rows.lsrk')
+            (site/'import.lsrk').write_text(imports())
+            units.insert(0,'import.lsrk')
+        (site/'order').write_text('\n'.join(units)+'\n')
         (site/'exports').write_text('\n'.join(exports))
         (site/'deps.txt').write_text('')
         guards=Path('oracle/'+key+'.js')
         (site/'limits.js').write_text(Path('oracle/wasm.js').read_text()+'\n'+guards.read_text())
         pin=os.environ['K_PIN']
         hashes={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(site.iterdir())}
-        tsv=saved/(name+'.tsv')
-        sig=saved/(name+'.json')
-        cmd=['kmutate',name,'--root','.','--max','40','--jobs','2','--fast','python3 fault.py',
+        tsv=saved/(target+'.tsv')
+        sig=saved/(target+'.json')
+        cmd=['kmutate',target,'--root','.','--max','40','--jobs','2','--fast','python3 fault.py',
              '--run','node limits.js','--out','results.tsv']
         def fingerprint():
             return dict(pin=pin,files=hashes,command=cmd,result=hashlib.sha256(tsv.read_bytes()).hexdigest())
@@ -80,8 +101,8 @@ def mutants(work,cases,report):
         rows=list(csv.DictReader(tsv.open(),delimiter='\t'))
         remaining=[[r['file'],r['line'],r['was'],r['became']] for r in rows if r['result']=='SURVIVED']
         ledger=list(csv.reader(Path('mutation-survivors.tsv').open(),delimiter='\t'))[1:]
-        assert rows and all(r['file']==name and r['result'] in ('refused','SURVIVED') for r in rows)
-        assert sorted(remaining)==sorted(r[:4] for r in ledger if r[0]==name and r[4]),remaining
+        assert rows and all(r['file']==target and r['result'] in ('refused','SURVIVED') for r in rows)
+        assert sorted(remaining)==sorted(r[:4] for r in ledger if r[0]==target and r[4]),remaining
         counts['seeded']+=len(rows)
         counts['refused']+=len(rows)-len(remaining)
         counts['equivalent']+=len(remaining)

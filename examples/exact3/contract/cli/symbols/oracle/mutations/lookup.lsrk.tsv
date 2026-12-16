@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lookup.lsrk	5	1	cli_sym_key(p:, id:, key: b"local") or cli_sym_key(p:, id:, key: b"parameter")	true	refused	2	if cli_sym_key(p:, id:, key: b"local") or cli_sym_key(p:, id:, key: b"parameter"): return true
+lookup.lsrk	6	1	cli_sym_key(p:, id:, key: b"id") or cli_sym_key(p:, id:, key: b"testId")	true	refused	2	if cli_sym_key(p:, id:, key: b"id") or cli_sym_key(p:, id:, key: b"testId"): return true
+lookup.lsrk	6	1	cli_sym_key(p:, id:, key: b"id") or cli_sym_key(p:, id:, key: b"testId")	false	refused	2	if cli_sym_key(p:, id:, key: b"id") or cli_sym_key(p:, id:, key: b"testId"): return true
+lookup.lsrk	12	1	p.len<24	true	refused	2	if p.len<24: return -2
+lookup.lsrk	19	1	>	>=	refused	2	if mode>2 or kinds>(p.len-24)/4: return -2
+lookup.lsrk	19	1	or	and	refused	3	if mode>2 or kinds>(p.len-24)/4: return -2
+lookup.lsrk	19	1	mode>2 or kinds>(p.len-24)/4	true	refused	2	if mode>2 or kinds>(p.len-24)/4: return -2
+lookup.lsrk	21	1	count>(p.len-start)/16	true	refused	2	if count>(p.len-start)/16: return -2
+lookup.lsrk	21	1	count>(p.len-start)/16	false	refused	2	if count>(p.len-start)/16: return -2
+lookup.lsrk	22	1	not	(removed)	refused	2	if not cli_sym_valid(p:, id: name) or not cli_sym_valid(p:, id: component) or not cli_sym_valid(p:, id: owner): return -2
+lookup.lsrk	22	1	not cli_sym_valid(p:, id: name) or not cli_sym_valid(p:, id: component) or not cli_sym_valid(p:, id: owner)	false	refused	2	if not cli_sym_valid(p:, id: name) or not cli_sym_valid(p:, id: component) or not cli_sym_valid(p:, id: owner): return -2
+lookup.lsrk	22	1	not	(removed)	refused	2	if not cli_sym_valid(p:, id: name) or not cli_sym_valid(p:, id: component) or not cli_sym_valid(p:, id: owner): return -2
+lookup.lsrk	22	1	or	and	refused	2	if not cli_sym_valid(p:, id: name) or not cli_sym_valid(p:, id: component) or not cli_sym_valid(p:, id: owner): return -2
+lookup.lsrk	22	1	not	(removed)	refused	2	if not cli_sym_valid(p:, id: name) or not cli_sym_valid(p:, id: component) or not cli_sym_valid(p:, id: owner): return -2
+lookup.lsrk	23	1	<	<=	refused	0	for i in 0..<kinds:
+lookup.lsrk	32	1	not	(removed)	refused	2	if not cli_sym_valid(p:, id:) or not cli_sym_valid(p:, id: kind): return -2
+lookup.lsrk	32	1	not cli_sym_valid(p:, id:) or not cli_sym_valid(p:, id: kind)	true	refused	2	if not cli_sym_valid(p:, id:) or not cli_sym_valid(p:, id: kind): return -2
+lookup.lsrk	32	1	or	and	refused	2	if not cli_sym_valid(p:, id:) or not cli_sym_valid(p:, id: kind): return -2
+lookup.lsrk	33	1	not cli_sym_valid(p:, id: c) or not cli_sym_valid(p:, id: o)	true	refused	2	if not cli_sym_valid(p:, id: c) or not cli_sym_valid(p:, id: o): return -2
+lookup.lsrk	34	1	not	(removed)	refused	2	if not cli_sym_equal(p:, a: name, b: id): continue
+lookup.lsrk	36	1	not	(removed)	refused	2	if not cli_symbol_index_add(edit rows:, entry:, count:): return -3
+lookup.lsrk	36	1	not cli_symbol_index_add(edit rows:, entry:, count:)	true	refused	0	if not cli_symbol_index_add(edit rows:, entry:, count:): return -3
+lookup.lsrk	39	1	<	<=	refused	0	for i in 0..<rows.len:
+lookup.lsrk	41	1	mode==2	true	refused	3	if mode==2:
+lookup.lsrk	44	1	mode==1	false	refused	2	if mode==1:
+lookup.lsrk	46	1	!=	==	refused	2	if w.pos!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+lookup.lsrk	48	1	w.status!=0	true	refused	2	if w.status!=0: return w.status
+lookup.lsrk	48	1	w.status!=0	false	SURVIVED	2	if w.status!=0: return w.status
+lookup.lsrk	50	1	cli_sym_excluded(p:, id: row.kind)	false	refused	2	if cli_sym_excluded(p:, id: row.kind): continue
+lookup.lsrk	50	1	cli_sym_excluded(p:, id: row.kind)	true	refused	2	if cli_sym_excluded(p:, id: row.kind): continue
+lookup.lsrk	51	1	not cli_sym_equal(p:, a: component, b: row.component)	true	refused	2	if not cli_sym_equal(p:, a: component, b: row.component): continue
+lookup.lsrk	51	1	not cli_sym_equal(p:, a: component, b: row.component)	false	refused	2	if not cli_sym_equal(p:, a: component, b: row.component): continue
+lookup.lsrk	53	1	<	<=	refused	0	for j in 0..<kinds:
+lookup.lsrk	54	1	not cli_sym_equal(p:, a: row.kind, b: p.read_u32_le(24+j*4))	false	refused	2	if not cli_sym_equal(p:, a: row.kind, b: p.read_u32_le(24+j*4)): continue
+lookup.lsrk	54	1	not cli_sym_equal(p:, a: row.kind, b: p.read_u32_le(24+j*4))	true	refused	2	if not cli_sym_equal(p:, a: row.kind, b: p.read_u32_le(24+j*4)): continue
+lookup.lsrk	55	1	!=	==	refused	3	if first!=CLI_SYM_NONE: return 0
+lookup.lsrk	55	1	first!=CLI_SYM_NONE	false	refused	2	if first!=CLI_SYM_NONE: return 0
+lookup.lsrk	55	1	first!=CLI_SYM_NONE	true	refused	2	if first!=CLI_SYM_NONE: return 0
+lookup.lsrk	57	1	first!=CLI_SYM_NONE	true	refused	2	if first!=CLI_SYM_NONE: cli_sym_num(edit w:, edit dst:, x: first)
+lookup.lsrk	57	1	!=	==	refused	2	if first!=CLI_SYM_NONE: cli_sym_num(edit w:, edit dst:, x: first)

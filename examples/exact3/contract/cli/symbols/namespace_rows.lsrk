@@ -1,0 +1,11 @@
+// Namespace keys are borrowed for the duration of one lookup. The ordinal
+// points into the full definition list, including earlier file scopes.
+pub record CliSymbolBinding:
+	kind: u32
+	component: u32
+	owner: u32
+	ordinal: u32
+
+pub fn cli_symbol_index_add(edit rows: Arena[CliSymbolBinding], entry: CliSymbolBinding, count: u32) -> bool:
+	requires entry.ordinal<count
+	return rows.push(entry)
