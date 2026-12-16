@@ -35,6 +35,14 @@
       0
     ],
     [
+      "rustc --edition=2021 -O scale.rs -L . -lstatic=packages -o scale_probe",
+      0
+    ],
+    [
+      "./scale_probe",
+      0
+    ],
+    [
       "rustc --edition=2021 -O driver.rs",
       0
     ],
@@ -75,7 +83,7 @@
       0
     ],
     [
-      "node ./oracle/wasm.js packages.wasm 730",
+      "node ./oracle/wasm.js packages.wasm 824",
       0
     ],
     [
@@ -83,199 +91,475 @@
       0
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 5",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 8",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 72",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 6",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 9",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 5",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 6",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 6",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 8",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 2",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 16",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 6",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 12",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 12",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 12",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 10",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 6",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 18",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 26",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 26",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 26",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 26",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 15",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 17",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 8",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 13",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 13",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 19",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 6",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 11",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 11",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 11",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 66",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 66",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 15",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 15",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 12",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 5",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 45",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 45",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 45",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 45",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 45",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 45",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 63",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 63",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 59",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 59",
       1
     ],
     [
-      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 59",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 66",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 45",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 45",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 5",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 6",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 72",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 19",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 19",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 19",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 19",
       1
     ]
   ],
@@ -287,13 +571,13 @@
   },
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
-  "source_sha256": "c7b04becd7773ecd897a3002b5fff17d6883ef7e6dd1028dbc1d287257077292",
-  "vectors_sha256": "1f61f37a9ab7b56425772469bae9c10f67c583420d44346845ce488cbdeefbd3",
+  "source_sha256": "46207b7601c77326cdae7504623ecb6f042cd6a03d6827afc67d3b75ee12ac8a",
+  "vectors_sha256": "7ba4424a30ed7fa0653ff375e03509437bf1c4f5c9051d565c76021ffc651c68",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 1527,
-    "residual": 925
+    "approved": 1666,
+    "residual": 1042
   },
   "generated": {
     "compiler_jobs": 5000000,
@@ -302,7 +586,541 @@
     "discovery": 1000000,
     "native": 1000000,
     "stage": 1000000,
+    "requested": 1000000,
     "providers": 1000000
+  },
+  "scale": {
+    "columns": [
+      "K",
+      "Rust"
+    ],
+    "results": {
+      "discovery": {
+        "200": {
+          "pairs_ns": [
+            [
+              11553208,
+              91900334
+            ],
+            [
+              5612167,
+              10821792
+            ],
+            [
+              5739958,
+              7780917
+            ],
+            [
+              15296208,
+              86290208
+            ],
+            [
+              9531208,
+              114076750
+            ],
+            [
+              108443084,
+              9972125
+            ],
+            [
+              7532125,
+              8080417
+            ],
+            [
+              10563834,
+              105369042
+            ],
+            [
+              12069083,
+              108072042
+            ]
+          ],
+          "medians_ns": [
+            10563834,
+            86290208
+          ],
+          "ratio": [
+            0.10025557601634073,
+            0.17726470192307336,
+            0.9321455811005793
+          ]
+        },
+        "1000": {
+          "pairs_ns": [
+            [
+              29082667,
+              142033000
+            ],
+            [
+              269984541,
+              214352417
+            ],
+            [
+              46861500,
+              66521875
+            ],
+            [
+              93815917,
+              84530750
+            ],
+            [
+              35895916,
+              73798458
+            ],
+            [
+              26019208,
+              57297125
+            ],
+            [
+              81189166,
+              86776792
+            ],
+            [
+              70454459,
+              94418458
+            ],
+            [
+              93995834,
+              88664791
+            ]
+          ],
+          "medians_ns": [
+            70454459,
+            86776792
+          ],
+          "ratio": [
+            0.4541101844115215,
+            0.7461937050486463,
+            1.1098436604430932
+          ]
+        },
+        "3000": {
+          "pairs_ns": [
+            [
+              329015958,
+              315979417
+            ],
+            [
+              170294500,
+              155581625
+            ],
+            [
+              146244625,
+              177515500
+            ],
+            [
+              113381333,
+              125143917
+            ],
+            [
+              106043917,
+              259386542
+            ],
+            [
+              103421250,
+              139130833
+            ],
+            [
+              151226458,
+              188138667
+            ],
+            [
+              112369083,
+              100074125
+            ],
+            [
+              160077416,
+              187813417
+            ]
+          ],
+          "medians_ns": [
+            146244625,
+            177515500
+          ],
+          "ratio": [
+            0.7433381068019624,
+            0.8523215143889321,
+            1.0945669194546592
+          ]
+        }
+      },
+      "entries": {
+        "200": {
+          "pairs_ns": [
+            [
+              3078500,
+              3242291
+            ],
+            [
+              2248875,
+              2928000
+            ],
+            [
+              2502458,
+              2055916
+            ],
+            [
+              1481750,
+              1991666
+            ],
+            [
+              1564042,
+              1607792
+            ],
+            [
+              1664625,
+              1402250
+            ],
+            [
+              8668208,
+              1455458
+            ],
+            [
+              1712250,
+              831666
+            ],
+            [
+              1440708,
+              1158958
+            ]
+          ],
+          "medians_ns": [
+            1712250,
+            1607792
+          ],
+          "ratio": [
+            0.7680584016393442,
+            1.187110001782849,
+            2.058819285626682
+          ]
+        },
+        "1000": {
+          "pairs_ns": [
+            [
+              7529125,
+              80225750
+            ],
+            [
+              4174166,
+              5977208
+            ],
+            [
+              3002833,
+              4259250
+            ],
+            [
+              4242375,
+              4146250
+            ],
+            [
+              5453458,
+              90095333
+            ],
+            [
+              7570458,
+              80232500
+            ],
+            [
+              13697000,
+              77692417
+            ],
+            [
+              23085416,
+              54906875
+            ],
+            [
+              76137834,
+              74095625
+            ]
+          ],
+          "medians_ns": [
+            7529125,
+            74095625
+          ],
+          "ratio": [
+            0.09384923169929854,
+            0.42044672912089787,
+            1.0231835996382272
+          ]
+        },
+        "3000": {
+          "pairs_ns": [
+            [
+              96025458,
+              267768708
+            ],
+            [
+              102790125,
+              188276917
+            ],
+            [
+              102587458,
+              188154125
+            ],
+            [
+              81627167,
+              203856084
+            ],
+            [
+              91293709,
+              173462417
+            ],
+            [
+              93205042,
+              100457917
+            ],
+            [
+              107647417,
+              210973792
+            ],
+            [
+              118614292,
+              194078000
+            ],
+            [
+              99660542,
+              84646750
+            ]
+          ],
+          "medians_ns": [
+            99660542,
+            188276917
+          ],
+          "ratio": [
+            0.4004156530349126,
+            0.5452309801871206,
+            0.9278018575678809
+          ]
+        }
+      },
+      "deep": {
+        "1": {
+          "pairs_ns": [
+            [
+              627520959,
+              552345583
+            ],
+            [
+              597429708,
+              342364959
+            ],
+            [
+              612224042,
+              672510458
+            ]
+          ],
+          "medians_ns": [
+            612224042,
+            552345583
+          ],
+          "ratio": [
+            0.910356165792146,
+            1.1361020678244476,
+            1.745008337725357
+          ]
+        }
+      },
+      "interfaces": {
+        "0": {
+          "pairs_ns": [
+            [
+              117125,
+              89583
+            ],
+            [
+              92208,
+              71292
+            ],
+            [
+              70875,
+              113583
+            ],
+            [
+              137292,
+              103500
+            ],
+            [
+              224375,
+              208292
+            ]
+          ],
+          "medians_ns": [
+            117125,
+            103500
+          ],
+          "ratio": [
+            0.6239930271255382,
+            1.293384952028278,
+            1.3264927536231883
+          ]
+        },
+        "16383": {
+          "pairs_ns": [
+            [
+              300250,
+              121084
+            ],
+            [
+              170500,
+              128000
+            ],
+            [
+              114083,
+              97708
+            ],
+            [
+              108875,
+              92916
+            ],
+            [
+              129041,
+              105167
+            ]
+          ],
+          "medians_ns": [
+            129041,
+            105167
+          ],
+          "ratio": [
+            1.1675911900765545,
+            1.2270103739766276,
+            2.4796835254864393
+          ]
+        },
+        "16384": {
+          "pairs_ns": [
+            [
+              255833,
+              229708
+            ],
+            [
+              698125,
+              536083
+            ],
+            [
+              15774958,
+              313000
+            ],
+            [
+              230166,
+              245584
+            ],
+            [
+              321250,
+              299833
+            ]
+          ],
+          "medians_ns": [
+            321250,
+            299833
+          ],
+          "ratio": [
+            0.937219037070819,
+            1.1137313458825988,
+            50.3992268370607
+          ]
+        },
+        "16385": {
+          "pairs_ns": [
+            [
+              204916,
+              186292
+            ],
+            [
+              101292,
+              98709
+            ],
+            [
+              149500,
+              128750
+            ],
+            [
+              208125,
+              136042
+            ],
+            [
+              133625,
+              103625
+            ]
+          ],
+          "medians_ns": [
+            149500,
+            128750
+          ],
+          "ratio": [
+            1.0261678266419476,
+            1.1611650485436893,
+            1.5298584260743007
+          ]
+        },
+        "1048576": {
+          "pairs_ns": [
+            [
+              1496500,
+              780125
+            ],
+            [
+              1082000,
+              735875
+            ],
+            [
+              1351291,
+              786375
+            ],
+            [
+              1706542,
+              755875
+            ],
+            [
+              1657000,
+              757667
+            ]
+          ],
+          "medians_ns": [
+            1496500,
+            757667
+          ],
+          "ratio": [
+            1.470358416850688,
+            1.9182823265502322,
+            2.2577039854473293
+          ]
+        },
+        "4194304": {
+          "pairs_ns": [
+            [
+              4048584,
+              3105792
+            ],
+            [
+              5067000,
+              2562833
+            ],
+            [
+              5713250,
+              2483750
+            ],
+            [
+              4616542,
+              2075833
+            ],
+            [
+              5760000,
+              2871958
+            ]
+          ],
+          "medians_ns": [
+            5067000,
+            2562833
+          ],
+          "ratio": [
+            1.3035592853610287,
+            2.005600360450954,
+            2.3002516356316054
+          ]
+        }
+      }
+    }
   },
   "oracle": {
     "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views::probe::harvest_packages native_views::fixture_plans::compare_fixture_plans --test-threads=1",
@@ -312,12 +1130,12 @@
     "ignored": 0
   },
   "vectors": {
-    "adapter": 5,
+    "adapter": 6,
     "artifact": 15,
     "attach": 12,
     "compile": 18,
     "directory": 12,
-    "driver": 36,
+    "driver": 66,
     "embed": 15,
     "flags": 16,
     "fragment": 5,
@@ -331,9 +1149,10 @@
     "providers": 45,
     "pump": 8,
     "registry": 6,
+    "requested": 45,
     "resolve": 6,
     "reuse": 63,
-    "route_source": 64,
+    "route_source": 72,
     "sdk_directory": 6,
     "sdk_store": 59,
     "select": 8,
@@ -341,14 +1160,61 @@
     "stage": 45,
     "swiftpm": 59,
     "tool_args": 15,
-    "url_schemes": 8,
+    "url_schemes": 9,
     "version": 17,
-    "views": 4,
+    "views": 5,
     "walk": 45
+  },
+  "mutation_samples": {
+    "requested": {
+      "sample_sha256": "5aaf004ff4f3b6b42e1a12efc1cffefee89f5c296751e70fc24391f241ed947b",
+      "refused": 5,
+      "count": 5
+    },
+    "reuse": {
+      "sample_sha256": "798c35aad40066e8001345a531d76e386034257f7db313be858ed6a91340eb79",
+      "refused": 5,
+      "count": 5
+    },
+    "directory": {
+      "sample_sha256": "de639d3c8af1a6d62d94f753c966559e7ce6f204007881f1efa70404ebec29aa",
+      "refused": 5,
+      "count": 5
+    },
+    "layout": {
+      "sample_sha256": "3f2a58026ca616a0a1138c798490d91a85bdca80afbdaaf1e575e4a47991bb72",
+      "refused": 5,
+      "count": 5
+    },
+    "interfaces": {
+      "sample_sha256": "4314d14b750126199262f3133c014c7155d85544cd78a0cc09af2b190620a7c9",
+      "refused": 5,
+      "count": 5
+    },
+    "routes": {
+      "sample_sha256": "8839d8d1208a40a8504dc161f059fb138f18f40747d1973e775e08f0632c10ea",
+      "refused": 5,
+      "count": 5
+    },
+    "schema": {
+      "sample_sha256": "6923d09841f06fdab4e3a78be613113c7236691715355ed0c963330c745c99d9",
+      "refused": 3,
+      "count": 5
+    },
+    "sdk": {
+      "sample_sha256": "ab03e03e38420b8f2b0fd59e2377b997b133f0e1622a19b2231a939ba911ccb4",
+      "refused": 5,
+      "count": 5
+    },
+    "provider": {
+      "sample_sha256": "fd6200a36599207b792813058c9a94cc327092769099c87263ac36dcae8bee82",
+      "refused": 5,
+      "count": 5
+    }
   },
   "replay": {
     "ok": true,
-    "passed": 730,
+    "passed": 824,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -358,7 +1224,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 24226.711,
+    "elapsed_ms": 17296.764,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -1268,6 +2134,10 @@
           },
           {
             "name": "test_at_225",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_live_refusals",
             "status": "passed"
           },
           {
@@ -3239,6 +4109,350 @@
             "status": "passed"
           },
           {
+            "name": "test_at_718",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_719",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_720",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_721",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_722",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_723",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_724",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_725",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_726",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_727",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_728",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_729",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_730",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_731",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_732",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_733",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_734",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_735",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_736",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_737",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_738",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_739",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_740",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_741",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_742",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_743",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_744",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_745",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_746",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_747",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_748",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_749",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_750",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_751",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_752",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_753",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_754",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_755",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_756",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_757",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_758",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_759",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_760",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_761",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_762",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_763",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_764",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_765",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_766",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_767",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_768",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_769",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_770",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_771",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_772",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_773",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_774",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_775",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_776",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_777",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_778",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_779",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_780",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_781",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_782",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_783",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_784",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_785",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_786",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_787",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_788",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_789",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_790",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_791",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_792",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_793",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_794",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_795",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_796",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_797",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_798",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_799",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_800",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_801",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_802",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_803",
+            "status": "passed"
+          },
+          {
             "name": "test_at_unknown",
             "status": "passed"
           },
@@ -3271,6 +4485,10 @@
             "status": "passed"
           },
           {
+            "name": "test_at_sources_fit",
+            "status": "passed"
+          },
+          {
             "name": "test_at_native_bounds",
             "status": "passed"
           },
@@ -3285,6 +4503,30 @@
           {
             "name": "test_at_sdk_bounds",
             "status": "passed"
+          },
+          {
+            "name": "test_at_link_fit",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_growth",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_visits",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_live_walk",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_stream",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_requested_bounds",
+            "status": "passed"
           }
         ],
         "imported_tests": [],
@@ -3294,14 +4536,23 @@
     ]
   },
   "wasm": {
-    "approved": 9793,
-    "residual": 992,
-    "passed": 730
+    "approved": 10971,
+    "residual": 1134,
+    "passed": 824
   },
   "linked": {
-    "approved": 2069,
-    "residual": 1220,
-    "source_sha256": "ce4954873666ef0749bdc4f168214c7414d6e6f281e20711bae1dc26d6c4bea3",
+    "route_comparison": {
+      "command": "cargo run --release --jobs 1 --offline --locked --quiet",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "source_sha256": "ba3babd4097c3713c9623a7bfa72a2ad4e149fc2434a8bddcd742f8d2a561fff",
+      "archive_source_sha256": "182f6ac68bc0302205a35896ae628e63d3d75dd21422e6ec91a1d0614dd03e05",
+      "route_source": 1000000,
+      "url_schemes": 1000000
+    },
+    "approved": 2208,
+    "residual": 1337,
+    "source_sha256": "182f6ac68bc0302205a35896ae628e63d3d75dd21422e6ec91a1d0614dd03e05",
     "sources": [
       "symbols/vendor/base/text.lsrk",
       "symbols/vendor/base/radix.lsrk",
@@ -3348,7 +4599,8 @@
       "packages/staging.lsrk",
       "packages/compiler_job.lsrk",
       "packages/sdk_store.lsrk",
-      "packages/swiftpm.lsrk"
+      "packages/swiftpm.lsrk",
+      "packages/requested.lsrk"
     ],
     "groups": [
       "symbols",
@@ -3404,400 +4656,263 @@
     "compiler_clock",
     "sdk_store",
     "swiftpm",
-    "sdk_lock"
+    "sdk_lock",
+    "audit_m7",
+    "audit_m8",
+    "requested",
+    "audit_m10_views",
+    "audit_m10",
+    "json_controls",
+    "live_top",
+    "stream_equal",
+    "index_collision",
+    "capacity_growth"
+  ],
+  "fault_modules": [
+    "80eeccb89b4c66518d1c920aaf34e3644bfa6a71342c4c65a3295f244592e813",
+    "1bd1cc0197d1280c6d16e97561072f910b506370766604d788971a10896a8577",
+    "d36a9ea907709dca6bd48695c9a4cd76d6e0d038a94c74823f45924ae369a712",
+    "6796d9d9b73d457d316a40254cf2b442d339afd59a8896c2bd4a2754acaa5599",
+    "e3b69fc6389134ed0548ce8ff734353820b5741479f4916c37628bb9ebd7d1c5",
+    "b63e3efe2c684034d56b345160dff93c1784207ac50ad414555ba0920ddf93c1",
+    "d390cdcde402f6b3f8f26c7a06a9192888e6ab586ac7105f563463dbca1c0078",
+    "c2244686f74293c654911ea02a05b3c3dfe6b8f388bf23f27a3b5dd2c0f19a61",
+    "08a6406ec98eb2a44c26bb8ae135a1bd6c7b1047cd666fa288f6d5a6820d8e17",
+    "ae943f134fb236270886e3d1d684320edb1ed27883a3ed4b41edfdf92ff9666c",
+    "0a6e5a5a475947d4628b35a7f80a33d5247cfa25e20b5eb715f5ecabd2bbc2c8",
+    "a277f66d644c36ba4e6ae1369a88c41c4bffcaba8752dcb59db5d15022d500d5",
+    "d68e197328827230abd16b1377de79e566ac79fd008e88fc9d98d83edb33cad7",
+    "36293bbd3c9138cac305e2e4e64dc2c7aeb9f28f90742dbeaa9cdbf01a377b38",
+    "75a3fd34d29f91d6a64754b5b8eb1702ee845fa73b5147c4190d3c8533bd7060",
+    "bafd4a8b3103437a872f1075d07f53529609a84496a35210953d8510386ae172",
+    "b299a46b0f9593505a26b2ca642cae38e00e15a765fed237b4cd5c4ef697897d",
+    "dc8c1d3271b2c79947ec7c0e665ddba46552cba22d813ff948f8d6fd92871867",
+    "92bab55298570ae5d94a0b53e212275034ede80289b602a11140e979f76be94a",
+    "cd8be0fff4f70668e42fe237cb5146953e19726b4931ea1a6499d656db50b26f",
+    "c7661a1ba2748e02de27fdd8a5382b7a5f8bbf665331c8fe6e2aa5fb57584c29",
+    "bfd3f92d234bdff9b742fa7f6ce61c20fd28dc2d4e8877c859a6bd6cd7ef3a96",
+    "ce62496670e7f69770fcbfd3ff2b785456226045dcb1914ce1011ad3bc5a31d2",
+    "c7c9bb9e24ac74e193a4466e091f880aca0c8d77ca3dbefa8fa6cd0ca1d11a67",
+    "ea07c9ddf3582dd1898482adcdd86afe9ce898cb9b01c6d231c9b61ed04c026c",
+    "1ffe08d8a37cff1ef0afd472d7a9d311c4172b06346a50d19be7e46aa3c521b7",
+    "a2ec82bc50fd1ff3a4a5a39218285b34e9b97c1a7a9a099a970d12b7be60dcf6",
+    "58e6591c112e6013c4dbb8721d77726b78092ebdf72e2109eca12e537211950a",
+    "12ffa99dd282b31fb3bc6a18c7ad9d8fcbd90940a26d1e6084f7377bdf295d06",
+    "bc8d24d1c383e005062a69aa1c8ba53487f6378cb1024b65d935a1d17388b850",
+    "38da9dda024e20e33b613ddafb6ca1ca8397637c11daf5fdf7dd2be195af2959",
+    "7e46e7ab58e1f4ca69eeaed2a59a7fc64174d59b216d5c2933c5a361812f4081",
+    "9d0d8c29fe86c73905252ef99825a66f76cab03ad971f0f70a11e99f8befd5c6",
+    "32982304a7a87e5274ae81551b9298b25980a87c970429089131c6e1b0417e17",
+    "f8be37a1337034a394c6769c2a5c518b64a2c404eeb39380fddbccdc4cc8af60",
+    "2a2ef2f8586c4294380996c502eb1e85c86ea6ec8fe4fba2aa0663ec8226c866",
+    "76d9b689fd44981631904c9bc68d3740196d1176f7e6ad927b079b66cda541d3",
+    "615913d309487d8b9eee4f9f6f752a5f8fc1243286603619aef16b5f72ecd623",
+    "03f2303d410df4a3f2cf9b1caec18ad33c6de4f0645ba3aa25bedfee8ca1eeae",
+    "7f14fb566ca9b9efe2169b786ea7764a4505884fe9de325f41e08b3c5f121b35",
+    "76b654191819a6f4773d3423fa2f01eff97b5fb5f7cf44f06cdf07a5bed63a95",
+    "49af7bebcade4e2606cd3ff51aa0d7a60ec739d48324374550b0915eb9a6cc08",
+    "314fdf4393ef273aeecfc84211dd010d1acdba35c9de03d04e058de3e42ed842",
+    "1725f9f5d20f20d92d4dd7bb86251eabc63d5efa549db640742339ab1260c66f",
+    "6dcfbac121570fc1294222c323dc9cbd6db6b12ec3b8f3036b73982b419a2dcc",
+    "7ca31e65e0479fdee1ed0502bc782920c3edc461205df5740161416d048b026b",
+    "16dc5661c7dccd4a3fbcee750305c317dec14c0dbcba316b00c61a7126154ac5",
+    "95f60dfb8032ed1204ffaf50d30808c3306d1df026c83850352fa2171a230611",
+    "1c6f0c441055f97905df472b0778f24ee4ab4c4229a5c5596cbc8af9b824c7a3",
+    "fa543ce5aa17cf7aa7b7fd83e7c4fc72bb5914f54539c20aaff424158f4f91a8",
+    "a72e0b9f13df1ec989f797060366408c53e67caaf112a74a74774151c65b3bdb",
+    "20d43118cad41cd074a2fc55ad48d6265c77971306537e50bb269969a34237e7",
+    "f026772690084f2e401b27ea835fba3fb28560eb2d70ed7200b4d40342afc126",
+    "12015a77867edf80da89608ac59ad3077602a16924ed9f683859c76017218262",
+    "1fb7e9bd37b0ce4f60066daf06e9f75a473d669da6ea0ca9eaefedb5e5f48bf9",
+    "c69ade64a59f2a4d6d193df226e398177b2222d6a63e67db0d1a2fb4d219ba69",
+    "d7d9d413ce5fd9258ace484792cb8c33a6b5a16aa77ecfddb128b6418bf6252d",
+    "c01af1dfc30913ecb248c5956cc79d67357bdd917fefda791e33835943cbcd15",
+    "9725f90fdf05aa8c21f3f0698348876737b2022b94ad395c06d568fc4b1dd2c0"
   ],
   "fault_tests": [
     [
       "test_at_8"
     ],
     [
-      "test_at_1",
-      "test_at_2",
-      "test_at_5",
-      "test_at_6"
+      "test_at_1"
     ],
     [
       "test_at_15"
     ],
     [
-      "test_at_85",
-      "test_at_86",
-      "test_at_87",
-      "test_at_88",
-      "test_at_89",
-      "test_at_90"
+      "test_at_94"
     ],
     [
-      "test_at_22",
-      "test_at_31",
-      "test_at_49",
-      "test_at_58",
-      "test_at_67",
-      "test_at_76"
+      "test_at_22"
     ],
     [
-      "test_at_109",
-      "test_at_114",
-      "test_at_118",
-      "test_at_122"
-    ],
-    [
-      "test_at_119",
-      "test_at_123"
-    ],
-    [
-      "test_at_110",
-      "test_at_111"
-    ],
-    [
-      "test_at_143",
-      "test_at_144",
-      "test_at_145",
-      "test_at_148",
-      "test_at_149",
-      "test_at_150"
-    ],
-    [
-      "test_at_146"
-    ],
-    [
-      "test_at_152",
-      "test_at_156",
-      "test_at_160",
-      "test_at_164"
-    ],
-    [
-      "test_at_103",
-      "test_at_104",
-      "test_at_105"
-    ],
-    [
-      "test_at_227",
-      "test_at_228",
-      "test_at_229",
-      "test_at_230",
-      "test_at_231",
-      "test_at_232",
-      "test_at_233",
-      "test_at_328",
-      "test_at_335",
-      "test_at_342",
-      "test_at_349",
-      "test_at_356"
-    ],
-    [
-      "test_at_91",
-      "test_at_92",
-      "test_at_93",
-      "test_at_94",
-      "test_at_95",
-      "test_at_96",
-      "test_at_97",
-      "test_at_98"
-    ],
-    [
-      "test_at_194",
-      "test_at_196",
-      "test_at_198",
-      "test_at_200",
-      "test_at_202",
-      "test_at_204"
-    ],
-    [
-      "test_at_205",
-      "test_at_206",
-      "test_at_207",
-      "test_at_208",
-      "test_at_209",
-      "test_at_210"
-    ],
-    [
-      "test_at_112",
-      "test_at_113",
-      "test_at_116",
-      "test_at_117",
-      "test_at_120",
-      "test_at_121"
-    ],
-    [
-      "test_at_167",
-      "test_at_168",
-      "test_at_169",
-      "test_at_170",
-      "test_at_171",
-      "test_at_172",
-      "test_at_173",
-      "test_at_174",
-      "test_at_175",
-      "test_at_176",
-      "test_at_177",
-      "test_at_178",
-      "test_at_179",
-      "test_at_180",
-      "test_at_181",
-      "test_at_182",
-      "test_at_183",
-      "test_at_184"
-    ],
-    [
-      "test_at_236",
-      "test_at_244"
-    ],
-    [
-      "test_at_258"
-    ],
-    [
-      "test_at_250",
-      "test_at_251",
-      "test_at_252",
-      "test_at_253",
-      "test_at_254",
-      "test_at_255"
-    ],
-    [
-      "test_at_235",
-      "test_at_249"
-    ],
-    [
-      "test_at_261",
-      "test_at_262",
-      "test_at_263",
-      "test_at_264",
-      "test_at_267",
-      "test_at_268",
-      "test_at_272"
+      "test_at_118"
     ],
     [
       "test_at_130"
     ],
     [
-      "test_at_189",
-      "test_at_192"
+      "test_at_119"
     ],
     [
-      "test_at_219"
+      "test_at_154"
     ],
     [
-      "test_at_219"
+      "test_at_157"
     ],
     [
-      "test_at_loans",
-      "test_at_directory_suspension"
+      "test_at_163"
     ],
     [
-      "test_at_85",
-      "test_at_86",
-      "test_at_87",
-      "test_at_88",
-      "test_at_89",
-      "test_at_90"
+      "test_at_112"
     ],
     [
-      "test_at_275",
-      "test_at_279",
-      "test_at_281",
-      "test_at_282",
-      "test_at_283",
-      "test_at_284"
+      "test_at_238"
     ],
     [
-      "test_at_283"
+      "test_at_100"
     ],
     [
-      "test_at_282"
+      "test_at_205"
     ],
     [
-      "test_at_295",
-      "test_at_307",
-      "test_at_319"
+      "test_at_216"
     ],
     [
-      "test_at_288",
-      "test_at_296",
-      "test_at_300",
-      "test_at_308",
-      "test_at_312",
-      "test_at_320"
+      "test_at_123"
     ],
     [
-      "test_at_324",
-      "test_at_331",
-      "test_at_338",
-      "test_at_345",
-      "test_at_352"
+      "test_at_178"
     ],
     [
-      "test_at_325",
-      "test_at_332",
-      "test_at_339",
-      "test_at_346",
-      "test_at_353"
+      "test_at_247"
     ],
     [
-      "test_at_342"
+      "test_at_269"
     ],
     [
-      "test_at_109",
-      "test_at_114",
-      "test_at_118",
+      "test_at_261"
+    ],
+    [
+      "test_at_246"
+    ],
+    [
+      "test_at_272"
+    ],
+    [
+      "test_at_141"
+    ],
+    [
+      "test_at_200"
+    ],
+    [
+      "test_at_230"
+    ],
+    [
+      "test_at_230"
+    ],
+    [
+      "test_at_loans"
+    ],
+    [
+      "test_at_94"
+    ],
+    [
+      "test_at_286"
+    ],
+    [
+      "test_at_294"
+    ],
+    [
+      "test_at_293"
+    ],
+    [
+      "test_at_316"
+    ],
+    [
+      "test_at_299"
+    ],
+    [
+      "test_at_365"
+    ],
+    [
+      "test_at_366"
+    ],
+    [
+      "test_at_383"
+    ],
+    [
+      "test_at_118"
+    ],
+    [
+      "test_at_440"
+    ],
+    [
+      "test_at_431"
+    ],
+    [
+      "test_at_592"
+    ],
+    [
+      "test_at_400"
+    ],
+    [
+      "test_at_407"
+    ],
+    [
+      "test_at_407"
+    ],
+    [
+      "test_at_429"
+    ],
+    [
+      "test_at_420"
+    ],
+    [
+      "test_at_410"
+    ],
+    [
+      "test_at_403"
+    ],
+    [
+      "test_at_553"
+    ],
+    [
+      "test_at_297"
+    ],
+    [
+      "test_at_531"
+    ],
+    [
+      "test_at_409"
+    ],
+    [
       "test_at_122"
     ],
     [
-      "test_at_394",
-      "test_at_505",
-      "test_at_542"
+      "test_at_121"
     ],
     [
-      "test_at_386",
-      "test_at_415",
-      "test_at_452",
-      "test_at_460",
-      "test_at_497",
-      "test_at_526",
-      "test_at_563",
-      "test_at_571",
-      "test_at_608",
-      "test_at_637",
-      "test_at_674",
-      "test_at_682"
+      "test_at_86"
     ],
     [
-      "test_at_528"
+      "test_at_live_walk"
     ],
     [
-      "test_at_359",
-      "test_at_388",
-      "test_at_417",
-      "test_at_447",
-      "test_at_477",
-      "test_at_507",
-      "test_at_536",
-      "test_at_565",
-      "test_at_595",
-      "test_at_625",
-      "test_at_655",
-      "test_at_684"
+      "test_at_stream"
     ],
     [
-      "test_at_365",
-      "test_at_372",
-      "test_at_379",
-      "test_at_402",
-      "test_at_409",
-      "test_at_424",
-      "test_at_439",
-      "test_at_453",
-      "test_at_461",
-      "test_at_483",
-      "test_at_490",
-      "test_at_498",
-      "test_at_520",
-      "test_at_527",
-      "test_at_550",
-      "test_at_557",
-      "test_at_572",
-      "test_at_587",
-      "test_at_601",
-      "test_at_609",
-      "test_at_631",
-      "test_at_638",
-      "test_at_646",
-      "test_at_661",
-      "test_at_668",
-      "test_at_675"
+      "test_at_visits"
     ],
     [
-      "test_at_365",
-      "test_at_372",
-      "test_at_379",
-      "test_at_402",
-      "test_at_409",
-      "test_at_424",
-      "test_at_439",
-      "test_at_453",
-      "test_at_461",
-      "test_at_483",
-      "test_at_490",
-      "test_at_498",
-      "test_at_520",
-      "test_at_527",
-      "test_at_550",
-      "test_at_557",
-      "test_at_572",
-      "test_at_587",
-      "test_at_601",
-      "test_at_609",
-      "test_at_631",
-      "test_at_638",
-      "test_at_646",
-      "test_at_661",
-      "test_at_668",
-      "test_at_675"
-    ],
-    [
-      "test_at_384",
-      "test_at_421",
-      "test_at_458",
-      "test_at_495",
-      "test_at_532",
-      "test_at_569",
-      "test_at_606",
-      "test_at_643",
-      "test_at_680"
-    ],
-    [
-      "test_at_376",
-      "test_at_413",
-      "test_at_450",
-      "test_at_487",
-      "test_at_524",
-      "test_at_561",
-      "test_at_598",
-      "test_at_635",
-      "test_at_672"
-    ],
-    [
-      "test_at_367",
-      "test_at_411",
-      "test_at_455",
-      "test_at_478",
-      "test_at_500",
-      "test_at_522",
-      "test_at_545",
-      "test_at_566",
-      "test_at_589",
-      "test_at_611",
-      "test_at_633",
-      "test_at_656",
-      "test_at_677",
-      "test_at_696",
-      "test_at_708"
-    ],
-    [
-      "test_at_361",
-      "test_at_368",
-      "test_at_449",
-      "test_at_456",
-      "test_at_538",
-      "test_at_546",
-      "test_at_627",
-      "test_at_634",
-      "test_at_691",
-      "test_at_693",
-      "test_at_709"
-    ],
-    [
-      "test_at_493",
-      "test_at_671",
-      "test_at_713",
-      "test_at_717"
+      "test_at_growth"
     ]
   ],
   "integration": [
     {
       "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views:: --test-threads=1",
       "exit": 0,
-      "passed": 11,
+      "passed": 12,
       "failed": 0,
       "ignored": 5
     },
@@ -3845,6 +4960,60 @@
     "size": "ae8d1100f21e0c15c1ed58b17926a8b11a26c0de5c2e21c46ed086d592082338"
   },
   "adapter": {
+    "binding_controls": {
+      "entries": [
+        "at_discover_swift_sources",
+        "at_host_object",
+        "at_ledger_live_symbols",
+        "at_macos",
+        "at_packages_adapter",
+        "at_packages_artifact",
+        "at_packages_attach",
+        "at_packages_can_reuse",
+        "at_packages_compile",
+        "at_packages_driver",
+        "at_packages_entries",
+        "at_packages_framework_name",
+        "at_packages_has_local",
+        "at_packages_image",
+        "at_packages_interfaces",
+        "at_packages_link",
+        "at_packages_local_views",
+        "at_packages_native",
+        "at_packages_nested",
+        "at_packages_order",
+        "at_packages_providers",
+        "at_packages_pump",
+        "at_packages_registry",
+        "at_packages_requested",
+        "at_packages_resolve",
+        "at_packages_reuse",
+        "at_packages_route_source",
+        "at_packages_sdk_build",
+        "at_packages_sdk_directory",
+        "at_packages_sdk_store",
+        "at_packages_selected",
+        "at_packages_stage",
+        "at_packages_swiftpm",
+        "at_packages_tool_args",
+        "at_packages_url_schemes",
+        "at_packages_version",
+        "at_packages_views",
+        "at_packages_visit",
+        "at_sign_frameworks"
+      ],
+      "normal": 39,
+      "refused": 39,
+      "source_sha256": "1b80839292d1eb9b09aeb4a589689235f0e32a958b0ca3f03261d5ad30106f88"
+    },
+    "challenged": [
+      "at_packages_route_source",
+      "at_packages_url_schemes",
+      "at_packages_pump",
+      "at_packages_registry",
+      "at_packages_views",
+      "at_packages_adapter"
+    ],
     "observed": [
       "at_discover_swift_sources",
       "at_host_object",
@@ -3865,9 +5034,11 @@
       "at_packages_local_views",
       "at_packages_native",
       "at_packages_nested",
+      "at_packages_order",
       "at_packages_providers",
       "at_packages_pump",
       "at_packages_registry",
+      "at_packages_requested",
       "at_packages_resolve",
       "at_packages_reuse",
       "at_packages_route_source",
@@ -3881,6 +5052,7 @@
       "at_packages_url_schemes",
       "at_packages_version",
       "at_packages_views",
+      "at_packages_visit",
       "at_sign_frameworks"
     ],
     "required": [
@@ -3903,9 +5075,11 @@
       "at_packages_local_views",
       "at_packages_native",
       "at_packages_nested",
+      "at_packages_order",
       "at_packages_providers",
       "at_packages_pump",
       "at_packages_registry",
+      "at_packages_requested",
       "at_packages_resolve",
       "at_packages_reuse",
       "at_packages_route_source",
@@ -3919,9 +5093,10 @@
       "at_packages_url_schemes",
       "at_packages_version",
       "at_packages_views",
+      "at_packages_visit",
       "at_sign_frameworks"
     ],
-    "skipped_calls_rejected": 46,
+    "skipped_calls_rejected": 49,
     "rust_bodies_rejected": 9
   }
 }

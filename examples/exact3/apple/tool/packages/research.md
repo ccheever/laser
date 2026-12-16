@@ -636,7 +636,7 @@ unchanged 18 files retain their earlier compiler pin and two timeouts.
 The 389-source join also passed with the lead's reader fix, including
 the five Wasm smoke calls. See joined-steer.json.
 
-## Final verification on 3214567e
+## Verification before the independent audit on 3214567e
 
 [observed] The full check passed 730 cases per target, 49 deliberate
 faults and 147 linked tests including 128 active exact-macos tests.
@@ -652,3 +652,109 @@ both the runtime observations and body checks. Five sources and three
 test files have finished their current verification. Four files still
 need the shared jobs or simulator owner in REPORT.md. The measured
 regression and missing integrated costs preclude adoption.
+
+## Independent audit on 3214567e
+
+### Directory traversal and file copies
+
+The old driver asked K to review the entire history after each system
+call. Repeated duplicate searches and sorted insertions amplified that
+work. The audit measured 65,414 ms for 1,000 sources and 1,415,263 ms
+for 3,000. The new nine-word request holds the generation, completion
+number and next effect. Directory lookup uses open addressing, compares
+collisions against the original bytes and rehashes at half capacity.
+K merges runs by borrowing two paths and advancing 64-bit indices.
+The host moves path handles between two vectors. For n files the merge
+makes O(n log n) comparisons. Path length, hash collisions, directory
+depth and host filesystem caching still affect cost.
+
+[The real volume test](oracle/scale.rs) reverses file creation order,
+compares both answers, then alternates the first implementation in
+each pair. The clock covers the function through result creation.
+Comparison and destruction follow the timed interval. Each interface
+size applies to all three source files. Trials time the equal-file
+case. The untimed controls also create and replace the files and check
+published bytes. Deep discovery uses 120 nested directories plus
+96 siblings. Temporary trees, aliases and iterator creation are local
+to the test. The pinned Rust functions are extracted from source and
+compiled with rustc -O. K uses the real adapter and release library.
+
+The times below are independent column medians. Ratios are medians
+of paired K/Rust times. Intervals are empirical 2.5% and 97.5%
+quantiles from 4,000 bootstrap resamples with seed 1024. Short series
+on this shared machine cannot establish parity. Bytes are retained
+and peak live Rust allocator requests above the pre-call baseline.
+A separate metered executable uses the same generated source. This
+excludes private K runtime allocations, the stack, input trees and
+OS caches. These numbers do not measure whole-process resident memory.
+
+| Workload | Size | Pairs | K ms | Rust ms | K/Rust (95%) | K retained / peak B | Rust retained / peak B |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| discovery | 200 | 9 | 10.564 | 86.290 | 0.18× (0.10–0.93) | 29,344 / 41,221 | 29,344 / 40,992 |
+| discovery | 1,000 | 9 | 70.454 | 86.777 | 0.75× (0.45–1.11) | 140,576 / 183,173 | 140,576 / 182,944 |
+| discovery | 3,000 | 9 | 146.245 | 177.516 | 0.85× (0.74–1.09) | 446,304 / 611,781 | 446,304 / 611,552 |
+| entries | 200 | 9 | 1.712 | 1.608 | 1.19× (0.77–2.06) | 29,344 / 40,910 | 45,744 / 50,544 |
+| entries | 1,000 | 9 | 7.529 | 74.096 | 0.42× (0.09–1.02) | 140,576 / 182,862 | 222,576 / 246,576 |
+| entries | 3,000 | 9 | 99.661 | 188.277 | 0.55× (0.40–0.93) | 446,304 / 611,470 | 692,304 / 764,304 |
+| deep | 1 | 3 | 612.224 | 552.346 | 1.14× (0.91–1.75) | 443 / 76,778 | 443 / 180,777 |
+| interfaces | 0 | 5 | 0.117 | 0.103 | 1.29× (0.62–1.33) | 0 / 33,175 | 0 / 645 |
+| interfaces | 16,383 | 5 | 0.129 | 0.105 | 1.23× (1.17–2.48) | 0 / 49,558 | 0 / 33,156 |
+| interfaces | 16,384 | 5 | 0.321 | 0.300 | 1.11× (0.94–50.40) | 0 / 49,559 | 0 / 33,158 |
+| interfaces | 16,385 | 5 | 0.149 | 0.129 | 1.16× (1.03–1.53) | 0 / 82,048 | 0 / 33,160 |
+| interfaces | 1,048,576 | 5 | 1.496 | 0.758 | 1.92× (1.47–2.26) | 0 / 1,605,760 | 0 / 2,097,542 |
+| interfaces | 4,194,304 | 5 | 5.067 | 2.563 | 2.01× (1.30–2.30) | 0 / 6,324,352 | 0 / 8,388,998 |
+
+The smaller request removes the repeated-log cost. The interface
+job retains one source buffer through publication and caps individual
+host-to-K transfers at 32 KiB for comparisons. Tests cross 2^32 with
+synthetic offsets. The two independently timed runs are preserved in
+[scale-first.json](scale-first.json) and [evidence.json](evidence.json).
+Do not combine these timings as if machine load had been constant.
+
+### View declarations and the cost of lending names
+
+The shared plan owns its strings. K receives ID, declaration names and
+ordered pairs of package and requested tag. It compares tag components
+in place. This avoids creating a formatted String for each candidate.
+A short ID trapped before the first successful replay. The explicit
+length guard on the prefix now covers that input. The check compares
+one million plans with the original Rust filter and local::view_tag.
+The linked provider still calls the shared loader and access checker.
+
+The timing comparison includes the installed framing and bridge code
+for K and the original Rust filter over identical borrowed objects.
+A hit requests all n declarations in order. A miss appends one absent
+tag. Each of 17 batches alternates order and consumes all returned
+errors. The recorded time is the median per call in microseconds.
+The allocator measurement uses a separate executable. Rust and K both
+scan the declaration list for each requested view. Matching the prefix
+only once avoids repeated formatting, but loan creation and transfer
+remain part of the K cost.
+
+| Case | n | K µs | Rust µs | K/Rust (95%) | K retained / peak B | Rust retained / peak B |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| match | 1 | 0.460 | 0.070 | 5.62× (5.03–7.70) | 0 / 166 | 0 / 54 |
+| match | 12 | 3.150 | 5.068 | 0.62× (0.60–0.78) | 0 / 1,796 | 0 / 54 |
+| match | 48 | 13.283 | 86.795 | 0.17× (0.12–0.22) | 0 / 6,500 | 0 / 54 |
+| miss | 1 | 1.026 | 0.208 | 4.57× (3.88–4.97) | 45 / 316 | 68 / 102 |
+| miss | 12 | 6.029 | 5.930 | 1.01× (0.99–1.09) | 45 / 1,796 | 68 / 102 |
+| miss | 48 | 25.418 | 84.273 | 0.31× (0.21–0.32) | 45 / 6,500 | 68 / 102 |
+
+The [cost data](costs.json) and [SDK samples](sdk-baseline.json)
+identify the linked source digest. The SDK store is still expensive.
+Its paired K/Rust estimates at 3, 12 and 48 inputs respectively were
+2.85× (2.61–3.17), 5.69× (5.31–7.10), 9.16× (7.64–9.55). A future integrated
+pass should profile the cost of publishing a new byte store on every
+insert and of framing the plan on each provider check. Compare the
+whole package build with the shipping tool before considering adoption.
+
+### Language and verification observations
+
+Wide effect cursors and borrowed mutable arrays are sufficient for
+the streaming walk. A short slice is still a hazard at eq_at. The
+requested-view test with one byte trapped when comparing a six-byte
+prefix. Keep the guard next to each use. A checked prefix predicate
+would avoid duplicating the length comparison. There was no need for
+a new declaration layout. The remaining Rust boundary is the live
+plan, schema and resident file services and the process launching them.
+The lane rules exclude additional agents or a review panel here.

@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "ba3babd4097c3713c9623a7bfa72a2ad4e149fc2434a8bddcd742f8d2a561fff",
-  "archive_source_sha256": "0894762950b4c3d5a58150a87c6924ecc682addb9e8be525b8414dfe73e17b7e",
+  "archive_source_sha256": "182f6ac68bc0302205a35896ae628e63d3d75dd21422e6ec91a1d0614dd03e05",
   "route_source": 1000000,
   "url_schemes": 1000000
 }

@@ -5,6 +5,13 @@ compiler is 3214567e49a7c269f30b969994aa3e2fde1541a2. Keep shipping
 Rust. See [coverage.csv](coverage.csv) for the file boundaries and
 [REPORT.md](REPORT.md) for the final counts and open dependencies.
 
+The clean run passed 824 checks on each of four targets, refused all
+59 named K faults and passed 148 linked tests. The run observed all 39
+required ABI returns. All 39 binding fallback controls failed as intended.
+The 3,000-source discovery medians were 146.24 ms for K through the adapter
+and 177.52 ms for Rust. The 95% interval for the paired K/Rust ratio
+was 0.74–1.09. This leaves parity unresolved.
+
 ## F1 — cache admission
 
 The compiler help grammar and fixed driver inputs now include
@@ -54,8 +61,8 @@ for the paired estimates and allocator limitations.
 
 ## F4 — reproducibility
 
-The reviewer stopped after 18 of 49 seeded faults. The first post-fix
-run finished all five integrated stages, 57 deliberate faults, 775
+The reviewer stopped after 18 of 49 seeded faults. The [first post-fix run](scale-first.json)
+finished all five integrated stages, 57 deliberate faults, 775
 tests per target and 38 observed returns. The final run used a clean
 Git archive of the Apple tool and base from bdc5b216b2, the pinned
 Rust tree and an existing offline Cargo target. LANE and LANE_ROOT
@@ -75,6 +82,9 @@ another recursive copy. Changing the depth guard from < to <= now fails
 both `audit_m10` and `audit_m10_views`. The targeted native run failed
 case 3 in the call subset and case 4 in the view subset. The default
 check harvests both outputs from Rust and replays them independently.
+In the full replay numbering, the first failures for m7, m8, m10 calls
+and m10 views are test_at_297, test_at_531, test_at_121 and test_at_122.
+The evidence pairs each name in refused with its entry in fault_tests.
 
 ## Additional findings and controls
 
