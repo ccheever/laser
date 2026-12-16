@@ -9,7 +9,8 @@ experimental port. The Rust store remains the production implementation.
 
 The 45 rung 3 rows comprise 3 complete files (505 lines), 17 partial files
 (9,015 lines) and 25 replayed test files (9,414 lines).
-The 65 untouched files have no full-file claim. Each row counts the entire pinned Rust file, including any
+The 65 untouched files have no full-file claim. Each row counts
+the entire pinned Rust file, including any
 remaining Rust in partial rows. See the coverage.csv in each group.
 The four nested R4 files keep their original inventory kind. The
 test-only module path determines their replay eligibility.
@@ -71,7 +72,7 @@ each answer produced ten divergences. The combined integration also
 observed all three direct record bindings. They have separate controls
 from the existing scalar omission checks.
 
-The [new sweeps](shared/sweeps.tsv) cover 47 implementation files.
+The [recorded sweeps](shared/sweeps.tsv) cover 47 implementation files.
 Of 1,553 edits, 1,517 failed in the recorded sweep and 22 more failed
 after boundary tests were added. The [remaining 14](shared/mutation-survivors.tsv)
 have equivalence arguments. The [second sweep](shared/rechecks.tsv)
@@ -105,20 +106,28 @@ add to the number of unique tests.
 
 Laser 3214567e, Exact3 fa6a2bcc, rustc 1.100.1, macOS arm64.
 The steering note named update 4. The lane already pinned update 7.
-Every group ran on that newer pin. Recovery, volume and store ran
-again with the latest changes. The final root check rebuilt the join
-and reran store after a mutation label correction. It reused the
-other eleven standalone runs after checking their program, test,
-compiler, reference and evidence hashes. The default ./check.sh
-performs a fresh run. The final npm run check passed in 26.42 seconds.
-All 22 cap tests passed. The reference scan checked 2,371 references
-across 66,352 files with zero errors and zero unchecked references.
+The fresh run used `FH_JOBS=4 FH_RESUME=0 ./check.sh`. It ran
+all twelve groups, verified all 46 shared production modules and
+executed every targeted edit. It also checked each group trace
+beyond core, including the six layout calls in native/r4.json.
+Lean approvals and remaining runtime checks were unchanged in
+every group. A build without Rust reproduced the optimized wasm32
+digest. The repository check passed all 22 cap tests and checked
+2,371 references in 66,354 files with no errors or unchecked references.
 
 The groups replayed 47,059 committed vectors on native, sanitizer
 and Pilot builds. Rust and K also compared 17,000,000 generated inputs.
 The checks rejected 556 targeted changes and detected 122 omitted
-entries. Each group records further observations from its integrated
-tests. The separate kmutate sweeps over the eleven groups beyond core
+entries. In the eleven scalar groups, changing the return after
+dispatch caused all 94 comparisons to fail as expected. These trials
+exercise the generated binding and Rust comparison. The integrated
+Rust suites use the normal returned values. The direct retirement
+bindings have their own controls. Core has 28 omission trials.
+
+A second pass regenerated each fixed-vector test program and
+verified all 556 targeted mutation results against their recorded
+input and result hashes. Run `python3 -B checks/mutation_inputs.py`.
+The earlier independent kmutate sweeps over the groups beyond core
 rejected 694 of 711 changes. Their 17 equivalent survivors have
 entries in the group mutation-survivors.tsv files. The earlier
 core sweeps and their follow-up tests are in research.md.
@@ -137,7 +146,6 @@ core sweeps and their follow-up tests are in research.md.
 | native | 525 | 3,000,000 | 29 | 6 | 1,007 | 56 |
 | store | 911 | 1,000,000 | 38 | 10 | 1,007 | 56 |
 | probes | 848 | 1,000,000 | 27 | 3 | 1,013 | 56 |
-Checked publication records 43 stable declarations 169
 
 The core omission checks changed 26 outcomes. The independent
 call marker detected both remaining omissions. The real-file
@@ -147,11 +155,12 @@ operations, including observer failures. See core/evidence.json.
 ## Timing and memory
 
 The 11 paired samples each used 579 inputs for 592,896 native
-admission calls. The measured medians were
-1,820,833 ns for Rust, 2,804,667 ns for K and 1,822,958 ns for the
-Rust repeat. Peak process usage was 2,260,992 bytes for both
-Rust and K. This shared-host measurement covers admission
-only. See benchmark.json and ./check.sh bench.
+admission calls. The median was 1,763,417 ns for Rust, 2,293,167 ns
+for K and 1,767,417 ns for the Rust repeat. K took about 30% longer
+on this workload. Peak process usage was 2,277,376 bytes for Rust
+and 2,260,992 bytes for K. The shared host produced large outliers.
+These measurements cover admission only. See [benchmark.json](benchmark.json)
+and `./check.sh bench`.
 
 ## Portability and remaining work
 
@@ -579,3 +588,8 @@ input changes and limitations.
   The label flush occurred twice. Renaming the charge edit flush_units
   keeps both outcomes. The summary now checks every non-core mutation
   label against the recorded results and rejects duplicates.
+
+* An isolated store probe with a new target directory failed with
+  `FileNotFoundError` when creating its fh child. The driver now
+  creates missing parents. All ten changed-answer trials passed on
+  the next probe and in the full store check.

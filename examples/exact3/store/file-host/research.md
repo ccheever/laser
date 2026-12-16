@@ -1339,3 +1339,25 @@ The new peak measurements were 2,277,376 and 2,260,992 bytes for
 Rust and K respectively. There were long outliers on both sides.
 The admission code is unchanged. The variation across samples makes
 this a baseline for the shared host only.
+
+## Full check after the steering refresh
+
+The lane still supplied 3214567e. The integration branch and provider
+files had no changes. FH_JOBS=4 FH_RESUME=0 ./check.sh ran every group
+and all 46 shared module proofs. No targeted mutation result was
+reused in that run. Every group kept its previous Lean counts, replay
+count and observed input count. All 94 scalar binding comparisons
+beyond core rejected the deliberately changed answer. The 122
+omission checks include those same bindings and 28 core calls.
+
+The separate checks/mutation_inputs.py run regenerated the joins and
+fixed tests without compiling Rust. It matched all 556 recorded
+mutation results. checks/entries.py ran all 1,910 tests in a single
+v2 invocation. Both staged consumers for the imported web functions
+also passed their fixed vectors on wasm32 and the three test arms.
+No implementation K or committed fixed vector changed in this
+refresh. Fresh runtime observations changed some replay digests.
+All twelve match their new reports. The independent kmutate
+observations retain their original scope. A build in a fresh target
+with RUST_TREE absent from disk reproduced the shared results,
+proof counts and wasm32 digest.

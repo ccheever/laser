@@ -75,6 +75,8 @@ def gates():
     assert set(reached)==direct | {f for functions in overlay['rung3']['adapters'].values() for f in functions}
     tables=csv.DictReader(open('GROUPS.tsv'),delimiter='\t')
     total=Counter()
+    changed_answers=0
+    reused=[]
     print('| Group | K vectors | Generated | Mutations refused | Omitted calls caught | File-host passed | SQLite passed |')
     print('|---|---:|---:|---:|---:|---:|---:|')
     for entry in tables:
@@ -88,15 +90,28 @@ def gates():
         assert diff['tests'] and diff['rejected'] and tests['passed']
         assert entries['groups'][name]['status']=='complete'
         assert entries['groups'][name]['passed']==diff['tests']
+        inputs=diff['mutation_inputs']
+        assert all(inputs[k]==ev[k] for k in ('host','compiler_pin','compiler_sha256'))
+        check=json.dumps([inputs,diff['rejected']],sort_keys=True).encode()
+        assert hashlib.sha256(check).hexdigest()==diff['mutation_sha256'],name
+        assert all(n>0 for n in diff['rejected'].values())
+        if diff['mutation_reused']:
+            reused.append(name)
+        labels=[]
+        for table in inputs['tests']:
+            with open(table) as stream:
+                labels.extend(row[0] for row in csv.reader(stream,delimiter='\t'))
+        assert len(labels)==len(set(labels)) and set(labels)==set(diff['rejected']),name
         if name=='core':
+            assert tests['bypass']['rejected'].keys()==tests['bypass']['witnesses'].keys()
             omitted=len(tests['bypass']['rejected'])
             generated=tests['generated_paths']
         else:
-            with open(Path(name,'oracle/mutations.tsv')) as stream:
-                labels=[row[0] for row in csv.reader(stream,delimiter='\t')]
-            assert len(labels)==len(set(labels)) and set(labels)==set(diff['rejected']),name
             functions=set(tests['observed'])
             assert all(tests['observed'].values()) and functions==set(diff['omission_rejected'])
+            assert functions==set(diff['answer_rejected'])
+            assert len(functions)==len(diff['answer_rejected'])==len(diff['omission_rejected'])
+            changed_answers+=len(functions)
             assert functions==set(overlay['rung3']['adapters'][name])
             omitted=len(functions)
             generated=sum(diff['generated'].values())
@@ -107,6 +122,8 @@ def gates():
     assert targets['wasm32']['vectors']==total[0]
     publication(join,targets)
     print('Across independent comparisons',list(total.values()))
+    print('Changed scalar binding answers rejected',changed_answers)
+    print('Reused mutation results',reused)
     print('Shared probes on three arms',targets['shared']['passed'])
     print('Joined wasm32 tests and contract refusals',targets['wasm32']['passed'],targets['wasm32']['contracts'])
     print('Retirement snapshots, generated paths and negative controls',targets['retirement']['snapshots'],
