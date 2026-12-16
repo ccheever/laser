@@ -25,7 +25,7 @@ def qualify(S,rust):
         counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",output)
         passed,failed,ignored=[sum(int(r[i]) for r in counts) for i in range(3)]
         errors=[clean(line) for line in output.splitlines() if re.search(
-            r" \.\.\. FAILED$|ERROR_LAYER_NOT_PRESENT|ERROR_INCOMPATIBLE_DRIVER|provide the pinned validator|^error|No suitable|AdapterNotFound|no compatible|No available|[Nn]o adapter|NoAdapter|No GPU|No suitable|[Nn]o Vulkan|^requested|wgpu adapter",line)]
+            r" \.\.\. FAILED$|Vulkan loader lists no|ERROR_LAYER_NOT_PRESENT|ERROR_INCOMPATIBLE_DRIVER|provide the pinned validator|^error|No suitable|AdapterNotFound|no compatible|No available|[Nn]o adapter|NoAdapter|No GPU|No suitable|[Nn]o Vulkan|^requested|wgpu adapter",line)]
         errors=list(dict.fromkeys(errors))
         linked=None
         if name in ("stock","overlay","frames","surface"):
@@ -46,5 +46,7 @@ def qualify(S,rust):
     case("indirect",tree/"gpu","exact-gpu-vulkan","--features","corpus","--lib","--","--ignored","indirect_arguments_match_the_equivalent_direct_draw")
     case("surface",tree/"gpu","exact-gpu-vulkan","--features","surface-tests","--lib")
     surface=results.pop()
-    return dict(surface=surface,test_sources=len(tests),sha256=hashlib.sha256(str(sorted(tests.items())).encode()).hexdigest(),
-                passed=surface["exit"]==0 and surface["passed"]>0 and all(r["exit"]==0 and r["passed"]>0 for r in results) and len(results[1]["access_tests"])>=6,commands=results)
+    case("traces",tree/"gpu","exact-gpu-vulkan","--features","surface-tests","--lib","--","--ignored","--exact","surfaces::validated_surface_barrier_traces")
+    traces=results.pop()
+    return dict(traces=traces,surface=surface,test_sources=len(tests),sha256=hashlib.sha256(str(sorted(tests.items())).encode()).hexdigest(),
+                passed=traces["exit"]==0 and traces["passed"]>0 and surface["exit"]==0 and surface["passed"]>0 and all(r["exit"]==0 and r["passed"]>0 for r in results) and len(results[1]["access_tests"])>=6,commands=results)

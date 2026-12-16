@@ -21,22 +21,29 @@ stops at tests/support/bake_corpus.rs:37 before the test binary runs.
 
     provide the pinned validator with EXACT_SPIRV_VAL
 
+The explicit surface trace attempt stops at tests/support/surfaces.rs:81.
+
+    called `Result::unwrap()` on an `Err` value: "Vulkan loader lists no VK_KHR_surface, which SurfacePlatform::Headless requires; fix: open the device for a platform whose extensions the loader lists"
+
 The corpus also needs indirect first instance, robustness2, maintenance5
 and matching Vulkan and wgpu adapters. The injected trace campaigns need
 live driver and surface paths. There is no permission to install any
-missing components. All six commands and statuses are in evidence.json.
+missing components. All seven commands and statuses are in evidence.json.
 
 ## Ownership boundaries
 
-The queue, encoder and native allocation owners are outside the nine
-assigned files. The Rust queue owns acceptance and flight retirement.
-Its callers fill a Vec of Rust Read variants directly. The access
-adapter keeps the native owners, takes a private table copy and uses a
-Rust result allocation for the byte payload. Replacing the enclosing
-queue and these producer types requires coordinated changes outside
-access. See NOTES.md for the import request and README.md for opcodes.
-The isolated shared-record checks pass, including the release order.
-The live path through those owners remains unqualified.
+The group adapter imports all eight published modules. K now records
+read descriptors, makes publication and retirement decisions and returns
+native dispatch plans. The queue still owns the native flight container,
+its generic compiler-selected command pool and the real driver allocation.
+The host copies payload bytes into the requested Rust representation.
+Those device lifetimes have no driver evidence here. The cost of the
+private table translation and linear lookups also remains open.
+
+The combined oracle reconstructs a fixed selection of imports. It links
+our six kernel files but needs the additional list and imports in
+NOTES.md to link the six owner files too. The full standalone group
+library and scratch adapters already include these owners.
 
 ## Friction
 
@@ -45,7 +52,7 @@ The live path through those owners remains unqualified.
   `facets fuel` loop. The explicit unit return is required.
 - I wanted to import the whole access schema once. With an unused
   `from "shared.lsrk" import GvAccess` the compiler reported
-  `try.lsrk: K line 1: [LSR0202] unused import \`GvAccess\` from module \`shared\` (Go/Roc hygiene rule)`.
+  ``try.lsrk: K line 1: [LSR0202] unused import `GvAccess` from module `shared` (Go/Roc hygiene rule)``.
   I narrowed the import list to the six used records.
 - I wanted to append a test consumer with its own imports after the
   assembled library. The compiler reported
@@ -57,8 +64,19 @@ The live path through those owners remains unqualified.
 - I wanted to use the published GvHazardEntry, GvQueryPoolLease and
   GvStagingChunk directly in the joined owner. The combined builder
   removes group imports and reconstructs a fixed selection. I used
-  private u64 loans backed by the frozen schema and tested the additional
-  imports separately. The lead can extend the selection in combined.py.
+  the ordinary sibling imports in owner/ and hoisted them once for the
+  group library. The lead can extend the selection in combined.py.
+- K inferred a u32 for `4294967295-21` before subtracting a u64 event
+  count. LSR0105 reported different integer types. I wanted contextual
+  inference for the expression and used `as_u64(4294967295)-21`.
+- K required the declared field order for GvStagingChunk (LSR0109).
+  I wanted named arguments in wire order and supplied prepared before
+  recycled. The binding `out` was reserved (LSR0002), so I used
+  `let outcome=gv_native_outcome(...)`.
+- The production Lean approval count changed from 652/1155 to 650/1150
+  after removing redundant unused mask reads at owner/barriers.lsrk
+  line 30. The source now has five fewer sites and three fewer residual
+  checks. The change follows the source edit on the same compiler.
 - Cargo reused the stock link configuration for the scratch workspace.
   The failing link reported `undefined symbol: laser_gv_access_enter`.
   A scratch-only access-link feature now isolates the build script.

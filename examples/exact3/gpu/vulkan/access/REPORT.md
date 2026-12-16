@@ -1,60 +1,72 @@
 # Vulkan access group report
 
 The lane covers nine assigned Rust files and 1,877 physical lines. The
-highest evidence is rung 2. Three source rows are still partial. The
-experimental adapter is insufficient to qualify a shipping replacement.
+group reached rung 2. Live Vulkan qualification remains blocked.
 
 | Rung | Files | Rust lines | Breakdown |
 |---|---:|---:|---|
 | 0 | 2 | 724 | trace and indirect readback support |
 | 1 | 0 | 0 | |
-| 2 | 7 | 1,153 | 3 complete (229), 3 partial (748), 1 replayed (176) |
+| 2 | 7 | 1,153 | 6 complete source rows (977), 1 replayed test (176) |
 | 3 | 0 | 0 | blocked |
 | 4 | 0 | 0 | coordinator only |
+
+## Shared owner changes
+
+| Rust row | Decision | Group implementation |
+|---|---|---|
+| src/hazards.rs | Raised from partial | K merges per-key visibility, applies generation and acceptance, plans growth, and orders barriers and clears |
+| src/transfer.rs | Raised from partial | K records read descriptors, releases the confirmed prefix, retains recycled staging rows and handles abort |
+| src/timestamps.rs | Raised from partial | K takes query leases, assigns paired edges, handles wrap and overflow, and returns or releases the pool |
+| src/ffi/legacy_barriers.rs | Already complete, updated | K binds batches to the encoder, determines local slots, and returns dispatch boundaries |
+
+All eight published sibling modules are imported in the production
+access library. Only the original six kernel files currently join the
+lead's aggregate. NOTES.md specifies the additional owner list and
+import handling needed there. The native object container, actual
+device calls and result representation remain with the host. This
+group evidence covers its K owners and the conversion boundary.
 
 ## Checks
 
 From the access directory run `./check.sh` with the lane environment.
-The default command records the failed integration attempts as well as
-the differential gate. `./check.sh integrated` is the strict gate.
-The branch includes coverage.csv, evidence.json and the mutation record.
+Its exit status covers the differential checks. See `integration.passed`
+in evidence.json for the strict result. `./check.sh integrated` runs the
+Cargo qualification alone and fails on a failed target.
 
-- The release library builds with Lean. It approved 442 of 758 sites
-  with 316 residual. The original, unchanged shared schema is used.
-- Of 22 passing native comparison cases, 21 reached K and one was a
-  Rust control. The harness rejected each of 23 single-export bypasses.
-  All 960 captured rows replayed in the 110-test suite. Four additional
-  shared-module tests passed. Each suite ran under native O3, native
-  ASan/UBSan, Pilot and wasm32.
-- The six-file campaign refused 236 of 240 seeded mutations. All four
-  survivors are equivalent as detailed in mutation-survivors.tsv.
-- The lead's `python3 oracle/combined.py joined` passed native and wasm32
-  after the integration merge. The linked access check passed ten cases
-  and reproduced all 494 original rows. These are a subset of the 960.
-- The stock and adapted Vulkan suites each passed 166, failed one and
+- Lean approved 650 of 1,150 sites with 500 residual in the group library.
+- Of 25 passing comparison cases, 24 reached K and one was a Rust control.
+  All 32 skipped calls and all 32 replaced answers produced differential
+  failures. The 1,254 rows replayed in 149 tests. Four more shared-record
+  tests passed. Both suites ran on native O3, ASan/UBSan, Pilot and wasm32.
+- Six unchanged kernel campaigns were retained. Six new owner campaigns
+  ran with 40 mutations apiece. In total 467 of 480 changes were refused.
+  The 13 equivalent changes are explained in mutation-survivors.tsv.
+- The joined native and wasm32 kernel build passed. Its linked access
+  comparison reproduced 494 rows in ten cases, a subset of the 1,254.
+  A separate scratch build added the six owners to the combined library.
+  All 25 native cases, 1,254 captured rows and 149 wasm32 tests passed.
+- Stock and adapted Vulkan suites each passed 166, failed one and
   ignored 11. All six original access tests passed through the adapter.
   The adapted surface-tests library passed 118 and ignored 153.
   The Linux dependent exact-gpu-census passed 34 and ignored 13.
-  Running its GPU frames explicitly failed. The indirect corpus test
-  could not build.
-- The convert_ticks benchmark recorded ten alternating pairs of 500,000
-  calls with equal checksums. Peak process memory was 2,244 kB for
-  both active arms and 2,176 kB idle. Raw samples are in research.md.
-  The full table copy and linear lookup remain unmeasured regressions
-  in the recording path.
+- Ten alternating pairs of 500,000 convert_ticks calls produced equal
+  checksums. Peak process memory was 2,272 kB for Rust, 2,252 kB for K
+  and 2,208 kB idle. See research.md for samples and experimental costs.
 
 ## Remaining work
 
-A real Vulkan driver, requested validation layer and pinned SPIR-V
-validator are missing. Run the strict gate on a host with those
-components and the required indirect draw features. The two support
-files need the actual driver, surface and corpus campaigns. Do not
-promote the ignored cases.
+The required ASTC validation test fails with ERROR_LAYER_NOT_PRESENT
+on both versions. The dependent frame comparison finds no GPU adapter.
+The explicit barrier trace fails because the loader lacks VK_KHR_surface.
+The indirect draw corpus requires the pinned EXACT_SPIRV_VAL before it
+can build. The driver needs indirect first instance, robustness2 and
+maintenance5. Neither of the two remaining support rows earned replay
+credit. BLOCKERS.md retains the diagnostics.
 
-The outer queue still publishes the Rust-owned snapshot, accepts Rust
-read descriptions, allocates native result storage and retains flight
-owners. Replacing those edges needs the queue, commands and objects
-groups and the lead's joined import support. See NOTES.md for the exact
-request, BLOCKERS.md for failure output and research.md for earlier
-failed trials and corrections. No compiler, shared type, other group or
-reference source was edited by this lane.
+Rerun the strict group check on a qualified host and integrate the shared
+owners into the lead's aggregate. A real queue must supply the actual
+generation, encoder pool identity and lifetime across uncertain submission.
+Full-snapshot transport, arena reconstruction and linear table lookups
+remain unmeasured costs. The original workspace and all shared declarations
+are unchanged by the implementation.

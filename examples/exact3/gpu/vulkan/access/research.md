@@ -92,7 +92,7 @@ at two fake query failure returns. Restoring the raw Vulkan result alias
 at the mock dispatch boundary fixed the harness. Rust source bodies were
 unchanged. The host limits remain independent of this build correction.
 
-## Wider comparison and shared records
+## Before the shared owner integration
 
 The expanded native binary ran 22 cases, including a Rust-only timestamp
 control. Each of the 23 individual ABI bypasses produced a differential
@@ -113,7 +113,7 @@ native. An initial run before the new evidence was written failed its
 case-list assertion even though all 494 vector rows matched byte for byte.
 The rerun with the original case list restored passed all ten cases.
 
-The final campaign used 40 seeded changes in each of six files. Of 240
+The initial six-file campaign used 40 seeded changes in each of six files. Of 240
 changes, 236 were refused. Two equality clamps, a redundant short-header
 return and an already-handled metadata opcode survive. The exact reasons
 are in mutation-survivors.tsv. The first run also let a full-duration
@@ -124,7 +124,7 @@ A private staging error test initially failed with
 It expected a 50-byte message. The pinned string has 51 bytes and is
 compared with Rust in the belt test.
 
-## Integration limitations
+## Earlier adapter limitations
 
 The adapter changes only a scratch tree. The 85 external test source
 files match the originals byte for byte. The original hazard test module
@@ -148,7 +148,7 @@ allocation are still in the host. A release queue needs K-owned read
 and result arenas, an accepted-only snapshot commit, and the same
 generation and serial as its native owners.
 
-## Repeat with process memory
+## Earlier repeat with process memory
 
 The same ten pairs below include one unusually slow first K sample. The
 idle, Rust and K memory runs each start a new process of the same
@@ -251,3 +251,89 @@ source-mask copies in the hazard index. The index now stores only descriptor
 identity and location. The existing lowering kernel reads the masks.
 Removing the two reads changed the group Lean result from 652/1155 to
 650/1150. The number of residual sites decreased by three.
+
+## Final group baseline
+
+Repeating the same optimized conversion benchmark with all owner
+modules linked produced the following samples. The digest remained
+identical. The timing reversals and process peaks do not establish a
+significant difference on this shared host.
+
+~~~
+convert_ticks 500000 pairs, 40-byte loan, rust_ns k_ns checksum
+14946377 8717997 4664883232730283245
+6482682 8246500 4664883232730283245
+9298569 5292705 4664883232730283245
+6256983 5613246 4664883232730283245
+6514840 5609090 4664883232730283245
+8023585 5519917 4664883232730283245
+6702142 5690312 4664883232730283245
+11214375 5818465 4664883232730283245
+10542557 9658610 4664883232730283245
+16684346 8914212 4664883232730283245
+
+idle 0 VmHWM:	    2208 kB
+rust 4664883232730283245 VmHWM:	    2272 kB
+k 4664883232730283245 VmHWM:	    2252 kB
+~~~
+
+## Final evidence after shared imports
+
+The final capture has 1,254 rows. There were 24 cases reaching K and
+one Rust-only control. The separate bypass child and changed-answer
+child both failed for all 32 exports. All 149 replay and guard tests
+and the four shared-record tests passed on native O3, native ASan/UBSan,
+Pilot and wasm32. Lean approved 650/1150 for the owner library, 1590/2165
+for the wasm replay and 693/1201 for the wasm lease tests. The default
+command checks the v2 report path, status and complete test list.
+
+The original six campaigns remain bound to their exact source and
+vector projection. New per-file campaigns compile the owner with its
+actual dependencies and compare the affected vectors and private guards.
+Across 480 changes, 467 were rejected and 13 are equivalent. The new
+barrier owner rejected all 40 in its final run. The separate combined
+kernel check continued to approve 1840/2458. The aggregate needs the
+extra imports in NOTES.md before it can expose the owner calls as well.
+
+The callers use checked u32 slice lengths. The growth plan handles the
+last representable loan and does not impose a smaller doubling ceiling.
+The largest dimensions are tested by arithmetic without allocating a
+multi-gigabyte array. Mapping and copying the native results, full
+queue resource retention and behavior under driver loss remain untested
+at device scale. The nested K arenas can also make repeated frame
+processing more expensive than the original BTreeMap representation.
+
+## Presentation test compatibility
+
+An initial full build failed in the presentation test. Its mock Context
+also compiles src/generation.rs, which had been changed in the scratch
+tree to query a new method.
+
+    error[E0599]: no method named `access_lost` found for struct `std::rc::Rc<ffi::Context>` in the current scope
+
+The adapter now exposes the existing native_loss.get() through a wrapper
+over K's observation words. It leaves generation.rs and the mock intact.
+
+## Combined library experiment
+
+I ran the lead's joined build and then `python3 oracle/joined.py` from the
+access directory with the expanded comparison workspace still in scratch.
+The latter appends the owner files and combines their imports with those
+of the joined unit. The native production library built with 2,043 of
+2,842 sites approved. The uninstrumented archive reproduced the exact
+1,254 captured rows in 25 passing tests. The wasm32 test program included
+the expanded cases and guards. Lean approved 2,983 of 3,857 sites and
+Node ran 149 passing tests. This was a trial of the extra imports in scratch.
+The normal joined archive still exposes only the access kernels.
+
+## Archive symbol accounting
+
+The first full run with all eight imports reached a final AssertionError
+in the overlay symbol check. It expected only the 32 group ABI names.
+The native archive and each of the three adapted targets also contain
+29 public functions defined by the shared modules. The stock control
+contains zero. The check now reads the public function declarations from
+the imported modules and requires an exact match to the union. Testing
+the assertion against the captured lists rejected every single omission
+and one extra name per target, 186 failures in total. The bypass and
+replacement controls continue to cover the 32 group calls.

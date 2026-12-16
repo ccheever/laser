@@ -60,12 +60,10 @@ fn main(){
     path=src/"ffi.rs"
     context=path.read_text().replace("    pub native_loss:", "    access_ticket: std::cell::Cell<u64>,\n    pub native_loss:")
     context=context.replace("            native_loss: Default::default(),","            access_ticket:Default::default(),\n            native_loss: Default::default(),")
-    context=context.replace("pub native_loss: std::cell::Cell<bool>", "access_observed: std::cell::Cell<[u64;13]>").replace("native_loss: Default::default()", "access_observed: Default::default()")
+    context=context.replace("pub native_loss: std::cell::Cell<bool>", "pub native_loss: AccessLoss")
     context=context.replace("result == vk::Result::ERROR_DEVICE_LOST && !self.native_loss.replace(true)", "self.access_observation(result)")
     context=context.replace("if self.idle_wait.get_mut().is_some() {", "if !self.access_can_release() {")
     path.write_text(context+adapter("effect"))
-    path=src/"generation.rs"
-    path.write_text(path.read_text().replace("self.cx.native_loss.get()", "self.cx.access_lost()"))
     path=src/"lib.rs"
     s=path.read_text()
     a=s.index("        let f = self.flight.pop_front().unwrap();",s.index("    fn complete_front"))

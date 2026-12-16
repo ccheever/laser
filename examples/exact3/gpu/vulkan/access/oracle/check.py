@@ -148,6 +148,10 @@ else:
     data["mutations"]=campaign()
     verify_mutations(data["mutations"])
     data["commands"]=g.commands
+    data["controls"]={"exports":len(entries),"skipped":len(data["expanded"]["bypasses_refused"]),
+                      "replaced":len(data["expanded"]["replacements_refused"])}
+    data["sources"]={str(f):g.hashlib.sha256(f.read_bytes()).hexdigest() for f in
+                     [*(Path(f) for f in files),*(Path("owner")/f for f in owners.names())]}
     data["integration"]=integration()
     Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
     # Keep qualification failures visible. Only known external failures
@@ -155,13 +159,23 @@ else:
     cases=data["integration"]["commands"]
     stock,overlay,dependent,frames,indirect=cases
     assert stock["linked"]==[]
+    # Native linking also brings in the public functions of the sibling
+    # modules. These are separate from our instrumented ABI entry points.
+    shared=set()
+    for module in re.findall(r'^from "(.+?\.lsrk)" import', (S/"unit.lsrk").read_text(), re.M):
+        shared.update(re.findall(r"^pub fn (gv_\w+)", (S/module).read_text(), re.M))
+    assert shared and shared.isdisjoint(entries)
+    expected=sorted(shared.union(entries))
     for target in (overlay,frames,data["integration"]["surface"]):
-        assert target["linked"]==sorted(entries),target
+        assert target["linked"]==expected,target
     if not data["integration"]["passed"]:
         assert all(stock[k]==overlay[k] for k in ("errors","exit","passed","failed","ignored","access_tests"))
         assert data["integration"]["surface"]["exit"]==0
         assert stock["failed"]<=1 and frames["failed"]<=1 and indirect["failed"]<=1
         assert len(overlay["access_tests"])==6 and dependent["exit"]==0 and dependent["passed"]>0
+        traces=data["integration"]["traces"]
+        assert traces["exit"]==0 or (traces["failed"]==1 and any(x in str(traces["errors"]) for x in
+            ("Vulkan loader lists no VK_KHR_surface","ERROR_LAYER_NOT_PRESENT","ERROR_INCOMPATIBLE_DRIVER"))),traces
         for r in cases:
             if r["exit"]:
                 assert any(marker in str(r["errors"]) for marker in (

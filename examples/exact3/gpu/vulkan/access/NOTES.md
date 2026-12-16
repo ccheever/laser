@@ -1,25 +1,36 @@
 ## For the lead
 
-In oracle/combined.py, please preserve each used sibling import from
-shared/hazards.lsrk, shared/staging_belt.lsrk and shared/query_pool.lsrk
-before stripping group imports. Stage them alongside shared.lsrk in the
-same way as native_result.lsrk. In particular we need GvHazardEntry,
-gv_hazards_store, gv_hazards_changed, GvStagingChunk, gv_staging_belt_return,
-GvQueryPoolLease, gv_query_pool_store, gv_query_pool_needed and
-gv_query_pool_take. Please make the same change for the encoder, objects,
-context and flight imports listed in oracle/leases.lsrk when the queue
-adopts those owners. No change to a record layout is requested.
+The access adapter now builds the six owner files in owner/order.txt with
+the six kernels from join.txt. It imports the eight published modules
+directly. The same records pass the standalone consumer tests. No shared
+layout change is necessary for the group build.
 
-The current join assembles only the frozen schema and selected native,
-context and provider imports. This group therefore keeps the persistent
-tables in private word loans and imports the original GvScope, GvBarrier,
-GvChunk, GvQueryPool, GvRequest and GvCompletion. The four sibling tests in
-oracle/leases.lsrk exercise the published modules separately with the
-production calls. The joint build succeeds with the current imports.
+Please extend oracle/combined.py to take the additional production list
+from access/owner/order.txt, hoist its imports and merge them by module
+and symbol before removing group imports. The joined build currently
+keeps only selected symbols from shared, native_result, context and
+provider. The exact import lines are in the owner files. The unchanged
+providers already staged by seams.stage are sufficient. Keep
+shared/hazards.lsrk beside the generated unit, distinct from the group's
+input file access/hazards.lsrk. The current join still builds the six
+kernel files for other callers.
 
-Queue integration still needs the accepted snapshot swap, read descriptor
-and result allocation, and transfer of chunk and query owners through the
-live flight. See the table in README.md and the adapter installation in
-oracle/adapter/install.py. The lead can keep the original four-call
-oracle/stage.py path for the linked archive and targeted fault checks.
-The extended comparison is staged separately.
+I tested that change in scratch using access/oracle/joined.py after
+the normal joined build. All 1,254 native rows matched byte for byte
+and all 149 wasm32 tests passed with the extra owners linked. The
+group README gives the commands.
+
+The live queue supplies one completion event at a time. At present the
+scratch overlay converts the front plus the following loans into
+GvFlightEntry and GvEncoderLease inputs. A native command buffer is
+enough to disambiguate encoders while held. The actual generic pool
+destructor remains with ffi/commands.rs. The group cannot inspect
+PoolCache::InFlight's private pool handle. For a common queue adapter,
+please pass the real pool identity and dedicated flag from the commands
+owner, along with encoder index and the completed serial. Preserve
+unaccepted resource owners through terminal loss. Typed native handles
+and physical teardown belong to those callers.
+
+GvRead.readback is a u32 slot. The K transfer owner keeps each full
+64-bit readback ID in that slot. Carry the slot table with the flight.
+The four-entry linked and targeted projection remains byte-compatible.
