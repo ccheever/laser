@@ -42,4 +42,3 @@ def benchmark(work,cargo,env,report):
             print(name,row,flush=True)
         report['workloads'][name]=dict(calls=140000,warmup=7000,outputs=expected,samples=samples,
             paired_change_pct=median(100*(r['integrated']['ns']/r['stock']['ns']-1) for r in samples))
-
