@@ -1,5 +1,8 @@
 """Build the A prefix of the shared join and compare it with Exact3."""
+import csv
+import gzip
 import hashlib
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -41,9 +44,13 @@ def run(section, *args, cwd=None, fail=False, extra=None):
     cmd = shlex.join(list(map(str, args)))
     for path, key in [(laser,"LASER"), (d,"TMPDIR"), (target,"CARGO_TARGET_DIR"), (rust,"RUST_TREE")]:
         cmd = cmd.replace(str(path), "$" + key)
+    if extra:
+        cmd = " ".join(f"{key}={shlex.quote(value)}" for key,value in extra.items())+" "+cmd
     proof[section]["commands"].append(cmd)
     p = sp.run(args, cwd=cwd, env={**env, **(extra or {})}, text=True, capture_output=True)
-    if bool(p.returncode) != fail:
+    if fail and not p.returncode:
+        raise RuntimeError("negative control survived: "+cmd)
+    if p.returncode and not fail:
         raise RuntimeError(cmd + "\n" + p.stderr + p.stdout)
     return p.stdout
 
@@ -53,7 +60,6 @@ def prepare():
     shutil.copy(shared / "Cargo.lock", harness)
     manifest = (shared / "Cargo.toml").read_text().replace("../../../../../../rust/store", (rust/"store").as_posix())
     (harness/"Cargo.toml").write_text(manifest.split("[lib]")[0])
-    main = (shared/"main.rs").read_text()
     inputs = (web/"src/native/crc_tests.rs").read_text()
     (d/"input.rs").write_text(inputs[inputs.index("fn random("):].split("\n}",1)[0]+"\n}\n")
     env.update(SW_INPUT=str(d/"input.rs"), SW_BINDINGS=str(d/"web.rs"))
@@ -89,9 +95,37 @@ cargo = ["--offline","--locked","--release","--manifest-path",harness/"Cargo.tom
 prepare()
 proof["rustc"] = run("rung2","rustc","--version").strip()
 assert proof["rustc"].startswith("rustc 1.100.1 ")
-if sys.argv[1:] == ["bench"]:
+proof["laser"] = run("rung1",laser,"--version").strip()
+assert "git="+proof["compiler_pin"] in proof["laser"]
+proof["rows"] = list(csv.DictReader(Path("coverage.csv").read_text().splitlines()))
+assert len(proof["rows"])==6
+for row in proof["rows"]:
+    path = rust/row["rust_path"]
+    assert len(path.read_bytes().split(b"\n"))==int(row["rust_lines"])
+    assert all(Path(path).stem in files for path in row["k_paths"].split())
+    row["physical_lines"]=len(path.read_bytes().splitlines())
+assert sum(r["physical_lines"] for r in proof["rows"])==1520
+
+
+def build():
     run("rung1",laser,"build",src,"--target=native64","--release","--lean",
         "--emit-abi",d,"--static-lib",d/"libweb.a")
+
+
+def generate():
+    run("rung2","cargo","rustc",*cargo,"--bin","web-generate","--","-Lnative="+str(d),"-lstatic=web")
+    seed,n = map(int, run("rung2",target/"release/web-generate").split())
+    assert n >= 1_000_000
+    proof["rung2"]["generated"] = dict(seed=seed,trials=n)
+    print("Generated", seed, n, flush=True)
+
+
+if sys.argv[1:] == ["generate"]:
+    build()
+    generate()
+    sys.exit(0)
+if sys.argv[1:] == ["bench"]:
+    build()
     run("rung1","cargo","rustc",*cargo,"--bin","web-bench","--","-Lnative="+str(d),"-lstatic=web")
     print(run("rung1", "python3", "-c",
         "import resource,subprocess,sys; subprocess.run(sys.argv[1:], check=True); "
@@ -100,6 +134,34 @@ if sys.argv[1:] == ["bench"]:
     sys.exit(0)
 run("rung2","cargo","build",*cargo,"--features","observe","--bin","web-vectors")
 vectors = run("rung2",target/"release/web-vectors")
+vectors += Path("oracle/loans.lsrk").read_text()
 (d/"vectors.lsrk").write_text(vectors)
+if sys.argv[1:] == ["record"]:
+    Path("oracle/vectors.gz").write_bytes(gzip.compress(vectors.encode(),mtime=0))
+    sys.exit(0)
+from mutations import check
+from integrate import integrate
+
+# Only the arch vector encodes the actual target architecture. The original
+# crate supplies that answer afresh on each host.
+def portable(text):
+    return re.sub(r'return sw_ieee_instructions\(arm: (?:true|false), available: (?:true|false)\)==(?:true|false)',
+                  "host feature selection",text)
+
+
+assert portable(vectors)==portable(gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode())
+proof["rung2"]["suites"]=dict(Counter(re.findall(r"pub fn test_sw_(\w+)_\d+\(",vectors)))
+if sys.argv[1:] == ["seeds"]:
+    check(run,shared,src.read_text(),vectors,d,laser,proof["rung2"])
+    sys.exit(0)
+assert not sys.argv[1:], sys.argv
 replay(vectors)
-(Path("oracle/evidence.json")).write_text(json.dumps(proof, indent=2)+"\n")
+build()
+generate()
+check(run,shared,src.read_text(),vectors,d,laser,proof["rung2"])
+integrate(rust,d,env,run,proof["rung3"])
+assert src.read_text()==prefix+raw
+assert env["K_PIN"] in sp.check_output([laser,"--version"],text=True)
+out=Path("evidence.json.tmp")
+out.write_text(json.dumps(proof,indent=2)+"\n")
+out.replace("evidence.json")

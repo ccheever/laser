@@ -44,3 +44,22 @@ three allocation tests and 106 dependent tests. The test-only scalar
 IEEE table remains the unmodified independent comparator. This evidence
 covers x86-64. Simulated IEEE hardware replies check the request protocol
 on this host without exercising an ARM processor.
+
+## Boundary follow-up
+
+[observed] The first automatic sweeps accepted 3 CRC, 12 manifest,
+4 header, 11 layout, 16 slot and 8 head changes. In particular a
+mistaken 17-byte divisor still returned the correct sum for a 16-byte
+input. Both table and scalar recurrences agree unless the test corrupts
+a table entry. A Rust-corrupted wide table now distinguishes the two.
+Short output buffers are tested directly because Rust's Vec interface
+cannot represent them. Other additions include a six-run manifest,
+a sealed non-native selector, a mismatched class member, high store
+bits and a full set of frozen/live segment boundary cases.
+
+[inferred] The former slots version loop needed an exit guard to
+avoid advancing the final cursor beyond u32 on a near-4 GiB loan.
+Counting from the last present byte makes every offset representable
+and gives useful small tests for the last unit. This follows the
+fixed-width guidance of LLP 0041.004, Conversions. The final partial
+header is inspected when it has all 16 bytes.

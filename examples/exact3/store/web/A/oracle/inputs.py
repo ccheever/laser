@@ -13,6 +13,8 @@ def prepare_vectors(harness, web, shared, env):
                         '[[bin]]\nname="web-generate"\npath="generate.rs"\n')
     for f in ("codecs.rs","slot.rs","work.rs","slot_generated.rs"):
         shutil.copy(shared/f,harness)
+    with (harness/"slot.rs").open("a") as out:
+        out.write(Path("oracle/heads.rs").read_text())
     # The randomized codec comparisons are independent of group H's clock trace.
     generated = (shared/"generate.rs").read_text()
     generated = generated.replace("mod clock_trace;", "").replace("    clock_trace::verify();","")
@@ -46,5 +48,5 @@ def prepare_vectors(harness, web, shared, env):
         +between(header, "const LATER:", "];")+" ];\n"
         +between(main, "use exact_store_web::native", "fn main()")
         +main[main.index("fn matrix()"):] + multipart
-        +"fn main(){\n"+arch+"crc(); matrix(); codecs::tests(); codecs::words(); slot::tests(); slot::meters(); multipart(); edges::tests(); }\n")
+        +"fn main(){\n"+arch+"crc(); matrix(); codecs::tests(); codecs::words(); slot::tests(); slot::edges(); slot::meters(); multipart(); edges::tests(); }\n")
     shutil.copy("oracle/edges.rs",harness)
