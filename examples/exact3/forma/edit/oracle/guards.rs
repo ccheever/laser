@@ -523,6 +523,9 @@ fn targeted() {
         }
         let mut queries = long_names.to_vec();
         queries.extend(["q".repeat(1200), "q".repeat(1201), "z".repeat(1500), format!("-exact-{}", "z".repeat(1500)), format!("{}é", "q".repeat(970))]);
+        // After `dial:` or `token:` a name is matched exactly, never by
+        // ASCII case (audit sweep, wide.lsrk).
+        queries.extend(["token:INK".into(), "token:Ink".into(), "dial:INK".into(), format!("token:{}", "Q".repeat(1200)), format!("token:{}Q", "q".repeat(1199)), "INK".into(), "LABEL".into()]);
         for q in &queries {
             let mut row = vec![7];
             blob(&mut row, &names);
