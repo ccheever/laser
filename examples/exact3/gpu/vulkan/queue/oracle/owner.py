@@ -6,7 +6,10 @@ import group as g
 import fault_run as faults
 import laser_report
 
-g.S=g.S/"commit"
+unit=sys.argv[2] if len(sys.argv)>2 else "commit"
+assert unit in ("commit","frame")
+source=unit+".lsrk"
+g.S=g.S/unit
 s=g.S
 s.mkdir(exist_ok=True)
 def provider(path):
@@ -22,11 +25,18 @@ def sources():
     files["wasm.cjs"]=provider("../oracle/wasm.cjs")
     return files
 
-files=sources()
+if unit=="frame":
+    body=provider("owner/"+source)
+    files={name:provider("../"+("shared/" if name!="shared.lsrk" else "")+name)
+           for name in re.findall('^from "(.+?)" import',body.decode(),re.M)}
+    files.update({source:body,"tests":provider("oracle/frame_tests.lsrk"),
+                  "imports":b"","providers":b"","wasm.cjs":provider("../oracle/wasm.cjs")})
+else:
+    files=sources()
 for key,body in files.items():
     (s/key).write_bytes(body)
 path=s/"trial.lsrk"
-path.write_bytes(files["imports"]+files["commit.lsrk"]+files["providers"]+files["tests"])
+path.write_bytes(files["imports"]+files[source]+files["providers"]+files["tests"])
 stats={}
 for target,flag,out in [("native64","--static-lib","libtrial.a"),("wasm32","-o","trial.wasm")]:
     report=g.run([g.laser,"build",path,"--target="+target,"--release","--lean",flag,s/out],target)
@@ -37,20 +47,20 @@ wasm=int(g.run(["node",s/"wasm.cjs",s/"trial.wasm"],"wasm"))
 assert result["passed"]==wasm>0
 print("integration",stats,wasm,flush=True)
 if g.mode=="test": sys.exit(0)
-key="queue/commit"
-cmds=faults.commands("cat imports commit.lsrk providers tests > mutated.lsrk && ")
-record=Path("oracle/owner-sweep.json")
+key="queue/"+unit
+cmds=faults.commands(f"cat imports {source} providers tests > mutated.lsrk && ")
+record=Path("oracle/owner-sweep.json" if unit=="commit" else "oracle/frame-sweep.json")
 saved=json.loads(record.read_text()) if record.exists() else None
 if faults.matches(key,saved,files,cmds):
     faults.reuse(key,saved)
 else:
-    saved,bad=faults.campaign(key,"commit.lsrk",files,cmds)
+    saved,bad=faults.campaign(key,source,files,cmds)
     with open("mutation-survivors.tsv") as f:
         reasons={(r["file"],r["line"],r["was"],r["became"]):r["reason"] for r in csv.DictReader(f,delimiter="\t")}
     for r in bad:
-        assert reasons.get(("commit.lsrk",r["line"],r["was"],r["became"])),bad
+        assert reasons.get((source,r["line"],r["was"],r["became"])),bad
     saved["equivalent"]=bad
     record.write_text(json.dumps(saved,indent=2)+"\n")
 data=json.loads(Path("evidence.json").read_text())
-data["commit"]=dict(mutations=saved,lean=stats,arms=result["arms"],tests=wasm,wasm=wasm,commands=g.commands,files=faults.inputs(files))
+data[unit]=dict(mutations=saved,lean=stats,arms=result["arms"],tests=wasm,wasm=wasm,commands=g.commands,files=faults.inputs(files))
 Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")

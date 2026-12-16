@@ -255,3 +255,17 @@ composition tests and seven reproductions. The 24 entry points all
 rejected each negative control. Each generated stream reached a million
 comparisons, eight million total. The latest [report](REPORT.md) records
 the remaining native gates and the separate repository check.
+
+## Registry and flight ownership
+
+The shared loan can unify serial and pool checks across owners. A mutable
+slice supplies the snapshot to gv_queue_advance. Typed arenas live for
+the call. Rejecting a stale echo or a short reply loan cannot partly
+publish a completion. Explicit tests use inconsistent typed tables since
+the wire form constructs a consistent encoder, flight and readback range
+and would miss a removed cross-check. The frame trial uses borrows for
+directory identity through the last chunk and separate staged tables for
+publication. It exercises actual shared helpers, with no Rust substitute
+for their decisions. A complete reader still needs the device data and
+a completed command loan. This code adds per-call reconstruction and
+lookup work. No integrated cost or performance win is established.

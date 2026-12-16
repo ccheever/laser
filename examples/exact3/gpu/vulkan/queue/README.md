@@ -26,9 +26,15 @@ driver calls, descriptor and object lifetimes, full frame validation,
 command execution, presentation and typed reply delivery still require
 the providers in [NEEDS](../NEEDS.md) and a supported platform.
 
-Local scaffolding comprises 1,511 Rust template lines, 51 Rust benchmark
-lines, 614 Python lines, 503 K test lines, 74 lines of boundary examples
-and a 26-line shell runner. This excludes generated
+The [flight loan](owner/turn.lsrk) path validates and retires the
+accepted front and carries the readback range to its submission. The
+[frame helpers](owner/frame.lsrk) exercise the published context,
+validation, staging, query, callback and publication APIs with private
+scratch tables. These have typed K tests without a driver adapter.
+
+Local scaffolding comprises 1,565 Rust template lines, 51 Rust benchmark
+lines, 637 Python lines, 848 K test lines, 74 lines of boundary examples
+and a 27-line shell runner. This excludes generated
 bindings, staged Rust sources, the lead's runner and data. There are zero
 shipping Rust adapter lines. No scaffolding contributes to coverage.
 

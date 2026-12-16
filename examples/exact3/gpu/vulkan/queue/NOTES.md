@@ -38,6 +38,18 @@ The queue copies the current base text snapshot locally. The older
 vendor/manifest/vendor/base/001/text.lsrk differs from snapshot 007.
 Please refresh that shared provider on the next lead update.
 
+The validation_view directories now cover descriptor bindings, mips,
+entry names and reflected bindings. For lib.rs supply the immutable
+finished device frame, a registry builder tied to that frame and typed
+backing for GvEntryView.interface, vertices and layouts with per-read
+errors. Keep them alive through the final chunk. Supply the mapping
+from a GvReadbackSlot ID to mapped bytes, result kind and timing group
+and an operation to transfer that payload to the reply owner exactly
+once. The new GvFlightLoan protects the slot range and pool identity.
+Neither record owns mapped memory. The queue still needs the native
+command, presentation, allocation and release executor to acknowledge
+those transitions and preserve uncertain submissions through closure.
+
 No frozen schema change requested. Keep bundle/host.lsrk on the separate
 manifest graph after vendor/manifest/order, as in oracle/extend.py. The
 joined graph already supplies a subset of the same symbols. A successful
@@ -223,3 +235,27 @@ The three byte outputs use the same short-loan and malformed metadata
 results as the loss journal. Their adapters pass the input and output
 slices directly. The providers of retained native objects, dynamic
 validation callbacks and immutable frame reads are still required.
+
+## Queue imports after the registry update
+
+The additional graphs live under owner because their storage imports
+conflict with the scalar join. oracle/owner.py stages frame.lsrk with
+its typed providers. Hold the backing slices immutable for the whole
+descriptor call. An invalid generation, index or span returns 4 and a
+failed read propagates its own code. Dispatch completions spend a ticket
+once. Publish the accepted pass, object and hazard changes into scratch
+tables and swap roots only on success. Keep the previous table for
+retirement. A failed submit returns 1 for uncertainty, 2 for rollback.
+Use the caller's retained loan until teardown for uncertainty. A callback
+post request is an effect for the host to execute. These typed operations
+have composition tests only. The driver path remains open.
+
+In turn.lsrk the first seven words are generation, completed serial,
+flight count, inspection count, raw error, retired count and reply count.
+Each flight has serial, submission, buffer, pool, dedicated flag, accepted
+flag, number of readbacks, inspection result, echoed serial, encoder
+index, pool, dedicated flag and retired bit. Follow with flattened u64
+readback IDs and space for submission/ID pairs. The encoder index is
+local to this queue snapshot. Only the acknowledged front prefix can
+publish. Rebuild a fresh snapshot for the remaining suffix. A capacity or
+identity failure leaves the caller's buffer unchanged.

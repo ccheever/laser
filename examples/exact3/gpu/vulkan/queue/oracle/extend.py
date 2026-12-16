@@ -162,6 +162,17 @@ def prepare_submit(crate):
     work=work[:work.index("pub(super) fn classify")]+work[work.index("fn records_commands"):]
     return traces(Path("oracle/submit.in").read_text().replace("// SUBMIT_BODY",body).replace("// WORK_BODY",work))
 
+def prepare_turn(crate):
+    poll=prepare_poll(crate).split("    fn snapshot(")[0]+"}\n"
+    poll=poll.replace("transfers:u32","transfers:Vec<u64>")
+    poll=poll[:poll.index("impl Belt {")]+"""impl Belt {
+        fn finish(&self,ids:Vec<u64>)->impl Iterator<Item=ReplyBody>+use<>{
+            ids.into_iter().map(|id|ReplyBody::BufferReadback{id,bytes:vec![]})
+        }
+    }
+"""+poll[poll.index("struct Times;"):]
+    return poll+Path("oracle/turn.in").read_text().replace("GENERATED",str(trials))+"\n}\n"
+
 def prepare_poll(crate):
     files=[(crate/"src"/(f+".rs")).read_text() for f in ("lib","generation","host")]
     lib,gen,host=files
@@ -337,7 +348,7 @@ def owner(unit,source,prefix,prepare):
     assert saved.read_bytes()==capture.read_bytes()
     rows=[json.loads(line) for line in saved.read_text().splitlines()]
     generated=list(map(int,re.findall(r"generated (\d+)",log)))
-    if unit in ("projection","drain"):assert generated==[trials]
+    if unit in ("projection","drain","turn"):assert generated==[trials]
     if unit in ("bundle","projection") or unit in binary:
         if unit in binary:
             assert len(generated)==len(entries) and all(n==trials for n in generated)
@@ -387,6 +398,8 @@ fn {call}_trace(edit q: Slice[u64]) -> u32:
 imports={"drain":["../shared.lsrk","../shared/flight.lsrk","../shared/device_fault.lsrk"]}
 helpers=Path("../vendor/manifest/bytes.lsrk").read_text().split("fn gm_eq")[0]
 binary={"journal","targets","catalog"}
+imports["turn"]=[f"../shared/{m}.lsrk" for m in ("flight","flight_loans","encoder")]
+owner("turn",Path("owner/turn.lsrk"),"",prepare_turn)
 imports["catalog"]=["../shared.lsrk","../vendor/device/shared/handle.lsrk","../vendor/device/shared/shader_key.lsrk"]
 owner("catalog",Path("owner/catalog.lsrk"),"",prepare_catalog)
 imports["targets"]=["../shared/offscreen.lsrk","../shared/surface.lsrk"]
