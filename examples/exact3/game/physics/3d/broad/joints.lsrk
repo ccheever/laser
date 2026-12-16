@@ -1,0 +1,96 @@
+// A read supplies the old sorted rows then the changed rows. Slot is
+// the offset in the joint provider's loan. A missing change names its
+// index in entity and carries no value. The first endpoint need not
+// be the smaller one until a manifold key is requested.
+record P3JointInput:
+	entity: u64
+	first: u64
+	second: u64
+	present: u32
+
+record P3JointAction:
+	low: u64
+	high: u64
+	slot: u32
+	add: u32
+	low_part: u32
+	high_part: u32
+
+record P3JointUpdate:
+	status: u32
+	required: u64
+	count: u32
+	actions: u32
+
+fn p3_joint_failed(status: u32, required: u64) -> P3JointUpdate:
+	return P3JointUpdate(status:, required:, count: 0, actions: 0)
+
+fn p3_joint_link(row: P3JointInput, slot: u32) -> P3JointLink:
+	return p3_joint(entity: row.entity, first: row.first, second: row.second, slot:)
+
+// Validate all newly read endpoints before the first live incidence
+// edit. The known list receives even a refused value for the retry.
+fn p3_joint_validate(rows: Slice[P3JointInput], before, end, limit: u32) -> P3JointUpdate:
+	facets fuel
+	var checked: Arena[P3JointLink]=arena_new(0)
+	for i in before..<end:
+		let row=rows[i]
+		if row.present==0: continue
+		let link=p3_joint_link(row:, slot: i)
+		if not p3_joint_store(edit joints: checked, link:, limit:):
+			if row.first==row.second: return p3_joint_failed(status: 1, required: 0)
+			var top=row.first>>32
+			if (row.second>>32)>top: top=row.second>>32
+			if top>=as_u64(limit): return p3_joint_failed(status: 2, required: top+1)
+			return p3_joint_failed(status: 3, required: 0)
+		checked.pop()
+	return p3_joint_failed(status: 0, required: 0)
+
+fn p3_joint_note(edit log: Arena[P3JointAction], row: P3JointLink, add: u32) -> bool:
+	facets fuel
+	var keys: FixedArray[u64, 2]=fixed_new()
+	if not pc_pair_new(a: row.first, b: row.second, edit keys: keys.as_mut_slice()): return false
+	return log.push(P3JointAction(low: keys[0], high: keys[1], slot: row.slot, add:, low_part: 0xfffffffe, high_part: as_u32(row.entity>>32)))
+
+// Mode 0 retains the prior directory, 1 replaces all, 2 patches the
+// named indices. In mode 1 all removals precede all additions. In
+// mode 2 an addition follows the removal at its own index.
+@export_abi
+fn p3_broad_joint_apply(mode, before, end, limit: u32, known: bool, rows: Slice[P3JointInput], edit order: Slice[u32], edit events: Slice[P3JointAction]) -> P3JointUpdate:
+	facets fuel
+	let invalid=p3_joint_failed(status: 3, required: 0)
+	if mode>2 or before>end or end>rows.len: return invalid
+	if mode==0 and end!=before: return invalid
+	if not known:
+		let check=p3_joint_validate(rows:, before:, end:, limit:)
+		if check.status!=0: return check
+	var list: Arena[P3JointLink]=arena_new(0)
+	var log: Arena[P3JointAction]=arena_new(0)
+	for i in 0..<before:
+		let old=rows[i]
+		if old.present!=1: return invalid
+		if i>0 and (rows[(i-1)].entity>>32)>=(old.entity>>32): return invalid
+		let item=p3_joint_link(row: old, slot: i)
+		if mode==1:
+			if not known and not p3_joint_note(edit log:, row: item, add: 0): return invalid
+		else:
+			if not list.push(item): return invalid
+	for j in before..<end:
+		let row=rows[j]
+		if row.present>1 or (mode==1 and row.present==0): return invalid
+		let id=as_u32(row.entity>>32)
+		if j>before and (rows[(j-1)].entity>>32)>=as_u64(id): return invalid
+		if mode==2:
+			let at=p3_known_find(rows: list, index: id)
+			if at<list.len:
+				let prior=list.at(at)
+				if not known and not p3_joint_note(edit log:, row: prior, add: 0): return invalid
+				if not p3_known_drop(edit rows: list, index: id): return invalid
+		if row.present==0: continue
+		let link=p3_joint_link(row:, slot: j)
+		if not p3_known_store(edit rows: list, link:): return invalid
+		if not known and not p3_joint_note(edit log:, row: link, add: 1): return invalid
+	if list.len>order.len or log.len>events.len: return invalid
+	for i in 0..<list.len: order[i]=list.at(i).slot
+	for k in 0..<log.len: events[k]=log.at(k)
+	return P3JointUpdate(status: 0, required: 0, count: list.len, actions: log.len)

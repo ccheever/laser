@@ -227,3 +227,31 @@ cold_spent@cold	columns: 0, visits: 1	columns: 0, visits: 2
 cold_recheck@cold	if seed and not p3_proxy_candidate	if false and not p3_proxy_candidate
 cold_rows@cold	rows:, columns:, visits: 2	rows: columns, columns:, visits: 2
 cold_columns@cold	rows:, columns:, visits: 2	rows:, columns: rows, visits: 2
+joint_same@joints	if row.first==row.second:	if false:
+joint_order@joints	if (row.second>>32)>top	if (row.second>>32)<top
+joint_limit@joints	if top>=as_u64(limit)	if top>as_u64(limit)
+joint_size@joints	required: top+1	required: top
+joint_removed@joints:0	if row.present==0: continue	if false: continue
+joint_checked@joints	if not known:	if known:
+joint_low@joints	low: keys[0]	low: keys[1]
+joint_high@joints	high: keys[1]	high: keys[0]
+joint_low_part@joints	low_part: 0xfffffffe	low_part: 0xffffffff
+joint_high_part@joints	high_part: as_u32(row.entity>>32)	high_part: row.slot
+joint_mode@joints	mode>2	mode>3
+joint_before@joints	before>end	before>=end
+joint_end@joints	end>rows.len	end>=rows.len
+joint_unread@joints	if mode==0 and end!=before	if mode==1 and end!=before
+joint_previous@joints	if old.present!=1	if old.present==1
+joint_duplicate@joints	>=(old.entity>>32)	>(old.entity>>32)
+joint_full@joints	if mode==1:	if mode==2:
+joint_bad_tag@joints	if row.present>1	if row.present>2
+joint_clear@joints	mode==1 and row.present==0	mode==0 and row.present==0
+joint_changes@joints	>=as_u64(id)	>as_u64(id)
+joint_replaced@joints	if at<list.len:	if false:
+joint_remove@joints	row: prior, add: 0	row: prior, add: 1
+joint_insert@joints	row: link, add: 1	row: link, add: 0
+joint_missing@joints:1	if row.present==0: continue	if false: continue
+joint_loan@joints	list.len>order.len	list.len>=order.len
+joint_actions@joints	log.len>events.len	log.len>=events.len
+joint_index@joints	order[i]=list.at(i).slot	order[i]=i
+joint_sequence@joints	events[k]=log.at(k)	events[k]=log.at(0)

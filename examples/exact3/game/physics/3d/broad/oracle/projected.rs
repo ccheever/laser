@@ -25,3 +25,5 @@ fn neighbor_list(index:&Derived,id:u32,mode:u32)->Vec<Pair>{
 }
 
 type ProbeCold=KColdNeighbors;
+
+use crate::broadphase::joint_update as apply_probe;

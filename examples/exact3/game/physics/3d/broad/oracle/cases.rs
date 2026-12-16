@@ -31,6 +31,7 @@ fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
 }
 pub(super) fn run(){
     incident_cases();
+    joint_cases();
     family_cases();
     owner_cases();
     expansion_cases();
@@ -629,6 +630,73 @@ fn cold_cases(index:&mut Derived,centers:&[Entity],refused:Option<u32>){
                 if op==4{index.get_mut(e.index).unwrap().id.generation^=1;}
             }
             emit("cold",words);
+        }
+    }
+}
+
+fn joint_cases(){
+    fn input(w:&mut Vec<u32>,id:u32,row:Option<(Entity,Joint3D)>){
+        if let Some((e,j))=row{
+            w.extend([e.index,e.generation,1]);
+            for endpoint in j.endpoints{w.extend([endpoint.index,endpoint.generation]);}
+        }else{w.extend([id,0,0,0,0,0,0]);}
+    }
+    let key=|index,generation|EntityKey{index,generation};
+    for mode in 0..3u32{
+        for case in 0..16u32{
+            let limit=match case{4=>7,5=>8,6=>u32::MAX,7=>0,_=>16};
+            let old=if case==0{0}else{4};
+            let changes=if mode==0||case==1{0}else{5};
+            let make=|id:u32,slot:u32,change:bool|{
+                let e=key(id,if change{77}else{45}).to_entity();
+                let mut pair=[key(7,92),key(3,24)];
+                if change && id==4{
+                    match case{
+                        2=>pair[0]=pair[1],
+                        3=>pair[0]=key(3,25),
+                        6=>pair[1]=key(u32::MAX,8),
+                        8=>pair[0]=key(16,42),
+                        9=>pair[1]=key(16,43),
+                        10=>pair[1]=pair[0],
+                        11=>pair[1]=key(15,44),
+                        _=>{}
+                    }
+                }
+                if change && id==6 && case==10{pair[1]=key(18,30);}
+                if slot%2==0{pair.swap(0,1);}
+                (e,Joint3D{endpoints:pair,rest_length:slot as f32,..Default::default()})
+            };
+            let before:Vec<_>=(0..old).map(|i|make(1+3*i,i,false)).collect();
+            let edits:Vec<_>=[0,1,4,6,12].into_iter().take(changes).enumerate().map(|(i,id)|{
+                let remove=mode==2 && (case==12 || (case>=13 && (i as u32+case)%3==0));
+                (id,(!remove).then(||make(id,old+i as u32,true)))
+            }).collect();
+            let read=match mode{
+                0=>JointRead::Unread,
+                1=>JointRead::All(edits.iter().map(|r|r.1.unwrap()).collect()),
+                _=>JointRead::Marked(edits.clone())
+            };
+            for known in [false,true]{
+                let mut words=vec![20,mode,known as u32,limit,old,old+changes as u32];
+                for r in &before{input(&mut words,r.0.index,Some(*r));}
+                for &(id,row) in &edits{input(&mut words,id,row);}
+                let mut list=before.clone();
+                let mut log=vec![];
+                let status=apply_probe(&read,&mut list,known,limit,|_,j,add,k|{
+                    log.extend([j.rest_length as u32,add as u32,k.low.index,k.low.generation,
+                        k.high.index,k.high.generation,k.low_subshape,k.high_subshape]);
+                });
+                let (out,extent)=match status{
+                    Ok(())=>(0,0u64),
+                    Err(StepError::Invalid("pair endpoints"))=>(1,0),
+                    Err(StepError::Capacity{field:"max_entity_slots",required,..})=>(2,required),
+                    other=>panic!("{other:?}"),
+                };
+                words.extend([out,extent as u32,(extent>>32) as u32,list.len() as u32,(log.len()/8) as u32]);
+                words.extend(list.iter().map(|r|r.1.rest_length as u32));
+                words.extend(log);
+                emit("joints",words);
+            }
         }
     }
 }

@@ -266,6 +266,7 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==20: return p3_tb_joints(d)
 	if p3_tb_read(d:, i: 0)==19: return p3_tb_cold(d)
 	if p3_tb_read(d:, i: 0)==18: return p3_tb_neighbors(d)
 	if p3_tb_read(d:, i: 0)==17: return p3_tb_retry(d)
@@ -794,4 +795,93 @@ fn p3_tb_cold(d: Slice[u8]) -> u32:
 		if pick.more!=p3_bt_u(d:, i: pos+6) or pick.following!=p3_bt_u(d:, i: pos+7): return 310
 		pos=pos+8
 	if pos*4!=d.len: return 311
+	return 0
+
+fn p3_tb_joint_key(d: Slice[u8], at: u32) -> u64:
+	return pc_entity_key(index: p3_bt_u(d:, i: at), generation: p3_bt_u(d:, i: at+1))
+
+fn p3_tb_joint_guards() -> bool:
+	facets fuel
+	var rows: FixedArray[P3JointInput, 2]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var events: FixedArray[P3JointAction, 2]=fixed_new()
+	order[0]=77
+	events[0]=P3JointAction(low: 3, high: 4, slot: 81, add: 0, low_part: 5, high_part: 6)
+	for i in 0..<12:
+		var mode: u32=2
+		var before: u32=1
+		var end: u32=2
+		var first=P3JointInput(entity: 19, first: 4, second: 3, present: 1)
+		var second=P3JointInput(entity: 19, first: 4, second: 3, present: 1)
+		var size: u32=2
+		if i==0: mode=3
+		if i==1: before=3
+		if i==2: end=3
+		if i==3: mode=0
+		if i==4: first.present=0
+		if i==5: before=2
+		if i==6: second.present=2
+		if i==7:
+			mode=1
+			second.present=0
+		if i==8: before=0
+		if i==9: first.second=first.first
+		if i==10: size=0
+		if i==11:
+			second.entity=0x100000000
+			size=1
+		rows[0]=first
+		rows[1]=second
+		// A repeated input can exhaust a two-event live loan even
+		// if the directory misses the duplicate. Also require failure
+		// on the known list where no event is requested.
+		if i==8:
+			let repeated=p3_broad_joint_apply(mode:, before:, end:, limit: 16, known: true, rows: rows.as_slice(), edit order: order.as_mut_slice(), edit events: events.as_mut_slice())
+			if repeated.status!=3: return false
+		let result=p3_broad_joint_apply(mode:, before:, end:, limit: 16, known: false, rows: rows.as_slice(), edit order: order.as_mut_slice().take_mut(size), edit events: events.as_mut_slice())
+		if result.status!=3 or result.count!=0 or result.actions!=0 or result.required!=0: return false
+		if order[0]!=77 or events[0].slot!=81: return false
+	var short: FixedArray[P3JointAction, 1]=fixed_new()
+	let missing=p3_broad_joint_apply(mode: 2, before: 1, end: 2, limit: 16, known: false, rows: rows.as_slice(), edit order: order.as_mut_slice(), edit events: short.as_mut_slice())
+	if missing.status!=0 or missing.count!=2 or missing.actions!=1: return false
+	if order[0]!=0 or order[1]!=1 or short[0].slot!=1: return false
+	order[0]=77
+	let refused=p3_broad_joint_apply(mode: 1, before: 1, end: 2, limit: 16, known: false, rows: rows.as_slice(), edit order: order.as_mut_slice(), edit events: short.as_mut_slice())
+	return refused.status==3 and order[0]==77 and short[0].slot==1
+
+fn p3_tb_joints(d: Slice[u8]) -> u32:
+	facets fuel
+	let mode=p3_bt_u(d:, i: 1)
+	let known=p3_bt_u(d:, i: 2)!=0
+	let limit=p3_bt_u(d:, i: 3)
+	let before=p3_bt_u(d:, i: 4)
+	let end=p3_bt_u(d:, i: 5)
+	if end>9 or before>end: return 320
+	if mode==0 and not p3_tb_joint_guards(): return 321
+	var rows: FixedArray[P3JointInput, 9]=fixed_new()
+	var order: FixedArray[u32, 9]=fixed_new()
+	var events: FixedArray[P3JointAction, 9]=fixed_new()
+	for i in 0..<end:
+		let at=6+7*i
+		rows[i]=P3JointInput(entity: p3_tb_joint_key(d:, at:), first: p3_tb_joint_key(d:, at: at+3), second: p3_tb_joint_key(d:, at: at+5), present: p3_bt_u(d:, i: at+2))
+		order[i]=i
+	let result=p3_broad_joint_apply(mode:, before:, end:, limit:, known:, rows: rows.as_slice(), edit order: order.as_mut_slice(), edit events: events.as_mut_slice())
+	let pos=6+7*end
+	if result.status!=p3_bt_u(d:, i: pos): return 322
+	if result.required!=d.read_u64_le(4*pos+4): return 323
+	var count=result.count
+	if result.status!=0:
+		if count!=0: return 324
+		count=before
+	if count>9 or count!=p3_bt_u(d:, i: pos+3): return 325
+	if result.actions>9 or result.actions!=p3_bt_u(d:, i: pos+4): return 326
+	for k in 0..<count:
+		if order[k]!=p3_bt_u(d:, i: pos+5+k): return 327
+	for j in 0..<result.actions:
+		let offset=pos+5+count+8*j
+		let item=events[j]
+		if item.slot!=p3_bt_u(d:, i: offset) or item.add!=p3_bt_u(d:, i: offset+1): return 328
+		if item.low!=p3_tb_joint_key(d:, at: offset+2) or item.high!=p3_tb_joint_key(d:, at: offset+4): return 329
+		if item.low_part!=p3_bt_u(d:, i: offset+6) or item.high_part!=p3_bt_u(d:, i: offset+7): return 330
+	if d.len!=4*(pos+5+count+8*result.actions): return 331
 	return 0

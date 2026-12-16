@@ -644,3 +644,17 @@ Vec as backing storage between calls. The K page determines which
 cells have been committed and when they are valid. The two core
 primitives come from the vendored cold module. The local page
 fills in the callback and storage behavior of ColdNeighbors.
+
+## JointRead application
+
+The vendored physics core supplies pc_pair_new and the capacity
+comparison. The missing generic JointRead::apply is represented
+locally by broad/joints.lsrk. K handles unread, full and marked
+reads and orders incidence callbacks. An invalid pair wins over
+a slot limit error on the same incoming row. An earlier capacity
+error wins over an invalid pair later in the read. Known rows
+are deliberately stored without the live validation pass. This
+uses the shared sorted links and known modules. The World provider
+still supplies the opaque Joint3D rows and the adapter stores
+their values in Rust vectors while the directory uses ordinals.
+The persistent provider maps remain open.

@@ -1209,3 +1209,13 @@ bit to K only as input to mode two. Use the full proxy generation
 when selecting pairs. The order in the physics-core key puts the
 physical index above the generation. The proxy loan puts it below.
 The four changes bring SEAMS.tsv to 20 adopted and 52 published.
+
+## Broad joint directories
+
+Broad now uses shared known and links. This brings SEAMS.tsv to
+22 adopted and 50 published. A marked read uses the physical
+index for replacement and the full entity key for incidence.
+Keep the previous and incoming joint values alive until consuming
+the action log and slot order. Apply the known read before checking
+capacity for the live directory. The next retry needs that observation
+even if the live update fails.

@@ -41,6 +41,12 @@ def sample(adapter=None,skip=False):
         observer+="\n"+(harness/"axis.rs").read_text().replace("// GRANT",grant)
     if name=="broad":
         observer+="\n"+(harness/("projected.rs" if adapter else "stock.rs")).read_text()
+        if not adapter:
+            raw=(src/"broadphase.rs").read_text()
+            a=raw.index("        let rows: Vec<&Joint3D> = match &joints")
+            b=raw.index("        let mut list = std::mem::take(&mut self.joints);",a)
+            checks=raw[a:b].replace("match &joints","match read").replace("l.max_entity_slots","limit")
+            observer=observer.replace("// ORIGINAL JOINT CHECKS",checks)
     readers=harness/"inputs.tsv"
     if readers.exists():
         for row in readers.read_text().splitlines():

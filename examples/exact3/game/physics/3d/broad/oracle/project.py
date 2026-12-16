@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -176,6 +176,28 @@ def install(src,skip=False):
     caller=step.read_text()
     assert caller.count("cold_neighbors: ColdNeighbors,")==1
     step.write_text(caller.replace("cold_neighbors: ColdNeighbors,", "cold_neighbors: KColdNeighbors,"))
+    joints=(adapter/"joints.rs").read_text()
+    if skip:
+        at=joints.index("{",joints.index("fn joint_update("))+1
+        joints=joints[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok(if known{"joint_known"}else{"joint_live"}){return Ok(());}'+joints[at:]
+    before="joints.apply(&mut self.known, |_, _, _| Ok(()))?;"
+    assert s.count(before)==1
+    s=s.replace(before,"joint_update(&joints,&mut self.known,true,l.max_entity_slots,|_,_,_,_|{})?;")
+    a=s.index("        let rows: Vec<&Joint3D> = match &joints")
+    b=s.index("        if check_retained_incidence {",a)
+    s=s[:a]+"""
+        let mut list=std::mem::take(&mut self.joints);
+        let installed=joint_update(&joints,&mut list,false,l.max_entity_slots,|_,_,add,k|{
+            #[cfg(test)]
+            {
+                self.joint_reads+=1;
+                if add && std::mem::take(&mut skip_joint){return;}
+            }
+            self.incidence(k,add);
+        });
+        self.joints=list;
+        installed?;
+"""+s[b:]+"\n"+joints
     phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),

@@ -162,3 +162,24 @@ the upper index with and without reset, changing the low generation,
 a stale request and removing then restoring a high. Private guard
 tests also exercise a duplicate hit at u32::MAX, short loans and
 part counts above u32::MAX.
+
+## Applying joint reads
+
+An input loan pairs the previous sorted directory with one of three
+reads. An unread directory keeps its rows. A full read removes all
+old joints in index order before adding the new ones. A marked read
+removes the prior generation and installs the replacement at each
+index before moving to the next. A removal has an index and no
+value. K returns slot ordinals into the immutable loan and the exact
+sequence of incidence keys and operations. The adapter keeps the
+borrowed Joint3D values alive until it consumes both outputs.
+
+Two separate applications matter on failure. The known directory
+must record even invalid new values before a retry. The live
+directory validates every new pair and its required capacity before
+issuing any callback. K uses the physics-core pair ordering, retains
+both generations and keeps the required extent in 64 bits. The
+observer checks 96 reads against JointRead::apply and the validation
+loop from the pinned Broad code. Private guards check unordered
+inputs and short order or event loans. Neither output changes on
+a refused loan.

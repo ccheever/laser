@@ -34,3 +34,14 @@ fn neighbor_list(index:&Derived,id:u32,mode:u32)->Vec<Pair>{
 }
 
 type ProbeCold=ColdNeighbors;
+
+fn apply_probe(read:&JointRead<Joint3D>,list:&mut Vec<(Entity,Joint3D)>,known:bool,limit:u32,
+    mut event:impl FnMut(Entity,Joint3D,bool,ManifoldKey))->Result<(),StepError>{
+    if known{return read.apply(list,|_,_,_|Ok(()));}
+    // ORIGINAL JOINT CHECKS
+    read.apply(list,|e,j,add|{
+        let [a,b]=j.endpoints;
+        event(e,j,add,boundary::key(Pair::new(a,b)?,u32::MAX-1,e.index));
+        Ok(())
+    })
+}

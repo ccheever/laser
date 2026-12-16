@@ -1301,3 +1301,16 @@ exit status). The first 989-vector native build reported E0308 at
 broadphase.rs 351 and 358, expected P3DirtyWalk, found &P3DirtyWalk.
 The generated binding accepts the 12-byte record by value. Both
 corrections are in the next projection.
+
+The joint directory pass matched 793 Rust, native, three-arm and
+Wasm cases. Lean approved 3,390 sites on each target with 1,361
+residual. All 257 targeted edits were refused. All 30 bypasses
+changed answers, including 31 differences each for known and live
+reads. The original Broad suites passed 11 tree, 10 refresh and
+10 topology tests. Hulls passed four with one ignored. Terrain,
+Search and Drift verified their vectors again. Inventory counted
+9,665 tests and the coverage rungs stayed unchanged.
+
+The first repair audit reported [LSR0002] expected parameter name,
+found `out` at K line 9024. Renaming the output parameter to
+result allowed all 1,149 Wasm cases to run and pass.
