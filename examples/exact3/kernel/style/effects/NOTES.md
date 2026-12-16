@@ -58,3 +58,12 @@ scale separately. ks_fx_shade takes packed RGBA with alpha
 in the low byte. ks_fx_wide shades three linear sRGB f64
 components in place. Retain alpha and publish through the
 existing color owner, preserving the input on capacity refusal.
+
+## For the lead
+
+The root check stopped in oracle/shared.py waiting() with
+`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+Recompute SEAMS.tsv from the updated ledgers, including the seven
+effects rows whose actual wc -l sizes are one smaller apiece. The
+group check will join production through oracle/check.py and run its
+own overlay. No new shared records required.

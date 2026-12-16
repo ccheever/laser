@@ -32,3 +32,27 @@ and 56 error-table lines. The test copy of the web module takes
 access and tracing, a component observer extracted from border,
 and the 33-line platform counter. The Rust example, reference
 helpers and generator use 789 lines. None count as ported source.
+
+## Interface for the ownership pass
+
+The table above describes the starting point. The target interface follows
+the shared style record declarations. The scalar adapter translates Rust
+enums and borrows to these representations. Each call owns its scratch
+arrays and publishes only the count returned on success.
+
+| Rust item | K entry and owner |
+|---|---|
+| backdrop::link, effects::link, space::link, shadow::link, stroke::link, symbols::link | ks_fx_link owns the one-way state transition. The host serializes access to the state word. |
+| effects::Effects, parse | ks_fx_route selects the grammar source. The host supplies the opaque generic picker. |
+| BackdropOp, BackdropFilter, parse, check, is_none, css, is_finite | ks_fx_backdrop owns the operation array and order. ks_fx_empty, ks_fx_backdrop_css and ks_fx_finite read the published range. |
+| StyleProps::border_widths, border_widths_in, border_colors, inset_color | ks_fx_width, ks_fx_border, ks_fx_shade and ks_fx_wide own side selection, color requests, shading and refusal fallback. |
+| shadow::MAX_SHADOWS, BoxShadow, BoxShadows, GlyphShadow, TextShadow, parse, check, shadows, shadow | KS_FX_MAX_SHADOWS, ks_fx_layers and ks_fx_layer own staged and published rows and packed color references. |
+| stroke::parse, SymbolPalette and SymbolPalette::parse | ks_fx_layers owns width, optional color and palette order. |
+| BoxShadows, TextShadow and SymbolPalette css and wire | ks_fx_paint_css writes canonical bytes with the gradient owner's color spelling. |
+| space::velocity, rotate, translate, translate_z, perspective, font_stretch, RotateAxis::parse | ks_fx_space owns numeric storage and accepts or refuses the whole value. |
+| RotateAxis, Default, css, is_3d | ks_fx_initial_axis, ks_fx_axis_css and ks_fx_is_3d project the three axis bits. |
+| space::f32_row | ks_fx_value selects a scalar, a typed refusal, a stroke request or a declined row. |
+
+Rust callers retain their public return values and references. Registry
+entries, theme resolution and gradient color text belong to their
+respective modules outside these seven files.
