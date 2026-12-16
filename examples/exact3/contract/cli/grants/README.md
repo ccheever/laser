@@ -86,3 +86,12 @@ substitutes a single entry and stat response, then compares the K request
 and the host's Path ordering on one million generated lists. It includes
 Unix names that cannot be represented as UTF-8. Diagnostic rendering is
 checked on the public warning text and the full CompileError values.
+
+## File accumulation
+
+The application reader will use `cli_grant_collect` to append each file's
+literals to one store. A two-word cursor records the visible byte and row
+word lengths. K owns both lengths, the copied bytes and rebased ranges.
+On refusal neither length nor any prior entry changes. The host supplies
+fresh file bytes and disjoint scratch loans, grows backing storage and
+releases the store on completion or cancellation.
