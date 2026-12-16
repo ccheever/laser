@@ -1,0 +1,263 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsShape, GdsEvent, GdsCursor
+from "shapes.lsrk" import gds_graph, gds_shape_decode, gds_shape_read, gds_shape_declare
+from "kind.lsrk" import GsRegistration
+from "columnkind.lsrk" import GcColumnKind, GcColumnSpec, gc_column_unbound, gc_column_kind
+from "versions.lsrk" import GsColumnPage, GsColumnValue, gs_column_allocate
+from "detached.lsrk" import GsStagedRow, GsDetached
+from "rowread.lsrk" import GcRowBuffer, GcReadRow
+from "stagebatch.lsrk" import GcStageBatch, GcStageTarget, GcStageResult, gc_batch_begin, gc_batch_add, gc_batch_cancel, gc_batch_commit, gc_batch_encode
+
+fn gc_batch_shape(edit graph: GdsGraph, edit words: Slice[u64], wire: Slice[u8], fighter: bool) -> u32:
+	facets fuel
+	var preview=gds_graph()
+	var temp: FixedArray[u64,1536]=fixed_new()
+	var marks: FixedArray[u32,64]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	let tmp=gds_shape_decode(edit graph: preview, edit words: temp.as_mut_slice(), src: wire)
+	if tmp.code!=0: return 4294967295
+	let shape=gds_shape_read(graph: preview, words: temp.as_slice(), shape: tmp.shape)
+	let n=shape.node_words/8
+	if n>64: return 4294967295
+	for i in 0..<n:
+		let kind=temp[shape.nodes+i*8]
+		marks[i]=4294967295
+		if kind==17: marks[i]=0
+		if fighter and kind==11: marks[i]=12
+		if fighter and kind==12: marks[i]=4
+	let s=gds_shape_declare(edit graph:, edit words:, edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: marks.as_slice().take(0), marks: marks.as_slice().take(n))
+	if s.code!=0: return 4294967295
+	return s.shape
+
+fn gc_batch_unpack(src: Slice[u64], edit data: Slice[u8]) -> u32:
+	facets fuel
+	if src.len<1 or src[0]>as_u64(data.len): return 4294967295
+	let n=as_u32(src[0])
+	if as_u64(n)>as_u64(src.len-1)*8: return 4294967295
+	for i in 0..<n: data[i]=as_u8(src[1+i/8]>>((i%8)*8))
+	return n
+
+fn gc_batch_registry(src: Slice[u64], edit pos: u32, edit graph: GdsGraph, edit words: Slice[u64], edit saved: Slice[u64], edit kinds: Arena[GcColumnKind], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue]) -> bool:
+	facets fuel
+	var data: FixedArray[u8,320]=fixed_new()
+	for group in 0..<2:
+		if src.len-pos<3: return false
+		let id=src[pos]
+		let stride=src[pos+1]
+		let alignment=src[pos+2]
+		pos+=3
+		let size=gc_batch_unpack(src: src.tail(pos), edit data: data.as_mut_slice())
+		if size>320: return false
+		let shape=gc_batch_shape(edit graph:, edit words:, wire: data.as_slice().take(size), fighter: group==0)
+		if shape==4294967295: return false
+		pos+=1+(size+7)/8
+		var kind=gc_column_unbound()
+		let spec=GcColumnSpec(id:, body: group+1, stride:, alignment:, drops: group==1, shape:)
+		if not gc_column_kind(entry: spec, rows: 64, ceiling: 4294967295, edit result: kind): return false
+		if not kinds.push(kind): return false
+		if gs_column_allocate(edit pages:, edit values:, column: group, page: 0, rows: 64, kind: id, version: 3, limit: 128)!=group: return false
+		var at=group*3
+		if group==1 and id<saved[0]:
+			for i in 0..<3: saved[3+i]=saved[i]
+			at=0
+		saved[at]=id
+		saved[at+1]=as_u64(group)
+		saved[at+2]=1
+	return true
+
+fn gc_batch_readback(from_row, count: u32, edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit rows: Arena[GcReadRow], graph: GdsGraph, words: Slice[u64], state: GcRowBuffer, edit events: Arena[GdsEvent], heap: Slice[u8], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var data: FixedArray[u8,256]=fixed_new()
+	var stack: FixedArray[u32,96]=fixed_new()
+	for k in 0..<count:
+		for col in 0..<2:
+			let page=pages.at(col)
+			let value=values.at(page.start+from_row+k)
+			let n=gc_batch_encode(value:, id: page.kind, generation: 1, edit rows:, graph:, words:, state:, edit events:, heap:, edit stack: stack.as_mut_slice(), edit dst: data.as_mut_slice())
+			let at=k*4+col*2
+			dst[at]=0
+			dst[at+1]=0
+			if value.present==0:
+				if n!=4294967295: return false
+				continue
+			if n>256: return false
+			var h: u64=0
+			for i in 0..<n: h=h*%257+%as_u64(data[i])
+			dst[at]=as_u64(n)
+			dst[at+1]=h
+	return true
+
+@export_abi
+pub fn gc_stagebatch_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var pos: u32=0
+	var written: u32=0
+	var start: u32=0
+	var graph=gds_graph()
+	var words: FixedArray[u64,1536]=fixed_new()
+	var saved: FixedArray[u64,6]=fixed_new()
+	var kinds: Arena[GcColumnKind]=arena_new(0)
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	var events: Arena[GdsEvent]=arena_new(0)
+	var rows: Arena[GcReadRow]=arena_new(0)
+	var state=GcRowBuffer(events: 0, used: 0)
+	var stack: FixedArray[u32,96]=fixed_new()
+	var data: FixedArray[u8,256]=fixed_new()
+	var heap: FixedArray[u8,1024]=fixed_new()
+	if not gc_batch_registry(src:, edit pos:, edit graph:, edit words: words.as_mut_slice(), edit saved: saved.as_mut_slice(), edit kinds:, edit pages:, edit values:): return false
+	for pass in 0..<3:
+		if src.len-pos<3 or src[pos]>7: return false
+		let count=as_u32(src[pos])
+		let commit=src[pos+1]!=0
+		let attempts=as_u32(src[pos+2])
+		pos+=3
+		let base=state
+		let first=rows.len
+		var batch=gc_batch_begin(owner: 11, count:, state:, edit rows:)
+		for i in 0..<attempts:
+			if src.len-pos<2 or dst.len-written<5: return false
+			let id=src[pos]
+			let k=as_u32(src[pos+1])
+			pos+=2
+			let n=gc_batch_unpack(src: src.tail(pos), edit data: data.as_mut_slice())
+			if n>256: return false
+			pos+=1+(n+7)/8
+			let page=as_u32(id==kinds.at(1).item.id)
+			let target=GcStageTarget(ordinal: k, page:, row: start+%k, generation: 1)
+			let before=state
+			let held=rows.len
+			let r=gc_batch_add(batch:, owner: 11, saved: saved.as_slice(), id:, target:, edit kinds:, edit pages:, edit journal:, graph:, words: words.as_slice(), src: data.as_slice().take(n), edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice(), edit rows:, limit: 32)
+			dst[written]=as_u64(r.code)
+			dst[written+1]=as_u64(r.at)
+			dst[written+2]=as_u64(r.why)
+			dst[written+3]=r.ty
+			dst[written+4]=as_u64(r.tag)
+			written+=5
+			if r.code!=0 and (state.events!=before.events or state.used!=before.used or rows.len!=held): return false
+			if rows.len!=first+journal.len: return false
+		for i in 0..<256: data[i]=0
+		for i in 0..<journal.len:
+			let entry=journal.at(i)
+			if values.at(pages.at(entry.id).start+entry.row).present!=0: return false
+			if i!=0:
+				let prior=journal.at(i-1)
+				if prior.ordinal>entry.ordinal or (prior.ordinal==entry.ordinal and prior.column>=entry.column): return false
+		if commit:
+			if not gc_batch_commit(edit batch:, owner: 11, edit journal:, edit rows:, edit pages:, edit values:): return false
+			if dst.len-written<count*4: return false
+			if not gc_batch_readback(from_row: start, count:, edit pages:, edit values:, edit rows:, graph:, words: words.as_slice(), state:, edit events:, heap: heap.as_slice(), edit dst: dst.tail_mut(written)): return false
+			written+=count*4
+			start+=count
+		else:
+			if not gc_batch_cancel(edit batch:, owner: 11, edit journal:, edit state:, edit rows:): return false
+			if rows.len!=first or state.events!=base.events or state.used!=base.used: return false
+		if batch.pending.open!=0 or journal.len!=0: return false
+	return pos==src.len and written==dst.len
+
+fn gc_batch_control(fault: u32) -> bool:
+	facets fuel
+	var graph=gds_graph()
+	var words: FixedArray[u64,256]=fixed_new()
+	let shape=gc_batch_shape(edit graph:, edit words: words.as_mut_slice(), wire: b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x0b\x02\x00\x00\x00\x00", fighter: false)
+	if shape==4294967295: return false
+	var kind=gc_column_unbound()
+	let spec=GcColumnSpec(id: 9, body: 2, stride: 32, alignment: 8, drops: true, shape:)
+	if not gc_column_kind(entry: spec, rows: 64, ceiling: 4294967295, edit result: kind): return false
+	var saved: FixedArray[u64,3]=fixed_new()
+	saved[0]=9
+	saved[2]=1
+	var stack: FixedArray[u32,16]=fixed_new()
+	var heap: FixedArray[u8,16]=fixed_new()
+	var data: FixedArray[u8,10]=fixed_new()
+	var kinds: Arena[GcColumnKind]=arena_new(0)
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	var events: Arena[GdsEvent]=arena_new(0)
+	var rows: Arena[GcReadRow]=arena_new(0)
+	var state=GcRowBuffer(events: 0, used: 0)
+	if not kinds.push(kind): return false
+	if gs_column_allocate(edit pages:, edit values:, column: 0, page: 0, rows: 64, kind: 9, version: 3, limit: 64)!=0: return false
+	let page=pages.at(0)
+	var batch=gc_batch_begin(owner: 11, count: 2, state:, edit rows:)
+	var limit: u32=2
+	var owner: u64=11
+	var target=GcStageTarget(ordinal: 0, page: 0, row: 17, generation: 8)
+	var code: u32=9
+	if fault==0:
+		owner=12
+		saved[2]=0
+	if fault==1: batch.pending.open=0
+	if fault==2:
+		saved[2]=0
+		code=10
+	if fault==3:
+		target.ordinal=2
+		code=11
+	if fault==4: target.page=1
+	if fault==5: saved[1]=1
+	if fault==6:
+		kind.item.id=11
+		kinds[0]=kind
+	if fault==7:
+		var changed=page
+		changed.column=1
+		pages[0]=changed
+	if fault==8:
+		limit=0
+		code=8
+	if fault==9: target.row=64
+	if fault>=10: code=0
+	let src=b"\x03\x00\x00\x00abc\x01"
+	let r=gc_batch_add(batch:, owner:, saved: saved.as_slice(), id: 9, target:, edit kinds:, edit pages:, edit journal:, graph:, words: words.as_slice(), src:, edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice(), edit rows:, limit:)
+	if r.code!=code: return false
+	if code!=0:
+		if state.events!=0 or state.used!=0 or journal.len!=0 or rows.len!=0: return false
+		if fault==1: return batch.pending.open==0
+		if fault%2==0:
+			if not gc_batch_cancel(edit batch:, owner: 11, edit journal:, edit state:, edit rows:): return false
+		else:
+			if not gc_batch_commit(edit batch:, owner: 11, edit journal:, edit rows:, edit pages:, edit values:): return false
+		return batch.pending.open==0 and pages.at(0).version==3 and values.at(17).present==0
+	if rows.len!=1 or journal.len!=1 or state.used!=3: return false
+	if fault==10:
+		if gc_batch_cancel(edit batch:, owner: 10, edit journal:, edit state:, edit rows:): return false
+		return gc_batch_cancel(edit batch:, owner: 11, edit journal:, edit state:, edit rows:) and rows.len==0 and state.used==0
+	if fault==11 or fault==12:
+		if fault==11: batch.first=2
+		else: batch.first=1
+		if gc_batch_commit(edit batch:, owner: 11, edit journal:, edit rows:, edit pages:, edit values:): return false
+		if gc_batch_cancel(edit batch:, owner: 11, edit journal:, edit state:, edit rows:): return false
+		return rows.len==1 and journal.len==1 and values.at(17).present==0
+	var stale=page
+	stale.version=4
+	pages[0]=stale
+	if gc_batch_commit(edit batch:, owner: 11, edit journal:, edit rows:, edit pages:, edit values:): return false
+	if journal.len!=1 or values.at(17).present!=0: return false
+	pages[0]=page
+	if not gc_batch_commit(edit batch:, owner: 11, edit journal:, edit rows:, edit pages:, edit values:): return false
+	var value=values.at(17)
+	var id: u64=9
+	if fault==13: value.generation=7
+	if fault==14: value.low=1
+	if fault==15: value.start=1
+	if fault==16: value.length=0
+	if fault==17: id=0
+	let n=gc_batch_encode(value:, id:, generation: 8, edit rows:, graph:, words: words.as_slice(), state:, edit events:, heap: heap.as_slice(), edit stack: stack.as_mut_slice(), edit dst: data.as_mut_slice())
+	if fault<18: return n==4294967295
+	return n==src.len and data.as_slice().eq_at(0,src)
+
+@export_abi
+pub fn test_gc_batch_validation() -> bool:
+	facets fuel
+	for i in 0..<10:
+		if not gc_batch_control(i): return false
+	return true
+
+@export_abi
+pub fn test_gc_batch_ownership() -> bool:
+	facets fuel
+	for i in 10..<19:
+		if not gc_batch_control(i): return false
+	return true
