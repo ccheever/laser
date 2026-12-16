@@ -192,8 +192,8 @@ not attribute the improvement to the compiler.
 
 ## Second audit round and published forms (2026-12-16)
 
-[observed] The whole check ran again under compiler 3214567e (run 17)
-and exited 0.
+[observed] The whole check ran again under compiler 3214567e (runs 17
+and 18; run 18 includes the shared stage) and exited 0.
 - R9: `oracle/adapter/bypass.py` perturbs each of the 40 K functions the
   adapter calls. Each perturbation must change a native trace or fail
   an integrated test, and all 40 did.
