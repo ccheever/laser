@@ -174,11 +174,15 @@ fn te_check_rectangles(row: Slice[u8]) -> bool:
 	var dst: FixedArray[TePlacedInline,1]=fixed_new()
 	var state=TePaintPieces(count: 0, fragments: 0, runs: 0, piece: 0, cursor: 0)
 	let mask=row.read_u32_le(0)
+	var ids: Arena[TePieceKey]=arena_new(0)
+	var seen: Arena[TePieceKey]=arena_new(0)
 	for i in 0..<2:
 		let pos=4+12*i
 		let info=TePaintBox(id: 1-i, node: 1-i, generation: 9, style: 0, start: row.read_u32_le(pos), end: row.read_u32_le(pos+4), flags: row.read_u32_le(pos+8), left: TeInlineEdge(decoration: 16, margin: -4), right: TeInlineEdge(decoration: 24, margin: 8))
+		if te_piece_insert(edit rows: ids, child: info.id, part: 0, value: i)!=1: return false
+		let index=as_u32(te_piece_value(rows: ids, child: info.id, part: 0))
 		for c in 0..<4:
-			if not te_piece_observe(edit state:, edit members: members.as_mut_slice(), info:, cell: c, start: 0, end: 4, cp: 120, content: c!=0 or (mask&4)==0, collapsed: true): return false
+			if not te_piece_observe(index:, edit state:, edit members: members.as_mut_slice(), info:, cell: c, start: 0, end: 4, cp: 120, content: c!=0 or (mask&4)==0, collapsed: true): return false
 	var child=members[0]
 	var parent=members[1]
 	var interval: FixedArray[f64,2]=fixed_new()
@@ -188,7 +192,11 @@ fn te_check_rectangles(row: Slice[u8]) -> bool:
 		if not te_piece_interval(edit p: child, cell: c, baseline: 130, edit interval: interval.as_mut_slice()): return false
 		if not te_piece_split(edit state:, edit p: child, edit parts: parts.as_mut_slice(), cell: c, visual: c+1, before: c==2 and (mask&8)!=0, after: false, l: interval[0], r: interval[1]): return false
 		if not te_piece_interval(edit p: parent, cell: c, baseline: 110, edit interval: interval.as_mut_slice()): return false
-		if not te_piece_leaf(edit state:, edit p: parent, edit runs: runs.as_mut_slice(), leaf: te_piece_descendant(child), item: 0, level: 0, l: interval[0], r: interval[1], visual: c+1, baseline: 0, style: 0): return false
+		var d=te_piece_descendant(p: child, index: 0)
+		let inserted=te_piece_insert(edit rows: seen, child: d.index, part: d.detail, value: c)
+		if inserted==2: return false
+		if inserted==0: d.tag=TE_PAINT_NONE
+		if not te_piece_leaf(arm: false, edit state:, edit p: parent, edit runs: runs.as_mut_slice(), leaf: d, item: 0, level: 0, l: interval[0], r: interval[1], visual: c+1, baseline: 0, style: 0): return false
 	for j in 0..<5:
 		var leaf=TeLeaf(tag: 0, index: 1, detail: 0)
 		var item: u32=3
@@ -205,7 +213,7 @@ fn te_check_rectangles(row: Slice[u8]) -> bool:
 			leaf=TeLeaf(tag: 4, index: 11, detail: 8)
 			item=2
 			x=3.0
-		if not te_piece_leaf(edit state:, edit p: parent, edit runs: runs.as_mut_slice(), leaf:, item:, level: 0, l: x, r: x+1.0, visual: j+5, baseline: 83, style: 4): return false
+		if not te_piece_leaf(arm: false, edit state:, edit p: parent, edit runs: runs.as_mut_slice(), leaf:, item:, level: 0, l: x, r: x+1.0, visual: j+5, baseline: 83, style: 4): return false
 	members[0]=child
 	members[1]=parent
 	var gen: u32=8
@@ -288,17 +296,22 @@ fn test_te_paint_piece_retry() -> bool:
 	let edge=TeInlineEdge(decoration: 0, margin: 0)
 	let box=TePaintBox(id: 11, node: 1, generation: 0, style: 0, start: 1, end: 3, flags: 11, left: edge, right: edge)
 	var s=TePaintPieces(count: 0, fragments: 0, runs: 0, piece: 0, cursor: 0)
-	if not te_piece_observe(edit state: s, edit members: rows.as_mut_slice(), info: box, cell: 1, start: 1, end: 3, cp: 32, content: false, collapsed: false): return false
+	if not te_piece_observe(index: 0, edit state: s, edit members: rows.as_mut_slice(), info: box, cell: 1, start: 1, end: 3, cp: 32, content: false, collapsed: false): return false
 	var p=rows[0]
 	if p.removed!=1: return false
 	if te_piece_split(edit state: s, edit p:, edit parts: parts.as_mut_slice(), cell: 1, visual: 0, before: false, after: false, l: 0.0, r: 1.0): return false
 	if s.fragments!=0 or p.part!=0: return false
 	let leaf=TeLeaf(tag: 0, index: 11, detail: 0)
-	if not te_piece_leaf(edit state: s, edit p:, edit runs: runs.as_mut_slice(), leaf:, item: 0, level: 255, l: 2.0, r: 3.0, visual: 1, baseline: 0, style: 0): return false
-	if te_piece_leaf(edit state: s, edit p:, edit runs: runs.as_mut_slice(), leaf:, item: 0, level: 256, l: 0.0, r: 7.0, visual: 2, baseline: 0, style: 0): return false
+	if not te_piece_leaf(arm: false, edit state: s, edit p:, edit runs: runs.as_mut_slice(), leaf:, item: 0, level: 255, l: 2.0, r: 3.0, visual: 1, baseline: 0, style: 0): return false
+	if te_piece_leaf(arm: false, edit state: s, edit p:, edit runs: runs.as_mut_slice(), leaf:, item: 0, level: 256, l: 0.0, r: 7.0, visual: 2, baseline: 0, style: 0): return false
 	if p.visual!=1 or s.runs!=1: return false
-	if not te_piece_leaf(edit state: s, edit p:, edit runs: runs.as_mut_slice(), leaf:, item: 0, level: 255, l: 1.0, r: 4.0, visual: 2, baseline: 0, style: 0): return false
+	if not te_piece_leaf(arm: false, edit state: s, edit p:, edit runs: runs.as_mut_slice(), leaf:, item: 0, level: 255, l: 1.0, r: 4.0, visual: 2, baseline: 0, style: 0): return false
 	if runs[0].right!=4.0 or runs[0].left!=1.0: return false
+	if te_piece_leaf(arm: false, edit state: s, edit p:, edit runs: runs.as_mut_slice(), leaf: TeLeaf(tag: 0, index: 11, detail: 1), item: 0, level: 255, l: 0.0, r: 7.0, visual: 3, baseline: 0, style: 0): return false
+	var bound=p
+	var full=s
+	if not te_piece_split(edit state: full, edit p: bound, edit parts: parts.as_mut_slice(), cell: 1, visual: 0xffffffff, before: false, after: false, l: 0.0, r: 1.0): return false
+	if bound.next_visual!=0: return false
 	rows[0]=p
 	for i in 0..<3:
 		var bad=s

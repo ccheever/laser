@@ -17,8 +17,9 @@
         if let Some(a)=a{
             let src=p.flow.source(i);
             assert!(self.ink.0.place(0,1,self.atomics.len() as u32,src.start as u32,src.end as u32,v.inline_pos,v.top).unwrap());
-            self.atomics.push(PlacedAtomic{node:a.node,source:p.flow.source(i),inline:left,
-                top:LayoutUnit::from_raw(v.top),size:LayoutSize{width:a.width,height:a.height}});
+            self.atomics.push(k::TePlacedAtomic{node_index:a.node.index,node_generation:a.node.generation,
+                source_start:src.start as u32,source_end:src.end as u32,inline_pos:v.inline_pos,
+                top:v.top,width:a.width.raw(),height:a.height.raw()});
         }
         self.hanging=(v.hang!=0).then_some([v.lo,v.hi]);
         if range{

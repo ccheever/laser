@@ -241,3 +241,13 @@ publishes resolved shifts by inline ID. The portable measurement step
 no longer builds a second lookup tree. The owner compiler rejected
 fields after methods, so all arenas are declared first. Six owner tests,
 32 portable tests, eight Rust tests and 4,096 generated comparisons passed.
+
+## Shared piece keys
+
+The host leases one TePieceKey arena for indices and a separate one on
+demand for each member with descendants. Dense handles travel in TeLeaf.
+The former local search trees and host Leaf enum are gone. The line
+retains one TePlacedAtomic list until publication. Signed-zero merges
+follow the host choice and the last one-based visual position can finish
+without narrowing 2^32. All eight Rust paint tests, 32 fixed tests and
+4,096 randomized interval, split and leaf comparisons passed.

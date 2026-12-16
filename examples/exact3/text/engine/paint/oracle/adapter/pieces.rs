@@ -1,11 +1,20 @@
+use super::paint::te_ink;
 use engine_k as k;
+pub(super) type Leaf = k::TeLeaf;
+type Map = te_ink::host::Session;
+fn map() -> Map {
+    let mut m = Map::new(1).unwrap();
+    m.create(0).unwrap();
+    m
+}
 #[derive(Default)]
 pub(super) struct Pieces {
     state: k::TePaintPieces,
     members: Vec<k::TePaintPiece>,
     parts: Vec<k::TePaintFragment>,
     runs: Vec<k::TePaintRun>,
-    atoms: Vec<k::TePlacedAtomic>,
+    keys: Option<Map>,
+    seen: Vec<Option<Map>>,
 }
 fn edge(e: InlineEdge) -> k::TeInlineEdge {
     k::TeInlineEdge {
@@ -19,23 +28,12 @@ fn node(p: &k::TePaintPiece) -> NodeKey {
         generation: p.info.generation,
     }
 }
-fn leaf_id(leaf: Option<Leaf>) -> k::TeLeaf {
-    let (tag, index, detail) = match leaf {
-        Some(Leaf::Text(i)) => (0, i as u32, 0),
-        Some(Leaf::Hyphen) => (1, 0, 0),
-        Some(Leaf::Tab(i)) => (2, i as u32, 0),
-        Some(Leaf::Box(i, part)) => (3, i as u32, part as u32),
-        Some(Leaf::Atomic(a)) => (4, a.index, a.generation),
-        None => (u32::MAX, 0, 0),
-    };
-    k::TeLeaf { tag, index, detail }
-}
 impl Pieces {
     pub(super) fn retire(&mut self, arena: &exact_layout::FragmentArena) {
         arena.retire_list(core::mem::take(&mut self.members));
     }
-    fn index(&self, id: usize) -> usize {
-        k::te_piece_find(&self.members, id as u32).unwrap() as usize
+    fn index(&mut self, id: usize) -> usize {
+        self.keys.as_mut().unwrap().key(0, id as u32, 0, 0).unwrap() as usize
     }
     pub(super) fn observe(
         &mut self,
@@ -61,25 +59,29 @@ impl Pieces {
             left: edge(b.edges[0]),
             right: edge(b.edges[1]),
         };
-        for attempt in 0..2 {
-            if k::te_piece_observe(
-                &mut self.state,
-                &mut self.members,
-                &info,
-                cell as u32,
-                line.start as u32,
-                line.end as u32,
-                p.flow.cells[cell].ch() as u32,
-                content,
-                p.settings.applies(PlaceRule::CollapsedBox),
-            )
-            .unwrap()
-            {
-                return;
-            }
-            assert_eq!(attempt, 0);
+        let member = self
+            .keys
+            .get_or_insert_with(map)
+            .key(0, index as u32, 0, 1)
+            .unwrap();
+        assert!(member <= self.state.count);
+        if member == self.state.count {
             self.members.push(Default::default());
+            self.seen.push(None);
         }
+        assert!(k::te_piece_observe(
+            member,
+            &mut self.state,
+            &mut self.members,
+            &info,
+            cell as u32,
+            line.start as u32,
+            line.end as u32,
+            p.flow.cells[cell].ch() as u32,
+            content,
+            p.settings.applies(PlaceRule::CollapsedBox),
+        )
+        .unwrap());
     }
     pub(super) fn attachment(&self, i: usize) -> Option<[(usize, f64); 2]> {
         let mut edges = [0.; 2];
@@ -89,8 +91,9 @@ impl Pieces {
         let p = &self.members[i];
         Some([(p.first as usize, edges[0]), (p.last as usize, edges[1])])
     }
-    pub(super) fn sets_baseline(&self, index: usize, cell: usize) -> bool {
-        k::te_piece_sets(&self.members[self.index(index)], cell as u32).unwrap()
+    pub(super) fn sets_baseline(&mut self, index: usize, cell: usize) -> bool {
+        let i = self.index(index);
+        k::te_piece_sets(&self.members[i], cell as u32).unwrap()
     }
     pub(super) fn place(
         &mut self,
@@ -137,9 +140,9 @@ impl Pieces {
             self.parts.push(Default::default());
         }
     }
-    pub(super) fn descendant(&self, index: usize) -> Leaf {
-        let d = k::te_piece_descendant(&self.members[self.index(index)]).unwrap();
-        Leaf::Box(d.index as usize, d.detail as usize)
+    pub(super) fn descendant(&mut self, index: usize) -> Leaf {
+        let i = self.index(index);
+        k::te_piece_descendant(&self.members[i], i as u32).unwrap()
     }
     pub(super) fn leaf(
         &mut self,
@@ -153,12 +156,28 @@ impl Pieces {
         style: usize,
     ) {
         let i = self.index(index);
+        let mut key = leaf.unwrap_or(Leaf {
+            tag: u32::MAX,
+            ..Default::default()
+        });
+        if key.tag == 3 {
+            match self.seen[i]
+                .get_or_insert_with(map)
+                .key(0, key.index, key.detail, 2)
+                .unwrap()
+            {
+                0 => key.tag = u32::MAX,
+                1 => (),
+                _ => panic!("piece key refused"),
+            }
+        }
         for attempt in 0..2 {
             if k::te_piece_leaf(
+                cfg!(target_arch = "aarch64"),
                 &mut self.state,
                 &mut self.members[i],
                 &mut self.runs,
-                leaf_id(leaf),
+                key,
                 item as u32,
                 level.map_or(256, u32::from),
                 l,
@@ -178,30 +197,15 @@ impl Pieces {
     pub(super) fn next(
         &mut self,
         _: &[InlineBox],
-        atomics: &[PlacedAtomic],
+        atomics: &[k::TePlacedAtomic],
     ) -> Option<PlacedInline> {
-        if self.atoms.len() != atomics.len() {
-            self.atoms = atomics
-                .iter()
-                .map(|a| k::TePlacedAtomic {
-                    node_index: a.node.index,
-                    node_generation: a.node.generation,
-                    source_start: a.source.start as u32,
-                    source_end: a.source.end as u32,
-                    inline_pos: a.inline.raw(),
-                    top: a.top.raw(),
-                    height: a.size.height.raw(),
-                    width: a.size.width.raw(),
-                })
-                .collect();
-        }
         let mut dst = [k::TePlacedInline::default()];
         match k::te_pieces_step(
             &mut self.state,
             &self.members,
             &self.parts,
             &mut self.runs,
-            &self.atoms,
+            atomics,
             &mut dst,
         )
         .unwrap()
@@ -224,7 +228,7 @@ impl Pieces {
             extent_of: self.members.get(v.extent_of as usize).map(node),
             atomic: atomics
                 .get(v.atomic as usize)
-                .map(|a| [a.top, a.size.height]),
+                .map(|a| [LayoutUnit::from_raw(a.top), LayoutUnit::from_raw(a.height)]),
         })
     }
 }

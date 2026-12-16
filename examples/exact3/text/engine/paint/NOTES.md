@@ -59,3 +59,8 @@ of the prepared box payloads (fonts, edge values and style links) and
 a typed layout resolver for Calc and authored percentages. TeBoxRange
 only links the payload ID. Numeric TePaintExtent retains the fields the
 unchanged walker reads. TeExtent has only above_bits and below_bits.
+
+Pieces uses a TePieceKey arena per descendant set and another for member
+IDs. Please publish a retirement API accepting the owned piece, fragment
+and run row blocks with acknowledgement from FragmentArena. The current
+queue takes Rust lists and cannot take a K session or a list of arenas.

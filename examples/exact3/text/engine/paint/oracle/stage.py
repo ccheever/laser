@@ -1,7 +1,7 @@
 from pathlib import Path
 import struct
 folder=Path(__file__).parent
-support=["vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk"]
+support=["vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk","shared/piece_map.lsrk"]
 probes={"trace":"lines/paint.rs","cached":"lines/paint/fast.rs","rectangles":"lines/pieces.rs","groups_walk":"lines/paint/alignment.rs","visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
 release_cases=True
 bypassed=[
@@ -72,7 +72,7 @@ impl Cell {
             ).unwrap()),"""))
     pieces=base/"pieces.rs"
     raw=pieces.read_text()
-    pieces.write_text(raw[:raw.index("#[derive(Clone, Copy)]")]+(adapter/"pieces.rs").read_text())
+    pieces.write_text(raw[:raw.index("/// What one rectangle")]+(adapter/"pieces.rs").read_text())
     alignment=base/"paint/alignment.rs"
     raw=alignment.read_text()
     alignment.write_text(raw[:raw.index("#[derive(Clone, Copy, Default)]")]+(adapter/"alignment.rs").read_text()+

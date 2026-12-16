@@ -14,7 +14,7 @@ def stage(path):
         start=s.index(a,s.index(after))
         s=s[:start]+text+s[s.index(b,start):]
     replace("pub(super) struct PaintJob {","""use engine_k as k;
-extern crate te_ink;
+pub(super) extern crate te_ink;
 pub(super) struct PaintJob {
     ink:PaintBank,
     machine:k::TePaintJob,
@@ -72,4 +72,10 @@ pub(super) struct PaintJob {
         assert_eq!(count as usize,self.glyphs.len()+self.atomics.len()+self.placed_pieces.len()+self.text_ranges.len());
         let empty_inline_line =""")
     s=s.replace("self.alignment.as_ref().map_or(*baseline", "self.alignment.as_mut().map_or(*baseline")
+    replace("atomics: Vec<PlacedAtomic>,","atomics: Vec<k::TePlacedAtomic>,")
+    replace("atomics: core::mem::take(&mut self.atomics),", """atomics: core::mem::take(&mut self.atomics).into_iter().map(|a|PlacedAtomic{
+                    node:NodeKey{index:a.node_index,generation:a.node_generation},
+                    source:a.source_start as usize..a.source_end as usize,
+                    inline:LayoutUnit::from_raw(a.inline_pos),top:LayoutUnit::from_raw(a.top),
+                    size:LayoutSize{width:LayoutUnit::from_raw(a.width),height:LayoutUnit::from_raw(a.height)}}).collect(),""")
     path.write_text(s+'\n'+(folder/'bank.rs').read_text())
