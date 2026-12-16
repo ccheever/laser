@@ -63,3 +63,47 @@ def install(src):
             let token=self.view.epoch.offer(self.view.generation,last)?;
             self.view.epoch.finish(token,self.view.generation,true)?;''')
     publish.write_text(code)
+
+    stores(src)
+
+
+def stores(src):
+    from pathlib import Path
+    from shutil import copyfile
+    from .engine import replace, splice
+
+    data = src / 'data.rs'
+    code = replace(data.read_text(), 'ce_bindings::ce_cancelled_work(', 'ce_bindings::ce_conditional_consume(')
+    code = replace(code, 'ce_bindings::ce_data_keep_bind(', 'ce_bindings::ce_conditional_bind(')
+    copyfile(Path('oracle/adapter/conditional_probe.rs'), src / 'ce_conditional_probe.rs')
+    data.write_text(code + '''
+#[cfg(test)]
+#[path = "ce_conditional_probe.rs"]
+mod conditional_probe;
+''')
+
+    # The same K prefix is retained across publications, scroll and reset.
+    state = src / 'state.rs'
+    code = replace(state.read_text(), 'covered_headers: alloc::collections::BTreeSet<exact_core::SlotId>,',
+                   'covered_headers: header_store::CoveredHeaders,')
+    copyfile(Path('oracle/adapter/covered_slots.rs'), src / 'ce_covered_slots.rs')
+    state.write_text(code + '''
+#[cfg(any(test, exact_native))]
+#[path = "ce_covered_slots.rs"]
+mod header_store;
+''')
+    publish = src / 'publish.rs'
+    code = replace(publish.read_text(),
+                   '            let previous:Vec<_>=self.view.covered_headers.iter().map(key).collect();\n', '')
+    publish.write_text(splice(code, '            let mut ordered=vec![0;resolved.len()];',
+                              '                if let Some(session) = &mut self.session {', '''
+            if let Some((gone, added)) = self.view.covered_headers.publish(&resolved) {
+                let leaving: Vec<_> = gone.into_iter().map(slot).collect();
+                let entering: Vec<_> = added.into_iter().map(slot).collect();
+'''))
+    scroll = src / 'input_scroll.rs'
+    code = replace(scroll.read_text(), 'let held:Vec<_>=self.view.covered_headers.iter().copied().map(key).collect();',
+                   'let held=self.view.covered_headers.live();')
+    code = replace(code, 'ce_input_coverage(&[],&held,&mut sorted)', 'ce_input_coverage(&[],held,&mut sorted)')
+    scroll.write_text(replace(code, 'self.view.covered_headers.remove(&slot);',
+                              'self.view.covered_headers.remove(key(slot));'))

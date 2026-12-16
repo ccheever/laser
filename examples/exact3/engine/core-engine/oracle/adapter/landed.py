@@ -65,7 +65,9 @@ def drawing(src, abi, package, install):
     (src / 'drawing.rs').write_text(flight.apply(code).replace('draw_k', 'ce_bindings'))
     for part in ('records', 'resources'):
         code = (install.here / (part + '.rs')).read_text().replace('draw_k', 'ce_bindings')
-        code = code.replace('ce_bindings::ledger::', 'ce_bindings::drawing_ledger::')
+        if part == 'resources':
+            assert 'use ce_bindings as k;' in code and 'k::ledger::' in code
+            code = code.replace('k::ledger::', 'k::drawing_ledger::')
         code = code.replace('draw_deps::', 'ce_bindings::draw_deps::')
         code = code.replace('env!("CE_DRAW_COLUMNS")', '"ce_draw_columns.rs"')
         code = code.replace('env!("CE_DRAW_TRANSPORT")', '"ce_draw_transport.rs"')
