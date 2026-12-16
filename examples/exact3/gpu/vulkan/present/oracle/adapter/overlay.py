@@ -11,10 +11,13 @@ def overlay(source, controls):
         indent=signature[:len(signature)-len(signature.lstrip())]
         end=source.index("\n"+indent+"}",start)
         key=re.search(r"fn (\w+)",signature)[1]
-        entry=re.search(r"bridge::(gv_\w+)",body)[1]
-        entries.setdefault(entry,[]).append(key)
+        called=sorted(set(re.findall(r"bridge::(gv_\w+)",body)))
+        assert called
+        for entry in called:
+            entries.setdefault(entry,[]).append(key)
         if controls:
-            body='if std::env::var("GV_ORIGINAL").as_deref()==Ok("'+entry+'") {'+source[start:end]+'\n} else {\n'+body+'\n}'
+            guards=' || '.join('std::env::var("GV_ORIGINAL").as_deref()==Ok("'+entry+'")' for entry in called)
+            body="if "+guards+" {"+source[start:end]+"\n} else {\n"+body+"\n}"
         source=source[:start]+"\n"+body+source[end:]
     source+="""
 fn policy_status(code:u64)->SurfaceStatus {

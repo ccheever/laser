@@ -165,3 +165,8 @@ VkResult values. All ten mutation campaigns use the measured compiler.
 Two equivalent edits are explained in [the ledger](oracle/mutation-survivors.tsv).
 The timing edit permits an extra read-only scan. The picture edit admits
 equality to a second guard in the shared holder that refuses it.
+
+The picture overlay now joins the on-image wait and reset to the slot
+acquisition entry. A successful K picture result supplies the image,
+view, index, semaphore pair, command, extent and readback. Format and
+rotation retain their Rust enum representation in this adapter.

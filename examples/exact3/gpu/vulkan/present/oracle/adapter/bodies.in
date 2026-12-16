@@ -327,3 +327,66 @@
         let error=batch.loss.unwrap();
         self.lose(format!("Vulkan device generation lost ({error:?}); fix: recover and rebuild"));
     }
+// METHOD     fn picture(
+    use ash::vk::Handle as _;
+    let s=self.surfaces.get_mut(&id).expect("validated surface");
+    if s.status==SurfaceStatus::Lost {
+        return Err(("present",R::ERROR_SURFACE_LOST_KHR.into()));
+    }
+    if s.chain.is_none() || s.status==SurfaceStatus::Rebuild {
+        let size=s.size;
+        self.rebuild_surface(SurfaceId(id),size).map_err(|e|("rebuild",e))?;
+    }
+    let s=self.surfaces.get_mut(&id).unwrap();
+    let c=s.chain.as_mut().unwrap();
+    if s.read.is_some() && !c.readable {
+        return Err(("read","the rebuilt window does not support transfer-source images; fix: read the offscreen target".to_string().into()));
+    }
+    let trace=self.cx.trace.borrow().read_surface;
+    let mut q=vec![id as u64,command as u64,c.chain.handle().as_raw(),c.images.len() as u64,
+        c.pending.is_some() as u64,c.pending.map_or(0,|p|p.0 as u64),c.pending.map_or(0,|p|p.1 as u64),
+        0,0,0,0,s.status as u64,s.read.is_some() as u64,s.read.unwrap_or(0),trace as u64,
+        c.readable as u64,c.format as u64,c.extent.width as u64,c.extent.height as u64,c.rotation as u64];
+    for slot in &c.slots {q.push(slot.semaphore.raw.as_raw());}
+    for image in &c.images {
+        q.extend([image.raw.as_raw(),image.view.as_ref().map_or(0,|v|v.raw.as_raw()),
+            image.finished.raw.as_raw(),image.fence_pending as u64]);
+    }
+    let p=q.len();
+    q.resize(p+12,0);
+    let (slot,index,sub)=c.acquire(&self.cx,self.completed).map_err(|e|("acquire",ffi::Error::from(e)))?;
+    q[7]=slot as u64;q[8]=index as u64;q[9]=sub as u64;
+    let image=&mut c.images[index as usize];
+    let mut waits=[0u64;16];
+    waits[0]=3;waits[1]=1;
+    if image.fence_pending {waits[14]=image.fence.as_ref().unwrap().raw.as_raw();}
+    loop {
+        match bridge::gv_present_effect(&mut waits).unwrap() {
+            0=>break,
+            2=>{q[10]=1;break;}
+            1=>(),
+            _=>unreachable!(),
+        }
+        let fence=vk::Fence::from_raw(waits[7]);
+        let result=match waits[3] {
+            2568=>self.cx.wait_wsi(fence),
+            2570=>self.cx.reset_wsi(fence),
+            _=>unreachable!(),
+        };
+        waits[4]=waits[1];waits[5]=waits[2];
+        waits[6]=result.err().map_or(0,|e|e.as_raw() as u32 as u64);
+    }
+    let code=bridge::gv_present_picture(&mut q).unwrap();
+    s.status=policy_status(q[11]);
+    image.fence_pending=q[26+4*index as usize]!=0;
+    if code==6 {return Err(("present fence",R::from_raw(waits[11] as i32).into()));}
+    assert_eq!(code,0);
+    if q[12]==0 {s.read=None;}
+    let extent=Size{width:q[p+7] as u32,height:q[p+8] as u32};
+    Ok(Picture{
+        image:vk::Image::from_raw(q[p]),
+        view:(q[p+1]!=0).then(||vk::ImageView::from_raw(q[p+1])),
+        index:q[p+2] as u32,wait:vk::Semaphore::from_raw(q[p+3]),signal:vk::Semaphore::from_raw(q[p+4]),
+        command:q[p+5] as u32,format:c.format,extent,rotation:c.rotation,
+        readback:(q[p+10]!=0).then(||(q[p+11],extent,c.format))
+    })
