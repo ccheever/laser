@@ -245,6 +245,7 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('checked and backlog>GC_HISTORY_NONE-n', 'checked and backlog>=GC_HISTORY_NONE-n'),
              ('if checked and tick==GC_HISTORY_NONE: return GcHistoryClock', 'if checked and tick!=GC_HISTORY_NONE: return GcHistoryClock')]
 mutations.append(('old=next\n\treturn changed', 'old=live\n\treturn changed'))
+mutations.append(('return f.receipt_len','return f.text_len'))
 # A3 exchanged the checkpoint and confirmed ticks. Equal ticks alone
 # cannot detect the change, so use the unequal Rust observations too.
 start = src.index('var p=gd_copy(edit dst:, at: 0, src: b"a checkpoint at tick ")')
@@ -271,7 +272,7 @@ evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc
                            edges=json.loads((work / 'edges.json').read_text()),
                            large_action_bytes=(work / 'large-count').read_text(),
                            overflow_modes=json.loads((work / 'modes.json').read_text()),
-                           generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display', 'cap_read',
+                           generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display', 'cap_read', 'fragment',
                                               *[op + '_' + kind for kind in ('unit', 'bool', 'u32', 'u64', 'f32', 'f64')
                                                 for op in ('decode', 'encode')]],
                            generated_per_entry=int((work / 'generated-count').read_text())))

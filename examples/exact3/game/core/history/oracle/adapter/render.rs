@@ -16,3 +16,27 @@ fn render(f: &mut fmt::Formatter<'_>, tag: u32, a: u64, b: u64, text: &str) -> f
         start = end;
     }
 }
+
+// Fragment only exposes development text through Display. Its formatter
+// writes that private String verbatim. Lend the code and text separately.
+fn render_content(f: &mut fmt::Formatter<'_>, code: &str, text: &str, delivery: bool) -> fmt::Result {
+    const PART: usize = 16384;
+    let mut dst = vec![0; text.len().max(code.len()).min(PART) + 5];
+    let (mut c, mut t) = (code, text);
+    loop {
+        let ci = c.floor_char_boundary(PART);
+        let ti = t.floor_char_boundary(PART);
+        let n = crate::history::gc_history_fragment(
+            &mut dst, &c.as_bytes()[..ci], &t.as_bytes()[..ti], delivery,
+        ).map_err(|_| fmt::Error)?;
+        let bytes = dst.get(..n as usize).ok_or(fmt::Error)?;
+        f.write_str(std::str::from_utf8(bytes).map_err(|_| fmt::Error)?)?;
+        if delivery {
+            c = &c[ci..];
+            if c.is_empty() { return Ok(()); }
+        } else {
+            t = &t[ti..];
+            if t.is_empty() { return Ok(()); }
+        }
+    }
+}

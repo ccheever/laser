@@ -147,10 +147,10 @@ replace('Lifetime(Rc::new(()))', '''thread_local! {
 replace('Rc::ptr_eq(&self.0, &other.0)', 'crate::history::gc_history_equal(self.0, other.0).unwrap()')
 replace('Self::Content(e) => crate::content::display(e, f)', '''Self::Content(e) => {
                 #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
-                let detail = e.data.code;
+                let detail = "";
                 #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
                 let detail = &e.to_string();
-                render(f, 0, 0, 0, detail)
+                render_content(f, e.data.code, detail, cfg!(all(target_arch = "wasm32", not(debug_assertions))))
             }''')
 replace('f.write_str("Lifetime")', 'render(f, 10, 0, 0, "")')
 section('write!(\n            f,\n            "a fork would copy', '\n    }', 'render(f, 9, self.bytes, self.budget, self.capability)')

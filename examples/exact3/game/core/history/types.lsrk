@@ -145,4 +145,5 @@ fn gc_history_error(edit dst: Slice[u8], code: u32, a, b: u64, text: Slice[u8]) 
 	if code>=3 and code<=5:
 		if b>4294967295: return GD_NONE
 		r.tag=as_u32(b)
-	return gd_wire_describe(r:, offset: a, length: b, what: text, edit dst:)
+	var f=gds_fragment_empty()
+	return gc_history_decode_note(edit f:, edit dst:, r:, a:, b:, text:)

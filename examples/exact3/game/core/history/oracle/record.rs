@@ -65,6 +65,11 @@ fn harvest() {
     text(13, 1, 0, "", Refused::Arguments(UnknownField { ty: 1, tag: 0 }));
     text(14, 255, u32::MAX as u64, "", Refused::Arguments(MissingField { ty: 255, tag: u32::MAX }));
     text(15, 987, 34, "", Refused::Arguments(UnknownVariant { ty: 987, tag: 34 }));
+    for (capacity, len) in [(7usize, 12usize), (u32::MAX as usize, 1usize << 32),
+                            (1usize << 32, (1usize << 32) + 1)] {
+        text(16, capacity as u64, len as u64, "", Refused::Arguments(TooLong { capacity, len }));
+    }
+    text(11, 1u64 << 32, 0, "", Refused::Arguments(End { at: 1usize << 32 }));
     text(16, 0, usize::MAX as u64, "", Refused::Arguments(TooLong { capacity: 0, len: usize::MAX }));
     text(17, u64::MAX, 0, "", Refused::Arguments(Reshaped { ty: u64::MAX }));
     text(17, 16051330573011412420, 5427337570942515215, "]}foo", Refused::Arguments(Reshaped { ty: 16051330573011412420 }));

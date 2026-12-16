@@ -31,6 +31,8 @@ Poison — The shared Field callback now leaves the change guard armed after an 
 
 Checkpoints — Shared pages now hold typed Anchor values and generations through pin, open and restore. Shared capability slots are charged before capture and restored in registration order. Door, Follow and Stranger need Pages accounting and Follow must release its retained reader on restore. The typed journal also needs a game-specific owner for Fragile strings and unwind-aware clone and drop completions for erased pages. Keep the revision and sealed digest with each installed resource.
 
+Simulation types — K builds GdsFragment for canonical Content and DecodeError text, with the original wide wire formatter for offsets or lengths above u32. A full handoff needs a reference to the producer's GdsNotes and GdsFragment through Refused. The Rust Fragment exposes its development String only through Display. Its public constructor admits arbitrary code lengths, whereas gds_fragment_new requires five bytes. The ABI passes text and code separately and K supplies display-only handling for noncanonical codes. Keep schema evolution, column statistics and generated traits with their providers.
+
 ### Saves
 
 Use gc_history_load_idle once per staging slot. The decoder owns the

@@ -17,3 +17,5 @@ from "proof.lsrk" import GcProofSnapshot, gc_proof_empty, gc_proof_snapshot, gc_
 from "versions.lsrk" import GsColumnPage, GsColumnValue, GsCaptureState, gs_capture_empty, gs_column_allocate, gs_column_write, gs_capture_pin, gs_capture_release, gs_capture_restore
 from "kind.lsrk" import GsRegistration, gs_kind_empty, gs_kind_install
 from "detached.lsrk" import GsDetached, GsStagedRow, gs_stage_begin, gs_stage_put, gs_stage_install, gs_stage_rollback, gs_stage_scalar
+from "records.lsrk" import GdsNotes, GdsFragment
+from "diagnostics.lsrk" import gds_notes, gds_fragment_empty, gds_fragment_new, gds_fragment_decode, gds_fragment_scope, gds_fragment_write

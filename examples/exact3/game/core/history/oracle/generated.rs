@@ -97,6 +97,12 @@ fn main() {
             text.extend_from_slice(atom);
         }
         let text: &[u8] = match tag { 9 => b"tally", 12 => b"a bool", _ => &text };
+        let fragment = display(0, 0, 0, text);
+        let cap = if i % 4 == 0 { text.len() + 4 } else { text.len() + 5 };
+        let used = k::gc_history_fragment(&mut dst[..cap], b"E0494", text, false).unwrap();
+        let actual = if used == u32::MAX { None } else { Some(&dst[..used as usize]) };
+        let want = fragment.as_deref().filter(|s| s.len() + 5 <= cap).map(str::as_bytes);
+        assert_eq!(actual, want, "fragment {i} {text:?} {cap}");
         let expected = display(tag, a, b, text);
         let len = expected.as_ref().map_or(0, String::len);
         let cap = match random.next() % 4 { 0 => len.saturating_sub(1), 1 => len, _ => dst.len() };
