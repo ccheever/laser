@@ -2024,3 +2024,49 @@ of 200 changes. The seven [equivalences](shared/mutation-survivors.tsv)
 cover equal bounds, a zero-trip copy and two redundant checks.
 [Input digests](shared/oracle/wide_stamp.json) cover each modified
 file and its tests, runner, compiler pin and imported sources.
+
+## Combined results with effects
+
+All fourteen groups passed on compiler 3214567e49. The compiler
+digest matched before and after the run. The two targets each
+approved 4,198 sites and retained 3,221 checks. Compared with
+0fd251544a the joined release gained 245 approvals, the effects
+group gained 366 and delta gained 20 per target. None fell.
+Eleven identical standalone inputs reused their recorded results.
+The reference passed 47 tests, the joined adapter passed 179 with
+12 ignored and the alternate tabs passed 12 with one ignored.
+The effects-only run reported 178 upstream passes and five
+supplementary tests. Those totals overlap the joined suite.
+
+| Group | Three-arm tests | Wasm vectors | Native comparisons | Directed edits refused | Mechanical edits refused | Mechanical edits tried | Bypasses refused |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| lead | 9 | 768 | 4,000,000 | 23 | 569 | 577 | 15 |
+| effects | 26 | 539 | 5,000,000 | 22 | 253 | 256 | 59 |
+| text | 14 | 286 | 2,000,000 | 20 | 173 | 176 | 41 |
+| motion | 16 | 131 | 2,000,000 | 22 | 333 | 337 | 39 |
+| colours | 19 | 971 | 4,000,000 | 32 | 146 | 150 | 30 |
+| media | 15 | 386 | 4,000,000 | 14 | 124 | 128 | 12 |
+| views | 9 | 236 | 3,000,000 | 12 | 93 | 96 | 17 |
+| navigation | 13 | 586 | 1,000,000 | 14 | 128 | 128 | 0 |
+| dialogs | 18 | 340 | 3,000,000 | 23 | 243 | 246 | 42 |
+| delta | 21 | 3,212 | 4,000,000 | 39 | 247 | 250 | 44 |
+| flight | 7 | 293 | 1,000,000 | 16 | 88 | 88 | 21 |
+| session | 7 | 255 | 1,000,000 | 18 | 85 | 86 | 10 |
+| window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 11 |
+| jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
+| Total | 188 | 8,149 | 39,000,000 | 291 | 2,652 | 2,690 | 354 |
+
+All 31 imported records and four joined sums passed. The 41 shared
+modules cover 76 implementation files. They passed 132 three-arm
+tests and the same cases on Wasm, plus 41 million native comparisons.
+They refused 4,312 of 4,435 sampled edits. The group and shared
+numbers are separate because the release imports shared modules.
+
+The follow-up effects compatibility test builds the contiguous
+and segmented APIs together. Both targets approved 1,052 of 1,691
+sites. With byte pages from 1 to 64 and one to five slots per page,
+all 32 admission masks on five calls produced identical bytes. That
+is 10,240 batches, with a ticket released after freezing admissions.
+Another 64 batches reassembled a binary HTTP body and lengths,
+replaced an occupied exchange, retired both matching packets by ID
+and drained the other packet. This test now runs in the shared check.

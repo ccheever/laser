@@ -10,16 +10,16 @@ files by Rust path.
 ## Verified scope
 
 All 14 groups passed the combined check on compiler `3214567e49`.
-Of 74 files, 36 reached rung 2. These include fifteen complete source
-files, 15 partial source files and six replayed test files. The
-remaining two platform bridges and 36 test files are at rung 0.
-The [results by group](research.md#combined-results-with-retained-delta-state)
+Of 74 files, 37 reached rung 2. These include 16 complete source
+files, 14 partial source files and seven replayed test files. The
+remaining two platform bridges and 35 test files are at rung 0.
+The [results by group](research.md#combined-results-with-effects)
 separate the portable comparisons from the Rust adapter tests.
 
 The complete sources cover fields, clipboard, navigation entries,
 measurement, JNI measurement, Tier-2 text, gestures, layout motion,
-symbols, video, vectors, native views, dialogs, dynamic colours and
-material fallback.
+symbols, video, vectors, native views, dialogs, dynamic colours,
+material fallback and deadlines.
 The session, engine, snapshot and platform owners still supply parts
 of the other paths.
 There is no Cargo dependent to exercise this package at rung 3.
@@ -36,9 +36,13 @@ and haptic queue. Text uses paragraph callbacks, the face cursor
 and shaper operations. Native views use the node set and path
 directory. Colours use the traversal stack, row directory and
 reverse subscription index. Delta stores sent generations, ordered
-roots, child sequences, quiet bounds and identifier bytes. Twenty-three
-of the 41 shared interfaces have an integrated consumer. The [shared index](shared/README.md) lists
-the import for each operation.
+roots, child sequences, quiet bounds and identifier bytes. Effects
+uses K clocks and deadlines, ticket directories, continuation slots
+and HTTP queues. In total 33 of the 41 shared interfaces have an
+integrated consumer. The [shared index](shared/README.md) lists the
+imports. The [segmented operations](EXPORTS.md#segmented-effects-queues)
+are ready for the effects adapter. Until that adapter uses them,
+aggregate queue size and ID rollover remain open.
 
 ## Public interface
 

@@ -74,6 +74,14 @@ is under `$CARGO_TARGET_DIR/android_hybrid/shared/check/evidence.json`.
 The crate check also includes it under `combined.seams`.
 
 The shared implementation uses 2,760 K lines. The test and adapter
-scaffolding includes 2,447 K, 2,529 Rust, 452 Python,
-153 JavaScript and 65 shell lines. These counts exclude
+scaffolding includes 2,447 K, 2,709 Rust, 491 Python,
+153 JavaScript and 68 shell lines. These counts exclude
 vectors, mutation receipts, generated bindings and vendored sources.
+
+When the effects release is present, the same command appends the
+five additional APIs to a disposable copy of its manifest and builds
+both targets. The native test sends 10,240 local-call batches through
+the contiguous and segmented stores, then compares the output after
+a continuation release. It also checks 64 segmented HTTP batches
+against the existing unpacker, including retirement after rollover.
+Use `python3 shared/oracle/effects_join.py` to run this step alone.
