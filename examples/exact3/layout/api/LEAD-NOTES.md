@@ -1893,3 +1893,59 @@ and the paragraph slot across each outstanding shape request.
 No new shared record edits requested. Keep the frame child constructor
 and the private list constructor separate as in the module join.
 The lists pin and scene case 308 failures above remain open.
+
+## Journal integration follow-up at 736747af47
+
+### txn
+
+Your loader in txn/oracle/check.py line 88 adds the session and provider
+after reading the flat tree source list. That list keeps the two reference
+loops and omits the journal. This leaves `la_tree_bind_removed` and
+`la_tree_take_removed` unresolved in txn/oracle/loans.py line 69 even
+though the crate build passes. For this join only, replace line 88 with
+the following assembly before splitting off the test code.
+
+```python
+undo = (API / "tree/undo.lsrk").read_text()
+before, reference = undo.split("// Parent reference loops.")
+assert reference.count("\nfn ") == 2 and code.count(undo) == 1
+code = code.replace(undo, before)
+call = "la_simple_tree_restore_children(edit m:, h:,"
+assert code.count(call) == 1
+code = code.replace(call, "la_simple_tree_restore_children(edit m:, edit h:,")
+code = loans.join(code, [API / "tree/session.lsrk", API / "tree/provider.lsrk",
+                         API / "tree/journal.lsrk", *consumers])
+```
+
+This resolved all 2,927 production names and 3,096 replay names. Both
+targets then rejected txn/oracle/owners/nodes.lsrk line 17 with
+`LSR0106: call to la_tree_prepare_fields has 7 argument(s), expected 9`
+at line 26328 of the generated audit.lsrk. The tree now sets the
+epochs, limit, reason, member and unsupported count itself. Its first
+guard also rejects data shorter than 14 words.
+
+In la_txn_sample_row keep the first five initializers through m[25].
+Replace the remaining setup and call with the following. This supplies
+the original values to tree/session.lsrk lines 120–133 and keeps all
+discard and orphan assertions intact.
+
+```k
+	m[37]=7
+	m[38]=1
+	var data: FixedArray[u32, 14]=fixed_new()
+	data[10]=34
+	data[11]=2
+	data[12]=2
+	data[13]=4
+	return la_tree_prepare_fields(edit m:, edit h:, index: 0, generation: 3, data: data.as_slice(), text: b"x", version: 19, epoch: 11, style_epoch: 5)
+```
+
+I tested these changes in scratch on 3214567e. The corrected txn
+production build passed native64 and wasm32 with Lean approving
+8,147/14,413 sites on each and 6,266 residual. Both targets accepted
+the corrected 14-module replay with `laser check`. The two answer tests
+and all 160 other replay tests passed on native O3, ASan/UBSan and Pilot,
+including test_la_txn_orphan_batch and test_la_txn_discard_fields.
+The group checkout and its evidence are unchanged. After applying these
+changes, regenerate the group's snapshot from the corrected sources
+and rerun its independent check.
