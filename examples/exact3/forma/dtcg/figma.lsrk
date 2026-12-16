@@ -1,0 +1,132 @@
+// A collection row has the document, collection and mode spans, rank,
+// scopes and a definition range. Read in file order for plain sources
+// and sorted order for modes. Publish later in stable rank order.
+fn forma_dt_file_span(s: Slice[u8],doc: u32,edit rows: Slice[u32],at: u32) -> u32:
+	let name=s.read_u32_le(doc)
+	let raw=s.tail(name+4).take(s.read_u32_le(name))
+	let base=forma_dt_after(s: raw,sep: 47)
+	let stem=raw.tail(base)
+	let len=forma_dt_id(s: stem)
+	let dot=forma_dt_after(s: stem.take(len),sep: 46)
+	rows[at]=doc
+	rows[at+1]=0
+	rows[at+2]=0
+	rows[at+3]=0
+	rows[at+4]=0
+	if dot>1 and dot<len:
+		rows[at+1]=name+4+base
+		rows[at+2]=name+4+base+dot-1
+		rows[at+3]=name+4+base+dot
+		rows[at+4]=name+4+base+len
+	return at+9
+
+fn forma_dt_collection(s: Slice[u8],rows: Slice[u32],a,b: u32) -> u32:
+	return forma_compare_bytes(s:,a: rows[a+1],b: rows[a+2],c: rows[b+1],d: rows[b+2])
+
+fn forma_dt_later(s: Slice[u8],rows: Slice[u32],a,b: u32) -> bool:
+	let group=forma_dt_collection(s:,rows:,a:,b:)
+	if group!=1: return group==2
+	let mode=forma_compare_bytes(s:,a: rows[a+3],b: rows[a+4],c: rows[b+3],d: rows[b+4])
+	if mode!=1: return mode==2
+	return rows[a]>rows[b]
+
+fn forma_dt_sink(s: Slice[u8],edit rows: Slice[u32],pos,n: u32) -> u32:
+	facets no_gc, fuel
+	var i=pos
+	while i<n/2:
+		var child=i*2+1
+		if child+1<n and forma_dt_later(s:,rows:,a: rows[child+1],b: rows[child]): child+=1
+		if not forma_dt_later(s:,rows:,a: rows[child],b: rows[i]): break
+		let save=rows[i]
+		rows[i]=rows[child]
+		rows[child]=save
+		i=child
+	return i
+
+fn forma_dt_order(s: Slice[u8],edit rows: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=s.read_u32_le(0)
+	if rows.len/10<n: return false
+	var start=n
+	for i in 0..<n:
+		rows[i]=start
+		start=forma_dt_file_span(s:,doc: 4+8*i,edit rows:,at: start)
+	var j=n/2
+	while j!=0:
+		j-=1
+		let built=forma_dt_sink(s:,edit rows:,pos: j,n:)
+	var end=n
+	while end>1:
+		end-=1
+		let save=rows[end]
+		rows[end]=rows[0]
+		rows[0]=save
+		let done=forma_dt_sink(s:,edit rows:,pos: 0,n: end)
+	return true
+
+fn forma_dt_qualify(file: Slice[u8],len: u32,edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if len>err.len or err.len-len<2 or file.len>err.len-len-2: return FORMA_DT_SHORT
+	var i=len
+	while i!=0:
+		i-=1
+		err[file.len+2+i]=err[i]
+	let a=forma_add(edit dst: err,pos: 0,s: file)
+	let b=forma_add(edit dst: err,pos: a,s: b": ")
+	return forma_dt_why(b+len)
+
+fn forma_dt_batch(edit tree: Slice[u8],root,space,name,len: u32,edit file: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit budget: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if forma_add(edit dst: file,pos: 0,s: tree.tail(name).take(len))==FORMA_SHORT: return FORMA_DT_SHORT
+	let pos=dst.read_u32_le(FORMA_DT_FREE)
+	let k=forma_dt_walk(file: file.take(len),edit tree:,root:,space:,pos:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+	if k==FORMA_DT_SHORT: return k
+	if (k>>32)==1: return forma_dt_qualify(file: file.take(len),len: as_u32(k),edit err:)
+	if not forma_dt_keep(edit dst:,end: as_u32(k)): return FORMA_DT_SHORT
+	return k
+
+fn forma_dt_mode_scope(s: Slice[u8],rows: Slice[u32],at,rank: u32,edit dst: Slice[u8]) -> u32:
+	if rank==0: return forma_dt_scope(edit dst:,tag: 0,first: 0,second: 0)
+	let value=s.tail(rows[at+3]).take(rows[at+4]-rows[at+3])
+	if rank==1: return forma_dt_scope(edit dst:,tag: 1,first: forma_dt_mode(s: value)-1,second: 0)
+	let axis=s.tail(rows[at+1]).take(rows[at+2]-rows[at+1])
+	return forma_dt_axis(edit dst:,axis:,value:)
+
+fn forma_dt_figma(edit tree: Slice[u8],space: u32,edit rows: Slice[u32],edit file: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit budget: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not forma_dt_order(s: tree,edit rows:): return FORMA_DT_SHORT
+	let n=tree.read_u32_le(0)
+	var i: u32=0
+	while i<n:
+		let first=rows[i]
+		var j=i+1
+		while j<n and forma_dt_collection(s: tree,rows:,a: first,b: rows[j])==1: j+=1
+		var rank: u32=0
+		if rows[first+1]!=0 and j-i>1:
+			rank=2
+			if j-i==2:
+				let second=rows[i+1]
+				let a=tree.tail(rows[first+3]).take(rows[first+4]-rows[first+3])
+				let b=tree.tail(rows[second+3]).take(rows[second+4]-rows[second+3])
+				if forma_dt_scheme(a:,b:): rank=1
+		while i<j:
+			let at=rows[i]
+			let doc=rows[at]
+			let name=tree.read_u32_le(doc)
+			let root=tree.read_u32_le(doc+4)
+			let len=tree.read_u32_le(name)
+			let scope=forma_dt_mode_scope(s: tree,rows:,at:,rank:,edit dst:)
+			let scopes=forma_dt_one(edit dst:,scope:)
+			if scopes==0: return FORMA_DT_SHORT
+			rows[at+5]=rank
+			rows[at+6]=scopes
+			rows[at+7]=dst.read_u32_le(FORMA_DT_FREE)
+			let k=forma_dt_batch(edit tree:,root:,space:,name: name+4,len:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+			if k==FORMA_DT_SHORT or (k>>32)==1: return k
+			rows[at+8]=as_u32(k)
+			i+=1
+	for rank in 0..<3:
+		for index in 0..<n:
+			let at=rows[index]
+			if rows[at+5]!=rank: continue
+			if not forma_dt_layer(edit dst:,begin: rows[at+7],end: rows[at+8],scopes: rows[at+6],reason: 0): return FORMA_DT_SHORT
+	return as_u64(dst.read_u32_le(FORMA_DT_FREE))

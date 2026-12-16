@@ -1,0 +1,20 @@
+// Read a named source list in input order. Parsing is complete before
+// the first token is inspected. Publish either the full read packet or
+// the first source error. A failed scratch allocation is retryable.
+@export_abi
+pub fn forma_dtcg_read(s: Slice[u8],edit state: Slice[u64],edit tree: Slice[u8],edit rows: Slice[u32],edit stack: Slice[u32],edit json: Slice[u8],edit tmp: Slice[u8],edit err: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=4 or not forma_dt_book(edit dst:,flat: 0): return FORMA_SHORT
+	var budget: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4: budget[j]=state[j]
+	var k=forma_dt_files(s:,edit tree:,edit words: stack,edit json:,edit err:)
+	if k<FORMA_DT_SHORT:
+		k=forma_dt_sources(edit tree:,space: as_u32(k),edit rows:,edit file: json,edit stack:,edit tmp:,edit err:,edit budget: budget.as_mut_slice(),edit dst:)
+	if k==FORMA_DT_SHORT: return FORMA_SHORT
+	var n=as_u32(k)
+	if (k>>32)==1:
+		let h=forma_write(edit dst:,pos: 0,v: 1)
+		n=forma_add(edit dst:,pos: h,s: err.take(n))
+		if n==FORMA_SHORT: return n
+	for j in 0..<4: state[j]=budget[j]
+	return n

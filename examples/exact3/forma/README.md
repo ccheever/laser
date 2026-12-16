@@ -330,7 +330,9 @@ The [exchange group](exchange/NOTES.md) adds CSS and JSON readers,
 theme selection, alias resolution, reconciliation, role reachability,
 joint kind checks and landing decisions. The [theme group](themes/NOTES.md)
 adds Astryx, shadcn and Tailwind through K in its integrated build.
-DTCG and export still execute in Rust. The host supplies filesystem calls and callback results. Suite credit stays tied to
+The [DTCG reader](dtcg/NOTES.md) supplies definitions and layers.
+The DTCG planner, Pencil reader and export still execute in Rust.
+The host supplies filesystem calls and callback results. Suite credit stays tied to
 the bypass list in each evidence file.
 
 The core runner executes the public Rust oracle and imports the original
@@ -414,6 +416,8 @@ Run `./dtcg/check.sh` for the [reader](dtcg/NOTES.md). This checks
 the private DTCG functions independently of the public import.
 See [evidence.json](dtcg/evidence.json) for the exact scope.
 
-The slice adds 277 lines of Rust input and result generation,
-281 of K replay and boundary tests and 113 of Python and shell glue.
-It reuses the themes JSON projection. There is no Rust adapter yet.
+The slice adds 443 lines of Rust input and result generation,
+610 of K replay and boundary tests, 141 of Python and shell glue
+and 106 of Rust conversion code. It reuses the themes JSON projection.
+The adapter converts complete packets to the planner's Rust records.
+Pen still populates its own records in Rust.

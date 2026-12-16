@@ -1,15 +1,28 @@
 {
+  "dtcg/class.lsrk": {
+    "refused": 10
+  },
   "dtcg/deref.lsrk": {
     "refused": 40
   },
   "dtcg/documents.lsrk": {
     "refused": 40
   },
+  "dtcg/expand.lsrk": {
+    "refused": 40
+  },
   "dtcg/extend.lsrk": {
+    "refused": 40
+  },
+  "dtcg/figma.lsrk": {
     "refused": 40
   },
   "dtcg/files.lsrk": {
     "refused": 40
+  },
+  "dtcg/layers.lsrk": {
+    "refused": 37,
+    "SURVIVED": 3
   },
   "dtcg/merge.lsrk": {
     "refused": 39,
@@ -21,6 +34,23 @@
   },
   "dtcg/pointers.lsrk": {
     "refused": 40
+  },
+  "dtcg/read.lsrk": {
+    "refused": 36
+  },
+  "dtcg/resolver.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "dtcg/roots.lsrk": {
+    "refused": 40
+  },
+  "dtcg/sets.lsrk": {
+    "refused": 40
+  },
+  "dtcg/studio.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
   },
   "dtcg/tokens.lsrk": {
     "refused": 39,

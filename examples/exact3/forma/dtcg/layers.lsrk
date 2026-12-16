@@ -1,0 +1,189 @@
+// A read owns one growing packet. The six FormaRead fields follow
+// status. Every list has a count, first and last link. A node's first
+// word points to its successor. Zero is never a completed allocation.
+const FORMA_DT_DEFS: u32=28
+const FORMA_DT_LAYERS: u32=40
+const FORMA_DT_UNUSED: u32=52
+const FORMA_DT_WRITTEN: u32=64
+const FORMA_DT_DIMS: u32=76
+const FORMA_DT_FREE: u32=88
+
+fn forma_dt_book(edit dst: Slice[u8],flat: u32) -> bool:
+	if dst.len<92: return false
+	for i in 0..<92: dst[i]=0
+	let a=forma_write(edit dst:,pos: 4,v: FORMA_DT_DEFS)
+	let b=forma_write(edit dst:,pos: a,v: FORMA_DT_LAYERS)
+	let c=forma_write(edit dst:,pos: b,v: FORMA_DT_UNUSED)
+	let d=forma_write(edit dst:,pos: c,v: FORMA_DT_WRITTEN)
+	let e=forma_write(edit dst:,pos: d,v: FORMA_DT_DIMS)
+	let h=forma_write(edit dst:,pos: e,v: flat)
+	return forma_write(edit dst:,pos: FORMA_DT_FREE,v: 92)==92
+
+fn forma_dt_alloc(edit dst: Slice[u8],size: u32) -> u32:
+	facets no_gc, fuel
+	let p=dst.read_u32_le(FORMA_DT_FREE)
+	if size>dst.len-p: return 0
+	let end=p+size
+	for i in p..<end: dst[i]=0
+	let wrote=forma_write(edit dst:,pos: FORMA_DT_FREE,v: end)
+	return p
+
+fn forma_dt_text(edit dst: Slice[u8],s: Slice[u8],axis: bool) -> u32:
+	let p=dst.read_u32_le(FORMA_DT_FREE)
+	let a=forma_write(edit dst:,pos: p,v: 0)
+	if a==FORMA_SHORT: return 0
+	var b: u32=0
+	if axis: b=forma_dt_segment(s:,axis: true,edit dst:,pos: a)
+	else: b=forma_add(edit dst:,pos: a,s:)
+	if b==FORMA_SHORT: return 0
+	let count=forma_write(edit dst:,pos: p,v: b-a)
+	let wrote=forma_write(edit dst:,pos: FORMA_DT_FREE,v: b)
+	return p
+
+fn forma_dt_cmp(s: Slice[u8],a,b: u32) -> u32:
+	if a==b: return 1
+	if a==0: return 0
+	if b==0: return 2
+	return forma_compare_bytes(s:,a: a+4,b: a+4+s.read_u32_le(a),c: b+4,d: b+4+s.read_u32_le(b))
+
+fn forma_dt_insert(edit dst: Slice[u8],list,after,size: u32) -> u32:
+	let p=forma_dt_alloc(edit dst:,size: size+4)
+	if p==0: return 0
+	var link=after
+	if link==0: link=list+4
+	let next=dst.read_u32_le(link)
+	let a=forma_write(edit dst:,pos: p,v: next)
+	let b=forma_write(edit dst:,pos: link,v: p)
+	if next==0:
+		let tail=forma_write(edit dst:,pos: list+8,v: p)
+	let n=dst.read_u32_le(list)
+	let count=forma_write(edit dst:,pos: list,v: n+1)
+	return p
+
+fn forma_dt_push(edit dst: Slice[u8],list,size: u32) -> u32:
+	let last=dst.read_u32_le(list+8)
+	return forma_dt_insert(edit dst:,list:,after: last,size:)
+
+// First appearance determines mode order. Reports instead need the
+// sorted distinct original spellings of each normalised identifier.
+fn forma_dt_distinct(edit dst: Slice[u8],list,text: u32,sorted: bool) -> bool:
+	facets no_gc, fuel
+	var prev: u32=0
+	var cur=dst.read_u32_le(list+4)
+	while cur!=0:
+		let cmp=forma_dt_cmp(s: dst,a: text,b: dst.read_u32_le(cur+4))
+		if cmp==1: return true
+		if sorted and cmp==0: break
+		prev=cur
+		cur=dst.read_u32_le(cur)
+	let p=forma_dt_insert(edit dst:,list:,after: prev,size: 4)
+	if p==0: return false
+	let value=forma_write(edit dst:,pos: p+4,v: text)
+	return true
+
+fn forma_dt_dim(edit dst: Slice[u8],axis,mode: u32) -> bool:
+	facets no_gc, fuel
+	var p=dst.read_u32_le(FORMA_DT_DIMS+4)
+	while p!=0:
+		if forma_dt_cmp(s: dst,a: axis,b: dst.read_u32_le(p+4))==1: break
+		p=dst.read_u32_le(p)
+	if p==0:
+		p=forma_dt_push(edit dst:,list: FORMA_DT_DIMS,size: 16)
+		if p==0: return false
+		let value=forma_write(edit dst:,pos: p+4,v: axis)
+	return forma_dt_distinct(edit dst:,list: p+8,text: mode,sorted: false)
+
+fn forma_dt_spelling(edit dst: Slice[u8],axis,mode,raw: u32) -> bool:
+	facets no_gc, fuel
+	var prev: u32=0
+	var p=dst.read_u32_le(FORMA_DT_WRITTEN+4)
+	while p!=0:
+		var cmp=forma_dt_cmp(s: dst,a: axis,b: dst.read_u32_le(p+4))
+		if cmp==1: cmp=forma_dt_cmp(s: dst,a: mode,b: dst.read_u32_le(p+8))
+		if cmp==1: return forma_dt_distinct(edit dst:,list: p+12,text: raw,sorted: true)
+		if cmp==0: break
+		prev=p
+		p=dst.read_u32_le(p)
+	p=forma_dt_insert(edit dst:,list: FORMA_DT_WRITTEN,after: prev,size: 20)
+	if p==0: return false
+	let a=forma_write(edit dst:,pos: p+4,v: axis)
+	let b=forma_write(edit dst:,pos: a,v: mode)
+	return forma_dt_distinct(edit dst:,list: p+12,text: raw,sorted: true)
+
+fn forma_dt_scope(edit dst: Slice[u8],tag,first,second: u32) -> u32:
+	let p=forma_dt_alloc(edit dst:,size: 12)
+	if p==0: return 0
+	let a=forma_write(edit dst:,pos: p,v: tag)
+	let b=forma_write(edit dst:,pos: a,v: first)
+	let c=forma_write(edit dst:,pos: b,v: second)
+	return p
+
+fn forma_dt_axis(edit dst: Slice[u8],axis,value: Slice[u8]) -> u32:
+	var a: u32=0
+	if axis.len==0: a=forma_dt_text(edit dst:,s: b"theme",axis: false)
+	else: a=forma_dt_text(edit dst:,s: axis,axis: true)
+	let v=forma_dt_text(edit dst:,s: value,axis: true)
+	let left=forma_dt_text(edit dst:,s: axis,axis: false)
+	let right=forma_dt_text(edit dst:,s: value,axis: false)
+	if a==0 or v==0 or left==0 or right==0: return 0
+	if not forma_dt_dim(edit dst:,axis: a,mode: v): return 0
+	if not forma_dt_spelling(edit dst:,axis: a,mode: 0,raw: left): return 0
+	if not forma_dt_spelling(edit dst:,axis: a,mode: v,raw: right): return 0
+	return forma_dt_scope(edit dst:,tag: 2,first: a,second: v)
+
+fn forma_dt_scope_equal(s: Slice[u8],a,b: u32) -> bool:
+	let tag=s.read_u32_le(a)
+	if tag!=s.read_u32_le(b): return false
+	if tag==0: return true
+	if tag==1: return s.read_u32_le(a+4)==s.read_u32_le(b+4)
+	if tag!=2: return a==b
+	return forma_dt_cmp(s:,a: s.read_u32_le(a+4),b: s.read_u32_le(b+4))==1 and forma_dt_cmp(s:,a: s.read_u32_le(a+8),b: s.read_u32_le(b+8))==1
+
+fn forma_dt_activate(edit dst: Slice[u8],list,scope: u32) -> bool:
+	facets no_gc, fuel
+	if scope==0 or list==0: return false
+	var cur=dst.read_u32_le(list+4)
+	while cur!=0:
+		if forma_dt_scope_equal(s: dst,a: dst.read_u32_le(cur+4),b: scope): return true
+		cur=dst.read_u32_le(cur)
+	let p=forma_dt_push(edit dst:,list:,size: 4)
+	if p==0: return false
+	let field=forma_write(edit dst:,pos: p+4,v: scope)
+	return true
+
+fn forma_dt_one(edit dst: Slice[u8],scope: u32) -> u32:
+	let list=forma_dt_alloc(edit dst:,size: 12)
+	if not forma_dt_activate(edit dst:,list:,scope:): return 0
+	return list
+
+// Definitions are always appended in contiguous batches. Layer ranges
+// index the definition list. An unused batch instead records one
+// reason per definition and contributes no layer.
+fn forma_dt_layer(edit dst: Slice[u8],begin,end,scopes,reason: u32) -> bool:
+	facets no_gc, fuel
+	let start=dst.read_u32_le(FORMA_DT_DEFS)
+	var i=start
+	var d=begin
+	while d<end:
+		let entry=forma_dt_push(edit dst:,list: FORMA_DT_DEFS,size: 4)
+		if entry==0: return false
+		let def=forma_write(edit dst:,pos: entry+4,v: d)
+		if reason!=0:
+			let unused=forma_dt_push(edit dst:,list: FORMA_DT_UNUSED,size: 8)
+			if unused==0: return false
+			let a=forma_write(edit dst:,pos: unused+4,v: i)
+			let b=forma_write(edit dst:,pos: a,v: reason)
+		d=dst.read_u32_le(d)
+		i+=1
+	if reason!=0: return true
+	if scopes==0: return false
+	let layer=forma_dt_push(edit dst:,list: FORMA_DT_LAYERS,size: 12)
+	if layer==0: return false
+	let a=forma_write(edit dst:,pos: layer+4,v: scopes)
+	let b=forma_write(edit dst:,pos: a,v: start)
+	let c=forma_write(edit dst:,pos: b,v: i)
+	return true
+
+fn forma_dt_keep(edit dst: Slice[u8],end: u32) -> bool:
+	if end>dst.len: return false
+	return forma_write(edit dst:,pos: FORMA_DT_FREE,v: end)==92

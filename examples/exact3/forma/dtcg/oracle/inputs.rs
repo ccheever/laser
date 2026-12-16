@@ -45,6 +45,9 @@ pub(super) fn harvest() {
     token_inputs();
     document_inputs();
     file_inputs();
+    figma_inputs();
+    studio_inputs();
+    resolver_inputs();
     for raw in ["", "$root", " $root ", "ROOT", "1", "--1-12", "__0", "É9", "9$",
                 " 00--s ", "x.2", "Vår blå--gray", "a_\t !7", "  #☃️😅 ", "-.-", "X-! y-Z",
                 "a\u{2007}b", "FAMILY", " -\u{a0} ", "U+6", "1A αβ - 9", "a💙-2"] {

@@ -1164,3 +1164,25 @@ combined reader sample to 317 of 320. Testing the final copy with
 one byte too little and testing a reference with zero copy space
 both mattered. Expansion of resolver sets and mode assignment are
 separate from following a document reference.
+
+### Layer selection and unused sets
+
+The directory reader builds a [single packet](dtcg/NOTES.md)
+for plain files, Figma collections, Tokens Studio and the resolver
+module. Store original spellings separately from normalized axis
+and mode names. A three-mode collection starting with Dark and
+Light is an axis. The exact two-mode case alone is the scheme.
+Errors apply in source order before Figma layers are sorted by
+precedence. During unused-set expansion a failed branch discards
+its provisional definitions and adds one refusal. The work it
+spent remains charged.
+
+The [reader check](dtcg/evidence.json) matched 1,255 vectors in
+43 tests on three arms and Wasm. Lean verified 164 functions on
+each target with 1,139 approved and 1,076 residual checks. The
+suite refused 73 deliberate changes. The independent audit refused
+638 of 646. The eight [equivalences](dtcg/mutation-survivors.tsv)
+include the first counted field after an exact-size header and
+insertion into an empty sorted list. A separate joined import run
+passed 73 cases with the stock reader removed. The planner and
+Pencil's own calls to the layer methods still use Rust.

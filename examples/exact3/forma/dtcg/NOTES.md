@@ -65,3 +65,37 @@ a completed node. Siblings replace whole values. In particular a
 local `sources` member changes the directory used for the next lookup.
 Resolver pointers preserve whitespace in the fragment. Reference
 paths cannot leave the supplied list's root.
+
+## Layers and mode ownership
+
+`forma_dtcg_read` takes the counted source list in directory order
+and four live work cells. It borrows a parsed tree, a row table, a
+stack, JSON staging space, pointer scratch, a diagnostic buffer and
+the answer. All scratch belongs to this call. Retry with larger loans
+on the all-ones u32. A complete error has status 1 and the remaining
+UTF-8 message. A complete success starts with status zero and the
+`FormaRead` fields in declaration order.
+
+List handles in that packet point to a count, first link and last
+link. Each node starts with its next link. The definitions list
+contains offsets to the individual `FormaDef` rows. Each layer
+references a scope list and a half-open range of definition indices.
+The unused list has an index and reason for each definition with
+no active scope. The written table preserves distinct raw spellings
+in sorted order for reports. The dimension table preserves first
+appearance order, including the default mode.
+
+* Plain files come first. Figma collections sort by collection,
+  mode and original position. The reader resolves errors in source
+  traversal order and later publishes base, scheme and axis layers.
+* Studio imports register themes in group order and apply selected
+  sets in metadata order. Full names take precedence over unique
+  basenames. Disabled sets still contribute to the unused report.
+* Resolver imports follow references in their owning document.
+  Pending sets remain on a bounded stack. Reaching a root set keeps
+  it out of the unused report. A failed unused set rolls back just
+  its provisional definitions and contributes one refusal.
+
+The K answer owns its values. The Rust adapter reconstructs the
+types borrowed by the current planner. Only the original tests and
+oracle examples inspect the reference implementation.

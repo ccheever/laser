@@ -1,4 +1,4 @@
-fn u(buf: &mut Vec<u8>, value: u32) { buf.extend(value.to_le_bytes()); }
+pub(crate) fn u(buf: &mut Vec<u8>, value: u32) { buf.extend(value.to_le_bytes()); }
 // JSON tree encoder
 
 fn expanded(raw: &str, key: &str) {

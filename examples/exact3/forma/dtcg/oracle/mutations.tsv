@@ -36,3 +36,38 @@ deref	sibling_key	b"$ref"):	b"$reF"):
 deref	owner_local	chain[n+1]=owner	chain[n+1]=0
 deref	reference_budget	amount: forma_dt_size(s: tree,at: found,members: false)	amount: forma_dt_size(s: tree,at: found,members: false)+1
 deref	nesting_order	if n>32:	if n>=32:
+figma	single_collection	rows[first+1]!=0 and j-i>1	rows[first+1]!=0 and j-i>2
+figma	axis_priority	rank=2	rank=0
+figma	scheme_priority	if forma_dt_scheme(a:,b:): rank=1	if forma_dt_scheme(a:,b:): rank=2
+figma	input_tie	return rows[a]>rows[b]	return rows[a]<rows[b]
+figma	error_context	s: b": "	s: b"= "
+layers	axis_sort	sorted and cmp==0	sorted and cmp==2
+layers	mode_repetition	if cmp==1: return true	if cmp==2: return true
+layers	report_order	if cmp==0: break	if cmp==2: break
+layers	first_appearance	text: mode,sorted: false	text: mode,sorted: true
+layers	active_scope	v: second)	v: first)
+read	omit_budget	state[j]=budget[j]	state[j]=state[j]
+read	report_status	pos: 0,v: 1	pos: 0,v: 2
+read	flat_mode	flat: 0	flat: 1
+roots	multiple_roots	if count<2:	if count<3:
+roots	second_metadata	word: b"$metadata"	word: b"$themeMetadata"
+roots	embedded_metadata	key: b"$metadata"	key: b"$meta"
+roots	header_word	more than one themes or resolver	more than one theme or resolver
+sets	status_reason	in a set no theme turns on	in a set a theme turns on
+sets	sort_priority	if rows[before+4]<=rows[i+4]	if rows[before+4]>=rows[i+4]
+sets	ending_collision	if hits==1	if hits>0
+sets	duplicate_position	if rows[at+4]==FORMA_SHORT and	if rows[at+4]!=FORMA_SHORT and
+studio	disabled_set	b"enabled"	b"disabled"
+studio	mode_limit	if n>FORMA_TUPLES:	if n>=FORMA_TUPLES:
+studio	ungrouped_error	the ungrouped themes	the ungrouped theme
+studio	selection_scope	b"source"	b"src"
+expand	set_cycle	a cycle of sets through	a cycle of themes through
+expand	reached_set	key: b"sets"	key: b"none"
+expand	set_depth	if b>96:	if b>=96:
+expand	set_charge	amount: 1)!=0	amount: 0)!=0
+resolver	implicit_label	b"modifier"	b"property"
+resolver	set_description	in a set the resolution order never reaches	in a set the resolution order reaches
+resolver	context_order	if (pass==0)!=(sources==preferred):	if (pass==0)==(sources==preferred):
+resolver	orphaned_set	which does not read	which will not read
+resolver	source_shape	is a list of sources	is a list of names
+class	dark_class	forma_dt_mode(s:)==2	forma_dt_mode(s:)==1

@@ -1,0 +1,149 @@
+fn forma_dt_context_error(label,detail: Slice[u8],kind: u32,edit err: Slice[u8]) -> u64:
+	var p: u32=0
+	if kind==0: p=forma_add(edit dst: err,pos: 0,s: b"the modifier ")
+	p=forma_add(edit dst: err,pos: p,s: b"`")
+	p=forma_add(edit dst: err,pos: p,s: label)
+	if kind==0: p=forma_add(edit dst: err,pos: p,s: b"` has no contexts")
+	else if kind==1: p=forma_add(edit dst: err,pos: p,s: b"`'s default is a context's name")
+	else if kind==2:
+		p=forma_add(edit dst: err,pos: p,s: b"`'s default `")
+		p=forma_add(edit dst: err,pos: p,s: detail)
+		p=forma_add(edit dst: err,pos: p,s: b"` is no context of it")
+	else if kind==3:
+		p=forma_add(edit dst: err,pos: p,s: b".")
+		p=forma_add(edit dst: err,pos: p,s: detail)
+		p=forma_add(edit dst: err,pos: p,s: b"` is a list of sources")
+	else: p=forma_add(edit dst: err,pos: p,s: b"` is a set (with `sources`) or a modifier (with `contexts`)")
+	return forma_dt_why(p)
+
+fn forma_dt_resolved_layer(edit tree: Slice[u8],top,owner,sources,scope,space: u32,edit rows: Slice[u32],edit file: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit budget: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let scopes=forma_dt_one(edit dst:,scope:)
+	if scopes==0: return FORMA_DT_SHORT
+	let begin=dst.read_u32_le(FORMA_DT_FREE)
+	var src=forma_dt_first(s: tree,group: sources)
+	while src!=0:
+		let k=forma_dt_expand(edit tree:,top:,doc: owner,src:,space:,edit rows:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+		if k==FORMA_DT_SHORT or (k>>32)==1: return k
+		src=forma_dt_advance(s: tree,group: sources,entry: src)
+	let end=dst.read_u32_le(FORMA_DT_FREE)
+	if not forma_dt_layer(edit dst:,begin:,end:,scopes:,reason: 0): return FORMA_DT_SHORT
+	return 0
+
+fn forma_dt_context_pair(s: Slice[u8],contexts,first: u32) -> bool:
+	let a=s.read_u32_le(first+4)
+	let second=forma_dt_advance(s:,group: contexts,entry: a)
+	if second==0: return false
+	let b=s.read_u32_le(second+4)
+	if forma_dt_advance(s:,group: contexts,entry: b)!=0: return false
+	return forma_dt_scheme(a: s.tail(first+8).take(a-first-8),b: s.tail(second+8).take(b-second-8))
+
+fn forma_dt_resolved_entry(edit tree: Slice[u8],top,entry,space: u32,edit rows: Slice[u32],edit file: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit budget: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let k=forma_dt_deref(edit tree:,doc: top,node: entry,pos: space,edit tmp:,edit budget:,edit err:)
+	if k==FORMA_DT_SHORT or (k>>32)==1: return k
+	let owner=as_u32(k>>32)
+	let node=as_u32(k)
+	let r=forma_dt_str(s: tree,at: entry,key: b"$ref")
+	if not forma_dt_mark(s: tree,top:,doc: top,r:,edit rows:,edit file:,edit tmp:,edit err:): return FORMA_DT_SHORT
+	var free=space
+	if tree.read_u32_le(node+4)>free: free=tree.read_u32_le(node+4)
+	var start=forma_dt_str(s: tree,at: node,key: b"name")
+	var len=forma_dt_len(s: tree,start:)
+	if r!=0:
+		let n=forma_dt_len(s: tree,start: r)
+		let off=forma_dt_after(s: tree.tail(r).take(n),sep: 47)
+		start=r+off
+		len=n-off
+	else if start==0:
+		start=free
+		len=8
+		free=forma_add(edit dst: tree,pos: free,s: b"modifier")
+		if free==FORMA_SHORT: return FORMA_DT_SHORT
+	let contexts=forma_dt_get(s: tree,at: node,key: b"contexts")
+	if contexts==0:
+		let sources=forma_dt_get(s: tree,at: node,key: b"sources")
+		if sources==0 or tree.read_u32_le(sources)!=1: return forma_dt_context_error(label: tree.tail(start).take(len),detail: b"",kind: 4,edit err:)
+		let base=forma_dt_scope(edit dst:,tag: 0,first: 0,second: 0)
+		return forma_dt_resolved_layer(edit tree:,top:,owner:,sources:,scope: base,space: free,edit rows:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+	if tree.read_u32_le(contexts)!=3 or forma_dt_first(s: tree,group: contexts)==0: return forma_dt_context_error(label: tree.tail(start).take(len),detail: b"",kind: 0,edit err:)
+	let first=forma_dt_first(s: tree,group: contexts)
+	let scheme=forma_dt_context_pair(s: tree,contexts:,first:)
+	let def=forma_dt_get(s: tree,at: node,key: b"default")
+	var preferred: u32=0
+	if def!=0:
+		if tree.read_u32_le(def)!=6: return forma_dt_context_error(label: tree.tail(start).take(len),detail: b"",kind: 1,edit err:)
+		let key=tree.tail(def+8).take(tree.read_u32_le(def+4)-def-8)
+		preferred=forma_dt_get(s: tree,at: contexts,key:)
+		if preferred==0: return forma_dt_context_error(label: tree.tail(start).take(len),detail: key,kind: 2,edit err:)
+	// Preserve source order except for moving the default to the front.
+	for pass in 0..<2:
+		var member=first
+		while member!=0:
+			let sources=tree.read_u32_le(member+4)
+			let a=member+8
+			member=forma_dt_advance(s: tree,group: contexts,entry: sources)
+			if (pass==0)!=(sources==preferred): continue
+			if tree.read_u32_le(sources)!=1: return forma_dt_context_error(label: tree.tail(start).take(len),detail: tree.tail(a).take(sources-a),kind: 3,edit err:)
+			var scope: u32=0
+			if scheme: scope=forma_dt_scope(edit dst:,tag: 1,first: forma_dt_mode(s: tree.tail(a).take(sources-a))-1,second: 0)
+			else: scope=forma_dt_axis(edit dst:,axis: tree.tail(start).take(len),value: tree.tail(a).take(sources-a))
+			let result=forma_dt_resolved_layer(edit tree:,top:,owner:,sources:,scope:,space: free,edit rows:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+			if result!=0: return result
+	return 0
+
+// A failed unused set contributes one refused definition. Drop any
+// earlier definitions from that set but retain the work it consumed.
+fn forma_dt_failed_set(file,key,why: Slice[u8],begin: u32,edit dst: Slice[u8]) -> u32:
+	if begin>dst.len or dst.len-begin<24: return FORMA_SHORT
+	let name=begin+24
+	let path=forma_string(edit dst:,pos: name,s: file)
+	var p=forma_write(edit dst:,pos: path,v: 5+key.len)
+	p=forma_add(edit dst:,pos: p,s: b"sets.")
+	p=forma_add(edit dst:,pos: p,s: key)
+	if p==FORMA_SHORT or dst.len-p<8 or dst.len-p-8<why.len: return FORMA_SHORT
+	let value=p
+	p=forma_write(edit dst:,pos: p,v: 6)
+	p=forma_write(edit dst:,pos: p,v: value+8+why.len)
+	p=forma_add(edit dst:,pos: p,s: why)
+	let refused=p
+	p=forma_string(edit dst:,pos: p,s: why)
+	let row=FormaDef(file: name,path:,ty: 0,value:,refused:)
+	return forma_dt_store(edit dst:,pos: begin,end: p,row:)
+
+fn forma_dt_resolver(edit tree: Slice[u8],space,doc: u32,edit rows: Slice[u32],edit file: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit budget: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if rows.len==0: return FORMA_DT_SHORT
+	rows[0]=0
+	let name=tree.read_u32_le(doc)
+	let len=tree.read_u32_le(name)
+	let root=tree.read_u32_le(doc+4)
+	let order=forma_dt_get(s: tree,at: root,key: b"resolutionOrder")
+	if tree.read_u32_le(order)!=1: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b"`resolutionOrder` is a list"))
+	var entry=forma_dt_first(s: tree,group: order)
+	while entry!=0:
+		let k=forma_dt_resolved_entry(edit tree:,top: doc,entry:,space:,edit rows:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+		if k==FORMA_DT_SHORT: return k
+		if (k>>32)==1: return forma_dt_qualify(file: tree.tail(name+4).take(len),len: as_u32(k),edit err:)
+		entry=forma_dt_advance(s: tree,group: order,entry:)
+	let sets=forma_dt_get(s: tree,at: root,key: b"sets")
+	if sets!=0 and tree.read_u32_le(sets)==3:
+		var key=forma_dt_first(s: tree,group: sets)
+		while key!=0:
+			let node=tree.read_u32_le(key+4)
+			let start=key+8
+			key=forma_dt_advance(s: tree,group: sets,entry: node)
+			if forma_dt_reached(rows:,node:): continue
+			let begin=dst.read_u32_le(FORMA_DT_FREE)
+			let k=forma_dt_expand(edit tree:,top: doc,doc:,src: node,space:,edit rows:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+			if k==FORMA_DT_SHORT: return k
+			var end=as_u32(k)
+			var reason: u32=0
+			if (k>>32)==1:
+				end=forma_dt_failed_set(file: tree.tail(name+4).take(len),key: tree.tail(start).take(node-start),why: err.take(end),begin:,edit dst:)
+				if not forma_dt_keep(edit dst:,end:): return FORMA_DT_SHORT
+				reason=forma_dt_text(edit dst:,s: b"a set the resolution order never reaches, which does not read",axis: false)
+			else: reason=forma_dt_text(edit dst:,s: b"in a set the resolution order never reaches",axis: false)
+			if reason==0: return FORMA_DT_SHORT
+			if not forma_dt_layer(edit dst:,begin:,end:,scopes: 0,reason:): return FORMA_DT_SHORT
+	return as_u64(dst.read_u32_le(FORMA_DT_FREE))

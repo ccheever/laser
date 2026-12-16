@@ -1,11 +1,11 @@
-fn field(b:&mut Vec<u8>,s:&str)->u32 {
+pub(crate) fn field(b:&mut Vec<u8>,s:&str)->u32 {
     let pos=b.len() as u32;
     u(b,s.len() as u32);
     b.extend(s.as_bytes());
     pos
 }
 
-fn definition(b:&mut Vec<u8>,d:&crate::import::dtcg::Def) {
+pub(crate) fn definition(b:&mut Vec<u8>,d:&crate::import::dtcg::Def) {
     let at=b.len();
     b.resize(at+24,0);
     let file=field(b,&d.file);

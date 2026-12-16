@@ -34,7 +34,35 @@ pub(crate) fn sample_root(name:&str,r:&str,top:&str)->Option<String>{
     root_set(Doc{name,value:&Value::Null},r,top)
 }
 """
+    code+=(local/"columns.rs").read_text()
     c.write(path, code.replace("enum Kind {", "pub(crate) enum Kind {"))
     wire = Path("themes/oracle/json.rs").read_text()
     wire = wire[wire.index("fn json_wire"):wire.index("fn json_answer")]
     return example.replace("// JSON tree encoder", wire)
+
+
+def kind_labels():
+    # The planner borrows static labels. Generate the projection from
+    # the actual K variant table, including each refusal.
+    import json
+    source = Path("dtcg/names.lsrk").read_text()
+    tags = re.search(r'FORMA_KINDS: Slice\[u8\]=b"([^"]*)"', Path("values/measure.lsrk").read_text())[1].split()
+    labels = re.findall(r'pos: 0,s: b"([^"]+)"', source[source.index("fn forma_dt_description"):])
+    assert len(tags) == 9 and len(labels) == 7
+    cases = ["0=>Kind::Colour,"]
+    cases.extend(f"{i}=>Kind::Other({json.dumps(s)})," for i,s in enumerate(tags) if i)
+    cases.extend(f"{9+i}=>Kind::Reported({json.dumps(s)})," for i,s in enumerate(labels))
+    return "\n".join(cases)
+
+
+def bypass(c,src,group):
+    path = src/"import/dtcg.rs"
+    original = path.read_text()
+    code = original[:original.index("/// A name segment as an identifier")]
+    code += original[original.index("/// What Forma makes of a `$type`"):original.index("fn kind(")]
+    adapter = (group/"oracle/adapter/read.rs").read_text()
+    code += adapter.replace("// Kind labels",kind_labels())
+    wire = Path("themes/oracle/json.rs").read_text()
+    code += wire[wire.index("fn json_wire"):wire.index("fn json_answer")]
+    c.write(path, code)
+    return ["import/dtcg.rs (read, segment, ident, kind, is_dark, alias)"]
