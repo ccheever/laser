@@ -1092,3 +1092,11 @@ low word is 1 on acceptance and 2 on refusal. Zero skips the call.
 Operation 145 replays that pair from the pinned provider's notifications
 after a failed marked evaluation and two successful turns. The native
 bridge invokes the borrowed provider and keeps its typed values alive.
+
+## Demand publication
+
+Operation 146 tests the full-width demand interface with resource and
+tag pairs. The first result word counts the sorted output pairs.
+The native action path calls `cp_demand_map` with the original
+resource ids. The host converts its output back to the data provider's
+map. The compact op 81 remains available for u32 inputs.

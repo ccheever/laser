@@ -603,3 +603,15 @@ to `cp_guard_next`. A returned program needs one `cp_guard_answer`
 with that handle. Only a successful Bool(true) allows the next rule.
 Verdict 0 means unfinished, 1 allows, 2 holds and 3 redirects to
 the saved target. The router owns URL construction and reset policy.
+
+## Action demand map
+
+Copy `shared/demands.lsrk` with `vendor/base/order.lsrk` and
+`vendor/engine/core-eval/shared/{eval,eval_types}.lsrk` as siblings.
+`cp_demand_map` takes one u64 resource key and u8 tag per callback.
+Tags 0 through 4 are Observe, More, Retry, MoreOrRetry and Refresh.
+Lend a u32 permutation buffer of at least the input count and two
+u64 output words per input. The returned count selects the prefix of
+ascending unique resource and merged tag pairs. Status 0xffffffff
+rejects invalid tags, inconsistent sizes or short storage before
+writing any pair. All buffers belong to the caller.

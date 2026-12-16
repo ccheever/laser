@@ -398,6 +398,7 @@ def build(records, work, landed):
         shutil.copyfile(Path("vendor/plan/shared", name), shared / name)
     for name in ("eval_types.lsrk", "eval.lsrk"):
         shutil.copyfile(Path("vendor/engine/core-eval/shared", name), shared / name)
+    shutil.copyfile("vendor/base/order.lsrk", shared / "order.lsrk")
     for path in sorted(shared.glob("*_tests.lsrk")):
         name = path.stem
         total = len(re.findall(r"^pub fn test_", path.read_text(), re.M))

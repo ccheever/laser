@@ -445,7 +445,7 @@ def adapted_session(work, dest, env, records):
         for resource, tag in zip(json.loads(keys), json.loads(tags), strict=True):
             prev = by_key.get(resource, 0)
             by_key[resource] = 4 if max(tag,prev) == 4 else (tag | prev)
-        if json.loads(merged) != [(key<<32)|by_key[key] for key in sorted(by_key)]:
+        if json.loads(merged) != [word for key in sorted(by_key) for word in (key, by_key[key])]:
             raise RuntimeError(f"resource demand order differs for {keys} {tags}")
     item.update(callbacks=dict(Counter(kind for kind,_ in accesses)), demand_batches=len(demands))
     # Use the real Rust Image::slot replies, including distinct staged

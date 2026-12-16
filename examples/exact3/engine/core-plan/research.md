@@ -1841,3 +1841,14 @@ K arena space before growth. This leaves real allocation failure
 injection and Rust Debug spelling with the index integration. The
 published key spans index a borrowed ordered snapshot. They do not
 refer to tree slots that could move on replacement.
+
+## Full-width resource demand keys
+
+An earlier adapter converted each usize to u32 and packed the demand
+tag into the same word. A resource numbered 2^32 could never reach
+that function. The action path now borrows u64 keys, sorts the
+permutation with base_sort64 and folds equal keys with the upstream
+ce_merge. Native generated cases put bits in the high word while
+keeping the low word zero or one. The replay includes the original
+25 tag pairs and a second 25 over the wide boundary. A separate
+reference uses Demand::merge in a Rust BTreeMap.

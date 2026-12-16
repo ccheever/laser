@@ -158,7 +158,7 @@ def shared_declarations():
     folder = Path(__file__).resolve().parents[2] / "shared"
     for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
                      "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk", "hook_types.lsrk", "hooks.lsrk",
-                     "derive_types.lsrk", "derives.lsrk",
+                     "derive_types.lsrk", "derives.lsrk", "demands.lsrk",
                      "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk",
                      "live_types.lsrk", "live.lsrk", "intent_types.lsrk", "intents.lsrk",
                      "write_types.lsrk", "writes.lsrk", "state_types.lsrk", "mounted_state.lsrk"):
@@ -169,6 +169,13 @@ def shared_declarations():
         while source.startswith('from "'):
             line, source = source.split("\n", 1)
             module = line.split('"')[1]
+            # The owner already joins ce_merge and base_sort64 from
+            # their upstream modules in evaluator() and implementation().
+            if (filename, line) in {
+                ("demands.lsrk", 'from "order.lsrk" import base_sort64'),
+                ("demands.lsrk", 'from "eval.lsrk" import ce_merge'),
+            }:
+                continue
             if module != 'types.lsrk' and not (folder / module).is_file():
                 raise ValueError(f"{path} imports an unknown shared module {module}")
         # Arena loans stay inside a single wasm invocation. Sibling
