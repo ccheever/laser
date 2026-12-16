@@ -71,3 +71,7 @@ pub fn text(entry: &str, mut write: impl FnMut(&mut [u8]) -> Result<i64, k::Lase
         return String::from_utf8(buf).unwrap();
     }
 }
+
+#[path = "../../../shared/adapter/file_map.rs"]
+pub mod files;
+pub mod publication;

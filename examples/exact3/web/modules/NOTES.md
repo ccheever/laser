@@ -8,6 +8,15 @@ the Rust web tree.
 
 ## For the lead
 
+### Publication files on 3214567e
+
+The group imports shared/file_map.lsrk. The shared Rust converters are
+used at the boundary. No additional file-map operation is needed for
+modules.rs. Publication covers provider and walked bytes, the module
+runtime and both callback paths. The map does not represent Contract
+package discovery, provider resolution or the module configuration and
+view models. Those inputs and the OS reads still belong to other owners.
+
 No shared declaration changes. The build coordinator should retain the
 shipping product byte ceilings. Two stock tests exceed the 294 byte
 products Brotli ceiling by six. A source assertion in routes_tests.rs

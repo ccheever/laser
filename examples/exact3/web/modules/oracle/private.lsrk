@@ -465,3 +465,25 @@ pub fn test_web_modules_children_options() -> bool:
 		if i==0 and (n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected)): return false
 		if i==1 and n!= -1: return false
 	return true
+
+pub fn test_web_modules_file_insert() -> bool:
+	facets fuel
+	let prior=b"\x01\x00\x00\x00z\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00x"
+	let expected=b"\x01\x00\x00\x00a\x02\x00\x00\x00\xff\x00\x01\x00\x00\x00z\x00\x00\x00\x00"
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if web_modules_publish(prior:, kind: 0, path: b"a", content: b"\xff\x00", edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	let n=web_modules_publish(prior:, kind: 0, path: b"a", content: b"\xff\x00", edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	if web_modules_publish(prior: prior.take(5), kind: 0, path: b"b", content: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_publish(prior: b"", kind: 0, path: b"\xff", content: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	return web_modules_publish(prior: b"", kind: 4, path: b"x", content: b"", edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_modules_file_keys() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if web_modules_publish(prior: b"", kind: 1, path: b"", content: b"x", edit dst: dst.as_mut_slice())!=26: return false
+	if not dst.as_slice().eq_at(4,b"exact-modules.mjs"): return false
+	if web_modules_publish(prior: b"", kind: 2, path: b"", content: b"", edit dst: dst.as_mut_slice())!=28: return false
+	if not dst.as_slice().eq_at(4,b".exact/auth/callback"): return false
+	if web_modules_publish(prior: b"", kind: 3, path: b"", content: b"", edit dst: dst.as_mut_slice())!=31: return false
+	return dst.as_slice().eq_at(4,b".exact/auth/callback.js")

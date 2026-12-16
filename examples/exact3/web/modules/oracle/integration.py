@@ -65,8 +65,12 @@ def install(work,root):
             &allowed,&allowed_ends,&mut meta,dst));
 """)
     s=splice(s,'        let mut runtime =','        if needs_auth_callback {','''        let runtime=crate::kw::text("host",|dst|crate::kw::k::web_modules_host(local.into(),dst));
-        assets.insert("exact-modules.mjs".into(),runtime.into_bytes());
+        crate::kw::publication::publish(assets,1,"",runtime.as_bytes());
 ''')
+    s=splice(s,'            for (src, dst) in [','                let bytes = std::fs::read(auth_dir',"""
+            for (index,src) in ["auth-callback.html","auth-callback.js"].into_iter().enumerate(){
+""")
+    s=s.replace('assets.insert(dst.into(), bytes);','crate::kw::publication::publish(assets,2+index as u8,"",&bytes);')
     s=s.replace('!self.loaders.is_empty()','crate::kw::k::web_modules_enabled(self.loaders.len().try_into().unwrap()).unwrap()')
     s=s.replace('!self.views.is_empty()','crate::kw::k::web_modules_has_views(self.views.len().try_into().unwrap()).unwrap()')
     # routes_tests.rs includes the shipping source by filename. Keep that

@@ -62,6 +62,17 @@ def origin_comparison():
     return dict(command=' '.join(cmd),exit=result.returncode,cases=len(rows),
                 different=different,output=str(path))
 
+def entry_report(path,reject=False):
+    report=json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000',reject=reject))
+    assert report['test_report_version']==2 and not report['entry_errors']
+    entry,=report['entries']
+    assert P(entry['path']).resolve()==path.resolve() and entry['status']=='complete',entry['error']
+    assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+    assert report['passed']+report['failed']==len(entry['tests'])
+    entry['path']=path.name
+    for failure in report['failures']: failure['path']=path.name
+    return report
+
 def main():
     if mode not in ('check','isolated','bench','test','k','recheck','message-bench','evidence','harvest'):
         raise SystemExit(f'unknown check mode {mode}')
@@ -81,7 +92,7 @@ def main():
     run(laser,"check",src)
     stats['sha256']=hashlib.sha256(body.encode()).hexdigest()
     stats['dependencies']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
-                           for p in sorted([P('../types.lsrk'),P('../sanitize/sanitize.lsrk'),
+                           for p in sorted([P('../types.lsrk'),P('../sanitize/sanitize.lsrk'),P('../shared/file_map.lsrk'),
                                *P('vendor/base').glob('*/*.lsrk'),*P('vendor/contract').glob('*.lsrk')])}
     if mode not in ['k','test','recheck','message-bench']:
         stats['rustc']=run('rustc','--version').strip()
@@ -107,8 +118,8 @@ def main():
     tests='\n'.join([*replay(),*vectors.replay(),P('oracle/private.lsrk').read_text()])
     path=tmp/'replay.lsrk'
     path.write_text(body+'\n'+tests)
-    result=json.loads(run(laser,'test',path,'--json'))
-    print(result,flush=True)
+    result=entry_report(path)
+    print('replay',result['passed'],result['arms'],flush=True)
     assert result['ok'] and result['passed']==tests.count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stats['rung2']['isolated']=result
@@ -150,7 +161,7 @@ def main():
         linked=pool.submit(integrate,tmp,True)
     path=tmp/'fault.lsrk'
     path.write_text(body.replace('worldDestroyAll();','worldDestroy();')+'\n'+tests)
-    fault=json.loads(run(laser,'test',path,'--json',reject=True))
+    fault=entry_report(path,True)
     assert fault['failed'] and not fault['ok']
     stats['rung2']['refused']=['omit All in destroy']
     from controls import directed

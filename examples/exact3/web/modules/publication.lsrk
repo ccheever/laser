@@ -1,0 +1,36 @@
+from "file_map.lsrk" import WebFile, web_files_none, web_files_insert, web_files_load, web_files_stored_len, web_files_store
+
+// Flat maps are host values only at the edge. Validate paths before returning
+// any slice to the UTF-8 String converter. File contents are arbitrary bytes.
+fn web_modules_paths_valid(index: Arena[WebFile], data: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<index.len:
+		let row=index[i]
+		if not web_modules_valid(data.tail(row.path).take(row.path_len)): return false
+	return true
+
+fn web_modules_files_store(index: Arena[WebFile], bytes: Arena[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+	return web_files_store(index:, bytes:, edit dst:)
+
+// 0 provider or walked asset, 1 runtime, 2 callback document, 3 callback JS.
+@export_abi
+pub fn web_modules_publish(prior: Slice[u8], kind: u8, path, content: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_files_load(edit index:, edit bytes:, flat: prior): return -3
+	var row=web_files_none()
+	if kind==0:
+		row=web_files_insert(edit index:, edit bytes:, path:, content:)
+	else if kind==1:
+		row=web_files_insert(edit index:, edit bytes:, path: b"exact-modules.mjs", content:)
+	else if kind==2:
+		row=web_files_insert(edit index:, edit bytes:, path: b".exact/auth/callback", content:)
+	else if kind==3:
+		row=web_files_insert(edit index:, edit bytes:, path: b".exact/auth/callback.js", content:)
+	else: return -3
+	if row==web_files_none(): return -4
+	if not web_modules_paths_valid(index:, data: bytes.as_slice()): return -2
+	return web_modules_files_store(index:, bytes:, edit dst:)
