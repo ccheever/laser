@@ -1,0 +1,5 @@
+Rust then bridge including K runtime: checksum, requests, cumulative bytes.
+memory 158 290 177024
+memory 158 148 162100
+K runtime only: 8 16384
+4096-word spill control 6 129024

@@ -31,11 +31,61 @@ fn web_styles_identifier(name: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
 			n=web_styles_byte(edit dst:, pos: n, c:)
 	return n
 
-fn web_styles_used(used: Arena[WebSpan], expr, name: Slice[u8]) -> bool:
+// Sort only the spans into expr. A max heap gives a worst-case O(n log n)
+// comparison bound without allocating copies of the animation names.
+fn web_styles_before(expr: Slice[u8], left, right: WebSpan) -> bool:
 	facets fuel
+	return base_compare(a: expr.tail(left.start).take(left.count), b: expr.tail(right.start).take(right.count))<0
+
+fn web_styles_sift(expr: Slice[u8], edit used: Arena[WebSpan], start, stop: u32) -> bool:
+	facets fuel
+	var i=start
+	while i<stop/2:
+		var high=i*2+1
+		if high+1<stop and web_styles_before(expr:, left: used.at(high), right: used.at(high+1)): high+=1
+		let parent=used.at(i)
+		let child=used.at(high)
+		if not web_styles_before(expr:, left: parent, right: child): break
+		used[i]=child
+		used[high]=parent
+		i=high
+	return true
+
+fn web_styles_sort_names(expr: Slice[u8], edit used: Arena[WebSpan]) -> bool:
+	facets fuel
+	var n=used.len/2
+	while n>0:
+		n-=1
+		let _=web_styles_sift(expr:, edit used:, start: n, stop: used.len)
+	n=used.len
+	while n>1:
+		n-=1
+		let top=used.at(0)
+		used[0]=used.at(n)
+		used[n]=top
+		let _=web_styles_sift(expr:, edit used:, start: 0, stop: n)
+	// Compact adjacent duplicates, preserving all rule rows for emission.
+	var count: u32=0
 	for i in 0..<used.len:
 		let span=used.at(i)
-		if span.count==name.len and expr.eq_at(span.start,name): return true
+		if count==0 or web_styles_before(expr:, left: used.at(count-1), right: span):
+			used[count]=span
+			count+=1
+	while used.len>count:
+		used.pop()
+	return true
+
+fn web_styles_used(used: Arena[WebSpan], expr, name: Slice[u8]) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=used.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let span=used.at(mid)
+		let order=base_compare(a: expr.tail(span.start).take(span.count), b: name)
+		if order==0: return true
+		if order<0: lo=mid+1
+		else: hi=mid
 	return false
 
 // Text nodes carry a byte count and a string. Choose is a prefix node
@@ -73,9 +123,7 @@ fn web_styles_collect(expr: Slice[u8], edit rows: Slice[f64], edit used: Arena[W
 					for i in 0..<meta[7]:
 						let start=at+web_styles_motion_anim_index(rows[p])
 						let len=web_styles_motion_anim_index(rows[p+1])
-						let name=expr.tail(start).take(len)
-						if not web_styles_used(used:, expr:, name:):
-							if not used.push(WebSpan(start:, count: len)): return -1
+						if not used.push(WebSpan(start:, count: len)): return -1
 						p+=17+2*web_styles_motion_anim_index(rows[p+16])
 			at+=count
 		else if tag==0:
@@ -83,6 +131,7 @@ fn web_styles_collect(expr: Slice[u8], edit rows: Slice[f64], edit used: Arena[W
 		else: return -3
 	if pending!=0: return -3
 	if dynamic: return 1
+	let _=web_styles_sort_names(expr:, edit used:)
 	return 0
 
 @export_abi

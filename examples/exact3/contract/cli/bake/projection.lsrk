@@ -1,0 +1,113 @@
+// The published table starts with site, root and frame counts. During
+// staging only dense sites and attached roots are visible. A rejected
+// style batch returns the prior published table byte for byte.
+fn cli_projection_size(s: Slice[u8]) -> u32:
+	if s.len<12: return PA_FULL
+	let sites=s.read_u32_le(0)
+	if sites>(s.len-12)/4: return PA_FULL
+	let at=12+4*sites
+	let roots=s.read_u32_le(4)
+	if roots>(s.len-at)/4: return PA_FULL
+	let end=at+4*roots
+	let frames=s.read_u32_le(8)
+	if frames>(s.len-end)/20: return PA_FULL
+	return end+frames*20
+
+fn cli_unpack_frame(s: Slice[u8]) -> CliLayoutFrame:
+	requires s.len>=16
+	return CliLayoutFrame(x: s.read_u32_le(0), y: s.read_u32_le(4), width: s.read_u32_le(8), height: s.read_u32_le(12))
+
+fn cli_pack_frame(edit d: Slice[u8], p: u32, frame: CliLayoutFrame) -> u32:
+	var q=pa_word(edit d:, p:, v: frame.x)
+	q=pa_word(edit d:, p: q, v: frame.y)
+	q=pa_word(edit d:, p: q, v: frame.width)
+	return pa_word(edit d:, p: q, v: frame.height)
+
+fn cli_projection_write(edit d: Slice[u8], result: u32, sites: Arena[CliViewSite], roots: Arena[u32], frames: Arena[CliViewFrame]) -> i64:
+	facets fuel
+	var p=pa_word(edit d:, p: 0, v: result)
+	p=pa_word(edit d:, p:, v: sites.len)
+	p=pa_word(edit d:, p:, v: roots.len)
+	p=pa_word(edit d:, p:, v: frames.len)
+	let total_sites=sites.len
+	for i in 0..<total_sites:
+		p=pa_word(edit d:, p:, v: sites.at(i).node)
+	let total_roots=roots.len
+	for i in 0..<total_roots:
+		p=pa_word(edit d:, p:, v: roots.at(i))
+	let total_frames=frames.len
+	for i in 0..<total_frames:
+		let row=frames.at(i)
+		p=pa_word(edit d:, p:, v: row.view)
+		p=cli_pack_frame(edit d:, p:, frame: row.frame)
+	if p==PA_FULL: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn cli_bake_projection(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<20: return -2
+	let op=s.read_u32_le(0)
+	let key=s.read_u32_le(4)
+	let table=s.tail(8)
+	let size=cli_projection_size(table)
+	if size==PA_FULL or op>7: return -2
+	let extra=table.tail(size)
+	if op!=3 and op!=7 and extra.len!=0: return -2
+	let ns=table.read_u32_le(0)
+	let nr=table.read_u32_le(4)
+	var builder: CliTreeBuilder=cli_builder_begin(plan: 0, eval: 15, ops: 16, roots: 17, sites: 18, journal: 19, children: 20, slots: 21, each: 22)
+	var sites: Arena[CliViewSite]=arena_new(0)
+	var roots: Arena[u32]=arena_new(0)
+	var frames: Arena[CliViewFrame]=arena_new(0)
+	builder.next_id+=ns
+	for i in 0..<ns:
+		let node=table.read_u32_le(12+i*4)
+		if node==PA_FULL: return -2
+		if not sites.push(CliViewSite(node: node)): return -1
+	if op==4:
+		if d.len<4: return -1
+		return as_i64(pa_word(edit d:, p: 0, v: cli_view_site_get(sites:, view: key)))
+	for i in 0..<nr:
+		if not cli_builder_root(builder:, edit roots:, view: table.read_u32_le(12+4*(ns+i))): return -2
+	if op==5:
+		if d.len<nr*4: return -1
+		return as_i64(pa_add(edit d:, p: 0, s: table.tail(12+4*ns).take(4*nr)))
+	var start: u32=0
+	var limit=size
+	if op==3:
+		if key>1 or cli_projection_size(extra)!=extra.len: return -2
+		start=size
+		limit=table.len
+	let nf=table.read_u32_le(start+8)
+	for i in 0..<nf:
+		let at=limit-20*(nf-i)
+		let frame=cli_unpack_frame(table.tail(at+4))
+		if not frames.push(CliViewFrame(view: table.read_u32_le(at), frame: frame)): return -1
+	if op==6:
+		if d.len<16: return -1
+		let answer=cli_view_frame_get(frames:, view: key)
+		return as_i64(cli_pack_frame(edit d:, p: 0, frame: answer))
+	var result=builder.next_id
+	if op==0:
+		if size!=12: return -2
+	else if op==1:
+		if key==PA_FULL: return -2
+		result=cli_view_site_add(edit builder:, edit sites:, node: key)
+		if result==0: return -1
+	else if op==2:
+		if not cli_builder_root(builder:, edit roots:, view: key): return -2
+	else if op==3:
+		var session=cli_session_row(epoch: 0, offset: 0, font: 0)
+		if not cli_builder_publish(builder:, tree: 23, accepted: key==1, edit session:, edit frames:):
+			if d.len<4 or d.len-4<extra.len: return -1
+			let pos=pa_word(edit d:, p: 0, v: 0)
+			return as_i64(pa_add(edit d:, p: pos, s: extra))
+		result=session.tree
+	else:
+		if extra.len%20!=0: return -2
+		for i in 0..<extra.len/20:
+			let at=20*i
+			let frame=cli_unpack_frame(extra.tail(at+4))
+			if not cli_view_frame_set(edit frames:, view: extra.read_u32_le(at), frame:): return -1
+	return cli_projection_write(edit d:, result:, sites:, roots:, frames:)

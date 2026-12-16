@@ -1,108 +1,856 @@
 {
-  "packages.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "2dcc1069c86cdfc1a8a7cb401531cbf57426d91667daee1ac7ee5c98172d4e53",
-    "tests": "2d1140cb09a48201976f0d1059b7e9fe40b850d5363be5cf1e548ff270b6fc83",
-    "vectors": "76a637b07279dc5a5235982a532686a88f4eed2a4a4fdfe3023f1141aff17755",
-    "command": "kmutate packages.lsrk --root . --seed 1121 --max 4 --out $WORK/packages.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+  "forest.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "3cddf57ebfdb3687b9fd368e987c09e9cae5c56c4796f59eff2e7444cdc75b84",
+    "tests": "2334cffafb9435768602dc0a09cb4c885b3a4f185b13182e0db04724a0ca942b",
+    "vectors": "e8d4c4e09086ecbf6dbce29d05948a8747f7b64831c0397736df235c688caf34",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate forest.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "cases": [
       {
-        "file": "packages.lsrk",
-        "line": "86",
+        "file": "forest.lsrk",
+        "line": "17",
         "class": "1",
-        "was": "cl_same(a: name, b: b\"radius.md\") or cl_same(a: name, b: b\"radius.lg\")",
-        "became": "true",
-        "result": "refused",
-        "seconds": "6",
-        "source": "if cl_same(a: name, b: b\"radius.md\") or cl_same(a: name, b: b\"radius.lg\"): return true"
-      },
-      {
-        "file": "packages.lsrk",
-        "line": "97",
-        "class": "1",
-        "was": "end==0",
+        "was": "not stack.push(0)",
         "became": "false",
         "result": "refused",
-        "seconds": "7",
-        "source": "if end==0: return CL_NONE"
+        "seconds": "21",
+        "source": "if not stack.push(0): return CL_NONE",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3"
+        ],
+        "column": 6,
+        "suite": "de042e0d28fd6d70d1fcfdad2b6f17d49029fcc6488d3ab8f54d2adef795b911"
       },
       {
-        "file": "packages.lsrk",
-        "line": "109",
+        "file": "forest.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "rejected",
+        "seconds": "1",
+        "source": "for j in 0..<width:",
+        "tests": 0,
+        "failures": [],
+        "column": 17,
+        "suite": "c7169620f3bb1d865fc61557354b575a705eeee3a3b4aa52d8ab81b1bf5ee70b"
+      },
+      {
+        "file": "forest.lsrk",
+        "line": "48",
         "class": "1",
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "7",
-        "source": "if start==CL_NONE or not cl_text(title) or decisions.len==0: return CL_NONE"
+        "seconds": "20",
+        "source": "if raw.len!=names.len or projection.len%4!=0 or projection.len/4!=names.len: return CL_NONE",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_class_limits"
+        ],
+        "column": 48,
+        "suite": "a9e4e304effe30a054cd541c5a719425e6a587218ad17a9d01500fe5faeba4a8"
       },
       {
-        "file": "packages.lsrk",
-        "line": "149",
+        "file": "forest.lsrk",
+        "line": "58",
         "class": "1",
-        "was": "context>=4 and (icon or sibling)",
-        "became": "true",
+        "was": "id==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation:,handle: 1,id:)",
+        "became": "false",
         "result": "refused",
-        "seconds": "7",
-        "source": "if context>=4 and (icon or sibling): return false"
+        "seconds": "14",
+        "source": "if id==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation:,handle: 1,id:): return CL_NONE",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_class_limits",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7"
+        ],
+        "column": 6,
+        "suite": "0855dbe3812512d91bb446d5a2839d6e275f733957bfd86be98d1271e88e3515"
       }
     ]
   },
-  "retained.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "2e2614ac97c1116759f5a6d59be65704ca457264865b9808e2993e5faf779805",
-    "tests": "c48d809ea5db17e1cb8f35da02ff7288bfb2ac89aa20e7aac5c7ed666260945c",
-    "vectors": "6ae62c07681a9174b240bbefc6a7bba09602fe0cb445367a8565c345765e2378",
-    "command": "kmutate retained.lsrk --root . --seed 1121 --max 4 --out $WORK/retained.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+  "packages.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "c0d4089529c89083ae25bc14a51b9b372161052a2c6656711c47d366ef78161f",
+    "tests": "6ce9b6cf606f08e92fdf35569d0d4c8943c24fd58c1a2cdef50feda4493a1ac0",
+    "vectors": "76a637b07279dc5a5235982a532686a88f4eed2a4a4fdfe3023f1141aff17755",
+    "graph": "8b0b2c3e40a447e650109a6424754ee51e987ba62884e22df5d6de33da0749a7",
+    "command": "kmutate packages.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "cases": [
       {
-        "file": "retained.lsrk",
-        "line": "26",
+        "file": "packages.lsrk",
+        "line": "80",
         "class": "1",
-        "was": "publish",
-        "became": "true",
+        "was": "<",
+        "became": "<=",
         "result": "refused",
-        "seconds": "8",
-        "source": "if publish:"
+        "seconds": "15",
+        "source": "if span.len<5: return CL_NONE",
+        "tests": 173,
+        "failures": [
+          "test_cl_design_124",
+          "test_cl_design_125",
+          "test_cl_design_126"
+        ],
+        "column": 14,
+        "suite": "fd84d3dcc29ba29a34bc47a6a23a2d8bcf665fc8a9145a5bb674de50864d4dc8"
       },
       {
-        "file": "retained.lsrk",
-        "line": "36",
+        "file": "packages.lsrk",
+        "line": "80",
+        "class": "1",
+        "was": "span.len<5",
+        "became": "false",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if span.len<5: return CL_NONE",
+        "tests": 173,
+        "failures": [
+          "test_cl_design_merge_limits"
+        ],
+        "column": 6,
+        "suite": "ceae96a8d5032ebab81e0d5cbfd27f80dd4efd9adbc1177b97945810714b367a"
+      },
+      {
+        "file": "packages.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "end==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if end==0: return CL_NONE",
+        "tests": 173,
+        "failures": [
+          "test_cl_design_132",
+          "test_cl_design_138",
+          "test_cl_design_142",
+          "test_cl_design_144"
+        ],
+        "column": 8,
+        "suite": "2a2528ed841978d7c3eb6d869509dce76f3fe709c6b38e612507fb617bf3a3ba"
+      },
+      {
+        "file": "packages.lsrk",
+        "line": "171",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if end<=pos or end>lines.len or end%2!=0 or decisions[i]>1: return CL_NONE",
+        "tests": 173,
+        "failures": [
+          "test_cl_design_merge_limits"
+        ],
+        "column": 17,
+        "suite": "7cbe6a3745388a44e43696ebd53d6cf4a11ad87b196d45b815e10e110346d51d"
+      }
+    ]
+  },
+  "file_input.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "a0dc46f39ea86c06d182e1e6b1a1cd6563e624230536da09b85e7ff6de06d484",
+    "tests": "3d857e032a5691fcb5ce9d7cd6a9b57546cddf8772418906dfdaa4c0dc32b266",
+    "vectors": "1161731bb8077140baf7df96d1c044c78543b86879b522d04484c50f0f9febe0",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate file_input.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "file_input.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if lease.rows==0: return CL_NONE",
+        "tests": 22,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4"
+        ],
+        "column": 16,
+        "suite": "04be9e78d638dc4cf977b7ed2333c135443d0d06ea881e3398d44d0290c75d76"
+      },
+      {
+        "file": "file_input.lsrk",
+        "line": "57",
+        "class": "1",
+        "was": "not ",
+        "became": "",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if not attr.attr: continue",
+        "tests": 22,
+        "failures": [
+          "test_cl_design_2",
+          "test_cl_design_3"
+        ],
+        "column": 8,
+        "suite": "34055c49d78e8605e242aeaa6ccae954fa6f4c5a356e1fa6408322e1883177ba"
+      },
+      {
+        "file": "file_input.lsrk",
+        "line": "80",
+        "class": "1",
+        "was": "answer==0xffffffffffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if answer==0xffffffffffffffff: return CL_NONE",
+        "tests": 22,
+        "failures": [
+          "test_cl_design_2",
+          "test_cl_design_3"
+        ],
+        "column": 8,
+        "suite": "777d87ad20ba3a1d6bbfe36fcbd4047625709e2db8ea522f873049781c16a6e1"
+      },
+      {
+        "file": "file_input.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "used==CL_NONE",
+        "became": "true",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if used==CL_NONE: return CL_NONE",
+        "tests": 22,
+        "failures": [
+          "test_cl_design_2",
+          "test_cl_design_3"
+        ],
+        "column": 10,
+        "suite": "9e26ac07f7cfd7f69cd62e780da432b020d4a2b6eaf1d15838ab7cdef22802a4"
+      }
+    ]
+  },
+  "bind.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "3d916e86c0c2a71094ebc22938b61871b9ead0e785f09728e358dd84a5f8fb96",
+    "tests": "d9afb39f93f9d8922d4da1b8d0b3f19e335bcddb6d0de43cd6d1b3358bf5427d",
+    "vectors": "3eef2dbc9340faf4e68028e25a8fe9ceea52f50a3668b1794ef8ef8002c5231e",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate bind.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "bind.lsrk",
+        "line": "28",
         "class": "1",
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "8",
-        "source": "if prior.len!=current.len or not prior.eq_at(0,current): views=2"
+        "seconds": "15",
+        "source": "if kept[i]!=CL_NONE:",
+        "tests": 95,
+        "failures": [
+          "test_cl_design_54",
+          "test_cl_design_55",
+          "test_cl_design_56",
+          "test_cl_design_57",
+          "test_cl_design_58",
+          "test_cl_design_59",
+          "test_cl_design_60",
+          "test_cl_design_61"
+        ],
+        "column": 15,
+        "suite": "babd34be0d88733e02d324d8abc658758b5d2204994f2d49f44986c96cc0e2cb"
       },
       {
-        "file": "retained.lsrk",
-        "line": "36",
+        "file": "bind.lsrk",
+        "line": "80",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
+        "was": "work[base+j]<=value",
+        "became": "false",
         "result": "refused",
-        "seconds": "8",
-        "source": "if prior.len!=current.len or not prior.eq_at(0,current): views=2"
+        "seconds": "13",
+        "source": "if work[base+j]<=value: break",
+        "tests": 95,
+        "failures": [
+          "test_cl_design_71",
+          "test_cl_design_73"
+        ],
+        "column": 8,
+        "suite": "9d768235be48733d25d7c9bfd6ec0e5a048cd4202b7da22cdb09cad18ede53cb"
       },
       {
-        "file": "retained.lsrk",
-        "line": "37",
+        "file": "bind.lsrk",
+        "line": "115",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if name>=keys or key>=keys or end==0: return CL_NONE",
+        "tests": 95,
+        "failures": [
+          "test_cl_design_profile_id_limit"
+        ],
+        "column": 25,
+        "suite": "dd516803f17acef6668e26bbf6d26072b74325c28792e8dd8fb1f8fe0bb90692"
+      },
+      {
+        "file": "bind.lsrk",
+        "line": "118",
+        "class": "1",
+        "was": "rows[p+2]==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if rows[p+2]==0: continue",
+        "tests": 95,
+        "failures": [
+          "test_cl_design_71",
+          "test_cl_design_72",
+          "test_cl_design_73",
+          "test_cl_design_75",
+          "test_cl_design_76"
+        ],
+        "column": 8,
+        "suite": "94492427b638c32a848a9ef9128a4d99fb0c8a8fa3462c34d06d6fbd7c2e208f"
+      }
+    ]
+  },
+  "index.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "f5028f27ab986340fac2fd097541f3330aedbb1875207c7ea798569045558309",
+    "tests": "35e8986209e74f2d886de9d0029f1821f76d674072ba2acdfffacfd557c136b9",
+    "vectors": "1f7446c16ea4f26a8d411b7a016dbfbac163e3c2ff526b723d29e5e408313386",
+    "graph": "8b0b2c3e40a447e650109a6424754ee51e987ba62884e22df5d6de33da0749a7",
+    "command": "kmutate index.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "index.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "10",
+        "source": "let role=cl_design_role(input: word,bare: word.len>0 and word[0]!=45)",
+        "tests": 23,
+        "failures": [
+          "test_cl_design_whole_alias_keys",
+          "test_cl_design_2"
+        ],
+        "column": 67,
+        "suite": "eb2ccbe8d44e2d76e22fdf5f29172a9b0899d860d8f4e08a7fb0dadee0774159"
+      },
+      {
+        "file": "index.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "table[p+3]==tag",
+        "became": "true",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if table[p+3]==tag:",
+        "tests": 23,
+        "failures": [
+          "test_cl_design_symbol_failures"
+        ],
+        "column": 8,
+        "suite": "1e9dc04a40e8ab3451d402baa44f7501ddd3d3aff7fe07b34f10a252e6b264bd"
+      },
+      {
+        "file": "index.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "table[p+3]==tag",
+        "became": "false",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if table[p+3]==tag:",
+        "tests": 23,
+        "failures": [
+          "test_cl_design_symbol_failures",
+          "test_cl_design_whole_alias_keys",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4"
+        ],
+        "column": 8,
+        "suite": "6a84a95b7387c069f99407aa8873a0dc90be578c5e836b6cf43eb00671f74c9b"
+      },
+      {
+        "file": "index.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if ends.len!=modes.len or keys.len<ends.len: return CL_NONE",
+        "tests": 23,
+        "failures": [
+          "test_cl_design_symbol_failures"
+        ],
+        "column": 26,
+        "suite": "0fe640fdb782761e68d237543d1321b6438be2bd63cf8e6b28bcc9d5d4d8d484"
+      }
+    ]
+  },
+  "messages.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "cb8f13c27ef43ee94bd584fb30f46d7a406b78141349a6ea28feb508ef2e9a0a",
+    "tests": "fc4012d5deccf5304f473fe2173ebbe6c398fdecb919384773b18cf6eb88fbe7",
+    "vectors": "2c79d5aca1ab3f2babb5f669f83c609198aa9c28998f071c8f8681980ee25949",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate messages.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "messages.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "start==CL_NONE",
+        "became": "false",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if start==CL_NONE: return 0xffffffffffffffff",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_message_storage"
+        ],
+        "column": 6,
+        "suite": "54f4667396989d092390ea583d4076bd49161d3eceda701da663a97ef6177a14"
+      },
+      {
+        "file": "messages.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "kind>=6",
+        "became": "true",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if kind>=6:",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7",
+          "test_cl_design_8"
+        ],
+        "column": 6,
+        "suite": "efbfc9e2e30583f9c719cc5fed93f5463cbb24da56033c146250bd28d34b6587"
+      },
+      {
+        "file": "messages.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "kind==2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "13",
+        "source": "else if kind==2:",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_4"
+        ],
+        "column": 15,
+        "suite": "2d55d89d19bfec85b28896d326f2b8726d85d7c040dd5bfc5161732f990b9028"
+      },
+      {
+        "file": "messages.lsrk",
+        "line": "46",
         "class": "1",
         "was": "true",
         "became": "false",
         "result": "refused",
         "seconds": "10",
-        "source": "let action=cl_theme_retained_scan(keep: true,stop:,declared: 0,views:,carried: 0,offer:)"
+        "source": "if cl_theme_packages_base(name) or cl_design_role(input: name,bare: true)!=CL_NONE:",
+        "tests": 26,
+        "failures": [
+          "test_cl_design_6"
+        ],
+        "column": 75,
+        "suite": "1c3b9d6bdea3de76e96a37cf818e7716e35a5e34006782596103f5914b8131bb"
+      }
+    ]
+  },
+  "retained.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "c70fa7b4ef7e9a29bcb767827803bb0b5c595de8454930b9c20f60eec26a5312",
+    "tests": "679a681149bac9f5a996a2c8015c90a48d30b8166a4f9fa1fe532b6678d8e93e",
+    "vectors": "b93014c1858a0beffeaaa95d082cb11207f74e01f617c4bd77292ddd1e3a5606",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate retained.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "retained.lsrk",
+        "line": "4",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "14",
+        "source": "return offer.declared==declared and offer.views==views and offer.carried_rows==carried",
+        "tests": 64,
+        "failures": [
+          "test_cl_design_capture",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_34",
+          "test_cl_design_35",
+          "test_cl_design_36",
+          "test_cl_design_37",
+          "test_cl_design_38",
+          "test_cl_design_39",
+          "test_cl_design_40",
+          "test_cl_design_41",
+          "test_cl_design_42",
+          "test_cl_design_43",
+          "test_cl_design_44",
+          "test_cl_design_45"
+        ],
+        "column": 58,
+        "suite": "f75333d17fc8418ae5a0f1f5e2e3980cf1dd7a1b92158ede5676383d72d9e2b3"
+      },
+      {
+        "file": "retained.lsrk",
+        "line": "72",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if name==CL_NONE or old[p+2]>1: return CL_NONE",
+        "tests": 64,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5"
+        ],
+        "column": 33,
+        "suite": "adb48ba3a6d6ec47bf71b267c9e58a26c3c00ed645a362726e6e5fb82a3ec8ac"
+      },
+      {
+        "file": "retained.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "id==CL_NONE",
+        "became": "false",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if id==CL_NONE: return CL_NONE",
+        "tests": 64,
+        "failures": [
+          "test_cl_design_cancel_bind"
+        ],
+        "column": 8,
+        "suite": "be8cfc2173777c056094f0703affaa1fddb34399aa67e64b08b57a51b7c617cf"
+      },
+      {
+        "file": "retained.lsrk",
+        "line": "85",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if old[row.original+1]!=live[p+1] or old[row.original+2]!=live[p+2]: changed=true",
+        "tests": 64,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_2"
+        ],
+        "column": 27,
+        "suite": "8a0065b45aae68971e6e45eca4a65aad46c1316fc09213d70e9c1b68200aa236"
+      }
+    ]
+  },
+  "scheme.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "bef426d1445e410886f9b861d4955c6faa8731d1a8bfa35192ff0ce48973c447",
+    "tests": "74560b066fa656d4eda811eb8b0e9cfb636f0f247c0ac1ae598b9324c6a6d303",
+    "vectors": "ae3a99dd426ad39c616be3924cca9f0cab92f0990087d0622a210edf1915360f",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate scheme.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "scheme.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "rows[p+j]>=keys",
+        "became": "false",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if rows[p+j]>=keys: return CL_NONE",
+        "tests": 29,
+        "failures": [
+          "test_cl_design_alpha"
+        ],
+        "column": 10,
+        "suite": "71ec0aa0ba5a376b2bb7c0b857c138051a1dcef0a4648bc3f6947c3715a6eb07"
+      },
+      {
+        "file": "scheme.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if scratch[keys+rows[p]]==2: continue",
+        "tests": 29,
+        "failures": [
+          "test_cl_design_folded_role",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_5",
+          "test_cl_design_6"
+        ],
+        "column": 29,
+        "suite": "4eeb627f62b060412f9493f7341add74ad5f365ddc8404e93359499b849bc549"
+      },
+      {
+        "file": "scheme.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "rejected",
+        "seconds": "0",
+        "source": "for j in cursor..<end:",
+        "tests": 0,
+        "failures": [],
+        "column": 24,
+        "suite": "7972a678ce99381199a264cc6bbbbe03e34b7f72f08ba1b382aecc7e2ed8baf5"
+      },
+      {
+        "file": "scheme.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "values[2*j]==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if values[2*j]==0:",
+        "tests": 29,
+        "failures": [
+          "test_cl_design_alpha",
+          "test_cl_design_scheme_pool",
+          "test_cl_design_opacity_edge",
+          "test_cl_design_folded_role",
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_7"
+        ],
+        "column": 12,
+        "suite": "c44826aa1cd474ef1e23a6c07a1eb311cb2e7ef5818fb297e3981c0ae75b22dd"
+      }
+    ]
+  },
+  "theme.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "3148a6e40f6a306ac0412e37bb6b8c845a12dc28a6193d6fcc3b948976a58380",
+    "tests": "5da54f3ba39c59291075273caf8ff42d9a1061b616a57bf6af18b66a9f272469",
+    "vectors": "7bb23f31c7e1d72d1247eddacf75c905c90eef9b71904fbe5119577a86ed266e",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate theme.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "theme.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "not check_value",
+        "became": "false",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if not check_value: return 0",
+        "tests": 117,
+        "failures": [
+          "test_cl_design_lint_invalid_tuple"
+        ],
+        "column": 10,
+        "suite": "0fe601b3a254169cd5e363514aeecbb097e4f905b445d68b2eb51609f66c737b"
+      },
+      {
+        "file": "theme.lsrk",
+        "line": "152",
+        "class": "1",
+        "was": "end==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if end==0: return CL_NONE",
+        "tests": 117,
+        "failures": [
+          "test_cl_design_28",
+          "test_cl_design_29",
+          "test_cl_design_30",
+          "test_cl_design_31",
+          "test_cl_design_33"
+        ],
+        "column": 8,
+        "suite": "defa0401e951347dc75c10d0f550e9b5fd3b1c6372ab7f3df06bac27c1b193fe"
+      },
+      {
+        "file": "theme.lsrk",
+        "line": "232",
+        "class": "1",
+        "was": "file",
+        "became": "false",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if file: app=0",
+        "tests": 117,
+        "failures": [
+          "test_cl_design_origins"
+        ],
+        "column": 6,
+        "suite": "df9c397f55ffaacc36b156354d6fbb1352da591d67c8fbcb96dae91e0a1a176c"
+      },
+      {
+        "file": "theme.lsrk",
+        "line": "268",
+        "class": "1",
+        "was": "id==CL_NONE",
+        "became": "false",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if id==CL_NONE: return CL_NONE",
+        "tests": 117,
+        "failures": [
+          "test_cl_design_lint_invalid_tuple"
+        ],
+        "column": 8,
+        "suite": "bfd34f78f8fe435fc30da626fbdc88daf6d87f4ee765af2c647f5ac02026915c"
+      }
+    ]
+  },
+  "read.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "067b3ffa4211c9d9e6011e53be701bfc7b46957c9a7f919e8ded4e953891351a",
+    "tests": "44ddde78278f38e28b96f39fd7344e3bdd837f3f367bfabb5c41bdefa851ec0b",
+    "vectors": "86bf560ae2fbbffb8ec460d634527e438d2b285851cee40755bbbeb3bf60ad31",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate read.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "read.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "names==CL_NONE",
+        "became": "true",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if names==CL_NONE: return 0xffffffffffffffff",
+        "tests": 28,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7"
+        ],
+        "column": 6,
+        "suite": "0acb808244fefe3c6f6ebb889440b89a8801eb391d9881763a32486deb50743a"
+      },
+      {
+        "file": "read.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if strict[line]>1: return 0xffffffffffffffff",
+        "tests": 28,
+        "failures": [
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7"
+        ],
+        "column": 20,
+        "suite": "4d2b5c2c094545764f96a9be85c973052b58da1b0d9b7e6b4e34afbd4e4d908d"
+      },
+      {
+        "file": "read.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "key==CL_NONE",
+        "became": "true",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if key==CL_NONE: return 0xffffffffffffffff",
+        "tests": 28,
+        "failures": [
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_7"
+        ],
+        "column": 10,
+        "suite": "3634d17abb4d8065705f94f7e40a1e94034d02641c6f6f4408c11ff43b021251"
+      },
+      {
+        "file": "read.lsrk",
+        "line": "85",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if start!=pool.len: return 0xffffffffffffffff",
+        "tests": 28,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7"
+        ],
+        "column": 11,
+        "suite": "9eadd6728f8e48a51bd12e6d80789e72f3679141a7f26b225912a8221ddcb4e9"
       }
     ]
   },
   "scan.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "source": "aa714365d2aa5ce82c3bb6889e49b4e2bdb85571662ca9311eca94ac7cd01e96",
-    "tests": "7e30602dc3b7b2009d3e063784a206ffbde0b5ec437318b7c73a72d5d016c880",
+    "tests": "4439a64b1b38f406505884c391a07641b6eb2c1824359dbf6df503b879b69544",
     "vectors": "2586c5575ba790bf28024542a71ec75d75358b60456b435d65ee0faa080008d4",
-    "command": "kmutate scan.lsrk --root . --seed 1121 --max 4 --out $WORK/scan.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate scan.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "cases": [
       {
         "file": "scan.lsrk",
@@ -111,8 +859,14 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "8",
-        "source": "if p>=text.len or not cl_params_word(text[p]): return CL_NONE"
+        "seconds": "11",
+        "source": "if p>=text.len or not cl_params_word(text[p]): return CL_NONE",
+        "tests": 113,
+        "failures": [
+          "test_cl_design_nonword_hit"
+        ],
+        "column": 20,
+        "suite": "0f00ffc40a0a65d5c66cf0625e8b907e6b86845b838d7232332f764e7311a82f"
       },
       {
         "file": "scan.lsrk",
@@ -121,8 +875,44 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "12",
-        "source": "while i<text.len:"
+        "seconds": "14",
+        "source": "while i<text.len:",
+        "tests": 113,
+        "failures": [
+          "test_cl_design_47",
+          "test_cl_design_48",
+          "test_cl_design_49",
+          "test_cl_design_50",
+          "test_cl_design_51",
+          "test_cl_design_52",
+          "test_cl_design_53",
+          "test_cl_design_54",
+          "test_cl_design_57",
+          "test_cl_design_58",
+          "test_cl_design_60",
+          "test_cl_design_61",
+          "test_cl_design_62",
+          "test_cl_design_63",
+          "test_cl_design_64",
+          "test_cl_design_65",
+          "test_cl_design_66",
+          "test_cl_design_67",
+          "test_cl_design_68",
+          "test_cl_design_69",
+          "test_cl_design_70",
+          "test_cl_design_71",
+          "test_cl_design_72",
+          "test_cl_design_73",
+          "test_cl_design_74",
+          "test_cl_design_75",
+          "test_cl_design_76",
+          "test_cl_design_77",
+          "test_cl_design_78",
+          "test_cl_design_79",
+          "test_cl_design_80"
+        ],
+        "column": 10,
+        "suite": "d4770445bd5737838c9828d7baf7bf11ba390e648f7a3785d7a6bd74792e6616"
       },
       {
         "file": "scan.lsrk",
@@ -131,8 +921,37 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "14",
-        "source": "if ranges.len-n<2: return CL_NONE"
+        "seconds": "10",
+        "source": "if ranges.len-n<2: return CL_NONE",
+        "tests": 113,
+        "failures": [
+          "test_cl_design_48",
+          "test_cl_design_49",
+          "test_cl_design_50",
+          "test_cl_design_51",
+          "test_cl_design_52",
+          "test_cl_design_53",
+          "test_cl_design_54",
+          "test_cl_design_57",
+          "test_cl_design_65",
+          "test_cl_design_66",
+          "test_cl_design_67",
+          "test_cl_design_68",
+          "test_cl_design_69",
+          "test_cl_design_70",
+          "test_cl_design_71",
+          "test_cl_design_72",
+          "test_cl_design_73",
+          "test_cl_design_74",
+          "test_cl_design_75",
+          "test_cl_design_76",
+          "test_cl_design_77",
+          "test_cl_design_78",
+          "test_cl_design_79",
+          "test_cl_design_80"
+        ],
+        "column": 22,
+        "suite": "5ab6937947135088a6aff6499690de342ae6f665034c63dbc2d9811d2962a890"
       },
       {
         "file": "scan.lsrk",
@@ -141,164 +960,215 @@
         "was": "ranges.len-n<2",
         "became": "true",
         "result": "refused",
-        "seconds": "10",
-        "source": "if ranges.len-n<2: return CL_NONE"
+        "seconds": "14",
+        "source": "if ranges.len-n<2: return CL_NONE",
+        "tests": 113,
+        "failures": [
+          "test_cl_design_48",
+          "test_cl_design_49",
+          "test_cl_design_50",
+          "test_cl_design_51",
+          "test_cl_design_52",
+          "test_cl_design_53",
+          "test_cl_design_54",
+          "test_cl_design_57",
+          "test_cl_design_65",
+          "test_cl_design_66",
+          "test_cl_design_67",
+          "test_cl_design_68",
+          "test_cl_design_69",
+          "test_cl_design_70",
+          "test_cl_design_71",
+          "test_cl_design_72",
+          "test_cl_design_73",
+          "test_cl_design_74",
+          "test_cl_design_75",
+          "test_cl_design_76",
+          "test_cl_design_77",
+          "test_cl_design_78",
+          "test_cl_design_79",
+          "test_cl_design_80"
+        ],
+        "column": 10,
+        "suite": "2e4a034ed2f8ca9fe0efa61fb6d9ffe07360a83a73f489f4c008169f1c055dbe"
       }
     ]
   },
-  "theme.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "508caa383ab68883e12482188670b44f79b727d04b0d2d18739b97f05be7569c",
-    "tests": "151046173bb8a4611619d6e2face8126bca05cdbca12c1db1206f112cc7ef6c6",
-    "vectors": "2a7d44d0d4fbbc8d0d1338e88d5649a5bfb6882a3c89d37bb7b61933de84e22a",
-    "command": "kmutate theme.lsrk --root . --seed 1121 --max 4 --out $WORK/theme.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+  "mentions.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "20d01c459e5eaf2af5ce4c97c34125d46c78f056853a891660ee0ca8ad30d11b",
+    "tests": "70ac40a816510c8f93028a1f397a40421ec0876a1ffbbd3ade878bccbfc49884",
+    "vectors": "63de13e09ebe51220fcdda1c70be659fc36944bd7bfc1aae5c6fe039a4a79a39",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate mentions.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "cases": [
       {
-        "file": "theme.lsrk",
-        "line": "31",
+        "file": "mentions.lsrk",
+        "line": "23",
         "class": "1",
-        "was": "names",
-        "became": "true",
+        "was": ">=",
+        "became": ">",
         "result": "refused",
-        "seconds": "8",
-        "source": "if names:"
+        "seconds": "12",
+        "source": "if item.name>=limits.len or item.value>=limits.len: return CL_NONE",
+        "tests": 22,
+        "failures": [
+          "test_cl_design_mention_bounds"
+        ],
+        "column": 43,
+        "suite": "33732bb17921e0b3b1430ccb26f02e99dc9ef344df361ef1c6bff0ab27fea6ae"
       },
       {
-        "file": "theme.lsrk",
-        "line": "78",
+        "file": "mentions.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if end<=cursor or end>ends.len: return CL_NONE",
+        "tests": 22,
+        "failures": [
+          "test_cl_design_mention_bounds"
+        ],
+        "column": 11,
+        "suite": "12a232ad3db739d7b15de26c0957f7ddc60face8be28237f3da9ebd9f2645d17"
+      },
+      {
+        "file": "mentions.lsrk",
+        "line": "46",
         "class": "1",
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "9",
-        "source": "return cl_design_choices(data: axes, names: true, edit dst:, pos: n)"
+        "seconds": "15",
+        "source": "found=true",
+        "tests": 22,
+        "failures": [
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4"
+        ],
+        "column": 17,
+        "suite": "4297b2e8484943780965a6b8283ea51e62e35cf1d384eba20def61560d1b1703"
       },
       {
-        "file": "theme.lsrk",
-        "line": "173",
+        "file": "mentions.lsrk",
+        "line": "49",
         "class": "1",
-        "was": "nodes.len%4!=0 or root>=nodes.len/4 or work.len<2",
-        "became": "true",
-        "result": "refused",
-        "seconds": "8",
-        "source": "if nodes.len%4!=0 or root>=nodes.len/4 or work.len<2: return CL_NONE"
-      },
-      {
-        "file": "theme.lsrk",
-        "line": "198",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "9",
-        "source": "if pending-next<5: return CL_NONE"
-      }
-    ]
-  },
-  "bind.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "e8edb0e88659517207b93243ddbb59ec820f40c4b6cb6d310978177b5790bff6",
-    "tests": "e086a5f897feb042a03d30b5c6de74b45c11fb7d3bb86504808c5840fb8c09a6",
-    "vectors": "3eef2dbc9340faf4e68028e25a8fe9ceea52f50a3668b1794ef8ef8002c5231e",
-    "command": "kmutate bind.lsrk --root . --seed 1121 --max 4 --out $WORK/bind.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
-    "cases": [
-      {
-        "file": "bind.lsrk",
-        "line": "79",
-        "class": "1",
-        "was": "ids[dst[j]]==ids[i]",
-        "became": "true",
-        "result": "refused",
-        "seconds": "13",
-        "source": "if ids[dst[j]]==ids[i]:"
-      },
-      {
-        "file": "bind.lsrk",
-        "line": "95",
-        "class": "1",
-        "was": ">",
-        "became": ">=",
+        "was": "found",
+        "became": "false",
         "result": "refused",
         "seconds": "12",
-        "source": "while i>0:"
-      },
-      {
-        "file": "bind.lsrk",
-        "line": "127",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<count:"
-      },
-      {
-        "file": "bind.lsrk",
-        "line": "148",
-        "class": "1",
-        "was": "work[keys+name]!=CL_NONE",
-        "became": "false",
-        "result": "refused",
-        "seconds": "8",
-        "source": "if work[keys+name]!=CL_NONE: continue"
+        "source": "if found:",
+        "tests": 22,
+        "failures": [
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4"
+        ],
+        "column": 8,
+        "suite": "a5a21717466aa5d8201ca10a1694f1a2d98bf4ebfc82daebed5be5ed8c7f2a86"
       }
     ]
   },
-  "scheme.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "d835c6ebb2360a825637a01e037ab1016f59a6c0d546a7b59e2ae0eba5c2dd21",
-    "tests": "b2c737cfadcd6f85a9561b63ffd03ee95dec2ac5679071ef013856f55164d973",
-    "vectors": "ae3a99dd426ad39c616be3924cca9f0cab92f0990087d0622a210edf1915360f",
-    "command": "kmutate scheme.lsrk --root . --seed 1121 --max 4 --out $WORK/scheme.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+  "visits.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "bb84435a35052a2afeb05749bea5771830df6fa87de7582b2b2c3c017554ecc5",
+    "tests": "44ddde78278f38e28b96f39fd7344e3bdd837f3f367bfabb5c41bdefa851ec0b",
+    "vectors": "86bf560ae2fbbffb8ec460d634527e438d2b285851cee40755bbbeb3bf60ad31",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate visits.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "cases": [
       {
-        "file": "scheme.lsrk",
-        "line": "20",
+        "file": "visits.lsrk",
+        "line": "24",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "first==CL_NONE",
+        "became": "true",
         "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<n:"
+        "seconds": "14",
+        "source": "if first==CL_NONE: return CL_NONE",
+        "tests": 28,
+        "failures": [
+          "test_cl_design_owner_limits",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7"
+        ],
+        "column": 8,
+        "suite": "1107a60a549bb560f49f363fe92a073b8d054adcb2a14914dc1a2023c84e5c71"
       },
       {
-        "file": "scheme.lsrk",
-        "line": "26",
+        "file": "visits.lsrk",
+        "line": "27",
         "class": "1",
-        "was": "i<app",
+        "was": "start!=pool.len",
         "became": "false",
         "result": "refused",
-        "seconds": "7",
-        "source": "if i<app: scratch[keys+rows[p]]=1"
+        "seconds": "17",
+        "source": "if start!=pool.len: return CL_NONE",
+        "tests": 28,
+        "failures": [
+          "test_cl_design_missing_bytes"
+        ],
+        "column": 6,
+        "suite": "6db437a5f80d79d148e0a8dbe34c44467af66f1a46ffc1fbbe84806f8c9982ff"
       },
       {
-        "file": "scheme.lsrk",
-        "line": "35",
+        "file": "visits.lsrk",
+        "line": "39",
         "class": "1",
-        "was": ">",
-        "became": ">=",
-        "result": "refused",
-        "seconds": "7",
-        "source": "while top>0:"
-      },
-      {
-        "file": "scheme.lsrk",
-        "line": "63",
-        "class": "1",
-        "was": "first!=CL_NONE",
+        "was": "not designs.push(row)",
         "became": "false",
         "result": "refused",
-        "seconds": "9",
-        "source": "if first!=CL_NONE:"
+        "seconds": "13",
+        "source": "if not designs.push(row): return CL_NONE",
+        "tests": 28,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7"
+        ],
+        "column": 6,
+        "suite": "080be1bc3348f8b9e3f6b2963d94bd58e20c3739cabb8e4056f2c7c21ce27f19"
+      },
+      {
+        "file": "visits.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "22",
+        "source": "if end<start or end>pool.len: return CL_NONE",
+        "tests": 28,
+        "failures": [
+          "test_cl_design_missing_bytes"
+        ],
+        "column": 18,
+        "suite": "b77635bee0ba7dd432173206e2379b3747c133022dad8d8a89df99de62abfa7c"
       }
     ]
   },
   "roles.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "source": "90ef3d6d1a15d31a47a3f27dd2681e3355b8817b28abed51a676e922bced019c",
-    "tests": "4181f60ea1d76cc56063ea6b5c8919388460240973d8d2202b12a293dba992e2",
+    "tests": "2970a7bcc870b8592ab5e2d1a0f2f9699a9fd000eec9ee5d612f106bdcfd8c36",
     "vectors": "5133104d29dae42477864a502549cf898cc23b9d9113d858ea82e382c89deb9a",
-    "command": "kmutate roles.lsrk --root . --seed 1121 --max 4 --out $WORK/roles.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate roles.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "cases": [
       {
         "file": "roles.lsrk",
@@ -307,8 +1177,14 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "22",
-        "source": "if i==expected.len or sc_lower(input[j])!=expected[i]: return false"
+        "seconds": "16",
+        "source": "if i==expected.len or sc_lower(input[j])!=expected[i]: return false",
+        "tests": 289,
+        "failures": [
+          "test_cl_design_185"
+        ],
+        "column": 45,
+        "suite": "4d70c37bdb9ec08efe2a3b40b5f19314e7f97d3b46858dc864109ee687f9de8c"
       },
       {
         "file": "roles.lsrk",
@@ -317,8 +1193,14 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "12",
-        "source": "return s.len>=20 and s[s.len-1]==41 and ks_word(text: s,first: 0,end: 19,pattern: b\"var(--exact-accent,\")"
+        "seconds": "14",
+        "source": "return s.len>=20 and s[s.len-1]==41 and ks_word(text: s,first: 0,end: 19,pattern: b\"var(--exact-accent,\")",
+        "tests": 289,
+        "failures": [
+          "test_cl_design_role_buffers"
+        ],
+        "column": 15,
+        "suite": "44ea048df0d3555ba02063af1d38be51331208061f6debe8f33089e1877fdcbd"
       },
       {
         "file": "roles.lsrk",
@@ -327,8 +1209,31 @@
         "was": "word.len==0 or word[0]<65 or word[0]>90",
         "became": "true",
         "result": "refused",
-        "seconds": "14",
-        "source": "if word.len==0 or word[0]<65 or word[0]>90: n=cl_put(edit dst:,pos: 0,part: b\"-exact-\")"
+        "seconds": "15",
+        "source": "if word.len==0 or word[0]<65 or word[0]>90: n=cl_put(edit dst:,pos: 0,part: b\"-exact-\")",
+        "tests": 289,
+        "failures": [
+          "test_cl_design_96",
+          "test_cl_design_172",
+          "test_cl_design_173",
+          "test_cl_design_174",
+          "test_cl_design_175",
+          "test_cl_design_176",
+          "test_cl_design_177",
+          "test_cl_design_178",
+          "test_cl_design_179",
+          "test_cl_design_180",
+          "test_cl_design_181",
+          "test_cl_design_182",
+          "test_cl_design_183",
+          "test_cl_design_184",
+          "test_cl_design_185",
+          "test_cl_design_221",
+          "test_cl_design_232",
+          "test_cl_design_236"
+        ],
+        "column": 6,
+        "suite": "002a6660151c1e66e072db764bce1f082a51a16675b6a0166b06b14fe4aebf02"
       },
       {
         "file": "roles.lsrk",
@@ -338,310 +1243,37 @@
         "became": "true",
         "result": "refused",
         "seconds": "13",
-        "source": "if not cl_text(axis) or not cl_text(value): return CL_NONE"
-      }
-    ]
-  },
-  "literals.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "c8b49f50803271183fa2852d1879f67e7cd3c5b333d81f73da6231330368a357",
-    "tests": "01b22c223b14a06185c67ac174b478ba16ddaa2f064a5707bf9e55530844ab8a",
-    "vectors": "6d885128154b966e745ba71c5db249147f27ffdb0a6c618323977ecdf0969c7f",
-    "command": "kmutate literals.lsrk --root . --seed 1121 --max 4 --out $WORK/literals.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
-    "cases": [
-      {
-        "file": "literals.lsrk",
-        "line": "9",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "10",
-        "source": "if nodes.len%4!=0 or root>=nodes.len/4 or stack.len==0: return 0xffffffffffffffff"
-      },
-      {
-        "file": "literals.lsrk",
-        "line": "25",
-        "class": "1",
-        "was": "tag==1",
-        "became": "true",
-        "result": "refused",
-        "seconds": "14",
-        "source": "if tag==1:"
-      },
-      {
-        "file": "literals.lsrk",
-        "line": "37",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "7",
-        "source": "if kind==1 or (templates and kind==3):"
-      },
-      {
-        "file": "literals.lsrk",
-        "line": "37",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "8",
-        "source": "if kind==1 or (templates and kind==3):"
-      }
-    ]
-  },
-  "origins.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "f13e4bd9e101e785799cf3b7bc9965a55bb4dfc0121253b874e01534ecad6fc8",
-    "tests": "b0235ef2e10daa74bd2942a33ad6dfb38327d677e9b74209e618f2d433d5858d",
-    "vectors": "798fc77ff301c5fc6dddb71a1ac78c49fe80c17230548ff72261ae99e7ab02c7",
-    "command": "kmutate origins.lsrk --root . --seed 1121 --max 4 --out $WORK/origins.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
-    "cases": [
-      {
-        "file": "origins.lsrk",
-        "line": "7",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "7",
-        "source": "if tag>1 or span.len<5: return CL_NONE"
-      },
-      {
-        "file": "origins.lsrk",
-        "line": "10",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "7",
-        "source": "if line>=CL_DESIGN_PARAM and line<CL_DESIGN_SYNTHETIC:"
-      },
-      {
-        "file": "origins.lsrk",
-        "line": "10",
-        "class": "1",
-        "was": "line>=CL_DESIGN_PARAM and line<CL_DESIGN_SYNTHETIC",
-        "became": "true",
-        "result": "refused",
-        "seconds": "7",
-        "source": "if line>=CL_DESIGN_PARAM and line<CL_DESIGN_SYNTHETIC:"
-      },
-      {
-        "file": "origins.lsrk",
-        "line": "10",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "seconds": "8",
-        "source": "if line>=CL_DESIGN_PARAM and line<CL_DESIGN_SYNTHETIC:"
-      }
-    ]
-  },
-  "index.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "cd61942f16054c6dfb8674b2431e32e4f8e7e60b29b2fdc416d7b41fe1aceaa4",
-    "tests": "6c089c8f940b1fdc9050fdacd8e5d5af1d36884837715672a8bef664816acd64",
-    "vectors": "1f7446c16ea4f26a8d411b7a016dbfbac163e3c2ff526b723d29e5e408313386",
-    "command": "kmutate index.lsrk --root . --seed 1121 --max 4 --out $WORK/index.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
-    "cases": [
-      {
-        "file": "index.lsrk",
-        "line": "13",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "9",
-        "source": "if cap==0: return CL_NONE"
-      },
-      {
-        "file": "index.lsrk",
-        "line": "26",
-        "class": "1",
-        "was": "pos==cap",
-        "became": "false",
-        "result": "refused",
-        "seconds": "7",
-        "source": "if pos==cap: pos=0"
-      },
-      {
-        "file": "index.lsrk",
-        "line": "57",
-        "class": "1",
-        "was": "key==count",
-        "became": "true",
-        "result": "refused",
-        "seconds": "7",
-        "source": "if key==count:"
-      },
-      {
-        "file": "index.lsrk",
-        "line": "63",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "seconds": "10",
-        "source": "if start!=pool.len: return CL_NONE"
-      }
-    ]
-  },
-  "read.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "1f9df5ae1741278704cd64c1137c22fd948a2508421427262275957304e33d05",
-    "tests": "39f495aff7c0f31272100625afab7ee1aae9ac556bb2054ae9888fd6b6545e11",
-    "vectors": "86bf560ae2fbbffb8ec460d634527e438d2b285851cee40755bbbeb3bf60ad31",
-    "command": "kmutate read.lsrk --root . --seed 1121 --max 4 --out $WORK/read.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
-    "cases": [
-      {
-        "file": "read.lsrk",
-        "line": "13",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "11",
-        "source": "if child+1<n and less(pool:,pairs:,i: child,j: child+1): child+=1"
-      },
-      {
-        "file": "read.lsrk",
-        "line": "43",
-        "class": "1",
-        "was": "end<start or end>pool.len",
-        "became": "true",
-        "result": "refused",
-        "seconds": "11",
-        "source": "if end<start or end>pool.len: return 0xffffffffffffffff"
-      },
-      {
-        "file": "read.lsrk",
-        "line": "63",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "seconds": "7",
-        "source": "if nw>=words.len/2: return 0xffffffffffffffff"
-      },
-      {
-        "file": "read.lsrk",
-        "line": "79",
-        "class": "1",
-        "was": "key==CL_NONE",
-        "became": "true",
-        "result": "refused",
-        "seconds": "8",
-        "source": "if key==CL_NONE: return 0xffffffffffffffff"
-      }
-    ]
-  },
-  "messages.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "cb8f13c27ef43ee94bd584fb30f46d7a406b78141349a6ea28feb508ef2e9a0a",
-    "tests": "e0617ee1857682397d131b7cbb587e4e072587e5100b0de14431c9707d181174",
-    "vectors": "2c79d5aca1ab3f2babb5f669f83c609198aa9c28998f071c8f8681980ee25949",
-    "command": "kmutate messages.lsrk --root . --seed 1121 --max 4 --out $WORK/messages.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
-    "cases": [
-      {
-        "file": "messages.lsrk",
-        "line": "8",
-        "class": "1",
-        "was": "start==CL_NONE",
-        "became": "false",
-        "result": "refused",
-        "seconds": "8",
-        "source": "if start==CL_NONE: return 0xffffffffffffffff"
-      },
-      {
-        "file": "messages.lsrk",
-        "line": "12",
-        "class": "1",
-        "was": "kind>=6",
-        "became": "true",
-        "result": "refused",
-        "seconds": "8",
-        "source": "if kind>=6:"
-      },
-      {
-        "file": "messages.lsrk",
-        "line": "34",
-        "class": "1",
-        "was": "kind==2",
-        "became": "true",
-        "result": "refused",
-        "seconds": "10",
-        "source": "else if kind==2:"
-      },
-      {
-        "file": "messages.lsrk",
-        "line": "46",
-        "class": "1",
-        "was": "true",
-        "became": "false",
-        "result": "refused",
-        "seconds": "10",
-        "source": "if cl_theme_packages_base(name) or cl_design_role(input: name,bare: true)!=CL_NONE:"
-      }
-    ]
-  },
-  "mentions.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "20d01c459e5eaf2af5ce4c97c34125d46c78f056853a891660ee0ca8ad30d11b",
-    "tests": "6fec5de17c9910f03b38aaa3eb23e6be36580a2ebff4fa5ffe77ce34f895d969",
-    "vectors": "63de13e09ebe51220fcdda1c70be659fc36944bd7bfc1aae5c6fe039a4a79a39",
-    "command": "kmutate mentions.lsrk --root . --seed 1121 --max 4 --out $WORK/mentions.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
-    "cases": [
-      {
-        "file": "mentions.lsrk",
-        "line": "23",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "seconds": "8",
-        "source": "if item.name>=limits.len or item.value>=limits.len: return CL_NONE"
-      },
-      {
-        "file": "mentions.lsrk",
-        "line": "32",
-        "class": "1",
-        "was": "<=",
-        "became": "<",
-        "result": "refused",
-        "seconds": "7",
-        "source": "if end<=cursor or end>ends.len: return CL_NONE"
-      },
-      {
-        "file": "mentions.lsrk",
-        "line": "46",
-        "class": "1",
-        "was": "true",
-        "became": "false",
-        "result": "refused",
-        "seconds": "7",
-        "source": "found=true"
-      },
-      {
-        "file": "mentions.lsrk",
-        "line": "49",
-        "class": "1",
-        "was": "found",
-        "became": "false",
-        "result": "refused",
-        "seconds": "10",
-        "source": "if found:"
+        "source": "if not cl_text(axis) or not cl_text(value): return CL_NONE",
+        "tests": 289,
+        "failures": [
+          "test_cl_design_71",
+          "test_cl_design_72",
+          "test_cl_design_73",
+          "test_cl_design_74",
+          "test_cl_design_75",
+          "test_cl_design_80",
+          "test_cl_design_81",
+          "test_cl_design_82",
+          "test_cl_design_83",
+          "test_cl_design_84",
+          "test_cl_design_89",
+          "test_cl_design_90",
+          "test_cl_design_91",
+          "test_cl_design_92",
+          "test_cl_design_93"
+        ],
+        "column": 6,
+        "suite": "54b20be63539a31b346395699d4a65a325080e4f997b0a22b4ee2c9e217269b5"
       }
     ]
   },
   "conditions.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "source": "1c8e532931b0a0e4e45df1e68bd9b9c00546be16530ef92c5df292a595101caf",
-    "tests": "bf8d3148fe653a98d199baec3a6862c706289c47537974b4986ea6d83c04cf90",
+    "tests": "5a64218add1f90aa8e9f7edf6bafe017c9f2c69489499703a076225771de6c75",
     "vectors": "58dc03869ca6b4b79162e85754ee6eceaf18a1a854ad0d1f85077b1fe66d597a",
-    "command": "kmutate conditions.lsrk --root . --seed 1121 --max 4 --out $WORK/conditions.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate conditions.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "cases": [
       {
         "file": "conditions.lsrk",
@@ -650,8 +1282,14 @@
         "was": "not cl_text(name) or defaults.len%2!=0",
         "became": "false",
         "result": "refused",
-        "seconds": "10",
-        "source": "if not cl_text(name) or defaults.len%2!=0: return 0xffffffffffffffff"
+        "seconds": "9",
+        "source": "if not cl_text(name) or defaults.len%2!=0: return 0xffffffffffffffff",
+        "tests": 25,
+        "failures": [
+          "test_cl_design_condition_limits"
+        ],
+        "column": 6,
+        "suite": "1dc2c099e5bf923d5352b2028ef510aa1e7d792a713546145751813c52a9e1a6"
       },
       {
         "file": "conditions.lsrk",
@@ -660,8 +1298,14 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "9",
-        "source": "if not cl_text(name) or defaults.len%2!=0: return 0xffffffffffffffff"
+        "seconds": "13",
+        "source": "if not cl_text(name) or defaults.len%2!=0: return 0xffffffffffffffff",
+        "tests": 25,
+        "failures": [
+          "test_cl_design_condition_limits"
+        ],
+        "column": 24,
+        "suite": "74f651e861dfd2bb25526c5275444014fdf033287a02c0b2d406bcfdeaba4311"
       },
       {
         "file": "conditions.lsrk",
@@ -670,8 +1314,14 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "11",
-        "source": "if end<start or end>conditions.len or end%2!=0: return 0xffffffffffffffff"
+        "seconds": "10",
+        "source": "if end<start or end>conditions.len or end%2!=0: return 0xffffffffffffffff",
+        "tests": 25,
+        "failures": [
+          "test_cl_design_condition_limits"
+        ],
+        "column": 18,
+        "suite": "c86dfc51a9ee91de3757598cffefa117c83226117299f77a6627e645bd88afad"
       },
       {
         "file": "conditions.lsrk",
@@ -680,8 +1330,353 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
+        "seconds": "13",
+        "source": "if end<start or end>conditions.len or end%2!=0: return 0xffffffffffffffff",
+        "tests": 25,
+        "failures": [
+          "test_cl_design_condition_limits",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7"
+        ],
+        "column": 48,
+        "suite": "454a57bbd3035099106c57da3254278d0bd2c2b1c1c90ad96d992e5242b14159"
+      }
+    ]
+  },
+  "literals.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "fdd07b4dcde4dd2516e3aacc05b27b5d144e3eef7f9cc646f984a2ce69b388f1",
+    "tests": "87e7cb05b6bac14faa217b7b5157ac45ad3428eb09d0b2e9b0efda042698e6d7",
+    "vectors": "6d885128154b966e745ba71c5db249147f27ffdb0a6c618323977ecdf0969c7f",
+    "graph": "882f956c744b08101d52ca8e7d3dcc78c0a809653def89789e0f2a4083bec680",
+    "command": "kmutate literals.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "literals.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "nodes.len%4!=0 or root>=nodes.len/4 or stack.len==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if nodes.len%4!=0 or root>=nodes.len/4 or stack.len==0: return 0xffffffffffffffff",
+        "tests": 30,
+        "failures": [
+          "test_cl_design_literal_generation",
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7",
+          "test_cl_design_8",
+          "test_cl_design_9",
+          "test_cl_design_10"
+        ],
+        "column": 6,
+        "suite": "000af248f6eb9564fc289f2407db72105442f52cd9e4c87f9a1f166fa29f24f6"
+      },
+      {
+        "file": "literals.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "a>=node or b>=node",
+        "became": "false",
+        "result": "refused",
         "seconds": "10",
-        "source": "if end<start or end>conditions.len or end%2!=0: return 0xffffffffffffffff"
+        "source": "if a>=node or b>=node: return 0xffffffffffffffff",
+        "tests": 30,
+        "failures": [
+          "test_cl_design_literal_generation"
+        ],
+        "column": 10,
+        "suite": "baa2a75df4db48e5646c40ada9c4f5f42502e0d5acff9f26eebaf9e5f314d392"
+      },
+      {
+        "file": "literals.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if kind==1 or (templates and kind==3):",
+        "tests": 30,
+        "failures": [
+          "test_cl_design_literal_buffers",
+          "test_cl_design_literal_generation",
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7",
+          "test_cl_design_9",
+          "test_cl_design_10"
+        ],
+        "column": 12,
+        "suite": "970c7b557fcecf23f04d7ff88dd76f8f18501f4cab63a8c08840949e2c3e72a0"
+      },
+      {
+        "file": "literals.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "id==CL_NONE",
+        "became": "false",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if id==CL_NONE: return 0xffffffffffffffff",
+        "tests": 30,
+        "failures": [
+          "test_cl_design_literal_generation"
+        ],
+        "column": 10,
+        "suite": "73de7655916ee2ddc08a1e18364af2fa32c40e837ea0e6866ef101feb802ed72"
+      }
+    ]
+  },
+  "origins.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "6acd2dee431aac240ff07b5a719d778912dd4ec27c65be72da6776974753aa67",
+    "tests": "f014db3ab45090dc3be18d4f139b2c3e2c84f68f340a704d09624e2e20582721",
+    "vectors": "798fc77ff301c5fc6dddb71a1ac78c49fe80c17230548ff72261ae99e7ab02c7",
+    "graph": "8b0b2c3e40a447e650109a6424754ee51e987ba62884e22df5d6de33da0749a7",
+    "command": "kmutate origins.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "origins.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "tag>1 or span.len<5",
+        "became": "true",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if tag>1 or span.len<5: return CL_NONE",
+        "tests": 58,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2",
+          "test_cl_design_3",
+          "test_cl_design_4",
+          "test_cl_design_5",
+          "test_cl_design_6",
+          "test_cl_design_7",
+          "test_cl_design_8",
+          "test_cl_design_9",
+          "test_cl_design_10",
+          "test_cl_design_11",
+          "test_cl_design_12",
+          "test_cl_design_13",
+          "test_cl_design_14",
+          "test_cl_design_15",
+          "test_cl_design_16",
+          "test_cl_design_17",
+          "test_cl_design_18",
+          "test_cl_design_19",
+          "test_cl_design_20",
+          "test_cl_design_21",
+          "test_cl_design_22",
+          "test_cl_design_23",
+          "test_cl_design_24",
+          "test_cl_design_25",
+          "test_cl_design_26",
+          "test_cl_design_27",
+          "test_cl_design_28",
+          "test_cl_design_29",
+          "test_cl_design_30",
+          "test_cl_design_31",
+          "test_cl_design_32",
+          "test_cl_design_33",
+          "test_cl_design_34",
+          "test_cl_design_35",
+          "test_cl_design_36",
+          "test_cl_design_37",
+          "test_cl_design_38",
+          "test_cl_design_39",
+          "test_cl_design_40",
+          "test_cl_design_41"
+        ],
+        "column": 6,
+        "suite": "bfbf89548f6cd1a8bf7538a0d561649a127c2919f4a9e44cb20808616ed35a6f"
+      },
+      {
+        "file": "origins.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "i<params",
+        "became": "true",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if i<params:",
+        "tests": 58,
+        "failures": [
+          "test_cl_design_10",
+          "test_cl_design_11",
+          "test_cl_design_24",
+          "test_cl_design_25",
+          "test_cl_design_38",
+          "test_cl_design_39"
+        ],
+        "column": 8,
+        "suite": "e5129c225e6abc969d36403ea4a012699869626e0e028db0654fc9f5feb2dabc"
+      },
+      {
+        "file": "origins.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if line!=0: i=line-1",
+        "tests": 58,
+        "failures": [
+          "test_cl_design_14",
+          "test_cl_design_16",
+          "test_cl_design_17",
+          "test_cl_design_18",
+          "test_cl_design_21",
+          "test_cl_design_22",
+          "test_cl_design_24",
+          "test_cl_design_25",
+          "test_cl_design_26",
+          "test_cl_design_27",
+          "test_cl_design_28"
+        ],
+        "column": 10,
+        "suite": "a005d2c173ed7ed61bb046fac945a05a0093cb33a4c9ba977d105ac665bc0898"
+      },
+      {
+        "file": "origins.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if tag>1: return 0xffffffffffffffff",
+        "tests": 58,
+        "failures": [
+          "test_cl_design_14",
+          "test_cl_design_15",
+          "test_cl_design_16",
+          "test_cl_design_17",
+          "test_cl_design_18",
+          "test_cl_design_19",
+          "test_cl_design_20",
+          "test_cl_design_21",
+          "test_cl_design_22",
+          "test_cl_design_23",
+          "test_cl_design_24",
+          "test_cl_design_25",
+          "test_cl_design_26",
+          "test_cl_design_27",
+          "test_cl_design_28",
+          "test_cl_design_29",
+          "test_cl_design_30",
+          "test_cl_design_31",
+          "test_cl_design_32",
+          "test_cl_design_33",
+          "test_cl_design_34",
+          "test_cl_design_35",
+          "test_cl_design_36",
+          "test_cl_design_37",
+          "test_cl_design_38",
+          "test_cl_design_39",
+          "test_cl_design_40",
+          "test_cl_design_41"
+        ],
+        "column": 9,
+        "suite": "d47f0ceb306ff362b93d4fbca92eee67c9187e3139493b06679f30c2d0fcec17"
+      }
+    ]
+  },
+  "role_rows.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "21b1e1ac2b0edeb652825dd4d5b6e1df47660270645cf96f5fd6ba24acb0a75c",
+    "tests": "530b9569de7c825ed4a9543c34c77c5a06153d83786e21cc53bde0dd25ed08a0",
+    "vectors": "9a5fb0de0773c3872a1137534163363c13e5e4b98d874ba226fd17101966119a",
+    "graph": "8b0b2c3e40a447e650109a6424754ee51e987ba62884e22df5d6de33da0749a7",
+    "command": "kmutate role_rows.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "cases": [
+      {
+        "file": "role_rows.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if mode>2 or ends.len>selected.len/2: return CL_NONE",
+        "tests": 19,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2"
+        ],
+        "column": 13,
+        "suite": "bd0c81ea6c6d54a33b402be43093f5b9323a66b878abca1db2ef01104e053cc7"
+      },
+      {
+        "file": "role_rows.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "end<start or end>pool.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if end<start or end>pool.len: return CL_NONE",
+        "tests": 19,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2"
+        ],
+        "column": 8,
+        "suite": "b7a3d53492c1b92a32c285addf51a924585c3d5f0fae3732071b9e1827869491"
+      },
+      {
+        "file": "role_rows.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "end<start or end>pool.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if end<start or end>pool.len: return CL_NONE",
+        "tests": 19,
+        "failures": [
+          "test_cl_design_0",
+          "test_cl_design_1",
+          "test_cl_design_2"
+        ],
+        "column": 8,
+        "suite": "684259e732bd28a42d9efde0e1e15b798d5671a05383088f6cb1bb2522c8fd4e"
+      },
+      {
+        "file": "role_rows.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "mode==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if mode==0:",
+        "tests": 19,
+        "failures": [
+          "test_cl_design_0"
+        ],
+        "column": 8,
+        "suite": "f7f10e7702b2a04bef68c96380b66b6847d017d4ebcf0ec8246ea8abbc7c475e"
       }
     ]
   }

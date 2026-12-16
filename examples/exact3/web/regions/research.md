@@ -105,9 +105,8 @@ cover only the inner script, and insertion offsets are published only
 after a complete installation. Capacity failures require a fresh retry.
 
 The remaining joint boundary is substantial. K cannot yet run a full
-projection or commit a set of files. The Rust plan, VM and active
-owners provide settled views, control, transitive operations and timer
-gate facts. Pages and routing must provide the view and activation
+projection or commit a set of files. The Rust plan and VM provide settled views, control and timer
+gate facts. The active K owner supplies transitive operations. Pages and routing must provide the view and activation
 descriptors and route helpers. Full ECMAScript closure, the Oxc check on omitted
 references, lowering, publication, census accounting, asset lifetime
 and the outer fallback transaction remain in the Rust build. See
@@ -151,16 +150,16 @@ and later positions, control characters, repeated slashes and Unicode.
 The raw single-byte checks include invalid UTF-8 only at the K byte
 boundary. Rust str cannot represent those inputs.
 
-The isolated run used the sibling sources at b6a8643bd. All nine
+The first isolated run used the sibling sources at b6a8643bd. All nine
 vendored base files also match snapshot 007 byte for byte. The next
 integration merge changed pages and added multipart entry points to
-sanitize. The [six-group run](combined.json) at 549c1a092f picked up
+sanitize. The six-group run at e8e8008207 picked up
 those changes, exposing 68 region functions, 56 pages functions and
 53 routing functions. The embed smoke test made 189 calls on the
-490,807-byte Wasm module. Both targets recorded 4,016 approvals and
-1,857 residual checks under 335a4d45. The isolated run uses the
-single-slice sanitizer at its recorded revision. The combined smoke
-test does not compare the newer sanitizer to Rust on region inputs.
+490,787-byte Wasm module. Both targets recorded 4,021 approvals and
+1,852 residual checks under 3214567e. I also copied the
+updated sanitizer unchanged into the isolated build and restarted the
+full check to exercise it against Rust.
 
 The initial kmutate pass used seed 41 and two sites per mutable source.
 The JS constant file had no candidate operators. Nine surviving sites
@@ -195,21 +194,30 @@ owned UTF-8 string from the same five-slot input. Verify equality before
 measuring. Drop the first pair, alternate which path goes first, repeat
 Rust as a noise control and retain every measured pair in
 [baseline.csv](baseline.csv). The rerun used the expanded production library
-on update 6. The previous update 5 median paired ratio was 1.676.
+on 3214567e. The previous update 5 median paired ratio was 1.676.
 Rust uses the shipping loader body compiled with rustc -O. K uses the
 release static library with a caller-owned zeroed vector and checked
 UTF-8 conversion. The latter adds initialization, ABI and validation
 work. The comparison measures that boundary together with the algorithm.
 
-Across eleven pairs the median batch was 10.227 ms in Rust, 16.955 ms
-in K and 10.189 ms for the Rust control. Median paired K/Rust was
-1.493. The second and tenth ordered ratios were 0.414 and 4.128.
+Across eleven pairs the median batch was 10.168 ms in Rust, 40.919 ms
+in K and 10.185 ms for the Rust control. Median paired K/Rust was
+1.727. The second and tenth ordered ratios were 1.445 and 5.410.
 That interval has 98.8% nominal coverage for an independent continuous
 median. Shared-machine contention and serial dependence weaken that
-interpretation. K took longer in eight of eleven pairs. Output length was 293
+interpretation. K took longer in ten of eleven pairs. The median of the paired
+ratios differs markedly from the ratio of the two medians. The
+second Rust batch took 70.44 ms while its Rust control took 14.07 ms. Output length was 293
 bytes with retained capacity 377 for K and 512 for Rust. These capacities
 exclude peak allocation, stack, code and allocator overhead. No
 integrated timing or memory parity claim is available.
+
+Before refreshing the sibling sanitizer the paired ratio was 1.493
+with second and tenth ratios of 0.414 and 4.128. Eight of eleven
+pairs favored Rust then. After that refresh on 335a4d45 the median
+was 1.654, with all eleven favoring Rust. Machine load varied between
+runs and the five-slot workload calls loader_from directly. The timing
+change cannot be attributed to the sanitizer.
 
 Profile repeated slot searches, validation and zero initialization
 separately in the optimization pass. Test a single scan with counts for
@@ -255,7 +263,7 @@ tests until the adapter supplied the library search path and extern
 to rustdoc. The new command compares live Rust with the adapter in one
 isolated workspace and records both outcomes.
 
-## Update 6 review
+## Updates 6 and 7
 
 This study belongs to [LLP 0042](../../../../llp/0042-parallel-exact3-port.research.md#how-the-work-is-organized)
 and uses the [shared schema](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
@@ -264,8 +272,8 @@ the host used to build two ordered maps for route names and link targets.
 K now builds an open-addressed name index and compares complete byte
 spans on a hash collision. It stores the last duplicate, just as Rust
 collects into a BTreeMap. The host passes the matched target rows for
-each file to K. Rust retains plan pattern lookup. Repeated references
-to a link can now repeat that lookup. Probe length and this extra work
+each file to K. That revision kept plan pattern lookup in Rust and could repeat
+the lookup for every reference to a link. Probe length and this extra work
 need measurement on large plans before adoption. The comparison against
 an ordered map covers duplicate entries, missing keys and non-ASCII
 names. A forced cluster tests wraparound. Shared records and function
@@ -279,3 +287,96 @@ The u32 slice size, recursive host value walk and allocation failures
 remain limitations. The arithmetic growth tests cannot establish that a
 multi-GiB allocation will succeed. No cross-host speed or memory claim
 follows from this run.
+
+
+On update 7 the isolated module had 2,239 approved and 1,052 residual
+sites. The route probe had 2,240 and 1,052. The sanitizer also changed
+between the two full checks, so the increase cannot be attributed to
+the compiler alone. The new bounded local record arrays cannot store a
+variable-size VM graph or the 4,900-byte boot scratch. The draft name
+index continues to borrow storage proportional to the actual route count.
+Private cases with unsigned payloads still cannot cross the exported
+interface. The existing count and refusal convention therefore remains.
+
+The checker stages each test entry individually. Version 2 reports must
+list that entry as complete. The harness checks both the per-test and
+aggregate statuses and rejects invalidation and fuel exhaustion. The
+first real use of the compiler comes after stock Rust, so the path
+comparison reads the running compiler revision and preserves a different
+launch pin when a rollout occurs during Cargo.
+
+## Shared view and publication experiment
+
+The six requested source rows still share work with Rust. The active
+group supplies the code walk, including derive expansion and the ordered
+resource spans. We use its decoder directly for a six-instruction guard.
+A transitive walk there would incorrectly treat a derive body as part of
+the guard. The action view distinguishes raw handlers used for literal
+admission from the route-input presses seen in the projected plan.
+Component carriers are omitted only on the region side of a children
+query. A baked-out arm has no children.
+
+The route owner supplies the index and lookup. The snapshot under
+vendor/route follows route/oracle/join.sh in source order, importing
+base_validate from the same text module as web. Literal links use the
+unindexed matcher without a fallback. Drafts use a published pattern
+index and a separate fallback. The draft hash table also removes
+duplicate hrefs before lookup. The first differential found 21 visits
+where stock reported 18. The adapter had to publish a second copy of
+an index already built by another Rust caller. Each lookup is charged
+to the plan. Initial construction is charged once, and the three
+conversion visits are logged separately. They still cost time. A
+single retained image across the whole publication would avoid this
+work. A test counter cannot establish performance parity.
+
+The file boundary uses the lead's flat encoding. K loads the shared map
+for each operation, applies an edit and stores the result. This restores
+the caller's map after each crossing but still copies all file bytes.
+With m edits to n bytes the conversion alone can cost O(mn). Query
+rewrites keep original field bytes until base_json sorts and applies
+last-write-wins. Each source row currently scans the shell list for a
+match. The publication report is assembled in K and converted back to
+the census owner's serde value. Only malformed source diagnostics still
+use serde's parser for the original error string. Raw nested plan values
+take a separate path through base_display in display mode and a string
+writer that preserves the plan's two longer control escapes. Options
+are transparent and both lists and records are positional.
+
+### Language questions
+
+**Borrowed imports and effects.** Local validation proves no_alloc for
+the plan reader. The same body imported as base_validate did not.
+Before proposing a new effect annotation, check whether the module
+interface can carry the existing verified effect. A useful regression
+pair would accept the local and imported validator and reject an
+allocating replacement in both cases.
+
+**Loop verification.** A parser loop followed by a counted writer
+failed Lean's cutpoint check. Splitting the two traversals kept the
+capacity checks and passed both builds. A smaller test should determine
+whether independent loop invariants could avoid the split. Neither
+experiment requires relaxing ownership or trusting a caller's length.
+No syntax change is required by the port.
+
+**Adoption.** Profile the flat-map conversions, route-image copies,
+query scan and repeated code-table conversion in an integrated
+publication. Compare the same inputs with an equivalent Rust bridge and
+with shipping Rust, including peak allocation. A retained map and route
+image should be evaluated together with their lifetime checks. No
+production decision follows from the loader-only baseline.
+
+### Verification after the shared imports
+
+The [full comparison](evidence.json) found no additional failing test
+names. The earlier matrix discrepancy did not recur. Stock Rust and the
+adapter still have broad failures. [The report](REPORT.md) gives each
+suite separately. The publication-only loading case passed while the
+browser-dependent cases stopped before launch. A passing comparison is
+insufficient for rung 3 or adoption.
+
+The [combined dependency build](combined.json) at aa4e82d684 succeeded
+on both targets. An additional join of all 42 groups failed before
+compilation on ten name conflicts. Repeating assembly without regions
+reported all ten again. The group cannot repair the other owners'
+declarations. The conflicts and the still missing runtime interfaces
+are listed [for the lead](NOTES.md).

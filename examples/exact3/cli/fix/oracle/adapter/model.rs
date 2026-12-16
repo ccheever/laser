@@ -2,6 +2,53 @@
 mod loan;
 use crate::parse::Reader;
 
+fn append_names(d: &mut Vec<u8>, item: &Item) -> (u32,u32) {
+    let at=d.len();
+    let path=item.file.identity.as_os_str().as_encoded_bytes();
+    let written=item.file.written.as_bytes();
+    d.resize(at+8+path.len()+written.len(),0);
+    let f=crate::bridge::library::xcli_fix_name_store(at.try_into().unwrap(),path,written,d).unwrap();
+    assert!(f.end > f.identity);
+    (f.identity,f.written)
+}
+
+fn append_reason(d:&mut Vec<u8>,r:&Reason) -> (u32,u32,u64,u32,u32,u32) {
+    let at=d.len();
+    let name=r.id.name.as_bytes();
+    let text=r.detail.as_bytes();
+    let title=r.id.title.as_bytes();
+    d.resize(at+12+name.len()+text.len()+title.len(),0);
+    let reason=crate::bridge::library::xcli_reason_store(at.try_into().unwrap(),name,text,title,
+        r.id.class as u32,r.id.severity as u32,d).unwrap();
+    assert_eq!(reason.end as usize,d.len());
+    (reason.id,reason.detail,0,reason.category,reason.severity,reason.title)
+}
+
+fn append_written(d:&mut Vec<u8>,w:&Written) -> (u32,u32,u64,u32,u32,u32) {
+    let at=d.len();
+    let revision=w.revision.as_bytes();
+    d.resize(at+4+revision.len(),0);
+    let saved=crate::bridge::library::xcli_written_store(at.try_into().unwrap(),revision,w.bytes,d).unwrap();
+    assert_eq!(saved.end as usize,d.len());
+    (0,saved.revision,crate::bridge::library::xcli_written_size(saved).unwrap(),0,0,0)
+}
+
+fn append_item(d: &mut Vec<u8>, words: [u32;14]) -> u32 {
+    use crate::bridge::library::{XcliFixProjection,xcli_item_append};
+    let [identity,written,tag,id,detail,low,high,category,severity,title,record_id,fix_id,revision,step]=words;
+    let row=XcliFixProjection{ identity,written,tag,id,detail,low,high,category,severity,title,record_id,fix_id,revision,step };
+    let at=d.len().try_into().unwrap();
+    d.resize(d.len()+56,0);
+    assert!(xcli_item_append(&row,at,d).unwrap());
+    at
+}
+
+fn commit_items(d:&mut Vec<u8>, offsets:&[u32]) {
+    let at=d.len().try_into().unwrap();
+    d.resize(d.len()+4+offsets.len()*4,0);
+    assert!(crate::bridge::library::xcli_item_commit(offsets,at,d).unwrap());
+}
+
 // The source item slice outlives every borrowed row. K returns offsets
 // into that slice and never receives a native pointer.
 fn project(items: &[Item], records: &[&Diagnostic], dry: bool, query: u32) -> Vec<u8> {
@@ -25,31 +72,35 @@ fn invoke(input: &[u8], count: usize, dry: bool, query: u32) -> Vec<u8> {
 
 pub fn rows<'i, 'a>(items: &'i [Item<'a>]) -> Vec<Row<'i, 'a>> {
     let bytes = project(items, &[], false, 1);
-    let mut r = Reader(&bytes[16..]);
-    let rows = (0..r.num())
+    let n = Reader(&bytes[16..]).num();
+    let mut at = 20;
+    let rows = (0..n)
         .map(|_| {
-            let members: Vec<_> = (0..r.num()).map(|_| &items[r.num()]).collect();
-            let first = members[0];
+            let row = crate::bridge::library::xcli_fix_row(&bytes, at).unwrap();
+            assert_ne!(row.count, 0);
+            let first = &items[row.first as usize];
+            at = row.end;
+            let mut members = Reader(&bytes[row.items as usize..at as usize]);
             Row {
                 path: &first.file.written,
                 identity: &first.file.identity,
                 outcome: &first.outcome,
-                items: members,
+                items: (0..row.count).map(|_| &items[members.num()]).collect(),
             }
         })
         .collect();
-    assert!(r.0.is_empty());
+    assert_eq!(at as usize, bytes.len());
     rows
 }
 
 pub fn counts(items: &[Item]) -> Counts {
     let bytes = project(items, &[], false, 1);
-    let mut r = Reader(&bytes);
+    let c = crate::bridge::library::xcli_fix_counts(&bytes).unwrap();
     Counts {
-        applied: r.num(),
-        would_apply: r.num(),
-        skipped: r.num(),
-        failed: r.num(),
+        applied: c.applied as usize,
+        would_apply: c.would_apply as usize,
+        skipped: c.skipped as usize,
+        failed: c.failed as usize,
     }
 }
 
@@ -67,13 +118,57 @@ pub fn artifacts(items: &[Item]) -> Vec<Artifact> {
     artifacts
 }
 
+// Materialize only the constructors supplied by K. No JSON parser runs
+// in the adapter. Each result has a fixed, shallow schema.
+fn value(r: &mut Reader, tag: usize) -> Value {
+    match tag {
+        1 => {
+            let mut list = Vec::new();
+            loop {
+                let child = r.num();
+                if child == 2 { return Value::Array(list); }
+                list.push(value(r, child));
+            }
+        }
+        3 => {
+            let mut map = serde_json::Map::new();
+            loop {
+                match r.num() {
+                    4 => return Value::Object(map),
+                    5 => {
+                        let key = r.text();
+                        let child = r.num();
+                        map.insert(key, value(r, child));
+                    }
+                    _ => unreachable!(),
+                }
+            }
+        }
+        6 => Value::String(r.text()),
+        7 => Value::Null,
+        8 => Value::Bool(true),
+        9 => Value::from(r.num() as u32),
+        12 => Value::Bool(false),
+        _ => unreachable!(),
+    }
+}
+
 pub fn result(items: &[Item], records: &[&Diagnostic], dry_run: bool) -> Value {
     let bytes = project(items, records, dry_run, 2);
-    let mut r = Reader(&bytes);
-    let n = r.num();
-    let value = serde_json::from_slice(r.take(n)).unwrap();
-    assert!(r.0.is_empty());
-    value
+    let mut r = block(&bytes);
+    let mut data = vec![0; r.0.len() * 2];
+    loop {
+        let n = crate::bridge::library::xcli_fix_value(r.0, &mut data).unwrap();
+        if n == -1 {
+            data.resize(data.len().checked_mul(2).unwrap(), 0);
+            continue;
+        }
+        r = Reader(&data[..usize::try_from(n).unwrap()]);
+        let tag = r.num();
+        let result = value(&mut r, tag);
+        assert!(r.0.is_empty());
+        return result;
+    }
 }
 
 pub fn text(items: &[Item]) -> String {

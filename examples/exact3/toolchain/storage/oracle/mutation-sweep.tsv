@@ -1,97 +1,115 @@
 file	line	class	was	became	result	seconds	source
-storage/local.lsrk	15	1	>	>=	refused	2	if not xtc_storage_letter(c) and (c<48 or c>57) and c!=43 and c!=45 and c!=46: return false
-storage/local.lsrk	15	1	and	or	refused	2	if not xtc_storage_letter(c) and (c<48 or c>57) and c!=43 and c!=45 and c!=46: return false
-storage/local.lsrk	29	1	not expected	false	refused	2	if not expected: return not held
-storage/local.lsrk	42	1	==	!=	refused	2	if places[base]==0: continue
-storage/local.lsrk	44	1	<	<=	refused	0	for b in 0..<count:
-storage/local.lsrk	91	1	tag==14	false	refused	2	if tag==14: return xtc_storage_put(edit dst:, at:, text: b"the cache directory disappeared")
-storage/confined.lsrk	64	1	==	!=	refused	2	if path.len==0: return 1
-storage/confined.lsrk	110	1	kind>9 or j[1]!=0 or j[0]!=0 or j[10]!=0	true	refused	2	if kind>9 or j[1]!=0 or j[0]!=0 or j[10]!=0: return 255
-storage/confined.lsrk	128	1	==	!=	refused	2	if err==2 and (op==2 or op==4 or op==5): return xtc_storage_missing(edit j:)
-storage/confined.lsrk	130	1	(op==2 and err==20) or ((op==2 or op==5) and err==40)	true	refused	2	if (op==2 and err==20) or ((op==2 or op==5) and err==40): return xtc_storage_bad(edit j:, tag: 9)
-storage/confined.lsrk	179	1	old!=0	false	refused	2	if old!=0:
-storage/confined.lsrk	193	1	(reply[3]&0xf000)!=0x8000	false	refused	2	if (reply[3]&0xf000)!=0x8000: return xtc_storage_bad(edit j: job, tag: 5)
-storage/cache.lsrk	9	1	((held[i]&0x49)!=0)!=((pinned[i]&0x49)!=0)	true	refused	2	if ((held[i]&0x49)!=0)!=((pinned[i]&0x49)!=0): return false
-storage/cache.lsrk	10	1	!=	==	refused	2	else if held[i]!=pinned[i]: return false
-storage/cache.lsrk	38	1	>	>=	SURVIVED	2	if p>b.len or b.len-p<4: return 0xffffffff
-storage/cache.lsrk	40	1	>	>=	refused	2	if n>b.len-p-4: return 0xffffffff
-storage/cache.lsrk	54	1	==	!=	refused	2	if y==0xffffffff: return 0xffffffffffffffff
-storage/cache.lsrk	62	1	and	or	refused	2	if b<pinned.len and absent==0: return 0x200000000|as_u64(b)
-storage/record.lsrk	12	1	!=	==	refused	2	if base_validate(origin)!=as_u64(origin.len) or base_validate(cache)!=as_u64(cache.len): return -2
-storage/record.lsrk	12	1	base_validate(origin)!=as_u64(origin.len) or base_validate(cache)!=as_u64(cache.len)	true	refused	2	if base_validate(origin)!=as_u64(origin.len) or base_validate(cache)!=as_u64(cache.len): return -2
-storage/record.lsrk	16	1	a<0	false	refused	2	if a<0: return a
-storage/record.lsrk	28	1	>	>=	refused	2	if n<0 or n>65536 or as_u32(n)!=count: return false
-storage/record.lsrk	28	1	n<0 or n>65536 or as_u32(n)!=count	false	refused	2	if n<0 or n>65536 or as_u32(n)!=count: return false
-storage/record.lsrk	35	1	not xtc_local_record_length(n:, count: read.len)	true	refused	2	if not xtc_local_record_length(n:, count: read.len): return false
-storage/keep.lsrk	33	1	!=	==	refused	2	if handle!=0: return xtc_keep_issue(edit j:, op: 6, which: handle)
-storage/keep.lsrk	67	1	!=	==	refused	2	if reply.len!=5 or reply[0]!=j[1]: return 255
-storage/keep.lsrk	89	1	err==0 and reply[4]>j[4]	false	refused	2	if err==0 and reply[4]>j[4]: return 255
-storage/keep.lsrk	97	1	which==1	true	refused	2	if which==1:
-storage/keep.lsrk	101	1	j[10]!=0	true	refused	2	if j[10]!=0: return xtc_keep_issue(edit j:, op: 8, which: 2)
-storage/keep.lsrk	112	1	op!=9	false	refused	2	if op!=9: return 255
-storage/install.lsrk	15	1	!=	==	refused	2	if active!=0: return xtc_ci_ask(edit j:, op: 6, which: active)
-storage/install.lsrk	17	1	j[12]!=0	true	refused	2	if j[12]!=0: return xtc_ci_ask(edit j:, op: 12, which: 0)
-storage/install.lsrk	68	1	!=	==	refused	2	if reply.len!=3 or reply[0]!=ticket: return 255
-storage/install.lsrk	71	1	==	!=	refused	2	if op==10: j[13]=0
-storage/install.lsrk	78	1	op==3 and err==17	false	refused	2	if op==3 and err==17:
-storage/install.lsrk	89	1	op!=11	false	refused	2	if op!=11: return 255
-storage/resolution.lsrk	54	1	action==0	false	refused	2	if action==0:
-storage/resolution.lsrk	86	1	tag==6	true	refused	2	if tag==6: return xtc_storage_put(edit dst:, at: 0, text: b"use a directory, not a location with a scheme")
-storage/resolution.lsrk	114	1	end-pos==1 and path[pos]==46 and pos!=0	false	refused	2	if end-pos==1 and path[pos]==46 and pos!=0: continue
-storage/resolution.lsrk	125	1	required>as_u64(stack.len) or top>as_u64(room) or seen>as_u64(words)	false	refused	2	if required>as_u64(stack.len) or top>as_u64(room) or seen>as_u64(words):
-storage/resolution.lsrk	150	1	top==0	false	refused	2	if top==0: return xtc_resolve_finish(edit j:, status: 0)
-storage/resolution.lsrk	154	1	==	!=	refused	2	if name[0]==47:
-storage/places.lsrk	7	1	!=	==	refused	2	if pass!=1 and j[3]!=0:
-storage/places.lsrk	24	1	j.len<14	false	refused	2	if j.len<14: return 255
-storage/places.lsrk	34	1	action!=1 or reply.len!=2 or reply[0]!=j[1]	true	refused	2	if action!=1 or reply.len!=2 or reply[0]!=j[1]: return 255
-storage/places.lsrk	36	1	reply[1]!=0	true	refused	2	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 8)
-storage/places.lsrk	55	1	action==0	false	refused	2	if action==0:
-storage/places.lsrk	74	1	j[3]==j[4]	false	refused	2	if j[3]==j[4]: return xtc_resolve_request(edit j:, op: 8)
-storage/marker.lsrk	10	1	base_sha256(s: input, edit dst: raw.as_mut_slice())!=32	true	refused	0	if base_sha256(s: input, edit dst: raw.as_mut_slice())!=32: return false
-storage/marker.lsrk	14	1	false	true	refused	2	dst[2*i+1]=base_hex_digit(n: b&15, upper: false)
-storage/marker.lsrk	20	1	<	<=	SURVIVED	2	if count<0: return as_u64(dst.len)+1
-storage/marker.lsrk	40	1	true	false	refused	2	at=xtc_marker_number(edit dst:, at:, value: row[3], signed: true)
-storage/marker.lsrk	58	1	!=	==	refused	2	if rows.len%8!=0: return 0
-storage/marker.lsrk	74	1	present	true	refused	2	if present:
-storage/marker_read.lsrk	18	1	<	<=	refused	2	if n<0 or next[0]!=st[4]: return 255
-storage/marker_read.lsrk	19	1	stamp	false	refused	2	if stamp:
-storage/marker_read.lsrk	51	1	==	!=	refused	2	if event==start+1: return mask==63
-storage/marker_read.lsrk	53	1	start==1	false	refused	2	if start==1:
-storage/marker_read.lsrk	67	1	field==2 or field==3	false	refused	2	if field==2 or field==3:
-storage/marker_read.lsrk	185	1	not xtc_marker_files(s:, edit st: st.as_mut_slice(), edit scratch:, edit buf:, edit meta:, edit rows:)	false	refused	2	if not xtc_marker_files(s:, edit st: st.as_mut_slice(), edit scratch:, edit buf:, edit meta:, edit rows:): return false
-storage/walk.lsrk	18	1	<	<=	refused	2	if j.len<16: return 255
-storage/walk.lsrk	29	1	==	!=	refused	2	if op==5:
-storage/walk.lsrk	39	1	reply[1]!=0	false	refused	2	if reply[1]!=0: return xtc_cache_walk_failed(edit j:, tag: 1)
-storage/walk.lsrk	71	1	or	and	refused	2	if reply[1]!=0 or (reply[2]&0xf000)!=0x4000: return xtc_resolve_finish(edit j:, status: 1)
-storage/walk.lsrk	76	1	!=	==	refused	2	if j[0]!=3: return 255
-storage/walk.lsrk	77	1	reply[1]!=0	false	refused	2	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 2)
-storage/windows.lsrk	21	1	and	or	refused	2	if n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b"..")): return false
-storage/windows.lsrk	70	1	>=	>	refused	2	else if kind==0 or kind>=4:
-storage/windows.lsrk	82	1	or	and	refused	2	if action!=1 or reply.len!=6 or reply[0]!=j[1]: return 255
-storage/windows.lsrk	86	1	kind==0	true	refused	2	if kind==0: j[2]=4
-storage/windows.lsrk	112	1	result==0	true	refused	2	if result==0: return 255
-storage/windows.lsrk	114	1	==	!=	refused	2	if op==7: return xtc_win_request(edit j:, op: 8, handle: result)
-storage/admission.lsrk	7	1	<	<=	refused	0	for i in 0..<held.len/8:
-storage/admission.lsrk	27	1	actual[2*i]!=wanted[2*i]	false	refused	2	if actual[2*i]!=wanted[2*i]: return 0x300000000|as_u64(p)
-storage/admission.lsrk	59	1	action==0	true	refused	2	if action==0:
-storage/admission.lsrk	63	1	or	and	refused	2	if action!=1 or reply.len!=6 or reply[0]!=j[1]: return 255
-storage/admission.lsrk	68	1	!=	==	refused	2	if reply[2]==0 or reply[3]==0 or base_compare(a: hash,b: recorded)!=0: return xtc_resolve_finish(edit j:, status: 0)
-storage/admission.lsrk	86	1	op==6	false	refused	2	if op==6:
-storage/tree.lsrk	11	1	j[1]!=0 or count==0	true	refused	2	if j[1]!=0 or count==0: return 255
-storage/tree.lsrk	14	1	==	!=	refused	2	if j[0]==0 or j[0]>5 or count!=j[4]: return 255
-storage/tree.lsrk	14	1	!=	==	refused	2	if j[0]==0 or j[0]>5 or count!=j[4]: return 255
-storage/tree.lsrk	16	1	action!=1 or reply.len!=2 or reply[0]!=j[1]	false	refused	2	if action!=1 or reply.len!=2 or reply[0]!=j[1]: return 255
-storage/tree.lsrk	20	1	==	!=	refused	2	if op==2:
-storage/tree.lsrk	24	1	op==3	false	refused	2	if op==3: return xtc_resolve_request(edit j:, op: 4)
-storage/recheck.lsrk	7	1	!=	==	refused	2	if j.len<5 or seen.len%3!=0 or (held and seen.len!=3): return 255
-storage/recheck.lsrk	8	1	action==0	false	refused	2	if action==0:
-storage/recheck.lsrk	13	1	action==2	true	refused	2	if action==2: return xtc_resolve_finish(edit j:, status: 99)
-storage/recheck.lsrk	14	1	action!=1 or reply.len!=4 or reply[0]!=j[1]	false	refused	2	if action!=1 or reply.len!=4 or reply[0]!=j[1]: return 255
-storage/recheck.lsrk	21	1	held	true	refused	2	if held: return xtc_resolve_request(edit j:, op: 2)
-storage/recheck.lsrk	21	1	held	false	refused	2	if held: return xtc_resolve_request(edit j:, op: 2)
-storage/winwrite.lsrk	15	1	!=	==	refused	2	if j[10]!=0: return xtc_winwrite_drop(edit j:,slot: 10)
-storage/winwrite.lsrk	26	1	and	or	refused	2	while end<name.len and name[end]!=47: end+=1
-storage/winwrite.lsrk	56	1	==	!=	refused	2	if j[12]==0: return xtc_winwrite_segment(name:, edit j:)
-storage/winwrite.lsrk	57	1	==	!=	refused	2	if j[12]==1:
-storage/winwrite.lsrk	73	1	op==7	true	refused	2	if op==7:
-storage/winwrite.lsrk	85	1	op==3	false	refused	2	if op==3:
+storage/local.lsrk	15	1	and	or	refused	10	if not xtc_storage_letter(c) and (c<48 or c>57) and c!=43 and c!=45 and c!=46: return false
+storage/local.lsrk	56	1	>	>=	refused	14	if off>as_u64(ids.len) or n>(as_u64(ids.len)-off)/2: return 0xffffffffffffffff
+storage/local.lsrk	84	1	tag==5	true	refused	12	if tag==5: at=xtc_storage_put(edit dst:, at:, text: b"use a regular file for ")
+storage/local.lsrk	87	1	tag==6	true	refused	11	if tag==6: at=xtc_storage_put(edit dst:, at:, text: b"file exceeds ")
+storage/local.lsrk	91	1	==	!=	refused	10	if tag==8: return xtc_storage_put(edit dst:, at:, text: b"app.json must be within 1048576 bytes")
+storage/local.lsrk	97	1	tag==14	false	refused	12	if tag==14: return xtc_storage_put(edit dst:, at:, text: b"the cache directory disappeared")
+storage/leases.lsrk	8	1	or	and	refused	10	if token==0 or role==0 or j[28]==token or j[29]==token: return false
+storage/leases.lsrk	8	1	false	true	refused	11	if token==0 or role==0 or j[28]==token or j[29]==token: return false
+storage/leases.lsrk	15	1	gen==0	true	refused	10	if gen==0: return false
+storage/leases.lsrk	15	1	==	!=	refused	11	if gen==0: return false
+storage/leases.lsrk	29	1	or	and	refused	10	if role==0 or generation!=as_u64(gen): return false
+storage/leases.lsrk	48	1	==	!=	refused	10	if token==j[28]: return 1
+storage/confined.lsrk	30	1	and	or	refused	11	if transfer!=0 and not xtc_storage_live(edit j:,token: transfer,generation:,release: true): return 255
+storage/confined.lsrk	82	1	part.length==2 and path.eq_at(part.start,b"..")	false	refused	10	if part.length==2 and path.eq_at(part.start,b".."): return 2
+storage/confined.lsrk	112	1	==	!=	refused	12	if limit==0xffffffffffffffff and limit-used<amount: amount=limit-used
+storage/confined.lsrk	125	1	!=	==	refused	12	if kind>9 or j[1]!=0 or j[0]!=0 or j[10]!=0: return 255
+storage/confined.lsrk	125	1	kind>9 or j[1]!=0 or j[0]!=0 or j[10]!=0	true	refused	12	if kind>9 or j[1]!=0 or j[0]!=0 or j[10]!=0: return 255
+storage/confined.lsrk	133	1	kind==9	false	refused	12	if kind==9: j[19]=65536
+storage/cache.lsrk	7	1	>	>=	SURVIVED	13	requires id>0
+storage/cache.lsrk	31	1	executable	true	refused	10	if executable: return 493
+storage/cache.lsrk	36	1	<	<=	refused	11	if dst.len<2: return false
+storage/cache.lsrk	39	1	r<0	false	refused	12	if r<0:
+storage/cache.lsrk	66	1	==	!=	refused	10	if y==0xffffffff: return 0xffffffffffffffff
+storage/cache.lsrk	68	1	cmp<0	true	refused	12	if cmp<0: return 0x100000000|as_u64(a)
+storage/record.lsrk	12	1	!=	==	refused	6	if base_validate(origin)!=as_u64(origin.len) or base_validate(cache)!=as_u64(cache.len): return -2
+storage/record.lsrk	12	1	base_validate(origin)!=as_u64(origin.len) or base_validate(cache)!=as_u64(cache.len)	true	refused	6	if base_validate(origin)!=as_u64(origin.len) or base_validate(cache)!=as_u64(cache.len): return -2
+storage/record.lsrk	16	1	a<0	false	refused	7	if a<0: return a
+storage/record.lsrk	28	1	>	>=	refused	7	if n<0 or n>65536 or as_u32(n)!=count: return false
+storage/record.lsrk	28	1	n<0 or n>65536 or as_u32(n)!=count	false	refused	6	if n<0 or n>65536 or as_u32(n)!=count: return false
+storage/record.lsrk	35	1	not xtc_local_record_length(n:, count: read.len)	true	refused	6	if not xtc_local_record_length(n:, count: read.len): return false
+storage/keep.lsrk	33	1	!=	==	refused	6	if handle!=0: return xtc_keep_issue(edit j:, op: 6, which: handle)
+storage/keep.lsrk	67	1	!=	==	refused	6	if reply.len!=5 or reply[0]!=j[1]: return 255
+storage/keep.lsrk	89	1	err==0 and reply[4]>j[4]	false	refused	6	if err==0 and reply[4]>j[4]: return 255
+storage/keep.lsrk	97	1	which==1	true	refused	6	if which==1:
+storage/keep.lsrk	101	1	j[10]!=0	true	refused	6	if j[10]!=0: return xtc_keep_issue(edit j:, op: 8, which: 2)
+storage/keep.lsrk	112	1	op!=9	false	refused	6	if op!=9: return 255
+storage/install.lsrk	15	1	!=	==	refused	6	if active!=0: return xtc_ci_ask(edit j:, op: 6, which: active)
+storage/install.lsrk	17	1	j[12]!=0	true	refused	7	if j[12]!=0: return xtc_ci_ask(edit j:, op: 12, which: 0)
+storage/install.lsrk	68	1	!=	==	refused	7	if reply.len!=3 or reply[0]!=ticket: return 255
+storage/install.lsrk	71	1	==	!=	refused	6	if op==10: j[13]=0
+storage/install.lsrk	78	1	op==3 and err==17	false	refused	6	if op==3 and err==17:
+storage/install.lsrk	89	1	op!=11	false	refused	7	if op!=11: return 255
+storage/resolution.lsrk	64	1	>	>=	refused	10	if j[3]>as_u64(absolute.len): return 255
+storage/resolution.lsrk	101	1	<	<=	refused	1	for i in 0..<4:
+storage/resolution.lsrk	110	1	==	!=	refused	10	if path[pos-1]==47:
+storage/resolution.lsrk	126	1	required>as_u64(stack.len) or top>as_u64(room) or seen>as_u64(words)	true	refused	9	if required>as_u64(stack.len) or top>as_u64(room) or seen>as_u64(words):
+storage/resolution.lsrk	147	1	>	>=	refused	8	if j[5]+2>as_u64(ids.len): return 255
+storage/resolution.lsrk	177	1	>	>=	refused	8	if j[5]>8192: return xtc_resolve_finish(edit j:, status: 5)
+storage/places.lsrk	7	1	!=	==	refused	7	if pass!=1 and j[3]!=0:
+storage/places.lsrk	24	1	j.len<14	false	refused	8	if j.len<14: return 255
+storage/places.lsrk	34	1	action!=1 or reply.len!=2 or reply[0]!=j[1]	true	refused	7	if action!=1 or reply.len!=2 or reply[0]!=j[1]: return 255
+storage/places.lsrk	36	1	reply[1]!=0	true	refused	8	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 8)
+storage/places.lsrk	55	1	action==0	false	refused	8	if action==0:
+storage/places.lsrk	74	1	j[3]==j[4]	false	refused	8	if j[3]==j[4]: return xtc_resolve_request(edit j:, op: 8)
+storage/marker.lsrk	10	1	base_sha256(s: input, edit dst: raw.as_mut_slice())!=32	true	refused	1	if base_sha256(s: input, edit dst: raw.as_mut_slice())!=32: return false
+storage/marker.lsrk	14	1	false	true	refused	5	dst[2*i+1]=base_hex_digit(n: b&15, upper: false)
+storage/marker.lsrk	20	1	<	<=	SURVIVED	6	if count<0: return as_u64(dst.len)+1
+storage/marker.lsrk	40	1	true	false	refused	8	at=xtc_marker_number(edit dst:, at:, value: row[3], signed: true)
+storage/marker.lsrk	58	1	!=	==	refused	7	if rows.len%8!=0: return 0
+storage/marker.lsrk	74	1	present	true	refused	7	if present:
+storage/marker_read.lsrk	20	1	n==5 and scratch.eq_at(0,b"bytes")	true	refused	11	if n==5 and scratch.eq_at(0,b"bytes"): return 0
+storage/marker_read.lsrk	60	1	field==99	true	refused	14	if field==99:
+storage/marker_read.lsrk	67	1	==	!=	refused	13	if field==2 or field==3:
+storage/marker_read.lsrk	68	1	false	true	refused	14	if event!=1 or not xtc_marker_pair(s:, edit st:, edit dst: row.tail_mut(2*field)): return false
+storage/marker_read.lsrk	70	1	event!=9	false	refused	14	if event!=9: return false
+storage/marker_read.lsrk	120	1	not xtc_marker_less(buf:, rows:, a: key, b: order[child])	true	refused	13	if not xtc_marker_less(buf:, rows:, a: key, b: order[child]): break
+storage/walk.lsrk	17	1	j.len<16	true	refused	11	if j.len<16: return 255
+storage/walk.lsrk	37	1	==	!=	refused	12	if op==7: return xtc_resolve_request(edit j:, op: 2)
+storage/walk.lsrk	42	1	op==2	false	refused	11	if op==2:
+storage/walk.lsrk	49	1	mode==0x4000	false	refused	12	if mode==0x4000: return xtc_resolve_request(edit j:, op: 1)
+storage/walk.lsrk	69	1	j[0]==1	true	refused	10	if j[0]==1:
+storage/walk.lsrk	76	1	!=	==	refused	12	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 2)
+storage/windows.lsrk	36	1	==	!=	refused	11	if handle!=0 and j[24]==0: return 255
+storage/windows.lsrk	42	1	!=	==	refused	10	if file!=0:
+storage/windows.lsrk	46	1	parent!=0	false	refused	12	if parent!=0:
+storage/windows.lsrk	70	1	parent==0xffffffff	true	refused	16	if parent==0xffffffff: return 255
+storage/windows.lsrk	88	1	j[2]==0	false	refused	14	if j[2]==0: j[2]=99
+storage/windows.lsrk	164	1	true	false	refused	12	return true
+storage/admission.lsrk	7	1	<	<=	refused	1	for i in 0..<held.len/8:
+storage/admission.lsrk	27	1	actual[2*i]!=wanted[2*i]	false	refused	7	if actual[2*i]!=wanted[2*i]: return 0x300000000|as_u64(p)
+storage/admission.lsrk	59	1	action==0	true	refused	5	if action==0:
+storage/admission.lsrk	63	1	or	and	refused	6	if action!=1 or reply.len!=6 or reply[0]!=j[1]: return 255
+storage/admission.lsrk	68	1	!=	==	refused	7	if reply[2]==0 or reply[3]==0 or base_compare(a: hash,b: recorded)!=0: return xtc_resolve_finish(edit j:, status: 0)
+storage/admission.lsrk	86	1	op==6	false	refused	6	if op==6:
+storage/tree.lsrk	11	1	j[1]!=0 or count==0	true	refused	7	if j[1]!=0 or count==0: return 255
+storage/tree.lsrk	14	1	==	!=	refused	6	if j[0]==0 or j[0]>5 or count!=j[4]: return 255
+storage/tree.lsrk	14	1	!=	==	refused	6	if j[0]==0 or j[0]>5 or count!=j[4]: return 255
+storage/tree.lsrk	16	1	action!=1 or reply.len!=2 or reply[0]!=j[1]	false	refused	6	if action!=1 or reply.len!=2 or reply[0]!=j[1]: return 255
+storage/tree.lsrk	20	1	==	!=	refused	7	if op==2:
+storage/tree.lsrk	24	1	op==3	false	refused	7	if op==3: return xtc_resolve_request(edit j:, op: 4)
+storage/recheck.lsrk	7	1	!=	==	refused	5	if j.len<5 or seen.len%3!=0 or (held and seen.len!=3): return 255
+storage/recheck.lsrk	8	1	action==0	false	refused	7	if action==0:
+storage/recheck.lsrk	13	1	action==2	true	refused	5	if action==2: return xtc_resolve_finish(edit j:, status: 99)
+storage/recheck.lsrk	14	1	action!=1 or reply.len!=4 or reply[0]!=j[1]	false	refused	6	if action!=1 or reply.len!=4 or reply[0]!=j[1]: return 255
+storage/recheck.lsrk	21	1	held	true	refused	7	if held: return xtc_resolve_request(edit j:, op: 2)
+storage/recheck.lsrk	21	1	held	false	refused	6	if held: return xtc_resolve_request(edit j:, op: 2)
+storage/winwrite.lsrk	26	1	<	<=	refused	14	while end<name.len and name[end]!=47: end+=1
+storage/winwrite.lsrk	44	1	op==0 or op>8 or count!=j[15]	false	refused	13	if op==0 or op>8 or count!=j[15]: return 255
+storage/winwrite.lsrk	51	1	or	and	refused	12	if action!=1 or reply.len!=3 or reply[0]!=j[1]: return 255
+storage/winwrite.lsrk	63	1	op==8	true	refused	13	if op==8:
+storage/winwrite.lsrk	73	1	!=	==	refused	13	if error!=0:
+storage/winwrite.lsrk	103	1	op==4 or op==5	false	refused	14	if op==4 or op==5:
+storage/locations.lsrk	9	1	>	>=	refused	10	if header.len!=2 or header[0]>ends.len or header[1]>bytes.len: return false
+storage/locations.lsrk	9	1	header.len!=2 or header[0]>ends.len or header[1]>bytes.len	false	refused	10	if header.len!=2 or header[0]>ends.len or header[1]>bytes.len: return false
+storage/locations.lsrk	21	1	header.len!=2 or header[0]>ends.len or span.len!=2	false	refused	9	if header.len!=2 or header[0]>ends.len or span.len!=2: return 0xffffffff
+storage/locations.lsrk	21	1	or	and	refused	10	if header.len!=2 or header[0]>ends.len or span.len!=2: return 0xffffffff
+storage/locations.lsrk	21	1	header.len!=2 or header[0]>ends.len or span.len!=2	true	refused	11	if header.len!=2 or header[0]>ends.len or span.len!=2: return 0xffffffff
+storage/locations.lsrk	24	1	p.path==0	false	refused	11	if p.path==0: return 0xffffffff
+storage/winpath.lsrk	12	1	j[2]==0	false	refused	16	if j[2]==0: j[9]=j[8]
+storage/winpath.lsrk	34	1	or	and	refused	14	if (length==2 and leaf.eq_at(0,b"..")) or base_validate(leaf)!=as_u64(length):
+storage/winpath.lsrk	47	1	action==0	false	refused	14	if action==0:
+storage/winpath.lsrk	47	1	==	!=	refused	12	if action==0:
+storage/winpath.lsrk	48	1	!=	==	refused	12	if j[1]!=0: return 255
+storage/winpath.lsrk	63	1	op==4	false	refused	14	if op==4:

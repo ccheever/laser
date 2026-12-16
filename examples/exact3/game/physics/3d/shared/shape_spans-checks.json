@@ -1,0 +1,68 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_shape_spans.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_shape_spans.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_shape_spans.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_shape_spans.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs shape_spans",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "shape_spans": {
+      "files": {
+        "shared/check_shape_spans.lsrk": "05b87f9be6a83f7356166c485b74574600985f5dd14bc75afe205c9eb012dbbd",
+        "shared/shape_spans.lsrk": "e2d69c9e98bf11891c594daaec621f0d6a94c1d890dcc1cff8f400d0f55af644"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 24,
+        "residual": 7
+      },
+      "wasm32": {
+        "approved": 24,
+        "residual": 7
+      },
+      "refused_preconditions": [
+        "shape_kind",
+        "shape_length",
+        "shape_append",
+        "shape_count"
+      ]
+    }
+  }
+}

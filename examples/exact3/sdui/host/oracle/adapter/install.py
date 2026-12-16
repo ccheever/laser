@@ -24,7 +24,7 @@ with open(src/'lib.rs','a') as f:
 def replace(file,name,body):
     path=src/(file+'.rs')
     text=path.read_text()
-    match=re.search(r'(?m)^(?P<indent> *)(?:pub(?:\(crate\))? )?fn '+name+r'\b[^\{]+\{',text)
+    match=re.search(r'(?m)^(?P<indent> *)(?:pub(?:\(crate\))? )?(?:unsafe )?fn '+name+r'\b[^\{]+\{',text)
     assert match,name
     stop=text.index('\n'+match['indent']+'}',match.end())
     path.write_text(text[:match.end()]+'\n'+body+'\n'+text[stop:])
@@ -75,6 +75,9 @@ replace('runtime','acknowledge_and_bless','self.drive_ack(Some((message_id,widge
 replace('runtime','acknowledge_committed_revision','self.drive_ack(None)')
 replace('runtime','set_string_cell','self.set_cell(host,cell_idx,ScalarValue::Str(value.to_owned()))')
 remote='remote_runtime'
+transform(remote,'    closed_stream_gen: u64,','    pending_cold_sync:', '    push: crate::k::ShPush,')
+transform(remote,'            closed_stream_gen: 0,','            pending_cold_sync:', '            push: crate::k::ShPush::default(),')
+transform(remote,'    slot_values: BTreeMap<u16, ScalarValue>,','    last_seq:', '    slot_values: crate::bridge::Slots,','struct StagedColdSync')
 with open(src/'remote_runtime.rs','a') as f:
     f.write('\n'+(adapter/'remote.rs').read_text())
 replace(remote,'begin_push_connection','self.stream_op(1,stream_id,epoch).map(|_|())')
@@ -117,7 +120,7 @@ transform(remote,'        if skeleton_id != snap.skeleton_id','        Ok(texts)
         w[2]=version as _; w[3]=snap.last_seq;
         let c=StagedColdSync{stream_id:0,skeleton_id,skeleton_version:version,nodes,
             skeleton_bytes:snap.skeleton_bytes.clone(),style_presets:decode_optional_spt1(&style_ir)?,
-            slot_values:snap.slot_values.clone(),last_seq:snap.last_seq};
+            slot_values:bridge::Slots::from_map(&snap.slot_values)?,last_seq:snap.last_seq};
         self.publish(session,arenas,self.next_local_revision(),c,&w)?;
         let texts=self.projected.visible_texts();''')
 replace(remote,'node_display_text','child(idx,node,slot_values)')
@@ -202,7 +205,7 @@ transform('runtime','    pub fn new(session_id:', '    /// Construct a `WidgetHo
 replace('runtime','with_poison_ledger','Self::start(session_id,Some(ledger))')
 binding=src/'k.rs'
 def observe(m):
-    return m[0]+'\n    crate::k::observed("'+m[1]+'");'
+    return m[0]+'\n    if crate::k::after("'+m[1]+'"){return Err(LaserError::Fail(8712));}\n    crate::k::observed("'+m[1]+'");'
 text,count=re.subn(r'(?ms)^pub fn (sh_\w+)\(.*?LaserError::from_status\(st\)\?;',observe,binding.read_text())
 def skip(m):
     return m[0]+'\n    if crate::k::skip("'+m[1]+'"){return Err(LaserError::Fail(8711));}'
@@ -225,19 +228,21 @@ for prop,flag in [('registered_components','false'),('allowed_actions','true')]:
     s=s.replace(f'self.{prop}.clone()',f'self.{prop}.names()')
 path.write_text(s)
 transform('ffi','        if let Some(existing) = h.widgets','    })','        h.mount(arena_id,message_id,widget_hash,frame,fallback)','fn exact_sdui_mount_x3wd_widget(')
+# No typed scene or generation pair lives in the FFI layer.
+s=path.read_text()
+s=s.replace('Handles<(ProjectedScene, Option<ProjectedScene>)>', 'Handles<SceneLoan>')
+s=s.replace('.map(|(cur, _)| cur.to_json_bytes())', '.map(|loan|loan.export(false,0).unwrap())')
+s=s.replace('.unwrap_or_else(|| b"{}".to_vec())', '.unwrap_or_else(||SceneLoan::empty().export(false,0).unwrap())')
+s=s.replace('let Some((cur, _)) = h.projected_scenes','let Some(loan) = h.projected_scenes')
+s=s.replace('let bytes = cur.to_json_bytes();','let bytes=loan.export(false,0).unwrap();')
+s=s.replace('let Some((cur, prev)) = h.projected_scenes','let Some(loan) = h.projected_scenes')
+s=s.replace('match cur.to_prj1_bytes(prev.as_ref(), since_revision)', 'match loan.export(true,since_revision)')
+path.write_text(s+'\nuse crate::scene_project::pack;\n'+(adapter/'history.rs').read_text())
 transform('ffi','        let prev = self.projected_scenes','    }\n\n    fn ensure_remote','''
-        let mut prev=None;
-        let mut done=0;
-        let has=self.projected_scenes.contains_key(&arena_id);
-        loop {
-            done=k::sh_history(done,has).unwrap();
-            match done {
-                1=>prev=Some(self.projected_scenes.remove(&arena_id).unwrap().0),
-                2=>self.projected_scenes.insert(arena_id,(scene.clone(),prev.take())),
-                3=>self.last_arena_id=Some(arena_id),
-                _=>break
-            }
-        }''')
+        let mut loan=self.projected_scenes.remove(&arena_id).unwrap_or_else(SceneLoan::empty);
+        loan.publish(scene).unwrap();
+        self.projected_scenes.insert(arena_id,loan);
+        self.last_arena_id=Some(arena_id);''')
 transform('ffi','        let node = h','        let bytes = match crate::leaf_scene','''
         let widget=h.widgets.get(&arena_id);
         let remote=h.remotes.get(&arena_id);
@@ -253,3 +258,61 @@ transform('ffi','        let Some(inst) = remote.islands','            Some(Scal
         let keys:Vec<_>=inst.local_state.keys().flat_map(|s|[crate::bridge::put(&mut data,s.as_bytes()),0]).collect();
         let pos=k::sh_find(&data,&keys,key.as_bytes(),b"").unwrap();
         match pos.checked_sub(1).and_then(|i|inst.local_state.values().nth(i as usize)) {''')
+
+# The JNI helpers also compile in the host unit tests. Leave the macro
+# expansion and its tests untouched.
+jni=src/'jni.rs'
+s,tests=jni.read_text().split('#[cfg(test)]\nmod tests {')
+s=s.replace('u32::try_from(arena_id)','jni_index(arena_id,false)').replace('u32::try_from(node_idx)','jni_index(node_idx,false)').replace('u32::try_from(chart_idx)','jni_index(chart_idx,false)')
+s=s.replace('u16::try_from(cell_idx)','jni_index(cell_idx,true).map(|v|v as u16)')
+jni.write_text(s+(adapter/'jni.rs').read_text()+'''
+fn jni_index(v:i32,cell:bool)->std::result::Result<u32,std::num::TryFromIntError>{
+    u32::try_from(crate::k::sh_jni_index(v,cell).unwrap())
+}
+#[cfg(test)]
+mod tests {'''+tests)
+replace('jni','handle_from_jlong','''
+    crate::k::sh_jni_handle(raw as u64,std::mem::align_of::<ExactSduiHost>() as u64)
+        .unwrap().then_some(raw as usize as *mut ExactSduiHost)
+''')
+replace('jni','copy_sized','''
+    let mut len=0;
+    let probe=call(ptr::null_mut(),0,&mut len);
+    match crate::k::sh_jni_copy(true,probe,len as u64).unwrap(){
+        1=>(),
+        2=>return Some(Vec::new()),
+        _=>return None
+    }
+    let mut bytes=vec![0;len];
+    let mut written=0;
+    let rc=call(bytes.as_mut_ptr(),len,&mut written);
+    if crate::k::sh_jni_copy(false,rc,written as u64).unwrap()!=2{return None}
+    bytes.truncate(written);
+    Some(bytes)
+''')
+replace('jni','take_widget_event_framed','    unsafe{framed(raw,arena_id,None)}')
+replace('jni','invoke_server_action_framed','    unsafe{framed(raw,arena_id,Some(node_idx))}')
+assert jni.read_text().endswith(tests)
+
+# A pending event lives in the mounted widget's loan. Unmount drops
+# the loan and a successful replacement clears it on K's instruction.
+s=path.read_text().replace('widgets: Handles<WidgetRegion>', 'widgets: Handles<Mounted>')
+s=s.replace('    pending_widget_events: Handles<Vec<u8>>,\n','')
+s=s.replace('            pending_widget_events: Handles::new(),\n','')
+s=s.replace('self.pending_widget_events.remove(&id);','')
+s=s.replace('self.pending_widget_events.remove(&arena);','if let Some(v)=self.widgets.get_mut(&arena){v.clear();}')
+s=s.replace('self.widgets.insert(arena,pending.take().unwrap())',
+            'self.widgets.insert(arena,Mounted{region:pending.take().unwrap(),sizes:[0;2],event:vec![]})')
+path.write_text(s)
+transform('ffi','                    match encode_length_prefixed_event','                }\n                SDUI_OK','''
+                    return h.widgets.get_mut(&arena_id).unwrap().queue(&action,&payload);''')
+transform('ffi','        let Some(bytes) = h.pending_widget_events','        SDUI_OK\n    })','''
+        *len_ref=0;
+        let Some(v)=h.widgets.get_mut(&arena_id) else{return SDUI_OK};
+        let status=k::sh_pending(2,b"",b"",out_cap as u64,out_ptr.is_null(),&mut v.sizes,&mut v.event).unwrap();
+        *len_ref=v.sizes[1] as usize;
+        if status!=0{return status}
+        if *len_ref!=0{
+            unsafe{std::ptr::copy_nonoverlapping(v.event.as_ptr(),out_ptr,*len_ref)};
+        }''')
+assert 'pending_widget_events' not in path.read_text()

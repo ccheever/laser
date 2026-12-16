@@ -1,6 +1,7 @@
 // data_arms route_test
-    let (test,routes,nodes,arms,derives,code,[router,parent,arm,seeds])=selector_rows(plan,region);
-    let result=split_k::web_split_route_test(&test,&routes,&nodes,&arms,&derives,&code,router,parent,arm,seeds).unwrap();
+    let (v,routes,derives,[router,each,seeds])=selector_rows(plan);
+    let result=split_k::web_split_route_test(&v.nodes,&v.regions,&v.arms,&v.strs,&v.text,&plan.code,
+        &routes,&derives,u32::try_from(region).unwrap(),router,each,seeds).unwrap();
     assert!(result>=0);
     (result>0).then(|| plan.str(plan.routes[result as usize-1].name))
 // data_library share
@@ -39,11 +40,20 @@
     #[cfg(not(test))]
     let forced=0;
     let fallback=plan.route_index().fallback();
-    let rows=documents.iter().flat_map(|(url,_)|{
-        let Some(i)=plan.route_pattern(url).or(fallback) else {return [u32::MAX,0,0]};
-        let row=&plan.routes[i];
-        [i as u32,row.notfound as u32,crate::static_pages::is_static_pages_route(plan,row) as u32]
-    }).collect::<Vec<_>>();
+    let matches=documents.iter().map(|(url,_)|
+        plan.route_pattern(url).or(fallback).map_or(u32::MAX,|i|u32::try_from(i).unwrap())
+    ).collect::<Vec<_>>();
+    let mut store=vec![];
+    let mut routes=vec![];
+    for r in plan.routes.iter() {
+        let pages=plan.str(r.pages);
+        routes.extend([r.notfound as u32,(r.render==exact_plan::RenderPolicy::Build) as u32,
+                       u32::try_from(store.len()).unwrap(),u32::try_from(pages.len()).unwrap()]);
+        store.extend_from_slice(pages.as_bytes());
+    }
+    let mut rows=vec![0;3*matches.len()];
+    let n=split_k::web_split_route_rows(&store,&routes,&matches,&mut rows).unwrap();
+    rows.truncate(3*usize::try_from(n).unwrap());
     split_k::web_split_admitted(&rows,written as u8,1,forced).unwrap()==1
 // data_split runtime
     super::split_write(2048+library.unwrap_or_default().len(),|dst|split_k::web_split_runtime(

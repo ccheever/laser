@@ -29,7 +29,7 @@ os.execv(cc, [cc]+[a for a in sys.argv[1:] if a != '-fuse-ld=lld'])
     cc.chmod(0o755)
     os.environ['PATH']=str(tools)+os.pathsep+os.environ['PATH']
 COMMANDS = []
-SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','shared/properties.lsrk','shared/cases.lsrk','frames/geometry.lsrk','vendor/base/text.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','frames/ranges.lsrk','frames/box_page.lsrk','frames/scroll_hosts.lsrk']
+SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','shared/properties.lsrk','shared/cases.lsrk','shared/keys.lsrk','frames/geometry.lsrk','vendor/base/text.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','frames/ranges.lsrk','frames/box_page.lsrk','frames/scroll_hosts.lsrk']
 
 
 def run(*args, env=None, cwd=None, failure=False):
@@ -107,7 +107,18 @@ def replay(data):
 def test(source, count, bad=False):
     p=OUT/'replay.lsrk'
     p.write_text(source)
-    result=json.loads(run(LASER, 'test', p, '--json', failure=bad))
+    result=json.loads(run(LASER, 'test', p, '--native-timeout-ms', '3600000', '--json', failure=bad))
+    # A rejected file or invalidated executable cannot serve as a caught
+    # mutation. Check the selected entry separately from the summary.
+    assert result['test_report_version']==2 and result['entry_errors']==0
+    assert result['ok'] is (not bad)
+    entry,=result['entries']
+    assert Path(entry['path']).resolve()==p.resolve() and entry['status']=='complete'
+    assert entry['error'] is None
+    statuses=[case['status'] for case in entry['tests']]
+    assert len(statuses)==count and count>0
+    assert statuses.count('passed')==result['passed']
+    assert statuses.count('failed')==result['failed']
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     assert result['passed']+result['failed']==count and bool(result['failed'])==bad
     return {k:result[k] for k in ['arms','passed','failed']}
@@ -165,11 +176,12 @@ def native_imports():
             for module in ['geometry','ranges']}
 
 
-def wasm(path):
+def wasm(path, stack_bytes=None):
     cc=os.environ.get('LASER_WASM_CC','clang')
     os.environ['LA_WASM_CLANG']=cc
     os.environ['LASER_WASM_CC']=str(Path('oracle/wasm-cc.sh').resolve())
-    return build(path,'--target=wasm32','-o',path.with_suffix('.wasm'))
+    args=[] if stack_bytes is None else [f'--wasm-ld-arg=-zstack-size={stack_bytes}']
+    return build(path,'--target=wasm32',*args,'-o',path.with_suffix('.wasm'))
 
 
 INTEGRATED_GROUPS=['styles','generator','engine','captures','computed','ledger','controls','blocks','columns','grid','flex','position','replaced','equivalence']
@@ -267,15 +279,20 @@ def main():
     stock_index=len(COMMANDS)
     integrated=integrate(run)
     after=len(COMMANDS)
-    stats['mutations']=challenge(suites)
-    # Compile a separate owner so a mutation never replaces the linked library.
-    mutant=OUT/'mutated'
-    mutant.mkdir(exist_ok=True)
-    (mutant/'measurements.lsrk').write_text(owner.replace('if status==1:', 'if status!=1:'))
-    build(mutant/'measurements.lsrk','--owner','LcMeasurements','--static-lib',mutant/'libmeasurements.a',
-          '--emit-abi',mutant)
-    owner_test(bad=True,root=mutant)
-    stats['mutations']['measurements/counters']=dict(was='status==1',became='status!=1',failed=1,total=1)
+    from seeded import previous, frame_program
+    cached=previous('frames',frame_program(suites,owner))
+    if cached:
+        stats['mutations']=cached['mutations']
+    else:
+        stats['mutations']=challenge(suites)
+        # Compile a separate owner so a mutation never replaces the linked library.
+        mutant=OUT/'mutated'
+        mutant.mkdir(exist_ok=True)
+        (mutant/'measurements.lsrk').write_text(owner.replace('if status==1:', 'if status!=1:'))
+        build(mutant/'measurements.lsrk','--owner','LcMeasurements','--static-lib',mutant/'libmeasurements.a',
+              '--emit-abi',mutant)
+        owner_test(bad=True,root=mutant)
+        stats['mutations']['measurements/counters']=dict(was='status==1',became='status!=1',failed=1,total=1)
     commands={'rung1':COMMANDS[:5],'rung2':COMMANDS[5:stock_index]+COMMANDS[after:],
               'rung3':COMMANDS[stock_index:after]}
     result={'exact3_pin':os.environ['EXACT3_PIN'],'compiler_pin':os.environ['K_PIN'],
@@ -284,6 +301,8 @@ def main():
             'commands':commands,'scope':audit_scope(),'rung1':results,'rung2':stats,'rung3':integrated}
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
     print('evidence written. Mutations refused:',len(stats['mutations']),flush=True)
+    if not integrated['matched']:
+        raise SystemExit('Stock and K disagree, see evidence.json')
     if not integrated['passed']:
         print('Rung 3 failed. See the stock and K suite results in evidence.json.',file=sys.stderr)
         raise SystemExit(3)

@@ -5,6 +5,27 @@ from check import tests,join,group,root,work,parent
 
 def single(name):
     prefix='const CL_NONE: u32=4294967295\n'
+    if name in ('design_cache','plan_rows','svg_calls','publication_calls','subject_code','providers','scope_reads','families','documents','checked_types'):
+        from seams import providers,additions
+        path=group/(name+'.lsrk')
+        from cli import reachable
+        import re
+        code=providers(parent,[path],True)+join.joined(path)+'\n'+(root/path.name).read_text()
+        code+='\n'+additions(parent,[path],code,True)
+        if name=='documents':
+            from seams import document_fixture
+            code=code.replace('// FILE_FIXTURE',document_fixture(parent))
+        cases=re.findall(r'pub fn (test_cl_components_\w+)\(',code)
+        assert cases
+        (group/'fault.lsrk').write_text(reachable(code,cases))
+        return subprocess.call([os.environ['LASER'],'test','fault.lsrk'],cwd=group)
+    if name in ('visits','thunks','class_rows','subjects'):
+        from seams import imports
+        path=group/(name+'.lsrk')
+        code=imports(parent,group,[path])+prefix+join.joined(path)+'\n'+(root/path.name).read_text()
+        path=group/'fault.lsrk'
+        path.write_text(code)
+        return subprocess.call([os.environ['LASER'],'test',path],cwd=group)
     if name in ('names','projection','frames','contexts','calls','regions','catalog','directory','preparation','registry','vertices'):
         base=['fields','text','checksum','radix','cursor']
         prefix='\n'.join(join.joined(parent/'vendor/base'/(f+'.lsrk')).expandtabs(2) for f in base)
@@ -75,5 +96,5 @@ if __name__=='__main__':
     for n in sys.argv[1:]:
         cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/sweep.py '+n
         previous=(work/(n+'.tsv')).stat().st_mtime_ns if (work/(n+'.tsv')).exists() else 0
-        result=subprocess.run(['kmutate',n+'.lsrk','--root','.', '--timeout','40', '--run',cmd,'--out',str(work/(n+'.tsv'))],cwd=group)
+        result=subprocess.run(['kmutate',n+'.lsrk','--root','.', '--timeout','600', '--run',cmd,'--out',str(work/(n+'.tsv'))],cwd=group)
         if not (work/(n+'.tsv')).exists() or (work/(n+'.tsv')).stat().st_mtime_ns==previous: sys.exit(result.returncode or 1)

@@ -1,16 +1,18 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-engine-slice",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "setup": {
     "commands": [
-      "python3 $EXACT3/base/refresh.py vendor/base/006"
+      "$LASER --version",
+      "python3 $EXACT3/base/refresh.py vendor/base/007"
     ]
   },
-  "base": "5 files match 006, copied 0",
-  "sha256": "a50383c014920cc6e0fe75b3520ae8617e6ff8c8864ed0b506ea075b8ed67590",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "base": "5 files match 007, copied 0",
+  "sha256": "e25ef40dc45ef0408afa3e2a73b3298f79eb5a4c27ff3b7f4305fe6ae891dea7",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=native64 --json",
@@ -20,61 +22,66 @@
       "$CARGO_TARGET_DIR/exact3-proofs/slice/unicode"
     ],
     "native64": {
-      "approved": 844,
-      "residual": 607
+      "approved": 955,
+      "residual": 680
     },
     "wasm32": {
-      "approved": 844,
-      "residual": 607
+      "approved": 955,
+      "residual": 680
     }
   },
   "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
   "rung2": {
     "commands": [
       "cargo run --offline --locked -q --release -p exact-engine-slice --example lane_slice",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/suite.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_7.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_8.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_9.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_10.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_11.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_12.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_13.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_14.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_15.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_16.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_17.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_18.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_19.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_20.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_21.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_22.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_23.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_24.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_25.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_26.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_27.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_28.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_29.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_30.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_31.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_32.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_33.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_34.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_35.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_36.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_37.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/suite.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_0.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_1.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_2.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_3.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_4.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_5.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_6.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_7.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_8.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_9.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_10.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_11.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_12.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_13.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_14.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_15.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_16.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_17.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_18.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_19.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_20.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_21.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_22.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_23.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_24.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_25.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_26.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_27.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_28.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_29.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_30.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_31.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_32.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_33.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_34.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_35.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_36.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_37.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_38.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_39.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_40.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_41.lsrk --native-timeout-ms 3600000 --json"
     ],
-    "vectors": 286,
-    "private": 18,
-    "vectors_sha256": "4abaefb93151808bca2a32c9f0cd178f047ee320205bc511e0d4d6779ccb54c9",
+    "test_report_version": 2,
+    "vectors": 290,
+    "private": 20,
+    "vectors_sha256": "697658c4481e26ae4670458f276e8453b9fae5b49e1186a1ceb9428828759632",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -232,6 +239,22 @@
       [
         "if not ok: return 5",
         "if not ok: return 4"
+      ],
+      [
+        "while div>index:",
+        "while div>index+1:"
+      ],
+      [
+        "base_validate(fails)!=as_u64(fails.len)",
+        "base_validate(fails)>as_u64(fails.len)"
+      ],
+      [
+        "if pairs.len-p<4:",
+        "if pairs.len-p<3:"
+      ],
+      [
+        "var div: u32=1000000000",
+        "var div: u32=100000000"
       ]
     ]
   },
@@ -240,7 +263,7 @@
       "$LASER build $CARGO_TARGET_DIR/exact3-proofs/slice/suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/exact3-proofs/slice/suite.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact3-proofs/slice/suite.wasm"
     ],
-    "passed": 304
+    "passed": 310
   },
   "generated_inputs": {
     "commands": [
@@ -248,27 +271,41 @@
       "$CARGO_TARGET_DIR/release/examples/lane_generated_slice"
     ],
     "generated": {
-      "slice_document": 1000007
+      "slice_document": 1000013
     }
   },
   "integration": {
     "commands": [
-      "cargo test --offline --locked -p exact-engine-slice --no-fail-fast",
-      "cargo test --offline --locked -p exact-engine-worker --no-fail-fast",
+      "cargo test --offline --locked -p exact-engine-slice --no-fail-fast -- --test-threads=1",
+      "cargo test --offline --locked -p exact-engine-worker --no-fail-fast -- --test-threads=1",
       "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice",
       "cargo test --offline --locked -p exact-engine-worker --lib -- slice::",
       "cargo test --offline --locked -p exact-engine-worker --lib -- slice::",
       "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice",
-      "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice"
+      "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice",
+      "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice",
+      "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice",
+      "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice",
+      "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice",
+      "cargo test --offline --locked -p exact-engine-worker --lib -- slice:: --test-threads=1",
+      "cargo test --offline --locked -p exact-engine-worker --lib -- slice:: --test-threads=1",
+      "cargo test --offline --locked -p exact-engine-worker --lib -- slice:: --test-threads=1",
+      "cargo test --offline --locked -p exact-engine-worker --lib -- slice:: --test-threads=1"
     ],
     "exact-engine-slice": 5,
     "exact-engine-worker": 41,
-    "overlay_vectors": 286,
+    "overlay_vectors": 290,
     "skipped_k": {
       "run_delivered": "assertion or unwrap failed",
       "run_presented": "assertion or unwrap failed",
       "wrong": "differs from stock trace",
-      "failures": "differs from stock trace"
-    }
+      "failures": "assertion or unwrap failed"
+    },
+    "stock_bypasses_refused": [
+      "wrong",
+      "failures",
+      "run_delivered",
+      "run_presented"
+    ]
   }
 }

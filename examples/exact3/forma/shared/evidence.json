@@ -1,8 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "tool_sha256": {
-    "LASER": "ee4f3e086e8ccc624914d8a5b3cd2ba4aae14d6c671abf10a94a101722cd4598",
+    "LASER": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
     "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -11,14 +11,183 @@
   "failures": [],
   "rung1": {},
   "rung2": {
+    "direct_probes": {
+      "values": 24,
+      "icons": 2,
+      "errors": 1,
+      "designs": 31,
+      "checked_values": 71,
+      "checked_icons": 2,
+      "checked_errors": 26
+    },
     "commands": [
-      "$LASER test shared/test_origins.lsrk --json",
-      "$LASER build shared/test_origins.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_origins.wasm --json",
+      "$LASER run $CARGO_TARGET_DIR/forma-shared/checker-guards/guard.lsrk --entry main --release",
+      "$LASER run $CARGO_TARGET_DIR/forma-shared/checker-guards/guard.lsrk --entry main --release",
+      "$LASER run $CARGO_TARGET_DIR/forma-shared/checker-guards/guard.lsrk --entry main --release",
+      "$LASER run $CARGO_TARGET_DIR/forma-shared/checker-guards/guard.lsrk --entry main --release",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_axis.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_axis.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_axis.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_axis.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_design.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_design.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_design.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_design.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_drafts.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_drafts.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_drafts.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_drafts.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_folding.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_folding.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_folding.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_folding.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_generation.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_generation.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_generation.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_generation.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_literal.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_literal.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_literal.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_literal.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_materialize.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_materialize.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_materialize.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_materialize.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_origins.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_origins.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_origins.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_origins.wasm",
-      "python3 oracle/group_audit.py shared recorded"
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_probe.lsrk --pilot-fuel 50000000 --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_probe.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_probe.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_probe.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_sheet.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_sheet.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_sheet.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_sheet.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_transfer.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_transfer.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_transfer.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_transfer.wasm",
+      "python3 oracle/group_audit.py shared recorded",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_handoff.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_handoff.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_handoff.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_handoff.wasm",
+      "node $FORMA_ROOT/oracle/materialize.mjs $CARGO_TARGET_DIR/forma-shared/test_handoff.wasm 3",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_providers.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_providers.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_providers.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_providers.wasm"
     ],
+    "direct_probe_guards": {
+      "original": "0",
+      "skipped": "1",
+      "wrong_probe": "1",
+      "failure_paths": "0"
+    },
     "shared": {
       "modules": {
+        "shared/axis.lsrk": {
+          "sha256": "bcd44c41cf07b2a96328b807517448537385b9b949353fd62030ab8b332873b5",
+          "passed": 2,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_theme_axis_owner",
+            "laser_test_forma_theme_axis_width"
+          ],
+          "approved": 18,
+          "residual": 18
+        },
+        "shared/design.lsrk": {
+          "sha256": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
+          "passed": 5,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_design_merge",
+            "laser_test_forma_design_retries",
+            "laser_test_forma_design_invalid_stream",
+            "laser_test_forma_design_icons_and_kinds",
+            "laser_test_forma_design_same_identity_tail"
+          ],
+          "approved": 593,
+          "residual": 556
+        },
+        "shared/drafts.lsrk": {
+          "sha256": "bc33f1e0286d9932e1963586ee9e1fb9d7eed6e8394848b4c1293b7cfa439f00",
+          "passed": 4,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_draft_visit",
+            "laser_test_forma_draft_stop",
+            "laser_test_forma_draft_members",
+            "laser_test_forma_empty_draft_members"
+          ],
+          "approved": 7,
+          "residual": 24
+        },
+        "shared/folding.lsrk": {
+          "sha256": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df",
+          "passed": 2,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_folds_admission",
+            "laser_test_forma_folds_failures"
+          ],
+          "approved": 51,
+          "residual": 68
+        },
+        "shared/generation.lsrk": {
+          "sha256": "ee61e78941d9ad5172e3a17ee40904b0433b31bd86f3a1c4cf9d45034d3456f4",
+          "passed": 3,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_generation_cache",
+            "laser_test_forma_generation_attach",
+            "laser_test_forma_generation_empty_fold"
+          ],
+          "approved": 208,
+          "residual": 102
+        },
+        "shared/literal.lsrk": {
+          "sha256": "9f0bf6e9d8a138c00b332a1d76addc9ebff4d9bcfdb4062ddaebd1949724f749",
+          "passed": 2,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_literal_steps",
+            "laser_test_forma_literal_stops"
+          ],
+          "approved": 19,
+          "residual": 0
+        },
+        "shared/materialize.lsrk": {
+          "sha256": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
+          "passed": 4,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_materialize",
+            "laser_test_forma_materialized_fold",
+            "laser_test_forma_materialize_readers",
+            "laser_test_forma_package_lines"
+          ],
+          "approved": 655,
+          "residual": 771
+        },
         "shared/origins.lsrk": {
           "sha256": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
           "passed": 4,
@@ -35,14 +204,132 @@
           ],
           "approved": 58,
           "residual": 32
+        },
+        "shared/probe.lsrk": {
+          "sha256": "7de24e0384c247fec54b8539a00e2f5c077469d40d38af998b528cd791b4c613",
+          "passed": 32,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_lower_handoff",
+            "laser_test_forma_checked_0",
+            "laser_test_forma_checked_1",
+            "laser_test_forma_checked_2",
+            "laser_test_forma_checked_3",
+            "laser_test_forma_checked_4",
+            "laser_test_forma_checked_5",
+            "laser_test_forma_checked_6",
+            "laser_test_forma_checked_7",
+            "laser_test_forma_checked_8",
+            "laser_test_forma_checked_9",
+            "laser_test_forma_checked_10",
+            "laser_test_forma_checked_11",
+            "laser_test_forma_checked_12",
+            "laser_test_forma_checked_13",
+            "laser_test_forma_checked_14",
+            "laser_test_forma_checked_15",
+            "laser_test_forma_checked_16",
+            "laser_test_forma_checked_17",
+            "laser_test_forma_checked_18",
+            "laser_test_forma_checked_19",
+            "laser_test_forma_checked_20",
+            "laser_test_forma_checked_21",
+            "laser_test_forma_checked_22",
+            "laser_test_forma_checked_23",
+            "laser_test_forma_checked_24",
+            "laser_test_forma_checked_25",
+            "laser_test_forma_checked_26",
+            "laser_test_forma_checked_27",
+            "laser_test_forma_checked_28",
+            "laser_test_forma_checked_29",
+            "laser_test_forma_checked_30"
+          ],
+          "approved": 4749,
+          "residual": 4782
+        },
+        "shared/sheet.lsrk": {
+          "sha256": "67770de221a9528a7600ee0c3b8afddd179853f62730d4bc5187421d3049c551",
+          "passed": 4,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_sheet_cursor",
+            "laser_test_forma_sheet_bounds",
+            "laser_test_forma_sheet_invalid",
+            "laser_test_forma_sheet_empty_targets"
+          ],
+          "approved": 55,
+          "residual": 28
+        },
+        "shared/transfer.lsrk": {
+          "sha256": "d22ed1d43e61d1b9e7af1cb6d64375980a07c30f81c8299a85a683e4b59f2fef",
+          "passed": 2,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_transfer_baselines",
+            "laser_test_forma_transfer_replies"
+          ],
+          "approved": 218,
+          "residual": 100
         }
       },
       "audit": {
         "command": "./shared/check.sh audit",
-        "seeded": 40,
-        "refused": 36,
-        "equivalent": 4,
-        "table_sha256": "665344ac56a6d0e5f9db85f0b55d427862bb90ea789935264751584983326cbf"
+        "seeded": 560,
+        "refused": 548,
+        "equivalent": 12,
+        "table_sha256": "7b0580d9c5786eb1e0f989e1d4134828cfe45f74bb12c0dfeb0f82c5cd888c0a"
+      },
+      "consumer": {
+        "passed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "wasm": [
+          "laser_test_forma_lower_handoff"
+        ],
+        "approved": 634,
+        "residual": 896,
+        "values": 24,
+        "icons": 2,
+        "errors": 1,
+        "sha256": "ebd7b6d5eeb99ce6335f028b406ec3b602defda8eb13c75b46dd12ec5968429a",
+        "probe_bytes": [
+          526,
+          526,
+          530
+        ],
+        "probe_sha256": [
+          "123ccd80fa4df7f2aac496ed8082724698af57ce47b7d2ca739c6fbf63574794",
+          "92495b6ec2ef1a5a08e8f3230e0757588b0599088c7f5d9cedb622adcae7bd80",
+          "f81c3f1b9f03d5223de01a83d62abf1db8ccda5401ddb4b74b9e9611146e1fe5"
+        ]
+      },
+      "transfers": {
+        "passed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "wasm": [
+          "laser_test_forma_transfer_providers"
+        ],
+        "approved": 204,
+        "residual": 104,
+        "sha256": "2a695dbe638806ae6047f174a920258d98051ebcbfcc6716a831d6f936ab79b7"
       }
     }
   },

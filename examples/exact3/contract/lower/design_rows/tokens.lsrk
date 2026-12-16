@@ -1,3 +1,7 @@
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_motion, cl_design_reuse, cl_design_publish, cl_design_cached
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "types.lsrk" import ClTokens
+
 // Flat wire order is touched names, (reference, owner) pairs and
 // literal texts by row. All spellings use exclusive UTF-8 byte ends.
 // Intern only the vocabulary. A scan that misses never adds a symbol.
@@ -72,21 +76,7 @@ pub fn cl_rows_select(text: Slice[u8],ends: Slice[u32],roots,pairs: u32,stale: b
   if prefix>2147483647 or prefix>ids.len or prefix>hit.len: return CL_NONE
   var keys: Arena[ClRange]=arena_new(0)
   var slots: Arena[u32]=arena_new(0)
-  for i in 0..<prefix*2+1:
-    if not slots.push(CL_NONE): return CL_NONE
-  var start: u32=0
-  for i in 0..<ends.len:
-    let end=ends[i]
-    if end<start or end>text.len: return CL_NONE
-    let r=ClRange(start:,length: end-start)
-    if not cl_text(text.tail(start).take(r.length)): return CL_NONE
-    if not keys.push(r): return CL_NONE
-    if i<prefix:
-      let j=cl_dr_symbol(text:,r:,keys:,slots:)
-      if slots.at(j)==CL_NONE: slots[j]=i
-      ids[i]=slots.at(j)
-    start=end
-  if start!=text.len: return CL_NONE
+  if not cl_dr_names(text:,ends:,prefix:,edit ids:,edit keys:,edit slots:): return CL_NONE
   if cl_rows_reach(touched: ids.take(roots),edges: ids.take(prefix).tail(roots),edit hit:)==CL_NONE: return CL_NONE
   return cl_dr_candidates(text:,prefix:,stale:,styles:,meta:,keys:,slots:,hit:,edit words:,edit dst:)
 // The design visitor takes postorder rows. K interns binding names,
@@ -116,3 +106,75 @@ pub fn cl_rows_leaf_order(cells: Slice[u64],ends,input: Slice[u32],edit names: S
     let p=leaves[i]*4
     if input[p]!=0 or input[p+1]!=2: return as_u64(n)
   return 4294967296+as_u64(n)
+
+
+fn cl_dr_names(text: Slice[u8],ends: Slice[u32],prefix: u32,edit ids: Slice[u32],edit keys: Arena[ClRange],edit slots: Arena[u32]) -> bool:
+  for i in 0..<prefix*2+1:
+    if not slots.push(CL_NONE): return false
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>text.len: return false
+    let r=ClRange(start:,length: end-start)
+    if not cl_text(text.tail(start).take(r.length)): return false
+    if not keys.push(r): return false
+    if i<prefix:
+      let j=cl_dr_symbol(text:,r:,keys:,slots:)
+      if slots.at(j)==CL_NONE: slots[j]=i
+      ids[i]=slots.at(j)
+    start=end
+  if start!=text.len: return false
+  return true
+
+// The caller lends an already checked folding, with no raw app text
+// or packages to parse again. Each token is one owner then its names
+// and bases. Store one interned table, even when it is empty.
+fn cl_dr_token_edges(state: ClDesignState,cache: Arena[ClTokens],generation: u64,groups,ids: Slice[u32],edit edges: Slice[u32]) -> u32:
+  let id=cl_design_cached(state:,generation:,cache:)
+  if id==CL_NONE: return CL_NONE
+  var start=cache.at(id).names
+  var used: u32=0
+  for i in 0..<groups.len/2:
+    let names=groups[2*i]
+    let end=groups[2*i+1]
+    if names<=start or end<names or end>ids.len: return CL_NONE
+    for j in start+1..<end:
+      if used>=edges.len/2: return CL_NONE
+      edges[used*2]=ids[j]
+      edges[used*2+1]=ids[start]
+      used+=1
+    start=end
+  return used*2
+
+@export_abi
+pub fn cl_rows_folded(generation: u64,text: Slice[u8],ends: Slice[u32],roots: u32,groups: Slice[u32],stale: bool,styles: Slice[u8],meta: Slice[u32],edit ids: Slice[u32],edit edges: Slice[u32],edit hit: Slice[u8],edit words: Slice[u32],edit dst: Slice[u32]) -> u32:
+  if groups.len%2!=0: return CL_NONE
+  var prefix=roots
+  if groups.len!=0: prefix=groups[groups.len-1]
+  if roots>prefix or prefix>ends.len or meta.len%3!=0: return CL_NONE
+  if prefix>2147483647 or prefix>ids.len or prefix>hit.len: return CL_NONE
+  var keys: Arena[ClRange]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  if not cl_dr_names(text:,ends:,prefix:,edit ids:,edit keys:,edit slots:): return CL_NONE
+  // The checked dependency projection has two table handles. The
+  // design names the declaration end and its fold names the first
+  // checked token. Only this invocation lends the names and bases.
+  var state=cl_design_note(generation:,design: 0,packages: CL_NONE,theme: CL_NONE)
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var folds: Arena[FormaFolding]=arena_new(0)
+  var cache: Arena[ClTokens]=arena_new(0)
+  let source=FormaDesign(name: CL_NONE,axes: CL_NONE,dials: CL_NONE,tokens: prefix,exports: CL_NONE,icons: CL_NONE,components: CL_NONE,params: CL_NONE)
+  if not designs.push(source): return CL_NONE
+  if not cl_design_prepare(edit state:,generation:,designs:,parsed: 0,merged: 0,has_params: false): return CL_NONE
+  let checked=FormaFolding(design: state.merged,tokens: roots,icons: CL_NONE,tuples: CL_NONE,warnings: CL_NONE,fallbacks: CL_NONE,dials: CL_NONE)
+  if not folds.push(checked): return CL_NONE
+  if not cl_design_motion(edit state:,generation:,folds:,result: 0): return CL_NONE
+  let reused=cl_design_reuse(state:,generation:)
+  if reused>=folds.len: return CL_NONE
+  let table=folds.at(reused)
+  if table.design>=designs.len or designs.at(table.design).tokens!=prefix: return CL_NONE
+  if not cl_design_publish(edit state:,generation:,edit cache:,names: table.tokens): return CL_NONE
+  let used=cl_dr_token_edges(state:,cache:,generation:,groups:,ids: ids.take(prefix),edit edges:)
+  if used==CL_NONE: return CL_NONE
+  if cl_rows_reach(touched: ids.take(roots),edges: edges.take(used),edit hit:)==CL_NONE: return CL_NONE
+  return cl_dr_candidates(text:,prefix:,stale:,styles:,meta:,keys:,slots:,hit:,edit words:,edit dst:)

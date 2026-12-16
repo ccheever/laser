@@ -34,6 +34,9 @@ def sources(group):
 BASE = [Path('vendor/base', n) for n in ('fields.lsrk', 'number.lsrk', 'text.lsrk')] + \
        [Path('vendor/toml', n + '.lsrk') for n in ('reader', 'position', 'diagnostic', 'render', 'projection', 'map')]
 
+BASE_NAMES = {name for path in BASE for name in
+              re.findall(r'^pub (?:fn|record|enum|const) (\w+)', path.read_text(), re.M)}
+
 
 def base_module(folder):
     lines = [line for path in BASE for line in path.read_text().splitlines(keepends=True)
@@ -66,10 +69,21 @@ def group_source(folder, group, paths):
             module, names = match.groups()
             if module.endswith('/types.lsrk') and set(module.split('/')[:-1]) <= {'.', '..'}:
                 module = 'types.lsrk'
-            if module in {p.name for p in paths}:
+            # A group that carries a byte-identical copy of a vendored file
+            # (the separate process services library) keeps it inline.
+            # Otherwise a vendored name wins over a group fragment of the same
+            # file name: base.lsrk declares every base_ name and the vendored
+            # records (process's json fragment imports BaseJsonStep from
+            # fields.lsrk).
+            symbols = [symbol.strip() for symbol in names.split(',')]
+            fragment = {p.name: p for p in paths}.get(module)
+            vendored = {p.name: p for p in BASE}.get(module)
+            if vendored and fragment and fragment.read_bytes() == vendored.read_bytes():
                 continue
-            if module in {p.name for p in BASE}:
+            if vendored and all(x.startswith('base_') or x in BASE_NAMES for x in symbols):
                 module = 'base.lsrk'
+            elif fragment:
+                continue
             target = imports.setdefault(module, [])
             for symbol in names.split(','):
                 symbol = symbol.strip()
@@ -144,6 +158,20 @@ def combined(run, evidence, work, launch=True):
     with tempfile.TemporaryDirectory(dir=work) as temp:
         folder = Path(temp)
         shutil.copy('types.lsrk', folder)
+        # Published shared modules are imported by name; their tests stay in shared/.
+        shared = [p for p in sorted(Path('shared').glob('*.lsrk')) if not p.stem.endswith('_test')]
+        for path in shared:
+            shutil.copy(path, folder)
+        report['shared'] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in shared}
+        # tree_digest.lsrk imports the vendored SHA-256 by its file name.
+        if any('from "digest.lsrk"' in p.read_text() for p in shared):
+            vendored = Path('process/vendor/base/digest.lsrk')
+            shutil.copy(vendored, folder)
+            report['vendored'] = {str(vendored): hashlib.sha256(vendored.read_bytes()).hexdigest()}
+        if shared and launch:
+            report['checks']['shared'] = check_group(Path('shared'), dict(os.environ))
+            if report['checks']['shared']['exit']:
+                failed.append('shared')
         if Path('units/diagnostic.lsrk').exists():
             # The separate process services still build against these files.
             for name in ('text.lsrk', 'number.lsrk', 'fields.lsrk'):
@@ -203,6 +231,9 @@ def combined(run, evidence, work, launch=True):
                                 residual=result['lean_total']-result['lean_approved'])
         result = json.loads(run([laser,'test','combined.lsrk','--json'],cwd=folder))
         assert result['ok'] and len(result['arms'])==3 and result['passed']>0
+        # Update 7: an entry error leaves failed at 0. Require the one entry complete.
+        assert result['entry_errors']==0 and [e['path'].rsplit('/',1)[-1] for e in result['entries']]==['combined.lsrk'] and result['entries'][0]['status']=='complete', result['entries']
+        assert len(result['entries'][0]['tests'])==result['passed'] and all(t['status']=='passed' for t in result['entries'][0]['tests'])
         report['test'] = dict(command='laser test combined.lsrk --json', passed=result['passed'],
                               arms=result['arms'])
         run(['node','oracle/records.js',folder/'loop.wasm'])
@@ -255,6 +286,10 @@ def combined(run, evidence, work, launch=True):
             report['margins'] = int(run(['node','units/oracle/margin.js',folder/'loop.wasm',
                                           'units/oracle/margin.jsonl']))
             report['wasm_validation'].append('node units/oracle/margin.js loop.wasm units/oracle/margin.jsonl')
+            calls, shorts = map(int, run(['node','units/oracle/report.js',folder/'loop.wasm',
+                                          'units/oracle/report.jsonl']).split())
+            report['reports'] = dict(calls=calls, short_loans=shorts)
+            report['wasm_validation'].append('node units/oracle/report.js loop.wasm units/oracle/report.jsonl')
             report['scope'] = int(run(['node','units/oracle/scope.js',folder/'loop.wasm',
                                         'units/oracle/scope.jsonl']))
             report['wasm_validation'].append('node units/oracle/scope.js loop.wasm units/oracle/scope.jsonl')

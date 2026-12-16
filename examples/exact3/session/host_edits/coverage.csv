@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/hosts/style.rs,389,src,partial,2,style.lsrk messages.lsrk,K owns SesHostOffer and request transitions plus read and inspection decisions. Rust retains Held and CheckedStyle with the writer and permit callback. Host calls include staged_style_at and revision. Rust formats Answered and serializes Said
+session/src/hosts/style_tests.rs,1268,test,replayed,2,oracle/style_probe.rs oracle/vectors.py oracle/adapter/faults.py,All 14 unchanged Rust cases reached K. See per-case return traces. The wrong token case uses only the protocol refusal text
+session/src/hosts/undo.rs,343,src,partial,1,lookup.lsrk splice.lsrk undo.lsrk style.lsrk messages.lsrk,K owns SesHostLink and batched lookup plus splice bytes and decisions. Rust retains Held.edits and SourceSplice strings and calls std::fs::read and Path::canonicalize. Browser caller blocked
+session/src/hosts/undo_tests.rs,716,test,untouched,0,,Two enabled fixtures bypass K. All nine original browser cases fail at Web::launch_at without Bun. Nine supplemental test-carrier cases pass on both sides

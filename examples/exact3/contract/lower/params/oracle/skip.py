@@ -25,12 +25,37 @@ def required(adapter):
     return suites
 
 
+altered={
+    "cl_scale_evaluate":"out_ret ^= 1;",
+    "cl_scale_shadow_reason":"out_ret = 0;",
+    "cl_scale_column":"out_ret = 0;",
+    "cl_motion_timing":"out_ret = 0;",
+    "cl_var_tokens_package":"out_ret = 0;",
+    "cl_var_tokens_kinds":"out_ret = 0;",
+    "cl_params_checked":"out_ret = 0;",
+    "cl_params_pick":"out_ret = u32::MAX;",
+    "cl_params_material":"out_ret = 0;",
+    "cl_motion_rows":"out_ret = 0;",
+    "cl_params_parts":"out_ret = 0;",
+    "cl_params_publish":"if !bodies.is_empty() { bodies[0]=u32::MAX; }",
+    "cl_var_tokens_scan":"out_ret = 0;",
+    "cl_params_file":"if !present.is_empty() { present[0] ^= 1; }",
+    "cl_motion_design":"out_ret ^= 1;",
+    "cl_motion_order":"if out_ret > 0 { out_ret -= 1; }",
+    "cl_params_styles":"owners[0] ^= 1;",
+    "cl_params_visits":"nodes[0] ^= 1;",
+    "cl_var_tokens_cache":"job[0] ^= 1;",
+    "cl_var_tokens_carried":"selected[0] ^= 1;",
+    "cl_params_probe":"plan[0] ^= 1;",
+    "cl_params_stem":"dst[0] ^= 1;",
+}
+
 def instrument(work, adapter):
     calls=sorted(required(adapter))
     abi=(work/'abi/params.rs').read_text()
     exports=set(re.findall(r'(?m)^pub fn (cl_(?:params|var_tokens|motion|scale)_\w+)\(',abi))
-    # The scalar resolver is K-only. The Rust adapter uses the indexed version.
-    if exports != set(calls) | {'cl_params_resolve'}:
+    # The indexed resolver and shared design service call these two helpers internally.
+    if exports != set(calls) | {'cl_params_resolve','cl_motion_tokens_and_var_tokens'}:
         raise RuntimeError(f'Unexpected generated interface: {exports ^ set(calls)}')
     for i, name in enumerate(calls):
         pattern = r'(?m)(    let st = unsafe \{ laser_'+name+r'\(.*\n    LaserError::from_status\(st\)\?;)'
@@ -47,6 +72,14 @@ def instrument(work, adapter):
         eprintln!("altered token");
         dst[0] ^= 1;
     }""")
+        if name in altered:
+            mark=f'crate::observed({i});'
+            assert abi.count(mark)==1
+            abi=abi.replace(mark,mark+f"""
+    if crate::skipping("alter-{name}") {{
+        eprintln!("altered {name}");
+        {altered[name]}
+    }}""")
         signature=re.search(r'(?m)^pub fn '+name+r'\(.*? \{$',abi)[0]
         # Return a successful default without writing the output slices.
         # Never alter the reference, the library or the integration build.
@@ -70,6 +103,11 @@ def check(work, calls):
     if not corrupt.returncode or 'altered token' not in corrupt.stderr or 'assertion' not in corrupt.stderr:
         raise RuntimeError('Adapter ignored the altered token name')
     print('Altered token result rejected',flush=True)
+    for name in altered:
+        result=run('alter-'+name)
+        if not result.returncode or 'altered '+name not in result.stderr or 'assertion' not in result.stderr:
+            raise RuntimeError('Ignored changed K answer for '+name)
+    print('Altered shared results rejected',len(altered),flush=True)
     survived=[]
     for name in calls:
         result=run(name)

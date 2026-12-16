@@ -1,4 +1,12 @@
 file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
 topology.lsrk	40	39	0	1	0	1
-walk.lsrk	40	29	0	11	11	0
-cascade.lsrk	40	39	0	1	1	0
+walk.lsrk	40	40	0	0	0	0
+cascade.lsrk	40	40	0	0	0	0
+starts.lsrk	40	40	0	0	0	0
+initial.lsrk	40	40	0	0	0	0
+queries.lsrk	40	40	0	0	0	0
+document.lsrk	40	40	0	0	0	0
+selection.lsrk	31	25	0	6	0	6
+cache.lsrk	40	37	0	3	2	1
+snapshot.lsrk	40	38	0	2	2	0
+page.lsrk	40	39	0	1	1	0

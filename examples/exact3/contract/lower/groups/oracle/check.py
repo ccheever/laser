@@ -10,6 +10,8 @@ from join import library,import_records
 env=os.environ
 laser=env['LASER']
 commands=[]
+from tool_identity import identity,require_unchanged
+initial=identity()
 def run(label,*args,cwd=None,fail=False):
     commands.append(' '.join(str(x).replace(str(src),'.').replace(laser,'laser') for x in args))
     p=subprocess.run(args,cwd=cwd or work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -135,6 +137,7 @@ if mode not in (['slice'],['refresh']):
         (work/'updated_plans.tsv').write_text(live_plans)
         sys.exit("K edits changed, compare updated_plans.tsv")
 if mode!=["slice"]:
+    discarded=runtime.discard_probe(run)
     from generated import compare
     generated=compare(run)
     integrated=runtime.integrate(run)
@@ -146,11 +149,12 @@ pin=re.search(r'git=([a-f0-9]{40})',version).group(1)
 assert pin==env['K_PIN']
 rust_version=run('version','rustc','--version').strip()
 assert rust_version.split()[1]==env['RUSTUP_TOOLCHAIN'].split('-')[0]
-report=dict(exact3=env['EXACT3_PIN'],compiler=pin,compiler_version=version,host=platform.platform(),rustc=rust_version,
+require_unchanged(initial,'group replay')
+report=dict(installed_entries=json.loads((work/'entries.json').read_text()),checker_sha256=initial['checker_sha256'],exact3=env['EXACT3_PIN'],compiler=pin,compiler_version=version,host=platform.platform(),rustc=rust_version,
             source=digest(source.encode()),vectors=digest((data+rows).encode()),commands=commands,
-            provenance=provenance,coverage=coverage(src,root),
+            provenance=provenance,coverage=coverage(src,root,lead),
             types_sha256=digest((work/'types.lsrk').read_bytes()),
             compiler_sha256=digest(Path(shutil.which(laser)).read_bytes()),control=control,rung3=integrated,
-            rung1=dict(approved=approved,residual=sites-approved),rung2=dict(generated=generated,parity=passed,wasm=passed,vectors=counts,mutations=mutations,abi=abi,semantic=semantic))
+            rung1=dict(approved=approved,residual=sites-approved),rung2=dict(discarded=discarded,generated=generated,parity=passed,wasm=passed,vectors=counts,mutations=mutations,abi=abi,semantic=semantic))
 (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report['rung1'],report['rung2'],report['rung3'])

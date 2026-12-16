@@ -12,7 +12,7 @@ def check(args):
     rust = Path(os.environ['EXACT3_BASE']).resolve(strict=True)
     if not (rust/'game/store/src/lib.rs').is_file():
         raise ValueError('EXACT3_BASE must point to the pinned Exact3 tree')
-    output = {'bench': 'bench.json', 'audit': None}.get(args[0] if args else '', 'evidence.json')
+    output = {'bench': 'bench.json', 'audit': None, 'providers': 'shared/core/evidence.json'}.get(args[0] if args else '', 'evidence.json')
     with tempfile.TemporaryDirectory(prefix='store-') as directory:
         layout = Path(directory)
         scratch = layout/'scratch'
@@ -33,6 +33,8 @@ def check(args):
         if output and (stage/output).exists():
             shutil.copyfile(stage/output, crate/output)
         if output == 'evidence.json' and result.returncode == 0:
+            for client in ("shared/core/evidence.json", "base/tools-evidence.json"):
+                shutil.copyfile(stage/client, crate/client)
             for plan in stage.glob('*/checks.json'):
                 group = plan.parent.name
                 shutil.copyfile(plan.parent/output, crate/group/output)

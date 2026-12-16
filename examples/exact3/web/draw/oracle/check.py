@@ -90,20 +90,59 @@ def tests(only=None,rows=None):
 	return n=={len(answer)//2} and dst.as_slice().eq_at(0,{literal(answer)})
 ''')
             continue
-        if kind=='module':
-            lines.append(f'''pub fn test_web_draw_module_{i}() -> bool:
-	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
-	var info: FixedArray[u32,2]=fixed_new()
-	let n=web_draw_module(s: {literal(a)},layout: {literal(b)},pages: {m},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
-	return n=={len(answer)//2} and info[0]=={code} and info[1]=={meta[0]} and dst.as_slice().eq_at(0,{literal(answer)})
+        if kind=='manifest':
+            n=len(answer)//2
+            if m=='0':
+                call=f'web_draw_manifest_names(manifest: {literal(a)},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())'
+                check=f'info[0]=={code}'
+            else:
+                f,lo,hi=code.split(',')
+                call=f'web_draw_manifest_row(manifest: {literal(a)},name: {literal(b)},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())'
+                check=f'info[0]=={f} and info[1]=={lo} and info[2]=={hi}'
+            lines.append(f'''pub fn test_web_draw_manifest_{i}() -> bool:
+	var dst: FixedArray[u8,{max(1,n)}]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	let n={call}
+	return n=={n} and {check} and dst.as_slice().eq_at(0,{literal(answer)})
 ''')
             continue
-        if kind in ('diff','pack'):
-            call=f'web_draw_pack(mask: {m},' if kind=='pack' else f'web_draw_selected(s: {literal(a)},other: {literal(b)},mode: {m},id: {code},'
+        if kind in ('input','assets'):
+            n=len(answer)//2
+            call=(f'web_draw_publish_input(inputs: {literal(a)},key: {literal(b)},content: {literal(meta[0])},' if kind=='input'
+                  else f'web_drawing_publish(s: {literal(a)},transport: {m},assets: {literal(b)},')
             lines.append(f'''pub fn test_web_draw_{kind}_{i}() -> bool:
-	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
+	var dst: FixedArray[u8,{max(1,n)}]=fixed_new()
 	let n={call}edit dst: dst.as_mut_slice())
-	return n=={len(answer)//2} and dst.as_slice().eq_at(0,{literal(answer)})
+	return n=={n} and dst.as_slice().eq_at(0,{literal(answer)})
+''')
+            continue
+        if kind=='module':
+            lines.append(f'''pub fn test_web_draw_module_{i}() -> bool:
+	let s={literal(a)}
+	let layout={literal(b)}
+	let full={literal(answer)}
+	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
+	var info: FixedArray[u32,2]=fixed_new()
+	let n=web_draw_module(s:,layout:,pages: {m},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and info[0]=={code} and info[1]=={meta[0]} and dst.as_slice().eq_at(0,full) and web_draw_cap_module(s:,layout:,pages: {m},status: {code},full:)
+''')
+            continue
+        if kind=='pack':
+            lines.append(f'''pub fn test_web_draw_pack_{i}() -> bool:
+	let full={literal(answer)}
+	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
+	let n=web_draw_pack(mask: {m},edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and dst.as_slice().eq_at(0,full) and web_draw_cap_pack(mask: {m},full:)
+''')
+            continue
+        if kind=='diff':
+            lines.append(f'''pub fn test_web_draw_diff_{i}() -> bool:
+	let s={literal(a)}
+	let other={literal(b)}
+	let full={literal(answer)}
+	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
+	let n=web_draw_selected(s:,other:,mode: {m},id: {code},edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and dst.as_slice().eq_at(0,full) and web_draw_cap_diff(s:,other:,mode: {m},id: {code},full:)
 ''')
             continue
         if kind=='layout':
@@ -112,8 +151,10 @@ def tests(only=None,rows=None):
             lines.append(f'''pub fn test_web_draw_layout_{i}() -> bool:
 	var dst: FixedArray[u8,{len(answer)//2}]=fixed_new()
 	var info: FixedArray[u32,3]=fixed_new()
-	let n=web_layout_from_contract(s: {literal(a)},op: {m},mask: {b},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
-	return n=={len(answer)//2} and info[0]=={code}{check} and dst.as_slice().eq_at(0,{literal(answer)})
+	let s={literal(a)}
+	let full={literal(answer)}
+	let n=web_layout_from_contract(s:,op: {m},mask: {b},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and info[0]=={code}{check} and dst.as_slice().eq_at(0,full) and web_draw_cap_layout(s:,op: {m},mask: {b},code: {code},full:)
 ''')
             continue
         n=len(answer)//2
@@ -169,6 +210,7 @@ def main():
         print(f.name,'matches snapshot',latest.name,flush=True)
         shutil.copy(f,work/f.name)
     shutil.copy(P(env.get('DRAW_TYPES','../types.lsrk')),work/'types.lsrk')
+    shutil.copy(P(env.get('DRAW_SHARED','../shared'))/'file_map.lsrk',work/'file_map.lsrk')
     src='\n'.join(P(f).read_text() for f in P('order').read_text().splitlines())
     imports=re.findall('^from .*',src,re.M)
     src='\n'.join(imports)+'\n'+re.sub('^from .*\n','',src,flags=re.M)
@@ -224,6 +266,16 @@ def main():
     assert len(bulk)==4 and all(ok and err and ok+err>=1000000 for err,ok in bulk)
     for name,(err,ok) in zip(['layout','signature','module','selection'],bulk):
         stage[name+'_generated']=dict(success=ok,refused=err)
+    grammar=stage['module_grammar']=json.loads(run(work/'bulk','modules'))
+    print({k:v for k,v in grammar.items() if k!='first_difference'},flush=True)
+    assert grammar['compared']==1000000 and grammar['accepted'] and grammar['identical_refusals'], grammar
+    if grammar['different']:
+        raise RuntimeError('Generated drawer modules differ: '+json.dumps(grammar['first_difference'])[:3000])
+    seams=stage['seam_generated']=json.loads(run(work/'bulk','manifests'))
+    print(seams,flush=True)
+    assert seams['manifests']==1000000 and seams['inserts']==1000000 and seams['publications']==1000000, seams
+    if seams['manifest_differences'] or seams['insert_differences'] or seams['publication_differences']:
+        raise RuntimeError('Generated manifest or publication results differ: '+str(seams['first_difference'])[:3000])
     if mode=='vectors':
         return
     edited=stage['edited_signatures']=json.loads(run(work/'bulk','edited'))
@@ -285,11 +337,14 @@ def seeds(src):
                      ('if ordinal==n and scale:', 'if ordinal!=n and scale:'),
                      ('pages<=65536: return 0','pages<65536: return 0'),
                      ('if order==0: first=prev.args','if order!=0: first=prev.args'),
-                     ('c.epoch!=epoch','c.epoch==epoch')]:
+                     ('c.epoch!=epoch','c.epoch==epoch'),
+                     ('return k.len==name.len+4 and','return k.len==name.len+3 and'),
+                     ('if not web_draw_text(key): return -2','if web_draw_text(key): return -2')]:
         assert src.count(good)==1, good
         groups={'turn':'turn','module':'module','wasm':'module','writers':'pack',
                 'signature':'diff','difference':'diff','layout':'layout','form':'layout',
-                'assets':'runtime','carrier':'emit','projection':'children','selection':'diff','effects':'children'}
+                'assets':'runtime','carrier':'emit','projection':'children','selection':'diff','effects':'children',
+                'manifest':'manifest','publish':'input'}
         kind=next(v for f,v in groups.items() if good in P(f+'.lsrk').read_text())
         replay(src.replace(good,bad),True,kind)
         stage['mutations'].append(dict(group=kind,original=good,mutated=bad))

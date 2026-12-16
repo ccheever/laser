@@ -7,3 +7,29 @@ pub fn test_ce_routes_inspector_tail() -> bool:
 					if end!=j: return false
 				else if end!=0: return false
 	return ce_routes_tail(start: 0, end: 4294967298, count: 2)==0
+
+pub fn test_ce_routes_loan() -> bool:
+	var rows: FixedArray[CeRoutesVisit,3]=fixed_new()
+	var spans: FixedArray[CeSpan,2]=fixed_new()
+	var short: FixedArray[CeSpan,2]=fixed_new()
+	var text: FixedArray[CeSpan,3]=fixed_new()
+	var control: FixedArray[u64,7]=fixed_new()
+	control[0]=3
+	rows[0]=CeRoutesVisit(id:0,origin:2,route:8,order:1,column:1,group:0,presentation:3,stack:1,pushed:1)
+	rows[1]=CeRoutesVisit(id:4,origin:1,route:1,order:0,column:1,group:0,presentation:0,stack:1,pushed:0)
+	rows[2]=CeRoutesVisit(id:9,origin:0,route:4,order:0,column:2,group:0,presentation:0,stack:0,pushed:0)
+	spans[0]=CeSpan(first:0,count:1)
+	spans[1]=CeSpan(first:1,count:4)
+	if ce_routes_visit_at(rows:rows.as_slice(),visit:0)!=1: return false
+	if ce_routes_visit_at(rows:rows.as_slice(),visit:4)!=2: return false
+	if ce_routes_visit_at(rows:rows.as_slice(),visit:9)!=3: return false
+	if ce_routes_visit_at(rows:rows.as_slice(),visit:6)!=0: return false
+	if ce_routes_visit_at(rows:rows.as_slice(),visit:10)!=0: return false
+	if ce_routes_publication(rows:rows.as_slice(),state:control.as_slice().take(6),spans:spans.as_slice(),bytes:5,edit output:text.as_mut_slice()): return false
+	if ce_routes_publication(rows:rows.as_slice(),state:control.as_slice(),spans:spans.as_slice(),bytes:4,edit output:text.as_mut_slice()): return false
+	if ce_routes_publication(rows:rows.as_slice(),state:control.as_slice(),spans:spans.as_slice(),bytes:5,edit output:short.as_mut_slice()): return false
+	if not ce_routes_publication(rows:rows.as_slice(),state:control.as_slice(),spans:spans.as_slice(),bytes:5,edit output:text.as_mut_slice()): return false
+	let a=text[0]
+	let b=text[1]
+	let c=text[2]
+	return a.first==1 and a.count==4 and b.first==0 and b.count==1 and c.first==0 and c.count==0

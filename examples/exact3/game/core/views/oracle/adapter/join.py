@@ -4,8 +4,14 @@ import os
 
 views = Path(os.environ["VIEWS"])
 core = views.parent
+import sys
+sys.path.insert(0,str(core / "oracle"))
+from shared import joined, with_meter
+from base.wire_provider import source as wire
 seen = set()
 with open("combined.lsrk", "w") as out:
+    print(joined(), file=out)
+    print(wire(core, False), file=out)
     for folder, manifest in [(core, "base/join"), (core, "base/data.join"),
                              (core/"world", "join"), (core/"pose", "join"),
                              (core/"tree", "join")]:
@@ -13,7 +19,10 @@ with open("combined.lsrk", "w") as out:
             path = folder / rel
             assert path not in seen
             seen.add(path)
-            print(path.read_text().rstrip(), file=out)
+            part = path.read_text()
+            if path == core/"world/vendor/game/store/types.lsrk":
+                part = with_meter(part)
+            print(part.rstrip(), file=out)
     # The standalone build is the sole source of our implementation.
     standalone = Path("views.lsrk").read_text()
     for rel in (views/"deps").read_text().splitlines():

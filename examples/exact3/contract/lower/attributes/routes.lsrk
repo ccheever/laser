@@ -1,3 +1,8 @@
+from "records.lsrk" import PlanAsm, PlanCode
+from "asm.lsrk" import plan_asm_new, plan_asm_str, plan_asm_call, plan_asm_simple
+from "views.lsrk" import ClViewRow, cl_view_add, cl_view_find, cl_view_next
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_begin, cl_occ_infer, cl_occ_clear
+
 // Route fields use a tags stream with kind 1 for an identifier.
 // A policy reply publishes render, activate and paint in that order.
 fn cl_attributes_route_field(name: Slice[u8]) -> bool:
@@ -308,7 +313,7 @@ pub fn cl_routes_settings(presentation,a,ids: Slice[u8],split: bool,edit row: Sl
   if cl_attributes_word(a:ids,p:window,word:b"new"): row[8]=3
   return true
 
-// Preorder triples hold a parent ordinal, node kind and field byte count.
+// Preorder triples carry a syntax kind, branch width and field byte count.
 // A list resets on an intervening element. Conditional regions preserve
 // the list but remove certainty. A nested navigation key seals its tree.
 record ClAttributesTab:
@@ -332,27 +337,36 @@ pub fn cl_routes_linked_tabs(nodes: Slice[u32],fields: Slice[u8],edit links: Sli
   facets fuel
   let count=nodes.len/3
   if nodes.len%3!=0 or count>links.len/2: return CL_TAGS_BAD
+  var view: Arena[ClViewRow]=arena_new(0)
+  for i in 0..<count:
+    let kind=nodes[3*i]
+    if kind>13 or (kind!=0 and nodes[3*i+2]!=0): return CL_TAGS_BAD
+    if cl_view_add(edit rows:view,generation:1,source:i,scope:0,kind:,width:nodes[i*3+1])!=i: return CL_TAGS_BAD
+  if cl_view_find(rows:view,generation:1,component:0)!=0 or view.at(0).limit!=count: return CL_TAGS_BAD
   var rows: Arena[ClAttributesTab]=arena_new(0)
   var panels: Arena[u32]=arena_new(0)
   var pos: u32=0
+  var cursor=CL_NONE
   for i in 0..<count:
-    let parent=nodes[i*3]
-    let kind=nodes[i*3+1]
-    let size=nodes[i*3+2]
-    if kind>3 or size>fields.len-pos: return CL_TAGS_BAD
+    cursor=cl_view_next(rows:view,generation:1,root:0,cursor:,descend:true,lists:true)
+    if cursor!=i: return CL_TAGS_BAD
+    let node=view.at(cursor)
+    let parent=node.parent
+    let kind=node.kind
+    let size=nodes[node.source*3+2]
+    if size>fields.len-pos: return CL_TAGS_BAD
     let a=fields.tail(pos).take(size)
     if not cl_tags_valid(a): return CL_TAGS_BAD
     var source=CL_NONE
     var certain: u32=1
     var closed: u32=0
     if parent!=CL_NONE:
-      if parent>=i: return CL_TAGS_BAD
       let frame=rows.at(parent)
       source=frame.owner
       certain=frame.certain
       closed=frame.closed
-    if kind==1: certain=0
-    if kind==3 or cl_attributes_has(a:,name:b"navigationKey"): closed=1
+    if kind>=3 and kind<=6: certain=0
+    if kind==1 or cl_attributes_has(a:,name:b"navigationKey"): closed=1
     var owner=source
     var literal: u32=0
     var control=CL_NONE
@@ -404,3 +418,138 @@ pub fn cl_routes_linked_tabs(nodes: Slice[u32],fields: Slice[u8],edit links: Sli
       at=links[count+at]
     if stop: break
   return (tabbed<<32)|as_u64(n)
+
+
+// Resolve outer guards first. Keep duplicates until expr_code has run,
+// since two different expressions can intern to exactly the same range.
+@export_abi
+pub fn cl_routes_guard_chain(names: Slice[u8],parents: Slice[u32],excluded: Slice[u8],row: u32,edit schedule: Slice[u32]) -> u32:
+  facets fuel
+  let n=parents.len
+  if not cl_tags_valid(names) or n!=excluded.len or n>schedule.len/2 or row>=n: return CL_NONE
+  var offsets: Arena[u32]=arena_new(0)
+  var p: u32=0
+  for i in 0..<n:
+    if p>=names.len: return CL_NONE
+    if not offsets.push(p): return CL_NONE
+    p=cl_tags_after(a:names,p:)
+  if p!=names.len: return CL_NONE
+  var stack: Arena[u32]=arena_new(0)
+  var pos=row
+  var count: u32=0
+  while pos!=CL_NONE:
+    if pos>=n or count>=n: return CL_NONE
+    if not stack.push(pos): return CL_NONE
+    count+=1
+    pos=parents[pos]
+  var used: u32=0
+  while count>0:
+    count-=1
+    let at=stack.at(count)
+    let index=offsets.at(at)
+    if names[index]!=1: continue
+    let target=names.take(cl_tags_after(a:names,p:index)).tail(cl_tags_start(a:names,p:index))
+    for j in 0..<n:
+      if excluded[j]!=0 or not cl_tags_named(a:names,p:offsets.at(j),name:target): continue
+      schedule[used]=at
+      schedule[used+1]=j
+      used+=2
+      break
+  return used
+
+fn cl_attributes_pending(fields: Slice[u8]) -> u32:
+  facets fuel
+  var p: u32=0
+  while p<fields.len:
+    if fields[p]==1 and cl_tags_named(a:fields,p:,name:b"pending"): return p
+    p=cl_tags_after(a:fields,p:)
+  return CL_NONE
+
+// Ledger words contain count, then (target,offset,length) for each
+// emitted guard. Resource IDs follow Plan order and first-name lookup.
+@export_abi
+pub fn cl_routes_guard_row(target,offset,length,form: u32,ident,available,requested,slots,defaults,fields: Slice[u8],edit ledger: Slice[u32],edit result: Slice[u32],edit label: Slice[u8]) -> u32:
+  facets fuel
+  if ledger.len==0 or ledger[0]>(ledger.len-1)/3 or result.len<4 or form>2 or not cl_text(ident): return CL_NONE
+  let predicate=PlanCode(offset:,len:length)
+  if predicate.len>CL_NONE-predicate.offset: return CL_NONE
+  for i in 0..<ledger[0]:
+    let k=1+3*i
+    if ledger[k]==target and ledger[k+1]==predicate.offset and ledger[k+2]==predicate.len: return 0
+  if ledger[0]==(ledger.len-1)/3: return CL_NONE
+  if not cl_tags_valid(available) or not cl_tags_valid(requested) or not cl_tags_valid(slots) or not cl_tags_valid(defaults) or not cl_tags_valid(fields): return CL_NONE
+  var p: u32=0
+  var i: u32=0
+  var used: u32=4
+  while p<available.len:
+    let name=available.take(cl_tags_start(a:available,p:)).tail(p+9)
+    if cl_attributes_has(a:requested,name:) and not cl_attributes_has(a:available.take(p),name:):
+      if used==result.len: return CL_NONE
+      result[used]=i
+      used+=1
+    p=cl_tags_after(a:available,p:)
+    i+=1
+  result[0]=CL_NONE
+  result[1]=CL_NONE
+  result[2]=0
+  if used>4:
+    p=0
+    i=0
+    while p<slots.len:
+      if cl_tags_named(a:slots,p:,name:b"@route_hold"):
+        result[0]=i
+        break
+      p=cl_tags_after(a:slots,p:)
+      i+=1
+    result[1]=cl_attributes_pending(fields:)
+    if result[1]==CL_NONE: result[1]=cl_attributes_pending(fields:defaults)
+    else: result[2]=1
+  var size: u32=0
+  if form==2: size=cl_put(edit dst:label,pos:0,part:b"!")
+  if form!=0: size=cl_put(edit dst:label,pos:size,part:ident)
+  if size==CL_NONE: return CL_NONE
+  result[3]=size
+  let k=1+3*ledger[0]
+  ledger[k]=target
+  ledger[k+1]=predicate.offset
+  ledger[k+2]=predicate.len
+  ledger[0]+=1
+  return used
+
+// Each call borrows one compiled argument in the current assembler.
+// Index is the part's source position. Literal punctuation has no visit.
+// A type handle here indexes the caller's four carrier classes.
+fn cl_routes_path(kind,index,carrier: u32) -> u32:
+  facets fuel
+  if index==CL_NONE or kind>2: return CL_NONE
+  if kind==0:
+    if carrier!=CL_NONE: return CL_NONE
+    return cl_compile_path(kind:,index:,string:false,id_string:false)
+  if carrier>3 and carrier!=CL_NONE: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:1)
+  let id=cl_occ_add(edit rows:visits,generation:1,node:index,parent:CL_NONE,scope:0)
+  if not cl_occ_infer(edit rows:visits,edit memo:,scope:0,id:,type_id:carrier): return CL_NONE
+  let row=visits.at(id)
+  if not cl_occ_clear(edit rows:visits,edit memo:) or row.inference!=2: return CL_NONE
+  let tag=row.inferred_type
+  return cl_compile_path(kind:,index:row.node,string:tag==1 or tag==2,id_string:tag==3)
+
+// Append only the bytes owned by this path part. The surrounding
+// expression can have live labels. Never finish or intern a fragment.
+@export_abi
+pub fn cl_routes_fragment(kind,index,carrier,text: u32,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  let ops=cl_routes_path(kind:,index:,carrier:)
+  if ops==CL_NONE or (kind==0)!=(text!=CL_NONE): return CL_NONE
+  let state=plan_asm_new()
+  var bytes: Arena[u8]=arena_new(0)
+  if kind==0 and not plan_asm_str(state:,edit dst:bytes,value:text): return CL_NONE
+  if (ops&1)!=0 and not plan_asm_call(state:,edit dst:bytes,value:4): return CL_NONE
+  if (ops&2)!=0 and not plan_asm_call(state:,edit dst:bytes,value:21): return CL_NONE
+  if (ops&4)!=0 and not plan_asm_call(state:,edit dst:bytes,value:20): return CL_NONE
+  if (ops&8)!=0 and not plan_asm_simple(state:,edit dst:bytes,op:28): return CL_NONE
+  if bytes.len>dst.len: return CL_NONE
+  for i in 0..<bytes.len:
+    dst[i]=bytes.at(i)
+  return bytes.len

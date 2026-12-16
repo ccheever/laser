@@ -524,3 +524,150 @@ avoids it.
 wasm32. Lean 948 of 1,893 on each target. Mutants refused 281, of
 which 199 are regressions. Rung 3 unchanged: 55 data, 88 dependent,
 56 bypass, 56 spoil, 15 wide cases equal.
+
+## Shared interfaces for game/core (STEER, 2026-12-15)
+
+[observed] game/core's NEEDS.md lists three game/data entries:
+Shape / About / Wire (4,768 lines waiting), Data::encode / decode
+(4,230) and Fragment / DecodeError (1,526). Each is now published as
+a K module under shared/ with an importing client. EXPORTS.md gives
+the files to vendor and the contracts, and SEAMS.tsv lists the state.
+Core vendors the crate's `gd_` files and joins them into one
+translation unit. The shared modules are therefore generated:
+shared/vendor.py appends private copies of every crate declaration
+the hand-written API reaches. On update 6, private functions, records
+and constants may repeat a name in another module, and only public
+names must be unique across the graph. A prototype confirmed this,
+and the shared replay suite confirms it on every check by joining the
+whole crate beside the imports.
+
+[observed] Authoring friction on 335a4d45:
+- An Arena gives a slice view only for `u8`. The graph therefore
+  keeps nodes in the caller's `u64` slice, with a small record of used
+  prefixes and a request-and-retry contract, which matches
+  kernel/style's comparison pool.
+- An import must name a sibling file, so the check copies the modules
+  beside the suite.
+- An unused import is an error, while a record that an imported
+  function's signature names must still be imported. The replay
+  generator derives both sets.
+- Empty array literals are not accepted as arguments. Tests pass a
+  named FixedArray, taking zero elements.
+- Loops that fill a local FixedArray inside a large replay function
+  failed the Lean cutpoint check. The same loops in a helper over an
+  edit slice pass.
+- Rust's `Vec<T>::shape()` debug-asserts that an item takes at least
+  one byte. Rust therefore cannot encode a growing list of empty
+  records, and no vector can show its typed-decode refusal. A K test
+  covers that path on a decoded shape. The declare call accepts such
+  shapes, as Rust's Shape data does.
+
+[observed] Evidence. A new family records Rust `==` on 24 declared
+shapes, each differing from a base in one part, in all 576 ordered
+pairs. The parts include record, enum, field and variant names, ids,
+tags, kinds, lengths and order, and the ignored capacities, defaults,
+retired tags and planned flags. A family of 565 typed decodes uses
+real `exact_game_core::Data` derives: each sample whole, every prefix,
+and every byte xored with 0x01 and 0xff. The vectors compare outcomes
+with `T::decode` and the writer's output with Rust's re-encoding. Ten
+fragments cover every argument form, and twenty DecodeErrors cover
+every variant and reason. The schema, evolution, conversion, path and
+slot families also replay through the shared API. All 2,048 pass on
+three native arms and on wasm32. The generated modules verify Lean on
+both targets.
+
+[observed] Mutation. kmutate seed 1 sampled 40 mutants from each API
+file. Of shapes, values and diagnostics, 20, 12 and 16 survived. The
+Rust vectors exercise valid graphs and the derive paths, but not the
+API's own guards: handle validation, exact room requests, arguments
+that are refused rather than asked for, and corrupted caller state. No
+survivor exposed a wrong answer to a valid call. The survivors showed
+untested contract edges, which new client tests now pin. The same
+seed now leaves four, all equivalent: two `>` to `>=` boundaries whose
+next clause decides, a writer state that only a hand-built writer can
+reach, and a total that needs a 4 GiB slice. shared/regressions.json
+replays 50 refused pairs on every check, in 2.6 minutes on two
+workers. kmutate reports a mutated token but not its column, so
+ambiguous mutants (`or` on a line with three) are replayed at every
+occurrence.
+
+[inferred] Weak points. No core row has consumed these modules yet,
+so no integrated path or timing exists. The scope path has no Rust
+counterpart and only the K clients test it. Render and
+first_difference are not wrapped. Declarations come from the wire
+form, so they are bounded by its nesting limit of 64 and its
+refusal of repeated tags. The word request is an upper bound (eight
+words per wire byte), not an exact size.
+
+## Shared interfaces for game/render-core (STEER, 2026-12-15)
+
+The refreshed STEER added two render-core entries: SortScratch (2,702
+lines waiting) and Data::shape (309). It also raised the core counts
+to 5,588 for Shape and 4,187 for Data. Each was published largest
+first beside the core entries: shared/sort.lsrk and shared/fields.lsrk.
+
+[observed] SortScratch reuses the crate's port. gd_sort is a stable
+bottom-up merge over (key, index) pairs. gd_sort_step is the same
+merge as a resumable state machine that asks for one comparison at a
+time. gd_swap_next replays Rust's apply_permutation swap order. The
+API adds request-and-retry room, the destination output, and permute
+helpers for u64 and u32 values. Rust sorts (key, index) with
+sort_unstable_by. Ties break on the index, so the order is total, and
+a stable merge gives the same permutation for any consistent
+comparison. With an inconsistent comparison the two may differ. Rust
+promises nothing there, and no vector covers it.
+
+[observed] Allocation behaviour. Rust's SortScratch grows two Vecs to
+the largest call and keeps them. K allocates nothing: the caller lends
+two u64 slices of 2n words and a u32 destination of n. A short slice
+gets code 8 with the sizes to lend. A warmed caller therefore sees the
+same pattern as Rust, with growth only at a new maximum. The growth is
+the caller's own and is visible to it. SortFault::Allocate (reset the
+warmed buffers) has no K meaning, so fault 2 is refused. The fault
+belongs in the caller's growth path. The Rust vectors run all 216
+sorts through one SortScratch, so Rust's side is warmed; each K replay
+lends fresh fixed arrays, and the client test covers reuse of a larger
+scratch for a smaller sort.
+
+[observed] Data::shape. The snippet check in render-core compares the
+declared field names with `T::shape()`'s record names in order. K
+answers from the retained graph: gds_fields_match gives code 0 exactly
+when Rust accepts, and otherwise names the unknown, misplaced or
+missing entry. The STEER also asked for offsets, widths and scalar
+types. Rust's `Shape::least` counts every leaf as one byte, so it
+cannot give widths. K computes a width from the leaf kinds times the
+enclosing array lengths. A field has no width (GD_NONE) once a Str,
+Seq, Option or Enum is inside it, and offsets stop at the first such
+field. The Rust vectors check each width and offset against the
+encoded size of the field's value in every sample, from real derives.
+They also require a field without a width to vary in size across the
+samples.
+
+[observed] Mutation. kmutate seed 1, 40 per file: sort 34 refused and
+6 survived; fields 33 refused and 7 survived. Two survivors in sort
+were helper results the API ignored. Checking them made the mutants
+refusable. In fields, two survivors were redundant offset guards. They
+were folded into one bound in which GD_NONE absorbs. The others needed
+tests: room for a one-item sort, refusals in the u64 permute, an empty
+trailing name, a short bytes slice and a damaged names stream. Each is
+now a pair in shared/regressions.json.
+
+[inferred] Weak points. Neither render-core module has a consumer yet,
+so there is no integrated path or timing. No render-core lane is
+present on this machine. The K comparison sort costs one call per
+comparison, against Rust's inlined closure. That cost is unmeasured.
+The width rule is a K contract: Rust has no width function. The
+vectors show it agrees with the encoder on the sampled values, but
+they do not prove it for every type.
+
+[observed] Baseline (README.md, Measurement). sort-1M on 3214567e,
+three alternating pairs each. With five key values K's stable merge
+took 70–83 ms and Rust's unstable sort with an index tie-break took
+125–146 ms. With full-range keys the pairs were mixed (124–159 ms
+against 149–162 ms). The adapter differs: Rust permutes in place,
+while K's harness gathers into a new vector. So this records a
+baseline, not parity. [inferred] The tie-heavy gap is the likelier one
+to survive a proper measurement: render keys (pipeline ids, depth
+buckets) are tie-heavy, and a merge never compares indices.
+Confirming it needs more pairs and an identical permutation step.
+

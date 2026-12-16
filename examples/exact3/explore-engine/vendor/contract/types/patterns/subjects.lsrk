@@ -1,0 +1,83 @@
+// Gate inference precedes subject inference, even on refusal.
+@export_abi
+pub fn ct_patterns_classify(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let t=p[1]
+	if p[0]==0:
+		if t==5 or t==12: return 0
+		return ct_ag_msg(code: 8,fmt: b"resource gate `when` needs a bool, given `$b`",a:,b:,c:,d:,edit dst:)
+	if p[2]!=0:
+		if p[3]==0: return 0x100000000
+		if t==7: return 0x200000000
+		return 0x300000000
+	if t==12: return 0
+	if t==2:
+		if p[4]!=0: return 0x400000000
+		return ct_ag_msg(code: 9,fmt: b"unknown enum `$a`",a:,b:,c:,d:,edit dst:)
+	if t==0: return 0x500000000
+	if t==4: return 0x600000000
+	return ct_ag_msg(code: 10,fmt: b"exhaustive `match` needs a declared `enum`, string `enum<...>`, `string`, or `resource`/`mutation` outcome, given `$b`",a:,b:,c:,d:,edit dst:)
+
+// Match tape header: subject, mutation, gate, wildcard, loose, form,
+// qualified, declaration count, previous coverage count, argument count.
+// Rows are (offset, length, arity) in these three consecutive ranges.
+// Subject 0 unknown, 1 outcome, 2 tagged, 3 closed text, 4 open text.
+fn ct_pa_find(p: Slice[u32],a,key: Slice[u8],first,count: u32) -> u32:
+	for i in 0..<count:
+		let at=10+3*(first+i)
+		if ct_ag_eq(a: key,b: a.tail(p[at]).take(p[at+1])): return i+1
+	return 0
+
+fn ct_pa_idle(p: Slice[u32]) -> bool:
+	return p[1]!=0 or p[2]!=0
+
+fn ct_pa_quoted(pos: u32,key: Slice[u8],quoted,comma: bool,edit dst: Slice[u8]) -> u32:
+	var n=pos
+	if comma: n=ct_ag_put(edit dst:,pos: n,s: b", ")
+	if quoted:
+		n=ct_ag_put(edit dst:,pos: n,s: b"`\"")
+	else:
+		n=ct_ag_put(edit dst:,pos: n,s: b"`")
+	n=ct_ag_put(edit dst:,pos: n,s: key)
+	if quoted: return ct_ag_put(edit dst:,pos: n,s: b"\"`")
+	return ct_ag_put(edit dst:,pos: n,s: b"`")
+
+fn ct_pa_choices(p: Slice[u32],a: Slice[u8],pos: u32,missing: bool,edit dst: Slice[u8]) -> u32:
+	var n=pos
+	for i in 0..<p[7]:
+		let at=10+3*i
+		let key=a.tail(p[at]).take(p[at+1])
+		if missing and ct_pa_find(p:,a:,key:,first: p[7],count: p[8])!=0: continue
+		n=ct_pa_quoted(pos: n,key:,quoted: p[0]==3,comma: n!=pos,edit dst:)
+	return n
+
+fn ct_pa_needed(p: Slice[u32],a,key: Slice[u8],start,n: u32,edit dst: Slice[u8]) -> u32:
+	if ct_pa_find(p:,a:,key:,first: p[7],count: p[8])!=0: return n
+	return ct_pa_quoted(pos: n,key:,quoted: false,comma: n!=start,edit dst:)
+
+fn ct_pa_missing(p: Slice[u32],a: Slice[u8],pos: u32,edit dst: Slice[u8]) -> u32:
+	if p[0]!=1: return ct_pa_choices(p:,a:,pos:,missing: true,edit dst:)
+	var n=ct_pa_needed(p:,a:,key: b"Ok",start: pos,n: pos,edit dst:)
+	n=ct_pa_needed(p:,a:,key: b"Pending",start: pos,n:,edit dst:)
+	n=ct_pa_needed(p:,a:,key: b"Failed",start: pos,n:,edit dst:)
+	if ct_pa_idle(p:): n=ct_pa_needed(p:,a:,key: b"Idle",start: pos,n:,edit dst:)
+	return n
+
+@export_abi
+pub fn ct_patterns_cover(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[3]!=0 or p[0]==0: return 0
+	if p[0]==4:
+		return ct_ag_msg(code: 1,fmt: b"`match` on `string` requires a wildcard arm: `_`",a:,b:,c:,d:,edit dst:)
+	var pos: u32=0
+	if p[0]==3:
+		pos=ct_ag_put(edit dst:,pos: 0,s: b"`match` on enum is missing value(s): ")
+	else:
+		pos=ct_ag_put(edit dst:,pos: 0,s: b"`match` on `")
+		pos=ct_ag_put(edit dst:,pos:,s: b)
+		if p[0]==1:
+			pos=ct_ag_put(edit dst:,pos:,s: b"` is missing outcome arm(s): ")
+		else:
+			pos=ct_ag_put(edit dst:,pos:,s: b"` is missing variant(s): ")
+	if pos==0xffffffff: return 0xffffffffffffffff
+	let n=ct_pa_missing(p:,a:,pos:,edit dst:)
+	if n==pos: return 0
+	return ct_ag_result(code: 1,n:)

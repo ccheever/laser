@@ -10,7 +10,7 @@ pub fn plan_semantics_data(bytes: Slice[u8], ranges: Slice[u64], sources: Slice[
 		status=plan_clear_account_initials(bytes:, ranges:, sources:, n:, edit dst:, edit changed:)
 	if status!=0: return as_u64(status)<<32
 	let count=dst.len
-	if offsets.len<changed.len or output.len<count: return as_u64(PLAN_CAPACITY)<<32
+	if offsets.len<changed.len or output.len<count: return (as_u64(PLAN_CAPACITY)<<32)|as_u64(count)
 	for i in 0..<changed.len:
 		offsets[i]=changed.at(i)
 	let ok=plan_writer_into_vec(edit dst:, edit result: output)
@@ -18,11 +18,23 @@ pub fn plan_semantics_data(bytes: Slice[u8], ranges: Slice[u64], sources: Slice[
 
 fn plan_semantics_spans(text: Slice[u8], edit spans: Arena[PlanText]) -> bool:
 	facets no_gc, fuel
-	var r=plan_reader_new()
+	var r=plan_sticky_new(plan_reader_new())
 	while r.pos<text.len:
 		let s=plan_texts_input_string(edit r:, data: text)
 		if plan_sticky_failed(r) or not spans.push(s): return false
 	return true
+
+fn plan_semantics_copy_pages(name, bytes: Slice[u8], edit result: Slice[u64], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var dst: Arena[u8]=arena_new(0)
+	var pages: Arena[PlanText]=arena_new(0)
+	if not plan_route_static_pages(name:, bytes:, edit dst:, edit pages:): return PLAN_NONE
+	if result.len<pages.len or output.len<dst.len: return PLAN_NONE
+	for i in 0..<pages.len:
+		let page=pages.at(i)
+		result[i]=as_u64(page.offset)|(as_u64(page.len)<<32)
+	let ok=plan_writer_into_vec(edit dst:, edit result: output)
+	return pages.len
 
 @export_abi
 pub fn plan_semantics_lookup(data, text, name, other: Slice[u8], op, start, len, event: u32, edit result: Slice[u64], edit output: Slice[u8]) -> u32:
@@ -65,16 +77,11 @@ pub fn plan_semantics_lookup(data, text, name, other: Slice[u8], op, start, len,
 		if not plan_route_guard_resources(s: name, edit dst: values) or result.len<values.len: return PLAN_NONE
 		for i in 0..<values.len: result[i]=as_u64(values.at(i))
 		return values.len
-	if op==9:
-		var dst: Arena[u8]=arena_new(0)
-		var pages: Arena[PlanText]=arena_new(0)
-		if not plan_route_static_pages(name:, bytes: other, edit dst:, edit pages:): return PLAN_NONE
-		if result.len<pages.len or output.len<dst.len: return PLAN_NONE
-		for i in 0..<pages.len:
-			let page=pages.at(i)
-			result[i]=as_u64(page.offset)|(as_u64(page.len)<<32)
-		let ok=plan_writer_into_vec(edit dst:, edit result: output)
-		return pages.len
+	if op==9: return plan_semantics_copy_pages(name:, bytes: other, edit result:, edit output:)
+	if op==11:
+		if not plan_semantics_static(name): return PLAN_NONE
+		if start>other.len or len>other.len-start: return 4294967294
+		return plan_semantics_copy_pages(name:, bytes: other.tail(start).take(len), edit result:, edit output:)
 	if op==10:
 		var pairs: Arena[u64]=arena_new(0)
 		if not plan_package_extensions(tables:, cells:, data:, spans:, text:, edit dst: pairs) or result.len<pairs.len: return PLAN_NONE
@@ -98,15 +105,19 @@ pub fn plan_semantics_edit(data, text, name, extension, package, binds, agent: S
 	var pool=PlanStrings(id: 1, epoch: 0, pooled: n, count: n)
 	if op==1:
 		if i>65535: return PLAN_NONE
-		var t=plan_rows_new(PLAN_LAYOUT_HATCHES)
+		var t=tables.at(PLAN_TABLE_HATCHES)
+		if not plan_rows_materialize(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_HATCHES, limit: PLAN_NONE): return PLAN_NONE
+		let at=t.rows
 		if not plan_add_hatch(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data: text, word: name, platforms: as_u32(i)): return PLAN_NONE
-		let row=plan_hatches_read(t:, cells:, data:, id: 0)
+		let row=plan_hatches_read(t:, cells:, data:, id: at)
 		result[0]=row.word.index
 		result[1]=row.platforms
 	else if op==2:
-		var t=plan_rows_new(PLAN_LAYOUT_VIEWS)
+		var t=tables.at(PLAN_TABLE_VIEWS)
+		if not plan_rows_materialize(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_VIEWS, limit: PLAN_NONE): return PLAN_NONE
+		let at=t.rows
 		if not plan_add_view(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data: text, tag: name, extension:, package:, displayed: i!=0, binds:, ends:, agent:, edit scratch:): return PLAN_NONE
-		let row=plan_views_read(t:, cells:, data:, id: 0)
+		let row=plan_views_read(t:, cells:, data:, id: at)
 		result[0]=row.tag.index
 		result[1]=row.extension.index
 		result[2]=row.package.index

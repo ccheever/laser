@@ -6,24 +6,16 @@ store.lsrk	41	>	>=	When p==store.used, store.used-p is 0<13 so the disjunction a
 wire.lsrk	11	0	1	r.at is read only while r.error!=0, and gc_events_fail sets error and at together; the start value is never observed.
 wire.lsrk	111	0	1	Reached only when gc_events_kind failed (r.error set) or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.
 wire.lsrk	153	7	8	gc_events_kind_write returns 0 to 7 or GC_EVENTS_BAD, never 8, so tag 8 is refused either way; GC_EVENTS_BAD still fails the bound (test_gc_events_wire_kind_names).
-contacts.lsrk	15	33	34	view<<1|slot is below 2^33, so a player field at bit 34 keeps keys injective and in the same (player, view, slot) order; a u8 player shifted 34 still fits in u64.
-contacts.lsrk	35	0	1	prev is compared only when i!=0, after the first iteration has assigned it.
-contacts.lsrk	57	a.slots==0	false	gc_events_read_anchors leaves end_pos==first whenever slots==0 (lines 28, 29 and 32 return before line 49), so both copies take the same bytes.
-contacts.lsrk	64	0	1	Reached only when r.error!=0 or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.
-contacts.lsrk	81	>	>=	Line 80 has already returned when key==k, so >= and > agree on every key that reaches line 81.
-contacts.lsrk	81	key>k	false	The slot keys were checked strictly ascending by the read on line 72, so no key after one greater than k can equal k; the scan only takes longer.
-contacts.lsrk	100	0	1	Reached only when r.error!=0 or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.
-contacts.lsrk	103	0	1	gc_events_pointer returns false only after a reader error is set, and otherwise s.pos!=sample.len; gc_events_result returns before reading written.
 player.lsrk	18	false	true	A failed take leaves the reader error set, so the blob read on line 19 fails at once and gc_events_edge returns false as before; edges[at] is never read.
 player.lsrk	35	>	>=	For edges.len>=dst.len the next disjunct dst.len-edges.len<5 is already true when the two are equal, so the guard refuses the same inputs.
 queue.lsrk	9	2	3	Any mid in [lo, hi) keeps the upper-bound search correct and terminating; this function counts no work.
 queue.lsrk	28	256	257	At most GC_PLAYER_INPUT_MAX_ACTIONS (256) indices are stored (line 52), so a 257th slot is never used.
 store.lsrk	25	0	1	gc_events_event returns false only after setting r.error, and otherwise r.pos!=event.len; gc_events_result returns the error or status 8 before reading written.
 store.lsrk	28	>	>=	The surviving change is p>data.len to p>=data.len: at p==data.len every event (at least 13 bytes) already fails event.len>data.len-p, so the same packs are refused.
-loans.lsrk	47	0	1	Reached only with r.error set; gc_events_result returns that error and zero length before reading written.
-loans.lsrk	53	0	1	gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.
-loans.lsrk	57	0	1	Reached only when r.pos!=src.len with no error; gc_events_result returns status 8 before reading written.
-loans.lsrk	65	0	1	gc_events_event returns false only after setting the error, otherwise s.pos!=event.len; gc_events_result returns before reading written.
+loans.lsrk	36	0	1	Reached only with r.error set; gc_events_result returns that error and zero length before reading written.
+loans.lsrk	42	0	1	gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.
+loans.lsrk	46	0	1	Reached only when r.pos!=src.len with no error; gc_events_result returns status 8 before reading written.
+loans.lsrk	54	0	1	gc_events_event returns false only after setting the error, otherwise s.pos!=event.len; gc_events_result returns before reading written.
 projections.lsrk	24	true	false	Every row the inner scan reads is also read with text: true by the outer loop (line 15), which returns GC_EVENTS_BAD for invalid UTF-8 before any count is returned, so only the work on the way differs.
 projections.lsrk	63	0	1	gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.
 projections.lsrk	66	0	1	Reached only with r.error set or r.pos!=src.len; gc_events_result returns before reading written.
@@ -99,3 +91,49 @@ admit.lsrk	145	>	>=	At mid==n the assignment stores n again.
 admit.lsrk	145	mid>n	false	When mid>n the run [low, n) has no right half: high is n, b=mid>=high, so each step takes order[a] for a<n in order and the run is copied unchanged.
 admit.lsrk	147	>	>=	At high==n the assignment stores n again.
 admit.lsrk	217	>	>=	At state.args==queued the assignment stores the same value.
+contacts.lsrk	15	33	34	view<<1|slot is below 2^33, so a player field at bit 34 keeps keys injective and in the same (player, view, slot) order; a u8 player shifted 34 still fits in u64.
+contacts.lsrk	21	0	1	The two survivors are first and end_pos, read only when slots>0 (rows_read, state) or the lists are non-empty (pending); every path that reads them has assigned them first.
+contacts.lsrk	35	0	1	prev is compared only when i!=0, after the first iteration has assigned it.
+contacts.lsrk	111	0	1	The three survivors are ax, ay and owned, always assigned on lines 121 to 123 before the row is returned.
+contacts.lsrk	217	<	<=	Line 217 returns only when h.player!=player, where < and <= agree.
+contacts.lsrk	218	<	<=	Line 218 returns only when h.view!=view, where < and <= agree.
+contacts.lsrk	226	2	3	mid=lo+(hi-lo)/3 still lies in lo..<hi, so the lower-bound search ends at the same index.
+contacts.lsrk	260	2	3	mid=i+(hi-i)/3 still lies in i..<hi, so the lower-bound search ends at the same index.
+contacts.lsrk	298	true	false	rows_admit discards the result (let _=).
+contacts.lsrk	306	true	false	rows_admit discards the result (let _=).
+contacts.lsrk	316	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	321	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	328	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	339	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	342	>	>=	Every close follows the open that raised depth, so depth>0 and depth>=0 both hold here.
+contacts.lsrk	342	t.depth>0	true	Every close follows the open that raised depth, so depth>0 always holds here.
+contacts.lsrk	348	20	19	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	348	20	21	A larger digit buffer holds the same at most 10 digits.
+contacts.lsrk	355	20	19	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	355	20	21	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	355	>=	>	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	355	n>=20	false	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	355	true	false	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	363	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	367	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	374	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	380	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	387	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	395	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	403	false	true	The surviving occurrence is braced: false; braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text. (first: true is refused.)
+contacts.lsrk	407	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	412	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	419	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	425	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	438	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	441	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	444	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	447	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	451	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	458	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	462	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	465	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	468	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	473	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	484	true	false	list_close returns to primary_text or slots_text, whose callers discard the bool; the empty list wrote "[]" already.
+contacts.lsrk	525	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.

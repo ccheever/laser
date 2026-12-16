@@ -1,0 +1,47 @@
+from "bake_memo.lsrk" import CliBakeMemo, cli_memo_pair, cli_memo_reset, cli_memo_find, cli_memo_save
+
+pub fn test_cli_memo_values() -> bool:
+	facets no_gc, fuel
+	let pair=cli_memo_pair(table: 17,values: 9)
+	if pair.table!=17 or pair.values!=9: return false
+	var values: Arena[u32]=arena_new(0)
+	var table: FixedArray[u8,16]=fixed_new()
+	if not cli_memo_reset(edit table: table.as_mut_slice(),edit values:): return false
+	if cli_memo_find(table: table.as_slice(),values:,key: 1)!=4294967295: return false
+	if not cli_memo_save(edit table: table.as_mut_slice(),edit values:,key: 1,value: 102): return false
+	if not cli_memo_save(edit table: table.as_mut_slice(),edit values:,key: 0,value: 0): return false
+	if not cli_memo_save(edit table: table.as_mut_slice(),edit values:,key: 1,value: 48): return false
+	if values.len!=2 or values.at(0)!=48 or values.at(1)!=0: return false
+	if cli_memo_find(table: table.as_slice(),values:,key: 1)!=48: return false
+	if cli_memo_find(table: table.as_slice(),values:,key: 0)!=0: return false
+	if cli_memo_find(table: table.as_slice(),values:,key: 2)!=4294967295: return false
+	if cli_memo_save(edit table: table.as_mut_slice(),edit values:,key: 2,value: 102): return false
+	if cli_memo_save(edit table: table.as_mut_slice(),edit values:,key: 0,value: 4294967295): return false
+	if cli_memo_reset(edit table: table.as_mut_slice().take_mut(4),edit values:): return false
+	if values.len!=2 or not cli_memo_reset(edit table: table.as_mut_slice().take_mut(8),edit values:): return false
+	if cli_memo_find(table: table.as_slice().take(8),values:,key: 0)!=4294967295: return false
+	if cli_memo_save(edit table: table.as_mut_slice().take_mut(8),edit values:,key: 0,value: 3): return false
+	return values.len==0 and table[0]==255 and table[4]==0
+
+pub fn test_cli_memo_refusal() -> bool:
+	facets no_gc, fuel
+	var values: Arena[u32]=arena_new(0)
+	var tiny: Arena[u32]=arena_new(1)
+	var table: FixedArray[u8,13]=fixed_new()
+	if not cli_memo_reset(edit table: table.as_mut_slice().take_mut(12),edit values:): return false
+	if cli_memo_save(edit table: table.as_mut_slice().take_mut(12),edit values: tiny,key: 0,value: 10): return false
+	if cli_memo_save(edit table: table.as_mut_slice(),edit values:,key: 0,value: 10): return false
+	if values.len!=0 or table[4]!=0 or table[8]!=255: return false
+	table[4]=1
+	if cli_memo_save(edit table: table.as_mut_slice().take_mut(12),edit values:,key: 0,value: 8): return false
+	if not values.push(6): return false
+	table[4]=0
+	table[8]=0
+	table[9]=0
+	table[10]=0
+	table[11]=0
+	if cli_memo_find(table: table.as_slice(),values:,key: 0)!=4294967295: return false
+	table[4]=1
+	table[8]=1
+	if cli_memo_save(edit table: table.as_mut_slice().take_mut(12),edit values:,key: 0,value: 9): return false
+	return cli_memo_find(table: table.as_slice(),values:,key: 0)==4294967295 and values.at(0)==6

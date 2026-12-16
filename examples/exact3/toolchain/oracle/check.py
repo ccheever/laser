@@ -95,24 +95,42 @@ def faults(wasm):
     counts=rungs['2']
     counts['mutations_refused']=0
     counts['mutations_sha256']=sha((oracle/'seeds.json').read_bytes())
+    from seed_cache import reuse, proof
+    if wasm and reuse(root, 'payload' if payload_only else 'joined', work, source, rungs, len(seeds)):
+        counts['mutations_refused']=len(seeds)
+        return
+    from mutations import mutation_modules
+    modules=mutation_modules(work,'payload')
     for i,(old,new) in enumerate(seeds):
-        assert source.count(old)==1,old
-        changed=source.replace(old,new)
-        if wasm:
-            (work/'fault.lsrk').write_text(with_trials(changed))
-            run(1,laser,'build','fault.lsrk','--release','--lean','--target=wasm32','-o','fault.wasm')
-            # An error at build time or in the harness cannot count as a kill.
-            r=subprocess.run(['node','wasm.js','fault.wasm'],cwd=work,capture_output=True,text=True)
-            mismatch=re.search(r'Error: (wrong result at [0-9]+|directory [0-9]+|private protocol checks)',r.stderr)
-            entry=dict(command='node wasm.js fault.wasm',seed=i,exit=r.returncode)
-            counts['commands'].append(entry)
-            if not r.returncode or not mismatch:
-                raise RuntimeError(f'seed {i} {old} did not fail at comparison: '+r.stderr[-650:])
-            entry['expected']=mismatch.group(1)
-        else:
-            tests(changed,f'seed_{i}',True)
-        counts['mutations_refused']+=1
-        print(f'seed {i} refused',flush=True)
+        assert source.count(old)+sum(text.count(old) for text in modules.values())==1,old
+        try:
+            for name,text in modules.items():
+                if old in text:
+                    (work/name).write_text(text.replace(old,new))
+            replay_fault(wasm,counts,i,old,source.replace(old,new))
+        finally:
+            for name,text in modules.items():
+                if old in text:
+                    (work/name).write_text(text)
+
+    if wasm: counts['mutation_commands_sha256']=proof(rungs,len(seeds))
+
+def replay_fault(wasm,counts,i,old,changed):
+    if wasm:
+        (work/'fault.lsrk').write_text(with_trials(changed))
+        run(1,laser,'build','fault.lsrk','--release','--lean','--target=wasm32','-o','fault.wasm')
+        # An error at build time or in the harness cannot count as a kill.
+        r=subprocess.run(['node','wasm.js','fault.wasm'],cwd=work,capture_output=True,text=True)
+        mismatch=re.search(r'Error: (wrong result at [0-9]+|directory [0-9]+|private protocol checks)',r.stderr)
+        entry=dict(command='node wasm.js fault.wasm',seed=i,exit=r.returncode)
+        counts['commands'].append(entry)
+        if not r.returncode or not mismatch:
+            raise RuntimeError(f'seed {i} {old} did not fail at comparison: '+r.stderr[-650:])
+        entry['expected']=mismatch.group(1)
+    else:
+        tests(changed,f'seed_{i}',True)
+    counts['mutations_refused']+=1
+    print(f'seed {i} refused',flush=True)
 
 def integration(which):
     cmd=[sys.executable,'-B',str(oracle/'adapter/run.py'),which]
@@ -159,19 +177,41 @@ def check():
     report['rust']=os.environ['EXACT3_PIN']
     from scope import scope
     if payload_only:
+        run(2,root/'shared/entries/check.sh')
+        report['entries_sha256']=sha((root/'shared/entries/evidence.json').read_bytes())
         report['coverage_sha256']=sha((root/'payload/coverage.csv').read_bytes())
     else:
         report['inventory']=scope(root,tree)
     if mode==['full']:
+        from scope import joined_receipt
         for row in groups(root):
             name=row['group']
-            path=name+'/evidence.json'
-            group=(root/path).read_bytes()
+            receipt=joined_receipt(root,work,row)
+            path=str(receipt.relative_to(root))
+            group=receipt.read_bytes()
             report[name]={'file':path,'sha256':sha(group),'passed':json.loads(group)['passed'],
                           'coverage_sha256':sha((root/name/'coverage.csv').read_bytes())}
     report['rustc']=run(2,'rustc','--version').strip()
+    if mode==['full']:
+        from scope import published, published_receipt
+        report['published']={}
+        for folder in published(root):
+            run(2,folder/'check.sh')
+            report['published'][folder.name]=published_receipt(folder,report)
+    if mode==['full']:
+        # Check the actual joined binding against PathBuf::sort. These
+        # are synthetic OS replies, separate from the live host pairs.
+        driver=oracle/'entry_order.rs'
+        shutil.copyfile(driver,work/driver.name)
+        run(2,'rustc','--edition=2021','-O',driver.name,'-L','.','-l','static=xtc','-o','entry_order')
+        order=json.loads(run(2,'./entry_order'))
+        assert order['stats']>=1_000_000 and order['reads']+order['trees']==order['stats']
+        assert order['link_refusals']>0
+        order['driver_sha256']=sha(driver.read_bytes())
+        rungs['2']['entry_order']=order
+        print(order['stats'],'ordered entries and',order['link_refusals'],'link refusals',flush=True)
     fixtures(tree,work)
-    for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','unicode.rs','file_cases.rs','wasm.js']:
+    for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','loan.rs','unicode.rs','file_cases.rs','wasm.js']:
         shutil.copyfile(oracle/f,work/f)
     shutil.copyfile(oracle/'adapter/payload.rs',work/'bridge.rs')
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/')
@@ -194,12 +234,22 @@ def check():
     assert answers==committed.read_bytes(),'Rust answers changed'
     assert run(2,exe,'bridge').encode()==answers,'native binary adapter differed'
     assert run(2,exe,'directories','bridge').encode()==directories,'native directory adapter differed'
+    if mode==['full']:
+        from impact import check as check_impact
+        impact=check_impact(work,target)
+        rungs['2']['payload_impact']=impact
+        print(len(impact['refused']),'payload stock-return controls refused',flush=True)
     observed=run(2,exe,'host').splitlines()
     assert len(observed)==7
     rungs['2']['host_samples']=[json.loads(row) for row in observed]
     rungs['2']['native_adapter']=len(answers.splitlines())+len(directories.splitlines())
     rungs['2']['host_pairs']=sum(row[1]!='unavailable' for row in rungs['2']['host_samples'])
     print(rungs['2']['native_adapter'],'native adapter comparisons and',rungs['2']['host_pairs'],'live host pairs',flush=True)
+    loan=json.loads(run(2,exe,'loan'))
+    if os.name=='posix' and sys.maxsize>2**32:
+        assert loan==dict(comparisons=5,largest=2**32-1),loan
+    loan['driver_sha256']=sha((oracle/'loan.rs').read_bytes())
+    rungs['2']['file_loan']=loan
     debug=json.loads(run(2,exe,'unicode'))
     assert debug['scalars']==0x110000-0x800 and debug['transitions']>0
     rungs['2']['unicode_debug']=debug

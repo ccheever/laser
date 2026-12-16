@@ -55,6 +55,96 @@ large configuration with 1,100 aliases. The main and nested archives
 share the same record layouts. No change to types.lsrk is needed.
 The separate digest archive and reader remain in the lead build.
 
+### Seam: process output (published)
+
+The shared LoOutput table your README lists as pending is published in
+shared/process_output.lsrk (contract in EXPORTS.md). It uses the frozen
+LoOutput of types.lsrk unchanged. The exact change for this group,
+which has its own lane:
+
+1. Import `from "process_output.lsrk" import lo_output_finish,
+   lo_output_budget, lo_output_stopped, lo_output_put` in run.lsrk and
+   policy.lsrk, and copy ../shared/process_output.lsrk into the staged
+   build as check.sh already copies ../types.lsrk.
+2. run.lsrk, the last step of the run (now `s[29]=value`, then
+   `if s[27]==0: s[33]=1`): build `let o=lo_output_finish(timed_out:
+   s[26]!=0, status: as_u32(s[27]), log: 0, elapsed_ms: s[29], cpu_ms:
+   s[28])` and write it with `lo_output_put(o:, edit w:, row: 0)` into
+   six result words the adapter lends. K then owns success and the
+   dropped code of a timed-out run; s[33] goes away.
+3. policy.lsrk lo_process_reason: keep 1 for interrupted and machine
+   stops, and answer the budget case with `lo_output_budget`. The
+   adapter's command_output (adapter.py replaces
+   `log.starts_with("budget-exceeded")`) calls an export that writes
+   `lo_output_stopped(log: 0)` into six words instead of building
+   `Output { success: false, timed_out: true, code: None, .. }` in Rust.
+4. adapter/run.rs: replace the `Output { success: state[33]!=0, .. }`
+   literal with one converter over the six words:
+   `Output { success: w[0] != 0, timed_out: w[1] != 0, code: (w[2] !=
+   u32::MAX as u64).then_some(w[2] as i32), log, elapsed_ms: w[4],
+   cpu_ms: w[5] }`. Rust keeps the log bytes it read.
+5. Add a bypass that writes a fixed success row instead of K's: the
+   unmodified process cases that assert a failed or timed-out command
+   must fail under it (R9/R10).
+
+This moves the Output row of your README from "projected to Output in
+the adapter" to K-built rows. process.rs (850 lines) and
+process_tests.rs (315) stay partial until the child group guards and
+the interrupt registrations (the next two process seams) are in K too.
+
+### Seams: child group guards, blocking environment, interrupts (open)
+
+These are the next two rows of SEAMS.tsv, and both are yours. The lead
+has published nothing new for them because the frozen records already
+exist and your K already uses them.
+
+* `LoBlockingEnvironment` (path and toolchain words) is built in
+  launch.lsrk. `lo_process_environment` writes the edits and
+  `lo_process_scrubbed` is in policy.lsrk.
+* `LoInterrupts` is driven by `lo_process_subscription`.
+* The watch and reaper machines are in watch.lsrk and reap.lsrk.
+
+What keeps process.rs partial is the Rust that still holds each object
+and orders its release:
+
+* `BlockingEnvironment { path, toolchain }`: two OsStrings passed by
+  reference to units.rs, gate.rs and game_scope.rs. Only `apply` and
+  `shell` read them.
+* `Group(Child, armed, Option<Watch>)` and `Watch { watcher, writer,
+  record }`: their `Drop` impls kill the group, wait, poll for five
+  seconds, then remove or keep the record.
+* `Interrupts(flag, [SigId])`: its `Drop` unregisters the tokens.
+
+The change that would free them:
+
+1. Hold the resolved PATH and toolchain bytes in your request text and
+   pass the `LoBlockingEnvironment` words, not the OsStrings. `apply`
+   then becomes one `lo_process_environment` call plus `env`/`env_remove`
+   for each edit K writes. Units, gate and game scope keep
+   `Option<&BlockingEnvironment>` as an opaque handle, so nothing changes
+   for them.
+2. Make each `Drop` ask K for the next effect, in the order K already
+   uses in the run machine (slot 4 watch, slot 5 candidate). The OS
+   calls (kill, wait, unregister) stay host effects, as PORTING.md
+   allows.
+3. Add bypasses that skip the K order in each `Drop`.
+   `reap_child_groups_verifies_identity_and_propagates_timeout` and the
+   interrupt cases must fail under them (R9/R10).
+
+If a shared record would help, for example a guard row that units or
+hourly reads, ask in NEEDS.md and the lead will publish it with tests.
+
+## Artifacts
+
+hourly/artifacts.rs `execute` folds each test executable's Output into
+`total`. With shared/process_output.lsrk, keep one six-word row per run
+and the total in row 0, and replace the five field updates with
+`lo_output_fold(edit w, total: 0, part: i, timed: true)`; stop when it
+returns 1, as `if total.timed_out { return Ok(total) }` does. The
+documentation run is `timed: false`. Append the header and the run's
+log to the total's log in Rust, as now. A 2 is a refused row or a time
+past u64, where the Rust test build panics on `+=`.
+
 ## Inventory
 
 Please expose the read_json error path and message as LoSpan values
@@ -62,6 +152,24 @@ and the line and column as u32 positions to process. Preserve the
 difference between an absent holder and corrupt data. Use the existing
 record layouts. Please document the projection or typed decoder in
 NOTES.md when it lands. Process still uses its own Holder decoder.
+
+### Seam: artifact keys (published)
+
+`tree::digest` and `tree::content_key` (tree.rs) are published in
+shared/tree_digest.lsrk (contract in EXPORTS.md), over the vendored
+`base_sha256` that process already carries. Import `from
+"tree_digest.lsrk" import lo_digest, lo_content_key` and copy
+../process/vendor/base/digest.lsrk beside it. Replace:
+
+| Rust | K |
+|---|---|
+| `tree::digest(parts)` in tree.rs (input fingerprints), receipt.rs, checks.rs (`inputs::digest`), process.rs, hourly.rs, hourly/subset.rs, hourly/apple_trace.rs, queue.rs and hourly/artifacts/workspaces.rs `directory` | `lo_digest(parts, text, scratch, hex)`: project the parts as span words over one text, lend scratch of `lo_digest_size(parts)` bytes |
+| `tree::content_key(inputs, names, identity)` in checks.rs | `lo_content_key(identity, names, prints, text, scratch, hex)`: one fingerprint span per name in BTreeSet order, all ones for a name `inputs` lacks |
+
+Plain `Sha256::digest(bytes)` with `{:x}` (defects.rs, checks/file_cache.rs)
+is `base_sha256` and the same hex. This frees the sha2 dependency of
+inventory's tree.rs; the units.rs row stays partial because
+`artifacts::identify` also runs `git ls-files` and resolves workspaces.
 
 ## Dispatch
 
@@ -89,7 +197,7 @@ the files, interns the catalog and computes artifact keys.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.
 
-### Seam: unit catalog (published)
+### Seam: unit catalog (adopted by units)
 
 Import `from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage,
 LoCatalogCopy` and the functions you call, plus `from "types.lsrk" import
@@ -116,6 +224,129 @@ catalog completes it. Downstream groups that read Unit (trace, replay,
 defects, dispatch, receipts, checks, gate) should take rows from the
 catalog rather than declare their own unit record.
 
+Carried: units/report.lsrk imports the catalog and replaces the whole
+body of Units::budget_report_for (budget.rs, 320 lines, now complete).
+It also closes the BudgetDistribution seam: K assembles the
+distribution, the errors and the priced rows. The adapter in
+units/oracle/report_adapter.rs is the pattern for the next consumer:
+
+1. Convert the Rust rows to catalog words once (report_data.rs).
+2. Call the K entry with loans; on `1<<63 | loan<<48 | need`, grow
+   that loan and call again.
+3. Build the Rust result only from K's words.
+4. Give the entry one LOOP_UNIT_BYPASS key and show that the contract
+   and an unmodified Rust test fail with it.
+
+For a group that runs its own lane, copy shared/unit_catalog.lsrk
+beside types.lsrk in the staged folder (as units/oracle/check.py
+build() does). The joined build stages every shared module, so the
+import resolves there without a copy in the group directory.
+
+### Seam: named timing controls (published)
+
+Import `from "unit_controls.lsrk" import LoControlRow` and the functions
+you call, plus `from "types.lsrk" import LoSpan`. EXPORTS.md lists the
+contract. Units::select replaces these two Rust expressions:
+
+| K | Rust it replaces |
+|---|---|
+| lo_controls_widens(rows, hits, text, path) | `controls.and_then(\|m\| m.get(*p)).is_none_or(\|hit\| p.as_str() == "Cargo.lock" && hit.iter().all(\|r\| *r))`, when controls is Some |
+| lo_controls_selected(rows, hits, text, path, unit) | `controls.and_then(\|m\| m.get(c)).map_or_else(\|\| self.reads(unit, c, None).is_some(), \|hit\| hit[index])`: 0 means ask reads, 1 true, 2 false |
+
+Exact change for the units select (lead-owned, not yet made): today
+oracle/selection_data.rs projects the map into one span per changed path
+over a hits byte array. Instead, lend the controls projection
+(lo_controls_size words) to lo_units_select, load it with
+lo_controls_load, and answer each changed path with
+lo_controls_selected and each control file with lo_controls_widens.
+The keys and hits words of lo_selection_inputs then go away. No row is
+freed by this alone: units.rs still waits on the table load, owner map
+and artifact keys.
+
+### Seam: unit table load (published)
+
+Import `from "unit_load.lsrk" import` the functions you call. EXPORTS.md
+lists the contract. K now owns which declaration files the load reads,
+in which order, every refusal of the listing and its message. The host
+keeps only `symlink_metadata` and `read_to_string`. In units.rs:
+
+| K | Rust it replaces |
+|---|---|
+| lo_load_entries(listing, text, dir, list) | the `entries` BTreeSet in toml_files (visible.range, map_while, first component, the directory itself) |
+| host stat of each entry: 0 NotFound, 1 file, 2 directory, 3 other | `symlink_metadata(...).file_type()`; any other error stays the host's `{file}: {e}` |
+| lo_load_keep(entries, text, dir, kinds, keep) | the kind checks and `files.extend(toml.then_some(file))`; code 1 and 2 are the two `Err` lines |
+| lo_load_unit(path) | `file_unit(&file).filter(...)` in read_declarations; 0xffffffff is the name error |
+| lo_load_message(code, file, dst) | the four `format!` refusals: 1 and 2 above, 3 the unit name, 4 `disappeared` |
+
+Project the visible set (declaration_paths, already a BTreeSet) as a
+count followed by one span per path into one text, in set order. Keep
+the entries list as words and index it with the keep result. Read the
+kept files in that order. `copied` uses the same two calls with
+dir `copied`; its missing files read as empty text, so code 4 is only
+for unit files. Rows waiting: units.rs and units/reader_tests.rs. The
+two reader tests load the real tables through Units::load, so once the
+adapter routes toml_files and the name filter through these calls they
+exercise the seam end to end.
+
+### Seam: owner map (published)
+
+Import `from "unit_owner.lsrk" import lo_owner_build, lo_owner_find`.
+EXPORTS.md lists the contract. K now builds the map from the package
+projection and owns the table; the host keeps its words. In units.rs:
+
+| K | Rust it replaces |
+|---|---|
+| lo_owner_build(pairs, text, slots) | `owner_by_directory: HashMap<String, String>` and its `packages.iter().map(...).collect()` in load_with |
+| lo_owner_find(path, pairs, text, slots) | the body of Units::owner: the path, its ancestors from `rmatch_indices('/')`, the root, `owner_by_directory.get`, and one path_checks count per directory |
+
+Project the packages once, in BTreeMap (name) order: directory span,
+then name span. Keep the three buffers in Units (the units adapter's
+LoOwnerMap in units/oracle/owner_adapter.rs is the pattern) and read
+the owner's name from K's name span. Other callers of Units::owner
+(receipt.rs, checks/format.rs, checks/declared.rs, legacy_tests.rs) need
+no change: they keep calling Units::owner. No row is freed by this
+alone: units.rs still waits on artifact keys and the process output
+rows, and game_scope.rs on the shell steps parser, Scope acquisition
+and cargo metadata.
+
+### Seam: process output (adopted by units for missing_requirements)
+
+`Unit::missing_requirements` (units.rs) now answers through
+units/output.lsrk, which calls `lo_output_missing` of
+shared/process_output.lsrk. Rust still runs each requirement through
+the caller's closure and stops at the first error; the adapter
+(units/oracle/output_adapter.rs) projects each command and Output, and
+K decides which failed, trims and cuts each log (2000 scalars) and
+writes the message. Callers in hourly.rs (dispatch), gate.rs (gate) and
+defects.rs (defects) need no change. The bypass `requirements` returns
+None instead of K's message; the units contract and the unmodified
+tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree
+fail under it. No row is freed by this alone: units.rs stays partial
+on artifact keys and the other seams.
+
+## Receipts
+
+The named timing controls are published in shared/unit_controls.lsrk
+(see EXPORTS.md). When receipts ports `Inputs::changed_readers`
+(receipt.rs), build the map in K instead of a BTreeMap: walk the
+entries in path order (they are a BTreeMap, so already sorted), keep
+the `partial` paths, compute one flag per catalog unit as today, and
+call `lo_controls_add(edit rows, edit hits, text, path, flags)` once per
+path. A 0xffffffff result means an out-of-order path or a flag count
+that differs from the catalog's unit count. Lend the result to units
+with `lo_controls_store`. The rows are in catalog unit order, so take
+the unit count from the catalog (shared/unit_catalog.lsrk) rather than
+a separate list. This frees the map half of receipt.rs; its readings
+still need the catalog and the table readers.
+
+## Gate
+
+gate.rs passes `Some(&controls)` from receipts to `Units::select`.
+With the published controls, pass the controls words from receipts
+to the units select entry unchanged. `None` behaves exactly like an
+empty map in Units::select (every lookup misses), so pass a projection
+with zero rows for it.
+
 ## Compiler update 4
 
 An imported LoJob passed by value works. Both Slice[LoJob] and
@@ -140,3 +371,17 @@ Lean certify no_alloc fails across imports of the vendored TOML
 modules. The combined graph therefore stages one base.lsrk made of
 vendor/base fields, number and text plus the six vendor/toml modules.
 Keep importing the original file names. The driver rewrites them.
+
+## Compiler update 7
+
+The compiler and checker now use 3214567e. `laser test` runs every file
+it is given and reports each as an entry. A file with no `test_`
+function, or a `test_` function with parameters, is now an entry error
+that leaves `failed` at 0: require exit 0, `ok`, `entry_errors` 0 and
+every entry `complete` (shared/check.sh, units/oracle/check.py,
+oracle/check.py and oracle/joined.py do). A local `FixedArray` of a
+record that nests records, or of one imported from another file, now
+works and can be lent for editing, which lifts the Update 6 limit
+above. The shared projections stay as they are: a published record's
+layout does not change. A `u64` shift count of 64 or more is taken
+modulo 64 on every arm (BLOCKERS.md).

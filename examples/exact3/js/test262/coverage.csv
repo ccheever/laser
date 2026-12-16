@@ -1,0 +1,15 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+js/test262/src/bin/test262-ibex3-es2024.rs,4,src,adapter,1,main.lsrk,Rust process startup forwards to K ES2024 selector. Host supplies std::env::args
+js/test262/src/bin/test262-ibex3.rs,4,src,adapter,1,main.lsrk,Rust process startup forwards to K ibex3 selector. Host supplies std::env::args
+js/test262/src/cli.rs,397,src,partial,2,cli.lsrk main.lsrk order.lsrk shared.lsrk bytes.lsrk unicode.lsrk,K worker protocol and feature grouping and top reports. Rust drives std::process Child and threads and deadlines and report I/O
+js/test262/src/ibex3.rs,856,src,partial,2,ibex3.lsrk index.lsrk shared.lsrk,K graph index and profile literals and thrown text. Rust calls Oxc and ibex_compile and keeps ibex_vm roots and promise lifetimes
+js/test262/src/lib.rs,130,src,partial,2,lib.lsrk meta.lsrk,Profile global lookup on original refused_call vectors plus K engine transitions and image comparison. Rust Engine associated types and open callbacks
+js/test262/src/meta.rs,115,src,complete,2,bytes.lsrk meta.lsrk stream.lsrk unicode.lsrk,K parse and strict and flag lookup including paged text and diagnostics. Rust lends storage and projects public Meta values
+js/test262/src/run.rs,566,src,partial,2,run.lsrk lib.lsrk shared.lsrk,K exclusions and schedule and harness construction and verdicts. Rust calls Oxc and Engine and Files and Judge and catches unwinds
+js/test262/src/suite.rs,354,src,partial,2,suite.lsrk order.lsrk shared.lsrk,K manifest and path order and fixture stack and hashes. Rust walks std::fs and OsString and performs Git reads and retains source loans
+js/test262/src/totals.rs,228,src,partial,2,totals.lsrk order.lsrk shared.lsrk,K ledger normalization and matching and ranking and profiled counts. Rust retains mutable public BTreeMaps and name lists and joins output
+js/test262/src/vm_api.rs,265,src,partial,2,vm_api.lsrk vendor/plan vendor/js/value,K session and export decoding and refusal bytes and identity comparison. Rust retains Host and JsRealm traits and Arc and snapshot lifetimes
+js/test262/tests/ibex3_realm.rs,725,test,replayed,1,oracle/adapter,14 unmodified cases over the mixed engine
+js/test262/tests/pin.rs,92,test,replayed,1,oracle/adapter,2 unmodified cases over the mixed filesystem driver
+js/test262/tests/rules.rs,472,test,replayed,1,oracle/adapter,14 unmodified cases over the mixed runner
+js/test262/tests/sample_ibex3.rs,342,test,replayed,1,oracle/adapter,11 unmodified cases over the mixed engine

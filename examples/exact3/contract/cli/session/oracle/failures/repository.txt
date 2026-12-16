@@ -19,3 +19,36 @@ All budgets within cap. 7 categories inspected.
 22/22 passed
 Issue format passed.
 ref-check: ok — 328 LLP docs, 2169 refs in 49174 files, 0 errors, 0 unchecked
+
+Shared types on update 7, first two attempts
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+All budgets within cap. 7 categories inspected.
+22/22 passed
+Issue format passed.
+ref-check: ok — 337 LLP docs, 2305 refs in 60877 files, 0 errors, 0 unchecked
+
+Update 7 final repository run
+All budgets within cap. 7 categories inspected.
+22/22 passed
+Issue format passed.
+ref-check: ok — 337 LLP docs, 2305 refs in 60877 files, 0 errors, 0 unchecked
+All checks passed in 37.80s.
+
+Shared Kept run
+caps tests, issues and LLP references and metadata timed out.
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.02s.
+
+Shared Kept retry
+All budgets within cap. 7 categories inspected.
+22/22 passed
+Issue format passed.
+ref-check: ok — 337 LLP docs, 2371 refs in 66339 files, 0 errors, 0 unchecked
+All checks passed in 45.19s.

@@ -23,7 +23,7 @@ def provenance():
                     compiler_sha256=hashlib.sha256(binary.read_bytes()).hexdigest())
 
 
-def run(*args, cwd=root, reject=False):
+def run(*args, cwd=root, reject=False, env_extra=None):
     args = list(map(str, args))
     # Each generated owner has a distinct symbol hash even with identical package metadata.
     if args[0]=="cargo" and cwd!=rust:
@@ -32,11 +32,15 @@ def run(*args, cwd=root, reject=False):
     for path, key in [(work,"WORK"),(laser,"LASER"),(target,"CARGO_TARGET_DIR"),(os.environ["CARGO_TARGET_DIR"],"CARGO_TARGET_DIR"),(root,"SIZING"),(rust,"RUST_TREE")]:
         if path is not None:
             cmd=cmd.replace(str(path),"$"+key)
+    for key,value in (env_extra or {}).items():
+        cmd=f"{key}={value.replace(str(work),'$WORK')} "+cmd
     evidence["commands"].append(cmd)
     print(cmd,flush=True)
-    p=subprocess.run(args,cwd=cwd,text=True,capture_output=True)
+    p=subprocess.run(args,cwd=cwd,text=True,capture_output=True,env=dict(os.environ,**env_extra) if env_extra else None)
     if cwd!=root:
-        evidence["commands"][-1]=("cd $RUST_TREE && " if cwd==rust else "cd $WORK/overlay && ")+cmd
+        sibling=Path(cwd).resolve().parent==root.parent.resolve()
+        label="cd $RUST_TREE && " if cwd==rust else f"cd ../{Path(cwd).name} && " if sibling else "cd $WORK/overlay && "
+        evidence["commands"][-1]=label+cmd
     if (p.returncode != 0) != reject:
         print(p.stdout[-3000:],p.stderr[-3000:])
         raise RuntimeError(cmd)
@@ -61,27 +65,35 @@ def harness(tree, name, bench=False):
         *["--extern="+n+"="+str(deps[n]) for n in ("exact_layout","exact_layout_grid")],"-o",dest,cwd=tree)
     return dest
 
-def trace(tree=rust):
-    logs=run("cargo","build","--offline","--locked","-p","exact-layout-grid","--message-format=json",cwd=tree)
+def trace(abi=None):
+    # With abi, the adapter replaces sizing.rs in the stock sources and the
+    # stock frame lends its coverage map (oracle/lend.rs).
+    logs=run("cargo","build","--offline","--locked","-p","exact-layout-grid","--message-format=json",cwd=rust)
     deps={}
     for line in logs.splitlines():
         for f in json.loads(line).get("filenames",[]):
             if f.endswith(".rlib"):
                 deps[Path(f).stem[3:].split("-")[0]]=Path(f)
-    native=tree!=rust
+    native=abi is not None
     dest=work/("adapter_trace" if native else "trace")
     src=work/("adapter_src" if native else "src")
-    shutil.copytree(tree/"layout/grid/src",src)
+    shutil.copytree(rust/"layout/grid/src",src)
     shutil.copyfile("oracle/trace.rs",src/"trace.rs")
-    (src/"driver.rs").write_text((src/"lib.rs").read_text()+"\nmod trace; fn main() { trace::traces(); }\n")
+    frame=(src/"lib.rs").read_text()
     extra=[]
     if native:
-        with (src/"sizing.rs").open("a") as out:
-            out.write(Path("oracle/snapshot.rs").read_text())
-        extra=["--cfg","adapter","--extern=gd_sizing="+str(deps["gd_sizing"])]
+        import lend
+        lend.install(src)
+        frame=lend.frame(frame)+"\nmod lend;"
+        (src/"sizing.rs").write_text(lend.adapter(Path("oracle/adapter/sizing.rs").read_text())+Path("oracle/snapshot.rs").read_text())
+        binding=work/"libtrace_sizing.rlib"
+        run("rustc","--edition=2021","--crate-type=rlib","--crate-name","gd_sizing",abi/"sizing.rs",
+            "-Lnative="+str(abi),"-lstatic=gd","-o",binding)
+        extra=["--cfg","adapter","--extern=gd_sizing="+str(binding)]
+    (src/"driver.rs").write_text(frame+"\nmod trace; fn main() { trace::traces(); }\n")
     run("rustc","--edition=2021","-Cpanic=abort",src/"driver.rs",*extra,
         *["-Ldependency="+str(d) for d in sorted({p.parent for p in deps.values()})],
-        "--extern=exact_layout="+str(deps["exact_layout"]),"-o",dest,cwd=tree)
+        "--extern=exact_layout="+str(deps["exact_layout"]),"-o",dest,cwd=rust)
     return run(dest)
 
 def source(grid_only=False):
@@ -209,7 +221,7 @@ def owner_tests(abi):
     evidence["owner_allocation_refusal"]=True
 
 def main():
-    from integration import overlay,integrated,extra_tests
+    from integration import overlay,integrated,extra_tests,placement_libraries,coverage_controls
     args=sys.argv[1:]
     if args not in ([],["build"],["bench"]):
         raise SystemExit("usage: ./check.sh [build|bench]")
@@ -220,7 +232,8 @@ def main():
     provenance()
     if args==["bench"]:
         from bench import benchmark
-        benchmark(run,harness,rust,overlay(rust,abi,work),work)
+        place,_=placement_libraries(run,laser,work,evidence["compiler"])
+        benchmark(run,harness,rust,overlay(rust,abi,work,place),work)
         return
     from edge_check import check_edges, release_sweep
     owner_tests(abi)
@@ -248,9 +261,12 @@ def main():
     evidence["rung2"]=dict(tests=result["passed"],arms=result["arms"],widths=len(raw.splitlines()),axes=len(axes.splitlines()),
                             steps=sum(int(line.split("\t")[1]) for line in axes.splitlines()),
                             vectors_sha256=hashes,rejected=mutations(prefix,suite))
-    dst=overlay(rust,abi,work)
+    place,cells=placement_libraries(run,laser,work,evidence["compiler"])
+    dst=overlay(rust,abi,work,place)
     evidence["rung3"]=integrated(run,dst)
-    assert trace(dst)==axes, "the native Rust adapter differs from the original sizing module"
+    evidence["rung3"]["placement_libraries_sha256"]=cells
+    evidence["rung3"]["coverage_loan"]=coverage_controls(run,dst)
+    assert trace(abi)==axes, "the native Rust adapter differs from the original sizing module"
     evidence["rung3"]["adapter_traces"]=len(axes.splitlines())
     evidence["supplemental"]=extra_tests(run,rust,dst)
     assert evidence["compiler_sha256"]==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(), "compiler changed during this run"

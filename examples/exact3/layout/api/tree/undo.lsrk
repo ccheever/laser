@@ -15,22 +15,10 @@ record LaNodeFieldsSnapshot:
 	leaf: LaTreeLeaf
 
 fn la_simple_tree_snapshot_fields(m: Slice[u64], edit h: Slice[u64], key: LaNodeKey) -> LaNodeFieldsSnapshot:
-	let r=la_tree_row(key.index)
-	let style=as_u32(m[r+5])
-	let text_style=as_u32(m[r+6])
-	let text=as_u32(m[r+7])
-	let _=la_tree_hold(edit h:, id: style)
-	let _=la_tree_hold(edit h:, id: text_style)
-	let _=la_tree_hold(edit h:, id: text)
-	return LaNodeFieldsSnapshot(key:, live: true, style:, text_style:, text:, length: as_u32(m[r+8]), version: m[r+9], class: as_u32(m[r+10]), limit: as_u32(m[r+11]), epoch: m[r+3], style_epoch: m[r+4], leaf: la_layout_tree_leaf_source(m:, node: key))
+	return la_tree_capture_fields(m:, edit h:, key:)
 
 fn la_tree_discard_snapshot(edit h: Slice[u64], edit snap: LaNodeFieldsSnapshot) -> bool:
-	if not snap.live: return false
-	let _=la_tree_drop(edit h:, id: snap.style)
-	let _=la_tree_drop(edit h:, id: snap.text_style)
-	let _=la_tree_drop(edit h:, id: snap.text)
-	snap.live=false
-	return true
+	return la_tree_release_fields(edit h:, edit snap:)
 
 fn la_tree_idle() -> LaAncestorUndo:
 	let empty=la_tree_empty_proof()
@@ -42,19 +30,7 @@ fn la_simple_tree_restore_fields(edit m: Slice[u64], edit h: Slice[u64], edit sn
 	if not snap.live or la_ancestor_undo_pending(walk) or not la_tree_writable(m:, key: snap.key): return false
 	let r=la_tree_row(snap.key.index)
 	let before=la_tree_before(m:, r:)
-	let _=la_tree_drop_fields(edit h:, m:, r:)
-	m[r+5]=as_u64(snap.style)
-	m[r+6]=as_u64(snap.text_style)
-	m[r+7]=as_u64(snap.text)
-	m[r+8]=as_u64(snap.length)
-	m[r+9]=snap.version
-	m[r+10]=as_u64(snap.class)
-	m[r+11]=as_u64(snap.limit)
-	m[r+3]=snap.epoch
-	m[r+4]=snap.style_epoch
-	m[r+12]=la_tree_bit(snap.leaf.member)+la_tree_bit(snap.leaf.ready)
-	m[r+13]=as_u64(snap.leaf.source)
-	m[r+14]=la_tree_bit(snap.leaf.final_height)
+	if not la_tree_exchange_fields(edit m:, edit h:, snap:): return false
 	walk=la_tree_refresh(edit m:, h:, key: snap.key, before:)
 	snap.live=false
 	return true
@@ -97,13 +73,10 @@ fn la_simple_tree_undo_insert(edit m: Slice[u64], edit h: Slice[u64], key: LaNod
 	let r=la_tree_row(key.index)
 	if m[r+18]!=0: return false
 	if la_simple_tree_undo_reparent(edit m:, edit h:, key:, former: la_tree_none(), index: 0, edit walk:)!=0: return false
-	let _=la_tree_drop_fields(edit h:, m:, r:)
-	let _=la_tree_drop(edit h:, id: as_u32(m[r+17]))
-	m[r+1]=0
-	if grew: m[1]=m[1]-1
-	else:
-		m[r+2]=m[2]
-		m[2]=as_u64(key.index+1)
+	var taken: FixedArray[u64, 56]=fixed_new()
+	if not la_tree_transfer(edit m:, key:, undo: true, grew:, edit row: taken.as_mut_slice()): return false
+	let _=la_tree_drop_fields(edit h:, m: taken.as_slice(), r: 0)
+	let _=la_tree_drop(edit h:, id: as_u32(taken[17]))
 	return true
 
 record LaRemovedNode:
@@ -126,79 +99,57 @@ fn la_simple_tree_remove_one_capturing(edit m: Slice[u64], edit h: Slice[u64], k
 	if n>(0xffffffff-LA_TREE_ROW)/4: return la_tree_no_removed(key)
 	let saved=la_tree_alloc(edit h:, words: LA_TREE_ROW+n*4)
 	if saved==0: return la_tree_no_removed(key)
-	for i in 0..<LA_TREE_ROW:
-		h[saved+i]=m[r+i]
-	if not save_leaf: h[saved+12]=0
+	let parent=m[r+2]
 	let index=la_simple_tree_child_index(m:, child: key)
 	var epoch: u64=0
 	if m[r+2]!=0: epoch=m[la_tree_row(as_u32(m[r+2])-1)+3]
 	let _=la_tree_detach(edit m:, edit h:, key:, edit crossed:, local: true)
-	m[r+1]=0
-	m[r]=m[r]+1
-	m[r+2]=m[2]
-	m[2]=as_u64(key.index+1)
+	h[saved+1]=0
+	if not la_tree_transfer(edit m:, key:, undo: false, grew: false, edit row: h.tail_mut(saved).take_mut(56)):
+		let _=la_tree_drop(edit h:, id: saved)
+		return la_tree_no_removed(key)
+	h[saved+2]=parent
+	// Reserved slot words carry removal provenance across the flat log.
+	h[saved+53]=m[4]
+	h[saved+54]=m[0]
+	h[saved+55]=la_tree_pack(key)
+	if not save_leaf: h[saved+12]=0
 	let _=la_tree_journal(edit m:, edit removed:, key:)
 	m[3]=m[3]+%1
-	return LaRemovedNode(key:, row: saved, ordinal: index, parent_epoch: epoch, progress: 0, count: n)
-
-fn la_simple_tree_orphan_children(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaRemovedNode) -> LaSpan:
-	facets fuel
-	let first=saved.progress
-	let base=as_u32(h[saved.row+17])
-	let end=la_tree_orphan_end(start: first, count: saved.count)
-	while saved.progress<end:
-		let i=saved.progress
-		let r=la_tree_child(h:, base:, i:)
-		let at=saved.row+LA_TREE_ROW+i*4
-		h[at]=m[r+3]
-		h[at+1]=m[r+22]
-		h[at+2]=m[r+23]
-		h[at+3]=m[r+24]
-		m[r+2]=0
-		m[r+3]=m[0]
-		saved.progress=i+1
-	return LaSpan(start: base+first, count: saved.progress-first)
-
-fn la_simple_tree_restore_children(edit m: Slice[u64], h: Slice[u64], edit saved: LaRemovedNode) -> bool:
-	facets fuel
-	let base=as_u32(h[saved.row+17])
-	let start=la_tree_rewind_start(saved.progress)
-	while saved.progress>start:
-		let i=saved.progress-1
-		let at=saved.row+LA_TREE_ROW+i*4
-		let r=la_tree_child(h:, base:, i:)
-		m[r+2]=as_u64(saved.key.index+1)
-		m[r+3]=h[at]
-		m[r+22]=h[at+1]
-		m[r+23]=h[at+2]
-		m[r+24]=h[at+3]
-		saved.progress=i
-	return saved.progress!=0
+	return la_tree_bind_removed(m:, h:, key:, row: saved, ordinal: index, parent_epoch: epoch)
 
 fn la_simple_tree_restore_removed(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaRemovedNode, edit walk: LaAncestorUndo) -> bool:
 	facets fuel
 	if saved.row==0 or saved.progress!=0 or m[2]!=as_u64(saved.key.index+1) or la_ancestor_undo_pending(walk): return false
+	if h[saved.row+53]!=m[4] or h[saved.row+55]!=la_tree_pack(saved.key): return false
 	let r=la_tree_row(saved.key.index)
 	let p=as_u32(h[saved.row+2])
 	if p!=0:
 		if not la_tree_reserve_child(edit m:, edit h:, r: la_tree_row(p-1)): return false
-	m[2]=m[r+2]
-	for i in 0..<LA_TREE_ROW:
-		m[r+i]=h[saved.row+i]
+	let ordinal=saved.ordinal
+	let epoch=saved.parent_epoch
+	let row=la_tree_take_removed(edit saved:, identity: m[4], restore: true)
+	if row==0: return false
+	if not la_tree_recover(edit m:, key: saved.key, edit row: h.tail_mut(row).take_mut(56)):
+		saved.row=row
+		return false
+	for i in 53..<56:
+		m[r+i]=0
 	if p!=0:
 		let pr=la_tree_row(p-1)
 		let refused=la_tree_visible(m:, r:)!=0
-		let b=la_tree_insert_at(edit m:, edit h:, r: pr, i: saved.ordinal, key: saved.key, refused:)
+		let b=la_tree_insert_at(edit m:, edit h:, r: pr, i: ordinal, key: saved.key, refused:)
 		walk=la_tree_child_walk(m:, r:, parent: p, b:, attach: true)
-		m[pr+3]=saved.parent_epoch
-	let _=la_tree_drop(edit h:, id: saved.row)
-	saved.row=0
+		m[pr+3]=epoch
+	let _=la_tree_drop(edit h:, id: row)
 	m[3]=m[3]+%1
 	return true
 
 fn la_tree_discard_removed(edit h: Slice[u64], edit saved: LaRemovedNode) -> bool:
 	if saved.row==0 or saved.progress!=saved.count: return false
-	let r=saved.row
+	if h[saved.row+55]!=la_tree_pack(saved.key): return false
+	let r=la_tree_take_removed(edit saved:, identity: h[saved.row+53], restore: false)
+	if r==0: return false
 	let box=as_u32(h[r+5])
 	let style=as_u32(h[r+6])
 	let text=as_u32(h[r+7])
@@ -227,12 +178,10 @@ fn la_simple_tree_remove_one_local(edit m: Slice[u64], edit h: Slice[u64], key: 
 		let child=la_tree_child(h:, base:, i:)
 		m[child+2]=0
 		m[child+3]=m[0]
-	let _=la_tree_drop_fields(edit h:, m:, r:)
+	var taken: FixedArray[u64, 56]=fixed_new()
+	if not la_tree_transfer(edit m:, key:, undo: false, grew: false, edit row: taken.as_mut_slice()): return LA_TREE_NONE
+	let _=la_tree_drop_fields(edit h:, m: taken.as_slice(), r: 0)
 	let _=la_tree_drop(edit h:, id: base)
-	m[r]=m[r]+1
-	m[r+1]=0
-	m[r+2]=m[2]
-	m[2]=as_u64(key.index+1)
 	let _=la_tree_journal(edit m:, edit removed:, key:)
 	m[3]=m[3]+%1
 	return n
@@ -278,3 +227,39 @@ pub fn la_tree_restore_request(done: u32, table: bool) -> u32:
 	if done==3: return 4
 	if done==4: return 5
 	return 0
+
+// Parent reference loops. The parent compares these directly against
+// shared/fields.lsrk. The module build uses journal.lsrk for both.
+fn la_simple_tree_orphan_children(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaRemovedNode) -> LaSpan:
+	facets fuel
+	let first=saved.progress
+	let base=as_u32(h[saved.row+17])
+	let end=la_tree_orphan_end(start: first, count: saved.count)
+	while saved.progress<end:
+		let i=saved.progress
+		let r=la_tree_child(h:, base:, i:)
+		let at=saved.row+LA_TREE_ROW+i*4
+		h[at]=m[r+3]
+		h[at+1]=m[r+22]
+		h[at+2]=m[r+23]
+		h[at+3]=m[r+24]
+		m[r+2]=0
+		m[r+3]=m[0]
+		saved.progress=i+1
+	return LaSpan(start: base+first, count: saved.progress-first)
+
+fn la_simple_tree_restore_children(edit m: Slice[u64], h: Slice[u64], edit saved: LaRemovedNode) -> bool:
+	facets fuel
+	let base=as_u32(h[saved.row+17])
+	let start=la_tree_rewind_start(saved.progress)
+	while saved.progress>start:
+		let i=saved.progress-1
+		let at=saved.row+LA_TREE_ROW+i*4
+		let r=la_tree_child(h:, base:, i:)
+		m[r+2]=as_u64(saved.key.index+1)
+		m[r+3]=h[at]
+		m[r+22]=h[at+1]
+		m[r+23]=h[at+2]
+		m[r+24]=h[at+3]
+		saved.progress=i
+	return saved.progress!=0

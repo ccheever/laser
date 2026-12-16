@@ -1,23 +1,24 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_version": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
     "rustc --version",
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-pkg-oauth --example vectors"
   ],
-  "base": "006",
+  "base": "007",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "86a079bd45309abba831fbe68f77a4a17f0cea23346da98be65298be49cca4cd",
+  "source_sha256": "d2e6dce8ab124f8ccaf0d0adb15e1b886c40afd76ad12c1ead51dde5e2e7d0d9",
   "rung2": {
     "vectors": 152,
-    "private": 37,
-    "sha256": "a649c478f132ee0f007bc3ac5389322a4d9c25ef5faf416b8a873635012eaed6",
+    "private": 44,
+    "sha256": "645e39f7f88ecbdfcaae3d5bc9377a96ec1decb099b5d084ccf989246c27f8de",
     "commands": [
       "$LASER test $SCRATCH/oauth/replay.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
       "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
       "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
       "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
@@ -89,14 +90,15 @@
       "if (image[0]&1)==0: return -3|if (image[0]&1)!=0: return -3",
       "if completed==7: return 8|if completed==7: return 9",
       "b\"RevocationFailed\"|b\"RevocationDenied\"",
-      "if port>65535: return -1|if port>65536: return -1"
+      "if port>65535: return -1|if port>65536: return -1",
+      "bits: as_u64(expires), is_signed: true|bits: as_u64(expires), is_signed: false"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 189
+    "passed": 196
   },
   "rung1": {
     "commands": [
@@ -107,14 +109,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 1016,
-      "residual": 490
+      "approved": 1045,
+      "residual": 491
     },
     "wasm32": {
-      "approved": 1016,
-      "residual": 490
+      "approved": 1045,
+      "residual": 491
     },
-    "wasm_tests": 189
+    "wasm_tests": 196
   },
   "rung3": {
     "commands": [
@@ -129,9 +131,9 @@
       "tests.rs": "f1c01b38a01fe85a140d4c279c50e637a7ce09f54fca42599f130aaf9ca58bdd"
     },
     "adapter": {
-      "lib.rs": "92a9f5c68f2278b2cc25a7a9f9641c153a4b23b0b3577e22d454e6ae0a4ee67a",
-      "native.rs": "6863bd6d0a4a4c2db954f88fac498b2c807716cbb73e783e59d7c30b35a0559e",
-      "store.rs": "b9c491895ad231c65e4aa5b01ea0b776f51b14ab391b85971d184a0e42f973bc"
+      "lib.rs": "c3669c1e75d9df3a46d8520bc377879acb3e1a2b53a3e542ae0a82aa18f67d3a",
+      "native.rs": "d23b53c2839ab235ba4fd5b72c99d25f43036fdb29dc82ee81c111e23ab8b8b3",
+      "store.rs": "54a520176b2e40bd284555b45f2bc23fc8c2f80aebb4ea7b2106e911dd6ca09a"
     },
     "comparison": {
       "source_sha256": "99e3c673dd57661e890771088957f11923e60166c1c6e4d7ca7dbe95d2bc2e49",
@@ -148,28 +150,28 @@
       }
     },
     "crate": [
-      "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
       "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
-      "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
       "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
-      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
-      "tests::seeded_oauth_refuses_ungranted_issuer_origin",
+      "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
       "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
-      "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation",
-      "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions"
+      "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
+      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+      "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
+      "tests::seeded_oauth_refuses_ungranted_issuer_origin",
+      "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
     ],
     "crate_passed": 9,
     "crate_ignored": [],
     "dependent": [
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
     ],
     "dependent_passed": 10,
@@ -201,9 +203,13 @@
           "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
           "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
         ],
-        "oa_callback": [
-          "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
-          "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout"
+        "oa_bundle": [
+          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
+          "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+          "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
+          "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
+          "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
+          "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
         ],
         "oa_claim_detail": [
           "tests::claim_error_details"
@@ -213,6 +219,7 @@
           "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout"
         ],
         "oa_client": [
+          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
           "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
           "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
           "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
@@ -224,6 +231,16 @@
         ],
         "oa_constant_time_state_eq": [
           "tests::native_bytes"
+        ],
+        "oa_consume": [
+          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
+          "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+          "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
+          "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
+          "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
+          "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
+          "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
+          "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
         ],
         "oa_derive_pkce_verifier": [
           "tests::native_bytes"
@@ -237,10 +254,6 @@
           "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
           "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
         ],
-        "oa_finish_refresh": [
-          "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
-          "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token"
-        ],
         "oa_host": [
           "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
           "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
@@ -249,12 +262,6 @@
           "tests::seeded_oauth_refuses_ungranted_issuer_origin",
           "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
           "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
-        ],
-        "oa_issue_refresh": [
-          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
-          "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
-          "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
-          "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token"
         ],
         "oa_login": [
           "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
@@ -266,9 +273,6 @@
           "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
         ],
         "oa_logout": [
-          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
-          "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
-          "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
           "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
         ],
         "oa_payload": [
@@ -292,9 +296,7 @@
           "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen"
         ],
         "oa_publish": [
-          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
-          "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
-          "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err"
+          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions"
         ],
         "oa_query": [
           "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
@@ -312,7 +314,6 @@
           "tests::reducer_epoch_overflow"
         ],
         "oa_refresh_token": [
-          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
           "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
           "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token"
         ],
@@ -332,6 +333,16 @@
           "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
           "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
         ],
+        "oa_settle": [
+          "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+          "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token"
+        ],
+        "oa_start_logout": [
+          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
+          "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+          "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
+          "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
+        ],
         "oa_table": [
           "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
           "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
@@ -339,7 +350,14 @@
           "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
           "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
           "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
+          "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
           "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
+        ],
+        "oa_ticket": [
+          "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
+          "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+          "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
+          "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token"
         ],
         "oa_tokens": [
           "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",

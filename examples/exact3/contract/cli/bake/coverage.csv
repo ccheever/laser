@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/activities.rs,49,src,complete,2,plan.lsrk activities.lsrk,nested activity types and first diagnostic
 contract/cli/src/bake/facts.rs,386,src,complete,2,clock.lsrk deps.lsrk facts.lsrk surface.lsrk,clock action writes page and host answers
-contract/cli/src/bake/layout.rs,631,src,partial,2,layout.lsrk dimension.lsrk leaf.lsrk fragments.lsrk view_index.lsrk text_leaf.lsrk,K measures text at all three widths and computes leaf sizing and absolute frames. Rust resolves inherited styles with StyleNodeRef.computed_row and drives LayoutJob
-contract/cli/src/bake/mod.rs,1421,src,partial,2,deps.lsrk clock.lsrk settle.lsrk walk.lsrk view_index.lsrk scope.lsrk resource.lsrk catalog.lsrk memo.lsrk,K controls derive caching and resource metadata and view indexes. Rust lends Value payloads and runs evaluation and DataSource and StyleTree.apply
-contract/cli/src/bake/tree.rs,419,src,partial,2,tree.lsrk members.lsrk frames.lsrk slot.lsrk,K retains and queries ordered children and owned slots and each IDs. Rust evaluates bindings and calls theme::bind and emits StyleOps
+contract/cli/src/bake/layout.rs,631,src,partial,2,layout.lsrk dimension.lsrk leaf.lsrk fragments.lsrk view_index.lsrk text_leaf.lsrk projection.lsrk,K owns fixed and text leaf answers and key generation lookup and absolute frame storage. Rust resolves inherited styles with StyleNodeRef.computed_row and drives LayoutJob
+contract/cli/src/bake/mod.rs,1421,src,partial,2,deps.lsrk clock.lsrk settle.lsrk walk.lsrk view_index.lsrk scope.lsrk resource.lsrk catalog.lsrk memo.lsrk session.lsrk live.lsrk projection.lsrk batch.lsrk leases.lsrk publication.lsrk,K owns settings and refresh and resource flags and memo values and dispatch and projection. Rust supplies VM and DataSource and marshals typed Values and materializes StyleTree with root font
+contract/cli/src/bake/tree.rs,419,src,partial,2,tree.lsrk members.lsrk frames.lsrk slot.lsrk live.lsrk projection.lsrk batch.lsrk leases.lsrk,K owns operation batches and graph topology and sites and frame bindings and ordered children and slots. Rust evaluates bindings and calls theme::bind and lends typed payloads
 contract/cli/src/bake_lint.rs,151,src,complete,2,lint.lsrk walk.lsrk,K requests root layouts and evaluates the ordered lint including errors
 contract/cli/src/midi.rs,64,src,complete,2,plan.lsrk midi.lsrk,first shape error with full diagnostic
 contract/cli/tests/it/baked_release.rs,208,test,untouched,0,,K driver lacks cli_compile. Rust runner owns adoption and release

@@ -1,0 +1,159 @@
+pub record GaPressure:
+	memory: u32
+	thermal: u32
+	api: u32
+
+pub record GaFacts:
+	status: u32
+	x: f32
+	y: f32
+	scale: f32
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32
+
+pub record GaAudio:
+	reconnects: u64
+	failures: u64
+	backoff: u32
+	retry: u32
+	foreground: bool
+	started: bool
+	opened: bool
+	stopped: bool
+	disabled: bool
+	request: u32
+
+pub record GaSeq:
+	mount: u64
+	serial: u64
+	valid: bool
+
+pub record GaSave:
+	request: u32
+	mode: u32
+	error: u32
+	latest: GaSeq
+	offer: GaSeq
+	local: GaSeq
+	reservation: u64
+
+pub record GaPicture:
+	id: u64
+	kind: u32
+
+pub record GaInput:
+	n: u32
+	touches: u32
+	keys: u32
+	pads: u32
+	drops: u64
+	density: f32
+	active: i32
+	x: f32
+	y: f32
+	ox: f32
+	oy: f32
+	resumed: bool
+	window: bool
+	focused: bool
+	told: bool
+	waiting: bool
+	gain: u64
+	wall: u64
+
+pub record GaEvent:
+	time: u64
+	wall: u64
+	tag: u32
+	device: i32
+	index: u32
+	value: u32
+	x: f32
+	y: f32
+
+pub record GaSample:
+	time: u64
+	id: i32
+	x: f32
+	y: f32
+
+pub record GaPoint:
+	x: f64
+	y: f64
+	origin: f64
+	ratio: f64
+	view: u32
+
+pub record GaRing:
+	capacity: u64
+	slot: u64
+	lost: u64
+	overwrite: bool
+
+pub record GaTicks:
+	count: u32
+	start: u32
+	end: u32
+	status: u32
+
+pub record GaBake:
+	mode: u32
+	game: u32
+	path: u32
+	meta: u32
+	next: u32
+	error: u32
+
+pub record GaCarrier:
+	next: u64
+	saves: u64
+	dropped: u64
+	posted: u32
+	stopped: bool
+	destroyed: bool
+
+pub record GaNotice:
+	op: u32
+	item: GaEvent
+	scale: f32
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32
+
+pub record GaQueue:
+	first: u32
+	end: u32
+
+pub record GaDispatch:
+	output: GaQueue
+	retry: GaQueue
+	registered: u32
+
+pub record GaContact:
+	code: u64
+	next: u32
+
+pub record GaReading:
+	index: u64
+	elapsed: u64
+	extra: u64
+	present: u32
+
+pub record GaHistory:
+	wrapped: bool
+	written: u64
+	capacity: u64
+
+pub record GaOutputs:
+	start: u32
+	count: u32
+	dropped: u64
+
+pub record GaTarget:
+	op: u32
+	id: u32
+	width: u32
+	height: u32

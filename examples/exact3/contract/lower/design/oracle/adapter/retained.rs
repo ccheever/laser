@@ -30,6 +30,44 @@ pub(super) fn scan(
             count(buf, s.len());
             buf.extend(s.as_bytes());
         }
+        // A self-delimiting structural loan. Preserve numeric variants
+        // and array order. Object equality is independent of key order.
+        fn object(buf: &mut Vec<u8>, map: &serde_json::Map<String, serde_json::Value>) {
+            count(buf, map.len());
+            let mut fields: Vec<_> = map.iter().collect();
+            fields.sort_unstable_by_key(|(name, _)| *name);
+            for (key, value) in fields {
+                text(buf, key);
+                json(buf, value);
+            }
+        }
+        fn json(buf: &mut Vec<u8>, value: &serde_json::Value) {
+            use serde_json::Value::*;
+            match value {
+                Null => buf.push(0),
+                Bool(v) => buf.push(1 + u8::from(*v)),
+                Number(n) => {
+                    if let Some(x) = n.as_u64() {
+                        buf.push(3);
+                        buf.extend(x.to_le_bytes());
+                    } else if let Some(x) = n.as_i64() {
+                        buf.push(4);
+                        buf.extend(x.to_le_bytes());
+                    } else {
+                        buf.push(5);
+                        let x = n.as_f64().unwrap();
+                        buf.extend(if x == 0.0 { 0.0f64 } else { x }.to_le_bytes());
+                    }
+                }
+                String(s) => { buf.push(6); text(buf, s); }
+                Array(items) => {
+                    buf.push(7);
+                    count(buf, items.len());
+                    for item in items { json(buf, item); }
+                }
+                Object(map) => { buf.push(8); object(buf, map); }
+            }
+        }
         let mut bytes = Vec::new();
         for (name, v) in views {
             text(&mut bytes, name);
@@ -43,6 +81,7 @@ pub(super) fn scan(
             for key in &v.required {
                 text(&mut bytes, key);
             }
+            object(&mut bytes, &v.defaults);
             count(&mut bytes, v.events.len());
             for (key, args) in &v.events {
                 text(&mut bytes, key);
@@ -57,13 +96,8 @@ pub(super) fn scan(
     let keys = cx.design_scan.as_ref().map(|s| {
         [
             u32::from(s.declared != *declared),
-            u32::from(
-                !s.views
-                    .values()
-                    .map(|v| &v.defaults)
-                    .eq(views.values().map(|v| &v.defaults)),
-            ),
-            u32::from(s.carried_rows != carried_rows),
+            0,
+            0,
             1,
             1,
         ]
@@ -72,18 +106,43 @@ pub(super) fn scan(
         .design_scan
         .as_ref()
         .map_or_else(Vec::new, |s| packet(&s.views));
-    let mut capture = [0; 3];
-    let action = crate::ffi::cl_theme_retained_job(
+    let old = cx
+        .design_scan
+        .as_ref()
+        .map_or(&[][..], |s| s.carried_rows.as_slice());
+    let (ids, _) =
+        super::design_packet::keys(old.iter().chain(carried_rows).map(|a| (a.name.as_str(), 0)));
+    let mut previous = Vec::new();
+    let mut live = Vec::new();
+    for (i, a) in old.iter().enumerate() {
+        previous.extend([ids[i], 0, u32::from(a.written), 0]);
+    }
+    for (i, a) in carried_rows.iter().enumerate() {
+        let other = old.get(i);
+        live.extend([
+            ids[old.len() + i],
+            u32::from(other.map(|r| r.span) != Some(a.span)),
+            u32::from(a.written),
+            u32::from(other.map(|r| &r.value) != Some(&a.value)),
+        ]);
+    }
+    let mut intent = [0; 6];
+    let action = crate::ffi::cl_theme_retained_inputs(
+        0,
+        super::design_doc::sources(file)[2],
         cx.stops_at_refusal(),
         keys.as_ref().map_or(&[], |x| &x[..]),
         &prior,
         &packet(&views),
-        &mut capture,
+        &previous,
+        &live,
+        &mut vec![0; old.len() * 4],
+        &mut intent,
     )
     .unwrap();
     assert_ne!(action, u32::MAX);
     let offer = cx.design_scan.take();
-    let scan = if capture[0] == 1 {
+    let scan = if intent[0] == 1 {
         offer.unwrap()
     } else {
         let mut read = Read::of(cx, file, root, declared, &typing, declaration_arms);
@@ -96,13 +155,21 @@ pub(super) fn scan(
             rows,
         }
     };
+    let said = scan.read.bind(design);
+    let mut capture = [0; 3];
+    // Slot zero now holds the result of binding this read to this design.
+    let result = crate::ffi::cl_theme_commit_scan(
+        0, cx.stops_at_refusal(), action, 0,
+        keys.as_ref().map_or(&[], |x| &x[..]), &intent, &mut capture,
+    ).unwrap();
+    assert_eq!(result, 0);
+    assert_eq!(capture[0], intent[0]);
     if capture[1] != 0 {
         cx.rows = scan.rows.clone();
     }
     if capture[2] != 0 {
         cx.left = scan.read.left.clone();
     }
-    let said = scan.read.bind(design);
     cx.design_scan = Some(scan);
     said
 }

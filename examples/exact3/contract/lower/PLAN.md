@@ -221,9 +221,30 @@ flat names. [The replacement list](oracle/vendor-aliases.tsv) pins
 both sides of each reviewed difference. The old color decimal parser
 has no replacement file because the current parser uses exact-num.
 An unlisted difference or changed replacement stops the join.
-The design group has a private reuse predicate with the same spelling
-as the shared job operation. Only the private predicate is qualified
+The design group has private reuse and publish helpers with the same
+spellings as shared job operations. Qualify those two private helpers
 during flattening. Public sibling names and signatures stay fixed.
+The e8e8008207 merge adds controls and diagnostics snapshots matching
+already reviewed color and motion hashes. Pin their paths too.
+
+### Elements and entry can start at e8e8008207
+
+All six elements dependencies have production slices. Begin the node
+walk with shared/views.lsrk and the frozen ClElementStep. Handle tags,
+control context and child requests in that order. Keep explicit
+requests for unresolved target, expression and Plan services.
+
+Entry can start against ClLowering, ClLowerCx, ClLowerCapture and the
+frozen ClElementStep while elements starts. Implement the checked job
+lifetime, package queries and refusal merge independently. Lend the
+same generation to every request. Defer a successful result until
+the real elements dispatcher and builder complete. A placeholder
+reply cannot be used to claim a replay or a successful lowering.
+
+The groups, graphics, controls and diagnostics ledgers now have
+complete or replayed rows at rung 3 throughout. Their group checks
+remain part of every combined check. Navigation still needs the
+higher rung.
 
 ### Components and graphics can start at 656e49ae2
 
@@ -246,9 +267,33 @@ directory. Use the byte comparison for the version. The joined
 library always reads its base modules from the top-level vendor/base.
 
 The aggregate stages a private stage/contract/lower and sibling
-stage/base/snapshot under the invocation's work directory. Every
+stage/base/snapshot, stage/base/refresh.py and the upstream numeric
+sources under the invocation's work directory. The sites core driver
+replays the native and Wasm cases, fixed refusals, generated corpus
+and both adapter suites. Check its archived mutation campaign against
+the joined source hash and owned file list. Every
 group sees the original relative layout. Term and transforms emit
 their reports directly under CARGO_TARGET_DIR. Accept a report only
 when its file stamp advanced and its source and compiler hashes
 match. For transforms compare the staged types and vector hashes too.
 Other groups supply a fresh evidence.json inside their staged copy.
+
+### Plan builder and source maps
+
+The expression assembler and binding codec use the same Plan records
+as the active builder. For sibling builds run stage_admission after
+the two source joins in oracle/shared.py. Check every shared layout
+against the imported Plan module. For the aggregate, select the
+builder operations named by shared/admission.lsrk and shared/cli_result.lsrk.
+Check all
+common declarations against the original Plan modules before including
+only the missing ones. The duplicate helpers may carry a leading
+@export_abi only in the enclosing join. The full Plan modules remain byte-for-byte
+copies under vendor/plan/shared.
+
+The admitted code offset is the code ID stored per checked body.
+Attach accepted bindings in batch order. Each lowering generation
+keeps one immutable source and span table with the compiled plan,
+ordered nodes, bound and omitted styles and mapped token links.
+A failed generation releases its private builder and source tables.
+See EXPORTS.md for the builder and mapped sites contracts.

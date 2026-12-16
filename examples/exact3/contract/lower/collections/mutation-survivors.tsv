@@ -10,3 +10,26 @@ actions.lsrk	62	>	>=	When count equals the recorded maximum, assigning count to 
 served.lsrk	89	>	>=	When mid equals n, assigning n to mid leaves the same split point and all subsequent merge bounds unchanged.
 symbols.lsrk	50	ticket==0	false	cl_col_symbols allocates 2n+1 empty rows before at most n probes that can insert. A full-cycle miss with no empty slot is impossible. Tickets start at 1 and n is at most 2^31-1, so a new ticket cannot wrap to zero.
 symbols.lsrk	85	<	<=	A three-word slots header has n=0, so write>=n always rejects. A three-word statuses header has room for zero pairs, so ordinal>=(statuses.len-3)/2 always rejects. Either earlier header rejection has the same result and leaves pair unchanged. The two-word pair boundary is exercised by a successful write.
+margin.lsrk	23	==	!=	This exchanges row and index tags only. Both referents set the same reads-row bit, and the private arena is discarded with no tag exported.
+arguments.lsrk	26	id==CL_NONE	false	If adding a child failed, cl_occ_resolve rejects the absent ID immediately, before the result plane is written.
+arguments.lsrk	62	<	<=	Three words can only describe an empty type directory. ct_ty_find gives invalid, unknown or absent for each lookup, so cl_facts_coercion never returns an accepted result.
+document_view.lsrk	19	expr.body==CL_NONE	false	The syntax index already read each expression and refused a missing body. Child lookup only yields expression nodes from that same immutable file. No edit occurs between indexing and reading a literal.
+field_facts.lsrk	35	not cl_facts_match(file: file.as_slice(), generation:, syntax: 0, expanded: 0, types: 0)	false	The local file just sealed in this generation was created with authored, expanded and type directory handles all zero. There is no intervening edit that could make the same handles fail cl_facts_match.
+field_facts.lsrk	51	not ct_checked_release(edit file: file.as_mut_slice(), generation:)	false	The private file is sealed in this generation and has only been read since. Release succeeds and only clears private file state which expires here.
+session.lsrk	41	id==CL_NONE	false	The count already passed validation. cl_theme_add refuses absent tuple values and the caller rejects an absent default before insertion. No selected ID can be CL_NONE.
+session.lsrk	106	<	<=	Rejected by test_cl_col_class_rows with an empty directory in exactly three header words. Included in the explicit mutations.
+session.lsrk	121	handle==CL_NONE	false	cl_filter_class immediately calls cl_classes_find, which rejects this absent handle. Both paths return CL_NONE before publishing any selection.
+session.lsrk	129	<	<=	The sole caller iterates i below decls.len divided by five. Equality with decls.len is unreachable, even for an empty directory.
+bodies.lsrk	13	<	<=	Both callers reject scope CL_NONE before entering the private region helper. Relaxing its precondition adds no call.
+bodies.lsrk	18	false	true	The private frame lends only its generation, scope and locals to cl_checked_enter. Its motion flag cannot affect this region.
+bodies.lsrk	87	at>pool.len or size==0 or size>pool.len-at	false	Rejected by test_cl_col_typed_rows on an indexed empty span in a nonempty pool. Included in the explicit mutations.
+bodies.lsrk	87	>	>=	Only at equal to pool.len differs. The size check refuses zero, and every positive size exceeds the remaining bytes.
+metrics.lsrk	83	false	true	The linked flag affects only motion codecs 13 and 14. The margin dimension uses codec zero, and a motion response never returns point tag 1.
+assembly.lsrk	62	>	>=	Only at equal to pool.len differs. A zero length is refused and every positive length exceeds pool.len minus at.
+margin.lsrk	13	parent==CL_NONE	false	Rejected by the margin check in oracle/refused.py.
+arguments.lsrk	62	or	and	Rejected by the coercion_zero check in oracle/refused.py.
+document_view.lsrk	26	or	and	Rejected by the negation check in oracle/refused.py.
+document_view.lsrk	59	id==CL_NONE	false	Rejected by the missing_visit check in oracle/refused.py.
+document_view.lsrk	66	<	<=	Rejected by the end check in oracle/refused.py.
+document_view.lsrk	73	node!=attr.node	false	Rejected by the attr check in oracle/refused.py.
+field_facts.lsrk	24	or	and	Rejected by the generation check in oracle/refused.py.

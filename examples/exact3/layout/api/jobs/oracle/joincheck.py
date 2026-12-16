@@ -28,15 +28,20 @@ def check(api,here,out,laser,run):
     sys.path.insert(0,str(api/"oracle"))
     old=os.environ["TMPDIR"]
     try:
-        from groups import assignments, inventory, names, production, SOURCES, SESSION, read_source
+        from groups import assignments, inventory, production, SOURCES, SESSION
         groups=assignments()
         files=list(SOURCES)
         for name in groups:
             if name!="core":
                 files.extend(production(name))
+        files.append("oracle/storage/bookmarks.lsrk")
         files.extend(SESSION)
-        symbols=names(files)
-        src="\n".join(read_source(p) for p in files)
+        import groups as producer
+        from linked import link_entry
+        stats=link_entry(producer,files,out,here)
+        symbols=stats["symbols"]
+        src=(out/"combined.lsrk").read_text()
+        fields=(out/"fields.lsrk").read_text()
         assert len(set(files))==len(files)
         assert all("jobs/"+p in files for p in (here/"SOURCES").read_text().split())
         scope=inventory()
@@ -70,5 +75,5 @@ def check(api,here,out,laser,run):
         a,t=d["lean_approved_sites"],d["lean_total_sites"]
         targets[target]=dict(approved=a,residual=t-a,total=t)
         assert json.loads(run(laser,"build",path,flag,"--release","--lean",*options,"--json"))["ok"]
-    return src,dict(sha256=hashlib.sha256(src.encode()).hexdigest(),targets=targets,
+    return src,dict(portable_tree_functions=stats["portable_tree_functions"],fields_sha256=hashlib.sha256(fields.encode()).hexdigest(),sha256=hashlib.sha256(src.encode()).hexdigest(),targets=targets,
                     commands=run.commands[start:],symbols=symbols,owned_rows=len(rows))

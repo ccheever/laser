@@ -57,16 +57,34 @@ pub(crate) fn fits(sizes: &[usize]) -> Result<(), Vec<Diagnostic>> {
     }
     Ok(())
 }
-// Rust answers these calls for any size. K refuses past 2^32 bytes.
-fn must_fit(sizes: &[usize]) {
-    if let Err(e) = fits(sizes) {
-        panic!("{}", e[0].message)
-    }
+// A count K reads as a 32-bit word: K refuses a larger one.
+fn word(n: usize) -> Result<u32, Vec<Diagnostic>> {
+    fits(&[n])?;
+    Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
-// A K count already passed the size check.
-fn word(n: usize) -> u32 {
-    must_fit(&[n]);
-    u32::try_from(n).unwrap()
+// A buffer K writes into is at most a K slice: K asks for more with
+// status 2 and refuses only what cannot fit one slice.
+fn cap(n: usize) -> usize {
+    n.min(u32::MAX as usize)
+}
+/// The longest part of a field lent to K at once. A name or value of
+/// any length reaches K in parts of at most this many bytes. The
+/// generated-input probe lowers it to split short fields.
+pub(crate) static PART: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(u32::MAX as usize);
+fn part() -> usize {
+    PART.load(std::sync::atomic::Ordering::Relaxed).max(1)
+}
+fn parts(s: &[u8], size: usize) -> impl Iterator<Item = (u64, &[u8])> {
+    s.chunks(size)
+        .enumerate()
+        .map(move |(i, c)| (u64::try_from(i * size).unwrap_or(u64::MAX), c))
+}
+fn wide(n: usize) -> u64 {
+    u64::try_from(n).unwrap_or(u64::MAX)
+}
+// The first bytes of a name that a refusal can quote: Rust keeps 1024.
+fn head(s: &[u8]) -> &[u8] {
+    &s[..s.len().min(1024)]
 }
 // Packed K answers carry a status above bit 32 and a length below it.
 fn low(x: u64) -> usize {
@@ -87,12 +105,19 @@ fn restore(s: &[u8]) -> Op {
     }
 }
 
+// The role table is lent whole; the name in parts.
+fn role_of(data: &[u8], count: usize, name: &[u8], state: &mut Vec<u8>) -> u32 {
+    state.clear();
+    state.resize(count + 1, 0);
+    for (at, part) in parts(name, part()) {
+        assert!(k::forma_edit_role_part(data, part, at, state).unwrap());
+    }
+    k::forma_edit_role_done(data, wide(name.len()), state).unwrap()
+}
 pub(crate) fn role_key(roles: &[(String, bool)], name: &str) -> Option<String> {
     let data = role_bytes(roles.iter().map(|(s, b)| (s.as_str(), *b)));
-    must_fit(&[data.len(), name.len()]);
-    roles
-        .get(k::forma_edit_role(&data, name.as_bytes()).unwrap() as usize)
-        .map(|r| r.0.clone())
+    let id = role_of(&data, roles.len(), name.as_bytes(), &mut vec![]);
+    roles.get(id as usize).map(|r| r.0.clone())
 }
 pub(crate) fn token_index(
     design: &Design,
@@ -104,28 +129,56 @@ pub(crate) fn token_index(
     for t in &design.tokens {
         string(&mut names, &t.name.value);
     }
-    fits(&[data.len(), names.len(), name.len() + 128])?;
-    let mut err = vec![0; name.len() + 128];
-    let x = k::forma_edit_lookup(&names, &data, name.as_bytes(), &mut err).unwrap();
+    fits(&[data.len(), names.len()])?;
+    let name = name.as_bytes();
+    let role = role_of(&data, roles.len(), name, &mut vec![]);
+    let mut state = vec![0; design.tokens.len()];
+    for (at, part) in parts(name, part()) {
+        assert!(k::forma_edit_lookup_part(&names, part, at, &mut state).unwrap());
+    }
+    let mut err = vec![0; 2048];
+    let x = k::forma_edit_lookup_done(&names, &data, head(name), wide(name.len()), role, &state, &mut err)
+        .unwrap();
+    assert!(x >> 32 < 2, "K needs no more than 2048 bytes for a refusal");
     if x >> 32 == 0 {
         Ok(x as usize)
     } else {
         Err(diagnostics(&err[..low(x)]))
     }
 }
+// K writes `key=value` piece by piece, each piece at most twice its part.
 pub(crate) fn meta_word(key: &str, value: &str) -> String {
-    must_fit(&[key.len() + 2 * value.len() + 4]);
-    let mut buf = vec![0; key.len() + 2 * value.len() + 4];
-    let n = k::forma_edit_meta(key.as_bytes(), value.as_bytes(), &mut buf).unwrap();
-    buf.truncate(n as usize);
-    String::from_utf8(buf).unwrap()
+    let mut bare = true;
+    // Parts of at most 16 MiB keep the piece buffer small; an escaped
+    // part is at most twice its size.
+    let size = (part() / 2).clamp(1, 1 << 24);
+    for (_, part) in parts(value.as_bytes(), size) {
+        bare = k::forma_edit_meta_bare(part, bare).unwrap();
+    }
+    let mut out = Vec::new();
+    let mut piece = vec![0; 2 * key.len().max(value.len()).min(size) + 2];
+    let mut put = |part: &[u8], step: u32| {
+        let n = k::forma_edit_meta_piece(part, step, bare, &mut piece).unwrap();
+        assert!(n != u32::MAX, "K writes a piece within twice its part");
+        out.extend_from_slice(&piece[..n as usize]);
+    };
+    for (_, part) in parts(key.as_bytes(), size) {
+        put(part, 0);
+    }
+    put(b"", 1);
+    for (_, part) in parts(value.as_bytes(), size) {
+        put(part, 2);
+    }
+    put(b"", 3);
+    String::from_utf8(out).unwrap()
 }
 pub(crate) fn valid(op: &Op) -> Result<(), Vec<Diagnostic>> {
     let p = packet(std::slice::from_ref(op));
-    let n = p.len() + 256;
-    fits(&[n])?;
+    fits(&[p.len()])?;
+    let n = cap(p.len() + 256);
     let mut err = vec![0; n];
     let e = k::forma_edit_valid(&p, 0, &mut vec![0; n], &mut vec![0; n], &mut err).unwrap();
+    assert!(e != u32::MAX, "K validates a packet the adapter wrote");
     if e == 0 {
         Ok(())
     } else {
@@ -149,11 +202,13 @@ impl Declaration {
     /// Convert the selected declaration to an operation.
     pub fn set(&self, value: &str) -> Result<Op, Vec<Diagnostic>> {
         let name = self.name.value.clone();
-        fits(&[name.len() + 256, value.len()])?;
+        fits(&[name.len() + 256])?;
         let mut err = vec![0; name.len() + 256];
+        let v = value.as_bytes();
         match k::forma_edit_declare(
             name.as_bytes(),
-            value.as_bytes(),
+            &v[..v.len().min(8)],
+            wide(v.len()),
             self.kind,
             self.ranged,
             &mut err,
@@ -189,20 +244,19 @@ impl EditNames {
         let s = text.as_bytes();
         fits(&[s.len()])?;
         let count = k::forma_lines(s, &mut []).unwrap() as usize;
-        fits(&[s.len() + 40 * count + 256, 8 * count, 2 * count + 1])?;
-        let mut t = vec![0; s.len() + 40 * count + 256];
+        let mut t = vec![0; cap(s.len() + 40 * count + 256)];
         loop {
             let code = k::forma_parse(
                 s,
-                &mut vec![0; 6 * count],
-                &mut vec![0; s.len() + 1],
-                &mut vec![0; s.len().max(48)],
+                &mut vec![0; cap(6 * count)],
+                &mut vec![0; cap(s.len() + 1)],
+                &mut vec![0; cap(s.len().max(48))],
                 &mut t,
             )
             .unwrap();
             if code >> 32 == 2 {
-                fits(&[2 * t.len()])?;
-                t.resize(2 * t.len(), 0);
+                fits(&[t.len() + 1])?;
+                t.resize(cap(2 * t.len()), 0);
                 continue;
             }
             t.truncate(low(code));
@@ -213,9 +267,13 @@ impl EditNames {
             break;
         }
         let roles = role_table(vocab);
-        let mut rows = vec![0; 8 * count];
-        let mut heads = vec![0; 2 * count + 1];
+        let mut rows = vec![0; cap(8 * count)];
+        let mut heads = vec![0; cap(2 * count + 1)];
         let used = k::forma_edit_names(&t, &roles, &mut heads, &mut rows).unwrap();
+        if used == u32::MAX {
+            // More declarations than rows of one K slice.
+            return Err(fits(&[usize::MAX]).unwrap_err());
+        }
         rows.truncate(8 * used as usize);
         let names = rows
             .chunks_exact(8)
@@ -238,18 +296,28 @@ impl EditNames {
         })
     }
     /// Resolve one qualified or bare name.
+    // K keeps the first 1024 bytes of a refusal's words: 2048 suffice.
+    // A name longer than one part is read in parts.
     pub fn resolve(&self, name: &str) -> Result<&Declaration, Vec<Diagnostic>> {
-        fits(&[self.t.len() + self.rows.len() * 6 + name.len() + 256])?;
-        let mut err = vec![0; self.t.len() + self.rows.len() * 6 + name.len() + 256];
-        let x = k::forma_edit_resolve(
-            &self.t,
-            &self.roles,
-            name.as_bytes(),
-            &self.heads,
-            &self.rows,
-            &mut err,
-        )
+        let mut err = vec![0; 2048];
+        let q = name.as_bytes();
+        let x = if q.len() <= part() {
+            k::forma_edit_resolve(&self.t, &self.roles, q, &self.heads, &self.rows, &mut err)
+        } else {
+            let mut state = vec![0; self.roles.len() + 1];
+            let mut flags = vec![0; self.rows.len() / 8 + 1];
+            for (at, part) in parts(q, part()) {
+                assert!(k::forma_edit_resolve_part(
+                    &self.t, &self.roles, part, at, &self.rows, &mut flags, &mut state
+                )
+                .unwrap());
+            }
+            k::forma_edit_resolve_done(
+                &self.t, &self.roles, head(q), wide(q.len()), &self.rows, &flags, &state, &mut err,
+            )
+        }
         .unwrap();
+        assert!(x >> 32 < 2, "K needs no more than 2048 bytes for a refusal");
         if x >> 32 == 0 {
             Ok(&self.names[x as usize])
         } else {
@@ -269,17 +337,17 @@ fn projection(
     let d = crate::params::defaults(crate::params::laid(&crate::parse(src)?, params));
     let f = crate::check_design(d, vocab)?;
     let mut loan = Parts::default();
-    loan.tag(word(f.tokens.len()));
+    loan.tag(word(f.tokens.len())?);
     for t in f.tokens {
-        loan.tag(word(t.values.len()));
+        loan.tag(word(t.values.len())?);
         for v in t.values {
             let r = Parts::loan(&Some(v));
-            loan.tag(word(r.shape.len()));
+            loan.tag(word(r.shape.len())?);
             loan.shape.extend(r.shape);
             loan.numbers.extend(r.numbers)
         }
     }
-    loan.tag(word(f.icons.len()));
+    loan.tag(word(f.icons.len())?);
     for icon in f.icons {
         loan.opt(&icon.sf);
         loan.opt(&icon.material);
@@ -308,18 +376,15 @@ fn drive(
         let s = text.as_bytes();
         fits(&[s.len(), p.len()])?;
         let rows = k::forma_lines(s, &mut []).unwrap() as usize;
-        let n = (s.len() + p.len() + 256)
-            .checked_mul(grow)
-            .unwrap_or(usize::MAX);
-        fits(&[n + 4 * s.len(), n + 40 * rows, 6 * rows])?;
-        let mut scan = vec![0; 6 * rows];
-        let mut words = vec![0; n];
-        let mut tape = vec![0; n + 40 * rows];
-        let mut tmp = vec![0; n];
-        let mut buf = vec![0; n];
-        let mut dst = vec![0; n];
-        let mut inv = vec![0; n + 4 * s.len()];
-        let mut err = vec![0; n];
+        let n = (s.len() + p.len() + 256).saturating_mul(grow);
+        let mut scan = vec![0; cap(6 * rows)];
+        let mut words = vec![0; cap(n)];
+        let mut tape = vec![0; cap(n.saturating_add(40 * rows))];
+        let mut tmp = vec![0; cap(n)];
+        let mut buf = vec![0; cap(n)];
+        let mut dst = vec![0; cap(n)];
+        let mut inv = vec![0; cap(n.saturating_add(4 * s.len()))];
+        let mut err = vec![0; cap(n)];
         let mut res = [0; 7];
         let status = if mode == 1 {
             k::forma_undo(
@@ -336,6 +401,9 @@ fn drive(
         match status {
             0 => {}
             1 => return Err(diagnostics(&err[..res[3] as usize])),
+            // Every buffer at a K slice's size and still short: what
+            // K writes does not fit one slice, and K refuses it.
+            2 if cap(n) == u32::MAX as usize => return Err(fits(&[usize::MAX]).unwrap_err()),
             2 => {
                 grow = grow.saturating_mul(2);
                 continue;
@@ -374,7 +442,7 @@ fn drive(
         start = u32::try_from(res[0]).unwrap();
         if res[1] == 0 || mode >= 4 {
             let mut order = vec![0; loans.len()];
-            assert!(k::forma_edit_publish(word(loans.len()), &mut order).unwrap());
+            assert!(k::forma_edit_publish(word(loans.len())?, &mut order).unwrap());
             let inverse = order
                 .into_iter()
                 .map(|id| loans[id as usize].take().unwrap())

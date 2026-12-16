@@ -9,6 +9,53 @@ def blob(h):
 def test(name, expr):
     return f'pub fn test_trust_{name}() -> bool:\n  facets no_gc, fuel\n  return {expr}\n'
 
+def word(raw,k):
+    return int.from_bytes(raw[k:k+8],'little')
+
+def put(raw,k,v):
+    return raw[:k]+v.to_bytes(8,'little')+raw[k+8:]
+
+def packets(raw):
+    """Requests no Rust caller builds: K's ABI refuses each one."""
+    lens=[word(raw,48+8*k) for k in range(5)]
+    at=[352]
+    for n in lens:
+        at.append(at[-1]+n)
+    end=at[5]
+    count=word(raw,40)
+    if count!=(1<<64)-1:
+        for _ in range(count):
+            end+=4+int.from_bytes(raw[end:end+4],'little')
+    mode=word(raw,280)
+    out={'short':raw[:351],'mode':put(raw,280,4),'pinflag':put(raw,32,2),
+         'domainlen':put(raw,48,len(raw)-352+1),'targetslen':put(raw,80,len(raw)-at[4]+1),
+         'epochs':put(raw,40,1<<40)}
+    if lens[0]:
+        out['domainutf8']=raw[:352]+b'\xff'+raw[353:]
+    if lens[1]:
+        out['channelutf8']=raw[:at[1]]+b'\xff'+raw[at[1]+1:]
+    if mode:
+        out['trailing']=raw+b'\x00'
+    if word(raw,88):
+        out['chainlen']=put(raw,128,len(raw)-end+1)
+    if mode==2:
+        body=raw[at[2]:at[3]]
+        def supplied(b):
+            return put(raw,64,len(b))[:at[2]]+b+raw[at[3]:]
+        keys=int.from_bytes(body[41:45],'little')
+        role2=45
+        for _ in range(keys):
+            role2+=36+int.from_bytes(body[role2:role2+4],'little')
+        assert keys and body[49:50] and role2<len(body)
+        out.update({'body49':supplied(body[:49]),'fresh0':supplied(put(body,16,0)),'fresh3':supplied(put(body,16,3)),
+            'rolecut':supplied(body[:role2+4]),'keycut':supplied(body[:45+35]),
+            'labellen':supplied(body[:45]+(len(body)-45-36+1).to_bytes(4,'little')+body[49:]),
+            'labelutf8':supplied(body[:49]+b'\xff'+body[50:]),'bodytrailing':supplied(body+b'\x00')})
+    for tag,req in out.items():
+        assert req!=raw, tag
+    return out
+
+bases=set()
 cases=[]
 proofs={}
 seen=set()
@@ -48,6 +95,38 @@ for i,line in enumerate(Path(sys.argv[1]).read_text().splitlines()):
             bad=[flip(0,0),flip(last,32),flip(0,96),flip(last,len(items[last])//2-1),whole[:-2],whole+"00"]
             for n,ans in enumerate(bad):
                 cases.append(test(f'refuse_{i}_{n}',f'trust_replay_refused(data: {blob(data)},answers: {blob(ans)})'))
+        # Malformed requests a Rust caller cannot build (cases bounds9 and
+        # bounds10: no chain, so the epoch list ends the request): a huge,
+        # a 2^32-too-many or a one-too-many epoch count, the last byte
+        # missing, an invalid UTF-8 last byte.
+        raw=bytes.fromhex(data)
+        count=int.from_bytes(raw[40:48],'little')
+        if label in ('bounds9','bounds10') and int.from_bytes(raw[88:96],'little')==0 and 0<count<=32:
+            whole="01"+"".join(items)
+            bad=[raw[:40]+(1<<40).to_bytes(8,'little')+raw[48:],raw[:40]+(count+(1<<32)).to_bytes(8,'little')+raw[48:],raw[:40]+(count+1).to_bytes(8,'little')+raw[48:],raw[:-1]]
+            at=352+sum(int.from_bytes(raw[48+8*k:56+8*k],'little') for k in range(5))
+            for _ in range(count):
+                last=int.from_bytes(raw[at:at+4],'little')
+                at+=4+last
+            assert at==len(raw)
+            if last:
+                bad.append(raw[:-1]+b'\xff')
+            for n,req in enumerate(bad):
+                cases.append(test(f'abi_{i}_{n}',f'trust_replay_refused(data: {blob(req.hex())},answers: {blob(whole)})'))
+        # Malformed packets, from the first accepted request of each mode
+        # with and without a chain: each must be refused (99).
+        kind=(int.from_bytes(raw[280:288],'little'),int.from_bytes(raw[88:96],'little')>0)
+        if int(expect[:16],16)==0 and kind not in bases and os.environ.get('KREPLAY_PACKETS')!='0':
+            bases.add(kind)
+            whole="01"+"".join(items)
+            for tag,req in packets(raw).items():
+                cases.append(test(f'pkt_{i}_{tag}',f'trust_replay_refused(data: {blob(req.hex())},answers: {blob(whole)})'))
+            cases.append(test(f'small_{i}',f'trust_replay_small(data: {blob(data)},answers: {blob(whole)})'))
+        # Without a clock the word holding the time is not read.
+        if int.from_bytes(raw[96:104],'little')==0:
+            cases.append(test(f'noclock_{i}',f'trust_replay(data: {blob((raw[:104]+bytes([1])*8+raw[112:]).hex())},answers: {blob("01"+trace.replace(",",""))},expected: {blob(expect)})'))
+        if len(expect)//2-136>16480:
+            cases.append(test(f'fit_{i}',f'trust_replay_fit(data: {blob(data)},answers: {blob("01"+trace.replace(",",""))},expected: {blob(expect)})'))
         # A sample checked by K's own Ed25519 (no transcript), at most two
         # calls (three exceed the Pilot arm's step budget).
         if len(items)<=2 and i%5==0 and os.environ.get('KREPLAY_DIRECT')!='0':

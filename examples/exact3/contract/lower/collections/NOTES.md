@@ -3,7 +3,7 @@
 Use `sources.txt` in order after the frozen records, foundation and
 locales. Include the number module in `base.txt` once. The equivalent
 standalone join is `python3 -B collections/oracle/join.py`. With
-`--body` it writes just this group's nine production files. The flow
+`--body` it writes just this group's production files. The flow
 reader uses cl_intersect_margin and cl_locales_space from locales.
 It does not use a private copy of ClStore or change the shared schema.
 
@@ -25,6 +25,12 @@ It does not use a private copy of ClStore or change the shared schema.
   at word zero for cl_col_draft. On a new key the high word is 1 and
   the low word is the assigned TypesId. Drop the private cache if
   building that type fails.
+* Pass cl_col_attribute one symbol per attribute followed by the
+  query in that same namespace. The result is one-based. The query
+  position signals absence and zero rejects an empty loan. Use the
+  first match for ordinary reads and the last for estimated-item-height
+  in origin list_pitch. A nonliteral final estimate replaces an earlier
+  numeric estimate. cl_col_document reads the signed literal.
 * cl_check_collection reads four words per attribute in authored order.
   cl_col_attr, cl_col_string and cl_col_points supply the ordinals and
   numeric flags. The result packs the attribute ordinal above the
@@ -38,17 +44,92 @@ It does not use a private copy of ClStore or change the shared schema.
   cl_origin_encode publishes authority, frame choice, order length and
   up to five order bytes. Its result is input to Plan admission.
 
-### Update 6 requests and interfaces
+### Consumers at 03cc742837
 
-Please expose the live checked generation and its Plan builder from
-entry, with handles for checked expressions, scopes, locals, types,
-fields, code, declarations, sites, paging and error spans. A returned
-length from cl_expr_code does not bind that code to a generation.
-For collections the style session also needs class expansion,
-scope-aware inference and bound theme columns with math and scale
-resolution. No change to a frozen record is required here. ClColSymbol
-is private to the algorithm in symbols.lsrk and has one declaration.
-No shared/ path is assigned for it.
+* collection.rs uses shared/syntax_index on a CsAstLease projected
+  from File.fns or the ordered Attr loan. The latter uses the attrs
+  field of a single style as the host. The projection preserves repeated
+  references as separate uses and reads literal bits and unary children
+  through the document service. K finds the selected function body and
+  resolves the declaration against the matching shared expression.
+  Please supply the complete authored and expanded syntax leases, with
+  private expression extents, the source maps and the use ID for a
+  lowered Attr or inlined Expr. The file adapter now carries local
+  document IDs. An isolated Attr slice does not have a parent ID.
+* cl_col_lookup uses the checked lexical directory and cl_walk_resolve.
+  The list is inferred before entering its item and index scope.
+  cl_col_key reads CtInferred for list items and cl_col_shape uses
+  cl_facts_field to read the operand of an item member. The raw scope
+  directory and ordered types still come from the provider. Supply
+  checked expression results and failures per expansion, including
+  static data, shadowed collection reads, component properties, nested
+  inference, conditional shorthand pairs, parameter substitution and
+  folding. A frame index cannot infer an expression by itself.
+* cl_col_class now delegates the explicit override filter to
+  cl_filter_class. The inherited partition still needs the active
+  theme dial set and style descriptors. The kernel sibling now resolves
+  StyleValue points, host selection, scale lookup, named operands,
+  grouping and evaluation. Supply the bound theme table and math
+  callbacks for recursive substitution, relative and mixed dimensions,
+  hairlines and status 9 codec requests with the original authored
+  value and span. The kernel lookup labels the four terminal radius
+  cells as px. Rust renders all four as 0ch. metrics.lsrk selects ch
+  for every successful terminal lookup. A depth-limited name left in
+  a substituted expression must fail before ks_scale_evaluate can
+  look it up again.
+* In the parent, run
+  `runpy.run_path(str(src/'collections/oracle/linked.py'))['parent'](source,work)`
+  on the result of groups.assemble before import_records and use the
+  returned source. The current flat join removes imports and selects
+  only the builder roots from shared/admission. The helper adds the
+  Plan initialization and table reader closure after checking the
+  shared declarations. It stages the style API beside the root, keeping
+  its other exports private and separating colliding record names.
+  It checks the common KsStyleValue layout before using the import.
+  The original bundle under vendor/kernel/style comes from
+  `shared/vendor.py DEST value resolve scale shadows` in kernel/style.
+* cl_col_body opens a checked region, calls cl_checked_emit and lends
+  the pending ID and region to a single builder completion. Supply
+  cl_col_commit with the emitted bytes, the builder's pool and the
+  (offset, length) pairs from its live body index. Equal bytes in a
+  resumed prefix need not be indexed. cl_admit_pending interns once,
+  then cl_checked_leave closes the loan. The eight receipt words are
+  scope, occurrence, type, length, generation, work, pending and locals.
+  On success the offset replaces work and pending becomes CL_NONE.
+  Keep the actual job and its arenas alive across the complete pass.
+* cl_col_publish uses the original binding cells and generation and
+  calls cl_admit_bindings once with the builder's code. The private
+  PlanRange identifies the row projected back into the parent node's
+  bindings. Final attachment needs the live plan tables, cells and
+  capacity shared by every sibling of this node. The scratch projection
+  only owns the private batch. Do not append the same batch a second
+  time when attaching its range in the live builder.
+
+* origin.rs reads the checked field position, type, optional carrier
+  and entity from the shape loan. Each emitted instruction and each
+  write uses the lowerer's generation. cl_col_coerce records the
+  actual argument result at its visit, then selects the directional
+  conversion against the expected field type. Keep the write and
+  expression scope and the field's ID attached to the same job. The
+  scratch provider lends one checked shape and an ordered type table
+  at a time. Please supply the complete CtFileLease with live authored
+  and expanded handles, global type and spelling tables, and read and
+  write occurrences for each origin site. The collection needs this
+  for static data, general checked body emission and nested locals.
+  For write arguments cl_col_assemble now appends calls and local
+  instructions without a Return. Pass the unfinished byte prefix,
+  labels (position plus one or zero if unplaced), patch pairs, and
+  selected record type to cl_col_record. It emits Record, resolves
+  patches and appends Return with plan_asm_finish, then interns the
+  body with plan_builder_code. The low word is the Code offset and
+  the high word is the length. Zero means no publication.
+  The Plan sibling still lacks the final CollectionPlan operation.
+  Supply the live types, fields, sources and read/write tables,
+  the account callback and its sealed partition, Paging and ServedPart,
+  and the three equivalents of CollectionPlan::from_plan,
+  from_plan_paged and from_plan_account. The host still owns
+  admission errors, serialization and candidate publication. The
+  parent must keep its builder and job alive across all expressions.
 
 * Lend cl_col_symbols one UTF-8 pool and the cumulative end of each
   name. CL_NONE skips an unnamed argument without consuming bytes.
@@ -103,11 +184,15 @@ No shared/ path is assigned for it.
 
 ### Parent integration
 
-At b6a8643bd7 the parent build list includes the missing numeric
-modules. All seven group rows appear once across the port. The
-group uses the lead's shared base 006 files. No schema edit or
-private copy is needed.
+Use all seventeen entries from sources.txt. The parent installer can
+invoke install.py through runpy. The scratch overlay exposes the raw
+lexical frames in contract-types, adds the lowering generation to
+Lowerer and exposes the Asm append operation and Plan byte interner.
+The generated Rust syntax conversions use the frozen K declaration
+order in vendor/contract/syntax/shared.lsrk. No Rust file participates
+in the production join.
 
-The 290-file aggregate built from the parent assemble() and
-import_records() with the staged shared types. The library included
-all nine collections files and certified 15,790 of 25,246 sites.
+The earlier vendor comparison for color/common.lsrk passed at
+03cc742837. The parent assembler included all seventeen entries in
+its 557-file manifest.
+The combined native build certified 31,841 of 50,112 sites with Lean.

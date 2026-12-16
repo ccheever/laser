@@ -1,5 +1,7 @@
 file	line	change	reason
-replies.lsrk	48	< to <=	The only newly included value is 3. Both 53+3 and the fallback are 56.
 surface.lsrk	18	and to or	The sole caller checks start <= end <= bytes.len before invoking the private mover. Both preconditions therefore hold on every invocation.
 surface.lsrk	75	status!=0 to false	The full-drain branch proves count < q.len and count < spans.len before lending both tails from index one. The inner operation always succeeds for those grants.
 header_batch.lsrk	19	slot==15 or i+1==ends.len to true	Visiting every batch prefix repeats the same complete pairs in order. The flag fold uses bitwise OR and a validator slot is only filled when empty. Repeating earlier prefixes changes cost alone.
+paths.lsrk	14	0 to 1	Both sampled edits change unused scene or receiver constructor inputs. ce_request_data reads only data and select, and the temporary services record never escapes.
+paths.lsrk	18	+ to -	EA_ACCEPTED is zero, so both results are 256.
+paths.lsrk	34	true to false	ce_update_host_facts reads observed only for a page update. The open facts update always passes page false.

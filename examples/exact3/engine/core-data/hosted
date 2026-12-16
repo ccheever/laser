@@ -14,8 +14,8 @@ members.lsrk
 page_store.lsrk
 sweeps.lsrk
 plan.lsrk
-vendor/base/006/fields.lsrk
-vendor/base/006/number.lsrk
+vendor/base/007/fields.lsrk
+vendor/base/007/number.lsrk
 surface.lsrk
 modules.lsrk
 tickets.lsrk
@@ -33,3 +33,7 @@ queue.lsrk
 family.lsrk
 store.lsrk
 evaluation.lsrk
+names.lsrk
+transitions.lsrk
+cancellations.lsrk
+swaps.lsrk

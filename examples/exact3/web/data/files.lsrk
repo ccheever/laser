@@ -1,0 +1,14 @@
+from "file_map.lsrk" import WebFile, web_files_load, web_files_stored_len, web_files_store
+
+// Paths come from Rust Strings. Load in insertion order so a later
+// module replaces an earlier one, including on AppModule::attach.
+@export_abi
+pub fn web_data_files(current, incoming: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:, edit bytes:, flat: current): return -3
+	if not web_files_load(edit index:, edit bytes:, flat: incoming): return -3
+	let size=web_files_stored_len(index:)
+	if size>as_u64(dst.len): return -1
+	return web_files_store(index:, bytes:, edit dst:)

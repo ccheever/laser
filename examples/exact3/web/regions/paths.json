@@ -1,14 +1,14 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "command": "./check.sh paths",
   "probe_build": {
     "command": "laser build regions.lsrk --release --lean --static-lib libregions.a --emit-abi abi + --target=wasm32",
-    "approved": 2200,
-    "residual": 1029,
-    "wasm_bytes": 300875
+    "approved": 4590,
+    "residual": 1779,
+    "wasm_bytes": 487683
   },
   "per_entry": 1000000,
   "entries": [

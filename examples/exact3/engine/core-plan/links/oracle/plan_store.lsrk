@@ -1,0 +1,37 @@
+
+pub fn test_cp_links_provider_ids() -> bool:
+	var store: CpLinksPlans=CpLinksPlans()
+	if store.recycle(id: 0) or store.recycle(id: 1): return false
+	if store.reserve()!=1 or store.reserve()!=2: return false
+	if not store.recycle(id: 1) or store.recycle(id: 1): return false
+	if not store.recycle(id: 2) or store.recycle(id: 3): return false
+	if store.reserve()!=2 or store.reserve()!=1 or store.reserve()!=3: return false
+	return store.recycle(id: 2) and store.reserve()==2
+
+pub fn test_cp_links_holders() -> bool:
+	var store: CpLinksPlans=CpLinksPlans()
+	var dst: FixedArray[u32,1]=fixed_new()
+	if store.strong(handle: 0)!=0 or store.strong(handle: 1)!=0: return false
+	let original=store.take(conversion: 0, handle: 0, payload: 71)
+	if original!=1 or store.strong(handle: original)!=1: return false
+	if store.take(conversion: 1, handle: original, payload: 0)!=original: return false
+	if store.take(conversion: 2, handle: original, payload: 0)!=original: return false
+	if store.strong(handle: original)!=2 or store.payload(handle: original)!=71: return false
+	if not store.retain(handle: original, from_weak: false, weak: true): return false
+	if store.request(handle: original)!=2: return false
+	if store.answer(handle: original, request: 2, clone: 0)!=0 or store.strong(handle: original)!=2: return false
+	let changed=store.answer(handle: original, request: 2, clone: 72)
+	if changed!=2 or store.payload(handle: changed)!=72 or store.payload(handle: original)!=71: return false
+	if store.request(handle: changed)!=1 or store.answer(handle: changed, request: 1, clone: 0)!=changed: return false
+	if store.release(handle: original, weak: false, edit dropped: dst.as_mut_slice().take_mut(0)): return false
+	if not store.release(handle: changed, weak: false, edit dropped: dst.as_mut_slice()) or dst[0]!=72: return false
+	if not store.retain(handle: original, from_weak: true, weak: false): return false
+	if not store.release(handle: original, weak: false, edit dropped: dst.as_mut_slice()) or dst[0]!=0: return false
+	if store.request(handle: original)!=3: return false
+	let moved=store.answer(handle: original, request: 3, clone: 0)
+	if moved!=changed or store.payload(handle: moved)!=71 or store.payload(handle: original)!=0: return false
+	if store.retain(handle: original, from_weak: true, weak: false): return false
+	if not store.release(handle: original, weak: true, edit dropped: dst.as_mut_slice()) or dst[0]!=0: return false
+	if not store.release(handle: moved, weak: false, edit dropped: dst.as_mut_slice()) or dst[0]!=71: return false
+	if store.release(handle: moved, weak: false, edit dropped: dst.as_mut_slice()): return false
+	return store.take(conversion: 3, handle: 0, payload: 99)==original and store.payload(handle: original)==99

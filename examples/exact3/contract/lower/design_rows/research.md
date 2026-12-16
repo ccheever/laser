@@ -255,3 +255,244 @@ sample's sole survivor removes an early return for an empty dial
 table. The final status and work counters are identical, although a
 linear scan would replace the shortcut. Both equivalent outcomes
 are documented in mutation-survivors.tsv.
+
+## Archive run at dbac033e3f
+
+The archived default check reproduced the committed 679 vectors.
+The K suite passed 705 cases on all three engines and 701 on Wasm.
+The million generated trials covered all 256 tags and 594,612 invalid
+UTF-8 inputs without a mismatch. The separate native stress harness
+was added after the archive and ran against the same production K.
+The default runner and its inputs did not change after the archive.
+
+All 30 intercepted bindings were detected. The test recorded for a
+binding can vary with Cargo scheduling. This run needed completion
+receipts alone to detect six skips. The other 24 changed the published
+answer or caused the selected test to fail. REPORT.md records the
+stock comparison, current timings, archive hash and shared failures.
+
+## Shared store integration at e8e8008207
+
+All four published services run in the group library. The lead's
+join reads the original shared sources, gives them internal linkage
+and imports live frozen types once. oracle/deps.py supplies the same
+class name index, byte writer, full Forma layouts and fold selector
+to the standalone check. No local shared record or implementation
+is maintained. The producer lifetime is the remaining constraint.
+
+The row grouping pass allocates one shared visit per representative
+and one child visit per occurrence. Each references its own offered
+expression in that invocation. Place ranges stay disjoint. The K
+class index replaces Rust's reverse lookup over file.styles. The
+raw File view has no inherited omissions, so part 1 holds the source
+attributes, including repeated names. The latest declaration wins
+by name even if it is empty. Source queries choose the earliest
+matching span. While ordering failures K uses that source to find
+the winning element slot. Direct callers may supply different span
+IDs for the same coordinates. Rust Span equality compares only its
+four coordinates. The additional test covers both kinds of equality.
+
+The caller supplies a checked folding, with no raw package, merge or
+parse to repeat. The token table starts after the touched names.
+Each group contains an owner then the names and bases it reads.
+cl_design_publish admits the table. cl_design_cached supplies its
+start when K constructs the reverse edges. The admitted generation
+covers all candidate rows in that invocation. Another host query
+must still project the checked folding again.
+
+The Quiet binding projects name, role, default, kind, span and tuple
+IDs. The shared store publishes the default text through cl_theme_value
+and the inherited flags from the same rows. The dial reader consumes
+those flags. Tuple zero and the default can differ. The generated
+test uses both readings, empty and short tuples and the absent mode.
+It also compares class misses and replacement, direct and base token
+edges, stale names, arbitrary UTF-8 bytes and the original predicates.
+
+The first sweeps exposed untested incomplete leaf descriptors,
+empty groups, short name tables and incomplete style headers.
+An inherited flag initially had no reader in this projection.
+Passing it to the dial service made a flipped bit observable. The
+query sample needed the original judge tests in its filtered suite
+and an implicit numeric read with no direct word hit. These gaps
+were fixed before repeating only the affected file sweeps. The
+storage sample ran on 335a4d4504ee just before the environment changed.
+The other three edited files ran on 3214567e49a7.
+
+At the previous integration base the parent rejected two color
+copies and the assets ledger. At e8e8008207 the inventory passes.
+Assembly stops at a different pair of color copies, now under
+controls and the shared vendor directory. No shared file was edited.
+
+The full check from the archive of 59b37d0211 ran on Update 7.
+Each laser test invocation names one generated suite. The normal
+runner requires exit status zero and exact parity counts. The fault
+runner requires the expected refused names and all three negative
+results for each. Neither run timed out. The fresh source digest
+agreed with a separate K-only build using an empty cache. Both
+shared storage and the original four native limits passed there.
+Six additional adapter tests changed a successful count to a refusal
+after the K call returned. All six failed their Rust witness while
+still recording the call. The other gate removes a call entirely.
+See evidence.json for the selected tests and REPORT.md for totals.
+
+## Published row services at 03cc742837
+
+The retained preview has two distinct lifetimes. A class lookup can
+borrow the File passed to Fonts::of for one call. A later write sees
+only detached rows. A prior design is evaluated lazily and cannot
+reuse the active binding. Conflating those lifetimes would make a
+test over a freshly reconstructed job appear to exercise a capture
+that the preview never receives.
+
+The styles projection uses the parent's frozen syntax schema. The
+scratch Rust writer generates variant field order from that schema
+using the convention in contract/syntax/tree/oracle/adapter/codec.py.
+It writes a File containing the whole styles namespace. Other
+namespaces are empty. K checks the postorder input, publishes the
+document, indexes all uses and selects each style's direct attrs.
+The projection preserves typed parameters and reduced motion content
+but the style result excludes that second list. The Rust table maps
+K's returned original node IDs to the caller's loans. In particular,
+a private parser expression ID survives even where two spans have
+identical public coordinates. Filtering by explicit element names
+can leave a noncontiguous result. The previous contiguous slice
+assumption was valid only for the unfiltered class.
+
+Each grouping operation owns one inferred-type table. Child type
+IDs always precede their parent. Enum edges use spelling IDs and
+Action edges use child type IDs. The type program retains the result
+slot for each let initializer. On entry K appends a checked frame and
+a value scope. A hit returns that initializer slot, and a miss asks
+the external checked component for the name. Leaving the body restores
+both cursors. The root provider still supplies shapes, members and
+unification. The new native boundary case requests 65,534 through
+65,536 active slots. It checks refusal at 65,536. The separate type
+program test still builds the larger program without resolving it.
+
+The message test selects representatives in reverse order, checks
+the relocated coordinates and expression handles, and refuses broken
+byte ranges. The large batch checks all three output buffers after
+a short write. The generated inputs now check diagnostic UTF-8 against
+Rust, compare distinct CSS values and test first-wins folded family
+lookup. The direct style tests cover a safe-area decision, malformed
+input and the gap value task masks. The row query calls the single
+root check. The gap-alternative loop is a different Lowerer API.
+
+The checked-owner test constructs K regions and lends a real shared
+scan. It tests a second ticket for a reused snapshot, a stale ticket,
+a missing offer, a nested region and release. No Rust ABI exposes
+that owner in the preview. That evidence is limited to direct K tests.
+
+The targeted sweep ran only on answers, authored, loan, providers
+and typing. The first pass missed trailing tuple data, an odd selected
+pair, an empty root directory, a stale offer and a self-edge whose
+destination buffer already contained an invalid type ID. The added
+tests include a zeroed result slot for the self-edge. With a valid
+earlier ID there, the wrong comparison can admit a forward reference.
+The final sample rejected 36 of 40. The four equivalent changes are
+listed alongside the two earlier proofs in mutation-survivors.tsv.
+
+### Archive verification at bd934f48ec
+
+The clean Linux archive reproduced 679 Rust records and all 111
+reference tests. The 719 three-arm tests include four schema tests.
+Node ran the other 715. The standalone lower and dependent results
+matched all 205 and 25 original passing names respectively. All 54
+targeted mutations failed on all three arms. Each new exported binding
+had a live call in the supplemental query. Skipping those bindings
+failed the witness, as did substituting a refusal after success.
+
+Of the 39 interceptions, six depended on the missing completion
+receipt. They were cl_control_roles, cl_rows_expanded, cl_rows_literal_ty,
+cl_theme_inherit, cl_theme_inherit_dials and cl_theme_inherit_partition.
+The other 33 failed the witness directly. All 13 post-call answer
+changes failed it directly. The million generated cases covered all
+256 byte tags and 594,612 invalid UTF-8 inputs. Comparing the archive
+before and after the benchmark included modes, contents and relative
+paths for 63,263 files. The benchmark was run on the shared Linux host.
+Its seven pairs show large scheduling variation. It covers plain Place
+construction only. The joined installer was revised separately in
+scratch after the standalone archive was made.
+
+### Joined verification at 8f9cfc2ecb
+
+The 558-file join includes expressions/visits.lsrk from the sibling
+service alongside the standard manifest. The combined overlay uses
+the current parameter installer and the same Plan body interner for
+both K visitors. The scratch conversions and earlier failed attempts
+are recorded in BLOCKERS.md. The parent's call inventory, required
+bindings, operand checks and original tests stayed enabled.
+
+The joined lower suite passed 205 active tests and completed 415
+distinct K bindings, 22 in this group. The 177 active engine-origin
+tests completed 236 bindings, including three in this group. The
+additional evaluation, CLI and termination suites passed 25, 110 and
+12 cases respectively. All five ignored tests passed separately,
+followed by 25 probes. The full command returned zero. These results
+exercise the published interfaces wherever the active callers lend
+their inputs. The missing retained generation still prevents credit
+for theme/rows.rs as a whole.
+
+## Design and Folding at aa4e82d684
+
+The two call sites have different inputs. Left::reaches has a
+completed Folding and needs the transitive closure over each checked
+token's names and bases. The adapter writes the name, names end and
+bases end in source order. cl_rows_folded admits a checked projection
+through cl_design_prepare and cl_design_motion, reads it back through
+cl_design_reuse and publishes the table for cl_design_cached. K builds
+the edges on interned IDs. The name and base ranges are invocation
+local. The original source book cannot be recovered from this loan.
+
+The preview check starts with a typed Design. The K source book holds
+its name and the synthetic overlay. cl_rows_preview uses
+forma_design_merge and forma_materialize for that overlay, then
+cl_design_probe selects the candidate. Unchanged application
+declarations keep their original aliases and locations in Rust.
+The adapter supplies that candidate to check_design and passes the
+diagnostic records back on failure. K seals them with forma_probe_fold
+and uses cl_theme_fold to discard invalid expressions or reject the
+base. cl_theme_synthetic numbers each surviving list from zero.
+Repeated diagnostic lines remove a single input. A successful answer
+retains the expressions in their original order. The quiet path
+discards warnings about dropped inputs.
+
+The supplemental comparison calls the original fold loop on the same
+inputs. It checks full Folding equality and the surviving expression
+list, including invalid base designs, empty inputs, mixed strictness
+and repeated expressions. Short-buffer tests inspect where writing
+stopped as well as the refusal code. See the [report](REPORT.md)
+for counts and [provider requests](NOTES.md#for-the-lead) for the
+remaining work across calls.
+
+## Independent audit follow-up
+
+The reviewer timed 20,000 select siblings at 16.8 s for View::pack
+against 62 ms for Rust unreachable. Each new attribute scanned all
+previous spans. [View](oracle/adapter/view.rs) now maps the syntax
+Span to its first index using HashMap. The vector still preserves
+insertion order and the actual first span, including its private
+identity. A full projected view takes expected linear time in its
+syntax size. [The size check](oracle/generated.rs) uses distinct
+locations, requires two attribute spans per sibling plus the role,
+and compares every warning ID, span and message with Rust.
+
+| Siblings | Rust ms | Pack ms | K and comparison ms |
+|---:|---:|---:|---:|
+| 5,000 | 46.945 | 50.293 | 7.442 |
+| 10,000 | 66.835 | 107.171 | 10.513 |
+| 20,000 | 147.648 | 57.002 | 11.444 |
+
+Timings are observations on a shared host. The comparison and span
+counts are hard checks. The classless Rows::of path asks K whether to
+fetch styles. A class-bearing call still projects the table each
+time. Amortizing that projection requires the style_hosts owner to
+lend the same table over multiple calls. The full view packs it once.
+
+The audit had no result mismatch to replay before fixing the
+adapter. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) lists the paired
+Rust records, private mutations, new lexical boundary failure and
+rerun evidence. The type service uses the same support, escape and
+ids files as contract/types/algebra. A closed type tape is independent
+of both design snapshots. A shape member lookup still needs a shape
+directory belonging to the snapshot in which the type was observed.

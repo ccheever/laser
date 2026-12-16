@@ -1,4 +1,44 @@
 file	line	class	was	became	final	source
+callback.lsrk	7	1	and	or	SURVIVED	requires next.len>=old.len and pending.len>=old.len and sizes.len>=2
+callback.lsrk	7	1	>=	>	refused	requires next.len>=old.len and pending.len>=old.len and sizes.len>=2
+callback.lsrk	7	1	and	or	SURVIVED	requires next.len>=old.len and pending.len>=old.len and sizes.len>=2
+callback.lsrk	7	1	>=	>	refused	requires next.len>=old.len and pending.len>=old.len and sizes.len>=2
+callback.lsrk	7	1	>=	>	refused	requires next.len>=old.len and pending.len>=old.len and sizes.len>=2
+callback.lsrk	7	3	2	1	SURVIVED	requires next.len>=old.len and pending.len>=old.len and sizes.len>=2
+callback.lsrk	8	3	0	1	refused	sizes[0]=old.len
+callback.lsrk	9	3	0	1	refused	sizes[1]=0
+callback.lsrk	9	3	1	0	refused	sizes[1]=0
+callback.lsrk	10	1	not present	true	refused	if not present: return 1
+callback.lsrk	10	1	not	(removed)	refused	if not present: return 1
+callback.lsrk	10	1	not present	false	refused	if not present: return 1
+callback.lsrk	10	3	1	2	refused	if not present: return 1
+callback.lsrk	11	3	2	1	refused	let n=oa_table(op: 2, old:, key:, value: b"", edit dst: pending)
+callback.lsrk	12	1	==	!=	refused	if n==-3: return 1
+callback.lsrk	12	1	n==-3	false	refused	if n==-3: return 1
+callback.lsrk	12	1	n==-3	true	refused	if n==-3: return 1
+callback.lsrk	12	3	1	0	refused	if n==-3: return 1
+callback.lsrk	12	3	3	2	refused	if n==-3: return 1
+callback.lsrk	12	3	1	2	refused	if n==-3: return 1
+callback.lsrk	13	1	<	<=	refused	if n<0: return 4
+callback.lsrk	13	1	n<0	false	SURVIVED	if n<0: return 4
+callback.lsrk	13	1	n<0	true	refused	if n<0: return 4
+callback.lsrk	13	3	4	5	refused	if n<0: return 4
+callback.lsrk	13	3	0	1	refused	if n<0: return 4
+callback.lsrk	13	3	4	3	refused	if n<0: return 4
+callback.lsrk	14	3	1	2	refused	let kept=oa_table(op: 1, old:, key:, value: b"", edit dst: next)
+callback.lsrk	15	1	kept<0	true	refused	if kept<0: return 4
+callback.lsrk	15	1	<	<=	refused	if kept<0: return 4
+callback.lsrk	15	1	kept<0	false	refused	if kept<0: return 4
+callback.lsrk	15	3	4	3	refused	if kept<0: return 4
+callback.lsrk	15	3	4	5	refused	if kept<0: return 4
+callback.lsrk	15	3	0	1	refused	if kept<0: return 4
+callback.lsrk	16	3	0	1	refused	sizes[0]=as_u32(kept)
+callback.lsrk	17	1	true	false	refused	let result=oa_callback(known: true, required:, supplied:, expected:, actual:, code:)
+callback.lsrk	18	1	result==0	false	refused	if result==0: sizes[1]=as_u32(n)
+callback.lsrk	18	1	result==0	true	refused	if result==0: sizes[1]=as_u32(n)
+callback.lsrk	18	1	==	!=	refused	if result==0: sizes[1]=as_u32(n)
+callback.lsrk	18	3	1	2	refused	if result==0: sizes[1]=as_u32(n)
+callback.lsrk	18	3	1	0	refused	if result==0: sizes[1]=as_u32(n)
 claims.lsrk	7	1	a<=0	true	refused	if a<=0: return -3
 claims.lsrk	9	1	b<=a+1 or as_u32(b)+1>=token.len	false	refused	if b<=a+1 or as_u32(b)+1>=token.len: return -3
 claims.lsrk	16	1	!=	==	refused	if at>=s.len or s[at]!=34: return false
@@ -79,6 +119,43 @@ codec.lsrk	64	1	not oa_unreserved(verifier[i])	true	refused	if not oa_unreserved
 codec.lsrk	70	1	a.len!=b.len	false	refused	if a.len!=b.len: return false
 codec.lsrk	70	1	a.len!=b.len	true	refused	if a.len!=b.len: return false
 codec.lsrk	70	1	!=	==	refused	if a.len!=b.len: return false
+flight.lsrk	12	1	state.len<13	true	refused	if state.len<13: return 0
+flight.lsrk	12	1	state.len<13	false	refused	if state.len<13: return 0
+flight.lsrk	12	1	<	<=	refused	if state.len<13: return 0
+flight.lsrk	12	3	0	1	refused	if state.len<13: return 0
+flight.lsrk	12	3	13	12	refused	if state.len<13: return 0
+flight.lsrk	12	3	13	14	refused	if state.len<13: return 0
+flight.lsrk	13	2	+%	-%	refused	state[3]=state[3]+%1
+flight.lsrk	13	3	3	2	refused	state[3]=state[3]+%1
+flight.lsrk	13	3	3	4	refused	state[3]=state[3]+%1
+flight.lsrk	13	3	1	2	refused	state[3]=state[3]+%1
+flight.lsrk	13	3	1	0	refused	state[3]=state[3]+%1
+flight.lsrk	13	3	3	4	refused	state[3]=state[3]+%1
+flight.lsrk	13	3	3	2	refused	state[3]=state[3]+%1
+flight.lsrk	14	3	4	3	refused	state[4]=1
+flight.lsrk	14	3	1	2	refused	state[4]=1
+flight.lsrk	14	3	4	5	refused	state[4]=1
+flight.lsrk	14	3	1	0	refused	state[4]=1
+flight.lsrk	15	3	5	6	refused	state[5]=session
+flight.lsrk	15	3	5	4	refused	state[5]=session
+flight.lsrk	16	3	6	5	refused	state[6]=generation
+flight.lsrk	16	3	6	7	refused	state[6]=generation
+flight.lsrk	17	3	7	8	refused	state[7]=request
+flight.lsrk	17	3	7	6	refused	state[7]=request
+flight.lsrk	18	3	3	2	refused	state[8]=state[3]
+flight.lsrk	18	3	8	9	refused	state[8]=state[3]
+flight.lsrk	18	3	3	4	refused	state[8]=state[3]
+flight.lsrk	18	3	8	7	refused	state[8]=state[3]
+flight.lsrk	19	3	9	10	refused	state[9]=state[0]
+flight.lsrk	19	3	0	1	refused	state[9]=state[0]
+flight.lsrk	19	3	9	8	refused	state[9]=state[0]
+flight.lsrk	20	3	3	4	refused	return state[3]
+flight.lsrk	20	3	3	2	refused	return state[3]
+flight.lsrk	24	1	>=	>	refused	requires state.len>=13
+flight.lsrk	24	3	13	12	SURVIVED	requires state.len>=13
+flight.lsrk	24	3	13	14	refused	requires state.len>=13
+flight.lsrk	29	3	0	1	refused	ticket.epoch=state[0]
+flight.lsrk	30	1	true	false	refused	return true
 lib.lsrk	4	1	not known	true	refused	if not known: return 1
 lib.lsrk	12	1	state.len<3	true	refused	if state.len<3: return 5
 lib.lsrk	12	1	state.len<3	false	refused	if state.len<3: return 5
@@ -119,46 +196,46 @@ lib.lsrk	111	1	code!=6 or expiry.len==0	false	refused	if code!=6 or expiry.len==
 lib.lsrk	113	1	at>=s.len	false	SURVIVED	if at>=s.len: return -2
 lib.lsrk	116	1	base_integer(s: number, is_signed: true, edit dst: expiry)!=0	true	refused	if base_integer(s: number, is_signed: true, edit dst: expiry)!=0: return -2
 lib.lsrk	116	1	true	false	refused	if base_integer(s: number, is_signed: true, edit dst: expiry)!=0: return -2
-native.lsrk	16	1	op==1	false	refused	if op==1:
-native.lsrk	23	1	true	false	refused	return true
-native.lsrk	27	1	state.len<13 or state[1]==0	true	refused	if state.len<13 or state[1]==0: return 1
-native.lsrk	28	1	!=	==	refused	if state[2]!=login: return 2
-native.lsrk	29	1	not	(removed)	refused	if not tokens: return 1
-native.lsrk	34	1	and	or	refused	return state.len>=13 and tokens and has_observed and current>observed and state[10]==1 and state[11]==current
-native.lsrk	60	1	!=	==	refused	if flight[0]!=session or flight[1]>generation: return 1
-native.lsrk	61	1	state[12]!=0	false	refused	if state[12]!=0: return 2
-native.lsrk	71	1	not same or state[0]!=flight[4]	true	refused	if not same or state[0]!=flight[4]: return 5
-native.lsrk	76	1	stage==0	true	refused	if stage==0:
-native.lsrk	77	1	configured and refresh	true	refused	if configured and refresh: return 1
-native.lsrk	78	1	configured and access	false	refused	if configured and access: return 2
-native.lsrk	84	1	denied	true	refused	if denied: return 4
-native.lsrk	94	1	or	and	refused	return code==1 or code==2
-native.lsrk	94	1	==	!=	refused	return code==1 or code==2
-native.lsrk	104	1	>	>=	refused	if failed or state.len<13 or completed>6: return 9
-native.lsrk	104	1	or	and	refused	if failed or state.len<13 or completed>6: return 9
-native.lsrk	105	1	==	!=	refused	if completed==4 and not oa_constant_time_state_eq(a: received, b: expected): return 8
-native.lsrk	106	1	==	!=	refused	if completed==6:
-native.lsrk	107	1	not oa_publish(edit state:, op: 1, rotation: 0)	true	refused	if not oa_publish(edit state:, op: 1, rotation: 0): return 9
-native.lsrk	107	1	not oa_publish(edit state:, op: 1, rotation: 0)	false	refused	if not oa_publish(edit state:, op: 1, rotation: 0): return 9
-native.lsrk	115	1	failed	false	refused	if failed: return 9
-native.lsrk	118	1	completed==1	false	refused	if completed==1: return 2
-native.lsrk	119	1	completed==2	false	refused	if completed==2: return 3
-native.lsrk	120	1	op==2	true	refused	if op==2:
-native.lsrk	120	1	==	!=	refused	if op==2:
-native.lsrk	121	1	==	!=	refused	if completed==0:
-native.lsrk	124	1	completed==4	true	refused	if completed==4: return 5
-native.lsrk	126	1	op==3	false	refused	if op==3:
-native.lsrk	127	1	completed==0	true	refused	if completed==0: return 7
-native.lsrk	128	1	completed==7	true	refused	if completed==7: return 8
-native.lsrk	128	1	completed==7	false	refused	if completed==7: return 8
-native.lsrk	156	1	==	!=	refused	if tag==6: return OaFailure.Session_changed
-native.lsrk	159	1	tag==9	true	refused	if tag==9: return OaFailure.Ungrantedorigin
-native.lsrk	160	1	==	!=	refused	if tag==10: return OaFailure.Invalidpkce
-native.lsrk	161	1	==	!=	refused	if tag==11: return OaFailure.Missingcode
-native.lsrk	162	1	==	!=	refused	if tag==12: return OaFailure.Invalididtoken
-native.lsrk	163	1	==	!=	refused	if tag==13: return OaFailure.Revocationrequiredbeforelogout
-native.lsrk	191	1	n<0	true	refused	if n<0: return n
-native.lsrk	209	1	<	<=	refused	if state.len<13 or ticket.len!=5: return false
+native.lsrk	11	1	op==2	false	refused	if op==2:
+native.lsrk	25	1	true	false	refused	return true
+native.lsrk	36	1	and	or	refused	return state.len>=13 and tokens and has_observed and current>observed and state[10]==1 and state[11]==current
+native.lsrk	54	1	false	true	refused	if state[5+i]!=flight[i]: same=false
+native.lsrk	58	1	authority==0	true	refused	if authority==0: return 6
+native.lsrk	61	1	or	and	refused	if not same or state[0]!=flight[4]: return 5
+native.lsrk	61	1	not	(removed)	refused	if not same or state[0]!=flight[4]: return 5
+native.lsrk	70	1	stage==1	false	refused	if stage==1:
+native.lsrk	72	1	end_session	false	refused	if end_session: return 5
+native.lsrk	75	1	failed	true	refused	if failed: return 6
+native.lsrk	84	1	==	!=	refused	return code==1 or code==2
+native.lsrk	94	1	or	and	refused	if failed or state.len<13 or completed>6: return 9
+native.lsrk	95	1	not	(removed)	refused	if completed==4 and not oa_constant_time_state_eq(a: received, b: expected): return 8
+native.lsrk	95	1	==	!=	refused	if completed==4 and not oa_constant_time_state_eq(a: received, b: expected): return 8
+native.lsrk	96	1	==	!=	refused	if completed==6:
+native.lsrk	97	1	not oa_publish(edit state:, op: 1, rotation: 0)	false	refused	if not oa_publish(edit state:, op: 1, rotation: 0): return 9
+native.lsrk	105	1	failed	false	refused	if failed: return 9
+native.lsrk	106	1	op==1	false	refused	if op==1:
+native.lsrk	109	1	completed==2	true	refused	if completed==2: return 3
+native.lsrk	110	1	op==2	false	refused	if op==2:
+native.lsrk	110	1	==	!=	refused	if op==2:
+native.lsrk	111	1	completed==0	false	refused	if completed==0:
+native.lsrk	114	1	completed==4	true	refused	if completed==4: return 5
+native.lsrk	114	1	==	!=	refused	if completed==4: return 5
+native.lsrk	118	1	completed==7	true	refused	if completed==7: return 8
+native.lsrk	141	1	tag==1	true	refused	if tag==1: return OaFailure.Statemismatch
+native.lsrk	143	1	==	!=	refused	if tag==3: return OaFailure.Tokenexpired
+native.lsrk	144	1	tag==4	false	refused	if tag==4: return OaFailure.Norefreshtoken
+native.lsrk	146	1	==	!=	refused	if tag==6: return OaFailure.Session_changed
+native.lsrk	149	1	tag==9	true	refused	if tag==9: return OaFailure.Ungrantedorigin
+native.lsrk	149	1	tag==9	false	refused	if tag==9: return OaFailure.Ungrantedorigin
+native.lsrk	150	1	==	!=	refused	if tag==10: return OaFailure.Invalidpkce
+native.lsrk	151	1	==	!=	refused	if tag==11: return OaFailure.Missingcode
+native.lsrk	152	1	==	!=	refused	if tag==12: return OaFailure.Invalididtoken
+native.lsrk	152	1	tag==12	true	refused	if tag==12: return OaFailure.Invalididtoken
+native.lsrk	152	1	tag==12	false	refused	if tag==12: return OaFailure.Invalididtoken
+native.lsrk	153	1	==	!=	refused	if tag==13: return OaFailure.Revocationrequiredbeforelogout
+native.lsrk	190	1	false	true	refused	if state.len<13 or ticket.len!=5: return false
+native.lsrk	190	1	<	<=	refused	if state.len<13 or ticket.len!=5: return false
+native.lsrk	209	1	==	!=	refused	if granted and owner==ticket.session and era==ticket.generation: authority=1
 origin.lsrk	7	1	oa_lower(value[i])!=grants[pos+4+i]	false	refused	if oa_lower(value[i])!=grants[pos+4+i]: return false
 origin.lsrk	13	1	!=	==	refused	if base_validate(url)!=as_u64(url.len) or not oa_valid(grants): return -3
 origin.lsrk	13	1	base_validate(url)!=as_u64(url.len) or not oa_valid(grants)	true	refused	if base_validate(url)!=as_u64(url.len) or not oa_valid(grants): return -3
@@ -199,6 +276,33 @@ origin.lsrk	105	1	present and optional.len>0	false	refused	if present and option
 origin.lsrk	118	1	present	true	refused	if present: p=oa_param(key: b"nonce", value: optional, sep: 38, edit dst:, start: p)
 origin.lsrk	121	1	at<extra.len	false	refused	while at<extra.len:
 origin.lsrk	123	1	oa_reserved(key)	false	refused	if oa_reserved(key): return -3-index
+reply.lsrk	6	3	0	1	refused	var p=oa_append(edit dst:, p: 0, value: b"{\x22accessToken\x22:")
+reply.lsrk	7	1	p>dst.len	true	refused	if p>dst.len: return -1
+reply.lsrk	7	1	p>dst.len	false	refused	if p>dst.len: return -1
+reply.lsrk	7	1	>	>=	refused	if p>dst.len: return -1
+reply.lsrk	7	2	-	+	refused	if p>dst.len: return -1
+reply.lsrk	7	3	1	2	refused	if p>dst.len: return -1
+reply.lsrk	7	3	1	0	refused	if p>dst.len: return -1
+reply.lsrk	9	1	quoted<0	false	refused	if quoted<0: return quoted
+reply.lsrk	9	1	<	<=	SURVIVED	if quoted<0: return quoted
+reply.lsrk	9	1	quoted<0	true	refused	if quoted<0: return quoted
+reply.lsrk	9	3	0	1	SURVIVED	if quoted<0: return quoted
+reply.lsrk	10	2	+	-	refused	p=oa_append(edit dst:, p: p+as_u32(quoted), value: b",\x22expiresAtSecs\x22:")
+reply.lsrk	11	1	>	>=	SURVIVED	if p>dst.len: return -1
+reply.lsrk	11	1	p>dst.len	false	refused	if p>dst.len: return -1
+reply.lsrk	11	1	p>dst.len	true	refused	if p>dst.len: return -1
+reply.lsrk	11	2	-	+	refused	if p>dst.len: return -1
+reply.lsrk	11	3	1	2	refused	if p>dst.len: return -1
+reply.lsrk	11	3	1	0	refused	if p>dst.len: return -1
+reply.lsrk	12	1	true	false	refused	let digits=base_digits(bits: as_u64(expires), is_signed: true, edit dst: dst.tail_mut(p))
+reply.lsrk	13	1	digits<0	false	refused	if digits<0: return -1
+reply.lsrk	13	1	digits<0	true	refused	if digits<0: return -1
+reply.lsrk	13	1	<	<=	SURVIVED	if digits<0: return -1
+reply.lsrk	13	2	-	+	refused	if digits<0: return -1
+reply.lsrk	13	3	0	1	SURVIVED	if digits<0: return -1
+reply.lsrk	13	3	1	0	refused	if digits<0: return -1
+reply.lsrk	13	3	1	2	refused	if digits<0: return -1
+reply.lsrk	14	2	+	-	refused	return oa_size(oa_append(edit dst:, p: p+as_u32(digits), value: b"}"))
 table.lsrk	9	1	op==8	false	refused	if op==8: return 0
 table.lsrk	17	1	old.len-at<4	true	refused	if old.len-at<4: return -2
 table.lsrk	24	1	m>old.len-data-4	true	refused	if m>old.len-data-4: return -2

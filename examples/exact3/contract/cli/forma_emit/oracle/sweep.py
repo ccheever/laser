@@ -42,6 +42,28 @@ def build(work):
         span(gen,'let mut refused = Vec::new();','pub fn run(args:'),
         (stage.root/'cascade_bench.rs').read_text(),
         (stage.root/'million.rs').read_text()])
+    seams=(stage.root/'seams.rs').read_text()
+    seams=seams.replace('/*GEN_PATH*/',span(gen,'design.or_else(|| {',' else {'))
+    seams=seams.replace('/*GEN_READ*/',span(gen,'.or_else(|e| match path.exists()', '.map_err(|e| vec!'))
+    text.append(span(css,'struct Refusal','/// Every refusal of'))
+    text.append((stage.adapter/'refusal_fields.rs').read_text().replace('crate::fe::packet','packet'))
+    seams=seams.replace('/*WHOLE*/',span(css,'let whole = !app.tokens','let compiled ='))
+    seams=seams.replace('/*OVERLAY*/',span(css,'whole && path.is_file()', ' {'))
+    seams=seams.replace('/*RETRY*/',span(css,'let (mut dropped, mut outside)', 'if !dropped.contains'))
+    seams=seams.replace('/*DONE*/',span(css,'!dropped.contains',' {'))
+    seams=seams.replace('/*RETAIN*/',span(css,'let mut k = 0;', '\n    };\n    let say_refused'))
+    text.extend([span(stage.source/'forma_import.rs','fn read_source(path:', 'fn import_json').replace('fn read_source','fn reference_source'),
+        (stage.adapter/'walk.rs').read_text().replace('crate::fe::',''),
+        (stage.root/'walk.rs').read_text()])
+    text.append(seams)
+    # Benchmark up to the native result, before the oracle serializes it.
+    retry=seams[seams.index('fn turn_answer('):seams.index('    let mut bytes=String::from(if done')]
+    adapted=(stage.adapter/'admission.rs').read_text()
+    retry=retry.replace('fn turn_answer(', 'fn retry_original(').replace(' -> String {',' -> Retry {')
+    text.extend([retry,'(!done,tokens,outside,refused) }',
+        span(stage.adapter/'call.rs','pub fn call(', 'pub fn text('),
+        adapted[adapted.index('fn next_css('):].replace('crate::fe::',''),
+        (stage.root/'retry_bench.rs').read_text()])
     (work/'original.rs').write_text('\n'.join(text))
     shutil.copyfile(stage.adapter/'packet.rs',work/'packet.rs')
     shutil.copyfile(stage.root/'sweep.rs',work/'sweep.rs')

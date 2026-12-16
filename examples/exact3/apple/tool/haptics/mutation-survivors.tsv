@@ -1,0 +1,10 @@
+file	line	was	became	reason
+tape.lsrk	107	false	true	The input k is a u32 zero-extended to u64. base_digits reads bit 63 for the sign, which is always zero here.
+ahap.lsrk	153	false	true	Both sides of the following if assign ok unconditionally before it is read.
+select.lsrk	21	<	<=	The only eight-byte name matching haptics/ ends in slash and is rejected by the following guard.
+select.lsrk	117	not validation.fill(bytes.len,0)	false	Tested separately by test_haptics_reservation_failure in oracle/storage.lsrk. The changed caller fails when the producer refuses storage.
+select.lsrk	120	false	true	The only negative result is the negation of a u32 frame length. Its magnitude cannot exceed 4294967295.
+select.lsrk	123	n<=0	false	Tested separately by test_haptics_validation_failure in oracle/storage.lsrk. The changed caller fails when the producer refuses storage.
+playback.lsrk	68	index==id	false	The index increases at each separator and never decreases. Scanning later words cannot append further bytes after the requested word.
+manifest.lsrk	23	false	true	Tested separately by test_haptics_row_failure in oracle/storage.lsrk. The changed caller fails when the producer refuses storage.
+manifest.lsrk	35	0	1	All string spans are written by base_unquote before use. Every other token has size zero. No code reads the padding between strings.

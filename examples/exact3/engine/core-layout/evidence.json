@@ -1,13 +1,13 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler": {
-    "environment": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c"
+    "environment": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "k_sha256": "8f34f4fc7f0c2337ad22bad7f266065d0d3776ea401ef2808973d81de8d07560",
+  "k_sha256": "272b1de10ca1c3959086efba5b5595fdd7cbf033ae8878d8c56bfbd2a873c3da",
   "rungs": {
     "1": {
       "commands": [
@@ -16,110 +16,132 @@
         "python3 ../../base/refresh.py vendor/layout/api/text/vendor/base",
         "python3 ../../base/refresh.py vendor/layout/api/vendor/base",
         "laser check undeclared.lsrk (expect LSR0102)",
-        "rustc --version",
-        "python3 repro/check.py",
         "laser verify cl.lsrk --target=native64 --lean",
         "laser verify cl.lsrk --target=wasm32 --lean",
         "laser build cl.lsrk --target=native64 --release --lean --emit-abi abi --static-lib abi/libcl.a",
-        "rustc --edition 2021 -O --crate-type rlib --crate-name cl_abi abi/cl.rs -Lnative=abi -lstatic=cl --out-dir abi"
+        "laser check section.lsrk",
+        "laser build linemap.lsrk --owner ClLines --release --lean --emit-abi abi --static-lib abi/liblines.a",
+        "laser build sizes.lsrk --owner ClSizes --release --lean --emit-abi abi --static-lib abi/libsizes.a",
+        "rustc --version",
+        "python3 repro/check.py",
+        "rustc --edition 2021 -O --crate-type rlib --crate-name cl_abi abi/cl.rs -Lnative=abi -lstatic=cl -lstatic=lines -lstatic=sizes --out-dir abi"
       ],
       "lean": {
         "native64": {
-          "approved": 410,
-          "residual": 416
+          "approved": 481,
+          "residual": 465
         },
         "wasm32": {
-          "approved": 410,
-          "residual": 416
+          "approved": 481,
+          "residual": 465
         }
       },
       "base": {
         "vendor/base/text.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/binary.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/cube.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/elementary.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/fused.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/integral.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/libm-LICENSE.txt": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/logarithm.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/power.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/remainder.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/roots.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/selection.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/single.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/trig.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/text/vendor/base/text.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/vendor/base/table.lsrk": [
           "003",
           "004",
           "005",
-          "006"
+          "006",
+          "007"
         ]
       },
       "dependencies": [
-        "check jobs.lsrk: OK (13947.70 ms, 0 diags, 1709/8790 checks deleted)",
+        "check jobs.lsrk: OK (13973.85 ms, 0 diags, 1709/8790 checks deleted)",
         "11 typed job calls check with the published layout join",
-        "check terminal.lsrk: FAILED (1.71 ms, 1 diags, 0/0 checks deleted)",
+        "check terminal.lsrk: FAILED (1.31 ms, 1 diags, 0/0 checks deleted)",
         "  [LSR0102] Error line 941:2 (20071..20147): unknown K function `core_layout_driver_flush_sync`",
         "    hint: Declare the function or import it from its defining module."
       ]
     },
     "2": {
       "commands": {
-        "cargo rustc --offline --locked --release -p exact-core-layout --bin record -- --extern cl_abi=$work/abi/libcl_abi.rlib": 1,
-        "$CARGO_TARGET_DIR/release/record generated": 1,
-        "$CARGO_TARGET_DIR/release/record": 1,
-        "python3 oracle/integrate.py bridge": 1,
         "laser test replay.lsrk --target=native64 --json": 1,
         "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm": 1,
         "node ./oracle/wasm.cjs replay.wasm": 1,
+        "cargo rustc --offline --locked --release -p exact-core-layout --bin record -- --extern cl_abi=$work/abi/libcl_abi.rlib": 1,
+        "$CARGO_TARGET_DIR/release/record generated": 1,
+        "$CARGO_TARGET_DIR/release/record": 1,
+        "rustc --edition 2021 -O ./oracle/zero.rs -o zero": 1,
+        "$work/zero": 1,
+        "python3 oracle/integrate.py bridge": 1,
+        "python3 oracle/inline_cases.py": 1,
         "laser test f11.lsrk --target=native64 --json": 1,
-        "laser test bad.lsrk --target=native64 --json": 250
+        "laser test n11.lsrk --target=native64 --json": 1
       },
       "vectors": {
         "1": 34,
@@ -152,7 +174,7 @@
       "native_rows": 883,
       "tests": {
         "ok": true,
-        "passed": 924,
+        "passed": 966,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -161,18 +183,38 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "failures": []
+        "failures": [],
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "replay.lsrk",
+            "status": "complete",
+            "tests": 966
+          }
+        ]
       },
-      "wasm": 924,
+      "wasm": 966,
+      "inline": {
+        "cases": 12,
+        "routing": 312,
+        "transitions": 202
+      },
       "generated": {
         "seed": "d05f134c27a89eb1",
         "per_entry": 1000000,
         "extra_invalid": 716928,
+        "size_operations": 1000000,
+        "section_orders": 4096,
+        "line_operations": 1000000,
         "index_operations": 1000000,
         "index_bytes": 1572864,
         "tables": 4096,
         "deep_keys": 65,
         "entries": [
+          "cl_res_chunk",
+          "cl_label_chunk",
+          "cl_res_page",
           "cl_compare_edit",
           "cl_edit_poll",
           "cl_copy_edit",
@@ -183,10 +225,37 @@
           "cl_reservation_at",
           "cl_reservation_write",
           "cl_res_change"
+        ],
+        "zero_ties": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            2147483648,
+            2147483648,
+            0
+          ],
+          [
+            2147483648,
+            0,
+            2147483648,
+            0
+          ],
+          [
+            2147483648,
+            2147483648,
+            2147483648,
+            2147483648
+          ]
         ]
       },
       "adapter": {
         "compared": 883,
+        "loan_words": 20574,
         "entries": [
           "cl_columns_install",
           "cl_columns_query",
@@ -202,23 +271,32 @@
           "cl_hist_words",
           "cl_interior",
           "cl_keyboard_depth",
+          "cl_label_chunk",
           "cl_leaf_sizing",
+          "cl_lines",
           "cl_measured",
           "cl_natural_final",
           "cl_option_labels",
+          "cl_order",
           "cl_orphans",
           "cl_overflow",
+          "cl_paragraph",
           "cl_place",
           "cl_quantize_terminal_style",
           "cl_res_change",
+          "cl_res_chunk",
           "cl_res_find",
           "cl_res_index",
+          "cl_res_page",
           "cl_root_meta",
           "cl_scroll_bounds",
           "cl_select_measure",
           "cl_select_refresh",
           "cl_shift",
+          "cl_sizes",
           "cl_summary",
+          "cl_table_context",
+          "cl_table_part",
           "cl_terminal_kind",
           "cl_text_work",
           "cl_undo_cursor",
@@ -241,24 +319,33 @@
           "cl_hist_words": -6,
           "cl_interior": -6,
           "cl_keyboard_depth": -6,
+          "cl_label_chunk": -6,
           "cl_leaf_sizing": -6,
+          "cl_lines": -6,
           "cl_measured": -6,
           "cl_natural_final": -6,
           "cl_option_labels": -6,
+          "cl_order": -6,
           "cl_orphans": -6,
           "cl_overflow": -6,
+          "cl_paragraph": -6,
           "cl_place": -6,
           "cl_quantize_terminal_style": -6,
           "cl_res_change": -6,
+          "cl_res_chunk": -6,
           "cl_res_find": -6,
           "cl_res_index": -6,
+          "cl_res_page": -6,
           "cl_resolve_tracks": -6,
           "cl_root_meta": -6,
           "cl_scroll_bounds": -6,
           "cl_select_measure": -6,
           "cl_select_refresh": -6,
           "cl_shift": -6,
+          "cl_sizes": -6,
           "cl_summary": -6,
+          "cl_table_context": -6,
+          "cl_table_part": -6,
           "cl_terminal_kind": -6,
           "cl_text_work": -6,
           "cl_undo_cursor": -6,
@@ -268,123 +355,289 @@
         },
         "changed": {
           "cl_columns_install": {
-            "exit": -6
+            "different_rows": 4,
+            "different_assertions": 0
           },
           "cl_columns_query": {
-            "exit": -6
+            "different_rows": 6,
+            "different_assertions": 0
           },
           "cl_copy_edit": {
-            "exit": -6
+            "different_rows": 20,
+            "different_assertions": 29
+          },
+          "cl_copy_edit.count": {
+            "different_rows": 5,
+            "different_assertions": 1
+          },
+          "cl_copy_edit.length": {
+            "different_rows": 5,
+            "different_assertions": 1
           },
           "cl_copy_window": {
-            "exit": -6
+            "different_rows": 0,
+            "different_assertions": 21
+          },
+          "cl_copy_window.count": {
+            "different_rows": 3,
+            "different_assertions": 0
+          },
+          "cl_copy_window.length": {
+            "different_rows": 3,
+            "different_assertions": 0
           },
           "cl_delta_frame": {
-            "different_rows": 6
+            "different_rows": 6,
+            "different_assertions": 0
           },
           "cl_drain_undo": {
-            "different_rows": 18
+            "different_rows": 18,
+            "different_assertions": 0
           },
           "cl_edit_poll": {
-            "exit": -6
+            "different_rows": 16,
+            "different_assertions": 0
           },
           "cl_edit_window": {
-            "exit": -6
+            "different_rows": 12,
+            "different_assertions": 0
+          },
+          "cl_edit_window.cursor": {
+            "different_rows": 11,
+            "different_assertions": 0
           },
           "cl_eval_font_ops": {
-            "different_rows": 105
+            "different_rows": 105,
+            "different_assertions": 0
           },
           "cl_face_font_id": {
-            "different_rows": 24
+            "different_rows": 24,
+            "different_assertions": 0
           },
           "cl_form_group": {
-            "different_rows": 18
+            "different_rows": 18,
+            "different_assertions": 0
           },
           "cl_hist_words": {
-            "exit": -6
+            "different_rows": 0,
+            "different_assertions": 1
           },
           "cl_interior": {
-            "exit": -6
+            "different_rows": 70,
+            "different_assertions": 0
           },
           "cl_keyboard_depth": {
-            "different_rows": 16
+            "different_rows": 16,
+            "different_assertions": 0
+          },
+          "cl_label_chunk": {
+            "different_rows": 0,
+            "different_assertions": 1
+          },
+          "cl_label_chunk.match": {
+            "different_rows": 0,
+            "different_assertions": 1
           },
           "cl_leaf_sizing": {
-            "exit": -6
+            "different_rows": 6,
+            "different_assertions": 0
+          },
+          "cl_lines": {
+            "different_rows": 0,
+            "different_assertions": 1
           },
           "cl_measured": {
-            "different_rows": 40
+            "different_rows": 40,
+            "different_assertions": 0
           },
           "cl_natural_final": {
-            "different_rows": 35
+            "different_rows": 35,
+            "different_assertions": 0
           },
           "cl_option_labels": {
-            "different_rows": 36
+            "different_rows": 36,
+            "different_assertions": 0
+          },
+          "cl_order": {
+            "different_rows": 0,
+            "different_assertions": 1
           },
           "cl_orphans": {
-            "different_rows": 5
+            "different_rows": 6,
+            "different_assertions": 0
           },
           "cl_overflow": {
-            "exit": -6
+            "different_rows": 4,
+            "different_assertions": 0
+          },
+          "cl_paragraph": {
+            "different_rows": 14,
+            "different_assertions": 3
           },
           "cl_place": {
-            "different_rows": 7
+            "different_rows": 7,
+            "different_assertions": 0
           },
           "cl_quantize_terminal_style": {
-            "different_rows": 37
+            "different_rows": 37,
+            "different_assertions": 0
           },
           "cl_res_change": {
-            "exit": -6
+            "different_rows": 14,
+            "different_assertions": 0
+          },
+          "cl_res_change.snapshot": {
+            "different_rows": 12,
+            "different_assertions": 0
+          },
+          "cl_res_chunk": {
+            "different_rows": 0,
+            "different_assertions": 1
           },
           "cl_res_find": {
-            "different_rows": 48
+            "different_rows": 48,
+            "different_assertions": 1
           },
           "cl_res_index": {
-            "exit": -6
+            "different_rows": 44,
+            "different_assertions": 1
+          },
+          "cl_res_page": {
+            "different_rows": 0,
+            "different_assertions": 1
           },
           "cl_resolve_tracks": {
-            "exit": -6
+            "different_rows": 27,
+            "different_assertions": 0
           },
           "cl_root_meta": {
-            "exit": -6
+            "different_rows": 2,
+            "different_assertions": 0
+          },
+          "cl_root_meta.viewport": {
+            "different_rows": 2,
+            "different_assertions": 0
           },
           "cl_scroll_bounds": {
-            "different_rows": 10
+            "different_rows": 10,
+            "different_assertions": 0
           },
           "cl_select_measure": {
-            "exit": -6
+            "different_rows": 8,
+            "different_assertions": 0
+          },
+          "cl_select_measure.hit": {
+            "different_rows": 0,
+            "different_assertions": 8
           },
           "cl_select_refresh": {
-            "exit": -6
+            "different_rows": 0,
+            "different_assertions": 122
           },
           "cl_shift": {
-            "different_rows": 16
+            "different_rows": 16,
+            "different_assertions": 0
+          },
+          "cl_sizes": {
+            "different_rows": 0,
+            "different_assertions": 3
           },
           "cl_summary": {
-            "exit": -6
+            "different_rows": 0,
+            "different_assertions": 1
+          },
+          "cl_table_context": {
+            "different_rows": 0,
+            "different_assertions": 1
+          },
+          "cl_table_part": {
+            "different_rows": 0,
+            "different_assertions": 1
           },
           "cl_terminal_kind": {
-            "exit": -6
+            "different_rows": 1,
+            "different_assertions": 0
           },
           "cl_text_work": {
-            "different_rows": 23
+            "different_rows": 0,
+            "different_assertions": 1
           },
           "cl_undo_cursor": {
-            "exit": -6
+            "different_rows": 1,
+            "different_assertions": 0
           },
           "cl_undo_settle": {
-            "exit": -6
+            "different_rows": 0,
+            "different_assertions": 1
           },
           "cl_undo_transfer": {
-            "exit": -6
+            "different_rows": 3,
+            "different_assertions": 0
+          },
+          "cl_undo_transfer.retire": {
+            "different_rows": 3,
+            "different_assertions": 0
           },
           "cl_window_slots": {
-            "exit": -6
+            "different_rows": 0,
+            "different_assertions": 1
           }
-        }
+        },
+        "refused_stock": [
+          "cl_columns_install",
+          "cl_columns_query",
+          "cl_copy_edit",
+          "cl_copy_window",
+          "cl_delta_frame",
+          "cl_drain_undo",
+          "cl_edit_poll",
+          "cl_edit_window",
+          "cl_eval_font_ops",
+          "cl_face_font_id",
+          "cl_form_group",
+          "cl_hist_words",
+          "cl_interior",
+          "cl_keyboard_depth",
+          "cl_label_chunk",
+          "cl_leaf_sizing",
+          "cl_lines",
+          "cl_measured",
+          "cl_natural_final",
+          "cl_option_labels",
+          "cl_order",
+          "cl_orphans",
+          "cl_overflow",
+          "cl_paragraph",
+          "cl_place",
+          "cl_quantize_terminal_style",
+          "cl_res_change",
+          "cl_res_chunk",
+          "cl_res_find",
+          "cl_res_index",
+          "cl_res_page",
+          "cl_resolve_tracks",
+          "cl_root_meta",
+          "cl_scroll_bounds",
+          "cl_select_measure",
+          "cl_select_refresh",
+          "cl_shift",
+          "cl_sizes",
+          "cl_summary",
+          "cl_table_context",
+          "cl_table_part",
+          "cl_terminal_kind",
+          "cl_text_work",
+          "cl_undo_cursor",
+          "cl_undo_settle",
+          "cl_undo_transfer",
+          "cl_window_slots"
+        ],
+        "control_binaries": 47,
+        "refused_select_formula": true
       },
-      "replay_sha256": "07bee4c42ac9d0422d37e68310f98c15429595e1c0e0ce34e90c181487d444a2",
+      "replay_sha256": "a82889bba36841df31fc9497bc0ed44a42540491dff7af920987309631cac872",
       "equivalent_F11": 89,
+      "equivalent_N11": 40,
       "rejected_mutations": [
         "rem",
         "fit",
@@ -635,18 +888,561 @@
         "interior underflow",
         "interior kind",
         "interior precedence",
-        "interior omitted"
+        "interior omitted",
+        "radix repeated bit",
+        "single copy flag",
+        "wide comparison",
+        "wide reservation live",
+        "page generation",
+        "label carry",
+        "label copy",
+        "label finish",
+        "reservation refused publication",
+        "reservation free cycle",
+        "reservation header success",
+        "wide title match"
       ],
+      "resumed_targeted": 262,
+      "targeted_failures": {
+        "rem": 13,
+        "fit": 6,
+        "percent": 6,
+        "fraction": 7,
+        "minmax": 33,
+        "first repeat": 32,
+        "position": 19,
+        "fixed order": 33,
+        "repeat order": 32,
+        "short record": 1,
+        "short header": 1,
+        "short output": 1,
+        "bad form": 1,
+        "low tag": 1,
+        "high tag": 1,
+        "size": 1,
+        "missing max": 1,
+        "overflow": 1,
+        "skip": 15,
+        "expiry": 4,
+        "whole group": 14,
+        "height": 9,
+        "downward": 13,
+        "width cap": 2,
+        "group shape": 1,
+        "group output": 1,
+        "link capacity": 1,
+        "row bound": 1,
+        "row order": 16,
+        "line": 1,
+        "hide": 2,
+        "end line": 2,
+        "start cap": 2,
+        "span cap": 3,
+        "placement capacity": 1,
+        "controls": 1,
+        "measured": 2,
+        "natural height": 2,
+        "custom": 1,
+        "generic": 2,
+        "custom font": 2,
+        "italic stack": 4,
+        "italic generic": 8,
+        "scroll saturation": 2,
+        "scroll negative": 2,
+        "padding order": 9,
+        "scroll shape": 1,
+        "scroll destination": 1,
+        "point ties": 5,
+        "zero sign": 4,
+        "nonfinite": 1,
+        "length ties": 7,
+        "length clamp": 1,
+        "side": 12,
+        "box": 37,
+        "uniform": 6,
+        "paint": 22,
+        "clear border": 37,
+        "border code": 6,
+        "style shape": 1,
+        "font root": 5,
+        "font parent percent": 8,
+        "font calc": 1,
+        "font maximum": 23,
+        "font nan": 1,
+        "font negative": 21,
+        "font viewport": 69,
+        "font axis": 7,
+        "font auto": 3,
+        "font inset": 3,
+        "font region": 2,
+        "font local": 1,
+        "font env plus": 1,
+        "font sum": 4,
+        "font times": 5,
+        "font invert": 34,
+        "font negate": 1,
+        "font min max": 10,
+        "font floor": 6,
+        "font ceiling": 6,
+        "font empty": 2,
+        "font range": 1,
+        "font output": 1,
+        "font stack": 1,
+        "compare width": 4,
+        "different": 3,
+        "equal": 3,
+        "comparison position": 2,
+        "comparison shape": 4,
+        "character boundary": 2,
+        "utf8": 2,
+        "summary size": 2,
+        "copy capacity": 2,
+        "copy bytes": 13,
+        "line end": 6,
+        "sorted counts": 4,
+        "count": 4,
+        "line length": 9,
+        "line scalar": 3,
+        "word gaps": 10,
+        "spaces": 1,
+        "last line": 11,
+        "compaction": 1,
+        "drain credit": 11,
+        "drain partial": 13,
+        "drain spent": 17,
+        "drain count": 13,
+        "drain output": 1,
+        "wait for solver": 3,
+        "promotion batch": 6,
+        "space": 2,
+        "viewport": 2,
+        "both options": 1,
+        "root output": 2,
+        "chunk growth": 2,
+        "chunk recovery": 2,
+        "chunk length": 2,
+        "chunk underflow": 1,
+        "chunk bounds": 1,
+        "cursor saturation": 1,
+        "cursor operation": 2,
+        "absolute native": 1,
+        "block text": 4,
+        "editor size": 3,
+        "intrinsic ratio": 1,
+        "auto scroll": 3,
+        "overflow x": 1,
+        "overflow y": 1,
+        "withdrawal": 7,
+        "low clamp": 1,
+        "high clamp": 1,
+        "invalid frame": 6,
+        "shift": 16,
+        "keyboard gap": 10,
+        "keyboard clamp": 8,
+        "unmeasured": 4,
+        "unchanged": 4,
+        "no key": 3,
+        "select dirt": 1,
+        "editor reservation": 4,
+        "refresh": 4,
+        "select padding": 5,
+        "select minimum": 9,
+        "select saturation": 2,
+        "template admission": 49,
+        "directory sort": 1,
+        "directory shape": 33,
+        "directory length": 16,
+        "directory offset": 8,
+        "directory lower bound": 9,
+        "unknown key": 17,
+        "directory position": 6,
+        "directory output": 9,
+        "directory bounds": 3,
+        "directory end": 5,
+        "select availability": 40,
+        "select role": 40,
+        "select mode": 40,
+        "select matched": 4,
+        "select alternative": 10,
+        "select value": 9,
+        "select newline": 31,
+        "select label": 31,
+        "select append": 28,
+        "select bytes": 42,
+        "select loans": 1,
+        "select stale": 32,
+        "select refresh": 1,
+        "select parent": 1,
+        "select hit": 9,
+        "select fault": 1,
+        "select miss": 8,
+        "select cache": 8,
+        "reservation stale generation": 7,
+        "reservation length": 2,
+        "reservation invalid length": 7,
+        "reservation first snapshot": 6,
+        "reservation conditional": 7,
+        "reservation equality": 2,
+        "reservation copy prefix": 6,
+        "reservation copy text": 8,
+        "reservation suffix": 6,
+        "reservation capacity": 2,
+        "reservation UTF8": 7,
+        "reservation cleared": 6,
+        "reservation upper bound": 1,
+        "reservation entry bound": 1,
+        "undo invalid insert": 1,
+        "undo invalid removal": 1,
+        "undo invalid solver": 5,
+        "undo invalid variant": 1,
+        "undo chunk size": 9,
+        "undo full chunk": 3,
+        "undo empty chunk": 5,
+        "undo retire limit": 1,
+        "undo ordinal": 3,
+        "undo pop index": 3,
+        "undo store": 8,
+        "undo load": 8,
+        "undo poisoned slot": 8,
+        "undo hold": 6,
+        "undo settlement": 1,
+        "undo settlement refusal": 1,
+        "edit short bound": 10,
+        "edit short equal": 12,
+        "edit short empty": 13,
+        "edit short absent": 3,
+        "edit resumed": 61,
+        "edit call identity": 1,
+        "edit allocate and yield": 8,
+        "edit invalid cursor": 1,
+        "edit retirement": 1,
+        "edit measurement": 1,
+        "edit owned": 1,
+        "edit summary": 1,
+        "edit charge": 1,
+        "edit caption": 1,
+        "edit final copy": 1,
+        "edit stale": 1,
+        "edit loop": 1,
+        "audit M2 signed zero": 16,
+        "audit M11 font cap": 1,
+        "basis right tie": 12,
+        "basis IEEE": 12,
+        "audit M9 triangular": 1,
+        "empty grid": 1,
+        "audit M12 width": 1,
+        "audit M14 absent": 1,
+        "audit M13 huge": 2,
+        "indexed bit": 8,
+        "indexed leaf": 9,
+        "indexed compare": 7,
+        "indexed snapshot": 7,
+        "indexed capacity": 3,
+        "indexed free": 1,
+        "indexed sibling": 8,
+        "indexed generation": 9,
+        "unknown font tag": 1,
+        "oversized unary operand": 1,
+        "F8 deepest index": 1,
+        "window capacity": 1,
+        "window finished": 1,
+        "window batch": 1,
+        "window poll bounds": 1,
+        "interior edge": 1,
+        "interior overflow": 1,
+        "interior underflow": 1,
+        "interior kind": 1,
+        "interior precedence": 9,
+        "interior omitted": 1,
+        "radix repeated bit": 1,
+        "single copy flag": 1,
+        "wide comparison": 1,
+        "wide reservation live": 1,
+        "page generation": 1,
+        "label carry": 1,
+        "label copy": 1,
+        "label finish": 2,
+        "reservation refused publication": 1,
+        "reservation free cycle": 1,
+        "reservation header success": 1,
+        "wide title match": 1
+      },
+      "targeted_sha256": {
+        "rem": "f739dff0afed1e172192633d1180b71e409087b8feb7906f2904ec60402dfe33",
+        "fit": "b09a6651d820b2d74a5c72fd387172f917c6e4fe5d939e055de4b786b0fc60d3",
+        "percent": "bcb9a7a3fa65d4ac5155c3e2a53e5f3fb15c13a3e45f752660c594c6181f3765",
+        "fraction": "9d4348843aef26525b6a89e625635b1bc1f7798f5e7f937bbca6ba7c344b38a4",
+        "minmax": "90aaa84d6e0bfe9c6e0cb0d0942016c94388bb2c9a6a3237d4ada49a7d2fc242",
+        "first repeat": "b8a655ab7c2976e3a66fcff4a3b96c9e245f3972ea787d3a0e90960c3ea17721",
+        "position": "eb460d82e6a9802c96858410b4838bcd1721c021130e750299b136e3a922811c",
+        "fixed order": "f44dd20a34a5d748662fabe5140a64a2b0408026f8b14d300b869aab85c5cf2a",
+        "repeat order": "ea7d03fed84594f1d5cf613cd0d31571fe19356ff0d76d5a36b56ab718160aa3",
+        "short record": "6df5dd7d17febdba09d470df777bcf3fbc088e71728a1110f12500eb3bdeaf98",
+        "short header": "532217c2c065c60fd8ee30afe5c3c597d2e2a07825a062dcc33af3ae0ee09f97",
+        "short output": "3e28148f1034004481684df8eb03fdeb8579b310b5ac0488261ee8e45fc5fdf0",
+        "bad form": "18f3c242a7c5eb6ef550fb21444dcffcc9efecfd3a185930fcc2bd72c393aae8",
+        "low tag": "fc4e16c10c8f6bbf385132d6ca0c9cb16f5501211325bd5c69111235fe67be5a",
+        "high tag": "a24d4134dc05e45b3ec4ecf70aa363cc6533fa3a5b26ad5ebb46165699135e50",
+        "size": "b867d8911ecf0e0e43050abc924385b491225dcf6da93fe64b375a8445cd5b7f",
+        "missing max": "41a1dde881b9c1a00c31e9b83b4b3cb1a8b7dbcc22e3d7ed78fb0207b2762060",
+        "overflow": "c57d06591a50f0b1780e2d9da3bdf22471709a5f6b05434bd9efce4f42281618",
+        "skip": "95aed265ae7d8215dc0d5726a3c81101f360f8997d2d04ae4270c555359fe3ae",
+        "expiry": "5e7e5e82c5a8f8ceec5d85181bfa3430c815fe9803c3e07c945aac890dfc3320",
+        "whole group": "20c9e420d2074290955d82a1596216383b97c674b6bf8b86841e89e1e517aeff",
+        "height": "f3184233ade0137cacdc46631e48187ede07bf6d5aee4ef3f22e6b488f1785d2",
+        "downward": "f1f22fb8b6c74710d63e3a3e664502feb74e912e7a79bc00fed04987447f43df",
+        "width cap": "fc9f32ddbbefa1d2e42501f81fe36749ce23c0c4be8ea9d4461bab7c8afae768",
+        "group shape": "d2d0297a5a4dc0ee1e3f843402a0cc3e54da78e5221e96da229dae4a87164106",
+        "group output": "4f0fd44847b19c767fd987ddadde87e711c7ee128b4ff7323142edd3684d9009",
+        "link capacity": "79d41e7f160881a89e00861a003c361b75fad079fb6b4c804c14b23392abba09",
+        "row bound": "046d8ccef19772c74c2e3afe99132695b06c0b4b0648e8c535a76eb3969c8916",
+        "row order": "3d30d8a7b2dbe53d3081c8c196fecb8a82bbad0e1fc922acdb54bc13c095a965",
+        "line": "97a99b931bc390f080ec5f55ac48c0ead717895e08dc9a1146d287d9dea504f5",
+        "hide": "ec75fc533dc251082341d75de611c2b6cde3fa850bd502d910f7d658c497859d",
+        "end line": "6c07702b05940fc44b9f53563d22fc2f5290b5529a8cf8fdf40c1817729da5ec",
+        "start cap": "ec67c016c408be9113a2496a06dd948a077910a138a8574eaf5a066cd37ebab2",
+        "span cap": "86d760abb896324497e0a80513307711700502564210e36eae25fd9b2e61bd31",
+        "placement capacity": "b4c5533f1782851070b413f1c99f66850a22894399d540c9af809af0ecb7b308",
+        "controls": "26a7a3236d474a4a080b4c4ad469f89dc74d960c1fa644a3d95917a68e1e5e14",
+        "measured": "135474c9e8766e45456e7caa6b5343fa9b214e3292b12ad2bb65cce62da44794",
+        "natural height": "66ec9488f30828a3f392115a19e4445b90716b4d3ab647bac01f5aa616abb833",
+        "custom": "0fe7bfedcf4a755f3a5d081b533850d62f1c73ddefc862dbe204d83458e48628",
+        "generic": "e68458e23978c0f73e8e45952e4895b15742db4c88a9d464eab3bbd81002cde2",
+        "custom font": "e685b99b4decad6bd3a8d114151a5111c593d0e46607b5485dcf962b73c61e77",
+        "italic stack": "9efe1c11c1d49c940dfc379b905436d041ea3144b4286854354f7d6f746eba34",
+        "italic generic": "d00b3d186dbcb8d8b4b6ee72feee9b5c1e42f8ca99bd46478062f9e640b9f8cb",
+        "scroll saturation": "049995dab0a77f53fd16a990ded0e3be5f2bb7a4304ac552a04630a5fb591c7a",
+        "scroll negative": "a68075e134d5eb1a7d1eb41ac744a05dcd2aa5cc5fd5b81a8a8b7041bab7b9ff",
+        "padding order": "e3e6e9035ff711476d7006b38077cfe64413e1321641a7bb279c972a61309fd1",
+        "scroll shape": "7afb3509e1ad8a88f145e6e0088b6f539b5e6c0409c3932324f263dc27e2b562",
+        "scroll destination": "a44ad7e4c14f6db165e4480490912ac22cb1b643817aac4d96926d322eaa68b1",
+        "point ties": "b3e32a9a8c85d118fc31bf31119f09d08c393db528fe18d79914579bd80aee7e",
+        "zero sign": "59c615190732a7b909211d7b91a823c31150a384ee74e1791084913299d97d5d",
+        "nonfinite": "700a1502bb88c210400e246de1b247e4e83793bd58616413506a45fde3fba95a",
+        "length ties": "edbfd2849430b0d1a3628bfd12df2ac22b860f5721af7b20282fd6c7fbad79b0",
+        "length clamp": "94014c6356532a8eb0aeb61e78b8f90bdf593e5a507db6543622c924f151b6db",
+        "side": "da38308e79af243e8ad0395d7545b8303df49f4b29e5036f092ac881761e8f2a",
+        "box": "dfe78a745692652ad8d97f63077503c73c757dc6e08030bb45b7ab87ba76b9b1",
+        "uniform": "2da3dedf554dcfb76f31441d82703aa5d4933eecbe07ffa91975f6257f76ce60",
+        "paint": "128d0e8b884caa1e87989ff6011ef66ac92b9d30e2a34eb04a4b5d74d0e95e1c",
+        "clear border": "6d733de8d5a996fe329b10d8be1c7fd7ee92b61a117b89657655430f512b52c5",
+        "border code": "a9cb6796b16a86c84a34d69d2d63ba885e103e793df12ae396d7de9eabd8dfc8",
+        "style shape": "e928a88369c52d0233b102d17d460762b32a54cd7bc58eb76a97b19c45864d36",
+        "font root": "bedc6caf14f97ba81b2dce5bd108044bb78a2c86f180186065f06de124685df5",
+        "font parent percent": "c1508215fbb3c098b4e44c926d866ba8a7301a44284b98e88a0e2aea23191c2d",
+        "font calc": "fcf7ee520a1cefab23ae5f1ff89859716b86b5ffdaf84bd8f0948291721566ea",
+        "font maximum": "3883cece2e23e1167836fc455bddde66cc3ba6246179f8f17c3a88204d770aee",
+        "font nan": "50f0408490a9f8d1dde2d0ef10c5e21002027cc8b7db9be42e9e57c5ba90e30c",
+        "font negative": "db07cb88aa2216f63df6e938b08274c8aee0362ba1f7447c3dbb6648ec74b5d7",
+        "font viewport": "79c606a1d5335848b2879f7df67ba5dc0fcc5b49f26e1c113a14cb92c197fa81",
+        "font axis": "a4066c3dade3d09b2e444695a2787bb3187e33bfae27b021a6f800259ceea962",
+        "font auto": "fa15e6472d38056baff2c631fbfd0c649efd355852302fa2e011544e8f46dad0",
+        "font inset": "4ec0eecdd2cddd22dcc7369ecccac158e0fb25b62f460aeb10c4b47d20f228ac",
+        "font region": "b5f251b10991ecb6328a071fdd861119672b80dc325476d629f114bfb15ffc59",
+        "font local": "4800d8bc82e2fc56d183d01e15db34a3050841f29c10bc5986ac29071fe6df4b",
+        "font env plus": "9dade4d4db25328e8bae129bb251395d8e1f4f26b904e712c51acfa4ea5340e8",
+        "font sum": "c46eea2dc657e369185a70aba0da0c63b89c10ea7b23338326bfaaa0cb395d52",
+        "font times": "29a8b530bc12f065d6dc6b39557239863dcbeebc5802461dfb234b015429e5c9",
+        "font invert": "c54cc1573b0be750025394b759bf7011048d07a479e9b9788edebfed2a1b0a27",
+        "font negate": "4379d4a18d1a412135f6b59d3e23bbf38ccc9c0fafd7dd19833a36e40e563930",
+        "font min max": "10fbf747755168bf24807647c885d09ddd281c1d2a4739bb3f0ca78da7cf3807",
+        "font floor": "dc76a228d8ab439da264aae3f079a4fe261b5d48f215d42b8ddccfe5399bd573",
+        "font ceiling": "6d0ef5a61f9a6d62aa5a8fc554bf421395624f25ea6e7ec502a61b5c5a7629b6",
+        "font empty": "3a18e4cd28e66ea7d020c0f14a3e72ac16a4d20287a1538299b462a5b934afcb",
+        "font range": "2a1950b1e1ced6a4bb12becbd75075b820a887b6cdc25ed81ba60a9d0555544f",
+        "font output": "fbfafefb424b4267d6b85b27551e9785a40121fecde67e28cad4fa68b178c176",
+        "font stack": "0004709dff39826f9373956b25663b81509090fed78e8df6f52cc0b472ff4c59",
+        "compare width": "7cc94ca5121b5a0cd905ce4e2f23f624f71a06e78a448c069b44b990d1ac1252",
+        "different": "d4bf761a115d25a229a04c3b7328631fd4a3cac61895fe344c627f7d3b8316f7",
+        "equal": "c112f66be187e05ac76b2e77f8b21eb8dc076e9f0c8a79578cabdc37d1f119b6",
+        "comparison position": "d687c006ee5770cb056156c78665d7cb27800088fd9b2b8774aadef0b79a36f1",
+        "comparison shape": "97fa794e7479e0427e18a0d8682e58f039f5efdb39ee5de4ca7acbeebeef9d37",
+        "character boundary": "63fad7d24dde1a5d0eee1ade7b43f38975841455f5a80edd8e161fa694a02017",
+        "utf8": "331a04bac984f916e9753aaf888ef67181866cb7ea0ba733b2667364b5b21d8a",
+        "summary size": "c7422e6db6cdb22724bc0e844a3e6adbc1e7a22cd07d850dbe8a7ef4a340ccbb",
+        "copy capacity": "1e0f419a74aa9aa2939ad747d1e9f7b6cfc2bd37f85b19bbb9b1e74071319ecb",
+        "copy bytes": "979e347874e5142a736ad0594e6da8fd33e699b1c4500799aadf14f09b91cb49",
+        "line end": "d9151c75c572a718bace0b6de78e70e7c6fbec6e4536eed28445370e92fe3782",
+        "sorted counts": "7f8a30f77ba6e913833970ab7f9d5ba9ee071237726eeda0db90d9bf1480c152",
+        "count": "867e8b218a31597e0f4481d71e73f65b50684938eb9e9ce813f792753d01f40e",
+        "line length": "a63612f7e8c42ef92bb4b2c39e68c7deb311d8a34aad76c43603be6728d96dbd",
+        "line scalar": "0a649be3e75044f4a495a6873343e6732a9f92437fd256319823039b3c3ad6de",
+        "word gaps": "7e00e1faf846f22bde967a3400fb9d308fe87cd27842abba98a0505e542f1ee5",
+        "spaces": "4fad4316bdd46e4d693a30835746dedee30b572564f0d325db97889227db321e",
+        "last line": "cc8e3a71f605549f0fa1934f5d2363c527ee11bbedc04d3e1c683d1f452853ab",
+        "compaction": "97d7e36d8cc5331af5c168139b5cfb0589df534a5ef961b848cb2a035dcd9b1f",
+        "drain credit": "399ec2102990100cb3e9d3ce9d37b0cb47e549abb4f241d9fe4c658218a50329",
+        "drain partial": "b280f362114f583a44f717fe1e50b38b922445edd9748bec229e1b09f293b7a1",
+        "drain spent": "76d26b909fa139f03bdb6eb4bed297f0baafff2b669904feb37e2950660b9778",
+        "drain count": "2993ff5a8018025ca7f2a97bf096691c90d74ae2f89ee54af02c156c236e05da",
+        "drain output": "6fb11398700745a5fcc9612d33d81cdde1af6dcad181b45c55bbcfd2a174f1e2",
+        "wait for solver": "0054902e08b8b4b37d0b75ac12db92a53eb7cd7f97e087c9adcd27cb208de0a9",
+        "promotion batch": "6513048d07aec4e79fea4fa4fafae1fe7b2c3d4710a9d5e93dd201f0315c40d8",
+        "space": "3c9226649c7dac6161b0aac3daf32e510e1452398b3e8cf47361e5c2290ae660",
+        "viewport": "65b01342d870eb96543fedb36537289a54067bbe4895e910d6eb0b1f9593fcb1",
+        "both options": "50793b8c10a54feada0e8785099bfd19652acbf85071582ce873c614638e2dbc",
+        "root output": "3a8bd1ed8d383b3eb877d750e48f7f104627074c0a995854a56819882f88a4b2",
+        "chunk growth": "a382543703c96c0366a77b0f625cb988ccd85a694e07c457de2208b66afbca73",
+        "chunk recovery": "7eda4791831b8f4aec3161012ba281ef55a13e2b81526ee29304c94d22435c07",
+        "chunk length": "e2e0ccf4c50d3d587c5de95a9d1134aa4a68b3247c52dcb5e52bbe3a2a64ba9a",
+        "chunk underflow": "4c4523a71426498876427c809ac3e752ab9647b4583b3894a6e31a7012ec7ceb",
+        "chunk bounds": "cc768ae6952814e48f89115c15953303ba169b6153ed014636bf6bdd4df46abd",
+        "cursor saturation": "1efaff9738cf1cafb9cef7ea2bc2de5e6a6632521868c4c8e77e2135d0646eaa",
+        "cursor operation": "54dac910a4fadca6a2c0bfd40180c25e355a931cdbd1cacc4b8e01fddab10c99",
+        "absolute native": "a1dc169e8af6cc8fb217960eb7a65ce4a731f6b0b54c075c06b102497072a569",
+        "block text": "f2b24962d1a166011b37039a0d219ac34ce5fcf3242d48de0cedbd4af3708640",
+        "editor size": "97d857679ba7a33e2ce6efe70743180b67d19779f8823b4d177baf7b33c687e7",
+        "intrinsic ratio": "b501d5abd087f999aef4d8145e2a63eafa4b377852135b96d98a53fb75f91e05",
+        "auto scroll": "4604f87b2b2be565e58380121ea3987344fbf2fd121a2cfaaab9f889eaf5b864",
+        "overflow x": "fe16e8a8a2062fc7c6f027645c8f0a9b8a0dad0daaf3ca0dae7cc66bd3a2a436",
+        "overflow y": "68725a5d139e6642e335f8e3b5c966fde1e29e1777accbc6992779c45da02e24",
+        "withdrawal": "b1b8d9de1e4d28be26864680a90fa9828ba9b80b180c9392fd33511719d3375f",
+        "low clamp": "fc25397eb826a9be052777b52d0ca82ea019b045cb3320787664685c57ec7d0e",
+        "high clamp": "7d36ccd71590f2827de500fd522421ba46f25210ef5947d082218bf99c140209",
+        "invalid frame": "e0db8d4588d2b274aad9384b65c5cd23ddbaa1a199471b760ab6927d74fbf48c",
+        "shift": "9fb1b279da59d3ceea40c207bfcb565f9a211bddada766872389dccece69ba3d",
+        "keyboard gap": "0c8e7a01391863f15159c339d14813150c4a7b03dfc9f0edd3244796bb1e9594",
+        "keyboard clamp": "c77391435587c2fcfa280eed4bad267f57ca9351bca432eea5a553506817169e",
+        "unmeasured": "7542778658ad9bea8eebea3e38b6e7a926f9b76c69b9cda8be8cbb7c80ae6fce",
+        "unchanged": "79e15dc1bfb2c7a8e95bb4e092f5f8e52e805a65f89f75280b015d0c597242f6",
+        "no key": "6bf36c28ff0d4110d7be8ed773062ac48084082b0a3c846a7196fd18cc893485",
+        "select dirt": "b6d8b94707d4c8842c646cadb400e134cafcc18379d7d9ab9fe55fd2de8f6582",
+        "editor reservation": "d22115c6842b1800583103b7bbc7fc4665532039103b4babab1e8973a5edc0b2",
+        "refresh": "a321f47f77cd963297e45ad0193e751620eb1041ce5e2cfffe6d4a28bcd17d54",
+        "select padding": "ac5cdce889472e95b3b163e04ce862204ca2505f92dedffde1274ec994d3f0af",
+        "select minimum": "49f98ead3b825c9aa5554a060afe34d48e69a6fb9a833f19f66fee0188860954",
+        "select saturation": "d00b1778afef4fa8e8aa6139f2f67db84dfdb3c3138235fb435551fb8f2c26ab",
+        "template admission": "5da42ab68283c4177541c344160298ca666ca9061b50bd886535eb427bd18dc2",
+        "directory sort": "020e512f56a2fe07b87fad4a4834a2146ef6194bc44a482377986f9bf7f62b06",
+        "directory shape": "248cbd26ebe6cb38552fa7392c09b92b3129aca7c071d5c43aab6ad9e4a5e717",
+        "directory length": "2e6eb2c54521d1f467cfe644c352a0e6684bc2f83a1d0a21a74c5e934a6e5489",
+        "directory offset": "950a0ffbee9e36ed09ea31ddae0e5e4356c3c209dcdb1377c3261504c83f33f4",
+        "directory lower bound": "108bfdf3679c53abd4551c4009079bd6f6f06de9b1bcb29d640de3863a219647",
+        "unknown key": "3771bd31d96a6826c74d5357de118aa72fa13f0b0c49e5384abedc4b06b43767",
+        "directory position": "5c50cf218ef3d660468c501dbbc0c0fff88d443fa8d5b931b8044fcc8f37b302",
+        "directory output": "c273119a6380bf3e24294a28ef3aab3f6af8d2da802437f34d61fdc7017ea3d1",
+        "directory bounds": "3e6a1ca53f5ac5c7e2a184218a87949ddaf2e4b27ce83ef0fcdf64d72c9e74af",
+        "directory end": "d618120beff229d21fef31bb2b3dd4bc99ef0ff2eccf43c1010e09b262659bba",
+        "select availability": "7e2633096ab430a86ff0d40cafc41567b076c41e82543474ed16864d4332d180",
+        "select role": "bc60dac4a489d9e28c18aa73b5e768f8ffe05f06e123aaf62677e9e112a9cb15",
+        "select mode": "9b398ea377da5b2ae39e905ae879466de931a923a700b0690ad1471448258e4a",
+        "select matched": "e6149c7ff31cef64cd0d8ae9501cd579e831ab9118a51c5a5374e3f28f3ef600",
+        "select alternative": "ce25713d4e7915c62171c54816eaf7289738e3bc220d9e07bfaf4802ed344a1b",
+        "select value": "8ff3448db892b4a7bf49632ec136900c3b2e4ca05b1d00b84614c587efcf4ca6",
+        "select newline": "da26ea6e2a30c1d1db4edb6a02855b53cc2d479d5518d292a6b65327853b40ce",
+        "select label": "5b7fec100e07728d3d748b6a5e1d6d2136655ebf104bc3511782a58bb3ac64ee",
+        "select append": "6cbbac5b19576c44560c2867bff820e7839403026f4241d97aaaf8f8d9f072eb",
+        "select bytes": "16600e1086996ad4c99802ce54ff7454793e718bb55e2d4b99e1dba68d531f69",
+        "select loans": "31d9e250be778ad29481bd4c856259c8a96b3d4c34b3a2b7e541f452aed826d3",
+        "select stale": "70190937ed62dc1c41ef3e6d433578a3e014310fbdc6dc5fadc4b1f198da957d",
+        "select refresh": "e71564eefc9ae22c18b7259ea100c16520fb96f520d188c255a282a81f85ace8",
+        "select parent": "64582244fe8a211bae69494323b240d6441c212ff39df3e8678c6286d1101772",
+        "select hit": "56f873e0d6ac8060bb989255342f371f5239a617d377d3a64a65171246418a9b",
+        "select fault": "295da6651cbdd707ff132bf91aaec980868225561d2e5caab22cd9677db98c7f",
+        "select miss": "dbf2442def0de78322406665266a1c987e7fa8a76c651616472638a1d8d873d5",
+        "select cache": "9b14dcb5382b8e3937c08900d1b25369722ff4ebd8c6096e0920a3f272f851ea",
+        "reservation stale generation": "743915ff0c9039666b42fff9f281f52bf550e2bd4d6442e5d7ec222dda1005d3",
+        "reservation length": "c17e2f359ed0c7102ef68d5324423643652928ab9c4f240783d7dbee3a3f6039",
+        "reservation invalid length": "c85bba0786ee96b18ebb9de29800db4a510136c5e44603af689adde441891f78",
+        "reservation first snapshot": "c98393eba2f98a59c97ac28bfce06908408b8e0fd861b0cfe3b0ca8731af7f9b",
+        "reservation conditional": "4427203df967aeaafaa3b15535ffa3cf8d2dc3a759e5fccd66c74ea975d23d1e",
+        "reservation equality": "a6447b1c9e5249d0d7af3c8488f4e3127f4379ef23c72464c3b8ad247cf0fab1",
+        "reservation copy prefix": "1fad328c026a28df08289dcf7df2a7b8da70799d02958dd2c7c66bfb500e8dac",
+        "reservation copy text": "78d3f121f836c8515b4b15fc2eec660437720b920908da38d23ab72416972047",
+        "reservation suffix": "493633741901e09cb7dc11ffe8eef7680018b71790581c84ee791ae1ce9fa904",
+        "reservation capacity": "a230cd8767f9c663732e0ef11dc79bbe103b28086d85f708c32888b320afe745",
+        "reservation UTF8": "6f8dc1aa22fa1e1ce57883aa8e14e6b6bed1c2803697fe484516a4d3e12914d7",
+        "reservation cleared": "416139b4bc65464113c9359d7644c9b5bdefad7d78d92a44a04346e10a078842",
+        "reservation upper bound": "e4719598aec9dfdac8a4af8c28b1953e46b566e6323f02c84b4e97303e655793",
+        "reservation entry bound": "c2675ff3a772ab62b89b448952771a80527ecdc4d87e361e3c45c6a0c3429bcf",
+        "undo invalid insert": "aa06c20c8b0e6ad0c613aa95714bdc76c761280e9c3c26a29b992adb296f718d",
+        "undo invalid removal": "978a57575d144cb5b6a65e241c49ba28844d4617953b5869dcaca411c218c15c",
+        "undo invalid solver": "a00dcd8e8f1180eec4c4c6ac97ff7291f8144142eb7c4cd26f319ca54ef5689e",
+        "undo invalid variant": "060de598898f9ae25cd407d4a386debfd934da3382f51c3b3b5d432c4ed8025b",
+        "undo chunk size": "69e2c330f997cb16ac73800af0b58b5a9c709931bedd9731462d361dff2ed506",
+        "undo full chunk": "3e48ecb109948f0e9d2e3afde2b8a96d10191dbe9a9ddaf4db15247bcde3b7ab",
+        "undo empty chunk": "64d258b271ba474c27d1d7b7417f02e24056cef06e36cb7724bcd61a8ba56813",
+        "undo retire limit": "82d160ad48560df147287302884c5eba4d436b120e78953feba21e53e55d54d3",
+        "undo ordinal": "525ae6d570c1a49dbf0f61ed83067f64ec7ee417a9f1463561dfdc8cd2961315",
+        "undo pop index": "81416f28f80e11d74580a33b34ade8a1d02197f7318fefc9f4d9db7f95ea28e3",
+        "undo store": "df28f535c651f836b4d891689efc3c4ce495995ca35f13fc80707ffe933863fe",
+        "undo load": "7aabc55fd7788ee96364d17470fa019a4ae642a1540cad8c3f7c382181736a51",
+        "undo poisoned slot": "bf354dba633b4745f2fa9d7affdc89208b1e6ca3715dbcaf0a5fb1b25e63af18",
+        "undo hold": "2445600d41b3d473a7cb35df2fb665a49bc0c7778a6332ba1dc4f80021039813",
+        "undo settlement": "16a2732afcec69c0b6020edb840684a6b30edf1462c76a6b68a265fb50cdc8e2",
+        "undo settlement refusal": "62c7df830fe4f8e4dfbfd36c3064bc163d833b751c5351087a5d227541a1aeab",
+        "edit short bound": "afcf31dc6a360b2331625befc709431d2f7aa3f81c83b2c85850e9fa65cd7cd3",
+        "edit short equal": "f393640107207acdb8165364d25c7cea6b8fd8d2e726962202018e84b293cf84",
+        "edit short empty": "102fb129395a29a9fb03375b74c28bb3eb1e0286d544f460aa54cbb9d924c302",
+        "edit short absent": "d9a619f82f33ff8a14095b1e16481e8b51d972512b34d2e2a8eb632f787577df",
+        "edit resumed": "110ab671a7da67c3664b4e194773f2f29942fe039c09bde212bc8d4d5a2725a6",
+        "edit call identity": "77777e4cc8959bf0f17d1617bbcdf6f6c09ac7b2b93e25185cc0ee0155d817c0",
+        "edit allocate and yield": "fe8b9433a84b5247c0604c984a32cb3e2de07b8c16b3402521cdc8825e0425c0",
+        "edit invalid cursor": "7b436c175bff3e9d537f5f336e9c1b9446c189c88cd27bb0909a65254f39745b",
+        "edit retirement": "ef1b1324008d49d1b1010ba79d64212ef8323de2e6f563039abb9bc45a3828b9",
+        "edit measurement": "2613731c4484565a4432e66b8c8e791696817195ab617f4761406ac1c86bb044",
+        "edit owned": "acc6edc961fdf7ef06001da8e18d16b62c74ab6265a37e9a09df5b684dc5c89b",
+        "edit summary": "1e3cf48f369ec85c0d22a4b4e6cd45cea4dce0898253ee12d9fdca77af6509ec",
+        "edit charge": "87de7c91ea55d99f40beca41c2a0ec09102b76e54b4b8f2d8268cabb9a2068b4",
+        "edit caption": "df860bb95fcb691813e236b6304f30c9b616acf83ecfb13c0940e99e4373972b",
+        "edit final copy": "74db25154f395672b0caa946fdb19c1550215c210c0fbde0d468c3602e583b0a",
+        "edit stale": "4194271337fab47da5acaa8ac8367d21ad75f9f9bba747bb689b714c29f00a76",
+        "edit loop": "6253006269d2cd093e923a0b0dc0584ddff5f357893f13c57e6acec9cad61a30",
+        "audit M2 signed zero": "e11e01aa5d027af84a64a3da4a566d64dfcc85e4810fc76d2bc524ec612ab48b",
+        "audit M11 font cap": "ae7684dfff258a7b6636be37f2051622f08df1dd341ba51ca9fb4f9fb5cabe40",
+        "basis right tie": "04bcad9e899d162c4b8889ff23f09d99ca84b0993a44dbfb2ec32110b3f61c70",
+        "basis IEEE": "745ca84cdc39f3653dd74edea98ac98def07426a1d7df44e65c6986aecb9d231",
+        "audit M9 triangular": "a1f044bd0db4a3b8ed9be97045596a5c5da2ca20509dfcbd8fcc7d73fa0ea55c",
+        "empty grid": "834575bbf3f74023a9fd0a9cab9bef68df9a25448a35256a2c93646183e6f202",
+        "audit M12 width": "65790a6e3ec8ece1dac4a65750ea55bd2f1936364241436cc2f5bda07a1c198c",
+        "audit M14 absent": "d0b29dbfc5017c4d22a3e5b0dc2d77b17b2f7106370a10cc67fb566474fdbe91",
+        "audit M13 huge": "0f635d51a9f8cef376579c960b2ceca478a2316c9aa72c63cf35858d0bb9a8a5",
+        "indexed bit": "7da77ea7b21a64eb7fa5793cdf9c97a0c76f40f6480465f053196acfe5ccf352",
+        "indexed leaf": "34f287e8b848f6623d2d29ff0aa998b74f722bea6edbaa97559c02b7246d5e32",
+        "indexed compare": "014f50980b13e5c30299b160d5eb5971a304a65bbe73f521520ccea78b5cf0b5",
+        "indexed snapshot": "196e7eeb465f5b26915f9b9f1850ed2f6d205d9571f1d1b6789717d9b24c115e",
+        "indexed capacity": "605a66402b5e31bd3168bf9e92826721694c325a9d648f71f592c399c2471831",
+        "indexed free": "51c9cc35b626a5b8a7458bd3a48b3737dee29f6c8208916e10622b119381e1b9",
+        "indexed sibling": "2273ca378cfd159012e1f3c7d7955d15dd23f74312dd7a4de5ab3d7585d71612",
+        "indexed generation": "9fc97acc718dc95be5b19111b00aa8b5c430255f9091f26fcb8e6b2feaa20f4d",
+        "unknown font tag": "fcc093ceebf550eaae2b1d5144b10aa34f9d1be5329970706ab6b33f3a6b80ff",
+        "oversized unary operand": "5abaf97e9136c833666a6ca953070ef1beb6d9d83b35a73d70c1d772f8259b8b",
+        "F8 deepest index": "7ab2768a729692433adaa116b6997791c6ca38a97cd0915da37da577f837c529",
+        "window capacity": "e102d2f2a304ae85e980d21d429420a8dce447ec2a3f812cd05b3a2fb3522928",
+        "window finished": "8d6f1d507e55a78da696f14cf6db6474ee47b97d6db03e03a7d42ad902dbba1f",
+        "window batch": "bcbd796a99048429057b3ebec00cbdff30223b3e6b96e589c20fd126f73111f8",
+        "window poll bounds": "50916b0257b55945dc8d33b041912d14a7de75d2be8e50cf2b8c83f8b78c1aaf",
+        "interior edge": "6a67fd67e8cbea74c2dcf47488e9890e787547abf3e9ce378a7dd74a8d51a8fa",
+        "interior overflow": "169fdef2827a0a6a2b21d80d251d3e586167aa10acbe7d5115f4afba08cb27bf",
+        "interior underflow": "ea1b933abdd3b40a262b741db9525e6bad70e189e08fadf6dbefc43633794ed8",
+        "interior kind": "f5f79872a9222623f381cf5e100636fb89bc9d883f7615df29ee7676be9ab2c0",
+        "interior precedence": "83add08228f48496318df4d3058ba5c2f3c803bf7b9a0e4b10c9eda009df0d11",
+        "interior omitted": "46f3a4a9c00819f4bc46704d287b8302238b7482a1ed9e766b7bfad8d0f81d81",
+        "radix repeated bit": "e654fb03a777a7152d43754241612163d95f6081f31bb54d988c125424fbb4b0",
+        "single copy flag": "35d6c925c6ff5e3bf090c449b8a6a2f114a3fba401b642018d9800142cfb7da0",
+        "wide comparison": "e91e6f45124f8e3f2a1e4124561bd01af8154a65f4f2fec109dff283f5c6e1bd",
+        "wide reservation live": "b99e8146602191dc60e5878f6f2c1727bc7ba24490473315dc19bd41610077b2",
+        "page generation": "1579368b3a837b092dbd94420d6ac81f9d7e63cb2f047c91c7f039aca3a1cc43",
+        "label carry": "0fb2fffdea95298a7cf9f346bcc24bf0fc0537232f9667f6e0de6a2d32e55a7f",
+        "label copy": "323e4a1287cc5eaab6fff7377c39cf3374cc02a5f15d33632673adb1731ae73d",
+        "label finish": "1ce9109d3972b3290f3039da0d838cb20408af45b08b7eee9bffd453a8cc59d2",
+        "reservation refused publication": "28817945c10c722ce35e305e5605d613b201a37af483a6a74f84f1ea1c856bea",
+        "reservation free cycle": "efd9c1bd588ebe430887e2300bd9634763271fa7b883ae93fc2bd075a07ec15f",
+        "reservation header success": "7903b3a761ef93b2291033237c8317b86c2b9e76957f3b0977bfea1783b635bc",
+        "wide title match": "7078f55f7d0bc6087bf8260b74104a5bf40449658c1600917f2329d54f12b89a"
+      },
       "kmutate": {
         "commands": [
-          "MAX_FAULTS=40 ./oracle/audit.sh convert.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh flush.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh inline.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh leaf.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh lib.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh linemap.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh math.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh modal.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh observations.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh paragraph.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh section.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh sizes.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh state.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh table.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh templates.lsrk",
@@ -657,6 +1453,10 @@
           "MAX_FAULTS=40 ./oracle/audit.sh windows.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh leaf/reservation.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh leaf/select.lsrk"
+        ],
+        "earlier_commands": [
+          "MAX_FAULTS=40 ./oracle/audit.sh convert.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh flush.lsrk"
         ],
         "counts": {
           "convert.lsrk": {
@@ -676,6 +1476,9 @@
             "refused": 30,
             "SURVIVED": 1
           },
+          "linemap.lsrk": {
+            "refused": 40
+          },
           "math.lsrk": {
             "refused": 38,
             "SURVIVED": 2
@@ -687,6 +1490,16 @@
           "observations.lsrk": {
             "refused": 19,
             "SURVIVED": 3
+          },
+          "paragraph.lsrk": {
+            "refused": 21
+          },
+          "section.lsrk": {
+            "refused": 39,
+            "SURVIVED": 1
+          },
+          "sizes.lsrk": {
+            "refused": 40
           },
           "state.lsrk": {
             "refused": 29,
@@ -724,27 +1537,35 @@
             "refused": 40
           }
         },
-        "equivalent": 23,
         "pins": {
-          "convert.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "flush.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "inline.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "leaf.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "lib.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "math.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "modal.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "observations.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "state.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "table.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "templates.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "terminal.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "text_edit.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "undo.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "unmount.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "windows.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "leaf/reservation.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-          "leaf/select.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
-        }
+          "convert.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "flush.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inline.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "leaf.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "lib.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "linemap.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "math.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "modal.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "observations.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "paragraph.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "section.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sizes.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "state.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "table.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "templates.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "terminal.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "text_edit.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "undo.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "unmount.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "windows.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "leaf/reservation.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "leaf/select.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+        },
+        "reused": [
+          "convert.lsrk",
+          "flush.lsrk"
+        ],
+        "equivalent": 24
       }
     },
     "3": {
@@ -804,7 +1625,7 @@
         "exact-core-layout": true,
         "exact-core-http": true,
         "exact-core-plan": true,
-        "exact-core-cost": false
+        "exact-core-cost": true
       },
       "packages": {
         "select_build": {
@@ -848,13 +1669,11 @@
         },
         "exact-core-cost": {
           "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost",
-          "exit": 101,
-          "passed": 34,
-          "failed": 1,
+          "exit": 0,
+          "passed": 35,
+          "failed": 0,
           "ignored": 17,
-          "failures": [
-            "an_equal_leaf_receipt_keeps_the_next_tail_edit_local"
-          ],
+          "failures": [],
           "targets": 14
         }
       },

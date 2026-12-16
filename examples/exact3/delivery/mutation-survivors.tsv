@@ -1,6 +1,6 @@
 file	line	was	became	equivalence
-assets.lsrk	243	>	>=	Assigning 16777216 to a value already equal to 16777216 leaves it unchanged.
 store.lsrk	95	done==25	false	For done 25 the default next is already 26. No earlier branch of del_activate assigns another value for this completion.
 manifest.lsrk	22	cmp==2	false	Both sets are projected in BTreeSet order. Once the available key exceeds the required key, no later key can equal it. Continuing to the end returns the same first missing offset.
 wire.lsrk	36	>	>=	First comparison (pos > dst.len). At equality no space remains and the next check refuses because decimal output always needs at least one byte. The change to the second comparison fails the exact-fit test.
 wire.lsrk	45	>	>=	At p equal to dst.len the remaining capacity is zero. The next check refuses fewer than 64 bytes before any write.
+faults.lsrk	118	kind==1	true	Formatting a numeric ID into private scratch also for non-Ibex rows has no effect. Only the Ibex branch reads that scratch. Two u32 decimal values and a colon fit in 21 bytes.

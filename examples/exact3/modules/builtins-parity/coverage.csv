@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/builtins-parity/src/lib.rs,158,src,partial,3,lib.lsrk codec.lsrk,K owns dispatch validation labels and token state. Rust retains SharePayload Serde derives and the WakeLockBackend Serde visitor and diagnostics. Host invokes the callback and lends storage
+modules/builtins-parity/src/lib.rs,158,src,complete,3,lib.lsrk codec.lsrk visitor.lsrk windows.lsrk pages.lsrk,K owns dispatch and grant checks plus share validation and Serde field and variant decisions and wake page layout search growth and reclamation. Host invokes FnOnce and Serde traits and lends opaque storage
 modules/builtins-parity/src/tests.rs,73,test,replayed,3,lib.lsrk codec.lsrk,Unmodified crate and registry tests replayed on the adapter. Counts and names in evidence.json

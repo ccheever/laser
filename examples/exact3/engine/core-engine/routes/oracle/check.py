@@ -22,7 +22,7 @@ def run(*cmd,cwd=work):
     return p.stdout
 
 def source():
-    return providers.deps().replace('  ','\t')+providers.join(P('join.list').read_text().splitlines())
+    return providers.deps().replace('  ','\t')+providers.shared('visit_store','shown','commands')+providers.join(P('join.list').read_text().splitlines())
 
 def build():
     global stage
@@ -70,11 +70,58 @@ def replay():
         body+='\treturn true\n'
     return body
 
+def dialog_edges(stage):
+    body=(rust/pkg/'src/dialogs.rs').read_text()
+    lookup=body[body.index('let mut by_id ='):body.index('        let dialogs = &mut self.view.dialogs;',body.index('let mut by_id ='))]
+    guard=body[body.index('fn find_active_back_guard('):body.index('    pub(super) fn bind_dialog_revision')]
+    code=P('oracle/dialog_edges.rs').read_text().replace('// STOCK LOOKUP',lookup).replace('// STOCK GUARD',guard)
+    (work/'dialog_edges.rs').write_text(code)
+    run('rustc','--edition=2021','-O','dialog_edges.rs','-L','abi','-lstatic=routes')
+    roots,guards=map(int,run('./dialog_edges').split())
+    assert roots>=4 and guards>=9
+    stage['dialog_edges']=dict(roots=roots,guards=guards)
+
+def lifecycle(stage):
+    body=(rust/pkg/'src/dialogs.rs').read_text()
+    state=body[body.index('#[derive(Default)]'):body.index('enum BackGuard')]
+    state+=body[body.index('impl DialogState'):body.index('impl<const DATA')]
+    methods=''
+    for name in ['pending_dialog_command_count','has_pending_dialog_commands','has_resolved_dialog_commands','bind_dialog_revision','has_pending_dialog_show','clear_dialog_flight','acknowledge_dialogs']:
+        pos=body.index('fn '+name+'(')
+        methods+=body[body.rindex('\n',0,pos):body.index('\n    }',pos)+6]+'\n'
+    (work/'lifecycle.rs').write_text(P('oracle/lifecycle.rs').read_text().replace('// STATE',state).replace('// METHODS',methods))
+    run('rustc','--edition=2021','-O','lifecycle.rs','-L','abi','-lstatic=routes')
+    runs,refused,stale,consumed=map(int,run('./lifecycle').split())
+    assert runs>=1000000
+    stage['lifecycle']=dict(seed=1209,count=runs,refused=refused,stale=stale,consumed=consumed)
+
+def live(stage):
+    text=(rust/pkg/'src/covered.rs').read_text()
+    stock=text[text.index('fn number('):text.index('/// The nodes of the entries')]
+    adapter=P('oracle/adapter/held.rs').read_text()
+    def expose(s):
+        return s.replace('struct Covered(', 'struct Covered(pub(super) ').replace('    fn ','    pub(super) fn ').replace('fn number(', 'pub(super) fn number(')
+    src=P('oracle/live.rs').read_text().replace('// STOCK',expose(stock)).replace('// ADAPTER',expose(adapter))
+    start=text.index("fn covered<'a>")
+    selector=P('oracle/standalone.rs').read_text()+text[start:text.index('\n}',start)+2]+'\n'+P('oracle/coverage.rs').read_text().split('#[cfg(not(bench))]')[0]
+    (work/'live.rs').write_text(src.replace('// SELECTOR',selector))
+    run('rustc','--edition=2021','-O','--cfg','test','live.rs','-L','abi','-lstatic=routes')
+    counts=list(map(int,run('./live').split()))
+    assert counts[0]>=1000000
+    stage['selectors']=dict(seed=1209,count=counts.pop(0),covered_nodes=counts.pop(0))
+    stage['live_cache']=dict(seed=1209,count=sum(counts[2:]),**dict(zip(['clear','forget','unavailable','refresh','hit'],counts)))
+    assert sum(counts[2:])==1000000 and len(counts)==5
+
 def compare(stage):
+    live(stage)
+    lifecycle(stage)
+    dialog_edges(stage)
     import harvest
     (work/'keys.rs').write_text(P('oracle/keys.rs').read_text())
     run('rustc','--edition=2021','-O','keys.rs','-L','abi','-lstatic=routes')
-    stage['navigation_keys']=dict(count=1000000,seed=1209,accepted=int(run('./keys')))
+    runs,accepted=map(int,run('./keys').split())
+    assert runs>=1000000
+    stage['navigation_keys']=dict(count=runs,seed=1209,accepted=accepted)
     assert oracle()==P('oracle/coverage.jsonl').read_text()
     harvest.harvest(rust,tree,stage)
     captured=harvest.captured(tree)
@@ -91,6 +138,19 @@ def compare(stage):
         assert not missing,missing
         stage['captured_cases'][file]=dict(total=len(items),product_probes=len(set(items)&probes.keys()))
 
+def test_entry(data,file):
+    # The archived Update 6 compiler predates per-entry reports.
+    if 'test_report_version' not in data:
+        assert 'entries' not in data
+        return
+    assert data['test_report_version']==2 and data['entry_errors']==0
+    entry,=data['entries']
+    assert P(entry['path']).name==file and entry['status']=='complete'
+    names=[row['name'] for row in entry['tests']]
+    assert len(set(names))==len(names)==data['passed']+data['failed'] and names
+    assert sum(t['status']=='passed' for t in entry['tests'])==data['passed']
+    assert sum(t['status']=='failed' for t in entry['tests'])==data['failed']
+
 def suite_tests(stage):
     suite=work/'suite.lsrk'
     text=source()+replay()
@@ -98,6 +158,7 @@ def suite_tests(stage):
     result=run(laser,'test',suite,'--json')
     tests=stage['tests']=json.loads(result)
     assert tests['ok'] and tests['passed']==text.count('pub fn test_ce_') and len(tests['arms'])==3
+    test_entry(tests,suite.name)
     print(result[:650],flush=True)
     stage['coverage_vectors']=len(P('oracle/coverage.jsonl').read_text().splitlines())
     if mode=='mutant': return
@@ -110,21 +171,33 @@ def refuse(stage):
     stage['sweeps']=verify_mutations.results()
     stage['sweep_command']='./oracle/mutations.sh '+' '.join(P(f).stem for f in stage['sweeps'])
     stage['refused']={}
-    for file,changed in verify_mutations.verify(source()):
+    trials=list(verify_mutations.verify(source()))
+    provider=(work/'packet_tests.lsrk').read_text()
+    assert provider.count('if parent!=0:')==1
+    trials.append(('packet.lsrk',provider.replace('if parent!=0:', 'if false:')))
+    assert provider.count('let name=loc_reason(edit a: workspace, code:)')==1
+    trials.append(('spelling.lsrk',provider.replace('let name=loc_reason(edit a: workspace, code:)', 'let name=loc_reason(edit a: workspace, code: 2)')))
+    for file,changed in trials:
         trial=work/('fault_'+file)
-        trial.write_text(changed+replay())
+        trial.write_text(changed if file in ('packet.lsrk','spelling.lsrk') else changed+replay())
         name='laser test '+trial.name+' --json'
         print('Checking',name,flush=True)
         p=subprocess.run([laser,'test',trial,'--json'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         data=json.loads(p.stdout)
         assert p.returncode and data['failed'] and not data['ok'] and not data['fuel_exhausted'],p.stdout[-800:]
+        test_entry(data,trial.name)
         stage['refused'][file]=dict(command=name,failed=data['failed'])
+        if file=='audit_m6.lsrk' and 'entries' in data:
+            failed=[t['name'] for t in data['entries'][0]['tests'] if t['status']=='failed']
+            assert 'test_ce_routes_detail_is_outlet' in failed,failed
+            stage['refused'][file]['tests']=failed
 
 def provider_tests():
     suite=work/'packet_tests.lsrk'
-    suite.write_text(providers.route()+P('oracle/packet_cases.lsrk').read_text().expandtabs(2))
+    suite.write_text(providers.bundle()+P('oracle/packet_cases.lsrk').read_text().expandtabs(2)+P('oracle/spelling_cases.lsrk').read_text().expandtabs(2))
     results=json.loads(run(laser,'test',suite,'--json'))
     assert results['ok'] and results['passed'] and len(results['arms'])==3
+    test_entry(results,suite.name)
     run(laser,'build',suite,'--lean','--release','--target=wasm32','-o',work/'packet_tests.wasm')
     results['wasm_passed']=int(run('node',P('oracle/wasm.js').resolve(),work/'packet_tests.wasm'))
     assert results['wasm_passed']==results['passed']
@@ -152,7 +225,7 @@ def main():
         return
     providers.compile_route(run,laser,work,abi)
     providers.location(run,laser,work,abi)
-    stage['provider_sha256']=hashlib.sha256(providers.route().encode()).hexdigest()
+    stage['provider_sha256']=hashlib.sha256(providers.bundle().encode()).hexdigest()
     report['verified_rung']=1
     stage=report['rungs'][2]={}
     suite_tests(stage)
@@ -161,10 +234,24 @@ def main():
     import csv,integration
     for row in csv.DictReader(P('coverage.csv').open()):
         assert (rust/row['rust_path']).read_bytes().count(b'\n')==int(row['rust_lines'])
-    refuse(stage)
-    compare(stage)
+    # The independent K fault trials use separate source names and no
+    # Cargo processes. Overlap them with the stock comparisons.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        faults=pool.submit(refuse,stage)
+        compare(stage)
+        faults.result()
     import campaign
     stage['campaign']=campaign.compare()
+    (work/'packet_probe.rs').write_text(P('oracle/packet_probe.rs').read_text())
+    run('rustc','--edition=2021','packet_probe.rs','-L','abi','-lstatic=provider')
+    run('./packet_probe')
+    (work/'reader.rs').write_text(P('oracle/reader.rs').read_text())
+    run('rustc','--edition=2021','-O','reader.rs','-L','abi','-lstatic=routes')
+    keys,positions=map(int,run('./reader').split())
+    assert keys>=1000000
+    stage['reader']=dict(keys=keys,positions=positions)
+    assert stage['reader']['positions']==2295
     (work/'book.rs').write_text(P('oracle/book.rs').read_text())
     run('rustc','--edition=2021','-O','book.rs','-L','abi','-lstatic=routes')
     run('./book')

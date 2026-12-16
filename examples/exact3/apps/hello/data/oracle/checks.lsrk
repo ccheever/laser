@@ -1,0 +1,12 @@
+fn hd_case(source, expected: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u8, 256]=fixed_new()
+	let status=hd_query(s:source,edit dst:a.as_mut_slice().take_mut(source.len))
+	return status==1 and source.len==expected.len and a.as_slice().eq_at(0,expected)
+
+pub fn test_hd_capacity() -> bool:
+	facets fuel
+	var a: FixedArray[u8, 2]=fixed_new()
+	if hd_query(s:b"abc",edit dst:a.as_mut_slice())!=0 or a[0]!=0: return false
+	if hd_query(s:b"\xff",edit dst:a.as_mut_slice())!=2 or a[0]!=0: return false
+	return hd_query(s:b"a",edit dst:a.as_mut_slice())==1 and a[0]==97 and a[1]==0

@@ -1,0 +1,178 @@
+// A call owns a fresh design revision. Rebuild the same immutable
+// request on completion, since no arena loan survives a host effect.
+// IDs 1 and 2 name the supplied design and the app respectively.
+fn cli_fe_dispatch(s: Slice[u8], errors: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var entries: Arena[CliAppParamEntry]=arena_new(0)
+	if not cli_fe_load_app(s:, at: 0, edit entries:): return -2
+	let app=entries.at(0).params
+	// File observation 2 means unknown. The shared selector alone
+	// decides whether to request it after a successful fold.
+	var admission=cli_css_admit(text: 1, svgs: 0, app: 2, path: 1, tokens: app.tokens, packages: app.packages, failed: app.failed!=0)
+	let file=s.read_u32_le(40)
+	if file>2: return -2
+	if admission.op==0:
+		if file==2:
+			if s[44]!=0: return -2
+			return cli_fe_put(edit dst:, p: 0, s: b"M")
+		if not cli_css_file(edit call: admission, is_file: file==1): return -2
+	var session=cli_session_new(store: 0, cache: 0)
+	var designs: Arena[CliDesignOverlay]=arena_new(0)
+	let op=cli_css_dispatch(edit call: admission, edit session:, edit designs:, empty_path: false)
+	if op==0: return -3
+	var route: u8=73
+	if op==2: route=79
+	// One synchronous request, with no persistent cache or observation
+	// state between attempts. ID 0 pins the host cache through completion.
+	var req=CliRequest(session: 0, generation: 1, sequence: 0, op: 0, handle: 0xffffffff, flags: 0, start: 0, length: 0, offset: 0)
+	if cli_compile_session_check_path_source(edit req:, args: admission.app)!=4: return -2
+	var policies: Arena[CliWorkspacePolicy]=arena_new(0)
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	var call=cli_call_new(request: req, cx: cli_context_empty(0))
+	if not cli_call_open(edit call:, session:, policies:, edit active:, request: req): return -2
+	var source=admission.text
+	if op==2: source=cli_design_text(designs:, cx: call.context, key: admission.path)
+	var turn=cli_compile_begin(kind: 4, path: call.request.handle, source:, mapped: false)
+	if turn.stage!=11 or turn.source!=1 or turn.path!=2: return -2
+	let phase=as_u32(s[44])
+	if phase==0:
+		if dst.len<6: return -1
+		dst[0]=route
+		dst[1]=as_u8(turn.stage)
+		dst[2]=as_u8(call.request.op)
+		dst[3]=as_u8(call.request.sequence)
+		dst[4]=as_u8(turn.source)
+		dst[5]=as_u8(call.context.cache)
+		return 6
+	// Re-enter on the same immutable loan. Validate the echoed operation,
+	// producer and sequence before publishing any diagnostics or tokens.
+	if as_u32(s[45])!=call.request.op or s[47]!=route: return -2
+	var status: u32=0
+	if errors!=0: status=1
+	let reply=CliCompletion(session: req.session, generation: req.generation, sequence: as_u32(s[46]), result: 0, errno: status, mode: 0, size: 0, device: 0, inode: 0)
+	let outcome=cli_call_resume(edit call:, edit session:, edit active:, reply:)
+	if outcome.status!=status or call.open: return -2
+	var plan=outcome.value
+	if outcome.status==1: plan=0xffffffff
+	if not cli_compile_resume(edit turn:, stage: phase, value: plan, map: 0xffffffff, errors:): return -2
+	var warnings: Arena[CliRankedWarning]=arena_new(0)
+	if not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false): return -2
+	if turn.stage!=outcome.status or turn.errors!=errors: return -2
+	if not cli_css_finish(edit call: admission): return -2
+	if admission.op!=4: return -2
+	return 0
+
+// Each diagnostic indexes its line, ID, message and rendered location
+// in the input field table. An absent line names another file.
+fn cli_fe_publish(s: Slice[u8], start, count, phase: u32, edit rows: Arena[CliCompileError], batch: CliDiagnosticBatch) -> bool:
+	facets fuel
+	for i in 0..<count:
+		let at=start+i*4
+		if cli_fe_size(s:, i: at)!=5: return false
+		var file: u32=1
+		if cli_fe_count(s:, i: at)==0xffffffff: file=0xffffffff
+		let row=cli_diagnostic(phase:, id: at+1, message: at+2, span: at, file:, related: 0)
+		if not cli_diagnostic_push(edit rows:, batch:, row:): return false
+	return true
+
+fn cli_fe_drop_reason(s: Slice[u8], token, id, message: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	if pos<0: return pos
+	let at=as_u32(pos)
+	if dst.len-at<11: return -1
+	dst[at]=4
+	var p=cli_fe_put(edit dst:, p: pos+11, s: b"--")
+	p=cli_fe_write(edit dst:, p:, s:, i: token, quote: false)
+	if p<0: return p
+	cli_fe_length(edit dst:, at: at+1, bytes: as_u32(p)-at-11)
+	let start=as_u32(p)
+	p=cli_fe_put(edit dst:, p:, s: b"\x60")
+	p=cli_fe_write(edit dst:, p:, s:, i: token, quote: false)
+	p=cli_fe_put(edit dst:, p:, s: b" = ")
+	p=cli_fe_write(edit dst:, p:, s:, i: token+1, quote: false)
+	p=cli_fe_put(edit dst:, p:, s: b"\x60: [")
+	p=cli_fe_write(edit dst:, p:, s:, i: id, quote: false)
+	p=cli_fe_put(edit dst:, p:, s: b"] ")
+	p=cli_fe_write(edit dst:, p:, s:, i: message, quote: false)
+	if p>=0: cli_fe_length(edit dst:, at: at+6, bytes: as_u32(p)-start)
+	return p
+
+fn cli_fe_retry(s: Slice[u8], rows: Arena[CliCompileError], batch: CliDiagnosticBatch, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len==0: return -1
+	let first=s.read_u32_le(4)
+	let n=s.read_u32_le(8)
+	var states: Arena[u8]=arena_new(0)
+	var outside: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		let index=3*i+2
+		if cli_fe_size(s:, i: index)!=1: return -2
+		let flags=s[cli_fe_start(s:, i: index)]
+		if flags>3: return -2
+		if not states.push(flags): return -3
+	dst[0]=65
+	var p: i64=1
+	var words: FixedArray[u32,6]=fixed_new()
+	for i in 0..<rows.len:
+		if not cli_diagnostic_write(rows:, batch:, index: i, edit dst: words.as_mut_slice()): return -2
+		let line=cli_fe_count(s:, i: words[3])
+		if words[4]==0xffffffff or line<first or line-first>=n:
+			if not outside.push(words[3]+3): return -3
+		else:
+			let index=line-first
+			let flags=states.at(index)
+			let id=s.tail(cli_fe_start(s:, i: words[1])).take(cli_fe_size(s:, i: words[1]))
+			if (flags&2)!=0 and cli_fe_eq(a: id, b: b"forma-scheme-fixed"):
+				states[index]=flags&5
+				dst[0]=82
+			else if (flags&4)==0:
+				states[index]=flags|4
+				dst[0]=82
+				p=cli_fe_drop_reason(s:, token: 3*index, id: words[1], message: words[2], edit dst:, pos: p)
+		if p<0: return p
+	for i in 0..<outside.len:
+		let shown=outside.at(i)
+		let value=s.tail(cli_fe_start(s:, i: shown)).take(cli_fe_size(s:, i: shown))
+		p=cli_fe_row(edit dst:, p0: p, tag: 5, a: value, b: b"")
+		if p<0: return p
+	for i in 0..<n:
+		let flags=states.at(i)
+		if (flags&4)!=0: continue
+		let a=s.tail(cli_fe_start(s:, i: 3*i)).take(cli_fe_size(s:, i: 3*i))
+		let b=s.tail(cli_fe_start(s:, i: 3*i+1)).take(cli_fe_size(s:, i: 3*i+1))
+		p=cli_fe_row(edit dst:, p0: p, tag: flags, a:, b:)
+		if p<0: return p
+	return p
+
+// The first 48 bytes contain the app, file observation and pending
+// operation. Phase 12 is an evaluator refusal before a compile request.
+@export_abi
+pub fn cli_fe_css_turn(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<48: return -2
+	let phase=as_u32(s[44])
+	if phase!=11 and s.read_u32_le(44)!=phase: return -2
+	if phase==0:
+		if s.len!=48: return -2
+		return cli_fe_dispatch(s:, errors: 0, edit dst:)
+	if phase!=11 and phase!=12: return -2
+	let data=s.tail(48)
+	if not cli_fe_valid(data): return -2
+	let fields=data.read_u32_le(0)
+	let n=data.read_u32_le(8)
+	// A host failure has one message and no token table. Complete
+	// the pending request before exposing the provider's error.
+	if phase==11 and fields==1 and n==0:
+		let failed=cli_fe_dispatch(s:, errors: 1, edit dst:)
+		if failed!=0: return failed
+		let pos=cli_fe_put(edit dst:, p: 0, s: b"E")
+		return cli_fe_write(edit dst:, p: pos, s: data, i: 0, quote: false)
+	if n>fields/3 or (fields-3*n)%4!=0: return -2
+	let count=(fields-3*n)/4
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows:, limit: count)
+	if not cli_fe_publish(s: data, start: 3*n, count:, phase:, edit rows:, batch:): return -2
+	if phase!=12:
+		let status=cli_fe_dispatch(s:, errors: rows.len, edit dst:)
+		if status!=0: return status
+	return cli_fe_retry(s: data, rows:, batch:, edit dst:)

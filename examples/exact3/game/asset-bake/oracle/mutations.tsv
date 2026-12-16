@@ -1,0 +1,131 @@
+file	compiler_window	groups	line	was	became	result	followup
+accessor.lsrk	9d7587d8	access	32	at<0 or n<0 or declared<0	true	refused	-
+accessor.lsrk	9d7587d8	access	145	==	!=	refused	-
+admission.lsrk	91ed8193	collision factcheck namecheck rectcheck	22	and	or	SURVIVED	factcheck cell and sizes
+admission.lsrk	91ed8193	collision factcheck namecheck rectcheck	85	<	<=	refused	-
+animation_read.lsrk	335a4d45	animation	107	<	<=	refused	-
+animation_read.lsrk	335a4d45	animation	169	a==0	true	refused	-
+animation_text.lsrk	3214567e	internal	5	t[a]==0	false	refused	-
+animation_text.lsrk	3214567e	internal	47	==	!=	refused	-
+aseprite.lsrk	91ed8193	sprite	164	==	!=	refused	-
+aseprite.lsrk	91ed8193	sprite	237	t[raw]==5	false	refused	-
+asset_bake_wasm.lsrk	91ed8193	outputs z1digest	36	end<at or end>data.len	false	SURVIVED	outputs invalid end offsets
+asset_bake_wasm.lsrk	91ed8193	outputs z1digest	39	at!=data.len	true	refused	-
+astc.lsrk	2f0700f0	solid block unblock image	53	<	<=	refused	-
+astc.lsrk	2f0700f0	solid block unblock image	128	<	<=	refused	-
+bake.lsrk	91ed8193	memo texturekey	24	packed	false	refused	-
+bake.lsrk	91ed8193	memo texturekey	78	and	or	refused	-
+bake_errors.lsrk	3214567e	bakeissue importaction	78	code==1	false	refused	-
+bake_errors.lsrk	3214567e	bakeissue importaction	164	over	false	refused	-
+blocks.lsrk	9d7587d8	pack	49	<	<=	refused	-
+blocks.lsrk	9d7587d8	pack	250	<	<=	refused	-
+bundle.lsrk	91ed8193	bundle	63	<	<=	SURVIVED	bundle exact workspace
+bundle.lsrk	91ed8193	bundle	80	<	<=	refused	-
+bundle_text.lsrk	3214567e	internal	5	or	and	refused	-
+bundle_text.lsrk	3214567e	internal	10	==	!=	refused	-
+catalogue.lsrk	91ed8193	publish	97	or	and	SURVIVED	publish short header
+catalogue.lsrk	91ed8193	publish	129	<	<=	refused	-
+channels.lsrk	91ed8193	channel	53	or	and	SURVIVED	channel zero and overlong durations
+channels.lsrk	91ed8193	channel	55	==	!=	refused	-
+clip_write.lsrk	335a4d45	tagclip animation	29	track==6	false	refused	-
+clip_write.lsrk	335a4d45	tagclip animation	85	<	<=	refused	-
+compress.lsrk	9d7587d8	ktx	52	vk==157 or vk==158	true	refused	-
+compress.lsrk	9d7587d8	ktx	63	not	(removed)	refused	-
+deflate.lsrk	2f0700f0	zlib	102	i>=256 and i<280	true	refused	-
+deflate.lsrk	2f0700f0	zlib	216	code==7	false	refused	-
+disk.lsrk	335a4d45	disk directory ioissue	82	(s[10]&3)!=0	false	refused	-
+disk.lsrk	335a4d45	disk directory ioissue	168	op>4	true	refused	-
+dispatch.lsrk	335a4d45	dispatch	50	failed or s[3]==variants	false	refused	-
+dispatch.lsrk	335a4d45	dispatch	50	==	!=	refused	-
+fact_errors.lsrk	3214567e	facterror	10	code==826	true	refused	-
+fact_errors.lsrk	3214567e	facterror	28	false	true	refused	-
+facts.lsrk	2f0700f0	facts	7	status!=0	true	refused	-
+facts.lsrk	2f0700f0	facts	19	<	<=	refused	-
+fit_text.lsrk	335a4d45	fittext places4	83	index>4 or as_u64(dst.len)<as_u64(path.len)+384 or fix.len<96	true	refused	-
+fit_text.lsrk	335a4d45	fittext places4	83	false	true	SURVIVED	fittext bad index and short buffers
+geometry.lsrk	91ed8193	geometry	67	d[42]==0	false	refused	-
+geometry.lsrk	91ed8193	geometry	90	t[parts]==5	false	SURVIVED	geometry part counts before filling
+gltf.lsrk	9d7587d8	material	107	mag<0	true	refused	-
+gltf.lsrk	9d7587d8	material	163	glow!=0	true	refused	-
+gltf_accessor.lsrk	2f0700f0	glb	4	<	<=	refused	-
+gltf_accessor.lsrk	2f0700f0	glb	5	or	and	refused	-
+gltf_animation.lsrk	335a4d45	keytime curves animation	67	not ab_output_kind(components:output[1], kind:output[2], normalized:output[3]!=0)	false	refused	-
+gltf_animation.lsrk	335a4d45	keytime curves animation	110	==	!=	refused	-
+gltf_animation_budget.lsrk	9d7587d8	budget	66	<	<=	refused	-
+gltf_animation_budget.lsrk	9d7587d8	budget	69	not ab_charge(edit state:, count:nodes, stride:24)	false	refused	-
+gltf_document.lsrk	2f0700f0	uri	25	s[p+3]==61	true	refused	-
+gltf_document.lsrk	2f0700f0	uri	65	<	<=	refused	-
+gltf_json.lsrk	2f0700f0	json	54	e==34 or e==92 or e==47	false	refused	-
+gltf_json.lsrk	2f0700f0	json	56	==	!=	refused	-
+gltf_motion.lsrk	9d7587d8	motion	37	t[nodes]!=5	false	refused	-
+gltf_motion.lsrk	9d7587d8	motion	37	!=	==	refused	-
+hierarchy.lsrk	91ed8193	tree	25	or	and	refused	-
+hierarchy.lsrk	91ed8193	tree	106	err!=0	false	refused	-
+inflate.lsrk	2f0700f0	adler	8	start<data.len	false	refused	-
+inflate.lsrk	2f0700f0	adler	10	>	>=	SURVIVED	equivalent, see mutation-survivors.tsv
+layers.lsrk	91ed8193	layers	6	not	(removed)	refused	-
+layers.lsrk	91ed8193	layers	23	<	<=	SURVIVED	layers exact four-word header
+layout.lsrk	2f0700f0	place	16	not	(removed)	refused	-
+layout.lsrk	2f0700f0	place	16	b==end or (a<mid and not ab_item_before(items:, i: order[b], j: order[a]))	true	refused	-
+layout_text.lsrk	335a4d45	layoutfault	17	==	!=	refused	-
+layout_text.lsrk	335a4d45	layoutfault	39	code==4	true	refused	-
+ledger.lsrk	91ed8193	publish	151	v==0	false	refused	-
+ledger.lsrk	91ed8193	publish	173	<	<=	refused	-
+lib.lsrk	91ed8193	near refusal	13	<	<=	refused	-
+lib.lsrk	91ed8193	near refusal	62	cost>limit	false	refused	-
+make.lsrk	335a4d45	makepcm makesheet	62	extent[2]!=0	false	SURVIVED	makesheet RefusedAfterHeld extent
+make.lsrk	335a4d45	makepcm makesheet	70	!=	==	refused	-
+mesh_skin.lsrk	91ed8193/335a4d45	binding	57	a!=0	false	SURVIVED	binding missing JOINTS_0 and WEIGHTS_0
+mesh_skin.lsrk	91ed8193/335a4d45	binding	105	!=	==	refused	-
+message.lsrk	2f0700f0	wav header	28	as_u32(decoded)==0xffffffff	true	refused	-
+message.lsrk	2f0700f0	wav header	30	n==0	false	refused	-
+model_build.lsrk	335a4d45	geometry	50	!=	==	refused	-
+model_build.lsrk	335a4d45	geometry	51	<	<=	refused	-
+model_digest.lsrk	91ed8193	modeldigest	25	status!=0	false	SURVIVED	equivalent, see mutation-survivors.tsv
+model_digest.lsrk	91ed8193	modeldigest	25	!=	==	refused	-
+model_facts.lsrk	91ed8193	modelstats normalize	37	code!=0	false	refused	-
+model_facts.lsrk	91ed8193	modelstats normalize	103	<	<=	refused	-
+model_picture.lsrk	9d7587d8	resample transcode	34	<	<=	refused	-
+model_picture.lsrk	9d7587d8	resample transcode	126	<	<=	SURVIVED	equivalent, see mutation-survivors.tsv
+names.lsrk	335a4d45	admit nameerror	55	!=	==	refused	-
+names.lsrk	335a4d45	admit nameerror	138	code==10	false	refused	-
+output.lsrk	91ed8193	publish	52	<	<=	SURVIVED	publish exact fact row capacity
+output.lsrk	91ed8193	publish	69	not ab_read_fact(r:, src:bytes, hz:, mask:, corrupt:, edit row:rows.tail_mut(index*6))	true	refused	-
+picture_bake.lsrk	335a4d45	ktx	35	mode==0 and enc==0	false	SURVIVED	native textures including direct RGBA and encoded chain
+picture_bake.lsrk	335a4d45	ktx	64	!=	==	SURVIVED	native textures including direct RGBA and encoded chain
+png.lsrk	9d7587d8	png header	122	size.len<2 or msg.len<160	false	refused	-
+png.lsrk	9d7587d8	png header	200	n%3!=0 or n>768 or n==0	false	refused	-
+pose.lsrk	91ed8193	pose	34	==	!=	refused	-
+pose.lsrk	91ed8193	pose	34	or	and	refused	-
+proof_fallback.lsrk	91ed8193	json modeldigest	28	not ga_curve(b:dir, node:, track:, bytes:keys.len, edit ends:ends.as_mut_slice())	false	refused	-
+proof_fallback.lsrk	91ed8193	json modeldigest	54	not value.ok	false	SURVIVED	equivalent, see mutation-survivors.tsv
+rig.lsrk	3214567e	rig	22	not ab_node_index(t:, list:, edit index:)	false	refused	-
+rig.lsrk	3214567e	rig	30	!=	==	refused	-
+settings.lsrk	9d7587d8	settings manifest resolved	222	==	!=	refused	-
+settings.lsrk	9d7587d8	settings manifest resolved	385	code==13	false	refused	-
+shape.lsrk	91ed8193	shape	17	and	or	refused	-
+shape.lsrk	91ed8193	shape	19	digit<10	false	refused	-
+sheet.lsrk	91ed8193	sheet	113	!=	==	refused	-
+sheet.lsrk	91ed8193	sheet	237	or	and	refused	-
+simulation.lsrk	335a4d45	simulation	45	not	(removed)	refused	-
+simulation.lsrk	335a4d45	simulation	60	<	<=	SURVIVED	simulation exact output capacity
+skin.lsrk	91ed8193	palette	39	!=	==	refused	-
+skin.lsrk	91ed8193	palette	58	(matrix[4*k+3]&0x7fffffff)!=0	false	refused	-
+sources.lsrk	335a4d45	sources	13	end<start or end>names.len	false	SURVIVED	sources reversed span and exact notes workspace
+sources.lsrk	335a4d45	sources	92	<	<=	SURVIVED	sources reversed span and exact notes workspace
+sprite_text.lsrk	335a4d45	sprite bind	29	s.len<14 or code==0 or code>28	true	refused	-
+sprite_text.lsrk	335a4d45	sprite bind	60	and	or	refused	-
+texture_text.lsrk	335a4d45	texturefault	53	==	!=	refused	-
+texture_text.lsrk	335a4d45	texturefault	54	>	>=	SURVIVED	texturefault code 100
+timing.lsrk	91ed8193	ticks bind	7	>	>=	refused	-
+timing.lsrk	91ed8193	ticks bind	77	ga_long(b:record_bytes, p:28+(item-1)*32)==id	false	refused	-
+timing_text.lsrk	335a4d45	layers tagerror	16	code==3	false	refused	-
+timing_text.lsrk	335a4d45	layers tagerror	22	==	!=	refused	-
+transaction.lsrk	91ed8193	transaction	35	<	<=	SURVIVED	transaction exact rows and memo operation branches
+transaction.lsrk	91ed8193	transaction	74	and	or	SURVIVED	transaction exact rows and memo operation branches
+variants.lsrk	335a4d45	variants factcheck	19	i==0	false	refused	-
+variants.lsrk	335a4d45	variants factcheck	27	==	!=	refused	-
+walk.lsrk	9d7587d8/91ed8193	walk	43	op==0	true	refused	-
+walk.lsrk	9d7587d8/91ed8193	walk	66	==	!=	refused	-
+wav.lsrk	2f0700f0	wav	64	and	or	refused	-
+wav.lsrk	2f0700f0	wav	65	not	(removed)	refused	-

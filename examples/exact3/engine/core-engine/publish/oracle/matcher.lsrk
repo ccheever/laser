@@ -1,0 +1,85 @@
+fn ce_pair_scan(data,replies: Slice[u32], images,indexed: bool, count: i64, pairs,calls: Slice[u32], expected: Slice[u8]) -> bool:
+	facets fuel
+	var measured: FixedArray[u32,3]=fixed_new()
+	var direct: FixedArray[u32,8]=fixed_new()
+	var scratch: FixedArray[u32,512]=fixed_new()
+	let size=scene_collect_pairs(data:,replies:,images:,indexed:,seed:0,edit scratch:scratch.as_mut_slice(),edit pairs:direct.as_mut_slice(),edit lookups:measured.as_mut_slice())
+	if count!=size or measured[0]!=calls[0] or measured[2]!=calls[2]: return false
+	return ce_pair_result(pairs:,direct:direct.as_slice(),expected:)
+
+fn ce_pair_result(pairs,direct: Slice[u32], expected: Slice[u8]) -> bool:
+	facets fuel
+	if expected.len/4>pairs.len or expected.len/4>direct.len: return false
+	for i in 0..<expected.len/4:
+		if direct[i]!=pairs[i] or pairs[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn ce_pair_trace(indexed, images: bool, packet, answers, expected: Slice[u8]) -> bool:
+	facets fuel
+	var data: FixedArray[u32,256]=fixed_new()
+	var replies: FixedArray[u32,32]=fixed_new()
+	var scratch: FixedArray[u32,512]=fixed_new()
+	var pairs: FixedArray[u32,8]=fixed_new()
+	var calls: FixedArray[u32,5]=fixed_new()
+	for i in 0..<packet.len/4:
+		data[i]=packet.read_u32_le(i*4)
+	var j: u32=0
+	var room: u32=0
+	var found=false
+	var position: u64=0
+	var waiting=false
+	for attempt in 0..<64:
+		let n=ce_collect_core_row_pairs(packet:data.as_slice().take(packet.len/4),images:,indexed:,found:,position:,edit replies:replies.as_mut_slice().take_mut(room),edit scratch:scratch.as_mut_slice(),edit pairs:pairs.as_mut_slice(),edit requests:calls.as_mut_slice())
+		if n==-5:
+			if room!=0 or j!=1: return false
+			room=32
+			continue
+		if n==-2:
+			if waiting or j>=answers.len/8 or calls[1]!=answers.read_u32_le(j*8): return false
+			waiting=calls[1]!=4294967295
+			found=waiting
+			if not waiting:
+				if answers.read_u32_le(j*8+4)!=4294967295: return false
+				j+=1
+			continue
+		if n==-4:
+			if not waiting: return false
+			waiting=false
+			let index=answers.read_u32_le(j*8+4)
+			position=as_u64(index)
+			found=index!=4294967295
+			j+=1
+			continue
+		if waiting or j!=answers.len/8 or n!=as_i64(expected.len/8): return false
+		// Compare the measured scan as well as the resulting pairs.
+		return ce_pair_scan(data:data.as_slice().take(packet.len/4),replies:replies.as_slice().take(calls[3]),images:,indexed:,count:n,pairs:pairs.as_slice(),calls:calls.as_slice(),expected:)
+	return false
+
+fn ce_pair_check_cursor(phase, used, room, width: u32, indexed, found: bool, at: u64, expected: i64, word: u32) -> bool:
+	facets fuel
+	var data: FixedArray[u32,1]=fixed_new()
+	var replies: FixedArray[u32,2]=fixed_new()
+	var scratch: FixedArray[u32,2]=fixed_new()
+	var pairs: FixedArray[u32,2]=fixed_new()
+	var calls: FixedArray[u32,5]=fixed_new()
+	calls[1]=99
+	calls[3]=used
+	calls[4]=phase
+	let n=ce_collect_core_row_pairs(packet:data.as_slice(),images:false,indexed:,found:,position:at,edit replies:replies.as_mut_slice().take_mut(room),edit scratch:scratch.as_mut_slice(),edit pairs:pairs.as_mut_slice(),edit requests:calls.as_mut_slice().take_mut(width))
+	if n!=expected or replies[1]!=word: return false
+	if n==0: return replies[0]==99 and calls[3]==2 and calls[4]==0
+	return calls[3]==used and calls[4]==phase and replies[0]==0
+
+@export_abi
+fn test_ce_pairs_storage() -> bool:
+	facets fuel
+	if not ce_pair_check_cursor(phase:2,used:0,room:2,width:4,indexed:true,found:true,at:0,expected:-1,word:0): return false
+	if not ce_pair_check_cursor(phase:3,used:0,room:2,width:5,indexed:true,found:false,at:0,expected:-3,word:0): return false
+	if not ce_pair_check_cursor(phase:1,used:2,room:1,width:5,indexed:true,found:false,at:0,expected:-3,word:0): return false
+	if not ce_pair_check_cursor(phase:2,used:1,room:2,width:5,indexed:true,found:false,at:0,expected:-3,word:0): return false
+	if not ce_pair_check_cursor(phase:1,used:0,room:2,width:5,indexed:false,found:false,at:0,expected:-3,word:0): return false
+	if not ce_pair_check_cursor(phase:0,used:2,room:2,width:5,indexed:false,found:false,at:0,expected:-3,word:0): return false
+	if not ce_pair_check_cursor(phase:1,used:0,room:1,width:5,indexed:true,found:false,at:5,expected:-5,word:0): return false
+	if not ce_pair_check_cursor(phase:1,used:0,room:2,width:5,indexed:true,found:false,at:5,expected:0,word:4294967295): return false
+	if not ce_pair_check_cursor(phase:2,used:0,room:2,width:5,indexed:true,found:true,at:4294967295,expected:0,word:4294967294): return false
+	return ce_pair_check_cursor(phase:2,used:0,room:2,width:5,indexed:true,found:true,at:18446744073709551615,expected:0,word:4294967294)

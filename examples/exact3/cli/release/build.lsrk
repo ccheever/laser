@@ -1,0 +1,207 @@
+from "build_options.lsrk" import XcliBuildOptions, xcli_build_options, xcli_build_identity, xcli_build_allowed, xcli_build_accepts, xcli_build_release
+
+// Build admission and the web handler. The operation number precedes
+// every output. No platform request is legal before host and profile
+// checks. The profile packet already contains the native OTA bit.
+fn xcli_bt_platform(host: Slice[u8],present: bool) -> u32:
+	facets fuel
+	if not present: return 0
+	var name: FixedArray[u8,16]=fixed_new()
+	for i in 0..<5:
+		var w=tc_Writer(n: 0,escape: false)
+		let ok=tc_ReleasePlatform(edit d: name.as_mut_slice(),edit w:,i:)
+		if ok and w.n==as_u64(host.len) and name.as_slice().eq_at(0,host): return i
+	return 5
+
+fn xcli_bt_mode(tag,host: Slice[u8],sdk: bool,edit data: Slice[u8]) -> u32:
+	facets fuel
+	var name: FixedArray[u8,32]=fixed_new()
+	for i in 0..<4:
+		var w=tc_Writer(n: 0,escape: false)
+		let ok=tc_tag(edit d: name.as_mut_slice(),edit w:,i:)
+		if ok and w.n==as_u64(tag.len) and name.as_slice().eq_at(0,tag):
+			return xcli_s_mode(host: tag,target: host,sdk:,xcode: false,remote: false,edit output: data)
+	return xcli_s_mode(host: b"aarch64-apple-darwin",target: host,sdk:,xcode: false,remote: false,edit output: data)
+
+fn xcli_bt_unavailable(mode: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	var start: FixedArray[u32,1]=fixed_new()
+	var code: FixedArray[u8,128]=fixed_new()
+	var reason: FixedArray[u8,512]=fixed_new()
+	let m=base_unquote(s: mode,start: 1,edit next: start.as_mut_slice(),edit dst: code.as_mut_slice())
+	if m<0: return -2
+	let at=start[0]+1
+	let n=base_unquote(s: mode,start: at,edit next: start.as_mut_slice(),edit dst: reason.as_mut_slice())
+	if n<0: return -2
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: 3)
+	xcli_p_s(edit d:,edit p:,s: b"build.host-unavailable")
+	xcli_p_s(edit d:,edit p:,s: reason.as_slice().take(as_u32(n)))
+	xcli_p_s(edit d:,edit p:,s: code.as_slice().take(as_u32(m)))
+	xcli_p_s(edit d:,edit p:,s: b"Check build prerequisites on this host")
+	xcli_p_u(edit d:,edit p:,x: 4)
+	xcli_p_s(edit d:,edit p:,s: b"exact")
+	xcli_p_s(edit d:,edit p:,s: b"setup")
+	xcli_p_s(edit d:,edit p:,s: b"--check")
+	xcli_p_s(edit d:,edit p:,s: b"--json")
+	return xcli_y_done(n: p,cap: d.len)
+
+fn xcli_bt_result(host,profile,mode,dir,detail: Slice[u8],web,plan: bool,release,permit: u32,edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if web and not plan: xcli_p_u(edit d:,edit p:,x: 12)
+	else: xcli_p_u(edit d:,edit p:,x: 9)
+	let start=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"{\x22target\x22:\x22")
+	xcli_p_b(edit d:,edit p:,s: host)
+	xcli_p_b(edit d:,edit p:,s: b"\x22,\x22release\x22:")
+	xcli_ct_bool(x: release,edit d:,edit p:)
+	if web:
+		if release!=0: xcli_p_b(edit d:,edit p:,s: b",\x22flavor\x22:\x22release\x22")
+		else: xcli_p_b(edit d:,edit p:,s: b",\x22flavor\x22:\x22development\x22")
+		xcli_p_b(edit d:,edit p:,s: b",\x22sdk\x22:null")
+	xcli_p_b(edit d:,edit p:,s: b",\x22profile\x22:\x22")
+	xcli_p_b(edit d:,edit p:,s: profile)
+	xcli_p_b(edit d:,edit p:,s: b"\x22,\x22build_mode\x22:")
+	xcli_p_b(edit d:,edit p:,s: mode)
+	xcli_p_b(edit d:,edit p:,s: b",\x22permits_native_code_ota\x22:")
+	xcli_ct_bool(x: permit,edit d:,edit p:)
+	xcli_p_b(edit d:,edit p:,s: b",\x22privacy_manifest\x22:null,\x22symbol_archive\x22:")
+	if release!=0 and not web:
+		xcli_p_b(edit d:,edit p:,s: b"\x22exact-symbols-")
+		xcli_p_b(edit d:,edit p:,s: host)
+		xcli_p_b(edit d:,edit p:,s: b".tar.zst\x22")
+	else: xcli_p_b(edit d:,edit p:,s: b"null")
+	if web:
+		xcli_p_b(edit d:,edit p:,s: b",\x22bundle\x22:")
+		if plan: xcli_p_b(edit d:,edit p:,s: b"null")
+		else if not xcli_c_quoted(edit d:,edit p:,s: dir): return -1
+	xcli_p_b(edit d:,edit p:,s: b"}")
+	xcli_p_close(edit d:,p:,start:)
+	xcli_p_b(edit d:,edit p:,s: b"build ")
+	xcli_p_b(edit d:,edit p:,s: host)
+	xcli_p_b(edit d:,edit p:,s: b" (")
+	xcli_p_b(edit d:,edit p:,s: profile)
+	if not web: xcli_p_b(edit d:,edit p:,s: b"): ok")
+	else if plan: xcli_p_b(edit d:,edit p:,s: b", plan): ok")
+	else:
+		if release!=0: xcli_p_b(edit d:,edit p:,s: b", release): ")
+		else: xcli_p_b(edit d:,edit p:,s: b", development): ")
+		xcli_p_b(edit d:,edit p:,s: detail)
+	return xcli_y_done(n: p,cap: d.len)
+
+fn xcli_bt_dispatch(o: XcliBuildOptions,host,profile,tag,dir,detail: Slice[u8],permit: u32,edit d: Slice[u8]) -> i64:
+	facets fuel
+	let phase=o.phase
+	let plan=o.plan
+	let platform=o.platform
+	var p: u32=0
+	if platform==2 and phase==0:
+		xcli_p_u(edit d:,edit p:,x: 7)
+		return xcli_y_done(n: p,cap: d.len)
+	if phase==3 or phase==4:
+		if phase==3: xcli_p_u(edit d:,edit p:,x: 10)
+		else: xcli_p_u(edit d:,edit p:,x: 14)
+		xcli_p_s(edit d:,edit p:,s: b"cli.internal")
+		xcli_p_s(edit d:,edit p:,s: detail)
+		if phase==3: xcli_p_s(edit d:,edit p:,s: b"No new Android APK was published.")
+		else: xcli_p_s(edit d:,edit p:,s: b"No web site was published.")
+		return xcli_y_done(n: p,cap: d.len)
+	var payload: FixedArray[u8,1024]=fixed_new()
+	let size=xcli_bt_mode(tag:,host:,sdk: phase==2,edit data: payload.as_mut_slice())
+	if size==0: return -2
+	let mode=payload.as_slice().take(size)
+	if mode[0]!=34: return xcli_bt_unavailable(mode:,edit d:)
+	if platform==2 and not plan:
+		xcli_p_u(edit d:,edit p:,x: 8)
+		xcli_p_s(edit d:,edit p:,s: profile)
+		xcli_p_u(edit d:,edit p:,x: xcli_build_release(o:))
+		xcli_p_s(edit d:,edit p:,s: mode)
+	else if platform==0 and not plan and phase==0:
+		xcli_p_u(edit d:,edit p:,x: 11)
+		if not o.destination: xcli_p_s(edit d:,edit p:,s: b".exact/build/web")
+		else: xcli_p_s(edit d:,edit p:,s: dir)
+	else if phase==5:
+		xcli_p_u(edit d:,edit p:,x: 4)
+		if xcli_build_release(o:)==0: xcli_p_u(edit d:,edit p:,x: 1)
+		else: xcli_p_u(edit d:,edit p:,x: 0)
+	else if phase==7: xcli_p_u(edit d:,edit p:,x: 13)
+	else:
+		return xcli_bt_result(host:,profile:,mode:,dir:,detail:,web: platform==0,plan:,release: xcli_build_release(o:),permit:,edit d:)
+	return xcli_y_done(n: p,cap: d.len)
+
+// Flags are host supplied, profile supplied, release, dmg, identity
+// supplied, notary profile supplied, export host pack, plan, out
+// supplied and completion tag. Text loans come from typed strings.
+@export_abi
+pub fn xcli_build(tag,host,raw,identity,dir,detail: Slice[u8],info: Slice[u32],edit row: Slice[u32],edit stage: Slice[u8],edit parsed: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if info.len<10 or info[9]>7: return -2
+	let platform=xcli_bt_platform(host:,present: info[0]!=0)
+	var p: u32=0
+	if platform==5:
+		xcli_p_u(edit d:,edit p:,x: 0)
+		xcli_p_s(edit d:,edit p:,s: b"cli.host-unsupported")
+		let start=p
+		p+=4
+		xcli_p_b(edit d:,edit p:,s: b"unsupported build target \x60")
+		xcli_p_b(edit d:,edit p:,s: host)
+		xcli_p_b(edit d:,edit p:,s: b"\x60")
+		xcli_p_close(edit d:,p:,start:)
+		return xcli_y_done(n: p,cap: d.len)
+	var o=xcli_build_options(platform:,flags: info)
+	let n=xcli_distribution(raw:,present: o.profile,push: false,edit row:,edit stage:,edit dst: parsed)
+	if n==-1 or n==-2: return n
+	if n<0:
+		xcli_p_u(edit d:,edit p:,x: 1)
+		xcli_p_s(edit d:,edit p:,s: b"cli.argument-malformed")
+		xcli_p_s(edit d:,edit p:,s: parsed.take(as_u32(-3-n)))
+		xcli_p_s(edit d:,edit p:,s: raw)
+		return xcli_y_done(n: p,cap: d.len)
+	if not xcli_build_allowed(o:):
+		xcli_p_u(edit d:,edit p:,x: 2)
+		xcli_p_s(edit d:,edit p:,s: b"cli.host-unsupported")
+		xcli_p_s(edit d:,edit p:,s: b"\x60--dmg\x60, \x60--notary-profile\x60, \x60--export-host-pack\x60 and \x60--sign-identity\x60 require host \x60macos\x60")
+		xcli_p_s(edit d:,edit p:,s: b"No build was started.")
+		xcli_p_s(edit d:,edit p:,s: b"\x60exact build macos --release [--dmg] [--sign-identity <identity>]\x60")
+		return xcli_y_done(n: p,cap: d.len)
+	if not xcli_build_accepts(o:): return -2
+	let profile=parsed.take(as_u32(n))
+	if platform==1 or platform==3:
+		xcli_p_u(edit d:,edit p:,x: platform/2+5)
+		xcli_p_s(edit d:,edit p:,s: profile)
+		xcli_p_u(edit d:,edit p:,x: xcli_build_release(o:))
+		if platform==3:
+			if o.dmg: xcli_p_u(edit d:,edit p:,x: 1)
+			else: xcli_p_u(edit d:,edit p:,x: 0)
+			let range=dg_trim(b: identity,a: dg_span(lo: 0,hi: identity.len),left: true)
+			if not xcli_build_identity(edit o:,original: identity,first: as_u32(range),length: dg_len(a: range)): return -2
+			xcli_p_s(edit d:,edit p:,s: identity.tail(o.first).take(o.length))
+		return xcli_y_done(n: p,cap: d.len)
+	var permit: u32=1
+	if o.profile and stage[profile.len+4]==102: permit=0
+	if platform==0:
+		return xcli_bt_dispatch(o:,host: b"web",profile:,tag:,dir:,detail:,permit:,edit d:)
+	return xcli_bt_dispatch(o:,host:,profile:,tag:,dir:,detail:,permit:,edit d:)
+
+// The delivery record never requests Brotli or a previous generation.
+@export_abi
+pub fn xcli_web_measure() -> u32:
+	return 1
+
+// First probe a developer directory, then the nested Xcode layout.
+// Setup and build use the same system path spellings.
+@export_abi
+pub fn xcli_build_sdk(phase: u32,found: bool,edit d: Slice[u8]) -> i64:
+	facets fuel
+	if phase>2: return -2
+	if phase>0 and found: return 1
+	if phase==2: return 0
+	var st: FixedArray[u32,6]=fixed_new()
+	st[0]=3
+	st[1]=2
+	if phase==1: st[0]=5
+	let n=xcli_setup_probe(apple: true,found: phase==0,edit st: st.as_mut_slice(),edit d:)
+	if n<0: return n
+	return n+2

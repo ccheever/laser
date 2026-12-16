@@ -1,0 +1,31 @@
+{
+  "input_sha256": "68ee9a85314be5a00c53c6835a61930a501841a713a56e6166bee3c06c30fd08",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "./check.sh audit brotli.lsrk module.lsrk parts.lsrk",
+  "files": {
+    "brotli.lsrk": {
+      "seeded": 19,
+      "refused": 19
+    },
+    "module.lsrk": {
+      "seeded": 40,
+      "refused": 39
+    },
+    "parts.lsrk": {
+      "seeded": 40,
+      "refused": 40
+    }
+  },
+  "survivors": [
+    {
+      "file": "module.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "pos<source.len",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "544",
+      "source": "if pos<source.len: pos+=1"
+    }
+  ]
+}

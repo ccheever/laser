@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-edit_timing.lsrk	5	1	not ok	true	refused	4	if not ok: return 7
-edit_timing.lsrk	5	1	not ok	false	refused	4	if not ok: return 7
-edit_timing.lsrk	6	1	previous==4	true	refused	4	if previous==4: return 8
-edit_timing.lsrk	7	1	==	!=	refused	4	if previous==8: return 5
-edit_timing.lsrk	8	1	previous>6	false	refused	3	if previous>6: return 7
-edit_timing.lsrk	20	1	base_validate(stage)!=as_u64(stage.len) or base_validate(work)!=as_u64(work.len)	false	refused	4	if base_validate(stage)!=as_u64(stage.len) or base_validate(work)!=as_u64(work.len): return -2
-edit_timing.lsrk	21	1	false	true	refused	3	var w=HostWriter(at: 0, failed: false)
-edit_timing.lsrk	44	1	src.len==0	true	refused	4	if src.len==0: return -2
-edit_timing.lsrk	45	1	r.pos<src.len	false	refused	4	while r.pos<src.len:
-edit_timing.lsrk	47	1	>	>=	refused	4	if tag>11: return -2
-edit_timing.lsrk	48	1	or	and	refused	3	if tag==9 or tag==10:
-edit_timing.lsrk	53	1	or	and	refused	4	if comma or tag==11: return -2
-edit_timing.lsrk	56	1	==	!=	refused	4	if dst[top]==8:
-edit_timing.lsrk	56	1	dst[top]==8	true	refused	3	if dst[top]==8:
-edit_timing.lsrk	60	1	==	!=	refused	3	if tag==11: return -2
-edit_timing.lsrk	63	1	w.at>=dst.len-depth	true	refused	3	if w.at>=dst.len-depth: return -1
-edit_timing.lsrk	66	1	comma and tag!=9 and tag!=10	true	refused	4	if comma and tag!=9 and tag!=10:
-edit_timing.lsrk	68	1	!=	==	refused	4	comma=tag!=7 and tag!=8 and tag!=11
-edit_timing.lsrk	71	1	tag==1	true	refused	4	if tag==1:
-edit_timing.lsrk	73	1	tag==2	true	refused	4	if tag==2:
-edit_timing.lsrk	75	1	<=	<	refused	4	if tag>=3 and tag<=5:
-edit_timing.lsrk	75	1	tag>=3 and tag<=5	true	refused	4	if tag>=3 and tag<=5:
-edit_timing.lsrk	75	1	>=	>	refused	4	if tag>=3 and tag<=5:
-edit_timing.lsrk	79	1	==	!=	refused	4	if ((bits>>52)&2047)==2047: return -2
-edit_timing.lsrk	80	1	true	false	refused	3	let n=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(w.at))
-edit_timing.lsrk	80	1	false	true	refused	4	let n=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(w.at))
-edit_timing.lsrk	83	1	==	!=	refused	4	let n=base_digits(bits:, is_signed: tag==3, edit dst: dst.tail_mut(w.at))
-edit_timing.lsrk	85	1	tag==6 or tag==11	false	refused	4	if tag==6 or tag==11:
-edit_timing.lsrk	87	1	r.bad or len>src.len-r.pos	true	refused	3	if r.bad or len>src.len-r.pos: return -2
-edit_timing.lsrk	90	1	!=	==	refused	4	if base_validate(field)!=as_u64(len): return -2
-edit_timing.lsrk	93	1	tag==11	true	refused	4	if tag==11:
-edit_timing.lsrk	97	1	tag==8	true	refused	4	if tag==8:
-edit_timing.lsrk	99	1	tag==9	true	refused	4	if tag==9:
-edit_timing.lsrk	99	1	tag==9	false	refused	3	if tag==9:
-edit_timing.lsrk	101	1	tag==10	false	refused	4	if tag==10:
-edit_timing.lsrk	104	1	depth!=0	true	refused	4	if depth!=0: return -2
-edit_timing.lsrk	111	1	==	!=	refused	3	if request==0: return host_copy(s: b"EXACT_WEB_EDIT_TIMING", edit dst:)
-edit_timing.lsrk	112	1	request==3	false	refused	4	if request==3: return host_copy(s: b"edit timing path", edit dst:)
-edit_timing.lsrk	113	1	request==4	false	refused	3	if request==4: return host_copy(s: b"system clock", edit dst:)
-edit_timing.lsrk	114	1	request==5	false	refused	4	if request==5: return host_copy(s: b"open edit timing output", edit dst:)
+edit_timing.lsrk	4	1	not enabled	false	refused	7	if not enabled: return 0
+edit_timing.lsrk	5	1	not ok	true	refused	9	if not ok: return 7
+edit_timing.lsrk	5	1	not ok	false	refused	7	if not ok: return 7
+edit_timing.lsrk	8	1	previous>6	false	refused	8	if previous>6: return 7
+edit_timing.lsrk	8	1	>	>=	refused	9	if previous>6: return 7
+edit_timing.lsrk	8	1	previous>6	true	refused	9	if previous>6: return 7
+edit_timing.lsrk	19	1	false	true	refused	8	let n=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(w.at))
+edit_timing.lsrk	24	1	base_validate(stage)!=as_u64(stage.len) or base_validate(work)!=as_u64(work.len)	true	refused	9	if base_validate(stage)!=as_u64(stage.len) or base_validate(work)!=as_u64(work.len): return -2
+edit_timing.lsrk	24	1	base_validate(stage)!=as_u64(stage.len) or base_validate(work)!=as_u64(work.len)	false	refused	8	if base_validate(stage)!=as_u64(stage.len) or base_validate(work)!=as_u64(work.len): return -2
+edit_timing.lsrk	43	1	false	true	refused	8	var r=HostReader(pos: 0, bad: false)
+edit_timing.lsrk	47	1	false	true	refused	9	var comma=false
+edit_timing.lsrk	57	1	==	!=	refused	8	if comma or tag==11: return -2
+edit_timing.lsrk	60	1	dst[top]==8	true	refused	8	if dst[top]==8:
+edit_timing.lsrk	60	1	==	!=	refused	9	if dst[top]==8:
+edit_timing.lsrk	64	1	tag==11	false	refused	8	if tag==11: return -2
+edit_timing.lsrk	66	1	tag==7 or tag==8	false	refused	8	if tag==7 or tag==8:
+edit_timing.lsrk	67	1	>=	>	refused	9	if w.at>=dst.len-depth: return -1
+edit_timing.lsrk	70	1	comma and tag!=9 and tag!=10	true	refused	8	if comma and tag!=9 and tag!=10:
+edit_timing.lsrk	70	1	comma and tag!=9 and tag!=10	false	refused	9	if comma and tag!=9 and tag!=10:
+edit_timing.lsrk	70	1	and	or	refused	9	if comma and tag!=9 and tag!=10:
+edit_timing.lsrk	72	1	!=	==	refused	9	comma=tag!=7 and tag!=8 and tag!=11
+edit_timing.lsrk	72	1	!=	==	refused	9	comma=tag!=7 and tag!=8 and tag!=11
+edit_timing.lsrk	73	1	tag==0	false	refused	7	if tag==0:
+edit_timing.lsrk	79	1	<=	<	refused	8	if tag>=3 and tag<=5:
+edit_timing.lsrk	79	1	tag>=3 and tag<=5	false	refused	8	if tag>=3 and tag<=5:
+edit_timing.lsrk	81	1	r.bad	false	refused	9	if r.bad: return -2
+edit_timing.lsrk	82	1	==	!=	refused	9	if tag==5:
+edit_timing.lsrk	82	1	tag==5	true	refused	8	if tag==5:
+edit_timing.lsrk	83	1	((bits>>52)&2047)==2047	false	refused	9	if ((bits>>52)&2047)==2047: return -2
+edit_timing.lsrk	83	1	==	!=	refused	9	if ((bits>>52)&2047)==2047: return -2
+edit_timing.lsrk	89	1	tag==6 or tag==11	false	refused	8	if tag==6 or tag==11:
+edit_timing.lsrk	91	1	r.bad or len>src.len-r.pos	true	refused	7	if r.bad or len>src.len-r.pos: return -2
+edit_timing.lsrk	97	1	tag==11	true	refused	8	if tag==11:
+edit_timing.lsrk	99	1	tag==7	false	refused	8	if tag==7:
+edit_timing.lsrk	101	1	tag==8	true	refused	8	if tag==8:
+edit_timing.lsrk	103	1	tag==9	true	refused	9	if tag==9:
+edit_timing.lsrk	105	1	==	!=	refused	8	if tag==10:
+edit_timing.lsrk	108	1	!=	==	refused	9	if depth!=0: return -2
+edit_timing.lsrk	117	1	request==4	false	refused	7	if request==4: return host_copy(s: b"system clock", edit dst:)
+edit_timing.lsrk	118	1	request==5	false	refused	8	if request==5: return host_copy(s: b"open edit timing output", edit dst:)

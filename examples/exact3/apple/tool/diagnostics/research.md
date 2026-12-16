@@ -552,3 +552,70 @@ The final survey refused all 180 sampled changes. The 29 targeted
 API faults and eight codec faults failed named assertions. The 893
 diagnostic tests passed on the three native arms and Wasm. All 12
 million generated comparisons matched. No source row is partial.
+
+## Audit response at compilers 335a4d45 and 3214567e
+
+The audit at 91ed8193 confirmed the six rows and found two size limits
+that trapped where Rust answers (F1, F2), an artifact size no vector
+checked above 128 bytes (F3), a panic on argc 0 (F4), a full-mode exit
+status that could not pass (F5), and an adapter bypass of
+`parse_app_target` that no stage noticed (F6). AUDIT-RESPONSE.md lists
+each fix and the check that now covers it. What this round learned:
+
+**Child output does not belong in a loan.** [observed] The audited
+1.5 GB capture crossed three u32 layers: the lossy buffer (3n bytes),
+the JSON loan of mode 40, and its parse tape (4n+4 u32 cells). Making
+one buffer larger would only have moved the trap. The reply of modes 40
+to 42 now names segments, and the streams stay in Rust storage. K still
+decides every byte. `at_lossy_cut` picks each piece boundary,
+`at_lossy` decodes the piece, `at_trim_count` finds the trim points,
+and `at_gone_step` runs the streaming search for kill(1)'s refusal; its
+needle has no border, so a mismatch restarts at the current byte. The
+cut rule is the whole proof obligation: a UTF‑8 sequence or a maximal
+invalid prefix begins with a non-continuation byte and spans at most
+four bytes. A cut before a non-continuation byte, or after three
+continuation bytes, is therefore never inside one. The rule is checked
+on 1,000,000 seeded byte strings cut into 4- to 12-byte pieces, and at
+full size on both sides of the 2^28-byte production piece and at
+1,500,000,000 bytes.
+
+**Two limits stay, as refusals.** [observed] An artifact above
+4,294,967,295 bytes and a qualification envelope above 1,073,741,822
+bytes return K-written refusals. Without them the u32 ABI would trap.
+Rust answers both; the README's Limits table says so. Lifting them
+would need a streaming SHA-256 and a streaming JSON reader with u64
+offsets. [inferred] Both are possible in K with the update 6 loans, but
+neither is needed by any Exact3 caller seen here.
+
+**The trace closes the adapter blind spot.** [observed] The bypass
+probe could only prove that disabling a K export broke something. It
+could not prove that a given adapter path calls K. The traced bindings
+record, per test thread, each K entry reached (with the mode of
+`at_diagnostics`). Two seeded adapters that answer as Rust does without
+K pass all four Rust tests and are refused by the trace.
+
+**Mutation sampling found real gaps.** [observed] kmutate with 40
+faults per file (seed 1) found 21 survivors in 9 of 15 files. Most were
+refusal guards whose inputs no Rust caller produces: short windows,
+malformed tuples, scans past an array's end. Four were real gaps in the
+Rust vectors: `\r` in compiler Debug, empty compile spans, `unqualified`
+as an object, a warning-only envelope. One was dead code left behind by
+F2. Each now has a vector or test; the second sweep left none. A second
+sample with seed 2 found seven more gaps of the same kind and one
+redundant guard; `mutation-seed2.tsv` records its rerun (591 of 596
+refused, 2 timed out, 3 explained equivalents).
+
+**Host.** [observed] On macOS 27 the Homebrew clang 21 configuration
+names an SDK that its lld cannot read, and its ASan runtime deadlocks
+at start. `laser test` hung in the sanitizer arm until the check
+probed for this and compiled that arm with the system clang. BLOCKERS.md
+has the reproducer.
+
+**Compiler update 7.** [observed] The final run used 3214567e, as
+`$K_PIN` named when it ran. The release build approved 1,835 of 2,780
+sites, 945 residual, against 1,833 of 2,780 at 335a4d45. Wasm approved
+4,405 of 5,847. No K source needed a change for update 7. [inferred]
+The two extra approvals come from update 7's capacity-guard and
+counted-filter rules; they were not traced to sites. Update
+6's shared records and edit loans were not needed: child output now
+stays in Rust storage on purpose, and K decides every byte of it.

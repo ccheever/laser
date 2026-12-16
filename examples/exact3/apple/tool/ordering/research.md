@@ -313,3 +313,99 @@ across 12,693 source files. All 22 cap regressions and issue formatting
 passed. The reference check reported 328 LLP documents, 2,171
 references, 49,163 files, zero errors and zero unchecked references.
 The earlier aggregate timeout remains recorded above.
+
+## Independent audit follow-up
+
+[observed] The old duplicate chain took 63, 458 and 1,983 ms for
+5,000, 10,000 and 20,000 copies of `a` with the same number of
+identical rows. These single trials on a busy machine only reproduce
+the problem. The chain included every position, including already
+resolved duplicates. The revised index keeps one address per distinct
+name. A separate arena retains the ordered row indices. A hash bucket
+can still contain distinct colliding keys. With one repeated name the
+work is linear in the requested bytes, map bytes and positions. The
+scale check observes one row even for a million requests.
+
+[observed] A sparse 4 GiB map caused `OverflowTrap` at the adapter
+unwrap before the old binding read a byte. A separate K call now
+continues the scan over bounded map and name loans using u64 offsets.
+It can resolve an early match without touching the rest of that map.
+No scalar or header straddling the window is decoded prematurely.
+A short final header initially caused `BoundsTrap` on generated case
+189. Checking length before each eq_at fixed it. The million-input
+rerun exercised windows from 12 through 47 bytes. The ABI edge test
+uses reduced thresholds to cross the name-pool and span-count limits
+without allocating a 4 GiB set of Strings. No fully populated multi-GiB
+string or physical 4 GiB Rust reference conversion ran on this host.
+
+[inferred] The fallback trades time for bounded extra storage. It
+can scan the entire map once per request, except for adjacent identical
+names covered by a single loan. Profile large distinct-name maps
+before extending this path. No language extension proposed. K owns the
+scanner state and the oversize path needs no callback or borrowed Rust
+collection. The host lends bytes and assembles the requested public
+value. Names are opaque even when they contain the placeholder bytes.
+
+## Audit paired measurements
+
+[observed] The [raw pairs](oracle/audit-baseline.json) use the same
+optimized shipping module and public adapter, 11 alternating pairs
+and 2,000 paired median bootstrap resamples on 3214567e49. The first
+three batches each run 50,000 iterations. The last measures one
+verification with 100,000 copies of `a` and 100,000 live rows at
+increasing addresses, excluding input preparation. RSS is median
+whole-process peak bytes, including input creation. The last two
+columns and the repeat control use separate process runs.
+
+| Workload | K/Rust | 95% interval | Repeat Rust/Rust | Rust RSS | K RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Parse | 3.70 | 1.46–5.13 | 0.65 | 2,768,896 | 2,785,280 |
+| Map | 3.15 | 1.96–5.47 | 1.62 | 2,703,360 | 2,686,976 |
+| Combined | 3.47 | 3.28–4.91 | 1.21 | 2,801,664 | 2,867,200 |
+| Repeated | 0.96 | 0.68–1.36 | 0.99 | 9,814,016 | 11,649,024 |
+
+[inferred] The repeat controls show substantial scheduling noise.
+The repeated workload has no clear winner. Ordinary verification,
+parsing and the combined path remain slower. Keep Rust. The combined
+path includes the public projection but no full Swift link or separate
+shipping app timing. A future profiling pass should separate the cost
+of packing spans from hashing and scalar decoding.
+
+## Audit verification details
+
+[observed] The compiler matched the configured Update 7 pin 3214567e49.
+On the old source the native approval count rose from 317 to 318 of
+455. On the revised program it reached 355 of 512. The launch archive
+rose to 1,148 of 1,868. The checker joins a single entry per test file,
+requires the version 2 entry to be complete and compares the reported
+names with the declared tests. The new assertions on the hash, window
+reuse and completion identity increased the ordering Wasm approval
+count from 889 to 903 with 289 residual checks. The number of tests
+stayed at 104.
+
+[observed] The first probe without a window-specific witness accepted a
+bypass of at_ordering_window. An inversion through the 12-byte adapter
+now requires its exact Rust error. Omitting any of 16 entry points
+fails. The fixture checker independently rejects three launch bypasses.
+The four batches of 12, 9, 6 and 2 fixture edits failed 50, 60, 52 and
+3 tests respectively. The fresh map, format and stage sweeps rejected
+47 of 48 faults. The only new survivor was the first of two identical
+end-of-window checks. See AUDIT-RESPONSE.md for the initial misses.
+
+[observed] The combined npm run check again exceeded its 60-second
+budget. The caps test, issue and reference steps reported ETIMEDOUT
+and the wrapper reported four failures in 60.16 seconds. Unmodified
+individual runs passed all seven budget categories (15,352 source
+files), 22 cap tests and issue formatting. The reference checker
+reported 337 LLP documents and 2,288 references across 58,247 files
+with zero errors and zero unchecked references.
+
+[observed] An archive of the committed group at 36f0768e09 in an
+empty directory with a new target passed `./check.sh differential`.
+AT_BASE_SNAPSHOTS named the checkout's snapshots. The tracked evidence
+in the copy remained byte-identical to the starting file. This
+macOS arm64 run used the same production source hash as the full
+integration run. The last ordering test assertions were added while
+that longer run was already underway. The committed evidence uses
+the clean replay's rung 1 and 2 results and the full run's integration
+results. Linux was not exercised here.

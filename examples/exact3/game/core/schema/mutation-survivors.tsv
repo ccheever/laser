@@ -7,3 +7,26 @@ rows.lsrk	51	-	-%	Audit A11. Only a nonempty child list sets a pending count and
 rows.lsrk	75	r.code!=0	false	gd_blob returns length zero on every error. A zero length fits every u32 capacity. The common reader check at line 97 then returns the same error.
 rows.lsrk	86	r.code!=0	false	Both failing length readers return zero. The child exists in the decoded shape and a zero repeat cannot trigger the growing-list error. Line 97 rejects the same reader before traversal.
 rows.lsrk	184	4294967295	4294967294	Audit N6. Only lengths at least 2^32-1 reach saturation. Both values exceed every count passing pages*336<=16777216, and both ratio budgets exceed that maximum table charge. Larger counts already fail at 16.
+resource.lsrk	13	0	1	A resource before the first list returns missing. Every list resets local to zero before a valid entry can read its value.
+closed.lsrk	36	reg.count==2 and bound.first==bound.second	false	Two lists cannot select the same catalog row after the count checks. Pose requires five columns while every supported second list has either zero or one.
+resource.lsrk	34	cell.claims==0 or cell.kind!=expected	cell.kind!=expected	Audit P3. gc_payload_read looks up the same immutable root and rejects zero claims before touching dst, including absent kind zero and stale generations.
+makers.lsrk	26	body==0 or body>6	false	Both makers already rejected all unknown ids before the index guard.
+makers.lsrk	46	<	<=	Find returns a valid slot or MAX. Six distinct body ids bound the arena length.
+makers.lsrk	48	<	<=	Find returns a valid slot or MAX. Six distinct body ids bound the arena length.
+makers.lsrk	54	state.count>log.len	false	The fresh probe only increments its count after appending the observation.
+makers.lsrk	56	>=	>	The fresh log receives observation i before either hook failure. Allocation exhaustion has no controllable fixture.
+declared.lsrk	21	e.kind==0	false	End arrives with a completed writer at the reader offset. The default unsuccessful dispatch returns the same cursor with w.code zero.
+declared.lsrk	24	false	true	Read events are exhaustively dispatched. Each nonterminal event assigns ok from its writer operation.
+declared.lsrk	33	not ok	false	Identical registered graph and stack sizes plus full destination space guarantee each emitted event can be written.
+declared.lsrk	100	value.present==0 or value.start!=result.written	false	Install has already checked presence and installed in ordinal order on fresh pages. Offsets are the previous cursor.
+declared.lsrk	100	or	and	Each installed row is present with the preceding end offset on this private sequential run.
+windows.lsrk	53	true	false	The first true controls readonly. The only term has write zero and the local stack starts empty. Both modes admit that reader.
+windows.lsrk	61	not gs_fetch_close(edit scope:, edit stack:) or not ok	false	No intervening acquisition or user code and every requested row was installed. Close succeeds. Without close the private stack dies on this same return.
+retained.lsrk	18	top==0	false	A close event can only come from the reader stack. Each opening also pushed the corresponding path frame.
+retained.lsrk	40	top>=198	false	The reader already pushed this event into a stack of 264 words with four per frame. A successful open therefore has a free three-word frame.
+retained.lsrk	51	>	>=	At equality the right value is empty. A shape with a discriminant or nonempty leaf refuses it. An entirely empty shape has no different leaf to report. Either returns MAX.
+retained.lsrk	57	shape.code!=0	false	An unsuccessful declaration leaves the graph empty. Reading that graph returns an error on the first event and the same no-path sentinel.
+retained.lsrk	73	==	!=	This exchanges left and right spans. The first different path is symmetric. Both sides use one declaration and neither value nor a directional comparison escapes.
+retained.lsrk	83	not gs_capture_release(edit state: candidate, edit links:, edit pages:)	false	The old directory is valid by restore. The pin keeps one reference. Keeping two until local destruction cannot change which run is readable.
+retained.lsrk	92	not gs_capture_release(edit state: saved, edit links:, edit pages:)	false	The pin succeeded and its unique link still owns a reference. There are no later page reads and the local arenas die at return.
+retained.lsrk	93	not gs_capture_release(edit state: live, edit links:, edit pages:)	false	The replacement directory passed restore and is still held. Its page is separate and no later operation reads either page.

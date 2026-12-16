@@ -43,3 +43,28 @@ pub fn gp_cache_budget(alpha,color: Slice[u64],g: gp_GlyphInput) -> u64:
 	else:
 		if gp_find(b: color,key: g.key,size: g.size)!=0: return 0
 	return gp_staging(w: g.w,h: g.h,rgba: g.format==1)
+
+// The bank format stays private to K. Decode resident data even on a
+// cache hit where the supplied bitmap has changed dimensions or bearings.
+pub record gp_Cached:
+	x: u32
+	y: u32
+	w: u32
+	h: u32
+	bx: u32
+	by: u32
+	shelf: u64
+
+fn gp_unpack_entry(bank: Slice[u64],pos: u32,edit cached: gp_Cached) -> bool:
+	if pos>bank.len or bank.len-pos<6: return false
+	let shape=bank[pos+2]
+	let bearing=bank[pos+3]
+	let xy=bank[pos+4]
+	cached=gp_Cached(x: as_u32(xy&65535),y: as_u32((xy>>32)&65535),w: as_u32(shape&65535),h: as_u32((shape>>32)&65535),bx: as_u32(bearing&65535),by: as_u32((bearing>>16)&65535),shelf: bank[pos+5])
+	return true
+
+@export_abi
+pub fn gp_read_cache(alpha,color: Slice[u64],format,pos: u32,edit cached: gp_Cached) -> bool:
+	if format==0: return gp_unpack_entry(bank: alpha,pos:,edit cached:)
+	if format==1: return gp_unpack_entry(bank: color,pos:,edit cached:)
+	return false

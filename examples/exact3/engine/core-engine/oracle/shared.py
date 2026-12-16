@@ -1,6 +1,9 @@
 """Check the published interfaces as sibling modules and in the joined library."""
 import hashlib
 import clock_link
+import paint_link
+import publication_link
+import scope_link
 import json
 import os
 from pathlib import Path
@@ -15,11 +18,12 @@ def stage(root):
     root.mkdir(exist_ok=True, parents=True)
     shutil.copy('types.lsrk', root)
     (root / 'clock_reads.lsrk').write_text(clock_link.source())
-    # Exercise the unchanged snapshot consumer on frame exports.
-    snapshot = Path('snapshot/snapshot.lsrk').read_text()
-    begin = snapshot.index('@export_abi\npub fn ce_snapshot_scope_read(')
-    end = snapshot.index('// Resolve the source of a derive', begin)
-    (root / 'scope.lsrk').write_text(snapshot[begin:end])
+    (root / "paint_reads.lsrk").write_text(paint_link.sibling())
+    (root / "build_cursor.lsrk").write_text("pub " + paint_link.cursor())
+    (root / "drive_clock.lsrk").write_text("pub " + clock_link.drive())
+    (root / "publication.lsrk").write_text(publication_link.sibling())
+    (root / "scope.lsrk").write_text(scope_link.source())
+    (root / "drain.lsrk").write_text("pub " + publication_link.drain())
     for path in Path('shared').glob('*.lsrk'):
         shutil.copy(path, root)
 
@@ -36,14 +40,17 @@ def run(*args, **opts):
     return subprocess.check_output(args, text=True, **opts)
 
 
-def mutation(name):
+def mutation(name, *, fast=False):
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as work:
         root = Path(work)
         stage(root)
-        print(run(os.environ['LASER'], 'test', root / (name + '_test.lsrk')))
         wasm = root / (name + '.wasm')
         run(os.environ['LASER'], 'build', root / (name + '_test.lsrk'), '--lean', '--release',
             '--target=wasm32', '-o', wasm)
+        run('node', 'oracle/wasm_test.js', wasm)
+        if fast:
+            return
+        print(run(os.environ['LASER'], 'test', root / (name + '_test.lsrk')))
         probe = Path('shared') / (name + '_wasm.js')
         if probe.exists():
             run('node', probe, wasm, 'contracts')
@@ -55,7 +62,8 @@ def mutation(name):
 
 
 if __name__ == '__main__':
-    mutation(sys.argv[1])
+    assert sys.argv[2:] in ([], ['--fast'])
+    mutation(sys.argv[1], fast=bool(sys.argv[2:]))
 
 
 def posted_adapter(c):
@@ -95,6 +103,7 @@ def probe(c):
     root = c.scratch / 'shared'
     stage(root)
     results = {}
+    import build_probe
     for path in sorted(Path('shared').glob('*_test.lsrk')):
         name = path.name.removesuffix('_test.lsrk')
         source = root / path.name
@@ -103,6 +112,7 @@ def probe(c):
         passed, total = map(int, re.search(r'(\d+)/(\d+) passed', text).groups())
         assert passed == total and passed > 0
         data = results[name] = dict(tests=passed, arms=['Native -O3', 'ASan/UBSan', 'Pilot'],
+                                    test_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                                     sha256=hashlib.sha256((root / (name + '.lsrk')).read_bytes()).hexdigest())
         wasm = source.with_suffix('.wasm')
         for arch in ['native64', 'wasm32']:
@@ -128,6 +138,7 @@ def probe(c):
     data['joined_wasm'] = int(c.run('node', 'shared/posted_wasm.js', c.scratch / 'combined.wasm'))
     assert data['joined_native'] == data['joined_wasm'] == data['sibling_wasm'] > 0
     data.update(posted_adapter(c))
+    results["build_store"].update(build_probe.probe(c))
     return results
 
 def shell_adapter(c):

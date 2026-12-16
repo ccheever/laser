@@ -27,3 +27,21 @@ catalogue/store_io.lsrk	46	0	1	On success the acquired bit becomes one either wa
 catalogue/store_io.lsrk	46	1	0	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
 catalogue/store_io.lsrk	46	1	2	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
 catalogue/store_io.lsrk	47	5	4	The adapter always pairs result zero with errno zero and result minus one with nonzero errno. This test only distinguishes success.
+catalogue/lifecycle.lsrk	6	3	2	Private unpack runs only after a separate three-word caller check. Weakening its precondition cannot admit a shorter slice.
+catalogue/lifecycle.lsrk	10	2	1	Private token conversion runs only after a separate two-word caller check. Weakening its precondition cannot admit a shorter slice.
+catalogue/lifecycle.lsrk	38	0	1	Publication release reads and clears only the builder field. Its temporary store identifier is never inspected or copied back.
+catalogue/message.lsrk	6	false	true	This encoder only appends. The slash flag is read by path joining, which does not run here.
+catalogue/audit_environment.lsrk	20	0	1	Both accepted prefixes assign offset before it is read. Every other line continues to the next iteration without reading offset.
+catalogue/dependency_path.lsrk	14	false	true	Every significant component replaces normal. Without such a component leaf.end is zero and the function returns before reading normal. The separate directory scan reads only start and end.
+catalogue/dependency_path.lsrk	14	0	1	The surviving initializer is parent. Each significant component replaces parent with the previous end. For an empty scan the outer call first rejects end zero and the directory scan reads only start and end. Both other zero mutations fail the vectors.
+catalogue/audit_visit.lsrk	13	part==0	false	At end of components the unchanged scanner returns zero. Repeating the bounded loop from the beginning can only rescan components already shown not to be parents, with no side effects. A parent would have returned earlier.
+catalogue/audit_directives.lsrk	21	0	1	Both accepted prefixes overwrite the initial width. Every other line continues before the width is read.
+catalogue/audit_location.lsrk	18	0	1	Changing the length guard only affects a single slash. The root has no manifest parent and is retained in full when joining either record name. The temporary parent width is never read in that case.
+catalogue/hourly.lsrk	11	i<next	false	On a continuation byte base_scalar returns the invalid scalar sentinel. base_whitespace returns false for it. The mutant visits those extra bytes but never changes the token start there.
+catalogue/tier.lsrk	16	false	true	Both simulator branches overwrite own before its first use. The initializer is never read.
+catalogue/fresh.lsrk	9	135	136	base_pull needs eight header words and at most 127 opening offsets. An extra word is never visited.
+catalogue/fresh.lsrk	10	1	2	base_unquote writes only end[0]. The private end offset is discarded after decoding.
+catalogue/fresh.lsrk	13	state[1]==0	false	Closing the outer array leaves depth zero in completed phase. Subsequent pulls return end or trailing-data error and never another string. The loop is bounded by the byte length.
+catalogue/fresh.lsrk	13	1	0	The byte cursor is positive after the first opening bracket. Continuing past the outer close can only pull end or trailing-data error and cannot visit another string.
+catalogue/fresh.lsrk	13	1	2	After an opening bracket phase is 2. Values and closes leave phase 1 and keys leave phase 3. Checking for phase zero never stops early. After the close only end or trailing-data error is possible.
+catalogue/fresh.lsrk	17	1	2	The sole caller of the private presence check distinguishes absent (0) and short buffer (3) from success. It treats 1 and 2 identically.

@@ -1,5 +1,5 @@
 file	line	change	reason
-advice.lsrk	201	if true: p=ca_payload(x:, i:, declaration: false, edit d:, pos: p)	Every ca_payload event with a nonempty description also has nonzero ca_handler_min at zero supplied arguments. On the additional calls ca_payload returns pos without writing.
+advice.lsrk	206	if true: p=ca_payload(x:, i:, declaration: false, edit d:, pos: p)	Every ca_payload event with a nonempty description also has nonzero ca_handler_min at zero supplied arguments. On the additional calls ca_payload returns pos without writing.
 candidate.lsrk	9	if false:	A call argument subtree contains expressions and binding markers only. The prepass reacts only to statement tags. Expr::Match is EXPR and Expr::Let is LOCAL. Descending these arguments cannot set prior or report a statement.
 chords.lsrk	171	while j<=key:	The extra iteration starts at key. The inner loop requires end below key and output requires end above j, so it writes zero ranges and exits.
 chords.lsrk	173	while end<=key and x[end]!=43:	When j is below key, a separating plus precedes key. The inner cursor stops on that plus before reaching key. With no modifiers the outer loop never starts.
@@ -15,6 +15,8 @@ limits.lsrk	26	for j in 0..<7:	Iteration six repeats the immutable prop count wi
 rereads.lsrk	175	if false: return CA_FULL	Each active frame visits a distinct expression row. Syntax children are unique and expansion refuses an already active derive before entering its body. Each row consumes at least 25 document bytes and a frame uses four words. The x.len word budget cannot bind.
 sets.lsrk	89	if true: pending=w[a+19]	With a zero pending head the extra load reads w[19] into a dead local before the loop exits on a==0. The workspace always contains the 26-word document minimum.
 tree.lsrk	45	if false: return false	A row ending before its own text cannot pop from the parent stack. A child ending after its parent can only pop after the parent end has passed. The cursor advances strictly and the final parent==0 check therefore rejects either tree.
-values.lsrk	52	if a<7 or b<=7: return false	Literal handles are booleans 5 and 6 or row offsets starting at 26, optionally with a sign bit. No literal can have handle 7.
-values.lsrk	60	if ca_len(x:, i: j)>=ca_len(x:, i:):	On equal-length numbers with unequal sign flags, swapping the two equal-length references still fails the immediately following requirement of a one-byte length difference.
+values.lsrk	58	if a<7 or b<=7: return false	Literal handles are booleans 5 and 6 or row offsets starting at 26, optionally advanced by 20 bytes to mark negation. No literal can have handle 7.
+values.lsrk	66	if ca_len(x:, i: j)>=ca_len(x:, i:):	On equal-length numbers with unequal sign flags, swapping the two equal-length references still fails the immediately following requirement of a one-byte length difference.
 tree.lsrk	79	if p>=d.len or d.len-p<4: return CA_FULL	At equality the original second comparison sees zero available bytes and refuses the four-byte write. For every other position both guards agree.
+advice.lsrk	106	if end>pos+2 and d[end-2]==91 and d[end-1]==93: return end-2	Only end==pos+2 differs. A bare [] cannot be a complete type. Even for those two bytes the original returns end-2, which is exactly the fallback pos. Neither path writes.
+members.lsrk	42	var ty: u32=1	The identifier and call branches both overwrite ty before reading it. The remaining branch immediately returns zero.

@@ -14,7 +14,7 @@ def check(abi, crate, ws, cargo, run, section):
     def instrument(match):
         f=match[1]
         if f not in functions: return match[0]
-        value={"oa_expiry":"23","oa_http_result":"20","oa_revision":"2","oa_open":"4","oa_endpoints":"4"}.get(f,"Default::default()")
+        value={"oa_expiry":"23","oa_http_result":"20","oa_revision":"2","oa_open":"4"}.get(f,"Default::default()")
         return match[0]+f'\n    if std::env::var("OA_SKIP").as_deref()==Ok("{f}") {{ return Ok({value}); }}'
     # Prefer a small, unchanged test that inspects the specific operation.
     filters={

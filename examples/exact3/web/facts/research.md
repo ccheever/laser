@@ -221,3 +221,90 @@ over the trace, because concurrent writers interleaved its lines. The
 adapter now writes each line in one call. address_payloads is not
 linked yet: its requests feed Graph edges, and the adapter for that
 seam is still to be written, so it stays at rung 2.
+
+## The shared plan view (compiler 335a4d45)
+
+payloads.lsrk now reads the plan only through ../shared/plan_view.lsrk,
+the first seam the lead published (SEAMS.tsv `plan-view`). Its private
+tables are gone: nodes were 9 words with a windowed bit and a first
+region precomputed by Rust, regions 3 words, bindings 4, handlers 3, and
+actions were bare parameter counts. The view has nodes 8 words, regions
+10, bindings 5, handlers 4 and actions 5, in the plan's field order. K
+now finds the keyed region of a windowed list itself
+(web_view_first_region over baked ordinals and component flags) where
+Rust used to supply it. The vectors were regenerated with the same
+probe: all 451 rows keep their op and order, the 76 payload and 46 of
+48 credential rows changed (the two others have no handlers), and every
+other row is byte-identical. The 12 payload faults are refused again
+after moving to the new text.
+
+One ordering difference stays outside the vectors. Rust's attach applies
+each scroll key as it finds it, so a graph error from an earlier key's
+expression would be returned before a later missing keyed list. K
+reports the missing list (-2) before the adapter applies any request.
+No harvested plan has both; both are errors that stop the publication.
+
+### Rung 3 with address_payloads (joined archive at a83fc42a5e, compiler 335a4d45)
+
+oracle/linked.py now also replaces address_payloads.rs with
+oracle/adapter/address_payloads.rs, which fills the shared view and
+applies K's requests to the visit_writes graph. Results
+(oracle/linked.json):
+
+| suite | passed | failed | ignored | failures outside the stock lists |
+|---|---|---|---|---|
+| exact-static-web | 1,035 | 50 | 250 | 0 |
+| exact-web-routes-check | 85 | 6 | 21 | 0 |
+
+The TMPDIR fix accounts for the extra pass in exact-static-web. R9:
+rebuilt with FACTS_BYPASS naming one adapter entry, that entry returns
+its empty answer without calling K. Routes-check then fails 39 tests
+that pass with K when has_credential_events, control or seeds is
+skipped, and 5 when attach is skipped (the bound control, delegated
+range, navigate link, select option and window scroll payloads). The
+suites called K 79,165 times, among them web_address_control 47,557,
+web_address_credential_events 8,888, web_address_seeds 186 and
+web_address_attach 180. With one write per trace line the trace no
+longer interleaves.
+
+## Baked arms at rung 3 (compiler 3214567e, merge 7602c1a53b)
+
+[observed] oracle/adapter/baked_arms.rs now replaces web/src/baked_arms.rs
+in the linked tree. K (baked_arms.lsrk, unchanged) makes every
+decision: which When regions a selected resource's Boolean field
+decides, which of the two reserved guard derives each region uses and
+in what order they are allocated, the guard names and code bytes, and
+the branch a guard subject selects. The adapter lays out derive,
+resource and region rows as byte spans. It then replays K's guard bytes
+through exact-plan's `Asm` and `PlanBuilder`, which own the plan, and
+asserts that the bytes reassemble exactly and that the derive id
+matches K's.
+
+Linked suites over the 7602c1a53b joined archive (oracle/linked.json):
+
+| suite | passed | failed | ignored | failures outside the stock lists |
+|---|---|---|---|---|
+| exact-static-web | 1,035 | 50 | 250 | 0 |
+| exact-web-routes-check | 85 | 6 | 21 | 0 |
+| baked_arrangement, ignored cases with exact-web-bake | 1 | 1 | 0 | 0 |
+
+The baked_arrangement failure, reports_live_menu_refusals, fails the
+same way on the unmodified tree. That run used a private target
+directory and the same command, and the assertion output is
+identical: the fixture's expected spans and messages are stale. The
+suites made 60,095 calls to web_baked_branch, 38 to web_baked_mark and
+20 to web_baked_guard.
+
+R9 holds for each entry:
+- Skipping mark, guard or branch fails two web library tests:
+  `app_data::tests::opposite_baked_guards_resolve_in_cold_route_evaluation`
+  and
+  `regions::continuation_tests::sparse_route_selection_keeps_continuation_slots_beside_a_baked_guard`.
+- Skipping branch also fails `baked_arrangement_omits_dead_menus`.
+- The four address entries still fail routes-check (39, 39, 39 and 5 new
+  failures).
+
+[inferred] Each branch call rebuilds the derive table: 60,095 calls,
+each O(derives). The adapter could build the table once per plan;
+that cost is unmeasured. Rust stays in place for shipping until parity
+is measured.

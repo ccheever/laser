@@ -33,6 +33,18 @@ def install(dest,integrated=False):
             shutil.copy(folder/"cases.txt",root/"examples"/(folder.parent.name+"_cases.inc"))
         shutil.copy(folder/"examples.rs", root/"examples"/(folder.parent.name+".rs"))
 
+    if integrated:
+        # Late binding for storage after the unit provider has been installed.
+        path = root/"src/style/k_relative.rs"
+        text = path.read_text()
+        start = text.index("    /// Take `from`'s relative lengths")
+        end = text.index("    /// The bytes that tell two styles", start)
+        text = text[:start]+text[end:]
+        start = text.index("fn pixels(id:")
+        end = text.index("#[cfg(test)]", start)
+        adapter = Path("oracle/adapter/relative.rs").read_text()
+        path.write_text(text[:start]+adapter+"\n"+text[end:])
+
 def compare(cargo,folder,stage,env=None):
     tests={}
     for group in entries():

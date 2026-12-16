@@ -22,10 +22,10 @@ no payload. Measure process peak RSS separately where available. A positive
 result here alone cannot establish parity on integrated lowering.
 
 [observed] The latest accessory experiment in baseline.txt used
-335a4d45 and rustc 1.100.1. The safe ABI's median time was 3.56
-times Rust (range 0.98 to 8.25). The Rust control median was 1.00.
+3214567e and rustc 1.100.1. The safe ABI's median time was 3.71
+times Rust (range 3.41 to 5.42). The Rust control median was 1.02.
 Both implementations borrow UTF-8 inputs and allocate no payload
-per call. The combined benchmark child peaked at 2,539,520 bytes.
+per call. The combined benchmark child peaked at 2,523,136 bytes.
 The timing includes the generated ABI and excludes compilation.
 [inferred] Variation on the shared machine makes any single sample
 weak evidence. The median across pairs favors the Rust classifier.
@@ -49,10 +49,10 @@ no measured integrated win. No compiler or shared record change proposed.
 ## Integrated design
 
 [observed] This lane has 13 source files and no assigned Rust test file.
-The group builds from 18 top-level K files plus 41 vendored files.
+The group builds from 18 top-level K files plus 50 vendored files.
 The compiler version string is the authority for the tool actually run.
-The joined parent build used 333 files, with 18,780 sites certified
-out of 29,708. The group on its own has 4,457 of 7,402 sites certified.
+The group build has 4,696 of 7,731 sites certified. See NOTES.md
+for the separate parent build.
 The remaining checks stay active.
 
 [observed] K walks occurrence ranges. Locals and arenas hold pending
@@ -77,7 +77,7 @@ location-bearing None. Both regressions are in the replay corpus.
 
 ## Evidence and limits
 
-[observed] There are 18,130 direct Rust projections, 34 isolated
+[observed] There are 18,370 direct Rust projections, 34 isolated
 accessory answers and 599 intermediate K edit programs. The programs
 are regression snapshots from independently compared whole responses.
 They are not independent expected byte strings. Four extra tests
@@ -87,13 +87,13 @@ distinct replies across 76 operations. A link and an image bearing
 symbol:sf/info.circle lacked raw snapshots. Adding both to the symbol
 comparison preserved every earlier answer. The live checker now rejects
 each additional input that lacks a matching reply. All 14 live fixtures
-passed with 2,959 checked replies across 76 operations and zero
+passed with 3,151 checked replies across 76 operations and zero
 unmatched inputs. Owner collection has its own direct vectors and
 runs during ordinary lowering.
 
-[observed] All 1,047 tests agreed on optimized native, sanitizer and
+[observed] All 1,085 tests agreed on optimized native, sanitizer and
 Pilot builds and passed on Wasm. They include three schema tests.
-The native Rust ABI loop compared all 18,729 wire cases and observed
+The native Rust ABI loop compared all 18,969 wire cases and observed
 85 operation IDs. A result perturbation at every ID plus a changed
 accessory spelling caused at least one failing test for each of 86
 targets. A separate control skipped each of nine generated bindings
@@ -151,11 +151,13 @@ same stream. The seeded change now fails. The count decoder rejects
 an empty spelling and has direct tests at the largest u32, immediately
 above it and at a prefix that would wrap after multiplication. The
 two surviving sampled edits have individual equivalence arguments.
-The update 6 exception retains the samples from the other 16 files.
+Round one refreshed eight affected files. Round two refreshed
+disabled.lsrk after adding vectors. The other 17 files retain their
+previous results and compiler pins in oracle/mutations.tsv.
 
 [observed] The group has no f32 arithmetic. The reported route
 invariants appear in other vendor trees. No route module enters
-the group join. Its eight base inputs match snapshot 006. Byte
+the group join. Its 17 base inputs match snapshot 007. Byte
 validation spans malformed offsets, truncated children, invalid
 UTF-8, all tag bytes, controls and nested lists. Production inputs
 still require operation-specific syntax supplied by the lowering
@@ -166,19 +168,69 @@ the caller's live state, so they remain caller services.
 
 [observed] Seed 2062766537 drove one million comparisons each for
 accessory classification, the occurrence decoder and row-look test,
-symbol translation, section transitions, card transitions and animation
+symbol translation with and without a populated icon context, section
+transitions, card transitions and animation
 checks. The generator calls the original Rust implementations and the
 linked K functions in the same test. For the private wire format the
 Rust oracle uses a recursive decoder bounded by the enclosing record.
-The six million comparisons included 474,599 invalid wire inputs and
-327,657 animation refusals. The check compares diagnostic text and
+The seven million comparisons included 473,976 invalid wire inputs and
+326,005 animation refusals. The check compares diagnostic text and
 source selection and varies the spans when several attributes can fail.
 A bypass build also returned absence ahead of K for one observable
 case per operation. The ABI comparator detected all 85 mismatches.
 
-[observed] A git archive of d682a322f ran the default check on macOS
-arm64. Before and after SHA-256 manifests agreed for all 108 group
-files. The K-only join with RUST_TREE unset had the same source
-and type declarations as the archived integrated run. Traces from
-successful binding calls cover all 85 operation IDs and the separate
-accessory entry. Linux x86-64 was not available on this machine.
+## Independent audit response
+
+[observed] At 695 linear stops both initial transition projections
+returned the short-output sentinel even with space for all 1,416
+bytes. At 692 stops the initial animation check emitted 250 diagnostic
+bytes for a Rust success. The parser stages stops before rejecting
+oversized lists. Its private buffer holds every accepted list, so a
+private shortage follows the parser's invalid-input path. The new
+generator covers every stop count from 2 through 1,200.
+
+[observed] A successful trace alone survived the four restored Rust
+bodies. The comparison build now inverts the native answer on one
+thread for one operation. The first 27 probes missed three more
+fallbacks in the next audit. Ten functions now have an explicit
+body restoration test. The separate integration probe compares all
+86 operations against the original Rust bodies and builds a discard
+variant for each. Both sides construct the same syntax. Debug output
+of the returned or mutated values is compared within one binary.
+The declaration-arm witness uses a singleton set to avoid unstable
+iteration order. No production Rust helper is replaced in the
+reference module apart from redirecting grouped row lookup to the
+original yielded function and renaming a colliding inherent method.
+
+[observed] The old scope corpus accepted a single binder pop on a
+shared end offset. Seven new fixtures add 56 styled queries and 28
+free-read queries, including nested calls recorded at the Rust entry.
+Replaying those against the mutant produced eight styled mismatches.
+The ordered read of a after two arrows disappeared. The normal K
+already returned the correct results, so no implementation changed.
+
+[inferred] Lexical collection visits the occurrence stream once,
+comparing each identifier with just the active binders. The flat
+unbound case takes linear time. Nested work depends on active depth.
+The paint check indexes disabled names with FNV-1a, linear probing
+and full byte equality. Deliberate collisions could increase cost.
+For D disabled reads and P paint reads the index reserves 2D+1 u32
+slots. Occurrence offsets need D+P u32 entries plus arena headroom.
+Each live binder uses two u32 fields. All storage dies with the call.
+
+[observed] The clean run checked the full ordered free-read list at
+each width. It checked styled with a missing name and a match at the
+last name, with each operand taking the wide side. The table gives
+milliseconds for one list query and the range across those four
+different styled cases. Raw nanoseconds are in evidence.json.
+
+| Names | Free reads, Rust | Free reads, K | Styled, Rust | Styled, K |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 0.314 | 0.134 | 0.087–0.911 | 0.020–0.176 |
+| 10,000 | 0.597 | 0.268 | 0.670–0.715 | 0.229–0.355 |
+| 40,000 | 1.965 | 0.785 | 2.257–2.417 | 0.711–1.281 |
+
+[inferred] These timings can flag a regression at larger widths.
+Rust ran in a debug test build. K ran in release mode on a projection
+built before the timer started. The difference in work and build
+profiles precludes a performance comparison for adoption.

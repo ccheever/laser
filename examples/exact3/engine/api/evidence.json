@@ -1,6 +1,6 @@
 {
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
@@ -9,20 +9,20 @@
       "command": "bash oracle/check.sh",
       "lean": {
         "native64": {
-          "approved": 2923,
-          "residual": 1000
+          "approved": 3480,
+          "residual": 1037
         },
         "wasm32": {
-          "approved": 2923,
-          "residual": 1000
+          "approved": 3480,
+          "residual": 1037
         },
         "matrix_native64": {
-          "approved": 177,
-          "residual": 42
+          "approved": 178,
+          "residual": 41
         },
         "matrix_wasm32": {
-          "approved": 177,
-          "residual": 42
+          "approved": 178,
+          "residual": 41
         }
       },
       "builds": [
@@ -30,8 +30,8 @@
         "wasm32 --release --lean"
       ],
       "wasm_with_vectors": {
-        "approved": 3398,
-        "residual": 1193
+        "approved": 3955,
+        "residual": 1230
       }
     },
     "2": {
@@ -47,7 +47,10 @@
         "python3 oracle/mutate.py"
       ],
       "nested_comparisons": 54,
-      "fixture_tests": 9,
+      "inventory_tests": 13,
+      "receiver_tests": 2,
+      "linked_tests": 2,
+      "fixture_tests": 136,
       "declarations": 4,
       "configurations": 8,
       "generated_native": {
@@ -109,9 +112,9 @@
         "scene": 1024,
         "request": 12474,
         "arrival": 579,
-        "batch": 62,
         "shown": 147,
         "text": 138,
+        "batch": 62,
         "draw": 15,
         "location": 9,
         "sip": 7,
@@ -141,11 +144,11 @@
         "24": 268,
         "11": 64,
         "7": 353,
+        "23": 172,
         "33": 210,
         "8": 4,
         "14": 137,
         "34": 106,
-        "23": 172,
         "32": 2,
         "30": 151,
         "31": 11,
@@ -162,13 +165,15 @@
       },
       "supplementary": 602,
       "chunks": 284,
-      "three_arm_passed": 460,
-      "wasm_passed": 460,
-      "mutations_refused": 85,
+      "three_arm_passed": 608,
+      "wasm_passed": 608,
+      "mutations_refused": 95,
       "native_comparisons": {
+        "clock_forms": 2000000,
         "admission": 3072,
         "generations": 10002,
         "arrival": 10009,
+        "viewport_fields": 432,
         "viewport": 20000
       },
       "calls_by_test": {
@@ -368,24 +373,24 @@
           "changed_output_or_status": 4
         },
         "EA_IMAGE_ONLY": {
-          "bypasses_refused": 5,
-          "changed_output_or_status": 5
-        },
-        "EA_DRAW_ONLY": {
           "bypasses_refused": 6,
           "changed_output_or_status": 6
         },
+        "EA_DRAW_ONLY": {
+          "bypasses_refused": 7,
+          "changed_output_or_status": 7
+        },
         "ea_wire": {
-          "bypasses_refused": 9,
-          "changed_output_or_status": 9
+          "bypasses_refused": 10,
+          "changed_output_or_status": 10
         },
         "ea_probe": {
-          "bypasses_refused": 32,
-          "changed_output_or_status": 28
+          "bypasses_refused": 37,
+          "changed_output_or_status": 33
         },
         "ea_extra": {
-          "bypasses_refused": 19,
-          "changed_output_or_status": 19
+          "bypasses_refused": 21,
+          "changed_output_or_status": 21
         }
       },
       "api": {
@@ -398,7 +403,7 @@
           "ignored": 2
         }
       },
-      "production_exports": 63,
+      "production_exports": 69,
       "cargo_native_calls": {
         "default": 11,
         "selected": 11
@@ -445,7 +450,6 @@
   },
   "rows_by_rung": {
     "3": 2,
-    "2": 18,
-    "0": 2
+    "2": 20
   }
 }

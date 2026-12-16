@@ -1,6 +1,10 @@
-"""Rung 3 slice for facts: the pinned Rust tree with snapshot::navigation
-and address_check served by the joined K archive, then the unmodified web
-test suite and its routes-check dependent.
+"""Rung 3 slice for facts: the pinned Rust tree with snapshot::navigation,
+address_check, address_payloads and baked_arms served by the joined K
+archive, then the unmodified web test suite and its routes-check
+dependent, and the two baked_arrangement cases the suite ignores without
+the exact-web-bake executable. Then R9: for each address_payloads entry a
+build that skips K there must fail the routes-check suite, and for each
+baked_arms entry the web library tests or the baked_arrangement cases.
 
 Usage: python3 -B oracle/linked.py JOINED_DIR WORK
 JOINED_DIR holds libwebjoined.a and webjoined.rs from `./check.sh joined`.
@@ -29,9 +33,12 @@ def patch(tree, work):
     end = snapshot.index('fn error(', start)
     (src/'snapshot.rs').write_text(snapshot[:start]+(adapter/'navigation.rs').read_text()+snapshot[end:])
     shutil.copyfile(adapter/'address_check.rs', src/'address_check.rs')
+    shutil.copyfile(adapter/'address_payloads.rs', src/'address_payloads.rs')
+    shutil.copyfile(adapter/'baked_arms.rs', src/'baked_arms.rs')
     shutil.copyfile(adapter/'facts_k.rs', src/'facts_k.rs')
+    shutil.copyfile('../shared/adapter/plan_view.rs', src/'shared_plan_view.rs')
     lib = src/'lib.rs'
-    lib.write_text(lib.read_text()+'\nextern crate web_facts_k;\nmod facts_k;\n')
+    lib.write_text(lib.read_text()+'\nextern crate web_facts_k;\nmod facts_k;\nmod shared_plan_view;\n')
     build = tree/'web/build.rs'
     build.write_text(build.read_text().replace('fn main() {', '''fn main() {
     println!("cargo:rustc-link-search={}", env!("FACTS_LIB"));
@@ -95,6 +102,44 @@ def main():
         if code:
             stage[key]['output'] = diagnostics('linked-'+key, text, clean)
         stage[key]['failed_tests'] = sorted(set(re.findall(r'(?m)^test (\S+) \.\.\. FAILED', text)))
+    # The baked_arrangement cases publish through exact-web-bake, which the
+    # suite skips without it. Build it from the same tree and run them.
+    bake = Path(env['CARGO_TARGET_DIR'])/'debug'/'exact-web-bake'
+    run(*runner, 'cargo', 'build', '--offline', '--locked', '--manifest-path', manifest, '-p', 'exact-web-bake',
+        env=test_env)
+    test_env['EXACT_WEB_BAKE'] = str(bake)
+    baked = runner+['cargo', 'test', '--offline', '--locked', '--no-fail-fast', '--manifest-path', manifest,
+                    '-p', 'exact-static-web', '--test', 'baked_arrangement', '--', '--ignored']
+    stage['commands'].append(clean('EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake '+shlex.join(baked)))
+    log = work/'baked_arrangement.log'
+    with log.open('w') as out:
+        p = subprocess.run(baked, env=test_env, stdout=out, stderr=subprocess.STDOUT)
+    text = log.read_text()
+    stage['baked_arrangement'] = dict(totals(text), exit=p.returncode,
+                                      failed_tests=sorted(set(re.findall(r'(?m)^test (\S+) \.\.\. FAILED', text))))
+    if p.returncode:
+        stage['baked_arrangement']['output'] = diagnostics('linked-baked_arrangement', text, clean)
+    print('baked_arrangement', stage['baked_arrangement'].get('passed'), p.returncode, flush=True)
+    # R9: skip K at one entry at a time; the dependent suite must fail.
+    lib = ['-p', 'exact-static-web', '--lib']
+    checks = [(e, ['-p', 'exact-web-routes-check'], 'exact-web-routes-check')
+              for e in ('credential', 'control', 'seeds', 'attach')]
+    checks += [(e, lib, 'exact-static-web') for e in ('mark', 'guard', 'branch')]
+    checks += [(e+'-arrangement', ['-p', 'exact-static-web', '--test', 'baked_arrangement', '--', '--ignored'],
+                'baked_arrangement') for e in ('mark', 'guard', 'branch')]
+    stage['bypass'] = {}
+    for label, extra, baseline in checks:
+        entry = label.removesuffix('-arrangement')
+        log = work/f'bypass-{label}.log'
+        cmd = runner+['cargo', 'test', '--offline', '--locked', '--no-fail-fast', '--manifest-path', manifest]+extra
+        stage['commands'].append(clean(f'FACTS_BYPASS={entry} '+shlex.join(cmd)))
+        with log.open('w') as out:
+            p = subprocess.run(cmd, env=dict(test_env, FACTS_BYPASS=entry, FACTS_TRACE=os.devnull),
+                               stdout=out, stderr=subprocess.STDOUT)
+        text = log.read_text()
+        failed = sorted(set(re.findall(r'(?m)^test (\S+) \.\.\. FAILED', text)) - set(stage[baseline]['failed_tests']))
+        stage['bypass'][label] = dict(totals(text), exit=p.returncode, newly_failed=failed)
+        print('bypass', label, len(failed), 'new failures', flush=True)
     calls = trace.read_text().splitlines()
     stage['k_calls'] = {name: calls.count(name) for name in sorted(set(calls))}
     (work/'linked.json').write_text(json.dumps(stage, indent=2))

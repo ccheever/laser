@@ -1,0 +1,118 @@
+from "diagnostic.lsrk" import Diagnostic, DiagnosticText, DiagnosticRange, diagnostic_new, diagnostic_put, diagnostic_find, diagnostic_sort, diagnostic_render, diagnostic_sort_prefix, diagnostic_render_prefix
+
+pub fn test_order() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[Diagnostic,3]=fixed_new()
+	let pool=b"ab"
+	let a=DiagnosticText(offset: 0,size: 1)
+	let b=DiagnosticText(offset: 1,size: 1)
+	let one=diagnostic_new(id: b,class: 1,severity: 2,message: a)
+	let two=diagnostic_new(id: a,class: 1,severity: 1,message: b)
+	if not diagnostic_put(edit rows: rows.as_mut_slice(),index: 0,value: one): return false
+	if not diagnostic_put(edit rows: rows.as_mut_slice(),index: 1,value: two): return false
+	if not diagnostic_put(edit rows: rows.as_mut_slice(),index: 2,value: one): return false
+	if not diagnostic_sort(edit rows: rows.as_mut_slice(),pool:): return false
+	return diagnostic_find(rows: rows.as_slice(),pool:,id: b"b")==1
+
+pub fn test_render() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[Diagnostic,1]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let v=DiagnosticText(offset: 0,size: 1)
+	rows[0]=diagnostic_new(id: v,class: 1,severity: 1,message: v)
+	let want=b"error[x] finding: \n  x\n  doc       diag/REFERENCE.md#x\n"
+	let n=diagnostic_render(rows: rows.as_slice(),pool: b"x",edit dst: dst.as_mut_slice())
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+fn span(words: Slice[u32], i: u32) -> DiagnosticText:
+	return DiagnosticText(offset: words[i],size: words[i+1])
+
+// Independent importer exercises every field of the cross-module layout.
+@export_abi
+pub fn web_batch(pool: Slice[u8], words: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if words.len%32!=0 or words.len>128: return -1
+	var rows: FixedArray[Diagnostic,4]=fixed_new()
+	let count=words.len/32
+	for j in 0..<count:
+		let i=j*32
+		var d=diagnostic_new(id: span(words:,i:),class: words[i+2],severity: words[i+3],message: span(words:,i: i+4))
+		d.actual=span(words:,i: i+6)
+		d.lost=span(words:,i: i+8)
+		d.expected=span(words:,i: i+10)
+		d.host=span(words:,i: i+12)
+		d.fact=span(words:,i: i+14)
+		d.doc=span(words:,i: i+16)
+		d.fix=span(words:,i: i+18)
+		d.argv=span(words:,i: i+20)
+		d.applicability=words[i+22]
+		d.note=span(words:,i: i+23)
+		d.range=DiagnosticRange(file: span(words:,i: i+25),start: 0,end: 18446744073709551615,line: as_u64(words[i+29]),column: as_u64(words[i+30]))
+		d.related=DiagnosticRange(file: span(words:,i: i+27),start: 1,end: 2,line: 1,column: as_u64(words[i+31]))
+		if not diagnostic_put(edit rows: rows.as_mut_slice(),index: j,value: d): return -1
+	if not diagnostic_sort_prefix(count:,edit rows: rows.as_mut_slice(),pool:): return -1
+	return diagnostic_render_prefix(count:,rows: rows.as_slice(),pool:,edit dst:)
+
+pub fn test_invalid() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[Diagnostic,1]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	let x=DiagnosticText(offset: 0,size: 1)
+	let bad=DiagnosticText(offset: 2,size: 0)
+	var d=diagnostic_new(id: x,class: 2,severity: 1,message: x)
+	if diagnostic_put(edit rows: rows.as_mut_slice(),index: 1,value: d): return false
+	rows[0]=d
+	if diagnostic_find(rows: rows.as_slice(),pool: b"x",id: b"x")!=0: return false
+	if diagnostic_find(rows: rows.as_slice(),pool: b"x",id: b"")!=1: return false
+	if diagnostic_render(rows: rows.as_slice(),pool: b"x",edit dst: tiny.as_mut_slice())!=-1: return false
+	d.actual=bad
+	rows[0]=d
+	if diagnostic_sort(edit rows: rows.as_mut_slice(),pool: b"x"): return false
+	if diagnostic_render(rows: rows.as_slice(),pool: b"x",edit dst: dst.as_mut_slice())!=-1: return false
+	d.actual=x
+	d.message=bad
+	rows[0]=d
+	if diagnostic_sort(edit rows: rows.as_mut_slice(),pool: b"x"): return false
+	d.message=x
+	d.id=bad
+	rows[0]=d
+	if diagnostic_sort(edit rows: rows.as_mut_slice(),pool: b"x"): return false
+	if diagnostic_render(rows: rows.as_slice(),pool: b"x",edit dst: dst.as_mut_slice())!=-1: return false
+	d.id=x
+	d.severity=0
+	rows[0]=d
+	if diagnostic_render(rows: rows.as_slice(),pool: b"x",edit dst: dst.as_mut_slice())!=-1: return false
+	d.severity=2
+	d.class=0
+	rows[0]=d
+	if diagnostic_render(rows: rows.as_slice(),pool: b"x",edit dst: dst.as_mut_slice())!=-1: return false
+	d.class=1
+	d.fix=x
+	rows[0]=d
+	if diagnostic_render(rows: rows.as_slice(),pool: b"x",edit dst: dst.as_mut_slice())!=-1: return false
+	d.argv=x
+	rows[0]=d
+	if diagnostic_render(rows: rows.as_slice(),pool: b"x",edit dst: dst.as_mut_slice())!=-1: return false
+	d.argv=DiagnosticText(offset: 0,size: 4)
+	rows[0]=d
+	if diagnostic_render(rows: rows.as_slice(),pool: b"\x01\x00\x00\x00",edit dst: dst.as_mut_slice())!=-1: return false
+	d.applicability=0
+	rows[0]=d
+	return diagnostic_render(rows: rows.as_slice(),pool: b"\x00\x00\x00\x00",edit dst: dst.as_mut_slice())==-1
+
+pub fn test_command_edges() -> bool:
+	facets no_gc, fuel
+	let pool=b"\x06\x00\x00\x0009AZaz"
+	var dst: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[Diagnostic,1]=fixed_new()
+	let a=DiagnosticText(offset: 4,size: 1)
+	var d=diagnostic_new(id: a,class: 1,severity: 2,message: a)
+	d.fix=a
+	d.argv=DiagnosticText(offset: 0,size: pool.len)
+	rows[0]=d
+	if diagnostic_sort_prefix(count: 2,edit rows: rows.as_mut_slice(),pool:): return false
+	if diagnostic_render_prefix(count: 2,rows: rows.as_slice(), pool:,edit dst: dst.as_mut_slice())!=-1: return false
+	let want=b"warning[0] finding: \n  0\n  fix       0: 09AZaz [a step to complete]\n  doc       diag/REFERENCE.md#0\n"
+	let n=diagnostic_render(rows: rows.as_slice(),pool:,edit dst: dst.as_mut_slice())
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)

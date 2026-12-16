@@ -14,7 +14,7 @@ version!=1|version!=2
 index[3+mid*2]<number|index[3+mid*2]<=number
 line+=1|line+=2
 s[obj]==91|s[obj]==92
-bit+3|bit+2
+tag+as_u32(excluded)*4|tag+as_u32(excluded)*3
 unknown variant|unknown identity
 if left<2: return -1|if left<3: return -1
 s.len>dst.len-p|s.len>=dst.len-p
@@ -29,3 +29,9 @@ obj!=first|false
 index[a+1]<index[b+1]|index[a+1]>index[b+1]
 if j==DOC_BAD: return 0x400000000|if false: return 0x400000000
 if high>=56320 and high<=57343|if high>56320 and high<=57343
+if tag==DOC_BAD: return DOC_BAD|if tag==DOC_BAD: return 0
+if index>=as_u64(n): return 4|if index>as_u64(n): return 4
+if event==1: return 9+i|if event==1: return 8+i
+if previous==doc_count(index)|if previous!=doc_count(index)
+if room==0 or state[0]!=0|if room==1 or state[0]!=0
+if kind==13: return 4|if kind==13: return 3

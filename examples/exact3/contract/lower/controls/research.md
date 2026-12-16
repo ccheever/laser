@@ -119,7 +119,7 @@ The observer, Rust loans, conversion code and tests earn no K credit.
   in mutation-survivors.tsv. Randomly sampled mutations remain limited
   evidence. The extra selector build checks reachability separately.
 
-## Final workload and verification
+## Original workload and verification before the audit request
 
 On this Linux host the release workload alternated order across seven
 pairs of 800,000 calls over eight media token shapes. Both engines accepted
@@ -130,7 +130,7 @@ The parent process can affect this high-water reading. This figure cannot
 attribute any difference to one implementation. The sample range is a
 description of scheduling noise, without a separate noise control. There
 is no timing claim for the integrated AST projection, memory comparison
-between engines or shipping replacement. Raw pairs are in evidence.json.
+between engines or shipping replacement. The latest timing pairs supersede this sample in evidence.json.
 
 All 49,545 private packets matched native K, and an independent fresh
 harvest compared byte-for-byte equal. The 209 public vectors bring the
@@ -164,8 +164,7 @@ The only survivor changed less-than to less-than-or-equal in the second
 hr guard. For that tag equality already returned in the first guard.
 Every other tag skips the comparison. The grandchild-end fixture now
 rejects the inverted stack-pop condition. No seeded behavioral survivor
-remains in this sample. See [the recorded counts](evidence.json) and
-[the equivalent change](mutation-survivors.tsv).
+remains in this original sample. The current results follow below.
 
 ## Pre-audit rerun
 
@@ -211,3 +210,99 @@ loads generated answers. For negative probes, the bindings return early
 on each operation in turn. A wrong reply must fail the probe assertion
 or the byte comparison against the same input in the fresh Rust capture.
 There is no forced panic in the bypass implementation.
+
+### Latest measurements
+
+The 335a4d45 library has 4,349 certified and 2,589 residual sites.
+The fresh Rust capture has 49,553 private packets and 209 public picker
+cases. The private file SHA-256 is
+`d6b8913f0a86b35f0cf8f5c7a881e4c8f627592141d95213c7ba10f893d00fb4`.
+All 6,239 K tests passed the three arms and the 98 Wasm exports. The
+seeded comparison made 1,000,000 calls each on operations 1, 2, 3, 11,
+17 and 27, 2,000,000 on operation 35 and 1,000,517 on each public
+picker entry. All 1,112,064 scalar classifications agreed with Rust.
+The adapted lower suite made 1,120,242 calls, exact-core-eval made 125
+and the eight extra probes made 5,874 across all 41 entries. All 41
+separate early returns failed the comparisons. The five refreshed
+sweeps covered fields, dispatch, view, popover_surface and bindings.
+Across all 18 files, 52 of 54 faults were detected. The two equivalent
+changes are in mutation-survivors.tsv with their reasoning.
+
+Across seven paired release samples of 800,000 calls, Rust took
+10.531–22.974 ms with median 12.739 ms. K with FFI took 4.813–10.517 ms
+with median 5.318 ms. Both accepted 300,000 in each sample. Combined
+peak RSS was 48,312 KiB. This shared host showed substantial variation.
+The observation measures the media predicate alone.
+
+The Rust-free run from archive 429553402d and the full run from archive
+f7cb8eff1f left all 56,564 tracked files identical to their Git blobs.
+The full run regenerated the Rust arrays, linked the K library, ran the
+stock and dependent suites, and replayed the extra width cases. All
+three ignored cases passed in both binaries. Their 100 distinct
+reference packets were already present and the adapter made 102 calls.
+All 96 diagnostic markers appeared among 1,265 changed replies. The
+joined anatomy fixture passed all three arms. See
+[evidence.json](evidence.json) for the hashes and measurements.
+
+## Independent audit follow-up on Update 7
+
+The review reproduced the prior controls run after bypassing one stale
+vendor assertion. The actual checkout failed with
+`AssertionError: .../controls/vendor/color/common.lsrk`. Copying only
+the five stale files caused `LSR0102 unknown K function base_exp` and
+the corresponding missing expm1, sin, cos, log and sqrt functions.
+I adopted the five parent files and their published libm dependencies.
+All 29 color and motion files match the parent. The six base imports,
+shared remainder and nine local libm sources match snapshot 007.
+The unrestricted parent assembly now joins all 553 sources. Running
+`laser check combined.lsrk` in scratch on the two modules produced
+zero diagnostics, clearing the earlier shared-assembly blocker.
+
+The review found no wrong result on the original code. Its four
+counterexamples were missing observations. The first augmented harvest
+kept all prior packets and added 579, including a positive and negative
+example at each site. The initial focused audit replay was rejected
+with LSR0202 for an unused ClProfile import. Removing just that import
+from the isolated eight-case program let the baseline and four separate
+mutants compile. Their expected failure masks are 1, 4, 16 and 64.
+The general sweep then ran on all files under 3214567e. Its result has
+the same two equivalent guards as before. The new fingerprints identify
+the joined dependencies as well as each module, the compiler and tests.
+See [the finding-by-finding response](AUDIT-RESPONSE.md).
+
+The new picker path admits lists over multiple ABI windows. Its state
+contains two u64 byte counts for the pending bytes and the significant
+prefix. A comma or end-of-list signals publication. The 1 MiB boundary
+case splits a multibyte scalar across the proposed boundary and spans
+two buffers with padding. The K-only boundary test advances from
+4,294,967,295 to 4,294,967,296 without allocating a multi-gigabyte array.
+The private syntax representation still requires a u32-addressable
+packet. The adapter checks narrowing and caps the final buffer growth.
+
+The seven paired benchmark samples under Update 7 measured
+18.666–29.358 ms for Rust with median 21.098 ms, and 7.827–11.252 ms
+for K including FFI with median 9.497 ms. The combined high-water
+reading was 50,688 KiB. Both implementations accepted 300,000 calls
+per sample. Differences between runs include host contention.
+
+The Linux archive replay used `git archive 7d396d9d15`. The two
+committed vector files matched a fresh reference run. Their combined
+50,341 cases ran in 6,312 K tests, checked by comparing the complete
+test name set and three arms with the compiler's version 2 JSON.
+All 99 Wasm exports passed. The seeded generator matched 10,001,034
+direct calls, 1,000,000 segmented lists and 1,000,000 segmented media
+tokens. Every Unicode scalar's whitespace classification matched.
+The separate motion calls agreed with libm on 98,424 cases. Of those,
+1,681 differed from platform math by one ULP on this machine.
+The committed sweep has one complete set of 18 Update 7 results. A
+full check on the same target can reuse them after fingerprint validation.
+The four isolated audit faults and selector checks run every time.
+
+The adapted suites passed 205 lower tests, 25 dependent tests and
+12 extra probes. All 41 incorrect replies and 41 exact Rust substitutions
+were detected. The three normally ignored operand-limit cases passed
+on both binaries. The observer saw 100 distinct existing inputs and
+the adapter made 102 calls. All 96 marked diagnostic sites appeared
+in the 1,493 changed replies. The anatomy fixture passed all three arms.
+The final archive check compared 63,265 tracked files to their Git
+blob IDs and found zero changes.

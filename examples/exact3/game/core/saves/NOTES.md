@@ -6,6 +6,96 @@ History supplies the Data wire helpers and owns sealed captures. The saves manif
 
 ## For the lead
 
+In src/save/adopt.rs DecodeError and flat Fragment arguments now use
+shared diagnostics. The public Rust AdoptRefusal stores only the reason
+and identity flags. Its input has no site or scope field, so the adapter
+retains the inspect or load site and passes an empty path. Please expose
+a typed content failure with the original site, path and immutable notes
+for nested receipts. The private development sentence still requires
+Rust Display. The provider does not supply a const-callable label for
+AdoptOutcome::as_str. The existing E0015 reproduction still applies.
+
+In src/save.rs the six closed bodies use shared capability, capwire and
+boundary. Please publish a stable factory key and a typed word or empty
+state loan on each registered capability. A name cannot authorize an
+Any downcast. The adapter still calls the game's save and load for
+private state and invokes the real hook to deliver the observed tick
+and preserve its private log, write guard and unwind effects. Open games
+also need a typed failure result and cleanup on an interrupted callback.
+
+The Store journal now owns initialized scalar row bytes, staged values
+and private page versions. Please expose the allocator's live entity and
+generation checks, one typed install into the pending World and a
+retire operation for compound values with destructors. The adapter
+still receives canonical bytes from Column and hands the committed
+bytes to decode_column. An invalid or custom codec needs that typed
+reader's original diagnostic. No native page enters K.
+
+For Data the graph supplies flat record plans and typed scalar resource
+events. Please expose a typed construction and release binding per
+registered field including custom decoders, lazy defaults, and a way to
+transfer ownership of compound resources and attach their failure site.
+The existing callbacks materialize Rust objects on the far side of the
+wire. The shared graph alone cannot build those objects.
+
+For save/migration.rs the active shape now comes from the matching
+closed registration. Keep the saved shape, step sequence and registered
+game defaults separate. A complete migration still needs K storage of
+the typed migration definitions, dispatch of each registered transform,
+a typed column rewrite sink and lazy default evaluation. The graph
+now decides flat evolution and converts flat integer and boolean values
+including tag permutations and retirements. The typed callback still
+owns a missing default, custom or compound representation and errors
+from a game step. Please supply the typed step and default dispatch
+with per-row failure ownership so these paths can commit together.
+
+The new save.rs consumer imports registration, rebuild, pending and
+argwire. The following pieces still require provider changes.
+
+- Registration needs an open typed registry with the full list and
+  member descriptors, capabilities, content hooks, defaults and a
+  callable game identity. A list summary and four fixed shapes suffice
+  for matching the published wire layouts. They cannot construct an
+  arbitrary Schema. The adapter still asks the active game for its type
+  and list definitions. It never selects that type from saved bytes.
+- Membership gets an immutable Links pass and commits the live
+  gc_rebuild_get cells. WorldPose and WorldMatrix need Tree to lend
+  a checked walk in traversal order with optional pose and matrix
+  frames, fault handling and a way to resolve each frame index back to
+  the typed columns in the same epoch. The Rust walk and frames are
+  private. User columns need their own typed sinks, including clear
+  and failure behavior. A fallback Transform must stay query-only.
+- Pending directories can borrow the immutable queue and held batches
+  through a save or load. Pending's held players, presses, contacts and
+  private queue still need an owner with a direct typed install and
+  batch lifetime contract across ticks. The adapter currently converts
+  those parts with Data and materializes Pending after staging.
+- Scalar callbacks cover (), bool, u32, u64, f32 and f64 when the game
+  type is known. A custom Data implementation can declare a primitive
+  shape and normalize the value. Such games require registered K codecs
+  selected by concrete type, including evolution. Calls supplied already
+  erased need that key too.
+
+
+The [argument](../shared/arguments.lsrk) and [payload](../shared/payload.lsrk)
+providers are in use for save.rs. The standalone driver imports their
+published records and functions. The combined build takes the lead's
+internal projection of each provider once.
+
+- Please extend the argument interface for values that cannot fit a
+  u64. A game needs a type key and a stable claim for an owned variable
+  length value, plus a registered K decoder, evolution and canonical
+  encoder and pause extraction for that type. Pending needs to expose
+  the ordered argument events and accept replacement bytes on migration.
+  Sim needs to adopt the current, setup and queued candidate together.
+- A resource slot needs a mapping from its registered type to a K codec,
+  including its Wire evolution, clone, hash and release operations and
+  an install operation on the detached World. Ordinary byte claims can
+  be staged today. The live slot, game-specific decoding and sealed
+  content source still belong to Rust. The Rust slot only exposes
+  is_present and encode to save.rs, so the adapter must use that
+  encoder to obtain the value. No Rust pointers are used as K payloads.
+
 The base/data.join change supplies all requested definitions. Archives owns gc_compact_save and gc_assemble_autosave.
 
 The parser exposes gc_saves_parse and gc_saves_inspect. On code 0,
@@ -50,8 +140,7 @@ The existing group join still supplies the shared Data shape encoder
 and Tree order helper once. The new name, initialiser, migrated part
 and declaration rows are public numeric records defined once in their
 respective modules. Each is local to one production file and its
-generated ABI. No shared type was duplicated. The aggregate join has
-no shared/ manifest for these rows.
+generated ABI. No shared type was duplicated. The lead’s shared manifest now supplies arguments and payloads.
 
 For the lead, the remaining provider needs are typed World and resource
 codecs, registrations carrying the game's typed transforms and default

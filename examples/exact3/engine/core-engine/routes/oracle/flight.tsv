@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+flight.lsrk	18	1	open	true	refused	4	if open: mask=ce_routes_clear_open()
+flight.lsrk	19	1	mask==0	true	refused	2	if mask==0: return 0
+flight.lsrk	28	1	or	and	refused	4	if not state.selected or action==0 or id==0: return true
+flight.lsrk	28	1	not	(removed)	refused	2	if not state.selected or action==0 or id==0: return true
+flight.lsrk	29	1	>=	>	refused	2	if state.names>=ids.len: return false
+flight.lsrk	38	1	or	and	refused	2	if not state.selected or state.names==0: return false
+flight.lsrk	38	1	false	true	refused	3	if not state.selected or state.names==0: return false
+flight.lsrk	38	1	not state.selected or state.names==0	false	refused	2	if not state.selected or state.names==0: return false
+flight.lsrk	39	1	session	false	refused	2	if session: return true
+flight.lsrk	39	1	true	false	refused	4	if session: return true
+flight.lsrk	41	1	false	true	refused	4	return false
+flight.lsrk	45	1	false	true	refused	2	if state.names>ids.len or state.names>found.len: return false
+flight.lsrk	45	1	or	and	refused	3	if state.names>ids.len or state.names>found.len: return false
+flight.lsrk	45	1	state.names>ids.len or state.names>found.len	true	refused	4	if state.names>ids.len or state.names>found.len: return false
+flight.lsrk	46	1	or	and	refused	4	if state.pending>pending.len or state.names>pending.len-state.pending: return false
+flight.lsrk	47	1	not	(removed)	refused	2	if not ce_routes_lookup(rows:, children:, roots:, edit stack:, edit commands: ids.take_mut(state.names), edit found:): return false
+flight.lsrk	49	1	==	!=	refused	3	if n==4294967295: return false
+flight.lsrk	61	1	>	>=	refused	2	if state.names>ids.len or state.pending>pending.len or batch.count>flight.len: return false
+flight.lsrk	61	1	state.names>ids.len or state.pending>pending.len or batch.count>flight.len	false	refused	4	if state.names>ids.len or state.pending>pending.len or batch.count>flight.len: return false
+flight.lsrk	65	1	<=	<	refused	2	requires state.pending<=pending.len
+flight.lsrk	66	1	not ce_take_companion_dialog_commands(pending: pending.take(state.pending), edit dst:)	true	refused	2	if not ce_take_companion_dialog_commands(pending: pending.take(state.pending), edit dst:): return false
+flight.lsrk	73	1	bind and not ce_routes_bind(selected: state.selected, revision: present)	false	refused	2	if bind and not ce_routes_bind(selected: state.selected, revision: present): return true
+flight.lsrk	73	1	and	or	refused	2	if bind and not ce_routes_bind(selected: state.selected, revision: present): return true
+flight.lsrk	75	1	not	(removed)	refused	3	if n>pending.len or not ce_routes_drain(pending:, edit dst:, edit state:): return false
+flight.lsrk	75	1	n>pending.len or not ce_routes_drain(pending:, edit dst:, edit state:)	true	refused	3	if n>pending.len or not ce_routes_drain(pending:, edit dst:, edit state:): return false
+flight.lsrk	75	1	or	and	refused	3	if n>pending.len or not ce_routes_drain(pending:, edit dst:, edit state:): return false
+flight.lsrk	75	1	n>pending.len or not ce_routes_drain(pending:, edit dst:, edit state:)	false	refused	4	if n>pending.len or not ce_routes_drain(pending:, edit dst:, edit state:): return false
+flight.lsrk	76	1	bind	true	refused	2	if bind:
+flight.lsrk	76	1	bind	false	refused	4	if bind:
+flight.lsrk	79	1	true	false	refused	2	return true
+flight.lsrk	86	1	not accepted	false	refused	2	if not accepted: return 0
+flight.lsrk	86	1	not	(removed)	refused	4	if not accepted: return 0
+flight.lsrk	87	1	not	(removed)	refused	3	if not state.active: return 1
+flight.lsrk	89	1	batch.count==0	false	refused	2	if batch.count==0:
+flight.lsrk	89	1	==	!=	refused	4	if batch.count==0:
+flight.lsrk	90	1	ce_acknowledge_dialogs(accepted:,flight:state.active,session:,revision:,generation:,other:batch.session,serial:batch.revision,epoch:batch.generation)!=2	true	refused	3	if ce_acknowledge_dialogs(accepted:,flight:state.active,session:,revision:,generation:,other:batch.session,serial:batch.revision,epoch:batch.generation)!=2: return 1
+flight.lsrk	93	1	n==0	false	refused	4	if n==0: return 1
+flight.lsrk	94	1	emit	false	refused	3	if emit:
+flight.lsrk	96	1	not	(removed)	refused	3	if not ce_take_companion_dialog_commands(pending:flight.take(n),edit dst:): return 3
+flight.lsrk	96	1	not ce_take_companion_dialog_commands(pending:flight.take(n),edit dst:)	false	refused	5	if not ce_take_companion_dialog_commands(pending:flight.take(n),edit dst:): return 3

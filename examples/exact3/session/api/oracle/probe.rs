@@ -40,6 +40,31 @@ fn main() {
         let err = receive::<OpenVerdict>(&mut s.as_bytes()).unwrap_err();
         println!("error {:?} {err}", err.kind());
     }
+    for raw in [
+        "[]",
+        "[0]",
+        r#"[1,"a"]"#,
+        r#"[1,"a",[],0]"#,
+        "true",
+        "null",
+        "{}",
+        r#"{"text":"a","result":0,"findings":[],"unused":{"x":[1]}}"#,
+    ] {
+        println!(
+            "verdict {:?}",
+            serde_json::from_str::<OpenVerdict>(raw).map_err(|e| e.to_string())
+        );
+    }
+    for raw in [
+        r#"["h","k","a","/",0,"x","s",1]"#,
+        r#"["h","k","a","/",0,"x","s",1,null]"#,
+        r#"{"handle":"h","kind":"t","host":"a","url":"/","started_at_ms":0,"state":"s","stage":"z","stage_elapsed_ms":12}"#,
+    ] {
+        println!(
+            "work {:?}",
+            serde_json::from_str::<WorkHandle>(raw).map_err(|e| e.to_string())
+        );
+    }
     unknown_field();
 }
 
@@ -59,6 +84,61 @@ fn unknown_field() {
 // satisfy this one's native call requirements.
 fn entry(op: &str) {
     match op {
+        "api_fields" => {
+            let raw = r#"{"target":false,"message":"ok"}"#;
+            println!(
+                "{}",
+                serde_json::from_str::<EditRefused>(raw)
+                    .map(|v| v.message)
+                    .unwrap_or_else(|_| "missing".into())
+            );
+        }
+        "record_order" => {
+            let item = Revisions {
+                engine: 1,
+                presented: 2,
+            };
+            println!("{}", serde_json::to_string(&item).unwrap());
+        }
+        "visit_order" => {
+            let item = OpenVerdict {
+                result: 1.into(),
+                text: "OK".into(),
+                findings: vec![],
+            };
+            println!("{}", serde_json::to_string(&item).unwrap());
+        }
+        "visit_names" => {
+            let raw = r#"{"text":"OK","result":1,"findings":[]}"#;
+            println!(
+                "{}",
+                serde_json::from_str::<OpenVerdict>(raw)
+                    .map(|v| v.text)
+                    .unwrap_or_else(|_| "missing".into())
+            );
+        }
+        "routing" => emit(&serde_json::json!([1, 2, 3, 4])),
+        "zero" => {
+            let item: Ended = serde_json::from_str("[1,2,3,4]").unwrap();
+            println!("{}", serde_json::to_string(&item).unwrap());
+        }
+        "read_status" | "fill" => println!("{:?}", receive::<u64>(&mut &b"1"[..]).unwrap()),
+        "write_status" => {
+            let mut writer = ShortWriter::default();
+            send(&mut writer, &1).unwrap();
+            println!("{}", writer.flushed);
+        }
+        "limit" => {
+            let line = vec![b'a'; 16 * 1024 * 1024 + 1];
+            println!("{}", receive::<u64>(&mut &line[..]).unwrap_err());
+        }
+        "checkpoint" => println!("{}", checkpoint(12, 0xdead)),
+        "parse_checkpoint" => println!("{:?}", parse_checkpoint("+12.+DeAd")),
+        "parse_reject" => println!("{:?}", parse_checkpoint("1.g")),
+        "refused" => {
+            let item = Refused::new(Code::EditRefused, "failure 1");
+            println!("{:?} {}", item.code, item.message);
+        }
         "receive" => {
             let input = br#"{"seq":1,"op":{"wait":[{"settled":0},10]}}"#;
             let item = receive::<Request>(&mut &input[..]).unwrap().unwrap();
@@ -97,6 +177,26 @@ fn entry(op: &str) {
         }
         "delivery_errors" => delivery_errors(),
         "number_sweep" => number_sweep(),
+        "citation" => {
+            let item = Recorded {
+                turn: 1,
+                checkpoint: "point".into(),
+                input: Input::Back,
+                arrival: None,
+                handler: Handler::Router,
+                writes: vec![],
+                issued: vec![],
+                cancelled: vec![],
+                completed: None,
+                commit: Commit::Accepted,
+                url: "/".into(),
+                revisions: Revisions::default(),
+                mounted: vec![],
+                unmounted: vec![],
+            };
+            let by = Cited::of(&item);
+            println!("{} {}", by.turn, by.checkpoint);
+        }
         "display" => {
             let input: Input = serde_json::from_str(r#"{"press":{"target":"demo"}}"#).unwrap();
             println!("{input}");
@@ -255,6 +355,28 @@ fn number_cases() {
 // parser on the same tokens. A float cannot be expected to round-trip
 // through a parser configured differently from the serializer.
 fn number_sweep() {
+    // JSON maps nonfinite floats to null. Compare the bytes before
+    // decoding, then compare any numeric answer by its bit pattern.
+    for value in [
+        -0.0,
+        0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        f64::MIN_POSITIVE,
+    ] {
+        let mut expected = serde_json::to_vec(&value).unwrap();
+        expected.push(b'\n');
+        let mut out = vec![];
+        send(&mut out, &value).unwrap();
+        assert_eq!(out, expected);
+        let reference: Option<f64> = serde_json::from_slice(&expected).unwrap();
+        let actual = receive::<Option<f64>>(&mut out.as_slice())
+            .unwrap()
+            .unwrap();
+        assert_eq!(actual.map(f64::to_bits), reference.map(f64::to_bits));
+    }
     let mut seed = 0x4e554d42_45525331u64;
     let mut count = 0usize;
     while count < 1_000_000 {

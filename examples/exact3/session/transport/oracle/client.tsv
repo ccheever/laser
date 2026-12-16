@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+client.lsrk	20	1	op<10 or op==13 or op>15	true	refused	24	if op<10 or op==13 or op>15: return 3
+client.lsrk	20	1	op<10 or op==13 or op>15	false	refused	14	if op<10 or op==13 or op>15: return 3
+client.lsrk	23	1	op==14	false	refused	24	if op==14:
+client.lsrk	34	1	op!=11	true	refused	17	if op!=11: return 2
+client.lsrk	40	1	op==11	true	refused	18	if op==11:
+client.lsrk	48	1	==	!=	refused	23	if line.stream==0 or q.op!=0: return false
+client.lsrk	48	1	false	true	refused	20	if line.stream==0 or q.op!=0: return false
+client.lsrk	63	1	>	>=	refused	22	if at>dst.len or text.len>dst.len-at: return -1
+client.lsrk	72	1	<	<=	refused	1	for i in 0..<count: dst[i]=src.at(first+i)
+client.lsrk	79	1	q.op!=13 or not ses_transport_delivered(q:,c:)	false	refused	20	if q.op!=13 or not ses_transport_delivered(q:,c:): return 4
+client.lsrk	80	1	==	!=	refused	21	if c.status<=1 and (c.status==1 or seq==line.seq) and checkpoint.len!=0:
+client.lsrk	82	1	>	>=	refused	20	if checkpoint.len>limit: return 5
+client.lsrk	106	1	rows.len!=line.refusals or rows.len>=max_rows	false	refused	17	if rows.len!=line.refusals or rows.len>=max_rows: return 1
+client.lsrk	108	1	first>max_bytes	true	refused	18	if first>max_bytes: return 1
+client.lsrk	110	1	data.len==max_bytes or not data.push(text[i])	false	refused	17	if data.len==max_bytes or not data.push(text[i]): break
+client.lsrk	111	1	==	!=	refused	21	if data.len-first==text.len:
+client.lsrk	120	1	>=	>	refused	14	if index>=line.refusals or index>=rows.len: return -1
+client.lsrk	142	1	page or q.epoch!=0	false	refused	17	if page or q.epoch!=0: return false
+client.lsrk	142	1	page or q.epoch!=0	true	refused	18	if page or q.epoch!=0: return false
+client.lsrk	147	1	or	and	refused	22	if page or line.stream!=0 or q.op!=0: return 0
+client.lsrk	181	1	not	(removed)	refused	18	if not page and line.stream==0: return false
+client.lsrk	181	1	and	or	refused	20	if not page and line.stream==0: return false
+client.lsrk	205	1	==	!=	refused	19	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+client.lsrk	205	1	op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20	false	refused	19	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+client.lsrk	209	1	op==17	false	refused	18	if op==17:
+client.lsrk	209	1	op==17	true	refused	21	if op==17:
+client.lsrk	210	1	==	!=	refused	17	if answer==19: return 0
+client.lsrk	213	1	answer==20	true	refused	25	if answer==20: return 0
+client.lsrk	215	1	op==15 or op==30	true	refused	21	if op==15 or op==30:
+client.lsrk	217	1	op==16	false	refused	20	else if op==16:
+client.lsrk	217	1	op==16	true	refused	24	else if op==16:
+client.lsrk	218	1	answer==18	true	refused	21	if answer==18: return 0
+client.lsrk	220	1	==	!=	refused	21	if answer==21: return 0
+client.lsrk	228	1	kind==3	false	refused	27	if kind==3: return ses_transport_copy(edit dst:,at: 0,text: b"the session refused the request")
+client.lsrk	230	1	kind==1	false	refused	15	if kind==1:
+client.lsrk	232	1	<	<=	SURVIVED	21	if start<0: return -1
+client.lsrk	234	1	n<0	false	SURVIVED	19	if n<0: return -1
+client.lsrk	238	1	!=	==	refused	16	if base_validate(s: detail)!=as_u64(detail.len): return -2
+client.lsrk	240	1	kind==0	true	refused	16	if kind==0:
+client.lsrk	273	1	page==0	true	refused	19	if page==0:

@@ -1,6 +1,81 @@
-# Response to both core-link audits
+# Core-link audit responses
 
-Both reports reviewed the same baseline. The five affected source rows
+The counts below describe the audited revisions. For subsequent
+ownership changes and the current run, see [the study](research.md)
+and [evidence](evidence.json).
+
+## Audit of 546253a9c
+
+The reviewer found two missed faults and a gate that could not finish
+in the review window. No incorrect result was reported for the original K.
+
+### 1. Infinite em lengths
+
+Changing the strict finite-bit test in box_values.lsrk to an inclusive
+comparison passed all 255 original grouped checks. The [Rust probe](oracle/boxes.rs)
+now supplies both signs of the largest finite binary32 value and both
+infinities for every sampled property. WIDTH accepts the finite values
+and rejects both infinities. The [mixed check](oracle/cross.rs) also
+calls WIDTH directly. [M2](oracle/regressions.py) changes only that
+comparison in a scratch copy and requires a failing exported test.
+The original K guard agrees with Rust and remains unchanged.
+Commit 6bf18522b1 froze 32 additional answers. Replaying the identical
+mutant now fails `laser_test_cl_20` in the 287-check box group.
+
+### 2. A discarded Tier 2 answer on SVG plans
+
+The old first-hit rule let an ordinary plan satisfy the check before
+the SVG plan ran. [Cross](oracle/cross.rs) compares the stock and mixed
+answers first and then changes each reply independently, retaining every
+failure. Each application gets six challenges covering presence, automatic
+promotions and four skip arguments (absent, empty, nodes 0 and 1, all
+nodes). A separate `--discard-svg` control returns the stock answer after
+the K call only for SVG plans. The gate requires exit 42 with exactly
+`plan_tier2_text_promotions` missing. The two whole-run controls remain.
+[Generated plans](oracle/bindings.rs) also challenge all three entries
+for each input. The adapter reserves one output slot even for zero
+bindings so that changing an empty answer is observable.
+
+In a separate scratch copy I inserted the actual discarded-result
+branch after the FFI call. Plans containing kind 7 returned the stock
+core-plan computation with Rust SVG ancestry. The old executable
+accepted all 861 comparisons. With the same altered adapter, the new
+one made 90 challenges on 14 ordinary plans and one SVG plan. It exited
+42 with only `plan_tier2_text_promotions` missing. This test preceded
+the additional grid entry.
+
+### 3. Reproducible check duration and exit status
+
+The [index](mutation-index.json) preserves compiler provenance for
+unchanged suites. [The runner](oracle/mutate.py) verifies their rows and
+equivalence reasons and reruns changed suites. Explicit sweeps merge
+results by file. [The gate](oracle/check.py) checkpoints each stage,
+requires complete compiler test entries and records every integration
+failure. Its default status covers the claimed rungs. `./check.sh full`
+adds the unmodified full-build requirement. Both modes run the same tests.
+The twenty unedited reference expressions still omit Links.clipboard.
+A different diagnostic, a changed failing fixture or a failure on only
+one side stops the gate.
+
+Commits 7a5ad043b8 and 76ab96fd5e record fresh sweeps on 3214567e for
+Tier 2, box values and the new template store. They refused 115 of 119.
+The other 24 files retain 909 refusals from 924 attempts on 335a4d45.
+All 19 surviving changes are documented in the [register](mutation-survivors.tsv).
+No sweep timed out.
+
+The final gate ran from a clean export of 76ab96fd5e in 1,348.68 s
+with the Cargo cache warm. It exited 0 for the claimed scope and
+recorded both unmodified builds at exit 101. The runner also repeated
+the 40 product mutations because the next private test added one
+trailing blank line to its generated suite. The result rows were
+byte-identical. The index keeps both runs. The clean gate validated 26
+retained groups and ran one. A scratch edit to a retained result row
+failed its digest check. The seven named mutations all failed in the
+expected test groups.
+
+## Earlier reviews
+
+Both earlier reports reviewed the same baseline. The five affected source rows
 were reduced to partial at rung 1 in 6410be84d while the findings were
 open. The [ledger](coverage.csv) states the scope of each row. The
 [gate record](evidence.json) includes unsuccessful commands and both
@@ -28,7 +103,7 @@ The same refresh updated five other engine files. After the next
 integration merge, 21305fa90 refreshed three more core-plan bytecode
 files for flow, domains and queries. All 46 vendored files were compared with their
 providers. The gate prints the matching snapshot for every base file
-and rejects edited or stale versions. All six are from snapshot 006.
+and rejects edited or stale versions. All six now match snapshot 007.
 
 ## Finding 2 in both reports — bypassed or ignored K replies
 
@@ -71,7 +146,7 @@ so a compiler failure cannot pass as detection of these faults.
 | P13 / M13, clamp | The later audit corrected the earlier interpretation. The next binary32 value above 33,554,432 is 33,554,436. Raising the cutoff by one gives identical bits. The regression runner raises it by four and requires failure. |
 | F and M11 | The integer rounding limit and the grant scan change are equivalent. See the [register](mutation-survivors.tsv) for the representable products and the object-key reset. |
 
-The default gate runs kmutate on all 26 local files, including the
+The earlier gate ran kmutate on all 26 local files, including the
 partial implementations. The [private checks](oracle/refusals.lsrk)
 cover invalid spans, missing capacity, bad poll states, invalid tags,
 private mask and data selections and malformed references. The
@@ -114,7 +189,7 @@ buffers and the limits of the comparison.
 
 Both unmodified full builds encounter E0063 because all 20 checked-in
 expression fixtures omit Links.clipboard. The check records each failure
-and continues with the buildable targets and mutations. Exit 3 means
+and continues with the buildable targets and mutations. Exit 3 in strict mode means
 the other checks finished and the fixture failure remains. An unexpected
 test error still fails immediately. No fixture was patched. No source
 row claims rung 3.

@@ -14,10 +14,16 @@ tests = list(enumerate(entries))
 # For entries used at several sites, require a behavioral failure even
 # when the other calls to the very same binding continue to work.
 calls = [row.split()[1] for row in observed]
-tests.extend((len(entries) + i, row) for i, row in enumerate(observed)
-             if calls.count(calls[i]) > 1)
+repeated = [row for row in observed if calls.count(row.split()[1])>1]
+tests.extend((len(entries) + i, row) for i, row in enumerate(repeated))
+tests.extend((i, "replacement "+name) for i,name in enumerate(entries))
 for i, name in tests:
-    proc = subprocess.run([probe, str(1 << i)], timeout=60, capture_output=True, text=True)
+    mask = 1 << i
+    if name.startswith("replacement "):
+        mask |= 1 << 62
+    proc = subprocess.run([probe, str(mask)], timeout=60, capture_output=True, text=True)
+    if proc.returncode == 0:
+        raise SystemExit("accepted skip "+name)
     if proc.returncode != 42 or "behavior failed" not in proc.stdout.splitlines():
         raise RuntimeError((name, proc.returncode, proc.stdout, proc.stderr))
     print("refused", name)

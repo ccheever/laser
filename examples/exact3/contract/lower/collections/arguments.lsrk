@@ -1,0 +1,73 @@
+from "checked.lsrk" import CtCheckedExpr, ct_checked_create, ct_checked_edit, ct_checked_seal, ct_checked_release
+from "facts.lsrk" import cl_facts_coercion
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
+from "typed.lsrk" import ClTypedBody, cl_typed_emit, cl_typed_find
+
+// A write owns the visits in the order chosen by cl_col_arguments.
+// Projected field types are actual builder IDs. Return argument indices
+// together with their checked field ordinal for the carrier conversion.
+@export_abi
+pub fn cl_col_write_visits(generation, write, scope, argc, first: u32, types, layout: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if generation==0 or generation==CL_NONE: return CL_NONE
+  if scope==CL_NONE or write==CL_NONE or first==CL_NONE: return CL_NONE
+  if layout.len<3 or types.len>(layout.len-3)/4: return CL_NONE
+  let count=layout[0]
+  if count>types.len or count>dst.len/2: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  let parent=cl_occ_add(edit rows: visits, generation: as_u64(generation), node: write, parent: CL_NONE, scope:)
+  if parent==CL_NONE: return CL_NONE
+  for i in 0..<count:
+    let field=layout[3+types.len+i]
+    let arg=layout[3+2*types.len+i]
+    if field>=types.len or arg>=argc or field>=CL_NONE-first: return CL_NONE
+    if types[field]==CL_NONE: return CL_NONE
+    let id=cl_occ_add(edit rows: visits, generation: as_u64(generation), node: arg, parent:, scope:)
+    if id==CL_NONE: return CL_NONE
+    if not cl_occ_resolve(edit rows: visits, generation: as_u64(generation), scope:, id:, kind: 8, target: first+field, type_id: types[field]): return CL_NONE
+  for i in 0..<count:
+    let id=cl_occ_find(rows: visits, generation: as_u64(generation), scope:, id: i+1)
+    if id==CL_NONE: return CL_NONE
+    let visit=visits.at(id)
+    dst[i*2]=visit.node
+    dst[i*2+1]=visit.ref_id-first
+  return count
+
+// The live assembler accepts one checked instruction. Children of a
+// composite have already been emitted. Never intern or terminate it.
+@export_abi
+pub fn cl_col_instruction(row: Slice[u32], generation, scope, locals, ty: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if generation==0 or generation==CL_NONE: return CL_NONE
+  if row.len!=5 or scope==CL_NONE or locals>65535 or ty==CL_NONE: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  let id=cl_occ_add(edit rows: visits, generation: as_u64(generation), node: 0, parent: CL_NONE, scope:)
+  if id==CL_NONE: return CL_NONE
+  if row[0]==7:
+    if row[3]==CL_NONE or row[4]==CL_NONE: return CL_NONE
+    if not cl_occ_resolve(edit rows: visits, generation: as_u64(generation), scope:, id:, kind: row[4], target: row[3], type_id: ty): return CL_NONE
+  let body=cl_typed_emit(visits:, generation: as_u64(generation), scope:, id:, type_id: ty, locals:, fragment: true, rows: row, edges: row.take(0), edit scratch: dst, edit bodies:, edit bytes:)
+  let found=cl_typed_find(bodies:, generation: as_u64(generation), scope:, id:, body:)
+  if found==CL_NONE: return CL_NONE
+  return bodies.at(found).length
+
+// Record the actual result of compilation against the write visit. The
+// carrier decision is directional. One means no operation and two means
+// append ToString in the same live assembler.
+@export_abi
+pub fn cl_col_coerce(generation, scope, visit, have, want: u32, types: Slice[u32]) -> u32:
+  facets fuel
+  if types.len<3 or generation==0 or generation==CL_NONE: return CL_NONE
+  if scope==CL_NONE or visit==0 or visit==CL_NONE: return CL_NONE
+  var file: FixedArray[u32,7]=fixed_new()
+  var entries: FixedArray[u32,9]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation:, authored: 0, expanded: 0, types: 0): return CL_NONE
+  let row=CtCheckedExpr(occurrence: visit, scope:, ty: have, purity: 0, external: 0, expanded: CL_NONE, span: CL_NONE, kind: CL_NONE, index: CL_NONE)
+  if not ct_checked_edit(edit file: file.as_mut_slice(), edit entries: entries.as_mut_slice(), generation:, row:): return CL_NONE
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation:): return CL_NONE
+  let code=cl_facts_coercion(file: file.as_slice(), entries: entries.as_slice(), types:, generation:, visit:, scope:, want:)
+  if not ct_checked_release(edit file: file.as_mut_slice(), generation:): return CL_NONE
+  if code>1: return CL_NONE
+  return code+1

@@ -1,10 +1,10 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "plan_sha256": "333b36dbb2d910ac4d29d10f4125b71c50188af7e5fb32a9b9a7ea1b2b525a90",
-  "sha256": "8b38db56f8e5cff3e42e4f04c3527b4219b444897509b586f4fb294ddf0fa627",
+  "sha256": "d5c1b54d4647b76a68b285759a64d043b5cdc50ac283fff98ce95432d9d25701",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/ios.lsrk --lean --target=native64 --json",
@@ -17,12 +17,12 @@
       "$LASER build $WORK/ios.lsrk --lean --release --target=wasm32 -o $WORK/ios.wasm"
     ],
     "native64": {
-      "approved": 602,
-      "residual": 370
+      "approved": 598,
+      "residual": 401
     },
     "wasm32": {
-      "approved": 602,
-      "residual": 370
+      "approved": 598,
+      "residual": 401
     },
     "plan_native64": {
       "approved": 381,
@@ -40,10 +40,10 @@
       "(cd $WORK/workspace && cargo build --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --lib --message-format=json)",
       "(cd $WORK/workspace && cargo run --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -q -p exact-session-ios --example ios_vectors)",
       "python3 -B oracle/fuzz.py",
-      "$LASER test $WORK/suite.lsrk --json",
+      "$LASER test $WORK/suite.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $WORK/suite.lsrk --target=wasm32 --release --lean -o $WORK/suite.wasm",
       "node oracle/wasm.js $WORK/suite.wasm",
-      "$LASER test $WORK/plan-suite.lsrk --json",
+      "$LASER test $WORK/plan-suite.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $WORK/plan-suite.lsrk --target=wasm32 --release --lean -o $WORK/plan-suite.wasm",
       "node oracle/wasm.js $WORK/plan-suite.wasm",
       "$LASER build $WORK/mutated.lsrk --target=wasm32 --release --lean -o $WORK/mutated.wasm",
@@ -57,8 +57,12 @@
       "invalid_json": 413224,
       "container": 1000000
     },
+    "completed": {
+      "suite.lsrk": 231,
+      "plan-suite.lsrk": 2
+    },
     "vectors": 197,
-    "private": 33,
+    "private": 34,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -109,8 +113,8 @@
       ],
       [
         "lease_json",
-        "if n<0:",
-        "if n>0:",
+        "if (again>>32)!=1:",
+        "if (again>>32)==1:",
         "lease_diagnostic"
       ],
       [
@@ -259,14 +263,14 @@
       ],
       [
         "main",
-        "argc!=2",
-        "argc!=3",
+        "job[3]==4",
+        "job[3]==5",
         "lease_scanner"
       ],
       [
         "lease_json",
-        "dst[at]=44",
-        "dst[at]=45",
+        "return as_i64(at)+",
+        "return 1+as_i64(at)+",
         "lease_space"
       ],
       [
@@ -276,7 +280,7 @@
         "plan_0"
       ]
     ],
-    "wasm": 230,
+    "wasm": 231,
     "plan_vectors": 2,
     "plan_wasm": 2
   }

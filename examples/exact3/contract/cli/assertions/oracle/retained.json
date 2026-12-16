@@ -231,5 +231,53 @@
       ]
     ],
     "retained": true
+  },
+  "seams.lsrk": {
+    "name": "audit_seams.lsrk",
+    "command": "kmutate seams.lsrk --root . --max 40 --seed 1 --out $WORK/seams.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/seams",
+    "exit": 1,
+    "output": "kmutate: seams.lsrk: 719 possible faults, trying 40; unchanged copy passed in 11 s\nkmutate: seams.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED seams.lsrk:77  `false` -> `true`   var row=CliScenarioCell(name: 0,owner: 0,code: 0,value: 0,staged: 0,allowed: false)\n",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c2fd7401858866a21135621f6408985a02f03985cee58e3cb86afd5e02571c56",
+    "seeded": 40,
+    "refused_count": 39,
+    "survived": 1,
+    "survivors": [
+      [
+        "seams.lsrk",
+        "77",
+        "false",
+        "true"
+      ]
+    ],
+    "retained": true
+  },
+  "provenance_pass.lsrk": {
+    "name": "audit_provenance_pass.lsrk",
+    "command": "kmutate provenance_pass.lsrk --root . --max 40 --seed 1 --out $WORK/provenance_pass.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/provenance_pass",
+    "exit": 1,
+    "output": "kmutate: provenance_pass.lsrk: 174 possible faults, trying 40; unchanged copy passed in 8 s\nkmutate: provenance_pass.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\n  SURVIVED provenance_pass.lsrk:65  `mode==0` -> `true`   if mode==0:\n  SURVIVED provenance_pass.lsrk:65  `mode==0` -> `false`   if mode==0:\n",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "dbc565f34770e53ab151e217da308c90809a23e060502eb2041467c72d3be38e",
+    "seeded": 40,
+    "refused_count": 38,
+    "survived": 2,
+    "survivors": [
+      [
+        "provenance_pass.lsrk",
+        "65",
+        "mode==0",
+        "true"
+      ],
+      [
+        "provenance_pass.lsrk",
+        "65",
+        "mode==0",
+        "false"
+      ]
+    ],
+    "retained": true
   }
 }

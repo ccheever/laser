@@ -1,0 +1,89 @@
+pub fn test_cp_timer_protocol() -> bool:
+	facets no_gc, fuel
+	if not cp_test_timer_mounted(): return false
+	var limit: Arena[u64]=arena_new(160)
+	if not limit.push(42): return false
+	if cp_timer_grow(edit rows: limit, width: 0xffffffff): return false
+	if limit.len!=1 or limit.at(0)!=42: return false
+	var rows: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var args: FixedArray[u64,8]=fixed_new()
+	let a=args.as_slice().take(7)
+	if cp_session_timer_table(edit rows:, op: 129, key: b"", args: a, edit msg: msg.as_mut_slice().take_mut(0))!=8: return false
+	if cp_session_timer_table(edit rows:, op: 129, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0x100000001
+	if cp_session_timer_table(edit rows:, op: 129, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0xffffffff
+	if cp_session_timer_table(edit rows:, op: 129, key: b"", args: a, edit msg: msg.as_mut_slice())!=6: return false
+	msg[0]=1
+	if cp_session_timer_table(edit rows:, op: 132, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_timer_table(edit rows:, op: 129, key: b"", args: a, edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=0
+	if cp_session_timer_table(edit rows:, op: 137, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_timer_table(edit rows:, op: 130, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_timer_table(edit rows:, op: 131, key: b"", args: a, edit msg: msg.as_mut_slice().take_mut(7))!=8: return false
+	if cp_session_timer_table(edit rows:, op: 131, key: b"", args: a, edit msg: msg.as_mut_slice().take_mut(8))!=0: return false
+	if cp_session_timer_table(edit rows:, op: 134, key: b"", args: a, edit msg: msg.as_mut_slice())!=6: return false
+	if cp_session_timer_table(edit rows:, op: 135, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	// A truncated private header cannot start or discard a batch.
+	var short: Arena[u64]=arena_new(0)
+	if not short.push(1): return false
+	if cp_session_timer_table(edit rows: short, op: 132, key: b"", args: a, edit msg: msg.as_mut_slice())!=6: return false
+	if cp_session_timer_table(edit rows: short, op: 136, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_timer_table(edit rows:, op: 132, key: b"", args: a, edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_timer_table(edit rows:, op: 136, key: b"", args: a, edit msg: msg.as_mut_slice())!=0 or rows.len!=12: return false
+	msg[0]=0x100000000
+	if cp_session_timer_table(edit rows:, op: 132, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	var valid: FixedArray[u64,8]=fixed_new()
+	valid[5]=1
+	if cp_session_timer_table(edit rows:, op: 130, key: b"", args: valid.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_timer_table(edit rows:, op: 133, key: b"", args: valid.as_slice().take(7), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=1
+	return cp_session_timer_table(edit rows:, op: 130, key: b"", args: valid.as_slice().take(7), edit msg: msg.as_mut_slice())==8
+
+fn cp_test_timer_mounted() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var settings=cp_session_no_settings()
+	var queue: Arena[u64]=arena_new(0)
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var walk: Arena[u64]=arena_new(0)
+	var value_slots: Arena[PlanValuesSlot]=arena_new(0)
+	var value_cells: Arena[PlanValue]=arena_new(0)
+	var timers: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var args: FixedArray[u64,1]=fixed_new()
+	s.ready=true
+	s.clock=1
+	for i in 0..<6:
+		var op: u32=129
+		if i==0: op=1
+		if i==3: op=137
+		if i==4: op=136
+		if i==5: op=128
+		s.mounted=i>=2
+		msg[0]=1
+		var status=cp_session_send_tables(edit s:, edit settings:, edit rows: queue, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
+		if i>=2 and i%2==0:
+			if status!=137: return false
+			status=cp_session_timer_table(edit rows: timers, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
+		if i%2==0:
+			if status!=0: return false
+		else:
+			if status!=8: return false
+		if i<2 and timers.len!=0: return false
+	return timers.len==12
+
+fn cp_timer_fault_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let split=as_u32(msg[0])
+	if split>=key.len: return 8
+	let text=key.take(split)
+	let expected=key.tail(split)
+	var dst: FixedArray[u8,255]=fixed_new()
+	if cp_timer_boot_error(trap: args, text:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=CE_SPACE: return 8
+	let n=cp_timer_boot_error(trap: args, text:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return 8
+	msg[0]=as_u64(n)
+	return 0

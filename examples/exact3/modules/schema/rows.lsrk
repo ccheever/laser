@@ -59,10 +59,17 @@ fn ms_at(s: Slice[u8], p, i: u32) -> u32:
 fn ms_num(s: Slice[u8], p: u32) -> u64:
 	return s.read_u64_le(p+5)
 
+// Separate representability from the reserved null offset. A numeric
+// u32 maximum is representable even though its bits also encode MS_NONE.
+fn ms_narrow_ordinal(value: u64, edit narrowed: u32) -> bool:
+	if value>4294967295: return false
+	narrowed=as_u32(value)
+	return true
+
 fn ms_ord(s: Slice[u8], p: u32) -> u32:
-	let value=ms_num(s:, p:)
-	if value>4294967295: return MS_NONE
-	return as_u32(value)
+	var ordinal: u32=0
+	if not ms_narrow_ordinal(value: ms_num(s:, p:), edit narrowed: ordinal): return MS_NONE
+	return ordinal
 
 fn ms_variant(s: Slice[u8], p: u32) -> u32:
 	return ms_ord(s:, p: p+5)

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+unit.lsrk	6	1	==	!=	refused	14	if key.len==5 and key.eq_at(0,b"check"): return 1
+unit.lsrk	9	1	key.len==9 and key.eq_at(0,b"budget_ms")	false	refused	19	if key.len==9 and key.eq_at(0,b"budget_ms"): return 4
+unit.lsrk	9	1	key.len==9 and key.eq_at(0,b"budget_ms")	true	refused	14	if key.len==9 and key.eq_at(0,b"budget_ms"): return 4
+unit.lsrk	11	1	and	or	refused	17	if key.len==7 and key.eq_at(0,b"package"): return 10
+unit.lsrk	30	1	k==11	false	refused	14	if k==11: at+=10
+unit.lsrk	53	1	or	and	refused	12	if len>buf.len or len==0: return false
+unit.lsrk	69	1	<	<=	refused	1	for i in 1..<10:
+unit.lsrk	84	1	or	and	refused	19	if table.len==0 or pt_len(t[base+1])==0: return 0
+unit.lsrk	104	1	package==~as_u64(0)	false	refused	15	if package==~as_u64(0):
+unit.lsrk	104	1	==	!=	refused	13	if package==~as_u64(0):

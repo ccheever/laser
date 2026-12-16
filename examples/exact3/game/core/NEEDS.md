@@ -8,7 +8,8 @@ The paths below are relative to the Exact3 root.
 
 ## game/store · `PreparedMap<K,V>`
 
-Expose typed key and value banks with reservation, batch edit, abort and spare settlement behind index/prepared.lsrk. Keep both banks alive until settlement.
+Store published [banks.lsrk](shared/banks.lsrk). Use both reservation banks through commit or abort, then settle the spare bank. Pin key tails and game-specific typed values through settlement.
+No additional Store operation is requested for this interface.
 
 4,197 lines across the following rows.
 
@@ -21,7 +22,8 @@ Expose typed key and value banks with reservation, batch edit, abort and spare s
 
 ## game/store · `Staged / Kind`
 
-Extend save/staged.lsrk and save/column_codec.lsrk with detached typed row decode, single-value validation, rollback and installation. World already consumes the upcoming entity plan.
+Store published [detached.lsrk](shared/detached.lsrk). Use with kind.lsrk and versions.lsrk for detached decode, validation and install. Open codecs and type-specific destruction stay with the game.
+No additional Store operation is requested for this interface.
 
 3,359 lines across the following rows.
 
@@ -34,7 +36,8 @@ Extend save/staged.lsrk and save/column_codec.lsrk with detached typed row decod
 
 ## game/store · `Fetch / Query / Holds`
 
-Bind the query plan to live typed page loans with read-only scope, observer hooks and unwind-safe release. Preserve the dense visit order.
+Store published [fetch.lsrk](shared/fetch.lsrk). Use with versions.lsrk for read holds, fetched rows and the observer loan. Foreign reference projection and unwinding still require a game binding.
+No additional Store operation is requested for this interface.
 
 2,799 lines across the following rows.
 
@@ -48,7 +51,8 @@ Bind the query plan to live typed page loans with read-only scope, observer hook
 
 ## game/store · `Marks / ChangedPages`
 
-Expose effective marks including fallback and restored pages, sparse member intersection and the actual visit counters behind marks/words.lsrk.
+Store published [effective.lsrk](shared/effective.lsrk). Pass both primary and fallback stamps, presence and membership to the scan. Count the visited words before filtering.
+No additional Store operation is requested for this interface.
 
 2,222 lines across the following rows.
 
@@ -60,7 +64,8 @@ Expose effective marks including fallback and restored pages, sparse member inte
 
 ## game/store · `Capture / Column`
 
-Retain typed pages, stream runs, compare live versions and restore a detached candidate. Preserve generation and copy accounting behind save/capture.lsrk.
+Store published [versions.lsrk](shared/versions.lsrk). Pin column directories, versions and allocator before comparing runs or restoring a detached candidate. Core must retain referenced payloads.
+No additional Store operation is requested for this interface.
 
 3,489 lines across the following rows.
 
@@ -74,21 +79,20 @@ Retain typed pages, stream runs, compare live versions and restore a detached ca
 
 ## game/store · `Work / PresentWork`
 
-Connect base/present_work.lsrk to per-store allocation, lookup, mark visit and copy counters. Retain all fault controls.
+Store published [meter.lsrk](shared/meter.lsrk). Charge each operation at the site doing the work and snapshot the same meter on entry and return.
+No additional Store operation is requested for this interface.
 
-2,353 lines across the following rows.
+2,034 lines across the following rows.
 
 - `game/core/src/present.rs` (785)
 - `game/core/src/present/targets.rs` (219)
-- `game/core/src/tests/instance_edits.rs` (191)
 - `game/core/src/tests/present_table.rs` (133)
 - `game/core/tests/cow_paging_020.rs` (303)
 - `game/core/tests/gather.rs` (594)
-- `game/core/tests/present_cost.rs` (128)
 
 ## game/data · `Shape / About / Wire`
 
-Supply a retained shape graph and defaults with recursive migration, ordering and complete shape equality. Core already joins the reader, codec and traversal.
+Game Data published this provider. Use the retained shape graph, declarations, defaults, evolution and wire plans in [shapes.lsrk](shared/shapes.lsrk) with records.lsrk. Keep the original display path for render and first_difference.
 
 5,588 lines across the following rows.
 
@@ -103,7 +107,7 @@ Supply a retained shape graph and defaults with recursive migration, ordering an
 
 ## game/data · `Data::encode / decode`
 
-Expose registered typed encoders and decoders over the existing reader and writer, including custom decode failures and byte positions. Structural skipping alone loses effects.
+Game Data published this provider. Use [values.lsrk](shared/values.lsrk) with records.lsrk and shapes.lsrk for typed events, writes and custom failures. Each game still has to apply its own effects.
 
 4,187 lines across the following rows.
 
@@ -117,7 +121,7 @@ Expose registered typed encoders and decoders over the existing reader and write
 
 ## game/data · `Fragment / DecodeError`
 
-Expose owned diagnostics with original site, path and message, preserving details through scope and load errors. Reuse refusal.lsrk for supported forms.
+Game Data published this provider. Use [diagnostics.lsrk](shared/diagnostics.lsrk) with records.lsrk. Keep the immutable notes bytes live with every fragment through scope and load errors.
 
 1,526 lines across the following rows.
 
@@ -130,7 +134,7 @@ Expose owned diagnostics with original site, path and message, preserving detail
 
 ## game/derive · `Data derive`
 
-Generate fixed K game descriptors and operations for fields, tags, defaults, owned values and checked construction. Preserve type-specific implementations.
+Generate fixed K game descriptors and operations for fields, tags, defaults, owned values and checked construction. Preserve type-specific implementations. Select a custom decoder by the concrete game type even when its declared shape is scalar. Delivery needs to construct the result and restore the specified reader state after a rejected field. Saves needs the same binding for evolution and queued arguments. Keep authoring names, hints and defaults alongside the wire shape.
 
 4,212 lines across the following rows.
 
@@ -143,7 +147,9 @@ Generate fixed K game descriptors and operations for fields, tags, defaults, own
 
 ## game/math · `Lerp`
 
-Use the stable game/math mix and vector functions for built-in track types. Publish the exact entry points and type graph for closed K track dispatch.
+Fulfilled by the [Math provider](shared/lerp.lsrk). Core now checks the
+quaternion and channel composition against Track. Looks owns adoption
+in the generic sample path. No new Math operation is requested.
 
 1,222 lines across the following rows.
 

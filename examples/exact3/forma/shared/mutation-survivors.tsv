@@ -3,3 +3,11 @@ shared/origins.lsrk	31	>	>=	A start at the end leaves zero bytes for the four by
 shared/origins.lsrk	41	<	<=	The last four bytes could hold the presence flag but no length word for the mandatory reason. The following read returns zero.
 shared/origins.lsrk	76	<	<=	Twelve free bytes accommodate a header and zero links only. The required name needs at least a four byte length word so the next guard rejects it too.
 shared/origins.lsrk	76	>	>=	When the links fit exactly there are fewer than four bytes free for the name. Its length word never fits.
+shared/folding.lsrk	47	<	<=	With exactly 24 free bytes the fixed fields alone fit. Neither required string can fit even its length word. The first copy returns zero without writing.
+shared/design.lsrk	59	>	>=	For parser rows 4 and 5 the name cannot consume n minus 20 bytes. Even an absent kind needs its word followed by a value column and a string length. Equality is unreachable in a successful grammar stream.
+shared/materialize.lsrk	49	or	and	Only published package tokens, icons and their conditions have a nonzero band. For them select returns the original row and both lines are identical. With a zero band neither comparison can be true even when a parameter takes its value from another row.
+shared/generation.lsrk	103	row.header==0	false	The result reader forma_folds_find rejects header zero before its first byte read. An unattached revision returns the same missing handle with either guard.
+shared/sheet.lsrk	23	<	<=	Twelve bytes supply the declaration count and two lengths but no bytes for the mandatory context opcode. The following size check rejects the input in either case.
+shared/probe/checker.lsrk	267	>=	>	A value handle is 1 for a rejected cell or the offset of a stored value. The offset starts at 4 plus four times the dial count and only increases. No cell can contain handle 2.
+shared/probe/packet.lsrk	314	<	<=	The accent flag is in the first of four lists. With just four bytes left the remaining three mandatory counts cannot be present. Both paths reject this vocabulary before publication.
+shared/probe/packet.lsrk	317	p==FORMA_SHORT	false	Only the first and third lists write their fields at p. A failed write leaves the all-ones cursor sticky through the remaining writes. The next mandatory list rejects that cursor before any result can be published.

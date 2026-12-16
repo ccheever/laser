@@ -11,7 +11,7 @@ def suites(root,work,rust,run,report):
     helper=root.parent/'oracle/adapter'
     tree=work/'tree'
     env=os.environ.copy()
-    for control in ('CLI_OMIT_BINDING','CLI_RETURN_DIR'):
+    for control in ('CLI_OMIT_BINDING','CLI_RETURN_DIR','CLI_CHANGE_ID','CLI_CHANGE_QUERY','CLI_CHANGE_ROUTE'):
         env.pop(control,None)
     env['CARGO_TARGET_DIR']=str(tree/'target')
     fixtures=work.parent.parent/'fixtures'

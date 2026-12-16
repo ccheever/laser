@@ -8,11 +8,17 @@ use exact_plan::Plan;
 use exact_schema::{NodeType, PropId};
 use std::{collections::BTreeSet, fs, path::{Path, PathBuf}, process::{Command, Stdio}, time::{Duration, Instant}};
 use sha2::{Sha256, Digest};
+use serde::Deserialize;
 include!("private.rs");
 include!("stock_helpers.rs");
 include!("probe_stock.rs");
 mod adapter {
     pub mod k { include!("probe_abi.rs"); }
+    pub fn discarded(name:&str)->bool {
+        let discard=std::env::var("MAC_K_DISCARD").as_deref()==Ok(name);
+        if discard {eprintln!("bypassed {name}");}
+        discard
+    }
     pub fn skipped(name: &str) -> bool {
         let skip = std::env::var("MAC_K_SKIP").as_deref() == Ok(name);
         if skip { eprintln!("bypassed {name}"); }
@@ -32,6 +38,8 @@ use adapter::{k, render};
 mod candidate {
     use super::*;
     include!("features.rs");
+    include!("work.rs");
+    pub(super) fn work(path:&Path) -> Result<PathBuf,String> {compiler_work_dir(path)}
     include!("reserve.rs");
     pub(super) fn add(to: &str, rows: &mut Vec<u8>) -> Result<(), &'static str> {
         reserve(to, rows)
@@ -47,6 +55,19 @@ mod candidate {
 #[test]
 fn answers() {
     let dir = Path::new(env!("PROBE_MACOS"));
+    let temp=tempfile::tempdir().unwrap();
+    for i in 0..32 {
+        let out=temp.path().join(format!("case-{i}"));
+        if i%2==0 {fs::write(&out, b"file").unwrap();}
+        assert_eq!(compiler_work_dir(&out), candidate::work(&out));
+        let mut hash=[0;75];
+        let mut dst=[0;64];
+        let min=i.to_string();
+        let header=format!("v\0r\0{min}\0arm\0pixels");
+        assert_eq!(k::mac_cache_header(b"v",b"r",min.as_bytes(),b"arm",b"pixels",&mut hash,&mut dst).unwrap(),1);
+        assert_eq!(k::mac_cache_part(4,&[],&mut hash,&mut dst).unwrap(),2);
+        assert_eq!(sha256_hex(header.as_bytes()).as_bytes(),dst);
+    }
     let config = MacosAppConfig::defaults_for("a.b + c");
     let mut buf = [0; 80];
     let n = k::mac_executable(config.name.as_bytes(), &mut buf).unwrap() as usize;
@@ -73,11 +94,22 @@ fn answers() {
     let mut store = MacosAppConfig::defaults_for("Store");
     store.store = true;
     let refusal = calls::compile(&plain, temp.path(), &store, false, false).unwrap_err();
-    assert_eq!(refusal.starts_with("host.macos.store requires store.rs"),
-        k::mac_providers(false, false, false, true, false, &[], &[], &mut []).unwrap() == 5);
+    let mut message=[0;128];
+    let code=k::mac_provider_job(false,false,false,true,false,&[],&[],&mut [],&mut message).unwrap();
+    assert_eq!(code&255,5);
+    assert_eq!(refusal.as_bytes(),&message[..(code>>8) as usize]);
     let copy = contract::compile("component App:\n  action copy:\n    copyText(\"Hi\")\n  view:\n    button \"Copy\" press=copy\n").unwrap();
     assert_eq!(check_clipboard(&copy, temp.path(), true).is_err(),
         k::mac_clipboard(exact_core_plan::clipboard_writer_required(&copy), true).unwrap() == 1);
+    for status in ["Invalid","In Progress","Accepted"] {
+        for id in [""," ","ticket","α \0"] {
+            let response=serde_json::to_vec(&serde_json::json!({"id":id,"status":status})).unwrap();
+            let expected=accepted(&response);
+            let actual=if k::mac_accepted(id.as_bytes(),status.as_bytes()).unwrap(){Ok(())}
+                else{Err(render(|out|k::mac_package_error(1,b"",status.as_bytes(),id.as_bytes(),0,out)))};
+            assert_eq!(expected,actual);
+        }
+    }
     let mut child = Command::new("true");
     assert_eq!(run_disk_image(&mut child, temp.path(), Duration::from_secs(10)).is_ok(),
         k::mac_disk_job(1, 10, 10).unwrap() == 1);
@@ -112,6 +144,26 @@ fn answers() {
     let mut selected = select::select_for_plan(&plan, &config, true);
     assert_eq!(selected.worker_engine, k::mac_worker(config.worker_engine, true, true, false, true, false).unwrap());
     assert_eq!(selected.worker_font_weights, adapter::worker_font_weights(&plan));
+    for bits in 0u32..8192 {
+        let flag=|j:u32| bits & (1<<j)!=0;
+        let captured=flag(0).then_some(exact_apple_tool::build::CapturedInputs{clock:flag(1),shown:true});
+        let expected=stock_archive_piece(captured,flag(2),flag(3),flag(4),flag(5),flag(6),flag(7));
+        let catalogue=exact_apple_tool::build::scene_catalogue(flag(8),flag(9),flag(10),flag(11),flag(12));
+        let actual=render(|out| k::mac_archive_names(flag(0),flag(1),flag(2),flag(3),flag(4),flag(5),flag(6),
+            flag(7),flag(8),flag(9),flag(10),flag(11),flag(12),out));
+        assert_eq!(actual,format!("{expected}\0{catalogue}"),"{bits}");
+    }
+    for bits in 0u32..4096 {
+        let flag=|j:u32| bits & (1<<j)!=0;
+        let a=&mut selected.archive_plan;
+        [a.development,a.host_requires_std,a.images,a.worlds,a.tier2,a.gestures,a.ibex_carrier,
+            a.app_modules,a.clipboard_writer]=std::array::from_fn(|i|flag(i as u32));
+        a.mac_store=flag(9).then(||"store.rs".into());
+        a.catalogue=if flag(10) {"rust-native"} else {"rust"}.into();
+        a.piece=if flag(11) {"shown"} else {"session"}.into();
+        let flags:[u8;10]=std::array::from_fn(|i|u8::from(flag(i as u32)));
+        assert_eq!(a.uses_no_std(),k::mac_no_std(&flags,a.catalogue.as_bytes(),a.piece.as_bytes()).unwrap(),"{bits}");
+    }
     for piece in ["inputs", "session"] {
         selected.archive_plan.piece = piece.into();
         assert_eq!(stock_piece(&selected), k::mac_input_piece(piece.as_bytes()).unwrap());

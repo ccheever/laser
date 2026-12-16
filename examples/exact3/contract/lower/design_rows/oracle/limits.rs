@@ -101,3 +101,142 @@ fn order_and_prior_selection() {
         u32::MAX
     );
 }
+
+#[test]
+fn shared_storage_limits() {
+    let count = 65_536u32;
+    let n = count as usize;
+    let ids = (0..count).collect::<Vec<_>>();
+    let mut dst = vec![0; n];
+    let mut flags = [0];
+    let mut answer = [u32::MAX];
+    let mut row = [1, 0, u32::MAX, 1, 8, 0, count];
+    for (mode, expected) in [(0, 0), (count - 1, count - 1), (count, 1), (u32::MAX, 1)] {
+        assert_eq!(
+            cl_rows_theme(u64::MAX, &row, &ids, mode, &mut flags, &mut answer).unwrap(),
+            1
+        );
+        assert_eq!(flags, [1]);
+        assert_eq!(answer, [expected]);
+    }
+    row[6] = u32::MAX;
+    assert_eq!(
+        cl_rows_theme(u64::MAX, &row, &ids, 0, &mut flags, &mut answer).unwrap(),
+        u32::MAX
+    );
+    let mut decl = Vec::new();
+    for i in 0..count {
+        decl.extend([i + 1, i, i + 1]);
+    }
+    let names = vec![b'a'; n];
+    let read = |source, dst: &mut [u32]| {
+        cl_rows_class(
+            &names,
+            &decl,
+            &ids,
+            b"a",
+            source,
+            &[],
+            &[],
+            &mut [0; 6],
+            &mut [0; 5],
+            dst,
+        )
+        .unwrap()
+    };
+    assert_eq!(read(u32::MAX, &mut dst), 2);
+    assert_eq!(dst[0], count - 1);
+    assert_eq!(read(0, &mut dst), 2);
+    assert_eq!(dst[0], 0);
+    assert_eq!(read(count, &mut []), 0);
+    assert_eq!(read(1, &mut []), u32::MAX);
+    let mut offers = vec![];
+    for i in 0..count {
+        offers.extend([i, u32::MAX, u32::MAX, u32::MAX, i, i, i, i]);
+    }
+    let mut places = vec![0; n * 6];
+    let mut rows = [0; 6];
+    let keys = [1, 0, 0, 2, 0, 0].repeat(n);
+    assert_eq!(
+        cl_rows_materialize(&keys, &offers, &mut dst, &mut rows, &mut places).unwrap(),
+        1
+    );
+    assert_eq!(rows, [0, 0, u32::MAX, u32::MAX, u32::MAX, count]);
+    for (place, i) in places.chunks_exact(6).zip(0..count) {
+        assert_eq!(place, [i, i, 0, i, i, i]);
+    }
+    places.pop();
+    assert_eq!(
+        cl_rows_materialize(&keys, &offers, &mut dst, &mut rows, &mut places).unwrap(),
+        u32::MAX
+    );
+}
+
+#[test]
+fn lexical_slot_boundary() {
+    for depth in [0u32, 1, 65_534, 65_535, 65_536] {
+        let mut calls = Vec::new();
+        let mut ends = Vec::new();
+        calls.extend([3, 0, 0, 0, 0]);
+        ends.push(0);
+        for i in 0..depth {
+            calls.extend([6, i, i, 1, 0]);
+            ends.push(i + 1);
+        }
+        calls.extend([8, depth, depth, 0, 0]);
+        ends.push(depth + 1);
+        for i in (0..depth).rev() {
+            calls.extend([11, i, i + 1, 0, 0]);
+            ends.push(depth + 1);
+        }
+        let size = depth as usize;
+        let mut dst = vec![42; size + 1];
+        let n = cl_rows_lexical(
+            &calls,
+            &vec![0; size + 1],
+            &ends,
+            &mut vec![0; 7 + 4 * size],
+            &mut vec![0; 4 * size],
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(n, 2 * depth + 3);
+        assert_eq!(dst[size], if depth == 0 { u32::MAX } else { 1 });
+    }
+}
+
+#[test]
+fn messages_and_atomic_refusals() {
+    let count = 65_536;
+    let selected = vec![0; 2 * count];
+    let mut origins = vec![u32::MAX; count];
+    let mut words = vec![42; 9 * count];
+    let mut bytes = vec![0; 3 * count];
+    for len in [0, 3 * count - 1, 3 * count] {
+        let n = cl_rows_messages(
+            &selected,
+            &[0; 7],
+            &[7, 3, 4, 5],
+            &[0, 1, 3],
+            b"xok",
+            &mut origins,
+            &mut words,
+            &mut bytes[..len],
+        )
+        .unwrap();
+        if len < bytes.len() {
+            assert_eq!(n, u32::MAX);
+            assert!(origins.iter().all(|&id| id == u32::MAX));
+            assert!(words.iter().all(|&w| w == 42));
+            assert!(bytes.iter().all(|&b| b == 0));
+        } else {
+            assert_eq!(n as usize, count);
+            assert!(origins.iter().all(|&id| id == 0));
+            assert!(bytes.chunks_exact(3).all(|s| s == b"xok"));
+            for (i, d) in words.chunks_exact(9).enumerate() {
+                let p = 3 * i as u32;
+                assert_eq!(d, [p, p + 1, p + 1, p + 3, 7, 3, 4, 5, 0]);
+            }
+        }
+    }
+}

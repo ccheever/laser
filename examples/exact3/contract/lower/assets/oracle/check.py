@@ -23,6 +23,7 @@ def run(*args,log="check",cwd=work,fail=False,stdin=None):
     cmd=dict(log=log,cwd=portable(cwd),argv=list(map(portable,args)),exit=p.returncode)
     if stdin: cmd['stdin']=stdin
     if env.get('ASSET_SKIP'): cmd['ASSET_SKIP']=env['ASSET_SKIP']
+    if env.get('ASSET_CORRUPT'): cmd['ASSET_CORRUPT']=env['ASSET_CORRUPT']
     if env.get('ASSET_TRACE'): cmd['ASSET_TRACE']=portable(env['ASSET_TRACE'])
     commands.append(cmd)
     (work/(log+".log")).write_text(p.stdout)
@@ -91,7 +92,7 @@ def replay(raw):
         assert len(labels.split())==len(args)
         call=', '.join(f'{k}: {v}' for k,v in zip(labels.split(),args))
         cases[tag].append('  if not cl_assets_'+tag+'('+call+'): return false\n')
-    body=(oracle/"replay.lsrk").read_text()+(oracle/"limits.lsrk").read_text()
+    body=(oracle/"plan_cases.lsrk").read_text()+(oracle/"doc_cases.lsrk").read_text()+(oracle/"replay.lsrk").read_text()+(oracle/"limits.lsrk").read_text()
     for tag,group in cases.items():
         step=1 if tag=="svg" else 8
         for i in range(0,len(group),step):

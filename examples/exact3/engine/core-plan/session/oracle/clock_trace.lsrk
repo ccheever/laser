@@ -1,0 +1,205 @@
+// Feed the compact prefix format used by the clocks group to a fresh
+// image, exchange all loans, then answer the original Rust queries.
+fn cp_clock_trace(src: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if src.len>32 or args.len>20 or args.len%4!=0 or msg.len<3: return 8
+	let n=args.len/4
+	let width=1+CP_CLOCKS_WORDS*n
+	let size=CP_CLOCKS_BYTES*n
+	let query=msg[0]
+	let split=msg[1]
+	let epoch=msg[2]
+	var words: FixedArray[u64,66]=fixed_new()
+	var bytes: FixedArray[u8,1600]=fixed_new()
+	var key: FixedArray[u8,32]=fixed_new()
+	var meta: FixedArray[u64,4]=fixed_new()
+	var span: u64=0
+	var block: u32=0
+	var image=cp_live_blank()
+	var context=CpTimeContext(epoch_bits: 0, offset_bits: 0, locale: 0, time_zone: 0)
+	var rows: Arena[u64]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var names: Arena[u8]=arena_new(0)
+	words[0]=as_u64(n)
+	for i in 0..<n:
+		let at=1+CP_CLOCKS_WORDS*i
+		words[at]=args[4*i]
+		words[at+6]=args[4*i+1]
+		words[at+7]=args[4*i+2]
+		words[at+8]=args[4*i+3]
+		bytes[CP_CLOCKS_BYTES*i]=as_u8(65+i)
+	for j in 0..<src.len: key[j]=src[j]
+	meta[0]=epoch
+	meta[2]=split
+	meta[3]=as_u64(src.len)
+	for op in 0..<5:
+		if op==4: meta[0]=query
+		let status=cp_session_live(edit span:, edit block:, edit image:, edit context:, edit rows:, edit data:, edit names:, op:, edit words: words.as_mut_slice().take_mut(width), edit bytes: bytes.as_mut_slice().take_mut(size), edit key: key.as_mut_slice().take_mut(src.len), edit meta: meta.as_mut_slice())
+		if op<3 and status!=0: return 8
+		if op==1:
+			if meta[0]!=as_u64(width) or meta[1]!=as_u64(size) or meta[2]!=as_u64(src.len): return 8
+			words[0]=7
+			if size!=0: bytes[0]=0
+			key[0]=0
+		if op==2:
+			if words[0]!=as_u64(n) or (size!=0 and bytes[0]!=65): return 8
+			if not key.as_slice().eq_at(0,src) or meta[0]!=epoch or meta[2]!=split: return 8
+		if op==3:
+			msg[1]=0
+			msg[2]=0
+			if status==0:
+				msg[1]=1
+				msg[2]=meta[0]
+			else if status!=3: return 8
+		if op==4:
+			msg[0]=0
+			if status==0: msg[0]=1
+			else if status!=3: return 8
+	return 0
+
+pub fn test_cp_live_protocol() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,2]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	var key: FixedArray[u8,1]=fixed_new()
+	var meta: FixedArray[u64,5]=fixed_new()
+	var span: u64=0
+	var block: u32=0
+	var image=cp_live_blank()
+	var context=CpTimeContext(epoch_bits: 0, offset_bits: 0, locale: 0, time_zone: 0)
+	var rows: Arena[u64]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var names: Arena[u8]=arena_new(0)
+	for i in 0..<13:
+		var op: u32=0
+		var m: u32=4
+		var n: u32=1
+		var d: u32=0
+		var want: u32=2
+		words[0]=0
+		meta[3]=0
+		if i<4: op=i+1
+		if i==4: m=3
+		if i==5: m=5
+		if i==6: words[0]=1
+		if i==7: n=2
+		if i==8: d=1
+		if i==9:
+			meta[3]=1
+			want=1
+		if i==10: want=0
+		if i==12: op=5
+		if cp_session_live(edit span:, edit block:, edit image:, edit context:, edit rows:, edit data:, edit names:, op:, edit words: words.as_mut_slice().take_mut(n), edit bytes: bytes.as_mut_slice().take_mut(d), edit key: key.as_mut_slice().take_mut(0), edit meta: meta.as_mut_slice().take_mut(m))!=want: return false
+		if image.ready!=(i>=10): return false
+	if cp_session_live(edit span:, edit block:, edit image:, edit context:, edit rows:, edit data:, edit names:, op: 2, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice().take_mut(0), edit key: key.as_mut_slice().take_mut(0), edit meta: meta.as_mut_slice().take_mut(4))!=2: return false
+	return rows.len==1 and words[0]==0 and data.len==0 and names.len==0
+
+pub fn test_cp_clock_effects() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,14]=fixed_new()
+	var effects: FixedArray[u64,7]=fixed_new()
+	var clock: FixedArray[u64,5]=fixed_new()
+	var call: FixedArray[u64,8]=fixed_new()
+	let id: u64=0xfedcba9800000007
+	rows[0]=1
+	rows[1]=id
+	rows[9]=5
+	rows[10]=8
+	effects[0]=2
+	effects[1]=id
+	effects[2]=2
+	effects[4]=id
+	effects[5]=3
+	let actions=b"\x01\x02\x03\x04\x05"
+	for refused in 0..<7:
+		if not cp_present_open(turn: 7, names: 8, edit call: call.as_mut_slice()): return false
+		for i in 0..<5: clock[i]=0
+		for i in 0..<5:
+			if i==4 and refused==6: break
+			let op=cp_session_present(rows: rows.as_slice(), effects: effects.as_slice(), size: 320, edit clock: clock.as_mut_slice(), edit call: call.as_mut_slice())
+			if op!=as_u32(actions[i]) or call[2]!=id: return false
+			if i==0 and (call[3]!=64 or call[4]!=72): return false
+			if i==2 and (call[3]!=0 or call[4]!=5): return false
+			var answer: u32=0
+			if i==3 and refused!=6: answer=1
+			if i==refused: answer=2
+			let reply=cp_present_reply(op:, provider: as_u32(call[1]), id:, result: answer, edit call: call.as_mut_slice())
+			if reply!=answer: return false
+			if answer==2: break
+		let done=cp_session_present(rows: rows.as_slice(), effects: effects.as_slice(), size: 320, edit clock: clock.as_mut_slice(), edit call: call.as_mut_slice())
+		if refused<5:
+			if done!=10: return false
+		else if done!=11: return false
+	return true
+
+pub fn test_cp_live_bank_limits() -> bool:
+	facets no_gc
+	if cp_session_live_count(total: 0)!=1 or cp_session_live_count(total: 65536)!=1: return false
+	if cp_session_live_count(total: 65537)!=3 or cp_session_live_count(total: 131072)!=3: return false
+	if cp_session_live_count(total: 0xfffffffe0000)!=0xffffffff: return false
+	if cp_session_live_count(total: 0xfffffffe0001)!=0: return false
+	if cp_session_live_count(total: 0xffffffffffffffff)!=0: return false
+	if cp_session_live_width(total: 65537, part: 0)!=0 or cp_session_live_width(total: 65537, part: 3)!=0: return false
+	if cp_session_live_width(total: 65537, part: 1)!=65536 or cp_session_live_width(total: 65537, part: 2)!=1: return false
+	return cp_session_live_width(total: 131072, part: 2)==65536
+
+pub fn test_cp_live_continuation() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64,4]=fixed_new()
+	var key: FixedArray[u8,3]=fixed_new()
+	var span: u64=0
+	var block: u32=0
+	var small: Arena[u8]=arena_new(2)
+	var names: Arena[u8]=arena_new(0)
+	meta[0]=65539
+	meta[1]=2
+	meta[2]=65537
+	key[0]=0x82
+	key[2]=0xac
+	if cp_session_live_page(edit span:, edit block:, edit names:, op: 5, edit key: key.as_mut_slice(), meta: meta.as_slice())!=2: return false
+	key[1]=47
+	if cp_session_live_page(edit span:, edit block:, edit names: small, op: 5, edit key: key.as_mut_slice(), meta: meta.as_slice())!=1: return false
+	if small.len!=0 or span!=0 or block!=0: return false
+	if cp_session_live_page(edit span:, edit block:, edit names:, op: 5, edit key: key.as_mut_slice(), meta: meta.as_slice())!=0: return false
+	if span!=65539 or block!=2 or names.len!=3: return false
+	key[2]=0
+	if cp_session_live_page(edit span:, edit block:, edit names:, op: 5, edit key: key.as_mut_slice(), meta: meta.as_slice())!=2: return false
+	meta[0]=131075
+	meta[1]=3
+	if cp_session_live_page(edit span:, edit block:, edit names:, op: 6, edit key: key.as_mut_slice(), meta: meta.as_slice())!=2: return false
+	meta[0]=65539
+	meta[1]=2
+	if cp_session_live_page(edit span:, edit block:, edit names:, op: 6, edit key: key.as_mut_slice(), meta: meta.as_slice())!=0: return false
+	return key[0]==0x82 and key[1]==47 and key[2]==0xac
+
+pub fn test_cp_live_stream_head() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64,4]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	var key: FixedArray[u8,1]=fixed_new()
+	var span: u64=0
+	var block: u32=0
+	var image=cp_live_blank()
+	var context=CpTimeContext(epoch_bits: 0, offset_bits: 0, locale: 0, time_zone: 0)
+	var rows: Arena[u64]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var names: Arena[u8]=arena_new(0)
+	for i in 0..<6:
+		var op: u32=7
+		var want: u32=2
+		meta[0]=91
+		meta[3]=65536
+		if i>=1: meta[3]=65537
+		if i==1: want=0
+		if i==3 or i==4:
+			op=i-2
+			want=0
+			meta[0]=0
+			meta[3]=0
+		if i==5: op=5
+		let status=cp_session_live(edit span:, edit block:, edit image:, edit context:, edit rows:, edit data:, edit names:, op:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice().take_mut(0), edit key: key.as_mut_slice().take_mut(0), edit meta: meta.as_mut_slice())
+		if status!=want or image.ready!=(i>=1): return false
+		if i==3 and (meta[0]!=1 or meta[2]!=0 or meta[3]!=65537): return false
+		if i==4 and (meta[0]!=91 or meta[3]!=0): return false
+	return span==65537 and block==0 and rows.len==1 and names.len==0

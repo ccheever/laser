@@ -496,3 +496,154 @@ publication operations needed by `lib.rs`. The existing driver
 still needs to populate them from inference. The checked-file lease
 must be closed before releasing the syntax and type generations.
 Publication alone changes no coverage status.
+
+### lead surface read
+
+The K payload store now supplies `surface_arguments.rs` (30 lines).
+The native and Wasm diagnostic replay, joined lookup, one million
+generated comparisons and both suppression and substitution checks
+passed. The type payload still affects `frame.rs` and `lib.rs`.
+The three published joined results are in
+[shared-results.json](oracle/shared-results.json).
+
+### lead frame edit
+
+Use `ct_frame_retype` to change the selected entry after copying a
+branch. `ct_frame_binding` reads metadata and the current type from
+the same K frame. The stock and component group adapters both route
+their one direct assignment through that edit in the disposable
+application. Test the original and the changed branch. An unchanged
+copy still has the old type. The waiting row is `frame.rs` (50).
+
+### Driver replay
+
+The standalone check passed on 335a4d45. Both live K exports were
+detected when suppressed independently. All tests in scope_tests
+and tests/pages passed unmodified. The driver stays open because
+its coverage refers only to the two installed operations.
+
+### Downstream verification
+
+All five shared publications now have joined results. Read
+[EXPORTS.md](EXPORTS.md) for the files and
+[shared-results.json](oracle/shared-results.json) for the tested
+revisions. The shared consumer test uses only these K modules and
+one generation. Its 13 waiting consumer paths still belong to
+contract/lower and contract/cli.
+
+### lead sink
+
+Use `ct_refusal_edit`, `ct_refusal_cut` and `ct_refusal_retain`
+from shared/refusals.lsrk for the mutable error prefix. Use
+`ct_hole_find` and `ct_hole_edit` from shared/hole_store.lsrk
+for the typed hole directory. Both serve `sink.rs` (59). The
+private Rust API borrows projections and translates final results.
+
+### driver diagnostics
+
+Keep both loans and their backing pools alive until `lib.rs`
+publishes ordered refusals and holes. A typed-hole fallback uses
+the first live entry. Direct route refusals retain duplicates.
+The driver still owes its inference walk, source signatures and
+published types for `lib.rs` (1,497).
+
+### Driver catalog
+
+Stage shared/catalog.lsrk beside the original shared.lsrk. Install
+`ct_types_create`, `ct_types_edit_shapes` and `ct_types_edit` at
+file setup and component publication. Use `ct_types_find`,
+`ct_types_shapes` and `ct_types_component` for the reader. The
+shape map handle refers to the ordered shape rows already available
+to lower. Use `ct_style_attr` for the resolved style target. These
+all affect the same `lib.rs` row (1,497). Rust still constructs
+the checker objects in the current driver.
+
+### Driver source and declaration maps
+
+Use `ct_signature_find` and `ct_signature_edit` from
+shared/signatures.lsrk for `ComponentTypes.sources` and `Shapes.fns`.
+Use `ct_variant_fields` to read `Shapes.tagged_enums` in declaration
+order. `lib.rs` (1,497 lines) is common to all three requests.
+The store receives unified type IDs. The driver still needs to
+supply the unification results and the runner-owned classification.
+
+### Lead sink verification
+
+The [joined sink result](oracle/sink-joined.json) includes the new
+ordered error and hole directories. All 49 individual skips and
+two wrong type projections affected the end answer. This closes
+`sink.rs` (59 lines) while the separate driver remains open.
+
+### Published interfaces on compiler update 7
+
+[EXPORTS.md](EXPORTS.md) lists the five downstream requests and
+their vendor files. Their published names stayed fixed. The joined
+[signature run](oracle/signatures-joined.json) includes the full
+catalog, source and declaration maps, syntax file lease and both
+original and expanded occurrence IDs. All five modules compile
+together in [test_handoff.lsrk](shared/test_handoff.lsrk).
+These are producer results. Lower and CLI still own conversion of
+their waiting rows. The [driver](driver/coverage.csv) remains
+partial pending the inputs in [NEEDS.md](NEEDS.md).
+
+## Producer requests at 16:29 Pacific
+
+The local merge at `f64d5ec050` brought in `03cc742837`. Update 7
+is current. CLI can vendor `shared/publish.lsrk` with the existing
+checked and inferred modules for the eight rows (5,542 lines) in
+[SEAMS.tsv](SEAMS.tsv). Call `ct_publish_expression` before sealing.
+See the [live bridge](oracle/producer/bridge.rs) for the checker
+inputs. File and component expansion still use the existing driver.
+
+The five remaining lower requests (4,242 lines) can now use
+[component_lookup.lsrk](shared/component_lookup.lsrk). The fixture
+checks an identifier and a computation under the same two lexical
+frames. Shadowing changes the identifier from number to string and
+turns the computation into a failed inference. A missing computation
+stays distinct. These rows still belong to lower.
+
+The analyzer's `lib.rs` row (721 lines) can vendor
+[advice.lsrk](shared/advice.lsrk) and the four scope files listed
+in [EXPORTS.md](EXPORTS.md). A real expanded loop checks the item
+both as the key and inside a constructed receiver passed to an
+action. Its member and receiver keep separate inferred types.
+All three new requests are now published. The 10,505 downstream
+lines count the rows waiting on these requests only. They do not
+change this crate's coverage or any consumer's status.
+
+The joined installer now replaces `Types::component_scope` for
+the checker and both tested dependents. The projection reuses
+the same [directory](oracle/producer/scopes.rs) and K declarations
+as the public lease. Its extra suppression test changes a successful
+slot row to a derive before the Rust frame reads it.
+
+## Group handoff at 17:08 Pacific
+
+Commit `8e9a05b564` changed only GROUPS.tsv. The group called
+`lead` had ten complete rung 3 rows but still said `lead` after
+the storage work. All twelve complete groups say `done`. The
+driver alone still has unfinished source and remains assigned here.
+All groups are ready. There are no unclaimed unfinished groups.
+The previous local merge at 17:07 found `03cc742837` current.
+Compiler updates 6 and 7 support the shared loans and row arrays
+used here. The driver still needs the upstream operations in NEEDS.md.
+
+[checker.lsrk](shared/checker.lsrk) owns the order of checker
+requests, scope of site capture, expansion choice and terminal
+decisions. K calls use a separate three-word continuation per file.
+The joined adapter supplies declarations and syntax operations.
+
+At 17:50 Pacific the local merge still reported `03cc742837`
+current. The three missing operations in NEEDS.md remain open.
+The driver now calls Plan's published `plan_runner_owned_source`
+on each source use. That predicate does not expose the standard
+library signature table. The syntax template tokenizer also
+cannot supply caller links for an expanded component file.
+
+The 18:37 merge of aa4e82d684 supplied the Plan and route inputs.
+The separate joined experiment stages them from vendor and keeps
+the earlier comparison reproducible. The syntax snapshot uses
+the upstream source-vendor.py output for source, grammar and
+document, plus the published calls, expanded, expand_views and
+occurrences modules. Its expansion is still partial. No group
+is waiting for a new interface from contract-types.

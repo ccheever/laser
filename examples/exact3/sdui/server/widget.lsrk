@@ -169,7 +169,10 @@ fn ss_data(op: u32,t: Slice[u64],pool: Slice[u8],edit d: Slice[u64],ctx: Slice[u
 			let size=ss_expr_value(t:,i:,pool:,ctx:,edit b:,edit data: data.tail_mut(n))
 			if size==0:
 				if i!=0 and t[i+1]==2: return ss_rejected_expr(key: t[i-1],source: t[i+2],at: n,edit data:)
-				return 11
+				// The first missing or mistyped expression wins. Keep the
+				// index because a missing key has no span on the JSON tape.
+				if i==0: return 11|(as_u64(field)<<32)
+				return 11|(as_u64(field+4)<<32)
 			n+=size
 			if field==1:
 				let at=ss_key(t:,pool:,at: 0,name: b"max")

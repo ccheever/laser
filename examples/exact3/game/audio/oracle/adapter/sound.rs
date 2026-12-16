@@ -5,6 +5,14 @@ pub struct Audio {
 }
 use crate::{k, rows::bits};
 const WIDTH: usize = 24;
+// K takes the bank in windows and parts, so no bank length is held in
+// 32 bits. The sizes are costs: any of them gives the same answer. Reading
+// uses K's smallest window so every comparison with Rust crosses window ends.
+const WINDOW: u32 = 64;
+const STEP: u32 = 2;
+const WRITE_WINDOW: u32 = 1 << 20;
+const PART: usize = 1 << 20;
+const ST: usize = 32;
 fn blank() -> [u64; WIDTH] {
     defaults(0, 1, 0., 0.)
 }
@@ -65,7 +73,7 @@ impl Audio {
             data: vec![],
         }
     }
-    fn register(mut self, name: &str, op: u32, w: [u64; WIDTH], pcm: &[i32]) -> Self {
+    fn register(mut self, name: &str, op: u32, w: [u64; WIDTH], pcm: &[i16]) -> Self {
         let a = if op == 0 {
             &mut self.buses
         } else {
@@ -74,13 +82,13 @@ impl Audio {
         let used = a.len();
         let size = self.data.len();
         let mut err = [0; 4];
-        let mut sizes = [0; 2];
+        let mut sizes = [0; 3];
         assert!(k::ga_bank_room(
             op,
             used.try_into().unwrap(),
-            size.try_into().unwrap(),
-            name.len().try_into().unwrap(),
-            pcm.len().try_into().unwrap(),
+            size as u64,
+            name.len() as u64,
+            pcm.len() as u64,
             &mut sizes
         )
         .unwrap());
@@ -88,18 +96,35 @@ impl Audio {
         self.data.resize(sizes[1].try_into().unwrap(), 0);
         let code = k::ga_register(
             a,
-            &mut self.data,
-            name.as_bytes(),
+            k::name_hash(name.as_bytes()),
+            name.len() as u64,
             &w,
-            pcm,
+            pcm.len() as u64,
             op,
             used.try_into().unwrap(),
-            size.try_into().unwrap(),
+            size as u64,
+            sizes[2] - size as u64,
             &mut err,
         )
         .unwrap();
         if code != 0 {
             raise(refused(code, err))
+        }
+        if op >= 2 {
+            return self;
+        }
+        self.data.resize(sizes[2].try_into().unwrap(), 0);
+        let mut at = size;
+        for part in k::name_parts(name.as_bytes()) {
+            assert!(k::ga_bank_text(&mut self.data[at..][..part.len()], 0, part).unwrap());
+            at += part.len();
+        }
+        // K writes the samples in parts, each lent where the row says.
+        let base = a[used + 4] as usize;
+        for (i, part) in pcm.chunks(PART).enumerate() {
+            let pcm: Vec<i32> = part.iter().copied().map(i32::from).collect();
+            let at = base + 2 * PART * i;
+            assert!(k::ga_bank_samples(&mut self.data[at..][..2 * part.len()], 0, &pcm).unwrap());
         }
         self
     }
@@ -110,11 +135,10 @@ impl Audio {
     }
     pub fn sound(self, name: &str, source: Source) -> Self {
         let w = source_row(&source);
-        let pcm: Vec<_> = match source {
-            Source::Samples(s) => s.data.iter().copied().map(i32::from).collect(),
-            _ => vec![],
-        };
-        self.register(name, 1, w, &pcm)
+        match source {
+            Source::Samples(s) => self.register(name, 1, w, &s.data),
+            _ => self.register(name, 1, w, &[]),
+        }
     }
     pub fn filter(self, name: &str, filter: Filter) -> Self {
         let mut w = blank();
@@ -130,7 +154,7 @@ impl Audio {
     }
     fn entry(&self, row: &[u64]) -> (u64, &str) {
         let mut span = [0; 3];
-        assert!(k::ga_bank_entry(row, &self.data, &mut span).unwrap());
+        assert!(k::ga_bank_span(row, self.data.len() as u64, &mut span).unwrap());
         let name = match span[1] {
             u64::MAX => "master",
             start => std::str::from_utf8(&self.data[start as usize..][..span[2] as usize]).unwrap(),
@@ -154,22 +178,21 @@ impl Audio {
         (p != u32::MAX).then(|| self.entry(&self.sounds[p as usize..]).1)
     }
     pub fn encode(&self) -> Vec<u8> {
-        let mut dst = vec![
-            0;
-            u32::try_from(
-                k::ga_bank_bytes(
-                    self.buses.len().try_into().unwrap(),
-                    self.sounds.len().try_into().unwrap(),
-                    self.data.len().try_into().unwrap()
-                )
-                .unwrap()
-            )
-            .expect("audio bank exceeds K slice") as usize
-        ];
-        let n = k::ga_bank_encode(&self.buses, &self.sounds, &self.data, &mut dst).unwrap();
-        assert_ne!(n, u32::MAX);
-        dst.truncate(n as _);
-        dst
+        let mut st = [0; ST];
+        assert!(k::ga_bank_write_begin(&mut st, WRITE_WINDOW).unwrap());
+        let (mut out, mut dst) = (Vec::new(), Vec::new());
+        while st[0] < 6 {
+            dst.resize(st[3] as usize, 0);
+            let at = st[1] as usize;
+            let piece = &self.data[at..][..st[2] as usize];
+            let n = k::ga_bank_write(&mut dst, 0, &mut st, &self.buses, &self.sounds, piece, at as u64).unwrap();
+            assert_ne!(n, u32::MAX);
+            out.extend_from_slice(&dst[..n as usize]);
+        }
+        if st[0] == 7 {
+            panic!("a length fits in 32 bits: TryFromIntError(())");
+        }
+        out
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, Refused> {
         Self::read(bytes, false, 0)
@@ -182,29 +205,33 @@ impl Audio {
         Self::read(bytes, false, seed as u32 + 1)
     }
     fn read(bytes: &[u8], plain: bool, seed: u32) -> Result<Self, Refused> {
-        let mut cap = k::ga_bank_capacity(0).unwrap() as usize;
-        loop {
-            let mut buses = vec![0; cap];
-            let mut sounds = vec![0; cap];
-            let mut info = [0; 4];
-            match k::ga_bank_decode(bytes, &mut buses, &mut sounds, seed, plain, &mut info).unwrap()
-            {
-                8 => {
-                    cap = k::ga_bank_capacity(cap.try_into().unwrap()).unwrap() as _;
-                    assert_ne!(cap, 0)
-                }
-                0 => {
-                    buses.truncate(info[2].try_into().unwrap());
-                    sounds.truncate(info[3].try_into().unwrap());
-                    return Ok(Self {
-                        buses,
-                        sounds,
-                        data: bytes.to_vec(),
-                    });
-                }
-                code => return Err(refused(code, info)),
+        let mut st = [0; ST];
+        assert!(k::ga_bank_begin(&mut st, bytes.len() as u64, seed, plain, WINDOW, STEP).unwrap());
+        let (mut buses, mut sounds) = (Vec::new(), Vec::new());
+        while st[0] < 4 {
+            grow(&mut buses, st[3]);
+            grow(&mut sounds, st[4]);
+            let at = st[1] as usize;
+            let src = &bytes[at..][..st[2] as usize];
+            match k::ga_bank_step(src, &mut st, &mut buses, &mut sounds).unwrap() {
+                0 | 8 => {}
+                u32::MAX => panic!("bank stream rejected {st:?}"),
+                code => return Err(refused(code, [st[6], st[7], 0, 0])),
             }
         }
+        buses.truncate(st[8].try_into().unwrap());
+        sounds.truncate(st[9].try_into().unwrap());
+        Ok(Self {
+            buses,
+            sounds,
+            data: bytes.to_vec(),
+        })
+    }
+}
+fn grow(rows: &mut Vec<u64>, words: u64) {
+    let words = usize::try_from(words).unwrap();
+    if rows.len() < words {
+        rows.resize(words.max(2 * rows.len()), 0);
     }
 }
 

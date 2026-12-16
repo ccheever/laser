@@ -1,0 +1,54 @@
+// The closed game changes a decoded argument once before the capture.
+// The setup word is immutable, even when the current value is zero.
+fn gc_content_capture_args(setup, current: u32) -> GcArgumentState:
+	facets no_gc, fuel
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var spare: Arena[GcQueuedArgs]=arena_new(0)
+	var state=gc_args_new(value: as_u64(setup), paused: false, limit: 1)
+	var copy=gc_args_new(value: 0, paused: false, limit: 1)
+	if gc_args_insert(edit state:, edit rows:, now: 0, tick: 0, value: as_u64(current), paused: false)!=0: return gc_args_new(value: 0, paused: false, limit: 0)
+	let plan: GcArgumentPreview=gc_args_preview(state:, edit rows:, now: 0, folded: false)
+	if not gc_args_admit(edit state:, edit rows:, now: 0, due: plan.due): return gc_args_new(value: 0, paused: false, limit: 0)
+	if not gc_args_copy(source: state, edit rows:, edit target: copy, edit spare:): return gc_args_new(value: 0, paused: false, limit: 0)
+	return copy
+
+// Preserve both canonical words for the game's own decoder. A short
+// destination or an unsupported shape leaves the projection untouched.
+@export_abi
+pub fn gc_content_argument_words(setup, current: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=8: return false
+	let first=gc_wire_decode(tag: 2, src: setup)
+	let next=gc_wire_decode(tag: 2, src: current)
+	if first.code!=0 or next.code!=0: return false
+	let state=gc_content_capture_args(setup: as_u32(first.ty), current: as_u32(next.ty))
+	if state.limit==0: return false
+	let at=gc_wire_encode(tag: 2, bits: state.setup.value, edit dst:, at: 0)
+	return gc_wire_encode(tag: 2, bits: state.current.value, edit dst:, at:)==8
+
+// The sealed resource never offers a mutable loan. The checkpoint,
+// opened history and fork all claim the same allocation. Discard the
+// parent claim before reading from the fork to check independent retention.
+fn gc_content_hold_blob(kind: u64, edit data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool: GcPayloadPool=gc_payload_pool(data.len)
+	var live: GcPayload=gc_payload_empty(kind)
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: live, value: data.take(data.len)): return false
+	var capture=gc_payload_empty(kind)
+	var opened=gc_payload_empty(kind)
+	var fork=gc_payload_empty(kind)
+	var held=gc_payload_empty(kind)
+	if not gc_payload_share(edit cells:, source: live, edit dst: capture): return false
+	if not gc_payload_share(edit cells:, source: capture, edit dst: opened): return false
+	if not gc_payload_share(edit cells:, source: opened, edit dst: fork): return false
+	if gc_payload_restore(edit cells:, capture:, edit live:, edit held:)!=1: return false
+	if gc_payload_find(edit cells:, root: live).claims!=4: return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: live): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: capture): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: opened): return false
+	for i in 0..<data.len: data[i]=0
+	if not gc_payload_read(edit cells:, edit bytes:, root: fork, edit dst: data): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: fork): return false
+	return pool.used==0

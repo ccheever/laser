@@ -1,31 +1,42 @@
-        let (call,fields):( &str,&[Expr])=match &a.value {
+        let (call,fields):(&str,&[Expr])=match &a.value {
             Expr::Call(name,fields,_)=>(name,fields),
             _=>("",&[])
         };
-        let mut state=[0;3];
-        let mut step=|stage,key:&str,span| {
-            let mut dst=vec![0;key.len()+512];
-            let r=cl_ffi::cl_attributes_transfer(stage,key.as_bytes(),&mut state,&mut dst).unwrap();
-            if r==0{Ok(state)}else{Err(crate::attribute_projection::error(&dst[..r as usize],span))}
-        };
-        step(0,call,a.span)?;
+        let mut keys=crate::attribute_projection::Stream::new();
         for field in fields {
-            let Expr::NamedArg(key,value,span)=field else {
-                step(2,"",field.span())?;
-                unreachable!()
-            };
-            let [_,index,list]=step(1,key,*span)?;
-            let prop=crate::vocab::TRANSFER_FIELDS[index as usize].1;
-            let code = if list==1 {
-                let (mut asm, mut depth) = (Asm::new(), locals);
-                let ty = expr::compile(self, &mut asm, value, scope, &mut depth)?;
-                self.encode_drag_list(key, *span, &ty, &mut asm, &mut depth)?;
-                self.b.code(asm)
-            } else {
-                compile_positional_prop(self, &a.name, value, prop, scope, locals)?
-            };
-            bindings.push(prop_row(prop,code,a.written));
+            match field {
+                Expr::NamedArg(key,_,span)=>keys.push(key,&Expr::Str(String::new(),*span)),
+                _=>keys.push("",&Expr::Ident(String::new(),field.span()))
+            }
         }
-        step(3,"",a.span)?;
-        Ok(())
+        let mut queue=[0;16];
+        let mut dst=vec![0;keys.data.len()+512];
+        let r=cl_ffi::cl_attrs_transfer_plan(call.as_bytes(),&keys.data,&mut queue,&mut dst).unwrap();
+        assert_ne!(r,u64::MAX);
+        let mut codes=Vec::new();
+        let compiled=(|| -> Result<(),LowerError> {
+            for i in 0..queue[0] as usize {
+                let Expr::NamedArg(key,value,span)=&fields[i] else {unreachable!()};
+                let prop=crate::vocab::TRANSFER_FIELDS[queue[2+2*i] as usize].1;
+                let code=if queue[3+2*i]!=0 {
+                    let (mut asm,mut depth)=(Asm::new(),locals);
+                    let ty=expr::compile(self,&mut asm,value,scope,&mut depth)?;
+                    self.encode_drag_list(key,*span,&ty,&mut asm,&mut depth)?;
+                    self.b.code(asm)
+                } else {
+                    compile_positional_prop(self,&a.name,value,prop,scope,locals)?
+                };
+                codes.extend([code.offset,code.len]);
+            }
+            Ok(())
+        })();
+        let schema=crate::vocab::TRANSFER_FIELDS.map(|(_,id)|id as u32);
+        let mut rows=[0;35];
+        let count=cl_ffi::cl_attrs_bind_transfer(&queue,&schema,&codes,a.written,&mut rows).unwrap();
+        assert_eq!(count as usize,codes.len()/2);
+        admit_rows(&self.b.plan().code,bindings,&mut rows[..count as usize*5]);
+        compiled?;
+        if r==0 {return Ok(())}
+        let span=if queue[1]==u32::MAX {a.span}else{fields[queue[1] as usize].span()};
+        Err(crate::attribute_projection::error(&dst[..r as usize],span))
     }

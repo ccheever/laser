@@ -1,0 +1,56 @@
+from "types.lsrk" import AwScreen, AwAnchorRow, AwHistory, AwTouch
+from "history.lsrk" import aw_history, aw_touch, aw_focus, aw_cancel_touch
+
+pub fn test_aw_anchor_history() -> bool:
+	facets fuel
+	var state=AwHistory(count: 0)
+	var saved: FixedArray[AwAnchorRow,2]=fixed_new()
+	var rows: FixedArray[AwAnchorRow,2]=fixed_new()
+	var big: FixedArray[AwAnchorRow,3]=fixed_new()
+	var one: FixedArray[AwAnchorRow,1]=fixed_new()
+	let p=AwScreen(x: 3.0, y: 7.0)
+	rows[0]=AwAnchorRow(id: 1, screen: p, depth: 0.5, visible: 1)
+	rows[1]=AwAnchorRow(id: 2, screen: p, depth: 0.25, visible: 0)
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: one.as_slice())!=1: return false
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: rows.as_slice())!=1: return false
+	if state.count!=2 or saved[1].id!=2 or saved[0].screen.y!=7.0: return false
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: rows.as_slice())!=0: return false
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: big.as_slice())!=2 or state.count!=2: return false
+	state.count=3
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: one.as_slice())!=2: return false
+	state.count=2
+	var a=AwAnchorRow(id: 2, screen: p, depth: 0.25, visible: 0)
+	a.id=4
+	rows[1]=a
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: rows.as_slice())!=1 or saved[1].id!=4: return false
+	a.visible=1
+	rows[1]=a
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: rows.as_slice())!=1: return false
+	a.screen.x=0.0
+	rows[1]=a
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: rows.as_slice())!=1: return false
+	a.screen.x=f32_from_bits(2147483648)
+	rows[1]=a
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: rows.as_slice())!=0: return false
+	a.screen.y=0.0
+	rows[1]=a
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: rows.as_slice())!=1: return false
+	a.depth=f32_from_bits(2143289344)
+	rows[1]=a
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: rows.as_slice())!=1: return false
+	if aw_history(edit state:, edit old: saved.as_mut_slice(), next: rows.as_slice())!=1: return false
+	return aw_history(edit state:, edit old: saved.as_mut_slice(), next: one.as_slice())==1 and state.count==1
+
+pub fn test_aw_touch_history() -> bool:
+	var s=AwTouch(x: 0.0, y: 0.0, down: false, focused: false)
+	if aw_touch(edit state: s, phase: 0, released: false, x: 1.0, y: 2.0): return false
+	if aw_focus(edit state: s, focused: true): return false
+	if not aw_touch(edit state: s, phase: 1, released: false, x: 1.0, y: 2.0) or s.down: return false
+	if not aw_touch(edit state: s, phase: 0, released: false, x: 3.0, y: 4.0) or not s.down: return false
+	if aw_touch(edit state: s, phase: 1, released: true, x: 5.0, y: 6.0) or s.x!=3.0 or s.y!=4.0: return false
+	if not aw_touch(edit state: s, phase: 1, released: false, x: 7.0, y: 8.0) or s.x!=7.0 or s.y!=8.0: return false
+	if not aw_touch(edit state: s, phase: 2, released: true, x: 5.0, y: 6.0) or s.down: return false
+	if not aw_touch(edit state: s, phase: 0, released: false, x: 7.0, y: 8.0): return false
+	let prior=aw_cancel_touch(edit state: s)
+	if not prior.down or s.down or prior.x!=7.0 or prior.y!=8.0: return false
+	return aw_focus(edit state: s, focused: false) and not s.focused

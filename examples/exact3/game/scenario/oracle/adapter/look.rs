@@ -1,6 +1,6 @@
         let pixels=self.views[index].size_pixels();
-        let mut facts=vec![pixels[0],pixels[1],spec.scale.to_bits()];
-        facts.extend(spec.safe_area.map(f32::to_bits));
+        let mut facts=vec![pixels[0],pixels[1],spec.data.scale];
+        facts.extend(spec.safe());
         facts.extend(look.at_least_points.unwrap_or_default().map(f32::to_bits));
         facts.push(look.inside_view as u32+2*look.inside_safe_area as u32+4*look.at_least_points.is_some() as u32+8*cfg!(target_arch="aarch64") as u32);
         for row in &report.seen {

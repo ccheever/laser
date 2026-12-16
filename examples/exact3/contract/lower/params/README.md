@@ -7,17 +7,17 @@ the interface before implementation. See coverage.csv for what runs.
 
 All five source rows are partial. The interface table below describes
 the intended public surface. Only the group functions in sources.txt are
-implemented. A function accepting a borrowed text, ordered table or
-column projection does no AST traversal. Coverage follows the Rust
+implemented. K operates on projected trees, handles and borrowed text.
+Rust still traverses the source AST to supply them. Coverage follows the Rust
 file containing the replaced operation. See research.md for test limits.
 
 | File | K owns | Rust still owns |
 |---|---|---|
-| params.rs | Component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and construction, metadata conversion, package and profile integration, checked folds and range probes, converting ordinals into original spans |
-| params/rewrite.rs | Expanded reads, word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST traversal, extracting classes, style and argument scope, naming callback, editing syntax and final errors |
-| motion.rs | Helper literal dispatch, row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, expression visitor, style and keyframe walks, Site allocation and publication |
-| scale.rs | Nine base names and measurements, CSS alternatives, per-column substitution, shadow splitting and reassembly, px rendering, request classification, distinct expansion, first failure, refusal text and first tuple placement | Declaration storage, expression evaluation, shadow codecs, conversion to column pairs |
-| var_tokens.rs | Declaration zip and hiding, call names and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | Lazy file state, token acquisition, AST and carried row handling, role and kind candidates, row removal and publication |
+| params.rs | File parameter and design order, materialized parameter edits and dial readers, checked token and icon indexes, probe namespace, table handles and last replacement per line, component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and parameter layout, metadata conversion, package and profile integration, checked folds and range probes, converting ordinals into original spans |
+| params/rewrite.rs | Expression branch classification and style edit commits, scoped occurrence lookup, inherited value and quote context, original class spans and raw attributes, sole owners, expanded reads, word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST projection, class spellings, argument scope, naming callback, editing syntax and final errors |
+| motion.rs | Parent-local row selection and staged attribute publication, package merge, first-tuple timing ranges, design requests and reuse, postorder site publication IDs, helper literal dispatch, row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, expression visitor, style and keyframe walks, Site allocation and publication |
+| scale.rs | Nine base names and measurements, CSS alternatives, per-column substitution, shadow splitting and reassembly, px rendering, request classification, distinct expansion, kernel column names, length evaluation, box and text shadow checks, first failure, refusal text and first tuple placement | Declaration storage, typed column iteration and conversion to pairs |
+| var_tokens.rs | Package precedence and source bands, first-tuple kinds, checked handle validation, literal traversal and carried edit commits, cache transitions, original literal membership and carried selection, declaration zip and hiding, call names and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | FileTokens storage and lazy initialization, design parsing and checking, AST and span projection, role validation, row removal and publication |
 
 The synchronous projection borrows checked input and disjoint scratch.
 K validates the table, reserves offsets and selects result prefixes.
@@ -31,20 +31,28 @@ The resolver uses linear probing with distinct full, short, owner and
 token keys. The first declaration of a token wins. See NOTES.md for
 sizing, domains and entry record details.
 
-The 18 production files in sources.txt total 2,041 lines. The six
-unchanged files in vendor.txt add 854 lines in standalone mode. The
-aggregate reads those dependencies from the lead using base.txt.
+The 34 group implementations in sources.txt total 3,000 lines.
+The six shared num files in vendor.txt add 860 lines. The lead
+supplies the foundation, Forma and contract modules, design,
+occurrences, expansion, classes, syntax_index, facts and source_map.
+The standalone and aggregate flat builds use vendor/kernel_flat.lsrk.
+Regenerate it with python3 -B oracle/style.py after updating
+vendor/kernel_api.lsrk from kernel/style/shared/vendor.py with the
+resolve, scale and shadows entries. The separate consumer imports that bundle
+unchanged. The full check compares the flat projection and exercises
+the actual imports in 25 sibling tests.
 
-Scaffolding is excluded from implementation counts. The four Rust
-drivers have 2,457 lines and the adapter Rust files 1,098. The two
-adapter Python scripts have 242 lines, the other Python scripts 506.
-The K replay has 805 lines, five reproducers 44, the shell scripts 26
-and the Wasm runner 13. There are 780 fixed vector records. The build
-writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
+The four Rust drivers have 2,799 lines and the adapter Rust files
+2,328. The adapter Python scripts have 460 lines and the other Python
+scripts 839. The K tests have 1,936 lines plus the extra mutation
+guards in oracle/edge_tests.lsrk and five reproducers.
+There are 780 fixed vector records. Generated checks, joined sources
+and ABI files go to CARGO_TARGET_DIR.
 
 ## Reproduction
 
-Source the lane environment in each shell. A clean checkout can source
+Source the lane environment in each shell. Use compiler 3214567e
+or a compatible version with test report version 2. A clean checkout can source
 the shared env.sh with the pinned compiler, checker, toolchain and
 Exact3 base. RUST_TREE overrides EXACT3_BASE. Without explicit target
 and cache directories the script uses temporary storage. Cargo requires
@@ -60,14 +68,24 @@ sign of zero.
 * `./check.sh` builds the unchanged release oracle, compares regenerated
   vectors byte for byte, verifies and builds K, runs all three test
   engines, checks seeded faults, runs Wasm with Node and uses the
-  generated ABI in a scratch copy of the tree. The three unmodified
-  suites are contract-lower, exact-core-eval and the extra contract CLI.
+  generated ABI in a scratch copy of the tree. The unmodified
+  suites are contract-lower, exact-core-eval, exact-engine-origin and
+  the extra contract CLI. The origin run requires a populated offline
+  Cargo cache for all platforms checked by device_graph.
   A failed extra suite also returns nonzero. See evidence.json for
   separate counts and failures and REPORT.md for the control run.
 * `python3 -B oracle/adapter/supplement.py` uses the preserved overlay
   for a focused CLI comparison and the direct explore-engine dependent.
   It retains both results under CARGO_TARGET_DIR/cl_params/supplement.json
-  and exits nonzero on failure. With --session the same driver runs
+  and exits nonzero on failure. With --collections the driver runs the
+  same focus and the full exact-engine-origin and exact-partition-writer
+  suites, saving receipts to collections.json beside supplement.json.
+  Use --origin for the complete exact-engine-origin run alone. It
+  requires successful motion row and scale value calls in both that
+  suite and contract-lower and records the source and library hashes
+  in origin.json. Use a populated offline cache for every Cargo.lock
+  platform because device_graph checks the whole dependency graph.
+  With --session the same driver runs
   the additional exact-session dependent and writes session.json.
   For this lane on macOS, use a short absolute spelling for sockets.
   From the group directory after the full check, with an unused alias,
@@ -80,21 +98,24 @@ sign of zero.
   export CL_SESSION_TMP="$LANE_ROOT/tmp"
   python3 -B oracle/adapter/supplement.py --session
   ```
-* `./check.sh generated` compares 50 result groups over one million
+* `./check.sh generated` compares 57 result groups over one million
   seeded iterations, validates Unicode whitespace and requires all
-  51 early-return faults at the generated ABI to fail. A separate
-  inventory checks all 54 forwarding sites. Each ABI entry must also
+  72 early-return faults at the generated ABI to fail. A separate
+  inventory checks all 75 forwarding sites. Each ABI entry must also
   report a successful call before the generated run can finish.
-  A separate control corrupts the returned token name after the call.
-  A comparison that ignores the changed bytes fails the check.
+  Controls corrupt a token name and each of 22 shared-service
+  answers after the call. Ignoring a changed result fails the check.
   The main check includes this step. Selection cases use projections
   of the Rust rules. See research.md for the precise boundaries.
 * `python3 -B oracle/mixed.py` after a full check reuses its native
   build for a separate differential probe. It tests 20,000 sets of
   declarations with 42 queries each, including empty and repeated
   spellings. It also checks 100,000 scale strings and ten depth and length
-  cases up to 100,000 repetitions. These probes run separately from the
-  generated comparison groups.
+  cases up to 100,000 repetitions. It also compares 10,000 expression
+  edits and motion walks, 2,500 carried views and 5,000 designs before
+  layout against the original private Rust functions. Both walks use
+  the same two-name style fixture. These probes run separately from
+  the generated comparison groups.
 * `./check.sh replay` runs the committed K tests and vectors.
   `./check.sh library` builds the static library and ABI in
   CARGO_TARGET_DIR/cl_params_library. Neither mode reads Rust.
@@ -104,10 +125,14 @@ sign of zero.
   one-shot display output at 2,000, 20,000 and 100,000 names.
 * `./oracle/mutations.sh` samples 40 changes per group file with
   seed 1245. Each trial builds against the lead's same foundation.
-  Each copy executes the K tests with laser run. The 15-second deadline
+  Each copy executes the K tests and the additional invalid-document
+  guards in oracle/document_bounds.lsrk with laser run. Future trials also
+  include the short-loan tests in oracle/edge_tests.lsrk. The CL_TIMEOUT deadline (15 seconds by default)
   classifies nontermination separately from a refused mutation.
   Reports under CARGO_TARGET_DIR/cl_params_mutations are separate from the
-  behavior-specific mutations in check.sh.
+  behavior-specific mutations in check.sh. The latest incremental
+  run selected material, checked_values, packages, timing and kernel.
+  The last three used CL_TIMEOUT=65 for the larger join.
 * `python3 -B oracle/join.py` writes the production module from the
   K checkout alone. Pass --body for the lead's aggregate.
 

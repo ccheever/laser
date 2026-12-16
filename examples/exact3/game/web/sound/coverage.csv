@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/web/sound/src/lib.rs,65,src,partial,3,sound.lsrk vendor/sound/encoder.lsrk,Sound reexport and web capability. K owns reader and take sequencing world gate counter and checked or wrapping ledger lengths rollback commands. game/sound owns Sound. Rust holds boxes macro symbols pointers and typed Session calls. Sounding tests exercise take_from. Export and rollback checks at rung 2.

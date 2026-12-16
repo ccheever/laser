@@ -1,0 +1,4 @@
+file	line	was	became	reason
+manifests.lsrk	53	r.err!=0 or seen.end!=p	false	The reader only receives this constructor's own bytes. Fixed layout, tags and packed keys are constants. Digest length, UTF-8 and ordered library bounds are checked before publication, and short writes return GM_NONE before this check. No caller input can corrupt the internal record or append a suffix.
+text.lsrk	136	n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074	false	An early exit while dividing decimal zero by powers of two. There is at least one division left. It would keep every digit at zero and clear the rounding bit. Sticky bits alone cannot round up.
+chunks.lsrk	34	<	<=	On equality the key and the stored minimum are identical u64 bit patterns. Assigning the same word again has no side effect.

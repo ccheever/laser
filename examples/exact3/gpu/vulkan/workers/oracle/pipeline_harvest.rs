@@ -11,6 +11,7 @@ use std::{
 use worker_bridge::gv_pipeline_step as step;
 type Result<T> = std::result::Result<T, vk::Result>;
 thread_local! {
+    static OVERLAP: Cell<Option<Arc<std::sync::Barrier>>> = const { Cell::new(None) };
     static SCRIPT: Cell<(i32,usize)> = const { Cell::new((0,0)) };
     static READ: Cell<(usize,i32,usize,i32)> = const { Cell::new((0,0,0,0)) };
     static LOG: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
@@ -66,6 +67,9 @@ mod ash {
             _: Option<()>,
         ) -> std::result::Result<Vec<vk::Pipeline>, (Vec<vk::Pipeline>, vk::Result)> {
             assert_eq!(info.len(), 1);
+            if let Some(b) = OVERLAP.take() {
+                b.wait();
+            }
             mark(if cache.is_null() { 2 } else { 1 });
             let (code, n) = SCRIPT.get();
             if code == 0 {

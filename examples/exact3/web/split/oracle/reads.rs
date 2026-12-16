@@ -3,6 +3,8 @@
 include!(env!("BINDINGS"));
 include!(env!("REFERENCE"));
 
+include!("map_cases.rs");
+
 fn main() {
     let mut state=0xa48c176du32;
     let mut next=||{state=state.wrapping_mul(1664525).wrapping_add(1013904223); (state>>8) as usize};
@@ -116,5 +118,39 @@ fn main() {
         assert_eq!(out[cap],0xa5,"style {i} {tag}: {input:?}");
         styles[class]+=1;
     }
-    println!("[{:?},{:?},{styles:?},{scalars:?}]",classes[0],classes[1]);
+    // The scope has already selected an item. Render the pinned format
+    // expression even when the selected item is the empty string.
+    let mut tabs=[0usize;5];
+    for i in 0..1_000_000 {
+        input.clear();
+        if i%8!=0 {
+            for _ in 0..next()%12 { input.extend_from_slice(atoms[next()%atoms.len()]); }
+            if i%5==0 {input.push((i/5) as u8);}
+            if i%31==0 {input.extend_from_slice(b"items[42]");}
+        }
+        let panel=i%7!=0;
+        let expected=std::str::from_utf8(&input).map(|s|
+            if panel {tab_expr(s).unwrap()} else {String::new()});
+        let cap=match &expected {
+            Ok(s) if i%3==0 && !s.is_empty()=>s.len()-1,
+            Ok(s)=>s.len(),
+            _=>out.len()-1
+        };
+        out[cap]=0xa5;
+        let got=ffi::web_split_tab(&input,panel as u8,&mut out[..cap]).unwrap();
+        let (class,want)=match expected {
+            Err(_)=>(3,-2),
+            Ok(s) if s.len()>cap=>(2,-1),
+            Ok(s)=>{
+                assert_eq!(&out[..s.len()],s.as_bytes(),"tab {i}: {input:?}");
+                (if !panel {4} else if input.is_empty() {0} else {1},s.len() as i64)
+            }
+        };
+        assert_eq!(got,want,"tab {i}: {input:?}");
+        assert_eq!(out[cap],0xa5,"tab {i}: {input:?}");
+        tabs[class]+=1;
+    }
+    let maps=map_cases(&mut next);
+    let reads=activation_cases(next);
+    println!("[{:?},{:?},{styles:?},{scalars:?},{tabs:?},{maps:?},{reads:?}]",classes[0],classes[1]);
 }

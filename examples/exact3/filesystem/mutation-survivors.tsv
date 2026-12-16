@@ -14,3 +14,7 @@ main.lsrk	23	io.err!=0	false	A missing op leaves code 10043 and offset zero. No 
 main.lsrk	104	io.err==0	true	After a failed root lookup fs_verify immediately rejects. For a lock the existing error suppresses all acquisitions and publication and fs_acquire returns the same unheld state.
 visit.lsrk	52	frame!=0	true	A failed frame allocation sets FS_MORE or FS_FULL. Both block fs_text and fs_call in fs_names. The stream cannot open, the error is unchanged and the same cleanup runs.
 inventory.lsrk	46	io.err!=0	false	fs_file closes failed acquisitions and returns FS_NONE. On that path fs_alloc propagates the same error, the read loop cannot run, close ignores FS_NONE and line 61 returns zero. A resumed hash already has a successful open in its immutable log.
+shared/fs_directory.lsrk	32	>	>=	At u32::MAX the exact conversion and the saturated bound both return 4294967295.
+shared/fs_directory.lsrk	127	>	>=	At equality the span has no room for payload before the table. The following size check rejects zero and every positive size without publishing an offset.
+terminal.lsrk	19	io.err!=0	false	On label allocation failure fs_text returns offset zero and a sticky error. fs_len(0) is zero, every later allocation is suppressed, and the final success guard leaves the same error and requested growth intact.
+shared/fs_pins.lsrk	99	sep!=0	true	With no separator the extra slash lands at row.data, the first byte of a validated nonempty leaf. The capacity check includes that byte and fs_pin_copy overwrites it before publication. With a separator the store is identical.

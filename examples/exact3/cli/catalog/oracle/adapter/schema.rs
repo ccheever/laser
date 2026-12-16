@@ -34,11 +34,24 @@ pub fn output(op: &OpSpec) -> Value {
                 tape.resize(tape.len() * 2, 0);
                 dst.resize(dst.len() * 2, 0);
             }
-            -2 => panic!("the output of `{}` is not JSON", op.verb),
-            -3 => panic!("`{}` output shadows a record definition", op.verb),
-            -4 => panic!("the refused result of `{}` is not JSON", op.verb),
-            -5 => panic!("missing record or envelope fields"),
+            -4..=-2 => failure(&loan.0, rows[0], &mut tape, &mut result, &mut dst),
             _ => return serde_json::from_slice(&dst[..n.try_into().unwrap()]).unwrap(),
         }
+    }
+}
+
+pub(crate) fn failure(
+    g: &[u8],
+    row: u32,
+    tape: &mut [u32],
+    result: &mut [u8],
+    dst: &mut Vec<u8>,
+) -> ! {
+    loop {
+        let n = k::xcli_schema_error(g, row, tape, result, dst).unwrap();
+        if n != -1 {
+            panic!("{}", std::str::from_utf8(&dst[..n.try_into().unwrap()]).unwrap());
+        }
+        dst.resize(2 * dst.len(), 0);
     }
 }

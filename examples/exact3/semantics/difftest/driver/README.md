@@ -19,5 +19,5 @@ module requests, JSON decoding and trace collection. The crate inventory
 lists the intended counterparts for these pending interfaces.
 
 The two Rust adapters total 53 lines. The probe has 62. Extraction and
-replay rules occupy 62 Python and 29 K lines. The shell wrapper has 12.
-The shared runner and Cargo discovery add 118 Python lines.
+replay rules occupy 70 Python and 29 K lines. The shell wrapper has 12.
+The shared runner, controls and Cargo discovery add 368 Python lines.

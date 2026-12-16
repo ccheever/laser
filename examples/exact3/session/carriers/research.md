@@ -159,3 +159,247 @@ source edits and all 23 skipped binding calls were refused. The full
 portable rerun with the new slot boundaries again passed 25 cases per
 arm. Lean approved 148 of 289 sites on each target. The other 141 sites
 retain their checks.
+
+The first Darwin sandbox profile denied writes to the lane itself.
+The resulting stock report in oracle/guard-failure.json is invalid
+for comparison. The replacement grants the lane and /dev/null, and
+the runner verified a private directory and Unix-domain socket there.
+A later stock JS attempt stopped in an account fixture. Its cleanup
+connects to its own listener before joining the worker. Denying an IP
+connect but permitting its bind left that worker waiting for a wake.
+The final lane guard denies both operations, so the fixture reports
+the restriction during setup. The suites keep the upstream assertions.
+The separate host-engine run exercises another actual session dependent.
+
+## Shared carrier requests
+
+The lead marked Carried.sent adopted at 549c1a092f. The store uses
+SesCapability directly and preserves independent transport and journal
+keys. A second generated comparison now round-trips the saved row,
+tests short output before consumption and rejects a second transfer
+for each valid source. Invalid UTF-8 must leave no saved row.
+
+The launch actor issues a command while holding the mailbox lock,
+drops the lock for the host call and accepts the matching completion
+before updating the channel. A failed spawn consumes the epoch. A build
+failure retains the diagnostic slot and cannot issue a command. The
+factory trace compares the original Rust methods and adapter against
+the same synchronous process effects. The eight observations include a
+second ask after a build failure and a fresh start after retirement.
+
+The first factory sweep found that the adapter observed only the
+request opcode. Three changed identity fields went unnoticed. The
+native interface now returns SesRequest and the tests inspect the
+whole descriptor. Rust still converts a boxed Starts into the channel's
+registered slot. The existing Rust signature carries no tag identifying
+the closure that created it. A K-to-K handoff retains that tag.
+See NOTES.md for the remaining callbacks and shared observer.
+
+In oracle/pipe-factory.txt the unchanged five-second repeated-answer
+guard failed on both isolated runs. Each passed seven other tests.
+The direct comparison includes a process input test together with the
+seven tests in carried_tests.rs. These executions use projected payloads.
+
+With 3214567e the factory sweep rejected 43 of all 44 mutations
+without timeouts. See oracle/km/factory-3214567e.tsv. Reproduce with
+SES_STARTUP set to the absolute path of ../types.lsrk and
+`kmutate factory.lsrk --root . --run 'python3 oracle/mutate.py' --max 100`.
+At line 13 a built request can fall through to the general constructor.
+Its application has already been recorded and its operation handle
+is zero, so all seven request fields agree. See mutation-survivors.tsv.
+The initial sweep crossed a live compiler replacement and is retained
+as diagnostic output only. The other implementation files are unchanged.
+The lead's combined.assemble produced the same module as the group
+build after stripping blank lines and comments.
+
+The 3214567e isolated comparison initially passed eight stock cases
+and seven linked ones. Running only the repeated-answer case twice
+per build, linked first then stock first, passed both controls and
+one linked run. In the upstream test seed, Wake::admit returns before
+looking up any answer ticket. The previous adapter still ran the
+ordinary path first. That changed the first ticket's slot even under
+the seed. After dispatching the seeded admission first, the unchanged
+full isolated suite passed 8/8 on each side. This includes the fault
+that must observe 20,000 answers and 20,001 turns. See oracle/pipe-3214567e.txt,
+oracle/pipe-repeat-3214567e.txt and oracle/pipe-order-3214567e.txt.
+The successful pair cannot establish that the ordering caused the
+earlier deadline misses.
+
+The new wake baseline in oracle/timing-3214567e.txt reports medians
+of 73,434,250 ns for Rust and 104,704,875 ns for K. The seven pairs
+are highly variable. The 88-byte Rust Wake includes the queue headers
+and callback. The 4-byte K flags exclude those resources. The two
+numbers cannot establish an allocation advantage. Keep shipping Rust.
+
+The first directed completion mutation skipped the only reference to
+ses_launch_finish. Update 7 reported LSR0202, unused import, with zero
+executed tests. The check rejected that evidence. The replacement
+skips completion on a failed spawn only. It compiled and both the
+original Rust trace 1 and the epoch case rejected it in every arm.
+
+## Shared startup, module and observer operations
+
+The five shared providers import unchanged. The Rust selection API
+returns a function pointer before a plan or verifier exists. Two host
+entry points forward the selected tag at invocation, when K can consume
+the operation with the verifier. The ordinary and collection paths use
+the same selection. The inline worker launches with the original plan
+and its subsequent factory receives an empty plan.
+
+A callback may enqueue a reply before returning. Submission borrows
+the saved leaf under the lock and carries a SesAsked through the host
+call after unlocking. Queue admission still rejects repeated answers.
+A separate SesNotice binds an opaque Heard to each admitted cell.
+Cancellation and dequeue take it before reuse. Retire invalidates the
+whole loan. Each counting observer shares one mutex-protected K cell.
+The host supplies the target width. The portable replay tests both
+widths and the private channel count remains independent.
+
+The stock module trace exercises synchronous answers, duplicates,
+factory refusal, module closure and shared counts across three channels.
+All 43 generated calls failed the omission check. The first replacement
+sweep accepted a zero cancel result because the pending count was
+already decremented. A queued reply now exposes the lost release.
+All 43 answer replacements then failed. See oracle/adapter/probe.py.
+
+### Shared provider evidence
+
+In addition to the factory and module traces, oracle/startup.rs
+runs the actual Rust selector and startup function against projected
+host operations. It records the effect order through mapping, a worker
+refusal, launch with and without app sources and missing links. The
+stock and linked traces matched for all 44 combined events. The first
+test driver compiled the new scenario but omitted its stock call and
+failed the trace equality check. Both drivers now invoke it.
+
+The startup sweep in oracle/km/startup-3214567e.tsv rejected 40/40
+samples with no timeout. Only startup.lsrk changed. The directed check
+places each mutated function and its affected callers under distinct
+names in a single test file. The original compact tests also run in
+that file and must pass. Every fault must have its own runtime failure.
+Compiler rejection and exhaustion earn no credit.
+
+The isolated pipe run in oracle/pipe-shared.txt missed the five-second
+deadline in both executables. Each passed seven other cases. Keep the
+timing miss visible. A matching failure set in the full comparison
+also leaves the integrated flag false.
+
+### Portable results for the five imports
+
+The clean replay on 3214567e certified 158 sites and retained 144
+runtime checks on each target. All 31 tests passed on optimized native,
+sanitized native, Pilot and Wasm. Each million-input comparison accepted
+534,673 inputs and rejected 465,327. All 29 directed mutations failed one
+or more runtime tests. The batch had 109 expected failures and 115
+passes. The unmodified compact controls all passed. The raw sweep is
+separate from these seeds. The binding probes substitute a default
+return before or after executing each generated call. They establish
+sensitivity to those faults. An adapter computing the correct result
+independently would require a separate provenance check.
+
+The static library measured 148,680 bytes and the Wasm module 133,276.
+For 500,000 rearm pairs the median of seven samples was 19.27 ms in Rust
+and 125.58 ms in K. See oracle/timing-shared.txt. This measures the wake
+operation only, including the K boundary. The 4-byte flags exclude the
+host and queue. The Rust Wake is 88 bytes. The machine was heavily loaded,
+the variance was large and these results cannot establish parity.
+
+The supplemental ./check.sh pipe-opt run kept debug assertions and
+overflow checks on both sides. All seven unchanged carrier cases and
+one process input test passed in the linked binary. Stock again missed
+the repeated-answer guard. The command returned 1. See
+oracle/pipe-shared-opt.txt. The full set of carrier test inputs ran
+through K, including both pending sizes and the seeded admissions.
+This supports replay at rung 1. The different deadline results do not
+establish differential or integrated success.
+
+### Reproducing the controls
+
+oracle/km/startup.inputs.json records SHA-256 digests of the startup
+sample, all assembled sources, providers, vectors and their readers.
+The receipt also binds the directed test program, its generator and
+the edit list. The second portable run refused a stale pin in preflight
+and a changed directed program missed the cache. The verified replay
+repeated all portable tests, vector comparisons, generated inputs and
+adapter controls. It agreed with the uncached run. No samples from a
+different compiler count toward these results.
+
+The integration check now continues through both Caltrain targets
+even when the library target fails. The stock Cargo run stopped at
+the library target. Running its unmodified calls_cli binary separately
+with --ignored caltrain_ under the same lane guard failed at
+session/tests/support/mod.rs:42 with Operation not permitted. The
+fixture unconditionally writes to /tmp. The hourly invocation failed
+at the same line.
+
+### Session integration
+
+The portable replay and Cargo comparison ran as separate phases in
+private target directories. The Cargo phase used the same assembled
+carrier module with the unmatched-answer test hook. Only the linked
+workspace replaced carried.rs. The harness checked test digests in
+both trees. The two public examples agreed on 19 observations. Both
+CLI builds succeeded.
+
+| Unfiltered parent tests | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| exact-session stock | 243 | 200 | 76 |
+| exact-session linked | 247 | 196 | 76 |
+| exact-session-host-engine stock | 14 | 0 | 0 |
+| exact-session-host-engine linked | 14 | 0 | 0 |
+| exact-engine-js-carrier stock | 27 | 27 | 0 |
+| exact-engine-js-carrier linked | 31 | 23 | 0 |
+
+All 196 linked session failures also occurred in stock. The other four
+stock failures were the repeated-answer guard and three close tests
+covering a nonreading client, an aborted close and a seeded overlong
+wait. The linked session package passed all seven carrier cases.
+A single paired run with divergent deadlines cannot isolate a speed
+difference. Each session run also reported ten failures in filtered
+children. Keep those names separate from the parent comparison.
+
+Both JavaScript runs failed 21 account fixtures at the denied IP
+bind. Both timed out dropping a carrier from a callback and failed to
+find ../../runner relative to engine/js-carrier. That directory is
+absent in the reference tree too. Only stock failed two invocation
+checks, the worker-loss diagnostic and the stalled-checker deadline.
+A filtered child of the deadline test also failed in stock. Both
+module-only tests passed with K, including the writer symbol check.
+No linked package introduced a new failed parent test name. Both
+matches_stock and integrated are false.
+
+Both ignored Caltrain library runs passed six cases and failed one.
+The seeded case at calls_tests.rs:343 expected CommitRefused and saw
+a failure naming defaultLocation. Both hourly tests failed before
+launch at support/mod.rs:42. Both Cargo filters stopped at the failed
+Caltrain library, so the matching CLI binaries ran separately. Future
+invocations use --no-fail-fast to cover both targets together.
+
+The resident tests can call State directly. Passing a test in a binary
+that links the carrier provides no evidence that those inputs reached
+K. The case start_for_without_a_carrier_fails_released_calls_immediately
+failed with transport error 35 on both sides. The CLI fixtures and several other targets failed
+before reaching a carrier. See evidence.json for the failure lists and
+output, and oracle/caltrain-cli.txt for both separate CLI runs.
+
+The earlier eight-group library compiled for both targets. To test
+that revision in scratch I included the transport renderer and used
+the lead's revised assembly for Wasm arena borrowers. Refreshing the
+Wasm memory view with the lead's updated runner recovered an undefined
+archive page result. All 1,075 cases passed on each native arm and
+Wasm, including 31 carrier cases. The larger join at aa4e82d684 failed
+at the origin call to ses_under_root. Its k-only command passed the 46
+shared tests before stopping at the missing selection renderer. The
+earlier replay measures only the eight groups present at that revision.
+
+### Remaining ownership and input limits
+
+K selects the result, manages the queue and owns the lifetime of each
+notice handle. The adapter retains the corresponding Heard object,
+captured callbacks, backing allocation and host synchronization. An
+engine reply pool needs a payload projection and a release operation
+for cancellation and reset. See NOTES.md. The word loan caps growth at
+u32::MAX and each byte input must fit in a single slice. A larger
+native source or diagnostic needs segmented transfer. The generated
+comparisons do not exercise this range. These limitations and the
+failed package comparison leave carried.rs partial at rung 1.

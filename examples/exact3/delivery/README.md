@@ -30,7 +30,10 @@ The table gives the target division of responsibilities. Read it alongside
 the current boundary above and the per-file notes in coverage.csv. K names
 omit the `del_` prefix unless qualified. Input packets come from typed Rust
 values and are private. Their offsets and slice lengths must fit in u32.
-The driver converts Debug, Display, Error and trait values at the boundary.
+K writes Format-7 refusal messages in chunks. The driver converts the
+remaining Debug, Display, Error and trait values at the boundary.
+Asset paths pass through path or successive path_window calls. A split
+between the bytes of a control character preserves the pending prefix.
 The original VersionRange predicates have const signatures. The overlay
 uses runtime K calls, so downstream const uses are unsupported.
 An unexpected trap discards the private working copy. A completed rename
@@ -47,19 +50,19 @@ remains visible and must be observed by reopening.
 | VerifiedRoot, VerifiedOutcome, verify_root_chain, verify_release | vendor/trust/verify.lsrk, trust_dispatch modes 1 and 2. Persist the authenticated root prefix even if a later step fails. |
 | validate_origin_url | trust_valid_origin_url with loopback enabled |
 | DeliveryBootstrap::parse_and_validate_at, parse_for_launch, parse_and_validate, into_host_config | bootstrap, host_config (Rust projection). K selects issue time or wall clock and checks origin, root and identity. Rust still builds the config and sets defaults. |
-| PlanFormatContract, PlanTableRequirements, check_plan_format_contract | plan, two-word masks, ordered digest entries and first mismatch |
+| PlanFormatContract, PlanTableRequirements, check_plan_format_contract | plan and plan_text. K checks two-word masks, merges ordered entries and renders each refusal, including Unicode escapes |
 | VersionRange::new, is_valid, reads | paired u32 fields, range_valid, range_reads |
 | CollectionEvolutionEntry, EvolutionManifest, OtaEvolutionVerdict, EvolutionRefusal, check_beta_ota_evolution, check_ga_ota_evolution | evolution. K validates ordered views, chooses recovery and names the first refused surface. |
 | RollbackEvent, RollbackReason, SafeModeRefusal::check_embedded | rollback payload, safe_mode. K checks readability and produces remediation. |
 | ReleaseIdentity, FaultKind, FaultRecord, TelemetrySample | fault and sample fields. Rust slots retain the actual payloads. |
 | FaultSinkQueue::new, push, drain, len, is_empty, TelemetryRing::new, record, flush | queue. K owns capacity, eviction, publication and removal in FIFO order. |
 | validate_telemetry_tag_key | tag. K searches borrowed UTF-8 bytes with ASCII case folding. |
-| SymbolLocation, SymbolArchive::ibex_key, SymbolicatedFault, SymbolicationError, symbolicate | ibex, identity, sites, summary, unknown. K selects a table with fault_request, matches digests and resolves ordered locations from an immutable archive. |
+| SymbolLocation, SymbolArchive::ibex_key, SymbolicatedFault, SymbolicationError, symbolicate | ibex, identity, sites, summary, unknown. K selects a table with fault_request, matches digests and builds an arena of numeric or Ibex keys to resolve ordered locations. Rust retains the owned strings. |
 | Delivery::open, open_and_begin_launch, open_and_begin_launch_with_termination, select_launch | open, binary, selection. K checks store identity, binary transition, bootstrap and floors under the transaction lease. |
 | Delivery::stage_update, missing_blobs, stage_blob, import_embedded_blob | stage, inspect, stage_blob, import. K owns admission, temporary transfers, rechecks and publication. |
 | Delivery::activate, activate_at, quarantined | activate, quarantine. K pins candidate and fallback, requests clock after verification and advances installed stage and activation. |
-| Delivery::open_generation, Generation::open_asset, Asset::read and seek | generation, asset_open, asset_lookup, snapshot, asset_window, asset_chunk, seek. Generation owns a shared pin. Asset owns verified snapshot and independent offset. |
-| Delivery::prune_unreferenced | prune, temps, roots, retire, collect. K owns retained roots, traversal and per-batch revalidation. |
+| Delivery::open_generation, Generation::open_asset, Asset::read and seek | generation, asset_open, asset_lookup, wide_lookup, snapshot, asset_window, asset_chunk, seek. Generation owns a shared pin. Asset owns verified snapshot and independent offset. |
+| Delivery::prune_unreferenced | prune, temps, roots, retire, collect, union, sweep_page. K owns retained roots, traversal and per-batch revalidation. |
 | BootId, Launch, PriorTermination (Default), Delivery::begin_launch, begin_launch_with_termination | begin. K checks attempt owner, acquires lease, classifies prior termination and writes selection before returning. |
 | CrashMarker::mark, Delivery::crash_marker | stamp, marker, arm, mark_write. K selects the window, bytes and EINTR retry. The host holds the descriptor. |
 | Delivery::mark_first_pixel, mark_abnormal_exit, mark_clean_exit, mark_backgrounded, mark_healthy, report_unhealthy | boot_change, report, demote. K owns stage, abnormal streak, recovery and quarantine order. |
@@ -112,7 +115,10 @@ For pruning, K first canonicalizes the three durable selections. Each
 directory and blob batch is checked under its own lease. A missing root
 invalidates a live checkpoint. K decides when to load a retained manifest,
 set aside a leased release, unlink or sync. The adapter lends space for names,
-indices and packed digest bytes. The cap for one portable list is u32.
+indices and packed digest bytes. Each individual loan has a u32 length.
+K checks successive retention pages until the digest is found or the list
+ends. For an installed table too large to pack, K selects rows with a u64
+cursor and compares names in windows of up to 16 MiB.
 The Linux comparison includes handle close order. Retained digests are
 heap-sorted and compacted in K, then queried by binary search. Installed
 asset names are searched in the receipt’s original BTreeMap order. The
@@ -121,18 +127,19 @@ manifest uses a stable byte radix sort over borrowed row indices.
 ## Size and reproduction
 
 Run `python3 -B oracle/size.py` from this directory. Physical counts exclude
-generated bindings, data and the original source compiled by the overlay.
+generated bindings, non-K data and the original source compiled by the overlay.
 The adapter Python count includes inline Rust snippets. The [study](research.md)
 separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 2,552 |
-| Unchanged vendor K | 1,754 |
-| Driver Rust | 3,597 |
-| Driver Python | 642 |
-| Integration and timing helpers | 381 Rust and 336 Python |
-| Remaining oracle and runner | 1,118 Rust, 1,696 K, 479 Python, 11 JavaScript and 9 shell |
+| Local K | 2,771 |
+| Generated K data | 1 constant containing 1,831 range boundaries |
+| Unchanged vendor K | 1,790 |
+| Driver Rust | 3,652 |
+| Driver Python | 655 |
+| Integration and timing helpers | 683 Rust and 534 Python |
+| Remaining oracle and runner | 1,224 Rust, 1,882 K, 573 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -158,18 +165,26 @@ Wasm and executes its exported tests. It runs both Cargo suites, including
 the Apple dependent, then compares signed journeys. A negative control
 substitutes the stock run for the adapter and must fail the call audit.
 The audit also drops each expected symbol from the observed set in turn
-and requires each omission to fail. A separate set of tests inside the
-scratch overlay inverts the real replies for six decisions. The caller
-must change its result in each case. This catches adapters which call
-K and discard its answer. The ordinary suites run first with unchanged
-tests. Captured libtest output is checked against its summary counts.
+and requires each omission to fail. The runner exercises six targeted
+reply inversions and eleven additional probes after the ordinary suites.
+It also challenges every compiled adapter call listed in
+[consumers.tsv](oracle/adapter/consumers.tsv). Each row names the caller,
+the K function, the test and the change to make after K returns. The test
+must pass normally and fail when just that call returns a changed answer
+or writes a cleared output. In a third process Rust substitutes the
+recorded scalar and edited buffers at that site. The missing call must
+be detected even if the test passes. A timeout earns no credit. See [the audit response](AUDIT-RESPONSE.md) for what this establishes.
+Captured libtest output is checked against its summary counts.
 On macOS the Swift mutation subprocess driver runs and is recorded
 separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
+Rust across 15 operations, including windowed paths, prefix lookups and
+multi-batch unions. A separate million seeks go through Asset::seek itself. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
 the generators and research.md for their reference boundaries.
-The native check also compares both case mappings of every Unicode scalar,
-and verifies growing indexes against Rust. The runner checks snapshot
+The native check also compares both case mappings and the exact Format-7
+error for every Unicode scalar, and verifies growing indexes against Rust.
+The full run rebuilds the escape table with the pinned Rust compiler and
+checks the bytes against [the committed data](tables/debug_ranges.lsrk). The runner checks snapshot
 identity before joining the K modules. To run a relocated crate copy,
 point LASER_STD at the matching Laser checkout’s std directory. Linux-only injection
 is marked unrun on other platforms. On macOS the original directory
@@ -188,12 +203,15 @@ the committed answers with Node and the three Laser test arms. It needs no
 Exact3 tree. `./check.sh replay` runs the three arms without building
 separate libraries. Supply module names to limit either run.
 
-For mutation sampling, set `LASER_STD` to the checkout's std directory
+[Mutation records](oracle/mutation-runs.tsv) identify the compiler and source
+hash for each file. The sample fingerprint includes the joined sources,
+replay tests, vectors, compiler, vendor inventory and mutation log. The
+full run checks retained samples separately from the fresh seeded tests. For mutation sampling, set `LASER_STD` to the checkout's std directory
 before copying the crate. The `sample` command joins files from that copy
 and runs the committed answers and private checks on Lean-checked Wasm
 with the development build profile. Use the filename stem as suite name
 except for `directory.lsrk` (collection) and `wire.lsrk` (host).
-The 12 unchanged K files in vendor belong to their dependency ports.
+The 13 unchanged K files in vendor belong to their dependency ports.
 The sample inventory covers the 17 delivery implementations in this directory.
 
 ```bash

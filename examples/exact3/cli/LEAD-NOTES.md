@@ -101,8 +101,36 @@ translation calls. See `admission/context.lsrk` for the joined consumer.
 The consumer in admission/context.lsrk removes the context dependency from `cli/src/ops/check_admit.rs`
 (426) and `cli/src/ops/check.rs` (417). The consumer passed
 264 whole-plan cases and eight skip or replacement checks. See the
-focused results in admission/context-comparison.json. The group still
-owns callback collection in check.rs.
+focused results in admission/context-comparison.json. The joined check and
+consumer sweep free check_admit.rs (426) at rung 2. The source keeps
+the borrowed Rust signatures for caller compatibility. The group still
+owns callback collection in check.rs (417). The two Sites and guidance
+entries in SEAMS.tsv preserve the original dependency list. Their
+remaining Rust producer is check.rs.
+
+Use the Contract owner's schema from contract/cli/shared.lsrk.
+The join stages this unchanged as contract_cli.lsrk. For check.rs
+(417) call xcli_session_call and xcli_session_done in admission/session.lsrk.
+For check_overlays.rs (37), resolve keys with cli_cx_key_step, consult
+xcli_session_buffer and submit accepted rows via cli_overlay_put. The
+adapter hands the finished pairs to the Rust compiler. Keep the graph
+driver request open for these callers and release.rs (1,156).
+
+Import shared/admission_sites.lsrk in admission/site_map.lsrk for
+check.rs and check_admit.rs (843 lines combined). Replace the
+admit_on BTreeMap entry and BTreeSet insert with xcli_site_add.
+Pass its packed key prefix to xcli_admit_next and retrieve the
+ordinal's ordered triples via xcli_site_ids. An explicit empty set
+must remain distinct from a missing key. Release still receives
+its own borrowed site set from the host.
+
+In check.rs and check_admit.rs (843 lines) use
+shared/admission_guidance.lsrk and admission/guidance.lsrk in place
+of the preview branch and the format_refusal_guidance closure body.
+The actual callback now converts one key and returns K's optional
+message. Preserve the order of the root drawing override and the
+general binding repair. The provider under admission/vendor/macos
+is unchanged from host/macos.
 
 ## release
 
@@ -115,3 +143,103 @@ Do not recreate the clipboard predicate or rebuild an index of authored
 sites in release. This removes one dependency from
 `cli/src/ops/release.rs` (1,156). Its packaging and provider seams
 remain separate.
+
+Import `xcli_receipt_document` and `xcli_receipt_pair` from
+`shared/receipt.lsrk` through `release/receipt_client.lsrk`.
+Use these instead of the untagged Receipt enum and pair assembly in
+`cli/src/ops/release.rs` (1,156). Keep the foreign projections separate
+from the syntax and end-of-input completions. K chooses the diagnostic
+and the payload. The row stays partial for the other release services.
+
+Import XcliHostPackSelection, xcli_host_start, xcli_host_part
+and xcli_host_advance from shared/host_pack.lsrk. In release.rs
+(1,156), the release/host_pack_client.lsrk consumer replaces
+load_host_metadata_for_plan and resolve_host_pack_for_stamp.
+Use the manifest and part labels from apple/stamp. The host still
+pins the typed manifest, install and path loans until return.
+
+Import the five xcli_build functions listed in EXPORTS.md from
+shared/build_options.lsrk. In release.rs (1,156), use release/build.lsrk
+for build, the profile and host refusals, build_web, the measurement
+choice in publish_web and the two SDK paths in has_macos_sdk. Keep
+the provider envelopes and native packaging handles at the boundary.
+The release/tests.rs file (30) now replays both cases.
+
+Use shared/step_output.lsrk via release/step.lsrk for the
+emit_step_event callback in release.rs (1,156). Pass the original
+optional fields to xcli_step_line. The adapter executes the write
+and flush operations selected by xcli_step_finish. Use this callback
+for both host resolution and stamp events.
+
+The release/sign.lsrk client imports shared/sign_bundle.lsrk.
+Use xcli_sign_choice in place of the iOS signer predicate and
+xcli_sign_action for the stamp closure in release.rs (1,156).
+It uses ast_step from the unchanged apple/stamp source. Keep the
+bundle and entitlement paths borrowed as OS strings and feed the
+process status or launch error back before returning to stamp.
+
+Import shared/android_staging.lsrk for release.rs (1,156).
+release/android.lsrk uses xcli_android_begin, xcli_android_packet
+and xcli_android_reply in place of build_android. Keep the OS paths,
+child completion and temporary directory in the host until K asks to
+publish or terminates. No other group needs to select an APK, choose
+builder flags, inspect the package or compute the result digest.
+
+For release.rs (1,156), import shared/builder_stderr.lsrk.
+release/stderr.lsrk maps the builder's byte loan to the diagnostic
+tail for the terminal step 17. Use xcli_android_stderr in place
+of the String::from_utf8_lossy, reverse, take, collect and join
+sequence in build_android. Preserve the actual child status.
+
+For release.rs (1,156), import shared/migration_files.lsrk.
+release/files.lsrk exposes begin, push and select operations for
+the list returned from WorkspacePolicy. Transfer each path into
+K at completion of request 3. Request 4 uses the current index to
+borrow the K-selected path. Do not retain a Vec of path strings
+between the two requests.
+
+## fix
+
+Use shared/fix_file.lsrk and fix/file_name.lsrk for fix.rs and
+fix/model.rs (591 lines). Store the original spelling and completed
+OS path with xcli_fix_name_store once canonicalization returns.
+Use xcli_fix_name_load with that offset when deciding a group and
+materializing the borrowed result. The model obtains both record
+links from K. The unchanged typed values in the Rust tests remain
+legal inputs.
+
+In fix.rs and fix/model.rs (591 lines), import shared/fix_asked.lsrk.
+Keep the ordinal suffix from xcli_fix_schedule. Use xcli_asks_get
+to borrow the edit while its path is pending and xcli_asks_bind
+to add that path to the group input and link it to the request.
+The adapter retains the byte loans between calls.
+
+Use shared/fix_item.lsrk for fix.rs and fix/model.rs (591 lines).
+xcli_items_index validates the complete item suffix against the
+number of bound requests and completed groups. xcli_items_get
+resolves the edit link and outcome reference without a Rust
+iterator over group bytes. xcli_items_append and xcli_items_commit
+also handle projections of typed examples supplied independently
+of the file controller.
+
+Use shared/fix_outcome.lsrk for the decision table in fix.rs and
+fix/model.rs. Keep the final item suffix and both result loans live
+until the last projection. A failed reservation cannot repeat a write.
+
+Pass reason and revision fields through shared/fix_reason.lsrk and
+shared/fix_written.lsrk before committing projection offsets. Use the
+length-prefixed revision even when its text is empty.
+
+Use shared/fix_rows.lsrk to borrow rows and read counts. Keep the
+typed item array live until all returned references expire. The
+result bridge uses xcli_fix_value only for the model's JSON domain.
+
+For fix.rs the controller consumes a selector result and the decision
+packet. Lend the same immutable packet on every step. Keep the last
+cursor for the final item suffix.
+
+The fix input compatibility path uses xcli_fix_normalize on a
+previously selected array when xcli_fix_decode returns zero. Keep
+the original loan until the reply is complete. For a refusal use
+the root ordinal and message from the reply. For success use the
+normalized bytes for both the typed reader and scheduling.

@@ -1,0 +1,69 @@
+from "xtc_pending.lsrk" import XtcTrustBridgeArgs, xtc_trust_bridge_args_make, XtcPending, xtc_pending_make, xtc_pending_installed, xtc_bridge_path
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let edge0=xtc_trust_bridge_args_make(root: 1,targets_key: 3,timestamp_key: 4)
+	if edge0.root!=1: return false
+	let edge1=xtc_trust_bridge_args_make(root: 2,targets_key: 1,timestamp_key: 4)
+	if edge1.targets_key!=1: return false
+	let edge2=xtc_trust_bridge_args_make(root: 2,targets_key: 3,timestamp_key: 1)
+	if edge2.timestamp_key!=1: return false
+	let rtrustbridgeargs=xtc_trust_bridge_args_make(root: 2,targets_key: 3,timestamp_key: 4)
+	if rtrustbridgeargs.root!=2 or rtrustbridgeargs.targets_key!=3 or rtrustbridgeargs.timestamp_key!=4: return false
+	let edge3=xtc_pending_make(path: 1,stage: 3,size: 0x100000003,seen: 2)
+	if edge3.path!=1: return false
+	let edge4=xtc_pending_make(path: 2,stage: 1,size: 0x100000003,seen: 2)
+	if edge4.stage!=1: return false
+	let high5=xtc_pending_make(path: 2,stage: 3,size: 0x100000003,seen: 2)
+	if high5.seen!=2: return false
+	let rpending=xtc_pending_make(path: 2,stage: 3,size: 0x100000003,seen: 2)
+	if rpending.path!=2 or rpending.stage!=3 or rpending.size!=0x100000003 or rpending.seen!=2: return false
+	return true
+
+pub fn test_install() -> bool:
+	facets no_gc, fuel
+	let paths=xtc_trust_bridge_args_make(root: 1,targets_key: 2,timestamp_key: 3)
+	for i in 0..<5:
+		var expected=i
+		if i==4: expected=0
+		if xtc_bridge_path(row: paths,role: i)!=expected: return false
+	for i in 0..<6:
+		let seen=i%3
+		var row=xtc_pending_make(path: 1,stage: 2,size: 0xffffffffffffffff,seen:)
+		if xtc_pending_installed(edit row:,stage: 1,ok: true)!=255: return false
+		var want: u32=0
+		if i>=3: want=seen
+		if xtc_pending_installed(edit row:,stage: 2,ok: i>=3)!=want or row.stage!=0: return false
+		if xtc_pending_installed(edit row:,stage: 0,ok: true)!=255: return false
+		if xtc_pending_installed(edit row:,stage: 2,ok: true)!=255: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_install(): return 2
+	return 0
+
+@export_abi
+pub fn xtc_pending_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_trust_bridge_args_make(root: v,targets_key: 3,timestamp_key: 4)
+		return z.root
+	if op==1:
+		let z=xtc_trust_bridge_args_make(root: 2,targets_key: v,timestamp_key: 4)
+		return z.targets_key
+	if op==2:
+		let z=xtc_trust_bridge_args_make(root: 2,targets_key: 3,timestamp_key: v)
+		return z.timestamp_key
+	if op==3:
+		let z=xtc_pending_make(path: v,stage: 3,size: 0x100000003,seen: 2)
+		return z.path
+	if op==4:
+		let z=xtc_pending_make(path: 2,stage: v,size: 0x100000003,seen: 2)
+		return z.stage
+	if op==5:
+		let z=xtc_pending_make(path: 2,stage: 3,size: 0x100000003,seen: v)
+		return z.seen
+	return 255

@@ -1,5 +1,13 @@
 file	line	change	reason
-cache.lsrk	9	> to >=	Returning 2 for input 2 equals returning the unmodified size.
-cache.lsrk	36	<= to <	Shifting equal u64 words before inserting an identical word leaves every bit unchanged.
-actions.lsrk	22	<= to <	Zero divided by 64 gives the same zero as the early return.
-actions.lsrk	58	drop>0 to true	When drop is zero the copy writes each word to its own index.
+cache.lsrk	33	<= to <	Shifting equal u64 words before inserting an identical word leaves every bit unchanged.
+mounts.lsrk	54	> to >=	At a length of three the remaining capacity is zero. No unsigned node count is smaller.
+mounts.lsrk	54	<= to <	When the movement fills all remaining words no unsigned node count can be smaller than the space left.
+packet.lsrk	112	false to true	The output cursor reads only word and byte. Its invalid bit is used solely on the separate input cursor.
+packet.lsrk	223	h[5]!=0 to false	Workspace exhaustion is sticky. rtApply cannot clear the RT allocation failure and the immediately following check returns the same retry without emitting. The capacity ladder exercises this case.
+spelling.lsrk	7	< to <=	Sixteen words contain only the header. Both stores need at least one further word even for an empty string. Both branches return zero without writing output.
+actions.lsrk	24	<= to <	Zero divided by 64 gives the same zero as the early return.
+actions.lsrk	46	false to true	The push preflight reserves the final triple. Its index n is always words.len/3 minus one.
+actions.lsrk	57	false to true	ce_routes_pop only matches an occupied triple and returns its one-based position. Reading drop minus one cannot fail.
+actions.lsrk	61	> to >=	Zero drop copies the occupied prefix to the same position.
+actions.lsrk	61	drop>0 to true	Zero drop copies the occupied prefix to the same position.
+visits.lsrk	128	> to >=	The preceding equality branch has already returned for every equal visit.

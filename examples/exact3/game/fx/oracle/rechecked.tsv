@@ -3,8 +3,8 @@ admission.lsrk	110	17	true	false	SURVIVED
 definition.lsrk	67	6	burst	false	SURVIVED
 effect.lsrk	119	16	>=	>	SURVIVED
 history.lsrk	14	6	>	>=	SURVIVED
-history.lsrk	174	6	<=	<	SURVIVED
-owner.lsrk	4	30	false	true	SURVIVED
-owner.lsrk	21	98	false	true	SURVIVED
+history.lsrk	162	8	>	>=	SURVIVED
+owner.lsrk	5	30	false	true	SURVIVED
+owner.lsrk	12	21	and	or	SURVIVED
 shader.lsrk	102	15	>=	>	SURVIVED
 shader.lsrk	102	23	>=	>	SURVIVED

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+guard_cursor.lsrk	16	1	!=	==	refused	13	if c.len<10 or c[0]!=request or request>5: return 7
+guard_cursor.lsrk	22	1	all_tabs	false	refused	11	if all_tabs:
+guard_cursor.lsrk	32	1	reply==0	true	refused	12	else if reply==0: c[3]=c[3]+1
+guard_cursor.lsrk	32	1	==	!=	refused	12	else if reply==0: c[3]=c[3]+1
+guard_cursor.lsrk	51	1	==	!=	refused	12	else if request==5:
+guard_cursor.lsrk	58	1	==	!=	refused	12	if reply==1:
+guard_cursor.lsrk	71	1	and	or	refused	11	if cp_data_guard_hop(done: c[4], count: routes) and active<sizes.len and c[3]<sizes[active]:
+guard_cursor.lsrk	77	1	<	<=	refused	13	while c[2]<sizes.len:

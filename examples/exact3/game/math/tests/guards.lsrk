@@ -274,3 +274,84 @@ pub fn test_gm_guard_operators() -> bool:
 	let expected=b"a|(b==c)\na or (b!=c)\na&b\na and b\n"
 	let output=buf.as_slice()
 	return n==expected.len and output.eq_at(0,expected)
+
+pub fn test_gm_guard_branches() -> bool:
+	var stack: FixedArray[u32, 2]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	// Reject a close at depth zero before the comma can index the stack.
+	let bad=gm_shader_fns(s: b"),", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if bad!=0: return false
+	let n=gm_shader_fns(s: b"if x { return 1i32; } else if y { return 2i32; }", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	let expected=b"if x:\n\treturn as_i32(1)\nelse if y:\n\treturn as_i32(2)\n"
+	let output=buf.as_slice()
+	return n==expected.len and output.eq_at(0,expected)
+
+pub fn test_gm_guard_literal_ends() -> bool:
+	// No lookahead, ordinary exponent signs, and hex e before an operator.
+	let digit=gm_typed_length(b" 0")
+	let leading=gm_typed_length(b"0")
+	let missing=gm_typed_length(b" 1+2u32")
+	if gm_typed_length(b" 1e!2u32").status!=3: return false
+	let hex=gm_typed_length(b" 0xe-1u32")
+	let whole=gm_typed_length(b" 1e-2f32")
+	let trailing=gm_typed_length(b" 0x0u32+0")
+	if digit.status!=3 or leading.status!=6 or missing.status!=3: return false
+	if hex.status!=3 or whole.status!=0 or whole.size!=6: return false
+	return trailing.status==3 and trailing.at==8
+
+fn gm_empty_window() -> GMWindow:
+	return GMWindow(history: 0, digits: 0, hex: 0, started: 0, used: 0, status: 0)
+
+fn gm_cut(text: Slice[u8]) -> bool:
+	var direct: FixedArray[u8, 80]=fixed_new()
+	var outbuf: FixedArray[u8, 80]=fixed_new()
+	let full=gm_typed(text:, edit dst: direct.as_mut_slice())
+	var state=gm_empty_window()
+	var total: u32=0
+	for i in 0..<text.len:
+		let tail=text.tail(i)
+		if tail.len==1:
+			state=gm_window(state:, text: tail, last: true, write: true, edit dst: outbuf.as_mut_slice())
+		else:
+			state=gm_window(state:, text: tail.take(2), last: false, write: true, edit dst: outbuf.as_mut_slice())
+		if state.status!=0: return state.status==full.status
+		if state.used>1: return false
+		if state.used==1:
+			if full.status==0 and outbuf[0]!=direct[total]: return false
+			total=total+%1
+	return full.status==0 and full.size==as_u64(total)
+
+pub fn test_gm_guard_windows() -> bool:
+	if not gm_cut(b" 1234567i32,0.1E+2f32; 0xadu32"): return false
+	if not gm_cut(b"0Xffu32 x4 1.2e-3f32 0i32"): return false
+	if not gm_cut(b" x1_2\n9u32 0xEi32+3i32"): return false
+	if not gm_cut(b" 0x1f32") or not gm_cut(b" 0xe-2u32"): return false
+	if not gm_cut(b" 1_") or not gm_cut(b" 12") or not gm_cut(b"0"): return false
+	if not gm_cut(b" 1i33") or not gm_cut(b" 1x32;") or not gm_cut(b" 1i3"): return false
+	var buf: FixedArray[u8, 1]=fixed_new()
+	buf[0]=44
+	let n=gm_window(state: gm_empty_window(), text: b" 1i32", last: true, write: false, edit dst: buf.as_mut_slice())
+	if n.status!=0 or n.used!=3 or buf[0]!=44: return false
+	let bad=gm_window(state: gm_empty_window(), text: b"x", last: false, write: true, edit dst: buf.as_mut_slice())
+	if bad.status!=5 or buf[0]!=44: return false
+	let short=gm_window(state: gm_empty_window(), text: b"ab", last: true, write: true, edit dst: buf.as_mut_slice())
+	if short.status!=4 or short.used!=1 or buf[0]!=97: return false
+	let sticky=gm_window(state: short, text: b"z", last: true, write: true, edit dst: buf.as_mut_slice())
+	return sticky.status==4 and sticky.used==0 and buf[0]==97
+
+pub fn test_gm_guard_max_offset() -> bool:
+	let end: u32=0xffffffff
+	if not gm_drop_digit(i: end-%1, end:) or not gm_drop_digit(i: end-%2, end:): return false
+	if gm_drop_digit(i: end-%3, end:) or gm_drop_digit(i: end, end:): return false
+	var spans: FixedArray[u32, 2]=fixed_new()
+	spans[0]=end-%1
+	spans[1]=end
+	let r=gm_length(pool: b"a", spans: spans.as_slice())
+	return r.status==5 and r.at==0
+
+pub fn test_gm_guard_digit_saturation() -> bool:
+	var buf: FixedArray[u8, 10]=fixed_new()
+	let a=gm_window(state: gm_empty_window(), text: b" 12345", last: false, write: false, edit dst: buf.as_mut_slice())
+	if a.digits!=4 or a.status!=0 or a.used!=3: return false
+	let b=gm_window(state: a, text: b"56u32", last: true, write: true, edit dst: buf.as_mut_slice())
+	return b.digits==4 and b.status==0 and b.used==5 and buf.as_slice().eq_at(0,b"3456u")

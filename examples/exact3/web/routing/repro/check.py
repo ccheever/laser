@@ -1,17 +1,22 @@
-"""Show which proposed provider imports still fail, outside production builds."""
-import os,shutil,subprocess
+"""Test the landed provider boundaries using the production K source join."""
+import os, sys, json, subprocess
 from pathlib import Path
-out=Path(os.environ['TMPDIR'])/'providers'
-out.mkdir(exist_ok=True)
-shutil.copy('../types.lsrk',out)
-for f in Path('vendor/base/006').glob('*.lsrk'):
-    shutil.copy(f,out)
-for name,group in [('routes','mutation'),('requests','mutation')]:
-    src=Path('repro',name+'.lsrk')
-    inputs=sorted(Path('..',group).glob('*.lsrk')) or [Path('..','types.lsrk')]
-    # No functions are invented when a group has no production files.
-    (out/'routingproviders.lsrk').write_text('\n'.join(f.read_text() for f in inputs)+'\n')
-    shutil.copy(src,out)
-    p=subprocess.run([os.environ['LASER'],'build',out/src.name,'--release','--lean','--emit-abi',out],text=True,capture_output=True)
-    print(name,group,len(inputs),'exit',p.returncode)
-    print((p.stdout+p.stderr).replace(str(out),'$TMPDIR/providers'))
+group=Path(__file__).resolve().parents[1]
+os.chdir(group)
+sys.path.insert(0,str(group/'oracle'))
+from siblings import join
+work=Path(os.environ['TMPDIR'])/'providers'
+work.mkdir(parents=True,exist_ok=True)
+# The join needs routing's type imports, even without the Rust workspace.
+import sources
+source=join(sources.stage(work,{}))
+with source.open('a') as f:
+    for name in ('routes','requests'):
+        f.write('\n'+Path('repro',name+'.lsrk').read_text().expandtabs(2))
+proc=subprocess.run([os.environ['LASER'],'test',source,'--native-timeout-ms','3600000','--json'],text=True,stdout=subprocess.PIPE)
+out=proc.stdout
+result=json.loads(out)
+print(out)
+assert result['ok'] and result['passed']==source.read_text().count('pub fn test_web_')
+entry,=result['entries']
+assert proc.returncode==0 and entry['status']=='complete' and Path(entry['path']).resolve()==source.resolve()

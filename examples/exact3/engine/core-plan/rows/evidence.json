@@ -1,0 +1,498 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build cohort.lsrk --release --lean --owner CpRowsBatch --symbol-prefix cp_CpRowsBatch_ --emit-abi abi --static-lib abi/libcohort.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build patch.lsrk --release --lean --owner CpRowsPatch --symbol-prefix cp_CpRowsPatch_ --emit-abi abi --static-lib abi/libpatch.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build payload.lsrk --release --lean --owner CpRowsPayload --symbol-prefix cp_CpRowsPayload_ --emit-abi abi --static-lib abi/libpayload.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build store.lsrk --release --lean --owner CpRowsIndex --symbol-prefix cp_CpRowsIndex_ --emit-abi abi --static-lib abi/librowstore.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build rows.lsrk --release --lean --emit-abi abi --static-lib abi/libcprows.a",
+        "exit": 0,
+        "approved": 533,
+        "residual": 589
+      },
+      {
+        "command": "$LASER build kept_tests.lsrk --release --lean --target=wasm32 -o kept.wasm",
+        "exit": 0,
+        "approved": 518,
+        "residual": 195
+      },
+      {
+        "command": "$LASER verify suite.lsrk --lean",
+        "exit": 0,
+        "approved": 1296,
+        "residual": 810
+      },
+      {
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
+        "exit": 0,
+        "approved": 1296,
+        "residual": 810
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --edition=2021 -O steady.rs -L abi -lstatic=cprows",
+        "exit": 0
+      },
+      {
+        "command": "./steady vectors",
+        "exit": 0,
+        "vectors": 47
+      },
+      {
+        "command": "$LASER test kept_tests.lsrk --json",
+        "exit": 0,
+        "passed": 2,
+        "total": 2
+      },
+      {
+        "command": "node $PORT/../oracle/wasm.js kept.wasm --suite kept_tests.lsrk 2",
+        "exit": 0,
+        "passed": 2,
+        "total": 2
+      },
+      {
+        "command": "rustc --edition=2021 maps.rs $CARGO_ARTIFACTS",
+        "exit": 0
+      },
+      {
+        "command": "./maps",
+        "exit": 0,
+        "vectors": 94
+      },
+      {
+        "command": "rustc --edition=2021 -O -Cdebug-assertions=yes trace.rs -L abi -lstatic=cprows -lstatic=patch -lstatic=rowstore -lstatic=cohort $CARGO_ARTIFACTS",
+        "exit": 0
+      },
+      {
+        "command": "./trace",
+        "exit": 0,
+        "vectors": 159
+      },
+      {
+        "command": "./trace transfers",
+        "exit": 0,
+        "compared": 4096
+      },
+      {
+        "command": "CP_ROWS_METHOD=$method ./trace transfers",
+        "exit": 0,
+        "bypasses_refused": 11,
+        "methods": [
+          "new",
+          "view",
+          "map_old",
+          "index_of",
+          "identities",
+          "structure_runs",
+          "identity",
+          "stands",
+          "at",
+          "unique_len",
+          "identity_index"
+        ]
+      },
+      {
+        "command": "./trace groups",
+        "exit": 0,
+        "compared": 4096
+      },
+      {
+        "command": "./trace generate",
+        "exit": 0,
+        "generated": 1000000
+      },
+      {
+        "command": "$LASER test suite.lsrk --pilot-fuel 200000000 --json",
+        "exit": 0,
+        "passed": 49,
+        "total": 49
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js",
+        "exit": 0,
+        "passed": 49
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "mutation": [
+          "before.weight>add",
+          "before.weight>=add"
+        ],
+        "passed": 1,
+        "total": 2,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "mutation": [
+          "total>highest",
+          "total>=highest"
+        ],
+        "passed": 1,
+        "total": 2,
+        "refused": true
+      },
+      {
+        "command": "rustc --edition=2021 cohort_checks.rs -L ../abi -lstatic=cohort && ./cohort_checks",
+        "exit": 0,
+        "bypasses_refused": 10,
+        "bindings": [
+          "r#begin",
+          "r#enclose",
+          "r#frame",
+          "r#lineage",
+          "r#part",
+          "r#pin",
+          "r#publish",
+          "r#read",
+          "r#release",
+          "r#row"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 patch_checks.rs -L ../abi -lstatic=patch && ./patch_checks",
+        "exit": 0,
+        "bypasses_refused": 5,
+        "bindings": [
+          "r#lookup",
+          "r#measure",
+          "r#position",
+          "r#seal",
+          "r#view"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 payload_checks.rs -L ../abi -lstatic=payload && ./payload_checks",
+        "exit": 0,
+        "bypasses_refused": 6,
+        "bindings": [
+          "r#attach",
+          "r#cell",
+          "r#measure",
+          "r#receive",
+          "r#reprice",
+          "r#slot"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 audit.rs -L ../abi -lstatic=rowstore && ./audit",
+        "exit": 0,
+        "bypasses_refused": 7,
+        "bindings": [
+          "r#change",
+          "r#count",
+          "r#fork",
+          "r#next_cell",
+          "r#position",
+          "r#reader",
+          "r#retire"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 probes.rs -L ../abi -lstatic=cprows && ./probes",
+        "exit": 0,
+        "bypasses_refused": 44,
+        "bindings": [
+          "cp_rows_steady",
+          "cp_rows_map_old",
+          "cp_rows_index_of",
+          "cp_rows_identities",
+          "cp_rows_structure_runs",
+          "cp_rows_recurring",
+          "cp_rows_edit",
+          "cp_rows_prepare_install",
+          "cp_rows_stage",
+          "cp_rows_subscriptions",
+          "cp_rows_source",
+          "cp_rows_install",
+          "cp_rows_recharge",
+          "cp_rows_address",
+          "cp_rows_under",
+          "cp_rows_owner",
+          "cp_rows_turn_nested",
+          "cp_rows_kept_under",
+          "cp_rows_remake_at",
+          "cp_rows_remake",
+          "cp_rows_alias",
+          "cp_rows_committed",
+          "cp_rows_reads_index",
+          "cp_rows_lengths",
+          "cp_rows_occurrences",
+          "cp_rows_appended",
+          "cp_rows_key_charge",
+          "cp_rows_identical",
+          "cp_rows_whole",
+          "cp_rows_placed",
+          "cp_rows_reads_any",
+          "cp_rows_turn",
+          "cp_rows_render",
+          "cp_rows_increasing",
+          "cp_rows_structure",
+          "cp_rows_walk",
+          "cp_rows_sequence",
+          "cp_rows_holding",
+          "cp_rows_groups",
+          "cp_rows_transfers",
+          "cp_rows_numbered",
+          "cp_rows_key_equal",
+          "cp_rows_projections",
+          "cp_rows_landing"
+        ]
+      },
+      {
+        "command": "python3 -B oracle/mutant.py cohort seed",
+        "exit": 101,
+        "mutation": [
+          "dst[0]=as_u64(f.outer)",
+          "dst[0]=as_u64(f.region)"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py page_views seed",
+        "exit": 1,
+        "mutation": [
+          "if action==1: return 2",
+          "if action==1: return 3"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py key seed",
+        "exit": 1,
+        "mutation": [
+          "bits: true)==1",
+          "bits: false)==1"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py patch seed",
+        "exit": 101,
+        "mutation": [
+          "if found!=0: return found",
+          "if found==0: return found"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py patch_store seed",
+        "exit": 1,
+        "mutation": [
+          "if end<start",
+          "if end>start"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py moves seed",
+        "exit": 1,
+        "mutation": [
+          "if a!=b: positions",
+          "if a==b: positions"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py grouping seed",
+        "exit": 1,
+        "mutation": [
+          "if j!=i and candidate.name==prev:",
+          "if j!=i and candidate.name!=prev:"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py sequence seed",
+        "exit": 1,
+        "mutation": [
+          "visits[3*i+1]=i",
+          "visits[3*i+1]=0"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py payload seed",
+        "exit": 101,
+        "mutation": [
+          "return meta.key",
+          "return meta.body"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py retained seed",
+        "exit": 1,
+        "mutation": [
+          "before>meta.body",
+          "before>=meta.body"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py roots seed",
+        "exit": 1,
+        "mutation": [
+          "root.epoch=slot.epoch+1",
+          "root.epoch=slot.epoch+2"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py readers seed",
+        "exit": 1,
+        "mutation": [
+          "if skip<size:",
+          "if skip<=size:"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py index seed",
+        "exit": 1,
+        "mutation": [
+          "return last.value",
+          "return last.value+1"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py owner seed",
+        "exit": 101,
+        "mutation": [
+          "return cp_rows_count(tree: root.tree, nodes:, cell:)",
+          "return 0"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py runs seed",
+        "exit": 1,
+        "mutation": [
+          "cursor[3]=length-added-1",
+          "cursor[3]=length-added"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py install seed",
+        "exit": 1,
+        "mutation": [
+          "capacity>=length",
+          "capacity>length"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py remade seed",
+        "exit": 1,
+        "mutation": [
+          "if total>limit:",
+          "if total>=limit:"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py append seed",
+        "exit": 1,
+        "mutation": [
+          "if id>deriving or",
+          "if id>=deriving or"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py turn seed",
+        "exit": 1,
+        "mutation": [
+          "if values[at]<v:",
+          "if values[at]>v:"
+        ],
+        "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutant.py walk seed",
+        "exit": 1,
+        "mutation": [
+          "selected=end-1",
+          "selected=head"
+        ],
+        "refused": true
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -p exact-engine-origin -- --test-threads=2",
+        "configuration": "stock",
+        "exit": 101,
+        "exact-core-plan": {
+          "ok": 457,
+          "FAILED": 1
+        },
+        "exact-engine-origin": {
+          "ok": 177,
+          "ignored": 2
+        },
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "error": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -p exact-engine-origin -- --test-threads=2",
+        "configuration": "adapter",
+        "exit": 101,
+        "exact-core-plan": {
+          "ok": 457,
+          "FAILED": 1
+        },
+        "exact-engine-origin": {
+          "ok": 177,
+          "ignored": 2
+        },
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "error": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "command": "compare every test outcome and census bytes",
+        "exit": 0,
+        "same_tests": true,
+        "same_census": true,
+        "tests": 637
+      }
+    ]
+  }
+}

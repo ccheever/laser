@@ -1,0 +1,10 @@
+pub fn test_attachment() -> bool:
+	let a=gnw_attach(renewal: true,strict: false,reject: true,reply: 0)
+	let b=gnw_attach(renewal: false,strict: false,reject: true,reply: 1)
+	let c=gnw_attach(renewal: true,strict: true,reject: true,reply: 2)
+	return a.tolerate and a.outcome==2 and not b.tolerate and b.outcome==1 and not c.tolerate and c.outcome==3
+
+pub fn test_unpublished_loss() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	dst[0]=17
+	return gnw_loss(edit dst: dst.as_mut_slice())==0 and dst[0]==17

@@ -2,6 +2,7 @@ from pathlib import Path
 import re,os,sys,hashlib,platform,subprocess,json,shlex,shutil
 root=Path.cwd()
 from join import join
+from native import native
 from private import private
 d=Path(os.environ["TMPDIR"])
 laser=os.environ["LASER"]
@@ -43,25 +44,8 @@ def run(rung,*args,cwd=d,log=None,refuse=False):
         raise SystemExit(1)
     if refuse:entry['refused']=(s+error).strip().splitlines()[-1]
     return s
-# The manifest also covers archives that contain just this crate.
-base=root/'vendor/base'
-snap=(base/'SNAPSHOT').read_text().strip()
-published=root/'../../base/snapshot'
-expected={
-    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
-    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
-}
-assert snap=='007' and {p.name for p in base.glob('*.lsrk')}==set(expected)
-if published.exists():
-    assert snap==max(p.name for p in published.iterdir() if p.is_dir() and p.name.isdigit()), 'refresh vendor/base'
-for name,digest in expected.items():
-    data=(base/name).read_bytes()
-    assert hashlib.sha256(data).hexdigest()==digest, name
-    if published.exists():
-        assert data==(published/snap/name).read_bytes(), name
-    print(name,'matches base snapshot',snap,flush=True)
-report['base_snapshot']=snap
+from snapshot import verify
+report['base_snapshot']=verify(root/'vendor/base',root/'../../base/snapshot')
 src=join()
 (d/'ca.lsrk').write_text(src)
 report['source']=hashlib.sha256(src.encode()).hexdigest()
@@ -70,6 +54,8 @@ committed=(root/'oracle/vectors').read_text()
 if only_k:
     vectors=committed
 else:
+    run(2,'rustc','--edition=2021','--test',root/'oracle/growth.rs','-o','growth')
+    assert '1 passed' in run(2,d/'growth')
     run(2,'rustc','--edition=2021',root/'oracle/unicode.rs','-o','unicode')
     with (d/'characters').open('wb') as out:
         subprocess.run([d/'unicode'],check=True,stdout=out)
@@ -80,8 +66,13 @@ else:
     stock=run(2,'cargo','test',*cargo,'-p','contract-analyze',cwd=d/'stock',log='stock.log')
     two['stock']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
     vectors=run(2,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'stock',log='oracle.log')
+    entry_docs=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--entry-docs',cwd=d/'stock',log='stock-entry.log')
+    assert len(entry_docs.splitlines())==len(vectors.splitlines())
+    assert all(a==b or a.startswith('11:') and b.startswith('11:')
+               for a,b in zip(vectors.splitlines(),entry_docs.splitlines()))
     generated=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--write-chords',cwd=d/'stock',log='stock-chords.log')
     stock_spans=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--spans',cwd=d/'stock',log='stock-spans.log')
+    stock_scale=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--scale',cwd=d/'stock',log='stock-scale.log')
     stock_urls=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--write-urls',cwd=d/'stock',log='stock-urls.log')
     if vectors!=committed:
         (d/'rust-vectors').write_text(vectors)
@@ -98,7 +89,7 @@ for t in ['native64','wasm32']:
     msg=run(1,laser,'verify','ca.lsrk','--lean','--target='+t,log='verify-'+t)
     n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
     one[t]=dict(approved=n,residual=total-n)
-    if n<3241 or total-n>1229:
+    if n<3313 or total-n>1238:
         save()
         raise SystemExit(f'{t} Lean regression: {n} approved and {total-n} residual')
 build=[laser,'build','ca.lsrk','--release','--lean']
@@ -136,11 +127,11 @@ pub fn test_ca_{i}() -> bool:
 """)
 tt=d/'tests.lsrk'
 tt.write_text(tt.read_text().expandtabs(2))
-msg=run(2,laser,'test','tests.lsrk','--target=native64',log='test.log')
 two['private_tests']=extra_tests.count('pub fn test_')
 
 two['vendor_tests']=src.count('pub fn test_')
-assert f'{len(cases)+two["private_tests"]+two["vendor_tests"]}/{len(cases)+two["private_tests"]+two["vendor_tests"]} passed' in msg
+private_count=two['private_tests']+two['vendor_tests']
+native(run,laser,d,'tests.lsrk','test.log',len(cases)+private_count)
 two['three_arm']=len(cases)
 mutations=[('routes!=0','routes==0'),('if i==task: return true','if i==task: return false'),('return w[root]!=0','return false'),('b"performanceNow"','b"clock"')]
 mutations.extend([("b\"analyze-send-twice\"","b\"dropped\""),("b\"analyze-send-assigned\"","b\"no-warning\"")])
@@ -165,8 +156,7 @@ for index in range(1,len(mutations)+1):
 # The list/set fault can change scratch use without changing public bytes.
 assert src.count('w[a]<33')==1
 (d/'m09.lsrk').write_text(src.replace('w[a]<33','w[a]<34')+extra_tests)
-fault=run(2,laser,'test','m09.lsrk','--target=native64',refuse=True,log='m09.log')
-assert 'FAIL test_list_not_literal_set:' in (d/'m09.log').read_text()
+native(run,laser,d,'m09.lsrk','m09.log',private_count,'test_list_not_literal_set')
 two['commands'][-1]['refused']='FAIL test_list_not_literal_set'
 two['mutations']=len(mutations)+1
 save()
@@ -179,6 +169,8 @@ three.update(crate=int(summary[0][0]),dependent='contract-lower',command='cargo 
 integrated=run(3,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'integration',log='integrated-vectors.log')
 assert integrated==vectors
 three['adapter_comparisons']=len(cases)
+assert entry_docs==run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--entry-docs',cwd=d/'integration',log='integrated-entry.log')
+three['component_property_cases']=two['operations']['11']
 save()
 print(three)
 chords=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--compare-chords',cwd=d/'integration',log='chords.log')
@@ -187,6 +179,10 @@ three['generated_chords']=int(chords.split()[0])
 spans=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--spans',cwd=d/'integration',log='spans.log')
 assert spans==stock_spans and len(spans.splitlines())==2
 three['span_stress']=spans.splitlines()
+scale=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--scale',cwd=d/'integration',log='scale.log')
+assert scale==stock_scale
+three['frame_and_locality_sizes']=[int(s.split()[0]) for s in scale.splitlines()]
+assert three['frame_and_locality_sizes']==[10000,20000,40000]
 urls=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--compare-urls',cwd=d/'integration',log='urls.log')
 assert urls==stock_urls
 count,nul,allowed=map(int,re.fullmatch(r'(\d+) generated URLs, (\d+) with NUL, (\d+) permitted',urls.strip()).groups())
@@ -194,9 +190,9 @@ assert count>=1000000 and 0<nul<count and 0<allowed<count
 three.update(generated_urls=count,urls_with_nul=nul,urls_permitted=allowed)
 save()
 from entries import observe,skip_check
-three['function_entries']=observe(d,vectors)
+three['function_entries']=observe(d,vectors,stock_scale)
 save()
 print(three['function_entries'])
 assert not three['function_entries']['unreached']
-three['bypass_refused']=skip_check(d,vectors)
+three['bypass_refused'],three['adapter_controls']=skip_check(d,entry_docs)
 save()

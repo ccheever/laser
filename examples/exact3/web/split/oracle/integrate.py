@@ -1,5 +1,5 @@
 import re, os, subprocess, json
-from prepare import tree, work, regions, prepare
+from prepare import tree, work, regions, prepare, view_import
 from pathlib import Path
 
 adapter=Path('oracle/adapter').resolve()
@@ -8,8 +8,11 @@ def install():
     prepare()
     with (tree/'web/src/regions.rs').open('a') as f:
         f.write('\n'+(adapter/'bridge.rs').read_text())
+        shared=Path(os.environ.get('WEB_PARENT','..'))/'shared/adapter/file_map.rs'
+        f.write('\nmod split_map {\n'+shared.read_text()+'\n}\n')
     for file,name in [('data_library','semantic'),('data_arms','selector')]:
         with (regions/(file+'.rs')).open('a') as out:
+            if file=='data_arms': out.write('\n'+view_import())
             out.write('\n'+(adapter/(name+'.rs')).read_text())
     with (regions/'data_library.rs').open('a') as out:
         out.write('\n'+(adapter/'initializers.rs').read_text()+'\n'+(adapter/'move.rs').read_text())
@@ -27,7 +30,10 @@ def install():
     s=doc.read_text()
     a=s.index('    let mut routes: BTreeMap')
     b=s.index('    let mut placed',a)
-    s=s[:a]+'    let mut candidates=Vec::new();\n'+(adapter/'styles.rs').read_text()+s[b:]
+    s=s[:a]+'    let mut candidates=Vec::new();\n'+(adapter/'styles.rs').read_text()+(adapter/'activations.rs').read_text()+s[b:]
+    assert s.count('&files[file][range.clone()]')==1
+    s=s.replace('        let activation =\n            std::str::from_utf8(&files[file][range.clone()])',
+        '        let (raw,rest)=source.split_at(range.len());\n        source=rest;\n        let activation=std::str::from_utf8(raw)')
     a=s.index('        let mut module = route_module(')
     b=s.index('        let (shared, agrees)',a)
     s=s[:a]+'''        let raw=route_module(activation,census)?;
@@ -39,7 +45,8 @@ def install():
         a=s.index(start)
         b=s.index(end,a)
         s=s[:a]+(adapter/(source+'.rs')).read_text()+s[b:]
-    doc.write_text(s)
+    assert s.count('    files.append(&mut region_files);')==1
+    doc.write_text(s.replace('    files.append(&mut region_files);',''))
     (work/'safe.rs').write_text((work/'websplit.rs').read_text())
     subprocess.run(['rustc','--edition=2021','--crate-name=split_k','--crate-type=rlib',work/'safe.rs',
                     '-O','-L',work,'-lstatic=websplit','-o',work/'libsplit_k.rlib'],check=True)
@@ -47,9 +54,7 @@ def install():
 def suite(label,args):
     cmd=['cargo','test','--offline','--locked','--no-fail-fast',*args]
     path=work/(label+'.log')
-    scratch=work
-    if os.environ.get('LANE_ROOT') and work.is_relative_to(Path(os.environ['LANE_ROOT'])/'scratch'):
-        scratch=Path(os.environ['LANE_ROOT'])/'scratch'
+    scratch=work.parent
     with path.open('w') as fp:
         proc=subprocess.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS='2',SPLIT_LIB=str(work),
             CARGO_NET_OFFLINE='true',TMPDIR=str(scratch),
@@ -64,9 +69,28 @@ if __name__=='__main__':
     install()
     suite('adapted',['-p','exact-static-web','--lib','data_split'])
 
+def subjects():
+    from prepare import root
+    path=regions/'data_arms.rs'
+    original=(root/'web/src/regions/data_arms.rs').read_text()
+    i=original.index('pub(crate) fn route_test')
+    j=original.index('\n}',i)+2
+    body=original[i:j].replace('fn route_test','fn original_route_test',1)
+    saved=path.read_text()
+    try:
+        path.write_text(saved+'\n#[cfg(test)]\n'+body+'\n'+Path('oracle/selector_cases.rs').read_text())
+        res=suite('subjects',['-p','exact-static-web','--lib','web_split_generated_subjects','--','--nocapture'])
+        if res['code']==0:
+            rows=json.loads(re.search(r'SPLIT-SUBJECTS (\[.*?\])',(work/'subjects.log').read_text())[1])
+            assert sum(rows)==1000000 and all(rows)
+            res['cases']=dict(zip(['matched','no_match','malformed'],rows))
+        return res
+    finally:
+        path.write_text(saved)
+
 def integrated():
     install()
-    results={}
+    results={'subjects':subjects()}
     for key,args in [
         ('adapted',['-p','exact-static-web','--lib','data_split']),
         ('scroll',['-p','exact-static-web','--test','delivery-cold-scroll']),

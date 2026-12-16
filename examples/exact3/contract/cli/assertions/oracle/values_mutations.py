@@ -66,3 +66,20 @@ mutations += [
     ('list_offset','let start=p+5','let start=p+4'),
     ('lease_id','return id-1','return id'),
 ]
+mutations += [
+    ('scenario_dispatch','tag: op-1,index:,value: handle','tag: op,index:,value: handle'),
+    ('scenario_id','if code==1: id=3','if code==1: id=2'),
+]
+mutations += [
+    ('pure_failure','if not cli_pure_complete(edit entries:,scope:,index:,value: id,success:)','if not cli_pure_complete(edit entries:,scope:,index:,value: id,success: true)'),
+    ('overlay_held','held[3]=cli_held_contract_text(overlays:,store: cx.contract_overlays,key: raw)','held[3]=CLI_ABSENT'),
+    ('related_path','files[i+1]=related.at(i).file','files[i+1]=error.file'),
+]
+mutations += [('route_report','if kind==2: phase=2','if kind==2: phase=1')]
+mutations += [
+    ('span_column','location[1]=loc.line','location[1]=loc.col'),
+    ('span_source','if loc.path!=4294967295:', 'if loc.path!=0 and loc.path!=4294967295:'),
+    ('provided_by','dst[n]=component','dst[n]=0'),
+    ('injected_by','if mode==1: return cli_injected_by(keys:,links:,key:,edit dst:)>=0','if mode==1: return cli_injected_by(keys:,links:,key:,edit dst:)==0'),
+    ('injector_edge','dst[n]=link.component','dst[n]=link.key'),
+]

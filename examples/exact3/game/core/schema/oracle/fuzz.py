@@ -22,6 +22,17 @@ def reference():
     # Call the actual private Schema routines. Keep the original module
     # bodies byte-identical and append two public bridges to a scratch lib.
     extra = '''
+fn schema_fetch(_: u64, _: u32, _: u32, _: &[u64], bytes: &[u8], dst: &mut [u8]) -> u32 {
+    dst.copy_from_slice(bytes);
+    1
+}
+fn schema_bytes<R: Resource + AsRef<[u8]>>(kind: u64, value: &R, dst: &mut [u8]) -> bool {
+    assert_eq!(kind, R::ID);
+    let erased: &dyn AnyResource = value;
+    let typed = erased.as_any().downcast_ref::<R>().unwrap();
+    dst.copy_from_slice(typed.as_ref());
+    true
+}
 pub fn audit_registration(r: Registration) -> Result<(usize,usize), SimError> {
     let schema = registry::Schema::new(r)?;
     Ok((schema.columns.len(),schema.resources.len()))
@@ -63,9 +74,12 @@ def check_fuzz():
     results = {}
     for line in output.splitlines():
         name,ok,bad = line.split()
-        assert int(ok)+int(bad)>=1_000_000 and int(ok)>0 and int(bad)>0
+        minimum = 140_000 if name.startswith("edge_") else 1_000_000
+        assert int(ok)+int(bad)>=minimum and int(ok)>0
+        assert int(bad)==0 if name=="digest" else int(bad)>0
         results[name] = dict(accepted=int(ok),refused=int(bad))
-    assert set(results)=={"data","store","layouts","admission","messages","denials"}
+    edges = {"edge_"+tag for tag in "bool u8 i16 u32 u64 f32 f64 option list enum".split()}
+    assert set(results)==edges | {"windows","declared","staged","saved","supplied","digest","data","store","layouts","admission","messages","denials","payload","slots","games","rebuild","args_unit","args_bool","args_u32","args_u64","args_f32","args_f64"}
     return results
 
 if __name__=="__main__":

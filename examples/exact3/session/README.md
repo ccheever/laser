@@ -3,6 +3,10 @@
 This is an experimental, incremental port. The table defines the target
 interface. The per-group coverage tables and their evidence track implementation. Rust still runs the resident and the
 unported groups. See [PLAN](PLAN.md) for lifetimes, effects and failure.
+[SEAMS.tsv](SEAMS.tsv) records the affected files and adoption.
+[EXPORTS.md](EXPORTS.md) describes the stable K interface, and
+[LEAD-NOTES.md](LEAD-NOTES.md) maps it to the waiting Rust calls.
+[NEEDS.md](NEEDS.md) lists requests to other crate owners.
 
 ## Public interface
 
@@ -61,7 +65,8 @@ frozen descriptors across a module boundary and builds the landed
 groups in dependency order on both targets. It runs their combined
 portable suite on native O3, ASan/UBSan, Pilot and wasm32. See
 [joined.json](joined.json) and [suite.json](suite.json).
-It links the generated Rust interface for checks, archive, sources, jobs and editing against
+It links the generated Rust interface for checks, archive, sources, transport,
+jobs and editing against
 one native archive in the scratch workspace. It regenerates the
 vectors from Rust, compares generated cases and tries skipped calls.
 It runs native, sanitizer, Pilot and wasm32 replays, seeded faults and
@@ -69,12 +74,22 @@ the two Cargo suites against both the stock and adapted workspace.
 The hourly handle test runs separately with the local browser.
 It returns failure if a suite fails on either path. See
 [evidence](evidence.json) and the [command and failure log](checks/evidence.json).
-Each writer owns a single coverage table. The lead owns [checks](checks/coverage.csv),
-[jobs](jobs/coverage.csv), [editing](editing/coverage.csv)
-and [sources](sources/coverage.csv). The [archive](archive/coverage.csv),
-[waits](waits/coverage.csv) and [carriers](carriers/coverage.csv)
+Each writer owns a single coverage table. The lead is porting [editing](editing/coverage.csv).
+[Checks](checks/coverage.csv), [sources](sources/coverage.csv) and
+[jobs](jobs/coverage.csv) are open for new writers to continue. The [archive](archive/coverage.csv),
+[waits](waits/coverage.csv), [carriers](carriers/coverage.csv)
+and [transport](transport/coverage.csv)
 groups also have implementations. No credit accrues from
 passing a Rust test that uses another group's original implementation.
+
+For the cross-crate image projection, run
+`python3 oracle/test_projection.py` from this directory with the same
+environment. The test uses the engine/api assembler and runs
+core-engine's captured batches on the session projection and the
+original engine validators in scratch. The separate
+[projection results](oracle/image_projection.json) carry no session
+replay credit. Run `python3 oracle/test_seams.py` to check the export
+inventory, test inputs, coverage and mutation samples.
 
 The carrier integration also tests exact-engine-js-carrier. Set
 `EXACT_TS_TOOLS_DIR` to an existing pinned esbuild and TypeScript
@@ -83,14 +98,23 @@ lead also checks the existing Bun cache for the two native packages
 named by the Rust tools version. It links matching executables in
 scratch. The check never downloads a package.
 
-The lead runs other writers' checks in scratch. If a report differs
-from the published bytes, the lead keeps its own copy under `oracle/runs`
+The lead runs other writers' checks in scratch. For the waits sample,
+oracle/wait_replay.py verifies the original 293 mutations against a
+digest covering the implementation, vectors, tests, ledger and shared
+records. It reruns the 14 targeted faults and all other waits checks.
+Changed inputs select the writer's full check instead.
+If a report differs from the published bytes, the lead keeps its own
+copy under `oracle/runs`
 and records both SHA-256 digests in the aggregate. Use
 `./check.sh --collect` to rebuild the index from saved evidence. This
 mode runs no tests. It checks the digest before reusing a reproduction
 and drops it when the writer publishes a different report. Use the
 default command after any implementation or test change.
 
+* `python3 oracle/test_seams.py` checks waiting-line counts, the export
+  list and the mutation sample for each published K file.
+* `python3 checks/oracle/test_install.py` checks the package and
+  link names when a scratch workspace changes the K library or bindings.
 * `python3 oracle/test_index.py` checks report isolation and collection,
   including rejection of altered reproductions and stale joined suites.
 * `python3 oracle/test_combined.py` exercises nested imports and the
@@ -128,11 +152,12 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 308 | 0 | 0 | 912 | 0 | 0 |
-| checks | 766 | 996 | 522 | 579 | 261 | 15 |
-| sources | 441 | 773 | 466 | 390 | 222 | 0 |
-| jobs | 289 | 441 | 406 | 318 | 111 | 0 |
-| editing | 259 | 435 | 290 | 301 | 186 | 0 |
+| lead | 322 | 0 | 0 | 1427 | 105 | 0 |
+| shared | 1683 | 36 | 0 | 114 | 1227 | 13 |
+| checks | 766 | 996 | 522 | 633 | 261 | 15 |
+| sources | 453 | 858 | 498 | 431 | 222 | 0 |
+| jobs | 289 | 441 | 406 | 320 | 111 | 0 |
+| editing | 2277 | 3458 | 2868 | 1665 | 1679 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
 

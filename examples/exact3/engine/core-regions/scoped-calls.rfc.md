@@ -14,10 +14,21 @@ no reviewer calls or edits to the central LLP tree.
 [observed] A component owns a lazy argument cache. Evaluating a missing
 entry can read an outer slot, update the active read set and trap.
 An enclosing window can enter that scope again. The Rust call stack
-keeps each mutable loan exclusive until return. K rejected a parameter
+keeps each mutable loan exclusive until return. The earlier compiler rejected a parameter
 of type `fn(u32) -> u32` with LSR0005 and a stored Slice field with
 LSR1001. The gate and delivered implementations instead suspend a
 caller at each request and consume a reply.
+
+## Update 6
+
+[observed] Compiler 335a4d45 accepts a named predicate passed to a
+private function. The probe passed on all three native test arms.
+A record field of type `fn(u32) -> bool` still fails with
+`expected one typed field per line`. The gate hook must retain
+caller state while a child has exclusive use of the same writer.
+A private predicate suffices for a fixed decision. The remaining
+experiment concerns suspension and restoration across a child call.
+Keep the restrictions on storing, capturing or returning operations.
 
 ## Proposed experiment
 

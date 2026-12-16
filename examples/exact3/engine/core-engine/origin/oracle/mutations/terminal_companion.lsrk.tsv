@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+terminal_companion.lsrk	10	1	!=	==	refused	10	if engine.window!=0 and (select&4194304)!=0: queues=1
+terminal_companion.lsrk	16	1	and	or	refused	7	return ce_is_open(engine) and engine.view!=0 and available
+terminal_companion.lsrk	22	1	painted	true	refused	8	if painted: return paint
+terminal_companion.lsrk	39	1	prior==1	false	refused	9	if prior==1:
+terminal_companion.lsrk	46	1	prior==3	false	refused	7	if prior==3: return 4
+terminal_companion.lsrk	47	1	prior==4	false	refused	11	if prior==4: return 5
+terminal_companion.lsrk	47	1	prior==4	true	refused	7	if prior==4: return 5
+terminal_companion.lsrk	56	1	false	true	refused	9	if text.len!=word.len: return false
+terminal_companion.lsrk	60	1	false	true	refused	12	if b!=word[i]: return false
+terminal_companion.lsrk	61	1	true	false	refused	16	return true
+terminal_companion.lsrk	64	1	or	and	refused	10	return b==32 or b==9 or b==10 or b==12 or b==13
+terminal_companion.lsrk	70	1	base_validate(text)!=as_u64(text.len)	false	refused	8	if base_validate(text)!=as_u64(text.len): return 255
+terminal_companion.lsrk	72	1	ce_origin_ci(text:,word:b"true")	false	refused	11	if ce_origin_ci(text:,word:b"true"): return 2
+terminal_companion.lsrk	73	1	ce_origin_ci(text:,word:b"markdown")	false	refused	11	if ce_origin_ci(text:,word:b"markdown"): return 3
+terminal_companion.lsrk	89	1	and	or	refused	6	if site and control==1: flags=flags|1
+terminal_companion.lsrk	89	1	==	!=	refused	14	if site and control==1: flags=flags|1
+terminal_companion.lsrk	92	1	==	!=	refused	10	if markup==3: flags=flags|8
+terminal_companion.lsrk	96	1	negative	true	refused	8	if negative: flags=flags|64
+terminal_companion.lsrk	103	1	not test_id	false	refused	5	if not test_id: mask=1
+terminal_companion.lsrk	104	1	href_length!=0	false	refused	11	if href_length!=0: mask=mask|2
+terminal_companion.lsrk	117	1	scroll	true	refused	9	if scroll:
+terminal_companion.lsrk	140	1	==	!=	refused	10	if tag==0:
+terminal_companion.lsrk	141	1	==	!=	refused	7	if scheme==1: return 1
+terminal_companion.lsrk	141	1	scheme==1	false	refused	10	if scheme==1: return 1
+terminal_companion.lsrk	141	1	scheme==1	true	refused	8	if scheme==1: return 1
+terminal_companion.lsrk	142	1	scheme==2	false	refused	12	if scheme==2: return 2
+terminal_companion.lsrk	142	1	==	!=	refused	15	if scheme==2: return 2
+terminal_companion.lsrk	144	1	tag>=1 and tag<=6	true	refused	8	if tag>=1 and tag<=6: return tag+3
+terminal_companion.lsrk	144	1	and	or	refused	9	if tag>=1 and tag<=6: return tag+3
+terminal_companion.lsrk	145	1	tag==11	false	refused	10	if tag==11: return 10
+terminal_companion.lsrk	145	1	==	!=	refused	9	if tag==11: return 10
+terminal_companion.lsrk	152	1	target and handler	false	refused	5	if target and handler: return 1
+terminal_companion.lsrk	154	1	target and not boundary	false	refused	9	if target and not boundary: return 2
+terminal_companion.lsrk	171	1	ce_is_open(engine)	false	refused	10	if ce_is_open(engine): return 1
+terminal_companion.lsrk	173	1	prior==1	false	refused	7	if prior==1:
+terminal_companion.lsrk	177	1	dialog and cancel	false	refused	12	if dialog and cancel: return 3
+terminal_companion.lsrk	183	1	prior==4	true	refused	11	if prior==4: return 5
+terminal_companion.lsrk	192	1	<	<=	refused	9	while i<end/2:
+terminal_companion.lsrk	214	1	>	>=	refused	9	while i>0:
+terminal_companion.lsrk	244	1	code==2	true	refused	13	if code==2: return ce_origin_literal(name:b"setScheme",arg:b"dark",edit dst:)

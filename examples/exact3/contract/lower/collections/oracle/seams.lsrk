@@ -1,0 +1,422 @@
+pub fn test_cl_col_mode_rows() -> bool:
+  facets fuel
+  var meta: FixedArray[u32,12]=fixed_new()
+  var tuples: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u32,8]=fixed_new()
+  meta[1]=CL_NONE
+  meta[2]=6
+  meta[5]=2
+  meta[8]=7
+  meta[9]=8
+  meta[10]=1
+  meta[11]=3
+  tuples[0]=10
+  tuples[1]=11
+  tuples[2]=12
+  if cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=2: return false
+  if cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+  if dst[0]!=10 or dst[1]!=1 or dst[2]!=12 or dst[3]!=1 or dst[4]!=11 or dst[5]!=1 or dst[6]!=7 or dst[7]!=1: return false
+  if cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice(), edit dst: dst.as_mut_slice().take_mut(7))!=CL_NONE: return false
+  if cl_col_modes(meta: meta.as_slice().take(11), tuples: tuples.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  meta[11]=1
+  if cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  meta[11]=4
+  if cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  meta[11]=2
+  if cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice().take(2), edit dst: dst.as_mut_slice())!=2: return false
+  if dst[2]!=7 or dst[3]!=0 or dst[6]!=7 or dst[7]!=0: return false
+  meta[10]=2
+  if cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice().take(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  meta[10]=0
+  meta[9]=9
+  if cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice().take(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  meta[9]=0
+  meta[8]=CL_NONE
+  if cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice().take(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  meta[8]=1
+  meta[6]=CL_NONE
+  return cl_col_modes(meta: meta.as_slice(), tuples: tuples.as_slice().take(2), edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_col_fn_rows() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,3]=fixed_new()
+  var slots: FixedArray[u64,16]=fixed_new()
+  var pair: FixedArray[u32,2]=fixed_new()
+  ends[0]=1
+  ends[1]=2
+  ends[2]=3
+  if cl_col_function(text: b"baaa", ends: ends.as_slice(), paired: 3, edit slots: slots.as_mut_slice(), edit pair: pair.as_mut_slice())!=1: return false
+  if pair[0]!=2 or pair[1]!=2: return false
+  if cl_col_function(text: b"baaa", ends: ends.as_slice(), paired: 2, edit slots: slots.as_mut_slice(), edit pair: pair.as_mut_slice())!=1: return false
+  if pair[0]!=1 or pair[1]!=1: return false
+  if cl_col_function(text: b"baaa", ends: ends.as_slice(), paired: 1, edit slots: slots.as_mut_slice(), edit pair: pair.as_mut_slice())!=0: return false
+  if pair[0]!=CL_NONE or pair[1]!=CL_NONE: return false
+  if cl_col_function(text: b"baac", ends: ends.as_slice(), paired: 3, edit slots: slots.as_mut_slice(), edit pair: pair.as_mut_slice())!=0: return false
+  if cl_col_function(text: b"baab", ends: ends.as_slice(), paired: 4, edit slots: slots.as_mut_slice(), edit pair: pair.as_mut_slice())!=CL_NONE: return false
+  if cl_col_function(text: b"baab", ends: ends.as_slice(), paired: 3, edit slots: slots.as_mut_slice(), edit pair: pair.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_col_function(text: b"baab", ends: ends.as_slice(), paired: 3, edit slots: slots.as_mut_slice().take_mut(3), edit pair: pair.as_mut_slice())!=CL_NONE: return false
+  if cl_col_function(text: b"ba", ends: ends.as_slice(), paired: 3, edit slots: slots.as_mut_slice(), edit pair: pair.as_mut_slice())!=CL_NONE: return false
+  ends[2]=1
+  return cl_col_function(text: b"baa", ends: ends.as_slice(), paired: 3, edit slots: slots.as_mut_slice(), edit pair: pair.as_mut_slice())==CL_NONE
+
+pub fn test_cl_col_publish_rows() -> bool:
+  facets fuel
+  var row: FixedArray[u32,5]=fixed_new()
+  if cl_col_publish(item: 2, prop: 65535, offset: 10, length: 3, written: true, generation: 8, pool: b"(...........(", edit row: row.as_mut_slice())!=1: return false
+  if row[0]!=0 or row[1]!=65535 or row[2]!=10 or row[3]!=3 or row[4]!=1: return false
+  if cl_col_publish(item: 5, prop: 2, offset: 0, length: 1, written: false, generation: 8, pool: b"(...........(", edit row: row.as_mut_slice())!=0: return false
+  if row[1]!=65535: return false
+  if cl_col_publish(item: 1, prop: 65536, offset: 0, length: 1, written: false, generation: 8, pool: b"(...........(", edit row: row.as_mut_slice())!=CL_NONE: return false
+  if cl_col_publish(item: 2, prop: 65535, offset: 10, length: 3, written: true, generation: 0, pool: b"(...........(", edit row: row.as_mut_slice())!=CL_NONE: return false
+  if cl_col_publish(item: 2, prop: 65535, offset: 10, length: 3, written: true, generation: CL_NONE, pool: b"(...........(", edit row: row.as_mut_slice())!=CL_NONE: return false
+  if cl_col_publish(item: 2, prop: 65535, offset: 10, length: 3, written: true, generation: 8, pool: b"(...........", edit row: row.as_mut_slice())!=CL_NONE: return false
+  if cl_col_publish(item: 2, prop: 65535, offset: 10, length: 3, written: true, generation: 8, pool: b"(...........x", edit row: row.as_mut_slice())!=CL_NONE: return false
+  if cl_col_publish(item: 2, prop: 1, offset: 10, length: 3, written: false, generation: 8, pool: b"(...........(", edit row: row.as_mut_slice())!=1: return false
+  if row[1]!=1 or row[4]!=0: return false
+  return cl_col_publish(item: 1, prop: 1, offset: 0, length: 1, written: false, generation: 8, pool: b"(...........(", edit row: row.as_mut_slice().take_mut(4))==CL_NONE
+
+pub fn test_cl_col_margin_rows() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,4]=fixed_new()
+  var order: FixedArray[u32,4]=fixed_new()
+  ends[0]=6
+  ends[1]=12
+  ends[2]=13
+  ends[3]=23
+  let text=b"marginmarginxmargin-top"
+  if cl_col_visits(text:, ends: ends.as_slice(), inline: 2, scope: 4, edit order: order.as_mut_slice())!=3: return false
+  if order[0]!=1 or order[1]!=0 or order[2]!=3: return false
+  if cl_col_visits(text:, ends: ends.as_slice(), inline: 0, scope: 7, edit order: order.as_mut_slice())!=3: return false
+  if order[0]!=3 or order[1]!=1 or order[2]!=0: return false
+  if cl_col_visits(text:, ends: ends.as_slice(), inline: 4, scope: 4, edit order: order.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_col_visits(text:, ends: ends.as_slice(), inline: 5, scope: 4, edit order: order.as_mut_slice())!=CL_NONE: return false
+  if cl_col_visits(text:, ends: ends.as_slice(), inline: 4, scope: CL_NONE, edit order: order.as_mut_slice())!=CL_NONE: return false
+  if cl_col_visits(text:, ends: ends.as_slice().take(3), inline: 1, scope: 0, edit order: order.as_mut_slice())!=CL_NONE: return false
+  ends[2]=11
+  return cl_col_visits(text:, ends: ends.as_slice(), inline: 1, scope: 4, edit order: order.as_mut_slice())==CL_NONE
+
+pub fn test_cl_col_class_rows() -> bool:
+  facets fuel
+  var decls: FixedArray[u32,10]=fixed_new()
+  var ids: FixedArray[u32,6]=fixed_new()
+  var names: FixedArray[u32,4]=fixed_new()
+  var slots: FixedArray[u32,9]=fixed_new()
+  var arena: FixedArray[u8,12]=fixed_new()
+  var picks: FixedArray[u32,3]=fixed_new()
+  // Empty raw, kept and omitted planes, empty query and trailing IDs.
+  if cl_col_visits(text: b"", ends: decls.as_slice().take(1), inline: 1, scope: 0, edit order: picks.as_mut_slice())!=0: return false
+  if cl_col_class(text: b"aa", decls: decls.as_slice().take(0), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 4, edit index: slots.as_mut_slice().take_mut(3), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=0: return false
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 5, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice().take_mut(2), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_col_class(text: b"", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=1: return false
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice().take_mut(0), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  decls[0]=1
+  decls[5]=2
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=0: return false
+  if slots[2]!=0: return false
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  decls[5]=0
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  decls[5]=2
+  decls[6]=1
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  decls[6]=0
+  decls[7]=1
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  decls[7]=0
+  decls[3]=1
+  decls[8]=1
+  if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(1), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  decls[0]=1
+  decls[1]=1
+  decls[2]=2
+  decls[3]=2
+  decls[5]=2
+  decls[6]=4
+  decls[7]=6
+  decls[8]=6
+  ids[0]=1
+  ids[1]=1
+  ids[2]=2
+  ids[3]=3
+  ids[4]=2
+  ids[5]=3
+  names[0]=4
+  names[1]=5
+  names[2]=4
+  names[3]=6
+  if cl_col_class(text: b"aaa", decls: decls.as_slice().take(5), ids: ids.as_slice(), names: names.as_slice(), inline: 1, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_col_class(text: b"aaa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 5, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_col_class(text: b"aaa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 1, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=2: return false
+  if picks[0]!=3: return false
+  if cl_col_class(text: b"abb", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=3: return false
+  if picks[0]!=2 or picks[1]!=3: return false
+  if cl_col_class(text: b"abc", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=0: return false
+  decls[9]=1
+  if cl_col_class(text: b"aaa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 1, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=2: return false
+  if picks[0]!=1: return false
+  decls[9]=2
+  if cl_col_class(text: b"aaa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 1, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  decls[9]=0
+  if cl_col_class(text: b"aaa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 1, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_col_class(text: b"aaa", decls: decls.as_slice(), ids: ids.as_slice().take(5), names: names.as_slice(), inline: 1, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  return cl_col_class(text: b"aaa", decls: decls.as_slice().take(9), ids: ids.as_slice(), names: names.as_slice(), inline: 1, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())==CL_NONE
+
+pub fn test_cl_col_typed_rows() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,5]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  var receipt: FixedArray[u32,8]=fixed_new()
+  rows[0]=7
+  rows[4]=10
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 4, locals: 1, ty: 15, edit dst: dst.as_mut_slice().take_mut(4), edit receipt: receipt.as_mut_slice())!=4: return false
+  if dst[0]!=38 or dst[1]!=0 or dst[2]!=0 or dst[3]!=40: return false
+  if receipt[0]!=4 or receipt[1]!=0 or receipt[2]!=15 or receipt[3]!=4: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 2, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  receipt[5]=1
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  receipt[5]=0
+  receipt[7]=65536
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  receipt[7]=1
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 5, input: dst.as_slice().take(4), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: rows.as_slice().take(2))!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(5), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice().take_mut(3), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  receipt[2]=CL_NONE
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  receipt[2]=15
+  receipt[1]=1
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  receipt[1]=0
+  receipt[3]=0
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(0), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  receipt[3]=4
+  var spans: FixedArray[u32,2]=fixed_new()
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"(", parts: spans.as_slice())!=CL_NONE: return false
+  spans[0]=1
+  spans[1]=4
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: spans.as_slice().take(1))!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: b"abcd", pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"(&\x00\x00(", parts: spans.as_slice())!=15: return false
+  if receipt[5]!=1 or receipt[6]!=CL_NONE: return false
+  receipt[5]=0
+  receipt[6]=0
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"(&\x00\x00(", parts: rows.as_slice().take(0))!=15: return false
+  if receipt[5]!=5: return false
+  receipt[5]=0
+  receipt[6]=0
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: rows.as_slice().take(0))!=15: return false
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice().take_mut(3), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: CL_NONE, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 0, scope: 1, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: CL_NONE, scope: 1, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: CL_NONE, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 65536, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 65535, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=4: return false
+  if cl_col_body(rows: rows.as_slice().take(0), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice().take(4), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  rows[3]=CL_NONE
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  rows[3]=0
+  rows[4]=CL_NONE
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 1, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=CL_NONE: return false
+  // A NaN payload may contain the missing ID bits, but is no reference.
+  rows[0]=0
+  if cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 0, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=10: return false
+  rows[0]=5
+  rows[4]=0
+  return cl_col_body(rows: rows.as_slice(), edges: rows.as_slice().take(0), generation: 1, scope: 0, locals: 0, ty: 1, edit dst: dst.as_mut_slice(), edit receipt: receipt.as_mut_slice())==6
+
+pub fn test_cl_col_margin_source() -> bool:
+  facets fuel
+  var names: FixedArray[u32,4]=fixed_new()
+  var spans: FixedArray[u32,8]=fixed_new()
+  names[1]=1
+  names[2]=2
+  names[3]=3
+  if cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())!=5: return false
+  names[2]=1
+  if cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())!=7: return false
+  names[2]=0
+  spans[6]=1
+  if cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())!=6: return false
+  spans[1]=1
+  if cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())!=7: return false
+  spans[5]=2
+  if cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())!=6: return false
+  spans[5]=1
+  spans[6]=0
+  spans[3]=1
+  if cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())!=6: return false
+  spans[7]=1
+  spans[4]=1
+  if cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())!=6: return false
+  if cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice().take(2), spans: spans.as_slice().take(4))!=4: return false
+  if cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice().take(1), spans: spans.as_slice())!=CL_NONE: return false
+  if cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice().take(5))!=CL_NONE: return false
+  if cl_col_margin_source(scope: CL_NONE, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())!=CL_NONE: return false
+  if cl_col_margin_source(scope: 0, attr: CL_NONE, symbols: names.as_slice(), spans: spans.as_slice())!=CL_NONE: return false
+  names[2]=CL_NONE
+  return cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())==CL_NONE
+
+pub fn test_cl_col_write_visits() -> bool:
+  facets fuel
+  var fields: FixedArray[u32,2]=fixed_new()
+  var layout: FixedArray[u32,11]=fixed_new()
+  var dst: FixedArray[u32,4]=fixed_new()
+  fields[0]=7
+  fields[1]=8
+  layout[0]=2
+  layout[6]=1
+  layout[7]=1
+  if cl_col_write_visits(generation: CL_NONE, write: 1, scope: 0, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 0, write: 1, scope: 0, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 1, scope: 0, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+  if dst[0]!=1 or dst[1]!=0 or dst[2]!=0 or dst[3]!=1: return false
+  if cl_col_write_visits(generation: 1, write: CL_NONE, scope: 0, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: CL_NONE, argc: 2, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 1, first: 3, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: CL_NONE-1, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice().take(10), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice().take(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  layout[0]=3
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  layout[0]=2
+  layout[6]=2
+  if cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  layout[6]=1
+  fields[1]=CL_NONE
+  return cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 2, first: 0, types: fields.as_slice(), layout: layout.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_col_instruction() -> bool:
+  facets fuel
+  var row: FixedArray[u32,5]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  row[0]=7
+  row[3]=1
+  row[4]=10
+  if cl_col_instruction(row: row.as_slice(), generation: CL_NONE, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 0, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=3: return false
+  if dst[0]!=38 or dst[1]!=1 or dst[2]!=0 or dst[3]!=0: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 65535, ty: 2, edit dst: dst.as_mut_slice().take_mut(3))!=3: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 65536, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: CL_NONE, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: CL_NONE, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice().take(4), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  row[3]=CL_NONE
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  row[3]=0
+  row[4]=CL_NONE
+  if cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  row[0]=0
+  return cl_col_instruction(row: row.as_slice(), generation: 1, scope: 4, locals: 2, ty: 2, edit dst: dst.as_mut_slice())==9
+
+pub fn test_cl_col_column_rows() -> bool:
+  facets fuel
+  var host: FixedArray[u8,8]=fixed_new()
+  if cl_col_column(column: 0, terminal: false, edit dst: host.as_mut_slice())!=3 or not host.as_slice().eq_at(0,b"ios"): return false
+  if cl_col_column(column: 3, terminal: false, edit dst: host.as_mut_slice())!=8 or not host.as_slice().eq_at(0,b"material"): return false
+  if cl_col_column(column: 4, terminal: true, edit dst: host.as_mut_slice())!=8 or not host.as_slice().eq_at(0,b"terminal"): return false
+  if cl_col_column(column: 4, terminal: false, edit dst: host.as_mut_slice())!=0: return false
+  if cl_col_column(column: 0, terminal: true, edit dst: host.as_mut_slice())!=0: return false
+  if cl_col_column(column: 5, terminal: true, edit dst: host.as_mut_slice())!=CL_NONE: return false
+  return cl_col_column(column: 1, terminal: false, edit dst: host.as_mut_slice().take_mut(7))==CL_NONE
+
+pub fn test_cl_col_scale_rows() -> bool:
+  facets fuel
+  var n: FixedArray[f64,1]=fixed_new()
+  if cl_col_scale(name: b"space.sm", column: 4, edit number: n.as_mut_slice())!=2 or n[0]!=1.0: return false
+  if cl_col_scale(name: b"radius.md", column: 4, edit number: n.as_mut_slice())!=2 or n[0]!=0.0: return false
+  if cl_col_fold(text: b"calc(space.md + 2px)", column: 4, substituted: true)!=0: return false
+  if cl_col_fold(text: b"calc(2px)", column: 0, substituted: true)!=4294967296+as_u64(f32_to_bits(2.0)): return false
+  if cl_col_scale(name: b"radius.full", column: 0, edit number: n.as_mut_slice())!=1 or n[0]!=9999.0: return false
+  if cl_col_scale(name: b"space.SM", column: 4, edit number: n.as_mut_slice())!=0: return false
+  if cl_col_scale(name: b"space.sm", column: 5, edit number: n.as_mut_slice())!=CL_NONE: return false
+  if cl_col_scale(name: b"space.sm", column: 0, edit number: n.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_col_fold(text: b"calc(space.xs * 2 + 1px)", column: 1, substituted: false)!=4294967296+as_u64(f32_to_bits(13.0)): return false
+  if cl_col_fold(text: b"calc(0px)", column: 0, substituted: false)!=4294967296: return false
+  if cl_col_fold(text: b"calc(1px * 2px)", column: 2, substituted: false)!=0: return false
+  return cl_col_fold(text: b"calc(33554432px)", column: 3, substituted: false)==0
+
+pub fn test_cl_col_style_rows() -> bool:
+  facets fuel
+  if cl_col_style(id: 10, tag: 1, bits: 0, text: b"2.5px", x: 0, y: 0)!=4294967296+as_u64(f32_to_bits(2.5)): return false
+  if cl_col_style(id: 10, tag: 0, bits: f64_to_bits(-1.5), text: b"", x: 0, y: 0)!=4294967296+as_u64(f32_to_bits(-1.5)): return false
+  if cl_col_style(id: 10, tag: 2, bits: f64_to_bits(50.0), text: b"", x: 0, y: 0)!=0: return false
+  if cl_col_style(id: 10, tag: 1, bits: 0, text: b"calc(1px + 0%)", x: 0, y: 0)!=0: return false
+  if cl_col_style(id: 10, tag: 5, bits: 0, text: b"", x: 0, y: 0)!=0: return false
+  return cl_col_style(id: 256, tag: 0, bits: 0, text: b"", x: 0, y: 0)==0
+
+pub fn test_cl_col_token_rows() -> bool:
+  facets fuel
+  if cl_col_token(text: b"space.xs", column: 0)!=(as_u64(8)<<32): return false
+  if cl_col_token(text: b"calc(space.lg * 3)", column: 1)!=(as_u64(13)<<32)+5: return false
+  if cl_col_token(text: b"space.sm_ space.smA space.smZ space.sm0 space.sm9 space.sma space.smz space.sm- space.sm. xspace.sm", column: 0)!=0: return false
+  if cl_col_token(text: b"space.md,space.xs", column: 4)!=(as_u64(8)<<32): return false
+  if cl_col_token(text: b"\xe2\x98\x83 space.md", column: 2)!=(as_u64(12)<<32)+4: return false
+  if cl_col_group(text: b"min(2px, calc(1px + 3px))"): return false
+  if cl_col_group(text: b"\xff"): return false
+  if not cl_col_group(text: b") 2px"): return false
+  if not cl_col_group(text: b"(2px)\xc2\xa0+1px"): return false
+  return cl_col_group(text: b"1px + 2px")
+
+pub fn test_cl_col_assembly_rows() -> bool:
+  facets fuel
+  var d: FixedArray[u8,3]=fixed_new()
+  if cl_col_assemble(command: 37, conversion: 0, edit dst: d.as_mut_slice())!=4294967297 or d[0]!=37: return false
+  if cl_col_assemble(command: 39, conversion: 0, edit dst: d.as_mut_slice())!=1 or d[0]!=39: return false
+  if cl_col_assemble(command: 33, conversion: 255, edit dst: d.as_mut_slice())!=2 or d[0]!=33 or d[1]!=255: return false
+  if cl_col_assemble(command: 33, conversion: 256, edit dst: d.as_mut_slice())!=0: return false
+  if cl_col_assemble(command: 0xffff26, conversion: 0, edit dst: d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b"&\xff\xff"): return false
+  if cl_col_assemble(command: 0x1000026, conversion: 0, edit dst: d.as_mut_slice())!=0: return false
+  if cl_col_assemble(command: 38, conversion: 0, edit dst: d.as_mut_slice().take_mut(2))!=0: return false
+  return cl_col_assemble(command: 40, conversion: 0, edit dst: d.as_mut_slice())==0
+
+pub fn test_cl_col_record_rows() -> bool:
+  facets fuel
+  var d: FixedArray[u8,12]=fixed_new()
+  var spans: FixedArray[u32,2]=fixed_new()
+  var pos: FixedArray[u64,1]=fixed_new()
+  var fix: FixedArray[u32,2]=fixed_new()
+  fix[0]=1
+  pos[0]=6
+  let input=b"\x1d\x00\x00\x00\x00"
+  let want=b"\x1d\x05\x00\x00\x00\x0d\x04\x03\x02\x01\x28"
+  let value=cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice().take(0), edit dst: d.as_mut_slice())
+  if value!=(as_u64(11)<<32)+11 or not d.as_slice().eq_at(0,want): return false
+  spans[1]=11
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=(as_u64(11)<<32): return false
+  if cl_col_record(ty: CL_NONE, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice().take(1), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice().take(1), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(10))!=0: return false
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: b"", parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice().take(0), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  spans[1]=0
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  spans[1]=12
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  spans[1]=11
+  spans[0]=12
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  spans[0]=0
+  fix[0]=2
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  fix[0]=6
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  fix[0]=1
+  fix[1]=1
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  fix[1]=0
+  pos[0]=7
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  pos[0]=0
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  return d.as_slice().eq_at(0,want)

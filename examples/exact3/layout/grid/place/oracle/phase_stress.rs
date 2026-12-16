@@ -101,7 +101,7 @@ fn run(seed: u32, cases: u32) {
             inline_cache: None,
         };
         a.coverage = core::array::from_fn(|axis| (id & (8 << axis) != 0).then(Default::default));
-        b.coverage = a.coverage.clone();
+        b.repeat_flags = (id >> 1) & 12;
         loop {
             let left = a.step(&ctx);
             let right = b.step(&ctx);
@@ -116,7 +116,17 @@ fn run(seed: u32, cases: u32) {
                 Ok(false) => continue,
                 Err(_) => refused += 1,
                 Ok(true) => {
-                    assert_eq!(a.coverage, b.coverage, "coverage in case {id}");
+                    for axis in 0..2 {
+                        let map = a.coverage[axis].as_ref();
+                        for line in a.first[axis] - 1..=a.end[axis] + 1 {
+                            let expected = map.and_then(|m| m.get(&line)).copied();
+                            assert_eq!(
+                                b.covered_line(axis, line),
+                                expected,
+                                "coverage mismatch at {axis}/{line}"
+                            );
+                        }
+                    }
                     assert_eq!(a.out_of_flow, b.out_of_flow, "positioned keys in case {id}");
                     assert_eq!(a.items.len(), b.items.len(), "item count in case {id}");
                     for (x, y) in a.items.iter().zip(&b.items) {

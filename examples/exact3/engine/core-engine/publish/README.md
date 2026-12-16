@@ -12,10 +12,10 @@ six files. Publisher and its public methods are crate-internal.
 | mark_input_stamp, forget_input_stamp, canonical_stamp | ce_publish_mark, ce_publish_forget, ce_publish_stamp | Development stamp belongs to the publisher. |
 | Change (items, rows, removals, replaces) | ce_publish_encode | Projection lends preorder items and transfers keyed side rows, removals and pair hints. The revision owns copied children and UTF-8. |
 | make, compared, change, empty_delta | ce_publish_make, ce_publish_compare, ce_publish_change, ce_publish_empty | Publisher chooses whole, diff, staged or forced empty. A failed encode cannot advance sequence. |
-| fold_behind, snapshot | ce_publish_fold, ce_publish_drain | Publisher retains shown nodes, child lists, navigation entries and up to 64 unapplied deltas. A read drains them. |
-| CoreEngine::set_row_pairs, virtualized_list_node_ids_with, attach_row_pairs | ce_set_row_pairs, ce_publish_parents, ce_publish_attach | View owns optional callback handle. The engine group's collector borrows old numbering and the matching row index. |
-| settle | ce_settle, ce_acknowledge, ce_refuse | Check caller identity before session receipt. Clear matching command and dialog flights on refusal. Session owns epochs. |
-| take_whole_revision, walk_native, delta, freeze_revision | ce_take_revision, ce_publish_walk, ce_publish_delta, ce_publish_freeze | Projection lends candidate state. Install numbers only on success. Session freezes reader. Input owns text and commands. |
+| fold_behind, snapshot | CePublishQueue, CeShown, ce_shown_action, ce_shown_take | The K owner retains up to 64 unapplied deltas. A read drains them into the scene snapshot. |
+| CoreEngine::set_row_pairs, virtualized_list_node_ids_with, attach_row_pairs | ce_register_pairs, ce_request_pairs, ce_publish_parents, ce_publish_attach, ce_publish_pair_source | View owns optional callback handle. The engine group's collector borrows old numbering and the matching row index. |
+| settle | ce_settle, ce_publish_finish, CeReceiver, ce_command_ack | Check caller identity before session receipt. Clear matching command and dialog flights on refusal. Session owns epochs. |
+| take_whole_revision, walk_native, finish_native_delta, delta, freeze_revision | ce_take_revision, ce_publish_walk, ce_publish_effect, ce_publish_delta, ce_publish_freeze, ce_publish_headers, ce_publish_work, CePublishView, ce_projection_offer, ce_projection_finish | Projection lends candidate state. Install numbers only on success. Session freezes reader. Input owns text and commands. |
 | Seed, compare_publication | Rust oracle | Seeds instrument production code only in tests. The oracle compares revisions, tables and installed numbers. |
 | kept_tests::{normal, seen, shown_agrees, settle, booted, first_difference, run, schedules, panic_text, Schedule} and generated, row_pairs | Rust oracle | Test schedules, fixtures and expected answers stay Rust. |
 
@@ -38,8 +38,20 @@ additional invalid and seeded inputs. This isolates the method and
 excludes the engine. The larger Cargo oracle imports the unmodified
 module and links the engine in a disposable checkout.
 
-The first receipt gate uses 48 lines of Rust oracle, 97 lines of Python
-runner and 64 lines of benchmark scaffolding. None count as K.
+The differential harness uses 105 receipt rows (including a seeded
+sequence) and 32 combinations for the opt-in setter and attachment
+method. The two small harvesters compile the unchanged method bodies
+with a reduced receiver. They cover exactly those methods. The Cargo
+capture links the package at the pin, compiles its publisher module and
+records eight delta headers and extents. The bridge must reproduce all
+eight lines and pass the two original module tests. Another capture
+compares 96 raw geometry observations from Publisher::compared,
+including both zero signs, infinities, NaN and subnormals on each
+coordinate. The two outputs must match Rust byte for byte. The other Rust
+cases run through the native bridge. Test thread names and the set of
+successful K calls for each selected case appear under observed in
+evidence.json. This is call coverage. It does not imply that K alone
+can run the engine.
 
 ## Candidate and row loans
 
@@ -54,24 +66,124 @@ For encoding, list table ids in publication order, including removals.
 Pass child counts first and UTF-8 byte lengths second. A successful
 layout produces root count, mask, child and text lengths followed by
 one offset per node or side row. The Rust bridge owns concrete
-exact_scene values, validates borrowed text and transfers bytes at
-the offsets K supplied. Rows remain unpublished on layout error.
+exact_scene values and transfers bytes at the offsets K supplied.
+K checks child ranges and UTF-8 when choosing a storage format.
+A malformed named span keeps its original offsets and underlying
+bytes until an ordered read or fold. A structural error in the loan
+itself still fails at admission. Rows remain unpublished on layout
+error.
 
-For folding, supply one table at a time. Event keys use the generation
-in the high word for nodes and the full visit for entries. Zero
-payload denotes removal. The returned triples contain last key,
-optional one-based payload, and optional one-based removal in the
-held table. Hold the source revisions through assembly and apply.
-The adapter currently holds the behind vector and drives Snapshot
-application. It supplies typed equality on requested pairs.
+For pending parts the native adapter owns a generated session. In K,
+CePublishQueue retains a copy of each accepted packet. CePublishPart
+and CePublishEvent live in rows.lsrk. The queue indexes nodes by id
+and entries by visit. A folded read requests the corresponding held
+keys and returns the merged packet. The bridge converts the packet
+and applies it to Snapshot. The unfused path reads individual parts.
+The original Rust debug comparison checks both results.
 
-The publish selectors request operations on the session, projection,
-receiver and command queues. The adapter still runs the projection
-and installation callbacks, native menu and dialogue resolution,
-counter updates, covered header reconciliation and payload cleanup.
-The Rust application retains a row collector until K grants replacement.
+CeShown records the snapshot slot and orders the pending parts. K
+detaches the batch before the adapter borrows a payload. Settlement
+decides between deferring, applying parts in order, folding them or
+applying directly. The host supplies typed scene reads and writes.
+K computes child ranges and compares roots. The side table comparison
+still borrows Rust values.
+
+CePublishView owns the publication state and candidate descriptors.
+A projection becomes active on encoder success, including a successful
+empty update. A later presentation refusal updates receiver history,
+leaving that base active. Each independent cache, receiver, command
+store and dialog flight gets its own owner session. The bridge borrows
+typed values only for the slot or span granted by K. Shared providers
+are read from the checkout. No generated projection data is committed.
+
+K selects the pair source and runs the engine's default collector.
+It reads monotone header ids in either direction. Mixed input uses
+base_sort64 and reuses the entering-index buffer to hold the permutation.
+K deduplicates adjacent ids, merges the sets, computes work charges
+and returns the settlement effects with
+the updated hold. Rust retains the optional application callback,
+typed sides and projection installation. These limits keep both
+production rows partial. See BLOCKERS.md for reproduction steps.
 
 The default check also stages the Cargo oracle in scratch. The pinned
 tree must be present only for harvesting and integration. The k
 argument uses committed observations alone. The unit argument runs
 the cross-target and mutation checks without the Cargo suites.
+
+## Reproduction and accounting
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+EXACT3_PIN and RUST_TREE for the pinned builds. The runner accepts
+EXACT3_BASE as a fallback for RUST_TREE. Use a separate target directory
+per concurrent full check. Results and logs stay in
+`$CARGO_TARGET_DIR/ce-publish`. Reports here are reviewed snapshots.
+Only the small K replay uses a temporary subdirectory for every run.
+Cargo runs offline and locked.
+
+Run `./check.sh` to build both targets, harvest Rust answers, test
+the joined K, run the two million span comparisons and compare
+the staged engine with stock. The regression check requires exact
+agreement on a known contract compilation failure and runs each
+other target. An unexpected failure anywhere fails the command.
+The separate rung 3 result requires clean Rust suites. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the controls and their
+limits.
+
+* `./check.sh k` uses the checked-in vectors without a Rust checkout.
+* `./check.sh unit` writes fresh evidence for the first two rungs only.
+* `./check.sh bypass` runs the same publish tests with every bridge
+  entry replaced by stock Rust. The answers still pass. The trace
+  gate must reject this run for missing calls. The default command
+  includes this negative control and the vendor snapshot check.
+* `./check.sh native` repeats the native and typography configuration
+  on the bridge already staged by the default command.
+* `./check.sh bench` compares receipts and a whole plus four deltas
+  against optimized Rust. It writes the timing files in run-bench.
+* `./check.sh headers` follows bench. It measures set construction
+  and differences after slot resolution. The timing rows include
+  the Rust conversion and allocation overhead of the K adapter.
+* `./check.sh memory` follows bench on Darwin. It uses llvm-objcopy
+  to meter malloc and realloc references in a separate scratch copy
+  of the K archive. A large packet exercises the spill path.
+* `./check.sh projection` links the sibling projection provider into
+  a separate scratch bridge. It runs 17 scoped cases, checks the
+  publication traces and records the projection calls in projection.json.
+  The provider borrows visit rows and uses its own epoch and image
+  owners. The projection manifests extend the original call list
+  and pin the changed consumer bodies. Direct access to entries.rows
+  in engine fuzz tests requires a cfg(test) view of the same rows.
+* After the default build, `./check.sh commands` runs five delayed
+  command histories in another scratch tree. It compares ordered payloads
+  against stock and requires the K flight operations in the adapted run.
+  It also compares malformed private revisions before and during folding.
+* After the default build, `./check.sh edges` compares two million
+  geometry decisions and two million covered-header updates with Rust.
+* After commands, `./check.sh intmut` links the three K changes in
+  the audit separately. The positive controls must pass. Each changed
+  engine must fail the specified assertion.
+* After projection, `./check.sh answers` substitutes an incorrect
+  queue settlement and projection result in the scratch binding.
+  It requires the original Rust test to pass with the real result and
+  fail with the substituted answer. The K call runs in both cases.
+
+The mutation tool copies the group alone. From this directory, export
+the sibling provider location for the copy, then run each sample.
+
+```sh
+export CE_ENGINE_ROOT="$(cd .. && pwd)"
+for file in publish.lsrk publisher.lsrk rows.lsrk
+do
+    kmutate "$file" --root . --run './check.sh k' --out "$CARGO_TARGET_DIR/$file.tsv"
+done
+```
+
+`python3 -B oracle/sweep.py` prints the sample input hashes. The
+[mutation log](oracle/mutation/README.md) identifies each test version.
+
+The local implementation totals 1052 K lines in rows.lsrk,
+publisher.lsrk and publish.lsrk. Sibling providers and unchanged
+vendor files are dependencies. The adapter totals 717 Rust and
+249 Python lines. Other oracle support including check.sh totals
+697 Rust, 1452 Python, 924 K, 27 shell and 14 JavaScript lines.
+Reproductions add 21 K and eight shell lines. Counts exclude generated
+bindings, test inputs and stock Rust bodies.

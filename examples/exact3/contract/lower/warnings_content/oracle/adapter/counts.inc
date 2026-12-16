@@ -8,34 +8,61 @@ use contract_types::Checked;
 enum Input<'a> {
     None, Expr(&'a Expr), Node(&'a Node), Stmt(&'a Stmt), Index(usize)
 }
-struct Projection<'a>{
+struct Projection<'a,const CAPTURE:bool>{
+    ordinal:u32,
+    rows:Vec<u32>,
+    cells:Vec<u64>,
+    sites:Vec<u32>,
     tree:Tree,
-    inputs:Vec<Input<'a>>,
+    loans:Vec<Input<'a>>,
 }
-fn position(s:Span)->[u8;16]{
+fn position<const CAPTURE:bool>(s:Span)->[u8;16]{
     let mut key=[0;16];
+    if !CAPTURE{return key}
     for (dst,n) in key.chunks_exact_mut(4).zip([s.source_id,s.line,s.col,s.end_col]){
         dst.copy_from_slice(&n.to_be_bytes());
     }
     key
 }
-impl<'a> Projection<'a>{
+impl<'a,const CAPTURE:bool> Projection<'a,CAPTURE>{
     fn start(&mut self,tag:u8,data:&[u8],span:Span,input:Input<'a>){
-        self.inputs.push(input);
-        self.tree.count_row(tag,data,span);
+        // Only contract-types arguments need native references. The
+        // loan index is independent of K's preorder occurrence ID.
+        let loan=if matches!(tag,54|58..=63|65..=67){
+            let id=u32::try_from(self.loans.len()).unwrap();
+            self.loans.push(input);
+            id
+        }else{0};
+        // Only the independent oracle assigns a coordinate class to
+        // every row. Live publication resolves a hole by its loan.
+        if CAPTURE || loan!=0 { self.tree.sites.push(span); }
+        if !CAPTURE && matches!(tag,53|54|56){
+            let node=u32::try_from(self.rows.len()/4).unwrap();
+            let start=u32::try_from(self.cells.len()).unwrap();
+            self.rows.extend([2,0,start,start+5]);
+            self.cells.extend([span.line,span.col,span.end_col,span.source_id,0].map(u64::from));
+            if tag==56{
+                let Input::Expr(Expr::Number(value,_))=input else{unreachable!()};
+                self.rows.extend([58,0,start+5,start+7]);
+                self.cells.extend([value.to_bits(),u64::from(node)]);
+                self.sites.push(node+1);
+            }else{self.sites.push(node);}
+        }
+        self.tree.count_row(tag,data,self.ordinal,loan);
+        self.ordinal=self.ordinal.checked_add(1).unwrap();
     }
     fn expr(&mut self,x:&'a Expr){
         let bits;
         let (kind,payload):(u8,&[u8])=match x{
-            Expr::Number(n,_)=>{bits=n.to_bits().to_le_bytes();(56,&bits)}
+            Expr::Number(n,_)=>{bits=if CAPTURE{n.to_bits().to_le_bytes()}else{[0;8]};(56,&bits)}
             Expr::Template(parts,s)=>{
-                self.start(53,&position(*s),*s,Input::Expr(x));
+                self.start(53,&position::<CAPTURE>(*s),*s,Input::Expr(x));
                 for part in parts{
                     match part{
                         TemplatePart::Text(t)=>self.start(22,t.as_bytes(),*s,Input::None),
                         TemplatePart::Expr(v)=>{
                             let mut data=[0;17];
-                            data[..16].copy_from_slice(&position(v.span()));
+                            data[..16].copy_from_slice(&position::<CAPTURE>(v.span()));
                             self.start(54,&data,v.span(),Input::Expr(v));
                             self.expr(v);
                         }
@@ -107,7 +134,7 @@ impl<'a> Projection<'a>{
         self.tree.end();
     }
     fn new(c:&'a Checked<'_>)->Self{
-        let mut p=Self{tree:Tree::new(),inputs:vec![Input::None]};
+        let mut p=Self{ordinal:1,rows:vec![],cells:vec![],sites:vec![],tree:Tree::new(),loans:vec![Input::None]};
         if !c.types.components.is_empty(){
             let root=&c.expanded.root;
             for (i,f) in c.file.fns.iter().enumerate(){

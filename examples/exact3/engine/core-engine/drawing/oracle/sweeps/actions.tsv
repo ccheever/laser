@@ -1,0 +1,35 @@
+file	line	class	was	became	result	seconds	source
+actions.lsrk	8	1	==	!=	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	1	>	>=	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	1	or	and	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	1	or	and	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	1	owner.engine==0 or drawing.engine==0 or prior>2	true	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	1	==	!=	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	1	owner.engine==0 or drawing.engine==0 or prior>2	false	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	3	2	3	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	3	3	2	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	3	0	1	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	3	2	1	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	3	3	4	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	8	3	0	1	refused	3	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+actions.lsrk	10	1	==	!=	refused	3	return ce_hook_resize(target:,prior:,accepted:verdict==0)
+actions.lsrk	10	3	0	1	refused	3	return ce_hook_resize(target:,prior:,accepted:verdict==0)
+actions.lsrk	16	1	==	!=	refused	3	return delivery or verdict==0
+actions.lsrk	16	1	or	and	refused	3	return delivery or verdict==0
+actions.lsrk	16	3	0	1	refused	3	return delivery or verdict==0
+actions.lsrk	22	1	data>1 or op>=12	false	refused	3	if data>1 or op>=12: return 0
+actions.lsrk	22	1	or	and	refused	3	if data>1 or op>=12: return 0
+actions.lsrk	22	1	data>1 or op>=12	true	refused	3	if data>1 or op>=12: return 0
+actions.lsrk	22	1	>	>=	refused	3	if data>1 or op>=12: return 0
+actions.lsrk	22	1	>=	>	refused	3	if data>1 or op>=12: return 0
+actions.lsrk	22	3	12	13	refused	3	if data>1 or op>=12: return 0
+actions.lsrk	22	3	1	2	refused	3	if data>1 or op>=12: return 0
+actions.lsrk	22	3	1	0	refused	3	if data>1 or op>=12: return 0
+actions.lsrk	22	3	12	11	refused	3	if data>1 or op>=12: return 0
+actions.lsrk	22	3	0	1	refused	3	if data>1 or op>=12: return 0
+actions.lsrk	23	3	0	1	SURVIVED	3	let item:CeEngineServices=ce_services_new(scene:0,generation:0,sites:0,epoch:0,refused:0,composing:0,data:,select:)
+actions.lsrk	23	3	0	1	SURVIVED	3	let item:CeEngineServices=ce_services_new(scene:0,generation:0,sites:0,epoch:0,refused:0,composing:0,data:,select:)
+actions.lsrk	23	3	0	1	SURVIVED	3	let item:CeEngineServices=ce_services_new(scene:0,generation:0,sites:0,epoch:0,refused:0,composing:0,data:,select:)
+actions.lsrk	23	3	0	1	SURVIVED	3	let item:CeEngineServices=ce_services_new(scene:0,generation:0,sites:0,epoch:0,refused:0,composing:0,data:,select:)
+actions.lsrk	23	3	0	1	SURVIVED	3	let item:CeEngineServices=ce_services_new(scene:0,generation:0,sites:0,epoch:0,refused:0,composing:0,data:,select:)
+actions.lsrk	23	3	0	1	SURVIVED	3	let item:CeEngineServices=ce_services_new(scene:0,generation:0,sites:0,epoch:0,refused:0,composing:0,data:,select:)

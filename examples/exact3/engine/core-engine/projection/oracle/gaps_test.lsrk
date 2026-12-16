@@ -1,0 +1,124 @@
+@export_abi
+pub fn test_ce_projection_gap_cuts() -> bool:
+	var old: FixedArray[u32,6]=fixed_new()
+	var new: FixedArray[u32,6]=fixed_new()
+	var r: FixedArray[u8,6]=fixed_new()
+	var facts: FixedArray[u8,6]=fixed_new()
+	var p: FixedArray[u32,6]=fixed_new()
+	var w: FixedArray[u64,6]=fixed_new()
+	var k: FixedArray[u8,6]=fixed_new()
+	var g: FixedArray[u32,8]=fixed_new()
+	for i in 0..<6:
+		old[i]=i
+		new[i]=i
+	new[1]=4
+	new[2]=1
+	new[3]=2
+	new[4]=3
+	facts[1]=1
+	if ce_projection_gaps(old: old.as_slice(), new: new.as_slice(), retired: r.as_slice(), facts: facts.as_slice().take(5), force: false, edit places: p.as_mut_slice(), edit weights: w.as_mut_slice(), edit stay: k.as_mut_slice(), edit gaps: g.as_mut_slice())!=4294967295: return false
+	if ce_projection_gaps(old: old.as_slice(), new: new.as_slice(), retired: r.as_slice().take(5), facts: facts.as_slice(), force: false, edit places: p.as_mut_slice(), edit weights: w.as_mut_slice(), edit stay: k.as_mut_slice(), edit gaps: g.as_mut_slice())!=4294967295: return false
+	if ce_projection_gaps(old: old.as_slice(), new: new.as_slice(), retired: r.as_slice(), facts: facts.as_slice(), force: false, edit places: p.as_mut_slice(), edit weights: w.as_mut_slice(), edit stay: k.as_mut_slice(), edit gaps: g.as_mut_slice())!=2: return false
+	if g[0]!=1 or g[1]!=4 or g[2]!=1 or g[3]!=1 or g[4]!=5 or g[5]!=5 or g[6]!=2 or g[7]!=5: return false
+	if p[0]!=4 or w[0]!=5 or k[0]!=1 or k[1]!=0: return false
+	if ce_projection_gaps(old: old.as_slice(), new: new.as_slice(), retired: r.as_slice(), facts: facts.as_slice(), force: false, edit places: p.as_mut_slice().take_mut(4), edit weights: w.as_mut_slice().take_mut(4), edit stay: k.as_mut_slice().take_mut(4), edit gaps: g.as_mut_slice().take_mut(7))!=4294967295: return false
+	if ce_projection_gaps(old: old.as_slice(), new: new.as_slice(), retired: r.as_slice(), facts: facts.as_slice(), force: true, edit places: p.as_mut_slice(), edit weights: w.as_mut_slice(), edit stay: k.as_mut_slice(), edit gaps: g.as_mut_slice())!=1: return false
+	if g[0]!=1 or g[1]!=5 or g[2]!=1 or g[3]!=5: return false
+	new[1]=2
+	if ce_projection_gaps(old: old.as_slice(), new: new.as_slice(), retired: r.as_slice(), facts: facts.as_slice(), force: false, edit places: p.as_mut_slice(), edit weights: w.as_mut_slice(), edit stay: k.as_mut_slice(), edit gaps: g.as_mut_slice())!=4294967295: return false
+	new[1]=99
+	if ce_projection_gaps(old: old.as_slice(), new: new.as_slice(), retired: r.as_slice(), facts: facts.as_slice(), force: false, edit places: p.as_mut_slice(), edit weights: w.as_mut_slice(), edit stay: k.as_mut_slice(), edit gaps: g.as_mut_slice())!=4294967295: return false
+	facts[1]=2
+	if ce_projection_gaps(old: old.as_slice(), new: new.as_slice(), retired: r.as_slice(), facts: facts.as_slice(), force: false, edit places: p.as_mut_slice(), edit weights: w.as_mut_slice(), edit stay: k.as_mut_slice(), edit gaps: g.as_mut_slice())!=4294967295: return false
+	r[4]=1
+	if ce_projection_gaps(old: old.as_slice(), new: new.as_slice(), retired: r.as_slice(), facts: facts.as_slice(), force: false, edit places: p.as_mut_slice(), edit weights: w.as_mut_slice(), edit stay: k.as_mut_slice(), edit gaps: g.as_mut_slice())!=2: return false
+	if g[0]!=1 or g[1]!=1 or g[2]!=1 or g[3]!=2 or g[4]!=4 or g[5]!=5 or g[6]!=5 or g[7]!=5: return false
+	return ce_projection_gaps(old: old.as_slice(), new: old.as_slice(), retired: r.as_slice(), facts: facts.as_slice(), force: false, edit places: p.as_mut_slice(), edit weights: w.as_mut_slice(), edit stay: k.as_mut_slice(), edit gaps: g.as_mut_slice())==0
+
+@export_abi
+pub fn test_ce_projection_number_events() -> bool:
+	var p: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u32,2]=fixed_new()
+	var s: FixedArray[u32,6]=fixed_new()
+	var spans: FixedArray[u32,6]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var events: FixedArray[u32,15]=fixed_new()
+	p[0]=1
+	d[0]=1
+	d[1]=2
+	r[0]=1
+	r[1]=1
+	s[0]=3
+	s[1]=4
+	s[2]=3
+	s[3]=3
+	s[4]=3
+	s[5]=1
+	let made=b"\x01\x00\x01\x01"
+	if ce_projection_schedule(parents: p.as_slice(), depths: d.as_slice().take(1), runs: r.as_slice(), splices: s.as_slice(), created: made, edit spans: spans.as_mut_slice(), edit order: order.as_mut_slice(), edit events: events.as_mut_slice())!=4294967295: return false
+	if ce_projection_schedule(parents: p.as_slice(), depths: d.as_slice(), runs: r.as_slice().take(1), splices: s.as_slice(), created: made, edit spans: spans.as_mut_slice(), edit order: order.as_mut_slice(), edit events: events.as_mut_slice())!=4294967295: return false
+	if ce_projection_schedule(parents: p.as_slice(), depths: d.as_slice(), runs: r.as_slice(), splices: s.as_slice(), created: made, edit spans: spans.as_mut_slice().take_mut(5), edit order: order.as_mut_slice(), edit events: events.as_mut_slice())!=4294967295: return false
+	if ce_projection_schedule(parents: p.as_slice(), depths: d.as_slice(), runs: r.as_slice(), splices: s.as_slice(), created: made, edit spans: spans.as_mut_slice(), edit order: order.as_mut_slice().take_mut(1), edit events: events.as_mut_slice())!=4294967295: return false
+	if ce_projection_schedule(parents: p.as_slice(), depths: d.as_slice(), runs: r.as_slice(), splices: s.as_slice(), created: made, edit spans: spans.as_mut_slice(), edit order: order.as_mut_slice(), edit events: events.as_mut_slice())!=5: return false
+	if order[0]!=1 or order[1]!=0 or spans[0]!=3 or spans[1]!=2 or spans[2]!=3 or spans[4]!=1 or spans[5]!=4: return false
+	if events[0]!=1 or events[2]!=0 or events[3]!=0 or events[5]!=0: return false
+	if events[6]!=1 or events[8]!=1 or events[9]!=0 or events[11]!=1 or events[12]!=0 or events[14]!=3: return false
+	if ce_projection_schedule(parents: p.as_slice(), depths: d.as_slice(), runs: r.as_slice(), splices: s.as_slice(), created: made, edit spans: spans.as_mut_slice(), edit order: order.as_mut_slice(), edit events: events.as_mut_slice().take_mut(14))!=4294967295: return false
+	if ce_projection_schedule(parents: p.as_slice(), depths: d.as_slice(), runs: r.as_slice(), splices: s.as_slice(), created: made.take(3), edit spans: spans.as_mut_slice(), edit order: order.as_mut_slice(), edit events: events.as_mut_slice())!=4294967295: return false
+	d[1]=1
+	if ce_projection_schedule(parents: p.as_slice(), depths: d.as_slice(), runs: r.as_slice(), splices: s.as_slice(), created: made, edit spans: spans.as_mut_slice(), edit order: order.as_mut_slice(), edit events: events.as_mut_slice())!=4294967295: return false
+	d[1]=2
+	p[1]=3
+	if ce_projection_schedule(parents: p.as_slice(), depths: d.as_slice(), runs: r.as_slice(), splices: s.as_slice(), created: made, edit spans: spans.as_mut_slice(), edit order: order.as_mut_slice(), edit events: events.as_mut_slice())!=4294967295: return false
+	if ce_projection_retire_order(positions: p.as_slice(), edit order: order.as_mut_slice().take_mut(1)): return false
+	if ce_projection_retire_page(positions: p.as_slice(), budget: 1, edit order: order.as_mut_slice()): return false
+	p[0]=5
+	if not ce_projection_retire_order(positions: p.as_slice(), edit order: order.as_mut_slice()): return false
+	return order[0]==1 and order[1]==0
+
+@export_abi
+pub fn test_ce_projection_unmounted_insert() -> bool:
+	var old: FixedArray[u32,2]=fixed_new()
+	var new: FixedArray[u32,3]=fixed_new()
+	var r: FixedArray[u8,2]=fixed_new()
+	var f: FixedArray[u8,3]=fixed_new()
+	var p: FixedArray[u32,3]=fixed_new()
+	var w: FixedArray[u64,3]=fixed_new()
+	var k: FixedArray[u8,3]=fixed_new()
+	var g: FixedArray[u32,8]=fixed_new()
+	old[0]=1
+	old[1]=2
+	new[0]=2
+	new[1]=9
+	new[2]=1
+	if ce_projection_gaps(old: old.as_slice(),new: new.as_slice(),retired: r.as_slice(),facts: f.as_slice(),force: false,edit places: p.as_mut_slice(),edit weights: w.as_mut_slice(),edit stay: k.as_mut_slice(),edit gaps: g.as_mut_slice())!=4294967295: return false
+	f[1]=2
+	return ce_projection_gaps(old: old.as_slice(),new: new.as_slice(),retired: r.as_slice(),facts: f.as_slice(),force: false,edit places: p.as_mut_slice(),edit weights: w.as_mut_slice(),edit stay: k.as_mut_slice(),edit gaps: g.as_mut_slice())==2
+
+@export_abi
+pub fn test_ce_projection_parent_tie() -> bool:
+	var p: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u32,2]=fixed_new()
+	var s: FixedArray[u32,3]=fixed_new()
+	var c: FixedArray[u8,1]=fixed_new()
+	var spans: FixedArray[u32,3]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var e: FixedArray[u32,9]=fixed_new()
+	p[0]=4
+	d[0]=1
+	d[1]=2
+	r[0]=1
+	s[0]=5
+	s[1]=5
+	s[2]=1
+	c[0]=1
+	for i in 0..<2:
+		p[1]=5+i
+		if ce_projection_schedule(parents: p.as_slice(),depths: d.as_slice(),runs: r.as_slice(),splices: s.as_slice(),created: c.as_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice(),edit events: e.as_mut_slice())!=3: return false
+		for j in 0..<9:
+			var expected: u32=0
+			if j==5 or j==6: expected=1
+			if e[j]!=expected: return false
+	return true

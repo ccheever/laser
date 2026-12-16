@@ -1,0 +1,129 @@
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "design.lsrk" import FormaDesignRows, forma_design_create, forma_design_parse, forma_design_probe, forma_design_find
+from "folding.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_refuse
+from "materialize.lsrk" import forma_materialize, forma_probe_fold
+
+fn forma_mat_sample(edit book: FormaDesignRows,s: Slice[u8],source,band: u32,edit dst: Slice[u8]) -> bool:
+	var lines: FixedArray[u32,160]=fixed_new()
+	var words: FixedArray[u32,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var parsed: FixedArray[u8,2048]=fixed_new()
+	let n=forma_design_parse(edit book:,src: s,home: b"view",source:,band:,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit parsed: parsed.as_mut_slice(),edit dst:)
+	return (n>>32)==0
+
+@export_abi
+pub fn test_forma_materialize() -> bool:
+	var src: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var designs: Arena[FormaDesign]=arena_new(0)
+	var book=forma_design_create()
+	if not forma_mat_sample(edit book:,s: b"forma app\naxes\n  m = a | b\ndials\n  width: length = 1px\n  height: length = 2px\ntheme\n  lib.d = 6ms\nparams\n  P.n = 1\n    when m=b: 234\n  P.h = height\n    when m=a: 4px\nexports\n  lib.d\ncomponent Q\n  params\n    g: length = 1px\n",source: 42,band: 0,edit dst: src.as_mut_slice()): return false
+	if not forma_mat_sample(edit book:,s: b"forma lib\ntheme\n  lib.d = 3ms\n  lib.e = ease\n    when m=a: ease-in\nicons\n  lib.ico = icon(sf \"q\")\ncomponent P\n  params\n    n: number = 2\n",source: 43,band: 1000,edit dst: src.as_mut_slice()): return false
+	if not forma_mat_sample(edit book:,s: b"forma zz\ntheme\n  zz.t = 1px\n",source: 44,band: 2000,edit dst: src.as_mut_slice()): return false
+	let data=src.as_slice().take(book.end)
+	var pick: FixedArray[u32,1]=fixed_new()
+	pick[0]=forma_design_probe(book:,data:,i: 1)
+	if pick[0]==0: return false
+	let stem=b"exact.probe99"
+	let end=forma_materialize(data:,chosen: pick.as_slice(),stem:,at: 4,edit dst: dst.as_mut_slice(),edit designs:)
+	if end==0 or designs.len!=1: return false
+	let d=designs.at(0)
+	let a=dst.as_slice().take(end)
+	if d.name!=4 or d.axes==0 or d.dials==0 or d.tokens==0 or d.exports==0 or d.icons==0 or d.components==0 or d.params==0: return false
+	if not a.eq_at(d.name+40,b"app") or not a.eq_at(d.axes+40,b"m") or not a.eq_at(d.components+40,b"Q") or a.read_u32_le(d.components)!=0: return false
+	if a.read_u32_le(d.exports+24)!=7 or a.read_u32_le(d.icons+28)!=1007 or a.read_u32_le(d.icons+16)!=1007: return false
+	let e=a.read_u32_le(d.tokens)
+	if not a.eq_at(d.tokens+40,b"lib.d") or not a.eq_at(e+40,b"lib.e") or a.read_u32_le(e+28)!=1004 or a.read_u32_le(e+4)!=43: return false
+	let w=e+20+a.read_u32_le(e+20)
+	if a.read_u32_le(w+24)!=11 or a.read_u32_le(w+28)!=1005 or a.read_u32_le(w+16)!=1005: return false
+	let t=a.read_u32_le(e)
+	if a.read_u32_le(t+28)!=2003 or a.read_u32_le(t+4)!=44: return false
+	let r=a.read_u32_le(t)
+	let s=a.read_u32_le(r)
+	if a.read_u32_le(s)!=0 or s+20+a.read_u32_le(s+20)!=end or a.read_u32_le(s+8)!=0: return false
+	if a.read_u32_le(r+28)!=0xffffffff or a.read_u32_le(s+16)!=0xfffffffe or a.read_u32_le(s+32)!=1: return false
+	if a.read_u32_le(r+36)!=19 or not a.eq_at(r+40,b"exact.probe99.dial0") or not a.eq_at(s+40,b"exact.probe99.dial1"): return false
+	if a.read_u32_le(r+59)!=0xffffffff or a.read_u32_le(r+63)!=1 or a.read_u32_le(r+67)!=5 or not a.eq_at(r+71,b"width"): return false
+	if a.read_u32_le(s+67)!=6 or not a.eq_at(s+71,b"height"): return false
+	let p=d.params
+	if a.read_u32_le(p+8)!=forma_design_find(book:,data:,tag: 6,name: b"P.n") or a.read_u32_le(p+12)!=pick[0]: return false
+	if a.read_u32_le(p+16)!=11 or a.read_u32_le(p+28)!=10 or a.read_u32_le(p+47)!=15 or not a.eq_at(p+55,b"234"): return false
+	let second=a.read_u32_le(p)
+	if second!=p+58 or a.read_u32_le(second+43)!=0xffffffff: return false
+	if a.read_u32_le(second+20+a.read_u32_le(second+20)+24)!=11: return false
+	var other: FixedArray[u8,2048]=fixed_new()
+	if forma_materialize(data:,chosen: pick.as_slice(),stem:,at: 4,edit dst: other.as_mut_slice().take_mut(end-1),edit designs:)!=0: return false
+	if forma_materialize(data:,chosen: pick.as_slice(),stem:,at: 4,edit dst: other.as_mut_slice().take_mut(end),edit designs:)!=end: return false
+	return designs.len==2
+
+@export_abi
+pub fn test_forma_materialized_fold() -> bool:
+	var dst: FixedArray[u8,160]=fixed_new()
+	var designs: Arena[FormaDesign]=arena_new(0)
+	var folds: Arena[FormaFolding]=arena_new(0)
+	var chosen: FixedArray[u32,1]=fixed_new()
+	if forma_materialize(data: b"",chosen: chosen.as_slice(),stem: b"",at: 0,edit dst: dst.as_mut_slice(),edit designs:)!=0: return false
+	if forma_materialize(data: b"",chosen: chosen.as_slice(),stem: b"",at: 161,edit dst: dst.as_mut_slice(),edit designs:)!=0: return false
+	if forma_materialize(data: b"\x00\x00\x00\x00",chosen: chosen.as_slice(),stem: b"",at: 160,edit dst: dst.as_mut_slice(),edit designs:)!=160: return false
+	if designs.len!=1 or designs.at(0).tokens!=0: return false
+	var f=forma_folds_create()
+	let a=forma_folds_begin(edit book: f,design: 0,probe: 29,tuples: 3,edit dst: dst.as_mut_slice())
+	if a==0: return false
+	if forma_probe_fold(designs:,design: 0,probe: 30,warnings: 1,fallbacks: 2,dials: 3,edit book: f,edit dst: dst.as_mut_slice(),edit folds:)!=0: return false
+	if forma_probe_fold(designs:,design: 1,probe: 29,warnings: 1,fallbacks: 2,dials: 3,edit book: f,edit dst: dst.as_mut_slice(),edit folds:)!=0: return false
+	if forma_probe_fold(designs:,design: 0,probe: 29,warnings: 1,fallbacks: 2,dials: 3,edit book: f,edit dst: dst.as_mut_slice(),edit folds:)!=a: return false
+	if folds.len!=1 or f.count!=1 or f.active!=0: return false
+	let g=folds.at(0)
+	if g.design!=0 or g.tokens!=a or g.icons!=a or g.tuples!=3 or g.warnings!=1 or g.fallbacks!=2 or g.dials!=3: return false
+	let b=forma_folds_begin(edit book: f,design: 0,probe: 30,tuples: 1,edit dst: dst.as_mut_slice())
+	if b==0 or not forma_folds_refuse(edit book: f,line: 5,col: 3,id: b"id",message: b"no",edit dst: dst.as_mut_slice()): return false
+	if forma_probe_fold(designs:,design: 0,probe: 30,warnings: 1,fallbacks: 2,dials: 3,edit book: f,edit dst: dst.as_mut_slice(),edit folds:)!=b: return false
+	if forma_probe_fold(designs:,design: 0,probe: 30,warnings: 1,fallbacks: 2,dials: 3,edit book: f,edit dst: dst.as_mut_slice(),edit folds:)!=0: return false
+	return folds.len==1 and f.count==2 and dst.as_slice().read_u32_le(b+16)==1
+
+@export_abi
+pub fn test_forma_materialize_readers() -> bool:
+	var src: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	var designs: Arena[FormaDesign]=arena_new(0)
+	var book=forma_design_create()
+	let text=b"forma app\ndials\n  n0: number = 0\n  n1: number = 1\n  n2: number = 2\n  n3: number = 3\n  n4: number = 4\n  n5: number = 5\n  n6: number = 6\n  n7: number = 7\n  n8: number = 8\n  n9: number = 9\n  n10: number = 10\nexports\n"
+	if not forma_mat_sample(edit book:,s: text,source: 1,band: 0,edit dst: src.as_mut_slice()): return false
+	let data=src.as_slice().take(book.end)
+	var empty: FixedArray[u32,1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	let n=forma_materialize(data:,chosen: none,stem: b"",at: 4,edit dst: dst.as_mut_slice(),edit designs:)
+	if n==0 or designs.at(0).tokens!=0 or designs.at(0).exports+36!=n: return false
+	if forma_materialize(data:,chosen: none,stem: b"",at: 4,edit dst: dst.as_mut_slice().take_mut(n),edit designs:)!=n: return false
+	if forma_materialize(data:,chosen: none,stem: b"",at: 4,edit dst: dst.as_mut_slice().take_mut(n-1),edit designs:)!=0: return false
+	let end=forma_materialize(data:,chosen: none,stem: b"exact.probe0",at: 4,edit dst: dst.as_mut_slice(),edit designs:)
+	if end==0 or designs.len!=3 or designs.at(2).tokens!=n: return false
+	let s=dst.as_slice().take(end)
+	var r=n
+	for k in 0..<10:
+		if r==0 or s.read_u32_le(r+28)!=0xffffffff-k: return false
+		r=s.read_u32_le(r)
+	return r!=0 and s.eq_at(r+40,b"exact.probe0.dial10") and s.read_u32_le(r)==0
+
+@export_abi
+pub fn test_forma_package_lines() -> bool:
+	var src: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var designs: Arena[FormaDesign]=arena_new(0)
+	var book=forma_design_create()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let icon=b"forma pkg\nicons\n  pkg.icon = icon(sf \"a\")\n    when m=b: icon(sf \"b\")\n"
+	if not forma_mat_sample(edit book:,s: icon,source: 3,band: 0xfffffffb,edit dst: src.as_mut_slice()): return false
+	let n=forma_materialize(data: src.as_slice().take(book.end),chosen: empty.as_slice(),stem: b"",at: 4,edit dst: dst.as_mut_slice(),edit designs:)
+	if n==0 or designs.at(0).icons!=4: return false
+	let p=24+dst.as_slice().read_u32_le(24)
+	if dst.as_slice().read_u32_le(p+24)!=11 or dst.as_slice().read_u32_le(p+16)!=0xffffffff: return false
+	if p+20+dst.as_slice().read_u32_le(p+20)!=n: return false
+	if not forma_mat_sample(edit book:,s: icon,source: 4,band: 0xfffffffc,edit dst: src.as_mut_slice()): return false
+	if forma_materialize(data: src.as_slice().take(book.end),chosen: empty.as_slice(),stem: b"",at: n,edit dst: dst.as_mut_slice(),edit designs:)!=0: return false
+	if designs.len!=1 or dst.as_slice().read_u32_le(p+16)!=0xffffffff: return false
+	var f=forma_folds_create()
+	var folds: Arena[FormaFolding]=arena_new(0)
+	if forma_folds_begin(edit book: f,design: 1,probe: 0,tuples: 1,edit dst: dst.as_mut_slice())==0: return false
+	if forma_probe_fold(designs:,design: 1,probe: 0,warnings: 0,fallbacks: 0,dials: 0,edit book: f,edit dst: dst.as_mut_slice(),edit folds:)!=0: return false
+	return folds.len==0 and f.active!=0 and f.count==0

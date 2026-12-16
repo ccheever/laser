@@ -22,7 +22,7 @@ Use `./check.sh build` for just the two Lean gates and release builds,
 for a separate kmutate pass. The audit samples two generated faults from
 each implementation file and each K file in oracle/adapter. Increase
 TREE_FAULTS for a wider sample. The audit preserves kmutate's nonzero
-exit on any survivor, including the equivalent free-list comparison
+exit on any survivor, including the equivalent comparisons
 listed in mutation-survivors.tsv. Compare the sampled sites and results
 with oracle/audit.tsv. A content hash avoids rerunning an identical passing replay within the
 audit. The main gate always regenerates Rust observations and compares
@@ -42,7 +42,7 @@ lengths first. Tests also use leaf/table.lsrk and the graph and transaction
 services required for journal checks. The standalone
 build checks the text, table and math files against the newest
 published base snapshot. The legacy vendor/base/002 path now holds
-snapshot 006 for consumers that reference this path directly. The
+snapshot 007 for consumers that reference this path directly. The
 combined build gets its text module from text/SOURCES. A detached
 API copy needs BASE_SNAPSHOTS pointing to the snapshot directory.
 Only Cargo builds linked with a separate rustc disable thin LTO.
@@ -56,28 +56,57 @@ the leaf service owns the source table. Transactions own the order in
 which snapshots are returned. The tree alone reverses the slot edits
 and charges ancestor repair. See NOTES.md for buffer and retry contracts.
 
-The integrated Rust driver lends the slots to K. K drives child walks,
-read projections, ordering, admission, turn and epoch updates, text and
-limit edits, dependency deltas, ancestor and position checks, recycling,
-ancestor repair order, reparent rollback
-and the stages of a field restore. Rust still owns the stored references
-and runs the high-level insert, style mutation, capture and remove
-bodies in this run. Their standalone K counterparts use session offsets.
+The group stages tree, styles, leaves, fields, paged_tree and
+calculations as unchanged shared sibling modules. It joins the shared
+calculation evaluator, paged text, journal, ancestor and debug helpers
+with the tree implementation. See oracle/run_tree.py for the exact
+inputs and the node journal member path adjustment. In the linked
+job the K slot module issues keys, owns free links and transfers removed
+rows. K retains and exchanges the immutable fields. The job carries
+their block IDs. On write, the adapter preserves a displaced typed view
+only if K reports another hold. The provider lends source views by
+undo ordinal. K chooses whether to retain one, transfer it back or
+retire it. The stock leaf table lends get and set operations.
+
+LaFieldSave owns the two epochs, paragraph limit, refusal handle,
+leaf state and style holds. LaRemovedSave owns the row, original
+position, parent epoch and orphan progress. The linked adapter lends
+one child at a time. Commit releases the removed row's style blocks.
+Rollback returns its scalar fields and moves the typed views back.
+The parent uses the reference loops at the end of undo.lsrk to check
+the shared child operation. The module build links the implementation
+in journal.lsrk in their place. See NOTES.md for the two call forms.
+
+The typed job still assembles BoxStyle and TextStyle values, computes
+anonymous styles and runs parts of the high-level insertion, mutation,
+classification and removal bodies. The linked calculation table keeps seven u32 words
+per live expression. A Rust reference view is populated from the K
+read operation. Pop removes one row per transaction charge. Each slot
+loan has a 24-word header and one 56-word row. Text storage and scan
+offsets use u64. K writes every page into the transferred allocation,
+retains the page ticket on capture and scans at most 16 KiB per poll.
+
+The transaction ABI carries a 16-word field hold and twelve more
+words for the shared journal ticket, leaf save and reference count.
+Rollback validates depth before exchange. A 32-word continuation
+retains the dependency or keyword proof and the next absolute key.
+The host supplies the matching typed row each time.
 
 For state_text, use la_tree_state_step with a two-word zeroed cursor
 and at least 80 scratch bytes. Append the indicated prefix, then supply
 the requested field before stepping again. la_tree_state_value formats
-keys, lists, epochs, limits and optional leaf pointers. Rust supplies
-the pointer value and the Debug service of each borrowed complex value.
-For lists pass first=true only for item zero, then present=false for
-the terminator. An empty list needs one call with first=true and
-present=false. The state row is partial while Rust formats the six
-nested values. The packed same-session comparator is a separate API.
-
-The adapter directory contains 1,529 lines including its K wire codecs
-and bypass probes. The other oracle files contain 2,436 lines of harness
-and test code, excluding vectors, pin and samples. Neither figure counts
-towards Rust lines ported.
+keys, lists, epochs, limits and optional leaf pointers. For lists pass
+first=true only for item zero, then present=false for the terminator.
+An empty list needs one call with first=true and present=false.
+la_tree_state_nested uses a 320-byte buffer for dependencies, keyword
+counts and refusals. The formatter accepts extra room for long names. la_tree_state_string accepts whole UTF-8
+pages. The Unicode escape property comes from oracle/escape_table.rs
+and is committed in state.lsrk. The limits gate regenerates it with the pinned Rust compiler and checks exact equality. For actions 14 and 15, pass a zeroed two-word
+cursor and the style image to la_tree_style_field with at least 640
+scratch bytes. The second word gives the emitted length. A zero length
+requests the current nested value in the context loan. Rust supplies
+that one Debug value. The shared writer advances the cursor after
+successful output. The packed same-session comparator is a separate API.
 
 ## What the tests compare
 
@@ -85,12 +114,14 @@ The release driver keeps the original test bodies. A separate native
 link compares a public trace byte for byte with the stock crate before
 enabling early returns in the generated bindings. It skips every K
 entry together and each discovered adapter call separately. It also
-compares ten panic payloads with the reference. A surviving trace or
+compares ten panic payloads with the reference. The journal trace
+checks commit and rollback with 0, 1, 63, 64, 65 and 129 children.
+Additional controls replace selected successful binding outputs. A surviving trace or
 an uncalled entry fails the gate. The stock suites use bindings without these hooks.
 
 A separate diagnostic build exports a driver for every case from both
 K suites. It records function entry in a copy of the generated native C
-and checks every answer again. A missing entry from SOURCES or the three K files in
+and checks every answer again. A missing entry from the group build or the three K files in
 oracle/adapter fails the gate. This measures direct K replay. The adapter bypass controls
 separately establish which K entries the Rust driver uses.
 
@@ -100,7 +131,7 @@ skipped during that one invocation. A rollback comparison replays a
 63-edge chain under one credit per poll. The bitmap comparison wraps
 the pinned Rust planner in its own module and compares pending edits
 over 200,000 seeded inputs. The Unicode test compares upper and lower
-case mappings for every scalar against the pinned Rust standard library.
+case mappings and string escaping for every scalar against the pinned Rust standard library.
 
 The seeded text generator covers all six white-space rules, controls,
 multibyte scalars, empty text, part boundaries, truncation and invalid
@@ -155,9 +186,9 @@ The adapter uses neither serde derives nor platform math.
 | `CalcExpression::at` | `la_calc_expression_at` |
 | `CalcExpression::reads_basis` | `la_calc_expression_reads_basis` |
 | `CalcTable` | `LaCalcTable` |
-| `CalcTable::insert` | `la_calc_table_insert` |
-| `CalcTable::get` | `la_calc_table_get` |
-| `CalcTable::resolve` | `la_calc_table_resolve` |
+| `CalcTable::insert` | `la_calc_table_insert` and `la_tree_calculation` |
+| `CalcTable::get` | `la_calc_table_get` and `la_tree_calc_read` |
+| `CalcTable::resolve` | `la_calc_table_resolve` and `la_tree_calc_resolve` |
 | `GridTrackSize { Auto, MinContent, MaxContent, Length, Fr, MinMax, FitContent, MinLength }` | `LaGridTrackSize with LA_GRID_TRACK_SIZE_…` |
 | `GridStyle { columns, rows }` | `LaGridStyle` |
 | `GridFlowAxis { Row, Column }` | `u32 LA_GRID_FLOW_AXIS_…` |
@@ -306,6 +337,8 @@ The adapter uses neither serde derives nor platform math.
 | `SimpleTree::set_text_local` | `la_simple_tree_set_text` with `local=true` |
 | `SimpleTree::reparent_local` | `la_simple_tree_reparent` with `local=true` |
 | `SimpleTree::remove_one_local` | `la_simple_tree_remove_one_local` |
+| `NodeFieldsSnapshot` | `LaFieldSave` via `la_fields_capture` and `la_fields_restore` |
+| `RemovedNode` | `LaRemovedSave` via `la_removed_bind`, `la_removed_child` and `la_removed_take` |
 
 ### src/job_tree.rs · tree
 

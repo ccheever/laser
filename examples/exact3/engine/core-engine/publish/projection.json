@@ -1,0 +1,37 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "sha256": "48234fbb5079585f4174a9307e4144b1060d8cf3d85da5b70cba684af9212aaf",
+  "library": {
+    "passed": 13,
+    "projected": [
+      "kept_tests::a_delivery_a_solver_refuses_keeps_the_refusals_name",
+      "kept_tests::a_refused_rows_only_publication_retries_as_a_clean_control",
+      "kept_tests::an_action_a_solver_refuses_keeps_the_refusals_name",
+      "kept_tests::an_open_a_solver_refuses_names_the_refusal",
+      "kept_tests::generated::a_move_with_an_insertion_and_reused_numbers_equal_the_comparison",
+      "kept_tests::generated::generated_edits_built_from_the_delta_equal_the_comparison",
+      "kept_tests::generated::the_generated_check_refuses_its_seed",
+      "kept_tests::generated::two_equal_edits_visit_only_their_runs",
+      "kept_tests::kept_rows_equal_a_cold_build_on_everything_a_host_sees",
+      "kept_tests::notes_revisions_built_from_the_delta_equal_the_comparison",
+      "kept_tests::the_instruments_refuse_their_seeds"
+    ],
+    "trace_omissions_rejected": 427
+  },
+  "row_pairs": {
+    "passed": 3,
+    "projected": [
+      "core_engine_never_pairs_rows_containing_input_fields",
+      "core_engine_pass2_pairs_symmetric_conditional_sale_rows",
+      "core_engine_scroll_and_full_list_swap_emit_pairs_only_when_opted_in"
+    ],
+    "trace_omissions_rejected": 110
+  },
+  "ignored_pairs": {
+    "passed": 1,
+    "projected": [
+      "bench_row_pairs_overhead_scroll_and_swap"
+    ],
+    "trace_omissions_rejected": 4
+  }
+}

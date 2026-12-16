@@ -2,13 +2,13 @@
 
 | Rust item | K interface | Owner |
 |---|---|---|
-| FileProtectionClass, FileStoragePolicy | doc_policy, doc_parse_policy | K class names and backup bit |
-| KeptDocumentIdentity, KeptDocumentEntry | doc_entry, doc_decode | K encodes tagged identities and entry fields. Caller lends UTF-8 and numeric fields. |
+| FileProtectionClass, FileStoragePolicy | doc_policy, doc_parse_policy, doc_protection_tag, doc_protection_name, doc_variant, doc_fields | K class names and backup bit |
+| KeptDocumentIdentity, KeptDocumentEntry | doc_entry, doc_decode, doc_key, doc_fields, doc_arity, doc_serde_expect | K encodes tagged identities and entry fields. Caller lends UTF-8 and numeric fields. |
 | DocumentsError, validate_android_saf_uri | doc_saf, doc_diagnostic and operation statuses | K selects errors and tree flag. Host supplies OS messages. |
 | atomic_write_synced | doc_write, doc_stage | K orders stage, sync, close, rename and parent sync. Host holds handles and issues requested filesystem calls. |
 | CrossPlatformKeptStore, open | doc_open | K parses and checks the manifest and initializes the ordered entry store. Host owns path and file I/O. |
-| keep, get, len, is_empty | doc_keep, doc_get, doc_count, doc_save | K controls identity validation, numbering, insertion, lookup, serialization, checksum and publication. Caller retains storage and Rust reference views. |
-| MultipartPart, StreamingMultipartReader, new, content_type_header, Read::read | doc_boundary, doc_header, doc_read | K owns the frame cursor, part selection and transitions. Caller holds stream handles and loans read buffers. |
+| keep, get, len, is_empty | doc_keep, doc_get, doc_count, doc_save, doc_view_change | K controls identity validation, numbering, insertion, lookup, serialization, checksum and publication. Caller retains storage and Rust reference views. |
+| MultipartPart, StreamingMultipartReader, new, content_type_header, Read::read | doc_boundary, doc_header, doc_read, doc_part, doc_frame | K owns the frame cursor, part selection and transitions. Caller holds stream handles and loans read buffers. |
 
 The adapter projects public Rust types, holds filesystem and reader resources, caches immutable borrowed get results and supplies expandable loans. Generic Serde traits remain Rust projections. K handles manifest JSON itself. K computes diagnostic positions and field errors. Exact error text outside the sampled malformed inputs remains unverified.
 
@@ -16,15 +16,17 @@ The store's private index starts with next number, count and append cursor. Init
 
 Identity refusal takes priority over number exhaustion. K status 5 restores the checked Rust overflow panic before insertion. The streaming caller can supply one byte at a time. A zero-length read does not advance the cursor.
 
-For manifest open, lend at least one byte of text scratch per input byte. The scanner first uses this loan as a stack, then releases it for entry decoding. The separate policy helper uses a 127-frame local stack. Rust retains generic Serde derives for FileProtectionClass, FileStoragePolicy, KeptDocumentIdentity and KeptDocumentEntry. The adapter grows the open and save loans on demand. After hashing the input, K uses heapsort for unordered rows and retains the last entry for each number. Only the scratch join removes the import of the already joined fields file.
+For manifest open, lend at least one byte of text scratch per input byte. The scanner first uses this loan as a stack, then releases it for entry decoding. For doc_parse_policy lend an editable stack of one byte per input byte. The FileProtectionClass visitor and policy codec share K name and tag selection. K now issues the requests for field order, variant selection, duplicate and missing fields, and error expectations. The host presents static Serde tokens, calls the supplied serializer or deserializer, and projects the values into Rust types. There are no Serde derives in the adapter. The adapter grows the open and save loans on demand. After hashing the input, K uses heapsort for unordered rows and retains the last entry for each number. Only the scratch join removes the import of the already joined fields file.
+
+The projection cache keeps the source row partial. The Rust get signature returns a stable reference to an entry with owned Strings. After a successful keep, doc_view_change requests one slot insertion or replacement. Other projections survive. K owns the index and blob. The Rust cache never chooses a document number or looks up a key.
 
 ## Audit checks
 
-Keep the repository's examples/exact3/base/snapshot directory available. Every mode reports matching snapshots for each vendored base file and requires the newest one. This revision uses 006.
+Keep the repository's examples/exact3/base/snapshot directory available. Every mode reports matching snapshots for each vendored base file and requires the newest one. This revision uses 007.
 
-The full run compares SAF validation, multipart construction and reads, policy JSON and manifest open against the original Rust crate. The generator in oracle/differential.rs takes seed 7315309 and runs one million cases per listed operation. On a mismatch the assertion reports the case and input. Manifest errors include the message and position. The policy helper compares a tag or refusal. Its standalone parser uses a fixed stack. The public generic traits remain Rust.
+The full run compares SAF validation, multipart construction and reads, policy JSON, protection classes, identities, entries and manifest open against the original Rust crate. The generator in oracle/differential.rs takes seed 7315309 and runs one million cases per listed operation. On a mismatch the assertion reports the case and input. Manifest errors include the message and position. The policy helper compares a tag or refusal. The same inputs check the public policy trait, including errors, and include deep ignored values.
 
-The unmodified crate tests and registry tests run with the K adapter. A separate test build records successful calls in the generated bindings. Each test in oracle/adapter/calls.rs has to fail for a missing call on the original Rust implementation and pass with K. The evidence records both lists.
+The unmodified crate tests and registry tests run with the K adapter. A separate test build runs each operation twice, changing one successful K return on the second run. The 19 probes in oracle/adapter/calls.rs require a change in the public answer or effect and must each fail on plain Rust for a missing call. Another scratch copy of Rust calls doc_saf inside validate_android_saf_uri and throws the answer away. The full check requires calls::saf to fail specifically for ignoring that answer. See rung3.result_dependencies, rust_bypass_refused and discard_refused in evidence.json.
 
 ## Reproduction
 
@@ -38,11 +40,11 @@ env -u RUST_TREE ./check.sh k
 ./check.sh bench
 ```
 
-The first command regenerates the Rust vectors and compares their bytes to oracle/vectors.txt. It joins K files in oracle/order, runs the three test builds with oracle/limits.lsrk, verifies native64 and wasm32 with Lean, builds the static library, executes Wasm and runs the Rust integrations. The K-only command uses committed inputs and skips Cargo, Rust and fault seeding. The bench command warms both arms, checks their outputs and alternates seven pairs of release runs. The workload is successful SAF URI validation.
+The first command regenerates the Rust vectors and compares their bytes to oracle/vectors.txt. It joins K files in oracle/order, runs the three test builds with oracle/limits.lsrk, verifies native64 and wasm32 with Lean, builds the static library, executes Wasm and runs the Rust integrations. Each laser test invocation checks that its one joined input completed and every test ran. Only a reported test failure can reject a fixed mutation. The K-only command uses committed inputs and skips Cargo, Rust and fault seeding. The bench command warms both arms, checks their outputs and alternates seven pairs of release runs. The workload is successful SAF URI validation.
 
 All outputs, including vectors.txt, evidence.json and baseline.json, go under `$CARGO_TARGET_DIR/module-audit/documents-parity/`. Committed evidence and oracle/baseline.json are snapshots. Rust tests run in a private workspace. Its Cargo.lock is pruned with offline cargo tree and checked against the source lock before offline locked builds. Only the selected package is overlaid. The registry uses all three as dev dependencies. Supplemental adapter tests run separately after the unmodified suites.
 
-For a mutation sweep run the following loop. The replay command uses the files in each copy created by kmutate. See mutation-survivors.tsv for equivalent changes.
+For a mutation sweep run the following loop. The replay command uses the files in each copy created by kmutate. The rows of mutation-sweep.tsv record the compiler, source digest and counts for the last sweep of each file. The explanations in mutation-survivors.tsv include earlier revisions.
 
 ```sh
 for file in *.lsrk vendor/*/*.lsrk
@@ -55,4 +57,4 @@ done
 
 ## Scaffolding
 
-The Rust vector and comparison harnesses use 771 lines, the benchmark 11, the adapter 398 and its supplemental tests 148. The three Python drivers use 366 lines, the Node runner 11 and the supplemental K tests 279. Generated ABI bindings stay in the build directory.
+The Rust vector and comparison harnesses use 873 lines, the benchmark 11, the adapter 624 and its supplemental tests 293. The three Python drivers use 424 lines, the Node runner 11 and the supplemental K tests 408. Generated ABI bindings stay in the build directory.

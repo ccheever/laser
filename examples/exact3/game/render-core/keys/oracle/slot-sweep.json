@@ -1,0 +1,35 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "units": [
+    "keys.lsrk",
+    "keyed.lsrk"
+  ],
+  "previous": "29d9d50908",
+  "source_sha256": "06c848edb229669db8765f02ffc07343705990302a4bb8a8339dd1b0fca07896",
+  "suite_sha256": "28ee2ec9be610f6c7a53eb187704a7d8c4f2cf15752f30bae7ef9311d2f71719",
+  "inputs": {
+    "keys.lsrk": "2b8a654d1792c65e866c695dbe4aa5dcae8ab56fb1b5a4eae83320be04ab390b",
+    "keyed.lsrk": "d563bb400a98e99a0e86aa0421592fc6a460b8a10bfbaebc9a7e9e56a10c2a7f",
+    "oracle/replay.lsrk": "92847f974258d4ab38ad1a4b2d18e0c832bd80042c871724cd0ce21312169041",
+    "oracle/edges.lsrk": "ea111997d6d16b3b42d995feef3d3b94609caae0848deaedc16dcf1ef8989f50",
+    "oracle/sibling.py": "fa38e85c0f583aeb9f744d043af367cba0a0cf2f7502c9725c442179187bfaf2",
+    "oracle/mutate.py": "5f00f0005a0b308f4f8f1db68a48e2eb6276458b9108064f4705fede6c95778a",
+    "oracle/seeds.tsv": "fbc4be234065cf2196003a6dd9804f0632088660226d949563a99c5572261184",
+    "oracle/vectors.txt": "00b22437d3ee81de964619ea7a4f0ac9fe9228125b044e81f2c01bdb53b19f9a",
+    "oracle/keys_group.py": "969d1c6ab9b30e7ef3749ed7d25d2800cc755d9ff13e1481c1fea69626308be0",
+    "oracle/edges.py": "0693a67a600c32c7c86b10d09b5b95a7ffeb7feb2f5954fd19255fc34459535d",
+    "../types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8",
+    "../oracle/group.py": "0fb1fa4c7e1ec967ca79b4c3365b30b63bb535c53cb13bbff8d330c688497596",
+    "../oracle/providers.py": "d3536a10a45ed2cdb7ec2c162cc092c0e46d003130a497fb1f3f66e94cd9b9c7",
+    "../oracle/schedule/wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+    "../shared/registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+    "../shared/binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
+    "../shared/slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
+    "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "../vendor/game/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+    "../vendor/game/data/codec.lsrk": "e378ac6e012bad87e7dbd66c61c0c9c22e54f281c31d49bcb06074347a957264",
+    "../vendor/game/data/refusal.lsrk": "990307623c2e55a95b0d13e9f9ae434cc26bb8eb3b32809ce3eb5fbf4ee9322c",
+    "../vendor/game/data/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
+    "../vendor/gpu/manifest/hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083"
+  }
+}

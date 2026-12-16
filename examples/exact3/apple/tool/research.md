@@ -462,3 +462,152 @@ the first matching Rust member in each link.map, hashes the archive and
 records stdout and exit status separately for each available reader.
 The Rust LLVM reader is an independent diagnostic. It never substitutes
 for the xcrun command in the original test.
+
+## Store lifecycle and negative controls
+
+The 311-line store no longer runs a Rust store implementation in the
+linked workspace. The original remains the reference in a separate
+module of a disposable Cargo example. The live adapter fragments for
+this row total 448 Rust lines across lifecycle, store, machine, prune
+and io. They include 241 lines for the Rust interface and dispatch of
+the synchronous host calls. Catalogue-wide Rust adapter fragments total
+502 lines. The host retains physical files, byte buffers, path handles,
+the caller's closure and a mutex. The K rows own their logical state.
+A three-word store row replaces Once and the byte limit. A two-word
+publication transfers the builder file. Return values distinguish
+bypass, original failure, integrity conflict and successful publication.
+
+A file name consisting of byte ff did not exercise key validation on
+this filesystem. It failed before reaching the encoder. The original
+conversion and the real adapter's record function now also see those
+OS bytes directly. The probe needs a changed observation or a failing
+process as well as proof the call was reached. The initial probe missed
+the skipped conversion. All 38 controls then failed as required. Aimed
+tests also exposed six changed identifiers that were invisible when
+checking only the final restore action.
+
+## Command configuration
+
+The archive command uses the unchanged TOML render, position and
+diagnostic files already vendored by world, and the same number,
+field and text providers. The renderer receives one 16-word event,
+tag 14, with the byte length in word seven. The separate Wasm import
+lost a no-allocation proof for the position helper. Joining the provider
+declarations in scratch preserves the certification and the original
+declarations. The root resolver now also finds the already-vendored
+renderer when resolving an import in shared/. The two initially failing
+builds remain documented in the lane blocker log and report.
+
+## Verifying the Update 7 package change
+
+The 376-source rerun used the package writer’s current verification entry point. It cleared the package failure from the 371-source run. The Swift line ceiling still fails in the reference tree and in the linked tree. After the combined build returned, I checked the joined source digest and reused its library with a fresh Rust copy for the seven linked selections and field probes. All 169 tests and 111 refusal checks passed. Keeping these results separate from the combined exit prevents the reference failure from being masked.
+
+## Rechecking unchanged interface reports
+
+The 391-source targets run spent about 139 seconds on the native stage of
+45 interface suites and three vector probes. About 127 seconds went to
+the interface suites. The suites run independently with an explicit list
+of input files. I separated that list from the driver so a newly added
+suite does not change how an earlier one is tested. An optional earlier
+targets directory supplies reports only for unchanged native suites.
+The key covers the full K input map, toolchain, checker implementation,
+host and relevant settings. The previous targets run must have succeeded.
+Recheck the exact native report including the three arms. Reject changed
+bytes, invalid entries and mismatched counts. Always rebuild and run every
+Wasm suite and rebuild both joined targets. No evidence for a new suite
+comes from this path. The default build and mutation commands remain fresh.
+
+The nine native report and reuse tests pass, including changed sources,
+changed pin, changed SDK, tampering, missing arms, wrong file, mismatched
+counts and an unsuccessful prior join. Run them from `oracle/` with
+`python3 -B -m unittest native_reuse_tests native_report_tests`.
+
+The 392-source run provided the first complete baseline. The following
+393-source check revalidated 46 unchanged reports and ran openstore
+fresh. All 115 Wasm interface cases ran again. The three vector probes
+are outside the reuse path, even though their logs share a parent with
+the interface suites. They originally inflated my estimate of the
+reusable suite count by three.
+
+## Cargo.lock projection oracle
+
+The base TOML provider publishes optional modules in `base/toml/ADOPT.md`.
+I copied map.lsrk unchanged to vendor/toml. Its reader, position, diagnostic
+and render companions match world/vendor/toml byte for byte. The reader
+uses snapshot 007’s 16-word sorted tape. Removing a child updates the AVL
+index and the traversal links together. A detached package array still
+owns its ordered table elements.
+
+Building position as a separate Wasm module rejected the provider’s
+no-allocation certificate (seven residual sites). The projection test
+now joins the unchanged provider bodies, like the command tests. This
+retains the certificate and puts the allocation-free callees in scope.
+The two projection cases passed on native and Wasm. The isolated provider
+and projection graph received 1,180 Lean approvals and 795 residuals on
+each target.
+
+`oracle/lock_reference.rs` performs the Rust table removals in
+`locked_packages` with the same toml rlib as the original apple tool.
+The two ABI drivers traverse K’s detached package array in source order.
+They frame the common serialization followed by each dependency-free
+serialization with a little-endian u32 length. This framing is just for
+the comparison. Only the payload bytes enter the catalogue digest.
+The isolated native and Wasm drivers matched the reference’s 664 documents
+and 94,797 bytes on the pinned Cargo.lock. Reproduce against the combined
+graph after a fresh `./check.sh targets` with `AT_WORK` set to its work
+directory, `RUST_TREE` pointing to the pin and
+`python3 -B oracle/lock_compare.py "$REFERENCE_CARGO_TARGET"` using the
+original debug build’s target directory. The probe rejects an ambiguous
+toml rlib or an incomplete output.
+
+## Catalogue comparison with the original Rust function
+
+The workspace key takes the whole TOML table after removal of three
+workspace lists. Reserializing a small choice of scalar fields would
+miss a profile, resolver or toolchain change. The comparison compiles
+the original root_manifest_input in a private module against the one
+toml rlib from the pinned Cargo build. Native and Wasm return a signed
+size. The probes compare the sign and every byte including the diagnostic
+suffix. The actual workspace, valid alternate table and array shapes,
+a parse error, invalid UTF-8 and a truncated character all matched in
+the staged join. An exact capacity test covers the parser diagnostic
+occupying all 110 bytes of text scratch.
+
+Run oracle/manifest_compare.py with the reference Cargo target directory
+as its sole argument and AT_WORK pointing to the passing targets build.
+It verifies the compiler, reference and graph before recording the result.
+The companion oracle/lock_compare.py compares ordered, length-prefixed
+Cargo.lock documents against the same TOML library. Each driver writes
+only under AT_WORK. These comparisons do not promote the input test files.
+
+## Decimal providers in the canvas join
+
+The first join at aa4e82d684 repeated 17 declarations from the vendored number reader and plan bundle. The join compares the affected declarations before dropping a duplicate. It keeps the independent declarations and leaves both upstream copies intact. With oracle/environment.sh sourced, python3 -B oracle/number_join_test.py exercises canvas alone, both orders with selection, and two incompatible in-memory edits. A conflicting declaration aborts before compilation.
+
+## Dot stems in dep-info paths
+
+Generated input 258 ended in two dots followed by byte 02. The original uses Path::with_extension on the replaced stem. A stem of two dots has no file name when it ends the path. A trailing slash or dot component changes which bytes Rust uses when replacing the extension. Regression vectors come from dependency_record itself. Preserve raw spelling until the extension decision. See catalogue/oracle/generated.json for the seed and binary digests.
+
+## Hourly declaration loans
+
+The split_whitespace decision uses base_scalar, base_validate and the unmodified Unicode flags in vendor/base/text.lsrk. Validate the whole loan to preserve std::env::var semantics for an invalid suffix after a matching token. The driver compiles the pinned declared body by path extraction and calls it with raw OsStr values in its own single-threaded process. Empty arguments in the separate recipe generator have independent allocation addresses so the oracle can locate borrowed spans.
+
+## Cargo message order and request replay
+
+The artifact pass runs before the build-script pass, even when scripts appear first in the output. Each decoded package ID replaces the previous manifest directory. A record is read once across both passes. A later invalid filename must not preempt an earlier read error. Cargo paths have component ordering, while package IDs use raw string ordering. Encoding byte zero and byte one in private keys keeps the component terminator distinct and preserves the original path in the output arena.
+
+The check_compiler_inputs adapter resubmits completed observations on each request. Only the current read or file lookup reaches the filesystem. This gives a simple replay oracle but repeatedly parses the Cargo stream. It also leaves the observation pool and raw JSON spans bounded by the u32 ABI. The existing build controls and the new planner controls use separate overlays because replacing the whole planner bypasses the old Rust call sites for the individual helpers.
+
+## Traversal and private directories
+
+The walk retains only a depth in K. The host stores ReadDir objects at the requested handles. A child can overwrite the current path because its parent resumes with a next-entry operation and reports any iterator failure without that parent path. This removes recursion from the adapter. Reading a symlink and opening an empty directory have separate traces.
+
+A missing private directory falls through to a keyed load. An invalid private stamp or a symlink refuses immediately. The reader distinguishes an explicitly empty publisher from no publisher. Invalid Unicode publisher bytes are treated like an absent std::env::var. The raw products path can contain non-UTF-8 Unix components.
+
+## Discovering Cargo configuration
+
+The first marker and first following double quote delimit the path, including when the marker occurs inside other text. The reader reuses the hourly predicate for the same split_whitespace behavior on the suffix. Duplicate discovered paths retain their source positions. The pinned device input test provides both generations of the debug log.
+
+### First matching Cargo artifact
+
+Cargo may emit several receipts naming the same archive. The first matching artifact owns the answer even when its fresh field is absent or malformed. Matching a nested string, discarding a row with no flag, or comparing path spellings byte for byte would change that answer. The archive reader uses the shared Cargo decoder, base pull depth and the catalogue input component comparison. The private scratch arrays can be enlarged without changing the result. Three mutations suppress an early exit after the candidate array has closed. With the parser already in completed phase no later field can produce another string event.

@@ -36,26 +36,84 @@ uninstrumented K library. Its generated Rust bindings record a successful
 return from each called K entry. Each test process gets a new directory
 for these markers. The check requires named calls from the public
 example, schema tests and receipts tests independently. The union must cover all
-exports. The driver removes each observed marker in turn and requires
-the gate to reject the incomplete set. It also runs two real controls.
-The original Rust example and a schema suite with the Rust export
-implementation restored must both fail the witness check.
+75 ms_ entries. The three public lease operations have a separate sibling
+import test on all four arms and direct randomized binding checks.
 
-The full run compares twelve entry points on one million generated
-inputs each. The driver in `oracle/grammar.inc` uses a recorded seed
+The marker gate removes each observed marker in turn. It also rejects
+the original Rust surface and a restored Rust export. A second gate
+challenges one K answer at a time, then checks the public surface and
+unmodified Rust suites for an observable change. For both TOML readers
+the challenge changes a letter in a successful package ID, preserving
+the schema shape. The control in oracle/hits.py installs the audit's
+aliased Rust decoder and checks that the changed ID no longer reaches
+the suite. A separate native build for each ABI entry calls K on a
+fresh Rust success, then tests both returning the changed result and
+substituting the original Rust bytes.
+
+The full run compares fifteen entry points on one million generated
+inputs each. The driver in oracle/grammar.inc uses a recorded seed
 and prints the first mismatch, including the input. JSON reference
 functions in the scratch driver take in-memory bytes in place of file
 reads. The fixed vectors also exercise real filesystem behavior.
-See `AUDIT-RESPONSE.md` for the scope of these comparisons.
+The grammar ledger calls status -2 “panic” because transfer maps
+it to an adapter panic. All 121,577 such cases in this run are
+intentional unsupported publication tags passed to ms_materialize.
+The driver checks that status directly. No K trap is expected.
 
-The check also runs one deterministic kmutate sample per implementation
-file with a candidate, using seed 1. The constant Unicode escape table
+The independent review populations add three million comparisons.
+oracle/review.inc generates the original Contract and TOML inputs.
+oracle/review-cases.hex stores one bit per generated comparison, in
+parse, module and protocol order, least significant bit first.
+Set bits mark historical differences. The driver hashes the exact
+input, verdict and Rust bytes for those indices and evaluates every
+case, including the unmarked cases. Successful TOML responses are
+materialized through K before comparing typed bytes.
+
+For the named faults oracle/mutants.py copies the changed definition
+and every caller on its path to the entry under private names. The
+native pass tries the committed vectors for each affected entry. A
+changed response selects a witness to run under laser test. Every fault
+must produce a separate failed test in a complete report. Private
+boundary faults run their corresponding K test directly.
+
+The independent kmutate sample uses seed 1 and three edits per changed
+core file with valid K syntax. Two additional seed edits turn the
+exclusive range operator into invalid syntax. They are listed under
+rejected_syntax and earn no test refusal. Results are matched by file
+and line because the TSV and execution orders differ. Previously
+measured samples keep their original compiler pins when their source, per-entry replay and boundary tests match.
+See rung2.kmutate in evidence.json. The constant Unicode escape table
 has no candidates. To repeat an individual sample use
-`./oracle/faults.sh apple.lsrk` from this directory. The runner first
-checks the full comparison on a clean copy and caches the successful
-baseline by inputs, sources and compiler contents. Each changed copy
-must fail a test, and the main driver checks this separately from the
-exit code. The independent sample and the named seeds are finite checks.
+./oracle/faults.sh apple.lsrk from this directory. The runner first
+checks an unchanged copy. The baseline cache key covers the joined K
+including vendors, test sources, vectors, compiler bytes and pin.
+A failed command without an individual test failure does not count.
+Both the generated populations and mutation samples are finite.
+
+## Apple provider extension
+
+[EXPORTS.md](EXPORTS.md) lists the stable types and operations for
+apple/tool and contract/cli. Use the two sibling modules for lookup.
+For a build, append oracle/provider-order to oracle/order. This keeps
+the original library interface and its source digest independent of
+the optional Apple build operations. The caller owns the request log
+and the storage for each complete result. K publishes the workspace,
+selects the target and contributions, and constructs the provider frame.
+The Apple package writers consume that frame to produce their Swift
+call and view code. Rust still supplies filesystem observations and
+performs plan and build orchestration.
+
+The full check also runs `./check.sh providers`. This stage uses the
+apple/tool/packages production order from the same Laser checkout and
+the original Apple Swift writers in the pinned Rust tree. The Rust
+fixture generator in oracle/provider_fixture.rs runs only in scratch.
+The provider stage writes provider-evidence.json next to evidence.json.
+It checks the 37 generated schema_ bindings and requires a failed test
+for each named fault in oracle/provider-mutations and for a separate
+kmutate sample in each new file. The K-only command verifies the extended
+library without a Rust tree and writes provider-k.json.
+The Apple consumer test and the schema tests run in separate compilation
+units so the common schema readers appear once per unit.
 
 ## Interface and ownership
 
@@ -80,17 +138,23 @@ field order and variant spellings. `rows.lsrk` validates loan framing.
 Callers must supply the typed shape for the selected function. Only entry
 points taking raw text accept untrusted syntax directly.
 
-Nine source rows have K implementations throughout. Three remain
-partial because Rust performs filesystem calls and host dispatch for
-local modules, Apple approvals and releases. See `coverage.csv` for
-the operations that remain in each row.
+Host filesystem calls and dispatch remain in Rust for local modules,
+Apple approvals and releases. See coverage.csv for the measured status
+and outstanding work in each row.
 
 `ms_materialize` takes a root tag and an already published K result.
 K uses the shared string and number readers, indexes the publication,
 and returns declaration-order binary rows. K handles omitted collections,
 flattened protocol fields, variants, map pairs and view defaults.
-The adapter copies fields into Rust types using `Take`, the inverse
-of `Loan`. No serde decoder runs on these results. Original public
+For public typed Rust returns, the adapter copies fields using `Take`,
+the inverse of `Loan`. No serde decoder runs on these results.
+
+For pinned and local declarations, [MsSchemaLease](EXPORTS.md) keeps
+the materialized schema and its companion payloads in the same K layout
+across calls. The host holds the buffers and copies whole rows into
+request frames. K looks up fields and publishes an updated workspace
+after discovery. The resolver example forbids unpacking typed Rust
+values while comparing declarations, inputs and diagnostics. Original public
 types retain their derives for callers and the Rust reference tests.
 
 Floating slots distinguish null from `inf`, `-inf` and `NaN`. The numeric
@@ -124,8 +188,11 @@ arena interface unavailable on Wasm. See `repro/plan_arena.lsrk`.
 
 The shared TOML reader produces an event tape and decoded text.
 K handles wide integer conversion, field types, defaults, enum maps,
-flattened fields, predicate payloads and source spans. K reconstructs
-syntax errors from the source and the reader's first error offset.
+flattened fields, predicate payloads and source spans. The shared
+formatter consumes the reader's error code, byte offset and width.
+Numeric conversion errors wait for the typed walk in sorted key order.
+The formatter in vendor/toml/diagnostic.lsrk is copied unchanged from
+base/toml. Snapshot 007 publishes the reader and position modules.
 The port implements the schema entry points. It does not expose general
 Contract or serde APIs. Wording and spans for untested malformed documents
 remain a risk. Host paths must be UTF-8. Mutation results cover a finite
@@ -233,7 +300,7 @@ sample. See research.md for scope and earlier failures.
 | `SliceDecl` | `MsSliceDecl` | schema document |
 | `SliceDecl::adapter_sources` | `ms_slice_decl_adapter_sources` | schema document |
 | `ProviderDecl` | `MsProviderDecl` | schema document |
-| `ModuleSchema` | `MsModuleSchema` | schema document |
+| `ModuleSchema` | `MsModuleSchema` row and `MsSchemaLease` | schema document or workspace loan |
 | `SchemaError` | `MsSchemaError` | schema document |
 | `ModuleSchema::from_toml` | `ms_module_schema_from_toml` | schema document |
 | `ModuleSchema::validate` | `ms_module_schema_validate` | schema document |
@@ -274,7 +341,7 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The harness has 3,119 lines across check.sh and the top-level Rust,
+The harness has 4,429 lines across check.sh and the top-level Rust,
 include, Python, JavaScript and shell sources in oracle/. The adapter
-has 1,024 lines including its overlay installer. Neither figure includes
+has 1,062 lines including its overlay installer. Neither figure includes
 data, K sources, generated bindings or the unmodified Rust test files.

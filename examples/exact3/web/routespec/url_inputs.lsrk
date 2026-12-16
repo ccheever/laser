@@ -123,9 +123,10 @@ fn web_routespec_body(d: Slice[u8], rows: Arena[WebRoutespecRow], body: WebRoute
 			pop=top.depth
 			if a<=top.depth/2: pop=a*2
 		else if op==48 or op==49:
-			callback=true
 			next=web_routespec_target(ops:, pc: a, missing: frame.end)
-			if next<=frame.pc or next>frame.end: return -3
+			// A backward target has an empty callback. Still join its
+			// continuation, including a self edge, in the current range.
+			callback=next>frame.pc+1
 			item=web_routespec_elem(rows:, value: top.value, kind: 1)
 			pop=1
 			value=0
@@ -157,7 +158,9 @@ fn web_routespec_href_body(d: Slice[u8], rows: Arena[WebRoutespecRow], body: Web
 	facets no_gc, fuel
 	var ops: Arena[WebRoutespecOp]=arena_new(0)
 	let err=web_routespec_ops(code: d.tail(body.c).take(body.end-body.c), edit ops:)
-	if err!=0: return err
+	// shared_href consumes instructions lazily. A sensitive prefix
+	// returns before a bad suffix would panic at the Rust iterator.
+	if err<0: return err
 	for i in 0..<ops.len:
 		let ins=ops.at(i)
 		let op=ins.op
@@ -179,6 +182,7 @@ fn web_routespec_href_body(d: Slice[u8], rows: Arena[WebRoutespecRow], body: Web
 			for j in 0..<rows.len:
 				let q=rows.at(j)
 				if q.tag==39 and q.x==a and not pending.push(j): return -1
+	if err!=0: return -4
 	return 0
 
 fn web_routespec_walk(d: Slice[u8], rows: Arena[WebRoutespecRow], root, router: u32, snapshot, href: bool) -> i64:

@@ -17,7 +17,8 @@ names.rs	cl_params_collisions	contract-lower
 names.rs	cl_params_number
 names.rs	cl_params_range	contract-lower
 names.rs	cl_params_declared
-names.rs	cl_params_identities	contract-lower	exact-core-eval
+file.rs	cl_params_file	contract-lower	exact-core-eval
+file.rs	cl_params_identities	contract-lower	exact-core-eval
 names.rs	cl_params_tokens	contract-lower	exact-core-eval
 names.rs	cl_params_folds	contract-lower
 owner.rs	cl_params_source	contract-lower	exact-core-eval
@@ -30,7 +31,8 @@ resolve.rs	cl_params_resolver_resolve	contract-lower
 resolve.rs	cl_params_resolver_names_a_param	contract-lower
 resolve.rs	cl_params_entries	contract-lower
 run.py	cl_params_unused
-run.py	cl_motion_tokens_and_var_tokens
+motion_job.rs	cl_motion_design
+motion_job.rs	cl_motion_order
 scale.rs	cl_scale_values	contract-lower
 scale.rs	cl_scale_values	contract-lower
 scale.rs	cl_scale_sizes	contract-lower
@@ -53,3 +55,22 @@ word.rs	cl_params_rewrite	contract-lower
 word.rs	cl_params_words
 vars.rs	cl_var_tokens_call_name	contract-lower
 motion.rs	cl_motion_helper_literal
+probe.rs	cl_params_probe	contract-lower
+probe.rs	cl_params_stem	contract-lower
+storage.rs	cl_var_tokens_cache	contract-lower	exact-core-eval
+storage.rs	cl_var_tokens_carried	contract-lower	exact-core-eval
+source_ids.rs	cl_params_styles	contract-lower	exact-core-eval
+source_ids.rs	cl_params_visits	contract-lower
+live.rs	cl_var_tokens_scan	contract-lower	exact-core-eval
+live.rs	cl_params_publish	contract-lower	exact-core-eval
+live.rs	cl_params_parts
+live.rs	cl_motion_rows
+probe.rs	cl_params_material	contract-lower
+checked.rs	cl_params_checked	contract-lower
+checked.rs	cl_params_pick	contract-lower
+package.rs	cl_var_tokens_package
+declarations.rs	cl_var_tokens_kinds	contract-lower
+fold.rs	cl_motion_timing
+columns.rs	cl_scale_column
+columns.rs	cl_scale_evaluate
+columns.rs	cl_scale_shadow_reason

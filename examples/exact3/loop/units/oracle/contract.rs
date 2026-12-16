@@ -18,6 +18,8 @@ fn lo_contract() {
     game_scope::lo_workspace_contract();
     budget::lo_warning_contract();
     budget::lo_copy_contract();
+    budget::lo_report_contract();
+    lo_load_contract();
     budget::lo_margin_contract();
     game_scope::lo_scope_contract();
     game_scope::lo_membership_contract();
@@ -29,6 +31,7 @@ fn lo_contract() {
     lo_trigger_contract();
     lo_product_contract();
     blocking_policy::lo_flag_contract();
+    lo_requirements_contract();
     let u = Unit {
         gate: Some(true),
         measured_ms: Some(9),

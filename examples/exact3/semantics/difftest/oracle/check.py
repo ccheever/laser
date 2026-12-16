@@ -1,4 +1,6 @@
 """Rebuild from K and compare the committed streams with a fresh Rust harvest."""
+from test_report import checked
+from sweeps import sweep
 import verify
 import proof
 import overlay
@@ -25,7 +27,7 @@ evidence = dict(exact3=env['EXACT3_PIN'], compiler=env['K_PIN'],
                 rustc=sp.check_output(['rustc','--version'],text=True).strip(),
                 host=platform.platform(), commands=[], modules={})
 
-def run(*cmd, reject=False, suite=False, cwd=root):
+def run(*cmd, suite=False, cwd=root):
     text = ' '.join(map(str,cmd))
     for name,val in [('LASER',laser),('BUILD',build),('RUST_TREE',tree),('ROOT',root),
                      ('CARGO_TARGET_DIR',env['CARGO_TARGET_DIR'])]:
@@ -34,10 +36,7 @@ def run(*cmd, reject=False, suite=False, cwd=root):
     result = sp.run(cmd, stdout=sp.PIPE, stderr=sp.PIPE, cwd=cwd)
     if suite:
         return result
-    if reject:
-        if result.returncode and b'"failed":' in result.stdout and json.loads(result.stdout)['failed']>0:
-            return
-    elif result.returncode == 0:
+    if result.returncode == 0:
         return result.stdout
     print(result.stdout[-8000:].decode(errors='replace'), result.stderr[-4500:].decode(errors='replace'))
     raise RuntimeError(text)
@@ -118,19 +117,14 @@ def check_unit(name):
     program = run('python3','-B','oracle/replay.py',name,build).decode()
     replay.write_text(program)
     test = json.loads(run(laser,'test',replay,'--json'))
+    checked(test,replay)
     assert test['ok'] and test['passed'] and len(test['arms'])==3
     stats.update(tests=test['passed'], arms=test['arms'])
     wasm = replay.with_suffix('.wasm')
     run(laser,'build',replay,'--target=wasm32','--release','--lean','-o',wasm,'--json')
     stats['wasm_tests'] = int(run('node','oracle/wasm.js',wasm))
     assert stats['wasm_tests'] == stats['tests']
-    stats['refused'] = []
-    for old,new in faults[name]:
-        assert program.count(old)==1,old
-        mutant = build/'mutant.lsrk'
-        mutant.write_text(program.replace(old,new))
-        run(laser,'test',mutant,'--json',reject=True)
-        stats['refused'].append([old,new])
+    stats['refused'] = sweep('lead', name, replay, faults[name])
     print(name,stats,flush=True)
 
 def bench():
@@ -167,9 +161,10 @@ def main():
         target=Path('../..')/path.relative_to('vendor')
         if path.parent.name=='base':
             latest=max(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
-            print(path,'snapshot',latest.name)
-            assert Path('vendor/base/SNAPSHOT').read_text().strip()==latest.name
             target=latest/path.name
+            assert target.read_bytes()==path.read_bytes(),(path,latest.name)
+            print(path,'snapshot',latest.name)
+            evidence.setdefault('base',{})[path.name]=latest.name
         assert target.read_bytes()==path.read_bytes(),path
     evidence['checked_provider']=proof.probe(run,build/'proof')
     print('Contract provider',evidence['checked_provider'],flush=True)

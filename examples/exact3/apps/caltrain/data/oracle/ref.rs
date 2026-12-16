@@ -335,7 +335,13 @@ fn drawing() {
             for v in &args {
                 encode(v, &mut a)
             }
-            let result = caltrain_data::map::draw(&args, &ctx, &frame);
+            // Half the draws go through the data source's surface entry, so
+            // its "map" branch is probed like map::draw (R9, audit F2).
+            let result = if bad.map_or(true, |i| i % 2 == 0) {
+                caltrain_data::Caltrain.draw_2d("map", &args, &ctx, &frame)
+            } else {
+                caltrain_data::map::draw(&args, &ctx, &frame)
+            };
             let mut b = vec![];
             match result {
                 Err(e) => encode(&Value::str(&e.to_string()), &mut b),

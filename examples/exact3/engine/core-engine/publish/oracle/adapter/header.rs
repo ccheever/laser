@@ -3,7 +3,6 @@ type Words = [u64;6];
 pub(super) struct Publisher {
     state: core::cell::Cell<Words>,
     shown: RefCell<(Snapshot,Behind)>,
-    fold: bool,
     #[cfg(test)]
     revision:u64,
     #[cfg(test)]
@@ -16,14 +15,14 @@ impl Publisher {
         if !k::ce_publish_new(&mut words,session,generation).unwrap(){
             return Err("session or generation is zero; supply nonzero identities".into());
         }
-        Ok(Self {state:core::cell::Cell::new(words),shown:Default::default(),fold:false,
+        Ok(Self {state:core::cell::Cell::new(words),shown:Default::default(),
             #[cfg(test)] revision:0, #[cfg(test)] refuse:false})
     }
     pub fn session(&self)->u64 {k::ce_publish_session(&self.state.get()).unwrap()}
     pub(super) fn set_generation(&mut self,generation:u32) {
         k::ce_publish_generation(self.state.get_mut(),generation).unwrap();
     }
-    pub fn fold_behind(mut self)->Self {self.fold=true;self}
+    pub fn fold_behind(mut self)->Self {assert!(self.shown.get_mut().1.queue.bind(0,1,true).unwrap());self}
     pub fn based(&self)->bool {k::ce_publish_based(&self.state.get()).unwrap()}
     pub(super) fn mark_input_stamp(&self){
         let mut words=self.state.get();
@@ -51,10 +50,10 @@ impl Publisher {
         let mut guard=self.shown.borrow_mut();
         let (snapshot,behind)=&mut *guard;
         let whole=incoming.as_ref().is_some_and(|r|r.header.whole!=0);
-        match k::ce_publish_drain(behind.parts.len() as u32,whole,incoming.is_none(),self.fold).unwrap(){
-            0=>{behind.parts.push(incoming.unwrap());return Ok(())},
-            1=>behind.each(snapshot)?,
-            2=>behind.folded(snapshot)?,
+        match behind.queue.settle(0,1,whole,incoming.is_none()).unwrap(){
+            0=>return behind.retain(incoming.as_ref().unwrap()),
+            1=>{let result=behind.each(snapshot);behind.queue.discard(0).unwrap();result?},
+            2=>{let result=behind.folded(snapshot);behind.queue.discard(0).unwrap();result?},
             3=>{},
             _=>unreachable!(),
         }
@@ -79,7 +78,7 @@ impl Publisher {
         Ok(revision)
     }
     pub fn make(&mut self,held:Option<&Tables>,tables:&Tables)->Result<Option<Revision>,String>{
-        let same=held.is_some_and(|old|self.based() && old==tables);
+        let same=held.is_some_and(|old|self.based() && same_tables(old,tables));
         let mode=k::ce_publish_make(&self.state.get(),held.is_some(),same).unwrap();
         let change=match mode{
             0=>return Ok(None),

@@ -18,6 +18,34 @@ def stage_sections(work,root):
     adapter=(root/'oracle/adapter/rust.rs').read_text()
     start=adapter.index('pub(crate) fn emit(')
     sections.append(adapter[start:adapter.index('/// Generate the default binding',start)])
+    # Time the same forwarding code that runs in the unmodified test.
+    # Stock compile_path_source_all is exactly compile_path_output.
+    driver=(root/'oracle/adapter/driver.rs').read_text()
+    sections.append("""mod snapshot {
+use super::{cli_k,Plan};
+use std::path::Path;
+use contract::CompileError;
+"""+driver[driver.index('fn id('):driver.index('fn loaded(')]+
+        driver[driver.index('fn publish('):driver.index('pub(super) fn compile(')].replace('fn publish(', 'pub(super) fn publish(')+
+        driver[driver.index('pub(crate) fn compile_source_all('):]+"\n}")
+    # Both arms use the owner's real name allocator, field lookup and
+    # enum layout. Benchmark the private functions with their exact imports.
+    owner=(src/'symbols/types.rs').read_text()
+    prefix=owner[owner.index('pub(super) type Aliases'):owner.index("impl Table for Checked")]
+    stock=owner[owner.index("impl Table for Checked"):owner.index("impl<'a> Resolver")]
+    adapter=(root/'oracle/adapter/typescript.rs').read_text()
+    adapter=adapter[adapter.index('pub(crate) fn parameter'):].replace('crate::rust::view::','crate::view::')
+    scopes='use contract_types::{Ty,Shapes}; use std::collections::BTreeMap;\n'
+    call="""
+pub(super) fn render(shapes:&Shapes, aliases:&Aliases, ty:&Ty) -> (String, Vec<Ty>) {
+    let owner=Checked{shapes,aliases};
+    let mut notes=Noted::default();
+    let body=record(&owner,ty,&mut notes).unwrap();
+    (body,notes.order)
+}
+"""
+    sections.append('mod original_owner { use crate::typescript_section::{parameter, Table, Node, Noted, record};\n'+scopes+prefix+stock+call+'}')
+    sections.append('mod typescript { use crate::cli_k;\n'+scopes+adapter+prefix+(root/'oracle/adapter/checked.rs').read_text()+call+'}')
     dest=work/'bench_extra.rs'
     dest.write_text('\n'.join(sections))
     os.environ['EMIT_BENCH_EXTRA']=str(dest)
@@ -27,7 +55,7 @@ def bench(work,root,rustc):
     os.environ['EMIT_BINDINGS']=str(work/'abi/emit.rs')
     rustc(root/'oracle/bench.rs','bench',['-Awarnings','-L','.','-lstatic=emit'])
     samples={}
-    for case in ['rust','module','typescript','scale']:
+    for case in ['rust','module','typescript','snapshot','owner','scale']:
         path=work/(case+'.csv')
         with path.open('w') as stream:
             job=subprocess.Popen(['./bench',case],cwd=work,stdout=stream)

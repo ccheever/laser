@@ -1,9 +1,53 @@
+// Box and alignment IDs live in this session. Layout units and floating
+// values cross the ABI by their raw words. Authored percentages are opaque.
+pub record TeFlowDetail:
+	node: u32
+	generation: u32
+	paint: u32
+	direction: u32
+	continuation: u32
+	padding: u32
+	border: u32
+	margin: u32
+	align: u32
+	value: u32
+
+// The shared row has 32-bit fields. Keep higher source and style words
+// for the narrow subset of callers that use the full native usize range.
+pub record TeFlowWide:
+	index: u32
+	lo: u64
+	hi: u64
+	style: u64
+
+fn te_flow_align_valid(tag, word: u32) -> bool:
+	if tag<=8 or tag==11: return word==0
+	if tag==13: return word<=4
+	return tag==9 or tag==10 or tag==12
+
+fn te_flow_wide_at(wide: Arena[TeFlowWide], index: u32, row: TeItem) -> TeFlowWide:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=wide.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let entry=wide.at(mid)
+		if entry.index==index: return entry
+		if entry.index<index: lo=mid+1
+		else: hi=mid
+	return TeFlowWide(index:, lo: as_u64(row.source_start), hi: as_u64(row.source_end), style: as_u64(row.style))
+
 owner TeItemsOwner:
+	details: Arena[TeFlowDetail]=arena_new(0)
+	wide: Arena[TeFlowWide]=arena_new(0)
 	bytes: Arena[TeStoreByte]=arena_new(0)
 	rows: Arena[TeItem]=arena_new(0)
+	cells: Arena[TeAtomicCell]=arena_new(0)
 	map: Arena[TeStorePair]=arena_new(0)
 	opens: Arena[TeStoreOpen]=arena_new(0)
 	state: TeStore=TeStore(units: 0, state: 1, releases: 0xffffffff)
+	pages: Arena[TeReleasePage]=arena_new(0)
+	head: TeReleaseHead=TeReleaseHead(next: 0)
 	drain: TeRetirement=TeRetirement(handle: 0, page: 0, remaining: 0, stage: 0)
 
 	fn attach(releases: u32) -> bool:
@@ -12,13 +56,109 @@ owner TeItemsOwner:
 		state.releases=releases
 		return true
 
-	fn append(text: Slice[u8], source, style, limit: u32, virtual_edge: bool) -> bool:
+	// Positive returns request the native checked addition at the first
+	// overflowing run. The completed prefix is already available to borrow.
+	fn append(text: Slice[u8], source, style: u64, limit: u32, virtual_edge, wrapping: bool) -> i64:
 		facets no_gc, fuel
-		return te_items_collect(edit bytes:, edit rows:, edit map:, edit state:, text:, source:, style:, limit:, virtual_edge:)
+		if state.state!=1 or bytes.len>limit or text.len>limit-bytes.len: return -1
+		if source<=as_u64(0xffffffff-text.len) and style<=0xffffffff:
+			if not te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text:, source: as_u32(source), style: as_u32(style), limit:, virtual_edge:): return -1
+		else:
+			state.state=2
+			var at: u32=0
+			while at<text.len:
+				var row=te_items_push_text(text:, start: at, source: 0, style: as_u32(style))
+				if row.kind==0xffffffff or (virtual_edge and row.kind!=8): return -1
+				var lo=source
+				var hi=source
+				if not virtual_edge:
+					lo=source+%as_u64(at)
+					hi=source+%as_u64(row.end)
+					if not wrapping and hi<source:
+						state.state=1
+						if not te_store_pages(edit pages:, edit state:, count: rows.len): return -1
+						return as_i64(at)+1
+				row.source_start=as_u32(lo)
+				row.source_end=as_u32(hi)
+				if not wide.push(TeFlowWide(index: rows.len, lo:, hi:, style:)): return -1
+				if not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: text, row:): return -1
+				at=row.end
+			state.state=1
+		if not te_store_pages(edit pages:, edit state:, count: rows.len): return -1
+		return 0
 
-	fn insert(item: Slice[u32], limit: u32) -> bool:
+	fn add_atomic(index, generation: u32, width, height, baseline: i32, align, value: u32, place: bool) -> i64:
+		facets no_gc
+		if state.state!=1 or not te_flow_align_valid(tag: align, word: value): return -1
+		let at=cells.len
+		let cell=TeAtomicCell(node_index: index, node_generation: generation, width:, height:, baseline:, vertical_align: details.len, out_of_flow: as_u8(as_u32(place)))
+		if not details.push(TeFlowDetail(node: index, generation:, paint: 0, direction: 0, continuation: 0, padding: 0, border: 0, margin: 0, align:, value:)): return -1
+		if not te_atomic_add(edit cells:, cell:):
+			details.pop()
+			return -1
+		return as_i64(at)
+
+	fn detail(index: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc
+		if state.state!=1 or index>=details.len or dst.len!=10: return false
+		let r=details.at(index)
+		dst[0]=r.node
+		dst[1]=r.generation
+		dst[2]=r.paint
+		dst[3]=r.direction
+		dst[4]=r.continuation
+		dst[5]=r.padding
+		dst[6]=r.border
+		dst[7]=r.margin
+		dst[8]=r.align
+		dst[9]=r.value
+		return true
+
+	fn atomic(index: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc
+		return te_store_atomic(cells:, state:, index:, edit dst:)
+
+	fn insert(item: Slice[u32], lo, hi, style: u64, limit: u32) -> bool:
 		facets no_gc, fuel
-		return te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item:, limit:)
+		if state.state!=1 or item.len!=12: return false
+		var data: FixedArray[u32, 8]=fixed_new()
+		let kind=item[0]
+		let first=rows.len
+		data[0]=kind
+		data[1]=item[1]
+		data[2]=as_u32(lo)
+		data[3]=as_u32(hi)
+		data[4]=as_u32(style)
+		data[5]=item[2]
+		data[6]=item[3]
+		data[7]=item[4]
+		let edge=kind==1 or kind==2
+		if edge:
+			if item[5]>1 or item[6]>1 or not te_flow_align_valid(tag: item[10], word: item[11]): return false
+			data[1]=details.len
+			if not details.push(TeFlowDetail(node: item[2], generation: item[3], paint: item[4], direction: item[5], continuation: item[6], padding: item[7], border: item[8], margin: item[9], align: item[10], value: item[11])): return false
+		if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: data.as_slice(), limit:):
+			if edge: details.pop()
+			return false
+		if lo>0xffffffff or hi>0xffffffff or style>0xffffffff:
+			state.state=2
+			for i in first..<rows.len:
+				var end=hi
+				if i+1<rows.len: end=lo
+				if not wide.push(TeFlowWide(index: i, lo:, hi: end, style:)): return false
+			state.state=1
+		return te_store_pages(edit pages:, edit state:, count: rows.len)
+
+	fn spans(at: u32, edit dst: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if state.state!=1 or dst.len%3!=0 or at>rows.len or dst.len/3>rows.len-at: return false
+		for i in 0..<dst.len/3:
+			let pos=at+i
+			let r=te_flow_wide_at(wide:, index: pos, row: rows.at(pos))
+			dst[i*3]=r.lo
+			dst[i*3+1]=r.hi
+			dst[i*3+2]=r.style
+		return true
 
 	fn count() -> i64:
 		facets no_gc
@@ -42,20 +182,87 @@ owner TeItemsOwner:
 		facets no_gc, fuel
 		return te_items_items(rows:, state:, at:, edit dst:)
 
+	fn page(at: u32) -> u32:
+		facets no_gc
+		if state.state!=1 or at>=rows.len: return 0xffffffff
+		return at/256
+
 	fn release(arena, handle: u32, edit fifo: Slice[u64]) -> i32:
 		facets no_gc
 		if state.state!=1 or state.releases!=arena: return -1
 		if arena==0xffffffff:
 			state.state=3
 			return 1
-		var full: u32=0
-		if rows.len>0: full=(rows.len-1)/256
+		let full=pages.len
+		if not te_retire_page(edit rows: pages, id: full, count: rows.len-full*256, last: true): return 0
 		drain=te_retirement(handle)
 		let result=te_parts_retire(edit job: drain, full:, edit fifo:)
 		if result>0: state.state=3
+		else: pages.pop()
 		return result
 
-	fn drain_step(edit fifo: Slice[u64]) -> i64:
+	fn front() -> u32:
 		facets no_gc
-		if state.state!=3: return -1
-		return te_retire_step(edit job: drain, edit fifo:)
+		if drain.stage!=1: return 0xffffffff
+		return te_retire_front(rows: pages, head:)
+
+	fn front_count() -> u32:
+		facets no_gc
+		if drain.stage!=1 or head.next>=pages.len: return 0xffffffff
+		return pages.at(head.next).count
+
+	// The caller first takes the typed page, then acknowledges its
+	// identity and length. A stale acknowledgement cannot advance either
+	// the layout iterator or the typed page queue.
+	fn acknowledge(id, count: u32, edit fifo: Slice[u64]) -> bool:
+		facets no_gc
+		if drain.stage!=1 or head.next>=pages.len: return false
+		let entry=pages.at(head.next)
+		if entry.id!=id or entry.count!=count: return false
+		if te_retire_step(edit job: drain, edit fifo:)!=as_i64(id): return false
+		return te_retire_commit(rows: pages, edit head:, slot: id, id:)
+
+	fn end_drain(edit fifo: Slice[u64]) -> bool:
+		facets no_gc
+		if head.next!=pages.len: return false
+		return te_retire_step(edit job: drain, edit fifo:)==-2
+
+	fn descriptor(at, mode: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if state.state!=1 or at>=rows.len or dst.len!=10: return false
+		let row=rows.at(at)
+		var flag: u32=0
+		var node: u32=0
+		var generation: u32=0
+		if row.kind==1 or row.kind==2:
+			let edge=details.at(row.payload)
+			node=edge.node
+			generation=edge.generation
+			if row.kind==1: flag=edge.paint
+		else:
+			let span=te_flow_wide_at(wide:, index: at, row:)
+			if span.hi>0xffffffff or span.lo>0xffffffff or span.style>0xffffffff: return false
+		if row.kind==3: flag=row.payload
+		if row.kind==4:
+			let id=te_item_atomic(rows:, cells:, index: as_u64(at))
+			if id>=cells.len: return false
+			flag=as_u32(cells.at(id).out_of_flow)
+		var white=mode
+		if row.start==row.end: white=0
+		if white>5: return false
+		dst[0]=row.kind
+		dst[1]=flag
+		dst[2]=white
+		dst[3]=row.style
+		dst[4]=row.source_start
+		dst[5]=row.source_end
+		dst[6]=node
+		dst[7]=generation
+		dst[8]=row.start
+		dst[9]=row.end
+		return true
+
+	fn position(at: u32) -> u32:
+		facets no_gc
+		if state.state!=1 or at>=rows.len: return 0xffffffff
+		return at%256

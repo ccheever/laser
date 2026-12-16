@@ -17,10 +17,22 @@ def case(op, *v):
     traces = {
         'fork': 'start credit request refused foreign tick confirmed sealed',
         'poison': 'start interrupted step checkpoint restore now next same',
+        'capture': 'n later opened value restored count',
+        'tally': 'before value kept opened',
         'interrupt': 'which start now next cause',
         'loaded': 'bytes ticks opened restored different confirmed next',
+        'retry': 'ticks rerun delta shown held changed armed reset empty now',
         'retire': 'level start now count order',
     }
+    if op == 'hooks':
+        n, *ticks = v
+        return ([f'var want: FixedArray[u64, {len(ticks)}]=fixed_new()'] +
+                [f'want[{i}]={tick}' for i, tick in enumerate(ticks)] +
+                [f'return gc_history_hook_trace(n: {n}, expected: want.as_slice())'])
+    if op == 'game':
+        values = [literal(x[1:]) if x.startswith('x') else x for x in v]
+        labels = 'game name count id columns looks resources expected raw change before value added changed'
+        return [f'return gc_history_game_trace({named_args(labels, values)})']
     if op in traces:
         labels = traces[op]
         args = named_args(labels, v)
@@ -42,7 +54,8 @@ def case(op, *v):
         n = len(expect) // 2
         return [f'var buf: FixedArray[u8, {n}]=fixed_new()',
                 f'let n=gc_history_display(edit dst: buf.as_mut_slice(), tag: {tag}, a: {a}, b: {b}, text: {literal(text[1:])})',
-                f'return n=={n} and buf.as_slice().eq_at(0, {literal(expect)})']
+                f'if n!={n} or not buf.as_slice().eq_at(0, {literal(expect)}): return false',
+                f'return gc_history_parts(tag: {tag}, a: {a}, b: {b}, text: {literal(text[1:])}, expected: {literal(expect)})']
     if op == 'frames':
         total, *shown = map(int, v)
         body = []
@@ -66,7 +79,7 @@ def case(op, *v):
 
 
 def replay(vectors):
-    tests = [Path(__file__).with_name(name).read_text() for name in ('private.lsrk', 'ownership.lsrk', 'interruptions.lsrk', 'limits.lsrk', 'loaded.lsrk')]
+    tests = [Path(__file__).with_name(name).read_text() for name in ('fragments.lsrk', 'versions.lsrk', 'hooks.lsrk', 'chunks.lsrk', 'private.lsrk', 'ownership.lsrk', 'interruptions.lsrk', 'limits.lsrk', 'loaded.lsrk', 'ranks.lsrk', 'retries.lsrk', 'snapshots.lsrk', 'games.lsrk')]
     for i, line in enumerate(vectors.splitlines()):
         tests.append(f'pub fn test_gc_history_{i}() -> bool:\n')
         tests.extend('\t' + s + '\n' for s in case(*line.split()))

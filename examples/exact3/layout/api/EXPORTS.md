@@ -251,3 +251,548 @@ value and liveness. Use `la_source_empty`, `la_source_blank` and
 table operation. Zero is invalid, 2 removes, 4 restores, 5 retires and
 6 discards an absent ticket locally. After a successful table edit call
 `la_source_finish` with that pre-edit depth to consume the ticket.
+
+## shared/fields.lsrk
+
+Vendor with tree.lsrk and styles.lsrk. Keep the tree identity and
+transaction turn fixed while holding a journal entry. Import LaTreeSlot
+and LaStyleHold from their defining files.
+
+| Record | Operations |
+| --- | --- |
+| `LaFieldSave` | `la_fields_blank`, `la_fields_capture`, `la_fields_restore` |
+| `LaRemovedSave` | `la_removed_blank`, `la_removed_bind`, `la_removed_child`, `la_removed_take` |
+
+Capture owns the box, text style and bytes, leaf membership and source
+index, height flag, paragraph limit, refusal and both epochs. The leaf
+undo table holds the source itself. Restore updates the local refusal
+count and moves the displaced styles into the saved entry. Retire
+those holds with la_style_retire and la_tree_drop. Do the same for
+the original holds if committing the edit without restoring it.
+
+Bind transfers the removed tree row and its child journal. Preserve
+the original ordinal and parent epoch through reattachment. Each
+successful child operation advances once, or rewinds once in restore
+mode. Stop after 64 children per batch. Only a drained restore or a
+complete removal can take the row back. Zero means no transfer.
+The caller still owns parent repair and heap disposal.
+
+## shared/constructors.lsrk
+
+Include in the consuming entry with the named operations. Import
+`LaPageSlot`, `la_value_find` and `la_value_exchange` from pages.lsrk.
+After reserving the directory handle and a matching fixed-width slot,
+call `la_page_make_with` with that slot, the full key, fresh flag,
+mutable state and exact-width staging loan. The operation has signature
+`fn(lo: u64, hi: u64, edit env: Slice[u64], edit value: Slice[u64]) -> bool`.
+
+| Code | Effect |
+| --- | --- |
+| 0 | No value published. Undo a newly reserved directory entry. A refusing operation must release any partial holds. |
+| 1 | Constructed once and transferred into an empty slot. |
+| 2 | Fresh replacement. The staging loan now owns the displaced value. |
+| 3 | Existing key on get-or-insert. State and staging loan unchanged. |
+
+Read or edit the live key through the slot operations. The state and
+staging loans may change during an attempted construction. No callback
+or mutable reference escapes.
+
+## shared/entries.lsrk
+
+Include the source in the entry that defines the named operations,
+alongside core/map.lsrk and vendor/base/table.lsrk. Include each
+file once. Start with zeroed metadata of 3*(capacity+1) u64 words,
+4*capacity zeroed bucket words and one empty Arena[LaMapEntry].
+Keys and values are scalar u64s or handles into the owner's K tables.
+Using a dummy value implements a set. Hash and equality must agree
+for the lifetime of every key.
+
+* `la_key_with` calls `fn(key: u64, context: Slice[u64]) -> u64`
+  and returns a `LaHashedKey` pairing the original key with its hash.
+* `la_entry_with` takes that query, `LaMapEntry` as a value loan,
+  the same context and `fn(left: u64, right: u64, context: Slice[u64]) -> bool`.
+  Operations 0, 1, 2 and 3 read, upsert, insert if absent and remove.
+  The query supplies the key. An upsert on a hit preserves the stored key.
+* `la_entry_blank` starts an empty loan. `la_entry_next` borrows the
+  next live pair after the supplied token. Start at zero and end at zero.
+  Keep the table unchanged until the walk ends.
+
+The high result word is 0 for a miss, 1 for an existing key, 2 for
+an insertion, 3 to request growth and 4 for refusal. On a hit the
+pair receives the stored key and previous value. Replacement transfers
+the old value, removal transfers both fields, and reads only borrow.
+Return 2 transfers the query key and input value to the table. The
+low word is the one-based token on 1 or 2 and requested capacity on
+3. Keep the entries arena, extend the metadata with zeros and call
+la_map_rebuild with new zeroed buckets before retrying.
+
+## shared/calculations.lsrk and shared/calc_values.lsrk
+
+Use calculations.lsrk as a sibling. Import LaCalculationStore,
+LaCalcBits, LaCalcInstruction and the la_calcs_ functions used by
+the caller. Include calc_values.lsrk once with the private evaluator
+in lengths/SOURCES through calculation.lsrk. That entry uses
+LaCalculationStore, LaCalcInstruction and la_calcs_encode directly.
+Keep the existing shared preamble and unit dependencies.
+
+* Start with la_calcs_new(session) and a loan of seven u32 words
+  per expression. The count bounds the live prefix. Grow the loan
+  without changing that prefix. An id is a zero-based row index.
+* la_calcs_zero returns a zero literal. Use the raw f64 encodings
+  for px and fraction and the original decimal coefficient bits and
+  signed exponent. la_calcs_linear appends, or first searches for
+  identical bits when intern is true. Refusal returns 0xffffffff.
+  la_calcs_read borrows a live row by id.
+* la_calcs_put writes one LaCalcInstruction at a time in prefix
+  order. Tags 0 and 1 are length and number literals. Tags 2, 3 and
+  4 are min, max and clamp. Tags 5 through 8 are add, subtract,
+  multiply and divide. Supply the arity on operations, zero on
+  literals. la_calcs_install returns the lengths group's LaCalcResult.
+  Set length for insert_length. The evaluator checks the whole tree
+  before publishing its rows. la_calcs_view returns LaCalcTable.
+* Store the count before a transaction. Each la_calcs_pop rolls back
+  one row toward that checkpoint. Retain exclusive access during
+  rollback. The comparison evaluator remains installed. Discard ids
+  from the removed suffix before reusing its space.
+
+## shared/postings.lsrk
+
+This sibling takes the real public record definitions from the PLAN.md
+generator. Place its generated fields module beside postings.lsrk **as
+exchange.lsrk**. Use `consumer(body, fields, module="exchange.lsrk")`
+to generate the entry import. Do not include a second copy of the
+records. The field snapshot sibling shared/fields.lsrk is unrelated.
+
+* Start one Arena[LaPostedShape] per session generation. Call la_post_new
+  with session, generation, job serial, requested frame count and rows.len.
+  Call la_post_add in frame order for each cache miss. The row owns its
+  LaShapeInput and ticket. Leave the suffix exclusive until la_post_seal
+  accepts the completed posting cursor. A cancelled unsealed post releases
+  its inputs without issuing replies.
+* The batch span names the contiguous pending requests. Use each row's
+  index and its zero-based arena id as the frame index and input handle
+  for la_session_shape_post. Publish the entire batch before returning to
+  the host. A sealed batch stays available for late replies.
+* la_post_find uses the run index to search this span and checks every
+  ticket field. A miss returns 0xffffffff. Use the same id for a successful
+  LaShapeResult.run. Failed results carry only 0, 1 or 2 for unavailable,
+  session closed or invalid reply. Use la_post_failed and la_post_empty.
+  On consumption in la_session_shape_receive call la_post_receive once.
+  Lend the stored input and run to the existing checker until terminal.
+  Use la_post_finish for the checked outcome, then la_session_shape_finish.
+  Read frame words with la_post_answer. Zero remains pending.
+* Reserve a la_post_retain for each additional cached or frame reference
+  to a successful run. la_post_release returns 0 for refusal, 1 with other
+  holds and 2 for the last release. On 2 dispose the underlying paragraph,
+  glyph and bitset holds, including a rejected run if present. The text
+  store must keep the original backing ranges immutable while held.
+  Directory indices stay unique until the owner drops its arena.
+
+## shared/writes.lsrk
+
+Include this file in the entry that defines the named edit. Use
+la_write_owner with the current session, generation, tree handle and
+SimpleTree identity. Start a fresh Arena[LaQueuedWrite] with the
+owner. Its lifetime must include any queued writes and their captures.
+
+1. Reserve with la_write_save. Pass a u32 operation and u64 scalar
+   or capture handle. The result is a stable zero-based directory
+   index for the job FIFO. A return of 0xffffffff leaves ownership
+   with the caller. A full FIFO may retry the same live id. On a
+   read-only disposition or abandonment use la_write_discard to take
+   back the capture without calling it.
+2. Respect la_job_apply_writes and begin the tree turn once. For
+   each FIFO head use la_write_with with the header, heap, removals
+   and provider state loans. The named operation has signature
+   `fn(operation: u32, capture: u64, edit m: Slice[u64], edit h: Slice[u64], edit removed: Slice[u64], edit state: Slice[u64]) -> u32`.
+3. On false no call ran. Keep the edit queued. On true the operation
+   took the capture, even when the provider result reports failure.
+   Acknowledge the invoked prefix with la_job_writes_applied. Apply
+   the existing removed-node and cache invalidation protocol. Edits
+   queued behind a snapshot wait for a later turn.
+
+No mutable loan escapes the named call. An operation with additional
+state must reserve its space before invocation. la_write_live rejects
+consumed captures and different owner identities. Dispose the arena
+after all references to its ids have been retired.
+
+## shared/cold_context.lsrk
+
+Include with jobs/cold.lsrk and the ordinary core, job and observation
+dependencies. Keep one LaColdBorrow, Arena[LaColdCheckpoint] and
+LaColdContext per active work item. Bind the real memo pages, decline
+marks, frame pool, builtin flags and registry by handle in LaColdStores.
+For caches, patched pages, bookmarks and the observation sink, use
+zero for absence or bit 32 set above a u32 handle for presence.
+
+* la_cold_borrow starts an empty stack. Check la_cold_bound against
+  the job session, generation, serial, tree and arena before resuming.
+  la_cold_open_context initializes the actual job cursor. Sink presence
+  enables observation recording.
+* la_cold_enter pushes the current pair of lengths and previous fragment.
+  Zero means refusal. la_cold_current checks a live top token. Child
+  calls reuse the same cursor. la_cold_stage preflights an eight-u64
+  observation and an optional three-u64 bookmark before writing either.
+  A zero serial suppresses the bookmark. For a single record or bookmark
+  use the job's respective la_cold_context_record_* operation.
+* la_cold_leave restores the previous fragment. On decline it truncates
+  both ranges without reissuing serials. Keep the two loans unchanged
+  while la_session_cold_begin, poll, cache, observe, mark and end drain
+  them. la_cold_clear clears a closed stack's sink. Set reset to replace
+  the pass serial too. la_cold_take_counts returns the accumulated
+  question counts and clears them. The second count is debug-only.
+
+## shared/inline_cache.lsrk
+
+Include beside text/intern.lsrk and the provider's named operations.
+Create one la_inline_new service from a LaInlineOwner containing
+session, generation, fragment arena and slot. The service holds
+the original LaInlineCacheSlot. A present handle may be zero.
+
+Use la_inline_with with the current owner, full u64 kind, initialize
+flag, byte request, table, event buffer, result and named visit.
+The visit receives action and handle (u32), request, editable table
+and editable events. On action 0 initialize once and return the new
+handle in the low word and a storage request in the high word.
+On action 1 use the handle and return the provider's u32 result.
+The table stays under one exclusive loan for both actions.
+
+| Status | Meaning |
+| --- | --- |
+| 0 | with_if_present found no matching table |
+| 1 | The provider visited the table and set result |
+| 2 | with_or_init found another type already installed |
+| 3 | The owner identity differs |
+| 4 | The constructor requested space in result. The slot is still empty |
+
+Reserve retirement capacity first. la_inline_close checks the owner
+and kind, takes the table once, then calls the provider with handle,
+fragment arena, editable table and retirement buffer. Its u32 result
+is the transferred count. See oracle/storage/inline_cache_tests.lsrk
+for a binding to the block group's K operations.
+
+## Child cursors for layout/grid and layout/flex
+
+For BoxChildren and NodeKey vendor shared.lsrk and tree/children.lsrk.
+Keep the original index and generation together. Start with
+la_box_children_new for an ordinary cursor or la_box_children_measured
+for a measured cursor. After la_box_children_request returns 5 supply
+the node's raw text scan. On 6 resolve the requested ordinal against
+the same job tree. Use la_box_children_step and retry an insufficient
+loan with the same stack. The header is two u32 words and each frame
+uses three. Use la_box_children_restarted for a fresh walk.
+
+## OutOfFlow for layout/flex
+
+Vendor shared.lsrk for LaOutOfFlow and projection.lsrk for
+la_session_store_flow. Keep all 17 u64 words per slot and the nested
+presence bits. Use the same graph, observation and tree dependencies
+as the projection service in PLAN.md. Both flex requests already have
+vendored copies. Their additional waiting line count is zero.
+
+## Transaction journals
+
+Include shared/chunks.lsrk with txn/control.lsrk. LaChunkStack owns
+a live prefix of one Arena[LaTxnUndo] per session and role. Use tag 0
+for dirty keys and 1 through 11 for TxnUndo. la_undo_load and
+la_undo_store preserve all sixteen producer words. la_chunks_push
+transfers the incoming holds on success. la_chunks_read and
+la_chunks_last with pop false lend them. Pop and la_chunks_exchange
+transfer the removed holds once to the caller. Use indices across
+growth. la_chunks_settle returns 0 for refusal, 1 for reuse and 4
+for disposal of the empty backing arena by its owner.
+
+## Device descriptor loans for gpu/metal
+
+Vendor shared/metal_device.lsrk as a sibling of the device consumer.
+The exact-gpu-device owner supplies the decoded image and controls
+gd_step, gd_inspect, gd_commit and gd_cancel. After a successful
+native command step call la_metal_last with the same image and an
+editable LaMetalDeviceRow initialized by la_metal_blank. Kinds 1/26
+carry TextureDesc, 2/39 its view, 6 the Binding vector, 8 PipelineDesc,
+31 ComputePipelineDesc, 12 PassDesc and 16 IndexFormat and buffer
+range. Present index format zero differs from absent strip format.
+A failed projection leaves the output unchanged.
+
+Use la_metal_binding and la_metal_vertex for typed vector rows.
+la_metal_at borrows an indexed child by word offset. Zero means
+missing. Run gd_inspect op 7 with the same view handle before
+la_metal_mips to resolve default ranges. The row preserves both
+generation words for view and texture. All vector and descriptor
+offsets expire on the next step, commit or cancellation. Entry byte
+ranges refer to the current frame. No GPU table is duplicated here.
+
+## ChildList for layout/grid
+
+Include shared/grid_children.lsrk with shared.lsrk, unit, core/types.lsrk
+and lists/SOURCES. Lend the original job store on each operation.
+la_grid_child_lend moves the held LaChildList into a free slot of the
+job's Arena[LaGridChildren]. Preserve the returned LaGridChildKey
+(job, arena, slot, generation). Generation zero means refusal.
+la_grid_child_push and la_grid_child_replace return LaChildEdit.
+For la_grid_child_prefix reserve an empty destination in the same job
+first. Apply the reported retain, release and detached chunk events
+in order, including on an unwind. Status 1 requests room, 3 signals
+the wrong loan, 4 signals bounds. la_grid_child_take moves the original
+directory back into an empty list once. On cancellation take each list
+and use the owner's drop or Released cursor. Keep this slot table across
+directory reuse. Store growth preserves the entire allocated prefix.
+
+## BakedMetalVariant for gpu/metal
+
+Include shared/metal_manifest.lsrk in the gpu/manifest entry through
+metal.lsrk, in the order in vendor/gpu/manifest/order. Include one
+copy of base snapshot 007 text.lsrk first. Keep one
+LaMetalVariant per retained, immutable record. The owner u64 identifies
+that slot and backing bytes uniquely. la_metal_variant_open uses op 18
+configuration, the original verifier and the same diagnostic convention.
+Success is zero. MetalTarget uses the original 0 through 6 tag.
+la_metal_find_stage checks the entire shader key, vertex layout digest,
+entry and stage. LaMetalStageSlots holds the matching library byte
+range, workgroup dimensions and slot metadata. Name, vertex slot,
+binding and sizes field offsets point to the owner's u64 count prefix.
+la_metal_find_slot returns a group and binding match. Optional byte
+slots use 256 for absence. The array length keeps a separate presence
+bit. Close using owner and generation before freeing bytes. Discard
+views when la_metal_stage_current returns false. Never reuse an owner
+with another slot that can still have outstanding views.
+
+## ConstraintSpace and QuestionKind for layout/grid
+
+Include shared/grid_questions.lsrk with shared.lsrk, unit, core/types.lsrk,
+lists/store.lsrk and lists/space.lsrk. Keep LaGridQuestion on the job
+frame. la_grid_ask checks the normalized LaConstraintSpace against its
+interner and moves the existing LaOptionalId hold. Intrinsic uses its
+LaIntrinsicInput without a space hold. Save slot.key on success.
+la_grid_pending can be called across yields. la_grid_cancel_question
+returns the hold once to an empty job destination. la_grid_reply does
+the same and transfers the matching LaAnswer to the frame. Use
+la_grid_take_answer once before asking again. On a refusal the caller
+retains its own inputs. Keep the job and frame pair unique until stale
+tickets have expired.
+
+## FragmentArena and FragmentId for layout/grid
+
+Include shared/grid_fragments.lsrk with shared.lsrk and the graph
+owner's lifetime, values, payload and drain operations in graph/SOURCES.
+Use the job's LaFragmentArena, la_fragment_arena_release_queue, slot
+table, payload rows and FIFO throughout. Keep one LaGridHolds and one
+Arena[LaGridFragment] per frame. la_grid_fragment pairs a real fragment
+ID, including zero, with the graph session. la_grid_retain acquires a
+hold. la_grid_release releases the last hold. la_grid_cancel_fragments
+returns the number released in the requested budget. If stack.count
+remains positive, grow or service the FIFO and resume. la_grid_retire
+accepts only the matching Fragment head and delegates outgoing edges
+to the graph. Supply the actual inline IDs in order. Continue through
+the ordinary graph driver for space, chunk and other service requests.
+
+## LaneCheckpoint for layout/grid
+
+Include shared/grid_checkpoint.lsrk alongside shared/grid_children.lsrk.
+la_grid_checkpoint_save checks the node, run, fragment and checkpoint
+index in the host lanes table. It retains the actual lane slot and
+moves the live child directory into a dedicated child loan. Its key
+belongs exclusively to this checkpoint until finish. A replacement of
+the table entry leaves the saved slot valid. la_grid_checkpoint_restore
+takes an empty destination key for the prefix, a writable i64 slice
+for running positions and the usual list event loan. Take cursor and
+has_item from saved.checkpoint. la_grid_checkpoint_finish returns
+the original list once and releases the lane slot. Call it for both
+completion and cancellation. The restored prefix has its own holds.
+
+## OutOfFlow for layout/grid
+
+Include shared/grid_flow.lsrk with shared.lsrk and the 17-word flow
+projection described under layout/flex. Use one job-owned
+Arena[LaGridFlowSlot] in projection order. la_grid_flow_add installs
+a placement and returns its index or 0xffffffff on refusal. On a
+successful la_grid_flow_lend only the named frame may access it.
+la_grid_flow_read preserves both option flags and their typed values.
+la_grid_flow_return checks the original node, refreshes the projection
+and returns ownership to the fragment. For cancellation return the
+original value. A short projection publishes nothing and keeps the
+loan live. Ignore payload words of absent options in the projection.
+
+## LayoutTree and TextScan for layout/grid
+
+Include shared/grid_tree.lsrk with the tree owner's child cursor,
+scan, style, text copy and SimpleTree operations from tree/SOURCES.
+Set LaGridTree to the job's tree identity and mutation turn. Pass the
+same metadata and heap to la_grid_tree_step with a BoxChildren walk,
+nine u64 scan words, up to 16,384 scratch bytes and two item words.
+Each step handles one edge or one text page. The producer's codes
+0 through 4 mean done, skip or suspended, item, anonymous text and
+grow. Code 7 refuses stale identities, turns or keys. Keep the walk
+and checkpoint on growth. A changed source, generation, length,
+version or whitespace rule restarts the scan. Use the same retained
+storage for a versionless source across polls. This binding uses the
+packed SimpleTree loan. The underlying tree/scan.lsrk also accepts
+u64 totals for paged text providers.
+
+## Suspended AncestorUndo
+
+Include shared/ancestors.lsrk alongside tree/SOURCES and
+txn/rollback.lsrk. Start each transaction with la_ancestors_new,
+la_tree_idle and an empty Arena[LaAncestorUndo]. Keep owner, arena
+and LaTxnEnd with the job. Give the local cursor to the original tree
+restore operations. When la_txn_next selects LA_TXN_ADVANCE, call
+la_ancestors_advance with the same tree and heap. Return 0 refuses
+without consuming work, 1 needs a new charge and 2 preserves the
+remaining credit for the scheduler. la_ancestors_save moves a pending
+walk on yield. A failed save keeps the local walk live. Resume once
+with la_ancestors_resume. Use la_ancestors_finish only after the
+scheduler has closed the transaction, then dispose of the empty box.
+
+## Paged SimpleTree slots
+
+Vendor shared/paged_tree.lsrk and its shared/tree.lsrk sibling. The
+existing LaTreeSlot and header keep their layout. Supply the original
+24 header words separately and a contiguous page of whole 56-word
+rows. first is the absolute index of the page's first row. Obtain a
+one-based u64 index from la_wide_slot_request before insertion. Zero
+refuses. For an existing slot use its absolute key. la_wide_slot_insert,
+la_wide_slot_writable, la_wide_slot_take and la_wide_slot_restore keep
+the packed operations' transfer rules. A first index of 0xffffffff is
+valid. Free link 0x100000000 denotes that row.
+
+## Paged StoredText
+
+Include shared/paged_text.lsrk with shared.lsrk and tree's scan and
+classification operations. Use one LaPagedText per backing object.
+la_wide_text_begin takes a unique tree, storage, version triple and
+u64 length. For nonempty strings, la_wide_text_page identifies the
+16 KiB block at a u64 byte offset. Use la_wide_text_write in order
+with the actual writable backing page. Freeze all installed bytes.
+The first visible page ends classification. Every page must still
+be placed before la_wide_text_retain or la_wide_text_scan. Keep the
+original nine scan words. On release, 2 transfers the written prefix
+for disposal, 1 keeps it live and 0 refuses. Empty text uses the tree's
+existing absent-text case. Keep this hold alongside a style snapshot
+when the packed length cannot represent the complete object.
+
+## Node style and leaf journal
+
+Include shared/node_journal.lsrk with txn/owners/SOURCES and its tree,
+styles, fields and leaves siblings. Use one la_node_journal_new and an empty
+Arena[LaNodeJournalRow] per job and transaction. Reserve space for
+the undo record and leaf provider first. Call la_node_journal_push
+with its increasing u64 ordinal and the depth before SAVE. Publish
+the returned LaNodeTicket alongside that record. It identifies the
+same style and source holds on every retry, even after an ordinal
+is reused. An absent source saves its depth without a leaf SAVE.
+
+Use la_node_journal_action to inspect the last live record before
+unwinding. Zero refuses. la_node_journal_take moves both holds once
+into a blank LaTxnNodeSave. Keep this value across provider retries.
+Apply la_txn_finish_leaf once. Transfer saved.fields to the single
+journal slot of la_txn_finish_fields and provide three view words.
+On rollback, restore the epochs and dependency summary along with
+the styles. Keep the saved turn while resolving the node. Finish both
+holds before taking the preceding record. A failed push rolls back the style
+retain and leaves the ticket and depth unchanged.
+
+## LineGlyph hash callback
+
+Include shared/glyph_hash.lsrk with shared.lsrk, core/lib.lsrk and
+text/lines.lsrk. la_glyph_hash_with takes a LaLineGlyph and the high
+words of its two native source indices. Supply the caller's u64 state
+and a named writer. The six writes are length 6 (tag 0), 24 bytes
+(tag 1), two u64 indices (tag 2), then two signed i32 bit patterns
+(tag 3). The byte loan expires on return. A refusal stops at that
+write and keeps the accepted prefix. la_glyph_fnv uses state[0] for
+the text owner's native64 little-endian stream on both targets.
+
+## LineRecord and interned list holds
+
+Include shared/line_holds.lsrk alongside shared.lsrk, core budget,
+lib and pages and text's lines, index and intern operations. Use the
+original tree and store with the same non-recycled arena identity.
+Begin with la_line_no_hold and the text owner's LaLineIntern.
+la_line_hold_poll preserves the poll codes in text/NOTES.md. On 1
+or 2 move the returned hold to its owner. On 2 send the remaining
+duplicate offer to la_line_intern_drop. Use la_line_hold_share for
+each additional graph edge. Pass reserved=true only with a queue
+slot available. la_line_hold_release returns LA_LINE_NONE on refusal,
+zero on success with no work or a block for la_line_retire_step.
+
+Start a retained reader with la_line_no_view and la_line_view_begin.
+Each nonzero la_line_view_next result is a record offset. Use it with
+la_line_record_read and la_line_native_index, including after index
+removal. All spans expire with la_line_view_end. Each hold and each
+reader has one owner. Move the token on transfer.
+
+## ShapeParagraph, ShapedRun, Shaper and CollectShapes
+
+Include shared/shape_dispatch.lsrk alongside shared/postings.lsrk,
+the exchange sibling and the text owner's base text, paragraph and
+shaper files. The input and result use the published LaShapeParagraph,
+LaShapeInput and LaShapedRun layouts. Use the same session's text slots,
+byte store and posting rows. la_shape_issue retains the input before
+posting it. A failed post gives the reference back. Preserve the
+exclusive glyph and safety pages for each run.
+
+For a sealed post use la_shape_collect for each requested ticket.
+The collector receives row IDs in order. la_shape_batch_with calls a
+named poll on that exact range. It returns 0 on invalid input, 1 while
+the existing range is pending or 2 when the collector releases it.
+For la_shape_poll_with the named shaper receives the row ID and a
+single request. Use la_shape_request_from and la_shape_run_words inside
+the callback. The 13 and 10 word slices expire at return. Status 0
+refuses, 1 waits, 2 returns a run and 3 reports failure. The built-in
+synchronous example is la_shape_deterministic. Keep using the posting
+receiver and job checker for the returned run. la_shape_dispose replaces
+la_post_release for these rows. On 2 it also releases the paragraph
+and transfers the glyph and safety pages for disposal.
+
+## HeldAnswers and HeldFragment
+
+Include shared/held_answers.lsrk with shared/validation.lsrk, the
+shared/grid_fragments.lsrk graph loan checks, the lists interner,
+txn/revalidate.lsrk and boundary.lsrk. Start one la_held_answers
+and an empty Arena[LaHeldAnswer] per boundary. la_held_park moves the
+active LaTxnBoundary and its two planes into the owner. la_held_resume
+requires an inactive destination and restores both planes exactly.
+After resumption use la_session_transfer to install a complete answer
+set or la_held_abandon to return one pair per call. Check q.answered
+after success. On refusal keep the current boundary, both planes and
+all remaining holds. Use la_held_root_take to move a full root result
+from a LaOptionalId. la_held_root_drop releases it after the diff or
+during cancellation.
+
+## HeldMarks, heap and LayoutCheckpoints
+
+Include shared/validation.lsrk with the normal tree, core, jobs and
+txn operations. Use a unique LaValidationKey for each iteration of a
+transaction. Start la_validation_begin with the tree identity and turn.
+Keep the same tree, dirty journal, log, index, heap, queued and solved
+loans, preserving their prefixes on growth. Keep roots and observations
+immutable. la_validation_poll uses the transaction group's status codes.
+Pass exhaustive=false for a one-unit window with automatic return of
+unused credit. A repeated request stays current until la_validation_resume
+receives the original node and escalation. Service the request with
+the job's original frames and cache. Keep that state across every yield.
+
+After completion or abandonment return any outstanding answers, then
+call la_validation_close once. It returns the heap and two chunk counts
+for queued and solved marks. A nonzero count transfers that mark loan
+to the existing chunk retirement owner. A zero count permits reuse.
+
+## SimpleTree field Debug callbacks
+
+Include shared/style_debug.lsrk and the tree storage and state codecs.
+For actions 14 and 15 of la_tree_state_step, use la_tree_write_box_style
+or la_tree_write_text_style to lend the original 205 or 27 words.
+Start field at zero. la_style_debug_with writes one field per call,
+including the enclosing punctuation, and advances to 40 or 16. A
+zero result publishes nothing and leaves the field current. Retry
+with more output space or the required nested formatter.
+
+The named render operation takes the tag, zero-based Rust field
+ordinal, exact field words, the caller's context loan and a scratch
+destination. It returns the number of bytes written, or zero to refuse.
+Use la_debug_style_scalar for keywords, integer fields, simple
+options, integral binary32 values and supported font fields. Nested
+formatters can use context to resolve property and column handles.
+The scalar operation refuses unsupported values. In particular it
+does not format arbitrary fractional floats, grid and length records
+or present references to dynamic properties.

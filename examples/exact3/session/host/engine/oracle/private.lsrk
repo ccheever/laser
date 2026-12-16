@@ -383,3 +383,102 @@ pub fn test_preimage_short_digest() -> bool:
 	if se_preimage(source: b"app 2808820584", wanted: b"440d82854abfc601", edit held: digest.as_mut_slice().take_mut(15)): return false
 	if digest[0]!=33: return false
 	return se_preimage(source: b"app 2808820584", wanted: b"440d82854abfc601", edit held: digest.as_mut_slice())
+
+pub fn test_inline_scroll() -> bool:
+	var words: FixedArray[u64, 9]=fixed_new()
+	var data: FixedArray[u8, 4]=fixed_new()
+	var row: FixedArray[u64, 6]=fixed_new()
+	let bits: u64=0x8000000000000000
+	if se_append(edit rows: words.as_mut_slice(), edit data: data.as_mut_slice(), tag: 7, verdict: 99, scalar: bits, a: b"box", b: b"B", c: b"")!=0: return false
+	if not se_row(rows: words.as_slice(), index: 0, edit dst: row.as_mut_slice()): return false
+	if row[0]!=7 or row[2]!=bits or row[3]!=3 or row[4]!=12884901889: return false
+	if not data.as_slice().eq_at(0, b"boxB"): return false
+	return se_clear(edit rows: words.as_mut_slice())==0
+
+pub fn test_journal_transitions() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	if se_disposition(tag: 5, disposition: 0, failed: true)!=1: return false
+	if not se_journal(tag: 8, verdict: 99, moved: false, admitted: true, keep: true): return false
+	if se_replay(tag: 21, expected: 99, actual: 99, after: false)!=0: return false
+	if se_present(edit state: state.as_mut_slice(), step: 2, revision: 17, ok: true)!=3: return false
+	if state[2]!=17 or state[3]!=0: return false
+	if se_present(edit state: state.as_mut_slice(), step: 4, revision: 17, ok: true)!=0 or state[2]!=0: return false
+	if se_finish(edit state: state.as_mut_slice(), tag: 25, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)!=6: return false
+	if state[1]!=SE_NONE: return false
+	return se_live(ticket: 1, session: 2, owner: 3, other_ticket: 1, other_session: 2, other_owner: 3, same_kind: true)
+
+fn se_example_completion(tag, detail, kind, recovery: u32) -> SeCompletion:
+	let key=SesCapability(session: 3, generation: 0xffffffffffffffff, owner: 9, kind:, ticket: 5)
+	return SeCompletion(key:, tag:, detail:, operation: 99, attempt: 44, recovery:)
+
+pub fn test_reply_shapes() -> bool:
+	for i in 0..<6:
+		var limit: u32=0
+		if i==0: limit=65535
+		if i==1: limit=4
+		if i==3: limit=2
+		if i==5: limit=3
+		if not se_valid_completion(se_example_completion(tag: i, detail: limit, kind: 3, recovery: 1)): return false
+		if se_valid_completion(se_example_completion(tag: i, detail: limit+1, kind: 3, recovery: 1)): return false
+	if se_valid_completion(se_example_completion(tag: 6, detail: 0, kind: 1, recovery: 1)): return false
+	if se_valid_completion(se_example_completion(tag: 5, detail: 0, kind: 1, recovery: 2)): return false
+	return not se_valid_completion(se_example_completion(tag: 0, detail: 0, kind: 4, recovery: 0))
+
+pub fn test_reply_staging() -> bool:
+	var slots: FixedArray[SeStored, 2]=fixed_new()
+	var fields: FixedArray[SeHeader, 2]=fixed_new()
+	var bytes: FixedArray[u8, 6]=fixed_new()
+	let item=se_example_completion(tag: 0, detail: 65535, kind: 3, recovery: 0)
+	let refusal=se_example_completion(tag: 1, detail: 4, kind: 2, recovery: 0)
+	if se_payload(edit slots: slots.as_mut_slice(), index: 3, edit bytes: bytes.as_mut_slice(), item:, body: b"")!=SE_NONE: return false
+	if se_payload(edit slots: slots.as_mut_slice(), index: 2, edit bytes: bytes.as_mut_slice(), item:, body: b"")!=12884901888: return false
+	if se_payload(edit slots: slots.as_mut_slice(), index: 0, edit bytes: bytes.as_mut_slice(), item: refusal, body: b"\xff")!=SE_NONE: return false
+	if se_payload(edit slots: slots.as_mut_slice(), index: 0, edit bytes: bytes.as_mut_slice(), item:, body: b"abcdefg")!=4294967303: return false
+	if bytes[0]!=0 or slots[0].end!=0: return false
+	if se_payload(edit slots: slots.as_mut_slice(), index: 0, edit bytes: bytes.as_mut_slice(), item:, body: b"\xff\x00")!=0: return false
+	if slots[0].item.key.generation!=SE_NONE or slots[0].item.detail!=65535 or slots[0].body.count!=2: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 2, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"", value: b"")!=SE_NONE: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"\xff", value: b"")!=SE_NONE: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"K", value: b"\xff")!=SE_NONE: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"K", value: b"abcd")!=4294967303: return false
+	if slots[0].end!=2 or slots[0].headers.count!=0 or bytes[2]!=0: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"K", value: b"12")!=0: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"K", value: b"")!=0: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"", value: b"")!=12884901894: return false
+	if fields[0].name.first!=2 or fields[0].value.first!=3 or fields[0].value.count!=2 or fields[1].name.first!=5: return false
+	if not bytes.as_slice().eq_at(0, b"\xff\x00K12K"): return false
+	if se_payload(edit slots: slots.as_mut_slice(), index: 1, edit bytes: bytes.as_mut_slice(), item: refusal, body: b"")!=0: return false
+	if slots[1].headers.first!=2 or slots[1].body.first!=6: return false
+	return se_header(edit slots: slots.as_mut_slice(), index: 1, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"", value: b"")==SE_NONE
+
+pub fn test_release_order() -> bool:
+	var keys: FixedArray[SesCapability, 3]=fixed_new()
+	let target=SesCapability(session: 2, generation: 3, owner: 4, kind: 1, ticket: 5)
+	keys[0]=SesCapability(session: 2, generation: 3, owner: 4, kind: 2, ticket: 5)
+	if se_remint(want: target, pending: keys.as_slice())!=SE_INVALID: return false
+	keys[1]=SesCapability(session: 2, generation: 8, owner: 4, kind: 1, ticket: 5)
+	keys[2]=target
+	if se_remint(want: target, pending: keys.as_slice())!=1: return false
+	if se_changed(before: b"a", after: b"a"): return false
+	return se_changed(before: b"a", after: b"ab") and se_changed(before: b"b", after: b"a")
+
+pub fn test_reply_widths() -> bool:
+	var slots: FixedArray[SeStored, 2]=fixed_new()
+	var fields: FixedArray[SeHeader, 1]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	let item=se_example_completion(tag: 0, detail: 0, kind: 0, recovery: 0)
+	let short=SesSpan(first: 0, count: 0)
+	let edge=SesSpan(first: SE_INVALID, count: 1)
+	slots[0]=SeStored(item:, body: short, headers: edge, end: 0)
+	if se_payload(edit slots: slots.as_mut_slice(), index: 1, edit bytes: bytes.as_mut_slice(), item:, body: b"")!=SE_NONE: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"", value: b"")!=SE_NONE: return false
+	slots[0]=SeStored(item:, body: short, headers: short, end: SE_INVALID)
+	if se_payload(edit slots: slots.as_mut_slice(), index: 1, edit bytes: bytes.as_mut_slice(), item:, body: b"a")!=SE_NONE: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"a", value: b"")!=SE_NONE: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"", value: b"x")!=SE_NONE: return false
+	// Both lengths exactly reach u32::MAX. This requests a larger loan
+	// without attempting any store into the small test array.
+	slots[0]=SeStored(item:, body: short, headers: short, end: SE_INVALID-1)
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"n", value: b"")!=8589934591: return false
+	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"", value: b"v")!=8589934591: return false
+	return se_payload(edit slots: slots.as_mut_slice(), index: SE_INVALID, edit bytes: bytes.as_mut_slice(), item:, body: b"")==SE_NONE

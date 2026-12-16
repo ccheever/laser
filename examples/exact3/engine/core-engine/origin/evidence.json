@@ -1,0 +1,520 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "rungs": {
+    "1": {
+      "vendor": {
+        "vendor/base/007/text.lsrk": "007"
+      },
+      "commands": [
+        "laser verify $TMPDIR/origin.lsrk --lean --target=native64 --json",
+        "laser build $TMPDIR/origin.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/liborigin.a",
+        "laser verify $TMPDIR/origin.lsrk --lean --target=wasm32 --json",
+        "laser build $TMPDIR/origin.lsrk --lean --target=wasm32 --release -o $TMPDIR/origin.wasm"
+      ],
+      "native64": {
+        "approved": 299,
+        "residual": 182
+      },
+      "wasm32": {
+        "approved": 299,
+        "residual": 182
+      },
+      "passed": true
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "rustc --edition=2021 -O strings.rs -L abi -lstatic=origin",
+        "$TMPDIR/strings",
+        "rustc --edition=2021 -O numbers.rs -L abi -lstatic=origin",
+        "$TMPDIR/numbers",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 native_observation",
+        "laser test $TMPDIR/test.lsrk --json",
+        "laser build $TMPDIR/test.lsrk --lean --target=wasm32 --release -o $TMPDIR/test.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/test.wasm",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk"
+      ],
+      "generated": {
+        "per_entry": 1000000,
+        "invalid_utf8": 472736,
+        "entries": [
+          "ce_origin_url",
+          "ce_origin_keyword",
+          "ce_own_app_sources",
+          "ce_has_app_sources",
+          "ce_act_by_name",
+          "ce_origin_catalog",
+          "ce_origin_stage",
+          "ce_origin_resume",
+          "ce_origin_reason"
+        ]
+      },
+      "floating_point": {
+        "cases": 1000000,
+        "edge64": 13,
+        "edge32": 7
+      },
+      "stock_native_observation": true,
+      "vectors": 65,
+      "tests": 30,
+      "arms": [
+        "native -O3",
+        "ASan/UBSan forced checks",
+        "Pilot"
+      ],
+      "wasm": 30,
+      "mutations": [
+        [
+          "changed=current!=dark",
+          "changed=current==dark"
+        ],
+        [
+          "cutoff>=0.0",
+          "cutoff>0.0"
+        ],
+        [
+          "at==due",
+          "at!=due"
+        ],
+        [
+          "if facts: return 9",
+          "if facts: return 10"
+        ],
+        [
+          "if admitted: return 2",
+          "if admitted: return 4"
+        ],
+        [
+          "and not covered",
+          "and covered"
+        ],
+        [
+          "if not success: return 6",
+          "if not success: return 10"
+        ],
+        [
+          "if prior==6: return 7",
+          "if prior==6: return 8"
+        ],
+        [
+          "if changed: return 4",
+          "if changed: return 2"
+        ],
+        [
+          "if painted: return paint",
+          "if painted: return style"
+        ],
+        [
+          "if prior==3: return 4\n\tif prior==4: return 5",
+          "if prior==3: return 5\n\tif prior==4: return 5"
+        ],
+        [
+          "if modal: return 3",
+          "if modal: return 4"
+        ],
+        [
+          "dialog and cancel",
+          "dialog or cancel"
+        ],
+        [
+          "if tag==11: return 10",
+          "if tag==11: return 0"
+        ],
+        [
+          "order[count]=order[j]",
+          "order[count]=0"
+        ],
+        [
+          "parent.key==r.parent",
+          "parent.key!=r.parent"
+        ],
+        [
+          "r.observed==0",
+          "r.observed!=0"
+        ],
+        [
+          "fences[i]==at",
+          "fences[i]!=at"
+        ],
+        [
+          "return not resolved or",
+          "return resolved or"
+        ],
+        [
+          "not plan_host_owned_source(name)",
+          "plan_host_owned_source(name)"
+        ],
+        [
+          "if visited.at(pos)!=0",
+          "if visited.at(pos)==0"
+        ],
+        [
+          "if e.tag==2: generation=live",
+          "if e.tag==1: generation=live"
+        ],
+        [
+          "entry.meta=meta",
+          "entry.meta=source[0].meta"
+        ],
+        [
+          "return fields[base+8]",
+          "return fields[base]"
+        ],
+        [
+          "if row.number==number:",
+          "if row.number!=number:"
+        ],
+        [
+          "stage.target=1",
+          "stage.target=0"
+        ],
+        [
+          "stage.published=1",
+          "stage.published=0"
+        ],
+        [
+          "dst[end+i]=suffix[i]",
+          "dst[end+i]=0"
+        ],
+        [
+          "ce_origin_literal(name:b\"hideWindow\"",
+          "ce_origin_literal(name:b\"hideWinDow\""
+        ],
+        [
+          "handles[i]=rows.at(i)-drop",
+          "handles[i]=rows.at(i)"
+        ],
+        [
+          "let handle=store.count+1",
+          "let handle=store.count+2"
+        ],
+        [
+          "queues+=2",
+          "queues+=1"
+        ],
+        [
+          "engine.view!=0 and available",
+          "engine.view==0 and available"
+        ],
+        [
+          "if prior==5: success=projected",
+          "if prior==5: success=ok"
+        ],
+        [
+          "if closed: release=1",
+          "if closed: release=0"
+        ],
+        [
+          "if data: enabled=1",
+          "if data: enabled=0"
+        ],
+        [
+          "visits=0",
+          "visits=1"
+        ],
+        [
+          "candidate.eq_at(0,sought)",
+          "not candidate.eq_at(0,sought)"
+        ]
+      ],
+      "passed": true
+    },
+    "3": {
+      "passed": false,
+      "commands": [
+        "cargo test --offline --locked -p exact-core-engine --test contract",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 native_observation",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 native_observation",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "cargo test --offline --locked -p exact-core-engine --features development --lib",
+        "cargo test --offline --locked -p exact-core-engine --test contract",
+        "cargo test --offline --locked -p exact-core-engine --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "cargo test --offline --locked -p exact-engine-origin",
+        "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo check --offline --locked -p exact-core-engine --lib --features development"
+      ],
+      "stock_contract": {
+        "exit": 101,
+        "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+      },
+      "turn_loans": true,
+      "terminal_without_data": true,
+      "boundary_lines": 11,
+      "adapter_vectors": 65,
+      "native_observation": true,
+      "observed_loans": {
+        "terminal_without_data": [
+          "shell_retire",
+          "shell_detach",
+          "shell_exchange_closed"
+        ],
+        "turn_loans": [
+          "origin_store",
+          "origin_append",
+          "origin_discard"
+        ],
+        "harvest": [
+          "shell_new",
+          "shell_open",
+          "data_turn_index",
+          "origin_command_queues",
+          "origin_reader",
+          "origin_launch",
+          "origin_record_events"
+        ]
+      },
+      "stock_substitutions_refused": [
+        "new_with_accounts",
+        "new_origin",
+        "has_app_sources",
+        "session",
+        "is_open",
+        "plan",
+        "own_app_sources",
+        "now_ms",
+        "set_boot_clock",
+        "lend_uncaptured_clock",
+        "wall_time",
+        "set_action_hook",
+        "enable_accounts",
+        "account_seal",
+        "act_by_name",
+        "slot_by_name",
+        "derive_by_name",
+        "resource_by_name",
+        "failed_resources",
+        "push_log",
+        "apply_origin_writes",
+        "clock_to",
+        "admits_reply",
+        "deliver_recorded",
+        "type_from_host",
+        "scrollable",
+        "image_nodes",
+        "replay_journal_event",
+        "scene_generation",
+        "restore_scene_generation",
+        "finish_journal_replay",
+        "development_sites",
+        "test_identifiers",
+        "field_edit_queued",
+        "post_observation",
+        "call_turn_heads",
+        "call_turns",
+        "latest_turn",
+        "call_refusal",
+        "take_ticket_visits",
+        "set_platform_dark",
+        "platform_dark",
+        "record_external_delivery",
+        "take_posted_events",
+        "restore_posted_events",
+        "open_terminal_with_surface",
+        "refresh_terminal_sources",
+        "reload_terminal_plan",
+        "drain_terminal_live_tickets",
+        "open_terminal",
+        "open_modals",
+        "update_terminal_surface",
+        "take_revision_with_terminal",
+        "drain_terminal_commands",
+        "dispatch_terminal_key",
+        "close_terminal_modal_silently",
+        "dismiss_terminal_modal"
+      ],
+      "bypasses_refused": [
+        "clock_to",
+        "platform_dark",
+        "set_platform_dark",
+        "apply_origin_writes",
+        "type_from_host",
+        "deliver_recorded",
+        "call_turns",
+        "test_identifiers",
+        "restore_posted_events",
+        "is_open",
+        "session",
+        "now_ms",
+        "slot_by_name",
+        "scrollable",
+        "call_turn_heads",
+        "record_external_delivery",
+        "take_posted_events",
+        "scene_generation",
+        "restore_scene_generation",
+        "new_origin",
+        "new_with_accounts",
+        "act_by_name",
+        "account_seal",
+        "admits_reply",
+        "refresh_terminal_sources",
+        "open_terminal_with_surface",
+        "reload_terminal_plan",
+        "open_terminal",
+        "take_revision_with_terminal",
+        "dispatch_terminal_key"
+      ],
+      "engine_lib": {
+        "passed": 94,
+        "failed": 0,
+        "ignored": 4
+      },
+      "origin_cases": [
+        "origin_hooks::tests::account_mode_caches_exact_account_and_seals_header_tokens",
+        "origin_hooks::tests::action_hook_observes_commits_and_origin_writes_preserve_fallback_facts",
+        "origin_hooks::tests::type_from_host_and_clock_to_work_on_core_engine"
+      ],
+      "terminal_cases": [
+        "terminal_companion::tests::terminal_admission_refuses_ordinary_absolute_child_under_constrained_root",
+        "terminal_companion::tests::terminal_companion_emits_paint_opacity_and_boots_typography_with_grid",
+        "terminal_companion::tests::terminal_companion_handles_virtualized_list_without_panicking"
+      ],
+      "adapted_contract": {
+        "exit": 101,
+        "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+      },
+      "engine_tests": {
+        "passed": 159,
+        "failed": 0,
+        "ignored": 2
+      },
+      "dependent": {
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2
+      },
+      "native_development_build": true
+    }
+  },
+  "passed": false,
+  "source_sha256": "4fee1535c91607b99d10b5f45b05c1afe376bc294ba66f71e66e08eaf7e724fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "verified_rung": 2
+}

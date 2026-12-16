@@ -4,3 +4,16 @@ checkpoint.lsrk	12	1	0	For unsigned remaining, >0 equals >=1. The extra path set
 dispatch.lsrk	16	solver!=LA_SOLVER_BLOCK	false	Valid non-block requests read an immutable style and return the same solver because la_job_route only redirects Block.
 native.lsrk	5	>	>=	Only equality changes the branch. When end minus start equals limit, start plus limit is exactly end and cannot overflow.
 retirement.lsrk	34	last==0	false	When last is zero, the alternative writes links[last], exactly the same header word links[0].
+driver.lsrk	109	false	true	Step mode never sets fallback or done in la_solver_open. Changing either single inline permission leaves the other false and the entire step turn unchanged.
+lifecycle.lsrk	31	result==0	false	la_diff_begin returns zero only before updating the owner. Falling through writes the same phase, issued, open and root hold to the header and returns zero.
+view.lsrk	22	1	2	la_saved_changed reads only first and end. The temporary serial is discarded and this input row has five words.
+view.lsrk	22	1	0	la_saved_changed reads only first and end. The temporary serial is discarded and this input row has five words.
+view.lsrk	22	0	1	la_saved_changed ignores the temporary fragment. Only first and end are returned and both indices are in bounds.
+view.lsrk	34	1	0	la_live_bookmark checks fragment and returns first, end and overlay. The temporary page is discarded after the read. Its serial has no consumer.
+services.lsrk	104	status==1	false	The last native frame release is local to a one-row scratch arena. Success already transferred exactly one hold, so release always returns 2 and its only effect is zeroing the local row immediately before the arena is destroyed. The actual lease transfer and failure disposal are tested separately.
+sink.lsrk	19	true	false	Clear and take_counts on a sink-only loan do not inspect recording. The context takes the same recording bit as its borrower so the match succeeds either way.
+sink.lsrk	45	>	>=	Only an exact u32 maximum record count changes path. Both paths retain the original length on acceptance and the smaller of saved and current on decline.
+sink.lsrk	45	>	>=	Only an exact u32 maximum bookmark count changes path. At that boundary the wide and compact rollback calculations return identical u64 lengths.
+sink.lsrk	46	not wide	true	On a wide loan enter saves the two original u64s and leave uses a zero compact mark plus the u64 limits. A truncated scratch count cannot affect either result.
+sink.lsrk	60	not la_cold_bound(b:, session: 0, generation: 0, job: 0, tree: 0, arena: 0)	false	The per-call domain is constructed locally with those same five zero identifiers. No intervening edit can change the stores.
+sink.lsrk	60	false	true	The mismatch branch is unreachable for the current call-local owner. Session-spanning identity remains explicitly unclaimed.

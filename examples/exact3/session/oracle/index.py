@@ -65,6 +65,16 @@ def read_group(name,row,group,evidence=None):
         assert data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(rung1=data["rung1"],rung2={k:v for k,v in data["rung2"].items() if k not in ("commands","rejected")},
                      seeds_rejected=len(data["rung2"]["rejected"]))
+    if name=="transport":
+        assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
+        port=data["rung2"]
+        stats.update(lean={key:data["rung1"][key] for key in ("native64","wasm32")},
+                     passed=port["passed"],wasm=port["wasm"],calls=port["harvest"]["calls"],
+                     captured=port["capture_replay"],seeds_rejected=len(port["rejected"]),
+                     binding_faults=len(data["stock"]["binding_faults"]))
+        stats["rung3"]={pkg:{key:value for key,value in data["rung3"][pkg].items()
+                if key in ("exit","passed","failed","ignored","only_with_k","only_in_stock")}
+                for pkg in ("exact-session","exact-session-host-engine","transport","leases_ignored","registry")}
     if name=="carriers":
         assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(lean={key:data["rung1"][key] for key in ("native64","wasm32")},
@@ -88,6 +98,9 @@ def read_group(name,row,group,evidence=None):
     if name=="waits":
         assert data["compiler"]==os.environ["K_PIN"] and data["exact3"]==os.environ["EXACT3_PIN"]
         portable=data["rung2"]["portable"]
+        if "recorded" in data["rung2"]["mutations"]:
+            stats.update(command="python3 ../oracle/wait_replay.py (in staged waits)",
+                         sample=data["rung2"]["mutations"]["recorded"])
         stats.update(lean=portable["lean"],tests=portable["tests"],
                      mutations=data["rung2"]["mutations"]["files"],
                      vectors=data["rung2"]["native"]["native"],
@@ -105,21 +118,55 @@ def read_group(name,row,group,evidence=None):
 def prepare(name,library):
     # Other groups own their evidence. Reproduce in a separate scratch
     # directory and preserve the original bytes for the next merge.
-    if name in ("checks","sources","jobs","editing"):
+    if name=="editing" and plan()[name]["state"]=="lead":
         return Path(name)
-    root=library/"exact3/session"
+    # A formerly lead-owned group reads the sibling adapters and helpers
+    # by relative path. Give it its own scratch root, including the
+    # helpers, so no invoked check can update another writer's evidence.
+    legacy=name in ("checks","sources","jobs","editing")
+    root=library/("copy_"+name)/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
     shutil.copyfile("types.lsrk",root/"types.lsrk")
+    helpers={
+        "selection": ("oracle","checks"),
+        "resident": ("oracle","checks","waits","api"),
+        "history": ("oracle","checks"),
+        "host_edits": ("checks","host","editing","jobs"),
+        "origin": ("carriers","transport"),
+        "driver": ("checks",),
+    }
+    siblings=("oracle","shared","checks","sources","jobs","editing","archive","transport","host") if legacy else helpers.get(name,())
+    for sibling in siblings:
+        if sibling!=name and Path(sibling).is_dir():
+            shutil.copytree(sibling,root/sibling,symlinks=True)
+    if name=="origin":
+        provider=root/"transport/directories.lsrk"
+        # This version of origin imports the complete-path entry point.
+        # Keep the new transport implementation and adapt the import
+        # on its own scratch copy, leaving both checkouts unchanged.
+        if "ses_under_root(root:, dir: path)" in Path(name,"policy.lsrk").read_text():
+            source=provider.read_text().replace("ses_under_root(","ses_scan_under_root(")
+            helper=Path("oracle/resolved_root.lsrk").read_text().replace(
+                "ses_under_root(","ses_scan_under_root(").replace("ses_origin_resolved_root(","ses_under_root(")
+            provider.write_text(source+"\n"+helper)
     # Archive queries this sibling to report the browser already exposed
     # by execute(). Stage just the helper beside the group in scratch.
     if name=="archive":
+        if Path("archive/resident.lsrk").exists():
+            (root/"shared").mkdir(exist_ok=True)
+            for provider in ("source_path","spill_handle","borrows","abandoned"):
+                module=Path("shared",provider+".lsrk")
+                shutil.copyfile(module,root/module)
         helper=Path("checks/oracle/adapter/browser.py")
         (root/helper.parent).mkdir(exist_ok=True,parents=True)
         shutil.copyfile(helper,root/helper)
     for item in Path("..").iterdir():
         if item.name!="session" and not (root.parent/item.name).exists():
             (root.parent/item.name).symlink_to(item.resolve())
-    return Path(shutil.copytree(name,root/name,symlinks=True))
+    group=Path(shutil.copytree(name,root/name,symlinks=True))
+    if name=="inspect" and not (group/"oracle/vectors.jsonl").exists():
+        shutil.copyfile("oracle/runs/inspect-vectors.jsonl",group/"oracle/vectors.jsonl")
+    return group
 
 
 def group_env(name):
@@ -130,6 +177,8 @@ def group_env(name):
         # These writers use the parent of the group target as the
         # socket directory. Keep it as short as the lead Cargo target.
         out=Path(env["CARGO_TARGET_DIR"]).resolve()/("ses_"+name)
+        if name=="transport":
+            out=out.parent.parent/"transport_target"
         out.mkdir(exist_ok=True,parents=True)
         env["CARGO_TARGET_DIR"]=str(out)
     return env
@@ -158,8 +207,15 @@ def execute(name,group,library,build):
             env["RUST_TREE"]=str(control)
     if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","jobs","editing")):
         env["SES_JOINED"]=str(library)
+        if "transport" in implementations:
+            env["SES_TRANSPORT"]="1"
     print("Checking",name,flush=True)
-    status=subprocess.call([str((group/"check.sh").resolve())],env=env)
+    from wait_replay import FROZEN,inputs
+    if name=="waits" and inputs(group)==FROZEN:
+        runner=Path("oracle/wait_replay.py").resolve()
+        status=subprocess.call([sys.executable,str(runner)],env=env,cwd=group)
+    else:
+        status=subprocess.call([str((group/"check.sh").resolve())],env=env)
     if path.stat().st_mtime_ns==prev:
         raise RuntimeError("no new group evidence")
     if name=="carriers":

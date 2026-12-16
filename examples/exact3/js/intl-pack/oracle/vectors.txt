@@ -718,6 +718,390 @@ pub fn test_jp_error_49() -> bool:
 	return text.as_slice().eq_at(0,b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x61\x70\x70\x2e\x6a\x73\x6f\x6e\x20\x6c\x6f\x63\x61\x6c\x65\x20\x60\x65\x6e\x2d\x62\x2d\xc4\xb0\x2d\xc4\xb0\x60\x3a\x20\x49\x6e\x76\x61\x6c\x69\x64\x20\x65\x78\x74\x65\x6e\x73\x69\x6f\x6e")
 
 @export_abi
+pub fn test_jp_accept_50() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x33\x2d\x6a\x4d\x2d\x73\x2d\x68\x34", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_51() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x35\x2d\x61\x62\x2d\x75\x2d\x6b\x6e", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_52() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x75\x2d\x6b\x6e\x2d\x35\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_53() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x38\x2d\x61\x62\x2d\x78\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_54() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x30\x2d\x61\x62\x2d\x70\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_55() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x73\x2d\x38\x2d\x39\x39\x71\x67\x2d\x78\x2d\x35\x56\x2d\x32\x72\x35\x63", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_56() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x33\x2d\x61\x62\x2d\x72\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_57() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x33\x2d\x61\x62\x2d\x74\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_58() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x61\x2d\x61\x62\x2d\x62\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_error_59() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	var text: FixedArray[u8, 160]=fixed_new()
+	let code=jp_add(tag: b"\x7a\x68\x2d\x39\x2d\x32\x51\x67\x2d\x59", edit keep: keep.as_mut_slice())
+	let n=jp_locale_error(collator: false, tag: b"\x7a\x68\x2d\x39\x2d\x32\x51\x67\x2d\x59", status: code, edit dst: text.as_mut_slice())
+	if n!=55: return false
+	return text.as_slice().eq_at(0,b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x61\x70\x70\x2e\x6a\x73\x6f\x6e\x20\x6c\x6f\x63\x61\x6c\x65\x20\x60\x7a\x68\x2d\x39\x2d\x32\x51\x67\x2d\x59\x60\x3a\x20\x49\x6e\x76\x61\x6c\x69\x64\x20\x65\x78\x74\x65\x6e\x73\x69\x6f\x6e")
+
+@export_abi
+pub fn test_jp_error_60() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	var text: FixedArray[u8, 160]=fixed_new()
+	let code=jp_add(tag: b"\x65\x6e\x2d\x33\x2d\x6a\x4d\x2d\x33\x2d\x68\x34", edit keep: keep.as_mut_slice())
+	let n=jp_locale_error(collator: false, tag: b"\x65\x6e\x2d\x33\x2d\x6a\x4d\x2d\x33\x2d\x68\x34", status: code, edit dst: text.as_mut_slice())
+	if n!=60: return false
+	return text.as_slice().eq_at(0,b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x61\x70\x70\x2e\x6a\x73\x6f\x6e\x20\x6c\x6f\x63\x61\x6c\x65\x20\x60\x65\x6e\x2d\x33\x2d\x6a\x4d\x2d\x33\x2d\x68\x34\x60\x3a\x20\x44\x75\x70\x6c\x69\x63\x61\x74\x65\x64\x20\x65\x78\x74\x65\x6e\x73\x69\x6f\x6e")
+
+@export_abi
+pub fn test_jp_error_61() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	var text: FixedArray[u8, 160]=fixed_new()
+	let code=jp_add(tag: b"\x65\x6e\x2d\x73\x2d\x61\x62\x2d\x53\x2d\x63\x64", edit keep: keep.as_mut_slice())
+	let n=jp_locale_error(collator: false, tag: b"\x65\x6e\x2d\x73\x2d\x61\x62\x2d\x53\x2d\x63\x64", status: code, edit dst: text.as_mut_slice())
+	if n!=60: return false
+	return text.as_slice().eq_at(0,b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x61\x70\x70\x2e\x6a\x73\x6f\x6e\x20\x6c\x6f\x63\x61\x6c\x65\x20\x60\x65\x6e\x2d\x73\x2d\x61\x62\x2d\x53\x2d\x63\x64\x60\x3a\x20\x44\x75\x70\x6c\x69\x63\x61\x74\x65\x64\x20\x65\x78\x74\x65\x6e\x73\x69\x6f\x6e")
+
+@export_abi
+pub fn test_jp_error_62() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	var text: FixedArray[u8, 160]=fixed_new()
+	let code=jp_add(tag: b"\x65\x6e\x2d\x30\x2d\x61\x62\x2d\x30\x2d\x63\x64", edit keep: keep.as_mut_slice())
+	let n=jp_locale_error(collator: false, tag: b"\x65\x6e\x2d\x30\x2d\x61\x62\x2d\x30\x2d\x63\x64", status: code, edit dst: text.as_mut_slice())
+	if n!=60: return false
+	return text.as_slice().eq_at(0,b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x61\x70\x70\x2e\x6a\x73\x6f\x6e\x20\x6c\x6f\x63\x61\x6c\x65\x20\x60\x65\x6e\x2d\x30\x2d\x61\x62\x2d\x30\x2d\x63\x64\x60\x3a\x20\x44\x75\x70\x6c\x69\x63\x61\x74\x65\x64\x20\x65\x78\x74\x65\x6e\x73\x69\x6f\x6e")
+
+@export_abi
+pub fn test_jp_error_63() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	var text: FixedArray[u8, 160]=fixed_new()
+	let code=jp_add(tag: b"\x65\x6e\x2d\x7a\x2d\x61\x62\x2d\x5a\x2d\x63\x64", edit keep: keep.as_mut_slice())
+	let n=jp_locale_error(collator: false, tag: b"\x65\x6e\x2d\x7a\x2d\x61\x62\x2d\x5a\x2d\x63\x64", status: code, edit dst: text.as_mut_slice())
+	if n!=60: return false
+	return text.as_slice().eq_at(0,b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x61\x70\x70\x2e\x6a\x73\x6f\x6e\x20\x6c\x6f\x63\x61\x6c\x65\x20\x60\x65\x6e\x2d\x7a\x2d\x61\x62\x2d\x5a\x2d\x63\x64\x60\x3a\x20\x44\x75\x70\x6c\x69\x63\x61\x74\x65\x64\x20\x65\x78\x74\x65\x6e\x73\x69\x6f\x6e")
+
+@export_abi
+pub fn test_jp_error_64() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	var text: FixedArray[u8, 160]=fixed_new()
+	let code=jp_add(tag: b"\x65\x6e\x2d\x75\x2d\x6b\x6e\x2d\x55\x2d\x63\x61", edit keep: keep.as_mut_slice())
+	let n=jp_locale_error(collator: false, tag: b"\x65\x6e\x2d\x75\x2d\x6b\x6e\x2d\x55\x2d\x63\x61", status: code, edit dst: text.as_mut_slice())
+	if n!=60: return false
+	return text.as_slice().eq_at(0,b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x61\x70\x70\x2e\x6a\x73\x6f\x6e\x20\x6c\x6f\x63\x61\x6c\x65\x20\x60\x65\x6e\x2d\x75\x2d\x6b\x6e\x2d\x55\x2d\x63\x61\x60\x3a\x20\x44\x75\x70\x6c\x69\x63\x61\x74\x65\x64\x20\x65\x78\x74\x65\x6e\x73\x69\x6f\x6e")
+
+@export_abi
+pub fn test_jp_accept_65() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x78\x2d\x38\x2d\x61\x62\x2d\x78", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_66() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x39\x2d\x61\x62\x2d\x7a\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_67() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x39\x2d\x61\x62\x2d\x61\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_68() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x30\x2d\x61\x61\x2d\x7a\x2d\x7a\x7a", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_69() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x30\x2d\x61\x62\x2d\x50\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_70() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x70\x2d\x63\x64\x2d\x30\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_71() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x31\x2d\x61\x62\x2d\x51\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_72() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x71\x2d\x63\x64\x2d\x31\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_73() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x32\x2d\x61\x62\x2d\x52\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_74() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x72\x2d\x63\x64\x2d\x32\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_75() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x33\x2d\x61\x62\x2d\x53\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_76() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x73\x2d\x63\x64\x2d\x33\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_77() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x34\x2d\x61\x62\x2d\x54\x2d\x65\x6e", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_78() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x74\x2d\x65\x6e\x2d\x34\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_79() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x35\x2d\x61\x62\x2d\x55\x2d\x6b\x6e", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_80() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x75\x2d\x6b\x6e\x2d\x35\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_81() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x36\x2d\x61\x62\x2d\x56\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_82() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x76\x2d\x63\x64\x2d\x36\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_83() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x37\x2d\x61\x62\x2d\x57\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_84() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x77\x2d\x63\x64\x2d\x37\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_85() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x38\x2d\x61\x62\x2d\x58\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_86() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x78\x2d\x63\x64\x2d\x38\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_87() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x39\x2d\x61\x62\x2d\x59\x2d\x63\x64", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_accept_88() -> bool:
+	facets no_gc, fuel
+	var keep: FixedArray[u8, 1024]=fixed_new()
+	return jp_add(tag: b"\x65\x6e\x2d\x79\x2d\x63\x64\x2d\x39\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_components_0() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x30\x61\x62\x63", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==1667391792
+
+@export_abi
+pub fn test_jp_components_1() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x31\x61\x62\x63", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==1667391793
+
+@export_abi
+pub fn test_jp_components_2() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x39\x61\x62\x63", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==1667391801
+
+@export_abi
+pub fn test_jp_components_3() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x61\x31\x62\x63", edit loc:)
+	return result==2
+
+@export_abi
+pub fn test_jp_components_4() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x30\x61\x62", edit loc:)
+	return result==2
+
+@export_abi
+pub fn test_jp_components_5() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x30\x61\x62\x63\x64", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==431164121392
+
+@export_abi
+pub fn test_jp_components_6() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x75\x73\x74\x78", edit loc:)
+	return result==0 and loc.sd==2020897653 and loc.region==21333 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_7() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x75\x73\x74\x78\x2d\x73\x64\x2d\x75\x73\x74\x78", edit loc:)
+	return result==0 and loc.sd==2020897653 and loc.region==21333 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_8() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x75\x73\x74\x78\x2d\x73\x64\x2d\x67\x62\x73\x63\x74", edit loc:)
+	return result==0 and loc.sd==2020897653 and loc.region==21333 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_9() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x67\x62\x73\x63\x74\x2d\x73\x64\x2d\x75\x73\x74\x78", edit loc:)
+	return result==0 and loc.sd==499884712551 and loc.region==16967 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_10() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x74\x72\x75\x65", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_11() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x74\x72\x75\x65\x2d\x75\x73\x74\x78", edit loc:)
+	return result==0 and loc.sd==2020897653 and loc.region==21333 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_12() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x75\x73\x78", edit loc:)
+	return result==0 and loc.sd==7893877 and loc.region==21333 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_13() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x75\x73", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_14() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x74\x2d\x68\x30\x2d\x6b\x30\x2d\x61\x62\x63", edit loc:)
+	return result==3
+
+@export_abi
+pub fn test_jp_components_15() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x74\x2d\x68\x30\x2d\x61\x62\x63\x2d\x6b\x30\x2d\x61\x62\x63", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_16() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x78\x2d\x61\x62", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_17() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x78\x2d\x61\x62\x2d\xc4\xb0", edit loc:)
+	return result==3
+
+@export_abi
 pub fn test_jp_languages() -> bool:
 	facets no_gc, fuel
 	if jp_language(b"en-US")!=true: return false

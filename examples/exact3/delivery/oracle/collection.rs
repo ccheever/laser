@@ -3,6 +3,27 @@ use super::common::*;
 use super::literal;
 
 pub fn replay(){
+    for values in [&[1u8,2,3][..], &[3,1,2], &[0,2,1,4,3], &[4,3,1,1,2,4,5,0]] {
+        let packed:Vec<[u8;32]>=values.iter().map(|&v| {let mut d=[0;32]; d[31]=v; d}).collect();
+        let sorted:std::collections::BTreeSet<_>=packed.iter().copied().collect();
+        let expected:Vec<_>=sorted.into_iter().flatten().collect();
+        println!("del_expect_heap(input: {},ordered: {})",literal(&packed.concat()),literal(&expected));
+    }
+    // Retain a second manifest on the same page. Include an empty
+    // batch, a lower singleton, a duplicate, a higher key and two keys.
+    for batch in [&[][..], &[3u8], &[5], &[7], &[7,3]] {
+        let first = [5u8;32];
+        let second: Vec<_> = batch.iter().map(|&v| [v;32]).collect();
+        let mut kept = std::collections::BTreeSet::from([first]);
+        kept.extend(second.iter().copied());
+        let ordered: Vec<_> = kept.iter().flatten().copied().collect();
+        for key in [first, [3;32], [4;32]] {
+            let name = exact_delivery::encode_hex(key);
+            println!("del_expect_second(first: {},second: {},ordered: {},name: {},missing: {})",
+                literal(&first),literal(&second.concat()),literal(&ordered),
+                literal(name.as_bytes()),!kept.contains(&key));
+        }
+    }
     for last in ['0','9',':','A','a','f','g','/','`'] {
         let s=format!("{}{}", "0123456789abcdef".repeat(4).get(..63).unwrap(), last);
         println!("del_digest_name({})=={}",literal(s.as_bytes()),digest_name(&s));

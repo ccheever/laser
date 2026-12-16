@@ -2,7 +2,7 @@ from .install import replace,section,part,dependency
 
 def patch(s):
     s=section(s,'#[derive(Default)]','/// The location table',part('entries'))
-    s='use routes_k as k;\n'+part('names')+dependency()+s
+    s='use routes_k as k;\n'+part('names')+part('top')+part('display')+dependency()+s
     s=section(s,'        let has_tabs','    let top = exact_route::top(router)?;', '''
         let mut pool=Names::default();
         let mut intern=|name:&str|pool.name(name);
@@ -43,9 +43,11 @@ def patch(s):
     s=replace(s,'seat','''
     let Some((routes,value))=session.route() else{return 0..0};
     let router=routes.router(value).expect("validated router");
-    let declared=routes.table.routes.iter().any(|r|r.tab && r.name==router.tab);
-    let (counts,matching):(Vec<_>,Vec<_>)=router.tabs.iter().map(|t|(t.stack.len() as u32,(t.name==router.tab) as u32)).unzip();
-    let pair=k::ce_selected_tab_orders(declared,&counts,&matching).unwrap();
+    let mut pool=Names::default();
+    let active=pool.name(&router.tab);
+    let (rows,tabs):(Vec<_>,Vec<_>)=routes.table.routes.iter().map(|r|(pool.name(&r.name),r.tab as u32)).unzip();
+    let (names,counts):(Vec<_>,Vec<_>)=router.tabs.iter().map(|t|(pool.name(&t.name),t.stack.len() as u32)).unzip();
+    let pair=k::ce_routes_orders(active,&rows,&tabs,&names,&counts,&mut vec![0;names.len()]).unwrap();
     (pair>>32) as u32..pair as u32''')
     s=section(s,'        if let Some(held) = entries.inspector','        (*url, *entries)', '''
         if let Some(held)=entries.inspector(){
@@ -115,7 +117,7 @@ def patch(s):
             1=>r.back_popped_visits(v,None),2=>r.back_popped_visits(v,dismiss_root),_=>Vec::new()
         }''')
     s=section(s,'#[cfg(feature = "development")]\nstd::thread_local!',"/// The router link",part('diagnostic'))
-    return fences(s)
+    return fences(s).replace('exact_route::top(', 'route_top(').replace('top.location()', 'route_location(top)')
 
 def fences(s):
     s=replace(s,'post_back_fenced','''

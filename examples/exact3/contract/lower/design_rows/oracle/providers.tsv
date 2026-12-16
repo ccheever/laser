@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+providers.lsrk	27	1	>	>=	refused	4	if end<pos or end>text.len or span==CL_NONE or hi<lo or hi>handles.len: return CL_NONE
+providers.lsrk	27	1	==	!=	refused	4	if end<pos or end>text.len or span==CL_NONE or hi<lo or hi>handles.len: return CL_NONE
+providers.lsrk	32	1	handle==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation: 1,handle:,id:)	false	refused	4	if handle==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation: 1,handle:,id:): return CL_NONE
+providers.lsrk	32	1	==	!=	refused	4	if handle==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation: 1,handle:,id:): return CL_NONE
+providers.lsrk	42	1	id!=CL_NONE and names.len!=0	true	refused	4	if id!=CL_NONE and names.len!=0:
+providers.lsrk	76	1	end<start or end>tuples.len or input[p]>1 or input[p+1]==CL_NONE or input[p+3]==CL_NONE or input[p+4]>8	true	refused	4	if end<start or end>tuples.len or input[p]>1 or input[p+1]==CL_NONE or input[p+3]==CL_NONE or input[p+4]>8: return CL_NONE
+providers.lsrk	81	1	start!=tuples.len	false	refused	5	if start!=tuples.len: return CL_NONE
+providers.lsrk	84	1	value==CL_NONE	false	SURVIVED	4	if value==CL_NONE: return CL_NONE

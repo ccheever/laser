@@ -1,11 +1,11 @@
 import re, atexit, csv
 import shutil, hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
+from test_reports import complete
 
 here = Path.cwd()
 sys.path.insert(0, str(here.parent / "oracle"))
 from run import API, LASER, RUST, SOURCES, build, run, rust, verify, join
-from groups import names
 sys.path.insert(0,str(here/"oracle"))
 sys.path.insert(0,str(here/"oracle"/"adapter"))
 from integrate import integrate, binding
@@ -49,6 +49,7 @@ def test(code,stem):
         print(p.stdout[-1200:],p.stderr[-1800:])
         p.check_returncode()
     result=json.loads(p.stdout)
+    complete(result,src)
     assert result["ok"] and len(result["arms"])==3 and result["passed"]==code.count("pub fn test_")
     print(result)
     return result
@@ -64,20 +65,48 @@ for g in ("lengths","text","lists","tree","graph","scene","views","leaf","observ
     for f in (API/g/"SOURCES").read_text().split():
         path=API/g/f
         if path.name=="text.lsrk" and "vendor" in path.parts and any(p.read_bytes()==path.read_bytes() for p in paths if p.name=="text.lsrk"): continue
-        paths.append(path)
+        if path!=API/"tree/portable.lsrk": paths.append(path)
 paths.extend(map(Path,Path("SOURCES").read_text().split()))
-paths.extend([API/"projection.lsrk",API/"boundary.lsrk"])
+paths.extend([API/"projection.lsrk",API/"boundary.lsrk",API/"journal.lsrk"])
 src=work/"txn.lsrk"
 import style
 jobs_exports=(API/"jobs/oracle/adapter/exports.lsrk").read_text()
 code="\n".join([core,joined(paths),style.probes(),jobs_exports])
-import products
+import products, loans
+owners=loans.paths()
+owner_tests=[Path("oracle")/p for p in owners]
+# laser test exposes the private lists.la_child_empty at link time.
+# Keep that test unit separate from frames.la_child_empty. Production
+# and the Wasm replay compile all callers together with private linkage.
+answers=Path("owners/answers.lsrk")
+answer_tests=Path("oracle")/answers
+answer_replay=loans.join("",[answers,answer_tests])
+# The jobs driver imports frames.la_child_empty. Qualify only the
+# unrelated private child-list constructor in the disposable flat join.
+code=code.replace("la_child_empty(", "la_txn_placed_empty(")
+consumers=[API/"jobs"/f for f in (API/"jobs/CONSUMERS").read_text().split()]
+code=loans.qualify_walkers(code)
+services=Path("live/SHARED").read_text().split()
+shared=[API/"shared"/(name+".lsrk") for name in services]
+fixtures=[API/"shared"/(name+"_tests.lsrk") for name in [*services,"calculations"]]
+code=loans.join(code,[API/"tree/session.lsrk",API/"tree/provider.lsrk",API/"tree/journal.lsrk",*consumers,*shared])
+test_code=loans.join(code,[p for p in owners if p!=answers])
+code=loans.join(code,owners)
 from root_cases import root_cases
 test_sources=["repro/live_session.lsrk","oracle/control.lsrk","oracle/publication.lsrk","oracle/undo.lsrk","oracle/product_guards.lsrk","oracle/common.lsrk","oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
               "oracle/retirement.lsrk","oracle/holds.lsrk","oracle/isolated.lsrk","oracle/snapshot.lsrk"]
-replay="\n".join([code,joined(test_sources),turns(),root_cases(),products.replay()])
+vectors_k="\n".join([joined(test_sources),turns(),root_cases(),products.replay()])
+test_replay=loans.join(test_code+"\n"+vectors_k,[p for p in owner_tests if p!=answer_tests])
+replay=code+"\n"+vectors_k
+replay=loans.join(replay,owner_tests+fixtures)
+test_replay=loans.join(test_replay,fixtures)
+# The lead's journal test imports capture directly. Here the
+# transaction captures the enclosing field set instead.
+test_replay=test_replay.replace(", la_style_capture,",",")
+replay=replay.replace(", la_style_capture,",",")
+modules=loans.stage(work,API/"shared",replay)
 from audit_source import inspect_sources
-inspection=inspect_sources([*Path("SOURCES").read_text().split(),*test_sources],replay,work,API)
+inspection=inspect_sources([*Path("SOURCES").read_text().split(),*test_sources],replay,work,API,owners+owner_tests)
 source_hash=hashlib.sha256(code.encode()).hexdigest()
 replay_hash=hashlib.sha256(replay.encode()).hexdigest()
 if mode=="snapshot":
@@ -85,12 +114,14 @@ if mode=="snapshot":
     assert snapshot["laser"]==(os.environ.get("K_PIN") or os.environ["LASER_PIN"]), "compiler pin changed"
     assert snapshot["source_sha256"]==source_hash, "joined production source changed"
     assert snapshot["replay_sha256"]==replay_hash, "joined transaction replay changed"
+    assert snapshot["modules"]==modules
     assert snapshot["base"]==base, "base inputs changed"
     assert snapshot["audit_source"]["joined_names"]==inspection["joined_names"]
     print("snapshot matches compiler, production join, transaction replay and base inputs",source_hash)
     sys.exit()
 if mode=="replay":
-    test(replay,"fast")
+    test(answer_replay,"answers_test")
+    test(test_replay,"fast")
     sys.exit()
 if mode=="audit":
     run(sys.executable,"-B","oracle/mutate.py",*sys.argv[2:],cwd=here)
@@ -110,8 +141,8 @@ if mode=="check":
     audit=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],cwd=here)
     atexit.register(audit.wait)
 src.write_text(code)
-names([src])
-e={"base":base,"audit_source":inspection,"host":platform.platform(),"source_sha256":source_hash,"replay_sha256":replay_hash}
+loans.check_names(src)
+e={"modules":modules,"base":base,"audit_source":inspection,"host":platform.platform(),"source_sha256":source_hash,"replay_sha256":replay_hash}
 e["rung1"]={"commands":["laser verify txn.lsrk --target={native64,wasm32} --lean --json",
     "laser build txn.lsrk --target=native64 --release --lean --static-lib libtxn.a --emit-abi . --json",
     "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"]}
@@ -142,11 +173,12 @@ if mode=="bench":
     sys.exit()
 e["products"]=products.check()
 vectors=check_text("turns")+check_text("roots")
-result=test(replay,"replay")
+answers_result=test(answer_replay,"answers_test")
+result=test(test_replay,"replay")
 e["rung2"]={"commands":["cargo build --offline --locked --release -p exact-layout (LTO off)",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=... oracle/turns.rs -o turns",
-    "turns and roots compared with oracle/{turns,roots}.txt","laser test styles.lsrk --json","laser test replay.lsrk --json","laser test seed.lsrk --json"],
-    "vectors":vectors,"tests":result}
+    "turns and roots compared with oracle/{turns,roots}.txt","laser test style_cases.lsrk --json","laser test replay.lsrk --json","laser test answers_test.lsrk --json","laser test seed.lsrk --json"],
+    "vectors":vectors,"tests":result,"answer_tests":answers_result}
 style_cases,_=style.replay(sorted(set(style.vectors(here/"oracle/style.bin"))))
 wasm_replay=replay+"\n"+style_cases
 cases=re.findall(r"^pub fn (test_la_\w+)\(\) -> (bool|u32):",wasm_replay,re.M)
@@ -157,16 +189,17 @@ for i,(fn,typ) in enumerate(cases):
     driver+=f"\tif which=={i}: return {fn}(){suffix}\n"
 wasm=work/"wasm.lsrk"
 wasm.write_text(wasm_replay+driver+"\treturn false\n")
-build(wasm,"wasm32",["-o",work/"test.wasm","--wasm-ld-arg","-zstack-size=1048576"])
+build(wasm,"wasm32",["-o",work/"test.wasm"])
 run("node",here/"oracle/wasm.mjs",work/"test.wasm",str(len(cases)))
 e["rung2"]["wasm_cases"]=len(cases)
-e["rung2"]["commands"]+=["laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -zstack-size=1048576","node oracle/wasm.mjs test.wasm <case-count>"]
+e["rung2"]["commands"]+=["laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm","node oracle/wasm.mjs test.wasm <case-count>"]
 def reject(source,stem,old,new):
     assert source.count(old)==1,old
     path=work/(stem+".lsrk")
     path.write_text(source.replace(old,new))
     p=subprocess.run([LASER,"test",path,"--json"],text=True,capture_output=True)
     report=json.loads(p.stdout)
+    complete(report,path)
     assert p.returncode and report["failed"]>0 and not report.get("fuel_exhausted"),stem
     return dict(command="laser test "+path.name+" --json",original=old,mutated=new,
                 failed=json.loads(p.stdout)["failed"])
@@ -178,25 +211,26 @@ assert insertions==1048576 and 0<infinite<insertions
 e["rung2"]["calculation"]=dict(command="rustc oracle/calc.rs against exact-layout and txn_k, then calc",
     seed="0xe7ce6e2138190001",insertions=insertions,infinite_fractions=infinite)
 print("calculation inserts",insertions,"infinite fractions",infinite)
-e["style_forms"]=style.check(code,test,link)
+e["style_forms"]=style.check(test_code,test,link)
 run("rustc",*flags,*link.split(),here/"oracle/percent.rs","-o",work/"percent",cwd=RUST)
 ok,exp,number,precision,invalid=map(int,run(work/"percent",capture=True).split())
 e["style_forms"]["percentage"]=dict(command="rustc oracle/percent.rs against exact-layout and txn_k, then percent",
     seed="0x923d7a11",valid=ok,exponent=exp,number=number,precision=precision,invalid_utf8_k_only=invalid)
 print("percentage comparisons",ok+exp+number+precision,"K byte refusals",invalid)
 e["rung2"]["targeted"]=[
-    reject(replay,"seed","cursor.records=32","cursor.records=31"),
-    reject(replay,"seed_detached","if current.present or tag==LA_TXN_INSERT:","if current.present:"),
-    reject(replay,"seed_serial","kind==0 and serial!=0 and has_children","kind==0 and has_children"),
-    reject(replay,"seed_inside","(q.old!=q.fresh or q.inside)","q.old!=q.fresh"),
-    reject(code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
-    reject(code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
+    reject(test_replay,"seed","cursor.records=32","cursor.records=31"),
+    reject(test_replay,"seed_detached","if current.present or tag==LA_TXN_INSERT:","if current.present:"),
+    reject(test_replay,"seed_serial","kind==0 and serial!=0 and has_children","kind==0 and has_children"),
+    reject(test_replay,"seed_inside","(q.old!=q.fresh or q.inside)","q.old!=q.fresh"),
+    reject(test_code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
+    reject(test_code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
 suites,adapted=integrate()
-e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Rust retains provider payloads, solver callbacks, live cache writes, tree restoration, ancestor walks and async validation orchestration. The standalone validation cursor is replay-only."}
+e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects, dirty ranges, accepted-root and ancestor-count tables, link transfers and isolated answer delivery. The tree session holds shared field and removal tickets. K restores fields, moves child batches, takes the freed slot and retires holds. Rust retains typed provider views, solver callbacks, cache writes, parent reattachment, bitmap and refusal walks and async validation orchestration. The live adapter uses shared calculations, numeric chunk rows, journal tickets, dependency and keyword walks, held answer and root transfers, mark retirement and checkpoint windows. The standalone validation cursor is replay-only."}
 status=audit.wait()
 if not (work/"mutation.json").is_file(): raise RuntimeError(f"mutation audit exited {status} without a report")
 mutations=json.loads((work/"mutation.json").read_text())
 e["rung2"]["audit"]={"command":"kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --run 'python3 -B oracle/mutate.py'",
+    "retained":json.loads((work/"retained.json").read_text()),
     "limits":{name:len(items) for name,items in mutations.items()},"exit":status,"cases":mutations,"exceptions":"mutation-survivors.tsv"}
 (work/"pending.json").write_text(json.dumps(e,indent=2)+"\n")
 assert status==0

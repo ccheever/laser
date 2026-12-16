@@ -4,11 +4,101 @@ Use `base.txt` and `sources.txt` in the lead join. The group uses
 `cl_text`, `cl_put`, `cl_same` and `cl_decimal` from foundation. Its
 standalone build reads foundation/bytes once. Plan semantics sources,
 number UTF-8 and style words now resolve to the shared vendor files.
-The eleven base modules agree byte for byte with snapshot 006.
+The eleven base modules agree byte for byte with snapshot 007.
 The earlier parent-manifest and duplicate-ledger findings are resolved.
 The group writes only its own coverage rows.
 
+The group now consumes `shared/occurrences.lsrk` for bundled, profile,
+image and font visits. `shared/theme.lsrk` uses `vendor/forma/types.lsrk`.
+The standalone join applies the same private visibility to shared
+functions as the lead join. A visit arena is local to the call. A
+profile or image cursor carries the generation across pages. K owns
+the shared visitor stack in `cl_assets_sources` and the transient hash chains
+in `cl_icons_kept`. Their callers lend only input and result arrays.
+
 ## For the lead
+
+**Plan at aa4e82d684, compiler 3214567e.** The flat lower join already
+includes Plan's row readers and records. `oracle/shared.py:builder_sources`
+currently selects roots only from `shared/admission.lsrk`. Please include
+the imports in `assets/builder.txt`'s files when computing that closure
+and join the files after `assets/sources.txt`. For fonts this adds
+`plan_builder_empty`, `plan_codec_empty_header`, `plan_builder_new`,
+`plan_strings_new`, `plan_builder_pair`, `plan_builder_font_family`,
+`plan_builder_font_stack` and the four typed `plan_*_of` table accessors.
+Keep the shared record, table and builder definitions unique. The group
+join selects these imports from the four unchanged published modules
+and checks common declarations.
+
+To reproduce the combined source in a scratch directory, start with the
+text from `groups.assemble()`. Pass the assets directory, that text and
+the whitespace-separated paths in `builder.txt` to `plan_sources` from
+`assets/oracle/plan.py`. Append the returned declarations and then
+`groups.joined` for each of those paths, separated by newlines.
+At aa4e82d684 that adds 258 Plan lines and 144 group lines to the
+592-input assembly. No changes to shared files are required for this
+check.
+
+Use `cl_assets_add_family` with the active job's mutable tables, cells,
+capacity, string pool, spans, text and index. It returns family and stack
+IDs in the high and low halves. Discard a refused builder. Look up each
+fallback through `cl_assets_plan_member` on those live tables. The host
+test instead admits a private transaction, publishes K's typed rows and
+maps its local family reference to the Rust owner's global ID. Neither
+Rust's private builder nor the synchronous Wasm boundary gives this
+group the retained K arenas or a host row attachment API. Do not replay
+a second family or stack after a live K append. The snapshot and width
+requests below still apply.
+
+For sounds add `plan_builder_sound` and `plan_sounds_of` to the
+same selection. Call `cl_assets_add_sound` once on a successful new
+source. It selects the declared path and 64 digest bytes and appends to
+the active job's string pool and sound table. A refusal returns CL_NONE.
+The host projects that row only once after K admission.
+
+Profiles need `plan_builder_color_profile` and `plan_profiles_of`.
+Pass the checked `cl_assets_profile_intent` selection to
+`cl_assets_add_profile` with the active job's stores. For large fields
+the host bridge instead attaches PlanProfilesRow to a private typed table
+over three borrowed string IDs. `cl_assets_wide_profile` consumes no
+string bytes. The surrounding owner keeps the strings and applies
+the row to its builder and kernel scope. The synchronous projection
+uses the wide path above a 64 KiB combined loan.
+
+**Sounds.** File field 4 and every path and authored source now
+come from cs_file_declaration, cs_ast_text and cs_ast_span. File reads
+and hash/parser windows already use u64 offsets. Please expose a paged
+text and declaration lease with u64 IDs so the duplicate index can
+revisit an earlier path across windows. Neither the current CsFile
+row count nor a packed table of path bytes can exceed u32.
+
+**Bundled media.** The published CsFile visitor reads a component
+view, positions, attributes and nested templates. The checker receives
+an already inlined view. The watcher still needs the syntax provider's
+inline operation on a whole file, with expansion failure yielding an
+empty view. Please supply its output lease and the original span IDs,
+including repeated expansions. Packed syntax and SVG provider windows
+remain u32.
+
+**Fonts at 03cc742837, compiler 3214567e.** The adapter supplies a
+document, measures, plan stack IDs and upper-weight/italic pairs.
+K now indexes syntax uses and visits, resolves let bindings and looks up
+the selected CSS slots and faces in the published stores. Each lookup
+still starts from an immutable Rust owner. Please expose a retained
+generation for LowerCx and Lowerer with stack insertion, clear and
+invalidation on plan changes, plus interned CSS IDs and the scale
+expansion provider. Rebuilding a first-spelling store can be quadratic.
+The aggregate also needs a mutable expression owner for applying family
+edits across calls. The syntax crate keeps Span's expression ID private,
+so the bridge publishes the original span by handle. Files and tables
+still need the wide leases described below.
+
+The earlier aggregate color-copy conflict has cleared. The parent
+assembler joined 557 inputs at 03cc742837. For images, a syntax loan
+contains up to 64 expanded expression rows and holes for pending children.
+K returns requests for value arms only, in authored order. The Rust syntax
+provider retains handles between calls. A profile or tag loan holds at
+most 128 attributes, with ordinals carried outside the loan.
 
 The local synchronous ABI supplies zero-filled u32 slots with room for
 twice the count plus one at these boundaries.
@@ -24,6 +114,13 @@ selected table. Result 5 requests another loan at the offset and size in
 the first two words. At `cl_assets_font_step` the corresponding command is
 15 and the range is in words 5 and 6 of the face. The confined-read byte
 count was already u64. None of these changes modifies shared records.
+
+For `cl_assets_sound_step` pass the logical file length and a zeroed
+15-word u64 state per source. Status 10 requests a loan starting at
+`state[0]`. A nonfinal loan of 64 KiB works for parser and hash stages.
+Use a fresh state for the next source. `cl_sounds_parse` alone needs
+six words. The private scratch arrays for small SVGs require no loan.
+On retry use the size in `meta[0]` for each of the six buffers.
 
 Two issues remain for a full K job.
 

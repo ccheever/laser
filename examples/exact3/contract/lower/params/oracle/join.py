@@ -1,27 +1,53 @@
-"""Append this group after the lead's foundation build."""
 from pathlib import Path
-import sys
-import runpy
+import os, runpy, sys
 
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
-
 vendored = (root/'vendor.txt').read_text().splitlines()
-
+services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map']
+contracts=['syntax/shared/document']+['types/shared/'+x for x in ['lexical','inferred','checked','checked_shapes','ternaries']]
 def body(standalone=False):
     files = vendored+parts if standalone else parts
-    return '\n'.join((root / p).read_text().expandtabs(2) for p in files)
-
-def library():
     lead = runpy.run_path(str(root.parent/'oracle/join.py'))
-    return lead['library']() + '\n' + body(standalone=True)
+    return '\n'.join(lead['joined'](root / p).expandtabs(2) for p in files)
 
-if __name__ == '__main__':
+def origin_source(parent,lead):
+    origin='\n'.join(lead['joined'](parent/'design'/name) for name in ('packages.lsrk','bind.lsrk','origins.lsrk'))
+    import re
+    ops=['cl_package_band_line','cl_theme_packages_band','cl_theme_packages_span','cl_theme_token_span']
+    origin='\n'.join([line for line in origin.splitlines() if line.startswith('const CL_DESIGN_')]+
+        [re.search(r'(?m)^pub fn '+name+r'\([^\n]*\n(?:[ \t][^\n]*\n|\n)*',origin)[0] for name in ops])
+    return origin
+
+def library(parent=None):
+    """Use the lead's production join, including its shared service definitions once."""
+    parent = parent or root.parent
+    lead = runpy.run_path(str(parent/'oracle/join.py'))
+    files = [parent/'vendor/forma/types.lsrk']
+    files.extend(parent/'vendor/forma'/(key+'.lsrk') for key in
+                 ['core/name','core/lex','core/conditions','core/grammar','shared/design','shared/folding','shared/materialize'])
+    files.extend(parent/'vendor/contract'/(key+'.lsrk') for key in contracts)
+    files.extend(parent/'shared'/(name+'.lsrk') for name in services)
+    files.extend(root/name for name in vendored+parts)
+    origin=origin_source(parent,lead)
+    source=lead['library'](extra=['table','number'])+'\n'+origin+'\n'+'\n'.join(lead['joined'](p).expandtabs(2) for p in files)
+
+    # Flattening makes every public helper a Wasm host entry. Keep the
+    # materializer's arenas inside the calling slice-based operations.
+    for name in ('forma_materialize','forma_probe_fold'):
+        signature='pub fn '+name+'('
+        assert source.count(signature)==1,name
+        source=source.replace(signature,'fn '+name+'(')
+    return source
+
+if __name__=='__main__':
     print(body() if sys.argv[1:] == ['--body'] else library())
-
 
 def check_snapshots():
     """Require the published snapshot used by the shared foundation."""
+    import style
+    if style.flat.read_text() != style.qualified():
+        raise RuntimeError('Flat style module differs from sibling provider')
     snapshots = root.parents[2]/'base/snapshot'
     latest = max(p for p in snapshots.iterdir() if p.name.isdigit())
     result = {}
@@ -35,3 +61,66 @@ def check_snapshots():
         if file.read_bytes() != (root.parents[2]/'num'/file.name).read_bytes():
             raise RuntimeError(f'{name} differs from shared num')
     return result
+
+def test_source():
+    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk','document_bounds.lsrk','provider_tests.lsrk','kernel_tests.lsrk'])
+
+def stage_services(work):
+    """Exercise the sibling imports as well as the lead's flattened production build."""
+    import shutil
+    parent=root.parent
+    lead=runpy.run_path(str(parent/'oracle/join.py'))
+    for source in [parent/'types.lsrk',parent/'vendor/base/table.lsrk',
+                   *(parent/'vendor/contract'/(key+'.lsrk') for key in contracts),
+                   *(parent/'shared'/(name+'.lsrk') for name in services)]:
+        shutil.copyfile(source,work/source.name)
+    shutil.copyfile(parent/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
+    import subprocess
+    subprocess.run([sys.executable,'-B','-c',
+                    'from pathlib import Path; from shared import stage_forma; import sys; stage_forma(Path(".."),Path(sys.argv[1]))',
+                    str(work.resolve())],cwd=parent/'oracle',check=True)
+    # Select only the location operations. The unband formatter also
+    # brings in a second copy of the base text and cursor definitions.
+    none=next(line for line in (parent/'foundation/bytes.lsrk').read_text().splitlines() if line.startswith('const CL_NONE:'))
+    (work/'origin_ops.lsrk').write_text('from "types.lsrk" import ClThemeOrigin\n'+none+'\n'+origin_source(parent,lead))
+    # design.lsrk imports the policy from params. Keep that dependency
+    # separate from the consumers, which themselves import design.lsrk.
+    tokens=(root/'tokens.lsrk').read_text()
+    start=tokens.index('pub fn cl_motion_tokens_and_var_tokens(')
+    (work/'params.lsrk').write_text(tokens[start:tokens.index('\n\n',start)]+'\n')
+    owners=(root/'owners.lsrk').read_text()
+    start=owners.index('pub fn cl_params_symbolic(')
+    imports=set()
+    consumers=[owners[start:owners.index('\n\n',start)]]
+    names=(root/'params.lsrk').read_text()
+    consumers.append(names[names.index('fn cl_params_file_hash'):names.index('// Zero means')])
+    consumers.append((root/'index.lsrk').read_text().split('@export_abi')[0])
+    scale=(root/'scale.lsrk').read_text()
+    consumers.append(scale[scale.index('fn cl_params_scale_row'):scale.index('fn cl_params_tenths')])
+    for name in parts:
+        if name=='kernel.lsrk': continue
+        path=root/name
+        lines=path.read_text().splitlines()
+        if not lines[0].startswith('from '): continue
+        for line in lines:
+            if line.startswith('from '):
+                path_,symbols=line.split(' import ')
+                imports.update(path_+' import '+sym.strip() for sym in symbols.split(','))
+        consumers.append(lead['joined'](path))
+    motion=(root/'motion.lsrk').read_text()
+    consumers.append(motion[motion.index('pub fn cl_motion_is_row('):motion.index('\n\n')])
+    core=lead['import_records'](lead['library']()+'\n'+(root/'text.lsrk').read_text())
+    # forma_parser owns the same base ABI in this sibling build.
+    import re
+    for name in ['base_scalar','base_validate','base_whitespace']:
+        core,n=re.subn(r'(?m)^@export_abi\npub fn '+name+r'\([^\n]*\n(?:[ \t][^\n]*\n|\n)*','',core)
+        assert n==1,name
+        imports.add('from "forma_parser.lsrk" import '+name)
+    imports.update(line for line in core.splitlines() if line.startswith('from '))
+    body='\n'.join(line for line in core.splitlines() if not line.startswith('from '))
+    shutil.copyfile(root/'vendor/kernel_api.lsrk', work/'kernel_api.lsrk')
+    kernel=(root/'oracle/kernel_tests.lsrk').read_text()
+    (work/'kernel.lsrk').write_text((root/'kernel.lsrk').read_text()+kernel)
+    tests=test_source().removesuffix(kernel)
+    tests=tests[tests.index('pub fn test_cl_params_probe_tables('):]
+    (work/'consumer.lsrk').write_text('\n'.join([*sorted(imports),body,*consumers,tests]))

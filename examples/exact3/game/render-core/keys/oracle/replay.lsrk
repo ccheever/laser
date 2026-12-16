@@ -9,7 +9,10 @@ fn rc_case_shader(v: Slice[u8]) -> bool:
 	if k>5000 or k==0: return false
 	if rc_assemble(text: src,timed:,edit dst: dst.as_mut_slice().take_mut(k-1))!=as_u64(k): return false
 	if dst[0]!=0: return false
-	if rc_assemble(text: src,timed:,edit dst: dst.as_mut_slice().take_mut(k))!=as_u64(k): return false
+	if timed:
+		if rc_shader_assemble_with_time(text: src,edit dst: dst.as_mut_slice().take_mut(k))!=as_u64(k): return false
+	else:
+		if rc_shader_assemble(text: src,edit dst: dst.as_mut_slice().take_mut(k))!=as_u64(k): return false
 	if not dst.as_slice().eq_at(0,expected): return false
 	if rc_shader_origin(held: expected,source: expected,suffix: src)!=as_i64(v.read_u32_le(4)): return false
 	if rc_shader_origin(held: src,source: expected,suffix: src)!=-1: return false
@@ -25,7 +28,8 @@ fn rc_case_hash(v: Slice[u8]) -> bool:
 	let src=v.tail(12).take(n)
 	let key=v.tail(16+n).take(32)
 	var dst: FixedArray[u8,32]=fixed_new()
-	if rc_text_digest(src)!=h: return false
+	let row=rc_row_new(key: 17,text: src)
+	if row.key!=17 or row.text!=h: return false
 	if rc_text_key(text: src,edit dst: dst.as_mut_slice().take_mut(31)): return false
 	if not rc_text_key(text: src,edit dst: dst.as_mut_slice()): return false
 	if not dst.as_slice().eq_at(0,key): return false
@@ -40,9 +44,11 @@ fn rc_case_hash(v: Slice[u8]) -> bool:
 fn rc_case_bundle(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let s=v.tail(8).take(v.read_u32_le(4))
-	let end=rc_bundle_end(s)
+	var table=RcShaderKeys(root: 1,count: 2)
+	let end=rc_shader_keys_decode(s:,edit table:)
 	if end!=v.read_u32_le(0): return false
-	if end==0: return true
+	if end==0: return table.root==1 and table.count==2
+	if table.root!=12 or table.count!=s.read_u32_le(8): return false
 	var pos: u32=12
 	let count=s.read_u32_le(8)
 	for i in 0..<count:
@@ -73,10 +79,10 @@ fn rc_case_encode(v: Slice[u8]) -> bool:
 	if rc_bundle_begin(count: 1,edit dst: head.as_mut_slice().take_mut(11))!=0: return false
 	if rc_bundle_begin(count: 1,edit dst: head.as_mut_slice())!=12: return false
 	if not expected.eq_at(0,head.as_slice()): return false
-	if rc_bundle_append(name:,words: data,key:,digest:,edit dst: dst.as_mut_slice().take_mut(k-13))!=0: return false
-	if rc_bundle_append(name:,words: data,key: key.take(31),digest:,edit dst: dst.as_mut_slice())!=0: return false
-	if rc_bundle_append(name: b"\xff",words: data,key:,digest:,edit dst: dst.as_mut_slice())!=0: return false
-	if rc_bundle_append(name:,words: data,key:,digest:,edit dst: dst.as_mut_slice().take_mut(k-12))!=k-12: return false
+	if rc_bundle_append(selection: RcSelection(name: 1,words: 0,count: count),name:,words: data,key:,digest:,edit dst: dst.as_mut_slice().take_mut(k-13))!=0: return false
+	if rc_bundle_append(selection: RcSelection(name: 1,words: 0,count: count),name:,words: data,key: key.take(31),digest:,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_bundle_append(selection: RcSelection(name: 1,words: 0,count: count),name: b"\xff",words: data,key:,digest:,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_bundle_append(selection: RcSelection(name: 1,words: 0,count: count),name:,words: data,key:,digest:,edit dst: dst.as_mut_slice().take_mut(k-12))!=k-12: return false
 	return expected.eq_at(12,dst.as_slice().take(k-12))
 
 fn rc_case_packed(v: Slice[u8]) -> bool:
@@ -89,7 +95,7 @@ fn rc_case_packed(v: Slice[u8]) -> bool:
 	for i in 0..<8:
 		a[i]=v.read_u32_le(4+4*i)
 		b[i]=v.read_u32_le(36+4*i)
-	if rc_snippet_pack(slots: 3,steps:,before: a.as_slice(),now: b.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if rc_shader_snippet_pack(slots: 3,steps:,before: a.as_slice(),now: b.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
 	if not v.eq_at(104,dst.as_slice()): return false
 	if not rc_snippet_blend(slots: 3,phase: v.read_u32_le(0),steps:,src: dst.as_slice(),edit dst: result.as_mut_slice()): return false
 	for i in 0..<8:
@@ -104,24 +110,16 @@ fn rc_case_scope(v: Slice[u8]) -> bool:
 	let s=v.tail(12).take(size)
 	let n=v.read_u32_le(12+size)
 	let expected=v.tail(16+size).take(n)
-	var tokens: FixedArray[u64,128]=fixed_new()
-	var flags: FixedArray[u8,128]=fixed_new()
+	var shadow: FixedArray[u64,1]=fixed_new()
 	var dst: FixedArray[u8,256]=fixed_new()
-	var pos: u32=0
-	var count: u32=0
-	while pos<s.len:
-		let pair=rc_next_token(src: s,pos:)
-		if pair==0: break
-		if count>=128 or as_u32(pair)<=pos: return false
-		tokens[count]=pair
-		count+=1
-		pos=as_u32(pair)
-	let t=tokens.as_slice().take(count)
-	let k=rc_scope(s:,ns: b"ns",t:,unscoped:,edit flags: flags.as_mut_slice().take_mut(count),edit dst: dst.as_mut_slice())
+	let k=rc_scope(s:,ns: b"ns",unscoped:,edit shadow: shadow.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if code==1: return k==0xfffffffffffffffe
-	if code==2: return (k>>63)==1 and as_u32(k)<count
+	if code==2:
+		let a=as_u32(shadow[0]>>32)
+		let b=as_u32(shadow[0])
+		return (k>>63)==1 and a<b and b<=s.len and v.eq_at(20+size+n,s.tail(a).take(b-a)) and b-a==v.read_u32_le(16+size+n)
 	if k!=as_u64(n) or not dst.as_slice().eq_at(0,expected): return false
-	return rc_scope(s:,ns: b"ns",t:,unscoped:,edit flags: flags.as_mut_slice().take_mut(count),edit dst: dst.as_mut_slice().take_mut(0))==k
+	return rc_scope(s:,ns: b"ns",unscoped:,edit shadow: shadow.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))==k
 
 pub fn test_rc_key_install() -> bool:
 	facets no_gc, fuel
@@ -138,9 +136,9 @@ pub fn test_rc_key_install() -> bool:
 	var b: FixedArray[u32,3]=fixed_new()
 	a[0]=4
 	b[2]=55
-	if rc_selected_words(src: a.as_slice(),timed: true,edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=0: return false
-	if rc_selected_words(src: a.as_slice(),timed: false,edit dst: b.as_mut_slice())!=1 or b[0]!=4 or b[1]!=0: return false
-	if rc_selected_words(src: a.as_slice(),timed: true,edit dst: b.as_mut_slice())!=3: return false
+	if rc_selected_words(selection: RcSelection(name: 1,words: 0,count: 1),src: a.as_slice(),timed: true,edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=0: return false
+	if rc_selected_words(selection: RcSelection(name: 1,words: 0,count: 1),src: a.as_slice(),timed: false,edit dst: b.as_mut_slice())!=1 or b[0]!=4 or b[1]!=0: return false
+	if rc_selected_words(selection: RcSelection(name: 1,words: 0,count: 1),src: a.as_slice(),timed: true,edit dst: b.as_mut_slice())!=3: return false
 	return b[0]==4 and b[1]==0xffffffff and b[2]==0
 
 pub fn test_rc_snippet_bounds() -> bool:
@@ -177,21 +175,287 @@ pub fn test_rc_text_limits() -> bool:
 	if rc_shader_origin(held: b"text",source: b"text",suffix: b"no")!=-2: return false
 	var flags: FixedArray[u8,2]=fixed_new()
 	var dst: FixedArray[u8,8]=fixed_new()
-	var t: FixedArray[u64,2]=fixed_new()
+	var t: Arena[u64]=arena_new(0)
+	if not t.push(0): return false
 	let s=b"xx"
 	t[0]=2
-	if not rc_token_is(s:,t: t.as_slice(),at: 0,word: s): return false
+	if not rc_token_is(s:,t:,at: 0,word: s): return false
 	t[0]=3
-	if rc_token_is(s:,t: t.as_slice(),at: 0,word: b"xxx"): return false
-	if rc_scope(s:,ns: b"",t: t.as_slice(),unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if rc_token_is(s:,t:,at: 0,word: b"xxx"): return false
+	if rc_keys_scope(s:,ns: b"",t:,unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
 	t[0]=0
-	if not rc_token_is(s:,t: t.as_slice(),at: 0,word: b""): return false
-	if rc_scope(s:,ns: b"",t: t.as_slice().take(1),unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if not rc_token_is(s:,t:,at: 0,word: b""): return false
+	if rc_keys_scope(s:,ns: b"",t:,unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
 	t[0]=2
-	t[1]=1
-	if rc_scope(s:,ns: b"",t: t.as_slice(),unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
-	if rc_scope(s:,ns: b"",t: t.as_slice(),unscoped: false,edit flags: flags.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if not t.push(1): return false
+	if rc_keys_scope(s:,ns: b"",t:,unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if rc_keys_scope(s:,ns: b"",t:,unscoped: false,edit flags: flags.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
 	if rc_next_token(src: b"\xff",pos: 0)!=0: return false
 	if rc_next_token(src: b"# a\xff",pos: 2)!=0: return false
 	if rc_next_token(src: b"#\n!//\xff",pos: 3)!=0: return false
 	return rc_next_token(src: b"x",pos: 1)==0
+
+fn rc_case_lookup(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let size=v.read_u32_le(4)
+	let table=v.tail(8).take(size)
+	let n=v.read_u32_le(8+size)
+	let query=v.tail(12+size).take(n)
+	let at=rc_shader_keys_key(table:,query:)
+	if at==0: return v.read_u32_le(0)==0
+	return v.read_u32_le(0)==1 and table.eq_at(at,v.tail(16+size+n).take(32))
+
+fn rc_case_builder(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var live: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var err: FixedArray[u8,2048]=fixed_new()
+	var n=rc_bundle_begin(count: 0,edit dst: live.as_mut_slice())
+	var at: u32=0
+	var stop: u32=0
+	for i in 0..<3:
+		let incoming=v.tail(at+4).take(v.read_u32_le(at))
+		at+=4+incoming.len
+		let all=b"producer 0 (own)\xce\xb2producer 1 (own)"
+		var p: u32=0
+		var len: u32=16
+		if i==1:
+			p=16
+			len=2
+		if i==2: p=18
+		let origin=all.tail(p).take(len)
+		let prev=n
+		let size=rc_table_builder_merge(image: live.as_slice().take(prev),incoming:,origin:,edit dst: dst.as_mut_slice().take_mut(0),edit refused: err.as_mut_slice().take_mut(0))
+		if size==RC_KEYS_FULL: return false
+		n=as_u32(size)
+		let e=as_u32(size>>32)
+		if rc_table_builder_merge(image: live.as_slice().take(prev),incoming:,origin:,edit dst: dst.as_mut_slice().take_mut(n),edit refused: err.as_mut_slice().tail_mut(stop).take_mut(e))!=size: return false
+		stop+=e
+		if gd_copy(edit dst: live.as_mut_slice(),at: 0,src: dst.as_slice().take(n))!=n: return false
+	let end=rc_table_builder_table(live.as_slice().take(n))
+	dst[0]=0
+	if rc_shader_keys_encode(image: live.as_slice().take(n),edit dst: dst.as_mut_slice().take_mut(end-1))!=end or dst[0]!=0: return false
+	if rc_shader_keys_encode(image: live.as_slice().take(n),edit dst: dst.as_mut_slice().take_mut(end))!=end: return false
+	if not v.eq_at(at+4,dst.as_slice().take(end)): return false
+	if end!=v.read_u32_le(at) or not v.eq_at(at+4,live.as_slice().take(end)): return false
+	at+=4+end
+	return stop==v.read_u32_le(at) and v.eq_at(at+4,err.as_slice().take(stop))
+
+pub fn test_rc_invalid_builder() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	var err: FixedArray[u8,64]=fixed_new()
+	let empty=b"EXGSKEY1\x00\x00\x00\x00"
+	if rc_table_builder_table(b"")==0 and rc_table_builder_table(b"EXGSKEY1\x00\x00\x00\x00x")==0:
+		if rc_table_builder_merge(image: empty,incoming: empty,origin: b"\xff",edit dst: dst.as_mut_slice(),edit refused: err.as_mut_slice())!=RC_KEYS_FULL: return false
+		if rc_table_builder_merge(image: empty,incoming: b"",origin: b"",edit dst: dst.as_mut_slice(),edit refused: err.as_mut_slice())!=RC_KEYS_FULL: return false
+		return rc_table_builder_merge(image: empty,incoming: b"EXGSKEY1\x00\x00\x00\x00x",origin: b"",edit dst: dst.as_mut_slice(),edit refused: err.as_mut_slice())==RC_KEYS_FULL
+	return false
+
+pub fn test_rc_scope_inputs() -> bool:
+	facets no_gc, fuel
+	var shadow: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if rc_scope(s: b"\xff",ns: b"",unscoped: false,edit shadow: shadow.as_mut_slice(),edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	if rc_scope(s: b"",ns: b"\xff",unscoped: false,edit shadow: shadow.as_mut_slice(),edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	return rc_scope(s: b"",ns: b"",unscoped: false,edit shadow: shadow.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())==RC_KEYS_FULL
+
+fn rc_case_layout(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let names=v.tail(28).take(v.read_u32_le(24))
+	let tags=v.tail(32+names.len).take(v.read_u32_le(28+names.len))
+	let expected=b"\x01\x00\x00\x00x\x01\x00\x00\x00y"
+	var info=RcShaderSnippet(name: 3,source: 4,digest: 99,fields: 5,count: 7)
+	let keyed=v.read_u32_le(4)!=0
+	let code=rc_shader_snippet_module(shape: v.read_u32_le(0),expected:,declared: names,steps: tags,src: b"\xce\xbb",keyed:,digest: 0xffffffffffffffff,edit info:)
+	if code!=v.read_u32_le(8): return false
+	if code!=0: return info.digest==99 and info.count==7 and info.source==4
+	if info.count!=v.read_u32_le(20) or info.digest!=v.read_u64_le(12): return false
+	if keyed: return info.source==0
+	return info.source==4
+
+pub fn test_rc_layout_boundary() -> bool:
+	facets no_gc, fuel
+	let one=b"\x01\x00\x00\x00x"
+	if rc_shader_snippet_keyed(shape: 2,expected: b"",declared: one,steps: b"\x01")!=0: return false
+	if rc_shader_snippet_keyed(shape: 3,expected: b"",declared: one,steps: b"\x01")!=3: return false
+	if rc_shader_snippet_keyed(shape: 2,expected: b"",declared: one,steps: b"\x02")!=3: return false
+	if rc_shader_snippet_keyed(shape: 2,expected: b"",declared: one,steps: b"")!=3: return false
+	if rc_shader_snippet_keyed(shape: 2,expected: b"",declared: one.take(3),steps: b"\x00")!=3: return false
+	if rc_shader_snippet_keyed(shape: 2,expected: b"",declared: one.take(4),steps: b"\x00")!=3: return false
+	if rc_shader_snippet_keyed(shape: 2,expected: b"",declared: b"\x01\x00\x00\x00\xff",steps: b"\x00")!=3: return false
+	if rc_shader_snippet_keyed(shape: 1,expected: b"",declared: b"",steps: b"")!=0: return false
+	var info=RcShaderSnippet(name: 3,source: 4,digest: 9,fields: 5,count: 7)
+	return rc_shader_snippet_module(shape: 2,expected: b"",declared: b"",steps: b"",src: b"\xff",keyed: false,digest: 0,edit info:)==3
+
+// Force each allocation boundary in the diagnostic writer independently.
+fn rc_test_keys_budget(limit: u32) -> bool:
+	facets no_gc, fuel
+	let selection=b"\x01\x00\x00\x00x\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
+	var a: Arena[u8]=arena_new(limit)
+	var b: Arena[u8]=arena_new(limit)
+	var c: Arena[u8]=arena_new(limit)
+	if rc_keys_count(edit bytes: a,n: 99)!=(limit>=4): return false
+	if rc_keys_named(edit bytes: b,row: selection)!=(limit>=7): return false
+	return not rc_keys_conflict(edit bytes: c,row: selection,prior: b"old",origin: b"me")
+
+pub fn test_rc_keys_capacity() -> bool:
+	facets no_gc, fuel
+	for i in 1..<54:
+		if not rc_test_keys_budget(i): return false
+	var bytes: FixedArray[u8,65]=fixed_new()
+	let n=rc_bundle_begin(count: 1,edit dst: bytes.as_mut_slice())
+	if n!=12: return false
+	bytes[60]=1
+	bytes[64]=255
+	if rc_table_builder_table(bytes.as_slice())!=0: return false
+	if rc_table_builder_table(bytes.as_slice().take(60))!=0: return false
+	if rc_table_builder_table(bytes.as_slice().take(64))!=0: return false
+	bytes[64]=65
+	if rc_table_builder_table(bytes.as_slice())!=60: return false
+	let empty=b"EXGSKEY1\x00\x00\x00\x00"
+	var short: FixedArray[u8,64]=fixed_new()
+	var e: FixedArray[u8,1]=fixed_new()
+	if rc_table_builder_merge(image: bytes.as_slice(),incoming: empty,origin: b"",edit dst: short.as_mut_slice(),edit refused: e.as_mut_slice())!=65: return false
+	return short[0]==0 and short[60]==0
+
+fn rc_case_prepare(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let slots=v.read_u32_le(0)
+	let table=v.tail(16).take(v.read_u32_le(12))
+	let answers=v.tail(20+table.len).take(v.read_u32_le(16+table.len))
+	let p=20+table.len+answers.len
+	let expected=v.tail(p+4).take(v.read_u32_le(p))
+	var state=RcPreparedKeys(renderer: 5,slots: 9,keys: 1,found: 3,pixel: 4)
+	var image: FixedArray[u8,1024]=fixed_new()
+	var output: FixedArray[u8,64]=fixed_new()
+	let size=rc_renderer_prepare_shader_keys(renderer: 8,slots:,table:,answers:,edit state:,edit dst: image.as_mut_slice().take_mut(1))
+	if state.renderer!=5 or image[0]!=0 or size==RC_KEYS_FULL: return false
+	let n=as_u32(size)
+	if rc_renderer_prepare_shader_keys(renderer: 8,slots:,table:,answers:,edit state:,edit dst: image.as_mut_slice().take_mut(n))!=size: return false
+	if v.read_u32_le(4)!=0:
+		return state.renderer==5 and (size>>63)==1 and n==expected.len and image.as_slice().eq_at(0,expected)
+	if size!=as_u64(table.len)+as_u64(expected.len): return false
+	if state.renderer!=8 or state.slots!=slots or state.keys!=0 or state.found!=table.len: return false
+	if v.read_u32_le(8)!=0:
+		if state.pixel==0 or image[state.pixel]!=121: return false
+	else:
+		if state.pixel!=0: return false
+	let data=image.as_slice().take(n)
+	if not data.eq_at(0,table): return false
+	if rc_renderer_commit_shader_keys(renderer: 7,slots:,state:,image: data,edit dst: output.as_mut_slice().take_mut(expected.len)): return false
+	if rc_renderer_commit_shader_keys(renderer: 8,slots: slots+1,state:,image: data,edit dst: output.as_mut_slice().take_mut(expected.len)): return false
+	if output[0]!=0: return false
+	if not rc_renderer_commit_shader_keys(renderer: 8,slots:,state:,image: data,edit dst: output.as_mut_slice().take_mut(expected.len)): return false
+	return output.as_slice().eq_at(0,expected)
+
+fn rc_case_diagnostic(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let code=v.read_u32_le(0)
+	let query=v.tail(8).take(v.read_u32_le(4))
+	let expected=v.tail(12+query.len).take(v.read_u32_le(8+query.len))
+	var dst: FixedArray[u8,512]=fixed_new()
+	if rc_keys_diagnostic(code:,query:,edit dst: dst.as_mut_slice().take_mut(1))!=expected.len or dst[0]!=0: return false
+	if rc_keys_diagnostic(code: 4,query:,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_keys_diagnostic(code:,query:,edit dst: dst.as_mut_slice().take_mut(expected.len))!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected)
+
+pub fn test_rc_prepare_invalid() -> bool:
+	facets no_gc, fuel
+	var state=RcPreparedKeys(renderer: 8,slots: 0,keys: 0,found: 12,pixel: 0)
+	var dst: FixedArray[u8,16]=fixed_new()
+	let table=b"EXGSKEY1\x00\x00\x00\x00"
+	let bad=b"\x01\x00\x00\x00\xff"
+	if rc_renderer_prepare_shader_keys(renderer: 8,slots: 1,table:,answers: bad,edit state:,edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	if rc_renderer_prepare_shader_keys(renderer: 8,slots: 1,table:,answers: bad.take(4),edit state:,edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	if rc_renderer_prepare_shader_keys(renderer: 8,slots: 1,table:,answers: bad.tail(1).take(3),edit state:,edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	if rc_renderer_prepare_shader_keys(renderer: 8,slots: 1,table:,answers: table.tail(8),edit state:,edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	if rc_renderer_prepare_shader_keys(renderer: 8,slots: 0,table:,answers: bad,edit state:,edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	if rc_renderer_prepare_shader_keys(renderer: 8,slots: 0,table: b"",answers: b"",edit state:,edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	if rc_renderer_prepare_shader_keys(renderer: 8,slots: 0,table: bad,answers: b"",edit state:,edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	if rc_renderer_commit_shader_keys(renderer: 8,slots: 0,state:,image: table,edit dst: dst.as_mut_slice()): return false
+	if rc_renderer_commit_shader_keys(renderer: 8,slots: 0,state:,image: b"EXGSKEY1\x00\x00\x00\x00x",edit dst: dst.as_mut_slice().take_mut(1)): return false
+	state.pixel=1
+	if rc_renderer_commit_shader_keys(renderer: 8,slots: 0,state:,image: table,edit dst: dst.as_mut_slice().take_mut(0)): return false
+	state.pixel=0
+	state.found=13
+	if rc_renderer_commit_shader_keys(renderer: 8,slots: 0,state:,image: table,edit dst: dst.as_mut_slice().take_mut(0)): return false
+	state.found=12
+	state.keys=1
+	if rc_renderer_commit_shader_keys(renderer: 8,slots: 0,state:,image: table,edit dst: dst.as_mut_slice().take_mut(0)): return false
+	return dst[0]==0
+
+pub fn test_rc_keys_api() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	if rc_shader_assemble(text: b"\xff",edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	if rc_shader_assemble_with_time(text: b"\xff",edit dst: dst.as_mut_slice())!=RC_KEYS_FULL: return false
+	var words: FixedArray[u32,4]=fixed_new()
+	if rc_shader_snippet_pack(slots: 1,steps: b"\x02",before: words.as_slice(),now: words.as_slice(),edit dst: dst.as_mut_slice())!=5: return false
+	let empty=b"EXGSKEY1\x00\x00\x00\x00"
+	let _=rc_bundle_begin(count: 1,edit dst: dst.as_mut_slice())
+	let one=dst.as_slice().take(60)
+	if rc_shader_keys_key(table: one,query: empty)!=0: return false
+	if rc_shader_keys_key(table: one,query: one.take(59))!=0: return false
+	if rc_shader_keys_key(table: one.take(59),query: one)!=0: return false
+	if rc_shader_keys_key(table: one,query: one)!=20: return false
+	// Compare a longer all-zero word list with its exact prefix.
+	let a=b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	let b=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	return rc_keys_compare(a:,b:)==1
+
+pub fn test_rc_keys_registration_snapshot() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcRegistrationState,2]=fixed_new()
+	var first=rc_registration_new(renderer: 42,owner: 0)
+	let plain=rc_registration_new(renderer: 42,owner: 1)
+	let _=rc_registration_set(edit row: first,field: 0,enabled: true)
+	let _=rc_registration_set(edit row: first,field: 1,enabled: true)
+	rows[0]=first
+	rows[1]=plain
+	var writer=rc_uniform_new()
+	var dst=rc_slots_new(renderer: 7)
+	if rc_keys_snapshot(renderer: 42,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	let _=rc_uniform_publish(edit state: writer,row: first,base: 8)
+	let _=rc_uniform_publish(edit state: writer,row: plain,base: 8)
+	if rc_keys_snapshot(renderer: 42,committed: 1,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	if rc_keys_snapshot(renderer: 43,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	if rc_keys_snapshot(renderer: 42,committed: 2,uniform: RcUniformState(mode: 2),headers: rows.as_slice(),edit snapshot: dst): return false
+	rows[1]=first
+	if rc_keys_snapshot(renderer: 42,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	rows[1]=RcRegistrationState(renderer: 42,owner: 1,flags: 32)
+	if rc_keys_snapshot(renderer: 42,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	if dst.renderer!=7 or dst.slots!=0 or dst.external!=0: return false
+	rows[1]=RcRegistrationState(renderer: 42,owner: 1,flags: 31)
+	if not rc_keys_snapshot(renderer: 42,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	rows[1]=plain
+	if not rc_keys_snapshot(renderer: 42,committed: 2,uniform: writer,headers: rows.as_slice(),edit snapshot: dst): return false
+	if dst.renderer!=42 or dst.slots!=2 or dst.external!=1 or dst.used!=0: return false
+	rows[0]=rc_registration_new(renderer: 42,owner: 0)
+	return rc_keys_snapshot(renderer: 42,committed: 2,uniform: rc_uniform_new(),headers: rows.as_slice(),edit snapshot: dst)
+
+pub fn test_rc_keys_ranges() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,3]=fixed_new()
+	words[1]=256
+	words[2]=1
+	var dst: FixedArray[u32,4]=fixed_new()
+	var bytes: FixedArray[u8,56]=fixed_new()
+	var key: FixedArray[u8,32]=fixed_new()
+	var selection=RcSelection(name: 1,words: 1,count: 2)
+	if rc_selected_words(selection:,src: words.as_slice(),timed: true,edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=256 or dst[1]!=1 or dst[2]!=0xffffffff or dst[3]!=0: return false
+	if rc_bundle_append(selection:,name: b"",words: words.as_slice(),key: key.as_slice(),digest: 0,edit dst: bytes.as_mut_slice())!=56: return false
+	if bytes[4]!=2 or bytes[9]!=1 or bytes[12]!=1: return false
+	selection.words=3
+	selection.count=0
+	if rc_selected_words(selection:,src: words.as_slice(),timed: false,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_bundle_append(selection:,name: b"",words: words.as_slice(),key: key.as_slice(),digest: 0,edit dst: bytes.as_mut_slice())!=48: return false
+	selection.words=1
+	selection.count=3
+	if rc_selected_words(selection:,src: words.as_slice(),timed: false,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if rc_bundle_append(selection:,name: b"",words: words.as_slice(),key: key.as_slice(),digest: 0,edit dst: bytes.as_mut_slice())!=0: return false
+	selection.words=0xffffffff
+	if rc_selected_words(selection:,src: words.as_slice(),timed: false,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if rc_bundle_append(selection:,name: b"",words: words.as_slice(),key: key.as_slice(),digest: 0,edit dst: bytes.as_mut_slice())!=0: return false
+	return dst[0]==256 and bytes[4]==0

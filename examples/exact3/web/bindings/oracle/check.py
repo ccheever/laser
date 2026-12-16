@@ -1,6 +1,7 @@
 import hashlib,json,os,platform,shlex,shutil,subprocess,sys
 from pathlib import Path
 from stage import work
+from outcomes import require_complete
 from faults import audit_faults,audit_mutant,with_limits
 
 env=os.environ
@@ -48,7 +49,7 @@ def build():
     stage['inventory']=audit(body)
     src.write_text(body)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    shutil.copyfile('vendor/base/006/fields.lsrk',work/'fields.lsrk')
+    shutil.copyfile('vendor/base/007/fields.lsrk',work/'fields.lsrk')
     stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
     for target in ['native64','wasm32']:
         r=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -63,19 +64,21 @@ def replay(body,rows,mutation=False):
     test=work/'replay.lsrk'
     suite=tests(rows)
     test.write_text(body+'\n'+suite)
-    cmd=[laser,'test',test,'--json','--pilot-fuel','200000000']
+    cmd=[laser,'test',test,'--json','--pilot-fuel','200000000','--native-timeout-ms','3600000']
     if mutation:
         p=subprocess.run(cmd,capture_output=True,text=True)
-        assert p.returncode and json.loads(p.stdout)['passed']<(body+suite).count('pub fn test_'),p.stdout[-500:]+p.stderr[-500:]
+        assert p.returncode==1,p.stdout[-500:]+p.stderr[-500:]
+        require_complete(json.loads(p.stdout),test,fault=True)
         return
     result=json.loads(run(*cmd))
-    assert result['ok'] and result['passed']==(body+suite).count('pub fn test_') and result['arms']==['native-o3','native-asan-ubsan','pilot']
+    stage['entry']=require_complete(result,test)
+    assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'],vectors=len(rows))
     print(stage['passed'],stage['arms'],flush=True)
 
 def main():
     global stage
-    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined','limits','frames','replay')
+    assert mode in ('check','differential','build','bench','provider-bench','constant-bench','harvest','combined','limits','frames','replay','proof-bits')
     if mode=='frames':
         from frames import verify
         return verify(run,evidence)
@@ -96,6 +99,12 @@ def main():
         return
     if not env.get('RUST_TREE'): raise ValueError('RUST_TREE is required for Rust comparisons')
     evidence.update(rust_pin=env['EXACT3_PIN'],rustc=run('rustc','--version').strip())
+    if mode=="proof-bits":
+        from proof_bits import verify
+        return verify(run,evidence)
+    if mode=="provider-bench":
+        from provider_bench import measure
+        return measure(evidence)
     if mode=="constant-bench":
         from constant_bench import measure
         return measure(run,evidence)
@@ -186,6 +195,12 @@ def main():
         ('nodes>=48','nodes>48'),('field.arg0!=1','field.arg0!=2'),('if routes[i]==name','if routes[i]!=name'),
         ('remove persist from','remove bad from'),('result== -7','result== -6'),('marks.at(id)!=0','marks.at(id)==0'),
         ('let zero=(bits&0x7fffffffffffffff)==0','let zero=bits==0'),
+        ('if x>CE_INF: return a','if x>CE_INF: return CE_NAN'),
+        ('if y>CE_INF: return b','if y>CE_INF: return CE_NAN'),
+        ('return a|quiet','return a'),('return b|quiet','return b'),
+        ('if key==128: break','if key==128: return -2'),
+        ('target=row.target','target=0xffffffffffffffff'),
+        ('return wide+2','return wide'),
         ('count-ready-1','count-ready-0'),('if depth>=64: return 0','if depth>=63: return 0'),
         ('if status==106 and id<slots','if status==105 and id<slots'),
         ('if status==107 and id<plan','if status==105 and id<plan'),

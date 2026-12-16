@@ -1,0 +1,36 @@
+pub fn test_la_jobs_nested() -> bool:
+	var parent: FixedArray[u64, 10]=fixed_new()
+	let node: u64=0x200000000
+	let input: u64=0x400000003
+	var child: u32=0
+	var proof: u32=0
+	for stage in 0..<3:
+		if la_nested_invoke(edit state: parent.as_mut_slice(), node:, kind: 0, input:, child:, fragment: 73, proof:)!=1: return false
+		if parent[0]!=as_u64(stage)+1 or parent[1]!=input or parent[2]!=as_u64(2-stage) or parent[3]!=1: return false
+		var leaf: FixedArray[u64, 10]=fixed_new()
+		let result=la_nested_invoke(edit state: leaf.as_mut_slice(), node: input, kind: 2-stage, input: 16, child: 0, fragment: 0, proof: 0)
+		child=as_u32(leaf[4])
+		proof=as_u32(leaf[6])
+		if stage==0:
+			if result!=3 or child!=2 or proof!=0: return false
+		else:
+			if result!=4 or child!=1 or proof!=2: return false
+		if leaf[7]!=16 or leaf[8]!=16 or leaf[9]!=0: return false
+		if la_nested_invoke(edit state: leaf.as_mut_slice(), node: input, kind: 2-stage, input: 16, child: 0, fragment: 0, proof: 0)!=0: return false
+	if la_nested_invoke(edit state: parent.as_mut_slice(), node:, kind: 0, input:, child:, fragment: 73, proof:)!=2: return false
+	if parent[4]!=1 or parent[5]!=73 or parent[6]!=2 or parent[9]!=0: return false
+	return la_nested_invoke(edit state: parent.as_mut_slice(), node:, kind: 0, input:, child:, fragment: 73, proof:)==0
+
+pub fn test_la_jobs_nested_refusals() -> bool:
+	var row: FixedArray[u64, 10]=fixed_new()
+	for k in 0..<3:
+		row[0]=0
+		let result=la_nested_invoke(edit state: row.as_mut_slice(), node: 1, kind: k, input: 0, child: 0, fragment: 0, proof: 0)
+		if k==2:
+			if result!=3 or row[9]!=0: return false
+		else:
+			if result!=4 or row[9]!=7: return false
+		row[0]=as_u64(k)+1
+		if la_nested_invoke(edit state: row.as_mut_slice(), node: 0, kind: 0, input: 1, child: 1, fragment: 0, proof: 1)!=0: return false
+		if la_nested_invoke(edit state: row.as_mut_slice(), node: 0, kind: 0, input: 1, child: 0, fragment: 0, proof: 2)!=0: return false
+	return true

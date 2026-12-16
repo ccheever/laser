@@ -1,0 +1,52 @@
+from "types.lsrk" import ClJob, ClTyping
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
+from "typed.lsrk" import ClTypedBody, cl_typed_find
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_active, cl_checked_emit, cl_checked_leave, cl_checked_finish
+
+from "records.lsrk" import PlanCode, PlanText
+from "admission.lsrk" import cl_admit_pending
+
+// Admit once in a private Plan builder. The live bridge copies that
+// range to the caller. A supplied published range is for differential
+// checks of an external builder offset and does not issue a second commit.
+@export_abi
+pub fn cl_sharing_subject(generation: u64, scope, type_id, locals, code_id: u32, rows, edges: Slice[u32], published: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if rows.len==0 or rows.len%5!=0 or scope==CL_NONE or type_id==CL_NONE or locals>65535: return CL_NONE
+  var state=cl_checked_open(generation:,checked: 0,syntax: 0,shapes: 0,lowerer: 0,builder: 0,sites: CL_NONE,options: 0)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  let frame=cl_locals_push(edit frames:,edit names:,generation:,parent: CL_NONE,scope:,base: locals,mode: 0,motion: false,pairs: rows.take(0))
+  let region=cl_checked_enter(edit state:,edit regions:,frames:,generation:,owner_id: scope,assembler: 0,frame:)
+  if not cl_checked_active(state:,regions:,generation:,region:): return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var id=CL_NONE
+  for i in 0..<rows.len/5:
+    id=cl_occ_add(edit rows: visits,generation:,node: i,parent: CL_NONE,scope:)
+    if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return CL_NONE
+    if rows[5*i]==7:
+      let kind=rows[5*i+4]
+      let target=rows[5*i+3]
+      if kind==CL_NONE or target==CL_NONE: return CL_NONE
+      if not cl_occ_resolve(edit rows: visits,generation:,scope:,id:,kind:,target:,type_id:): return CL_NONE
+  let body=cl_checked_emit(edit state:,regions:,visits:,generation:,region:,visit: id,type_id:,rows:,edges:,edit scratch:,edit bodies:,edit bytes:)
+  if cl_typed_find(bodies:,generation:,scope:,id:,body:)==CL_NONE: return CL_NONE
+  var code: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  let admitted=cl_admit_pending(edit state:,regions:,edit bodies:,bytes:,generation:,builder: 0,region:,visit: id,body:,edit code:,edit index:,edit links:)
+  if admitted.offset==CL_NONE: return CL_NONE
+  if not cl_checked_leave(edit state:,regions:,generation:,region:): return CL_NONE
+  if not cl_checked_finish(edit state:,generation:,builder: 0,result: admitted.offset,capture: CL_NONE,errors: CL_NONE,warnings: CL_NONE): return CL_NONE
+  if code_id==CL_NONE:
+    if admitted.len>dst.len or published.len!=0: return CL_NONE
+    for i in 0..<admitted.len: dst[i]=code.at(admitted.offset+i)
+    return admitted.len
+  if published.len!=admitted.len: return CL_NONE
+  for i in 0..<admitted.len:
+    if published[i]!=code.at(admitted.offset+i): return CL_NONE
+  return code_id

@@ -2,8 +2,10 @@
 
 The audit (`AUDIT.md` at the lane root, verdict VERIFIED WITH GAPS)
 reran this group at laser `7ed7c602a` under compiler `91ed8193`. This
-response is at compiler `335a4d45` (update 6). Every count below comes
-from `evidence.json` of the run named at the end.
+work began at compiler `335a4d45` (update 6), and the final run is at
+`3214567e` (update 7), the compiler `$K_PIN` names when this was
+committed. Every count below comes from `evidence.json` of the run named
+at the end.
 
 ## F1: an artifact of 4 GiB or more trapped
 
@@ -159,6 +161,31 @@ The second sweep's per-file counts are in `evidence.json`
 (`rung2.kmutate`). `mutation-survivors.tsv` explains every remaining
 survivor.
 
+A second sample with seed 2 (another 40 faults per file, chosen
+independently) found nine more survivors. Seven needed vectors or tests:
+
+- **api.lsrk 21, 27**: an empty request tuple, and a finished-stage
+  request missing its second cell (`test_at_guard_tuple_arity`).
+- **host.lsrk 39**: only the qualification's child request names the
+  suite argument; its envelope requests name argument 0
+  (`test_at_guard_qualification_handles`).
+- **requests.lsrk 94**: a terminal envelope whose `lines` is an object
+  or missing prints nothing, as Rust's `as_array()` gives `None`
+  (`test_at_guard_terminal_lines`).
+- **process.lsrk 97**: a run tuple missing its launch error or its
+  success row (`test_at_guard_run_arity`).
+- **command.lsrk 41 ×2**: app names with a dot, a version, a tab, a
+  quote and a line break (five Rust vectors).
+- **schema.lsrk 234**: `if tag!=0` guarded a read that the next line
+  made unreachable. The kind check now comes first, and the guard is
+  gone.
+
+Three are the same program, and `mutation-survivors.tsv` says why:
+decode.lsrk 32, wire.lsrk 44 and wire.lsrk 55. The rerun's counts are in
+`mutation-seed2.tsv`: 596 faults, 591 refused, 2 timed out (counted as
+refused, because a fault that never finishes cannot pass), and 3
+explained.
+
 ## Other changes the steer asked for
 
 - `check.sh` takes LASER, K_PIN, EXACT3_PIN, RUST_TREE, CARGO_TARGET_DIR
@@ -179,3 +206,39 @@ survivor.
   - The sanitizer arm uses `/usr/bin/clang`, but only when a probe shows
     that the ASan runtime of the clang on PATH hangs at start. Homebrew
     LLVM 21's does.
+
+## The run
+
+`./check.sh` at laser `3211b7981` (merged to `origin/port/exact3`
+`03cc74283` with no change to this directory), compiler `3214567e`,
+Exact3 `fa6a2bcc`, rustc 1.100.1, macOS 27.0.1 arm64. It took 42
+minutes, printed `All stages hold.` and exited 0. The counts:
+
+- Vendored files: all base copies equal snapshot 006; op and diag
+  equal `cli/op` and `diag`.
+- Release build with Lean: 1,835 of 2,780 sites approved, 945 with
+  run-time checks.
+- Three-arm replay (native -O3, ASan/UBSan, Pilot): 950 of 950. That
+  includes the 675 Rust reference vectors.
+- Wasm with Lean: 4,405 of 5,847 sites approved; 950 of 950 replayed.
+- Generated comparisons: 16 checks of 1,000,000 inputs each, all
+  matched.
+- Targeted controls: 33 seeded source faults, each failing at least one
+  assertion. Codec controls: 8 kinds, 93 failing assertions. Decoder
+  control: 390 vectors, 372 refused.
+- Integration with K overlaid:
+  - failure and lib tests: 9 passed;
+  - `--bin`: 4 passed;
+  - exact-session-ios pool and exchange: 26 passed;
+  - exact-macos: 128 passed, 77 ignored;
+  - the full `exact-apple-tool` lib: 424 passed, 43 ignored and 1
+    failed. The failure is the ratchet test refused with "Swift has
+    23066 lines, ceiling 23000". It fails the same way on unmodified
+    Rust, so the gate records no difference.
+- CLI streams and exit codes: 34 of 34. Full-size limits: 9 of 9
+  (above). Trace: 12 tests reach their K entries, and both bypass seeds
+  are refused. Label plans: 6 of 6 on three arms. Adapter early
+  returns: 25 refused.
+- kmutate seed 1: 596 faults over 15 files, all refused.
+  `mutation-seed2.tsv` (seed 2): 591 refused, 2 timed out and 3
+  explained.
