@@ -140,6 +140,27 @@
       "passed": 1,
       "failed": 0,
       "ignored": 0
+    },
+    "specimen_resident": {
+      "command": "$LINKED_SPECIMEN_RESIDENT --ignored --test-threads=1 --exact resident_development_bytes",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "bytes": {
+        "release": {
+          "bundle_bytes": 5700922,
+          "executable_bytes": 5690880
+        },
+        "development": {
+          "bundle_bytes": 14707105,
+          "executable_bytes": 14688080
+        },
+        "added": {
+          "bundle_bytes": 9006183,
+          "executable_bytes": 8997200
+        }
+      }
     }
   },
   "focused": {
@@ -169,12 +190,12 @@
   },
   "coverage": {
     "1": {
-      "files": 3,
-      "lines": 1597
+      "files": 4,
+      "lines": 1630
     },
     "0": {
-      "files": 4,
-      "lines": 1547
+      "files": 3,
+      "lines": 1514
     },
     "2": {
       "files": 1,
@@ -251,6 +272,13 @@
       },
       {
         "command": "$LINKED_SPECIMEN_RESIDENT_SOURCES --ignored --test-threads=1 --exact prebuilt_apps_share_code_and_refresh_their_plan",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "status": 0
+      },
+      {
+        "command": "$LINKED_SPECIMEN_RESIDENT --ignored --test-threads=1 --exact resident_development_bytes",
         "passed": 1,
         "failed": 0,
         "ignored": 0,

@@ -1,5 +1,5 @@
 """Use the linked executables in scratch. No test here opens a simulator."""
-import os, re, subprocess
+import json, os, re, subprocess
 from pathlib import Path
 
 def private_env(w):
@@ -38,4 +38,17 @@ def sdk(w,tree,rebuild=False):
 def specimen(w,tree,target):
     binary=re.findall(r'Running tests/'+target+r'\.rs \(([^)]+)\)',(w/'resident.log').read_text())[-1]
     case={'resident':'resident_development_bytes','resident_sources':'prebuilt_apps_share_code_and_refresh_their_plan'}[target]
-    return execute(w,tree,'specimen-'+target,binary,[case])
+    result=execute(w,tree,'specimen-'+target,binary,[case])
+    if target=='resident' and not result['exit']:
+        result['bytes']=sizes(tree)
+    return result
+
+def sizes(tree):
+    data=json.loads((tree/'target/ioshost-development-bytes.json').read_text())
+    result={k:{} for k in ['release','development','added']}
+    for key in ['bundle_bytes','executable_bytes']:
+        for flavor in ['release','development']:
+            result[flavor][key]=data[flavor][key]
+        result['added'][key]=data['added_'+key]
+        assert result['added'][key]==result['development'][key]-result['release'][key]
+    return result

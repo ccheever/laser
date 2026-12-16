@@ -18,7 +18,7 @@
   uses Rust debug formatting. Both JSON writers and request ordering
   run in K. The SDK and build replies in pack_trace.rs are controlled.
 * The local and general prebuilt tests need those full paths to count
-  as replayed. The resident specimen needs both product builds. Two
+  as replayed. The resident specimen passed with both product builders in Rust. Two
   resident_sources tests create and boot a shared simulator, install an
   app and launch it outside the lane. They were left ignored. The
   library test terminating_an_exited_process_is_done_and_a_refused_signal_is_not

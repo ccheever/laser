@@ -62,6 +62,6 @@ paired timings of commit normalization. An empty final field in commit.tsv
 and rows.tsv is encoded as a single dot. The harness decodes that field
 before byte comparison with the Rust output.
 
-The oracle and check runner have 1,383 lines of code, excluding vector
+The oracle and check runner have 1,396 lines of code, excluding vector
 data. The overlay has 345 lines, including its installer. Neither
 count contributes to coverage. Shipping Rust remains in place.

@@ -4,6 +4,6 @@ apple/tool/src/build/prebuilt.rs,1005,src,partial,1,recipe.lsrk registry.lsrk id
 apple/tool/src/build/prebuilt_local.rs,405,src,partial,1,lease.lsrk prepare.lsrk,K owns lease and publish decisions. Rust decodes holders and integrates the catalogue and host build. K preparation is tested in isolation.
 apple/tool/src/build/prebuilt_local_tests.rs,775,test,untouched,0,,All original tests ran. Pure Rust fault seeds and catalogue wrapper cases bypass K. Rebuild and corruption used the linked overlay.
 apple/tool/src/build/prebuilt_tests.rs,536,test,untouched,0,,Linked SDK and hashing cases exercise K. Admission and recursive copy still run Rust.
-apple/tool/tests/resident.rs,33,test,untouched,0,,Ignored release and development specimen builds need both product paths.
+apple/tool/tests/resident.rs,33,test,replayed,1,recipe.lsrk identity.lsrk lease.lsrk,The sole test ran with linked K during resident preparation. Release and development products still use Rust. No paired differential.
 apple/tool/tests/resident/stages.rs,39,test,replayed,2,oracle/stages.lsrk,All 64 subsets of the six original names include the control and four negative cases. Both sampled stage faults refused.
 apple/tool/tests/resident_sources.rs,203,test,untouched,0,,Linked static bundle sharing passed. Admission and stamping still run Rust and two live launches remain ignored.

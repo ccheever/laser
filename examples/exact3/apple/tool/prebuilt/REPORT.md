@@ -5,8 +5,8 @@ production file qualifies for replacement. Shipping Rust stays in place.
 
 | Highest rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
-| 0 | 4 | 1,547 | Original tests whose complete behavior has yet to reach K |
-| 1 | 3 | 1,597 | Partial dev_host, prebuilt and prebuilt_local implementations |
+| 0 | 3 | 1,514 | Original tests whose complete behavior has yet to reach K |
+| 1 | 4 | 1,630 | Three partial production files and one linked specimen test |
 | 2 | 1 | 39 | All warm-stage cases, including the four original refusals |
 | 3 and 4 | 0 | 0 | No integrated or independent acceptance |
 | Total | 8 | 3,183 | See coverage.csv for the eight paths |
@@ -40,6 +40,10 @@ linked suite outputs in evidence.json and exits nonzero on failure.
   checks above. The fourth rebuilt after a scratch Swift change,
   restored the original host and caught executable corruption. The
   separate bundle-sharing test passed after stamping the app plans.
+* The separate resident_development_bytes case passed after the
+  simulator catalogue staged all 50 archives. Its resident preparation
+  calls K through the linked overlay. Rust owns the release and
+  development product builders. The two live launches remain ignored.
 * The linked tool library passed 423, failed 1, ignored 43 and
   filtered 1. The filtered case signals PID 1. The Swift ceiling
   failure reproduced with the original Rust bodies. The failing
@@ -47,7 +51,7 @@ linked suite outputs in evidence.json and exits nonzero on failure.
   The full tool, dependent and resident results precede the final
   ledger change. The pack comparisons, focused and SDK runs use
   the final overlay.
-* Three repository runs passed the seven budget categories,
+* Four repository runs passed the seven budget categories,
   22 regression tests and issue validation, then printed
   “LLP references and metadata: spawnSync python3 ETIMEDOUT” and
   “Gate exceeded its 60-second budget.” Running python3 -B ref-check
