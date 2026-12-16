@@ -305,12 +305,15 @@ tree_rs.write_text(s)
 s=session.read_text().replace('frames: HashMap<ViewId, Frame>,','frames: Projection,')
 s=s.replace('frames: HashMap::new(),','frames: Projection::new(),')
 s=s.replace('self.frames.clear();','self.frames=Projection::new();')
+s=s.replace('layout::compute_layout(&self.tree', 'layout::compute_projected(&self.tree')
 s=s.replace('self.frames.get(&id).copied().unwrap_or_default()', 'self.frames.frame(id)')
 session.write_text(s+'\n'+(here/'projection.rs').read_text())
 s=layout_rs.read_text().replace('frames: &mut HashMap<u32, Frame>', 'frames: &mut super::Projection')
 s=s.replace('let mut frames = HashMap::new();','let mut frames = super::Projection::new();')
 s=s.replace('frames.get(&child).map_or(0.0, |f| f.height)','frames.frame(child).height')
-layout_rs.write_text(s.replace('use std::collections::HashMap;',''))
+s=s.replace('compute_layout(', 'compute_projected(').replace('compute_layout_with_text(', 'compute_projected_with_text(')
+s=s.replace('pub fn compute_projected(', 'pub(super) fn compute_projected(').replace('pub fn compute_projected_with_text(', 'fn compute_projected_with_text(')
+layout_rs.write_text(s.replace('use std::collections::HashMap;','')+'\n'+(here/'layout_api.rs').read_text())
 
 # Stage sites at entry, before recursive binding evaluation. The old
 # projection stays available until the kernel accepts the entire batch.

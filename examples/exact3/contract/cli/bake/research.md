@@ -657,3 +657,25 @@ refusals and 13 equivalent changes out of 1,120. Earlier historical
 reasons remain in [the explanations](mutation-survivors.tsv).
 The superseded fragments bounds are in the prior revision of that
 table. A refusal count includes compiler and run-time failures.
+
+### Public layout API correction
+
+The first full run completed all K comparisons. Stock contract passed
+2,275 and failed 116 with four ignored. The dependent passed all 19.
+The adapted integration build stopped before vnext ran.
+
+```text
+error[E0308]: mismatched types
+   --> contract/cli/tests/vnext/../support/test_kernel.rs:170:13
+170 |             &mut self.frames,
+    |             ^^^^^^^^^^^^^^^^ expected `&mut Projection`, found `&mut HashMap<u32, Frame>`
+error: could not compile `contract` (test "vnext") due to 1 previous error
+```
+
+The inline tests use the private session and did not reveal the
+re-export through contract::testing. I restored both public signatures
+and kept the private session on the K projection. Each public call now
+borrows a fresh frame-only K output and copies those rows into the
+caller-supplied map, preserving existing unrelated entries. The
+correction changes only the Rust adapter. I restarted the full check
+and kept the mutation results for the same K files and tests.

@@ -84,6 +84,9 @@ layout-facing StyleTree and runs the VM, layout jobs and host callbacks.
 | cli_bake_read | [Resource state](oracle/adapter/resource_loan.rs) and request kind to a borrowed value flag or a new canonical Value |
 
 The adapter retains K's session, stack and projection tables as bytes.
+The public testing API also accepts a caller-owned Rust map.
+[Its conversion](oracle/adapter/layout_api.rs) copies the frames returned
+by K into that map and preserves other entries.
 The session header holds 48 bytes followed by a 16-byte resource row
 per resource and a 12-byte derive row per derive. The stack contains
 28-byte events. The projection starts with site, root and frame counts
@@ -175,6 +178,6 @@ some operations have moved.
 
 Scaffolding counts exclude vectors and logs. The harness and audits
 under oracle/ have 4,313 lines including the K guard tests,
-with another 1,871 lines under oracle/adapter/ for marshalling and
+with another 1,909 lines under oracle/adapter/ for marshalling and
 installation. check.sh and join.py add 63 lines of build glue.
 None of these lines counts as K implementation.

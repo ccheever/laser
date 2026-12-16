@@ -13,7 +13,9 @@ at fa6a2bcc. The original estimate counted a final empty segment.
   Step execution, traps, routes, typed values and provider responses.
 * **layout.rs** uses CliLayoutFrame and cli_layout_child with the
   shared per-view set, find and get operations. cli_builder_publish
-  clears the old frames only on success. No Rust frame map remains.
+  clears the old frames only on success. Session frames stay in
+  K's table. The two public testing helpers copy the returned boxes
+  into the map supplied by the Rust caller.
   Monospace measurement already calls ks_pt_measure.
 * **tree.rs** uses the K frame stack, bindings, cut and component
   lookups. The builder begins in K. cli_view_site_add allocates each
