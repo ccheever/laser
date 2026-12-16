@@ -69,6 +69,21 @@ The wrapper passed on 0517b3b4e0 in 34.30 seconds with its original
 60-second budget. All 22 cap tests passed, and the reference check
 validated 2,475 references in 337 LLP documents with zero unchecked.
 
+A later run with the query cache log changes passed budgets, 22 cap
+tests and issue formatting. The wrapper reached its deadline during
+reference validation. Running `python3 -B ref-check` alone passed
+in 38.25 seconds with 337 documents, 2,475 references, no errors and
+no unchecked references.
+
+```
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The full retry passed in 56.18 seconds with the same 60-second
+limit and no changes to the checks.
+
 #### Earlier merge run
 
 During the merge the wrapper stopped in the cap tests. Each component

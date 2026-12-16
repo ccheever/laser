@@ -112,7 +112,10 @@ In a [clean integration checkout](research.md#clean-integration-checkout-at-31a6
 updated to 0517b3b4e0, the build took 13.70 seconds. A guard refused
 Cargo, rustc and any Laser invocation other than verifying or building
 the joined program with Lean. The source, native object and Wasm binary
-were byte-identical to the previous build. All 78
+were byte-identical to the previous build. Repeating the guarded
+build at d03a7da1f2 took 14.22 seconds and produced the same files.
+The combined run took 1,264.74 seconds including the Rust suites,
+generated cases and fault checks. All 78
 frozen records crossed sibling calls as arguments, editable arguments,
 results and pairs of editable rows. Both transport builds approved
 838 sites with zero residuals.
@@ -156,7 +159,9 @@ small loans with virtual positions above 4 GiB.
 The [repository checks](BLOCKERS.md#repository-gate-on-3214567e)
 passed together in 34.30 seconds on 0517b3b4e0. They covered seven
 budget categories, 22 cap tests, issue formatting and 2,475 references
-in 337 LLP documents. The earlier timeout remains in the blocker log.
+in 337 LLP documents. A later run hit the wrapper deadline during
+reference validation. The same check passed alone in 38.25 seconds.
+The full wrapper passed again in 56.18 seconds.
 
 ## Cost and blockers
 
