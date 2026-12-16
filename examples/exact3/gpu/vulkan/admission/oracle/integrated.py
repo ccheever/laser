@@ -19,7 +19,8 @@ def install(g):
                     "self.formats.features[&cv::vertex(a.format)]\n                    .buffer_features",
                     "vk::FormatFeatureFlags::from_raw(self.formats.query(cv::vertex(a.format),vk::ImageUsageFlags::empty()).unwrap()[4] as u32)"))
     pre=src/"preflight.rs"
-    text=pre.read_text()
+    from maps import tables
+    text=tables(pre.read_text())
     start=text.index("        if self",text.index("    fn index_values"))
     end=text.index("            return Err(",start)
     pre.write_text(text[:start]+'''        let mut q=[self.pass.index.map_or(0,|(f,_)|1+f as u64), self.cx.profile.full_draw_index as u64];

@@ -8,21 +8,27 @@ mode = sys.argv[1] if len(sys.argv)>1 else "check"
 assert mode in ("record","check","bench","test")
 sys.argv[1:] = ["record" if mode=="record" else "check"]
 import group as g
+import program
 
 work = g.S / "work"
 work.mkdir(exist_ok=True)
 (work.parent/"oracle").mkdir(exist_ok=True)
-shutil.copyfile("../oracle/compare.in", work.parent/"oracle/compare.in")
-files = Path("join.txt").read_text().splitlines()
-providers = ["../vendor/base/006/radix.lsrk", "../vendor/device/types.lsrk", "../core/convert.lsrk"]
+program.comparator(work.parent/"oracle/compare.in")
+files = Path("join.txt").read_text().splitlines()+Path("owner.txt").read_text().splitlines()
+latest=max(Path("../../../base/snapshot").glob("[0-9][0-9][0-9]"),default=None)
+if latest is None and os.getenv("LANE_ROOT"):
+    latest=max((Path(os.environ["LANE_ROOT"])/"laser/examples/exact3/base/snapshot").glob("[0-9][0-9][0-9]"))
+radix=next(Path("../vendor/base").glob("*/radix.lsrk"))
+assert latest and radix.read_bytes()==(latest/"radix.lsrk").read_bytes()
+print("radix matches",latest.name,flush=True)
+providers = [radix, "../vendor/device/types.lsrk", "../core/convert.lsrk"]
 prefix = "\n".join(Path(p).read_text().replace("@export_abi\n","").replace("pub fn ","fn ") for p in providers)
 prefix+="\n"+Path("../vendor/manifest/hash.lsrk").read_text().split("@export_abi",1)[0]
-code = prefix+"\n"+"\n".join(Path(p).read_text() for p in files)
-(work/"wide.lsrk").write_text(code)
+imports,code=program.stage(g,files,prefix)
 g.group = "wide"
 oracle = work/"oracle"
 shutil.copytree("oracle",oracle,dirs_exist_ok=True)
-(oracle/"guards.lsrk").write_text(Path("oracle/guards.lsrk").read_text()+Path("oracle/more_guards.lsrk").read_text())
+(oracle/"guards.lsrk").write_text(Path("oracle/guards.lsrk").read_text()+Path("oracle/more_guards.lsrk").read_text()+Path("oracle/owner_guards.lsrk").read_text())
 saved = root/"oracle/expanded"
 if saved.exists(): shutil.copyfile(saved,oracle/"vectors")
 os.chdir(work)
@@ -30,8 +36,11 @@ compiler=g.run([g.laser,"--version"],"version").split("git=")[1].split()[0]
 assert compiler==os.environ["K_PIN"]
 data=dict(compiler=compiler,exact3=os.environ["EXACT3_PIN"],host=platform.system()+" "+platform.machine(),
           rustc=g.run(["rustc","--version"],"rustc").strip())
-data["lean"],entries=g.build()
+data["radix"]=latest.name
+data["lean"],entries=program.build(g,code)
 data["native"]=g.native(entries)
+data["native"]["replacements_refused"]=program.controls(g,entries)
+if mode=="test": sys.exit(0)
 data["replay"]=g.replay(entries)
 report=json.loads((g.S/"arms.log").read_text())
 assert report["ok"] and [e["status"] for e in report["entries"]]==["complete"]
@@ -39,15 +48,18 @@ if mode=="record": shutil.copyfile(oracle/"vectors",saved)
 os.chdir(root)
 if mode in ("check","record"):
     wasm=g.S/"replay.wasm"
-    log=g.run([g.laser,"build",g.S/"replay.lsrk","--target=wasm32","--release","--lean","-o",wasm],"wasm-build")
+    replay=g.S/"replay.lsrk"
+    replay.write_text(replay.read_text().replace("pub fn test_", "@export_abi\npub fn test_"))
+    log=g.run([g.laser,"build",replay,"--target=wasm32","--release","--lean","-o",wasm],"wasm-build")
     approved,total=map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     passed=int(g.run(["node","../oracle/wasm.cjs",wasm],"wasm-replay"))
     assert passed==report["passed"]
     data["wasm"]=dict(approved=approved,total=total,residual=total-approved,passed=passed)
+    data["generated"]=program.generated(g,1000000)
     from integrated import integrated
     data["integration"]=integrated(g)
     from sweep import sweep
-    data["mutations"]=sweep(g,files,prefix,entries)
+    data["mutations"]=sweep(g,files,prefix,entries,imports)
     data["commands"]=g.commands
     observed=sorted((file,r["line"],r["was"],r["became"],r["source"]) for file,run in data["mutations"].items()
                     for r in run["survivors"])

@@ -1,27 +1,30 @@
 ## For the lead
 
-In oracle/combined.py, combine strips each sibling import and ignores the
-import block returned by seams.stage(S). Preserve the requested imports for
-staged modules alongside shared.lsrk and native_result.lsrk. Specifically
-the pass and snapshot replacements need these names once they can be
-used both independently and inside the aggregate.
+The typed consumer is in owner.txt. Add those units after join.txt when
+assembling the production archive. Combine their imports by module with
+the existing imports at the top of the file. The current combined.py
+drops each import and restores a fixed list. The local joined test builds
+the unchanged aggregate first, then compiles the combined source with
+these extra units and imports in scratch. See oracle/joined.py.
 
-    from "pass_bindings.lsrk" import GvPassBinding, gv_pass_bindings_find, gv_pass_bindings_store, gv_pass_bindings_rebind
-    from "format_properties.lsrk" import GvFormatSnapshot, gv_format_properties_find, gv_format_properties_store, gv_format_properties_allows
+The first consumer uses shared/objects, pass_bindings, shader, surface
+and offscreen without changing their definitions. Their lookup helpers
+operate inside a K call. The persistent table loan carries bytes between
+FFI calls. The keys reference the current frame and registry only.
+Preflight borrows live objects. Publishing a generation, installing a
+chain and resizing an offscreen target belong to their respective owners.
 
-No frozen record change requested. In the meantime the snapshot ABI stores
-the twelve fields in GvFormatSnapshot order. Pass entries use a private K
-arena. Keep the existing single copies of core conversions, device/types,
-manifest SHA helpers and base 006 radix ahead of admission.
+GvObjectEntry.payload and GvShaderEntry.reflection are indices, but no
+published row maps those indices to typed validation view group entries,
+attachment mip sizes or shader reflection lists. Please publish the
+payload span layout, registry generation and consumer lifetime from
+the queue and objects owners. For each group binding we need binding
+number, resource kind, handle index and generation, offset and byte size.
+For each shader entry we need name and interface spans, local size,
+binding and vertex-input spans and the layout digest list. Neither the
+actual device nor the queue's live Rust references can be retained
+across a K invocation.
 
-For the live path, the queue must supply successive validated commands
-with object and shader generation references, layout and group rows,
-surface or offscreen dimensions, and a context lease. The current native
-prefix ABI is frame-scoped. It borrows already resolved data. A live
-validator and shared owner lifetime are needed to replace that boundary.
-Resource fields in src/resources.rs at lines 512, 526 and 561 still type
-minimums as BTreeMap<(u32,u32),u64>. Switch these to the pipeline's sorted
-triples span when the object owner consumes the admission output. The
-root overlay can reuse oracle/adapter/limits.in and image.in together
-with the staging in oracle/integrated.py. The pipeline.in fragment is
-used for differential inputs only.
+The object fields in src/resources.rs lines 512, 526 and 561 take
+BTreeMap<(u32,u32),u64>. Please use the shared minimums span for those
+payloads when integrating the object owner.

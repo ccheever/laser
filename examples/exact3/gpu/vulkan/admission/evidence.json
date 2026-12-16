@@ -3,11 +3,12 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux x86_64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "radix": "007",
   "lean": {
-    "approved": 413,
-    "total": 827,
-    "residual": 414,
-    "sha256": "fc345241c46af1e08f21d69dba2cc85afe88e2d58162164eef3782f49028d970"
+    "approved": 473,
+    "total": 933,
+    "residual": 460,
+    "sha256": "0fd21ebea24fe85073174c0f3027b38ce1529220d988595bff880974d1296564"
   },
   "native": {
     "cases": [
@@ -21,9 +22,12 @@
       "preflight::astc_frames",
       "preflight::command_boundaries",
       "preflight::compute_reflection",
+      "preflight::frame_tables",
       "preflight::generated_frames",
       "preflight::pipeline_boundaries",
+      "preflight::present_destinations",
       "preflight::reflected_frames",
+      "preflight::shader_registry",
       "reflected_minima",
       "snapshot_rows",
       "stage_limits",
@@ -54,13 +58,35 @@
       "gv_admission_formats",
       "gv_preflight_begin",
       "gv_admission_snapshot",
-      "gv_admission_explain"
+      "gv_admission_explain",
+      "gv_admission_table",
+      "gv_admission_registry",
+      "gv_admission_destination"
     ],
-    "sha256": "c1d2d803376107760dde06f61af7c23f87a03649103576e14261a84d25ac843e"
+    "sha256": "ec5a09711e44bb6111223670355659bf61f5e86fda2968e556fc90e70bebdd6b",
+    "replacements_refused": [
+      "gv_admission_compute",
+      "gv_admission_binding",
+      "gv_admission_footprint",
+      "gv_admission_image",
+      "gv_admission_index",
+      "gv_admission_vertex",
+      "gv_admission_layout",
+      "gv_admission_transient",
+      "gv_admission_shader",
+      "gv_admission_minimums",
+      "gv_admission_formats",
+      "gv_preflight_begin",
+      "gv_admission_snapshot",
+      "gv_admission_explain",
+      "gv_admission_table",
+      "gv_admission_registry",
+      "gv_admission_destination"
+    ]
   },
   "replay": {
-    "vectors": 1573,
-    "tests": 161,
+    "vectors": 1836,
+    "tests": 186,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -68,10 +94,24 @@
     ]
   },
   "wasm": {
-    "approved": 1144,
-    "total": 1629,
-    "residual": 485,
-    "passed": 161
+    "approved": 1312,
+    "total": 1849,
+    "residual": 537,
+    "passed": 186
+  },
+  "generated": {
+    "shader": {
+      "inputs": 1000000,
+      "negative": 200096
+    },
+    "registry": {
+      "inputs": 1000000,
+      "negative": 400000
+    },
+    "viewport": {
+      "inputs": 1000000,
+      "negative": 942776
+    }
   },
   "integration": {
     "rung3": false,
@@ -131,17 +171,62 @@
           "seconds": "1",
           "source": "if align<256: align=256"
         }
-      ]
+      ],
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "d68b20039ae4740cc48af37eb610ad96d71bb4b38dd1aad8e54af70e5e65da58",
+        "guards": "439a48bd7184b523d3eaaa43af1e98ad77fbc6e91206a8ad6ff296470dde6a73",
+        "vectors": "d40ccbf2f6acae7ccbdbabc8b07d057a3461420f6369ec075f10aaf515c98409",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {}
+      },
+      "corpus_sha256": "c1d2d803376107760dde06f61af7c23f87a03649103576e14261a84d25ac843e",
+      "revision": "a8e78db5cc"
     },
     "limits.lsrk": {
       "total": 40,
       "refused": 40,
-      "survivors": []
+      "survivors": [],
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "423b86c73a0dcc9158060d132dd046ffd6a4212e42ee3660d5f4f0788c4c9c5e",
+        "guards": "439a48bd7184b523d3eaaa43af1e98ad77fbc6e91206a8ad6ff296470dde6a73",
+        "vectors": "00dcf5ef0248af50b0551cc7b12bf356905e83900a3c0b1701a68b65f13b5106",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {}
+      },
+      "corpus_sha256": "c1d2d803376107760dde06f61af7c23f87a03649103576e14261a84d25ac843e",
+      "revision": "a8e78db5cc"
     },
     "pipelines.lsrk": {
       "total": 40,
       "refused": 40,
-      "survivors": []
+      "survivors": [],
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "71d8806c8bcf2edba706a7301d62b2c1eced14d1b7a7fa48663c4bd8a6114f85",
+        "guards": "439a48bd7184b523d3eaaa43af1e98ad77fbc6e91206a8ad6ff296470dde6a73",
+        "vectors": "0ba5b14cb69241a5ee7a8496f36d4739ad3eaf5699881c641ee647d3aee98d40",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {}
+      },
+      "corpus_sha256": "c1d2d803376107760dde06f61af7c23f87a03649103576e14261a84d25ac843e",
+      "revision": "a8e78db5cc"
     },
     "draw.lsrk": {
       "total": 40,
@@ -157,17 +242,62 @@
           "seconds": "1",
           "source": "else if held<instances: instances=held"
         }
-      ]
+      ],
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "67b6a6cbbc50bbfbf40991e237df32bdd795a89266bddd30362fc40b7eb77993",
+        "guards": "439a48bd7184b523d3eaaa43af1e98ad77fbc6e91206a8ad6ff296470dde6a73",
+        "vectors": "0ba5b14cb69241a5ee7a8496f36d4739ad3eaf5699881c641ee647d3aee98d40",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {}
+      },
+      "corpus_sha256": "c1d2d803376107760dde06f61af7c23f87a03649103576e14261a84d25ac843e",
+      "revision": "a8e78db5cc"
     },
     "preflight.lsrk": {
       "total": 40,
       "refused": 40,
-      "survivors": []
+      "survivors": [],
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "0c9aae696291ea99638aeec5d8d3b9466374a253c8696127c27ffa99f0941f41",
+        "guards": "439a48bd7184b523d3eaaa43af1e98ad77fbc6e91206a8ad6ff296470dde6a73",
+        "vectors": "0ba5b14cb69241a5ee7a8496f36d4739ad3eaf5699881c641ee647d3aee98d40",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {}
+      },
+      "corpus_sha256": "c1d2d803376107760dde06f61af7c23f87a03649103576e14261a84d25ac843e",
+      "revision": "a8e78db5cc"
     },
     "snapshot.lsrk": {
       "total": 40,
       "refused": 40,
-      "survivors": []
+      "survivors": [],
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "87b75fc5e9bfd4a8b8057316a7f9571d16db4136268aec600369eb0c402c2939",
+        "guards": "439a48bd7184b523d3eaaa43af1e98ad77fbc6e91206a8ad6ff296470dde6a73",
+        "vectors": "ead9a8b36e6cceb37e655baf9eb4c15f11b32cc951d6ae5e5ffb9bcae86df3b2",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {}
+      },
+      "corpus_sha256": "c1d2d803376107760dde06f61af7c23f87a03649103576e14261a84d25ac843e",
+      "revision": "a8e78db5cc"
     },
     "diagnostics.lsrk": {
       "total": 40,
@@ -193,7 +323,53 @@
           "seconds": "1",
           "source": "if align<256: align=256"
         }
-      ]
+      ],
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "d2ff2f2203e69e75c8997e87b61d234532b5d07d9fba70d9292264ac2d55fe0e",
+        "guards": "439a48bd7184b523d3eaaa43af1e98ad77fbc6e91206a8ad6ff296470dde6a73",
+        "vectors": "f994c03f072e4b598793c6ff0a5a515be3f42f96e71aca406551caa53aa99872",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {}
+      },
+      "corpus_sha256": "c1d2d803376107760dde06f61af7c23f87a03649103576e14261a84d25ac843e",
+      "revision": "a8e78db5cc"
+    },
+    "maps.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "33e7f670fab4cadfa7e4bbf8cda698c62e989d227a160d9397f25ead21466ce1",
+        "guards": "70646e490bfdef36685231b7428c94c3b67ed38956875f2874587812ea35bddc",
+        "vectors": "b30470706e70320afd18b6958eca6699ce979dd19a86835109d89366a13e5ac0",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {
+          "objects.lsrk": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
+          "pass_bindings.lsrk": "f3956377ad8eb827324d07e6f3aea008f4b8f4e136f95a6d498332a658396b80",
+          "shader.lsrk": "c97c97c652b34c32dc1b6da2b2f891db2b7e31be9620644967bf26c0c033b300",
+          "surface.lsrk": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+          "offscreen.lsrk": "93e5b9846b0ddb6217ae66de4119e8099bcd58c3488cd41381360c2f3041fbee"
+        }
+      },
+      "total": 40,
+      "refused": 40,
+      "survivors": [],
+      "commands": [
+        {
+          "command": "kmutate $S/sweep/maps.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; (cat prefix; sed \"/^from /d\" admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk maps.lsrk guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/maps.lsrk.tsv",
+          "exit": 0
+        }
+      ],
+      "corpus_sha256": "ec5a09711e44bb6111223670355659bf61f5e86fda2968e556fc90e70bebdd6b"
     }
   },
   "commands": [
@@ -278,6 +454,90 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_admission_table $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_registry $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_destination $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_compute $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact support_boundaries",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_binding $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact support_boundaries",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_footprint $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact support_boundaries",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_image $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact admit::formats_and_mips",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_index $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact admit::compute_and_index",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_vertex $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact attributes",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_layout $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact stage_limits",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_transient $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact caps",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_shader $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact caps",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_minimums $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact reflected_minima",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_formats $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact format_queries",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_preflight_begin $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::reflected_frames",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_snapshot $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact snapshot_rows",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_explain $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact diagnostic_bytes",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_table $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::frame_tables",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_registry $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::shader_registry",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_destination $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::present_destinations",
+      "exit": 101
+    },
+    {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
     },
@@ -287,6 +547,14 @@
     },
     {
       "command": "node ../oracle/wasm.cjs $S/replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O $S/generated.rs --extern bridge=$S/libbridge.rlib -o $S/generated --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib --extern exact_gpu_manifest=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/b1923a98e3e69b35/out/libexact_gpu_manifest-b1923a98e3e69b35.rlib -L dependency=$CARGO_TARGET_DIR/release/build/allocator-api2/96e769e9e9adb949/out -L dependency=$CARGO_TARGET_DIR/release/build/arrayvec/eecf7a58743aa7bb/out -L dependency=$CARGO_TARGET_DIR/release/build/ash/8bd40ff510b05e7c/out -L dependency=$CARGO_TARGET_DIR/release/build/autocfg/14f1f26406b2524c/out -L dependency=$CARGO_TARGET_DIR/release/build/bit-set/454e520e789f7d83/out -L dependency=$CARGO_TARGET_DIR/release/build/bit-vec/4ea78830ee8bb688/out -L dependency=$CARGO_TARGET_DIR/release/build/bitflags/66087a3e4b0a4c2e/out -L dependency=$CARGO_TARGET_DIR/release/build/bytemuck/0aa2bb05773ff066/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/7655f7b9bcbafe57/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg_aliases/ee4b1961abc65d0b/out -L dependency=$CARGO_TARGET_DIR/release/build/codespan-reporting/2d6db36e48df79c0/out -L dependency=$CARGO_TARGET_DIR/release/build/concurrent-queue/16daab1f4d71430a/out -L dependency=$CARGO_TARGET_DIR/release/build/crossbeam-utils/ef3b1baaa4c11f86/out -L dependency=$CARGO_TARGET_DIR/release/build/equivalent/c94b17eb3e81369e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/2a945542f4b5cbd8/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/b1923a98e3e69b35/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0598ea5816cc49a6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-ring-fixture/5443b7391d27edfc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/396f2e751dc2569f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-web-fixture/b4978befa1e0bb07/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-wgpu/979c236b2950131b/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/0407056236d93573/out -L dependency=$CARGO_TARGET_DIR/release/build/gpu-allocator/a68866e980f4d114/out -L dependency=$CARGO_TARGET_DIR/release/build/half/dc33440ee88c8542/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/9259071dcab7021d/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/f4cd83d712b5ff63/out -L dependency=$CARGO_TARGET_DIR/release/build/indexmap/118916d049e7f8a7/out -L dependency=$CARGO_TARGET_DIR/release/build/libc/04822c0ab944ef2a/out -L dependency=$CARGO_TARGET_DIR/release/build/libloading/5247924729f742b9/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/355fde6385d3fe62/out -L dependency=$CARGO_TARGET_DIR/release/build/linux-raw-sys/94d479f8fc0999be/out -L dependency=$CARGO_TARGET_DIR/release/build/litrs/2e195992063486d7/out -L dependency=$CARGO_TARGET_DIR/release/build/lock_api/8151872e1f18dff1/out -L dependency=$CARGO_TARGET_DIR/release/build/log/74bec38a5a294824/out -L dependency=$CARGO_TARGET_DIR/release/build/macro_rules_attribute/f1db11aec199793d/out -L dependency=$CARGO_TARGET_DIR/release/build/naga/b7577c7f3888e6f0/out -L dependency=$CARGO_TARGET_DIR/release/build/naga-types/8b82cc3517458c8b/out -L dependency=$CARGO_TARGET_DIR/release/build/num-traits/58fdc8ad3360ae16/out -L dependency=$CARGO_TARGET_DIR/release/build/once_cell/d4f9218a2e743d30/out -L dependency=$CARGO_TARGET_DIR/release/build/ordered-float/03203791addce3b0/out -L dependency=$CARGO_TARGET_DIR/release/build/parking_lot/1e83d556b04a262d/out -L dependency=$CARGO_TARGET_DIR/release/build/parking_lot_core/96b5ffbff3ae1590/out -L dependency=$CARGO_TARGET_DIR/release/build/pollster/608ec571b58c0b25/out -L dependency=$CARGO_TARGET_DIR/release/build/presser/8bdb675f8f4106ce/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/11161df69b37b026/out -L dependency=$CARGO_TARGET_DIR/release/build/profiling/005f63c9ed0e9f11/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/ba8bf150d7386e5e/out -L dependency=$CARGO_TARGET_DIR/release/build/raw-window-handle/db793554694d4764/out -L dependency=$CARGO_TARGET_DIR/release/build/renderdoc-sys/ed912bf02dc34359/out -L dependency=$CARGO_TARGET_DIR/release/build/rustc-hash/a74411a1e08e94e2/out -L dependency=$CARGO_TARGET_DIR/release/build/rustix/c473aa16021b7196/out -L dependency=$CARGO_TARGET_DIR/release/build/scopeguard/be23d8ed7270095f/out -L dependency=$CARGO_TARGET_DIR/release/build/smallvec/9a0419e515845e31/out -L dependency=$CARGO_TARGET_DIR/release/build/spirv/fb6ed84bd55c81e8/out -L dependency=$CARGO_TARGET_DIR/release/build/static_assertions/7f52a2cc0f15aa49/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/2cfab5744cedde55/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/d8e032a8cb78d072/out -L dependency=$CARGO_TARGET_DIR/release/build/thiserror/6782f7d118aa6f42/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6893b08d7b05572a/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/cceb6299c04331e8/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-width/05c8a94d3c6e6920/out -L dependency=$CARGO_TARGET_DIR/release/build/wgpu/e8c0437e0f3723b7/out -L dependency=$CARGO_TARGET_DIR/release/build/wgpu-core/5f0bbd823a529dbd/out -L dependency=$CARGO_TARGET_DIR/release/build/wgpu-core-deps-linux-android-bsd/23d4b2830a9cf301/out -L dependency=$CARGO_TARGET_DIR/release/build/wgpu-hal/b8044ec75619b86b/out -L dependency=$CARGO_TARGET_DIR/release/build/wgpu-naga-bridge/054d5a0f0c0bdb38/out -L dependency=$CARGO_TARGET_DIR/release/build/wgpu-sync/f2a3f400a8c1b0c8/out -L dependency=$CARGO_TARGET_DIR/release/build/wgpu-types/9b4681a331c0f7d6/out -L dependency=$CARGO_TARGET_DIR/release/build/zerocopy/aaa4d2f29f0e94e7/out",
+      "exit": 0
+    },
+    {
+      "command": "$S/generated 1000000",
       "exit": 0
     },
     {
@@ -308,34 +576,6 @@
     {
       "command": "cc -ffp-contract=off -I $S/abi -c $S/driver.c -o $S/driver.o",
       "exit": 0
-    },
-    {
-      "command": "kmutate $S/sweep/admission.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/admission.lsrk.tsv",
-      "exit": 1
-    },
-    {
-      "command": "kmutate $S/sweep/limits.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/limits.lsrk.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate $S/sweep/pipelines.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/pipelines.lsrk.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate $S/sweep/draw.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/draw.lsrk.tsv",
-      "exit": 1
-    },
-    {
-      "command": "kmutate $S/sweep/preflight.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/preflight.lsrk.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate $S/sweep/snapshot.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/snapshot.lsrk.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate $S/sweep/diagnostics.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/diagnostics.lsrk.tsv",
-      "exit": 1
     }
   ]
 }

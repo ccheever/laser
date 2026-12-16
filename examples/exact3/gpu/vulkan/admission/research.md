@@ -96,3 +96,40 @@ and used one process. Nine pairs of 250,000 evaluations returned checksum
 and 4,510,803 ns for release K. Linux reported 11,520 KiB peak RSS for the
 combined child. This early baseline covers the unchanged footprint function.
 It cannot isolate allocator costs or predict whole-frame performance.
+
+## Update 7 follow-up, preflight.rs
+
+The K ABI now edits a six-word-per-row persistent storage loan. A call
+reconstitutes the current table with GvObjectEntry or GvPassBinding
+from the shared sibling modules. The table owns assignment, readback,
+changed generation and offset detection, replacement and duplicate
+presents. The scratch Rust callback uses these operations for its
+modules, sizes, samplers, presented set and three binding namespaces.
+The original queue still owns the live object payloads. Shader lookup
+compares the complete 256-bit key and returns a one-based borrow into
+the immutable registry. The presentation check imports GvSurfaceEntry
+and GvOffscreenTarget and preserves the priority of a live surface.
+
+The first sweep missed the storage-error return from the position helper
+and a live-only destination table. A wide key and a table with no
+offscreen rows now expose those paths. The repeat sweep rejected all
+40 maps.lsrk seeds. The earlier seven files keep their recorded runs
+and pin. Their original test and vector digests are checked separately
+from the new probes. The initial rerun on this pin still passed 161
+K tests with the original 1,573 vectors.
+
+The release generator takes the SPIR-V decision from the pinned manifest,
+the key answer from a Rust BTreeMap and the viewport block from the
+original preflight source. One million inputs per path cover malformed
+word counts, every key byte position and viewport bit patterns including
+both signed zeros, infinities, a NaN and a subnormal. Each compares
+the exact integer disposition. Viewports additionally compare the
+unchanged input bits and progress word. No floating result is returned.
+
+The negative controls enumerate the compiler's generated bridge functions.
+The first returns early. The second runs K under a reversible change to
+the return value and substitutes the pinned Rust result before undoing
+the change. An unmodified call must pass the challenge and a substitution
+must fail it for every exported function. These controls cover the ABI
+oracle. Device-dependent branches of the Rust integration still need
+execution on a host with Vulkan.

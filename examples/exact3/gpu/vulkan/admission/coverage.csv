@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/preflight.rs,653,src,partial,2,preflight.lsrk draw.lsrk admission.lsrk,K owns the native command prefix and draw cache. Rust still resolves the ValidationView and live shader and group metadata.
+gpu/vulkan/src/preflight.rs,653,src,partial,2,preflight.lsrk draw.lsrk admission.lsrk maps.lsrk,K now owns pass and staged lookup tables and destination selection. Rust still holds live object payloads and the ValidationView callback and some reason text.
 gpu/vulkan/src/preflight/limits.rs,426,src,partial,2,admission.lsrk limits.lsrk snapshot.lsrk diagnostics.lsrk,K checks all limits and owns snapshot rows and diagnostics. The runtime adapter lends storage and materializes Minimums as a Rust BTreeMap.
 gpu/vulkan/src/preflight/pipelines.rs,288,src,partial,2,admission.lsrk pipelines.lsrk preflight.lsrk,K validates textures and reflected pipelines. Rust collects metadata and retains the integrated pipeline selection and dispatch path.
 gpu/vulkan/tests/support/preflight_tests.rs,232,test,replayed,2,limits.lsrk admission.lsrk,Three support cases including combined sets. Whole-frame helpers run as Rust controls.

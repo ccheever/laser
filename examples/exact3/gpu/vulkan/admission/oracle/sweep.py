@@ -1,14 +1,17 @@
 """Compile one replay driver. Relink it to each mutated K archive."""
-import csv, json, os, re, struct
+import csv, json, os, re, struct, shutil
+from history import previous, current
 from pathlib import Path
 
-def sweep(g,files,prefix,entries):
+def sweep(g,files,prefix,entries,imports):
     s=g.S
     folder=s/"sweep"
     folder.mkdir(exist_ok=True)
-    (folder/"prefix").write_text(prefix+"\n")
+    (folder/"prefix").write_text(imports+prefix+"\n")
+    for module in re.findall(r'^from "([^"]+)" import',imports,re.M):
+        shutil.copyfile(s/module,folder/module)
     guards=(s/"work/oracle/guards.lsrk").read_text()
-    (folder/"guards").write_text("\n"+guards)
+    (folder/"guards").write_text("\n"+guards.replace("pub fn test_", "@export_abi\npub fn test_"))
     for name in files: (folder/name).write_text(Path(name).read_text()+"\n")
     rows=[json.loads(line) for line in Path("oracle/expanded").read_text().splitlines()]
     with (s/"cases.bin").open("wb") as stream:
@@ -41,16 +44,21 @@ int main(void){{
 }}
 """)
     g.run(["cc","-ffp-contract=off","-I",s/"abi","-c",s/"driver.c","-o",s/"driver.o"],"driver")
-    command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat prefix '+
-             ' '.join(files)+' guards > check.lsrk && "$LASER" build check.lsrk --dev --lean --static-lib libcheck.a && '+
+    command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; (cat prefix; sed "/^from /d" '+
+             ' '.join(files)+' guards) > check.lsrk && "$LASER" build check.lsrk --dev --lean --static-lib libcheck.a && '+
              'cc "$S/driver.o" libcheck.a -lm -o check-bin && ./check-bin < "$S/cases.bin"')
     results={}
     for name in files:
+        old=previous(name)
+        if old:
+            print("unchanged sweep",name,old["inputs"]["compiler"],flush=True)
+            results[name]=old
+            continue
         dest=s/(name+".tsv")
         dest.unlink(missing_ok=True)
         g.run(["kmutate",folder/name,"--root",folder,"--run",command,"--jobs","2","--timeout","90","--out",dest],"mutate-"+name,(0,1))
         rows=list(csv.DictReader(dest.open(),delimiter="\t"))
         bad=[r for r in rows if r["result"]!="refused"]
         assert rows and all(r['result']=='SURVIVED' for r in bad),bad
-        results[name]=dict(total=len(rows),refused=len(rows)-len(bad),survivors=bad)
+        results[name]=dict(inputs=current(name),total=len(rows),refused=len(rows)-len(bad),survivors=bad)
     return results
