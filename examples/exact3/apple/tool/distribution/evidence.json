@@ -9,23 +9,197 @@
     "rustc --version",
     "cargo run --locked --offline -q -p exact-apple-tool --example distribution_private",
     "cargo run --locked --offline -q -p exact-apple-tool --example distribution_vectors",
+    "cargo run --locked --offline -q -p exact-apple-tool --example distribution_more",
     "laser test replay.lsrk --json --pilot-fuel=100000000",
-    "node ./oracle/wasm.js distribution.wasm 359"
+    "node ./oracle/wasm.js distribution.wasm 483",
+    "cargo run --release --locked --offline -q -- generate",
+    "python3 -B oracle/adapter/compare.py",
+    "python3 -B oracle/adapter/controls.py"
   ],
   "rung1": {
     "command": "laser build distribution.lsrk --release --lean --static-lib libdistribution.a --emit-abi abi",
-    "approved": 517,
-    "residual": 200
+    "approved": 709,
+    "residual": 247
   },
   "rung2": {
     "vectors": 36,
-    "passed": 359,
-    "failed": 0
+    "passed": 483,
+    "failed": 0,
+    "archives": 37,
+    "journey_assets": 4,
+    "configs": 3,
+    "stage_sets": 16
   },
   "wasm": {
     "command": "laser build wasm.lsrk --release --lean --target=wasm32 -o distribution.wasm",
-    "passed": 359,
-    "approved": 2069,
-    "residual": 200
+    "passed": 483,
+    "approved": 2831,
+    "residual": 335
+  },
+  "joined": {
+    "command": "combined.build(['diagnostics','symbols','distribution']) and laser test live.lsrk --json",
+    "approved": 2693,
+    "residual": 1329,
+    "passed": 2
+  },
+  "generated": {
+    "asset_maps": 1000000,
+    "cargo_streams": 1000000,
+    "hooks": 1000000,
+    "seed": "d3111172"
+  },
+  "mutations": {
+    "sha256": "77d52e39a8c4d56f5b2d7150306d37850e70a0ec3a8bc1bfec046f1f7bbd7233",
+    "command": "kmutate FILE --root . --max 40 --jobs 2 --timeout 60 --run 'python3 -B oracle/fast.py'",
+    "seeded": 275,
+    "refused": 262,
+    "additional_refused": 7,
+    "additional_variants_including_template": 12,
+    "additional_sha256": "5ad220d987fef27d9fda5b28142149bbf6e7c903290a31d517436656e2eb8801",
+    "equivalent": [
+      "archive.lsrk:86",
+      "bootstrap.lsrk:78",
+      "bootstrap.lsrk:78",
+      "bootstrap.lsrk:78",
+      "bootstrap.lsrk:78",
+      "writer.lsrk:42"
+    ]
+  },
+  "rung3": {
+    "claimed": false,
+    "reference_control": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib --bin exact-apple-tool --test sign_in --test delivery_simulator -- --test-threads=1",
+      "status": 101,
+      "suites": 4,
+      "failures": [
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+      ],
+      "passed": 430,
+      "failed": 1,
+      "ignored": 46,
+      "filtered": 0,
+      "refusal": [
+        "Swift has 23066 lines, ceiling 23000"
+      ]
+    },
+    "dependent_control": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-macos -- --test-threads=1",
+      "status": 0,
+      "suites": 14,
+      "failures": [],
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "filtered": 0
+    },
+    "tests": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib --bin exact-apple-tool --test sign_in --test delivery_simulator -- --test-threads=1",
+        "status": 101,
+        "suites": 4,
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ],
+        "passed": 430,
+        "failed": 1,
+        "ignored": 46,
+        "filtered": 0,
+        "refusal": [
+          "Swift has 23066 lines, ceiling 23000"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-macos -- --test-threads=1",
+        "status": 0,
+        "suites": 14,
+        "failures": [],
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "filtered": 0
+      }
+    ],
+    "focused": {
+      "command": "cargo test --locked --offline -p exact-apple-tool --lib -- build::auth:: build::delivery:: --test-threads=1",
+      "entries": [
+        "at_auth_hooks",
+        "at_auth_link",
+        "at_auth_prepare",
+        "at_delivery_header",
+        "at_delivery_link",
+        "at_delivery_prepare",
+        "at_delivery_record",
+        "at_delivery_write_bundle",
+        "at_distribution_begin_record",
+        "at_distribution_canonical",
+        "at_distribution_error",
+        "at_distribution_path",
+        "at_distribution_selection",
+        "at_distribution_step",
+        "at_distribution_validate"
+      ],
+      "passed": 7,
+      "failed": 0,
+      "loader": {
+        "command": "laser build launch_provider.lsrk --symbol-prefix at_launch_ --release --lean --static-lib liblaunch_provider.a --emit-abi abi",
+        "approved": 394,
+        "residual": 180,
+        "sha256": "0f43f55fadfca014ed8bf15f818f8dab130b2867a7a1448210e5cb3987baca57"
+      }
+    },
+    "controls": {
+      "command": "cargo run --offline --locked -q -p exact-apple-tool --example distribution_controls",
+      "stage_effects": 8,
+      "launch_prefixes": 597,
+      "entries": 11,
+      "refused": [
+        "auth::prepare",
+        "auth::hooks",
+        "auth::link",
+        "delivery::prepare",
+        "delivery::hooks",
+        "delivery::stage_bundle_assets",
+        "delivery::write_bundle",
+        "delivery::record",
+        "delivery::link",
+        "delivery::target_archive",
+        "delivery::build_archive"
+      ],
+      "distorted": [
+        "auth::prepare",
+        "auth::hooks",
+        "auth::link",
+        "delivery::prepare",
+        "delivery::hooks",
+        "delivery::stage_bundle_assets",
+        "delivery::write_bundle",
+        "delivery::record",
+        "delivery::link",
+        "delivery::target_archive",
+        "delivery::build_archive"
+      ],
+      "positive": [
+        "at_auth_hooks",
+        "at_auth_link",
+        "at_auth_prepare",
+        "at_delivery_build_archive",
+        "at_delivery_hooks",
+        "at_delivery_link",
+        "at_delivery_prepare",
+        "at_delivery_record",
+        "at_delivery_stage_bundle_assets",
+        "at_delivery_target_archive",
+        "at_delivery_write_bundle",
+        "at_distribution_artifact",
+        "at_distribution_begin_archive",
+        "at_distribution_begin_record",
+        "at_distribution_directory",
+        "at_distribution_error",
+        "at_distribution_path",
+        "at_distribution_selection",
+        "at_distribution_step",
+        "at_distribution_validate"
+      ]
+    }
   }
 }
