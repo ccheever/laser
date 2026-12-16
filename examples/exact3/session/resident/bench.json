@@ -5,18 +5,19 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "commands": [
+      "$LASER build tickets.lsrk --owner SesResidentIndex --lean --release --emit-abi . --static-lib libtickets.a",
       "$LASER verify resident.lsrk --lean --target=native64 --json",
       "$LASER verify resident.lsrk --lean --target=wasm32 --json",
       "$LASER build resident.lsrk --lean --release --emit-abi . --static-lib libresident.a",
       "$LASER build resident.lsrk --lean --release --target=wasm32 -o resident.wasm"
     ],
     "native64": {
-      "approved": 85,
-      "residual": 99
+      "approved": 136,
+      "residual": 151
     },
     "wasm32": {
-      "approved": 85,
-      "residual": 99
+      "approved": 136,
+      "residual": 151
     }
   },
   "bench": {
@@ -30,38 +31,38 @@
     "heap_bytes_per_digest": 0,
     "samples_ns": [
       {
-        "rust": 157902209,
-        "k": 129774333,
+        "rust": 154293666,
+        "k": 59728000,
         "digest": 6498737743360762661
       },
       {
-        "rust": 200081375,
-        "k": 189230542,
+        "rust": 56397291,
+        "k": 41974583,
         "digest": 6498737743360762661
       },
       {
-        "rust": 336153166,
-        "k": 83978208,
+        "rust": 41434417,
+        "k": 41350583,
         "digest": 6498737743360762661
       },
       {
-        "rust": 94824250,
-        "k": 273228042,
+        "rust": 41194042,
+        "k": 41453916,
         "digest": 6498737743360762661
       },
       {
-        "rust": 190107625,
-        "k": 134374208,
+        "rust": 41516958,
+        "k": 41761542,
         "digest": 6498737743360762661
       },
       {
-        "rust": 61586583,
-        "k": 70387500,
+        "rust": 41093042,
+        "k": 40935208,
         "digest": 6498737743360762661
       },
       {
-        "rust": 104157917,
-        "k": 68644208,
+        "rust": 41060750,
+        "k": 40872542,
         "digest": 6498737743360762661
       }
     ]

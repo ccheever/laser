@@ -356,7 +356,8 @@
       "ses_resident_rebuild",
       "ses_resident_settled",
       "ses_resident_selector",
-      "ses_resident_needs_layout"
+      "ses_resident_needs_layout",
+      "ses_resident_mount_delta"
     ]
   },
   "inputs": {
@@ -378,18 +379,18 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "53c9473d6055dedfb8f06c2fc7c00bdb95e18076eddc2aff0222caaffcd25daa",
+  "sha256": "be23fb02171cddd4dc1ef6d52d1978c8bbddcc5dc3731c4f34bcc989a118e2f8",
   "native64": {
-    "approved": 3466,
-    "residual": 2357
+    "approved": 3519,
+    "residual": 2409
   },
   "wasm32": {
-    "approved": 3466,
-    "residual": 2357
+    "approved": 3519,
+    "residual": 2409
   },
   "artifacts": {
-    "libsession.a": 471376,
-    "session.wasm": 379020
+    "libsession.a": 475416,
+    "session.wasm": 383322
   },
   "resident": {
     "arms": [
@@ -397,7 +398,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 161,
-    "wasm": 161
+    "passed": 168,
+    "wasm": 168
   }
 }

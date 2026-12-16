@@ -24,8 +24,8 @@
     }
 
     fn checkpoint_parts(&self, n: usize, cursor: usize) -> (u64, u64) {
-        let (moved, at) = self.digests[n];
+        let prior = self.digests[n];
         let (calls, data) = self.resident_calls(cursor);
-        let p = resident_k::ses_resident_checkpoint(moved, at, &calls, cursor.try_into().unwrap(), &data).unwrap();
+        let p = resident_k::ses_resident_checkpoint(prior.turns, prior.digest, &calls, cursor.try_into().unwrap(), &data).unwrap();
         (p.turns, p.digest)
     }

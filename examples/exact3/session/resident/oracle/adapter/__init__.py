@@ -9,6 +9,8 @@ from .install import install
 def suite(tree, dest, run, report, stock):
     if not stock:
         report["entries"] = install(tree, dest)
+        # Recreating the scratch tree can leave a build script for the previous archive.
+        run("cargo", "clean", "--offline", "--locked", "-p", "resident_k", cwd=tree)
     report["browser"] = runpy.run_path("../checks/oracle/adapter/browser.py")["browser"](tree)
     run("cargo", "build", "--offline", "--locked", "-p", "exact-cli", "--bins", cwd=tree)
     os.environ["EXACT_SESSION_TEST_PREBUILT"] = "1"

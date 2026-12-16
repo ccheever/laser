@@ -38,3 +38,18 @@ if outstanding:	if not outstanding:
 if n>as_u64(dst.len): return 4294967296+n	if n>=as_u64(dst.len): return 4294967296+n
 if node[0]>4294967295	if node[0]>=4294967295
 property.len==7	property.len==8
+if at.ticket<ticket: left=mid+1	if at.ticket>ticket: left=mid+1
+if prior.ticket==ticket: return as_u64(prior.slot)	if prior.ticket!=ticket: return as_u64(prior.slot)
+if row.ticket!=ticket: return 0	if row.ticket==ticket: return 0
+if old.ticket!=ticket: return 0	if old.ticket==ticket: return 0
+rows[count]=old	rows[count]=rows.at(0)
+if read<keep.len and keep[read]==row.ticket:	if read<keep.len and keep[read]!=row.ticket:
+if keep[i-1]>=keep[i]: return 4294967296	if keep[i-1]>keep[i]: return 4294967296
+pending.clear()	if false: pending.clear()
+if pending.len>dst.len: return false	if pending.len>=dst.len: return false
+if old and not fresh:	if old and fresh:
+if fresh and not old:	if fresh and old:
+if a.address<b.address: return -1	if a.address<b.address: return 1
+if x.count<y.count: return -1	if x.count<y.count: return 0
+if d!=0: return d	if d!=0: return 0
+if next<cut: old=true	if next>=cut: old=true

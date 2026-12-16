@@ -73,4 +73,6 @@ def replay():
     tests.append(Path("oracle/state_tests.lsrk").read_text())
     tests.append(Path("oracle/rebuild_tests.lsrk").read_text())
     tests.append(Path("oracle/query_tests.lsrk").read_text())
+    tests.append(Path("oracle/index_tests.lsrk").read_text())
+    tests.append(Path("oracle/mount_tests.lsrk").read_text())
     return "\n\n".join(tests) + "\n"

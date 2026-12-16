@@ -1,5 +1,35 @@
 # Resident blockers
 
+## File limits on compiler 3214567e
+
+Line counts below are whole-file coverage withheld under PORTING.md.
+A partially owned source still contributes zero completed lines.
+The factory is a language and host interface issue. The other reductions
+exercise missing providers or stock behavior. None is part of the
+shipping graph or the green K replay. From the resident directory
+with the lane environment set, `python3 -B repro/run.py factory`
+runs the standalone factory reduction. The runner uses a temporary
+copy under CARGO_TARGET_DIR and preserves the actual exit code.
+History, selection and notes reductions append one function to the
+eight-group assembly from joined.json.
+
+### session/src/state.rs (1,492 lines)
+
+The missing capability is a repeatable, application-bound engine
+factory with a typed candidate lifetime. State::new accepts a boxed
+closure that can capture arbitrary Rust state and return either an E
+or a String. This is an open set of implementations. A named K
+operation can dispatch a known visitor. A numeric registration still
+needs the provider that owns the captured application, both engines
+and their drop operations.
+
+Running `laser check repro/factory.lsrk` exits 2 with
+`K line 4: expected one typed field per line`. Even a scalar function
+argument cannot be stored in a record. The desired interface is a
+reusable registration and a checked result loan for each invocation.
+The existing carrier launch and module factory records do not supply
+this State<E> registry. NOTES.md specifies the requested join.
+
 ## Replacing State
 
 At integration commit 03cc742837 the waits provider is present. There
@@ -11,8 +41,10 @@ For example, state/replies.rs line 51 removes a ticket directly from
 books.outstanding, and state/style.rs reads the between prefix and
 appends source shifts after a call. record.rs reads the held work,
 journal and revision history. The assignment excludes those files.
-A second authoritative copy of those collections could diverge on the
-first delivery or edit.
+The new adapter routes their ticket operations to the same persistent K
+index by replacing the collections at their declarations. The values at
+those indices remain Rust objects. Source shifts, board and typed
+journal access still need their owning groups.
 
 The projected K actor needs a single owner for the engine generation,
 typed event, reply and capability pools, the canonical bytes used for
@@ -120,7 +152,31 @@ For style_trace, `target.eq_at(0,b"node ")` on `b"0"` returned
 `target.len>=5 and target.eq_at(0,b"node ")`. A starts-with operation
 that returns false on a shorter haystack would express this directly.
 
+### Persistent ownership
+
+A removed row leaves a free slot in the suffix of the K arena. Moving
+a live row during search or compaction must preserve its original
+slot. Returning the rank instead would move or drop the wrong Rust
+capability. I used one-based slots and a separate live count. An
+opaque foreign value loan with a checked drop endpoint would let K
+retire the payload in the same operation.
+
+The first queue sweep left three capacity and rollback faults alive.
+I factored the batch append into a helper taking the remaining slots,
+then lent it a 16-byte arena with a single ticket already present.
+A two-ticket batch fails after its first push, rolls that push back and
+leaves room for a subsequent one-ticket retry. The new sweep refused
+all 40 changes. The first mount sweep missed a skipped heap build and
+a duplicate at the cut. Two ascending keys and a repeated first key
+now detect both faults.
+
 ## Discarded runs
+
+An incremental adapter test reused a Cargo build script that named the
+previous static archive. It failed with `could not find native static
+library resident_0dea547e…`. The check now cleans only resident_k
+inside the disposable workspace before compiling the linked CLI.
+All five audit regressions passed after that cleanup.
 
 The first deliberately faulty binary search loop did not terminate.
 The sweep now limits a wasm execution to five seconds. A targeted

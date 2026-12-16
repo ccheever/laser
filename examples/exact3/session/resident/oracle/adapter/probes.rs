@@ -37,3 +37,9 @@ assert_eq!(&dst[..17],b"request 0 settled");
 let mut pair = [0;2];
 assert!(sa_parse(b"2.00000000000000ab",&mut pair).unwrap());
 assert_eq!(pair,[2,171]);
+
+let scene = [SesResidentMountKey {address: 2, keys: SesSpan {first: 0, count: 0}}];
+let diff = ses_resident_mount_delta(&scene,0,&[],&[],&mut added,&mut removed).unwrap();
+assert_eq!((diff.added,diff.removed,diff.ended),(1,0,1));
+let file = SesResidentFile {path: 1, opened: 1, written: 1, external: 0};
+assert_eq!(ses_resident_preimage(file,true,true,b"a",b"b").unwrap(),2);

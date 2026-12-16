@@ -9,9 +9,11 @@ corresponding release. A ticket or generation of zero is valid.
 | Rust surface | K interface | Owner and lifetime |
 |---|---|---|
 | CALL, Seen | ses_resident_is_call, SesResidentRelease | Books retains a work handle through replacement, even after cancellation. |
+| Books, held, outstanding, retired, dispatched_calls, legacy_reoffered, legacy_offers, saved_calls | SesResidentIndex | K owns ticket order, membership and slot reuse. Rust drops typed values from the slots returned by K. |
+| asked, cancelled | SesResidentIndex.append and drain | K retains duplicate tickets in arrival order. A failed batch restores the old prefix. |
 | Asked, epoch, ticket, source, args, saved | SesAsked, ses_take_asked | The actor transfers the saved reply or first dispatch to the carrier once. |
 | MountKey, new, record | SesMount, ses_resident_mount, ses_resident_site, ses_resident_use | The scene owns ordered keys. The journal holds the added and removed rows until truncation. |
-| Mounts, delta | SesMounts, ses_resident_delta | The last turn in the request owns its two ordered differences. |
+| Mounts, delta | SesMounts, ses_resident_mount_delta, ses_resident_delta | The last turn in the request owns its two ordered differences. |
 | State, new, turns | SesState, ses_state_new, ses_resident_turns | One writer owns the engine generation, journal, digest prefixes and revision snapshots. |
 | board, board_generation, board_config | SesState.board and Studio loan | Selection owns configuration and board operations. Rebuild publishes the candidate. |
 | engine, authored, app, design, kept | SesState.engine, SesState.sources, SesResidentFile | Retain opening and last written images until end. Editing lends a staged change. |
@@ -34,7 +36,7 @@ and LASER_CACHE_DIR set. The bench argument selects paired timings.
 
 ## What runs
 
-The 775 lines in sources.order implement projected resident behavior.
+The 1,006 lines listed in sources.order implement projected resident behavior.
 K owns the sorted release rows, cancellation and drain decisions,
 checkpoint arithmetic and prefix enumeration, mount packing and sorted
 differences, presentation bookkeeping, ticket wait messages, viewport
@@ -44,15 +46,28 @@ candidate publication over caller loans. A refused candidate stays
 unpublished. A zero handle denotes absence where the shared API defines
 an optional value. A ticket of zero remains valid.
 
-The integrated scratch adapter calls 28 generated entries. It replaces
-selected Rust methods or decisions in state.rs. The adapter projects
-Rust key vectors into ordered ranks and constructs checkpoint input
-tapes from Debug bytes. Rust still owns the actual engine, BTreeMap and
-BTreeSet storage, typed capabilities and replies, channel and file I/O,
-the full Op match, source edits and history, board and selection state,
-nonresident waits and the replay driver. The actor and requeue tables
-have standalone K tests. They cannot replace those shared Rust fields
-until the other owners bind to the same tables. See BLOCKERS.md.
+The integrated scratch adapter uses 29 generated functions and 12
+operations on a persistent K owner. Each ticket set and map has its
+own owner. K sorts the live prefix, allocates and reuses stable payload
+slots, intersects retained tickets and drains the ask and cancellation
+queues. During a rebuild the old and candidate indices are separate.
+The Rust host retains the values of E::Capability, Seen and Reply in
+slot vectors and drops the slots returned by K. It keeps no second
+ticket index. A test-only fault still merges calls in a Rust map.
+
+Mount comparison takes the actual UTF-8 components of both scenes.
+K validates the spans, orders by address and vector of strings, removes
+duplicates and returns the sorted differences. The Rust bridge packs
+spans and copies one representative per reported key. It keeps the
+original MountKey strings for the engine and journal. Checkpoint
+prefixes use the published SesCheckpoint layout directly.
+
+Rust still owns the engine factory, typed Entry and Between values,
+Debug formatting of digest inputs, file effects through std::fs,
+channel I/O, the full Op match, source edits, selection, board, history,
+nonresident waits and the replay driver. The tests on the projected
+actor cannot establish full replay until those inputs reach the same
+owner. See BLOCKERS.md and NOTES.md.
 
 ## Reproduce
 
@@ -66,6 +81,7 @@ restores the test source before either full run.
 | Command | Work |
 |---|---|
 | `./check.sh` | Reharvest the pinned answers, verify and build both targets, replay all cases, reject the seeded mutations and bypasses, then compare stock and linked Cargo runs. Writes evidence.json and exits nonzero on an integration failure. |
+| `./check.sh sample` | Run the K tests, owner bypass probes and reduced differential with 2,048 generated iterations. |
 | `./check.sh proof` | Run the same proof through the binding probes, writing resident/proof.json under the target. |
 | `./check.sh k-only` | Verify, build and replay frozen data without the Rust checkout. |
 | `./check.sh replay` | Run optimized, sanitizer and Pilot tests against frozen data. |
@@ -73,7 +89,18 @@ restores the test source before either full run.
 | `./oracle/sweep.sh` | Run kmutate on each implementation and write the individual results in mutations/. Equivalent survivors are listed in mutation-survivors.tsv. |
 | `./check.sh bench` | Print seven alternating pairs and save bench.json. |
 
-The harness has 1,185 lines including 590 K test lines, plus 453 lines
-under oracle/adapter and a 15-line check.sh. This excludes frozen data,
-vendored providers and generated bindings. None of the scaffolding
-counts as ported Rust.
+The harness has 1,586 lines including 740 K test lines, plus 711
+lines of adapter and probe code, 43 lines of binding inventory and a
+15-line check.sh. These counts exclude frozen vectors, vendor files,
+the separate 28-line reproducer runner, its reductions and generated bindings. No harness lines count
+toward the port.
+
+The full check compares one million generated inputs per listed entry.
+The generator prints the failing iteration and input on a mismatch.
+The fixed seed and loop bound in evidence.json reproduce the trace.
+The wrapper tests return a default early from each entry in turn.
+sites.json freezes the call sites so removing one cannot shrink the
+set of probes. Cargo runs additionally mark each reached binding once
+per process. Only the scratch package is instrumented. baseline.json
+records the full check before the ownership change. sweeps.tsv records
+the source hashes, compiler pins and results of the separate sweeps.

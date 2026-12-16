@@ -30,8 +30,9 @@ K keeps releases sorted by ticket. It reserves queue and release rows
 before inserting either. Removal of an outstanding ticket leaves its
 release available to history. The test driver forces a one-row drain to
 check retry order and saved-call transfer. These are K-owned transitions
-over lent row storage. The integrated Rust Books still supplies typed
-capabilities and the actual collections to history and selection.
+over lent row storage. In the linked actor K now also owns the live
+ticket sets, both map indices and the cancellation and ask queues.
+The host keeps typed values indexed by K slots for history and selection.
 The archived holder search remains with the archive provider. The
 standalone build imports the unchanged waits condition file, adding its
 base_validate import in scratch. The session build resolves waits in the
@@ -80,33 +81,78 @@ the session API checkpoint provider unchanged from api/checkpoint.lsrk.
 Raw identifier parsing belongs to that provider. The linked group
 interface consumes a parsed count.
 
+## Persistent ticket storage and mount keys
+
+Membership, sorted rank and payload slot serve different purposes. Ticket zero and the largest u64 are
+valid. A positive slot identifies a Rust payload with a destructor.
+K keeps a sorted live prefix and reuses the suffix as a free list.
+On erasure it compacts keys while preserving every other payload slot.
+During replay it intersects keys with the rebuilt book and returns
+removed slots in original ticket order. The host drops the corresponding
+values. Binary search takes logarithmic comparisons. Insertion can shift
+the whole prefix. An adversarial series of descending tickets can take
+quadratic work. The generated trace samples a dense range plus both
+ticket extremes. It does not establish a worst-case resource bound.
+
+The mount bridge originally gave K Rust-computed key ranks. Equal
+addresses now require K to compare every UTF-8 component in sequence,
+including empty strings. The heap holds one index per input row. After
+sorting, one pass merges duplicate groups on either side of the cut.
+Reversing equal children or swapping equal parents can change which
+duplicate gets copied. Both produce the same public ordered keys.
+An empty vector, a vector with one empty string and two components
+whose concatenation matches a single key are distinct cases.
+
+The adapter still packs UTF-8, component offsets and row indices in
+u32-sized loans. A scene whose total packed tape exceeds the ABI limit
+can fail conversion even if the Rust collection fits. K guards the
+index and arena limits. The host still assumes allocation succeeds.
+These limits and the remaining typed values rule out full ownership.
+
 ## Measurements and limits
 
 The last seven paired samples in bench.json had median times of
-157,902,209 ns Rust and 129,774,333 ns K for 10,000 digests. Both
+41,434,417 ns Rust and 41,453,916 ns K for 10,000 digests. Both
 produced 6498737743360762661 in each pair. These samples varied widely
 on the shared machine. The memory baseline covers 4,096 input bytes
 and zero heap bytes per operation by inspection of the two loops.
 It does not measure RSS, the allocator inside the session engine or the
 cost of the adapter's temporary byte tapes.
 
-There are 131 frozen Rust vectors and 30 private or refusal tests.
-All 161 passed native O3, ASan and UBSan, Pilot and wasm32. The native
-and wasm graphs each had 85 approved sites and 99 residual runtime
-checks. All 40 hand-seeded mutations failed during wasm execution.
-All 28 binding bypasses failed in the probe driver. These probes check
-individual linked calls. They do not establish that every test in the
-Rust suite traversed each binding. The automatic sweeps over the eight
-files rejected 316 of 319 mutations. Three equivalent survivors are
-explained in mutation-survivors.tsv. The independent joined build
-checked all 49 shared records and verified the eight groups with 3,466
-approved sites and 2,357 residual checks on each target.
+The pre-edit check on compiler 3214567e reproduced the previous 131
+vectors, 161 tests, 40 targeted mutations and 28 bypasses. See
+baseline.json. The new run matched the same Rust tape and passed 168
+tests on native O3, ASan and UBSan, Pilot and wasm32. Both targets
+had 136 approved sites and 151 residual checks. The eight-group join
+passed all 168 cases and all 49 shared record round trips, with 3,519
+approved sites and 2,409 residual checks per target.
+
+The generator compares a million iterations on the native binding.
+It extracts digest, parse_checkpoint, the numeric selector expression
+and the mount types and set differences from the pinned source. The
+ticket trace compares with a Rust BTreeSet, BTreeMap and FIFO. Other
+projected decisions use Rust predicates derived from state.rs. They
+are weaker evidence than invoking the entire engine. The trace
+includes malformed UTF-8, all 256 single bytes, a 1 MiB loan and
+three million viewport comparisons. Each float axis gets signed
+zeros, both infinities, a NaN, positive and negative subnormals and
+random bit patterns. The result is a boolean.
+
+All 55 targeted wasm mutations and 41 binding bypasses were rejected.
+Replacing the initial digest call with crate::digest and the size
+call with a constant separately failed the call inventory check.
+The two new sweeps rejected 78 of 80 automatic faults. The eight
+unchanged files retain their earlier 316 of 319. See sweeps.tsv for
+pins and mutation-survivors.tsv for all five equivalent changes.
 
 ## Comparison against the pin
 
 A clean sequential comparison had 427 passes, 16 failures and 76
 ignored in exact-session on both sides, with identical failure names.
-Both dependent runs had 14 passes. The assigned cases had 45 passes,
+Both dependent runs had 14 passes. Cargo reached 40 of the 41
+probed bindings, including all 12 owner operations. No unmodified
+Cargo case reached the viewport validator. Its bit-pattern checks
+and bypass test ran in the standalone drivers. The assigned cases had 45 passes,
 one fixture mismatch and one ignored Chromium case on each side.
 Forcing the latter separately confirmed the missing playwright-core
 module in both builds. The stock fixture failure is a change in the

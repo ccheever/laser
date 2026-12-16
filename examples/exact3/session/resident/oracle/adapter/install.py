@@ -1,7 +1,7 @@
 """Link only the generated K library, in a private copy of the Cargo workspace."""
 from pathlib import Path
 import hashlib
-import re
+from .witness import entries, instrument
 import shutil
 
 
@@ -18,13 +18,24 @@ path = "lib.rs"
     archive = dest/"libresident.a"
     name = "resident_" + hashlib.sha256(archive.read_bytes()).hexdigest()
     shutil.copyfile(archive, package/("lib"+name+".a"))
-    shutil.copyfile(dest/"resident.rs", package/"lib.rs")
+    owner = dest/"libtickets.a"
+    owner_name = "tickets_" + hashlib.sha256(owner.read_bytes()).hexdigest()
+    shutil.copyfile(owner, package/("lib"+owner_name+".a"))
+    hits = dest/"hits"
+    if hits.exists():
+        shutil.rmtree(hits)
+    hits.mkdir()
+    (package/"tickets.rs").write_text(instrument((dest/"tickets.rs").read_text(), hits))
+    (package/"lib.rs").write_text(instrument((dest/"resident.rs").read_text(), hits) +
+        '\npub mod tickets { include!("tickets.rs"); }\n')
     (package/"build.rs").write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}", std::env::var("CARGO_MANIFEST_DIR").unwrap());
     println!("cargo:rustc-link-lib=static=ARCHIVE");
+    println!("cargo:rustc-link-lib=static=OWNER");
+    println!("cargo:rerun-if-changed=libOWNER.a");
     println!("cargo:rerun-if-changed=libARCHIVE.a");
 }
-'''.replace("ARCHIVE", name))
+'''.replace("ARCHIVE", name).replace("OWNER", owner_name))
     manifest = tree/"session/Cargo.toml"
     manifest.write_text(manifest.read_text().replace("[dependencies]\n",
         '[dependencies]\nresident_k = {path = "resident_k"}\n', 1))
@@ -52,7 +63,7 @@ def overlay(s):
     s = replace(s, "crate::digest(prefix, input.as_bytes())",
                 "resident_k::ses_resident_digest(prefix, input.as_bytes()).unwrap()")
     src = Path("oracle/adapter")
-    s = s[:s.index("fn delta(")] + (src/"adapter-extra.rs").read_text() + s[s.index("impl MountKey {"):]
+    s = s[:s.index("fn delta(")] + (src/"adapter-extra.rs").read_text() + (src/"mounts.rs").read_text() + s[s.index("impl MountKey {"):]
     counts = s[s.index("    #[cfg(test)]\n    fn count_authorization"):s.index("    fn offer_current")]
     s = s[:s.index("    fn authorize(")] + counts + (src/"authorize.rs").read_text() + s[s.index("    fn take_work("):]
     s = replace(s, "seen.method == CALL", "resident_k::ses_resident_is_call(seen.method.as_bytes()).unwrap()")
@@ -131,7 +142,17 @@ def overlay(s):
     end = s.index("            .or_else(|| record::shown_node", start)
     s = s[:start] + """        let node = u32::try_from(resident_k::ses_resident_selector(target.as_bytes()).unwrap()).ok()
 """ + s[end:]
-    return s
+    s = s.replace("std::collections::BTreeSet<MountKey>", "Vec<MountKey>").replace("BTreeSet<MountKey>", "Vec<MountKey>")
+    s = replace(s, "shown: Default::default()", "shown: Vec::new()")
+    s = replace(s, "Vec::with_capacity(n), BTreeSet::new()", "Vec::with_capacity(n), Vec::new()")
+    s = replace(s, "digests: Vec<(u64, u64)>", "digests: Vec<resident_k::SesCheckpoint>")
+    s = replace(s, 'vec![(0, resident_k::ses_resident_digest(0, b"").unwrap())]',
+                'vec![resident_k::SesCheckpoint {turns: 0, digest: resident_k::ses_resident_digest(0, b"").unwrap()}]')
+    s = replace(s, "if std::fs::read(&path).ok().as_ref() != Some(&written) {",
+                """let bytes = std::fs::read(&path);
+            let file = resident_k::SesResidentFile {path: 1, opened: 1, written: 1, external: 0};
+            if resident_k::ses_resident_preimage(file, true, bytes.is_ok(), &written, bytes.as_deref().unwrap_or_default()).unwrap() != 0 {""")
+    return storage(s, src)
 
 
 def install(tree, dest):
@@ -139,4 +160,58 @@ def install(tree, dest):
     module = tree/"session/src/state.rs"
     src = overlay(module.read_text())
     module.write_text(src)
-    return sorted(set(re.findall(r"resident_k::((?:ses_|sa_)\w+)", src)))
+    return entries(src)
+
+
+def storage(s, src):
+    s = replace(s, "use std::collections::{BTreeMap, BTreeSet};", "#[cfg(test)]\nuse std::collections::BTreeMap;")
+    # The test-only BTreeMap which deliberately merges two calls stays in Rust.
+    for old, new in [
+        ("held: BTreeMap<Ticket, (C, Seen)>", "held: ResidentPayloads<(C, Seen)>"),
+        ("let (held, outstanding) = (BTreeMap::new(), BTreeSet::new());",
+         "let (held, outstanding) = (ResidentPayloads::default(), ResidentIndex::default());"),
+        ("saved_calls: BTreeMap<Ticket, Reply>", "saved_calls: ResidentPayloads<Reply>"),
+        ("saved_calls: BTreeMap::new()", "saved_calls: ResidentPayloads::default()"),
+        ("let seen = |t| self.held[t].1.clone();", "let seen = |t| self.held[&t].1.clone();"),
+        ("self.books.outstanding.iter().any(|t| self.books.is_call(t))",
+         "self.books.outstanding.iter().any(|t| self.books.is_call(&t))"),
+        ("offers.into_iter().filter_map", "offers.iter().filter_map"),
+        ("for (t, (_, seen)) in &mut books.held {",
+         """for ticket in books.held.index.keys() {
+            let t = &ticket;
+            let (_, seen) = books.held.get_mut(t).unwrap();"""),
+        ("let (work, cancelled) = (vec![], vec![]);",
+         "let (work, cancelled) = (vec![], ResidentQueue::default());"),
+        ("cancelled: Vec<Ticket>", "cancelled: ResidentQueue"),
+        ("asked: Vec<Ticket>", "asked: ResidentQueue"),
+        ("asked: vec![]", "asked: ResidentQueue::default()"),
+        ("std::mem::take(&mut self.cancelled)", "self.cancelled.drain()"),
+        ("std::mem::take(&mut self.asked)", "self.asked.drain()"),
+        ("self.cancelled.extend(cancelled);", "self.cancelled.append(&cancelled);"),
+        ("self.asked.extend(calls);", "self.asked.append(&calls);"),
+        ("(self.books.outstanding(), vec![])", "(self.books.outstanding(), ResidentQueue::default())"),
+        ("self.asked = calls.copied().collect();", "self.asked = ResidentQueue::default();\n            self.asked.append(&calls.copied().collect::<Vec<_>>());"),
+    ]:
+        s = replace(s, old, new)
+    for name in ("outstanding", "retired", "legacy_reoffered", "legacy_offers", "dispatched_calls"):
+        s = replace(s, name+": BTreeSet<Ticket>", name+": ResidentIndex")
+        if name != "outstanding":
+            s = replace(s, name+": BTreeSet::new()", name+": ResidentIndex::default()")
+    start = s.index("        self.legacy_reoffered\n")
+    end = s.index("        for entry in &self.journal[n..]", start)
+    s = s[:start] + """        let retained = books.held.index.keys();
+        self.legacy_reoffered.retain_keys(&retained);
+        self.legacy_offers.clear();
+        self.saved_calls.retain_keys(&retained);
+        self.dispatched_calls.retain_keys(&retained);
+""" + s[end:]
+    start = s.index("        self.dispatched_calls\n", s.index("        let retained = books.held.index.keys();"))
+    end = s.index("        if let Some(board) = board",start)
+    s = s[:start] + """        let asks = books.outstanding.iter().filter(|t| {
+            resident_k::ses_resident_dispatch(books.is_call(t), self.dispatched_calls.contains(t),
+                self.saved_calls.contains_key(t)).unwrap() != 0
+        }).collect::<Vec<_>>();
+        self.asked = ResidentQueue::default();
+        self.asked.append(&asks);
+""" + s[end:]
+    return s + "\n" + (src/"index.rs").read_text()

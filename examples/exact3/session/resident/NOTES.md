@@ -1,8 +1,8 @@
 ## For the lead
 
-Keep the 49 record layouts unchanged. Please include resident in the
+Keep the 49 record layouts unchanged. Include resident in the
 oracle/suite.py cases branch that calls oracle/render.py replay with no
-arguments. Add resident after waits to the linked group list. Its eight
+arguments. Add resident after waits to the linked group list. Its ten
 production files are ordered in sources.order. The cross-group import
 of ses_presented resolves to waits/condition.lsrk. Base 007 supplies
 checksum, number and text. The standalone Rust bridge also includes the
@@ -28,3 +28,23 @@ directory. I need the following joins to replace the shared Rust fields.
   machine accepts those results through explicit inputs.
 
 See BLOCKERS.md for the Rust consumers and remaining fixture failures.
+
+
+The linked adapter has replaced the five BTreeSet ticket fields and both
+BTreeMap ticket indices. Callers must use SesResidentIndex for membership,
+rank, erasure and retention. Its zero slot means absent. Release each
+nonzero dropped slot once, after the corresponding retained loan ends.
+Use SesResidentMountKey with the original byte and component loans.
+A mount row returned by index is a representative of an equal-key class.
+
+Please supply a reusable engine factory registry keyed by session,
+generation and operation with a new candidate result for every replay.
+SesModuleFactory transfers a module worker once and SesCarrying starts
+a carrier. Neither owns State<E>'s repeatable make closure or the live
+and staged E::Capability, Seen, Event and Reply values. The registry
+must retain an old generation through failed replay, dispose of the
+failed candidate, and lend the canonical bytes and typed equality
+results to the journal owner. For Post(Event) return a SesCompletion
+matching the original session, epoch and serial, with a payload loan
+for the typed verdict before Run. The host can execute the registered
+call. Policy belongs in K.

@@ -17,7 +17,7 @@ dest = target / "resident"
 dest.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv) == 2 else "all"
-assert mode in ("all", "bench", "replay", "k-only", "proof")
+assert mode in ("all", "bench", "replay", "k-only", "proof", "sample")
 version = subprocess.check_output([laser, "--version"], text=True)
 compiler = next(word[4:] for word in version.split() if word.startswith("git="))
 assert compiler == os.environ["K_PIN"], version
@@ -68,6 +68,8 @@ def stage():
 
 def build(source):
     (dest / "resident.lsrk").write_text(source)
+    shutil.copyfile("tickets.lsrk",dest/"tickets.lsrk")
+    run(laser, "build", "tickets.lsrk", "--owner", "SesResidentIndex", "--lean", "--release", "--emit-abi", ".", "--static-lib", "libtickets.a")
     for arch in ("native64", "wasm32"):
         data = json.loads(run(laser, "verify", "resident.lsrk", "--lean", "--target="+arch, "--json").stdout)
         assert data["ok"] and data["lean_certify_ok"]
@@ -117,6 +119,11 @@ def main():
     if mode == "k-only":
         print(report)
         return
+    from generated import generated, owner_probes
+    report[phase]["owner_skips_rejected"] = owner_probes(run, dest)
+    report[phase]["generated"] = generated(run, dest, 2048 if mode=="sample" else 1_000_000)
+    if mode=="sample":
+        return
     rejected = []
     for pair in Path("oracle/seeds.tsv").read_text().splitlines():
         old, new = pair.split("\t")
@@ -132,10 +139,10 @@ def main():
     print("Rejected", len(rejected), "mutations", flush=True)
     from adapter.install import overlay
     from adapter.probe import probe
-    import re
+    from adapter.witness import entries
     mapped = overlay((tree/"session/src/state.rs").read_text())
-    entries = sorted(set(re.findall(r"resident_k::((?:ses_|sa_)\w+)", mapped)))
-    report[phase]["skips_rejected"] = probe(dest, entries, run)
+    bindings = entries(mapped)
+    report[phase]["skips_rejected"] = probe(dest, bindings, run)
     (dest/"proof.json").write_text(json.dumps(report, indent=2)+"\n")
     if mode == "proof":
         return
@@ -144,6 +151,11 @@ def main():
     os.environ["TMPDIR"] = str(target.parent)
     for phase in ("stock", "rung3"):
         suite(tree, dest, run, report.setdefault(phase, {}), phase=="stock")
+    expected = set(bindings) | {"tickets."+name for name in report["rung2"]["owner_skips_rejected"]}
+    hits = {p.name for p in (dest/"hits").iterdir()}
+    report[phase]["reached_in_cargo"] = sorted(hits & expected)
+    report[phase]["unreached_in_cargo"] = sorted(expected - hits)
+    assert hits and hits <= expected, hits - expected
     finalize(dest, report)
 
 
