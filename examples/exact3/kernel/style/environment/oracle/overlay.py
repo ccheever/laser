@@ -52,3 +52,23 @@ def apply(dest):
     }.items():
         method('Env',sig,action)
     p.write_text(c+'\n'+(here/'snapshot.rs').read_text())
+    c=p.read_text()
+    c=c[:c.index("/// Whether a process stops")]+c[c.index("const HEAD:"):]
+    names=(here.parent/'names.lsrk').read_text()
+    values=dict(re.findall(r'^const KS_EN_(\w+): [^=]+=b?(.+)$',names,re.M))
+    limit=values.pop('LIMIT')
+    c=re.sub(r'pub const MAX_INDEX: u8 = \d+;',f'pub const MAX_INDEX: u8 = {limit};',c)
+    c=re.sub(r'pub const PREFIX: &\x27static str = .*?;',f"pub const PREFIX: &'static str = {values['PREFIX']};",c)
+    c+='\nconst LABELS: &[&str]=&['+','.join(values.values())+'];\n'
+    families=['SAFE','FOLD']+['REGION_'+str(i) for i in range(5)]+['PREFIX']
+    kinds=['CSS']*2+['EXACT']*5+['OVERLAY']
+    constants='pub const ENV_NAMES: [(&str,&str);8]=['+','.join(f'({values[x]},{values[y]})' for x,y in zip(families,kinds))+'];\n'
+    constants+=f'pub const LOCAL_PREFIX:&str={values["LOCAL"]};\npub const KEYBOARD_BOTTOM:&str={values["KEY"]};\n'
+    c=c[:c.index("pub const ENV_NAMES")]+constants+c[c.index("use laser_style as k;"):]
+    for group,ty in enumerate(('Edge','Region','SegmentVar','TitleBarVar')):
+        method(ty,'from_index',f'Self::ALL.get(k::ks_env_ordinal({group},i.into()).unwrap() as usize).copied()')
+        method(ty,'prefix' if group==1 else 'name',f'label({group},self as u32)')
+    method('EnvRefusal','reason','label(4,self as u32)')
+    p.write_text(c)
+    c=c[:c.index("/// A calculation's CSS text")]+c[c.index('/// Whether a style reads'):]
+    p.write_text(c)

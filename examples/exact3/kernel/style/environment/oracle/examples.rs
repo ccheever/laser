@@ -93,6 +93,9 @@ fn row(i: StyleId, s: &str, text: bool) {
     );
 }
 fn main() {
+    local_probe();
+    browser_cases();
+    labels();
     snapshots();
     emit(12, &[cells::COLUMN.to_bits(), cells::ROW.to_bits()], "", "");
     spaces();
@@ -667,5 +670,133 @@ fn snapshots() {
             "",
             "",
         );
+    }
+}
+
+fn labels() {
+    use env::{Edge, EnvRefusal::*, Region, TitleBarVar};
+    for i in [0, 1, 2, 3, 4, 5, 6, 7, 255] {
+        for (group, word) in [
+            Edge::from_index(i).map(|v| v.name()),
+            Region::from_index(i).map(|v| v.prefix()),
+            SegmentVar::from_index(i).map(|v| v.name()),
+            TitleBarVar::from_index(i).map(|v| v.name()),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            emit(
+                17,
+                &[group as u32, i.into(), word.map_or(u32::MAX, |_| i.into())],
+                "",
+                word.unwrap_or_default(),
+            );
+        }
+    }
+    for refusal in [IndexCount, IndexForm, IndexRange, UnknownVariable, Unlinked] {
+        emit(17, &[4, refusal as u32], "", refusal.reason())
+    }
+    for (i, (a, b)) in env::ENV_NAMES.into_iter().enumerate() {
+        emit(17, &[5, i as u32], "", a);
+        emit(17, &[6, i as u32], "", b);
+    }
+    for (i, s) in [env::LOCAL_PREFIX, env::KEYBOARD_BOTTOM, TitleBarVar::PREFIX]
+        .into_iter()
+        .enumerate()
+    {
+        emit(17, &[7 + i as u32, 0], "", s)
+    }
+    emit(17, &[10, SegmentVar::MAX_INDEX.into()], "", "");
+}
+
+fn local_probe() {
+    use env::Edge;
+    if let Ok(key) = std::env::var("KS_ENV_PROBE") {
+        std::panic::set_hook(Box::new(|info| {
+            println!("{}", info.payload_as_str().unwrap_or(""));
+            std::process::exit(11)
+        }));
+        if key == "enabled" {
+            env::enable_strict_local_insets()
+        }
+        let e = Env::new(1., 2., 3., 4.);
+        for edge in Edge::ALL {
+            println!("{}", e.local_inset(edge).to_bits())
+        }
+        std::process::exit(0)
+    }
+    for (kind, key) in ["fallback", "enabled", "strict"].into_iter().enumerate() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .env("KS_ENV_PROBE", key)
+            .env(
+                "EXACT_STRICT_LOCAL_INSETS",
+                if key == "strict" { "1" } else { "0" },
+            )
+            .output()
+            .unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        emit(
+            18,
+            &[kind as u32, output.status.code().unwrap_or(-1) as u32],
+            "",
+            text.trim_end(),
+        );
+    }
+}
+
+fn browser_cases() {
+    use exact_kernel_style::style::probe_browser;
+    for r in env::Region::ALL {
+        for edge in env::Edge::ALL {
+            let name = format!("{}{}", r.prefix(), edge.name());
+            for s in [
+                format!("env({name})"),
+                format!("calc( env({name}, [{{{name}}}]) + 3px)"),
+                format!(
+                    "var(-{name},\\2d exact-{}{})",
+                    &r.prefix()[7..],
+                    edge.name()
+                ),
+                format!("x{name} {name}x 名{name} {name}ü {name}() {name}"),
+                format!("/*{name}*/ '{name}' \"{name}\" #{} @{} {name}", name, name),
+                format!("url({name}) Url( '{name}' ) url(a\\){name}) {name}"),
+                format!("-.5e+4{name} 10{name} +.2{name} 2.{name} +{name}"),
+                format!("<!--{name}-->{name} --> {name}"),
+                format!("{name} [ ( {{ {name}"),
+                format!("/* {name} *"),
+                format!(
+                    "#1{name} @{name} :{name} -\\65 xact-{}{}",
+                    &r.prefix()[7..],
+                    edge.name()
+                ),
+            ] {
+                emit(19, &[], &s, &probe_browser(&s));
+            }
+        }
+    }
+    for s in [
+        "",
+        "calc(2% + 3px)",
+        "(",
+        "[-exact-",
+        "\\",
+        "\\x{",
+        "-exact-",
+        "-exact-[] {} (( ))",
+        "env(-exact-layout-margins-inset-\\6c eft)",
+        "env(\\00002D\r\nexact-layout-margins-inset-left)",
+        "calc(var(--exact-layout-margins-inset-bottom) + 2rem)",
+        "/*-exact-*/",
+        "-exact-\0",
+        "-exact-\\\n",
+        "-exact- \"x\\\r\ny\"",
+        "url(-exact-",
+        "\\000075rl(-exact-layout-margins-inset-top)",
+        "-exact- \"foo\n-exact-layout-margins-inset-top",
+        "1e-exact-layout-margins-inset-top",
+        "-exact- 1 1. 1.2e 1e-1 .3E-2",
+        "-exact- /*-*/x",
+    ] {
+        emit(19, &[], s, &probe_browser(s));
     }
 }

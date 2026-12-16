@@ -128,7 +128,7 @@ def skipped():
         return p,set(trace.read_text().splitlines())
     positive,seen=invoke('')
     assert positive.returncode==0 and positive.stdout==(here/'vectors.txt').read_bytes()
-    source=''.join((here/f).read_text() for f in ('env.rs','cells.rs','overlay.py'))
+    source=''.join((here/f).read_text() for f in ("env.rs","cells.rs","snapshot.rs","overlay.py"))
     required=set(re.findall(r'k::(ks_\w+)\(',source))
     assert required<=seen,required-seen
     refused={}

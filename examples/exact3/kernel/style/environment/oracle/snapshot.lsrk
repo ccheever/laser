@@ -122,3 +122,32 @@ fn test_ks_env_transaction() -> bool:
 	if ks_env_read(e:,words: old.as_slice(),kind: 8,edge: 0)!=0xffffffffffffffff: return false
 	if ks_env_read(e:,words: old.as_slice(),kind: 0,edge: 4)!=0xffffffffffffffff: return false
 	return true
+
+@export_abi
+fn test_ks_env_invalid_snapshot() -> bool:
+	var w: FixedArray[u32,43]=fixed_new()
+	var dst: FixedArray[u32,47]=fixed_new()
+	var v: FixedArray[u32,4]=fixed_new()
+	var e=ks_env_new(top: 0,right: 1,bottom: 2,left: 3)
+	for i in 0..<2:
+		if ks_env_replace(edit e:,old: w.as_slice(),op: 0,a: 255+i,b: 256-i,v: v.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+		if ks_env_replace(edit e:,old: w.as_slice(),op: 1+i,a: 2,b: 0,v: v.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+		if ks_env_replace(edit e:,old: w.as_slice(),op: 7,a: 4,b: 0,v: v.as_slice().take(2),edit dst: dst.as_mut_slice())!=0: return false
+	if ks_env_replace(edit e:,old: w.as_slice(),op: 0,a: 255,b: 255,v: v.as_slice(),edit dst: dst.as_mut_slice())!=47: return false
+	if e.titlebarArea!=0xffffffff or e.screen!=0xffffffff: return false
+	if ks_env_replace(edit e:,old: w.as_slice(),op: 3,a: 0,b: 0,v: v.as_slice().take(2),edit dst: dst.as_mut_slice())!=43: return false
+	if e.screen!=20 or e.titlebarArea!=0xffffffff: return false
+	if ks_env_replace(edit e:,old: w.as_slice(),op: 3,a: 0,b: 0,v: v.as_slice().take(0),edit dst: dst.as_mut_slice())!=43: return false
+	if e.screen!=0xffffffff: return false
+	for i in 40..<45:
+		e.local=i
+		if ks_env_read(e:,words: w.as_slice(),kind: 2,edge: 3)!=0xffffffffffffffff: return false
+		if ks_env_is_finite(e:,words: w.as_slice()): return false
+		e.local=0xffffffff
+		e.buttonFonts=i
+		w[42]=15
+		if ks_env_is_finite(e:,words: w.as_slice()): return false
+		e.buttonFonts=0xffffffff
+	e.buttonFonts=38
+	w[42]=0
+	return ks_env_is_finite(e:,words: w.as_slice())

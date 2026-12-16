@@ -104,10 +104,69 @@ pub fn css(var: SegmentVar, x: u8, y: u8, plus: f32, out: &mut String) {
         return;
     }
 }
-static LINKED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+static SESSION: std::sync::Mutex<u32> = std::sync::Mutex::new(0);
+fn transition(op: u32) -> u32 {
+    let mut state = SESSION.lock().unwrap();
+    let setting = if op == 3 {
+        std::env::var_os("EXACT_STRICT_LOCAL_INSETS").unwrap_or_default()
+    } else {
+        Default::default()
+    };
+    let result = k::ks_env_session(
+        *state,
+        op,
+        cfg!(test),
+        cfg!(debug_assertions),
+        setting.as_encoded_bytes(),
+    )
+    .unwrap();
+    *state = result as u32;
+    (result >> 32) as u32
+}
 pub fn link() {
-    let _ = LINKED.set(());
+    transition(1);
 }
 pub fn linked() -> bool {
-    LINKED.get().is_some()
+    transition(0) == 1
+}
+pub fn enable_strict_local_insets() {
+    transition(2);
+}
+fn misread(edge: Edge) {
+    let action = transition(3);
+    if action == 0 {
+        return;
+    }
+    let mut dst = [0; 256];
+    let len = k::ks_env_diagnostic(edge as u32, action == 1, &mut dst).unwrap();
+    let s = std::str::from_utf8(&dst[..len as usize]).unwrap();
+    if action == 2 {
+        panic!("{}", s)
+    }
+    eprintln!("{}", s)
+}
+fn label(group: u32, i: u32) -> &'static str {
+    let mut dst = [0; 384];
+    let len = k::ks_env_label(group, i, &mut dst).unwrap() as usize;
+    LABELS
+        .iter()
+        .copied()
+        .find(|s| s.as_bytes() == &dst[..len])
+        .unwrap()
+}
+pub fn browser_css(c: super::Comparison, out: &mut String) {
+    let mut text = String::new();
+    c.css(&mut text);
+    let mut stack = vec![0; text.len()];
+    let mut dst = vec![0; text.len()];
+    loop {
+        let n = k::ks_style_env_browser_css(text.as_bytes(), &mut stack, &mut dst).unwrap();
+        assert!(n < u64::MAX - 1);
+        let len = n as usize;
+        if len <= dst.len() {
+            out.push_str(std::str::from_utf8(&dst[..len]).unwrap());
+            return;
+        }
+        dst.resize(len, 0);
+    }
 }

@@ -81,3 +81,19 @@ in each position. The smaller replay ran 16 tests on all three builds.
 K preflights the destination and copies values on replacement. Font
 sizes are projected for validation. Rust still carries the family names,
 external registration metadata and the public Vec across calls.
+
+[observed] All 40 snapshot mutations were caught after adding probes
+for dimensions above 255, invalid offsets and clear operations. The
+first session sweep found a redundant initialization check. The
+configuration read now has one guard. Name and diagnostic replay
+compares the public bytes with the reference, including a strict
+panic captured by an isolated process. The initial browser harness
+ran other probes in that child. It failed the old vector comparison
+until the subprocess branch ran first. All 4,796 existing vectors
+are byte-identical after filtering only the added browser cases.
+
+[observed] Browser substitution reuses the joined grid identifier
+escape reader and calc number scanner. The K scanner preserves
+strings, comments, hashes, at-keywords, dimensions, functions and
+URLs. A byte stack closes implicit blocks at EOF. The 241 added
+stock examples and a K short-storage check passed all three arms.

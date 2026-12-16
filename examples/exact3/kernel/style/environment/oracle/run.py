@@ -6,6 +6,17 @@ sys.path.insert(0,str(root/'oracle'))
 
 def tests(only=None):
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
+    css=[v for v in vectors if v[0]==19]
+    browser=(here/'browser.lsrk').read_text()
+    for i in range(0,len(css),20):
+        word=''.join('\\x%02x'%c for c in b''.join(css[i:i+20]))
+        browser+=f'\n@export_abi\nfn test_ks_browser_{i}() -> bool:\n\tfacets fuel\n\treturn ks_env_browser_replay(b"{word}")==0\n'
+    if only=='browser': return browser
+    labels=[v for v in vectors if 17<=v[0]<=18]
+    names=(here/'names.lsrk').read_text()
+    word=''.join('\\x%02x'%c for c in b''.join(labels))
+    names+=f'\n@export_abi\nfn test_ks_labels() -> bool:\n\tfacets fuel\n\treturn ks_env_label_replay(b"{word}")\n'
+    if only in ('names','session'): return names
     snap=[v for v in vectors if 13<=v[0]<=16]
     vectors=[v for v in vectors if v[0]<=12]
     text=(here/'snapshot.lsrk').read_text()
@@ -13,7 +24,7 @@ def tests(only=None):
         word=''.join('\\x%02x'%c for c in b''.join(snap[i:i+60]))
         text+=f'\n@export_abi\nfn test_ks_snap_{i}() -> bool:\n\tfacets fuel\n\treturn ks_snapshot_replay(b"{word}")\n'
     if only=='snapshot': return text
-    text+='\n'+(here/'replay.lsrk').read_text()
+    text+='\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
     for i in range(0,len(vectors),80):
         raw=b''.join(vectors[i:i+80])
         word=''.join('\\x%02x'%c for c in raw)
@@ -25,7 +36,7 @@ def code():
     from focus import focus
     base=root/'vendor/base/snapshot/007'
     files=[base/'text.lsrk',base/'libm/integral.lsrk']+[root/('vendor/num/'+name+'.lsrk') for name in ('records','decimal','writer','lib','digits','text','utf8')]
-    files.extend(root/(name+'.lsrk') for name in ('types','words','position_try','style_viewport','shared/records','shared/comparison','calc/value','calc/codec'))
+    files.extend(root/(name+'.lsrk') for name in ('types','words','position_try','style_viewport','shared/records','shared/comparison','calc/value','calc/codec','calc/syntax','grid/names','shared/props','shared/linked/dimension'))
     import re
     body='\n'.join(re.sub('^from .* import .*$', '', p.read_text(), flags=re.M) for p in files)
     main='\n'.join(re.sub('^from .* import .*$', '', (here.parent/name).read_text(),flags=re.M)
@@ -42,10 +53,11 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     print(result['tests'],len(result['refused']))
 elif __name__=='__main__':
     path=Path(os.environ['KMUTATE_ROOT'])/'environment_replay.lsrk'
-    if sys.argv[1:]==['snapshot']:
+    if sys.argv[1:]:
         from focus import focus
-        unit=(here.parent/'snapshot.lsrk').read_text().split('\n',1)[1]
-        cases=tests('snapshot')
+        unit=(here.parent/(sys.argv[1]+'.lsrk')).read_text()
+        if unit.startswith('from '): unit=unit.split('\n',1)[1]
+        cases=tests(sys.argv[1])
         path.write_text(focus(code(),unit,cases)+'\n'+cases)
     else:
         path.write_text(code()+'\n'+tests())
