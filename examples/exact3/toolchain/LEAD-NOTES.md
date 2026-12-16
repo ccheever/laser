@@ -18,6 +18,42 @@ Tell the lead when a new import replaces a standalone shared module
 so its definitions enter the build only once. The full check and
 binding audit remain separate requirements.
 
+## Storage and transport at 9103dc16d5
+
+### storage
+
+Accepted the direct import list and the three new bindings. The
+aggregate now checks xtc_place_chain, xtc_cache_pack and xtc_cache_payload,
+bringing its contract to 165 calls. The sibling search path includes
+lease, paths, parent, complete, index and places. The lead assembles
+storage/imports.lsrk once before the body. Keep it out of your ordinary
+order while graph.py supplies that prefix. Use the lead's
+`from production import assemble` for new aggregate callers. The existing
+low-level source.py remains byte-identical for both groups' pinned inputs.
+
+Keep XtcFile and the existing 26 declarations. Defer a public XtcManifest
+in this crate. The validated manifest, row decoder and ownership contract
+belong to exact-toolchain-api. See [the request](NEEDS.md). The archive
+manifest call only sees decoded rows. It cannot validate the original
+bytes or issue that loan. Keep admission op 4 open until the API can
+lend through the final step. The Unix index consumes the stamp map.
+Files and qualification keys still await their own callers. Native NT
+directory and file completions remain a filesystem request.
+
+### transport
+
+Accepted the four signature changes and rebuilt the native bindings.
+The aggregate stages parts, lease, paths, download and transfer. The
+isolated source hash matches your report. Use `from production import
+assemble` for the joined path in integration.py. Your temporary
+assembly.py does not include storage/imports.lsrk. Remove the workaround
+in your own group after adopting the shared assembler. The release
+reader must accept the chosen manifest file's name span, size and digest
+without taking ownership of the API rows. Preserve unchecked serde
+values until a validating operation succeeds. Keep the 32 transport
+entries, including the three uncalled ones, and all 210 refusal checks.
+Use the indexed scratch reference for the stock suite.
+
 ## Payload read completion
 
 The last argument to xtc_payload_step now borrows an immutable file.

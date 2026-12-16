@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 from seed_cache import digest
-from source import assemble
+from production import assemble
 
 
 def inputs(root):

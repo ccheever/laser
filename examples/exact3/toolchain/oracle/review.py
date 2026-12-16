@@ -13,7 +13,8 @@ from case_reports import SUITES
 from preflight import validate
 from joined import whole_crate
 from scope import check_receipt, scope, seam_table
-from source import assemble, plan, groups
+from production import assemble
+from source import plan, groups
 from seed_cache import fingerprint, proof
 
 

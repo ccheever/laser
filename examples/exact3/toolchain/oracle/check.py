@@ -1,6 +1,7 @@
 import os, sys, hashlib, json, subprocess, shlex, re, shutil, platform, tempfile
 from pathlib import Path
-from source import assemble, fixtures, groups
+from production import assemble
+from source import fixtures, groups
 from replay import replay, replay_walk, tree_packets
 
 root=Path.cwd()

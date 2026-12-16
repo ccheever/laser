@@ -1,7 +1,8 @@
 """Assemble the production groups and every published shared module for both targets."""
 import csv
 from scope import published
-from source import assemble, groups, plan
+from production import assemble
+from source import groups, plan
 
 
 def whole_crate(root, work):
@@ -24,7 +25,9 @@ def whole_crate(root, work):
     # Join its definitions once, excluding the standalone test driver.
     parts = [assemble(root, work)]
     for folder in published(root):
-        parts.append((folder/('xtc_'+folder.name+'.lsrk')).read_text())
+        module = folder/('xtc_'+folder.name+'.lsrk')
+        if f'from "{module.name}" import ' not in parts[0]:
+            parts.append(module.read_text())
     imports, body = {}, []
     for part in parts:
         for line in part.splitlines():

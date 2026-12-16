@@ -5,7 +5,8 @@ import os
 import tempfile
 from pathlib import Path
 
-from source import assemble, groups
+from production import assemble
+from source import groups
 from mutations import mutation_modules
 
 

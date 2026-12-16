@@ -40,7 +40,7 @@ def check(root, tree):
     (tree/'oracle').mkdir()
     for file in ('check.sh', 'types.lsrk', 'GROUPS.tsv', 'SEAMS.tsv', 'vendor', 'shared'):
         (tree/file).symlink_to(root/file)
-    for file in ('check.py', 'source.py', 'scope.py', 'joined.py', 'replay.py', 'inventory.csv'):
+    for file in ('check.py', 'source.py', 'scope.py', 'joined.py', 'production.py', 'replay.py', 'inventory.csv'):
         (tree/'oracle'/file).symlink_to(root/'oracle'/file)
     for row in groups(root):
         (tree/row['group']).symlink_to(root/row['group'])
