@@ -1087,3 +1087,37 @@ and detached the JavaScript view, which then had byte length zero.
 The runner now reads from a new view after each call and reports the
 status and result on failure. The archived core Wasm tests were run
 again with this runner. All 2,019 and the sibling import passed.
+
+### Checking the five groups
+
+The clean provider run at cbc23130c4 and the separate named-fault
+run at cb5b827df9 use the same joined K and fixture bytes. The first
+named fault probe got 14 failures but failed its name-set assertion.
+Replacing calls after renaming a test produced test_fault_fault_schema_
+instead of test_fault_schema_. Changing the order fixed the generator.
+Each test calls a private copy with one altered expression. All 14
+expected names had status failed in a complete report with no entry
+errors or exhausted fuel. The independent samples changed a Boolean
+width check and disabled the scan-length rejection. They failed one
+of six and two of 100 tests respectively. Neither unchanged file
+failed. provider-evidence.json records the two runs together. The
+current check.sh providers command executes both groups in one run.
+
+The repository gate exceeded its 60-second budget twice on the shared
+machine. Both logs reported “4 check(s) failed in 60.20s” with ETIMEDOUT
+during caps tests, issues and reference checks. The seven budget
+categories passed. The remaining commands run separately passed 22/22
+cap tests, issue format and 2,305 references across 337 documents with
+zero errors and zero unchecked. The single timed gate did not pass.
+
+Across the 136 archived schema files all input hashes were unchanged.
+The Rust fixtures for iOS and macOS matched exactly. The standalone
+consumer passed six tests, the build join 100 (82 discovery, 16 alias
+and two local builds), and the Apple writers two, each on native O3,
+ASan/UBSan, Pilot and Wasm. Both the clean archive and a separate
+K-only run produced 37 schema_ bindings. Lean approved 6,641 of 9,849
+sites on each target, retaining 3,208 checks. The K-only command also
+matched the earlier core hash and proof counts. Core implementation,
+vector bytes, adapter and benchmark sources were unchanged from
+2b23005f9f. The earlier integrated and benchmark results remain the
+core evidence. No additional rung is claimed.
