@@ -7,6 +7,17 @@ web tree. Rust lends initialized storage, transports declared fields and
 retries with larger buffers. The shipping Rust sources and tests stay
 unchanged. This work is experimental.
 
+## Shared tool adoption
+
+The steering request covers one distinct row, src/agent_manifest.rs.
+SEAMS.tsv counts 849 lines with the terminal empty segment. The
+brief counts 848. Both AgentManifest::tools and ToolEntry already
+had K consumers on each side of the merge. No source row needed a
+second promotion. The merged writer uses the shared batch and typed
+extraction code, checks the tuple end and digest against the staged
+result and publishes all five cursor words together.
+Both shared interfaces are now available and in use.
+
 ## Coverage by highest verified rung
 
 | Rung | Files | Rust lines |
@@ -29,19 +40,25 @@ is 3214567e. Exact3 is fa6a2bcc, built with rustc 1.100.1. The command
 records and counts are in evidence.json.
 
 - All 12 modules built and verified with Lean. The individual checks
-  approved 577 sites and retained 762 runtime checks.
-- The linked oracle matched 302 rows. Each of native O3, ASan/UBSan,
-  Pilot and Wasm passed 317 tests. Four seeded runs compared one
+  approved 581 sites and retained 762 runtime checks.
+- The linked oracle matched 302 rows plus 21 web tuples. Native O3,
+  ASan/UBSan, Pilot and Wasm each passed 339 tests. Four seeded runs compared one
   million inputs each for faces, the reader, effects and manifests.
-- All 17 bypasses and 15 post-call substitutions were detected.
-  The 12 mutation samples rejected 454 of 475 changes with no timeouts.
-  The other 21 have individual equivalence arguments in
-  mutation-survivors.tsv. The full comparison reused verified samples
-  from the same compiler, source closure, runner and vectors.
+- All 22 bypass and transaction controls and 15 post-call substitutions were detected.
+  The 12 mutation samples rejected 455 of 475 changes with no timeouts.
+  The other 20 have individual equivalence arguments in
+  mutation-survivors.tsv. The agent manifest rejected 37 of 40 fresh changes.
+  The 11 unchanged modules retain their original samples and hashes
+  at 02b30ad327. Use CLI_AUDIT_BASE=02b30ad3273141a224d5244ce212922b1fe192e5
+  with the corresponding scratch cache to reproduce that selection.
 - All three original agent cases and all 19 exact-agent-mcp tests
   passed in both the stock and adapter runs.
 
 ## Integration
+
+The full group comparison exited 0. No additional failures appeared
+and replaying the logs rejected eight negative controls. The comparison
+checks for regression. Rung 3 also requires a passing suite.
 
 Both Cargo commands exited 101. The primary driver reported missing
 integration tests in reference_suite and adapter_suite. The it binary
@@ -53,25 +70,18 @@ aborted before both unsaved cases. Its output ended with
 The Cargo summaries exclude this entire binary. The other Contract
 targets reported 456 passed, nine failed and one ignored on each side.
 The five affected targets were compile_cost, llp1248_wave1, pages,
-ported and vnext. The stock notes compile took 34,627,031 instructions
-at best against the 33,762,858 ceiling. The adapter took 35,161,789.
+ported and vnext. The stock notes compile took 34,227,546 instructions
+at best against the 33,762,858 ceiling. The adapter took 34,849,103.
 Other failures include format_slate, changed wire images and omitted
 records, unsupported styles and formatting differences.
 
-The supplemental check runs the unmodified depth tests individually
-and all remaining cases together. It preserves the explicit 2 MiB stack
-and every ignore setting. The first result parser rejected the Rust
-“should panic” suffix. The revised parser includes that failed case
-and requires exact agreement with the list of tests. The original
-driver output remains in scratch/check.log. The detailed suite logs
-are under scratch/target/contract-check.
-
-The comparison was run in stages. The primary ./check.sh exited 1.
-After adding recovery, I ran the supplemental comparison against the
-original suite outputs and both test binaries. It exited 0. The final
-comparison also reproduced these results from the saved logs and
-rejected eight negative controls. I did not repeat the whole build
-after wiring the supplemental step into the group driver.
+The complete ./check.sh run includes a supplemental check after
+the two Cargo failures. It executes every depth test individually
+and all the other cases together. It preserves Rust's explicit 2 MiB
+stack and every ignore setting. The comparison requires every listed
+test, including the ones with Rust's “should panic” suffix. The
+full driver log is in scratch/steer-full.log and the individual suite
+logs are in scratch/target/contract-check.
 
 | Suite | Passed | Failed | Ignored | Aborted |
 |---|---:|---:|---:|---:|
@@ -89,11 +99,11 @@ comparison after the pinned baseline passes.
 ## Limits and decision
 
 Keep shipping Rust. Across 21 alternating pairs per workload, the
-face digest improved by 27.7%. The apparent 15.6% build improvement
-was within the Rust control's 16.0% variation. Web projection slowed
-by 21.3%. The integrated median was 7.3% slower with a 95% interval
-from 4.2% faster to 54.2% slower. Median integrated process peaks
-were 9.50 MiB for Rust and 9.81 MiB for K. See research.md and
+face digest improved by 25.6%. The apparent 14.8% build improvement
+was within the Rust control's 19.5% variation. Web projection slowed
+by 18.3%. The integrated median was 6.0% faster with a 95% interval
+from 24.2% faster to 11.1% slower. Median integrated process peaks
+were 9.48 MiB for Rust and 9.81 MiB for K. See research.md and
 benchmark.json. Profile web conversion and digest traversal in the
 separate integrated pass.
 
@@ -111,4 +121,4 @@ python3 ETIMEDOUT” and “Gate exceeded its 60-second budget.” It exited 1
 in 60.01 seconds. Per the compiler team's fallback, all four commands ran
 separately and exited 0. The seven budgets passed, all 22 caps tests
 passed, issue format passed, and ref-check reported 337 LLP documents,
-2,305 references in 60,873 files, zero errors and zero unchecked.
+2,371 references in 66,343 files, zero errors and zero unchecked.

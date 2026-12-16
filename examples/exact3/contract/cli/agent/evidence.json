@@ -191,7 +191,7 @@
         "cwd": "$WORK",
         "command": "$LASER verify agent_manifest.lsrk --lean",
         "exit": 0,
-        "approved": 60,
+        "approved": 64,
         "residual": 104
       },
       {
@@ -199,7 +199,7 @@
         "cwd": "$WORK",
         "command": "$LASER build agent_manifest.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libagent_manifest.a",
         "exit": 0,
-        "approved": 1416,
+        "approved": 1420,
         "residual": 1206
       },
       {
@@ -251,6 +251,14 @@
         "residual": 755
       },
       {
+        "name": "wasm_build_web_rows",
+        "cwd": "$WORK",
+        "command": "$LASER build $WORK/web_rows_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_web_rows_0 --wasm-export laser_test_cli_web_rows_1 --wasm-export laser_test_cli_web_rows_2 --wasm-export laser_test_cli_web_rows_3 --wasm-export laser_test_cli_web_rows_4 --wasm-export laser_test_cli_web_rows_5 --wasm-export laser_test_cli_web_rows_6 --wasm-export laser_test_cli_web_rows_7 --wasm-export laser_test_cli_web_rows_8 --wasm-export laser_test_cli_web_rows_9 --wasm-export laser_test_cli_web_rows_10 --wasm-export laser_test_cli_web_rows_11 --wasm-export laser_test_cli_web_rows_12 --wasm-export laser_test_cli_web_rows_13 --wasm-export laser_test_cli_web_rows_14 --wasm-export laser_test_cli_web_rows_15 --wasm-export laser_test_cli_web_rows_16 --wasm-export laser_test_cli_web_rows_17 --wasm-export laser_test_cli_web_rows_18 --wasm-export laser_test_cli_web_rows_19 --wasm-export laser_test_cli_web_rows_20 -o $WORK/web_rows.wasm",
+        "exit": 0,
+        "approved": 1212,
+        "residual": 858
+      },
+      {
         "name": "wasm_build_face_read",
         "cwd": "$WORK",
         "command": "$LASER build $WORK/face_read_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_json_bounds --wasm-export laser_test_cli_face_read_0 --wasm-export laser_test_cli_face_read_1 --wasm-export laser_test_cli_face_read_2 --wasm-export laser_test_cli_face_read_3 --wasm-export laser_test_cli_face_read_4 --wasm-export laser_test_cli_face_read_5 --wasm-export laser_test_cli_face_read_6 --wasm-export laser_test_cli_face_read_7 --wasm-export laser_test_cli_face_read_8 --wasm-export laser_test_cli_face_read_9 --wasm-export laser_test_cli_face_read_10 --wasm-export laser_test_cli_face_read_11 --wasm-export laser_test_cli_face_read_12 --wasm-export laser_test_cli_face_read_13 --wasm-export laser_test_cli_face_read_14 --wasm-export laser_test_cli_face_read_15 --wasm-export laser_test_cli_face_read_16 --wasm-export laser_test_cli_face_read_17 --wasm-export laser_test_cli_face_read_18 --wasm-export laser_test_cli_face_read_19 --wasm-export laser_test_cli_face_read_20 --wasm-export laser_test_cli_face_read_21 --wasm-export laser_test_cli_face_read_22 --wasm-export laser_test_cli_face_read_23 --wasm-export laser_test_cli_face_read_24 --wasm-export laser_test_cli_face_read_25 --wasm-export laser_test_cli_face_read_26 --wasm-export laser_test_cli_face_read_27 --wasm-export laser_test_cli_face_read_28 --wasm-export laser_test_cli_face_read_29 --wasm-export laser_test_cli_face_read_30 --wasm-export laser_test_cli_face_read_31 --wasm-export laser_test_cli_face_read_32 --wasm-export laser_test_cli_face_read_33 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/face_read.wasm",
@@ -269,10 +277,10 @@
       {
         "name": "wasm_build_agent_manifest",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/agent_manifest_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_schema_loans --wasm-export laser_test_cli_schema_labels --wasm-export laser_test_cli_schema_walk --wasm-export laser_test_cli_output_short_rows --wasm-export laser_test_cli_manifest_loans --wasm-export laser_test_cli_schema_nested_rows --wasm-export laser_test_cli_tool_frames --wasm-export laser_test_cli_manifest_empty_plan --wasm-export laser_test_cli_plan_0 --wasm-export laser_test_cli_plan_1 --wasm-export laser_test_cli_plan_2 --wasm-export laser_test_cli_plan_3 --wasm-export laser_test_cli_plan_4 --wasm-export laser_test_cli_plan_5 --wasm-export laser_test_cli_plan_6 --wasm-export laser_test_cli_plan_7 --wasm-export laser_test_cli_plan_8 --wasm-export laser_test_cli_plan_9 --wasm-export laser_test_cli_plan_10 --wasm-export laser_test_cli_plan_11 --wasm-export laser_test_cli_plan_12 --wasm-export laser_test_cli_plan_13 --wasm-export laser_test_cli_plan_14 --wasm-export laser_test_cli_plan_15 --wasm-export laser_test_cli_plan_16 --wasm-export laser_test_cli_plan_17 --wasm-export laser_test_cli_plan_18 --wasm-export laser_test_cli_plan_19 --wasm-export laser_test_cli_plan_20 --wasm-export laser_test_cli_plan_21 --wasm-export laser_test_cli_plan_22 --wasm-export laser_test_cli_plan_23 --wasm-export laser_test_cli_plan_24 --wasm-export laser_test_cli_plan_25 --wasm-export laser_test_cli_plan_26 --wasm-export laser_test_cli_plan_27 --wasm-export laser_test_cli_plan_28 --wasm-export laser_test_cli_plan_29 -o $WORK/agent_manifest.wasm",
+        "command": "$LASER build $WORK/agent_manifest_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_schema_loans --wasm-export laser_test_cli_schema_labels --wasm-export laser_test_cli_schema_walk --wasm-export laser_test_cli_output_short_rows --wasm-export laser_test_cli_manifest_loans --wasm-export laser_test_cli_schema_nested_rows --wasm-export laser_test_cli_tool_frames --wasm-export laser_test_cli_manifest_empty_plan --wasm-export laser_test_cli_transaction_refusal --wasm-export laser_test_cli_plan_0 --wasm-export laser_test_cli_plan_1 --wasm-export laser_test_cli_plan_2 --wasm-export laser_test_cli_plan_3 --wasm-export laser_test_cli_plan_4 --wasm-export laser_test_cli_plan_5 --wasm-export laser_test_cli_plan_6 --wasm-export laser_test_cli_plan_7 --wasm-export laser_test_cli_plan_8 --wasm-export laser_test_cli_plan_9 --wasm-export laser_test_cli_plan_10 --wasm-export laser_test_cli_plan_11 --wasm-export laser_test_cli_plan_12 --wasm-export laser_test_cli_plan_13 --wasm-export laser_test_cli_plan_14 --wasm-export laser_test_cli_plan_15 --wasm-export laser_test_cli_plan_16 --wasm-export laser_test_cli_plan_17 --wasm-export laser_test_cli_plan_18 --wasm-export laser_test_cli_plan_19 --wasm-export laser_test_cli_plan_20 --wasm-export laser_test_cli_plan_21 --wasm-export laser_test_cli_plan_22 --wasm-export laser_test_cli_plan_23 --wasm-export laser_test_cli_plan_24 --wasm-export laser_test_cli_plan_25 --wasm-export laser_test_cli_plan_26 --wasm-export laser_test_cli_plan_27 --wasm-export laser_test_cli_plan_28 --wasm-export laser_test_cli_plan_29 -o $WORK/agent_manifest.wasm",
         "exit": 0,
-        "approved": 1639,
-        "residual": 1416
+        "approved": 1661,
+        "residual": 1426
       }
     ],
     "2": [
@@ -409,6 +417,7 @@
         "cwd": "$WORK",
         "command": "./projections",
         "exit": 0,
+        "public_tuples": 21,
         "cases": 154
       },
       {
@@ -506,6 +515,34 @@
         "target": "wasm32"
       },
       {
+        "name": "generate_web_rows",
+        "cwd": "$WORK",
+        "command": "python3 $AGENT/oracle/web_replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_web_rows",
+        "cwd": "$WORK",
+        "command": "$LASER test web_rows_test.lsrk --pilot-fuel 200000000 --json",
+        "exit": 0,
+        "passed": 21,
+        "tests": 21,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "name": "wasm_replay_web_rows",
+        "cwd": "$WORK",
+        "command": "node wasm.js $WORK/web_rows.wasm test_cli_web_rows_0 test_cli_web_rows_1 test_cli_web_rows_2 test_cli_web_rows_3 test_cli_web_rows_4 test_cli_web_rows_5 test_cli_web_rows_6 test_cli_web_rows_7 test_cli_web_rows_8 test_cli_web_rows_9 test_cli_web_rows_10 test_cli_web_rows_11 test_cli_web_rows_12 test_cli_web_rows_13 test_cli_web_rows_14 test_cli_web_rows_15 test_cli_web_rows_16 test_cli_web_rows_17 test_cli_web_rows_18 test_cli_web_rows_19 test_cli_web_rows_20",
+        "exit": 0,
+        "passed": 21,
+        "tests": 21,
+        "target": "wasm32"
+      },
+      {
         "name": "control_projects",
         "cwd": "$WORK",
         "command": "./projections control",
@@ -564,6 +601,20 @@
         "name": "bypass_compute_manifest_digest",
         "cwd": "$WORK",
         "command": "./projections compute_manifest_digest",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_skip_web_call",
+        "cwd": "$WORK",
+        "command": "./projections skip_web_call",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_replace_web_result",
+        "cwd": "$WORK",
+        "command": "./projections replace_web_result",
         "exit": 7,
         "refused": true
       },
@@ -734,8 +785,8 @@
         "cwd": "$WORK",
         "command": "$LASER test agent_manifest_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 38,
-        "tests": 38,
+        "passed": 39,
+        "tests": 39,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -745,10 +796,10 @@
       {
         "name": "wasm_replay_agent_manifest",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/agent_manifest.wasm test_cli_schema_loans test_cli_schema_labels test_cli_schema_walk test_cli_output_short_rows test_cli_manifest_loans test_cli_schema_nested_rows test_cli_tool_frames test_cli_manifest_empty_plan test_cli_plan_0 test_cli_plan_1 test_cli_plan_2 test_cli_plan_3 test_cli_plan_4 test_cli_plan_5 test_cli_plan_6 test_cli_plan_7 test_cli_plan_8 test_cli_plan_9 test_cli_plan_10 test_cli_plan_11 test_cli_plan_12 test_cli_plan_13 test_cli_plan_14 test_cli_plan_15 test_cli_plan_16 test_cli_plan_17 test_cli_plan_18 test_cli_plan_19 test_cli_plan_20 test_cli_plan_21 test_cli_plan_22 test_cli_plan_23 test_cli_plan_24 test_cli_plan_25 test_cli_plan_26 test_cli_plan_27 test_cli_plan_28 test_cli_plan_29",
+        "command": "node wasm.js $WORK/agent_manifest.wasm test_cli_schema_loans test_cli_schema_labels test_cli_schema_walk test_cli_output_short_rows test_cli_manifest_loans test_cli_schema_nested_rows test_cli_tool_frames test_cli_manifest_empty_plan test_cli_transaction_refusal test_cli_plan_0 test_cli_plan_1 test_cli_plan_2 test_cli_plan_3 test_cli_plan_4 test_cli_plan_5 test_cli_plan_6 test_cli_plan_7 test_cli_plan_8 test_cli_plan_9 test_cli_plan_10 test_cli_plan_11 test_cli_plan_12 test_cli_plan_13 test_cli_plan_14 test_cli_plan_15 test_cli_plan_16 test_cli_plan_17 test_cli_plan_18 test_cli_plan_19 test_cli_plan_20 test_cli_plan_21 test_cli_plan_22 test_cli_plan_23 test_cli_plan_24 test_cli_plan_25 test_cli_plan_26 test_cli_plan_27 test_cli_plan_28 test_cli_plan_29",
         "exit": 0,
-        "passed": 38,
-        "tests": 38,
+        "passed": 39,
+        "tests": 39,
         "target": "wasm32"
       },
       {
@@ -761,6 +812,27 @@
         "name": "bypass_manifest",
         "cwd": "$WORK",
         "command": "./manifest_cases agent_manifest",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "skip_commit",
+        "cwd": "$WORK",
+        "command": "./manifest_cases skip_commit",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "replace_commit",
+        "cwd": "$WORK",
+        "command": "./manifest_cases replace_commit",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "replace_tool",
+        "cwd": "$WORK",
+        "command": "./manifest_cases replace_tool",
         "exit": 7,
         "refused": true
       },
@@ -811,7 +883,7 @@
         "cwd": "$WORK/marked",
         "command": "$LASER build agent_manifest.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libagent_manifest.a",
         "exit": 0,
-        "approved": 1416,
+        "approved": 1420,
         "residual": 1206
       },
       {
@@ -940,6 +1012,8 @@
           }
         ],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [],
         "reused": true
       },
       {
@@ -1006,6 +1080,8 @@
           }
         ],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [],
         "reused": true
       },
       {
@@ -1021,6 +1097,8 @@
         "refused": 40,
         "survivors": [],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [],
         "reused": true
       },
       {
@@ -1036,6 +1114,8 @@
         "refused": 40,
         "survivors": [],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [],
         "reused": true
       },
       {
@@ -1102,6 +1182,8 @@
           }
         ],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [],
         "reused": true
       },
       {
@@ -1128,6 +1210,8 @@
           }
         ],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [],
         "reused": true
       },
       {
@@ -1143,6 +1227,8 @@
         "refused": 40,
         "survivors": [],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [],
         "reused": true
       },
       {
@@ -1179,6 +1265,8 @@
           }
         ],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [],
         "reused": true
       },
       {
@@ -1194,6 +1282,10 @@
         "refused": 40,
         "survivors": [],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [
+          "agent_manifest.lsrk"
+        ],
         "reused": true
       },
       {
@@ -1230,6 +1322,10 @@
           }
         ],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [
+          "agent_manifest.lsrk"
+        ],
         "reused": true
       },
       {
@@ -1256,6 +1352,10 @@
           }
         ],
         "timeouts": [],
+        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+        "changed_imports": [
+          "agent_manifest.lsrk"
+        ],
         "reused": true
       },
       {
@@ -1263,52 +1363,42 @@
         "cwd": "$WORK/faults/agent_manifest",
         "command": "kmutate agent_manifest.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/agent_manifest-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 arena_wasm.py agent_manifest'",
         "exit": 1,
-        "inputs_sha256": "3f7a5459cc36305a664b3e99c44f09ff5301c07924c36f60a243353e3ac20337",
-        "table_sha256": "1b995a5c09ab9b79cb5a3154766faa7bff3bc801f7d5bddec4c0ab9fb5835556",
-        "possible": 481,
+        "inputs_sha256": "88f5ec34f5f24b0357503fd9616989b280c205f48958122b503c555359d504af",
+        "table_sha256": "6835c073aed54117730f73b1fe085119b88c19b863844a1cb898fb105dd85d69",
+        "possible": 497,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "refused": 36,
+        "refused": 37,
         "survivors": [
           {
             "file": "agent_manifest.lsrk",
-            "line": "71",
+            "line": "50",
             "class": "1",
-            "was": "false",
-            "became": "true",
+            "was": "<",
+            "became": "<=",
             "result": "SURVIVED",
-            "seconds": "10",
-            "source": "if not cli_field(src: face, data:, at: i, key: b\"\", edit used:, edit rows:, edit buf:): return false"
+            "seconds": "5",
+            "source": "if ns<0: return ns"
           },
           {
             "file": "agent_manifest.lsrk",
-            "line": "98",
+            "line": "52",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "6",
+            "source": "if nd<0: return nd"
+          },
+          {
+            "file": "agent_manifest.lsrk",
+            "line": "106",
             "class": "1",
             "was": "id==4294967295",
             "became": "false",
             "result": "SURVIVED",
             "seconds": "8",
             "source": "if id==4294967295: return -2"
-          },
-          {
-            "file": "agent_manifest.lsrk",
-            "line": "105",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "8",
-            "source": "if plan.len<8 or plan[7]!=plan.len or used[4]>=(plan[7]-plan[6])/11: return -2"
-          },
-          {
-            "file": "agent_manifest.lsrk",
-            "line": "135",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "7",
-            "source": "if outputs<0: return outputs"
           }
         ],
         "timeouts": [],
@@ -1939,7 +2029,6 @@
         "borders::an_empty_font_family_keeps_its_written_bit": "FAILED",
         "borders::two_value_shorthands_split_into_their_rows": "FAILED",
         "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers": "FAILED",
-        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete": "FAILED",
         "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere": "FAILED",
         "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state": "FAILED",
         "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder": "FAILED",
@@ -1950,6 +2039,7 @@
         "current::a_refresh_and_a_with_value_leave_it_current": "FAILED",
         "current::new_arguments_are_not_current_until_their_answer_lands": "FAILED",
         "current::the_placeholder_is_not_current_and_the_answer_is": "FAILED",
+        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete": "FAILED",
         "diagnostics::authored::authored_refusals_name_the_fix": "FAILED",
         "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct": "FAILED",
         "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order": "FAILED",
@@ -1984,8 +2074,8 @@
         "named_windows::a_window_opened_at_a_route_is_rooted_there": "FAILED",
         "named_windows::the_pages_name_is_the_windows_from_the_first_settle": "FAILED",
         "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows": "FAILED",
-        "packages::exact_content_draws_round_buttons_and_answer_tiles": "FAILED",
         "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit": "FAILED",
+        "packages::exact_content_draws_round_buttons_and_answer_tiles": "FAILED",
         "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing": "FAILED",
         "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none": "FAILED",
         "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse": "FAILED",
@@ -2072,11 +2162,11 @@
         "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row": "FAILED",
         "color_scheme::a_bound_normal_follows_the_surrounding_scheme": "FAILED",
         "compose::a_view_when_and_a_state_as_name_the_contract_form": "FAILED",
-        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete": "FAILED",
         "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is": "FAILED",
         "current::a_refresh_and_a_with_value_leave_it_current": "FAILED",
         "current::new_arguments_are_not_current_until_their_answer_lands": "FAILED",
         "current::the_placeholder_is_not_current_and_the_answer_is": "FAILED",
+        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete": "FAILED",
         "diagnostics::authored::authored_refusals_name_the_fix": "FAILED",
         "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct": "FAILED",
         "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order": "FAILED",
@@ -2112,14 +2202,14 @@
         "named_windows::the_pages_name_is_the_windows_from_the_first_settle": "FAILED",
         "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows": "FAILED",
         "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit": "FAILED",
-        "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing": "FAILED",
         "packages::exact_content_draws_round_buttons_and_answer_tiles": "FAILED",
+        "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing": "FAILED",
         "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none": "FAILED",
         "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse": "FAILED",
         "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored": "FAILED",
         "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept": "FAILED",
-        "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit": "FAILED",
         "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands": "FAILED",
+        "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit": "FAILED",
         "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered": "FAILED",
         "refreshes::an_argument_change_keeps_the_identical_request_in_flight": "FAILED",
         "rem::a_root_font_size_rescales_rem_and_em_in_one_commit": "FAILED",
@@ -2161,10 +2251,10 @@
         "vocab::no_name_prints_the_card_and_all_prints_every_table": "FAILED",
         "vocab::the_grammars_words_each_answer_in_under_a_kilobyte": "FAILED",
         "when::a_refresh_while_idle_asks_nothing": "FAILED",
-        "when::a_store_write_settles_while_a_store_reader_sleeps": "FAILED",
         "when::closing_lets_go_of_the_request_and_keeps_the_value": "FAILED",
-        "when::opening_asks_and_its_answer_is_current": "FAILED",
-        "when::waking_asks_again_and_is_not_current_until_it_answers": "FAILED"
+        "when::a_store_write_settles_while_a_store_reader_sleeps": "FAILED",
+        "when::waking_asks_again_and_is_not_current_until_it_answers": "FAILED",
+        "when::opening_asks_and_its_answer_is_current": "FAILED"
       },
       "contract": {
         "passed": 2275,
@@ -2176,11 +2266,5 @@
     },
     "differences": {}
   },
-  "initial_group_failures": [
-    "integration driver",
-    "missing tests in reference_suite",
-    "missing tests in adapter_suite",
-    "it recovery"
-  ],
   "failed_steps": []
 }
