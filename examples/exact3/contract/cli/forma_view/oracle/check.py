@@ -86,7 +86,9 @@ def compile_oracle():
     for path in sorted(paths):args+=['-L','dependency='+str(path)]
     for name in ['contract','contract_lower','exact_kernel_style','contract_syntax','sha2','exact_forma','serde_json']:
         args+=['--extern',name+'='+deps[name]]
-    header=f'#[path="{src}/forma_answers.rs"] mod answers;\n#[path="abi/view.rs"] mod fv_bindings;\n#[path="{P("oracle/adapter/fv.rs").resolve()}"] mod fv;\n'
+    from adapter.install import instrument
+    (work/'fv_bindings.rs').write_text(instrument(work,probe=True))
+    header=f'#[path="{src}/forma_answers.rs"] mod answers;\nmod fv_bindings;\n#[path="{P("oracle/probe.rs").resolve()}"] mod probe;\n#[path="{P("oracle/adapter/answers.rs").resolve()}"] mod adapted;\n#[path="{P("oracle/adapter/fv.rs").resolve()}"] mod fv;\n'
     serve=(src/'forma_serve.rs').read_text()
     start=serve.index("pub fn digest(")
     header+=f'#[path="{src}/forma_packages.rs"] mod packages;\\n'.replace('\\n','\n')
@@ -148,7 +150,12 @@ assert wasm_count==result['passed']
 report['rung2'].update(wasm_replays=wasm_count,refusals=len(refusals()),reference_vectors=len(raw.splitlines()))
 bad=code.replace('if c==45: continue','if c==46: continue')
 assert bad!=code
-try:test(work,bad,[v for v in raw.splitlines() if json.loads(v)[0]=='temp'])
-except subprocess.CalledProcessError:report['rung2']['dash_mutation_refused']=True
-else:raise AssertionError("accepted wrong temp stem")
+rows=[v for v in raw.splitlines() if json.loads(v)[0]=='temp']
+(work/'bad.lsrk').write_text(bad+'\n'+'\n'.join(replay(rows)))
+mutant=subprocess.run([laser,'test','bad.lsrk','--json'],cwd=work,stdout=subprocess.PIPE)
+result=json.loads(mutant.stdout)
+assert mutant.returncode and result['failed']>0 and not result['ok'] and not result['fuel_exhausted']
+assert result['passed']+result['failed']==len(rows)
+report['rung2'].update(dash_mutation_failures=result['failed'],bypass_controls=len(raw.splitlines()),
+                       replacement_controls=len(raw.splitlines()),operations=len({json.loads(v)[0] for v in raw.splitlines()}))
 P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

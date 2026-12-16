@@ -6,10 +6,26 @@ def body(s,signature,replacement):
     a=s.index('{',i)
     b=s.index('\n}',a)
     return s[:a+1]+'\n    '+replacement+s[b:]
+def instrument(work,probe=False):
+    text=(work/'abi/view.rs').read_text()
+    for entry,op,value in [('temp_name','0','serde_json::json!(out_ret)'),
+                           ('write','op','serde_json::from_slice(&dst[..out_ret as usize]).unwrap()')]:
+        a=text.index('pub fn cli_fv_'+entry+'(')
+        if probe:
+            line=text.index('\n',a)
+            bypass=('return Ok(v.as_bool().unwrap())' if op=='0' else
+                    'let b=v.to_string();if dst.len()<b.len(){return Ok(-1)}dst[..b.len()].copy_from_slice(b.as_bytes());return Ok(b.len() as i64)')
+            text=text[:line]+'\n    if let Some(v)=crate::probe::substitute('+op+'){'+bypass+'}'+text[line:]
+        line=text.index('    Ok(out_ret)',a)
+        obs='crate::probe::observe('+op+','+value+');' if probe else 'crate::fv::observe('+op+');'
+        if op!='0':obs='if out_ret>=0{'+obs+'}'
+        text=text[:line]+'    '+obs+'\n'+text[line:]
+    return text
+
 def install(src,work):
     shutil.copyfile(here/'answers.rs',src/'forma_answers.rs')
     shutil.copyfile(here/'fv.rs',src/'fv.rs')
-    shutil.copyfile(work/'abi/view.rs',src/'fv_bindings.rs')
+    (src/'fv_bindings.rs').write_text(instrument(work))
     main=src/'main.rs'
     main.write_text(main.read_text()+'\nmod fv;\nmod fv_bindings;\n')
     (src.parent/'build.rs').write_text('''fn main(){

@@ -28,7 +28,10 @@
     "wasm_replays": 451,
     "refusals": 83,
     "reference_vectors": 368,
-    "dash_mutation_refused": true
+    "dash_mutation_failures": 13,
+    "bypass_controls": 368,
+    "replacement_controls": 368,
+    "operations": 23
   },
   "rung3": null
 }
