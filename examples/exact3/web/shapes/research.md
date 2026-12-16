@@ -772,3 +772,27 @@ indices twice and grows a fresh temporary for each page. A later pass
 should measure page reuse and copying a previously computed list with
 K-specified ranges. The declaration, factory and row comparisons still
 favor Rust and arm parity is unresolved. No adoption is warranted.
+
+### Integrated comparison through 9103dc16d5
+
+[The nine-case run](pages.json) pairs the release K archive linked into
+the Cargo test executable with unmodified Rust in the same test profile.
+I copied the linked binary after the focused check and verified the K
+symbol there and its absence from the stock binary. Each timed process
+runs all nine library cases serially and must pass all nine. Times
+include startup, the surrounding Rust pipeline and adapter work. One
+warm-up pair preceded nine measured pairs in alternating order.
+
+The paired median K/Rust time ratio was 1.015. The second and eighth
+ratios were 0.936 and 1.159. Separate time medians were 1,088.261 ms
+and 1,007.300 ms. Median peak RSS was 110,264,320 and 109,445,120 bytes,
+respectively. This is a test-profile integration baseline on a shared
+host. It cannot establish optimized production parity. Keep Rust.
+
+The clean run on 1c46758e21 and the later joined source produced the
+same failure sets. Full-suite K traffic varied between the runs.
+The first web suite recorded 409,022 first reads, the second 409,412.
+The check requires a read of each of the eleven operations in the
+complete files. The total may vary. The additional five shape operations
+produced 13,733 returns on the second run. Both runs recorded 8,449
+first reads from the routes package. No full suite called the projection.
