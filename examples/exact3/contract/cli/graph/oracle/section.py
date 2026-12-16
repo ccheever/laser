@@ -4,7 +4,7 @@ import shutil
 import sys
 from group_runner import evidence, laser, oracle, repo, run, rust, work, wasm_replay
 
-sections = dict(media='sources.rs', bindings='sources/data.rs')
+sections = dict(media='sources.rs', bindings='sources/data.rs', tables='sources/tail.rs')
 size = 1_000_000
 
 
@@ -14,6 +14,11 @@ def stage(name):
         src = src[src.index('        let faces = |font:'):src.index('        macro_rules! all')]+'(fonts,sounds)'
     if name == 'bindings':
         src = src[src.index('        if name.starts_with("local/") {',src.index('fn load_package(')):src.index('\n    }',src.index('        let all = imported.is_some_and'))]
+    if name == 'tables':
+        pred=src.split('.filter(|p| ',1)[1].split('\n',1)[0][:-1]
+        assert 'tables.sort();' in src
+        src=('paths.retain(|(_,p)| '+pred+');\npaths.sort_by(|a,b|a.1.cmp(&b.1));'
+             'paths.into_iter().map(|(i,_)|i).collect()')
     (work/(name+'_pin.in')).write_text('{\n'+src+'\n}\n')
     shutil.copyfile(oracle/(name+'_tests.lsrk'),work/(name+'_test.lsrk'))
     shutil.copyfile(oracle/(name+'_oracle.rs'),work/(name+'_oracle.rs'))

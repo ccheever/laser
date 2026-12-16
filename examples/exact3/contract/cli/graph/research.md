@@ -289,3 +289,18 @@ over constructed records. It compares both the first refusal and
 the resulting flags. The provider still expands declaration groups
 and owns the OXC syntax walk. Packed name ranges cost eight bytes
 each plus their bytes and one flag per module.
+
+[observed] The 50 dataset and locals source snapshots each give one
+source and no graph errors when compiled as the sole entry. Ten have
+code beside the app according to the manifest. The additional fixture
+root compares digest, code eligibility, source and consultation counts
+and preserves the source ID through the K walk. It assumes no authored
+use or members edges and rejects such rows in the generator. Driver,
+runtime and type diagnostics remain outside this replay.
+
+[observed] The table adapter now passes unsorted directory basenames,
+including non-UTF8 bytes. K selects JSON entries and returns their
+stable order. Canonicalization follows selection. Each basename needs
+two u32 offsets and up to one returned index in addition to its bytes.
+The first sweep stalled after a mutation changed j-=1 to j-=0. The
+run was stopped and the loop bounded by the number of earlier entries.

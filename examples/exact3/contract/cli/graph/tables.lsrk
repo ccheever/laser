@@ -1,0 +1,25 @@
+from "media.lsrk" import CliGraphWord, cli_graph_word_cmp, cli_graph_word_ok
+
+// The directory handle lends one basename per successful read_dir
+// result. All entries have the same parent. Compare native bytes before
+// canonicalization so aliases and non-UTF8 names keep their positions.
+@export_abi
+pub fn cli_graph_table_order(bytes: Slice[u8], names: Slice[CliGraphWord], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var count: u32=0
+	for i in 0..<names.len:
+		let name=names[i]
+		if not cli_graph_word_ok(word: name,size: bytes.len): return -2
+		if name.last-name.first<=5: continue
+		if not bytes.eq_at(name.last-5,b".json"): continue
+		if count>=order.len: return -1
+		var j=count
+		for step in 0..<count:
+			if j==0: break
+			let prior=order[j-1]
+			if cli_graph_word_cmp(bytes:,a: names[prior],b: name)<=0: break
+			order[j]=prior
+			j-=1
+		order[j]=i
+		count+=1
+	return as_i64(count)

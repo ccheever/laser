@@ -90,3 +90,4 @@ def install(modules):
     }
     unreachable!()''')
     replace('sources/data.rs','        if name.starts_with("local/") {', '        Ok(())', (adapter/'bindings.rs').read_text())
+    replace('sources/tail.rs','        let mut tables: Vec<PathBuf>', '        sources.extend(tables.into_iter()', (adapter/'tables.rs').read_text())
