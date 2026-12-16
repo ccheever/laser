@@ -6,7 +6,7 @@ progress. There are four source files and four Rust test files.
 | Rust | K owner and boundary |
 |---|---|
 | verify.rs | verify.lsrk keeps the file range and current operation. The host resolves the file, checks the SDK manifest, runs the exact requested job and reports status. |
-| main.rs | dispatch.lsrk selects the command and parses command-specific flags, retaining offsets into immutable argv. main.lsrk sequences calls, tracks the requested streams, rejects stale completions and handles broken pipes. Report rendering and wiring still use Rust. |
+| main.rs | dispatch.lsrk selects the command and parses command-specific flags, retaining offsets into immutable argv. main.lsrk sequences calls, tracks the requested streams, rejects stale completions and handles broken pipes. messages.lsrk and report.lsrk choose streams and render lines. output.lsrk serializes source graphs and pretty JSON. The CLI adapter still uses Rust. |
 | build.rs | options.lsrk parses build and preflight arguments. build.lsrk sequences compiler, widget, module, declaration and output requests. advice.lsrk selects, caps and orders diagnostics. The host supplies file and process completions. Report text and publication wiring remain in Rust. |
 | build/ts.rs | ts.lsrk discovers the driver and validates bytecode. ts_request.lsrk filters source names and emits JSON. ts_reply.lsrk decodes replies and spans. ts_io.lsrk handles process status, lossy display and publication order. The response decoder uses the layout provider’s Rust-compatible quoted string renderer for type errors. |
 

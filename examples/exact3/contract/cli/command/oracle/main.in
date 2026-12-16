@@ -5,10 +5,13 @@ fn cli_command_trace(args,trace: Slice[u8],same,pipe: bool, code,reply: u32) -> 
 	facets no_gc, fuel
 	var job=cli_main_begin(session: 7,generation: 8,args:)
 	if trace.len%2!=0: return false
+	var alt=false
 	for i in 0..<(trace.len/2):
 		let request=cli_main_request(job:)
 		if request.op!=as_u32(trace[2*i]) or request.session!=7 or request.generation!=8 or request.sequence!=i+1: return false
 		let result=as_i64(trace[2*i+1])-1
+		if ((request.flags&1024)!=0)!=alt: return false
+		if request.op==8 or request.op==9: alt=result>0
 		let done=CliCompletion(session: 7,generation: 8,sequence: i+1,result:,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
 		let old=b"ab"
 		var n: u32=1

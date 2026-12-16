@@ -34,6 +34,12 @@ def replies(work):
             line,col=pos
         tests.append(f'pub fn test_cli_ts_{len(tests)}() -> bool:\n\treturn cli_ts_compare(s: {literal(raw.encode())},expected: {literal(a+b+tail)},status: {status},a: {len(a)},b: {len(a+b)},located: {located},line: {line},col: {col})\n')
     for raw in [
+        '{"Ok":-52}',
+        '{"Ok":[-9223372036854775808]}',
+        '{"Ok":"'+ 'a'*150 +'"}',
+        '{"Err":{"first":1,"second":2},"Ok":[]}',
+        '{"Err":{"ignored":[1,2],"location":{"file":"a.ts","line":4,"col":0}}}',
+        '{"Err":{"ignored":{"test":true},"location":{"file":"a.ts","line":4,"col":0}}}',
         '[]',
         '{}',
         'null',

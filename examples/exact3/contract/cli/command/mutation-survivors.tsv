@@ -3,3 +3,11 @@ dispatch.lsrk	187	false	true	The only read is gated by words == 1. The first acc
 ts_request.lsrk	9	<	<=	A quoted JSON string includes two quotes. base_quote returns at least two bytes on success and a negative error on failure. Zero is unreachable.
 ts_request.lsrk	57	>	>=	cli_parent drops at least one byte from a nonempty file path or returns the absent sentinel. The zero-length input uses the first guard.
 build.lsrk	84	op==4 or op==5	true	The caller rejects zero and only passes operations 1 through 5. Operations 1, 2 and 3 have already returned from this private helper.
+messages.lsrk	45	pattern.len-i<2	false	The private formatter has only literal templates. No template ends in a percent byte, so the guard cannot fire.
+messages.lsrk	58	<	<=	base_digits starts size at one and returns that positive size or -1. Zero is unreachable.
+ts_reply.lsrk	83	false	true	When the seven-byte string prefix cannot fit, both possible required suffixes exceed the remaining capacity. The caller therefore returns -1 with unchanged lengths in both versions.
+ts_reply.lsrk	96	<	<=	base_digits and base_display write at least one digit for a number, including zero and negative zero, or return -1 for a short loan. Neither returns zero.
+output.lsrk	11	false	true	base_append sets the sticky error on the two-word cursor. The required closing delimiter uses the same cursor and always fails after a key append fails.
+output.lsrk	36	false	true	The builtin prefix append leaves the sticky cursor error set. Even if the source helper succeeds, appending the mandatory document terminator fails.
+output.lsrk	47	false	true	A failed comma append poisons the cursor. Every group is followed by a required delimiter on that same cursor, so the public result remains -1.
+output.lsrk	55	<	<=	A valid JSON value occupies at least one byte. base_json returns a positive size, -1 or -2. It never returns zero.

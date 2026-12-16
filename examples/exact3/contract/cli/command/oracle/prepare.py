@@ -6,7 +6,7 @@ import sys
 import group_runner as g
 import verify_vectors,options_vectors,dispatch_vectors,ts_vectors,flow_vectors
 
-modules=('verify','options','dispatch','ts','ts_reply','ts_request','ts_io','build','advice','main')
+modules=('verify','options','dispatch','ts','ts_reply','ts_request','ts_io','build','advice','main','messages','output','report')
 w=g.work
 
 def copy_sources():
@@ -64,6 +64,12 @@ def generate():
     main_vectors.prepare(g.rust,w)
     g.run(2,'compile_paired',['rustc','--edition=2024','paired.rs','-o','paired-ref'])
     main_vectors.generate(w,observe('paired','paired.bin'))
+    import message_vectors
+    message_vectors.generate(g)
+    import output_vectors
+    output_vectors.generate(g)
+    import report_vectors
+    report_vectors.generate(g)
     for src,dest in [('requests','ts_request'),('io','ts_io'),('flow','build')]:
         shutil.copyfile(w/(src+'_test.lsrk'),w/(dest+'_test.lsrk'))
     shutil.copyfile(w/'ts_test.lsrk',w/'ts_reply_test.lsrk')
