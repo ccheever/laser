@@ -50,8 +50,8 @@ run on 335a4d45 passed. See [evidence-335a.json](evidence-335a.json).
   under the process fence. This suite overlaps the scoped run. The
   unchanged assertion in ratchets_tests.rs:119 reported “Swift has
   23066 lines, ceiling 23000; reduce its source” on both the Rust
-  reference bodies and linked build. See tool-evidence.json and the
-  ratchet results. No budget or Swift file changed.
+  reference bodies and linked build. The assertion failed identically
+  again on 3214567e. See tool-evidence.json and the ratchet results. No budget or Swift file changed.
 * Three additional AppKit tests passed with the existing pinned
   TypeScript tools, covering a cold route, provider edits and a release
   worker. The signed PDF application wrote “stale” where “visible”
@@ -73,9 +73,9 @@ run on 335a4d45 passed. See [evidence-335a.json](evidence-335a.json).
   separate checks passed seven budget categories, 22 caps tests,
   issue format and 2,288 references in 337 LLP documents across
   58,256 files. See gate.json.
-* The pump writer baseline used 17 paired samples of 20,000 outputs.
-  The K/Rust median ratio was 2.44 against reserved Rust (95% interval
-  2.05–2.91) and 1.10 against shipping Rust (0.98–1.28). Peak output
+* The 3214567e pump writer run used 17 paired samples of 20,000 outputs.
+  The K/Rust median ratio was 2.39 against reserved Rust (95% interval
+  2.09–2.86) and 1.10 against shipping Rust (0.78–1.19). Peak output
   capacities were 2,048 bytes for K and reserved Rust and 2,422 for
   shipping Rust. These are buffer sizes. Integrated memory and timing
   remain unmeasured. Neither comparison establishes parity.

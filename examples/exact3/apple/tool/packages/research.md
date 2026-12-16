@@ -22,7 +22,7 @@ leaves its sentinel intact. The adapter including initialization and
 UTF-8 conversion took 2.44 times reserved Rust (95% interval 2.05 to
 2.91) and 1.10 times shipping Rust (0.98 to 1.28). Peak output capacities
 were 2048, 2048 and 2422 bytes respectively. Rust repeat ratio was 0.98.
-See baseline.json. This measures whole string production, including
+See baseline-335a.json. This measures whole string production, including
 extra zeroing and validation at the K boundary. No allocation or CPU
 attribution follows from it. The absolute call time is small relative
 to a compiler process. Integrated timing remains open.
@@ -405,3 +405,20 @@ one. Keep the new named failures separate from the sample counts.
 Seven budget categories passed. Its three later commands timed out.
 The separate runs all succeeded, including 22 caps cases, issue
 format and 2,288 references in 337 LLP documents. See gate.json.
+
+[observed] The same Swift ceiling check failed on the rebuilt Rust
+probe and linked binaries, each with exit 101 and the same 23,066
+lines against the 23,000 ceiling. The wider tool count above is
+from 335a4d45. Only the failing assertion was repeated separately
+on 3214567e.
+
+[observed] Repeating the pump benchmark with compiler 3214567e in a
+private target gave a K/Rust median of 2.39 against reserved Rust
+(95% bootstrap interval 2.09 to 2.86) and 1.10 against shipping Rust
+(0.78 to 1.19). The Rust repeat was 0.99 (0.90 to 1.41). All arms
+emitted 16,125,000 bytes per sample. Peak capacities stayed at 2,048
+bytes for K and reserved Rust, 2,422 bytes for shipping. See
+baseline.json for the 17 paired samples. This shared machine had
+concurrent builds. These measurements leave a clear reserved Rust
+gap and an unresolved shipping comparison. They measure neither
+integrated cost nor process memory. Retain Rust.
