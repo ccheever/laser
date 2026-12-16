@@ -1,4 +1,5 @@
 """Vendor one file into a different K caller. Use only stock Rust for the oracle."""
+import report
 import hashlib, json, os, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -35,7 +36,7 @@ def main(root, mode):
     for i, row in enumerate(rows):
         tests += f'\npub fn test_call_{i}() -> bool:\n\tfacets fuel\n\treturn round_trip({row})\n'
     client.write_text(tests)
-    result = json.loads(run(laser,'test',client,'--json'))
+    result = report.tests(run(laser,'test',client,'--json'),client)
     assert result['ok'] and result['passed']==tests.count('pub fn test_'), result
     # Fault injection only. The preceding replay and all release builds use
     # the unchanged vendor copy. Exercise each append failure without 4 GiB.
@@ -43,7 +44,7 @@ def main(root, mode):
     limited.mkdir(exist_ok=True)
     (limited/'data.lsrk').write_text(src.read_text().replace('4294967295-pool.len','8-pool.len'))
     shutil.copyfile('oracle/shared_limit.lsrk',limited/'client.lsrk')
-    capacity = json.loads(run(laser,'test',limited/'client.lsrk','--json'))
+    capacity = report.tests(run(laser,'test',limited/'client.lsrk','--json'),limited/'client.lsrk')
     assert capacity['ok'] and capacity['passed']==1, capacity
     if mode == 'shared/data':
         return
