@@ -9,6 +9,7 @@ fn harvest_navigation() {
     use std::io::Write;
     let mut file = fs::File::create(std::env::var("NAV_ROWS").unwrap()).unwrap();
     let mut emit = |v: Value| writeln!(file, "{v}").unwrap();
+    launch_vectors(&mut emit);
     let mut trace = |path: &Path, url: &str, events: Vec<Value>| {
         let states = oracle(path, url, &events);
         let plan = contract::compile_path(path).unwrap();
@@ -143,6 +144,11 @@ fn harvest_navigation() {
     ] {
         let stack = json!({"navigationFrame":[0,0,w,h],"bar":[0,y,w,bar]});
         emit(json!(["margin", [w, h, y, bar], margin_points(&stack)]));
+    }
+    for fit in ["", "auto", "cover"] {
+        for paint in [true,false] {
+            viewport_source(fit, paint);
+        }
     }
     for channels in [3, 4] {
         let mut pixels = vec![];

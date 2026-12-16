@@ -10,6 +10,8 @@ if sys.platform == 'darwin':
     if sdks:
         native['SDKROOT'] = os.getenv('AT_SDKROOT') or str(sdks[0])
 mode = sys.argv[1:] or ['check']
+if len(mode)!=1 or mode[0] not in ('check','bench','integration','survey','replay'):
+    raise SystemExit("usage: check.sh [bench|integration|survey|replay]")
 commands = []
 
 def run(*args, cwd=work, env=None):
@@ -61,7 +63,17 @@ def main():
         shutil.copyfile(f,work/f.name)
     files=Path('order').read_text().splitlines()
     source='\n'.join(Path(f).read_text() for f in files)
+    from adapter.linked import project
+    devices=project([Path('../devices')/name for name in ['common.lsrk','commands.lsrk']],['at_simulator_launch'])
+    source+='\n'+devices
     (work/'navigation.lsrk').write_text(source)
+    if mode==['integration']:
+        from adapter.linked import integration
+        import workspace
+        workspace.stock()
+        result=integration(work,build)
+        Path("integration.json").write_text(json.dumps(result,indent=2)+'\n')
+        return
     if mode==['bench']:
         from bench import bench
         build('navigation.lsrk','--static-lib','libnavigation.a','--emit-abi','abi')
@@ -71,6 +83,7 @@ def main():
         workspace.stock()
         assert workspace.harvest(run,work)==Path('oracle/answers.jsonl').read_bytes()
 
+        assert workspace.policy(run,work)==Path('oracle/policy.jsonl').read_bytes()
         run('rustc','--edition','2021',root/'oracle/applier.rs','-o','extract')
         assert run('./extract')==Path('oracle/applier.tsv').read_text()
         lean=build('navigation.lsrk','--static-lib','libnavigation.a','--emit-abi','abi')
@@ -78,20 +91,30 @@ def main():
     rows=list(map(json.loads,Path("oracle/answers.jsonl").read_text().splitlines()))
     guards=Path("oracle/guards.lsrk").read_text()
     generated=[(r[0],test(r[0]+str(i),case(r,lit))) for i,r in enumerate(rows)]
-    if mode==['survey']:
+    stats={}
+    if mode in (['check'],['survey']):
         from sweep import sweep
-        for f,kinds in [('applier.lsrk',[]),('attributes.lsrk',['attr']),('observations.lsrk',['wake','delta','margin','work']),('paint.lsrk',['label','near'])]:
+        for f,kinds in [('applier.lsrk',[]),('attributes.lsrk',['attr']),('observations.lsrk',['wake','delta','margin','work']),('paint.lsrk',['label','near']),('launch.lsrk',['launch'])]:
             program=Path(f).read_text()
-            if 'attr' in kinds: program='from "text.lsrk" import base_find, base_validate\n'+program
+            if kinds in (['attr'],['launch']): program='from "text.lsrk" import base_find, base_validate\n'+program
             checks=''.join(applier()) if not kinds else ''.join(body for kind,body in generated if kind in kinds)
             checks+=''.join('pub fn test_at_navigation_'+part for part in guards.split('pub fn test_at_navigation_')[1:] if part.split('_')[0] in kinds)
-            print(sweep(f,program,checks,work,native,True),flush=True)
-        return
+            if 'launch' in kinds: checks=devices+'\n'+checks
+            stats[f]=sweep(f,program,checks,work,native,mode==['survey'])
+            print(f,stats[f],flush=True)
+        if mode==['survey']: return
     for dep in "geometry values codec vendor/location/store vendor/location/url location table index chain router".split():
         path=Path("vendor/route")/(dep+".lsrk")
         if snapshots.exists(): assert path.read_bytes()==(Path("../../../route")/(dep+".lsrk")).read_bytes()
         source+='\n'+re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),path.read_text(),flags=re.M)
     source+='\n'+Path("oracle/trace.lsrk").read_text()
+    from cases import policy
+    policies=list(map(json.loads,Path("oracle/policy.jsonl").read_text().splitlines()))
+    paths=[Path('../selection')/p for p in Path('../selection/order').read_text().splitlines()]
+    provider=project(paths,"cp_any_command at_selection_style_reads at_selection_binding_literal at_selection_has_prop at_selection_scroll_indicators at_selection_has_event".split())
+    shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    source='from "types.lsrk" import AtOwnerPolicy\n'+source+'\n'+provider+'\n'+Path('oracle/owner.lsrk').read_text()
+    generated.extend(('policy',test('policy'+str(i),policy(row,lit))) for i,row in enumerate(policies))
     tests=''.join(applier())+''.join(body for _,body in generated)+guards
     count=(source+tests).count('pub fn test_')
     (work/'tests.lsrk').write_text(source+'\n'+tests)
@@ -105,12 +128,38 @@ def main():
     (work/'portable.lsrk').write_text((source+'\n'+tests).replace('pub fn test_', '@export_abi\npub fn test_'))
     wasm=build('portable.lsrk','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o','tests.wasm')
     print(run('node',root/'oracle/wasm.js',count))
+    seeds={}
+    for label,before,after in [
+        ('route','rtStr(s: b"go",edit h:)','rtStr(s: b"open",edit h:)'),
+        ('policy','==PLAN_NONE: dynamic=true','==PLAN_NONE: dynamic=false')
+    ]:
+        assert source.count(before)==1
+        affected=''.join(body for kind,body in generated if kind==label)
+        (work/'seed.lsrk').write_text(source.replace(before,after)+'\n'+affected)
+        args=['test','seed.lsrk','--json','--pilot-fuel','200000000']
+        proc=subprocess.run([laser,*args],cwd=work,env=native,text=True,capture_output=True)
+        reply=json.loads(proc.stdout)
+        assert proc.returncode==1 and not reply['ok'] and reply['failed'] and not reply['entry_errors']
+        refused=[r['test'] for r in reply['failures'] if r['test'].startswith('test_at_navigation_'+label)]
+        assert refused and not reply['fuel_exhausted']
+        seeds[label]=dict(before=before,after=after,failed=refused,command='laser '+' '.join(args))
+    from adapter.linked import integration
+    linked=integration(work,build)
+    Path('integration.json').write_text(json.dumps(linked,indent=2)+'\n')
+    join_env=dict(native,AT_WORK=str(work))
+    print(run('python3','-B','navigation/oracle/join.py',env=join_env,cwd=root.parent),flush=True)
+    joined=json.loads((work/'join.json').read_text())
     version=run(laser,'--version').strip()
+    from collections import Counter
+    kinds=Counter(r[0] for r in rows)
+    kinds.update(policy=len(policies),swift=len(Path('oracle/applier.tsv').read_text().splitlines()))
     assert os.environ['K_PIN'] in version
     evidence=dict(exact3=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],laser=version,
                   rustc=run('rustc','--version').strip(),host=platform.platform(),commands=commands,
-                  rung1=lean,rung2=dict(passed=count,arms=report['arms'],wasm=dict(passed=count,**wasm)),
-                  rung3=dict(passed=0))
+                  rung1=dict(group=lean,joined=joined),rung2=dict(passed=count,vectors=kinds,
+                    route_states=sum(len(r[-1]) for r in rows if r[0]=='route'),seeds=seeds,
+                    test_source_sha256=hashlib.sha256((source+tests).encode()).hexdigest(),arms=report['arms'],mutations=stats,wasm=dict(passed=count,**wasm)),
+                  rung3=dict(rows=0,selection_only=linked,reason='No live simulator or K products job'))
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 main()

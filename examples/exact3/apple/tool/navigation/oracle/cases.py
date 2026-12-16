@@ -11,6 +11,11 @@ def rgb(channels):
 
 def case(row,lit):
     kind,*r=row
+    if kind=='launch':
+        tag,dev,product,tree,a,b,extra,answer=r
+        n=len(answer.encode())
+        call=f'at_navigation_launch(kind: {tag},id: {lit(dev)},identifier: {lit(product)},tree: {lit(tree)},a: {lit(a)},b: {lit(b)},extra: {lit(extra)},edit dst: dst.as_mut_slice())'
+        return f'var dst: FixedArray[u8,{n}]=fixed_new()\nreturn {call}=={n} and dst.as_slice().eq_at(0,{lit(answer)})'
     if kind=='route':
         routes,url,events,states=r
         import json
@@ -55,3 +60,25 @@ def case(row,lit):
         expected=mask(errors,['the initial label is missing','the second wake did not change the label','the deadlines must fire in separate wakes','the first wake must not publish','the second wake must publish'])
         return f'return at_navigation_wake(initial: {labels[0]}, settled: {labels[1]}, valid: {present}, before: {w}, after: {z}, revision: {x}, quiet: {q}, final_rev: {t})=={expected}'
     raise ValueError(kind)
+
+def policy(row,lit):
+    path,ids,nodes,bindings,events,derives,pool,spans,text,flags,expected,table,command_text,dialogs,tabs,tab_count=row
+    assert ids==[41,52,259,220,77,317,242,6,8,9,7,65]
+    code=[f'var d: FixedArray[u32,{max(1,len(derives))}]=fixed_new()']
+    code.extend(f'd[{i}]={x}' for i,x in enumerate(derives))
+    args=[f'{key}: {lit(bytes.fromhex(val))}' for key,val in [('nodes',nodes),('bindings',bindings),('events',events),('pool',pool),('spans',spans),('text',text)]]
+    args.insert(3,f'derives: d.as_slice().take({len(derives)})')
+    args.extend(f'{key}: {boolean(value)}' for key,value in zip(['router','inspector','header','element'],flags))
+    count=len(table)//8
+    code.extend([f'let raw={lit(bytes.fromhex(table))}',f'var words: FixedArray[u32,{count}]=fixed_new()',
+                 f'for i in 0..<{count}: words[i]=raw.read_u32_le(i*4)',
+                 'var w: FixedArray[u64,1]=fixed_new()',
+                 f'if cp_any_command(p: words.as_slice(),text: {lit(bytes.fromhex(command_text))},pool: {lit(bytes.fromhex(pool))},kind: 2,cursor: 0,edit dst: w.as_mut_slice())!={boolean(dialogs)}: return false',
+                 f'let tabs={lit(bytes(tabs))}','var roots: u32=0',
+                 'for i in 0..<tabs.len:\n\tif tabs[i]==1: roots+=1',
+                 f'if roots!={tab_count}: return false'])
+    code.append('let p=at_owner_policy('+','.join(args)+')')
+    fields='enabled keep_height owner_keyboard regions inspector search_detail inset_padding dynamic_inset_padding scroll_credit reorder_credit element_scroll scroll_indicators scroll_completion routed'.split()
+    assert len(expected)==len(fields)
+    code.append('return '+' and '.join(f'p.{field}=={int(value)}' for field,value in zip(fields,expected)))
+    return '\n'.join(code)
