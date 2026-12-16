@@ -1,0 +1,26 @@
+[
+  [
+    "transport",
+    false,
+    false,
+    false
+  ],
+  [
+    "transport",
+    true,
+    false,
+    true
+  ],
+  [
+    "transport",
+    false,
+    true,
+    false
+  ],
+  [
+    "transport",
+    true,
+    true,
+    false
+  ]
+]

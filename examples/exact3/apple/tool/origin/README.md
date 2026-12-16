@@ -24,3 +24,6 @@ Use the sourced lane environment and run `./check.sh` from this directory.
 optimized Rust and K transport selection over all Boolean inputs. Alternate
 the order, verify the output, record raw pairs, a same-code control and storage.
 A noisy tie cannot qualify a replacement. Shipping Rust stays in place.
+
+Transport checkpoint scaffolding has 17 Rust harness lines, 37 Rust benchmark
+lines and 107 Python driver lines. No adapter yet.

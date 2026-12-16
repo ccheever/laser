@@ -1,0 +1,4 @@
+// Account doors carry their own requests.
+@export_abi
+pub fn at_origin_transport(enabled, account: bool) -> bool:
+	return enabled and not account

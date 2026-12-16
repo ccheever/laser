@@ -1,0 +1,48 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "runs": [
+    {
+      "command": "laser --version",
+      "exit": 0,
+      "tail": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666\n"
+    },
+    {
+      "command": "laser build group.lsrk --release --lean --static-lib liborigin.a --emit-abi abi",
+      "exit": 0,
+      "tail": "built group (-O3, CAS HIT, 352.33 ms, elided=0, emitted=0, cache=1 KiB)\n  obj: /Users/ccheever/k-port/lanes/apple-tool-g-origin/scratch/laser-cache/blobs/core/8c/8cd9a27ea4e1af60a02ae592562758806751d07f0e0b876775d03c0bb22094a5\n  Lean CheckIr (no sites), output writes completed\n  group.at_origin_transport  no ensures requested\n  Portable K under entry assumptions. Entry guards are separate. Trust includes K lowering, CheckIr serialization, compiler effects under declared imports, ABI loans, native emission, toolchain and host. No proof of termination or native behavior.\n"
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0,
+      "tail": "rustc 1.100.1 (20ddd0171 2026-11-25)\n"
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_harvest",
+      "exit": 0,
+      "tail": "ool#exact-apple-tool@0.1.0\",\"manifest_path\":\"$TREE/apple/tool/Cargo.toml\",\"target\":{\"kind\":[\"lib\"],\"crate_types\":[\"lib\"],\"name\":\"exact_apple_tool\",\"src_path\":\"$TREE/apple/tool/src/lib.rs\",\"edition\":\"2021\",\"doc\":true,\"doctest\":true,\"test\":true},\"profile\":{\"opt_level\":\"0\",\"debuginfo\":0,\"debug_assertions\":true,\"overflow_checks\":true,\"test\":true},\"features\":[],\"filenames\":[\"$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b\"],\"executable\":\"$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b\",\"fresh\":true}\n{\"reason\":\"build-finished\",\"success\":true}\n    Finished `test` profile [unoptimized] target(s) in 3.56s\n"
+    },
+    {
+      "command": "$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b harvest_origin_vectors",
+      "exit": 0,
+      "tail": "\nrunning 1 test\ntest build::harvest_origin_vectors ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 468 filtered out; finished in 0.07s\n\n"
+    },
+    {
+      "command": "laser test cases.lsrk",
+      "exit": 0,
+      "tail": "3-arm parity test cases.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 2927.33 ms\n"
+    },
+    {
+      "command": "laser test fault.lsrk",
+      "exit": 1,
+      "tail": "  FAIL test_origin_1: pilot=Ok(0) arm1=`test_origin_1 0 0` arm2=`test_origin_1 0 0` (fault.lsrk)\n  FAIL test_origin_3: pilot=Ok(0) arm1=`test_origin_3 0 0` arm2=`test_origin_3 0 0` (fault.lsrk)\n3-arm parity test fault.lsrk: 2/4 passed (Native -O3 == ASan/UBSan == Pilot) in 5055.68 ms\n"
+    }
+  ],
+  "rung1": "j: /Users/ccheever/k-port/lanes/apple-tool-g-origin/scratch/laser-cache/blobs/core/8c/8cd9a27ea4e1af60a02ae592562758806751d07f0e0b876775d03c0bb22094a5\n  Lean CheckIr (no sites), output writes completed\n  group.at_origin_transport  no ensures requested\n  Portable K under entry assumptions. Entry guards are separate. Trust includes K lowering, CheckIr serialization, compiler effects under declared imports, ABI loans, native emission, toolchain and host. No proof of termination or native behavior.\n",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "rows": 4,
+    "mutants_refused": 1
+  }
+}
