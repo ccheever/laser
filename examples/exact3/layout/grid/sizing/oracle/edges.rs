@@ -5,6 +5,21 @@ use core::ops::Range;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use tracks::{Breadth, Contribution, Track};
 
+// A caught panic prints as "panic", with Rust's message where the panic is an
+// integer overflow: the adapter performs the same operation to raise it.
+fn panic_text(e: Box<dyn std::any::Any + Send>) -> String {
+    let text = e
+        .downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| e.downcast_ref::<String>().cloned())
+        .unwrap_or_default();
+    if text.starts_with("attempt to ") && text.ends_with(" with overflow") {
+        format!("panic {text}")
+    } else {
+        "panic".into()
+    }
+}
+
 macro_rules! observed {
     ($method:ident, $expr:expr) => {{
         gd_sizing::reset();
@@ -62,7 +77,7 @@ fn simple(
         .collect();
     match size {
         Ok(size) => println!("{id}\t{}\t{out:?}", size.raw()),
-        Err(_) => println!("{id}\tpanic\t{out:?}"),
+        Err(e) => println!("{id}\t{}\t{out:?}", panic_text(e)),
     }
 }
 
@@ -122,21 +137,21 @@ fn audit_axis(id: &str, count: usize, coverage: &[(i64, i64)], items: usize, spa
             s.step(&ctx, 0, items, &repeat, lent, #[cfg(debug_assertions)] &mut Budget::new(1))
         }));
         match progress {
-            Err(_) => outcome = "panic".into(),
+            Err(e) => outcome = panic_text(e),
             Ok(Progress::Done) => outcome = "done".into(),
             Ok(Progress::Refused(e)) => outcome = format!("{e:?}"),
             Ok(Progress::Continue) => continue,
             Ok(Progress::Collect(_)) => {
                 calls += 1;
-                if catch_unwind(AssertUnwindSafe(|| s.contribution(span.clone(), c))).is_ok() {
-                    continue;
+                match catch_unwind(AssertUnwindSafe(|| s.contribution(span.clone(), c))) {
+                    Ok(()) => continue,
+                    Err(e) => outcome = format!("contribution {}", panic_text(e)),
                 }
-                outcome = "contribution panic".into();
             }
         }
         break;
     }
-    let caught = |f: &dyn Fn() -> String| catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| "panic".into());
+    let caught = |f: &dyn Fn() -> String| catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(panic_text);
     let span = caught(&|| format!("{:?}", s.track_span()));
     let area = caught(&|| format!("{:?}", s.area(0..count)));
     let again = caught(&|| s.needs_definite_pass().to_string());
@@ -245,7 +260,7 @@ fn axis(first: i64, gap: i32, basis: i32) {
             let reply = match result {
                 Ok(Some(v)) => v.raw().to_string(),
                 Ok(None) => "none".into(),
-                Err(_) => "panic".into(),
+                Err(e) => panic_text(e),
             };
             println!("edge\t{first}\t{line}\t{start}\t{reply}");
         }

@@ -280,16 +280,23 @@ impl AxisSizing {
 
     pub fn area(&self, span: Range<usize>) -> (i64, LayoutUnit) {
         let mut dst = [0; 2];
-        assert!(self
+        let found = self
             .session
             .borrow_mut()
             .area(
                 0,
                 span.start.try_into().unwrap(),
                 span.end.try_into().unwrap(),
-                &mut dst
+                &mut dst,
             )
-            .unwrap());
+            .unwrap();
+        if !found {
+            if dst[0] == 4 {
+                // Rust subtracts one from an end of zero before indexing.
+                overflow(4);
+            }
+            panic!("track index out of bounds");
+        }
         (dst[0] as i64, LayoutUnit::from_raw(dst[1] as i32))
     }
 

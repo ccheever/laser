@@ -38,7 +38,6 @@ fn gd_sz_overflow(x: i64, y: LuWide) -> bool:
 const GD_SZ_MUL: u32=1
 const GD_SZ_ADD: u32=2
 const GD_SZ_NEG: u32=3
-const GD_SZ_SUB: u32=4
 
 // Keep the first overflow. Return true when a checked search stops on it.
 fn gd_sz_seen(edit f: GdSzSearch, kind: u32) -> bool:

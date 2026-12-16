@@ -746,6 +746,16 @@ pub fn test_gd_sz_resume_freeze() -> bool:
 	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=0: return false
 	if f.pending!=0 or not f.changed or f.index!=1 or f.remaining!=7: return false
 	if f.weights.hi!=LU_SIGN or f.weights.lo!=5 or f.overflow!=GD_SZ_NEG: return false
+	// Unchecked, the same freeze wraps through the negation and the sum and
+	// keeps the first operation.
+	tracks[0]=t
+	var h=gd_sz_find_new(span: GdRange(start: 0, end: 1), target: 10, gaps: 0)
+	h.freezing=true
+	h.count=1
+	h.fraction=gd_sz_fraction(n: 1, d: lu_wide(0))
+	h.weights=lu_wide(5)
+	if gd_sz_find_step(edit f: h, edit tracks:, edit candidates:, definite: false)!=0: return false
+	if h.overflow!=GD_SZ_NEG or h.weights.hi!=LU_SIGN or h.weights.lo!=5 or not h.changed: return false
 	// Taking a positive weight from a sum near MIN overflows the subtraction.
 	var u=gd_sz_fixture(base: 3, bits: 1065353216)
 	tracks[0]=u

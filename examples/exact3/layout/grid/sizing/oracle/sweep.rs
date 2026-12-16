@@ -159,9 +159,24 @@ fn row(t: &Track) -> (i32, i64, bool, bool) {
     (t.base.raw(), t.start, t.fr_frozen, t.collapsed)
 }
 
-// The return, or None for a caught panic, and the caller's rows after the
-// call in either case: a panic must leave the same rows on both sides.
-type SimpleResult = (Option<i32>, Vec<(i32, i64, bool, bool)>);
+// The Rust operation named by an overflow panic's message (Rust's own text,
+// which the adapter reproduces by performing that operation), 0 for any
+// other panic.
+fn panic_kind(e: Box<dyn std::any::Any + Send>) -> i64 {
+    let text = e
+        .downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| e.downcast_ref::<String>().cloned())
+        .unwrap_or_default();
+    ["multiply", "add", "negate", "subtract"]
+        .iter()
+        .position(|op| text == format!("attempt to {op} with overflow"))
+        .map_or(0, |i| i as i64 + 1)
+}
+
+// The return, or the kind of a caught panic, and the caller's rows after
+// the call in either case: a panic must leave the same rows on both sides.
+type SimpleResult = (Result<i32, i64>, Vec<(i32, i64, bool, bool)>);
 
 macro_rules! simple_case {
     ($m:ident, $input:expr, $gap:expr, $basis:expr, $lo:expr, $hi:expr, $align:expr) => {{
@@ -170,7 +185,7 @@ macro_rules! simple_case {
             let raw = LayoutUnit::from_raw;
             $m::finalize_simple_tracks(&mut ts, raw($gap), $basis.map(raw), raw($lo), raw($hi), $align).raw()
         }))
-        .ok();
+        .map_err(panic_kind);
         (inner, ts.iter().map(row).collect::<Vec<_>>())
     }};
 }
@@ -193,6 +208,7 @@ struct Totals {
     min_weights: usize,
     frozen: usize,
     panics: usize,
+    overflow_panics: usize,
 }
 
 struct Simple {
@@ -243,11 +259,14 @@ fn simple_sweep(seed: u64, count: usize) -> Totals {
             ));
         }
         match k {
-            (Some(_), rows) => {
+            (Ok(_), rows) => {
                 n.frozen += rows.iter().filter(|t| t.2).count();
                 n.tracks += rows.len();
             }
-            (None, _) => n.panics += 1,
+            (Err(kind), _) => {
+                n.panics += 1;
+                n.overflow_panics += usize::from(kind != 0);
+            }
         }
         n.cases += 1;
     }
@@ -446,8 +465,9 @@ macro_rules! axis_case {
                     out.push(i64::from(budget.layout_work.grid_limit_tracks));
                     let _ = &mut budget;
                     match progress {
-                        Err(_) => {
+                        Err(e) => {
                             out.push(-2);
+                            out.push(panic_kind(e));
                             tally[2] += 1;
                             break;
                         }
@@ -480,10 +500,14 @@ macro_rules! axis_case {
                             let probe = catch_unwind(AssertUnwindSafe(|| {
                                 (s.contribution_need(&span) as i64, s.intrinsic_or_flexible(&span))
                             }));
-                            let Ok((need, intrinsic)) = probe else {
-                                out.push(-4);
-                                tally[2] += 1;
-                                break;
+                            let (need, intrinsic) = match probe {
+                                Ok(v) => v,
+                                Err(e) => {
+                                    out.push(-4);
+                                    out.push(panic_kind(e));
+                                    tally[2] += 1;
+                                    break;
+                                }
                             };
                             out.extend([span.start as i64, span.end as i64, need, intrinsic as i64]);
                             // The grid sends a contribution only for a placed span
@@ -492,8 +516,9 @@ macro_rules! axis_case {
                             // K refuses a reversed span by contract, where Rust panics
                             // later; the owner tests check that refusal.
                             if (need != 0 || force) && span.start <= span.end {
-                                if catch_unwind(AssertUnwindSafe(|| s.contribution(span, c))).is_err() {
+                                if let Err(e) = catch_unwind(AssertUnwindSafe(|| s.contribution(span, c))) {
                                     out.push(-5);
+                                    out.push(panic_kind(e));
                                     tally[2] += 1;
                                     break;
                                 }
@@ -516,13 +541,15 @@ macro_rules! axis_case {
                             out.push(span.is_some() as i64);
                             out.extend(span.unwrap_or_default());
                         }
-                        Err(_) => out.push(-6),
+                        Err(e) => out.extend([-6, panic_kind(e)]),
                     }
                     for i in 0..n {
-                        for span in [i..i + 1, i..n, 0..i] {
+                        // Empty and reversed spans too: Rust answers any pair it
+                        // can index and subtracts one from the end first.
+                        for span in [i..i + 1, i..n, 0..i, i..i, n - 1..i] {
                             match catch_unwind(AssertUnwindSafe(|| s.area(span))) {
                                 Ok((start, size)) => out.extend([start, size.raw() as i64]),
-                                Err(_) => out.push(-7),
+                                Err(e) => out.extend([-7, panic_kind(e)]),
                             }
                         }
                     }
@@ -532,7 +559,7 @@ macro_rules! axis_case {
                             out.push(match catch_unwind(AssertUnwindSafe(|| s.positioned_edge(line, start))) {
                                 Ok(Some(v)) => v.raw() as i64,
                                 Ok(None) => i64::MIN,
-                                Err(_) => i64::MIN + 1,
+                                Err(e) => i64::MIN + 1 + panic_kind(e),
                             });
                         }
                     }
@@ -773,7 +800,7 @@ pub fn run() {
     let axes = 1_000_000;
     let ([collects, done, axis_panics, refused], saturated) = axis_sweep(seed ^ 0xbb67ae8584caa73b, axes);
     println!(
-        "{{\"seed\":\"{seed:x}\",\"cases\":{},\"tracks\":{},\"max_weights\":{},\"min_weights\":{},\"frozen\":{},\"panics\":{},\"axes\":{axes},\"axis_collects\":{collects},\"axes_done\":{done},\"axes_with_saturated_factors\":{saturated},\"axis_panics\":{axis_panics},\"axis_refusals\":{refused}}}",
-        n.cases, n.tracks, n.max_weights, n.min_weights, n.frozen, n.panics
+        "{{\"seed\":\"{seed:x}\",\"cases\":{},\"tracks\":{},\"max_weights\":{},\"min_weights\":{},\"frozen\":{},\"panics\":{},\"overflow_panics\":{},\"axes\":{axes},\"axis_collects\":{collects},\"axes_done\":{done},\"axes_with_saturated_factors\":{saturated},\"axis_panics\":{axis_panics},\"axis_refusals\":{refused}}}",
+        n.cases, n.tracks, n.max_weights, n.min_weights, n.frozen, n.panics, n.overflow_panics
     );
 }

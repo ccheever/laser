@@ -22,7 +22,8 @@ record GdSzState:
 	definite: bool
 	simple: bool
 	checked: bool
-	// First overflowing Rust operation (GD_SZ_MUL..GD_SZ_SUB), zero for none.
+	// First overflowing Rust operation (GD_SZ_MUL, GD_SZ_ADD or GD_SZ_NEG),
+	// zero for none. The adapter's line subtraction is operation 4.
 	overflow: u32
 	basis: i32
 	lower: i32

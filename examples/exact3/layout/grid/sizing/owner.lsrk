@@ -136,8 +136,16 @@ owner GdSizing:
 		if states.len==0 or failed: return false
 		return gd_axis_sizing_needs_definite_pass(states[0])
 
+	// Rust reads the first track, then the one before the end, and answers
+	// any pair it can index, reversed included. It panics on an index past
+	// the tracks; an end of zero first fails the subtraction of one, which
+	// dst[0]=4 reports, as the step reports Rust's operations.
 	fn area(first, end: u64, edit dst: Slice[u64]) -> bool:
-		if failed or dst.len<2 or first>=end or end>as_u64(tracks.len): return false
+		if failed or dst.len<2 or first>=as_u64(tracks.len): return false
+		if end==0:
+			dst[0]=4
+			return false
+		if end>as_u64(tracks.len): return false
 		let area=gd_axis_sizing_area(tracks:, span: GdRange(start: as_u32(first), end: as_u32(end)))
 		dst[0]=as_u64(area.start)
 		dst[1]=as_u64(area.size)

@@ -180,6 +180,22 @@ fn guards(t: &[u64; 14]) {
         assert_eq!(s.edge(0, line, false, false).unwrap(), i64::MIN);
     }
     assert_eq!(s.edge(0, i64::MIN + 10, true, false).unwrap(), i64::MIN);
+    // Rust answers any pair of track indices, reversed included. An end of
+    // zero fails Rust's subtraction first (4); an index past the tracks
+    // leaves the reply untouched.
+    let (mut first, mut second, mut back) = ([0; 2], [0; 2], [0; 2]);
+    assert!(s.area(0, 0, 1, &mut first).unwrap());
+    assert!(s.area(0, 1, 2, &mut second).unwrap());
+    assert!(s.area(0, 1, 1, &mut back).unwrap());
+    assert_eq!(back, [second[0], first[0].wrapping_sub(second[0]).wrapping_add(first[1])]);
+    assert!(second[0] > first[0]);
+    let mut miss = [9; 2];
+    assert!(!s.area(0, 0, 0, &mut miss).unwrap());
+    assert_eq!(miss, [4, 9]);
+    miss = [9; 2];
+    assert!(!s.area(0, 2, 0, &mut miss).unwrap());
+    assert!(!s.area(0, 1, 3, &mut miss).unwrap());
+    assert_eq!(miss, [9; 2]);
     s.destroy(0).unwrap();
 }
 
@@ -257,6 +273,32 @@ fn overflow() {
             assert!(s.read(0, i, &mut out).unwrap());
             assert_eq!(out, [i32::MAX as u64, i * i32::MAX as u64, 1]);
         }
+        s.destroy(0).unwrap();
+    }
+    // The operation numbers are the adapter's: 2 is an addition, here the
+    // coverage sum, and 3 a negation, here of an i128::MIN weight.
+    s.create(0).unwrap();
+    assert!(s.check_products(0, true).unwrap());
+    assert!(s.init(0, 0, 2, 0, true, 10, 0, i32::MAX, false, 0).unwrap());
+    let mut reply = [0; 6];
+    assert!(s.step(0, 0, &t, 2, i64::MAX, false, false, &mut reply).unwrap());
+    assert_eq!(reply[0], 1);
+    assert!(s.step(0, 0, &t, 2, 1, false, false, &mut reply).unwrap());
+    assert_eq!((reply[0], reply[5]), (4, 2));
+    assert_eq!(request(&mut s), 1);
+    assert!(s.wrapping(0).unwrap());
+    assert!(s.step(0, 0, &t, 2, 1, false, false, &mut reply).unwrap());
+    assert_eq!(reply[0], 1);
+    s.destroy(0).unwrap();
+    let min = [1, 0, 0, 0, 5, 0, 0, i64::MIN as u64, 3, 0, 0, 0, 0, 0];
+    for checked in [true, false] {
+        s.create(0).unwrap();
+        assert!(s.check_products(0, checked).unwrap());
+        assert!(s.append(0, &min).unwrap());
+        assert!(s.append(0, &[1, 0, 0, 0, 5, 0, 1 << 43, 0, 0, 0, 0, 0, 0, 0]).unwrap());
+        let inner = s.finish(0, 0, true, 1, 0, i32::MAX, 0).unwrap();
+        assert_eq!(inner, if checked { i64::MAX } else { 1 });
+        assert_eq!(s.overflow(0).unwrap(), 3);
         s.destroy(0).unwrap();
     }
 }

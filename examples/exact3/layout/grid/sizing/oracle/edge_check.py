@@ -83,9 +83,9 @@ def altered_answers(data):
     for line in data.splitlines():
         fields=line.split("\t")
         kind=fields[0]
-        if fields[-1]=="panic":
+        if fields[-1].startswith("panic"):
             pass
-        elif fields[1]=="panic":
+        elif fields[1].startswith("panic"):
             # The rows a panicking finalizer leaves are read back from K.
             fields[2]=re.sub(r"\((-?\d+), (-?\d+), (true|false),",row,fields[2])
         elif kind=="axis":
