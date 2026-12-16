@@ -141,7 +141,7 @@ pub fn audit_visibility(report:&LookReport,id_buffer:&IdBuffer,table:&ProducerId
     let mut op=k::IdpAudit::default();
     let (mut matched,mut extent)=(false,0);
     loop {
-        op=k::idp_audit(op,seen,rejected,matched,extent).unwrap();
+        op=k::idp_audit(&op,seen,rejected,matched,extent).unwrap();
         let i=op.index as usize;
         match op.request {
             1=>{
