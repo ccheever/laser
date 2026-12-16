@@ -1,0 +1,52 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new
+from "boxes.lsrk" import GcLookBox
+from "declaration.lsrk" import GcLookSlot, GcResolved, GcDeclaration
+from "field.lsrk" import gc_frames_cost_turn
+
+@export_abi
+pub fn gc_frames_field(n, frames, seed: u32) -> u64:
+	facets fuel
+	if n==0 or n>64000 or frames>120 or seed>3: return 0
+	var pool=gc_buffer_new(3*n)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var values: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		if not values.push(0): return 0
+	var answer: u64=0
+	for frame in 0..<frames:
+		for i in 0..<n:
+			values[i]=values.at(i)+1
+		let step=frame+1
+		var fault: u32=0
+		if step==frames: fault=seed
+		answer=gc_frames_cost_turn(edit pool:, edit rows:, edit slots:, edit bank:, edit trace:, edit values:, step:, seed: fault)
+		if answer==0: return 0
+	return answer
+
+pub fn test_gc_frames_first_field() -> bool:
+	return gc_frames_field(n: 1, frames: 1, seed: 0)==4294967296
+
+pub fn test_gc_frames_warm_field() -> bool:
+	return gc_frames_field(n: 17, frames: 9, seed: 0)==73014444049
+
+pub fn test_gc_frames_fresh_field() -> bool:
+	return gc_frames_field(n: 17, frames: 9, seed: 2)==9223372109869219857
+
+pub fn test_gc_frames_search_field() -> bool:
+	let twice=gc_frames_field(n: 17, frames: 9, seed: 1)
+	let search=gc_frames_field(n: 17, frames: 9, seed: 3)
+	return twice==search and twice==73014444108
+
+pub fn test_gc_frames_wrong_tick() -> bool:
+	facets fuel
+	var pool=gc_buffer_new(3)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var values: Arena[u32]=arena_new(0)
+	if not values.push(2): return false
+	return gc_frames_cost_turn(edit pool:, edit rows:, edit slots:, edit bank:, edit trace:, edit values:, step: 1, seed: 0)==0
