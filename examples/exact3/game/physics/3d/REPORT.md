@@ -1271,3 +1271,14 @@ Lean cutpoint check failed. Function not proved. See loops on K
 lines 10116, 10120, 10134, 10136.` Loading a sample array and
 checking a returned prefix in separate helpers resolved this.
 The 833-case replay passed Wasm and all three test builds.
+
+The workspace sweep refused 76 of 77 edits. With no change in length,
+the reserve and shrink branches both leave the slots unchanged
+and return zero. No edit timed out.
+
+The first joint directory mutation run accepted `joint_changes`
+on all 793 vectors. The log ended with `p3_fault_8_probe_broad
+793` and `RuntimeError: unexpected exit status`. Permitting a
+repeated marked index spent three events in a two-event loan and
+still returned refusal. A new check submits the same repeated
+index to the known directory, where no event is requested.

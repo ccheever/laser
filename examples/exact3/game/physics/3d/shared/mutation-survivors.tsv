@@ -35,3 +35,4 @@ shared/mesh_view.lsrk	17	12	13	header minimum	Lengths 11 and 12 contain all four
 shared/mesh_view.lsrk	58	>	>=	empty incident list	The follow-up also varied the second comparison. At first equal to end no unsigned position is below end minus first.
 shared/overlaps.lsrk	44	false	true	left mark	The all-pairs callback ignores both marks. The marked path has a separate callback.
 shared/overlaps.lsrk	44	false	true	right mark	The all-pairs callback ignores both marks. The marked path has a separate callback.
+shared/workspace.lsrk	40	>=	>	reservation unchanged	When n equals count, both loops are empty and both returns equal zero. Neither branch touches a slot.
