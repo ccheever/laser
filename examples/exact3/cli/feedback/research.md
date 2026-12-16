@@ -325,3 +325,28 @@ the maximum cursor test, stale file completions and invalid UTF-8
 caught all but the three equivalent changes in ../mutation-survivors.tsv.
 A literal byte table could not be indexed directly. Giving it a local
 name resolved the compiler diagnostic.
+
+## Record and staging results
+
+The session comparison refused all 123 directed mutations through
+the file controller. Automatic checks caught all 40 file controller
+mutations and 38 of 40 wire mutations. The two remaining changes
+are equivalent within the field loop. See ../mutation-survivors.tsv.
+
+Payloads matched all 32 combinations of local project markers and
+surface inclusion, four agent environment cases and three refusals
+in the Rust staging harness. Comparisons include canonical digests
+and preview whitespace. No collector is involved. The 894 cases
+passed on each backend and 4,828 Wasm calls passed. All ten directed
+changes failed. Two of 40 automatic changes survived until the test
+started with a dirty mask and a stale operation. Both now fail.
+
+[Staging costs](oracle/staging-cost.json) include 400 tier-two
+constructions per process with project probes and fixed platform,
+version, time and workspace values. The 15 triples gave median times
+of 23.803 µs Rust and 38.488 µs K. The paired median change was
++82.35% [+10.33%, +95.22%]. The control changed by -5.15%
+[-37.11%, +12.73%]. Peak RSS was 3,227,648, 3,424,256 and 3,227,648
+bytes for Rust, K and control. K validates, copies, sorts and hashes
+before materializing a new Rust Value. Profile these copies and the
+typed projections on the integrated path before adoption.

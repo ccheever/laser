@@ -179,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 7423.681,
+    "elapsed_ms": 12069.062,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -643,8 +643,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 8794,
-    "residual": 4836,
+    "approved": 9046,
+    "residual": 5008,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",
@@ -764,6 +764,10 @@
       "feedback/audit.lsrk",
       "feedback/actions.lsrk",
       "feedback/notes.lsrk",
+      "feedback/policy.lsrk",
+      "feedback/config.lsrk",
+      "feedback/changed.lsrk",
+      "feedback/lifecycle.lsrk",
       "release/vendor/toolchain/types.lsrk",
       "release/vendor/toolchain/writer.lsrk",
       "release/vendor/toolchain/core.lsrk",
@@ -843,13 +847,15 @@
       "exact-cli": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
         "exit": 101,
-        "passed": 166,
-        "failed": 1,
+        "passed": 165,
+        "failed": 2,
         "ignored": 0,
         "failures": [
-          "every_cli_id_is_produced_by_its_fixture"
+          "every_cli_id_is_produced_by_its_fixture",
+          "one_run_decides_every_file_on_its_own"
         ],
         "output": [
+          "`exact fix records.json --dry-run --json` was still running after 5 s",
           "\"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
           "\"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\","
         ],
@@ -891,7 +897,7 @@
         ],
         "named_cases": 167,
         "all_cases_named": true,
-        "same_test_outcomes": true
+        "same_test_outcomes": false
       },
       "exact-session-verify": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-session-verify --test cli",

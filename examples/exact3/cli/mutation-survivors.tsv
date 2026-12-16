@@ -71,3 +71,5 @@ feedback/actions.lsrk	75	or	and	Changing the first OR preserves the first record
 feedback/config.lsrk	94	>=	>	xf_cfg_skip calls xf_skip_value only inside i<s.len. The colon branch also explicitly rejects i==s.len after skipping whitespace.
 feedback/config.lsrk	232	tag!=6	false	The null case is handled separately. base_unquote rejects every other non-string because its first byte is not a double quote.
 feedback/changed.lsrk	6	<	<=	The extra iteration validates the empty suffix and copies zero bytes. at==s.len breaks before any replacement character or further advance.
+feedback/wire.lsrk	28	and	or	Callers restrict i to the field count. Kinds 0 through 3 returned earlier. This branch sees only kind 4 with i below 4.
+feedback/wire.lsrk	96	i==9	true	Kind 0 has ten fields. Cases 0 through 8 already returned and the field count excludes every index above 9.

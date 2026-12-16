@@ -85,3 +85,15 @@ byte loan. Record type and field number select the primitive type.
 The host only projects these into types still needed by the surrounding
 Rust CLI. No Serde record decoder or encoder is needed on the session
 file path. Serialization of responses outside that path is separate.
+
+## Staging
+
+xcli_stage_step holds a pending observation and a two-bit product
+mask. The host borrows the request through URL validation, optional
+surface lookup, agent selection, clock and project observations.
+xcli_stage_scan updates totals only on success. xcli_stage_payload
+borrows sixteen offsets and their length-prefixed fields, builds
+canonical JSON and writes the SHA-256 string. On a short destination
+discard both outputs and retry. xcli_stage_pretty uses the same
+JSON tape for the preview. The Rust adapter still projects the
+typed summary, events and surface into JSON and receives a Value.

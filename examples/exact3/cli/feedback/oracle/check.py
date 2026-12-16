@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['feedback/oracle','oracle','fix/oracle']
-import inputs,run,batch,surface,identity,ledger,audit,actions,notes,policy,config,changed,lifecycle,wire,store
+import inputs,run,batch,surface,identity,ledger,audit,actions,notes,policy,config,changed,lifecycle,wire,store,staging
 from replay import lit
 
 group=Path('feedback').resolve()
@@ -80,7 +80,8 @@ def main():
     sessions=lifecycle.replay(oracle)
     codecs=wire.replay(oracle)
     writes=store.replay()
-    tests=redaction+summary+identifiers+log+receipts+dispatch+author+decisions+preferences+paths+sessions+codecs+writes
+    envelopes=staging.replay(oracle)
+    tests=redaction+summary+identifiers+log+receipts+dispatch+author+decisions+preferences+paths+sessions+codecs+writes+envelopes
     print(w,flush=True)
     if mode!='sample':
         run.build(body)
@@ -108,6 +109,7 @@ def main():
         report['changed']=changed.compare(run,w,oracle)
         report['lifecycle']=lifecycle.compare(run,w,oracle)
         report['wire']=wire.compare(run,w,oracle)
+        report['staging']=staging.compare(run,w,oracle)
         report['summaries']=surface.compare(run,w,oracle)
         print(report['comparisons'],report['summaries'],flush=True)
     if mode=='bench':
@@ -125,6 +127,7 @@ def main():
         cost.measure(w,oracle,report,"changed_cases")
         cost.measure(w,oracle,report,"lifecycle_cases")
         cost.measure(w,oracle,report,"wire_cases")
+        cost.measure(w,oracle,report,"staging_cases")
     if mode=='all':
         report['mutations']=(mutations(body,redaction)
             +surface.mutations(run,batch,body,summary)
@@ -138,7 +141,8 @@ def main():
             +changed.mutations(run,batch,body,paths)
             +lifecycle.mutations(run,batch,body,sessions)
             +wire.mutations(run,batch,body,codecs)
-            +store.mutations(run,batch,body,writes))
+            +store.mutations(run,batch,body,writes)
+            +staging.mutations(run,batch,body,envelopes))
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)
 

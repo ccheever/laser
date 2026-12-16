@@ -433,4 +433,47 @@ for(const [op,pending,mode,atomic,n] of [[2,1,0,0,3],[12,12,1,1,3],[0,0,0,1,2],[
     assert.equal(m.readUInt32LE(base),0)
     calls++
 }
+const markers=new Map([[5,'EXACT3_FEEDBACK_AGENT'],[10,'schema.ts'],[11,'manifest.json'],[12,'.ibex'],[13,'.ibex3'],[15,'invalid --repro-url (must be https://)']])
+for(const id of [0,5,10,11,12,13,15]){
+    const want=markers.get(id)
+    for(const cap of [1,80]){
+        assert.equal(k.laser_xcli_stage_word(id,view(0,cap),base),0)
+        const n=Number(m.readBigInt64LE(base))
+        assert.equal(n,cap===1||!want?-1:want.length)
+        if(n>0)assert.equal(m.subarray(start(0),start(0)+n).toString(),want)
+        calls++
+    }
+}
+for(const [op,s,cap,want] of [[3,'',2,-2],[4,'X',0,-1],[5,Buffer.from([255]),8,-2],[6,'',4,-1]]){
+    assert.equal(k.laser_xcli_stage_agent(op,1,put(0,s),view(1,cap),base),0)
+    assert.equal(Number(m.readBigInt64LE(base)),want)
+    calls++
+}
+for(const [input,cap,n,want] of [['text',1,2,-1],['',16,1,-2],[Buffer.from([255]),20,2,-2],['ok',32,2,0]]){
+    m.writeBigUInt64LE(2n,start(3))
+    m.writeBigUInt64LE(9n,start(3)+8)
+    assert.equal(k.laser_xcli_stage_scan(1,put(0,input),7n,3n,view(1,cap),view(2,cap),view(3,n),base),0)
+    assert.equal(Number(m.readBigInt64LE(base)),want)
+    assert.equal(m.readBigUInt64LE(start(3)),want===0?9n:2n)
+    assert.equal(m.readBigUInt64LE(start(3)+8),want===0?12n:9n)
+    calls++
+}
+const [stageIndex,packetHex,payloadDigest]=JSON.parse(fs.readFileSync(new URL('./staging.jsonl',import.meta.url),'utf8').split('\n')[0])
+assert.equal(stageIndex,0)
+const packet=Buffer.from(packetHex,'hex')
+for(const [i,v] of [9,7,2].entries())m.writeBigUInt64LE(BigInt(v),start(1)+8*i)
+for(const [mode,want] of [['short',-2],['offset',-2],['length',-2],['missing',-2],['utf8',-2],['slots',-2],['products',-2],['hash',-2],['tmp',-1],['tape',-1],['dst',-1],['ok',1]]){
+    const g=Buffer.from(packet)
+    if(mode==='offset')g.writeUInt32LE(g.length,0)
+    if(mode==='length')g.writeUInt32LE(0xffffffff,64)
+    if(mode==='missing')g.writeUInt32LE(0,0)
+    if(mode==='utf8')g[68]=255
+    const rc=k.laser_xcli_stage_payload(put(0,mode==='short'?g.subarray(0,63):g),view(1,mode==='slots'?2:3),mode==='products'?4:0,1,
+        view(2,mode==='tmp'?4:2048),view(3,mode==='tape'?4:2048),view(4,mode==='dst'?4:2048),view(5,mode==='hash'?63:64),base)
+    assert.equal(rc,0,mode)
+    const n=Number(m.readBigInt64LE(base))
+    assert.equal(n>0?1:n,want,mode)
+    if(n>0)assert.equal(m.subarray(start(5),start(5)+64).toString(),payloadDigest)
+    calls++
+}
 console.log(calls)
