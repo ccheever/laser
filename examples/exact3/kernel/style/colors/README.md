@@ -35,3 +35,35 @@ parent check.
 The differential harness has 404 lines of Rust including its
 reference helper and private test access. The Rust adapter has
 290 lines. Neither is counted as ported code.
+
+## Public interface and ownership target
+
+These are the group bindings used by the joined build. The [ledger](coverage.csv)
+records how far each mapping has progressed. The host lends initialized
+buffers, executes callbacks, delivers thread and guard events, serializes
+access and transports Rust values across the boundary.
+
+| Rust surface | K counterpart | State owner |
+| --- | --- | --- |
+| Color::parse, parse_hex, from_linear_srgb | ks_color_parse, ks_color_parse_hex, ks_color_from_linear_srgb | caller owns the returned pixel |
+| Source::{Named,Icc}, ProfiledValue::{source,components,alpha,text} | KsSource, KsProfiledValue via ks_profile_parse and ks_profile_intern | profile registry retains resolved source and canonical bytes |
+| declarations, DeclarationScope, Drop | ks_profile_scope | per-thread session owns current and saved declarations |
+| parse_profiled, profiled | ks_profile_parse, ks_profile_intern, ks_profile_read | append-only profile registry |
+| WideValue::{light,dark,text,modern}, half, fallback | KsWideValue via ks_wide_parse, ks_wide_half, ks_wide_clip, ks_settle_color | immutable entry or captured snapshot |
+| set_available, limited | ks_wide_request | host holds the boot callback, K orders requests |
+| parse_written, parse_wide, wide | ks_wide_parse with legacy flag, ks_wide_intern, ks_wide_lookup | wide registry owns text, slots and generations |
+| Lookup, Values::{of,get,clone,default} | KsValues, ks_values_of, ks_values_find | capture owns full keys and strong Rust ABI views independent of slot lifetime |
+| Colors::colors, coloured | ks_colors_visit, ks_style_coloured | typed row owner lends references, mark owns bits |
+| Settle::settle | ks_settle_color | exclusive paint owner replaces wide references |
+| GRACE, SPAN, used, refusals | KS_WIDE_GRACE, KS_WIDE_SPAN, ks_wide_table state words 1 and 2 | registry |
+| WideMark::{default,color,slot,slots,union} | zeroed KsWideMark range, ks_colors_visit, ks_wide_mark, ks_wide_slots, ks_wide_union | holder or temporary visitor |
+| Holder::{new,default,publish,needed,drop} | ks_wide_hold and live count | registry retains creator thread and published marks |
+| Batch::{open,drop}, Keep::{of,default,clone,eq,drop} | ks_wide_hold, empty token zero, equality ignores tokens | registry owns independent batches and keep marks |
+| wide reexports of marks and reclaim | same definitions above | same owners |
+
+The primary color workload is repeated parse, intern, lookup and CSS
+readback with hits, invalid inputs, pairs and profiles. Compare release
+stock against the release adapter, check every output before timing,
+alternate execution order, include a repeated stock control and record
+paired medians, spread and process peak RSS. No replacement decision
+follows from this shared-machine baseline.
