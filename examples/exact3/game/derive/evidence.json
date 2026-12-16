@@ -16,10 +16,10 @@
       "cache_hits": 4,
       "opt": "-O3",
       "verification_mode": "lean4",
-      "elapsed_ms": 3204.434,
+      "elapsed_ms": 795.205,
       "checks_elided": 435,
       "checks_emitted": 948,
-      "cache_bytes": 125505938,
+      "cache_bytes": 134011372,
       "lean_approved": 860,
       "lean_total": 1847,
       "residual": 987
@@ -38,7 +38,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 35,
+    "tests": 36,
     "vectors": {
       "tracks": 7,
       "classified": 31,
@@ -53,7 +53,7 @@
       "E": 4
     },
     "stress": 1000778,
-    "wasm": 35,
+    "wasm": 36,
     "mutants_refused": [
       "tracks",
       "membership",
@@ -66,16 +66,7 @@
       "field action",
       "codec",
       "evolution"
-    ],
-    "additional_replay": {
-      "commands": [
-        "./check.sh replay",
-        "./check.sh sweep"
-      ],
-      "change": "Added test_evolve_capacity during the clean run. Replayed the final corpus without RUST_TREE.",
-      "tests": 36,
-      "wasm": 36
-    }
+    ]
   },
   "rung3": {
     "commands": [
