@@ -199,6 +199,23 @@ def inspection(rows):
         if dst:
             lines+=[f'if not dst.as_slice().eq_at(0,{literal(dst)}): return false']
         program+=test('inspection_'+str(i),lines)
+    # Empty run at exact capacity. A whitespace-only part contributes
+    # neither text nor a trailing separator. Fail in the first of two
+    # children as well as in the final child.
+    missing=[0,4294967295]
+    root=[2,2,0]+missing*7+[0]*4
+    def run(at,n):
+        return [0,1,0]+missing*5+[at,n]+missing+[0]*4
+    case=words('rows',root+run(0,1)+run(1,1))
+    case+=['var state: FixedArray[u32, 12]=fixed_new()',
+           'var dst: FixedArray[u8, 8]=fixed_new()']
+    call='cli_preview_inspect(rows: rows.as_slice(), text: b"x ", viewport: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice()'
+    case+=[f'if {call}.take_mut(0))!=-1: return false',
+           f'if {call})!=2: return false',
+           'if state[3]!=1 or dst[0]!=120 or dst[1]!=120: return false',
+           'rows[0]=0','rows[1]=1','rows[14]=0','rows[35]=0','rows[56]=0',
+           f'if {call}.take_mut(0))!=0: return false']
+    program+=test('inspect_exact_empty',case)
     return program+test('round_frame',numbers)+'''
 pub fn test_cli_bad_tree() -> bool:
 	var data: FixedArray[u32, 21]=fixed_new()
