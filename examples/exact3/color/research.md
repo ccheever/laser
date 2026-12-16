@@ -141,6 +141,31 @@ variables unset. I also altered copies of the successful JSON report.
 The reader rejected all nine changes, including an invalidated entry,
 a missing test, a second path and a missing execution mode.
 
+## Shared color sampling
+
+Kernel style needs the authored stop and interpolation records for
+gradient.rs, gradient/placed.rs, style/wide.rs and style/border.rs.
+The [distribution](shared/color_sample.lsrk) selects whole K
+declarations from the existing join, removes the foreign export
+annotations and publishes the four records and seven functions in
+[EXPORTS.md](EXPORTS.md). This keeps the parser and vendored number
+snapshot out of the consumer. The original library and coverage
+ledger stay unchanged. The generated copy earns no additional lines.
+
+With compiler 3214567e on macOS arm64, `./check.sh shared` built an
+importing client for both the arm64 and x86-64 data profiles. Each
+passed 21 tests on optimized native, ASan/UBSan, Pilot and Wasm32.
+Four client tests exercise the public fields, adjacent segments,
+premultiplication and tags. The other 17 blocks replay 258 committed
+Rust rows through the import, covering 3 constructors, 26 conversions,
+214 mixes and 15 mappings. The Wasm builds each recorded 366 of 475
+sites approved by Lean. This tests both profiles on one computer.
+
+In a separate copy I changed color_fill to retain the missing value
+when only one side lacked the channel. test_adjacent_segments returned
+false on all three native test arms. The middle stop needed different
+red and alpha values on the two sides, with the original mask intact.
+
 ## Failures and authoring friction
 
 * Cargo in the full workspace reported `failed to get ibex-bc as a dependency of package exact-js-ibex`

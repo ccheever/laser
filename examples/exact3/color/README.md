@@ -4,6 +4,15 @@ Experimental port of Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The original shipping crate remains in place. See [coverage](coverage.csv)
 for implementation progress. The Rust driver in oracle/ is test scaffolding.
 
+## Shared K module
+
+See [EXPORTS.md](EXPORTS.md) for ColorWide, ColorInterpolation and
+two-endpoint sampling. The standalone [module](shared/color_sample.lsrk)
+contains the K declarations needed for conversion and interpolation.
+Its published declarations and the bodies copied from the library are
+checked before the replay. Run `./check.sh shared` for just the importing
+consumer tests on both signed-zero profiles.
+
 ## Public interface and ownership
 
 K owns the algorithms, temporary values, failure decisions and output counts.
@@ -194,8 +203,10 @@ Physical counts include blank lines and comments.
 
 | Area | Lines |
 |---|---:|
-| Oracle code, runners, benchmark and probes under oracle/ excluding adapter and generated blocks | 2,615 |
-| check.sh and the K-only tests | 187 |
+| Oracle code, runners, benchmark and probes under oracle/ excluding adapter and generated blocks | 2,802 |
+| check.sh and tests.lsrk | 191 |
+| Importing K tests in shared/ | 40 |
+| Generated K distribution in shared/ | 1,133 |
 | oracle/adapter/ including the table generator | 255 |
 | Data in cases.txt and names.txt | 479 |
 | Generated Rust bindings with probes | 613 |
