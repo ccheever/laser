@@ -1,0 +1,4 @@
+seam	kind	rows waiting	lines waiting	state
+Identity, Place, Selected, SourceIdentity, SourcePosition, Located	selection	session/src/authored.rs,session/src/edit.rs,session/src/provenance.rs	2231	published
+Record, StyleChange, CompiledStyle	edit	session/src/edit.rs,session/src/paint_requests.rs	1797	published
+lease::Holder, Registry, Claim, stage::Stage	operations	session/src/edit_stage.rs,session/src/handles.rs	519	published

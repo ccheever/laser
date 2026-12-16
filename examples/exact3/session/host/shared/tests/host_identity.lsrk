@@ -1,0 +1,118 @@
+fn hi_fact(capture: u64, tag, file, start, key, kind: u32) -> HostAuthored:
+	return HostAuthored(capture:, tag:, place: HostPlace(file:, start:, end: start+2), key:, kind:)
+
+fn hi_selected(dev: HostDevelopment, file, start: u32, instance: u64) -> HostSelected:
+	let mount=HostMount(capture: dev.capture, declaration: 1, parent: 0, node: 0, numbered: true, keys: 4, instance:, test_id: 7)
+	return HostSelected(mount:, site: 0, place: HostPlace(file:, start:, end: start+2), source_revision: dev.revision, presented_revision: dev.presented)
+
+pub fn test_host_relocate() -> bool:
+	facets fuel
+	var facts: Arena[HostAuthored]=arena_new(0)
+	var calls: Arena[HostExpansion]=arena_new(0)
+	var sources: Arena[HostSourceIdentity]=arena_new(0)
+	var held: Arena[HostIdentity]=arena_new(0)
+	var dst: Arena[HostResolution]=arena_new(0)
+	let old=HostDevelopment(capture: 1, revision: 2, plan: 1, presented: 4, complete: true)
+	var dev=HostDevelopment(capture: 2, revision: 3, plan: 2, presented: 5, complete: true)
+	let chosen=hi_selected(dev: old, file: 1, start: 10, instance: 0)
+	if not facts.push(hi_fact(capture: 1, tag: 0, file: 1, start: 0, key: 9, kind: 0)): return false
+	if not facts.push(hi_fact(capture: 1, tag: 1, file: 1, start: 10, key: 7, kind: 3)): return false
+	if host_identity_bind(dev: old, selected: chosen, edit facts:, edit calls:, edit held:)!=1: return false
+	if host_identity_resolve(dev: old, id: held[0], edit facts:, edit calls:, edit sources:, edit dst:)!=1: return false
+	if not facts.push(hi_fact(capture: 2, tag: 0, file: 6, start: 0, key: 13, kind: 0)): return false
+	if not facts.push(hi_fact(capture: 2, tag: 1, file: 6, start: 30, key: 7, kind: 3)): return false
+	if host_identity_resolve(dev:, id: held[0], edit facts:, edit calls:, edit sources:, edit dst:)!=2: return false
+	let now=hi_selected(dev:, file: 6, start: 30, instance: 0)
+	if dst[1].revision!=13 or not host_selected_valid(dev:, selected: now, resolved: dst[1], keys: 4): return false
+	if host_selected_valid(dev:, selected: chosen, resolved: dst[1], keys: 4): return false
+	if host_selected_valid(dev:, selected: now, resolved: dst[1], keys: 5): return false
+	dev.complete=false
+	if host_identity_resolve(dev:, id: held[0], edit facts:, edit calls:, edit sources:, edit dst:)!= -2: return false
+	dev.complete=true
+	if not facts.push(hi_fact(capture: 2, tag: 1, file: 6, start: 60, key: 7, kind: 3)): return false
+	return host_identity_resolve(dev:, id: held[0], edit facts:, edit calls:, edit sources:, edit dst:)== -2 and dst.len==2
+
+pub fn test_host_caller_proof() -> bool:
+	facets fuel
+	var facts: Arena[HostAuthored]=arena_new(0)
+	var calls: Arena[HostExpansion]=arena_new(0)
+	var sources: Arena[HostSourceIdentity]=arena_new(0)
+	var held: Arena[HostIdentity]=arena_new(0)
+	var dst: Arena[HostResolution]=arena_new(0)
+	var dev=HostDevelopment(capture: 1, revision: 2, plan: 1, presented: 4, complete: true)
+	let chosen=hi_selected(dev:, file: 1, start: 10, instance: 1)
+	let place=HostPlace(file: 2, start: 0, end: 2)
+	for i in 0..<3:
+		dev.capture=as_u64(i)+1
+		dev.revision=i+2
+		if not facts.push(hi_fact(capture: dev.capture, tag: 0, file: 1, start: 0, key: 9, kind: 0)): return false
+		if not facts.push(hi_fact(capture: dev.capture, tag: 0, file: 2, start: 0, key: 10+i, kind: 0)): return false
+		if not facts.push(hi_fact(capture: dev.capture, tag: 2, file: 2, start: 0, key: 12, kind: 0)): return false
+		let call=host_source_identity(dev:, edit facts:, place:)
+		if call.slice!=12 or call.revision!=10+i: return false
+		let outer=HostSourceIdentity(capture: dev.capture, place: HostPlace(file: 2, start: 5+i, end: 9+i), revision: 10+i, slice: 30+i/2)
+		if not sources.push(outer): return false
+		let row=HostExpansion(instance: dev.capture, call:, known: true, first: i, count: 1)
+		if not host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+		if host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+		if host_enclosing(dev:, edit calls:, instance: dev.capture)!=i+1: return false
+		if i==0:
+			if host_identity_bind(dev:, selected: chosen, edit facts:, edit calls:, edit held:)!=1: return false
+		let n=host_identity_resolve(dev:, id: held[0], edit facts:, edit calls:, edit sources:, edit dst:)
+		if i<2:
+			if n!=as_i64(i+1) or dst[i].instance!=dev.capture: return false
+		else:
+			if n!= -3: return false
+	if not facts.push(hi_fact(capture: 3, tag: 2, file: 2, start: 6, key: 12, kind: 0)): return false
+	let duplicate=host_source_identity(dev:, edit facts:, place:)
+	return duplicate.slice==0 and dst.len==2
+
+pub fn test_host_proof_guards() -> bool:
+	facets fuel
+	var facts: Arena[HostAuthored]=arena_new(0)
+	var calls: Arena[HostExpansion]=arena_new(0)
+	var sources: Arena[HostSourceIdentity]=arena_new(0)
+	var held: Arena[HostIdentity]=arena_new(0)
+	var dst: Arena[HostResolution]=arena_new(0)
+	var dev=HostDevelopment(capture: 1, revision: 2, plan: 1, presented: 4, complete: true)
+	let chosen=hi_selected(dev:, file: 1, start: 10, instance: 1)
+	if not facts.push(hi_fact(capture: 1, tag: 0, file: 1, start: 0, key: 11, kind: 0)): return false
+	if not facts.push(hi_fact(capture: 1, tag: 1, file: 1, start: 10, key: 7, kind: 2)): return false
+	if not facts.push(hi_fact(capture: 1, tag: 1, file: 1, start: 15, key: 8, kind: 2)): return false
+	let call=host_source_identity(dev:, edit facts:, place: chosen.place)
+	var row=HostExpansion(instance: 0, call:, known: false, first: 0, count: 0)
+	if host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+	row.instance=1
+	row.first=1
+	if host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+	row.first=0
+	row.count=1
+	if not sources.push(call): return false
+	if host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+	row.count=0
+	if not host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+	dev.presented=5
+	if host_identity_bind(dev:, selected: chosen, edit facts:, edit calls:, edit held:)!= -1: return false
+	dev.presented=4
+	if host_identity_bind(dev:, selected: chosen, edit facts:, edit calls:, edit held:)!=1 or held[0].anchor!=7: return false
+	var id=held[0]
+	id.expansion=0
+	if host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)!= -3: return false
+	id=held[0]
+	id.instance=1
+	id.capture=99
+	if host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)!= -3: return false
+	id=held[0]
+	dev.capture=2
+	if not facts.push(hi_fact(capture: 2, tag: 0, file: 1, start: 0, key: 11, kind: 0)): return false
+	if host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)!= -3: return false
+	row.call=host_source_identity(dev:, edit facts:, place: chosen.place)
+	row.known=true
+	if not host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+	dev.revision=3
+	if host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)!= -3: return false
+	dev.revision=2
+	dev.plan=0
+	if host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)!= -3: return false
+	dev.plan=1
+	return host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)==1 and dst.len==1

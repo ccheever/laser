@@ -1,0 +1,184 @@
+from "host_codec.lsrk" import host_stage, host_registry, host_claim, host_expiry, host_release
+
+// Handles refer to immutable strings, paths, diagnostics or OS metadata.
+// The OS owns the lock from request 3 until a terminal registry result.
+pub record HostHolder:
+	session: u32
+	app: u32
+	pid: u32
+	process: u32
+
+pub record HostRegistry:
+	root: u32
+	serial: u64
+	request: u32
+	releasing: bool
+	resource: u32
+	token: u32
+	error: u32
+
+pub record HostClaim:
+	root: u32
+	resource: u32
+	holder: HostHolder
+	token: u32
+	taken: u64
+	timed: bool
+	ttl: u64
+	expires: u64
+	reclaimed: bool
+	active: bool
+	released: bool
+
+pub fn host_registry_at(root: u32) -> HostRegistry:
+	return HostRegistry(root:, serial: 0, request: 0, releasing: false, resource: 0, token: 0, error: 0)
+
+pub fn host_claim_new(root, resource: u32, holder: HostHolder, timed: bool, ttl: u64) -> HostClaim:
+	return HostClaim(root:, resource:, holder:, token: 0, taken: 0, timed:, ttl:, expires: 0, reclaimed: false, active: false, released: false)
+
+pub fn host_lease_begin(edit reg: HostRegistry, claim: HostClaim, release: bool) -> bool:
+	if reg.root==0 or claim.root!=reg.root or claim.resource==0: return false
+	if reg.request!=0 and reg.request<90: return false
+	if reg.serial==18446744073709551615: return false
+	if release:
+		if not claim.active and not claim.released: return false
+	else:
+		if claim.active or claim.released or claim.holder.process==0 or claim.holder.session==0 or claim.holder.app==0: return false
+	reg.serial+=1
+	reg.resource=claim.resource
+	reg.token=claim.token
+	reg.releasing=release
+	reg.error=0
+	reg.request=1
+	if release and claim.released: reg.request=0
+	return true
+
+// code is the exists result at 4 and the new token handle at 8.
+// Step 7 uses host_lease_compare. A failed unlink leaves the token live.
+pub fn host_lease_ack(edit reg: HostRegistry, edit claim: HostClaim, serial: u64, step, code, error: u32, now: u64) -> bool:
+	if serial!=reg.serial or step!=reg.request or step==0 or step>=90: return false
+	if claim.root!=reg.root or claim.resource!=reg.resource or claim.token!=reg.token: return false
+	if reg.releasing!=claim.active: return false
+	if error==0 and (step==7 or (step==8 and code==0)): return false
+	var op: u32=0
+	if reg.releasing: op=1
+	reg.request=host_registry(op:, prev: step, code:, ok: error==0)
+	reg.error=error
+	if error!=0: return true
+	if step==4 and not reg.releasing: claim.reclaimed=code!=0
+	if step==8:
+		claim.token=code
+		reg.token=code
+		claim.taken=now
+		if claim.timed: claim.expires=host_expiry(taken: now, ttl: claim.ttl)
+	if reg.request==0:
+		claim.active=not reg.releasing
+		claim.released=reg.releasing
+	return true
+
+// Pass the decoded resource and requested resource on claim, or the
+// read token and held token on release. Missing files skip this step.
+pub fn host_lease_compare(edit reg: HostRegistry, edit claim: HostClaim, serial: u64, stored, expected: Slice[u8], alive, timed: bool, expires, now: u64) -> bool:
+	facets fuel
+	if serial!=reg.serial or reg.request!=7 or claim.root!=reg.root or claim.resource!=reg.resource or claim.token!=reg.token or reg.releasing!=claim.active: return false
+	if reg.releasing:
+		let action=host_release(released: false, exists: true, token: expected, stored:, attempted: false, removed: false)
+		reg.request=host_registry(op: 1, prev: 7, code: action, ok: true)
+		if reg.request==0:
+			claim.active=false
+			claim.released=true
+	else:
+		let result=host_claim(exists: true, old: stored, resource: expected, alive:, timed:, expires:, now:)
+		reg.request=host_registry(op: 0, prev: 7, code: result, ok: true)
+	return true
+
+pub record HostStage:
+	name: u32
+	started_at_ms: u64
+
+pub record HostStageOp:
+	serial: u64
+	directory: u32
+	op: u32
+	request: u32
+	value: HostStage
+	error: u32
+
+pub fn host_stage_begin(serial: u64, directory, op, name: u32) -> HostStageOp:
+	return HostStageOp(serial:, directory:, op:, request: host_stage(op:, previous: 0, ok: true), value: HostStage(name:, started_at_ms: 0), error: 0)
+
+pub fn host_stage_ack(edit job: HostStageOp, serial: u64, step, error, name: u32, now: u64, exists: bool) -> bool:
+	if job.serial!=serial or job.request!=step or step==0 or step==7: return false
+	if step==5 and error==0 and name==0: return false
+	if step==1 and error!=0:
+		job.error=error
+		job.request=7
+		return true
+	if step==5 and error==0: job.value=HostStage(name:, started_at_ms: now)
+	if step==8 and error==0: job.value.started_at_ms=now
+	job.error=error
+	if step==6: job.error=0
+	job.request=host_stage(op: job.op, previous: step, ok: error==0 and (step!=1 or exists))
+	return true
+
+pub fn host_stage_elapsed(stage: HostStage, now: u64) -> u64:
+	if now<stage.started_at_ms: return 0
+	return now-stage.started_at_ms
+
+// Session edit staging is distinct from the open-handle Stage file.
+// 1 metadata, 2 writable, 3 canonicalize, 4 acquire, 5 remove leftover,
+// 6 create_new, 7 apply permissions, 8 write, 9 sync, 10 verify,
+// 11 prepared, 12 recheck, 13 rename, 14 clean up, 15 release.
+pub record HostEditStage:
+	serial: u64
+	request: u32
+	permissions: u32
+	claim: u32
+	error: u32
+	moved: bool
+	committed: bool
+	release_error: u32
+
+pub fn host_edit_begin(serial: u64) -> HostEditStage:
+	return HostEditStage(serial:, request: 1, permissions: 0, claim: 0, error: 0, moved: false, committed: false, release_error: 0)
+
+// At 1 pass the retained permission handle of a regular file. At 4
+// pass the active claim ticket. At 11 choose commit or cancellation.
+// On a failed preimage check supply a nonzero diagnostic with moved=true.
+pub fn host_edit_ack(edit job: HostEditStage, serial: u64, step, value, error: u32, moved, commit: bool) -> bool:
+	if job.serial!=serial or job.request!=step or step==0 or step>=15: return false
+	if step==14:
+		job.request=15
+		return true
+	if error!=0:
+		job.error=error
+		job.moved=moved
+		job.request=0
+		if job.claim!=0:
+			job.request=15
+			if step>6: job.request=14
+		return true
+	if step==1:
+		if value==0: return false
+		job.permissions=value
+	if step==4:
+		if value==0: return false
+		job.claim=value
+	if step==11 and not commit:
+		job.request=14
+		return true
+	if step==13:
+		job.committed=true
+		job.request=15
+		return true
+	job.request=step+1
+	return true
+
+pub fn host_edit_release(edit job: HostEditStage, serial: u64, ticket: u32, claim: HostClaim, error: u32) -> bool:
+	if job.serial!=serial or job.request!=15 or ticket!=job.claim: return false
+	if error==0 and (claim.active or not claim.released): return false
+	job.release_error=error
+	if error==0:
+		job.claim=0
+		job.request=0
+	return true

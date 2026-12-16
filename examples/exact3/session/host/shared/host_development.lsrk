@@ -1,0 +1,149 @@
+from "host_codec.lsrk" import host_column
+
+// Nonzero capture identifies one immutable map, source graph and presentation.
+// File, graph, plan, keys and text tickets are content-interned across captures.
+pub record HostDevelopment:
+	capture: u64
+	revision: u32
+	plan: u32
+	presented: u64
+	complete: bool
+
+pub record HostPlace:
+	file: u32
+	start: u32
+	end: u32
+
+pub fn host_same_place(a, b: HostPlace) -> bool:
+	return a.file==b.file and a.start==b.start and a.end==b.end
+
+pub record HostSourcePosition:
+	file: u32
+	line: u32
+	col: u32
+	explicit: bool
+
+pub fn host_position_resolve(edit at: HostSourcePosition, source: Slice[u8]) -> bool:
+	facets fuel
+	if at.explicit: return true
+	let column=host_column(s: source, line: at.line)
+	if column==0: return false
+	at.col=column
+	at.explicit=true
+	return true
+
+// Node locations in ascending site order. Range is in bytes, position
+// is a half-open interval of one-based (line, byte column) pairs.
+pub record HostSite:
+	capture: u64
+	site: u64
+	place: HostPlace
+	first: u32
+	left: u32
+	last: u32
+	right: u32
+
+// Tree order. Parent and declaration are one-based arena tickets.
+// instance is zero for no use and 1 + the complete u32 use_id otherwise.
+pub record HostMount:
+	capture: u64
+	declaration: u32
+	parent: u32
+	node: u32
+	numbered: bool
+	keys: u32
+	instance: u64
+	test_id: u32
+
+pub record HostLocated:
+	capture: u64
+	at: HostSourcePosition
+	location: HostSite
+	sites: u32
+	nodes: u32
+
+pub record HostSelected:
+	mount: HostMount
+	site: u64
+	place: HostPlace
+	source_revision: u32
+	presented_revision: u64
+
+pub fn host_declare(dev: HostDevelopment, edit sites: Arena[HostSite], row: HostSite) -> bool:
+	if dev.capture==0 or row.capture!=dev.capture or row.place.file==0 or row.place.start>row.place.end: return false
+	if sites.len!=0:
+		let prev=sites[sites.len-1]
+		if prev.capture!=dev.capture or prev.site>=row.site: return false
+	return sites.push(row)
+
+pub fn host_mount(dev: HostDevelopment, edit sites: Arena[HostSite], edit scene: Arena[HostMount], row: HostMount) -> bool:
+	if row.capture!=dev.capture or row.parent>scene.len or row.declaration==0 or row.declaration>sites.len: return false
+	if sites[row.declaration-1].capture!=dev.capture: return false
+	if row.parent!=0 and scene[row.parent-1].capture!=dev.capture: return false
+	return scene.push(row)
+
+fn host_contains(at: HostSourcePosition, row: HostSite) -> bool:
+	if at.file!=row.place.file: return false
+	if at.line<row.first or (at.line==row.first and at.col<row.left): return false
+	return at.line<row.last or (at.line==row.last and at.col<row.right)
+
+pub fn host_located_site(found: HostLocated, row: HostSite) -> bool:
+	let p=found.location.place
+	return row.capture==found.capture and host_contains(at: found.at, row:) and row.place.end-row.place.start==p.end-p.start
+
+pub fn host_located_node(found: HostLocated, edit sites: Arena[HostSite], row: HostMount) -> bool:
+	if row.capture!=found.capture or row.declaration==0 or row.declaration>sites.len: return false
+	return host_located_site(found:, row: sites[row.declaration-1])
+
+// Publish only on success. Filter the two arenas using the predicates
+// above to enumerate all ties in map order and all matching tree nodes.
+pub fn host_mounted_at(dev: HostDevelopment, at: HostSourcePosition, edit sites: Arena[HostSite], edit scene: Arena[HostMount], edit dst: Arena[HostLocated]) -> i64:
+	facets fuel
+	if not at.explicit or at.line==0 or at.col==0: return 0
+	var first=sites.len
+	var width: u32=4294967295
+	var count: u32=0
+	for i in 0..<sites.len:
+		let row=sites[i]
+		if row.capture!=dev.capture: return -1
+		if not host_contains(at:, row:): continue
+		let n=row.place.end-row.place.start
+		if first==sites.len or n<width:
+			first=i
+			width=n
+			count=0
+		if n==width: count+=1
+	if first==sites.len: return 0
+	var result=HostLocated(capture: dev.capture, at:, location: sites[first], sites: count, nodes: 0)
+	for i in 0..<scene.len:
+		let node=scene[i]
+		if node.capture!=dev.capture or node.declaration==0 or node.declaration>sites.len: return -1
+		if host_located_node(found: result, edit sites:, row: node): result.nodes+=1
+	if not dst.push(result): return -2
+	return as_i64(dst.len)
+
+// A generated descendant of an already matching ancestor is not a
+// second match. Parents precede children. The scratch arena is per read.
+pub fn host_select(dev: HostDevelopment, place: HostPlace, keys: u32, instance: u64, edit sites: Arena[HostSite], edit scene: Arena[HostMount], edit ancestry: Arena[u32], edit dst: Arena[HostSelected]) -> i64:
+	facets fuel
+	if keys==0 or ancestry.len!=0: return -1
+	var picked=scene.len
+	for i in 0..<scene.len:
+		let m=scene[i]
+		if m.capture!=dev.capture or m.parent>i or m.declaration==0 or m.declaration>sites.len: return -1
+		let site=sites[m.declaration-1]
+		if site.capture!=dev.capture: return -1
+		let matches=m.keys==keys and m.instance==instance and host_same_place(a: site.place, b: place)
+		let nested=m.parent!=0 and ancestry[m.parent-1]!=0
+		var inherit: u32=0
+		if m.numbered and (matches or nested): inherit=1
+		if not ancestry.push(inherit): return -2
+		if matches and not nested:
+			if picked!=scene.len: return -3
+			picked=i
+	if picked==scene.len: return 0
+	let m=scene[picked]
+	if not m.numbered: return -4
+	let value=HostSelected(mount: m, site: sites[m.declaration-1].site, place:, source_revision: dev.revision, presented_revision: dev.presented)
+	if not dst.push(value): return -2
+	return as_i64(dst.len)

@@ -1,0 +1,56 @@
+pub fn test_host_edit_values() -> bool:
+	facets fuel
+	var a: Arena[HostRecord]=arena_new(0)
+	if host_edit_store(edit requests: a, row: host_token_record(name: 1, value: 2, bounds: 0, step: 8))!=0: return false
+	if host_edit_store(edit requests: a, row: host_token_record(name: 1, value: 2, bounds: 3, step: 8))!=1: return false
+	if a[0].tag!=20 or a[0].bounds!=3 or a[0].step!=8 or a[0].change.value!=2: return false
+	if host_edit_store(edit requests: a, row: host_read_style(test_id: 5, property: 1))!=2: return false
+	if host_edit_store(edit requests: a, row: host_style_record(test_id: 5, property: 1, change: host_remove()))!=3: return false
+	if host_edit_store(edit requests: a, row: host_style_record(test_id: 5, property: 1, change: host_set(0)))!=0: return false
+	if host_latest_edit(edit requests: a, tag: 20, test_id: 0, name: 1)!=1: return false
+	return a[2].change.remove and a[2].change.value==0 and a[1].tag==22 and host_latest_edit(edit requests: a, tag: 21, test_id: 5, name: 1)==3
+
+pub fn test_host_checked_style() -> bool:
+	facets fuel
+	var requests: Arena[HostRecord]=arena_new(0)
+	var jobs: Arena[HostCompiledStyle]=arena_new(0)
+	let value: HostStyleChange=host_set(4)
+	let row=host_style_record(test_id: 0, property: 2, change: value)
+	if host_edit_store(edit requests:, row:)!=1: return false
+	if host_compile_style(edit jobs:, edit requests:, capture: 9, request: 1, entry: 2, path: 3, design: 4, before: 5, after: 6, start: 1, end: 4, size: 3, plan_type: 7)!=0: return false
+	if host_compile_style(edit jobs:, edit requests:, capture: 9, request: 1, entry: 2, path: 3, design: 4, before: 5, after: 6, start: 1, end: 4, size: 4, plan_type: 7)!=1: return false
+	if not jobs[0].selected or jobs[0].state!=0 or jobs[0].start!=1 or jobs[0].end!=4: return false
+	if host_compile_reply(edit jobs:, ticket: 1, capture: 8, request: 1, path: 3, plan_type: 7, plan: 8, error: 0): return false
+	if host_compile_reply(edit jobs:, ticket: 1, capture: 9, request: 1, path: 3, plan_type: 7, plan: 8, error: 1): return false
+	if not host_compile_reply(edit jobs:, ticket: 1, capture: 9, request: 1, path: 3, plan_type: 7, plan: 8, error: 0): return false
+	if host_compile_reply(edit jobs:, ticket: 1, capture: 9, request: 1, path: 3, plan_type: 7, plan: 8, error: 0): return false
+	if not host_style_claim(job: jobs[0], edit requests:, capture: 9, plan_type: 7): return false
+	if host_edit_store(edit requests:, row:)!=2: return false
+	if host_style_claim(job: jobs[0], edit requests:, capture: 9, plan_type: 7): return false
+	if host_take_plan(edit jobs:, ticket: 1, capture: 9, plan_type: 6)!=0: return false
+	if host_take_plan(edit jobs:, ticket: 1, capture: 9, plan_type: 7)!=8: return false
+	return jobs[0].state==3 and jobs[0].plan==0 and host_take_plan(edit jobs:, ticket: 1, capture: 9, plan_type: 7)==0
+
+pub fn test_host_edit_limits() -> bool:
+	facets fuel
+	var requests: Arena[HostRecord]=arena_new(0)
+	var jobs: Arena[HostCompiledStyle]=arena_new(0)
+	if host_edit_store(edit requests:, row: host_read_style(test_id: 0, property: 1))!=0: return false
+	var row=host_style_record(test_id: 2, property: 8, change: host_remove())
+	row.bounds=2
+	if host_edit_store(edit requests:, row:)!=0: return false
+	row.bounds=0
+	if host_edit_store(edit requests:, row:)!=1: return false
+	if host_compile_style(edit jobs:, edit requests:, capture: 0, request: 1, entry: 1, path: 1, design: 0, before: 1, after: 1, start: 0, end: 0, size: 1, plan_type: 1)!=0: return false
+	if host_compile_style(edit jobs:, edit requests:, capture: 1, request: 1, entry: 1, path: 1, design: 0, before: 1, after: 0, start: 0, end: 0, size: 1, plan_type: 1)!=0: return false
+	if host_compile_style(edit jobs:, edit requests:, capture: 1, request: 1, entry: 1, path: 1, design: 0, before: 1, after: 1, start: 0, end: 0, size: 1, plan_type: 1)!=1: return false
+	if host_style_claim(job: jobs[0], edit requests:, capture: 1, plan_type: 1): return false
+	if host_compile_reply(edit jobs:, ticket: 2, capture: 1, request: 1, path: 1, plan_type: 1, plan: 0, error: 9): return false
+	if not host_compile_reply(edit jobs:, ticket: 1, capture: 1, request: 1, path: 1, plan_type: 1, plan: 0, error: 9): return false
+	if jobs[0].state!=2 or jobs[0].error!=9 or jobs[0].selected: return false
+	if host_take_plan(edit jobs:, ticket: 0, capture: 1, plan_type: 1)!=0: return false
+	var wrong=jobs[0]
+	wrong.state=1
+	wrong.plan=3
+	wrong.request=2
+	return not host_style_claim(job: wrong, edit requests:, capture: 1, plan_type: 1)

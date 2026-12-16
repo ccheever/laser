@@ -1,0 +1,353 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "seed": 1,
+  "modules": {
+    "host_development": {
+      "inputs": {
+        "check.py": "7a99254568aec777d34e71090783a8648f86e58b0312398b853a253c631d5464",
+        "host_codec.lsrk": "20d0a2b3e6a917dd3b6e6a67d8b79e946a72a73321654dab59031f9f5df6ca78",
+        "host_development.lsrk": "efbaf8a22585ed3a9fa8e0500ce544ef8bbfc89f34e04df088564e224b50fe31",
+        "host_identity.lsrk": "6264fd37f423ca817246bf1d96cad7f9d05ae6a3734cc18505027926c3f3e0cc",
+        "tests/host_development.lsrk": "7023fb5db90005de72ac37ab817179fce1f2578396930bb8f9715eed7954fdeb"
+      },
+      "fallback": "test",
+      "sample": "1d729167b9d3da61a4594fe0cdc4e6062e51379a00f8ac95b6c61b30dcbf3cf2",
+      "final_tests": "7584d2bd1a395ace0ffa5b15715b1843b07f82419f375593b8092682dec89523",
+      "rechecks": [
+        {
+          "index": 0,
+          "line": 18,
+          "column": 45,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 3,
+          "line": 73,
+          "column": 48,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 4,
+          "line": 73,
+          "column": 110,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 5,
+          "line": 73,
+          "column": 87,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 6,
+          "line": 73,
+          "column": 5,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 9,
+          "line": 80,
+          "column": 54,
+          "test": "test_host_development_limits",
+          "runner": "laser test"
+        },
+        {
+          "index": 18,
+          "line": 95,
+          "column": 32,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 19,
+          "line": 102,
+          "column": 5,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 24,
+          "line": 120,
+          "column": 6,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 27,
+          "line": 129,
+          "column": 13,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 29,
+          "line": 129,
+          "column": 5,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 32,
+          "line": 133,
+          "column": 6,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 37,
+          "line": 146,
+          "column": 5,
+          "test": "test_host_development_limits",
+          "runner": "laser run"
+        }
+      ]
+    },
+    "host_edits": {
+      "inputs": {
+        "check.py": "71ca2e2243faa72de41ad81e9e87a0e31c79765696fb93d7607c598000efcf7f",
+        "host_codec.lsrk": "20d0a2b3e6a917dd3b6e6a67d8b79e946a72a73321654dab59031f9f5df6ca78",
+        "host_development.lsrk": "efbaf8a22585ed3a9fa8e0500ce544ef8bbfc89f34e04df088564e224b50fe31",
+        "host_edits.lsrk": "1698b7ea4d0ee3f81899ad8a16c9bb34046b3298aede954e2c0aca2322aff642",
+        "host_identity.lsrk": "6264fd37f423ca817246bf1d96cad7f9d05ae6a3734cc18505027926c3f3e0cc",
+        "tests/host_edits.lsrk": "74077f8444c381c7b4ee1e50e22d0df2ca7435a927cfabd6ba109ba970d2c99f"
+      },
+      "fallback": "wasm",
+      "sample": "cbf20a48130edcd2eaf44f8b219c31f71412d83f9a0a43af5437c9dbc561b55b",
+      "final_tests": "6e99f04a389750c426b7f6c875d950e32863453de9015441e8b0abd968f4ac9a",
+      "rechecks": [
+        {
+          "index": 4,
+          "line": 37,
+          "column": 6,
+          "test": "test_host_edit_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 7,
+          "line": 39,
+          "column": 22,
+          "test": "test_host_edit_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 16,
+          "line": 76,
+          "column": 40,
+          "test": "test_host_edit_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 18,
+          "line": 78,
+          "column": 63,
+          "test": "test_host_edit_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 21,
+          "line": 78,
+          "column": 5,
+          "test": "test_host_edit_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 22,
+          "line": 79,
+          "column": 10,
+          "test": "test_host_edit_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 26,
+          "line": 86,
+          "column": 15,
+          "test": "test_host_edit_limits",
+          "runner": "laser test"
+        },
+        {
+          "index": 34,
+          "line": 103,
+          "column": 72,
+          "test": "test_host_edit_limits",
+          "runner": "laser test"
+        },
+        {
+          "index": 36,
+          "line": 103,
+          "column": 5,
+          "test": "test_host_edit_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 38,
+          "line": 108,
+          "column": 5,
+          "test": "test_host_edit_limits",
+          "runner": "laser test"
+        }
+      ]
+    },
+    "host_effects": {
+      "inputs": {
+        "check.py": "71ca2e2243faa72de41ad81e9e87a0e31c79765696fb93d7607c598000efcf7f",
+        "host_codec.lsrk": "20d0a2b3e6a917dd3b6e6a67d8b79e946a72a73321654dab59031f9f5df6ca78",
+        "host_development.lsrk": "efbaf8a22585ed3a9fa8e0500ce544ef8bbfc89f34e04df088564e224b50fe31",
+        "host_edits.lsrk": "1698b7ea4d0ee3f81899ad8a16c9bb34046b3298aede954e2c0aca2322aff642",
+        "host_effects.lsrk": "7dff35382d565ff1ab5bd3a37a315ea9f65964527200edd565f3e5771f1a23df",
+        "host_identity.lsrk": "6264fd37f423ca817246bf1d96cad7f9d05ae6a3734cc18505027926c3f3e0cc",
+        "tests/host_effects.lsrk": "3b9f77e3f63f4de2cde4268a43b18c8521d5ff8e9e25f844c21d00643d5862a0"
+      },
+      "fallback": "wasm",
+      "sample": "5f2bd45b4338f48dc3d3e5e5f39798ad1548f1f37677e067d41368c766f021a9",
+      "final_tests": "7947abc051839e6f6488ebcf99c5a0e9cc754acb40db3e0ab37c7945fa5a2dfa",
+      "rechecks": [
+        {
+          "index": 8,
+          "line": 46,
+          "column": 19,
+          "test": "test_host_effect_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 9,
+          "line": 46,
+          "column": 37,
+          "test": "test_host_effect_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 19,
+          "line": 83,
+          "column": 24,
+          "test": "test_host_effect_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 30,
+          "line": 149,
+          "column": 56,
+          "test": "test_host_effect_limits",
+          "runner": "laser run"
+        },
+        {
+          "index": 34,
+          "line": 165,
+          "column": 6,
+          "test": "test_host_effect_limits",
+          "runner": "laser run"
+        }
+      ]
+    },
+    "host_identity": {
+      "inputs": {
+        "check.py": "71ca2e2243faa72de41ad81e9e87a0e31c79765696fb93d7607c598000efcf7f",
+        "host_codec.lsrk": "20d0a2b3e6a917dd3b6e6a67d8b79e946a72a73321654dab59031f9f5df6ca78",
+        "host_development.lsrk": "efbaf8a22585ed3a9fa8e0500ce544ef8bbfc89f34e04df088564e224b50fe31",
+        "host_edits.lsrk": "1698b7ea4d0ee3f81899ad8a16c9bb34046b3298aede954e2c0aca2322aff642",
+        "host_identity.lsrk": "6264fd37f423ca817246bf1d96cad7f9d05ae6a3734cc18505027926c3f3e0cc",
+        "tests/host_identity.lsrk": "b9b740f8020edc8ea7130fc44c3e4d844d387076dd4698491a7caf214aa45977"
+      },
+      "fallback": "wasm",
+      "sample": "65a1c038327f2fd664474007456e755fd221ca102dafa7611206916677be1502",
+      "final_tests": "b9ffb1660ce0ba2ac699b79297482742d9389b165b93f4cb9e455e23673476c2",
+      "rechecks": [
+        {
+          "index": 6,
+          "line": 63,
+          "column": 41,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 12,
+          "line": 91,
+          "column": 5,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 13,
+          "line": 92,
+          "column": 5,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 14,
+          "line": 93,
+          "column": 32,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 15,
+          "line": 93,
+          "column": 5,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 20,
+          "line": 111,
+          "column": 5,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 21,
+          "line": 111,
+          "column": 28,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 22,
+          "line": 128,
+          "column": 5,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 24,
+          "line": 128,
+          "column": 17,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 28,
+          "line": 142,
+          "column": 21,
+          "test": "test_host_proof_guards",
+          "runner": "laser test"
+        },
+        {
+          "index": 30,
+          "line": 144,
+          "column": 5,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 31,
+          "line": 151,
+          "column": 29,
+          "test": "test_host_proof_guards",
+          "runner": "laser run"
+        },
+        {
+          "index": 34,
+          "line": 154,
+          "column": 14,
+          "test": "test_host_proof_guards",
+          "runner": "laser test"
+        }
+      ]
+    }
+  }
+}
