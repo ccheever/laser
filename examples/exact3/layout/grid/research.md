@@ -6,8 +6,9 @@
 **Author:** Codex
 **Date:** 2026-12-15
 
-The [current study](#cross-group-ownership-on-335a4d45)
-and [report](REPORT.md) cover all twelve groups. Earlier sections
+The [current study](#compiler-update-7-on-3214567e),
+[shared interfaces](#cross-group-ownership-on-335a4d45) and
+[report](REPORT.md) cover all twelve groups. Earlier sections
 describe the compiler and integrations available at each step. Some
 of their build failures have since been fixed.
 
@@ -2074,3 +2075,56 @@ both empty and populated grids before making any timing claim. A
 simple count of generated calls cannot give the time spent in them.
 All ten integrated medians favor the unchanged Rust solver. The
 experimental adapter remains outside shipping Exact3.
+
+## Compiler update 7 on 3214567e
+
+[observed] I merged e8e8008207 and ran the checks on a clean archive
+of 3ea90ba12e. All grid runners requested one entry per test command.
+There was no second file that the earlier compiler had silently skipped.
+The [report check](oracle/test_entries.py) now compares the requested
+paths in order, requires a complete entry with at least one test and
+recounts passes and failures. It applies to expected failures too.
+The disposable sizing runner still requires its exact named failure in
+text mode. The native timeout is one hour per executable. Two real
+reports, one passing and one failing, passed validation. Changing a
+path, entry, status or count in 26 negative cases stopped the validator.
+
+[observed] With identical joined K source, Lean approvals rose from
+3,958 to 3,960 out of 6,092. The GdNames owner gained the same two
+approvals, from 256 to 258. Its total stayed at 427. The build succeeded
+with the Rust reference directory set to a missing path.
+
+[observed] The updated sizing generator exported [25 owner cases](sizing/oracle/cases.tsv)
+using Rust release arithmetic. The K owner matched all 25. Of one
+million axes per profile, 226,291 now use saturated factors. The
+finalization comparison still saw 563,327 debug panics and zero release
+panics. The extra fixed mutation suppressed a refusal when the list of
+dirty rows could no longer grow. Its new test failed as intended. The
+sizing group passed 104 tests per build and rejected all 105 fixed
+faults. No production K file changed in this update. The sample for
+the shared code remains the one taken when those files changed.
+
+[observed] The [paired results](oracle/baselines/grid-seams/README.md)
+cover ten integrated workloads and isolated fractional sizing. In the
+ordinary solve, the adapter and K together took 270.64% longer than
+shipping Rust at the median, with ranks 4 and 12 at +264.37% and
++273.41%. Median process peaks were 3,866,624 bytes for Rust and
+4,227,072 bytes for the overlay. The Rust repeat median was −0.47%.
+The isolated sizing median was +19.55%, with ranks 3 and 9 at
+−11.78% and +80.92%. The same ranks for the Rust repeat were
+−35.48% and +84.43%, with a median of +11.78%.
+
+[inferred] The sizing run cannot separate a small change in the cost
+of the algorithm from machine load. The ordinary solve and each of
+the nine other integrated workloads still favor shipping Rust. Keep
+the port experimental. A compiler comparison would need the same
+generator on each side and paired compiler versions. These samples
+pair each solver with Rust and cannot isolate a compiler effect.
+
+[observed] After these group and shared checks, the root harvest
+failed with `error[E0463]: can't find crate for exact_layout_grid`.
+I had run the sizing benchmark with LTO disabled in the same Cargo
+target directory as the original ThinLTO reference. Cargo reused the
+path of the top-level library while the harvester still named the old
+dependencies. The lead now gives the reference build its own target
+directory for the entire run. The first run earned no integrated pass.

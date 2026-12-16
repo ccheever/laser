@@ -270,8 +270,23 @@ def group_directory(group, work):
 def track_inputs():
     return [Path('tracks/math.lsrk'),Path('tracks/stages.lsrk')]
 
+def placement_capture(data):
+    # The stock suite embeds its scratch path in the v2 per-test report.
+    # Keep every test and use the same path as its recorded command.
+    stock=data['fixtures']['stock']
+    if 'entries' in stock:
+        from test_entries import validate_grid_report
+        entry,=stock['entries']
+        assert Path(entry['path']).name=='stock.lsrk'
+        validate_grid_report(json.dumps(stock),[entry['path']],False)
+        entry['path']='$WORK/stock.lsrk'
+    return data
+
+
 def summary(group, artifact, staged):
     data=json.loads(artifact.read_text())
+    if group.name=='place':
+        placement_capture(data)
     fields=('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest',
             'abi_guards','owner_traces','additional_ignored_block','owner_cycles',
             'edge_probes','release_sweep','owner_cases','owner_allocation_refusal','targets','full','fixtures','adapter','retirement','supplemental','adapter_rows','audit_edges','skipped_calls_refused','trace_coverage','transactions_sha256')

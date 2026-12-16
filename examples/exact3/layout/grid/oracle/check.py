@@ -43,7 +43,10 @@ def harness(bench=False):
         assert re.fullmatch("[a-f0-9]{40}",evidence["compiler"])
     if os.environ.get("EXACT3_PIN"):
         evidence["rust"]=run("printenv","EXACT3_PIN").strip()
-    raw = run("cargo", "build", "--offline", "--locked", "--release", *packages,
+    # A sibling benchmark can select a different LTO profile. Cargo gives
+    # its top-level rlib the same path, even though its dependencies differ.
+    raw = run("cargo", "build", "--offline", "--locked", "--release",
+              "--target-dir", work/"reference-release", *packages,
               "--message-format=json", cwd=rust)
     deps = {}
     for line in raw.splitlines():

@@ -729,3 +729,12 @@ private.lsrk to that one extracted test. The [lead staging code](oracle/groups.p
 takes the second approach on the disposable runner. It preserves all
 original K sources and requires a failing test result. The final eight
 seeds, starting with indefinite_free, all failed their named tests.
+
+### sizing on 3214567e
+
+The combined runner exercised all 25 release owner cases and 91 edge
+probes per profile. Rust and K agreed on one million axes and one
+million finalizations per profile. The new scan refusal test caught
+the omitted failure. All 105 fixed mutations were rejected. The
+[handoff above](#sizing-update-at-549c1a092f) still applies. The
+published sizing ledger remains with its writer.
