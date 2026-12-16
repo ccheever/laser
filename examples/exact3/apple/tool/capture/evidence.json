@@ -1,0 +1,15 @@
+{
+  "k_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "native": {
+    "command": "laser build capture.lsrk --release --lean --static-lib libcapture.a --emit-abi abi",
+    "approved": 29,
+    "residual": 4
+  },
+  "replay": {
+    "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
+    "passed": 198
+  }
+}

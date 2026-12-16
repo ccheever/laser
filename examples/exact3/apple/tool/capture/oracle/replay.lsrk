@@ -1,0 +1,12 @@
+fn at_capture_compare(op, flags, part: u32, text, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8, 8192]=fixed_new()
+	let size=expected.len
+	if size>bytes.len: return false
+	if size>0:
+		let short=at_capture_render(op:, flags:, part:, text:, edit dst: bytes.as_mut_slice().take_mut(size-1))
+		if short!= -as_i64(size): return false
+		for i in 0..<size:
+			if bytes[i]!=0: return false
+	let n=at_capture_render(op:, flags:, part:, text:, edit dst: bytes.as_mut_slice().take_mut(size))
+	return n==as_i64(size) and bytes.as_slice().eq_at(0,expected)

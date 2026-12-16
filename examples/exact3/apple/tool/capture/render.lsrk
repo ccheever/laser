@@ -1,0 +1,15 @@
+fn at_capture_pass(op, flags, part: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: i64=0
+	if op==0:
+		let c=AtCommands(field_drain: at_capture_bit(flags:, bit: 0), share: at_capture_bit(flags:, bit: 1), reveal: at_capture_bit(flags:, bit: 2), scheme: at_capture_bit(flags:, bit: 3), open_url: at_capture_bit(flags:, bit: 4))
+		at_sharing_emit(captured: (flags&32)!=0, c:, part:, edit dst:, edit pos:)
+	if op==1: at_capture_drain(captured: flags!=0, part:, edit dst:, edit pos:)
+	return pos
+
+@export_abi
+pub fn at_capture_render(op, flags, part: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let needed=at_capture_pass(op:, flags:, part:, text:, edit dst: dst.take_mut(0))
+	if needed>as_i64(dst.len): return -needed
+	return at_capture_pass(op:, flags:, part:, text:, edit dst:)

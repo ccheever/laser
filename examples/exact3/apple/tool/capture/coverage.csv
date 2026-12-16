@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/build/captured_inputs.rs,1500,src,untouched,0,,Interface only
 apple/tool/src/build/clipboard.rs,121,src,untouched,0,,Interface only
 apple/tool/src/build/open_url_tests.rs,133,test,untouched,0,,Interface only
-apple/tool/src/build/sharing.rs,185,src,untouched,0,,Interface only
+apple/tool/src/build/sharing.rs,185,src,partial,1,sharing.lsrk write.lsrk render.lsrk,Drain and emit only. Plan queries remain Rust.
 apple/tool/tests/clipboard.rs,53,test,untouched,0,,Interface only
 apple/tool/tests/native_callbacks.rs,862,test,untouched,0,,Interface only
 apple/tool/tests/open_url.rs,67,test,untouched,0,,Interface only
