@@ -1,0 +1,64 @@
+// An empty unit list still creates an entry in the layout. Represent
+// that by one absent ID preceding the actual sorted IDs for a name.
+fn lo_artifacts_cmp(text: Slice[u8],a,b: u64) -> i32:
+	if a==b: return 0
+	if a==LO_ARTIFACTS_ABSENT: return -1
+	if b==LO_ARTIFACTS_ABSENT: return 1
+	return base_compare(a: text.tail(as_u32(a>>32)).take(as_u32(a)),b: text.tail(as_u32(b>>32)).take(as_u32(b)))
+
+fn lo_artifacts_union(text: Slice[u8],name,id: u64,used: u32,edit pairs: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=used/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		var cmp=lo_artifacts_cmp(text:,a: name,b: pairs[2*mid])
+		if cmp==0: cmp=lo_artifacts_cmp(text:,a: id,b: pairs[2*mid+1])
+		if cmp==0: return used
+		if cmp<0:
+			hi=mid
+		else:
+			lo=mid+1
+	if pairs.len-used<2: return LO_ARTIFACTS_NONE
+	var j=used
+	while j>lo*2:
+		j-=1
+		pairs[j+2]=pairs[j]
+	pairs[lo*2]=name
+	pairs[lo*2+1]=id
+	return used+2
+
+// Each job contains optional target, counts of resources, pool names
+// and unit IDs, followed by those three tables of spans.
+@export_abi
+pub fn lo_artifacts_private_targets(text: Slice[u8],jobs: Slice[u64],edit pairs: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var used: u32=0
+	while i<jobs.len:
+		if jobs.len-i<4: return LO_ARTIFACTS_NONE-1
+		let target=jobs[i]
+		if jobs[i+1]>as_u64(jobs.len) or jobs[i+2]>as_u64(jobs.len) or jobs[i+3]>as_u64(jobs.len): return LO_ARTIFACTS_NONE-1
+		if jobs[i+1]+jobs[i+2]+jobs[i+3]>as_u64(jobs.len-i-4): return LO_ARTIFACTS_NONE-1
+		let pool=i+4+as_u32(jobs[i+1])
+		let ids=pool+as_u32(jobs[i+2])
+		let end=ids+as_u32(jobs[i+3])
+		var pooled=false
+		for k in i+4..<end:
+			let t=jobs[k]
+			if (t>>32)+as_u64(as_u32(t))>as_u64(text.len): return LO_ARTIFACTS_NONE-1
+			if k<pool and lo_artifacts_is(data: text,span: t,word: b"early-target"): pooled=true
+		if target!=LO_ARTIFACTS_ABSENT and (target>>32)+as_u64(as_u32(target))>as_u64(text.len): return LO_ARTIFACTS_NONE-1
+		for k in pool-1..<ids:
+			var name=target
+			if k>=pool:
+				if not pooled: break
+				name=jobs[k]
+			if name==LO_ARTIFACTS_ABSENT: continue
+			used=lo_artifacts_union(text:,name:,id: LO_ARTIFACTS_ABSENT,used:,edit pairs:)
+			if used==LO_ARTIFACTS_NONE: return used
+			for j in ids..<end:
+				used=lo_artifacts_union(text:,name:,id: jobs[j],used:,edit pairs:)
+				if used==LO_ARTIFACTS_NONE: return used
+		i=end
+	return used

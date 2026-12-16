@@ -12,8 +12,11 @@ def prepare(tree,root):
         for args in [['init','-q'],['add','-f','--all']]:
             subprocess.run(['git']+args,cwd=root,check=True)
 
+def command():
+    return ['cargo','test','--offline','--locked','-p','exact-loop','--lib','--',*filters,'--include-ignored','--test-threads=1']
+
 def suite(root,work,kind):
-    cmd=['cargo','test','--offline','--locked','-p','exact-loop','--lib','--',*filters,'--include-ignored','--test-threads=1']
+    cmd=command()
     log=work/(kind+'.log')
     with log.open('w') as f:
         p=subprocess.run(cmd,cwd=root,stdout=f,stderr=subprocess.STDOUT,env=dict(os.environ,CARGO_TARGET_DIR=str(work/kind)))

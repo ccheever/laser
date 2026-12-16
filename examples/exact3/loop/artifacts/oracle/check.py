@@ -1,6 +1,7 @@
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
+if not __debug__: raise RuntimeError('Assertions must be enabled')
 here = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'artifacts'
 tree = Path(os.environ.get('RUST_TREE', '.')).resolve()
@@ -35,20 +36,27 @@ def overlay():
 def harvest():
     root=overlay()
     src=root/'loop/src/hourly'
-    shutil.copyfile('oracle/harvest.rs',src/'art_harvest.rs')
+    import plans
+    (src/'art_harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+plans.driver(tree))
     with (src/'artifacts.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="art_harvest.rs"] mod art_harvest;\n')
+    answer=run(cargo+['plan_vectors'],root,PLAN_VECTORS=str(work/'plans.jsonl'))
+    assert '1 passed' in answer
+    if mode=='record-plans':
+        shutil.copyfile(work/'plans.jsonl','oracle/plans.jsonl')
+        sys.exit()
+    assert Path('oracle/plans.jsonl').read_bytes()==(work/'plans.jsonl').read_bytes()
     result=run(cargo+['artifact_vectors'],root,ART_VECTORS=str(work/'vectors.jsonl'))
     assert '1 passed' in result
     ev=src/'artifacts/evidence.rs'
     ev.write_text(ev.read_text().replace('pub(crate) fn refuse_empty_tests(', 'fn rust_refuse(')+'\n'+Path('oracle/capture.rs').read_text())
     capture=run(cargo+['evidence_tests::','--','--test-threads=1'],root,ART_VECTORS=str(work/'vectors.jsonl'))
     assert '11 passed' in capture, capture[-600:]
-    if mode in ('record','harvest'):
+    if mode=='record':
         shutil.copyfile(work/'vectors.jsonl', vectors)
     assert vectors.read_bytes()==(work/'vectors.jsonl').read_bytes()
 
-if mode in ('record','check','harvest'):
+if mode in ('record','check','harvest','record-plans','core'):
     harvest()
     if mode=='harvest': sys.exit()
 
@@ -203,10 +211,12 @@ def controls():
     install(root,work)
     return verify(root,work,cargo)
 if mode=='controls':
+    build()
     print(controls())
     sys.exit()
 if mode=='adapter':
-    print(adapter(['hourly::artifacts::evidence_tests::']))
+    build()
+    print(adapter(['hourly::artifacts::']))
     sys.exit()
 if mode=='build':
     print(build())
@@ -230,15 +240,56 @@ if mode=='bench':
     build()
     benchmark()
     sys.exit()
+import guard, mutations, plans
+from quick import fingerprint
+if mode=='summarize':
+    e=json.loads((work/'core.json').read_text())
+    assert e['signature']==verify.signature(tree)
+    e['sweep']=verify.cached_sweep(Path('oracle/sweep'))
+    verify.compare(work,tree,e,overlay)
+    print(e['rung3'])
+    sys.exit()
+
+assert mode in ('check','core','replay','fault','record')
 rows=list(map(json.loads,vectors.read_text().splitlines()))
+if mode=='fault':
+    replay(rows)
+    sys.exit()
+assert verify.sources(tree)
+for name,payload in guard.harvest(tree,work):
+    assert Path('oracle',name+'.txt').read_bytes()==payload
+print('Replaying Rust answers',flush=True)
 n=replay(rows)
-if mode=='fault': sys.exit()
-e=dict(host=platform.platform(),rustc=run(['rustc','--version']).strip(),
+extras=plans.replay(work,module,run,laser,lit)
+protocol=verify.protocol(work,module,run,laser,lit)
+print('Vectors',n,extras,'protocol cases',len(protocol),flush=True)
+rustc=run(['rustc','--version']).strip()
+assert 'rustc 1.100.1 ' in rustc
+e=dict(host=platform.platform(),rustc=rustc,signature=verify.signature(tree),
        exact3=run(['git','rev-parse','HEAD'],tree).strip() if (tree/'.git').exists() else os.environ['EXACT3_PIN'],
        laser=run([laser,'--version']).strip(),rung1=build(),
-       rung2=dict(command='laser test replay.lsrk --json',vectors=n,arms=3,oracle=' '.join(cargo+['artifact_vectors'])),
-       rung3=dict(claimed=False,dependents=0))
-import mutations
+       rung2=dict(command='laser test replay.lsrk --json',vectors=n,arms=3,
+                  plans_command='laser test plans.lsrk --json',plan_cases=extras,
+                  protocol_command='laser test protocol.lsrk --json',protocol=protocol,
+                  oracle=[' '.join(cargo+[name]) for name in ['artifact_vectors','plan_vectors','evidence_tests:: -- --test-threads=1']],
+                  guards='rustc --edition=2021 -Cdebug-assertions={yes,no} guard.rs',
+                  wasm='node oracle/wasm.js art.wasm',mutation_command='python3 -B oracle/quick.py'),
+       rung3=dict(claimed=False,dependents=verify.dependent_count(tree,run)))
+assert e['exact3']=='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'
+print(run(['node','oracle/wasm.js',work/'art.wasm'],here),flush=True)
 e['rung2']['refused']=mutations.refuse(work,laser,module,rows,tests)
-Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
-print(e)
+if mode in ('replay','record'):
+    print(e['rung2'])
+    sys.exit()
+e['rung3']['bypass_command']='ART_SKIP=$ENTRY exact_loop_tests artifact_binding_contract'
+e['rung3']['bypasses_rejected']=controls()
+(work/'core.json').write_text(json.dumps(e,indent=2)+'\n')
+print('Bypasses refused',len(e['rung3']['bypasses_rejected']),flush=True)
+if mode=='core': sys.exit()
+import suite,integrated
+e['sweep']=verify.cached_sweep(Path('oracle/sweep'))
+suite.prepare(tree,work/'indexed')
+suite.suite(work/'indexed',work,'stock')
+integrated.integrated(tree,work)
+verify.compare(work,tree,e,overlay)
+print(e['rung3'])

@@ -1,0 +1,111 @@
+// Cargo package patterns use whole-string matching. A question mark
+// consumes one Unicode scalar. Only the last star needs a retry cursor.
+fn lo_artifacts_pattern(spec,name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let pattern=spec.take(lo_artifacts_find(s: spec,pat: b"@"))
+	var i: u32=0
+	var j: u32=0
+	var star=LO_ARTIFACTS_NONE
+	var retry: u32=0
+	while j<name.len:
+		if i<pattern.len:
+			if pattern[i]==42:
+				i+=1
+				star=i
+				retry=j
+				continue
+			let a=base_scalar(s: pattern,at: i)
+			let b=base_scalar(s: name,at: j)
+			if (pattern[i]==63 and name[j]!=10) or (pattern[i]!=63 and as_u32(a)==as_u32(b)):
+				i=as_u32(a>>32)
+				j=as_u32(b>>32)
+				continue
+		if star==LO_ARTIFACTS_NONE or retry>=name.len or name[retry]==10: return false
+		retry=as_u32(base_scalar(s: name,at: retry)>>32)
+		j=retry
+		i=star
+	while i<pattern.len and pattern[i]==42: i+=1
+	return i==pattern.len
+
+// Both lists are length-framed with little endian u32 byte lengths.
+// An explicit package list overrides defaults. Exclusions always win.
+@export_abi
+pub fn lo_artifacts_package(name,id,named,excluded: Slice[u8],member: bool) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return 2
+	var at: u32=0
+	while at<excluded.len:
+		if excluded.len-at<4: return 2
+		let n=excluded.read_u32_le(at)
+		at+=4
+		if n>excluded.len-at: return 2
+		if lo_artifacts_eq(a: name,b: excluded.tail(at).take(n)): return 0
+		at+=n
+	if named.len==0 and member: return 1
+	at=0
+	while at<named.len:
+		if named.len-at<4: return 2
+		let n=named.read_u32_le(at)
+		at+=4
+		if n>named.len-at: return 2
+		let spec=named.tail(at).take(n)
+		if base_validate(spec)!=as_u64(n): return 2
+		if lo_artifacts_eq(a: id,b: spec) or lo_artifacts_pattern(spec:,name:): return 1
+		at+=n
+	return 0
+
+fn lo_artifacts_arg(edit dst: Slice[u8],at: u32,arg: Slice[u8]) -> u32:
+	if at>dst.len or dst.len-at<4: return LO_ARTIFACTS_NONE
+	for j in 0..<4: dst[at+j]=as_u8(arg.len>>(8*j))
+	return lo_artifacts_put(edit dst:,at: at+4,s: arg)
+
+fn lo_artifacts_args(edit dst: Slice[u8],at: u32,data: Slice[u8],words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var n=at
+	for j in 0..<words.len:
+		let t=words[j]
+		n=lo_artifacts_arg(edit dst:,at: n,arg: data.tail(as_u32(t>>32)).take(as_u32(t)))
+	return n
+
+// High word gives the plan decision. 1 invalid command, 2 invalid
+// workspace, 4 explicit docs, 8 consider doctests, 16 all members,
+// 32 private preparation. Low word gives the framed argv byte count.
+@export_abi
+pub fn lo_artifacts_plan(line: Slice[u8],workspace,target,docs: bool,edit data: Slice[u8],edit rows: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let ok=lo_artifacts_parse(line:,edit data:,edit rows:)
+	if ok==0: return 1<<32
+	if ok==2: return LO_ARTIFACTS_GROW
+	if (rows[3]!=LO_ARTIFACTS_ABSENT)!=workspace or (workspace and (not target or rows[6]==0)): return 2<<32
+	let first=9+as_u32(rows[2])*2
+	let stop=first+as_u32(rows[0])
+	let verb=rows[first+1]
+	let test=lo_artifacts_is(data:,span: verb,word: b"test")
+	let clippy=lo_artifacts_is(data:,span: verb,word: b"clippy")
+	var flags: u64=0
+	if rows[8]!=0: flags=4
+	if rows[5]==0 and rows[4]==0 and rows[7]==0: flags+=8
+	for i in first..<stop:
+		if lo_artifacts_is(data:,span: rows[i],word: b"--workspace") or lo_artifacts_is(data:,span: rows[i],word: b"--all"):
+			flags+=16
+			break
+	if not workspace and lo_artifacts_is(data:,span: verb,word: b"build"): flags+=32
+	var pos: u32=0
+	if rows[5]!=0:
+		pos=lo_artifacts_arg(edit dst:,at: pos,arg: b"build")
+	else:
+		pos=lo_artifacts_arg(edit dst:,at: pos,arg: data.tail(as_u32(verb>>32)).take(as_u32(verb)))
+	pos=lo_artifacts_args(edit dst:,at: pos,data:,words: rows.tail(first+2).take(stop-first-2))
+	if docs:
+		pos=lo_artifacts_arg(edit dst:,at: pos,arg: b"--doc")
+	else:
+		if test and rows[4]==0: pos=lo_artifacts_arg(edit dst:,at: pos,arg: b"--no-run")
+		if clippy:
+			pos=lo_artifacts_arg(edit dst:,at: pos,arg: b"--message-format=json-render-diagnostics")
+		else:
+			pos=lo_artifacts_arg(edit dst:,at: pos,arg: b"--message-format=json")
+	if (docs or clippy or rows[8]!=0) and rows[1]!=0:
+		pos=lo_artifacts_arg(edit dst:,at: pos,arg: b"--")
+		pos=lo_artifacts_args(edit dst:,at: pos,data:,words: rows.tail(stop).take(as_u32(rows[1])))
+	if pos==LO_ARTIFACTS_NONE: return LO_ARTIFACTS_GROW
+	return (flags<<32)|as_u64(pos)

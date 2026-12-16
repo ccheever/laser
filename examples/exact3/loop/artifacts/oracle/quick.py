@@ -8,7 +8,7 @@ def files():
 
 def fingerprint():
     h=sha256(subprocess.check_output([os.environ['LASER'],'--version']))
-    for p in files()+sorted(Path('vendor').rglob('*.lsrk'))+list(map(Path,['order','oracle/stage.py','oracle/vectors.jsonl','oracle/quick.py','oracle/wasm.js'])):
+    for p in files()+sorted(Path('oracle').glob('*.txt'))+sorted(Path('vendor').rglob('*.lsrk'))+list(map(Path,['order','oracle/stage.py','oracle/vectors.jsonl','oracle/quick.py','oracle/wasm.js','oracle/sweep.py','oracle/protocol.lsrk','oracle/mutations.py'])):
         h.update(str(p).encode()+b'\0'+sha256(p.read_bytes()).digest())
     return h.hexdigest()
 

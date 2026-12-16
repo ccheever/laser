@@ -31,7 +31,7 @@ const span = (d,t) => t===none ? null : read(d,Number(t&0xffffffffn),Number(t>>3
 function call(op,...args) {
   const ret = alloc(8)
   assert.equal(api['laser_lo_artifacts_'+op](...args,ret),0,op)
-  return ['option','count','steps'].includes(op) ? bytes().readBigUInt64LE(ret) : bytes().readUIntLE(ret,op==='counts'?1:4)
+  return ['option','count','steps','plan'].includes(op) ? bytes().readBigUInt64LE(ret) : bytes().readUIntLE(ret,op==='counts'?1:4)
 }
 function compare([op,s,n]) {
   at=base
@@ -170,3 +170,102 @@ evidence('cargo test --lib','Running unittests src/lib.rs (leaf-xyz)\n'+passed,3
 evidence('cargo test','',2)
 evidence('cargo test tiny','test tiny ... ignored\ntest result: ok. 0 passed; 0 failed; 1 ignored;\nrunning 1 test\ntest tiny ... ok\n'+passed,1)
 evidence('cargo test tiny','test tiny ... ignored\ntest result: ok. 0 passed; 0 failed;X1 ignored;\nrunning 1 test\ntest tiny ... ok\n'+passed,3)
+
+const framed=words=>slice(Buffer.concat(words.flatMap(w=>{
+  const n=Buffer.alloc(4)
+  n.writeUInt32LE(Buffer.byteLength(w))
+  return [n,Buffer.from(w)]
+})))
+for(const [name,named,excluded,member,result] of [
+  ['leaf',['le?*@1'],[],0,1],['leaf',[],[],1,1],['leaf',[],[],0,0],
+  ['leaf',['*'],['leaf'],1,0],['leaf',['#id'],[],0,1],['x🦀ab',['?*a?'],[],0,1],
+  ['x🦀ab',['x?ab'],[],0,1],['xaaab',['*ab'],[],0,1],['abc',['*bb'],[],1,0],
+  ['a\nb',['a?b','a*b'],[],1,0],['ab',['ab*'],[],0,1],['ab',['a??'],[],0,0]
+]) {
+  at=base
+  assert.equal(call('package',text(name),text('#id'),framed(named),framed(excluded),member),result)
+}
+for(const [line,ws,target,doc,flags,argv] of [
+  ['cargo test filter',0,0,0,8,['test','--no-run','--message-format=json']],
+  ['cargo test --workspace filter',0,0,1,24,['test','--workspace','--doc','--','filter']],
+  ['cargo test --manifest-path=a',1,0,0,2,[]],
+  ['cargo test --manifest-path=a',1,1,0,8,['test','--manifest-path=a','--no-run','--message-format=json']],
+  ['cargo test --manifest-path=a',0,0,0,2,[]],
+  ['cargo test --doc -- x',0,0,0,4,['test','--doc','--message-format=json','--','x']],
+  ['cargo clippy -- -Dwarnings',0,0,0,0,['clippy','--message-format=json-render-diagnostics','--','-Dwarnings']],
+  ['cargo build --all',0,1,0,48,['build','--all','--message-format=json']],
+  ['cargo run --bin hé -- arg',0,1,0,0,['build','--bin','hé','--message-format=json']],
+  ['cargo foo',0,0,0,1,[]]
+]){
+  at=base
+  const dst=slice(Buffer.alloc(500)), expected=framed(argv)
+  const result=call('plan',text(line),ws,target,doc,slice(Buffer.alloc(500)),slice({length:100},8),dst)
+  assert.equal(Number(result>>32n),flags,line)
+  const n=bytes().readUInt32LE(expected+4)
+  assert.equal(Number(result&0xffffffffn),n,line)
+  assert.equal(read(dst,n),read(expected,n),line)
+}
+at=base
+let names=''
+function token(s) {
+  const t=(BigInt(names.length)<<32n)+BigInt(s.length)
+  names+=s
+  return t
+}
+const jobs=slice([token('z'),1,2,3,token('early-target'),token('b'),token('a'),token('2'),token('1'),token('2'),
+  none,1,1,1,token('early-target'),token('b'),token('0'),token('x'),0,1,0,token('q')],8)
+const pairs=slice({length:24},8), table=text(names)
+assert.equal(call('private_targets',table,jobs,slice({length:2},8)),0xffffffff)
+assert.equal(call('private_targets',table,jobs,pairs),22)
+assert.deepEqual(Array.from({length:22},(_,i)=>span(table,word(pairs,i))),['a',null,'a','1','a','2','b',null,'b','0','b','1','b','2','x',null,'z',null,'z','1','z','2'])
+assert.equal(call('private_targets',table,slice([none],8),pairs),0xfffffffe)
+
+function scenario(operation,input,cap=256) {
+  at=base
+  const state=slice(Array(20).fill(0),8), buf=slice(Buffer.alloc(cap)), arg=slice(input)
+  const get=i=>Number(word(state,i))
+  const send=(action,seq=get(1),value=1,err=0,body='',gen=0)=>{
+    Buffer.from(body).copy(bytes(),ptr(buf)+get(9))
+    return call('step',action,operation,arg,state,buf,slice([seq,value,err,0,gen,Buffer.byteLength(body)],8))
+  }
+  return {get,send,buf}
+}
+const initial=Buffer.alloc(16)
+initial.writeBigUInt64LE(2n)
+initial.writeBigUInt64LE(12n,8)
+const input=Buffer.concat([initial,Buffer.from('/ra/Cargo.tomlunused\0a/Cargo.toml\0')])
+for(const [first,doc,status,code] of [
+  [0,'{"root":null}',1,4],[0,'bad',1,5],[0,'{"root":"/rubbish"}',0,1],
+  [0,'{"root":"/r/other/Cargo.toml"}',0,1],[1,'{}',1,3],
+  [0,'{"root":null,"extra":[],"r\\u006fot":"/r/a/Cargo.toml"}',0,0]
+]){
+  const {get,send,buf}=scenario(3,input)
+  assert.equal(send(0),6)
+  assert.equal(send(1,0),0)
+  assert.equal(send(1,1,1,0,'',1),0)
+  assert.equal(get(11),4)
+  assert.equal(send(1,1,1,first,'/r/a/Cargo.toml'),12)
+  assert.equal(read(buf,get(8)),'cargo\0locate-project\0--workspace\0--manifest-path\0a/Cargo.toml')
+  const next=send(1,2,1,0,doc)
+  if(code===0){
+    assert.equal(next,6)
+    assert.equal(send(1,3,1,0,'/r/a/Cargo.toml'),0)
+    assert.equal(read(buf,get(12)),'a')
+  } else assert.equal(next,0)
+  assert.deepEqual([get(11),get(15)],[status,code])
+}
+for(const op of [3,4,6]){
+  const {get,send}=scenario(op,op===3?input:Buffer.from('true'))
+  assert.equal(send(0),op===3?6:op===4?20:12)
+  assert.equal(send(2),0)
+  if(op===6) assert.equal(send(1,1,1,77),20)
+  if(op!==3) assert.equal(send(1,get(1),1,88),0)
+  assert.equal(get(11),2)
+  assert.equal(send(0),0)
+  if(op===6) assert.equal(get(15),77)
+}
+assert.equal(call('identify',text('a'),text('b'),1,1,1,1,1,1),1)
+assert.equal(call('identify',text('a'),text('a'),1,1,1,1,1,1),14)
+assert.equal(call('identify',text(''),text('b'),1,1,1,1,1,1),1)
+assert.equal(call('script',3,text(''),text(''),text(''),0,0,slice(Buffer.alloc(8))),0)
+assert.equal(call('script',1,text(''),text(''),text(''),0,0,slice(Buffer.alloc(8))),0xffffffff)

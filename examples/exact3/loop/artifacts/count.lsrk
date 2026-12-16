@@ -67,6 +67,6 @@ pub fn lo_artifacts_count(log: Slice[u8],checked: bool) -> u64:
 			total+=count.value
 		else:
 			total=total+%count.value
-		if n==rest.len: break
-		start+=n+1
+		start+=n
+		if start<log.len: start+=1
 	return total

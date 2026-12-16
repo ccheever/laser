@@ -8,8 +8,8 @@ fn lo_artifacts_tracked(list: Slice[u8],name: Slice[u8]) -> bool:
 		let rest=list.tail(pos)
 		let n=lo_artifacts_find(s: rest,pat: b"\x00")
 		if lo_artifacts_eq(a: name,b: rest.take(n)): return true
-		if n==rest.len: break
-		pos+=n+1
+		pos+=n
+		if pos<list.len: pos+=1
 	return false
 
 fn lo_artifacts_project(doc: Slice[u8],edit path: Slice[u8]) -> u32:

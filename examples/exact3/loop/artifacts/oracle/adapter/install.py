@@ -114,3 +114,32 @@ fn artifact_guard_script(kind: u32, root: &str, directory: &str, real: &str, dec
         artifact_effect(&self,None).map(drop)
     }''')
     path.write_text(path.read_text().replace('let _ = crate::process::reap_child_groups(&self.directory.path().join("groups"));','let _=artifact_effect(self,None);')+'\n'+(src/'lifetime.rs').read_text())
+    splice(path,'        if cargo.manifest.is_some() != workspace.is_some()', '        let output = PhaseError::output(program(command, deadline)?', '''
+        let (flags,argv)=artifact_plan(text,workspace.is_some(),target.is_some(),false);
+        if flags&2!=0 {
+            return Err("artifact-workspace: use a tracked manifest in another workspace".into());
+        }
+        let mut command=Self::cargo(root,target);
+        command.args(argv).envs(&cargo.env);
+''')
+    path.write_text(path.read_text().replace('!cargo.words.iter().any(|w| w == "--doc")','flags&4==0').replace('if cargo.words.iter().any(|w| w == "--doc") {','if flags&4!=0 {'))
+    splice(path,'        let defaults = if cargo.words.', '        let packages: Vec<_>', '''
+        let defaults=if flags&16!=0 {"workspace_members"} else {"workspace_default_members"};
+        let specs=artifact_frame(&named);
+        let omit=artifact_frame(&excluded);
+        let selected=|p:&serde_json::Value|{
+            let member=metadata[defaults].as_array().is_some_and(|ids|ids.contains(&p["id"]));
+            let answer=art_abi::lo_artifacts_package(p["name"].as_str().unwrap_or("").as_bytes(),
+                p["id"].as_str().unwrap_or("").as_bytes(),&specs,&omit,member).unwrap();
+            assert!(answer<2);
+            answer==1
+        };''')
+    splice(path,'        if !cargo.run && !cargo.build_only && !has_target_selector(', '            let docs = PhaseError::output', '''
+        if flags&8!=0 && has_doctests {
+            let mut docs=Self::cargo(root,target);
+            docs.envs(&cargo.env).args(artifact_plan(text,workspace.is_some(),target.is_some(),true).1);''')
+    splice(path,'        parse(text).is_some_and(|c| c.words[1] == "build"', '    pub fn prepare(', '''
+        artifact_plan(text,false,true,false).0&32!=0
+    }''')
+    path.write_text(path.read_text()+'\n'+(src/'plan.rs').read_text())
+    splice(path,'    let mut targets = BTreeMap::<String, std::collections::BTreeSet<String>>::new();','fn capture_before(', (src/'targets.rs').read_text())
