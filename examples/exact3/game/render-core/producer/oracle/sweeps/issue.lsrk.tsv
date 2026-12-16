@@ -1,0 +1,8 @@
+file	line	class	was	became	result	seconds	source
+issue.lsrk	8	1	indexed	false	refused	0	if indexed: elements=indices
+issue.lsrk	8	1	indexed	true	refused	0	if indexed: elements=indices
+issue.lsrk	9	3	0	1	refused	0	return RcGeometry(layout: 0,vertices: 0,indices: 0,elements:,arrival: 0,reaches: 0)
+issue.lsrk	9	3	0	1	refused	0	return RcGeometry(layout: 0,vertices: 0,indices: 0,elements:,arrival: 0,reaches: 0)
+issue.lsrk	9	3	0	1	refused	0	return RcGeometry(layout: 0,vertices: 0,indices: 0,elements:,arrival: 0,reaches: 0)
+issue.lsrk	9	3	0	1	refused	0	return RcGeometry(layout: 0,vertices: 0,indices: 0,elements:,arrival: 0,reaches: 0)
+issue.lsrk	9	3	0	1	refused	0	return RcGeometry(layout: 0,vertices: 0,indices: 0,elements:,arrival: 0,reaches: 0)

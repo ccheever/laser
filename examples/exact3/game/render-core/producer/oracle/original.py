@@ -81,3 +81,89 @@ fn refusal(supported:bool,draw:Draw,registered:bool)->u32{
         for n,name in enumerate(['clip_invalid','clip_unsupported','sort_max','pose_rule'],1):
             check=re.sub('crate::refusal::'+name+r'\(.*?\);','return '+str(n)+';',check)
         f.write(check+'0}\n')
+
+        f.write("""
+struct Buckets {by: Vec<Vec<u32>>, placed: Vec<u32>}
+fn push(rows: &mut Buckets, producer:Option<&u32>, row:u32) {
+""")
+        f.write(cut(rows,'        match producer_of','\n    }').replace('producer_of.get(row.key().1)','producer').replace('self.','rows.').replace('row.key().0.clone()','row'))
+        f.write("}\n")
+        f.write(cut(p,'#[derive(Clone, Copy, Default)]\npub struct StepPipeline','/// Something that draws looks'))
+        f.write(cut(p,'pub struct PipelineId',';')+';\n')
+        f.write("""
+mod post {
+    pub struct PostHooks {pub filter:Option<()>,pub id:u32}
+    pub static HOOKS:PostHooks=PostHooks{filter:None,id:1};
+    pub static LIT:PostHooks=PostHooks{filter:Some(()),id:2};
+    pub static MULTI:PostHooks=PostHooks{filter:None,id:3};
+    pub static MULTI_LIT:PostHooks=PostHooks{filter:Some(()),id:4};
+}
+struct HookRow {post:Option<&'static post::PostHooks>}
+struct Hooks {registered: HookRow}
+impl Hooks {
+""")
+        f.write(cut(r,'    pub fn multi_post','    /// Registers a pipeline for a declared target'))
+        f.write(cut(r,'    pub fn lit(&mut','    /// Enables producer-owned clip'))
+        f.write(cut(r,'    pub fn post(&mut','\n}').replace('self.passes(&["post"]);',''))
+        f.write('}\n')
+        f.write("""
+use exact_game_core::{Restart,Tick};
+struct Lens<'a> {trace: &'a std::cell::Cell<u32>, answer: Option<Restart>}
+impl Lens<'_> {
+    fn restart(&self,_:Option<u64>)->Option<Restart> {
+        self.trace.set(self.trace.get()*10+1); self.answer
+    }
+    fn read(&self)->Option<Restart> {
+        self.trace.set(self.trace.get()*10+2); self.answer
+    }
+}
+struct History<'a> {world:Option<Lens<'a>>,since:Option<u64>}
+struct Loan<'a> {looks:Lens<'a>,restart:History<'a>,gone:bool}
+impl Loan<'_> {
+""")
+        f.write(cut(sync,'    pub fn restart(&self)', '\n    }').replace('self.restart.world.and_then','self.restart.world.as_ref().and_then')+'\n    }\n}\n')
+        payload=cut(sync,'        if len == 0 || self.payload','            crate::refusal::payload_run').replace('self.payload','stride')
+        poses=cut(sync[sync.index('    pub fn poses(&mut'):],'        if len == 0','            crate::refusal::empty_poses')
+        f.write('fn valid_payload(len:u32,stride:u64)->bool{'+payload+'false}else{true}}\n')
+        f.write('fn valid_poses(len:u32)->bool{'+poses+'false}else{true}}\n')
+        f.write("""
+mod stock_draw {
+    pub struct Store;
+    pub struct Draw {pub told_pose:bool,pub count:Option<u32>,pub install:Option<fn(&mut Store)>}
+    impl Draw {
+        pub fn new(_:u64)->Self{Self{told_pose:false, count:None, install:None}}
+""")
+        f.write(cut(sync,'    pub fn told_pose(mut self)','    /// Subscribes this record alone'))
+        f.write("}}\nmod records {pub fn install_seams(_: &mut super::stock_draw::Store){}}\n")
+        post=(src/'post.rs').read_text()
+        find=cut(post,'registered\n        .variants','\n    {').replace('registered\n        .variants','pairs')
+        f.write("fn stock_variant(pairs:&[(u32,u32)],id:u32)->Option<u32>{"+find+".map(|pair|pair.1)}\n")
+        f.write("""
+type UniformWrite=();
+struct PixelConfig {allow_integer_scale:bool,allow_snapping:bool,uniform:Option<(u32,usize,UniformWrite)>}
+struct PixelSettings {pixel:Option<(fn(),PixelConfig)>}
+fn install_pixel(){}
+struct PixelRegistration {registered:PixelSettings}
+impl PixelRegistration {
+""")
+        pixel=cut(r,'    pub fn pixel_view(', '\n    }')
+        f.write(pixel.replace('crate::refusal::pixel_virtual(virtual_size[0], virtual_size[1]);','return;')+'\n}}\n')
+        f.write("""
+struct LoanImage {binding:u32,size:[u32;2],levels:u32,rgba:(),make:fn()->bool}
+struct Gpu;
+impl Gpu {fn immutable<const M:bool>()->bool{M}}
+fn stock_image(binding:u32,size:[u32;2],count:u32,mip:bool)->LoanImage {
+    let rgba=();
+""")
+        plain,chain=r.split('self.registered.textures.push(Image {')[1:]
+        f.write("if mip {LoanImage {"+chain.split('});')[0]+"}} else {LoanImage {"+plain.split('});')[0]+"}}}\n")
+        f.write('fn array_size<const MIPS:bool>()->fn(&Array)->usize{'+cut(r,'length: if MIPS {','\n        });')[8:].rstrip(',')+'}\n')
+        records=(src/'records.rs').read_text()
+        live=cut(records,'(held.0 == id.generation','.then_some(&mut held.2)')
+        f.write('fn live(held:(u32,u32),id:Lease)->bool{'+live[1:-1]+'}\nstruct Lease{generation:u32,len:u32}\n')
+        payload_sum=cut(sync,'named.values().sum()',');')
+        f.write('fn user_total(named:&std::collections::BTreeMap<u32,u32>)->u32{'+payload_sum+'}\n')
+        geo=(src/'records/geometry.rs').read_text()
+        shape=cut(geo,'        let elements = indices.as_ref()', '        let indices = indices.map')
+        stamp=cut(r,'        GeometryId(\n','\n    }').replace('self.registered.geometry.len()','size').replace('self.registered.owner','owner').replace('self.registered.renderer','renderer')
+        f.write('struct GeometryId(u32,u32,u64);\nfn issued(size:usize,count:u32,indices:Option<Vec<u32>>,owner:u32,renderer:u64)->(u32,GeometryId){\n'+shape+'(elements,'+stamp+')}\n')
