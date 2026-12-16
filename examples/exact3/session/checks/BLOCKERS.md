@@ -172,3 +172,47 @@ session.lsrk: K line 10: [LSR0202] unused import `ses_asks_new` from module `ask
 The production function now initializes the next observation with
 ses_asks_new, reads the previous value and publishes the candidate
 only when ses_asks_observe counts the request.
+
+## Host checks after the shared-record changes
+
+The stock controls use the same pinned workspace as the linked run.
+The short directory removed the socket errors. Playwright Core 1.65.2
+was unavailable locally. The brief prohibits installation. Five session
+web host failures include the following diagnostic.
+
+```text
+Refused { code: NoHost, message: "`web` did not launch: Web launch: ... Cannot find module '$ORACLE/node_modules/playwright-core' ..."}
+```
+
+Other stock failures include selection ambiguity, Notes and record
+fixture differences and the verifier's static inventory. Examples follow.
+The unfiltered failure text and names are under stock and rung3 in
+evidence.json. Nested filtered tests have separate counts.
+
+```text
+the first badge must be selectable
+Absent { reason: Ambiguous }
+unlisted non-test statics in 5-crate runtime:
+engine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`
+```
+
+After integration, `npm run check` passed the seven budgets, 22 regression
+tests and issue formatting, then reported
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.02s.
+```
+
+The standalone `python3 -B ref-check` command finished with
+
+```text
+ref-check: ok — 337 LLP docs, 2475 refs in 74445 files, 0 errors, 0 unchecked
+```
+
+The last combined retry at 31a620780c reached the same four
+timeout messages and 60.04-second total as the first command above.
+The budget scan passed. Repeating the remaining commands separately
+gave 22/22, issue format passed, and the same 2,475 checked references
+with no errors or unchecked references.

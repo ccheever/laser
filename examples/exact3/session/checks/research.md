@@ -1,7 +1,7 @@
 # Session assertions and fault admission
 
 **Type:** Research
-**Status:** Draft
+**Status:** Recorded
 **Systems:** Exact3, Interop, Verification
 **Author:** Codex
 **Date:** 2026-12-15
@@ -216,3 +216,30 @@ in place. Profile the integrated driver separately before drawing a
 conclusion about how much of the cost comes from interop. The typed
 records reduce positional decoding and retain K ownership of
 publication. No new syntax or language change is requested.
+
+
+## Integration result
+
+[observed] The [control record](evidence.json) was collected in stages
+in the same scratch workspace. A long Darwin socket name initially
+invalidated the stock baseline. The corrected run used a two-character
+directory under scratch, with no SUN_LEN errors. The stock controls
+ran before installing the adapter. The rerun used the same Rust pin,
+host and toolchain. The dual probe caught 35 skips and 35 replaced
+answers. The additional stale-selection case passed on all four builds
+and still rejected both of its mutations.
+
+[observed] Stock and linked runs agreed on pass, fail and ignore
+counts and the names of every failure. Session had 427 passes, 16
+failures and 76 ignored. Its nested controls had one pass and one
+failure apiece. The verifier had 114 passes, six failures and 16
+ignored. All 14 host-engine cases passed. This leaves the unfiltered
+crate requirement unmet. The session failure list includes a Notes
+request assertion in both runs. The cases that failed before their
+host or fixture was ready give no evidence about later K behavior.
+
+[observed] The [combined build](oracle/steer-join.json) passed all
+49 shared record round trips and both seven-group targets. The
+17-group build reached a stale Forma provider in editing. Its check
+stopped before verification of the assembled library. The current
+scope remains two partial files and a replayed test file at rung 2.
