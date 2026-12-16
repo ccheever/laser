@@ -78,7 +78,7 @@ scaffolding excluded from coverage.
 | Rust differential and panic tests, adapter/generated.rs | 168 |
 | K replay helpers and loan tests | 382 |
 | Generated K vectors | 541 |
-| Python check, integration, controls and mutation runners | 461 |
+| Python check, integration, controls and mutation runners | 462 |
 | Bash entry point and JavaScript Wasm runner | 30 |
 
 Coverage uses newline counts from the pinned files. The check compares

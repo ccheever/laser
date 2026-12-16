@@ -71,6 +71,7 @@ def controls(d, run, env):
         build(instrumented[:start] + "{ Ok(" + value + ")" + instrumented[end:])
         p = sp.run([exe], capture_output=True, timeout=30)
         assert p.returncode and b"test agreement ... FAILED" in p.stdout, entry
+        assert b"missing K call" not in p.stdout, entry
 
         build(replay(instrumented, entry, traces[entry]))
         p = sp.run([exe], capture_output=True, timeout=30)
