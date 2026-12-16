@@ -24,13 +24,16 @@ index implementation until the index writer supplies all three rows in
 run `python3 -B oracle/ledger.py --all` for the whole crate. This checks
 each claim and reports files without a claim as untouched. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses
-57,398 physical lines. Links replays columns_tests.rs. The other 42 test files remain untouched.
+57,398 physical lines. Links replays columns_tests.rs and
+window_cases replays eager_lists.rs. Five more test files have
+partial differential evidence and 36 remain untouched.
 
-The combined check includes [catalogue](catalogue/README.md),
-[bytecode](bytecode/README.md), [clocks](clocks/README.md),
-[links](links/README.md), [sites](sites/README.md) and
-[native](native/README.md). It also includes [lists](lists/README.md), [paint](paint/README.md)
-and [display](display/README.md). All other group directories are pending.
+Twenty group directories have landed through aa4e82d684. The parent
+uses the manifest of each production group and the ledgers of the
+test groups. The combined check runs every available group check.sh
+in the order of GROUPS.tsv. Only display_cases and hello_cases
+have no directory in this snapshot. No claims are inferred from the
+presence of a directory or interface alone.
 The pinned census fails in both stock and adapted plan suites.
 See [the report](REPORT.md) for counts, [evidence](evidence.json)
 for commands and [blockers](BLOCKERS.md) for reproductions.

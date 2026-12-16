@@ -1095,3 +1095,33 @@ refusals. The clocks group can use the same entry point and the
 original core-eval debug writer. See EXPORTS.md for frame order,
 wire format and size retries. All shared interface requests now
 have a published provider or a recorded adoption.
+
+## Group intake at aa4e82d684
+
+All 53 group base copies agree with 007. The combined ledger
+accepts both crate-relative references to session and writer-relative
+references to sibling groups. Keep each claim with its assigned writer.
+
+- Admission can continue to return bit 32 and the low word from
+  cp_direct. The admitted plan owns the count loan. Tabs and styles
+  keep the existing layouts, mounted column and saved pane map.
+- Data can use the shared evaluator at site 1. The session bridge
+  already finishes scope.reads after the data callback.
+- Rows retains its private payload, patch and page helpers. Keep one
+  generation across item, key and context loans. The session remains
+  responsible for publication. Its arbitrary typed payload, nested
+  render, ledger and page suffix loans still require the providers
+  described in rows/NOTES.md. Tabs can reuse those loans.
+- Windows keeps generation-high slot words and slot-first traversal.
+  Keep the single mounted member and instances providers. Window
+  cases can use the ready index and list interfaces. Complete window
+  feedback, retained delivery and page retry are still pending
+  producer work. No coverage for these is implied by the join.
+- Links keeps one PlanRef table across all callers. Direct engine
+  Arc and Rc holders still need adoption at their own boundaries.
+  Never allocate an independent table per mounted session.
+- Clocks can call the five requested exports from the session ABI.
+  The combined adapter now installs the immutable context pages
+  immediately after installing the snapshot. Standalone clocks keeps
+  its own comparison and effect APIs. The session also supplies typed
+  timer diagnostics and the borrowed Turn and Names call protocol.

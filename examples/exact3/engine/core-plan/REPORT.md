@@ -14,18 +14,18 @@ All 115 paths remain in their original groups. The lead keeps session
 with 4,009 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,574 production lines.
-Ten collaborator directories have landed through 03cc742837. The
+Eighteen collaborator directories have landed through aa4e82d684. The
 lead answered their notes without changing the shared layout. All
-499 vendored K files and three bridge files match upstream. All
-51 group base copies match snapshot 007. See LEAD-NOTES.md.
+515 vendored K files and three bridge files match upstream. All
+53 group base copies match snapshot 007. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 67 | 36,042 | All untouched including 42 tests |
-| 1 | 0 | 0 | No claims |
-| 2 | 48 | 21,356 | 30 complete, 17 partial, one replayed test file |
+| 0 | 52 | 27,483 | Untouched including 36 tests |
+| 1 | 7 | 3,930 | Seven partial |
+| 2 | 56 | 25,985 | 32 complete, 22 partial and two replayed test files |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 30 complete files |
+| Total | 115 | 57,398 | 32 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -1296,7 +1296,7 @@ The new region adapter is pending mounted and fault checks.
 
 At 23:26:35 UTC the compiler pin moved to 3214567e49a7c269f30b969994aa3e2fde1541a2.
 The 23:38 UTC merge brought that commit via e8e8008207. COMPILER.md
-still ends at update 6. The 499 vendored K files and three bridge
+still ends at update 6. The 515 vendored K files and three bridge
 files matched upstream. No new group changes. The style join began
 before the change and finished after it. The timer allocation
 sweep also spans the transition. The subsequent 39-step join and
@@ -1774,8 +1774,8 @@ still reports `RuntimeError: 2 integration runs failed or diverged. See rung 3.`
 All 4,096 flag combinations were replayed in the session suite.
 Native three-arm and wasm32 passed 442/442 on 18,930 vectors.
 Wasm32 LEAN certified 7,959/10,869 sites. The updated adapter
-type-checked with rustc. Full integration and the seven new
-mutation checks are running. No coverage promotion.
+type-checked with rustc. All seven new mutations were refused.
+Full integration is running. No coverage promotion.
 
 ## Scope callbacks
 
@@ -1787,5 +1787,19 @@ passed 444/444 on 19,154 vectors. Wasm32 LEAN certified
 7,990/10,925 sites. The initial build found a duplicate
 `cp_session_argument` declaration (LSR0102) and the first test
 used the reserved binding `out` (LSR0002). Distinct names fixed
-both errors. The five mutation checks and mounted comparison for
-this stage remain pending.
+both errors. All five new mutations were refused. The mounted
+comparison is pending.
+
+## Group intake at aa4e82d684
+
+The 29 partial rows represent 18,970 lines, including five test
+files. The 32 completed source files total 10,350 lines and two
+fully replayed test files total 595. The first ledger pass rejected
+`clocks/session/live_store.lsrk` and the next rejected the window
+probe's `../lists/oracle/traces.lsrk`. Resolution now accepts
+provider paths from the crate root and relative references from the
+writer. Every resolved file stays under core-plan. All 115 paths
+validate. The initial joined check reported `K line 24840: mixed
+indentation` at admission/direct.lsrk. The join now converts
+two-space levels to tabs in the generated source only. The new
+combined check is pending.

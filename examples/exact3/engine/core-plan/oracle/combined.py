@@ -176,6 +176,10 @@ def joined(landed):
     imports = []
 
     def inline(path, text):
+        # K admits either indentation convention per file. A generated
+        # unit must use the same one as the leading index declarations.
+        if not re.search(r"^\t", text, re.M):
+            text = re.sub(r"^(?:  )+", lambda m: "\t" * (len(m[0]) // 2), text, flags=re.M)
         lines = []
         for line in text.splitlines():
             match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)
