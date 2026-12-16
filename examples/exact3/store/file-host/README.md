@@ -26,7 +26,7 @@ to the caller. An open handle retains exclusive ownership until close.
 | NativeDirectory as StoreDirectory, Handle, open, open_next, open_next_when, close, destroy | FhHandle, native_open, native_open_next, native_open_next_when, close, native_destroy | A checked lease protects assignment, recovery and invalidation. Rejected admission drops its provisional state. |
 | NativeDirectory::take_work, names::Work.by, names::Count | take_work, FhWork, FhCount | Observation owner snapshots and resets eight categories for the calling thread. |
 | NativeDirectory::record_file_operations, take_file_operations | record_file_operations, take_file_operations | Directory trace owns ordered native operation payloads until taken. |
-| Handle, Store::opened_durable | FhHandle, opened_durable | Handle owns web store, disk, service, browser debt, options and counters. |
+| Handle, Store::opened_durable | FhHandle, opened_durable | Handle owns web store, disk, service, options, counters and the backing words of the K debt ledger. |
 | Handle as Store, get, get_many, range | get, get_many, range | Handle pins the read generation until delivery, releases on stop and settles errors. |
 | Handle as Store, commit, maintain, space | commit, maintain, space | Handle orders admission, publication, worker payment and disk accounting. |
 | Handle::commit_held, jump, withdraw | commit_held, jump, withdraw | Handle records waiting requests by class, limits bypasses and clears withdrawn work. |
@@ -117,7 +117,7 @@ linked tables for the boundary of each file.
 | [Fill](fill/coverage.csv) | Written-room bounds, witness windows and deadlines |
 | [Volume](volume/coverage.csv) | Slot read size, layout refusal, epoch selection, log and run names, reservations, admission and failure precedence |
 | [Native](native/coverage.csv) | fh_partition_segment for collection_partition and account_collection_partition, stage and resume checks |
-| [Store](store/coverage.csv) | fh_debt_held and fh_bulk_held for commit_held, replay room, post-slice fill and idle control, numbered rate and held slice bound |
+| [Store](store/coverage.csv) | fh_debt_held and fh_bulk_held for commit_held, replay room, post-slice fill and idle control, web-host debt transitions, batch share and held slice bound |
 | [Probes](probes/coverage.csv) | Power-cut edit parsing, ordered recovery findings and reader verdicts |
 
 ## Code size

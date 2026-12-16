@@ -302,3 +302,11 @@ identity/header.lsrk uses header_accept for the checked_header version filter af
   returns the price per byte for the supplied store size. The store
   and combined checks compare the complete module with
   vendor/web-host/rate.lsrk.
+
+* Store joins [the web-host ledger](vendor/web-host/debt.lsrk) with
+  [web types](vendor/web/types.lsrk) and the API entry-header constant.
+  `wh_entry` accumulates one final batch entry. `wh_share` takes the
+  larger of its two proportions. `wh_debt` updates the caller's 14
+  words on open, commit, refusal, range and payment. `wh_query`
+  borrows those same words. File-host uses the production seed.
+  No ledger slice remains live between calls.
