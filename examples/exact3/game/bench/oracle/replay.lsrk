@@ -145,6 +145,7 @@ fn gb_replay_timer(data: Slice[u8]) -> bool:
 	let minus=f64_from_bits(0x8000000000000000)
 	let nan=f64_from_bits(0x7ff8000000000042)
 	samples[0]=0.0
+	if f64_to_bits(gb_least(samples.as_slice().take(1)))!=0: return false
 	samples[1]=minus
 	if f64_to_bits(gb_least(samples.as_slice().take(2)))!=0x8000000000000000: return false
 	samples[0]=minus
