@@ -96,3 +96,15 @@ pub fn test_lc_pair_limits() -> bool:
 	if lc_captures_pair(corpus: 1, dev: b"\x0a", held: b"\x0a", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice().take_mut(1))!= -1: return false
 	if lc_captures_pair(corpus: 1, dev: b"\x0a", held: b"\x0a", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice().take_mut(31), edit offsets: offsets.as_mut_slice())!= -1: return false
 	return lc_captures_pair(corpus: 0, dev: b"\x0aA", held: b"\x0a", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())== -1
+
+fn lcc_path(corpus, set_id: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=lc_captures_path(root: b"", corpus:, set_id:, edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)
+
+fn lcc_rotation(value: Slice[u8], ok: bool, expected: u64) -> bool:
+	facets fuel
+	var dst: FixedArray[u64, 1]=fixed_new()
+	let success=lc_captures_rotation(value:, seconds: 7199, edit dst: dst.as_mut_slice())
+	return success==ok and dst[0]==expected

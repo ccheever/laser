@@ -18,6 +18,9 @@ def install(src,original):
     (src/'browser.rs').write_text(b)
     s=(original/'captures.rs').read_text()
     for name,body in {
+        'data_path(':'crate::lc_captures::data_path(env!("CARGO_MANIFEST_DIR"),name)',
+        'path(':'crate::lc_captures::path(env!("CARGO_MANIFEST_DIR"),corpus,set)',
+        'rotation(':'crate::lc_captures::rotation()',
         'hex(':'crate::lc_captures::hex(bytes.as_ref())',
         'document_digest(' : '''let html=document.browser_html();
     let measure=if corpus.captures_column_fragments() {MEASURE_V5} else if corpus.current() {MEASURE_V4} else {MEASURE_V2};

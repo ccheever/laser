@@ -1,12 +1,20 @@
 from group import *
 from source import *
 
+from vendor import check_base
+if sys.argv[1:]!=['replay']: check_base()
 imports=join(['shared.lsrk','frames/geometry.lsrk','frames/ranges.lsrk'])+'\n'
 
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
     for i,(tag,*row) in enumerate(data):
-        if tag=='frame':
+        if tag=='path':
+            c,t,value=row
+            call=f'lcc_path(corpus: {c}, set_id: {t}, expected: {raw(value)})'
+        elif tag=='rotation':
+            value,ok,n=row
+            call=f'lcc_rotation(value: {raw(value)}, ok: {str(ok).lower()}, expected: {n})'
+        elif tag=='frame':
             browser,s,full,compared,error=row
             buf=b''
             ends=[]
@@ -42,11 +50,13 @@ def extra():
     return ans
 
 faults={
+    'directory':('b"data/"','b"files/"'),
+    'seconds':('seconds/3600','seconds/3599'),
     'column header':('b"5", edit dst:, edit state: pos.as_mut_slice()', 'b"4", edit dst:, edit state: pos.as_mut_slice()'),
     'mixed':('return -5\n\toffsets[0]', 'return -4\n\toffsets[0]'),
     'length':('if field.len!=32','if field.len!=31'),
     'prefix':('let hash=sha256_digest(msg: bytes)','let hash=sha256_digest(msg: b"")'),
-    'rotation':('rotation%32','rotation%31'),
+    'rotation':('rotation%LC_CAPTURES_ROTATIONS','rotation%31'),
     'separator':('work[first.len]=0','work[first.len]=1'),
     'inline':('if compared and (flags&8)!=0','if compared and (flags&4)!=0'),
     'sign':('if negative: dst[pos+n]=0-%as_i32(v)','if negative: dst[pos+n]=as_i32(v)'),
@@ -57,4 +67,12 @@ faults={
     'unit':('if bad: return -8','if bad: return -7'),
     'rectangle':('if status<0: return status\n\t\tdst[1]=3','if status<0: return status\n\t\tdst[1]=1')
 }
+if sys.argv[1:]==['bench']:
+    from measure import bench
+    bench(imports+production('captures'))
+    sys.exit()
+if sys.argv[1:]==['harvest']:
+    exe=compile_oracle('captures_vectors',support()+read('vectors'),modules)
+    (OUT/'fresh.xz').write_bytes(lzma.compress(run(exe)))
+    sys.exit()
 verify('captures',modules,suite,faults,extra,imports=imports,support=support())

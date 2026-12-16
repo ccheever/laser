@@ -21,6 +21,16 @@ fn row(s: &str, browser_value: bool) {
 }
 fn main() {
     captures::lc_headers();
+    for (i,&c) in CORPORA.iter().enumerate() {
+        for set in Set::BOTH {
+            let path=path(c,set);
+            println!("{}", json!(["path", i, set as u32, path.strip_prefix(env!("CARGO_MANIFEST_DIR")).unwrap()]));
+        }
+    }
+    for value in ["", "+", "0", "+42", " 7", "-1", "18446744073709551615", "18446744073709551616", "hour", "Hour"] {
+        let v = if value=="hour" {Ok(7199u64/3600)} else {value.parse::<u64>()};
+        println!("{}",json!(["rotation",value,v.is_ok(),v.unwrap_or_default()]));
+    }
     for s in [
         "-",
         "",

@@ -39,3 +39,16 @@ browser rotation test stays ignored as in the original. A successful live
 recapture would need the pinned browser and font. No saved file was changed.
 The browser mutation survivor is a defensive guard after validated JSON.
 See the root mutation-survivors.tsv.
+
+## File names and rotation
+
+The first extension uses ranges for the family directory and base 007
+for unsigned conversion. A leading plus is valid. The clock stays outside
+the parser so that 7,199 seconds exercises flooring in all builds.
+The 64-box benchmark includes Rust frame allocation and conversion to
+and from the K tape. Across nine samples of 2,000 rounds, the first run
+gave 190.1 ms Rust, 172.9 ms Rust control and 134.0 ms through K (medians).
+The control ratio's second and eighth ranks were 0.75 and 1.24. All measured
+peak RSS values were identical at 20,447,232 bytes. This process measure
+includes launcher overhead and does not resolve codec allocation costs.
+The comparison cannot establish integrated performance.

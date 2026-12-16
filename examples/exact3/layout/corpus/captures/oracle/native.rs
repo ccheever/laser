@@ -15,6 +15,9 @@ fn main() {
     let mut rows = 0;
     let mut samples = 0;
     for &corpus in CORPORA {
+        for set in Set::BOTH {
+            assert_eq!(adapter::path(env!("CARGO_MANIFEST_DIR"), corpus, set), reference::path(corpus, set));
+        }
         let stored = reference::load_both(corpus).unwrap();
         for (set, list) in Set::BOTH.into_iter().zip(stored) {
             for r in (0..=reference::ROTATIONS).chain([u64::MAX]) {
