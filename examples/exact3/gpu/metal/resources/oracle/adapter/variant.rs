@@ -9,7 +9,7 @@ fn lookup<'a>(
         keys.extend_from_slice(layout);
     }
     let at = gm_visitors::gm_variant_find(&keys, &key.0.0, &key.1).unwrap();
-    let slot = if compute && at as usize == libraries.len() {
+    let slot = if gm_resource_plan::gm_resources_fallback(compute, at, libraries.len() as u32).unwrap() {
         gm_visitors::gm_variant_find(&keys, &key.0.0, &[]).unwrap()
     } else {
         at

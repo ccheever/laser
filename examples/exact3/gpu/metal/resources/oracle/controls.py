@@ -38,7 +38,7 @@ def verify(tree, work, cargo, run):
     entered = set()
     try:
         for p, text in originals.items():
-            for module in ("resources","visitors","objects","owners","directory"):
+            for module in ("resources","resource_plan","visitors","objects","owners","directory"):
                 file = "gm_"+module
                 alias = "directory" if module=="directory" else file
                 names = sorted(set(re.findall(rf"\b{alias}::(gm_\w+)\(",text)))

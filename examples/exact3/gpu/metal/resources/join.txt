@@ -1,1 +1,2 @@
 gm_resources.lsrk
+gm_resource_plan.lsrk

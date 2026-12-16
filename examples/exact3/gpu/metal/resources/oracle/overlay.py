@@ -39,14 +39,15 @@ def overlay(tree):
                     let list: Vec<(u32, Bound)> = order.iter().map(|&i| &entries[i as usize])""")
     replace(p, "                    list.sort_unstable_by_key(|(binding, _)| *binding);", "")
     section(p, "    let address = match d.address", "    device.newSamplerState",read("sampler"))
-    replace(p,"(t.write_mask.reverse_bits() >> 28)", "gm_resources::gm_resources_mask(t.write_mask).unwrap()")
-    replace(p,"s.write || s.compare != Compare::Always",
-            "gm_resources::gm_resources_depth(s.write, s.compare as u32).unwrap()")
+    section(p,"    let desc = ffi::pipeline_descriptor()?", "    Ok(PreparedPipeline {",read("prepare"))
+    replace(p, "                    self.count.allocations(1);","",4)
+    replace(p, "            let object = match cmd {", """            self.count.allocations(gm_resource_plan::gm_resources_charge(kind as u32).unwrap());
+            let object = match cmd {""")
     section(p,"                    let prepared = self\n                        .shaders", "                        .ok_or_else(",
             "                    let prepared = lookup(&self.shaders, &key, false)")
     section(p, "                    let entry = self\n                        .shaders", "                        .ok_or_else(",
             "                    let entry = lookup(&self.shaders, &(shader_key, empty_layouts), true)")
-    section(p,"pub(super) fn samples(",binding("objects"),read("enum")+binding("visitors")+read("variant"))
+    section(p,"pub(super) fn samples(",binding("objects"),read("enum")+binding("resource_plan")+binding("visitors")+read("variant"))
     # Same slots as the shared directory. Exchange an object row before
     # touching the retained value, including rebuilds and early returns.
     replace(p, "    keys: Vec<u64>,", "    keys: Vec<u64>,\n    rows: Vec<gm_resources::GmObject>,")

@@ -4,6 +4,8 @@ cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 export PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true
+# One thread places the test label on the allocation fixture’s output line.
+export RUST_TEST_THREADS=2
 export TMPDIR="$CARGO_TARGET_DIR/metal_resources"
 mkdir -p "$TMPDIR"
 if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then

@@ -78,8 +78,15 @@ if "wasm" in sys.argv:
 
 report= json.loads((folder/"evidence.json").read_text())
 report["joined"]=joined(work,run,False)
+report["joined"]["portable"]=json.loads(run(["node","oracle/portable.mjs",work/"metal_joined.wasm"],"portable.log"))
 report["rung2"]["wasm32"]=wasm()
 assert report["rung2"]["wasm32"]["passed"]==report["rung2"]["passed"]
+import plan
+os.chdir(folder)
+try:
+    plan.verify(work,run,report)
+finally:
+    os.chdir(folder.parent)
 if platform.system()=="Darwin":
     report["rung3"]=apple()
     stock=Path(os.environ["TMPDIR"])/"frames.log"
@@ -88,5 +95,12 @@ if platform.system()=="Darwin":
 else:
     report["rung3"]="Apple-only suites and frame harvest skipped. Replayed saved observations."
 report["commands"].extend(commands)
+report["rust_test_threads"]=int(os.environ["RUST_TEST_THREADS"])
+report["rung2"]["descriptor_oracle"]="rustc --edition=2024 -Aunused -O $TMPDIR/plan/plan.rs -o $TMPDIR/plan/observe"
+report["rung2"]["descriptor_arms"]=len(Path("oracle/plan.vectors").read_text().splitlines())
+if platform.system()=="Darwin":
+    report["rung3"]["early_returns_refused"]=sum(map(len,report["rung3"]["early_return"].values()))
+    report["rung2"]["sdk"]=counts((work.parent/"sdk.log").read_text())
+    report["rung2"]["frames"]=len(Path("oracle/frames.tsv").read_text().splitlines())
 (folder/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 print(report["rung3"],flush=True)

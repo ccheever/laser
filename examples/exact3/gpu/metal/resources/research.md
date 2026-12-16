@@ -74,3 +74,45 @@ sweep in [mutations](oracle/mutations.tsv) rejected 39 of 40 edits. The
 remaining tie cannot occur between distinct command positions. The sweep
 includes syntactic rejections. The hand-selected semantic mutations must
 each fail at least one test.
+
+## Descriptor order
+
+The second module owns vertex before optional fragment, sample count,
+each color attachment in order, optional depth format and conditional
+depth state creation. The scratch reference keeps the original Rust
+iteration and filters and replaces the SDK setters with a trace. The
+charge oracle counts allocation sites in each immediate creation arm.
+The result depends on the current shape of the reference source. The
+native counters in the original suites test actual allocation effects.
+
+K does not hold the concrete pipeline descriptor, shader reflection or
+per-stage Metal library. The shared Metal graph still expects device and
+manifest values as native typed loans. In particular the manifest vendor
+entry takes encoded records, while the queue supplies a borrowed
+BakedMetalVariant with native libraries. The stage and digest calls and
+the movement of the validation minimum tables remain upstream Rust calls.
+No new base or dependency fork was introduced. The parent owns the device
+and manifest snapshots, directory, visitors, counters and encoder scope.
+The resource group consumes their published operations where they are
+linked. See [handoff](NOTES.md).
+
+## Verification failures retained
+
+- During setup the frame workspace collided with the observed log
+  (IsADirectoryError). The first benchmark build failed with E0433 at
+  pub(super) in a standalone crate. The first SDK observer failed with
+  E0277 for usize::from(i32). All three harness issues were corrected.
+- An incomplete K edit failed LSR0202 for imports GmBound and GmPipeline.
+  The finished functions use both types. Editing a shell driver in place
+  during a run also caused “unexpected EOF while looking for matching
+  double quote”. The next full run used the complete file.
+- In the first run of the request loop the timing seed
+  m3_seeded_poll_deadline_that_moves_with_the_clock_never_polls failed at
+  m3_m4.rs line 491 with “16 waits”. It requires at least 20 in 200 ms.
+  The unchanged case passed separately against both stock and K.
+- With RUST_TEST_THREADS=1 the child measurement in
+  transient_contents_stay_in_the_pass succeeded but the outer fixture
+  panicked at lifecycle.rs line 287 with “called Option::unwrap() on a
+  None value”. It searches for a line beginning with currentAllocatedSize.
+  With a single test thread the test label precedes the value on that line.
+  Use two threads for both observation and integration. Keep all assertions.
