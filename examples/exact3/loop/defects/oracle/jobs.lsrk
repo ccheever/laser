@@ -1,7 +1,7 @@
 pub fn test_lo_defects_publication() -> bool:
 	var state:FixedArray[u64,24]=fixed_new()
 	var reply:FixedArray[u64,6]=fixed_new()
-	var bytes:FixedArray[u8,1]=fixed_new()
+	var bytes:FixedArray[u8,4]=fixed_new()
 	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00"
 	let expected=b"\x12\x02\x04\x08\x00"
 	for i in 0..<5:
@@ -17,7 +17,7 @@ pub fn test_lo_defects_publication() -> bool:
 pub fn test_lo_defects_refuse_write() -> bool:
 	var state:FixedArray[u64,24]=fixed_new()
 	var reply:FixedArray[u64,6]=fixed_new()
-	var bytes:FixedArray[u8,1]=fixed_new()
+	var bytes:FixedArray[u8,4]=fixed_new()
 	let input=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
 	let expected=b"\x02\x04\x09\x00"
 	for i in 0..<4:
@@ -33,7 +33,7 @@ pub fn test_lo_defects_refuse_write() -> bool:
 pub fn test_lo_defects_stale_and_interrupted() -> bool:
 	var state:FixedArray[u64,24]=fixed_new()
 	var reply:FixedArray[u64,6]=fixed_new()
-	var bytes:FixedArray[u8,1]=fixed_new()
+	var bytes:FixedArray[u8,4]=fixed_new()
 	let input=b"\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00"
 	if lo_defects_step(action:0,operation:3,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=20: return false
 	if state[4]!=1: return false
@@ -132,7 +132,7 @@ pub fn test_lo_defects_candidate() -> bool:
 pub fn test_lo_defects_step_boundaries() -> bool:
 	var state:FixedArray[u64,24]=fixed_new()
 	var reply:FixedArray[u64,6]=fixed_new()
-	var bytes:FixedArray[u8,1]=fixed_new()
+	var bytes:FixedArray[u8,4]=fixed_new()
 	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00"
 	if lo_defects_step(action:0,operation:4,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=18: return false
 	if lo_defects_step(action:2,operation:4,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=0 or state[11]!=2: return false
@@ -149,7 +149,7 @@ pub fn test_lo_defects_step_boundaries() -> bool:
 pub fn test_lo_defects_phases() -> bool:
 	var state:FixedArray[u64,24]=fixed_new()
 	var reply:FixedArray[u64,6]=fixed_new()
-	var bytes:FixedArray[u8,1]=fixed_new()
+	var bytes:FixedArray[u8,4]=fixed_new()
 	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00"
 	for path in 0..<4:
 		var action:u32=0
@@ -190,3 +190,35 @@ pub fn test_lo_defects_recheck_after_interrupt() -> bool:
 	if state[4]!=4 or state[18]!=1 or state[19]!=1: return false
 	if lo_defects_cleanup(prior:b"timeout",reason:b"reap",has_prior:true,edit dst:bytes.as_mut_slice())!=13: return false
 	return bytes.as_slice().eq_at(0,b"timeout; reap")
+
+pub fn test_lo_defects_failed_lookup_is_not_a_completed_run() -> bool:
+	var state:FixedArray[u64,24]=fixed_new()
+	var reply:FixedArray[u64,6]=fixed_new()
+	var bytes:FixedArray[u8,3]=fixed_new()
+	let input=b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	if lo_defects_step(action:0,operation:3,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=20: return false
+	reply[0]=1
+	reply[1]=5
+	reply[4]=1
+	reply[5]=0xfffffffffffffffe
+	if lo_defects_step(action:1,operation:3,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=20: return false
+	reply[0]=2
+	reply[1]=6
+	reply[5]=0xffffffffffffffff
+	if lo_defects_step(action:1,operation:3,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=20: return false
+	return state[4]==3 and bytes[0]==0 and bytes[1]==1
+
+pub fn test_lo_defects_cancel_before_build() -> bool:
+	var state:FixedArray[u64,24]=fixed_new()
+	var reply:FixedArray[u64,6]=fixed_new()
+	var bytes:FixedArray[u8,1]=fixed_new()
+	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00"
+	for j in 0..<4:
+		var action:u32=1
+		if j==0: action=0
+		reply[0]=state[1]
+		reply[4]=state[3]
+		if lo_defects_step(action:,operation:2,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=20: return false
+	if state[4]!=4: return false
+	if lo_defects_step(action:2,operation:2,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=20: return false
+	return state[4]==7 and state[23]==0

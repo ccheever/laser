@@ -51,4 +51,26 @@ for(const [tag,data,prefix,expect,line] of lines("calls")) {
   }
   count++
 }
+function loan(n, stride) {
+  const descriptor = alloc(8), p = alloc(n*stride)
+  mem.writeUInt32LE(p,descriptor)
+  mem.writeUInt32LE(n,descriptor+4)
+  return descriptor
+}
+pos=heap
+const table=fs.readFileSync(process.env.RUST_TREE+"/defects/defects.toml")
+const decoded=loan(65536,1), fields=loan(4096,8)
+const result=call("decode",slice(table),loan(32768,4),loan(65536,1),loan(16384,4),decoded,fields)
+const num=Number(result)-1
+const reference=lines("calls").filter(([kind,rows])=>kind==="shape" && rows.length===num)
+const start=mem.readUInt32LE(decoded)
+const records=Array.from({length:num},(_,i)=>Array.from({length:7},(_,f)=>{
+  const w=mem.readBigUInt64LE(mem.readUInt32LE(fields)+(7*i+f)*8)
+  if (w===0xffffffffffffffffn) return null
+  const p=start+Number(w>>32n)
+  return mem.toString("utf8",p,p+Number(w&0xffffffffn))
+}))
+assert.ok(reference.some(([,rows])=>JSON.stringify(records)===JSON.stringify(rows)))
+assert.ok(num>0)
+count+=num
 console.log(count)

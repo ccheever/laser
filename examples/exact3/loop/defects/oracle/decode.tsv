@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+decode.lsrk	10	1	!=	==	refused	16	if base_sha256(s:data,edit dst:hash.as_mut_slice())!=32: return LO_DEFECTS_ABSENT
+decode.lsrk	10	1	base_sha256(s:data,edit dst:hash.as_mut_slice())!=32	false	refused	0	if base_sha256(s:data,edit dst:hash.as_mut_slice())!=32: return LO_DEFECTS_ABSENT
+decode.lsrk	16	1	lo_defects_eq(a:key,b:b"platform")	false	refused	20	if lo_defects_eq(a:key,b:b"platform"): return 2
+decode.lsrk	19	1	lo_defects_eq(a:key,b:b"expect")	false	refused	19	if lo_defects_eq(a:key,b:b"expect"): return 5
+decode.lsrk	28	1	<	<=	refused	22	if rows.len<10: return 0
+decode.lsrk	30	1	read==-4294967297	false	refused	22	if read==-4294967297: return 0
+decode.lsrk	32	1	true	false	refused	17	let n=base_toml_diagnostic(s:,events:,full:true,edit dst:)
+decode.lsrk	40	1	==	!=	refused	16	if rows[at]==10:
+decode.lsrk	40	1	rows[at]==10	true	refused	22	if rows[at]==10:
+decode.lsrk	41	1	count>=fields.len/7	true	refused	16	if count>=fields.len/7: return 0

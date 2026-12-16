@@ -19,6 +19,7 @@ fn lo_defects_publish(edit state:Slice[u64],failed:bool) -> u32:
 	facets no_gc, fuel
 	let last=state[0]
 	if failed and state[15]==0: state[15]=last
+	if last==9: state[23]=0
 	if state[15]!=0 or state[22]!=0:
 		if state[23]!=0 and last!=9: return lo_defects_request(edit state:,op:9,flag:0)
 		if state[22]!=0: return lo_defects_finish(edit state:,status:2)
@@ -52,7 +53,7 @@ pub fn lo_defects_step(action:u32,operation:u32,input:Slice[u8],edit state:Slice
 			state[21]=input.read_u64_le(0)
 			state[6]=input.read_u64_le(8)
 			return lo_defects_publish(edit state:,failed:false)
-		if operation!=3 or input.len%4!=0: return lo_defects_finish(edit state:,status:1)
+		if operation!=3 or input.len%4!=0 or bytes.len<input.len/4: return lo_defects_finish(edit state:,status:1)
 		state[14]=as_u64(input.len/4)
 		for j in 0..<input.len/4:
 			let first=input.read_u32_le(j*4)
@@ -62,9 +63,14 @@ pub fn lo_defects_step(action:u32,operation:u32,input:Slice[u8],edit state:Slice
 		if action==2:
 			if operation==2:
 				state[22]=1
+				// Cancellation abandons an unstarted callback. Cleanup
+				// requests already in flight must still complete.
+				if state[4]>=6: return 0
+				state[4]=0
 				return lo_defects_phase(edit state:,failed:false,result:0)
 			if operation==4:
 				state[22]=1
+				if state[0]==9: return 0
 				return lo_defects_publish(edit state:,failed:false)
 			return lo_defects_finish(edit state:,status:2)
 		if action!=1 or reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
@@ -75,6 +81,12 @@ pub fn lo_defects_step(action:u32,operation:u32,input:Slice[u8],edit state:Slice
 			return lo_defects_finish(edit state:,status:1)
 		if state[4]==4: return lo_defects_finish(edit state:,status:0)
 		if reply[1]<4 or reply[1]>8: return lo_defects_finish(edit state:,status:1)
+		// A refused lookup produces a record but does not insert a run.
+		// After interruption only previously executed keys can be reused.
+		let cursor=as_u32(state[17])
+		if cursor>=bytes.len: return lo_defects_finish(edit state:,status:1)
+		bytes[cursor]=1
+		if reply[5]==0xfffffffffffffffe or reply[1]==8: bytes[cursor]=0
 		if reply[1]==6: state[18]=1
 		if reply[1]==4: state[19]=1
 		if state[17]==0: state[20]=reply[5]
@@ -87,8 +99,8 @@ pub fn lo_defects_step(action:u32,operation:u32,input:Slice[u8],edit state:Slice
 	let i=as_u32(state[17])
 	let first=input.read_u32_le(i*4)
 	state[5]=as_u64(first)
+	if state[18]!=0 and (first==i or bytes[first]==0): return lo_defects_request(edit state:,op:20,flag:3)
 	if first!=i: return lo_defects_request(edit state:,op:20,flag:2)
-	if state[18]!=0: return lo_defects_request(edit state:,op:20,flag:3)
 	return lo_defects_request(edit state:,op:20,flag:1)
 // One phase callback at a time. Result 0 succeeds, 1 means a completed
 // unsuccessful build, error means no returned guard. Drain before classifying.

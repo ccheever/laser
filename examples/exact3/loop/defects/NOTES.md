@@ -21,7 +21,12 @@ text writers return the required size. Discard short writes.
 Step 3 takes a first-use u32 index per selected row. Callback flags 1, 2
 and 3 request execution, reuse and recording an unstarted row. Result is
 the status literal index and transferred is the optional unavailable
-code. Flag 4 requests the final identity check. State words 16 to 20
+code. All ones means no exit code. The word 0xfffffffffffffffe
+means the lookup failed before execution. Lend one byte of scratch
+per selected row throughout the job. A completed execution sets its
+byte to one. Refused lookups and skipped rows leave zero, so a repeat
+after an interruption is skipped unless the key actually ran.
+Flag 4 requests the final identity check. State words 16 to 20
 hold operation, cursor, interrupted, any qualified and common code.
 
 Step 4 takes the default-path flag and body size as little-endian u64
@@ -35,7 +40,9 @@ flags 1 and 3 check interruption, 2 checks requirements, 4 builds, 5
 reads through the measure driver, 6 finishes the guard, 7 reaps and 8
 samples interruption after cleanup. The failed build completion retains
 a guard only when a guard was actually returned. Operation 1 and individual
-classification operations are synchronous.
+classification operations are synchronous. Send action 2 before
+starting a callback or after returning its completion. A pending
+cleanup still needs its matching completion after cancellation.
 
 The decoder imports the same sorted TOML reader and schema 9 as the
 lead's joined base. The digest now imports digest.lsrk directly from

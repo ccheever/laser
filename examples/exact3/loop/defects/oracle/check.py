@@ -113,10 +113,11 @@ def main():
         (dst/'loop/examples').mkdir(exist_ok=True)
         shutil.copy('oracle/bench.rs',dst/'loop/examples/defects_bench.rs')
         example=dst/'loop/examples/defects_bench.rs'
-        body=example.read_text().replace('    for d in rows { assert_eq!', '    if std::env::args().nth(1).as_deref()==Some("compare"){ compare(rows); return; }\n    for d in rows { assert_eq!')
+        body=example.read_text()
         ref=(tree/'loop/src/defects.rs').read_text()
-        example.write_text(body+'\n'+Path('oracle/generated.rs').read_text().replace('include!("reference.rs");',ref[ref.index('fn witness('):ref.index('fn write_records(')]))
-        example.write_text(example.read_text().replace('compare(rows); return;', 'compare(rows); tables(); return;')+'\n'+Path('oracle/tables.rs').read_text())
+        witness=ref[ref.index('fn witness('):ref.index('fn write_records(')]
+        generated=Path('oracle/generated.rs').read_text().replace('include!("reference.rs");',witness)
+        example.write_text('\n'.join([body,generated,Path('oracle/tables.rs').read_text()]))
         cmd=['cargo','rustc' ,*cargo,'--release','--example','defects_bench',
              '--message-format=json','--','-L',str(folder),'-lstatic=defects']
         log=run(cmd,dst,BINDINGS=str(folder/'abi/defects.rs'))
