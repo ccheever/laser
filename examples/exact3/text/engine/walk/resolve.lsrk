@@ -6,7 +6,7 @@ fn te_walk_new(h: TeWalkInput, mode, start: u32, shaper: bool) -> TeWalkJob:
 	var hint: u32=0
 	if mode<2: hint=0xffffffff
 	let plain=h.tabs==0 and h.edges==0 and h.hyphens==0 and h.places==0 and h.boxes==0
-	return TeWalkJob(mode:, shaper: as_u32(shaper), phase:, serial: 0, start:, origin: 0.0, width: 0.0, plain: as_u32(plain), prefix: 0, estimated: 0, previous: 0, hint:, run_hint: 0, low: 0, high: 0, index: 0, first_byte: 0, last_byte: 0, leading: 0, measure: 0, base: 0.0, cell: 0, byte: 0, kind: 0, soft: 0, used: 0.0, fits_line: 0, fit: 0, run: 0, above: 0.0, below: 0.0, root_above: 0.0, root_below: 0.0, cached_above: 0.0, cached_below: 0.0, via_prefix: 0, continuation: 0)
+	return TeWalkJob(mode:, shaper: as_u32(shaper), phase:, serial: 0, start:, origin: 0.0, width: 0.0, closing: 0.0, plain: as_u32(plain), prefix: 0, estimated: 0, previous: 0, hint:, run_hint: 0, low: 0, high: 0, index: 0, first_byte: 0, last_byte: 0, leading: 0, measure: 0, base: 0.0, cell: 0, byte: 0, kind: 0, soft: 0, used: 0.0, fits_line: 0, fit: 0, run: 0, above: 0.0, below: 0.0, root_above: 0.0, root_below: 0.0, cached_above: 0.0, cached_below: 0.0, via_prefix: 0, continuation: 0)
 
 @export_abi
 pub fn te_prepared_core_next_line_exact(h: TeWalkInput, cursor: TeLineCursor) -> TeWalkJob:
@@ -47,6 +47,7 @@ fn te_walk_begin(edit j: TeWalkJob, offer: TeLineOffer, edit q: Slice[u64]) -> u
 	j.origin=0.0
 	if j.start==0: j.origin=lu_pixels(offer.indent)
 	j.width=lu_pixels(offer.width)-j.origin
+	j.closing=j.width+LU_FIT_ALLOWANCE
 	j.via_prefix=0
 	j.continuation=as_u32(j.start>0)
 	return TE_WALK_BEGIN

@@ -12,6 +12,7 @@ for group in dependencies:
     for name in (support_root/group/"join.txt").read_text().splitlines():
         if name and not name.startswith("#"):
             support.append(group+"/"+name)
+arena_support = ["shared/"+name+".lsrk" for name in ("visitor","columns","breaks","prepared_refs")]
 probes={"driver":"lines/walk.rs","advance":"lines/walk.rs","width":"lines/walk.rs"}
 bypassed=["ASCII and multi-byte cell advancement","Scan, prefix edges and extents, exact and fast single lines, refit polling, publication, block metrics and tight widths"]
 mutations=[]
@@ -75,6 +76,20 @@ def stage_walk(engine):
     path.write_text(head+marker+advance+(folder/"adapter/advance.rs").read_text()+(folder/"adapter/walk.rs").read_text())
 
 mutations=[
+    ("hint","r.a>j.first_byte and","r.a>=j.first_byte and"),
+    ("offset","j.cell<=j.leading","j.cell<j.leading"),
+    ("plain","(j.origin+(r.x-j.base))","(j.origin+(r.x+j.base))"),
+    ("closing","j.width+LU_FIT_ALLOWANCE","j.width-LU_FIT_ALLOWANCE"),
+    ("prefix","j.prefix=r.a","j.prefix=0"),
+    ("exact","if not exact: j.estimated=1","if not exact: j.estimated=0"),
+    ("wrap_line","j.cell-=1","j.cell-=0"),
+    ("job","if j.shaper!=0: return TE_WALK_JOB","if j.shaper==0: return TE_WALK_JOB"),
+    ("retry","r.a==1: return TE_WALK_POLL","r.a==0: return TE_WALK_POLL"),
+    ("used","used.raw>limit.raw","used.raw<limit.raw"),
+    ("height","lu_add(a: metrics.height","lu_sub(a: metrics.height"),
+    ("edge","byte==first or byte==last","byte==first and byte==last"),
+    ("tag","j.serial==r.serial","j.serial!=r.serial"),
+    ("cancel","j.phase=4\n","j.phase=3\n"),
     ("multibyte","offset>=target","offset>target"),
     ("ascii","target<cells","target>cells"),
     ("earlier","q[5]<q[0]","q[5]>q[0]"),

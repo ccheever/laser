@@ -205,14 +205,7 @@ impl PreparedCore {
                         .through(p, end, j.soft != 0, &mut Budget::new(u32::MAX))
                         .expect("unlimited budget")
                 }
-                17 => {
-                    r.a = closing_edge_overflows_before_atomic(
-                        p,
-                        end,
-                        j.used,
-                        j.width + FIT_ALLOWANCE,
-                    ) as u32
-                }
+                17 => r.a = closing_edge_overflows_before_atomic(p, end, j.used, j.closing) as u32,
                 18 => r.a = p.after_hanging_space_with(end, &settings) as u32,
                 19 => r.a = wrap_before_newline(p, start, end, j.used, j.width) as u32,
                 22 => {

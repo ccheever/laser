@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+resolve.lsrk	8	1	and	or	refused	1	let plain=h.tabs==0 and h.edges==0 and h.hyphens==0 and h.places==0 and h.boxes==0
+resolve.lsrk	33	1	==	!=	refused	1	return result.tag==0
+resolve.lsrk	42	1	not te_walk_outcome_is_exact(outcome)	true	refused	1	if not te_walk_outcome_is_exact(outcome): lines=-1
+resolve.lsrk	56	1	h.header!=0 and offer.filter==0	true	refused	1	if h.header!=0 and offer.filter==0:
+resolve.lsrk	57	1	j.shaper!=0	true	refused	1	if j.shaper!=0: return TE_WALK_CAPS
+resolve.lsrk	69	1	h.metrics==0 or h.runs==1	false	refused	1	if h.metrics==0 or h.runs==1: return TE_WALK_SOURCE
+resolve.lsrk	69	1	h.metrics==0 or h.runs==1	true	refused	1	if h.metrics==0 or h.runs==1: return TE_WALK_SOURCE
+resolve.lsrk	75	1	joining!=0	true	refused	1	if joining!=0: return byte==first or byte==last
+resolve.lsrk	102	1	j.phase==TE_WALK_RIGHT	true	refused	1	if j.phase==TE_WALK_RIGHT:
+resolve.lsrk	103	1	r.b<j.last_byte	true	refused	1	if r.b<j.last_byte:
+resolve.lsrk	103	1	r.b<j.last_byte	false	refused	1	if r.b<j.last_byte:
+resolve.lsrk	105	1	j.run>=h.runs	false	refused	1	if j.run>=h.runs: return TE_WALK_PAINT
+resolve.lsrk	107	1	not te_walk_edge(joining: r.c, safe: r.d, first: r.a, last: r.b, byte: j.last_byte)	true	refused	1	if not te_walk_edge(joining: r.c, safe: r.d, first: r.a, last: r.b, byte: j.last_byte): return TE_WALK_PAINT
+resolve.lsrk	109	1	<=	<	refused	1	if r.b<=j.first_byte:
+resolve.lsrk	109	1	r.b<=j.first_byte	false	refused	1	if r.b<=j.first_byte:
+resolve.lsrk	123	1	or	and	refused	1	if used.diagnostic!=0 or height.diagnostic!=0 or baseline.diagnostic!=0: return false
+resolve.lsrk	123	1	false	true	refused	1	if used.diagnostic!=0 or height.diagnostic!=0 or baseline.diagnostic!=0: return false
+resolve.lsrk	124	1	lu_fits(used: j.used, offer: j.width)	false	refused	1	if lu_fits(used: j.used, offer: j.width):
+resolve.lsrk	126	1	used.raw>limit.raw	true	refused	1	if used.raw>limit.raw: used=limit
+resolve.lsrk	132	1	==	!=	refused	1	if line.cell_start!=j.start or metrics.line_count==0xffffffff: return 3
+resolve.lsrk	139	1	j.mode<2	false	refused	1	if j.mode<2: return 0
+resolve.lsrk	145	1	<=	<	refused	1	if r.b>3 or j.cell<=j.start or j.cell>h.cells: return 3
+resolve.lsrk	155	1	phase==TE_WALK_NEWLINE	false	refused	1	if phase==TE_WALK_NEWLINE:
+resolve.lsrk	159	1	==	!=	refused	1	if phase==TE_WALK_PAINT:
+resolve.lsrk	159	1	phase==TE_WALK_PAINT	true	refused	1	if phase==TE_WALK_PAINT:
+resolve.lsrk	160	1	!=	==	refused	1	if r.a!=0 and (lu_fits(used: r.x, offer: j.width) or (q[4]==1 and q[0]==0)):
+resolve.lsrk	167	1	phase==TE_WALK_JOB or phase==TE_WALK_POLL	true	refused	1	if phase==TE_WALK_JOB or phase==TE_WALK_POLL:
+resolve.lsrk	167	1	==	!=	refused	1	if phase==TE_WALK_JOB or phase==TE_WALK_POLL:
+resolve.lsrk	168	1	==	!=	refused	1	if r.a==1: return TE_WALK_POLL
+resolve.lsrk	172	1	==	!=	refused	1	if phase==TE_WALK_INDEX:
+resolve.lsrk	182	1	phase==1	false	refused	1	if phase==1:
+resolve.lsrk	186	1	j.start>=h.cells	false	refused	1	if j.start>=h.cells: return 0
+resolve.lsrk	197	1	h.metrics!=0 and h.runs==1	false	refused	1	if h.metrics!=0 and h.runs==1: return TE_WALK_UNIFORM
+resolve.lsrk	203	1	phase==TE_WALK_CAPS	true	refused	1	if phase==TE_WALK_CAPS:
+resolve.lsrk	203	1	phase==TE_WALK_CAPS	false	refused	1	if phase==TE_WALK_CAPS:
+resolve.lsrk	206	1	<	<=	refused	1	if phase<TE_WALK_WINNER: return te_walk_scan(edit j:, h:, r:, edit q:)
+resolve.lsrk	215	1	<=	<	refused	1	if j.phase!=0 and j.phase!=3 and j.phase!=4 and j.phase<=TE_WALK_INDEX and j.serial==r.serial and j.phase==r.phase and q.len>=12:
+resolve.lsrk	215	1	and	or	refused	1	if j.phase!=0 and j.phase!=3 and j.phase!=4 and j.phase<=TE_WALK_INDEX and j.serial==r.serial and j.phase==r.phase and q.len>=12:
+resolve.lsrk	220	1	j.phase==TE_WALK_SOURCE and j.cell<=j.start	false	refused	1	if j.phase==TE_WALK_SOURCE and j.cell<=j.start: j.phase=3
+resolve.lsrk	225	1	>=	>	refused	1	if j.phase>=TE_WALK_ROOT: tag=2

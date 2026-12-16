@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-text/engine/src/lines/walk.rs,752,src,partial,3,walk/walk.lsrk walk/scan.lsrk walk/resolve.lsrk,"Driver integrated. Full producer replay and failure checks pending."
-text/engine/tests/walk_and_tight.rs,645,test,replayed,3,walk/walk.lsrk walk/scan.lsrk walk/resolve.lsrk,Four ordinary tests and one release-only benchmark use K scan summaries or the tight-width solver.
+text/engine/src/lines/walk.rs,752,src,complete,3,walk/walk.lsrk walk/scan.lsrk walk/resolve.lsrk,"K owns cell advancement, scan, edge safety, exact and estimated lines, refit polling, delivery, metrics and tight-width requests. The adapter invokes the other groups and the caller's closure."
+text/engine/tests/walk_and_tight.rs,645,test,replayed,3,walk/walk.lsrk walk/scan.lsrk walk/resolve.lsrk,"All five cases ran through the native binding including the release benchmark. Extra stock and integrated recordings matched 33025 ranges, 244 solver answers and shape target order."

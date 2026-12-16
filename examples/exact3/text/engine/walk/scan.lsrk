@@ -26,6 +26,7 @@ pub record TeWalkJob:
 	start: u32
 	origin: f64
 	width: f64
+	closing: f64
 	plain: u32
 	prefix: u32
 	estimated: u32

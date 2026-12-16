@@ -18,4 +18,12 @@ if [[ "${1:-}" == bench ]]; then
     export CARGO_TARGET_DIR="$TMPDIR/target"
     exec python3 oracle/baseline.py
 fi
-exec python3 ../oracle/section.py walk "$@"
+# A killed capture must never enter the ordinary Cargo suite.
+for tree in stock integrated; do
+    trace="$TMPDIR/$tree/text/engine/tests/walk_trace.rs"
+    if [[ -f "$trace" ]] && grep -q 'trait TraceWalk' "$trace"; then unlink "$trace"; fi
+done
+python3 ../oracle/section.py walk "$@"
+if [[ "${1:-full}" == full ]]; then
+    python3 oracle/audit.py
+fi

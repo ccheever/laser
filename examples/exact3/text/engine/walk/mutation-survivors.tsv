@@ -1,2 +1,3 @@
 file	line	change	reason
-walk/walk.lsrk	88	phase==5 to true	Only phases 3 and 4 can also reach this branch. Both return earlier if the probe is accepted. A rejected probe in either phase already has q[5] equal to q[7], so assigning the same lower bound again does nothing.
+walk.lsrk	105	< to <=	At equality the two possible values target and cells are identical.
+scan.lsrk	158	>= to >	te_walk_advance returns a u32 or 2^32 plus cursor+1 where cursor<cells. Exactly 2^32 cannot occur.

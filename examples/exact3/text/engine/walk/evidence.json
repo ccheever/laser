@@ -9,29 +9,109 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 135,
-          "residual": 50
+          "approved": 331,
+          "residual": 128
         },
         "wasm32": {
-          "approved": 135,
-          "residual": 50
+          "approved": 331,
+          "residual": 128
         }
       },
-      "wasm": 12,
+      "wasm": 26,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
         "$LASER verify engine.lsrk --target=wasm32 --lean --json",
         "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
         "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
-        "node $ENGINE/oracle/wasm.mjs"
-      ]
+        "node $ENGINE/oracle/wasm.mjs",
+        "$LASER --version",
+        "$LASER verify arena.lsrk --lean --target=native64 --json",
+        "$LASER verify arena.lsrk --lean --target=wasm32 --json",
+        "$LASER test retained.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER build retained.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs",
+        "$LASER verify joined.lsrk --lean --target=native64 --json"
+      ],
+      "retained": {
+        "proof": {
+          "native64": {
+            "approved": 362,
+            "residual": 139
+          },
+          "wasm32": {
+            "approved": 362,
+            "residual": 139
+          }
+        },
+        "passed_per_arm": 1,
+        "wasm": 1
+      },
+      "joined": {
+        "paths": [
+          "flow/whitespace.lsrk",
+          "flow/items.lsrk",
+          "flow/index.lsrk",
+          "flow/access.lsrk",
+          "flow/paragraph.lsrk",
+          "flow/store.lsrk",
+          "flow/publish.lsrk",
+          "flow/views.lsrk",
+          "bidi/bidi.lsrk",
+          "bidi/css.lsrk",
+          "bidi/sequence.lsrk",
+          "bidi/embedding.lsrk",
+          "bidi/paragraph.lsrk",
+          "bidi/project.lsrk",
+          "bidi/tailor.lsrk",
+          "bidi/visual.lsrk",
+          "itemize/scripts.lsrk",
+          "itemize/shaping.lsrk",
+          "prepare/prepared.lsrk",
+          "prepare/prepare.lsrk",
+          "paint/pieces.lsrk",
+          "paint/alignment.lsrk",
+          "paint/paint.lsrk",
+          "paint/ends.lsrk",
+          "paint/fast.lsrk",
+          "selection/lines.lsrk",
+          "selection/balance.lsrk",
+          "selection/hyphen.lsrk",
+          "walk/walk.lsrk",
+          "walk/scan.lsrk",
+          "walk/resolve.lsrk",
+          "walk/arena.lsrk",
+          "edit/source.lsrk",
+          "edit/edit.lsrk"
+        ],
+        "symbols": 1544,
+        "sha256": "b6bc6acff9d1c64d9f73411d1f435a86c4ac7604cd5ab353a31f6fa980b7471b",
+        "proof": {
+          "approved": 1784,
+          "residual": 1103
+        }
+      }
     },
     "2": {
       "commands": [
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
+        "$LASER test plain.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test hint.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test offset.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test plain.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test closing.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test prefix.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test exact.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test wrap_line.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test job.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test retry.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test used.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test height.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test edge.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test tag.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test cancel.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test multibyte.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test ascii.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test earlier.lsrk --target=native64 --native-timeout-ms 3600000 --json",
@@ -50,31 +130,47 @@
         "$LASER test stop.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test accepted.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 12,
+      "passed_per_arm": 26,
       "mutations_refused": {
-        "multibyte": 2,
-        "ascii": 2,
+        "hint": 1,
+        "offset": 1,
+        "plain": 9,
+        "closing": 9,
+        "prefix": 5,
+        "exact": 4,
+        "wrap_line": 1,
+        "job": 6,
+        "retry": 6,
+        "used": 6,
+        "height": 10,
+        "edge": 1,
+        "tag": 10,
+        "cancel": 1,
+        "multibyte": 6,
+        "ascii": 11,
         "earlier": 5,
-        "emergency": 6,
-        "last": 5,
-        "count": 5,
-        "wrap": 6,
-        "ulp": 4,
+        "emergency": 16,
+        "last": 14,
+        "count": 9,
+        "wrap": 16,
+        "ulp": 6,
         "distance": 4,
         "precision": 5,
         "clamp": 5,
-        "shaper": 5,
+        "shaper": 7,
         "single": 1,
-        "pixel": 5,
+        "pixel": 6,
         "mid": 5,
         "stop": 5,
         "accepted": 5
       },
       "vectors": {
+        "driver": 21,
         "advance": 120,
         "width": 1084
       },
       "sha256": {
+        "driver": "ba51161a7f8b9744cbe68332376169f6ba1b76b9cb9e68da7fee0fbc5ad3b3f9",
         "advance": "15226b85a0042a6abb750d29e8d068a34e4517499c6c875f275709b22daf084d",
         "width": "a8a1f81d4941ab0403e6fcf0ffaf3184ce651307994e62963077fad6a7715ee5"
       },
@@ -84,22 +180,120 @@
         "inputs": 616,
         "different": 0,
         "max_output_ulp": 0
+      },
+      "sweeps": {
+        "walk": {
+          "refused": 39,
+          "total": 40,
+          "sha256": "df7753c99257fd7d6c77ebec5f2cb462687a28cf894f4329c7a3ff2cef203d45",
+          "command": "bash oracle/sweep.sh walk"
+        },
+        "scan": {
+          "refused": 39,
+          "total": 40,
+          "sha256": "bc86632605d483346f93b4d9b9c9bea41afc5ec3d1185be2e7a996bf9e2bdd28",
+          "command": "bash oracle/sweep.sh scan"
+        },
+        "resolve": {
+          "refused": 40,
+          "total": 40,
+          "sha256": "3455d986b73606af716de4df4fc4c00dcea94a1f0d4fd0e44e1be1b0a877fe21",
+          "command": "bash oracle/sweep.sh resolve"
+        },
+        "arena": {
+          "refused": 40,
+          "total": 40,
+          "sha256": "7e27368c8d0c16d23909b5398d6fcfdead6404b787c58856843b3e4e2e97eb23",
+          "command": "bash oracle/sweep.sh arena"
+        }
       }
     },
     "3": {
-      "extra": {},
+      "extra": {
+        "faults": {
+          "driver_sha256": "ba51161a7f8b9744cbe68332376169f6ba1b76b9cb9e68da7fee0fbc5ad3b3f9",
+          "refused": [
+            "te_prepared_core_measure_block",
+            "te_prepared_core_next_line_exact",
+            "te_prepared_core_next_line_fast",
+            "te_prepared_core_tight_width_exact",
+            "te_prepared_core_walk_line_ranges",
+            "te_walk_advance",
+            "te_walk_outcome_into_inner",
+            "te_walk_outcome_is_exact",
+            "te_walk_settings",
+            "te_walk_step"
+          ],
+          "corpus": {
+            "events": {
+              "shape": 3974,
+              "measure": 4071,
+              "metrics": 4071,
+              "tight": 244,
+              "answer": 244,
+              "walk": 3707,
+              "range": 33025,
+              "outcome": 3707
+            },
+            "cases": [
+              "attempt_probe_reuses_winning_line_without_double_shaping",
+              "bench_walk_vs_layout",
+              "glyphless_walker_matches_line_job_bit_for_bit_across_corpus",
+              "shaper_free_walker_returns_estimated_on_unsafe_and_refuses_seeded_false_exact",
+              "tight_width_exact_minimality_and_shaper_requirement"
+            ],
+            "sha256": "50146d3bc7142ced48eec7557ea9ecc92270b25d7f2c6b4b0dd2184240804ea4"
+          }
+        }
+      },
       "native": {
         "successful": [
-          "te_prefix_safe",
-          "te_scan_choice",
-          "te_tight",
-          "te_walk_advance"
+          "te_balance_kind",
+          "te_balanced",
+          "te_candidate",
+          "te_displace",
+          "te_end_finish",
+          "te_end_open",
+          "te_end_place",
+          "te_end_read",
+          "te_end_tick",
+          "te_end_trim",
+          "te_expand_space",
+          "te_extent",
+          "te_filter_break",
+          "te_following",
+          "te_font_extent",
+          "te_fragment",
+          "te_logical_pen",
+          "te_measure_cell",
+          "te_offer",
+          "te_part_end",
+          "te_piece_place",
+          "te_prepared_core_measure_block",
+          "te_prepared_core_next_line_exact",
+          "te_prepared_core_next_line_fast",
+          "te_prepared_core_tight_width_exact",
+          "te_prepared_core_walk_line_ranges",
+          "te_retained",
+          "te_shows",
+          "te_tab_advance",
+          "te_trim_first",
+          "te_trim_last",
+          "te_walk_advance",
+          "te_walk_outcome_into_inner",
+          "te_walk_outcome_is_exact",
+          "te_walk_settings",
+          "te_walk_step"
         ],
         "missing_return_refused": [
-          "te_prefix_safe",
-          "te_scan_choice",
-          "te_tight",
-          "te_walk_advance"
+          "te_prepared_core_measure_block",
+          "te_prepared_core_tight_width_exact",
+          "te_prepared_core_walk_line_ranges",
+          "te_walk_advance",
+          "te_walk_outcome_into_inner",
+          "te_walk_outcome_is_exact",
+          "te_walk_settings",
+          "te_walk_step"
         ]
       },
       "commands": [
@@ -111,7 +305,23 @@
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)"
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --offline --locked -p exact-text --lib te_driver_trace)",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine negative.rs -o libnegative.rlib",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libnegative.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libnegative.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --offline --locked --no-run --message-format=json -p exact-text --lib)",
+        "(cd $TMPDIR/integrated && $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_measure_block $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_next_line_exact $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_next_line_fast $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_tight_width_exact $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_walk_line_ranges $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_advance $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_outcome_into_inner $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_outcome_is_exact $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_settings $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_step $TMPDIR/target/debug/build/exact-text/993fd96f812f5a8b/out/exact_text-993fd96f812f5a8b te_driver_trace --nocapture)",
+        "(cd $TMPDIR/stock && WALK_TRACE=$TMPDIR/events_stock cargo test --offline --locked -p exact-text --release --test walk_trace -- --include-ignored --test-threads=1)",
+        "(cd $TMPDIR/integrated && WALK_TRACE=$TMPDIR/events_integrated RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --offline --locked -p exact-text --release --test walk_trace -- --include-ignored --test-threads=1)"
       ],
       "tests": {
         "exact-text": {
@@ -129,8 +339,10 @@
       },
       "bypassed": [
         "ASCII and multi-byte cell advancement",
-        "Regular and emergency candidate state, prefix rounding guard and exact tight width probe sequence"
+        "Scan, prefix edges and extents, exact and fast single lines, refit polling, publication, block metrics and tight widths"
       ]
     }
-  }
+  },
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "base_snapshot": "007"
 }

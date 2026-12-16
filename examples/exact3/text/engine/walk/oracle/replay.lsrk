@@ -120,6 +120,7 @@ fn te_check_driver(row: Slice[u8]) -> bool:
 	var serial: u64=0
 	while i<row.len:
 		let msg=row.tail(i)
+		if j.phase==8 and j.closing!=j.width+0.015625: return false
 		let phase=msg.read_u32_le(4)
 		let a=msg.read_u32_le(8)
 		if j.phase!=phase or j.serial!=serial or te_walk_signature(j)!=msg.read_u32_le(0): return false

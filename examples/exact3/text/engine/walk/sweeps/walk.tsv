@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+walk.lsrk	6	1	q.len<12 or q[10]!=0	false	refused	1	if q.len<12 or q[10]!=0: return -1
+walk.lsrk	8	1	!=	==	refused	1	if tag!=1:
+walk.lsrk	17	1	!=	==	refused	1	if (tag&16)!=0: q[11]=1
+walk.lsrk	17	1	(tag&16)!=0	false	refused	1	if (tag&16)!=0: q[11]=1
+walk.lsrk	18	1	q[4]==0	true	refused	1	if q[4]==0:
+walk.lsrk	19	1	==	!=	refused	1	if q[9]==0: return -1
+walk.lsrk	24	1	and	or	refused	1	if q[9]>0 and q[5]<q[0]: q[0]=1
+walk.lsrk	24	1	q[9]>0 and q[5]<q[0]	false	refused	1	if q[9]>0 and q[5]<q[0]: q[0]=1
+walk.lsrk	24	1	q[9]>0 and q[5]<q[0]	true	refused	1	if q[9]>0 and q[5]<q[0]: q[0]=1
+walk.lsrk	35	1	>	>=	refused	1	return nonempty and fraction>0.0000001 and distance>0.0000001 and (lu_fits(used: used, offer: width) or (single and not earlier))
+walk.lsrk	35	1	and	or	refused	1	return nonempty and fraction>0.0000001 and distance>0.0000001 and (lu_fits(used: used, offer: width) or (single and not earlier))
+walk.lsrk	35	1	>	>=	refused	1	return nonempty and fraction>0.0000001 and distance>0.0000001 and (lu_fits(used: used, offer: width) or (single and not earlier))
+walk.lsrk	35	1	and	or	refused	1	return nonempty and fraction>0.0000001 and distance>0.0000001 and (lu_fits(used: used, offer: width) or (single and not earlier))
+walk.lsrk	45	1	phase==0	true	refused	1	if phase==0:
+walk.lsrk	45	1	==	!=	refused	1	if phase==0:
+walk.lsrk	46	1	empty	true	refused	1	if empty:
+walk.lsrk	46	1	empty	false	refused	1	if empty:
+walk.lsrk	50	1	q[1]<0	true	refused	1	if q[1]<0: q[1]=0
+walk.lsrk	55	1	<	<=	refused	1	if lines<0:
+walk.lsrk	58	1	phase==1	false	refused	1	if phase==1:
+walk.lsrk	58	1	==	!=	refused	1	if phase==1:
+walk.lsrk	62	1	>	>=	refused	1	if lines<=1 and q[4]>q[1]:
+walk.lsrk	65	1	q[4]<q[1]	true	refused	1	if q[4]<q[1]:
+walk.lsrk	72	1	and	or	refused	1	if phase==2 and accepts: q[6]=q[7]
+walk.lsrk	72	1	==	!=	refused	1	if phase==2 and accepts: q[6]=q[7]
+walk.lsrk	72	1	phase==2 and accepts	false	refused	2	if phase==2 and accepts: q[6]=q[7]
+walk.lsrk	73	1	<=	<	refused	1	if phase<=2:
+walk.lsrk	74	1	<=	<	refused	1	if q[3]<=1:
+walk.lsrk	74	1	q[3]<=1	false	refused	1	if q[3]<=1:
+walk.lsrk	80	1	<=	<	refused	2	if phase<=2 or (phase==3 and accepts):
+walk.lsrk	80	1	and	or	refused	1	if phase<=2 or (phase==3 and accepts):
+walk.lsrk	85	1	==	!=	refused	1	if phase==4 and accepts:
+walk.lsrk	85	1	phase==4 and accepts	false	refused	1	if phase==4 and accepts:
+walk.lsrk	88	1	==	!=	refused	1	if phase==5:
+walk.lsrk	89	1	accepts	true	refused	1	if accepts: q[6]=q[7]
+walk.lsrk	105	1	<	<=	SURVIVED	1	if target<cells: return as_u64(target)
+walk.lsrk	105	1	target<cells	true	refused	1	if target<cells: return as_u64(target)
+walk.lsrk	107	1	cursor>=cells or offset>=target	true	refused	1	if cursor>=cells or offset>=target: return as_u64(cursor)
+walk.lsrk	107	1	>=	>	refused	1	if cursor>=cells or offset>=target: return as_u64(cursor)
+walk.lsrk	109	1	next==cells	false	refused	1	if next==cells: return as_u64(next)
