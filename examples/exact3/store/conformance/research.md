@@ -221,3 +221,11 @@ On 3214567e the same 457 sites were approved and 278 checks remained
 per target. Nine paired schedule samples in oracle/paired-3214567e.csv
 gave medians of 15.391 ms for Rust and 14.042 ms for K. The allocation
 counts and output checksum matched the previous run.
+
+The full update 7 run reproduced the update 6 counts and witnesses.
+The enabled file-host tests passed 1,007 cases, leaving 117 ignored
+by default. The other runs passed 29 ordinary tests, three ignored
+tests, eight memory fixtures and three linked probes. The altered
+generator failed at seed zero, step zero. All 18 traces and eight
+million generated inputs matched. Both kinds of fault were detected
+at all 34 direct bindings.
