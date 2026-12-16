@@ -75,3 +75,56 @@ pub fn test_cl_params_literal_writes() -> bool:
   if bodies[0]!=3 or bodies[1]!=CL_NONE: return false
   changes[1]=1
   return not cl_var_tokens_elements(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, roots: ids.as_slice(), changes: changes.as_slice(), edit bodies: bodies.as_mut_slice())
+
+pub fn test_cl_params_scoped_leaf() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,1]=fixed_new()
+  ends[0]=1
+  var hits: FixedArray[u32,5]=fixed_new()
+  var dst: FixedArray[u8,1024]=fixed_new()
+  var place: FixedArray[u8,50]=fixed_new()
+  var rows: FixedArray[u32,3]=fixed_new()
+  let text=b"param.x + param.z"
+  for edge in 0..<4:
+    let n=cl_params_component(identity: b"f#C", label: b"C", names: b"x", ends: ends.as_slice(), text:, flags: 0, edge:, edit hits: hits.as_mut_slice(), edit place: place.as_mut_slice(), edit dst: dst.as_mut_slice(), edit rows: rows.as_mut_slice())
+    if edge==1:
+      if n!=1 or not dst.as_slice().eq_at(0,b"param.f") or not dst.as_slice().eq_at(rows[0],b"`param.z`"): return false
+    else:
+      if rows[0]!=text.len or not dst.as_slice().eq_at(0,text): return false
+      if edge==0:
+        if n!=2 or not dst.as_slice().eq_at(rows[0],b"`param.x` in a computation"): return false
+      else if n!=0: return false
+  return true
+
+pub fn test_cl_params_callback_paths() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,84]=fixed_new()
+  var cells: FixedArray[u64,148]=fixed_new()
+  var ranges: FixedArray[u32,22]=fixed_new()
+  var kinds: FixedArray[u8,11]=fixed_new()
+  var edges: FixedArray[u32,9]=fixed_new()
+  if not cl_params_fixture(edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  for i in 0..<4: rows[80+i]=rows[76+i]
+  rows[76]=55
+  rows[79]=119
+  rows[82]=119
+  rows[83]=148
+  for i in 0..<29: cells[147-i]=cells[143-i]
+  cells[115]=3
+  cells[116]=3
+  cells[117]=0
+  cells[118]=1
+  let text=b"VaR(--a)colorease.in"
+  cells[27]=5
+  cells[28]=0
+  ranges[10]=1
+  edges[1]=4
+  var actions: FixedArray[u32,3]=fixed_new()
+  var parts: FixedArray[u32,2]=fixed_new()
+  if cl_params_parts(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, edit actions: actions.as_mut_slice())!=3: return false
+  if cl_params_callbacks(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, actions: actions.as_slice(), edit parts: parts.as_mut_slice())!=2: return false
+  if parts[0]!=0 or parts[1]!=1: return false
+  actions[2]=2
+  if cl_params_callbacks(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, actions: actions.as_slice(), edit parts: parts.as_mut_slice())!=2 or parts[1]!=2: return false
+  actions[0]=0
+  return cl_params_callbacks(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, actions: actions.as_slice(), edit parts: parts.as_mut_slice())==CL_NONE

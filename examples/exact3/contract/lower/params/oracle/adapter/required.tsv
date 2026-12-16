@@ -82,3 +82,5 @@ live.rs	cl_var_tokens_elements
 live.rs	cl_var_tokens_own
 candidates.rs	cl_var_tokens_candidates
 declarations.rs	cl_var_tokens_names
+component.rs	cl_params_component
+live.rs	cl_params_callbacks

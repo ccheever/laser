@@ -301,6 +301,26 @@ pub(crate) fn parts(e: &Expr) -> Vec<u32> {
     .unwrap() as usize;
     assert!(n > 0 && n <= actions.len());
     actions.truncate(n);
+    let mut callbacks = vec![0; n];
+    let count = cl_ffi::cl_params_callbacks(
+        &d.rows,
+        &d.cells,
+        &d.ranges,
+        &d.kinds,
+        &d.edges,
+        &d.text,
+        &actions,
+        &mut callbacks,
+    )
+    .unwrap() as usize;
+    assert_eq!(count, actions.iter().filter(|&&a|a!=3).count());
+    let mut parts = callbacks[..count].iter();
+    for a in &mut actions {
+        if *a != 3 {
+            *a = *parts.next().unwrap();
+        }
+    }
+    assert!(parts.next().is_none());
     actions
 }
 pub(crate) fn motion_rows(attrs: &[Attr]) -> Vec<u32> {

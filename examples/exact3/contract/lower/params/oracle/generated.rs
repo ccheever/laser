@@ -126,6 +126,7 @@ mod timing {
 mod theme {
     include!("role.rs");
 }
+include!(concat!(env!("CL_ADAPTER"), "/component.rs"));
 mod candidates {
     use crate::cl_ffi;
     use contract_syntax::Attr;
@@ -611,6 +612,9 @@ fn witnesses() {
     written_cases();
     probes::material();
     probes::checked();
+    let (value,issues)=component_leaf("f#C","C",&["x".into()],"param.x + param.abc",0,1);
+    assert_eq!(value,format!("{} + param.abc",params::token_name("f#C","x")));
+    assert_eq!(issues,["`param.abc`: `C` declares no param `abc` (its params: x)"]);
     package_test::check();
     for value in [
         ParamValue::Number(f64::MAX.next_down()),

@@ -4,7 +4,7 @@ import os, runpy, sys
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
 vendored = (root/'vendor.txt').read_text().splitlines()
-services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map','cli_params','param_folded','file_tokens','element_attrs','param_ranges']
+services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map','cli_params','param_folded','file_tokens','element_attrs','param_visit','param_ranges']
 contracts=['syntax/shared/document']+['types/shared/'+x for x in ['lexical','inferred','checked','checked_shapes','ternaries']]
 def body(standalone=False):
     files = vendored+parts if standalone else parts
@@ -108,15 +108,19 @@ def stage_services(work):
         'from shared import stage_file_tokens; from pathlib import Path; import sys; stage_file_tokens(Path(sys.argv[1]),sys.stdin.read())',
         str(work.resolve())],input=library(),text=True,cwd=parent/'oracle',check=True)
     import re
-    for path in [work/'token_ops.lsrk']:
+    subprocess.run([sys.executable,'-B','-c',
+        'from shared import stage_param_visit; from pathlib import Path; import sys; stage_param_visit(Path(sys.argv[1]),sys.stdin.read())',
+        str(work.resolve())],input=library(),text=True,cwd=parent/'oracle',check=True)
+    for path in [work/'token_ops.lsrk',work/'rewrite_ops.lsrk']:
+        prefix=path.stem+'_'
         module=path.read_text()
         for key in re.findall(r'(?m)^(?:pub )?record (\w+)',module):
-            module=re.sub(r'\b'+key+r'\b','ClTokenOps'+key,module)
-        sibling=work/'file_tokens.lsrk'
+            module=re.sub(r'\b'+key+r'\b','Cl'+path.stem.replace('_','')+key,module)
+        sibling=work/('file_tokens.lsrk' if path.stem=='token_ops' else 'param_visit.lsrk')
         api=sibling.read_text()
         for key in re.findall(r'(?m)^pub fn (\w+)',module):
-            module=re.sub(r'\b'+key+r'\b','cl_tok_ops_'+key,module)
-            api=re.sub(r'\b'+key+r'\b','cl_tok_ops_'+key,api)
+            module=re.sub(r'\b'+key+r'\b',prefix+key,module)
+            api=re.sub(r'\b'+key+r'\b',prefix+key,api)
         sibling.write_text(api)
         path.write_text(module)
     # Select only the location operations. The unband formatter also

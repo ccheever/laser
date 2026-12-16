@@ -9,6 +9,16 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+### Component rewrite at 2eb275736a
+
+K projects source callbacks in occurrence order and validates scope,
+rewrites known tokens and renders unknown and row computation issues.
+The Syntax visitor still needs a mutable expression and template-hole
+stream by original occurrence with binder context. Supply style and
+state ownership, default and options spans and the expansion action
+for each concrete view. Rust retains the AST adapter, state and derive
+pass and commits the resulting component.
+
 ### File tokens and element attributes at 2eb275736a
 
 Shared publication produces serialized token names. K resolves

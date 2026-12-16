@@ -152,7 +152,13 @@ def install(lower,tree,overlay,log=None):
             for &attr in &source.attrs[index] {
                 let a=&style.attrs[attr];
 '''+s[b:]
-    replaced.extend(['params/rewrite::class sources','params/rewrite::scope checked visits'])
+    a=s.index('    let named =',s.index('fn rewrite_component('))
+    b=s.index('    // A state',a)
+    c=s.index('    for p in &mut c.params.list',b)
+    d=s.index('    errors.extend(scope);',c)
+    s=s[:a]+(adapter/'component_body.rs').read_text()+s[b:c]+s[d:]
+    s=s.replace('fn rewrite_component(',(adapter/'component.rs').read_text()+'\nfn rewrite_component(',1)
+    replaced.extend(['params/rewrite::class sources' ,'params/rewrite::scope checked visits'])
     path.write_text(s)
     replaced.append("params/rewrite::unused marks")
     replace('motion','motion')

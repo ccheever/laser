@@ -26,6 +26,8 @@ def required(adapter):
 
 
 altered={
+    "cl_params_callbacks":"out_ret = 0;",
+    "cl_params_component":"out_ret = 0;",
     "cl_var_tokens_names":"out_ret = 0;",
     "cl_var_tokens_candidates":"out_ret = 0;",
     "cl_var_tokens_own":"out_ret = false;",
