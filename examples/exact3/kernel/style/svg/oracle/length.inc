@@ -15,15 +15,11 @@ pub struct AttributeLength {
 impl AttributeLength {
     /// Read the kernel schema entry.
     pub fn of(prop: PropId) -> Option<Self> {
-        let (list, keywords): (bool, &'static [&'static str]) =
-            match k::ks_svg_attribute_kind(prop as u32).unwrap() {
-                0 => return None,
-                1 => (false, &[]),
-                2 => (true, &[]),
-                3 => (false, &["left", "center", "right"]),
-                5 => (false, &["top", "center", "bottom"]),
-                _ => unreachable!(),
-            };
+        const KEYS:[&str;6]=["left","center","right","top","center","bottom"];
+        let a=k::ks_svg_attribute_snapshot(k::ks_svg_attribute_kind(prop as u32).unwrap()).unwrap();
+        if a.first==u32::MAX {return None;}
+        let keywords=&KEYS[a.first as usize..(a.first+a.count) as usize];
+        let list=a.list!=0;
         Some(Self { list, keywords })
     }
     /// Check the supplied bytes.
@@ -91,73 +87,52 @@ pub(super) fn project(d: Option<&Dimension>) -> k::KsDimension {
             v.bBits = n.to_bits();
             4
         }
-        Some(Dimension::Env(.., n)) => {
+        Some(Dimension::Env(edge, n)) => {
+            v.edge=*edge as u32;
             v.aBits = n.to_bits();
             5
         }
-        Some(Dimension::Region(.., n)) => {
+        Some(Dimension::Region(r, edge, n)) => {
+            v.kind=*r as u32;v.edge=*edge as u32;
             v.aBits = n.to_bits();
             6
         }
-        Some(Dimension::Segment(.., n)) => {
+        Some(Dimension::Segment(var,x,y,n)) => {
+            v.kind=*var as u32;v.x=(*x).into();v.y=(*y).into();
             v.aBits = n.to_bits();
             7
         }
-        Some(Dimension::Viewport(.., n)) => {
+        Some(Dimension::Viewport(unit,n)) => {
+            v.kind=*unit as u32;
             v.aBits = n.to_bits();
             8
         }
-        Some(Dimension::Compare(_)) => 9,
+        Some(Dimension::Compare(_)) => {v.comparison=1;9},
     };
     v
 }
 impl Viewport<'_> {
     fn read(&self, mode: u32, mut d: Option<Dimension>, basis: f32, default: f32) -> Option<f32> {
-        let mut stage = 0;
-        let mut answer = 0;
-        loop {
-            let op = k::ks_svg_view(
-                mode,
-                stage,
-                d.is_some(),
-                self.width,
-                self.height,
-                basis,
-                default,
-                &project(d.as_ref()),
-                answer,
-            )
-            .unwrap();
-            let b = f32::from_bits(op as u32);
-            match op >> 32 {
-                0 => return None,
-                1 => return Some(b),
-                2 => {
-                    d = Some(d.take().unwrap().resolve(self.env));
-                    stage = 1;
-                }
-                3 => {
-                    let Some(Dimension::Compare(c)) = d.as_ref() else {
-                        unreachable!()
-                    };
-                    let (tree, ctx) = crate::style::calc::svg_projection(c, self.env, b);
-                    let mut pool = k::KsComparisonPool::default();
-                    let mut data = vec![0; tree.len() + 2];
-                    let key = c.identity() as u64;
-                    let need = k::ks_comparison_insert(&mut pool, &mut data, key, &tree).unwrap();
-                    assert_eq!(need, data.len() as u64);
-                    let mut stack = vec![0; tree.len() / 2];
-                    let result =
-                        k::ks_svg_shape_comparison(pool, &data, key, &ctx, &mut stack).unwrap();
-                    if result >> 32 == 0 {
-                        return None;
-                    }
-                    answer = result as u32;
-                    stage = 2;
-                }
-                _ => unreachable!(),
-            }
+        if let Some(Dimension::Compare(c))=&d {
+            if c.node().is_none() { d=c.substituted(self.env); }
         }
+        let c=match &d {Some(Dimension::Compare(c))=>Some(c), _=>None};
+        let (tree,ctx,fields)=crate::style::calc::svg_projection(c,self.env);
+        let mut pool=k::KsComparisonPool::default();
+        let mut data=vec![0;tree.len()+2];
+        let key=c.map_or(0,|v|v.identity() as u64);
+        if key!=0 {
+            let used=k::ks_comparison_insert(&mut pool,&mut data,key,&tree).unwrap();
+            assert_eq!(used,data.len() as u64);
+        }
+        let vp=k::KsViewport{env:0,widthBits:self.width.to_bits(),heightBits:self.height.to_bits()};
+        let e=k::KsEnv{topBits:fields[0],rightBits:fields[1],bottomBits:fields[2],leftBits:fields[3],
+            cols:fields[4],rows:fields[5],regions:if self.env.regions.is_some(){12}else{u32::MAX},
+            segments:36,..Default::default()};
+        let mut projection=vec![0;tree.len()];
+        let mut stack=vec![0;(tree.len()/2).max(1)];
+        let op=k::ks_svg_viewport(vp,mode,d.is_some(),basis,default,&e,&project(d.as_ref()),key,pool,&data,&ctx,&fields,&mut projection,&mut stack).unwrap();
+        match op>>32 {0=>None,1=>Some(f32::from_bits(op as u32)),_=>unreachable!()}
     }
     /// Normalized diagonal.
     pub fn diagonal(&self) -> f32 {

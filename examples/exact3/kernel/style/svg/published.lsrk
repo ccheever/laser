@@ -1,3 +1,4 @@
+from "api.lsrk" import KsViewport, KsAttributeLength, KsEnv, KsDimension, KsComparisonPool, KsComparisonView, ks_comparison_find, ks_env_region_substitution, ks_svg_resolve_property
 from "api.lsrk" import KsPropList, KsPropValue, KsStyleProps, KsStoredProperty, KsPropertySnapshot, KsRowValue, ks_props_new, ks_props_set, ks_style_props_row_projection, ks_svg_dash_scale
 from "api.lsrk" import KsFilterList, KsFilterFn, KsGrammar, KsEffectParse, KsClipPath, ks_grammar_new, ks_effects_grammar_link, ks_effects_picker
 from "api.lsrk" import KsPaint, KsPaintFallback, KsMarkerRef, KsDashArray, KsPaintOrder, KsColorValue
@@ -118,3 +119,31 @@ fn ks_svg_path_scale(list: KsPropList,position: u64,values: Slice[KsPropValue],r
 	facets fuel
 	let v=ks_svg_key(list:,position:,values:)
 	return ks_svg_dash_scale(rows:,count: rows.len/7,present: v.tag==3,authored: f64_from_bits(v.bits))
+
+// Transport the schema result separately from the borrowed keyword table.
+@export_abi
+fn ks_svg_attribute_snapshot(kind: u32) -> KsAttributeLength:
+	var attr=KsAttributeLength(list: 0,first: 0,count: 0)
+	if kind==0: attr.first=0xffffffff
+	if kind==2: attr.list=1
+	if kind==3 or kind==5:
+		attr.count=3
+		if kind==5: attr.first=3
+	return attr
+
+// Only detached comparison text needs the substitution owner. For
+// live expressions the pool is keyed by the original comparison ID.
+@export_abi
+fn ks_svg_viewport(vp: KsViewport,mode: u32,present: bool,basis,fraction: f32,e: KsEnv,value: KsDimension,key: u64,pool: KsComparisonPool,data,ctx: Slice[u64],fields: Slice[u32],edit projection: Slice[u64],edit stack: Slice[u64]) -> u64:
+	facets fuel
+	var d=ks_env_region_substitution(e:,words: fields,d: value)
+	var first: u32=0
+	var n: u32=0
+	if d.tag==9:
+		if pool.used>data.len: return 0x400000000
+		let view=ks_comparison_find(pool:,data:,key:)
+		if view.key==0: return 0x400000000
+		first=view.first
+		n=view.words
+	let tree=data.tail(first).take(n)
+	return ks_svg_resolve_property(mode:,present:,width: f32_from_bits(vp.widthBits),height: f32_from_bits(vp.heightBits),basis:,fraction:,value: d,tree:,ctx:,fields:,edit projection:,edit stack:)

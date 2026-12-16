@@ -38,10 +38,11 @@ def apply(dest):
     # Reuse the calc owner's enum and context projections. Keep the
     # added observer local to the scratch module for Node::children.
     bridge=(here.parents[1]/'calc/oracle/bridge.rs').read_text()
-    tag=bridge[bridge.index('fn tag('):bridge.index('fn rect(')].replace('fn tag(', 'fn svg_tag(')
-    ctx=bridge[bridge.index('pub(super) fn context('):bridge.index('pub(super) fn project(')].replace('fn context(', 'fn svg_context(')
+    tag=bridge[bridge.index('fn tag('):bridge.index('// The host lends')]
+    field=bridge[bridge.index('pub(super) fn segment_count'):bridge.index('pub(super) fn undefined')]
+    ctx=bridge[bridge.index('pub(super) fn context('):bridge.index('pub(super) fn project(')]
     with (root.parent/'style/calc/mod.rs').open('a') as f:
-        f.write('\n'+tag+ctx+(here/'adapter/comparison.inc').read_text())
+        f.write('\nmod svg_fields { use super::*;\n'+tag+field+ctx+(here/'adapter/comparison.inc').read_text()+'\n}\npub(crate) use svg_fields::svg_projection;\n')
     trans=root/'transform.rs'
     adapter=(here/'adapter/origin.inc').read_text()
     trans.write_text(trans.read_text().split('impl Default')[0]+adapter.replace('SVG_ZERO_BITS',constant('origin_value','KS_TRANSFORM_ORIGIN_SVG')))

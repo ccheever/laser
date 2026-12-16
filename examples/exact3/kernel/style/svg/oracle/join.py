@@ -2,7 +2,7 @@
 import csv, os, shutil, subprocess, sys
 from pathlib import Path
 
-modules = 'paint geometry effect_link validation insets projection'.split()
+modules = 'paint geometry effect_link validation insets projection calculation'.split()
 
 def stage(work):
     root=work/'style-source'
