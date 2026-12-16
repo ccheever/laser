@@ -87,6 +87,8 @@ mod fixtures {
             (json!({"revision":9,"generation":3}),empty),
             (json!({"node":7,"revision":null,"generation":3}),json!({"generation":3,"input":{"Press":{"node":7}}})),
             (json!({"node":7,"revision":9,"generation":3.0}),shown.clone()),
+            (json!({"node":false,"revision":9,"generation":3}),
+             json!({"generation":3,"hint":42,"input":{"Press":{"node":false}},"revision":9})),
             (json!({"node":[-0.0,{"b":2,"a":1}],"revision":9,"generation":3}),
              json!({"revision":9,"generation":3,"input":{"Press":{"node":[0.0,{"a":1,"b":2}]}}})),
         ] { emit(json!({"presses":[want],"turns":[turn(got)]})); }
