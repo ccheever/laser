@@ -12,6 +12,46 @@ keeps referenced objects live and publishes output only on success.
 Never retain a descriptor or arena in a host handle. Discard a trapped
 attempt. Run `./check.sh --shared` for the joined native and Wasm tests.
 
+## Frozen records for every group
+
+[shared/shared.lsrk](shared/shared.lsrk) resolves to the original
+v1 schema. Vendor its contents as `shared.lsrk` beside the modules
+below. The table groups all 149 layouts by the source file's writer.
+Every group can import the common layouts. Test groups borrow the
+same records as their producers. Keep the original kind numbers,
+field order and widths, including IDs for optional values and leases.
+
+| Group | Frozen record names |
+| --- | --- |
+| common | `CliRange`, `CliStoreRow`, `CliStore`, `CliLease`, `CliResult`, `CliRequest`, `CliCompletion`, `CliSpan`, `CliDiagnosticKey`, `CliChange`, `CliWriter` |
+| agent | `CliAgentManifest`, `CliRouteEntry`, `CliShapeEntry`, `CliToolAnnotations`, `CliToolEntry` |
+| bake | `CliLayoutFrame`, `CliBakeRunError`, `CliBootOptions`, `CliBakedSession`, `CliBakeFrame`, `CliBakeEval`, `CliTreeBuilder` |
+| command | `CliBuiltTs` |
+| analysis | `CliAdvised`, `CliCompiledCollection`, `CliPortCompiled`, `CliCheckedDiagnostics`, `CliTermination`, `CliAppTermination`, `CliEntryTermination` |
+| session | `CliCachedFileUnit`, `CliFileLoad`, `CliCacheStats`, `CliSessionCache`, `CliCompileCx`, `CliKept`, `CliRetained`, `CliStop`, `CliRetentionState`, `CliCheck`, `CliCompileSession` |
+| packages | `CliDeclarationRefusal`, `CliPackageDeclaration`, `CliDeclarationFiles`, `CliEndorsed`, `CliPackageView`, `CliDeclarationError` |
+| edits | `CliFixApplicability`, `CliTextReplacement`, `CliFileReplacement`, `CliDiagnosticFix`, `CliCheckDiagnostic`, `CliCheckReport`, `CliCssValue` |
+| forma_watch | `CliJob`, `CliChecker`, `CliBase`, `CliWalk` |
+| forma_edit | `CliContractOp`, `CliParamLine`, `CliAtRow`, `CliRowRefusal` |
+| forma_params | `CliStep`, `CliDesigns`, `CliNames`, `CliAppParams`, `CliShownIndex` |
+| vocabulary | `CliRow`, `CliFunction`, `CliTagLine`, `CliHow`, `CliConcept` |
+| gallery | `CliCell`, `CliGallery`, `CliInert`, `CliSink` |
+| grants | `CliLit` |
+| driver | `CliBakeError`, `CliRelatedLocation`, `CliCompileError`, `CliSurfaceFindings` |
+| manifest | `CliManifest`, `CliEventStream`, `CliCapturedManifest`, `CliActivity`, `CliAuthManifest`, `CliWebAuth`, `CliWatchEntry`, `CliWidget`, `CliConfiguration`, `CliParameter` |
+| locations | `CliSourceMap`, `CliPublicationDeclarations`, `CliDevelopmentLocation`, `CliComponentLocations`, `CliDevelopmentTable` |
+| targets | `CliPackageStep`, `CliSavedPackage`, `CliProviderIdentity`, `CliWebProvider`, `CliPreflightDiagnostic`, `CliModuleRequirements`, `CliModuleOperation`, `CliOperation`, `CliPackageRequirements`, `CliInterfaceRequirements`, `CliLegacySetting`, `CliPackageUse`, `CliIssues` |
+| native | `CliBound`, `CliNativeSlot`, `CliNativeSelection` |
+| paths | `CliOrigin`, `CliResolved`, `CliResolveInputs`, `CliUnreadable`, `CliPackageDesign`, `CliWorkspacePolicy`, `CliActivePolicy`, `CliStaticDataReadError` |
+| projection | `CliUseFrame`, `CliUseViews`, `CliEnclosingArm`, `CliResolvedNode` |
+| emit | `CliValueCrate`, `CliRustOptions`, `CliTypeNode`, `CliNoted` |
+| snapshot | `CliEntry`, `CliEntryDeclaration`, `CliRenderEntry` |
+| graph | `CliSources`, `CliImport`, `CliSource`, `CliPackage`, `CliSourceGraph`, `CliGraphBase` |
+| imports | `CliEntrySource`, `CliLibrary`, `CliPart`, `CliRefused`, `CliUseLine`, `CliUseFix` |
+| symbols | `CliPartialSymbols`, `CliElement`, `CliShadow` |
+| profiles | `CliAdmission` |
+| assertions | `CliPureAssertScope` |
+
 ## Diagnostics
 
 Use [diagnostics.lsrk](shared/diagnostics.lsrk) and the frozen

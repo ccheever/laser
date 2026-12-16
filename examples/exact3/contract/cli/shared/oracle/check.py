@@ -43,6 +43,9 @@ def main():
     bodies=[]
     modules=[]
     for path in sorted(repo.glob('*.lsrk')):
+        if path.name == 'shared.lsrk':
+            assert path.samefile(repo.parent/'shared.lsrk')
+            continue
         shutil.copyfile(path,work/path.name)
         if not path.stem.endswith('_test'):
             modules.append(path.stem)

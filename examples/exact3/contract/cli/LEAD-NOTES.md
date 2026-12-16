@@ -14,6 +14,28 @@ a consumer uses it under comparison. Waiting paths and sizes preserve
 the initial scope for the coordinator. Current row status comes from
 the group ledgers. Every path below is relative to contract/cli.
 
+## Group handoff
+
+The lead is working on paths. All other rows are ready to start.
+Use [GROUPS.tsv](GROUPS.tsv) for assignment and [PLAN.md](PLAN.md)
+for the interface and release rules. A directory containing only
+coverage.csv has no implementation yet. Keep ownership of the
+listed Rust rows in that ledger. A missing dependency can use a
+documented stand-in until its owner publishes it.
+
+Import the [frozen records](EXPORTS.md#frozen-records-for-every-group)
+from the contents of shared/shared.lsrk. The file is the same schema
+the earlier groups imported from the root. Use [SEAMS.tsv](SEAMS.tsv)
+for cross-group operations still holding up concrete coverage rows.
+The index counts each row once per operation, regardless of how many
+layouts that operation uses. Most bindings are described below.
+
+For render, keep using render/check.sh. Its driver and Rust adapter
+are in the crate-level oracle directory. Coordinate any edits there
+with the lead. The agent and grants drivers remain in their group
+directories. All three join paths in the aggregate adapter. Each
+group can run its standalone check before joining.
+
 For every diagnostic producer, stage `shared.lsrk` and
 `shared/diagnostics.lsrk` as siblings. Import `CliCompileError` from
 the former and `CliDiagnosticBatch` and the functions from the latter.
