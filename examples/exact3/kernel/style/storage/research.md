@@ -158,3 +158,9 @@ the returned row fields and scalar bits, all dynamic destinations,
 ordered domain requests, both zero policies, patch plans and masks
 against the stock records. This exercises the actual ABI descriptors
 and 64-bit change sets separately from the compiled test functions.
+
+The separate joined fixture test compiles the full production source
+with both sets of tests that share the storage key. All 38 functions
+passed on all three arms. They include 17 generator tests, 20 group
+tests and the existing schema capacity check. These overlap the other
+runs. They are excluded from the standalone replay totals.

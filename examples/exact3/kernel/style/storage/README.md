@@ -121,8 +121,8 @@ the generated library. Release Cargo tests and timing disable LTO.
 
 The group has 312 lines of Rust adapter fragments including the code
 that assembles them, 345 lines of Rust oracle code, 191 lines of K
-fixture code, 640 lines of Python, 101 lines of JavaScript and 22 lines of shell. These counts
-exclude generated bindings, vectors and evidence. The reused parent
+fixture code, 659 lines of Python, 101 lines of JavaScript and 22 lines
+of shell. These counts exclude generated bindings, vectors and evidence. The reused parent
 oracle has 1,216 lines in adapter/, another 2,771 lines of Rust and
 includes, 1,282 lines of Python and 1,201 lines of K fixtures. Other
 groups account for their own adapters. All scaffolding is excluded

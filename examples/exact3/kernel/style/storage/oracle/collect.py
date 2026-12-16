@@ -2,7 +2,24 @@
 import csv
 import json
 import hashlib
+import re
+from run import tests
 from driver import c,here
+
+
+def joined_fixture():
+    # The group name doubles as a root generator fixture key. Check that
+    # merging the two suites really selects every test in the flat join.
+    entry=c.work/'joined_storage_probe.lsrk'
+    body=(c.work/'style.lsrk').read_text()+'\n'+tests()
+    c.declared(body)
+    entry.write_text(body)
+    expected=set(re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',body))
+    result=json.loads(c.run(c.laser,'test',entry,'--json'))
+    assert result['ok'] and result['arms']==c.arms
+    assert {t['name'] for t in result['entries'][0]['tests']}==expected
+    assert 'test_ks_storage_0' in expected and 'test_ks_storage_fields' in expected
+    return dict(passed=result['passed'],arms=result['arms'],names=sorted(expected))
 
 
 def collect():
@@ -37,6 +54,8 @@ def collect():
         source=c.work/(key+'.lsrk')
         info=report['rung1'] if name=='combined' else report['rung1'][name]
         assert info['sha256']==hashlib.sha256(source.read_bytes()).hexdigest()
+    c.stage=report['rung2']
+    c.stage['joined_fixture']=joined_fixture()
     report['profile']=dict(cargo='release',lto=False,offline=True,locked=True)
     rows=list(csv.DictReader((here/'coverage.csv').open()))
     assert len(rows)==len(set(r['rust_path'] for r in rows))==12

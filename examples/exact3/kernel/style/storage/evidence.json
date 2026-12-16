@@ -201,7 +201,8 @@
   "rung2": {
     "commands": [
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example grammar",
-      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example schema_stress"
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example schema_stress",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/joined_storage_probe.lsrk --json"
     ],
     "generated_inputs": {
       "per_entry": 1000000,
@@ -788,6 +789,54 @@
         "subtitle",
         "format"
       ]
+    },
+    "joined_fixture": {
+      "passed": 38,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "names": [
+        "test_ks_storage_0",
+        "test_ks_storage_12",
+        "test_ks_storage_15",
+        "test_ks_storage_18",
+        "test_ks_storage_21",
+        "test_ks_storage_24",
+        "test_ks_storage_27",
+        "test_ks_storage_3",
+        "test_ks_storage_30",
+        "test_ks_storage_33",
+        "test_ks_storage_36",
+        "test_ks_storage_39",
+        "test_ks_storage_42",
+        "test_ks_storage_6",
+        "test_ks_storage_9",
+        "test_ks_storage_basis",
+        "test_ks_storage_field_guard",
+        "test_ks_storage_fields",
+        "test_ks_storage_limits",
+        "test_ks_storage_missing_columns",
+        "test_ks_storage_project_0",
+        "test_ks_storage_project_100",
+        "test_ks_storage_project_120",
+        "test_ks_storage_project_140",
+        "test_ks_storage_project_160",
+        "test_ks_storage_project_180",
+        "test_ks_storage_project_20",
+        "test_ks_storage_project_200",
+        "test_ks_storage_project_220",
+        "test_ks_storage_project_240",
+        "test_ks_storage_project_260",
+        "test_ks_storage_project_280",
+        "test_ks_storage_project_40",
+        "test_ks_storage_project_60",
+        "test_ks_storage_project_80",
+        "test_ks_storage_refusal",
+        "test_ks_storage_rules",
+        "test_sc_capacity"
+      ]
     }
   },
   "rung3": {
@@ -1006,8 +1055,8 @@
           "test tests::a_picture_shows_an_island_for_a_mask_or_a_filter ... FAILED"
         ],
         "ks_color_parse": [
-          "test tests::a_wordmark_parses_to_its_svg_nodes_and_natural_size ... FAILED",
           "test tests::a_stylesheet_and_a_style_attribute_cascade_over_presentation_attributes ... FAILED",
+          "test tests::a_wordmark_parses_to_its_svg_nodes_and_natural_size ... FAILED",
           "test tests::oversized_and_amplifying_stylesheets_are_refused_within_bounds ... FAILED"
         ],
         "ks_style_props_apply_patch": [
