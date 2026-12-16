@@ -19,6 +19,13 @@ def replay(name,lib):
     u=c.c_uint64
     fn.argtypes=[u,u,u,Slice,Slice,Slice,Slice,u]+[Slice]*banks+[c.POINTER(u)]
     if name=='mx':
+        offset=c.CDLL(str(lib)).laser_mp_offset
+        offset.argtypes=[u,u,c.POINTER(u)]
+        for units,size,answer in [(0,0,0),(2**32-1,2**32,2**32-1),(2**32,2**32,0),
+                                  (2**32,2**32+1,2**32),(2**32+1,2**32+2,2**32+1)]:
+            out=u(99)
+            if offset(units,size,c.byref(out)) or out.value!=answer:
+                raise ValueError(('offset',units,size,out.value))
         staged=c.CDLL(str(lib)).laser_mp_request
         staged.argtypes=[u]*9+[Slice]*banks+[c.POINTER(u)]
     def call(op,a,b,mode,src,arg,kinds,faces,expected,width):

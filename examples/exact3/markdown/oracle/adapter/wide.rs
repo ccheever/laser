@@ -85,6 +85,11 @@ fn wide(op: u32, r: Range, mode: u32, s: &str, arg: &str, kinds: &str, faces: &s
             )
             .unwrap()
         };
+        if split && !(op == 3 && mode & 4 != 0) && status == 0 {
+            // K publishes the carry only for a non-ASCII Offset table.
+            // Let the caller's actual overflow-checks setting handle it.
+            apply_carry(w[55]);
+        }
         match status {
             0 => {
                 let out = w[w[2] as usize..w[0] as usize]

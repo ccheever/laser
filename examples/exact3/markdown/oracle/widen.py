@@ -42,7 +42,41 @@ def staged(src):
     # A real source offset may now equal the old u32 sentinel.
     segments=section('fn md_segments(', 'fn md_provider(')
     segments=segments.replace('n: 4294967295','n: 0xffffffffffffffff')
-    return init+atoms+segments+req
+    # Only non-ASCII Offsets builds a checked u32 prefix sum. With ASCII
+    # Rust searches in bytes and casts just the published endpoints.
+    project="""@export_abi
+pub fn mp_offset(units: u32, bytes: u32) -> u32:
+	facets no_gc, fuel
+	let value=units&0xffffffff
+	if units!=bytes and units>0xffffffff: return value|0x100000000
+	return value
+
+fn md_to8(u: u32, w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=w[MD_END]-MD_TEXT
+	if u==0xffffffffffffffff: return w[MD_END]
+	if w[54]!=0: return MD_TEXT+md_min(a: n, b: u)
+	// Match the partition_point probes even for a wrapped table.
+	var left=MD_TEXT
+	var size=n+1
+	while size>1:
+		let half=size/2
+		let mid=left+half
+		if w[w[MD_COL_U]+mid]<u: left=mid
+		size-=half
+	if left<w[MD_END] and w[w[MD_COL_U]+left]<u: left+=1
+	return left
+
+"""
+    init=init.replace('w[w[MD_COL_U]+k]=u','w[w[MD_COL_U]+k]=u&0xffffffff')
+    init=init.replace('w[w[MD_COL_U]+last]=u','''let endUnit=mp_offset(units: u, bytes: n)
+		w[w[MD_COL_U]+last]=endUnit&0xffffffff
+		w[54]=md_bit(x: u==n)
+		w[55]=endUnit>>32''')
+    # Only the public Range is u32. Rust String byte counts use usize.
+    values=Path('values.lsrk').read_text().replace('n>429496729 or (n==429496729 and d>5)',
+            'n>1844674407370955161 or (n==1844674407370955161 and d>5)')
+    return project+init+atoms+segments+values+req
 
 def wide(n,parts=False):
     def banks(edit,decl=False):
@@ -85,7 +119,7 @@ def wide(n,parts=False):
     body=subst(reads('\n'.join(lines)))
     if parts:
         body=body.replace('md_', 'mx_')
-        for f in ['init','atoms','segments','request']:
+        for f in ['init','atoms','segments','request','to8','read','read_text','styled','materialized']:
             body=body.replace('mx_'+f+'(', 'mp_'+f+'(')
         return body.rstrip()+'\n'
     buf=subst('fn md_capacity(w: Slice[u64]) -> u64:\n\tfacets no_gc, fuel\n\treturn ')+'+'.join(f'as_u64(z{i}.len)' for i in range(n))+'\n'

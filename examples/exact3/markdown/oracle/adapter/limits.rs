@@ -12,3 +12,7 @@ fn grow(words: u32, minimum: u32) -> Option<u32> {
     let next = minimum.max(words.saturating_mul(2));
     (next > words).then_some(next)
 }
+
+fn apply_carry(carry: u64) {
+    let _ = u32::MAX + u32::try_from(carry).unwrap();
+}

@@ -14,3 +14,10 @@ rustc --edition 2021 --crate-type rlib --crate-name port "$D/narrow.rs" \
 rustc --edition 2021 oracle/staged.rs --extern stock="$(cat "$D/rlib")" \
     --extern port="$D/libnarrow.rlib" -L "native=$D/k" -o "$D/staged"
 "$D/staged"
+for checks in yes no; do
+    for debug in yes no; do
+        rustc --edition 2021 -O -C "overflow-checks=$checks" -C "debug-assertions=$debug" \
+            -A dead_code oracle/carry.rs -o "$D/carry"
+        "$D/carry" "$checks"
+    done
+done
