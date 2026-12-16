@@ -19,3 +19,50 @@ def sweep(module):
         saved = json.loads(audit_cache.read_text())
         saved['command'] = step['command']
         audit_cache.write_text(json.dumps(saved))
+
+
+def accelerated(module):
+    import csv, hashlib, shlex, shutil
+    from group_runner import run, clean, repo, failures
+    from audit_gate import before_audit
+    before_audit()
+    directory=work/('audit_'+module)
+    directory.mkdir(exist_ok=True)
+    for path in [*work.glob('*.lsrk'),oracle/'fast.py',repo.parent/'shared/oracle/wasm.js']:
+        shutil.copy(path,directory)
+    out=work/(module+'-audit.tsv')
+    cache=work/(module+'-audit.json')
+    preamble='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; exec '
+    full=preamble+'"$LASER" test '+module+'_test.lsrk'
+    fast=preamble+'python3 fast.py '+module
+    cmd=['kmutate',module+'.lsrk','--root','.', '--jobs','2','--seed','1','--max','40',
+         '--timeout','300','--out',out,'--fast',fast,'--run',full]
+    command=clean(shlex.join(map(str,cmd)))
+    assets=[samples.digest(directory/p) for p in ('fast.py','wasm.js')]
+    key=samples.inputs(module,directory,oracle,command)
+    combined=[key,*assets,evidence['compiler_pin'],evidence['exact3_pin']]
+    digest=hashlib.sha256(json.dumps(combined).encode()).hexdigest()
+    name='audit_'+module
+    if cache.exists() and out.exists() and json.loads(cache.read_text())==[digest,samples.digest(out)]:
+        entry=dict(name=name,command=command,exit=0,cwd=clean(str(directory)),reused=True)
+        evidence['rungs']['2'].append(entry)
+        print(name,'verified retained sample')
+    else:
+        out.unlink(missing_ok=True)
+        result=run(2,name,cmd,cwd=directory,exits=(0,1))
+        entry=evidence['rungs']['2'][-1]
+        if not out.exists():
+            raise RuntimeError(clean(result[-500:]))
+    with out.open() as stream:
+        rows=list(csv.DictReader(stream,delimiter='\t'))
+    survivors=[r for r in rows if r['result']=='SURVIVED']
+    refused=sum(r['result']=='refused' for r in rows)
+    entry.update(inputs_sha256=digest,seeded=len(rows),refused=refused,survivors=survivors,
+                 timeouts=sum(r['result']=='timeout' for r in rows))
+    with (repo/'mutation-survivors.tsv').open() as stream:
+        known={tuple(r[:4]) for r in list(csv.reader(stream,delimiter='\t'))[1:]
+               if r[0]==module+'.lsrk' and r[4]}
+    if len(rows)!=40 or refused+len(survivors)!=len(rows) or known!={(r['file'],r['line'],r['was'],r['became']) for r in survivors}:
+        failures.append(name)
+    else:
+        cache.write_text(json.dumps([digest,samples.digest(out)]))

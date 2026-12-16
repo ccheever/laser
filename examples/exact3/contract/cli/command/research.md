@@ -99,3 +99,43 @@ suggested. K borrows a half-input output loan and error storage. Rust
 still deserializes Result<Vec<String>,Value>, chooses the executable,
 selects plan sources and operates the child. The isolated publication
 order helper needs producer-owned IDs at the join.
+
+## Dispatch, reporting and producer boundaries
+
+[observed] Rust supplies the verb ordering and handler parsing prefixes.
+The command oracle stops before the first filesystem or compiler call.
+For check, two early exits inside the I/O branches are modeled explicitly.
+The oracle compares the selected verb and action on one million generated
+argument lists. The initial observer's local println macro suppressed its
+summary ("ValueError: not enough values to unpack"). Qualifying the
+observer's output with std restored the count. The check compares each
+distinct terminal message with the unmodified binary. The committed K
+constants are independent of Rust at build time. The parser passed
+188 fixed replays and usage passed 31. All four targets agreed.
+
+[observed] The generated lists split into 247,897 jobs, 40,583 helps,
+704,278 usage errors, 7,200 structured build failures and 42 conflicting
+check modes. Argument offsets within non-build jobs need more comparison
+before a consumer can rely on them. K reserves ten words for job output
+and three words of temporary positional indices. The local scanner retains
+the first three indices and returns usage on overflow. Every Rust handler
+with unbounded arguments either passes through or consumes them as flags.
+
+[observed] Four report vectors take the two revisions of the first
+build_warnings case with and without errors-only. The output of the
+original Rust binary supplies the component diagnostic objects and the
+full expected array. This checks framing, filtering and order only.
+The build controller separately checks 14 request traces and one
+storage/refusal test. A request carries 40 bytes and each replayed
+receipt 40 bytes. The completion fixtures supply producer results.
+K has no live driver, snapshot, gallery or editor result on this branch.
+The adapter replaces only command-owned slices. It leaves other handlers
+intact, including their repeated parsing of accepted arguments. Their
+time is an integrated cost. No language change proposed. Static message
+data is verbose but removes runtime reformatting of constant strings.
+
+[observed] The initial stock integration control exited 101 on six
+targets, including "fatal runtime error: stack overflow, aborting"
+within it. Running each stack_depth test by exact name isolated the abort
+to deep_whens_fit_a_small_stack. The suite now runs every such probe
+separately, then every other case in the original binaries.

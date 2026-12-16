@@ -23,7 +23,7 @@ def ts(build,replay,vectors,literal,src,deps):
     rustc('ts_cases','ts_cases','-L','native=.','-l','static=ts',deps=deps)
     rows=run(2,'ts_rows',['./ts_cases'])
     vectors('ts',rows)
-    code='from "shared.lsrk" import CliBuiltTs\nfrom "ts.lsrk" import cli_command_ts_build, cli_command_ts_publish\n'
+    code='from "shared.lsrk" import CliBuiltTs\nfrom "ts.lsrk" import cli_command_ts_build, cli_command_ts_publish, cli_ts_sidecar_count\n'
     for i,line in enumerate(rows.splitlines()):
         parts,hexstr,result=json.loads(line)
         ok='Ok' in result

@@ -58,7 +58,7 @@ fn main() {
                     String::from_utf8(r.stderr).unwrap()
                 }
             } else {String::new()};
-            println!("{}",serde_json::json!([args,id,action,message]));
+            std::println!("{}",serde_json::json!([args,id,action,message]));
         }
         return;
     }
@@ -74,5 +74,5 @@ fn main() {
         let (_,action,_)=compare(&args);
         counts[action as usize]+=1;
     }
-    println!("{} {:?}",counts.iter().sum::<usize>(),counts);
+    std::println!("{} {:?}",counts.iter().sum::<usize>(),counts);
 }

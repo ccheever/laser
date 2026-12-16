@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/build.rs,636,build,partial,2,options.lsrk,Build options only. Rust owns execution and reports.
+contract/cli/src/build.rs,636,build,partial,2,options.lsrk dispatch.lsrk build_flow.lsrk,Options at rung 2. Preflight and callback traces and JSON assembly tested separately. Rust still drives compilation.
 contract/cli/src/build/ts.rs,196,src,partial,1,ts.lsrk,Payload and sidecar order. Rust still owns environment request JSON and driver I/O.
 contract/cli/src/main.rs,950,src,partial,1,dispatch.lsrk usage.lsrk,Argument and usage dispatch. Rust still runs most producers.
 contract/cli/src/verify.rs,118,src,complete,2,options.lsrk verify.lsrk,Unix. K owns requests and output. Host executes one OS operation at a time.

@@ -25,3 +25,8 @@ pub fn test_cli_ts_publication() -> bool:
 	if ids[0]!=7 or ids[1]!=8 or ids[2]!=4 or ids[3]!=5: return false
 	if cli_command_ts_publish(built: CliBuiltTs(bundle: none,manifest: 8,bytecode: 0), sidecars: side.as_slice(), declaration: none, edit ids: ids.as_mut_slice())!=-2: return false
 	return cli_command_ts_publish(built: CliBuiltTs(bundle: 1,manifest: none,bytecode: 0), sidecars: side.as_slice(), declaration: none, edit ids: ids.as_mut_slice())==-2
+
+pub fn test_cli_ts_overflow() -> bool:
+	if cli_ts_sidecar_count(sidecars: 4294967293, extra: 2, capacity: 4294967295)!=4294967295: return false
+	if cli_ts_sidecar_count(sidecars: 4294967294, extra: 2, capacity: 4294967295)!=-3: return false
+	return cli_ts_sidecar_count(sidecars: 4294967293, extra: 2, capacity: 4294967294)==-1

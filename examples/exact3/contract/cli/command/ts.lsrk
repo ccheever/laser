@@ -55,8 +55,8 @@ pub fn cli_command_ts_publish(built: CliBuiltTs, sidecars: Slice[u32], declarati
 	var extra: u32=2
 	if built.bytecode!=absent: extra+=1
 	if declaration!=absent: extra+=1
-	if sidecars.len>4294967295-extra: return -3
-	if ids.len<sidecars.len+extra: return -1
+	let count=cli_ts_sidecar_count(sidecars: sidecars.len, extra:, capacity: ids.len)
+	if count<0: return count
 	ids[0]=built.bundle
 	ids[1]=built.manifest
 	var pos: u32=2
@@ -70,3 +70,8 @@ pub fn cli_command_ts_publish(built: CliBuiltTs, sidecars: Slice[u32], declarati
 		ids[pos]=declaration
 		pos+=1
 	return as_i64(pos)
+
+pub fn cli_ts_sidecar_count(sidecars, extra, capacity: u32) -> i64:
+	if sidecars>4294967295-extra: return -3
+	if sidecars+extra>capacity: return -1
+	return as_i64(sidecars+extra)

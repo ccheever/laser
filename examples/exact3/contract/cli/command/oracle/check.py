@@ -33,8 +33,6 @@ def replay(name, code):
 
 def vectors(name, output):
     path = oracle/name/'vectors.tsv'
-    if not path.exists() and os.getenv('CAPTURE_COMMAND')=='1':
-        path.write_text(output)
     assert output and output==path.read_text(), name+' changed Rust observations'
     evidence['rungs']['2'][-1]['cases']=len(output.splitlines())
 
@@ -105,19 +103,29 @@ def main():
                    '--bin','contract','--lib','--message-format=json'],cwd=rust)
     options()
     if "bench" not in sys.argv:
-        from audits import sweep
+        from audits import sweep, accelerated
         from verification import verify
         verify(build,replay,vectors,literal,packed)
         from typescript import ts
         ts(build,replay,vectors,literal,src,deps)
+        from flow import flow
+        from dispatch import dispatch
+        from controls import controls
+        from vocabulary import vocabulary
+        flow(build,replay,vectors,literal,packed,src,deps)
+        dispatch(build,replay,vectors,literal,packed,src,deps)
+        controls()
+        vocabulary()
         sweep("options")
         sweep("verify")
-        sweep("ts")
+        for module in ('ts','usage','build_flow','dispatch'):
+            accelerated(module)
+        from integration import suites
+        suites()
 
 
-if __name__!='__main__':
-    pass
-elif 'bench' in sys.argv:
-    main()
-else:
-    finish(main)
+if __name__=='__main__':
+    if 'bench' in sys.argv:
+        main()
+    else:
+        finish(main)

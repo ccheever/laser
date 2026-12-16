@@ -7,7 +7,7 @@ tree = work/'tree'
 assert (tree/'.cli-scratch-copy').is_file()
 src = tree/'contract/cli/src'
 here = Path(__file__).resolve().parent
-modules = ['options', 'verify', 'ts', 'dispatch', 'usage']
+modules = ['options', 'verify', 'ts', 'dispatch', 'usage', 'build_flow']
 
 
 def replace(file, first, after, code):
@@ -51,3 +51,5 @@ replace('main.rs','    if let Err(error) = result {','\n}\n', '''
         if exit != 0 { eprintln!("contract: stdout: {}",result.unwrap_err()); }
         std::process::exit(exit);
     }''')
+replace('build.rs','        let all: Vec<String> = errors.iter().chain(warnings)', '    } else {',
+        (here/'report.rs').read_text())

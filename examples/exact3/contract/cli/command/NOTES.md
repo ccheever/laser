@@ -31,3 +31,32 @@ OS error display, child termination by signal is -2. On op 0, handle
 0 is silent, 1 is stdout and 2 stderr. Child stdio is inherited.
 A short loan leaves the previous ticket intact. Cancellation drops
 one synchronous call's loans, with no open handle across requests.
+
+### Dispatch and build
+
+Stage options before dispatch and build_flow. Stage usage separately.
+cli_main returns -1 for a short job loan and -2 for malformed argv.
+Return 0 publishes a job, 1 requests help, 2 ordinary usage, 3 build
+JSON usage, 4 the check conflict. The latter actions use cli_command_usage.
+Job word 8 selects one of the 17 handlers in main.rs order, word 9
+marks the start of the argument tail after the verb. Within it, words
+0, 1, 2, 3, 4 hold input, output, flags, overlay, and name or filter.
+An absent input with check stdin selects the default app.contract.
+Build jobs use the full eight-word options layout. Pass-through jobs
+migrate, verify, vocab and forma retain their full argument tails.
+
+cli_build_step accepts the verb-free argv and five i64 words per
+completion for session, generation, sequence, result and expected
+operation. See build_flow.lsrk for the numbered callbacks and
+response values. Word 4 is an argument offset, word 5 contains option
+bits plus module (64), local declaration (128), changed (256) and
+declaration available (512). Words 8 and 9 retain the first refusing
+operation and exit code. Callbacks pin the same producer-owned results
+and release them when the terminal report is consumed. The trace
+fixture owns no file handles. No producer is assumed to have committed
+on an allocation or transport failure.
+
+TS output slots use CliBuiltTs in shared.lsrk. cli_command_ts_build
+takes a decoded result count and optional hex bytes. On success it
+returns the decoded prefix length. A -2 publishes only the error
+prefix given by size[0]. A -1 permits a fresh attempt on larger loans.
