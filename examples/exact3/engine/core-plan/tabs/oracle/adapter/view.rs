@@ -61,3 +61,11 @@ pub(super) fn plan(p: &Plan) -> (Vec<u32>, Vec<u8>) {
     words[5]=words.len() as u32;
     (words,data)
 }
+
+pub(super) fn paths(candidates:&windows::CandidateFacts<'_>,path:&str)->Vec<u32>{
+    let mut names=vec![path];
+    candidates.keys().map(|s| {
+        names.push(*s);
+        names.iter().position(|n| n==s).unwrap() as u32+1
+    }).collect()
+}

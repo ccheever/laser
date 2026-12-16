@@ -1,0 +1,26 @@
+fn cp_tabs_check_facts(input, expected: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u32,INPUT_WORDS]=fixed_new()
+	var keys: FixedArray[u8,INPUT_WORDS]=fixed_new()
+	var facts: FixedArray[u32,OUTPUT_WORDS]=fixed_new()
+	var tops: FixedArray[u32,OUTPUT_WORDS]=fixed_new()
+	var counts: FixedArray[u32,2]=fixed_new()
+	let n=input.read_u32_le(0)
+	let p=input.read_u32_le(4)
+	let w=input.read_u32_le(8)
+	let h=input.read_u32_le(12)
+	let end=n+p+w+h
+	for i in 0..<end:
+		a[i]=input.read_u32_le(16+i*4)
+	let len=input.len/4-end-4
+	for j in 0..<len:
+		keys[j]=input[16+(end+j)*4]
+	let words=a.as_slice()
+	let status=cp_tabs_facts(nodes: words.take(n), panels: words.tail(n).take(p), windows: words.tail(n+p).take(w), holes: words.tail(n+p+w).take(h), text: keys.as_slice().take(len), edit facts: facts.as_mut_slice(), edit tops: tops.as_mut_slice(), edit counts: counts.as_mut_slice())
+	if status!=0: return false
+	if counts[0]!=expected.read_u32_le(0) or counts[1]!=expected.read_u32_le(4): return false
+	for i in 0..<counts[1]:
+		if tops[i]!=expected.read_u32_le(8+i*4): return false
+	for i in 0..<counts[0]*6:
+		if facts[i]!=expected.read_u32_le(8+(counts[1]+i)*4): return false
+	return true

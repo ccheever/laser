@@ -18,7 +18,13 @@ def prepare(rust, work, mode):
     code = (upstream / 'tabs.rs').read_text()
     code += '\nmod bridge { include!("view.rs"); }\n'
     shutil.copyfile(here/'adapter/view.rs', src/'view.rs')
+    code+='\nmod projection { include!("facts_view.rs"); }\n'
+    shutil.copyfile(here/'adapter/facts.rs',src/'facts_view.rs')
     if mode == 'capture':
+        from observe import observe_facts
+        code=observe_facts(code)
+        from observe import observe_windows
+        (src/'tabs/windows.rs').write_text(observe_windows((upstream/'tabs/windows.rs').read_text()))
         code = sub(code, 'fn to_open(&self)', 'fn rust_open(&self)')
         code = sub(code,'pub(crate) fn panel_sites(p: &Plan) -> Vec<u32> {','''pub(crate) fn panel_sites(p: &Plan) -> Vec<u32> {
     let answer=reference_sites(p);

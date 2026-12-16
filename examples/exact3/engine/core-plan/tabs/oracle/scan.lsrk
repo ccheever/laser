@@ -1,0 +1,26 @@
+fn cp_tabs_check_scan(input, expected: Slice[u8]) -> bool:
+	facets fuel
+	var p: FixedArray[u32, INPUT_WORDS]=fixed_new()
+	var data: FixedArray[u8, INPUT_WORDS]=fixed_new()
+	var dst: FixedArray[u32, INPUT_WORDS]=fixed_new()
+	let words=input.read_u32_le(20)
+	for i in 0..<words:
+		p[i]=input.read_u32_le(i*4)
+	let bytes=input.len/4-words
+	for i in 0..<bytes:
+		data[i]=input[(words+i)*4]
+	let n=cp_tab_panels(p: p.as_slice().take(words), data: data.as_slice().take(bytes), edit dst: dst.as_mut_slice())
+	if n==4294967295 or n+1!=expected.len/4: return false
+	for i in 0..<expected.len/4:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+pub fn test_cp_tabs_direct() -> u32:
+	if cp_tabs_direct(code: b"\x02\xff\xff\xff\xff\x28", load: 2)!=8589934591: return 1
+	if cp_tabs_direct(code: b"\x07\x00\x00\x00\x00\x28", load: 7)!=4294967296: return 2
+	if cp_tabs_direct(code: b"\x07\x00\x00\x00\x00\x28", load: 2)!=0: return 3
+	if cp_tabs_direct(code: b"\x02\x00\x00\x00\x00\x29", load: 2)!=0: return 4
+	if cp_tabs_direct(code: b"\x02\x00\x00\x00\x00", load: 2)!=0: return 5
+	if cp_tabs_direct(code: b"\x02\x00\x00\x00\x00\x28x", load: 2)!=0: return 6
+	return 0

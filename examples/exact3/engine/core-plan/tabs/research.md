@@ -18,3 +18,19 @@ ids. K builds its links from the projected rows and reuses caller result
 capacity. Both check all outputs. Neither times plan evaluation, interning
 or row rendering. Peak RSS includes both input representations. Shared
 host load and these boundary differences preclude a parity claim.
+
+## Plan and window providers
+
+The standalone build imports CpInstruction and CpLiteral from the frozen
+types module. It projects the existing Format 7 decoder and bytecode
+scan for cp_literal, both already supplied by the joint graph. The group
+stand-in cp_tabs_direct implements the two six-byte loads from selection.rs.
+The plan's strings are admitted UTF-8. The selector compares the eight
+bytes of tabpanel at the validated span. The plan scan follows nested
+arm parents and stops at the first key even when no back action exists.
+Hoisting dynamic counted-loop bounds let the native library pass Lean.
+
+The window bridge loans candidate paths and counts rather than rendering
+rows for inspection. The projection returns node, parent, direct, panel,
+hole and virtual-window columns and a separate top list. Rust still
+owns typed facts, strings, callbacks, cell sets and row installation.

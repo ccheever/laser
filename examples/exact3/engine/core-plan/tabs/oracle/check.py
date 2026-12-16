@@ -30,8 +30,7 @@ def run(rung, *args, **fields):
         p.check_returncode()
     return p.stdout
 
-def source():
-    return '\n'.join(Path(file).read_text() for file in Path('join.txt').read_text().splitlines())
+from source import source
 
 def collect():
     if mode=='seed':
@@ -68,8 +67,9 @@ def tests():
     corpus = json.loads(Path('oracle/vectors.json').read_text())
     result = ''
     for op in sorted(corpus.keys()-{'calls','tests'}):
-        maximum=max(1,max(len(data) for data,_ in corpus[op]))
-        result+='\n'+Path('oracle/'+op+'.lsrk').read_text().replace('INPUT_WORDS',str(maximum))
+        outputs=max(1,max(len(answer) for _,answer in corpus[op]))
+        maximum=max(8,max(len(data) for data,_ in corpus[op]))
+        result+='\n'+Path('oracle/'+op+'.lsrk').read_text().replace('INPUT_WORDS',str(maximum)).replace('OUTPUT_WORDS',str(outputs))
         for i,(data,answer) in enumerate(corpus[op]):
             if i%20==0:
                 if i: result+='\treturn 0\n'
@@ -92,7 +92,7 @@ def suite(s):
 def main():
     evidence.update(pins(rust,laser))
     assert 'git='+evidence['compiler'] in subprocess.check_output([laser,'--version'],text=True)
-    s = source()
+    s = source(work)
     (work/'tabs.lsrk').write_text(s)
     run(1,laser,'build','tabs.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libtabs.a')
     if mode=='bench':
