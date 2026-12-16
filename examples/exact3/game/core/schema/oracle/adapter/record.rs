@@ -1,3 +1,10 @@
+#[derive(Default)]
+pub(crate) struct SchemaOutside {
+    pub bank: RefCell<Dependencies>,
+    #[cfg(debug_assertions)]
+    pub sites: RefCell<Vec<(Dependency,exact_game_store::At)>>,
+}
+
 impl Dependency {
     fn schema_words(self) -> [u64; 3] {
         use Dependency::*;
@@ -50,7 +57,7 @@ impl Recorder<'_> {
     fn schema_step(&self, op: u32, [x,y,z]: [u64;3], _site: Option<exact_game_store::At>) {
         let active=self.active.get();
         let owner=self.owner.get();
-        let mut bank=if active {&self.reads} else {&self.outside}.borrow_mut();
+        let mut bank=if active {&self.reads} else {&self.outside.bank}.borrow_mut();
         let count=bank.other.len();
         let mut local=[0u64;96];
         let mut large;
@@ -85,7 +92,7 @@ impl Recorder<'_> {
             bank.other.push(dep);
             #[cfg(debug_assertions)]
             if !active {
-                if let Some(at)=_site { bank.schema_sites.push((dep,at)); }
+                if let Some(at)=_site { self.outside.sites.borrow_mut().push((dep,at)); }
             }
         }
         if result.deadline!=u32::MAX {

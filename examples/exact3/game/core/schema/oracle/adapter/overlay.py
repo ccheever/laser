@@ -195,12 +195,7 @@ s=path.read_text()
 a=s.index("impl Recorder<'_> {")
 b=s.index('impl exact_game_store::ReadObserver',a)
 s=s[:a]+(here/'record.rs').read_text()+s[b:]
-s=s.replace("    pub first: u64,", """    #[cfg(debug_assertions)]
-    pub schema_sites: Vec<(Dependency, exact_game_store::At)>,
-    pub first: u64,""")
-s=s.replace('        self.other.clear();','''        self.other.clear();
-        #[cfg(debug_assertions)]
-        self.schema_sites.clear();''')
+s=s.replace("pub outside: RefCell<Dependencies>,", "pub outside: SchemaOutside,")
 s=s.replace('r.record(Dependency::Resource(slot));',
             'r.schema_step(4,[slot as u64,0,0],Some(std::panic::Location::caller()));')
 s=replace(s,'pub fn before(&self, tick:', '''        let now=self.world.tick();
@@ -212,14 +207,34 @@ path.write_text(s)
 path=src/'present.rs'
 path.write_text(path.read_text().replace('    pub outside_tick: Option<crate::Tick>,','''    pub outside_tick: Option<crate::Tick>,
     #[cfg(debug_assertions)]
-    pub schema_site: Option<exact_game_store::At>,'''))
+    pub schema_site: Option<exact_game_store::At>,
+    #[cfg(debug_assertions)]
+    schema_sites: Vec<(Dep,exact_game_store::At)>,
+    #[cfg(debug_assertions)]
+    schema_site_staging: Vec<(Dep,exact_game_store::At)>,'''))
 path=src/'present/driver.rs'
-path.write_text(path.read_text().replace('    scopes.epoch += 1;', '''    #[cfg(debug_assertions)]
+s=path.read_text().replace('    scopes.epoch += 1;', '''    #[cfg(debug_assertions)]
     {
-        scopes.schema_site=outside.and_then(|key| scopes.outside.schema_sites.iter()
+        scopes.schema_site=outside.and_then(|key| scopes.schema_sites.iter()
             .find_map(|&(dep,site)| (dep==key).then_some(site)));
     }
-    scopes.epoch += 1;'''))
+    scopes.epoch += 1;''')
+s=s.replace('outside: std::cell::RefCell::new(outside_reads),','''outside: crate::read::SchemaOutside {
+            bank: std::cell::RefCell::new(outside_reads),
+            #[cfg(debug_assertions)]
+            sites: {
+                scopes.schema_site_staging.clear();
+                std::cell::RefCell::new(std::mem::take(&mut scopes.schema_site_staging))
+            },
+        },''')
+s=s.replace('recorder.outside.borrow()', 'recorder.outside.bank.borrow()')
+s=s.replace('recorder.outside.take());','''recorder.outside.bank.take());
+    #[cfg(debug_assertions)]
+    {
+        scopes.schema_site_staging=std::mem::replace(&mut scopes.schema_sites,recorder.outside.sites.take());
+        exact_game_store::contract(&mut scopes.schema_site_staging,scopes.schema_sites.len());
+    }''')
+path.write_text(s)
 path=src/'warn.rs'
 path.write_text(path.read_text().replace('''                WarningKind::PresentOutside,
                 std::panic::Location::caller(),''','''                WarningKind::PresentOutside,
