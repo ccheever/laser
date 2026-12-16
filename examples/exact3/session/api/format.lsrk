@@ -12,9 +12,10 @@ fn sa_format_kind(schema: u32) -> u32:
 
 fn sa_room(length, previous: u32) -> u32:
 	if previous==0:
-		if length>4294967263: return 0
+		if length>4294967263: return 4294967295
 		return length+32
-	if previous>2147483647: return 0
+	if previous==4294967295: return 0
+	if previous>2147483647: return 4294967295
 	return previous*2
 
 @export_abi
@@ -26,8 +27,9 @@ pub fn sa_format(schema: u32, src: Slice[u8], edit tape: Slice[u32], edit nodes:
 	var canonical: Arena[u8]=arena_new(0)
 	while true:
 		if size==0: return -4
-		while canonical.len<size:
+		for i in canonical.len..<size:
 			if not canonical.push(0): return -4
+		if canonical.len!=size: return -4
 		let n=sa_encode(kind: schema, s: src, edit tape:, edit nodes:, edit text:, edit dst: canonical.as_mut_slice())
 		if n == -1:
 			size=sa_room(length: src.len, previous: size)

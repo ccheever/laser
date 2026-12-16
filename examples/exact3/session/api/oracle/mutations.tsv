@@ -70,7 +70,7 @@ for i in 0..<value.len:	for i in 0..<value.len-1:
 message.len>dst.len	message.len>=dst.len
 if code>8 or message.len	if code>7 or message.len
 if digest>0xfffffffffffffff: return false	if false: return false
-if length>1431655743: return 0	if length>=1431655743: return 0
+if length>1431655743: return 4294967295	if length>=1431655743: return 4294967295
 if tape.len==0 and nodes.len==0 and text.len==0:	if false:
 if schema==54: return 4	if schema==54: return 5
 if kind==SA_FAIL: return -2	if kind!=SA_FAIL: return -2
@@ -84,3 +84,10 @@ if event==4: return slot	if event==4: return slot+1
 if tag==59: return sa_select	if false: return sa_select
 if tag==10: return sa_select	if false: return sa_select
 if depth!=0:	if false:	last
+if id==2 and s[field]==48 and sa_end(s:, pos: field)==field+1: continue	if id==2 and s[field]==48: continue
+if i>=row.len and field!=s.len	if i>row.len and field!=s.len
+if length>4294967263: return 4294967295	if length>4294967263: return 0
+if previous>2147483647: return 4294967295	if previous>2147483647: return 0
+if previous==4294967295: return 0	if previous==4294967294: return 0
+if not canonical.push(0): return -4	if false: return -4
+if obj>=s.len: return SA_FAIL	if obj>s.len: return SA_FAIL

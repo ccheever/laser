@@ -24,6 +24,25 @@ fn main() {
     if let Some(op) = std::env::args().nth(1) {
         return entry(&op);
     }
+    for token in ["0.5", "0e0", "0.0", "0E+1"] {
+        for end in ["", "\nnext\n"] {
+            let frame = format!(
+                r#"{{"unsaved":1,"refused":2,"unconfirmed":3,"within_ms":4,"unstored_replies":{token}}}{end}"#
+            );
+            let mut input = frame.as_bytes();
+            let err = receive::<Ended>(&mut input).unwrap_err();
+            assert!(err.to_string().contains("expected usize"), "{err}");
+            assert_eq!(
+                input,
+                if end.is_empty() {
+                    &b""[..]
+                } else {
+                    &b"next\n"[..]
+                }
+            );
+            println!("ended {token} {:?} {err} {input:?}", err.kind());
+        }
+    }
     round_two();
     number_cases();
     for mode in [0, 1, 3] {
@@ -142,6 +161,17 @@ fn entry(op: &str) {
         "receive" => {
             let input = br#"{"seq":1,"op":{"wait":[{"settled":0},10]}}"#;
             let item = receive::<Request>(&mut &input[..]).unwrap().unwrap();
+            println!("{}", serde_json::to_string(&item).unwrap());
+        }
+        "receive_ended" => {
+            let raw =
+                br#"{"unsaved":1,"refused":2,"unconfirmed":3,"within_ms":4,"unstored_replies":0}"#;
+            let item = receive::<Ended>(&mut &raw[..]).unwrap().unwrap();
+            println!("{}", serde_json::to_string(&item).unwrap());
+        }
+        "receive_diagnostic" => {
+            let raw = br#"{"result":1,"text":"t","findings":[["E1","finding","error","m",null,null,null,null,[],null,[],"d",[]]]}"#;
+            let item = receive::<OpenVerdict>(&mut &raw[..]).unwrap().unwrap();
             println!("{}", serde_json::to_string(&item).unwrap());
         }
         "receive_deep" => unknown_field(),
