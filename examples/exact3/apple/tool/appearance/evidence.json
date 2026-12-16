@@ -173,18 +173,12 @@
       },
       "text_product": {
         "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture --ignored --exact product_text_build_presents_each_qualified_style",
-        "exit": 101,
-        "failures": [
-          "product_text_build_presents_each_qualified_style"
-        ],
+        "exit": 0,
+        "failures": [],
         "calls": {},
-        "passed": 0,
-        "failed": 1,
-        "ignored": 0,
-        "output": [
-          "qualified styles build their native product: Environment(\"simulator catalogue for inputs 7e86f0699fc1ff2866f9f69caa2de25b6aeb4495c8a11165fa930532a4d16b9b was not published or has a stale stamp; run exact-apple-tool prebuild simulator\")",
-          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 3.08s"
-        ]
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
       }
     },
     "build": {
@@ -472,17 +466,15 @@
       },
       "text_product": {
         "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture --ignored --exact product_text_build_presents_each_qualified_style",
-        "exit": 101,
-        "failures": [
-          "product_text_build_presents_each_qualified_style"
-        ],
+        "exit": 0,
+        "failures": [],
         "calls": {
           "at_selection_style_scope": 2,
           "at_selection_pan_conflict": 42,
           "at_selection_style_requests": 2,
           "at_selection_style_catalogue": 2,
           "at_selection_theme_words": 2,
-          "at_selection_code_pairs": 2,
+          "at_selection_code_pairs": 6,
           "at_selection_presentation_flags": 2,
           "at_selection_stamp_answers": 2,
           "at_selection_invalid_handles": 2,
@@ -490,18 +482,59 @@
           "at_selection_wire_sources": 3,
           "at_selection_canvas_entry": 3,
           "at_selection_kind_refusals": 1,
-          "at_selection_svg_roots": 1,
-          "at_selection_vector_sites": 1,
+          "at_selection_svg_roots": 2,
+          "at_selection_vector_sites": 2,
           "at_selection_tier2_text_promotions": 1,
-          "at_selection_native": 1
+          "at_selection_native": 12,
+          "at_selection_sdui": 1,
+          "at_selection_select_control": 1,
+          "at_selection_slider": 1,
+          "at_selection_switch_control": 1,
+          "at_selection_date_picker": 1,
+          "at_selection_uses_box_transforms": 1,
+          "at_selection_accessibility": 1,
+          "at_selection_test_identifiers": 1,
+          "at_selection_visual_effects": 1,
+          "at_selection_snap": 1,
+          "at_selection_landmarks": 1,
+          "at_selection_colour_scopes": 1,
+          "at_selection_hrefs": 2,
+          "at_selection_style_visit": 81,
+          "at_selection_scroll_indicators": 1,
+          "at_selection_fold_env": 1,
+          "at_selection_viewport": 1,
+          "at_selection_header_search": 1,
+          "at_selection_navigation_chrome": 1,
+          "at_selection_alerts": 2,
+          "at_selection_field_policy": 1,
+          "at_selection_field_submit": 1,
+          "at_selection_accessibility_hidden": 1,
+          "at_selection_status_announcements": 1,
+          "at_selection_field_handles": 3,
+          "at_selection_separator_keys": 1,
+          "at_selection_foreground_blur": 1,
+          "at_selection_press_haptics": 2,
+          "at_selection_native_hints": 1,
+          "at_selection_inline_paragraphs": 1,
+          "at_selection_typography": 1,
+          "at_selection_reports": 2,
+          "at_selection_wire_registry": 4,
+          "at_selection_appearance": 1,
+          "at_selection_emits_paint": 1,
+          "at_selection_text_styles": 1,
+          "at_selection_wire_links": 3,
+          "at_selection_clock": 1,
+          "at_selection_spring_links": 1,
+          "at_selection_drag_links": 1,
+          "at_selection_local_drops": 1,
+          "at_selection_keyboard_geometry": 1,
+          "at_selection_pinned_headers": 1,
+          "at_selection_drag_assets": 1,
+          "at_selection_image_roots": 1
         },
-        "passed": 0,
-        "failed": 1,
-        "ignored": 0,
-        "output": [
-          "qualified styles build their native product: Environment(\"simulator catalogue for inputs 7e86f0699fc1ff2866f9f69caa2de25b6aeb4495c8a11165fa930532a4d16b9b was not published or has a stale stamp; run exact-apple-tool prebuild simulator\")",
-          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 5.19s"
-        ]
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
       }
     },
     "oracle": {
@@ -549,6 +582,12 @@
         "passed": 1,
         "refused_by_trace": true
       }
+    },
+    "prebuild": {
+      "command": "cargo run --offline --locked -p exact-apple-tool --bin exact-apple-tool -- prebuild simulator",
+      "exit": 0,
+      "restored": 0,
+      "archives": 50
     }
   },
   "hit_probe": {

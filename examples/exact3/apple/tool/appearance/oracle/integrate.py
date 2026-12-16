@@ -81,7 +81,11 @@ def catalogue():
 
 def catalogue_result(cmd,code,log):
     result=dict(command=cmd,exit=code)
-    if code: result['output']=log[-1800:].replace(str(work),'$WORK')
+    if code:
+        result['output']=log[-1800:].replace(str(work),'$WORK')
+    else:
+        matched=re.search(r'Apple simulator catalogue restored (\d+)/(\d+) archives',log)
+        if matched: result.update(restored=int(matched[1]),archives=int(matched[2]))
     return result
 
 def integrated():

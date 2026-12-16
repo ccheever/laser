@@ -53,8 +53,9 @@ Swift clamp preserves a negative zero baseline. K now rejects strictly negative
 baselines and separately rejects nonpositive heights. Both zero signs and
 the five original clamp edges are included. Synthetic corner observations
 exercise each Swift predicate up to the first failure, independently of the
-compiled Style.swift programs. The five simulator binaries were compiled
-without requesting a device.
+compiled Style.swift programs. Three CoreText and two corner binaries compiled without requesting a device.
+The route and sheet test also compiled and signed HitProbe.app using
+the original harness through its last step before device acquisition.
 
 The first video sweep missed ten comparisons at offset zero. Prefixing each
 needle independently closed those gaps. Oversized restyle arrays exposed a
@@ -109,3 +110,13 @@ The eight source sweeps sampled 40 changes each. Their 310 refusals and ten
 equivalences describe those samples only. The scalar helper comparison
 measured the platform and libm on the same 153 distances. K used the
 portable result for the raster loop.
+
+## Building the text product
+
+The extra ignored case first failed on the stock and linked paths because
+the simulator catalogue had no stamp. The macOS SDKROOT set by the Python
+launcher also made the iOS test and publisher request different catalogue
+keys. Leaving SDK selection to xcrun gave both the same key. All 50
+archives built offline, then the original test linked the apple-text app
+and checked the executable in both runs. The linked run recorded 224 K
+selection calls. Product creation and Swift generation still use Rust.

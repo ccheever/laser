@@ -42,7 +42,7 @@ The Plain centre workload in `./check.sh bench` writes benchmark.json.
 The group has 276 lines of K in eight implementation files. Scaffolding
 is separate. There are 305 Rust oracle lines, 138 K test lines, 601 Python
 lines for extraction, replay and measurement, and 14 shell lines. The
-206 Python lines in integrate.py and adapter_controls.py drive the
+210 Python lines in integrate.py and adapter_controls.py drive the
 adapter and negative controls. The lead supplies install_selection, the
 six-line build script and the selection adapter directory (1,602 Rust
 lines across its files). Generated bindings and generated scratch
