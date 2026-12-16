@@ -1386,3 +1386,16 @@ pub fn tree_edges() {
         }
     }
 }
+
+/// kmutate on answer.lsrk: words that begin with `L` but are not `LLP `,
+/// and citations joined by ` or `, ` and ` and `, `.
+pub fn answer_edges() {
+    let f = Fixture::new(&[
+        ("src/lib.rs", "// LLX 0042 LQP 0043 L 0044 LL 0049\n// LLP 0045 or 0046 and 0047, 0048 or x\n"),
+        ("src/b.rs", "LLP 0050 or LLP 0051 §2 or 0052\n"),
+    ]);
+    let files = vec!["src/lib.rs".to_string(), "src/b.rs".to_string()];
+    let (known, unknown) = answer::decisions(&f.dir, &Record::default(), &files);
+    let sites: Vec<_> = unknown.iter().map(|u| json!({"number":u.number,"sites":u.sites})).collect();
+    f.emit(102, json!([[], {}, files]), json!([known, sites]));
+}

@@ -99,6 +99,8 @@ fn main() {
     #[cfg(not(bench))]
     fixtures::tree_edges();
     #[cfg(not(bench))]
+    fixtures::answer_edges();
+    #[cfg(not(bench))]
     fixtures::real();
     #[cfg(bench)]
     {
