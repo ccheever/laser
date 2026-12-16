@@ -673,3 +673,12 @@ fields, release ordering and the two operations in the factory namespace.
 The standalone consumer exercises both commit and rollback. It rejected
 28 of 28 sampled faults. This publishes the shared interface. The live
 State adapter still needs the repeatable Rust host closure and typed pools.
+
+[registry_join.lsrk](registry_join.lsrk) now supplies ses_registry_rebuild
+when resident is in the combined library. This is the single publication
+call described in step three of the registry protocol. Code 1 keeps the
+candidate during a reset buffer retry. A stale key, active loan or actor
+mismatch returns 2 before publication. Initialize the release output to
+an empty request and dispatch only a nonzero serial. The joined test
+passes an actual Post verdict through ses_resident_complete, refuses a
+changed release and then accepts a fresh replay after a capacity retry.

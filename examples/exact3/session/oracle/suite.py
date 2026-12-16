@@ -40,6 +40,10 @@ def replay_source(dest):
     # needs a large stack, incompatible with a cross-file arena borrow.
     rows=source.splitlines(keepends=True)
     imports=[line for line in rows if line.startswith("from ")]
+    for i,line in enumerate(imports):
+        if line.startswith('from "engine_registry.lsrk"'):
+            imports[i]=line.rstrip()+(", ses_engine_registry, ses_engine_make, ses_engine_made, ses_engine_lend, "
+                "ses_engine_compare, ses_engine_dropped, ses_engine_post, ses_engine_posted, ses_engine_consumed\n")
     providers=[]
     staged=set()
     for name in ("abandoned","calls","visit","targets","compiled","slots","candidate"):
@@ -81,6 +85,8 @@ def cases(group):
         if group in ("checks","sources","carriers","jobs","editing","selection","history","resident",
                      "host_edits","hosting","origin","driver","inspect"):
             tests=runpy.run_path("oracle/render.py")["replay"]()
+            if group=="resident":
+                tests+="\n"+Path("../oracle/registry_replay.lsrk").read_text()
             if group=="history":
                 tests+="\n"+Path("oracle/links.lsrk").read_text()+"""
 pub fn test_ses_history_joined_archive() -> bool:

@@ -100,6 +100,9 @@ def module(group, dest, groups):
         raise ValueError(f"{name} has no K implementation yet")
     source=[]
     seen=set()
+    if name=="resident":
+        dependency(Path("shared/engine_registry.lsrk"),dest,seen)
+        source.append(Path("registry_join.lsrk").read_text())
     if name=="archive":
         source.append((group/"vendor/studio/board.lsrk").read_text())
     shared_board=name=="inspect" and "archive" in groups
