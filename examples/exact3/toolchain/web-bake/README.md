@@ -68,12 +68,13 @@ and its wasm32-unknown-unknown target. Run from this directory.
 
 | Command | What runs |
 |---|---|
-| `./check.sh` | Check vendor snapshot, build native and wasm32 with Lean, run stock Rust, compare generated cases, regenerate and compare stored vectors, replay all three Laser arms, reject seeded faults, run integration and write evidence.json |
+| `./check.sh` | Check vendor snapshot, build native and wasm32 with Lean, run stock Rust, compare generated cases, regenerate and compare stored vectors, replay all three Laser arms, reject seeded faults, run integration and write evidence.json to the work directory. It writes no tracked file |
+| `./check.sh record` | The same, then copy evidence.json into the crate after every stage passed |
 | `./check.sh build` | Build both K units without RUST_TREE |
 | `./check.sh vm` | Only the engine: regenerate the module vectors from the stock crate and replay them with the seeded faults on all three arms |
 | `./check.sh sweep` | Extended kmutate sample on every implementation file. Optional trailing file stems restrict the sample. Output goes to wb-scratch/sweep |
-| `./check.sh bench` | Alternate 12 pairs of optimized refusal serialization samples, 100,000 calls per sample, and write bench.csv |
-| `./check.sh harvest` | Explicit maintenance run that updates the five checked-in vector files from Rust |
+| `./check.sh bench` | Alternate 12 pairs of optimized refusal serialization samples, 100,000 calls per sample, and write bench.csv to the work directory (`bench record` copies it into the crate) |
+| `./check.sh harvest` | Explicit maintenance run that rewrites the checked-in vector files from Rust |
 
 Floating-point results compare bit for bit, signed zeros included,
 except NaN. K computes NaN signs and payloads as wasmi does on x86-64
