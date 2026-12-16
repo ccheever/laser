@@ -1,0 +1,121 @@
+file	line	class	was	became	result	source
+shared/loader_loaded.lsrk	11	1	or	and	refused	if loaded.engine.session_id!=engine.session_id or loaded.engine.retired!=0: return false
+shared/loader_loaded.lsrk	13	1	true	false	refused	return true
+shared/loader_loaded.lsrk	18	1	or	and	refused	if loaded.phase!=0 or loaded.origin==0 or loaded.engine.retired!=0: return false
+shared/loader_loaded.lsrk	18	1	loaded.phase!=0 or loaded.origin==0 or loaded.engine.retired!=0	false	refused	if loaded.phase!=0 or loaded.origin==0 or loaded.engine.retired!=0: return false
+shared/loader_loaded.lsrk	18	1	or	and	refused	if loaded.phase!=0 or loaded.origin==0 or loaded.engine.retired!=0: return false
+shared/loader_loaded.lsrk	19	1	or	and	refused	if history.len<7 or state.len<2: return false
+shared/loader_loaded.lsrk	19	1	history.len<7 or state.len<2	false	refused	if history.len<7 or state.len<2: return false
+shared/loader_loaded.lsrk	20	1	>	>=	refused	if history[6]>as_u64((history.len-7)/2): return false
+shared/loader_loaded.lsrk	29	1	!=	==	refused	if loaded.phase!=1 or not loader_engine_store(edit loaded:, engine:): return false
+shared/loader_loaded.lsrk	32	1	true	false	refused	return true
+shared/loader_loaded.lsrk	38	1	e.origin==origin and e.handle==handle	true	refused	if e.origin==origin and e.handle==handle: return i
+shared/loader_loaded.lsrk	46	1	or	and	refused	if loaded.phase!=2 or q.len==0 or q[0]>as_u64((q.len-1)/6): return false
+shared/loader_loaded.lsrk	46	1	false	true	refused	if loaded.phase!=2 or q.len==0 or q[0]>as_u64((q.len-1)/6): return false
+shared/loader_loaded.lsrk	50	1	q[p]!=3	false	refused	if q[p]!=3: continue
+shared/loader_loaded.lsrk	51	1	false	true	refused	if q[p+3]>=as_u64(rows.len/10): return false
+shared/loader_loaded.lsrk	51	1	q[p+3]>=as_u64(rows.len/10)	true	refused	if q[p+3]>=as_u64(rows.len/10): return false
+shared/loader_loaded.lsrk	51	1	>=	>	refused	if q[p+3]>=as_u64(rows.len/10): return false
+shared/loader_loaded.lsrk	52	1	==	!=	refused	if loader_fault_index(exchanges:, origin: loaded.origin, handle: q[p+1])==exchanges.len: return false
+shared/loader_loaded.lsrk	52	1	loader_fault_index(exchanges:, origin: loaded.origin, handle: q[p+1])==exchanges.len	false	refused	if loader_fault_index(exchanges:, origin: loaded.origin, handle: q[p+1])==exchanges.len: return false
+shared/loader_loaded.lsrk	52	1	loader_fault_index(exchanges:, origin: loaded.origin, handle: q[p+1])==exchanges.len	true	refused	if loader_fault_index(exchanges:, origin: loaded.origin, handle: q[p+1])==exchanges.len: return false
+shared/loader_loaded.lsrk	54	1	>	>=	refused	if count>completed.len/3 or count>parked.len/3: return false
+shared/loader_loaded.lsrk	57	1	i<as_u32(q[0])	false	refused	while i<as_u32(q[0]):
+shared/loader_loaded.lsrk	57	1	<	<=	refused	while i<as_u32(q[0]):
+shared/loader_loaded.lsrk	59	1	q[p]!=3	true	refused	if q[p]!=3:
+shared/loader_loaded.lsrk	59	1	!=	==	refused	if q[p]!=3:
+shared/loader_loaded.lsrk	66	1	!=	==	refused	let action=loader_transfer(edit q:, i:, op: 3, now: loaded.now, live: e.life==1, failed: e.failure!=0, unpark: rows[10*as_u32(row)+6]==0)
+shared/loader_loaded.lsrk	66	1	==	!=	refused	let action=loader_transfer(edit q:, i:, op: 3, now: loaded.now, live: e.life==1, failed: e.failure!=0, unpark: rows[10*as_u32(row)+6]==0)
+shared/loader_loaded.lsrk	67	1	action==3 or action==4	true	refused	if action==3 or action==4:
+shared/loader_loaded.lsrk	67	1	or	and	refused	if action==3 or action==4:
+shared/loader_loaded.lsrk	71	1	==	!=	refused	if action==4: completed[j+1]=e.failure
+shared/loader_loaded.lsrk	74	1	action!=1	true	refused	else if action!=1:
+shared/loader_loaded.lsrk	75	1	==	!=	refused	if action==2:
+shared/loader_loaded.lsrk	84	1	batch.completed!=0	true	refused	if batch.completed!=0: loaded.phase=3
+shared/loader_loaded.lsrk	85	1	true	false	refused	return true
+shared/loader_loaded.lsrk	90	1	or	and	refused	if loaded.phase!=3 or index!=loaded.faults.next: return false
+shared/loader_loaded.lsrk	90	1	loaded.phase!=3 or index!=loaded.faults.next	true	refused	if loaded.phase!=3 or index!=loaded.faults.next: return false
+shared/loader_loaded.lsrk	90	1	!=	==	refused	if loaded.phase!=3 or index!=loaded.faults.next: return false
+shared/loader_loaded.lsrk	90	1	!=	==	refused	if loaded.phase!=3 or index!=loaded.faults.next: return false
+shared/loader_loaded.lsrk	93	1	batch.next==batch.completed	false	refused	if batch.next==batch.completed: loaded.phase=1
+shared/loader_loaded.lsrk	95	1	true	false	refused	return true
+shared/loader_request.lsrk	8	1	or	and	refused	if start>mid or mid>end or end>data.len: return false
+shared/loader_request.lsrk	8	1	or	and	refused	if start>mid or mid>end or end>data.len: return false
+shared/loader_request.lsrk	8	1	start>mid or mid>end or end>data.len	false	refused	if start>mid or mid>end or end>data.len: return false
+shared/loader_request.lsrk	8	1	start>mid or mid>end or end>data.len	true	refused	if start>mid or mid>end or end>data.len: return false
+shared/loader_request.lsrk	8	1	>	>=	refused	if start>mid or mid>end or end>data.len: return false
+shared/loader_request.lsrk	8	1	false	true	refused	if start>mid or mid>end or end>data.len: return false
+shared/loader_request.lsrk	9	1	base_validate(data.tail(start).take(mid-start))!=as_u64(mid-start)	false	refused	if base_validate(data.tail(start).take(mid-start))!=as_u64(mid-start): return false
+shared/loader_request.lsrk	9	1	base_validate(data.tail(start).take(mid-start))!=as_u64(mid-start)	true	refused	if base_validate(data.tail(start).take(mid-start))!=as_u64(mid-start): return false
+shared/loader_request.lsrk	9	1	false	true	refused	if base_validate(data.tail(start).take(mid-start))!=as_u64(mid-start): return false
+shared/loader_request.lsrk	9	1	!=	==	refused	if base_validate(data.tail(start).take(mid-start))!=as_u64(mid-start): return false
+shared/loader_request.lsrk	10	1	==	!=	refused	return base_validate(data.tail(mid).take(end-mid))==as_u64(end-mid)
+shared/loader_request.lsrk	14	1	>	>=	refused	if body>end or end>data.len: return false
+shared/loader_request.lsrk	14	1	false	true	refused	if body>end or end>data.len: return false
+shared/loader_request.lsrk	14	1	body>end or end>data.len	false	refused	if body>end or end>data.len: return false
+shared/loader_request.lsrk	14	1	>	>=	refused	if body>end or end>data.len: return false
+shared/loader_request.lsrk	15	1	>	>=	refused	if first>headers.len or count>(headers.len-first)/3: return false
+shared/loader_request.lsrk	15	1	first>headers.len or count>(headers.len-first)/3	true	refused	if first>headers.len or count>(headers.len-first)/3: return false
+shared/loader_request.lsrk	15	1	>	>=	refused	if first>headers.len or count>(headers.len-first)/3: return false
+shared/loader_request.lsrk	15	1	or	and	refused	if first>headers.len or count>(headers.len-first)/3: return false
+shared/loader_request.lsrk	15	1	false	true	refused	if first>headers.len or count>(headers.len-first)/3: return false
+shared/loader_request.lsrk	15	1	first>headers.len or count>(headers.len-first)/3	false	refused	if first>headers.len or count>(headers.len-first)/3: return false
+shared/loader_request.lsrk	16	1	not loader_request_text(data:, start: method, mid: url, end: body)	true	refused	if not loader_request_text(data:, start: method, mid: url, end: body): return false
+shared/loader_request.lsrk	16	1	not	(removed)	refused	if not loader_request_text(data:, start: method, mid: url, end: body): return false
+shared/loader_request.lsrk	16	1	not loader_request_text(data:, start: method, mid: url, end: body)	false	refused	if not loader_request_text(data:, start: method, mid: url, end: body): return false
+shared/loader_request.lsrk	19	1	not	(removed)	refused	if not loader_request_text(data:, start: headers[p], mid: headers[p+1], end: headers[p+2]): return false
+shared/loader_request.lsrk	19	1	false	true	refused	if not loader_request_text(data:, start: headers[p], mid: headers[p+1], end: headers[p+2]): return false
+shared/loader_request.lsrk	19	1	not loader_request_text(data:, start: headers[p], mid: headers[p+1], end: headers[p+2])	false	refused	if not loader_request_text(data:, start: headers[p], mid: headers[p+1], end: headers[p+2]): return false
+shared/loader_request.lsrk	19	1	not loader_request_text(data:, start: headers[p], mid: headers[p+1], end: headers[p+2])	true	refused	if not loader_request_text(data:, start: headers[p], mid: headers[p+1], end: headers[p+2]): return false
+shared/loader_request.lsrk	21	1	true	false	refused	return true
+shared/loader_request.lsrk	26	1	index>=request.count or spans.len<3	true	refused	if index>=request.count or spans.len<3: return false
+shared/loader_request.lsrk	26	1	index>=request.count or spans.len<3	false	refused	if index>=request.count or spans.len<3: return false
+shared/loader_request.lsrk	26	1	<	<=	refused	if index>=request.count or spans.len<3: return false
+shared/loader_request.lsrk	26	1	>=	>	refused	if index>=request.count or spans.len<3: return false
+shared/loader_request.lsrk	26	1	or	and	refused	if index>=request.count or spans.len<3: return false
+shared/loader_request.lsrk	27	1	or	and	refused	if request.first>headers.len or index>=(headers.len-request.first)/3: return false
+shared/loader_request.lsrk	27	1	request.first>headers.len or index>=(headers.len-request.first)/3	true	refused	if request.first>headers.len or index>=(headers.len-request.first)/3: return false
+shared/loader_request.lsrk	27	1	>=	>	refused	if request.first>headers.len or index>=(headers.len-request.first)/3: return false
+shared/loader_request.lsrk	27	1	request.first>headers.len or index>=(headers.len-request.first)/3	false	refused	if request.first>headers.len or index>=(headers.len-request.first)/3: return false
+shared/loader_request.lsrk	27	1	>	>=	SURVIVED	if request.first>headers.len or index>=(headers.len-request.first)/3: return false
+shared/loader_request.lsrk	32	1	true	false	refused	return true
+shared/loader_exchange.lsrk	10	1	!=	==	refused	if loader.closed or group<8 or (group-8)%12!=0: return 0
+shared/loader_exchange.lsrk	10	1	<	<=	refused	if loader.closed or group<8 or (group-8)%12!=0: return 0
+shared/loader_exchange.lsrk	10	1	loader.closed or group<8 or (group-8)%12!=0	true	refused	if loader.closed or group<8 or (group-8)%12!=0: return 0
+shared/loader_exchange.lsrk	11	1	group>g.len or g.len-group<12	true	refused	if group>g.len or g.len-group<12: return 0
+shared/loader_exchange.lsrk	11	1	>	>=	SURVIVED	if group>g.len or g.len-group<12: return 0
+shared/loader_exchange.lsrk	11	1	<	<=	refused	if group>g.len or g.len-group<12: return 0
+shared/loader_exchange.lsrk	11	1	or	and	refused	if group>g.len or g.len-group<12: return 0
+shared/loader_exchange.lsrk	13	1	handle<=loader.last or g[group+3]!=0	false	refused	if handle<=loader.last or g[group+3]!=0: return 0
+shared/loader_exchange.lsrk	15	1	not exchanges.push(e)	true	refused	if not exchanges.push(e): return 0
+shared/loader_exchange.lsrk	15	1	not exchanges.push(e)	false	refused	if not exchanges.push(e): return 0
+shared/loader_exchange.lsrk	23	1	<	<=	refused	for i in 0..<exchanges.len:
+shared/loader_exchange.lsrk	31	1	==	!=	refused	if i!=exchanges.len and exchanges.at(i).life==1: return i
+shared/loader_exchange.lsrk	31	1	and	or	refused	if i!=exchanges.len and exchanges.at(i).life==1: return i
+shared/loader_exchange.lsrk	38	1	origin!=loader.origin	true	refused	if origin!=loader.origin: return 5
+shared/loader_exchange.lsrk	38	1	!=	==	refused	if origin!=loader.origin: return 5
+shared/loader_exchange.lsrk	40	1	==	!=	refused	if i==exchanges.len: return 11
+shared/loader_exchange.lsrk	40	1	i==exchanges.len	false	refused	if i==exchanges.len: return 11
+shared/loader_exchange.lsrk	42	1	!=	==	refused	if e.life!=1: return e.life
+shared/loader_exchange.lsrk	43	1	or	and	refused	if g.len<8 or q.len<2 or result.len<2: return 23
+shared/loader_exchange.lsrk	43	1	or	and	refused	if g.len<8 or q.len<2 or result.len<2: return 23
+shared/loader_exchange.lsrk	49	1	i==exchanges.len	true	refused	if i==exchanges.len: return false
+shared/loader_exchange.lsrk	49	1	i==exchanges.len	false	refused	if i==exchanges.len: return false
+shared/loader_exchange.lsrk	58	1	false	true	refused	if i==exchanges.len: return false
+shared/loader_exchange.lsrk	58	1	i==exchanges.len	false	refused	if i==exchanges.len: return false
+shared/loader_exchange.lsrk	62	1	true	false	refused	return true
+shared/loader_exchange.lsrk	70	1	result.len<4	true	refused	if result.len<4: return 23
+shared/loader_exchange.lsrk	74	1	<	<=	refused	for i in 0..<exchanges.len:
+shared/loader_exchange.lsrk	76	1	==	!=	refused	if e.origin==loader.origin and e.handle==handle and e.life==1:
+shared/loader_exchange.lsrk	76	1	==	!=	refused	if e.origin==loader.origin and e.handle==handle and e.life==1:
+shared/loader_exchange.lsrk	76	1	and	or	refused	if e.origin==loader.origin and e.handle==handle and e.life==1:
+shared/loader_exchange.lsrk	76	1	and	or	refused	if e.origin==loader.origin and e.handle==handle and e.life==1:
+shared/loader_exchange.lsrk	87	1	or	and	refused	if loader.closed or failure==0: return false
+shared/loader_exchange.lsrk	87	1	loader.closed or failure==0	false	refused	if loader.closed or failure==0: return false
+shared/loader_exchange.lsrk	88	1	true	false	refused	loader.closed=true
+shared/loader_exchange.lsrk	91	1	e.origin==loader.origin and e.life==1	false	refused	if e.origin==loader.origin and e.life==1:
+shared/loader_exchange.lsrk	91	1	and	or	refused	if e.origin==loader.origin and e.life==1:
+shared/loader_exchange.lsrk	91	1	e.origin==loader.origin and e.life==1	true	refused	if e.origin==loader.origin and e.life==1:
+shared/loader_exchange.lsrk	95	1	true	false	refused	return true
+shared/loader_exchange.lsrk	102	1	or	and	refused	if i==exchanges.len or exchanges.at(i).life==1: return false
+shared/loader_exchange.lsrk	102	1	i==exchanges.len or exchanges.at(i).life==1	false	refused	if i==exchanges.len or exchanges.at(i).life==1: return false

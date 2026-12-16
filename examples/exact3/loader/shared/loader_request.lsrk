@@ -1,0 +1,32 @@
+from "loader_types.lsrk" import LoaderRequest
+from "loader_core.lsrk" import base_validate
+
+// Half-open byte offsets. Each ordered header has three offsets for
+// name start, value start and value end. The body may contain any byte.
+fn loader_request_text(data: Slice[u8], start, mid, end: u32) -> bool:
+	facets fuel
+	if start>mid or mid>end or end>data.len: return false
+	if base_validate(data.tail(start).take(mid-start))!=as_u64(mid-start): return false
+	return base_validate(data.tail(mid).take(end-mid))==as_u64(end-mid)
+
+pub fn loader_request_loan(data: Slice[u8], headers: Slice[u32], method, url, body, end, first, count: u32, edit request: LoaderRequest) -> bool:
+	facets fuel
+	if body>end or end>data.len: return false
+	if first>headers.len or count>(headers.len-first)/3: return false
+	if not loader_request_text(data:, start: method, mid: url, end: body): return false
+	for i in 0..<count:
+		let p=first+3*i
+		if not loader_request_text(data:, start: headers[p], mid: headers[p+1], end: headers[p+2]): return false
+	request=LoaderRequest(method:, url:, body:, end:, first:, count:)
+	return true
+
+// The caller keeps both backing slices immutable for the loan. The
+// three returned offsets delimit slices directly in the original data.
+pub fn loader_request_header(request: LoaderRequest, headers: Slice[u32], index: u32, edit spans: Slice[u32]) -> bool:
+	if index>=request.count or spans.len<3: return false
+	if request.first>headers.len or index>=(headers.len-request.first)/3: return false
+	let p=request.first+3*index
+	spans[0]=headers[p]
+	spans[1]=headers[p+1]
+	spans[2]=headers[p+2]
+	return true

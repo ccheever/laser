@@ -1,0 +1,122 @@
+from "loader_types.lsrk" import Loader, LoaderExchange
+from "loader_core.lsrk" import loader_init, loader_ask, loader_retire
+from "loader_exchange.lsrk" import loader_transport, loader_exchange_issue, loader_exchange_find, loader_exchange_live, loader_exchange_complete, loader_exchange_cancel, loader_exchange_delivered, loader_exchange_abort, loader_transport_close, loader_exchange_release
+
+@export_abi
+pub fn test_loader_cancel_last_waiter() -> bool:
+	facets fuel
+	var loader=loader_transport(origin: 42)
+	var exchanges: Arena[LoaderExchange]=arena_new(0)
+	var g: FixedArray[u64, 44]=fixed_new()
+	var q: FixedArray[u64, 4]=fixed_new()
+	var w: FixedArray[u64, 6]=fixed_new()
+	var book: FixedArray[u64, 20]=fixed_new()
+	var result: FixedArray[u64, 6]=fixed_new()
+	var short: FixedArray[u64, 3]=fixed_new()
+	if not loader_init(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), bound: 16, cap: 32, default_cap: false): return false
+	for i in 0..<2:
+		if loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key: 8, flags: 1, ticket: 90+as_u64(i), now: 0, force: false, cancelled: short.as_slice().take(0), seed: 0, edit result: result.as_mut_slice())!=1+i: return false
+		if i==0:
+			if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: as_u32(result[0]), ticket: 90)!=1: return false
+	if exchanges.len!=1 or g[18]!=2: return false
+	if loader_exchange_cancel(loader:, edit exchanges:, edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: 90, edit result: short.as_mut_slice())!=23: return false
+	if loader_exchange_cancel(loader:, edit exchanges:, edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: 90, edit result: result.as_mut_slice())!=1: return false
+	if loader_exchange_live(exchanges:, origin: 42, handle: 1, ticket: 90)!=0 or g[18]!=1: return false
+	if loader_exchange_cancel(loader:, edit exchanges:, edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: 90, edit result: result.as_mut_slice())!=0: return false
+	if loader_exchange_cancel(loader:, edit exchanges:, edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: 91, edit result: result.as_mut_slice())!=3: return false
+	if g[18]!=0 or result[0]!=8 or result[1]!=2 or result[2]!=1 or result[3]!=90: return false
+	if not loader_retire(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), p: 8): return false
+	if loader_exchange_live(exchanges:, origin: 42, handle: 1, ticket: 90)!=1: return false
+	if loader_exchange_find(exchanges:, origin: 42, handle: 1, ticket: 90)!=0 or exchanges.at(0).life!=14: return false
+	return loader_exchange_complete(loader:, exchanges:, origin: 42, handle: 1, ticket: 90, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 200, size: 2, now: 8, merged: false, edit result: result.as_mut_slice())==14 and q[0]==0
+
+@export_abi
+pub fn test_loader_delivery() -> bool:
+	facets fuel
+	var loader=loader_transport(origin: 3)
+	var exchanges: Arena[LoaderExchange]=arena_new(0)
+	var g: FixedArray[u64, 20]=fixed_new()
+	var q: FixedArray[u64, 3]=fixed_new()
+	var short: FixedArray[u64, 2]=fixed_new()
+	var book: FixedArray[u64, 20]=fixed_new()
+	var result: FixedArray[u64, 2]=fixed_new()
+	g[0]=10
+	g[8]=21
+	g[9]=8
+	g[17]=1
+	book[19]=8
+	if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 8, ticket: 0)!=21: return false
+	if loader_exchange_complete(loader:, exchanges:, origin: 2, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 200, size: 1, now: 5, merged: false, edit result: result.as_mut_slice())!=5: return false
+	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 1, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 200, size: 1, now: 5, merged: false, edit result: result.as_mut_slice())!=11: return false
+	var tiny: FixedArray[u64, 1]=fixed_new()
+	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: tiny.as_mut_slice(), edit book: book.as_mut_slice(), code: 304, size: 1, now: 5, merged: false, edit result: result.as_mut_slice())!=23: return false
+	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 304, size: 1, now: 5, merged: false, edit result: tiny.as_mut_slice())!=23: return false
+	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 304, size: 1, now: 5, merged: false, edit result: result.as_mut_slice())!=22: return false
+	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: short.as_mut_slice(), edit book: book.as_mut_slice(), code: 304, size: 1, now: 5, merged: true, edit result: result.as_mut_slice())!=23: return false
+	if g[11]!=0 or q[0]!=0 or book[19]!=8: return false
+	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 304, size: 1, now: 5, merged: true, edit result: result.as_mut_slice())!=1: return false
+	if g[11]!=1 or g[13]!=5 or q[0]!=1 or q[2]!=21 or book[19]!=0: return false
+	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 200, size: 1, now: 7, merged: true, edit result: result.as_mut_slice())!=12: return false
+	if not loader_exchange_delivered(edit exchanges:, origin: 3, handle: 21, ticket: 0) or exchanges.at(0).life!=12: return false
+	return not loader_exchange_delivered(edit exchanges:, origin: 3, handle: 21, ticket: 0) and q[0]==1
+
+@export_abi
+pub fn test_loader_issuance() -> bool:
+	facets fuel
+	var loader=loader_transport(origin: 7)
+	var other=loader_transport(origin: 8)
+	var invalid=loader_transport(origin: 0)
+	var exchanges: Arena[LoaderExchange]=arena_new(0)
+	var limited: Arena[LoaderExchange]=arena_new(1)
+	var g: FixedArray[u64, 20]=fixed_new()
+	g[8]=5
+	if loader_exchange_issue(edit loader: invalid, edit exchanges:, g: g.as_slice(), group: 8, ticket: 3)!=0: return false
+	if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 8, ticket: 3)!=5: return false
+	if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 8, ticket: 3)!=0: return false
+	if loader_exchange_issue(edit loader: other, edit exchanges:, g: g.as_slice(), group: 8, ticket: 3)!=5: return false
+	g[8]=6
+	if loader_exchange_issue(edit loader:, edit exchanges: limited, g: g.as_slice(), group: 8, ticket: 3)!=0: return false
+	if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 7, ticket: 3)!=0: return false
+	if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 9, ticket: 3)!=0: return false
+	if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 32, ticket: 3)!=0: return false
+	if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice().take(19), group: 8, ticket: 3)!=0: return false
+	g[11]=1
+	if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 8, ticket: 3)!=0: return false
+	g[11]=0
+	if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 8, ticket: 3)!=6: return false
+	if loader_exchange_live(exchanges:, origin: 8, handle: 5, ticket: 3)!=1 or loader_exchange_live(exchanges:, origin: 7, handle: 6, ticket: 3)!=2: return false
+	if loader_exchange_live(exchanges:, origin: 8, handle: 6, ticket: 3)!=3 or loader_exchange_live(exchanges:, origin: 7, handle: 5, ticket: 2)!=3: return false
+	if loader_exchange_release(edit exchanges:, origin: 7, handle: 5, ticket: 3): return false
+	if not loader_exchange_abort(edit exchanges:, origin: 7, handle: 5, ticket: 3): return false
+	if loader_exchange_abort(edit exchanges:, origin: 7, handle: 5, ticket: 3) or exchanges.at(0).life!=14: return false
+	if loader_transport_close(edit loader:, edit exchanges:, failure: 0): return false
+	if not loader_transport_close(edit loader:, edit exchanges:, failure: 15): return false
+	if loader_transport_close(edit loader:, edit exchanges:, failure: 16): return false
+	if exchanges.at(2).life!=17 or exchanges.at(2).failure!=15 or exchanges.at(0).life!=14 or exchanges.at(1).life!=1: return false
+	if not loader_exchange_release(edit exchanges:, origin: 7, handle: 5, ticket: 3) or exchanges.len!=2: return false
+	if loader_exchange_release(edit exchanges:, origin: 7, handle: 5, ticket: 3): return false
+	if loader_exchange_find(exchanges:, origin: 7, handle: 6, ticket: 3)!=1: return false
+	return loader_exchange_live(exchanges:, origin: 8, handle: 5, ticket: 3)==0 and exchanges.at(0).life==1
+
+@export_abi
+pub fn test_loader_cancel_unissued() -> bool:
+	facets fuel
+	var loader=loader_transport(origin: 4)
+	var exchanges: Arena[LoaderExchange]=arena_new(0)
+	var g: FixedArray[u64, 20]=fixed_new()
+	var w: FixedArray[u64, 3]=fixed_new()
+	var result: FixedArray[u64, 4]=fixed_new()
+	// A live wire in a different loader can carry the same numeric id.
+	if not exchanges.push(LoaderExchange(origin: 9, handle: 33, ticket: 81, life: 1, failure: 0)): return false
+	if not exchanges.push(LoaderExchange(origin: 4, handle: 31, ticket: 81, life: 1, failure: 0)): return false
+	g[8]=33
+	g[18]=1
+	w[0]=8
+	w[1]=33
+	w[2]=81
+	if loader_exchange_cancel(loader:, edit exchanges:, edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: 81, edit result: result.as_mut_slice())!=2: return false
+	if exchanges.at(0).life!=1 or exchanges.at(1).life!=1 or result[0]!=8 or result[1]!=33 or w[0]!=0: return false
+	if not loader_transport_close(edit loader:, edit exchanges:, failure: 1): return false
+	g[18]=1
+	w[0]=8
+	return loader_exchange_cancel(loader:, edit exchanges:, edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: 81, edit result: result.as_mut_slice())==0 and w[0]==8

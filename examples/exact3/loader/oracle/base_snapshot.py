@@ -2,7 +2,7 @@
 from pathlib import Path
 import hashlib
 
-# SHA-256 from examples/exact3/base/snapshot/006 for standalone archives.
+# SHA-256 from examples/exact3/base/snapshot/007 for standalone archives.
 published = {
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
@@ -18,13 +18,13 @@ def verify():
         if folders:
             matches = [p.name for p in folders if (p/name).is_file() and (p/name).read_bytes() == data]
         else:
-            matches = ["006"] if published.get(name) == digest else []
+            matches = ["007"] if published.get(name) == digest else []
         if not matches:
             raise ValueError(f"{file} differs from every published base snapshot")
         print(file, "matches base", *matches)
-        if "006" not in matches or published.get(name) != digest:
-            raise ValueError(f"{file} differs from the adopted snapshot 006")
-        found[str(file)] = dict(snapshot="006", sha256=digest)
+        if "007" not in matches or published.get(name) != digest:
+            raise ValueError(f"{file} differs from the adopted snapshot 007")
+        found[str(file)] = dict(snapshot="007", sha256=digest)
     if set(found) != {"vendor/base/"+name for name in published}:
         raise ValueError(f"Unexpected base files {list(found)}")
     return found

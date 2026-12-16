@@ -257,8 +257,8 @@ These limits matter to any proposal to replace the shipping loader.
 
 The initial vendored files came from a4758abd,
 using base snapshot 003. The loader now uses text and digest from
-base 006. The plan reader uses the same text file. The build compares
-each copy with the published snapshots and checks the 006 hashes.
+base 007. The plan reader uses the same text file. The build compares
+each copy with the published snapshots and checks the 007 hashes.
 The other files listed in modules and
 launch_modules agree with their providers byte for byte. The route update from 6c765c7e1
 reuses validation marks and indexes literal shadows. The location
@@ -411,3 +411,49 @@ include process overhead. Clang reports 56 bytes of static stack in
 the K prefix entry point, 24 in base SHA-256 and 936 in crypto_digest. These are individual
 frame estimates. This shared-machine digest sample says
 nothing about end-to-end pump or plan performance.
+
+## K interfaces for Apple and Android
+
+The three entries in SEAMS.tsv describe demand in other crates.
+Their path sets overlap. They add no Rust files or lines to loader
+coverage. The tests in shared/tests exercise an independent K consumer
+of the published interfaces. The native Rust adapter still uses the
+original library ABI. A caller supplies the product, the live engine
+tables and engine-specific capabilities.
+
+LoaderLoaded holds the core engine group's CeEngine with its original
+table handles. Named pump, scan and completion steps preserve the held
+count between rounds. The Apple client opens the shell, stores a
+refusal, holds a ready response, completes settlement, finds a carried
+label and cancels its original life cell. The Android client lends a
+binary request with duplicate headers, reserves an outbound packet,
+issues an independent Android ID and completes the original loader
+group. The test vendors are byte copies of the Apple and Android
+modules at 6af607bf61. They do not enter the published provider graph.
+
+Testing caught a gap when the header directory contained another
+triple beyond the request's declared count. Separately, a lone
+exchange could not distinguish a wrong-session match during abort.
+New vectors cover a shorter view of a larger directory, unrelated
+wires in two loaders, and independently short result and ready buffers.
+The production module tests are distinct from the cross-crate clients.
+Each mutation trial runs only the corresponding module's client.
+
+The first Wasm attempt reported
+`Wasm arena loans between modules exclude custom shims and linker arguments`.
+With the custom stack setting removed, Clang 18 then reported
+`undefined symbol: memmove`. The unmodified layout wrapper enables
+bulk memory. The staged graph keeps arenas inside the exported calls.
+Compiler update 7 also reports entry status per path. The default
+three-arm replay and each targeted change now require a complete
+entry for the requested path. A rejected file cannot count as a
+detected mutation.
+
+The shared sweep on compiler 3214567e sampled 40 changes in each
+of three implementation modules. After the added vectors, 118 were
+refused and two changed only which guard returned the same failure.
+No trial timed out. The first request sample accepted two changes
+and the first exchange sample accepted five. The reviewed results,
+input hashes and the two equivalence arguments are under shared/.
+The type-only declarations have no operations to mutate. The earlier
+1,027-trial root sample remains a historical result on 91ed8193.

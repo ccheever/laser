@@ -1,0 +1,105 @@
+from "types.lsrk" import CeEngine
+from "shell.lsrk" import ce_shell_new, ce_shell_open, ce_shell_retire
+from "loader_types.lsrk" import LoaderExchange, LoaderLoaded, LoaderFaults
+from "loader_core.lsrk" import loader_enqueue, loader_refuse, loader_next, loader_clock
+from "loader_loaded.lsrk" import loader_loaded_new, loader_engine_store, loader_settle_begin, loader_settle_pumped, loader_settle_scan, loader_settle_completed
+
+@export_abi
+pub fn test_loader_live_settlement() -> bool:
+	facets fuel
+	let engine=ce_shell_new(id: 92, plan: 1, links: 2, admitted: 3, queue: 4, fences: 5, receiver: 6, epoch: 7, window: 8, host: 9, log: 10, timing: 11, view: 12, calls: 13, modules: 14, inspection: 15)
+	var loaded=loader_loaded_new(engine:, origin: 101)
+	var history: FixedArray[u64, 9]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	var q: FixedArray[u64, 37]=fixed_new()
+	var rows: FixedArray[u64, 20]=fixed_new()
+	var completed: FixedArray[u64, 15]=fixed_new()
+	var parked: FixedArray[u64, 15]=fixed_new()
+	var pending: FixedArray[u64, 3]=fixed_new()
+	var exchanges: Arena[LoaderExchange]=arena_new(0)
+	if loader_clock(edit h: history.as_mut_slice(), now: 99, settle: false)!=99: return false
+	if loader_refuse(edit h: history.as_mut_slice(), engine: 4)!=4: return false
+	if not loader_settle_begin(edit loaded:, edit history: history.as_mut_slice(), edit state: state.as_mut_slice(), now: 7): return false
+	if loaded.phase!=1 or history[0]!=7 or state[0]!=7 or loaded.now!=7 or loaded.held!=0: return false
+	if loader_settle_begin(edit loaded:, edit history: history.as_mut_slice(), edit state: state.as_mut_slice(), now: 8): return false
+	var shell=loaded.engine
+	shell.session_id=91
+	if loader_settle_pumped(edit loaded:, engine: shell, held: 9) or loaded.phase!=1: return false
+	shell=loaded.engine
+	if ce_shell_open(edit shell:, session: 11, url: 27)!=0: return false
+	if not loader_settle_pumped(edit loaded:, engine: shell, held: 2) or loaded.phase!=2: return false
+	if loaded.engine.url!=27 or loaded.engine.receiver!=6 or loaded.engine.session!=11 or loaded.held!=2: return false
+	if loader_settle_pumped(edit loaded:, engine:, held: 8): return false
+	if not loader_enqueue(edit q: q.as_mut_slice(), kind: 1, key: 10, slot: 77, pending: pending.as_slice()): return false
+	rows[16]=1
+	for i in 0..<5:
+		var life: u32=1
+		var failure: u64=0
+		pending[1]=7
+		if i==1:
+			pending[0]=1
+			pending[2]=1
+		if i==2: life=14
+		if i==3:
+			life=17
+			failure=99
+		if i==4:
+			pending[1]=8
+			pending[2]=0
+		if not exchanges.push(LoaderExchange(origin: 101, handle: 10+as_u64(i), ticket: 5, life:, failure:)): return false
+		if not loader_enqueue(edit q: q.as_mut_slice(), kind: 3, key: 10+as_u64(i), slot: 20+as_u64(i), pending: pending.as_slice()): return false
+	if loader_settle_scan(edit loaded:, exchanges:, rows: rows.as_slice(), edit q: q.as_mut_slice(), edit completed: pending.as_mut_slice(), edit parked: parked.as_mut_slice()) or q[0]!=6: return false
+	if not loader_settle_scan(edit loaded:, exchanges:, rows: rows.as_slice(), edit q: q.as_mut_slice(), edit completed: completed.as_mut_slice(), edit parked: parked.as_mut_slice()): return false
+	if q[0]!=3 or q[2]!=10 or q[8]!=11 or q[14]!=14 or loaded.phase!=3: return false
+	if loaded.faults.completed!=2 or loaded.faults.parked!=1 or loaded.faults.next!=0: return false
+	if completed[0]!=10 or completed[1]!=20 or completed[2]!=0 or completed[3]!=13 or completed[4]!=99 or completed[5]!=1: return false
+	if loader_settle_completed(edit loaded:, index: 1) or not loader_settle_completed(edit loaded:, index: 0) or loaded.phase!=3: return false
+	if not loader_settle_completed(edit loaded:, index: 1) or loaded.phase!=1 or loaded.held!=2: return false
+	if not loader_settle_pumped(edit loaded:, engine: shell, held: 3): return false
+	if not loader_settle_scan(edit loaded:, exchanges:, rows: rows.as_slice(), edit q: q.as_mut_slice(), edit completed: completed.as_mut_slice(), edit parked: parked.as_mut_slice()): return false
+	if loaded.phase!=0 or loaded.faults.completed!=0 or loaded.faults.parked!=1 or loaded.held!=3: return false
+	if parked[0]!=11 or parked[1]!=21 or parked[2]!=1 or q[0]!=3: return false
+	return loader_next(h: history.as_slice(), engine: 5)==6 and history[0]==7 and state[0]==7
+
+@export_abi
+pub fn test_loader_settlement_refusals() -> bool:
+	facets fuel
+	var engine=ce_shell_new(id: 1, plan: 1, links: 2, admitted: 3, queue: 4, fences: 5, receiver: 6, epoch: 7, window: 8, host: 9, log: 10, timing: 11, view: 12, calls: 13, modules: 14, inspection: 15)
+	var loaded=loader_loaded_new(engine:, origin: 0)
+	var history: FixedArray[u64, 7]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	var q: FixedArray[u64, 7]=fixed_new()
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var completed: FixedArray[u64, 3]=fixed_new()
+	var parked: FixedArray[u64, 3]=fixed_new()
+	var exchanges: Arena[LoaderExchange]=arena_new(0)
+	if loader_settle_begin(edit loaded:, edit history: history.as_mut_slice(), edit state: state.as_mut_slice(), now: 3): return false
+	loaded=loader_loaded_new(engine:, origin: 1)
+	if loader_settle_completed(edit loaded:, index: 0): return false
+	if loader_settle_scan(edit loaded:, exchanges:, rows: rows.as_slice(), edit q: q.as_mut_slice(), edit completed: completed.as_mut_slice(), edit parked: parked.as_mut_slice()): return false
+	if loader_settle_begin(edit loaded:, edit history: short.as_mut_slice(), edit state: state.as_mut_slice(), now: 3): return false
+	if loader_settle_begin(edit loaded:, edit history: history.as_mut_slice(), edit state: short.as_mut_slice(), now: 3): return false
+	history[6]=1
+	if loader_settle_begin(edit loaded:, edit history: history.as_mut_slice(), edit state: state.as_mut_slice(), now: 3): return false
+	history[6]=0
+	if not loader_settle_begin(edit loaded:, edit history: history.as_mut_slice(), edit state: state.as_mut_slice(), now: 3): return false
+	if not loader_settle_pumped(edit loaded:, engine:, held: 0): return false
+	q[0]=2
+	if loader_settle_scan(edit loaded:, exchanges:, rows: rows.as_slice(), edit q: q.as_mut_slice(), edit completed: completed.as_mut_slice(), edit parked: parked.as_mut_slice()): return false
+	q[0]=1
+	q[1]=3
+	q[2]=1
+	q[6]=1
+	if not exchanges.push(LoaderExchange(origin: 2, handle: 1, ticket: 1, life: 1, failure: 0)): return false
+	if loader_settle_scan(edit loaded:, exchanges:, rows: rows.as_slice(), edit q: q.as_mut_slice(), edit completed: completed.as_mut_slice(), edit parked: parked.as_mut_slice()): return false
+	if not exchanges.push(LoaderExchange(origin: 1, handle: 1, ticket: 1, life: 1, failure: 0)): return false
+	q[4]=1
+	if loader_settle_scan(edit loaded:, exchanges:, rows: rows.as_slice(), edit q: q.as_mut_slice(), edit completed: completed.as_mut_slice(), edit parked: parked.as_mut_slice()): return false
+	q[4]=0
+	if loader_settle_scan(edit loaded:, exchanges:, rows: rows.as_slice(), edit q: q.as_mut_slice(), edit completed: completed.as_mut_slice(), edit parked: short.as_mut_slice()): return false
+	if not loader_settle_scan(edit loaded:, exchanges:, rows: rows.as_slice(), edit q: q.as_mut_slice(), edit completed: completed.as_mut_slice(), edit parked: parked.as_mut_slice()) or loaded.phase!=3: return false
+	if ce_shell_retire(edit shell: engine)!=0 or not loader_engine_store(edit loaded:, engine:): return false
+	if loader_engine_store(edit loaded:, engine:): return false
+	loaded=loader_loaded_new(engine:, origin: 1)
+	return not loader_settle_begin(edit loaded:, edit history: history.as_mut_slice(), edit state: state.as_mut_slice(), now: 4)

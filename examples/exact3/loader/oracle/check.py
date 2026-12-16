@@ -34,6 +34,17 @@ def library(name, paths):
     run(cc,"-std=c11","-O3","-ffp-contract=off",*stack_flags,"-c",d/f"{name}.c","-o",d/f"{name}.o")
     run(ar,"rcs",d/f"lib{name}.a",d/f"{name}.o")
     return {target:dict(approved=i["lean_approved"],residual=i["lean_total"]-i["lean_approved"],source_sha256=hashlib.sha256(source.encode()).hexdigest()) for target,i in (("native64",b),("wasm32",w)) if i is not None}
+def test_report(raw, path, *, mutation=False):
+    report=json.loads(raw)
+    assert report["test_report_version"]==2 and report["entry_errors"]==0,raw[:500]
+    entry,=report["entries"]
+    assert entry["path"]==str(path) and entry["status"]=="complete",entry.get("error")
+    assert report["ok"] is (not mutation) and report["fuel_exhausted"]==0,raw[:500]
+    assert report["passed"]+report["failed"]==len(entry["tests"])>0
+    assert sum(t["status"]=="failed" for t in entry["tests"])==report["failed"]
+    assert (report["failed"]>0)==mutation
+    return report
+
 pending=[]
 def challenge(name,base,tests,mutations):
     for old,new in mutations:
@@ -42,20 +53,21 @@ def challenge(name,base,tests,mutations):
         bad.write_text(base.replace(old,new)+"\n"+tests)
         result=run(laser,"test",bad,"--target=native64","--json",refuse=True)
         print(name,"rejected",old,result[:220])
-        assert json.loads(result)["failed"] > 0,result[:500]
+        test_report(result,bad,mutation=True)
 
 def replay(name, tests, mutations):
     base=(d/f"{name}.lsrk").read_text()
     path=d/f"{name}_tests.lsrk"
     path.write_text(base+"\n"+tests)
     out=run(laser,"test",path,"--target=native64","--json")
+    report=test_report(out,path)
     print(name,out[:280])
     (d/f"{name}.json").write_text(out)
     wasm=d/f"{name}_tests.wasm"
     run(laser,"build",path,"--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=524288","-o",wasm)
-    assert int(run("node","oracle/wasm.mjs",wasm))==json.loads(out)["passed"]
+    assert int(run("node","oracle/wasm.mjs",wasm))==report["passed"]
     pending.append((name,base,tests,mutations))
-    return dict(arms=json.loads(out)["arms"]+["wasm32"],tests=json.loads(out)["passed"],generated=tests.count("pub fn test_"),vectors_sha256=hashlib.sha256(tests.encode()).hexdigest(),refused=mutations)
+    return dict(arms=report["arms"]+["wasm32"],tests=report["passed"],generated=tests.count("pub fn test_"),vectors_sha256=hashlib.sha256(tests.encode()).hexdigest(),refused=mutations)
 base_files=verify()
 lib=library("loader",Path("modules").read_text().split())
 if not bench:

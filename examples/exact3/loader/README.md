@@ -7,6 +7,35 @@ library still needs the host for live Engine and Transport values.
 K decodes the plan bytes, derives the launch rows and reads route
 metadata on native64 and wasm32.
 
+## K consumers
+
+[EXPORTS.md](EXPORTS.md) lists the stable K records for Loaded, Faults,
+Loader, Exchange and Request, the engine shell loan and the operations
+on the loader's actual history, pending queue, group and waiter tables.
+Run `python3 -B oracle/stage_shared.py DEST` in this directory to stage
+the production modules in a new directory. The cross-crate clients in
+shared/tests use the Apple session and exchange stores and Android
+outbound packet and ID providers. Those providers in oracle/consumers
+are test fixtures. The engine's CeEngine definition and shell operations
+in vendor/engine/core-engine are production dependencies.
+
+Run `./check.sh shared` to check the staged modules without Rust.
+The default check runs this too and records the results under
+`shared` in evidence.json. This tests consumer-facing K APIs separately
+from the Rust integration. On Clang 18 the Wasm build uses the layout
+group's bulk-memory wrapper to lower overlapping record copies.
+`shared/mutations.tsv` records the new seed-1 samples. To reproduce
+a sample, set NAME to loaded, request or exchange and run
+
+```sh
+kmutate "shared/loader_$NAME.lsrk" --root . --run "python3 -B oracle/shared.py $NAME" --seed 1 --max 40 --jobs 1 --out "$OUT/$NAME.tsv"
+```
+
+The check verifies the recorded inputs and each equivalent survivor.
+A different compiler marks the sample historical. After reviewing new
+runs, `python3 -B oracle/shared_gate.py --capture "$OUT"` reads the three
+reports and regenerates the ledger and its input hashes.
+
 ## Reproduce
 
 Run `./check.sh` from this directory. Set LASER, LASER_LEAN_CHECK,
@@ -18,9 +47,9 @@ For an exported Rust tree supply EXACT3_PIN. For the compiler supply
 K_PIN or its alias LASER_PIN. The evidence pairs this environment
 value with a hash of the binary and the output of `rustc --version`.
 Cargo reports the release dependencies through JSON artifact messages.
-The loader, launch and plan decoder share base 006. The check compares
+The loader, launch and plan decoder share base 007. The check compares
 vendored files against published snapshots in the checkout and prints
-each match. Standalone exports use the published 006 SHA-256 values.
+each match. Standalone exports use the published 007 SHA-256 values.
 
 The check builds native64 and wasm32, regenerates Rust vectors, runs
 three-arm tests and wasm, compares traces, runs integration and checks
@@ -60,7 +89,7 @@ The focused checks use the local K sources and committed vectors without a Rust 
 For each file, oracle/mutate.py joins the transitive declarations needed
 by that file's tests in the trial copy. It builds with Lean for wasm32
 and checks every test export in Node. The full integration gate uses the
-whole production modules. The ledger covers all 18 local K files, with up to 64 samples per file. The records in types.lsrk contain
+whole production modules. The earlier root ledger covers all 18 local K files at compiler 91ed8193, with up to 64 samples per file. The records in types.lsrk contain
 no seedable operations and run the URL suite as a baseline.
 
 ## Interface and ownership
@@ -97,7 +126,7 @@ byte charges and times use u64. An unexpected trap discards the session.
 | exls::ExlsRow (method, url, headers, body), ExlsManifest (flags, plan_sha256_prefix, pre_url_rows), Clone, Debug, PartialEq, Eq | Ordered row fields and manifest header. K checks ranges. Host materializes, copies, displays and compares Rust values |
 | ExlsManifest::has_route_guards, has_route_dependent | flag on the manifest value |
 | exls::encode_for_plan, encode, decode | plan_begin, plan_step, derive, plan_flags, plan_row, encode, decode and exls_message. K publishes bytes or a refusal. Caller owns the backing loan |
-| exls::sha256_bytes, sha256_prefix_8 | sha256_bytes and sha256_prefix_8 over base snapshot 006. Private stack state |
+| exls::sha256_bytes, sha256_prefix_8 | sha256_bytes and sha256_prefix_8 over base snapshot 007. Private stack state |
 
 ## Storage and adapter boundary
 

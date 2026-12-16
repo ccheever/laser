@@ -1,0 +1,37 @@
+from "types.lsrk" import CeEngine
+
+// All backing tables and handles belong to one nonzero loader origin.
+pub record Loader:
+	origin: u64
+	last: u64
+	closed: bool
+
+pub record LoaderExchange:
+	origin: u64
+	handle: u64
+	ticket: u64
+	life: u32
+	failure: u64
+
+pub record LoaderRequest:
+	method: u32
+	url: u32
+	body: u32
+	end: u32
+	first: u32
+	count: u32
+
+// The fault queue and history are the live slices used by loader's ABI.
+// Counters describe the two output lists from the current scan.
+pub record LoaderFaults:
+	completed: u32
+	parked: u32
+	next: u32
+
+pub record LoaderLoaded:
+	engine: CeEngine
+	origin: u64
+	now: u64
+	held: u64
+	phase: u32
+	faults: LoaderFaults
