@@ -113,8 +113,8 @@ the old spare fixture uses spare_index.lsrk and is replayed at rung 2.
 Keep the split cleanup functions and super::looks_skip qualification
 when collecting older snapshots.
 
-The native projection uses gc_looks_directory_project with a borrowed
-prior birth and u64 slot. The packed K projection uses
+The native owner uses gc_projection_publish, which calls
+gc_looks_directory_project with the prior birth and dense ordinal. The packed K projection uses
 gc_looks_projection_step with eight-word descriptors and a bounded
 text loan. It supports a compact birth table as well. A failed
 prepared edit abandons the candidate.
@@ -163,7 +163,7 @@ even if its scope is absent. K updates the GcLooksLife candidate on
 commit. The adapter installs it after the requested payload exchange,
 preserving the order around a seeded late clone failure.
 
-Begin each publication batch with an empty GcLooksBatch. Lend one
+The standalone batch ABI starts with an empty GcLooksBatch. Lend one
 initialized GcLooksPending per enqueue. Action 1 stores a value slot,
 action 2 indexes the separately retained static names. Feed successive
 windows of the same rows to gc_looks_dequeue with their absolute base.
@@ -235,3 +235,15 @@ root. Foreign look IDs never request an erased withdrawal. Pending
 sets carry u64 slots and resolve after the Looks rows commit. Reservation
 allows at most one new name per pending operation. A new prepare drops
 the interrupted attempt. Seal accepts only a drained candidate.
+
+The live adapter uses gc_looks_link_next to request the next name or
+committed slot. Change returns the counted directory operation and
+any moved name. Apply resolves one operation through the shared
+provider. Do not release the old immutable table during this loop.
+After draining the batch, call gc_looks_link_bind for consecutive
+ordinals until it returns 3. It returns 1 for a retained Publish and
+2 for a withdrawal. The new table holds the current values first and
+the two-present log next. Only exchange tables after a successful
+seal. Reads use gc_looks_link_find and gc_looks_link_range. A saved
+proof copy uses snapshot and restore with the u32 maximum for the
+header and ordinals below the returned extent for the committed cells.

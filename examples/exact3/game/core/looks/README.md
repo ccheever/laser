@@ -113,10 +113,12 @@ Its projection stores shape IDs and byte spans. A returned read is a
 validated span for a caller with a matching shape. Debug formatting
 covers accepted records with unescaped printable names.
 
-The two native change logs lend one serial per probe. K selects each
+The native Looks row log lends one serial per probe. K selects each
 probe and the first retained entry, both for reads and for expiry.
 The probe sequence follows Rust partition_point exactly. Expiry can panic
 on MAX + 1, so a speculative read beyond the cut can change the answer.
+The publication owner reads its own cells, uses a binary search for
+reader cuts and drops expired entries at gc_projection_begin.
 `gc_looks_cursor` handles the clear and checked reader arithmetic
 before the ordinary window decision. `gc_looks_advance` checks both
 the presentation serial and the preparation epoch. These checks apply
