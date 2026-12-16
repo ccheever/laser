@@ -1039,3 +1039,22 @@ For `src/solver/lanes/check.rs` (328), preserve `P3Pass.op` when
 checking the selected seed. The two relax checks have distinct
 identities even though their numerical kernel is the same.
 Read only lanes below `P3BatchGroup.count`.
+
+## Solver storage and independent scalar passes
+
+### packs
+
+In `src/solver/lanes/check.rs` (328), use the joined
+`shared/pack_store.lsrk` after `shared/batch_groups.lsrk`. Seed
+the shadow before preparing a pack. Use `p3_shadow_group` for
+the scalar callback, pass the original op and compare the visit
+count before comparing the existing pack bit views. Apply drift
+to the reference endpoints independently between passes.
+
+### solver
+
+In `src/solver.rs` (1,198) keep separate arenas for packed groups
+and singleton point work. `p3_pack_store` and `p3_points_store`
+use the slot within each class. Establish the gathered rows
+and endpoint copies before starting the first pass. Discard the
+attempt on a failed allocation.

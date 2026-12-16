@@ -448,3 +448,18 @@ The group representation matches the six words emitted by
 | `p3_batch_row(group, lane)` | Require a live lane and count at most four. Return its gathered row index. |
 | `p3_batch_clear(edit groups)` | Empty the schedule and return the prior length. |
 | `p3_pass(op)` | Map Prepare, Capture, Warm, Velocity, RelaxFirst, Relax, Refresh, Bounce in order from 0 through 7 to apply codes 0, 3, 4, 5, 6, 6, 2, 7. Prepare also needs code 1 after 0. Retain the original op for checking. |
+
+## Joined pack, scalar point and shadow storage
+
+Use `shared/batch_groups.lsrk` and `shared/pack_store.lsrk` after
+the Rows and Packs production sources. These operations use their
+existing nested work records in the joined K call. No arena loan
+crosses the host boundary. The replay constructs the same join in
+`oracle/shared.py`.
+
+| Operation | Contract |
+|---|---|
+| `p3_pack_store(edit packs, slot, value)` | Borrow an arena of P3Packed. Require width at most four. Append at length or overwrite a slot, refusing widths below two, gaps and failed growth. |
+| `p3_points_store(edit points, slot, value)` | Store P3RowWork by scalar slot, disallow gaps. |
+| `p3_shadow_copy(edit rows, row, work, bodies)` | Retain the gathered row and initial work in P3ScalarCopy. Require at most four points. Check distinct live endpoints before allocation. |
+| `p3_shadow_group(edit rows, edit bodies, group, op, limits)` | Preflight all gathered indices and endpoints. Apply the scalar pass to independent P3RowEnd values in lane order. Return scalar visits, or u64 max on invalid group. |

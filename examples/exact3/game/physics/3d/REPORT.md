@@ -864,3 +864,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 24 sites and retained 0.
 Wasm rejected 3 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Shadow.group.scalar, SolverScratch.packs, SolverScratch.scalar_points, SolverScratch.shadow publication
+
+`shared/pack_store.lsrk` covers Shadow.group.scalar (1,526 lines), SolverScratch.packs (1,526 lines), SolverScratch.scalar_points (1,526 lines), SolverScratch.shadow (1,526 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 729 sites and retained 134.
+Wasm rejected 2 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

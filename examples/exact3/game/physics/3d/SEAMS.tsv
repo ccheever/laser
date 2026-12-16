@@ -40,10 +40,10 @@ Drift.discovered	storage	game/physics/3d/src/ccd.rs,game/physics/3d/src/step.rs	
 Physics3D.kernel	callback	game/physics/3d/src/lib.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1580	published
 Group	payload	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	published
 Op	payload	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	published
-Shadow.group.scalar	callback	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	open
-SolverScratch.packs	storage	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	open
-SolverScratch.scalar_points	storage	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	open
-SolverScratch.shadow	object	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	open
+Shadow.group.scalar	callback	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	published
+SolverScratch.packs	storage	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	published
+SolverScratch.scalar_points	storage	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	published
+SolverScratch.shadow	object	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	published
 Event	payload	game/physics/3d/src/ccd.rs,game/physics/3d/src/ccd/search.rs	1478	open
 Buffers	object	game/physics/3d/src/lib.rs,game/physics/3d/src/step.rs	1351	open
 Physics3D.state	storage	game/physics/3d/src/lib.rs,game/physics/3d/src/step.rs	1351	open
