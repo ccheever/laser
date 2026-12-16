@@ -64,7 +64,8 @@ def rust():
     if mode in ('check','generated','differential'):
         from control import generated,control,shapes
         phase['generated']=generated(work,run)
-        run('rustc','--edition=2021','-O','oracle/wide.rs','-L',work,'-lstatic=history','-o',work/'wide')
+        run('rustc','--edition=2021','-O','oracle/wide.rs','-L',work,'-lstatic=history','-o',work/'wide',
+            env=dict(env,TOKEN=str(work/'token.rs'),WIRE=str(work/'wire.rs'),EVENT=str(work/'event.rs')))
         phase['wide']=json.loads(run(work/'wide'))
         assert phase['wide']['bytes']>=1<<32
         print(phase['wide'],flush=True)

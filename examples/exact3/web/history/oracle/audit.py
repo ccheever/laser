@@ -8,6 +8,7 @@ work=Path(os.environ['TMPDIR'])/'audit'
 work.mkdir(exist_ok=True)
 groups=dict(
     wide="history_part",
+    script_parts="script_part",
     bytes='persist_commit persist_init tab_emit window_hash route_instances',
     route_moves='stores_live',
     route_instance_plan='instance_plan instance_edit',

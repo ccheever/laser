@@ -12,6 +12,7 @@ include!("boundaries.rs");
 fn main() {
     boundaries();
     part_vectors();
+    scan_vectors();
     let mut inputs: Vec<_> = ["", "verdict='Accepted';", "verdict='Accepted';verdict='Accepted';",
         "λ\0verdict='Accepted';🔥", "verdict='Accepted'", "verdict='Refused';"].map(String::from).into();
     let root = std::path::PathBuf::from(std::env::var_os("RUST_TREE").unwrap()).join("web/src");
