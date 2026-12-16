@@ -249,8 +249,116 @@
     }
   },
   "samples": {
+    "css": {
+      "sha256": "bf73a3057f37ef481e9b8100bb9338465b36afb61317b7ac2220a3c53c2e817d",
+      "survivors": [
+        [
+          "15",
+          "rows[i]>=sc_len(sc_group(b\"styles\"))",
+          "false"
+        ],
+        [
+          "17",
+          "==",
+          "!="
+        ],
+        [
+          "17",
+          "==",
+          "!="
+        ],
+        [
+          "39",
+          "job[0]>as_u64(text.len)",
+          "false"
+        ],
+        [
+          "43",
+          "or",
+          "and"
+        ],
+        [
+          "43",
+          "found!=1 or job[3]>job[4] or job[4]>as_u64(text.len)",
+          "false"
+        ],
+        [
+          "43",
+          "or",
+          "and"
+        ]
+      ],
+      "total": 20
+    },
+    "locate": {
+      "sha256": "b21cd74c9c6f1ec61b3841f40e58f86c655f6167f1a6e9308fdd7042a19adcff",
+      "survivors": [
+        [
+          "30",
+          "as_u32(shared>>32)<root.len",
+          "true"
+        ],
+        [
+          "63",
+          "components.len!=row[5]",
+          "false"
+        ],
+        [
+          "104",
+          "quoted>as_u64(dst.len)",
+          "false"
+        ],
+        [
+          "106",
+          "code== -4",
+          "true"
+        ]
+      ],
+      "total": 20
+    },
     "notice": {
       "sha256": "feba2023408347aa29fd0564ad6578bc638066eed54041797cfc6c6f44745f52",
+      "survivors": [],
+      "total": 20
+    },
+    "open": {
+      "sha256": "f1781d5db69f3d55def25d172177462d5cd6774a9493bbf557b71421d1e29082",
+      "survivors": [
+        [
+          "8",
+          "job.len<2 or job[1]>count",
+          "false"
+        ],
+        [
+          "8",
+          "or",
+          "and"
+        ],
+        [
+          "33",
+          "slot>=count",
+          "false"
+        ],
+        [
+          "33",
+          ">=",
+          ">"
+        ],
+        [
+          "41",
+          "op!=3 or slot!=count",
+          "false"
+        ],
+        [
+          "41",
+          "or",
+          "and"
+        ]
+      ],
+      "total": 20
+    },
+    "rank": {
+      "sha256": "1755da69d4fcf7ee5558c5c93319fa0433627f0cddf2d9f7de3882fd3d220197",
       "survivors": [],
       "total": 20
     },
@@ -302,6 +410,17 @@
           "34",
           "==",
           "!="
+        ]
+      ],
+      "total": 20
+    },
+    "walk": {
+      "sha256": "68dc105dbc5cacae6d95c031ec98ed3a6fb2596dbb6a596560ddbfd26437ce62",
+      "survivors": [
+        [
+          "16",
+          "end!=count",
+          "false"
         ]
       ],
       "total": 20

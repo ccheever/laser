@@ -657,3 +657,13 @@ distinguishes the end of the last sibling list from one past it and
 checks the kind, base and size of the final attribute range. The
 unchanged test passed. All nine possible placements of the five
 surviving changes failed on rerun.
+
+At the same snapshot rank rejected 20 of 20 changes. Walk accepted
+one equivalent guard. The CSS scan accepted seven changes including
+one equivalent guard. The two identical operator descriptions at
+line 43 refer to different occurrences. See
+[mutation-survivors.tsv](mutation-survivors.tsv) for the distinction.
+The opener accepted six changes to its job and slot validation. The
+location pass accepted a redundant terminal component scan and three
+changes to bounds and diagnostics. The original transcripts and exact
+input hashes are under [oracle/history](oracle/history).
