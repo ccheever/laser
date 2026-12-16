@@ -113,3 +113,13 @@ The two instrumented server test targets use a package-only opt-level
 override to avoid repeating the long release optimization of the same
 test harness. The dependencies, K library and separate baseline retain
 their optimized builds.
+
+## Fixture replay
+
+The instrumented copy emitted 44 exchanges. The second three-arm suite
+replays their request decisions and exact response heads or overload reply.
+It checks error bytes, the injected page and the accepted read envelope.
+The board payload is supplied as an input and descriptor outcomes belong
+to the live test. That suite is separate from the 232 portable cases.
+The trickle test uses a separate stream and observes wall time and worker
+release directly. It produces no send-helper transcript row.

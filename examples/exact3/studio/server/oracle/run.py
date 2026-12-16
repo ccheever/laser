@@ -14,6 +14,7 @@ import sys
 import answers
 import requests as vectors
 from integrate import integrated
+from fixtures import verify
 from join import join
 from mutate import checks
 from seeds import negative
@@ -183,4 +184,5 @@ if mode==['integrate']:
     report=saved
 saved_mutations()
 report['integration']=integrated(tree,work,run)
+verify(work,report,run)
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
