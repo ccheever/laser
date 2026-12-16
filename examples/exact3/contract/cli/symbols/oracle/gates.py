@@ -71,6 +71,14 @@ def require_pass(report):
 
 def witnesses(work,run,report):
     import shutil
+    from join import function
+    shutil.copyfile('../shared/compile_call.lsrk',work/'compile_call.lsrk')
+    shutil.copyfile('../graph/sources.lsrk',work/'sources.lsrk')
+    driver=Path('../driver/compile.lsrk').read_text()
+    entry='from "compile_call.lsrk" import CliCompileCall, cli_compile_begin\n'
+    for name in ('cli_compile','cli_compile_path_source_all'):
+        entry+=function(driver,name)
+    (work/'driver_entry.lsrk').write_text(entry)
     paths=[]
     for p in sorted(Path('repro').glob('*.lsrk')):
         paths.append('need_'+p.name)

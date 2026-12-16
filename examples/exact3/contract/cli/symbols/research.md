@@ -175,3 +175,18 @@ and 3,768,320 for K with packing. Prepacked K was −40.06% and
 [inferred] Noise in the Rust control is large enough to overlap the
 apparent gain. This is also an element-only comparison. It cannot
 justify adopting the new lookup representation or replacing Rust.
+
+## Producer handoff after the integration merge
+
+[observed] The first full differential restart found the old refusal
+runner enumerating the new TSV files. It was stopped during the extra
+rechecks. Moving new fingerprints to their own subdirectory restored
+the original six-file hash and the four documented survivors.
+
+[observed] Integration supplied graph and driver entry points during the
+new paired run. The six original modules, the new implementation, emit
+helpers, shared types, vendored base and checked schema did not change.
+The five dependency examples were rerun separately after updating the
+two examples that now call those producers. Both graph requests require
+an authored file walk. The two driver calls require parsing or analysis.
+Neither has a plan for boot yet.

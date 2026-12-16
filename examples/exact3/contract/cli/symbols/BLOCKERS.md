@@ -15,7 +15,12 @@ compiler crash.
 | src/symbols/types.rs | 243 | The occurrence and scope to checked member type mapping for a sealed root. | repro/types.lsrk |
 | src/symbols/partial.rs | 223 | check_declarations on a new root after applying an exclusion. | repro/partial.lsrk |
 
-The driver and command directories still contain only assignment ledgers.
+The integrated driver now supplies cli_compile and cli_compile_path_source_all.
+The field witness runs both. They request stages 12 and 11 respectively,
+with no published plan. The graph witness calls cli_load_partial_with_sources
+and cli_read_all_in. Both request the authored walk. The graph selector
+cli_graph_check_source_types chooses which check to request. The actual
+checked rows still require a producer. Command has only its assignment ledger.
 See NOTES.md for the exact handoff. The Rust loader still reaches the
 filesystem through read_to_string and canonicalize. Source positions use
 the Rust Sources path table. The diagnostic text producer still supplies
@@ -76,6 +81,8 @@ No unresolved compiler rejection. No compiler changes requested.
 
 ## Repository checks
 
-The combined npm run check exceeded its 60-second limit on the first
-two attempts. Each constituent check passed on its own or during the
-first run. See REPORT.md for counts.
+The combined npm run check still exceeded its 60-second budget after
+the integration merge. It passed all seven budget categories before
+timing out in caps tests. Running the other gates separately passed
+22 of 22 caps tests, issue formatting and ref-check on 337 documents
+and 2,475 references in 74,470 files.
