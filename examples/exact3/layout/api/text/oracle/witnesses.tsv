@@ -111,3 +111,5 @@ oracle/adapter_ops.lsrk	5	and	or	contract_credit
 oracle/adapter_ops.lsrk	24	and	or	contract_order
 oracle/adapter_ops.lsrk	34	>=4 and	>=4 or	contract_validate
 oracle/adapter_ops.lsrk	34	14 and	14 or	contract_validate
+oracle/line_abi.lsrk	165	==	!=	make_handle
+oracle/line_abi.lsrk	189	op==2	true	cache_abi

@@ -36,7 +36,13 @@ def source():
 def build():
     from gate import OUT, LASER, run
     from hashlib import sha256
+    from imports import consumer, modules
+    schema = Path("../shared.lsrk").read_text()
+    private,fields,_ = modules(schema)
     code = source()
+    assert code.startswith(schema)
+    assert (OUT/"exchange.lsrk").read_text()==fields
+    code = consumer(private+code[len(schema):],fields,module="exchange.lsrk")
     path = OUT/"owned.lsrk"
     path.write_text(code)
     run(LASER, "build", path, "--owner", "LaTextStorage", "--release", "--lean",
@@ -79,6 +85,8 @@ def witnesses():
         (27, "false", "true", "exhaustion"),
         (36, "goal==0", "false", "limits"),
         (37, "<", "<=", "reuse"),
+        (40, "status==1", "true", "current"),
+        (47, "not la_line_hold_current(hold:, arena: identity, tree:, store:)", "false", "current"),
         (78, "start>", "start>=", "limits"),
         (78, "dst.len>", "dst.len>=", "paragraph"),
     ]
