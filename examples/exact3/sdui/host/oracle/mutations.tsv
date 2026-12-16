@@ -51,3 +51,9 @@ if x<=xmin: xmin=x	if x<xmin: xmin=x	test_sh_zero_a1_x86_64
 if x>=xmax: xmax=x	if x>xmax: xmax=x	test_sh_zero_a2_x86_64
 if y<=ymin: ymin=y	if y<ymin: ymin=y	test_sh_zero_a12_x86_64
 if y>=ymax: ymax=y	if y>ymax: ymax=y	test_sh_zero_a6_x86_64
+if x>xmax or (x==xmax and f64_to_bits(x)<f64_to_bits(xmax)): xmax=x	if x>=xmax: xmax=x	test_sh_zero_a2_aarch64
+if y>ymax or (y==ymax and f64_to_bits(y)<f64_to_bits(ymax)): ymax=y	if y>=ymax: ymax=y	test_sh_zero_a5_aarch64
+if sweep<=1.0e-5: continue	if sweep<1.0e-5: continue	test_sh_chart_extents
+if rx>2.0: rx=2.0	if true: rx=2.0	test_sh_chart_extents
+if y>0.0: total+=y	if true: total+=y	test_sh_chart_extents
+or raw.len%2!=0 or not sw_utf8	or raw.len%2!=0 and not sw_utf8	test_sh_chart_input

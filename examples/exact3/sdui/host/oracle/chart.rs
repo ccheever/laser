@@ -20,6 +20,25 @@ fn chart() {
     }
     let err=lower_chart(ChartMark::Bar,0,"revenue",&[SeriesPoint{x:1.,y:f64::NAN}],NumFmt::Usd,300.,150.).unwrap_err();
     println!("\tpts[1]=0x7ff8000000000000\n\treturn sh_bad_chart(raw: pts.as_slice().take(2),w: 300.0,want: {})",literal(err.as_bytes()));
+    // At the exact cutoff the first wedge disappears. A negative
+    // third value must not shrink the denominator of the other wedges.
+    let threshold=1e-5/std::f64::consts::TAU;
+    assert_eq!(threshold*std::f64::consts::TAU,1e-5);
+    println!("pub fn test_sh_chart_extents() -> bool:\n\tvar pts: FixedArray[u64,6]=fixed_new()");
+    for (mark,width,ys) in [
+        (ChartMark::Pie,300.,&[threshold,1.-threshold,-0.5][..]),
+        (ChartMark::Pie,300.,&[f64::from_bits(threshold.to_bits()+1),1.-threshold,0.]),
+        (ChartMark::Bar,22.,&[1.]),
+    ] {
+        let raw:Vec<_>=ys.iter().enumerate().map(|(i,&y)|SeriesPoint{x:i as f64,y}).collect();
+        for (i,p) in raw.iter().enumerate() {
+            println!("\tpts[{}]={}\n\tpts[{}]={}",2*i,p.x.to_bits(),2*i+1,p.y.to_bits());
+        }
+        let c=lower_chart(mark,0,"revenue",&raw,NumFmt::Usd,width,150.).unwrap();
+        println!("\tif not sh_chart_width(w: {width:?},mark: {},raw: pts.as_slice().take({}),wire: {},hits: {},flags: {},base: {}): return false",
+            mark as u8,raw.len()*2,literal(&c.wire),literal(c.hit_targets_wire.as_bytes()),c.flags,literal(c.wire_b64.as_bytes()));
+    }
+    println!("\treturn true");
     let overflow=[SeriesPoint{x:-f64::MAX,y:1.},SeriesPoint{x:f64::MAX,y:2.}];
     let err=lower_chart(ChartMark::Scatter,0,"revenue",&overflow,NumFmt::Usd,300.,150.).unwrap_err();
     println!("pub fn test_sh_scatter_overflow() -> bool:\n\tvar raw: FixedArray[u64,4]=fixed_new()");
