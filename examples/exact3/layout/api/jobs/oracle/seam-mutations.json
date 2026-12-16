@@ -1,0 +1,38 @@
+{
+  "driver.lsrk": {
+    "equivalent": 1,
+    "refused": 39,
+    "seeded": 40,
+    "sha256": "5d0e6a1f0e6454a6660b839db1ceba3b644cbf8d74b9d0bfcd0a8f218ae97bce"
+  },
+  "lifecycle.lsrk": {
+    "equivalent": 1,
+    "refused": 39,
+    "seeded": 40,
+    "sha256": "52c5faee91a5e033eff88838d1761498dbd7070e1dede7edac110efce54ca6cf"
+  },
+  "nested.lsrk": {
+    "equivalent": 0,
+    "refused": 40,
+    "seeded": 40,
+    "sha256": "509cfe5bf7d58efc53dfc696324324dda1932c24c967448689f9990cb9934b0d"
+  },
+  "storage.lsrk": {
+    "equivalent": 0,
+    "refused": 40,
+    "seeded": 40,
+    "sha256": "a7bd55f55b37a2c031e34eda4e7b061c5809db120391d9fc3f52ac45a9e9d7d1"
+  },
+  "text_frame.lsrk": {
+    "equivalent": 0,
+    "refused": 40,
+    "seeded": 40,
+    "sha256": "4cfd11aef65e2075684d2e1489c023bd218a9e9c2fa07d224edb6e64274245c2"
+  },
+  "view.lsrk": {
+    "equivalent": 4,
+    "refused": 36,
+    "seeded": 40,
+    "sha256": "e08240c08e066c8859566a144f8006899a0d6c3256f72539d8fcc08b904aa9b1"
+  }
+}

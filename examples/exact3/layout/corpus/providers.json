@@ -1,0 +1,41 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
+  "sources": {
+    "shared.lsrk": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6",
+    "shared/jobs.lsrk": "1f7902549f8e545176264068ab823a55d5fa08473485cffcea0ab1fe8c177422",
+    "engine/engine.lsrk": "51563b2818fb4341568101d2072ae8f50de35661808e4aaacc0b9708d917862b",
+    "vendor/layout/api/shared/frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
+    "vendor/layout/api/shared/solvers.lsrk": "fcbd91fa9207722a25f847e5f70c181c6e12d273672860a3b6dea0e863682182",
+    "vendor/layout/api/shared/layout_walk.lsrk": "04741176d83f4a7ef7bce81c13101a2034574df05e9755abf29257f6cd51e6cf",
+    "vendor/layout/api/shared/layout_job.lsrk": "ddcb11be463c2e59ec702f9c81302d407ee6b85ae48c3689c023b4326fc4b464",
+    "oracle/providers.lsrk": "801790096f5cf531fc60b3f8e879e37a7032719962a895e9cf8f750c40c7b84c"
+  },
+  "commands": [
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser build $TMPDIR/providers.lsrk --release --lean --static-lib $TMPDIR/libproviders.a --json",
+    "laser build $TMPDIR/providers.lsrk --release --lean --target=wasm32 -o $TMPDIR/providers.wasm --json",
+    "node oracle/wasm.js $TMPDIR/providers.wasm"
+  ],
+  "replay": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 2,
+    "failed": 0
+  },
+  "native": {
+    "approved": 99,
+    "total": 147,
+    "residual": 48
+  },
+  "wasm32": {
+    "approved": 99,
+    "total": 147,
+    "residual": 48
+  },
+  "wasm_tests": 2
+}

@@ -1,0 +1,39 @@
+// One zero-filled bitset per physical column per staging. A refused
+// reader leaves its bit clear. A second attempt at a published row
+// fails before touching the payload, even when that payload is invalid.
+record GcStageAdmission:
+	words: u32
+	reason: u32
+
+@export_abi
+pub fn gc_stage_admit(bits: Slice[u64], count, k: u32, edit text: Slice[u8]) -> GcStageAdmission:
+	facets no_gc, fuel
+	let invalid=GcStageAdmission(words: 0, reason: 0)
+	if k>=count: return invalid
+	let limit=(count-1)/64+1
+	if bits.len>limit: return invalid
+	let word=k/64
+	if word<bits.len:
+		if (bits[word]&(as_u64(1)<<(k%64)))!=0:
+			let what=b"a row staged once"
+			if text.len<what.len: return invalid
+			let n=gd_copy(edit dst: text, at: 0, src: what)
+			return GcStageAdmission(words: 0, reason: n)
+		return GcStageAdmission(words: bits.len, reason: 0)
+	var words=bits.len*2
+	if words<=word: words=word+1
+	if words>limit: words=limit
+	return GcStageAdmission(words:, reason: 0)
+
+// The exclusive staging loan spans admission, optional zero extension
+// and the typed reader. Only successful reads consume the key.
+@export_abi
+pub fn gc_stage_finish(edit bits: Slice[u64], count, k: u32, decoded: bool) -> bool:
+	facets no_gc
+	if k>=count or k/64>=bits.len: return false
+	if bits.len>(count-1)/64+1: return false
+	let word=k/64
+	let mask=as_u64(1)<<(k%64)
+	if (bits[word]&mask)!=0: return false
+	if decoded: bits[word]=bits[word]|mask
+	return true

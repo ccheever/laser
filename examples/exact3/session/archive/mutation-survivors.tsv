@@ -12,3 +12,4 @@ pool.lsrk	43	as_u64(s.len)<wanted to false	ses_archive_new performs the identica
 pool.lsrk	29	cap>desired to cap>=desired	At equality the additional assignment copies the identical desired value into cap. No other branch changes.
 encode.lsrk	54	stop<0 to false	base_padded only fails with -1. Narrowing that value gives u32::MAX. This numeric leaf always has a parent, so the next loop iteration returns -1 at n>=dst.len before any write.
 encode.lsrk	130	n>0 to n>=0	ses_archive_write returns -1 or -2 on failure. Every successful full tuple has at least the brackets and newline, so n is never zero.
+resident.lsrk	79	length-first<size to length-first<=size	At equality the final page already has exactly the remaining length. The extra assignment stores the same size without side effects.

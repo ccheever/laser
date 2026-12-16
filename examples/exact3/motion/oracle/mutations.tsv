@@ -232,7 +232,25 @@ engine_clock	period	direction==2 or direction==3	direction==2 and direction==3
 engine_clock	phase	return now-into	return now+into
 engine_clock	tolerance	period-into<0.000000001	period-into<0.0
 engine_clock	remainder	base_rem_euclid(x: f64_to_bits(elapsed)	base_fmod(x: f64_to_bits(elapsed)
-engine_clock	lookup	order<0: return MotionSpan	order>0: return MotionSpan
+clock_rows	lookup	order<0: return MotionClockPosition	order>0: return MotionClockPosition
+clock_rows	names	text[at+j]=name[j]	text[at+j]=0
+clock_rows	ends	rows[p]=rows[p-4]+as_u64(name.len)	rows[p]=rows[p-4]
+clock_rows	shift	rows[p+3]=rows[p-1]	rows[p+3]=0
+clock_rows	overlap	text[needed-1-j]=text[used-1-j]	text[needed-1-j]=0
+clock_rows	retry	if words>rows.len or bytes>text.len	if words>rows.len and bytes>text.len
+clock_rows	capacity	bytes=2*used	bytes=used
+clock_rows	header	rows[0]>as_u64((rows.len-1)/4)	rows[0]>=as_u64((rows.len-1)/4)
+clock_rows	stop	end>as_u64(text.len)	end>=as_u64(text.len)
+clock_rows	prefix	if name.len>stop-at: return 1	if name.len>=stop-at: return 1
+clock_rows	pending	if value.pending: rows[p+3]=1	if not value.pending: rows[p+3]=1
+clock_rows	deadline	value.begin>frame	value.begin>=frame
+clock_rows	all	not all and value.begin>frame	all and value.begin>frame
+clock_rows	clamp	elapsed<0.0 or elapsed!=elapsed	elapsed>0.0 or elapsed!=elapsed
+engine_clock	zero	if rows.len==0: return true	if rows.len==0: return false
+engine_clock	action	pending: action==2	pending: action==1
+engine_clock	guard	if action>2 or not num_utf8(name)	if action>2 and not num_utf8(name)
+engine_clock	retain	if action==0: return MotionClockEdit	if action==1: return MotionClockEdit
+engine_clock	waiting	return clock_waiting(rows)	return false
 engine_clock	member	not bound and base_compare	not bound or base_compare
 engine_clock	forget	if not has: return 2	if not has: return 1
 engine_clock	queue	else if queued_whole: op=0	else if queued_whole: op=1
@@ -241,7 +259,7 @@ engine_clock	busy	if new_play or pending	if new_play and pending
 engine_clock	join	if pending or (busy and exists)	if pending and (busy and exists)
 engine_clock	held	not picked or held or local>=end	not picked or held or local<end
 engine_clock	wait	if wait: return motion_result(now)	if wait: return motion_result(now+1.0)
-engine_clock	start	origin+motion_nonnegative	origin-motion_nonnegative
+clock_rows	start	origin: value.origin+elapsed	origin: value.origin-elapsed
 engine_first_frame	sample	motion_frame_max(x: now, y: shown)	motion_frame_max(x: now, y: now)
 engine_first_frame	takeover	return 6	return 0
 engine_first_frame	finite	not motion_finite(at)	not motion_finite(now)

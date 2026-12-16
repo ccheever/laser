@@ -102,3 +102,4 @@ stdio.rs	pt_replay
 types.rs	pt_default_phase
 types.rs	pt_message
 types.rs	pt_name
+wire.rs	pt_wire

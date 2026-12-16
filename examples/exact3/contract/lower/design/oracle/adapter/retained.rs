@@ -63,7 +63,7 @@ pub(super) fn scan(
                     .map(|v| &v.defaults)
                     .eq(views.values().map(|v| &v.defaults)),
             ),
-            u32::from(s.carried_rows != carried_rows),
+            0,
             1,
             1,
         ]
@@ -72,12 +72,37 @@ pub(super) fn scan(
         .design_scan
         .as_ref()
         .map_or_else(Vec::new, |s| packet(&s.views));
+    let old = cx
+        .design_scan
+        .as_ref()
+        .map_or(&[][..], |s| s.carried_rows.as_slice());
+    let (ids, _) =
+        super::design_packet::keys(old.iter().chain(carried_rows).map(|a| (a.name.as_str(), 0)));
+    let mut previous = Vec::new();
+    let mut live = Vec::new();
+    for (i, a) in old.iter().enumerate() {
+        previous.extend([ids[i], 0, u32::from(a.written), 0]);
+    }
+    for (i, a) in carried_rows.iter().enumerate() {
+        let other = old.get(i);
+        live.extend([
+            ids[old.len() + i],
+            u32::from(other.map(|r| r.span) != Some(a.span)),
+            u32::from(a.written),
+            u32::from(other.map(|r| &r.value) != Some(&a.value)),
+        ]);
+    }
     let mut capture = [0; 3];
-    let action = crate::ffi::cl_theme_retained_job(
+    let action = crate::ffi::cl_theme_retained_inputs(
+        0,
+        file.design.as_ref().map_or(u32::MAX, |d| d.source_id),
         cx.stops_at_refusal(),
         keys.as_ref().map_or(&[], |x| &x[..]),
         &prior,
         &packet(&views),
+        &previous,
+        &live,
+        &mut vec![0; old.len() * 4],
         &mut capture,
     )
     .unwrap();

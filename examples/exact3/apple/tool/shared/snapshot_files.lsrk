@@ -1,0 +1,27 @@
+from "snapshot_rows.lsrk" import AtWatchedInput, at_snapshot_find, at_snapshot_watch
+from "file_state.lsrk" import AtFileState, at_file_state_publish, at_file_state_write
+
+// Capture once even when the first observation is missing. The job
+// discards both arenas if it cannot append the path after its state.
+pub fn at_snapshot_capture(edit files: Arena[AtWatchedInput], edit states: Arena[AtFileState], path: u32, present: bool, row: AtFileState) -> bool:
+	facets fuel
+	requires path!=4294967295
+	if at_snapshot_find(files:, path:)!=4294967295: return true
+	if not present: return at_snapshot_watch(edit files:, path:, state: 4294967295)
+	let state=states.len
+	return at_file_state_publish(edit rows: states, row:) and at_snapshot_watch(edit files:, path:, state:)
+
+// A lookup miss is distinct from a known absence (zero words).
+// Copy only the kernel observation tape. The caller can compare it
+// directly with an independently captured observation.
+pub fn at_snapshot_observation(files: Arena[AtWatchedInput], states: Arena[AtFileState], path: u32, edit words: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	requires path!=4294967295
+	let i=at_snapshot_find(files:, path:)
+	if i==4294967295: return -1
+	let state=files.at(i).state
+	if state==4294967295: return 0
+	if state>=states.len: return -1
+	let written=at_file_state_write(row: states.at(state), edit words:)
+	if written==0: return -2
+	return as_i64(written)

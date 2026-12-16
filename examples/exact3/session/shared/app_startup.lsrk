@@ -1,0 +1,40 @@
+from "types.lsrk" import SesCarriers
+
+pub record SesStartupChoice:
+	kind: u32
+	operation: u32
+	verifier: u32
+	consumed: u32
+
+sum SesAppDispatch:
+	Process
+	Module
+
+fn ses_app_dispatch(kind: u32) -> SesAppDispatch:
+	if kind==2: return SesAppDispatch.Process
+	return SesAppDispatch.Module
+
+// The selection comes from ses_carrier_select. Zero marks an error,
+// a source conflict or a pending probe. Only final choices are usable.
+pub fn ses_startup_choice(links: SesCarriers, selection, verifier: u32) -> SesStartupChoice:
+	var row=SesStartupChoice(kind: 0,operation: 0,verifier:,consumed: 0)
+	if selection==2:
+		row.kind=2
+		row.operation=links.process
+	if selection==4:
+		row.kind=4
+		row.operation=links.module
+	return row
+
+// 1 process, 2 ordinary module, 3 collection module. A missing factory
+// (-1) precedes a missing collection link (-2). The startup is consumed.
+pub fn ses_startup_take(edit row: SesStartupChoice, collection: bool, link: u32) -> i32:
+	if row.consumed!=0 or (row.kind!=2 and row.kind!=4): return 0
+	row.consumed=1
+	match ses_app_dispatch(row.kind):
+		SesAppDispatch.Process: return 1
+		SesAppDispatch.Module:
+			if row.operation==0: return -1
+			if not collection: return 2
+			if link==0: return -2
+			return 3

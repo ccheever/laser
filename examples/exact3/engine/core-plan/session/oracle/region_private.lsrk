@@ -1,0 +1,64 @@
+pub fn test_cp_mounted_protocol() -> bool:
+	facets no_gc, fuel
+	var r=cp_mounted_empty()
+	var msg: FixedArray[u64,3]=fixed_new()
+	if cp_session_region_loan(edit region: r, op: 138, edit msg: msg.as_mut_slice().take_mut(2))!=8: return false
+	for i in 0..<3:
+		if cp_session_region_loan(edit region: r, op: 139+i, edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=2
+		if cp_session_region_loan(edit region: r, op: 138, edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=1
+	if cp_session_region_loan(edit region: r, op: 138, edit msg: msg.as_mut_slice())!=0: return false
+	if r.live!=1 or r.links!=1 or r.reads!=1 or r.position!=1 or r.rows!=1: return false
+	if r.program!=2 or r.positions!=1: return false
+	if cp_session_region_loan(edit region: r, op: 138, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=8
+	if cp_session_region_loan(edit region: r, op: 139, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=7
+	msg[1]=0x100000000
+	if cp_session_region_loan(edit region: r, op: 139, edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0xffffffff
+	if cp_session_region_loan(edit region: r, op: 139, edit msg: msg.as_mut_slice())!=0 or msg[0]!=1: return false
+	for i in 0..<2:
+		msg[i]=2
+		msg[1-i]=1
+		if cp_session_region_loan(edit region: r, op: 140, edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0
+	msg[0]=256
+	if cp_session_region_loan(edit region: r, op: 140, edit msg: msg.as_mut_slice())!=8: return false
+	if r.rows!=1: return false
+	msg[0]=2
+	if cp_session_region_loan(edit region: r, op: 141, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	msg[1]=0
+	if cp_session_region_loan(edit region: r, op: 140, edit msg: msg.as_mut_slice())!=0: return false
+	if r.live!=1 or r.reads!=1 or r.rows!=0: return false
+	msg[0]=1
+	if cp_session_region_loan(edit region: r, op: 140, edit msg: msg.as_mut_slice())!=8: return false
+	return cp_session_region_loan(edit region: r, op: 142, edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_mounted_gate() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var region=cp_mounted_empty()
+	var settings=cp_session_no_settings()
+	var rows: Arena[u64]=arena_new(0)
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var walk: Arena[u64]=arena_new(0)
+	var value_slots: Arena[PlanValuesSlot]=arena_new(0)
+	var value_cells: Arena[PlanValue]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var args: FixedArray[u64,1]=fixed_new()
+	for i in 0..<5:
+		var op: u32=138
+		if i==1: op=136
+		if i==2: op=137
+		if i==4: op=141
+		s.mounted=i>0
+		let status=cp_session_send_regions(edit region:, edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
+		if i==1:
+			if status!=137: return false
+		else if i<3:
+			if status!=8: return false
+		else if status!=0: return false
+	return msg[0]==1

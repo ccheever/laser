@@ -1,0 +1,19 @@
+// A caller retains the byte loan until the next accepted diagnostic.
+// The provider's numeric code is meaningful only for its source.
+pub record AhDiagnostic:
+	source: u32
+	code: u32
+	used: u32
+
+pub fn ah_diagnostic_create() -> AhDiagnostic:
+	return AhDiagnostic(source:0,code:0,used:0)
+
+pub fn ah_diagnostic_find(s: AhDiagnostic,space: u32) -> u64:
+	if s.used>space: return 0xffffffffffffffff
+	return as_u64(s.used)
+
+pub fn ah_diagnostic_publish(edit s: AhDiagnostic,source,code,used,space: u32) -> unit:
+	requires used<=space
+	s.source=source
+	s.code=code
+	s.used=used

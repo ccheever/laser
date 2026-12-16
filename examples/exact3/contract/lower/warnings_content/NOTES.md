@@ -1,11 +1,16 @@
 # Calling the visitors
 
-Join sources.txt in order after base 006 fields, text, radix and number.
+In the standalone build, join sources.txt after base 007 fields, text,
+radix and number. Stage ../shared/occurrences.lsrk unchanged beside
+the consumer, with its import before declarations. The parent join
+already includes that service once.
 A synchronous projection borrows one generation. Each preorder row starts
 with five little-endian u32s and a byte. They give exclusive subtree end,
 parent byte offset, coordinate equality class, payload byte length, occurrence
 handle and kind. The spelling follows immediately. The zero root also serves
-as the absent reference. The adapter retains the actual Span per occurrence.
+as the absent reference. The adapter retains the actual Span for
+publication. Live count rows use the third word for a sparse native loan.
+Only the independent capture fills coordinate classes on those rows.
 K checks nesting, parent, extent, sequential occurrence and text at admission.
 The producer supplies the typed tree invariant, including arity. See
 [tree.rs](oracle/adapter/tree.rs) for the variant projection.
@@ -31,11 +36,50 @@ components to the three parts checks and the expanded root for the controls
 view. The coordinate key deliberately excludes expression occurrence as
 Rust Span::eq does. Keep the occurrence separately for publication.
 
-Counts need the contract-types driver. Once ct_infer and
-ct_types_component_scope land, replace the temporary Rust Scope
-conversion in count_driver.inc. An identifier requires its scope and
-the job's Shapes. A literal can be decided directly. K holds the frame
-stack in a private arena and validates these extra payloads.
+The occurrence service covers visit identity and memo lifetime for
+counts.rs. The remaining dependency is the contract-types driver in
+../../types/PLAN.md. Please expose these operations or supply their
+results in a sealed checked job with matching visit and scope handles.
+
+* Construct the component scope from the expanded root and component
+  zero (`ct_types_component_scope`). The job needs original function
+  parameters and Shapes signatures, action parameter types, binding
+  names, Ref kinds and indices, and parent links for action, each,
+  region, arrow and let frames.
+* Resolve an expression in that active scope against Shapes
+  (`ct_infer(expr, scope, shapes)`). Provide a Ty handle or failure.
+  Bindings require the inner types of Option, List and BoundedList and
+  the Unknown fallback. A hole needs the exact Ok(Number) predicate.
+* Map each expanded syntax visit to the checked generation, expression
+  and scope IDs. The existing `ct_scope_resolve` and `ct_checked_lookup`
+  read populated stores. They cannot construct the component scope or
+  infer a missing entry. The count projection currently has neither
+  those stores nor their job-specific mapping.
+
+Until those calls are available, oracle/adapter/count_driver.inc
+materializes the native typed arguments and invokes contract-types.
+Keep the row partial. The occurrence layout needs no change.
+
+The parent inventory now accepts all ten paths. At e8e8008207 the
+full join reports an unreviewed difference between the controls and
+root copies of vendor/color/common.lsrk. Please review that alias.
+The foundation, occurrence service and this group check together.
+
+## Count visits and inference
+
+Each invocation creates an empty ClOccurrence arena and ClInference
+chain after type replies arrive. Generation zero is private to that
+call. No arena loan crosses a host request. The preorder ordinal names
+the visit, its byte offset names the syntax and the first visit inside
+a lexical frame names its scope. Scope zero is the outer frame. Index
+all rows, even in skipped branches, so IDs stay aligned with the input.
+A qualifying hole must match the generation, template scope and parent.
+The cached proof uses local type handle zero for Number. A failed proof
+covers both a different type and an inference error, just as Rust tests
+`matches!(infer(...), Ok(Ty::Number))`. No reply leaves the entry
+unrecorded. Literal tests use the syntax. Drain the chain on success,
+a missing required proof or short storage. Only coordinates determine
+duplicate warnings and order.
 
 * 51 starts with the raw condition before both branches. 52 is a match
   with explicit arms. The subject and optional gate precede the blocks.
@@ -58,6 +102,8 @@ stack in a private arena and validates these extra payloads.
   refusal. Replay the plans in oracle/scopes.tsv by occurrence index,
   including every pop, with exact and one-word-short output buffers.
 
+## Style keys
+
 Style keys consist of line, column, end, source, instance, tag length
 and tag bytes. Each u32 offset and slot pair in rows maps one sorted
 key to the job's stable optional ClTextStyle. Provide room for another
@@ -73,9 +119,3 @@ must remain distinct for the width visitor. After the producer callback,
 publish all four words with cl_warnings_style_store before exposing the
 insertion. Discard unpublished work on any failure. Use cl_warnings_style_value
 for ABI projection. The typed K consumer can read cl_wc_style_row directly.
-
-The parent inventory projector accepts all ten paths, including the
-assignment line counts. At b6a8643bd its separate completion audit stops
-at contract/lower/src/termination.rs. The term group is marked done,
-while that path's ledger says partial at rung 2. Please reconcile the
-two records at integration. No shared files changed here.

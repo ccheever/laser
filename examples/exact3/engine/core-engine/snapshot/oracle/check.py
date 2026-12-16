@@ -94,10 +94,21 @@ def literal(data):
     return str(data)
 
 
-parts='index code helpers viewport builder harness snapshot'.split()
+parts='index code helpers viewport builder harness snapshot mount'.split()
 
 
 def source(part):
+    types=Path(os.environ.get('CE_TYPES','../types.lsrk'))
+    if part in ('mount','joined'):
+        def flatten(body):
+            return re.sub(r'^from .+ import .+\n','',body,flags=re.M)
+        providers='\n'.join(flatten((types.parent/'shared'/name).read_text()) for name in
+                            ['frames.lsrk','views.lsrk','projection_store.lsrk'])
+        providers=providers.replace('pub fn ','fn ')
+        mount=flatten(Path('mount.lsrk').read_text())
+    if part=='mount':
+        scope=Path('snapshot.lsrk').read_text().replace('@export_abi\n','').replace('pub fn ','fn ')
+        return '\n'.join([types.read_text(),providers,scope,mount])
     if part=='joined':
         files,fragments=join_fragments()
         assert Path('join.list').read_text().splitlines()==files+[n+'.lsrk' for n in parts]
@@ -109,8 +120,8 @@ def source(part):
         assert dep('helpers').startswith(prefix)
         deps=dep('helpers')+vp[len(prefix):]+dep('code')
         joined=(deps.replace('@export_abi\n','').replace('pub fn ','fn ')+
-                '\n'+Path('../types.lsrk').read_text()+'\n'+
-                '\n'.join(Path(name+'.lsrk').read_text() for name in parts))
+                '\n'+types.read_text()+'\n'+providers+'\n'+
+                '\n'.join(Path(name+'.lsrk').read_text() for name in parts if name!='mount')+'\n'+mount)
 
         seen=set()
         for symbol in re.findall(r'^(?:pub )?(?:fn|const|record|sum|enum) (\w+)',joined,re.M):
@@ -126,6 +137,7 @@ def tests(part):
     text = Path('oracle/'+part+'_test.lsrk').read_text()
     text=Path('oracle/common.lsrk').read_text()+'\n'+text
     labels = {
+        'mount':{},
         'harness':{'dispatch':'live known by_name expected','landing':'live due expected'},
         'snapshot':{'resource_scope':'inputs values opcodes','scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},
         'builder':{'builder':'d r sub expected paths list region pairs'},
@@ -160,12 +172,17 @@ def build(part):
         record[arch]=dict(approved=count,residual=info['lean_total_sites']-count)
         dest=['-o',work/(name+'.wasm'),'--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576'] if arch=='wasm32' else [
             '--emit-abi',abi,'--static-lib',abi/('lib'+name+'.a')]
+        if part=='mount' and arch=='native64':
+            opts+=['--owner','CeProjection']
         run(laser,'build',src,*opts,'--release',*dest)
     print(part,record)
     return record
 
 
 mutations={
+    'mount':[('discard typed key','keys[left]=f.key_value','keys[left]=f.key_text'),
+             ('skip token insert','return ce_token_put(edit views:,edit tokens:,id:,style:,names:span,text:)','return true'),
+             ('wrong reverse mapping','return as_i64(node)','return as_i64(view)')],
     'snapshot':[('lexical depth','if tag!=3 and key==depth','if tag==3 and key==depth'),('plan identity','if same_plan and constant:', 'if constant:'),('tracking','loads[p+2]!=0','loads[p+2]==0'),('modes','value%n','value/n'),('pairing','claimed[j]!=0','claimed[j]==0')],
     'harness':[('ended session','if session and not mounted','if not session and not mounted'),('queue stall','if state[7]==1','if state[7]==0')],
     'builder':[('view parent','sites[at+1]=parent','sites[at+1]=0'),('list cap','take>32: return 32','take>32: return 31'),('match arm','subject==3:','subject==4:')],
@@ -218,6 +235,10 @@ def skip_entries(code):
     # returns immediately, without computing results or filling outputs.
     def stub(m):
         return m[1]+'\treturn '+('false' if m[2]=='bool' else '0')+'\n'
+    if 'owner CeProjection:' in code:
+        def omit(m):
+            return m[1]+'\t\treturn '+('false' if m[2]=='bool' else '0')+'\n'
+        return re.sub(r'(?m)^(\tfn [^\n]+ -> (\w+):\n)(?:\t\t[^\n]*\n)+',omit,code)
     skipped,count=re.subn(r'(?m)^(@export_abi\npub fn [^\n]+ -> (\w+):\n)(?:\t[^\n]*\n)+',stub,code)
     assert count==code.count('@export_abi') and count>0
     return skipped
