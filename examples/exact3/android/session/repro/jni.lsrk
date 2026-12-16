@@ -1,0 +1,1 @@
+extern fn new_direct_buffer(bytes:u32) -> u64

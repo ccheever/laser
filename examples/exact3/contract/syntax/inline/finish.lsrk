@@ -1,0 +1,129 @@
+// Collect derived results only after substituting each of them
+// against the same pre-derive environment.
+fn cs_in_derive_replies(edit a: Slice[u64], prepared,derives: u32) -> u32:
+  let info=cs_norm_get(a:, x: prepared, i: 6)
+  for i in 0..<cs_norm_len(a:, x: derives):
+    let b=cs_norm_get(a:, x: derives, i:)
+    let name=cs_in_first(a:, x: b)
+    let expr=cs_in_second(a:, x: b)
+    let fresh=cs_in_lifted(edit a:, name:, n: cs_in_first(a:, x: info))
+    cs_norm_push(edit a:, x: cs_norm_get(a:, x: prepared, i: 2), value: cs_norm_row5(edit a:, k: 117, t: 0, f0: fresh, f1: expr, f2: cs_in_second(a:, x: info), f3: cs_norm_get(a:, x: info, i: 2), f4: cs_norm_last(a:, x: b)))
+    cs_in_put_map(edit a:, map: cs_in_first(a:, x: prepared), key: name, value: expr)
+  return cs_in_first(a:, x: prepared)
+
+fn cs_in_renamed_states(edit a: Slice[u64], prepared,c: u32) -> u32:
+  let states=cs_norm_get(a:, x: c, i: 5)
+  let rows=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: states):
+    let b=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: states, i:))
+    let pair=cs_norm_find(a:, xs: cs_in_second(a:, x: prepared), name: cs_in_first(a:, x: b), reverse: false)
+    cs_norm_set(edit a:, x: b, i: 0, v: cs_in_second(a:, x: pair))
+    cs_norm_push(edit a:, x: rows, value: b)
+  return rows
+
+fn cs_in_scope_decls(edit a: Slice[u64], prepared,c,scope: u32) -> unit:
+  let captures=cs_norm_get(a:, x: prepared, i: 3)
+  for i in 0..<cs_norm_len(a:, x: captures):
+    let entry=cs_norm_get(a:, x: captures, i:)
+    let name=cs_norm_get(a:, x: entry, i: 2)
+    let param=cs_in_first(a:, x: entry)
+    if cs_norm_len(a:, x: name)!=0: cs_in_put_map(edit a:, map: scope, key: name, value: cs_norm_row2(edit a:, k: 58, t: 7, f0: cs_in_first(a:, x: param), f1: cs_norm_last(a:, x: param)))
+  let states=cs_norm_get(a:, x: c, i: 5)
+  for i in 0..<cs_norm_len(a:, x: states):
+    let state=cs_norm_get(a:, x: states, i:)
+    let name=cs_in_first(a:, x: state)
+    let lifted=cs_in_second(a:, x: cs_norm_find(a:, xs: cs_in_second(a:, x: prepared), name:, reverse: false))
+    cs_in_put_map(edit a:, map: scope, key: name, value: cs_norm_row2(edit a:, k: 58, t: 7, f0: lifted, f1: cs_norm_last(a:, x: state)))
+  let resources=cs_norm_get(a:, x: c, i: 8)
+  for i in 0..<cs_norm_len(a:, x: resources):
+    let r=cs_norm_get(a:, x: resources, i:)
+    if not cs_reads_device(a:, r:): continue
+    let name=cs_in_first(a:, x: r)
+    cs_in_put_map(edit a:, map: scope, key: name, value: cs_norm_row2(edit a:, k: 58, t: 7, f0: cs_in_spell(edit a:, name:, separator: 64, suffix: cs_in_first(a:, x: c)), f1: cs_norm_last(a:, x: r)))
+  return
+
+fn cs_in_action_scope(edit a: Slice[u64], prepared,input,plan: u32) -> u32:
+  let c=cs_in_first(a:, x: input)
+  if cs_norm_len(a:, x: cs_norm_get(a:, x: c, i: 10))==0: return 0
+  let scope=cs_norm_ls0(edit a:)
+  cs_in_scope_decls(edit a:, prepared:, c:, scope:)
+  let lookups=cs_norm_get(a:, x: plan, i: 2)
+  for i in 0..<cs_norm_len(a:, x: lookups):
+    let pair=cs_norm_get(a:, x: lookups, i:)
+    cs_in_put_map(edit a:, map: scope, key: cs_in_first(a:, x: pair), value: cs_in_second(a:, x: pair))
+  let owned=cs_in_first(a:, x: plan)
+  let span=cs_norm_last(a:, x: cs_in_second(a:, x: input))
+  for i in 0..<cs_norm_len(a:, x: owned):
+    let pair=cs_norm_get(a:, x: owned, i:)
+    cs_in_put_map(edit a:, map: scope, key: cs_in_first(a:, x: pair), value: cs_norm_row2(edit a:, k: 58, t: 7, f0: cs_in_second(a:, x: pair), f1: span))
+  return scope
+
+// A parameter shadows only the caller's value. A nested call still
+// reads the component's original lexical scope.
+fn cs_in_action_local(edit a: Slice[u64], scope,params: u32) -> u32:
+  if cs_norm_len(a:, x: params)==0: return scope
+  let result=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: scope):
+    let entry=cs_norm_get(a:, x: scope, i:)
+    if cs_norm_find(a:, xs: params, name: cs_in_first(a:, x: entry), reverse: false)==0: cs_norm_push(edit a:, x: result, value: entry)
+  return result
+
+fn cs_in_action_jobs(edit a: Slice[u64], prepared,input,scope: u32) -> u32:
+  let actions=cs_norm_get(a:, x: cs_in_first(a:, x: input), i: 10)
+  let captures=cs_norm_get(a:, x: prepared, i: 3)
+  let held=cs_norm_ls0(edit a:)
+  let hidden=cs_norm_ls0(edit a:)
+  for j in 0..<cs_norm_len(a:, x: captures):
+    let p=cs_in_first(a:, x: cs_norm_get(a:, x: captures, i: j))
+    cs_norm_push(edit a:, x: hidden, value: p)
+    cs_norm_push(edit a:, x: held, value: cs_norm_row2(edit a:, k: 172, t: 0, f0: cs_in_first(a:, x: p), f1: cs_norm_last(a:, x: p)))
+  let jobs=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: actions):
+    let action=cs_norm_get(a:, x: actions, i:)
+    let params=cs_in_second(a:, x: action)
+    let fresh=cs_in_second(a:, x: cs_norm_find(a:, xs: cs_in_second(a:, x: prepared), name: cs_in_first(a:, x: action), reverse: false))
+    let row=cs_norm_row5(edit a:, k: 49, t: 0, f0: fresh, f1: cs_norm_join(edit a:, x: hidden, y: params), f2: cs_norm_ls0(edit a:), f3: cs_norm_get(a:, x: action, i: 3), f4: cs_norm_last(a:, x: action))
+    cs_norm_push(edit a:, x: jobs, value: cs_norm_ls3(edit a:, f0: row, f1: cs_in_action_local(edit a:, scope:, params:), f2: held))
+  return jobs
+
+fn cs_in_action_finish(edit a: Slice[u64], prepared,jobs: u32) -> u32:
+  let actions=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: jobs):
+    let job=cs_norm_get(a:, x: jobs, i:)
+    let row=cs_in_first(a:, x: job)
+    let body=cs_in_call_edits(edit a:, body: cs_norm_get(a:, x: row, i: 3), captures: cs_norm_get(a:, x: job, i: 2), calls: 0)
+    let _=cs_in_call_edits(edit a:, body:, captures: 0, calls: cs_norm_get(a:, x: prepared, i: 4))
+    cs_norm_push(edit a:, x: actions, value: row)
+  return actions
+
+// The caller supplies the active discard set and ordered refusals.
+fn cs_in_slot_policy(edit a: Slice[u64], c,node,input: u32) -> u32:
+  let name=cs_in_first(a:, x: node)
+  let children=cs_norm_get(a:, x: node, i: 2)
+  if cs_norm_get(a:, x: c, i: 4)==0:
+    if cs_norm_len(a:, x: children)>0:
+      let msg=cs_in_message(edit a:, fmt: b"`\x01` declares no `slot`, so nothing can be indented under it", first: name, second: 0, third: 0)
+      cs_in_refuse(edit a:, errors: cs_in_second(a:, x: input), code: b"syntax-no-slot", message: msg, span: cs_in_node_span(a:, node: cs_in_first(a:, x: children)), by_span: false)
+    return 0
+  if cs_norm_has(a:, xs: cs_in_first(a:, x: input), name:): return 0
+  return cs_in_split_slot_children(edit a:, children:)
+
+fn cs_in_fill_error(edit a: Slice[u64], name,sp,errors: u32) -> u32:
+  var msg=cs_norm_text(edit a:, s: b"`children` belongs in a component that declares `slot`")
+  if name!=0: msg=cs_in_message(edit a:, fmt: b"`@\x01` belongs in a component that declares `slot \x01`", first: name, second: 0, third: 0)
+  cs_in_refuse(edit a:, errors:, code: b"syntax-children-without-slot", message: msg, span: sp, by_span: false)
+  return errors
+
+fn cs_in_nav_key(edit a: Slice[u64], file,body,context: u32) -> u32:
+  let visit=cs_in_first(a:, x: context)
+  if visit==0 or cs_norm_get(a:, x: visit, i: 2)!=cs_in_second(a:, x: context) or cs_norm_get(a:, x: visit, i: 3)!=cs_norm_get(a:, x: context, i: 2): return body
+  let root=cs_in_first(a:, x: cs_norm_get(a:, x: cs_in_first(a:, x: cs_norm_get(a:, x: file, i: 26)), i: 16))
+  if cs_norm_tag(a:, x: root)!=0 or not cs_in_key(a:, attrs: cs_norm_get(a:, x: root, i: 2), name: b"navigationKey"): return body
+  let node=cs_in_first(a:, x: body)
+  if cs_norm_len(a:, x: body)!=1 or cs_norm_tag(a:, x: node)!=0: return body
+  let attrs=cs_norm_get(a:, x: node, i: 2)
+  if cs_in_key(a:, attrs:, name: b"navigationKey"): return body
+  let sp=cs_in_node_span(a:, node:)
+  let value=cs_in_template(edit a:, prefix: 0, expr: cs_in_visit_id(edit a:, name: cs_in_second(a:, x: visit), sp:), sp:)
+  cs_norm_insert(edit a:, x: attrs, pos: 0, value: cs_in_attr(edit a:, key: b"navigationKey", value:, sp:))
+  return body

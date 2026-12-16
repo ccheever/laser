@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+replay.lsrk	30	1	op==SES_HOST_RELAUNCH or op==SES_HOST_DISCARD	false	refused	6	if op==SES_HOST_RELAUNCH or op==SES_HOST_DISCARD: next.resource=state.candidate
+replay.lsrk	30	1	==	!=	refused	6	if op==SES_HOST_RELAUNCH or op==SES_HOST_DISCARD: next.resource=state.candidate
+replay.lsrk	43	1	done.count!=0	false	refused	8	if done.count!=0: return 2
+replay.lsrk	44	1	==	!=	refused	5	if done.status==0 and done.resource==0 and (r.op==SES_HOST_TEMP or r.op==SES_HOST_LAUNCH): return 2
+replay.lsrk	45	1	==	!=	refused	7	if r.op==SES_HOST_DISCARD:
+replay.lsrk	57	1	!=	==	refused	7	if state.failure!=0 or cancel:
+replay.lsrk	62	1	==	!=	refused	6	if r.op==SES_HOST_TEMP: return ses_host_issue(edit state:, op: SES_HOST_COPY)
+replay.lsrk	70	1	<=	<	refused	7	if n<=as_u64(dst.len):

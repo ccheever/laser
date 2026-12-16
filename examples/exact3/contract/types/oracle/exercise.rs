@@ -6,6 +6,20 @@ use crate::{
 use contract_syntax::{parse, Expr, Span};
 pub fn run() {
     let source = "component Shop\n  state total = 1\n  derive due = total + 2\n  action take(amount: number)\n    total = amount\n  view\n    text \"pay\"\n";
+    for module in [
+        "type Row = { value: number }\nfn read(r: Row) -> number = r.value\n",
+        "type Row = { value: number }\ntype Row = { y: number }\n",
+        "fn read(x: number) -> number = x\nfn read(y: number) -> number = y\n",
+        "fn wrong(x: number) -> string = x\n",
+        "fn first(x: number) -> number = second(x)\nfn second(x: number) -> number = x\n",
+        "fn first(x: number) -> string = x\nfn first(x: number) -> number = x\n",
+    ] {
+        let input = parse(module).unwrap();
+        match crate::check_declarations(&input, None) {
+            Ok(s) => println!("declarations {:?} {:?}", s.declared, s.fns),
+            Err(e) => println!("declaration error {e:?}"),
+        }
+    }
     let component_file = parse(source).unwrap();
     let checked = crate::check_all(&component_file, false, |_| false, None).unwrap();
     let scope = checked
@@ -15,8 +29,117 @@ pub fn run() {
         println!("{name} {:?}", scope.lookup(name));
     }
     let span = Span::point(8, 1);
+    for source in ["exactAccount", "exactDelivery", "exactSignOut", "test"] {
+        let mut ct = ComponentTypes::default();
+        for (args, ret) in [
+            (vec![Ty::Unknown, Ty::Bool], Ty::Unknown),
+            (vec![Ty::String, Ty::Number], Ty::Number),
+            (vec![Ty::Number, Ty::Bool], Ty::String),
+            (vec![Ty::Number, Ty::Bool], Ty::Bool),
+            (vec![], Ty::Unknown),
+        ] {
+            let r = crate::record_source(&mut ct, source, args, ret, span);
+            println!("source signature {r:?} {:?}", ct.sources.get(source));
+        }
+    }
     let num = Expr::Number(33., span);
     let text = |s: &str| Expr::Str(s.into(), span);
+    let empty = Scope::default();
+    let no_shapes = Shapes::default();
+    for t in [
+        Ty::Enum(vec!["red".into()]),
+        Ty::String,
+        Ty::Number,
+        Ty::Unknown,
+        Ty::Action(None),
+        Ty::Action(Some(vec![])),
+        Ty::Action(Some(vec![Ty::Number, Ty::List(Box::new(Ty::Unknown))])),
+        Ty::Action(Some(vec![
+            Ty::Option(Box::new(Ty::String)),
+            Ty::BoundedList(Box::new(Ty::Bool), 3),
+        ])),
+    ] {
+        println!("predicates {} {}", t.is_string(), t.is_complete());
+    }
+    for x in [
+        Expr::None(span),
+        Expr::List(vec![], span),
+        Expr::Some(Box::new(Expr::None(span)), span),
+        Expr::List(
+            vec![Expr::None(span), Expr::Some(Box::new(num.clone()), span)],
+            span,
+        ),
+        Expr::Hole(span),
+        num.clone(),
+    ] {
+        println!(
+            "source {:?}",
+            crate::source_argument(&x, "profile", &empty, &no_shapes)
+        );
+    }
+    for name in ["number", "string", "missing"] {
+        let decl = contract_syntax::TypeExpr::Named(name.into(), span);
+        println!(
+            "prop {:?}",
+            crate::ascribe(&Ty::Number, &num, &decl, &no_shapes, span, &empty)
+        );
+    }
+    for decl in [Ty::Enum(vec!["red".into()]), Ty::String, Ty::Bool] {
+        println!(
+            "fit {:?}",
+            crate::fits(&decl, &Ty::String, &text("red"), &empty, &no_shapes)
+        );
+    }
+    for e in [
+        Expr::Ident("total".into(), span),
+        Expr::Ident("unknown".into(), span),
+        Expr::Ident("no-such".into(), span),
+        Expr::Member(Box::new(num.clone()), "size".into(), span),
+        Expr::Member(Box::new(num.clone()), "zzz".into(), span),
+        Expr::Template(
+            vec![contract_syntax::TemplatePart::Expr(Expr::None(span))],
+            span,
+        ),
+        Expr::Ternary(
+            Box::new(num.clone()),
+            Box::new(num.clone()),
+            Box::new(num.clone()),
+            span,
+        ),
+        Expr::Ternary(
+            Box::new(Expr::Bool(true, span)),
+            Box::new(num.clone()),
+            Box::new(text("x")),
+            span,
+        ),
+    ] {
+        println!("atom {:?}", crate::infer(&e, &scope, &checked.types.shapes));
+        let mut memo = std::collections::HashMap::new();
+        let recorded =
+            crate::infer_recording_ternaries(&e, &scope, &checked.types.shapes, &mut memo);
+        println!("recorded {recorded:?} {:?}", memo.get(&(&e as *const Expr)));
+    }
+    for op in [
+        contract_syntax::BinOp::Add,
+        contract_syntax::BinOp::Sub,
+        contract_syntax::BinOp::And,
+        contract_syntax::BinOp::Le,
+        contract_syntax::BinOp::Eq,
+    ] {
+        for left in [
+            num.clone(),
+            text("total"),
+            Expr::Bool(true, span),
+            Expr::Hole(span),
+        ] {
+            let e = Expr::Binary(op, Box::new(left), Box::new(num.clone()), span);
+            println!("inferred {:?}", crate::infer(&e, &empty, &no_shapes));
+        }
+    }
+    for op in [contract_syntax::UnOp::Neg, contract_syntax::UnOp::Not] {
+        let e = Expr::Unary(op, Box::new(num.clone()), span);
+        println!("unary {:?}", crate::infer(&e, &empty, &no_shapes));
+    }
     let sink = url::UrlSink::Href;
     println!(
         "{:?}",

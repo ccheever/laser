@@ -1,0 +1,110 @@
+// Simulate the last link observation without doing 4096 OS lookups.
+fn xtc_edge_link(words: u64, edit ids: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,12]=fixed_new()
+	var r: FixedArray[u64,4]=fixed_new()
+	var at: FixedArray[u8,16]=fixed_new()
+	var stack: FixedArray[u8,12]=fixed_new()
+	j[0]=3
+	j[1]=5
+	j[5]=words
+	r[0]=5
+	let op=xtc_entered_step(action: 1,path: b"x",edit j: j.as_mut_slice(),edit at: at.as_mut_slice(),edit stack: stack.as_mut_slice(),edit ids:,reply: r.as_slice())
+	if words==8192: return op==2 and j[2]==0 and j[4]==5
+	return op==0 and j[2]==5 and j[4]==0
+
+fn xtc_edge_room() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,12]=fixed_new()
+	var r: FixedArray[u64,4]=fixed_new()
+	var at: FixedArray[u8,1]=fixed_new()
+	var ids: FixedArray[u64,2]=fixed_new()
+	r[2]=15
+	r[3]=42
+	if xtc_enter_lookup(edit j: j.as_mut_slice(),edit at: at.as_mut_slice(),stack: b"",edit ids: ids.as_mut_slice().take_mut(1),reply: r.as_slice())!=255: return false
+	if j[5]!=0 or ids[0]!=0: return false
+	if xtc_enter_lookup(edit j: j.as_mut_slice(),edit at: at.as_mut_slice(),stack: b"",edit ids: ids.as_mut_slice(),reply: r.as_slice())!=0: return false
+	return j[5]==2 and ids[0]==15 and ids[1]==42
+
+pub fn test_xtc_storage_edges() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u64,8194]=fixed_new()
+	if not xtc_edge_link(words: 8192,edit ids: ids.as_mut_slice()): return false
+	if not xtc_edge_link(words: 8194,edit ids: ids.as_mut_slice()): return false
+	return xtc_edge_room() and xtc_edge_reply() and xtc_edge_message() and xtc_edge_stamp() and xtc_edge_nt_write()
+
+// A rejected completion must leave the ticket live. Compare the I/O
+// error of an optional lock with the absence case, then reject a count
+// larger than the request and a result beyond the lent window.
+fn xtc_edge_reply() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,32]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	var buf: FixedArray[u8,4]=fixed_new()
+	let input=b"\x07\x00\x00\x00\x00\x00\x00\x00\x00cache"
+	if xtc_storage_step(action: 0,input:,edit job: j.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: r.as_slice())!=2: return false
+	r[0]=1
+	r[2]=13
+	if xtc_storage_step(action: 1,input:,edit job: j.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: r.as_slice())!=0: return false
+	if j[10]!=1 or j[15]!=11 or j[12]!=0: return false
+	var read: FixedArray[u64,32]=fixed_new()
+	read[0]=8
+	read[1]=1
+	read[9]=1
+	read[19]=4
+	r[1]=2
+	r[2]=0
+	if xtc_storage_step(action: 1,input:,edit job: read.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if read[1]!=1 or read[8]!=0: return false
+	read[8]=4
+	r[1]=1
+	if xtc_storage_step(action: 1,input:,edit job: read.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: r.as_slice())!=255: return false
+	return read[0]==8 and read[1]==1 and read[8]==4
+
+// An empty final list can start exactly at the end of the identity
+// loan. Distinguish a file that grew during the read from an initial
+// metadata refusal, including the public strings and decimal length.
+fn xtc_edge_message() -> bool:
+	facets no_gc, fuel
+	var prefix: FixedArray[u64,32]=fixed_new()
+	if xtc_storage_start(path: b"record",kind: 9,limit: 77,edit j: prefix.as_mut_slice())!=4: return false
+	if prefix[19]!=65536: return false
+	var places: FixedArray[u64,16]=fixed_new()
+	var ids: FixedArray[u64,2]=fixed_new()
+	places[0]=1
+	places[14]=2
+	if xtc_local_overlap(places: places.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 0)!=0: return false
+	places[15]=1
+	if xtc_local_overlap(places: places.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 0)!=0xffffffffffffffff: return false
+	var dst: FixedArray[u8,48]=fixed_new()
+	let before=b"file exceeds 99 byte cap"
+	let after=b"file grew past 99 byte cap"
+	let n=xtc_local_reason(tag: 6,path: b"x",os: b"",limit: 99,edit dst: dst.as_mut_slice())
+	if n!=as_u64(before.len) or not dst.as_slice().eq_at(0,before): return false
+	let m=xtc_local_reason(tag: 7,path: b"x",os: b"",limit: 99,edit dst: dst.as_mut_slice())
+	return m==as_u64(after.len) and dst.as_slice().eq_at(0,after)
+
+// A bad timestamp must fail the stamp visitor immediately. Rejection
+// by the outer map on a leftover token can mask a successful return.
+fn xtc_edge_stamp() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var row: FixedArray[u64,10]=fixed_new()
+	var scratch: FixedArray[u8,32]=fixed_new()
+	return not xtc_marker_entry(s: b"[1,493,[5],[6,7],8,9]",edit st: st.as_mut_slice(),edit scratch: scratch.as_mut_slice(),edit row: row.as_mut_slice())
+
+// Reject a changed input count, invalid action or short completion
+// before allocating a lease. The valid completion must still work.
+fn xtc_edge_nt_write() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,32]=fixed_new()
+	var r: FixedArray[u64,3]=fixed_new()
+	if xtc_winwrite_step(action: 0,count: 1,name: b"x",size: 7,edit j: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	r[0]=1
+	r[2]=3
+	if xtc_winwrite_step(action: 1,count: 2,name: b"x",size: 7,edit j: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_winwrite_step(action: 3,count: 1,name: b"x",size: 7,edit j: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_winwrite_step(action: 1,count: 1,name: b"x",size: 7,edit j: j.as_mut_slice(),reply: r.as_slice().take(2))!=255: return false
+	if j[1]!=1 or j[26]!=0: return false
+	if xtc_winwrite_step(action: 1,count: 1,name: b"x",size: 7,edit j: j.as_mut_slice(),reply: r.as_slice())!=2: return false
+	return j[26]==3 and j[27]==1

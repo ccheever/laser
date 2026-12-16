@@ -141,3 +141,22 @@ pub fn test_g2_picture_boot() -> bool:
 		if g2_picture_boot(waiting: true, completed: i, ok: false)!=0: return false
 		if g2_picture_boot(waiting: false, completed: i, ok: false)!=0: return false
 	return g2_picture_boot(waiting: true, completed: 0xffffffff, ok: true)==0
+
+fn g2_check_pageassets(s: Slice[u8]) -> bool:
+	facets fuel
+	var spec: FixedArray[u32, 11]=fixed_new()
+	var image: FixedArray[u8, 40]=fixed_new()
+	var book: FixedArray[u8, 92]=fixed_new()
+	var hash: FixedArray[u64, 1]=fixed_new()
+	spec[0]=123
+	if g2_picture_assets(edit spec: spec.as_mut_slice(), edit image: image.as_mut_slice().take_mut(39), edit book: book.as_mut_slice(), edit hash: hash.as_mut_slice()): return false
+	if spec[0]!=123: return false
+	if g2_picture_assets(edit spec: spec.as_mut_slice(), edit image: image.as_mut_slice(), edit book: book.as_mut_slice().take_mut(91), edit hash: hash.as_mut_slice()): return false
+	if spec[0]!=123: return false
+	if g2_picture_assets(edit spec: spec.as_mut_slice(), edit image: image.as_mut_slice(), edit book: book.as_mut_slice(), edit hash: hash.as_mut_slice().take_mut(0)): return false
+	if spec[0]!=123: return false
+	if g2_picture_assets(edit spec: spec.as_mut_slice().take_mut(10), edit image: image.as_mut_slice(), edit book: book.as_mut_slice(), edit hash: hash.as_mut_slice()): return false
+	if spec[0]!=123: return false
+	if not g2_picture_assets(edit spec: spec.as_mut_slice(), edit image: image.as_mut_slice(), edit book: book.as_mut_slice(), edit hash: hash.as_mut_slice()): return false
+	if hash[0]!=g2_wide(s:, i: 0): return false
+	return s.eq_at(8,image.as_slice()) and s.eq_at(48,book.as_slice())

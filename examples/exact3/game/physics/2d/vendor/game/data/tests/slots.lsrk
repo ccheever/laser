@@ -9,6 +9,98 @@ pub fn test_gd_plan_misuse() -> bool:
 	if alt.reads!=1 or bad.code!=5 or bad.ty!=8 or bad.tag!=5: return false
 	if gd_repeat(index: 0, count: 0, fault: 1)!=0: return false
 	if gd_repeat(index: 0, count: 1, fault: 1)!=2: return false
-	var shortbuf: FixedArray[u32, 1]=fixed_new()
+	if gd_repeat(index: 4294967295, count: 4294967296, fault: 0)!=1: return false
+	if gd_repeat(index: 4294967296, count: 4294967296, fault: 1)!=0: return false
+	var shortbuf: FixedArray[u64, 1]=fixed_new()
 	let full=gd_slot_next(ty: 1, saved: fields, declared: fields, edit offsets: shortbuf.as_mut_slice(), index: 1, pos: 0)
 	return full.code==8
+
+@export_abi
+pub fn test_gd_index_message() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=gd_message(id: 12, a: 9, b: 0, text: b"", edit dst: dst.as_mut_slice())
+	let expected=b"an ordered index holds at most 9 entries; keep a collection this large in a paged resource"
+	return n==expected.len and gd_match(src: dst.as_slice(), pat: expected, at: 0)
+
+@export_abi
+pub fn test_gd_wire_capacity() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64, 8]=fixed_new()
+	rows[0]=8
+	rows[1]=1
+	rows[4]=9
+	if gd_saved(rows: rows.as_slice(), end: 4, ty: 9)!=GD_NONE: return false
+	if gd_saved(rows: rows.as_slice(), end: 6, ty: 9)!=4: return false
+	rows[2]=2
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var work: FixedArray[u32, 195]=fixed_new()
+	let r=gd_field_bytes(nodes: rows.as_slice(), src: b"", edit ends: ends.as_mut_slice(), edit stack: work.as_mut_slice())
+	return r.code==8 and r.pos==0
+
+@export_abi
+pub fn test_gd_descriptor_limits() -> bool:
+	var short: FixedArray[u64, 4]=fixed_new()
+	if gd_measure(edit nodes: short.as_mut_slice())!=0: return false
+	var words: FixedArray[u64, 8]=fixed_new()
+	words[4]=9
+	if gd_measure(edit nodes: words.as_mut_slice())!=0: return false
+	words[0]=16
+	words[1]=51
+	words[4]=8
+	if gd_measure(edit nodes: words.as_mut_slice())!=1: return false
+	var r=gd_reader()
+	let pos=gd_variant(edit r:, src: b"\x01\x00\x00", nodes: words.as_slice(), p: 0)
+	if pos!=GD_NONE or r.code!=1 or r.at!=3 or r.pos!=0: return false
+	var missing=gd_reader()
+	let bad=gd_variant(edit r: missing, src: b"\x01\x00\x00\x00", nodes: words.as_slice(), p: 0)
+	return bad==GD_NONE and missing.code==5 and missing.ty==51 and missing.tag==1
+
+@export_abi
+pub fn test_gd_output_limits() -> bool:
+	facets no_gc, fuel
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	var r=gd_reader()
+	if gd_quoted(edit r:, src: b"\x01\x00\x00\x00\x01", edit dst: tiny.as_mut_slice()): return false
+	if r.code!=8 or r.written!=1: return false
+	var a=gd_reader()
+	var b=gd_reader()
+	var nodes: FixedArray[u64, 16]=fixed_new()
+	let shape=gd_shape_decode(src: b"\x0c\x01", edit nodes: nodes.as_mut_slice())
+	if shape.code!=0: return false
+	var path: FixedArray[u32, 1]=fixed_new()
+	var lhs: FixedArray[u8, 7]=fixed_new()
+	var rhs: FixedArray[u8, 7]=fixed_new()
+	let empty=b"\x00\x00\x00\x00"
+	let same=gd_view(nodes: nodes.as_slice(), names: b"", x: empty, y: empty, edit a:, edit b:, edit left: lhs.as_mut_slice(), edit right: rhs.as_mut_slice(), edit path: path.as_mut_slice(), diff: true)
+	return same==GD_NONE and a.code==0 and b.code==0
+
+@export_abi
+pub fn test_gd_diff_prior_failure() -> bool:
+	facets no_gc, fuel
+	var a=gd_reader()
+	var b=gd_inspect(src: b"", kind: 1, pos: 0)
+	var words: FixedArray[u64, 8]=fixed_new()
+	words[0]=15
+	words[4]=8
+	var path: FixedArray[u32, 1]=fixed_new()
+	var lhs: FixedArray[u8, 8]=fixed_new()
+	var rhs: FixedArray[u8, 8]=fixed_new()
+	let depth=gd_view(nodes: words.as_slice(), names: b"", x: b"", y: b"", edit a:, edit b:, edit left: lhs.as_mut_slice(), edit right: rhs.as_mut_slice(), edit path: path.as_mut_slice(), diff: true)
+	return depth==0 and b.code==1 and b.pos==0
+
+@export_abi
+pub fn test_gd_skip_workspace() -> bool:
+	var nodes: FixedArray[u64, 16]=fixed_new()
+	nodes[0]=14
+	nodes[4]=16
+	nodes[8]=1
+	nodes[12]=16
+	var short: FixedArray[u32, 2]=fixed_new()
+	var full: FixedArray[u32, 3]=fixed_new()
+	let missing=gd_skip_value(nodes: nodes.as_slice(), src: b"\x01\x02", fault: 0, edit stack: short.as_mut_slice())
+	if missing.code!=8 or missing.pos!=1: return false
+	let empty=gd_skip_value(nodes: nodes.as_slice(), src: b"\x00", fault: 0, edit stack: short.as_mut_slice())
+	if empty.code!=0 or empty.pos!=1: return false
+	let exact=gd_skip_value(nodes: nodes.as_slice(), src: b"\x01\x02", fault: 0, edit stack: full.as_mut_slice())
+	return exact.code==0 and exact.pos==2

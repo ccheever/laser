@@ -66,9 +66,5 @@ fn platform(slot: u32) -> &'static StyleProps {
     CARRIERS[slot as usize].get_or_init(|| initial(slot, 0, None))
 }
 
-static TEXT_STYLE_STARTS: LazyLock<Vec<[StyleProps; 4]>> = LazyLock::new(|| {
-    TEXT_STYLES
-        .iter()
-        .map(|style| std::array::from_fn(|col| initial(4, style.weights[col], style.leadings[col])))
-        .collect()
-});
+type TextCache = OnceLock<Box<[OnceLock<StyleProps>]>>;
+static TEXT_STYLE_STARTS: TextCache = OnceLock::new();

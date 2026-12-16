@@ -29,10 +29,12 @@ not accept a partial body.
 
 ## Evidence boundary
 
-823 fixed comparisons and a private protocol suite run in the native
+869 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
-release hex decoders, commit names, HTTP response headers, release heads, commit records and PEM bundles. The
+release hex decoders, commit names, HTTP response headers, release heads, commit records, PEM bundles, remaining time and Unix root paths.
+The two bins for root paths represent absolute and working-directory
+routes. Both are successful path projections. The
 Rust harness borrows the original private decoder, timeout expression
 and status, length and successful read branches. The header and byte
 source are modeled. The five request paths come from fetch_tests.rs.
@@ -41,7 +43,13 @@ The group ledger names the decisions still implemented by Rust.
 
 ## Local release objects
 
-The nine-word read job borrows its parent directory and owns the
+Use source 1 for an initial trust root with at least path.len destination
+bytes. K requests the current directory (8) or filesystem root (9).
+Source 2 needs seven destination bytes for the commits directory (10).
+Word 3 gives the resulting byte count and word 4 the read limit. Supply
+the retained result as status 0 or 1. The Unix path stays raw throughout.
+
+With source 0 the nine-word read job borrows its parent directory and owns the
 returned file. Requests 1 and 2 ask storage for an absolute regular
 file or a confined relative one. Supply the observed size with the
 open result. Request 3 starts an empty destination. Request 4 reads
@@ -88,22 +96,37 @@ Top-level extra values pass through a strict JSON traversal because
 the core archive is flattened. Within a part, ignored fields use the
 base IgnoredAny scanner. A duplicate part name replaces the previous
 entry before hash and byte bounds are checked. Every occurrence still
-has to deserialize. The Rust adapter reconstructs the public map.
+has to deserialize. With an 82-word output loan, word 70 counts effective parts, followed by
+their five-word row offsets in lexical name order. The adapter borrows
+these rows across archive callbacks. Only parts_map copies out a map.
+The separately callable serde trait still uses the original Rust fields.
 
 ## Worker and HTTP deadlines
 
-Run xtc_transport_step with a zeroed five-word job. Mode zero is a
-local worker. Modes 1 and 2 request a required or optional remote
-object. Mode 3 samples the remaining time. Use action zero to start,
-1 for a ticket and status pair and 2 to abandon an unissued request.
-Request 1 reads the clock relative to the absolute deadline, 2 starts
-a worker, 3 waits for its result, 4 requests HTTP and 5 observes a
-successful read. Only op 0 permits inspecting the terminal tag. Tag
-0 publishes the held result. An expired deadline (8) supersedes even
-a delivered worker error. A failed HTTP request (10) returns its own
-error immediately. Tags 16 and 17 report a worker start failure or
-disconnect. Canceling (99) drops the waiter. A running worker keeps
-its cloned handle and discards its result if the receiver has gone.
+Run xtc_transport_step with 25 zero words, a one-byte mode, an empty
+byte loan and eight completion words. Mode zero is a local worker,
+1 and 2 request required and optional remote objects, and 3 samples
+time. Actions 0, 1 and 2 start, resume and cancel. Request op 21
+samples the clock, 24 starts or waits for a worker, 25 requests the
+GET and 27 writes the work observation. Word 6 distinguishes these
+five effects in order, numbered from one. Return the ticket in word
+0, effect status in word 2 and the worker generation in word 3.
+The sender carries the receiver's generation through the channel.
+Words 23 and 24 retain the directory-read ticket and resolution state.
+A stale result cannot change progress or retire the receiver.
+
+Input 4 followed by the remote, loopback and development flags uses
+eight private words to bind, inspect or release an origin. Directory
+leases live with the actual owner and worker clones. The receiver
+generation governs delivery separately. Input 5 followed by raw Unix
+bytes writes the source spelling to the supplied loan.
+
+On completion, words 10 through 12 hold status, charged completions
+and publication. Word 15 holds the first refusal. Timeout (8) wins
+over even a delivered worker error. HTTP failure (10) returns
+immediately. Tags 16 and 17 mean spawn failure and disconnect.
+Cancellation drops the receiver. The detached worker owns its
+cloned handle until the read ends.
 
 The 37 deadline traces run methods extracted from fetch.rs against
 scripted clock, spawn, wait and HTTP effects. Native comparisons check
@@ -112,7 +135,8 @@ ticket and terminal tag. The workspace tests use real host effects.
 
 ## Staging and replacement
 
-Use a zeroed six-word job for xtc_release_stage. Mode false creates
+Use eight zeroed words for xtc_release_stage. Words 6 and 7 store
+the temporary handle generation and role. Echo word 6 in reply word 3. Mode false creates
 a temporary file in the supplied directory, writes the suffix starting
 at word 4, applies the supplied permissions and syncs the handle. Those
 requests are 1 through 4. For write completions use status 2 for
@@ -132,10 +156,16 @@ prefix, code and remedy. A borrowed socket supplies the failed sync.
 
 xtc_release_archives_step receives the API usage ordinal or 7 for all
 archives. It borrows the core and up to eleven sorted public part
-rows. Start with eight zeroed words. Word 3 selects a row, word 4 a
-pin to compare. Op 1 reads a part name. Ops 2 and 3 invoke the fetch
+rows. Start with fourteen zeroed words. Word 3 selects a row, word 4 a
+pin to compare. Op 1 reads a part name. Before a selected fetch,
+op 7 borrows its hash and size. Words 8 through 13 retain the size,
+transfer phase, hash, bytes and file IDs and validity of the pin.
+Ops 2 and 3 invoke the fetch
 and unpack callbacks. Op 4 requests manifest commit, component and
-part count. Op 5 compares one core pin's presence, digest and size.
+part count. Op 5 compares the key, digest and size of the next pair.
+The K commit table and the foreign BTreeMap iterator both use ascending
+UTF-8 byte order. After an equal count, equality of every pair proves
+the same membership as a lookup for every key.
 Only op 6 transfers bytes and extracted files to the accept callback.
 Completion tag 1 names a fetch or unpack error with the archive hash,
 2 is a manifest mismatch and 3 preserves the accept callback's full
@@ -145,9 +175,7 @@ The oracle extracts the pinned selection and manifest methods. The
 fixtures mock fetch, unpack and accept, including errors from each.
 The native comparison checks the actual callback sequence and all
 refusal fields. Replay also validates every requested pin index.
-Unpacking in the integrated workspace is still the Rust archive
-group's responsibility. The small local usage table in archives.lsrk
-is temporary until that group publishes its parts_for interface.
+The archive group supplies unpacking in the integrated workspace. Both builds borrow the membership predicate in archive/parts.lsrk.
 
 ## Origin and object routing
 
@@ -158,7 +186,10 @@ development CA bundle variable first, then the curl compatibility
 variable. An empty value still wins. A disabled policy reads neither.
 
 xtc_transport_route takes the object ordinal from the wire table, a
-remote flag, an optional size and an initially zero seven-word job.
+remote flag, an optional size, a seven-byte label loan and an initially
+zero twelve-word job. Word 11 publishes the progress label length.
+xtc_transport_ca writes the environment key after a one-byte length in
+a 26-byte loan. The Rust caller performs one lookup per requested key.
 Requests 1 through 4 select local head, optional confined metadata,
 record and blob reads. Requests 5 and 6 call required and optional
 downloads. Words 3 through 6 select byte limit, missing and bounds
@@ -188,9 +219,10 @@ That comparison does not exercise a Linux TLS installation.
 
 xtc_pem_certificates borrows up to 4 MiB of input and two private
 byte loans of the same length. Give it three header words and an
-offset and length pair for each possible section, at most one pair
-per 53 bytes. Result zero publishes the count in word 0 and spans
-in words 3 onward, in input order. A first error invalidates every
+editable slice of XtcSpan from the shared types module, one slot for
+each 53 input bytes. On success word 0 publishes the count of spans
+in input order. The TLS builder borrows each range of the same DER
+buffer directly. A first error invalidates every
 earlier output. Pass its tag, the input and header to xtc_pem_error
 to render the reason. Tag 255 means invalid loan sizes.
 
@@ -202,9 +234,9 @@ The Rust oracle projects successful items to their raw DER bytes.
 
 ## Nonblocking CA file reader
 
-Use a six-word job for xtc_bundle_step. Start with action 0. On
-action 1 pass the ticket and two completion words for status and
-count. Action 2 cancels a request before issue. Request 1 opens a
+Use an eight-word job for xtc_bundle_step. Start with action 0. On
+action 1 pass the ticket, status, byte count and generation from
+word 6. Word 7 retains the role until request 6 completes. Action 2 cancels a request before issue. Request 1 opens a
 nonblocking read handle. Request 2 reads at byte offset in word 3,
 up to word 4 bytes. Report status zero with the count, 1 with a
 read error, 2 on interruption and 3 on WouldBlock. Request 3 checks
@@ -233,10 +265,12 @@ CARGO_BUILD_JOBS. The report lists results in seed order.
 ## Platform roots and explicit bundles
 
 Call xtc_roots_step with a validated URL, the macOS flag and a
-five-word job. Path states are 0 for absent, 1 for empty and 2 for
+seven-word job. Path states are 0 for absent, 1 for empty and 2 for
 present. Request 1 reads SSL_CERT_FILE and takes its path state as
 a completion. The explicit path takes priority, including an empty
-path. Word 4 selects either that path (1) or the environment (2).
+path. Word 4 selects the explicit provider (1) or the environment (2).
+Words 5 and 6 carry the bundle and returned root slots. Use tag 10
+of xtc_roots_text for the original path bytes, including non-UTF-8.
 For request 2 give xtc_roots_text the selected path's display bytes
 and the object label. It returns the reader label and remedy. Issue
 the read through the worker deadline job. Reply with 0 for certificates,
@@ -286,3 +320,80 @@ while K holds the attempt state. The fixture builder records every
 timeout and agent option from the original Rust method and supplies
 a scripted failure at each step. No HTTP server is needed for this
 comparison. The unchanged loopback test runs through the full adapter.
+
+## Interface and lifetimes
+
+All K names below have the `xtc_` prefix. The table includes crate-visible
+items. The public Rust value owns any returned String, Vec, map or File.
+Only terminal success transfers a result. The caller discards private
+buffers on failure, and a timed-out worker drops its own handle.
+
+| Rust interface | K counterpart | State owner and boundary |
+|---|---|---|
+| fetch Origin::{Directory, Url}, open | transport_policy, XtcOrigin, transport_route | K selects the route. Storage checks the location. The host keeps the Arc or URL loan. |
+| Directory, Download | transport_step, transport_url, transport_ca | K retains the policy, directory and worker leases, orders reads and chooses CA probes. Host supplies worker, clock, path and stream handles. |
+| Origin::{head, optional_trust, optional_catalog_page, record, archive} | transport_name, transport_route | K names, labels, validates and bounds each object, including optional absence. |
+| Deadline(Instant), new, remaining, run | transport_timeout, transport_remaining, transport_step | K owns the schedule and result release. The host samples Instant against a call-local reference and waits. |
+| http validate_origin_url | http_validate_origin_url | K trust validator borrows UTF-8. |
+| get_bounded, get_bounded_optional | http_attempt, roots_step, bundle_step, pem_certificates, http_step, http_error | K selects options, controls body offsets, writes DER spans and reports errors. Host holds the socket, TLS library and byte storage. |
+| release ReleaseHead, ReleaseReceipt | vendor API and release_verify_head | API reexports. K decodes head fields. Receipt storage belongs to the API consumer. |
+| HEAD_FILE, HEAD_LIMIT, RECORD_LIMIT, QUALIFICATION_LIMIT | transport_name, transport_route, publisher qualification limit | Rust constants remain public. K uses the corresponding file name and bounds. |
+| read, read_at, read_initial_root, read_record, read_blob | release_read_step, release_read_reason, transport_name | K orders bounded reads. K projects initial-root prefixes and selects the record parent. Host supplies parent handles. |
+| observe, trusted_key, unix_time | release_observe, release_pin, release_time | K selects probes, checks values and writes text. Host supplies environment, stderr and time. |
+| commit_path, commit_name, blob_path, blob_name | transport_name | K builds the bytes. Rust presents PathBuf. |
+| signature_hex, decode, signed_message, verify_head | release_signature_hex, release_decode, release_signed_message, release_verify_head | K writes and verifies the signed bytes. Caller keeps the result. |
+| CommitRecord, commit, parse, core_hash, core_bytes, target, tree, version, parts_map | release_parse_record, XtcCommit, XtcArchive | K decodes and validates. Retain the decoded spans and publish sorted slot IDs for archive traversal. Materialize the public map on request. |
+| VerifiedArchive::{hash, bytes, files}, CommitRecord::{verify_archives, verify_selected_archives} | release_archives_step | K selects parts, compares ordered manifest keys and pins, and orders fetch, unpack and acceptance. Callback takes the verified values. |
+| is_valid_semver_label | release_is_valid_semver_label | K borrows the supplied label. |
+| staged_file, sync_after_replace | release_stage | K orders writes, permissions, sync and cleanup. Host owns the named temporary file primitive. |
+
+The scaffold has 4,679 oracle lines and 1,513 adapter lines
+by the lead's `oracle/lines.py` convention. Neither counts toward coverage.
+The baseline workload is a batch of release label validations, with
+alternating Rust and K order. Report paired elapsed times, result counts
+and process peak resident memory. No performance gate applies.
+
+## Running the checks
+
+Export LASER, LASER_LEAN_CHECK, K_PIN, LASER_CACHE_DIR, EXACT3_PIN,
+CARGO_TARGET_DIR and RUST_TREE. Use the pinned Rust toolchain and
+a short XTC_SESSION_TMP directory for Darwin session sockets.
+Run `./check.sh` for native differential, Lean, three-arm replay,
+Wasm, seeded edits and the joined Unix Cargo audit. The audit compares both suites with stock Rust.
+A matching stock failure still leaves rung 3 failed. Inspect the two
+Cargo exits and failure output in evidence.json separately from the
+comparison result. The combined audit uses the lead's adapter and
+the current storage and archive groups in a scratch copy of the
+pinned tree.
+
+Use `./check.sh build` without a Rust tree, `./check.sh native` for a
+fresh comparison with Rust, `./check.sh replay` for committed vectors,
+`./check.sh controls` for binding influence tests and `./check.sh bench`
+for the label workload. Controls take their entry list from the Rust
+adapter, cross-check the K exports, perturb the first selected result
+and link a separate stock-return build for each entry. The probe must
+fail on the changed result. If the build discards it and returns the
+recorded stock scalar, that same probe must lose its effect.
+
+Use `./check.sh quick pem`, `./check.sh quick archives` or
+`./check.sh quick route` for the corresponding Rust fixture and 10,000
+draws per generated family. These runs do not publish full receipts.
+For changed files, run `./oracle/sweep.sh pem archives route` with just
+the affected stems. Each sample starts with `./check.sh fast STEM`,
+which uses that file's fixed answers and guards in Wasm. Survivors
+run the complete fixed Wasm replay. Keep the compiler, source,
+vector, script, shared and vendor hashes with the sample results.
+Six-fault samples from earlier passes are marked historical.
+
+
+Use `./check.sh differential` to rerun the full differential including
+controls and mutations. Its receipt is
+`$CARGO_TARGET_DIR/xtc/transport/differential.json`.
+Use `./check.sh integration` for the joined stage alone. It writes
+`$CARGO_TARGET_DIR/xtc/transport/join.json` and leaves the group
+receipt alone. If the stock tree has no index, the check indexes a
+temporary copy for the archive fixture. It checks that the archive
+executable embeds this copy’s manifest path. The default check runs each
+stage serially. With two Cargo jobs and no other workloads in the
+lane, XTC_PARALLEL_JOIN=1 runs the two Wasm workers and the joined
+comparison concurrently.

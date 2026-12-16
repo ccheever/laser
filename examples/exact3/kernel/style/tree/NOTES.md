@@ -83,3 +83,54 @@ ks_tree_font_basis returns raw font bits. For FontSize it selects the
 parent or root. For other rows it reads the element's resolved font
 when present and the computed font otherwise. ks_tree_scheme returns
 zero for normal, one for light, three for dark and all ones on refusal.
+
+Initialize KsTreeSettings with ks_tree_settings. ks_tree_configure
+changes either the display scale or the document's root font. Pass the
+four document mask words. On refusal it returns zero with no writes.
+One updates the scale. Two updates the root font and FontSize bit.
+For two copy the new root to the document and environment, then release
+the cached iOS rows. Re-resolve relative values after either update.
+Replacing the page environment alone leaves the document root intact.
+
+ks_tree_transfer projects one bit of the source into a four-word output
+mask for the typed row copy. A false result leaves that mask untouched.
+ks_tree_match_step returns zero to ignore the string, one to include
+and continue or two to include and stop.
+
+ks_tree_start_row selects the first candidate supplying a specific ID.
+Pass the computed state and whether a named style is available. Bare
+mode limits candidates to named text. Slot zero means there is no
+matching row. For a text style, ks_tree_cache takes the font slot, the
+schema row count and the document root bits. Request zero rejects a
+bad key, one reads the static table, two reads the per-tree table.
+Use count cells, indexed by the low 31 slot bits minus one. Fill an
+empty cell from schema row first at column key.lo. For request two
+ask the lengths provider for an iOS leading with root key.hi. The host
+synchronizes each fill. Retire the per-tree table on root updates.
+
+ks_tree_snapshot takes the four published source counts, node words,
+child links and root IDs. Pass a fresh output head and four output
+buffers. Use the same extension codes as ks_tree_apply. It requests
+only live prefixes and rebuilds the hash index. A high word of one
+publishes a fresh head and a low word giving the number of typed
+node payloads to retain. The two trees can then change independently.
+
+ks_tree_environment consumes nine u32 words plus the segment count.
+The first four are inset bits in top, right, bottom, left order.
+Word four packs columns and rows in its two low bytes. Three raw
+float words give viewport width, height and the page's root font.
+Bits zero and one of the final word are the cell border and space
+rules. Bits two through nine mark border scale, control styles,
+button fonts, screen, regions, title bar, root local and local.
+Each payload has a separate one-slot store. Zero references its
+only value, all ones means absent. Publish the KsEnv record, the
+segment backing and these stores together. A snapshot retains a
+copy of every present payload. Replacing Env leaves the document
+root alone. The next root configuration publishes into both.
+
+ks_tree_grid accepts a packed shape and two KsRect slices. Its
+boolean result controls relative recalculation. Publish the incoming
+segment backing even on equality. Signed zero compares equal while
+the new bit pattern survives. This tree follows the original public
+setter, which accepts a partial grid. The separately exported
+ks_environment_grid helper requires a full rectangular grid.

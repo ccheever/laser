@@ -1,5 +1,5 @@
 // Preserve raw diagnostic bits here. The portable arithmetic oracle compares
-// NaNs by class and keeps the sign of zero except for min/max ties.
+// NaNs by class and keeps the sign of zero including min/max ties.
 use crate::{ffi as k, m};
 use std::hint::black_box;
 
@@ -11,7 +11,7 @@ pub fn check() {
             ("max", m::shader_fns::max(x, y), k::gm_max(x, y).unwrap()),
         ] {
             assert_eq!(reference, 0.);
-            assert_eq!(actual.to_bits(), x.to_bits());
+            assert_eq!(actual.to_bits(), reference.to_bits());
             println!(
                 "tie {op} {:08x} {:08x} Rust {:08x} K {:08x}",
                 x.to_bits(),

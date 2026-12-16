@@ -8,28 +8,50 @@ def evaluator():
     import re
     root = Path(__file__).resolve().parents[2] / "vendor/engine/core-eval"
     selections = {
-        "types": "CeWriter CeSize CeFrame",
+        "types": "CeWriter CeSize CeFrame CeSpan",
         "strings": "CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_width ce_scalar ce_valid ce_rank "
                    "ce_writer ce_byte ce_copy ce_put ce_match ce_length ce_index_of",
         "calls": "ce_round_op",
-        "numbers": "CE_NAN CE_INF CE_ABS",
+        "numbers": "CE_NAN CE_INF CE_ABS ce_uint",
         "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp ce_checked_length ce_check_value",
-        "locale": "ce_is",
+        "locale": "ce_is ce_part ce_piece",
+        "record": "ce_hex",
+        "debug_ranges": "CE_DEBUG_RANGES",
+        "traps": "CE_QDEBUG CE_RDEBUG ce_debug_escape ce_debug_string ce_debug_leaf ce_debug_cause",
         "bounds": "ce_container ce_add ce_size ce_add_value",
-        "wire": "CE_WIDTH CE_ARITY ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
+        "wire": "CE_WIDTH CE_ARITY CE_OP_NAMES ce_name ce_named ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
         "handles": "ce_alias",
-        "lib": "CE_WORDS ce_frame ce_init ce_merge",
+        "lib": "CE_WORDS CE_TRAPS ce_refused ce_debug_trap ce_frame ce_init ce_merge",
         "expressions": "ce_rem ce_push ce_push_bool ce_push_number ce_dup ce_collection_size "
                        "ce_collect ce_nth ce_compare ce_equal ce_wire ce_cursor ce_callback_end ce_branch ce_expression",
         "callback": "CE_CALLBACK_WORDS ce_begin ce_callback",
     }
+    # Scalar and text results of collection and string calls. Keep the
+    # evaluator's exact argument, fuel, UTF-16 and result conventions.
+    selections["types"] += " CeCursor ce_dec_Decimal ce_dec_Width CeDigits"
+    selections["value"] += " ce_list_head ce_bool"
+    selections["calls"] += (
+        " ce_call_text ce_num_out ce_bool_out CE_ITER ce_charge ce_parse ce_maybe ce_trim "
+        "ce_js_space ce_uri CE_PATH ce_write_call CE_RANGE_ERROR ce_items")
+    selections["strings"] += (
+        " ce_split ce_settle ce_emit ce_unit ce_next ce_pieces ce_replace_all "
+        "ce_substitute ce_slice ce_clamp ce_escape")
+    selections["decimal"] = (
+        "ce_dec_read_decimal ce_dec_decimal_slow ce_dec_exact ce_dec_compare ce_dec_shift "
+        "ce_dec_halve ce_dec_subtract ce_dec_scale10 ce_dec_multiply ce_dec_medium "
+        "ce_dec_inverse ce_dec_decimal_fast ce_dec_bad_decimal ce_dec_special ce_dec_format_width")
+    selections["lists"] = (
+        "ce_sort ce_before ce_list_concat ce_list_slice ce_range ce_join ce_find "
+        "ce_flat ce_flat_len ce_sum")
+    selections["numbers"] += (
+        " ce_number ce_places ce_digit ce_shortest ce_round_digits ce_roundtrip ce_exact_digits")
     chunks = []
     for module, names in selections.items():
         source = (root / (module + ".lsrk")).read_text()
         blocks = re.split(r"(?=^(?:pub )?(?:fn|record|const) )", source, flags=re.M)
         for name in names.split():
             block, = [b for b in blocks if re.match(r"(?:pub )?(?:fn|record|const) " + name + r"\b", b)]
-            chunks.append(block)
+            chunks.append(block.replace("@export_abi\n", ""))
     return "\n".join(chunks)
 
 
@@ -79,13 +101,15 @@ def region_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor"
     for path, name in [
+        *(("engine/core/fields/display.lsrk", name) for name in
+          ("CORE_STRING_TEST_ID", "CORE_FIELD_STRING", "CORE_FIELD_TEXT", "core_field_unsets_on_refusal")),
         ("engine/core-regions/mounted.lsrk", "cr_handler"),
         ("engine/core/geometry/points.lsrk", "core_point_value"),
         ("engine/core-regions/template.lsrk", "cr_next"),
         ("plan/reader.lsrk", "plan_utf8"),
     ]:
         source = (vendor / path).read_text()
-        block, = re.findall(r"^pub fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+        block, = re.findall(r"^(?:pub fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
         yield str(Path("vendor") / path), block
 
 
@@ -121,11 +145,26 @@ def frame_declarations():
             yield "vendor/plan/" + module + ".lsrk", block
 
 
+def fault_declarations():
+    """Use the core's error variants and allocation rules for both sites."""
+    vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core"
+    types = (vendor / "types.lsrk").read_text()
+    for start, end in [("const CORE_OK:", "fn core_fault_code("),
+                       ("fn core_fault(code:", "// Indices are local"),
+                       ("record CoreSpan:", "record CoreText:"),
+                       ("sum CoreValueError:", "// Descriptors are supplied")]:
+        yield "vendor/engine/core/types.lsrk", types[types.index(start):types.index(end, types.index(start))]
+    bits = (vendor / "lead/action_bits.lsrk").read_text()
+    yield "vendor/engine/core/lead/action_bits.lsrk", bits[bits.index("fn core_action_error("):]
+    yield "vendor/engine/core/lead/action.lsrk", (vendor / "lead/action.lsrk").read_text()
+
+
 def data_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core-data"
     for module, names in [
-        ("lib", "CD_PAGE_CELLS cd_cell"),
+        ("lib", "CD_PAGE_CELLS cd_cell cd_finite"),
+        ("polls", "CD_INF"),
         ("types", "CdField"),
         ("fields", "cd_eq cd_empty_field cd_field"),
         ("host_facts", "cd_host_reads_window"),
@@ -157,10 +196,10 @@ def shared_declarations():
     # bodies that ordinary clients import from the shared modules.
     folder = Path(__file__).resolve().parents[2] / "shared"
     for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
-                     "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk", "hook_types.lsrk", "hooks.lsrk",
-                     "derive_types.lsrk", "derives.lsrk", "demands.lsrk", "view_types.lsrk", "views.lsrk", "before_types.lsrk", "before.lsrk",
-                     "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk",
-                     "live_types.lsrk", "live.lsrk", "intent_types.lsrk", "intents.lsrk",
+                     "image_types.lsrk", "image.lsrk", "guard_types.lsrk", "guards.lsrk", "run_types.lsrk", "run.lsrk", "hook_types.lsrk", "hooks.lsrk",
+                     "derive_types.lsrk", "derives.lsrk", "demands.lsrk", "view_types.lsrk", "views.lsrk", "before_types.lsrk", "before.lsrk", "prepared_types.lsrk", "prepared.lsrk",
+                     "timer_types.lsrk", "timer_table.lsrk", "boot_error.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk", "region_dispatch.lsrk",
+                     "live_types.lsrk", "live.lsrk", "context.lsrk", "presentation.lsrk", "intent_types.lsrk", "intents.lsrk",
                      "write_types.lsrk", "writes.lsrk", "state_types.lsrk", "mounted_state.lsrk"):
         path = folder / filename
         source = path.read_text()
@@ -172,6 +211,7 @@ def shared_declarations():
             # The owner already joins ce_merge and base_sort64 from
             # their upstream modules in evaluator() and implementation().
             if (filename, line) in {
+                ("region_dispatch.lsrk", 'from "links.lsrk" import cp_links_forest'),
                 ("demands.lsrk", 'from "order.lsrk" import base_sort64'),
                 ("demands.lsrk", 'from "eval.lsrk" import ce_merge'),
             }:
@@ -184,7 +224,7 @@ def shared_declarations():
             source = source.replace("pub fn cp_timer_", "fn cp_timer_")
         if filename == "live.lsrk":
             source = source.replace("pub fn cp_live_", "fn cp_live_")
-        if filename in ("intents.lsrk", "writes.lsrk", "mounted_state.lsrk", "hooks.lsrk", "derives.lsrk"):
+        if filename in ("guards.lsrk", "prepared.lsrk", "intents.lsrk", "writes.lsrk", "mounted_state.lsrk", "hooks.lsrk", "derives.lsrk"):
             source = source.replace("pub fn ", "fn ")
         yield "shared/" + filename, source
 
@@ -222,17 +262,22 @@ def implementation():
     base = (root / "../vendor/base/text.lsrk").read_text()
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
+    chunks.append(base[base.index("// Case data"):base.index("pub fn base_alphabetic(")]
+                  .replace("@export_abi\n", ""))
     chunks.append(evaluator())
     order = (root / "../vendor/base/order.lsrk").read_text()
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     chunks.append(order[order.index("fn base_less64("):order.index("@export_abi\npub fn base_lower64")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
+    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS", "CP_LINKS_CONTROLS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
     # The full join already contains the lists helpers. The session
     # fixture only needs the binding predicate and its table offsets.
     import re
+    for name in ("cp_links_forest", "cp_links_kept"):
+        block, = re.findall(r"^(?:pub )?fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", "\n".join(links), re.M)
+        chunks.append(block)
     for module, names in [
         ("keys", "CP_LISTS_VIRTUALIZED"),
         ("options", "cp_lists_node cp_lists_binding cp_lists_first cp_lists_end cp_lists_true cp_lists_enabled"),
@@ -246,6 +291,7 @@ def implementation():
     chunks.extend(code for _, code in frame_declarations())
     chunks.extend(code for _, code in location_declarations())
     chunks.extend(code for _, code in data_declarations())
+    chunks.extend(code for _, code in fault_declarations())
     chunks.extend(code for _, code in value_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())
     chunks.extend(code for _, code in region_declarations())

@@ -65,6 +65,19 @@ fn main() {
                 };
                 Ok(1)
             }
+            18 => {
+                let mut site = [7u32];
+                let code = web_routespec_admit(d, expected[0], &mut site).unwrap();
+                dst[0] = expected[0];
+                dst[1] = code.try_into().unwrap_or(255);
+                dst[2..6].copy_from_slice(&site[0].to_le_bytes());
+                Ok(6)
+            }
+            19 => {
+                let reason = u32::from_le_bytes(d[..4].try_into().unwrap());
+                let site = u32::from_le_bytes(d[4..8].try_into().unwrap());
+                web_routespec_diagnose(reason, site, &d[8..], &mut dst)
+            }
             _ => panic!("unexpected operation {op}"),
         }
         .unwrap();

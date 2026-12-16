@@ -1,0 +1,116 @@
+// Build the native enablement plan from the 25 core profile words.
+// Word 30 follows VkPhysicalDeviceFeatures field order, 31 follows
+// gv_probe_chain, and 32 packs extra extension IDs in enable order.
+fn gv_device_enable(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<36: return 0
+	let requested=q[26]
+	var core: u64=1
+	if q[12]!=0: core=core|8
+	if q[13]!=0: core=core|1024
+	if q[14]!=0: core=core|524288
+	if q[18]!=0: core=core|2
+	if q[19]!=0 and (requested&32)!=0: core=core|2097152
+	if q[20]!=0 and (requested&64)!=0: core=core|4194304
+	if q[21]!=0 and (requested&128)!=0: core=core|1048576
+	var chain: u64=0
+	if q[2]!=0: chain=1
+	if q[4]!=0: chain=chain|2
+	if q[6]!=0: chain=chain|4
+	if q[7]==2: chain=chain|8
+	if q[9]!=0: chain=chain|16
+	if q[10]!=0: chain=chain|32
+	var suffix: u64=0
+	if (requested&16)!=0:
+		chain=chain|192
+		if q[1]<4202496: suffix=18
+	if q[27]!=0:
+		suffix=suffix*16+3
+		if q[28]!=0: suffix=suffix*16+4
+	if q[28]!=0: chain=chain|256
+	var loaders: u64=0
+	for i in 0..<6:
+		if q[2+i]==2: loaders=loaders|(1<<as_u64(i))
+	if q[9]!=0: loaders=loaders|64
+	q[30]=core
+	q[31]=chain
+	q[32]=suffix
+	q[33]=loaders
+	q[34]=0
+	if q[8]==2: q[34]=1
+	q[35]=q[29]
+	return 90
+
+// Ask for the temporary surface only when both maintenance and the
+// headless platform are present. Destroy it even if the FIFO query failed.
+fn gv_device_maintenance(edit q: Slice[u64], status: u32) -> u32:
+	if q.len<9: return 0
+	if q[0]==2:
+		q[5]=0
+		q[6]=q[1]
+		if q[1]!=0 and q[2]!=0: return 31
+		return 90
+	if q[0]==31:
+		if status!=0: return 91
+		return 32
+	if q[0]==32:
+		q[7]=as_u64(status)
+		q[8]=q[4]
+		return 33
+	if q[0]!=33: return 0
+	if q[7]!=0: return 92
+	if q[8]==0:
+		q[6]=q[3]
+		q[5]=q[3]
+	return 90
+
+// Operation 3 borrows UTF-8 slices from already typed refusal strings,
+// each prefixed by its byte length. The caller lends a disjoint output.
+fn gv_device_refusals(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<4 or q[2]<4 or q[2]>as_u64(q.len) or q[1]>q[2]-4: return 0
+	let end=as_u32(q[2])
+	let prefix=b"no Vulkan 1.1 graphics adapter; fix: provide a compatible driver. "
+	var n=as_u64(prefix.len)
+	var pos: u32=4
+	for i in 0..<as_u32(q[1]):
+		if pos>=end: return 0
+		let size=q[pos]
+		pos+=1
+		if size>8*as_u64(end-pos): return 0
+		if i!=0: n+=2
+		n+=size
+		pos+=as_u32((size+7)/8)
+	if pos!=end or n>8*as_u64(q.len-end) or n>4294967295: return 0
+	for i in 0..<as_u32((n+7)/8):
+		q[end+i]=0
+	for i in 0..<prefix.len:
+		q[end+i/8]=q[end+i/8]|(as_u64(prefix[i])<<(8*as_u64(i%8)))
+	var cursor=prefix.len
+	pos=4
+	for i in 0..<as_u32(q[1]):
+		let size=as_u32(q[pos])
+		pos+=1
+		if i!=0:
+			q[end+cursor/8]=q[end+cursor/8]|(44<<(8*as_u64(cursor%8)))
+			cursor+=1
+			q[end+cursor/8]=q[end+cursor/8]|(32<<(8*as_u64(cursor%8)))
+			cursor+=1
+		for j in 0..<size:
+			let b=(q[pos+j/8]>>(8*as_u64(j%8)))&255
+			q[end+cursor/8]=q[end+cursor/8]|(b<<(8*as_u64(cursor%8)))
+			cursor+=1
+		pos+=as_u32((as_u64(size)+7)/8)
+	q[3]=n
+	return 90
+
+@export_abi
+pub fn gv_device_next(edit q: Slice[u64], status: u32, code: i32) -> u32:
+	facets fuel
+	if q.len==0: return 0
+	var answer: u32=0
+	if q[0]==1: answer=gv_device_enable(edit q:)
+	else if q[0]==3: answer=gv_device_refusals(edit q:)
+	else: answer=gv_device_maintenance(edit q:, status:)
+	if answer!=0: q[0]=as_u64(answer)
+	return answer

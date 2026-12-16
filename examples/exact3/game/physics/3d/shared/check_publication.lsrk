@@ -1,0 +1,60 @@
+from "publication.lsrk" import P3ImpactEntry, P3FaceKeep, p3_impact_append, p3_impact_words, p3_face_test, p3_face_keep
+
+fn impact() -> P3ImpactEntry:
+	return P3ImpactEntry(substep: 0, toi_bits: 1, low: 0x200000003, high: 0x400000005, i: 6, j: 7, x: f32_from_bits(8), y: f32_from_bits(9), z: f32_from_bits(10), impulse: f32_from_bits(11))
+
+pub fn test_publication_impacts() -> bool:
+	facets fuel
+	var rows: Arena[P3ImpactEntry]=arena_new(0)
+	var tiny: Arena[P3ImpactEntry]=arena_new(1)
+	var dst: FixedArray[u32, 24]=fixed_new()
+	var a=impact()
+	a.substep=12
+	if p3_impact_append(edit rows: tiny, row: a): return false
+	if not p3_impact_append(edit rows:, row: a) or not p3_impact_append(edit rows:, row: impact()): return false
+	if p3_impact_words(rows:, start: 0, edit dst: dst.as_mut_slice().take_mut(23))!=0xffffffff or dst[0]!=0: return false
+	if p3_impact_words(rows:, start: 0, edit dst: dst.as_mut_slice())!=2 or dst[0]!=12: return false
+	for i in 0..<12:
+		if dst[12+i]!=i: return false
+	if p3_impact_words(rows:, start: 1, edit dst: dst.as_mut_slice().take_mut(12))!=1: return false
+	for i in 0..<12:
+		if dst[i]!=i: return false
+	return p3_impact_words(rows:, start: 2, edit dst: dst.as_mut_slice())==0
+
+pub fn test_publication_start() -> bool:
+	if p3_face_test(persistent: false, front: true, prior_dot: 1.0, initial_height: 0.0): return false
+	if p3_face_test(persistent: true, front: false, prior_dot: 1.0, initial_height: 0.0): return false
+	if p3_face_test(persistent: true, front: true, prior_dot: 0.0, initial_height: -1.0): return false
+	if p3_face_test(persistent: true, front: true, prior_dot: -1.0, initial_height: -1.0): return false
+	if not p3_face_test(persistent: true, front: true, prior_dot: 1.0, initial_height: -1.0): return false
+	return p3_face_test(persistent: true, front: true, prior_dot: 0.0, initial_height: 0.0)
+
+pub fn test_publication_keep() -> bool:
+	facets fuel
+	var rows: Arena[P3FaceKeep]=arena_new(0)
+	var tiny: Arena[P3FaceKeep]=arena_new(1)
+	let r=P3FaceKeep(low: 1, high: 2, parts: 3, x: 1.0, y: -2.0, z: 3.0)
+	if p3_face_keep(edit rows:, row: r, high_face: false, height: 0.0, covers: true)!=0: return false
+	if p3_face_keep(edit rows:, row: r, high_face: true, height: -1.0, covers: false)!=0: return false
+	if p3_face_keep(edit rows: tiny, row: r, high_face: false, height: -1.0, covers: true)!=2: return false
+	if p3_face_keep(edit rows:, row: r, high_face: false, height: -1.0, covers: true)!=1: return false
+	if p3_face_keep(edit rows:, row: r, high_face: true, height: -1.0, covers: true)!=1: return false
+	let a=rows.at(0)
+	let b=rows.at(1)
+	if a.x!=1.0 or a.y!= -2.0 or a.z!=3.0 or b.x!= -1.0 or b.y!=2.0 or b.z!= -3.0: return false
+	return rows.len==2 and b.low==1 and b.high==2 and b.parts==3
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_publication_impacts(): return 1
+	if not test_publication_start(): return 2
+	if not test_publication_keep(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_impact_start(n: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3ImpactEntry]=arena_new(0)
+	var dst: FixedArray[u32, 12]=fixed_new()
+	return p3_impact_words(rows:, start: n, edit dst: dst.as_mut_slice())

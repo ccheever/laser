@@ -23,7 +23,7 @@ owner CdBook:
 	fn open(rows: u32) -> bool:
 		return cd_deadlines(edit tree: deadlines, rows:)
 
-	fn set(index: u32, at: u64, tag, id: u32) -> bool:
+	fn set(index: u32, at: u64, tag: u32, id: u64) -> bool:
 		return cd_set_due(edit tree: deadlines, index:, key: CdDue(at:, tag:, id:))
 
 	fn first_at() -> u64:
@@ -32,7 +32,11 @@ owner CdBook:
 
 	fn first_kind() -> u64:
 		let best=cd_first(deadlines)
-		return (as_u64(best.tag)<<32)|as_u64(best.id)
+		return as_u64(best.tag)
+
+	fn first_id() -> u64:
+		let best=cd_first(deadlines)
+		return best.id
 
 	fn issue(record_id, target, work, sequence: u64, http: bool) -> u64:
 		return cd_stage(edit tickets:, record_id:, target:, work:, sequence:, limit: CD_TICKET_LIMIT, http:)
@@ -161,3 +165,26 @@ owner CdBook:
 		terminal_seq=seq
 		terminal_ready=true
 		return 1
+
+	// A single row tracks both staged opens and the newest-mode assignment
+	// bit. Action 0 observes, 1 opens, 2 cancels outstanding opens, 3 marks
+	// assignment and 4 reads the assignment. Rows die with MutationChanges.
+	fn staged(index, action: u32) -> u64:
+		let id=cd_charge_get(keys:, region: index)
+		var word: u64=0
+		if id!=4294967295:
+			let item=keys.at(id)
+			word=item.bytes
+		let count=word>>1
+		if action==0: return count
+		if action==4: return word&1
+		if action==1:
+			if count==9223372036854775807: return 18446744073709551615
+			word+=2
+		else if action==2:
+			if count==0: return 0
+			word=word&1
+		else if action==3: word=word|1
+		else: return 18446744073709551615
+		if not cd_charge_record(edit keys:, region: index, bytes: word): return 18446744073709551615
+		return count

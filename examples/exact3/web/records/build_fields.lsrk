@@ -100,7 +100,7 @@ pub fn web_records_build_fields(s: Slice[u8], edit cells: Slice[u64], edit pool:
 	if web_records_parse(s:,edit rows: t,edit cursor: pos)!=0: return -3
 	if web_records_validate(s:,t:,toolchain: b"",app: b"",target: b"",app_mode: 0,dev: 0,ino: 0,seconds: 0,nanos: 0)==1: return -3
 	var o=WebRecordsOutput(n: 0,at: 0,bad: false)
-	let build=web_records_get(s:,t:,obj: 1,key: b"build")
+	let build=web_records_member(s:,t:,obj: 1,index: 3,key: b"build")
 	let steps=web_records_get(s:,t:,obj: build,key: b"steps")
 	if web_records_steps(s:,t:,obj: steps)!=1: return -3
 	let step=steps+1
@@ -119,13 +119,14 @@ pub fn web_records_build_fields(s: Slice[u8], edit cells: Slice[u64], edit pool:
 		web_records_build_input(s:,t:,obj: i,edit o:,edit cells:,edit pool:)
 		let row=t.at(i)
 		i=row.next
-	web_records_column(s:,t:,obj: 1,key: b"app_data_wasm_sha256",edit o:,edit cells:,edit pool:)
-	let urls=web_records_get(s:,t:,obj: 1,key: b"enumerated_urls")
+	let wasm=web_records_member(s:,t:,obj: 1,index: 5,key: b"app_data_wasm_sha256")
+	web_records_value(s:,v: t.at(wasm),edit o:,edit cells:,edit pool:)
+	let urls=web_records_member(s:,t:,obj: 1,index: 6,key: b"enumerated_urls")
 	let seq=t.at(urls)
 	web_records_number(x: as_u64(web_records_count(t:,obj: urls)),edit o:,edit cells:)
 	for j in urls+1..<seq.next:
 		web_records_value(s:,v: t.at(j),edit o:,edit cells:,edit pool:)
-	web_records_prior(s:,t:,obj: web_records_get(s:,t:,obj: 1,key: b"inputs"),edit o:,edit cells:,edit pool:)
+	web_records_prior(s:,t:,obj: web_records_member(s:,t:,obj: 1,index: 4,key: b"inputs"),edit o:,edit cells:,edit pool:)
 	web_records_product_fields(s:,t:,obj: web_records_get(s:,t:,obj: build,key: b"publication"),edit o:,edit cells:,edit pool:)
 	if o.bad: return -1
 	return as_i64(o.n)

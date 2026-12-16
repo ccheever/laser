@@ -12,15 +12,25 @@ impl<E: Carries + crate::Resolved + crate::Provenance> State<E> {
         let verdict = self.answer(capability, reply);
         let mut refusal = None;
         if k::ses_history_report(verdict as u32).unwrap() {
-            for turn in self.engine.turns(start) {
-                let id = match turn.cause {
-                    Cause::Deliver(t) => Some(t),
-                    _ => None,
-                };
-                if k::ses_history_match(ticket, id.unwrap_or_default(), id.is_some()).unwrap() {
-                    refusal = self.engine.detail(turn.index).and_then(|d| d.refusal);
-                    break;
-                }
+            let turns = self.engine.turns(start);
+            let view: Vec<_> = turns
+                .iter()
+                .map(|t| match t.cause {
+                    Cause::Deliver(ticket) => k::SesHistoryTurn {
+                        ticket,
+                        delivery: 1,
+                    },
+                    _ => k::SesHistoryTurn::default(),
+                })
+                .collect();
+            if let Some(i) = k::ses_history_refusal(ticket, &view)
+                .unwrap()
+                .checked_sub(1)
+            {
+                refusal = self
+                    .engine
+                    .detail(turns[i as usize].index)
+                    .and_then(|d| d.refusal);
             }
         }
         api::DeliveryReport { verdict, refusal }
@@ -41,16 +51,21 @@ impl<E: Carries + crate::Resolved + crate::Provenance> State<E> {
     }
 
     pub(super) fn land(&mut self, ticket: Ticket, held: E::Capability, reply: Reply) -> Verdict {
+        let mut step = k::ses_history_begin(ticket).unwrap();
         let mut saved = None;
-        let result = self
-            .engine
-            .deliver_recorded(&held, reply, |r| saved = Some(r.clone()));
+        let result = self.engine.deliver_recorded(&held, reply, |r| {
+            assert!(k::ses_history_admit(&mut step, 1).unwrap());
+            saved = Some(r.clone());
+        });
         let next = result
             .is_err()
             .then(|| self.engine.next_turn_index())
             .unwrap_or_default();
+        let ok = result.is_ok();
+        let verdict = result.unwrap_or_else(|v| v);
         let action =
-            k::ses_history_land(result.is_ok(), saved.is_some(), next, self.turns()).unwrap();
+            k::ses_history_finish(&mut step, ok, verdict as u32, next, self.turns()).unwrap();
+        let ticket = step.ticket;
         match action {
             0 => (),
             1 => self.absorb(None),
@@ -63,7 +78,7 @@ impl<E: Carries + crate::Resolved + crate::Provenance> State<E> {
             }
             _ => unreachable!(),
         }
-        result.unwrap_or_else(|v| v)
+        Verdict::ALL[step.verdict as usize]
     }
 
     pub fn test_delivery(&mut self, ticket: Ticket, reply: Reply) -> Result<Seen, String> {
@@ -81,7 +96,15 @@ impl<E: Carries + crate::Resolved + crate::Provenance> State<E> {
         if k::ses_test_delivery(v.is_some(), v.unwrap_or_default()).unwrap() {
             Ok(work)
         } else {
-            Err(format!("the door refused the test failure: {answer:?}"))
+            let name = record::message(
+                32 + v.expect("Answer always produces Verdict"),
+                0,
+                0,
+                "",
+                "",
+                "",
+            );
+            Err(record::message(67, 0, 0, &name, "", ""))
         }
     }
 }

@@ -42,8 +42,12 @@ pub fn gc_history_same_view(current, origin: bool, prior, captured, now, edits, 
 
 @export_abi
 pub fn gc_history_charge(bytes, cost, budget: u64) -> GcHistoryDecision:
-	if cost>GC_HISTORY_NONE-bytes: return GcHistoryDecision(status: GC_HISTORY_FULL, value: bytes)
-	let total=bytes+cost
+	return gc_history_charge_mode(bytes:, cost:, budget:, checked: true)
+
+@export_abi
+pub fn gc_history_charge_mode(bytes, cost, budget: u64, checked: bool) -> GcHistoryDecision:
+	if checked and cost>GC_HISTORY_NONE-bytes: return GcHistoryDecision(status: GC_HISTORY_FULL, value: bytes)
+	let total=bytes+%cost
 	if total>budget: return GcHistoryDecision(status: GC_HISTORY_CREDIT, value: total)
 	return GcHistoryDecision(status: GC_HISTORY_OK, value: total)
 

@@ -1,5 +1,97 @@
 # SDUI server audit response
 
+## Review of 03cc742837 on compiler 335a4d45
+
+The reviewer confirmed all eight complete rows and the four partial
+rows. The additional comparisons found no incorrect answer in the
+unmodified implementation. They exposed gaps in the replay and in the
+test for an adapter that substitutes a Rust answer.
+
+### F1. Clean checkout
+
+The unchanged snapshot comparison rejected `toml/reader.lsrk` on
+snapshot 007. Commit 3b43225cf6 replaces that file byte for byte.
+It is outside the two joins. `oracle/snapshot.py` checks all 33 files
+against the newest base snapshot before either Cargo build.
+
+### F2. Missing boundary tests
+
+| Fault | Rust oracle inputs | Rejection witnesses |
+|---|---|---|
+| A | IPv6 groups of three, four and five digits, both development settings, explicit port and fragment | url_95 and url_97 |
+| E | Signed decimal exponents, missing digits, overflow and underflow | formula_98 |
+| F | A two-node cycle without and with a self-loop, reverse, duplicate and repeated edges | diagram_25 and diagram_26 |
+| H | Plan font sizes 19, 20 and 21 plus the smaller size threshold | plan_9 and plan_10 |
+| I | Numeric weights 599, 600 and 601, alone and combined with sizes | plan_12 and plan_13 |
+| J | Production authority with and without an at sign | url_102 |
+
+The new inputs come from `oracle/vectors.rs`, `formula.rs`, `diagram.rs`
+and `contract.rs`. The mutations in `oracle/mutations.tsv` change K in
+a separate copy of each witness's call graph. The generated stage
+also varies IPv6 group widths and credentials. Flowcharts vary edge
+direction and include cycles and self-loops. It compares the full Rust
+layout including wire bytes and the bit patterns of label coordinates.
+
+### F3. Discarding K's answer after a call
+
+The normal URL loop checks three answers on each input. It compares
+the unmodified Rust result with the native status and message bytes,
+and checks that the public projection returns that same result. The
+entry count must advance for every call.
+
+The second test covers even a bypass where K and Rust would agree.
+`oracle/adapter/challenge.py` extracts the function names of all
+projections reused by the side-by-side comparison. A test-only switch
+changes one input inside the generated binding. For the auditor's
+production case the public argument contains `user@h` and the binding
+passes `userXh` to K. The check requires K's acceptance. A branch that
+enters K and returns Rust's rejection now fails. Each projection has
+an independent pair of inputs and a negative variant in
+`oracle/controls.rs`. The Rust compiler specializes both paths per
+entry. Each negative variant runs in its own process. A compile error,
+a crash or an unrelated failing assertion cannot count as a refusal.
+
+The Cargo overlay removes the original bodies and runs the unchanged
+tests separately. Its call observations and the stock Rust control
+are recorded separately from the differential adapter controls.
+
+As an independent check I put the production-only Rust return into
+a scratch copy of the adapter itself, after the native call. With
+the normal positive comparison it exited 41, reporting
+`discarded native result for validate_first_party_url`.
+
+### Additional mutations and checks
+
+The first extra caption-size mutation changed an identically spelled
+spacing guard. One new witness still passed. The revised edits name
+the full site and cover both sides of all five spacing cutoffs.
+The refreshed kmutate sample also found that a series hint could
+appear complete after an output error if the guard at hints.lsrk:39
+was removed. The exact-fit and one-byte-short cases in hintguard_0
+now refuse that change.
+
+Nine refreshed samples were refused. The remaining 22 carry their
+original compiler pin and the hashes of the archived source, selected
+test program, vectors and vendor files. The combined hash includes
+the compiler pin. Laser v2 reports must list exactly the expected
+tests and finish the entry without invalidation. Deliberate failures
+require exit 1 and the expected failed count. The HTTP tests run the
+original action update with overflow checking both on and off,
+independent of debug assertions, including the state after a panic.
+
+### Clean verification
+
+A Git archive of 382dc9a940 with the published base snapshots passed
+`./check.sh` on compiler 3214567e49a7. Each of native O3, ASan/UBSan
+and Pilot passed 1,038 tests. Wasm passed 1,030. The 235 main and 98
+transport mutations were refused. All 40 Cargo tests passed in both
+arms. Exactly 28 named tests reached K. The generated stage completed
+22 million comparisons and rejected all nine Rust substitutions.
+The merge of aa4e82d684 left the crate's inputs unchanged. The 33
+snapshot files and 22 unique Rust coverage rows were rechecked.
+
+## Prior reviews
+
 This response records the audit checkpoint at e71a64cb1. The later
 ownership pass in research.md supersedes the scope and counts below.
 

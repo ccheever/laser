@@ -30,3 +30,4 @@ ses_archive_segment
 ses_archive_spill
 ses_archive_unpublish
 ses_archive_view
+ses_archive_window

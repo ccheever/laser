@@ -1,0 +1,20 @@
+pub fn test_te_seal_crossed_sources() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[TeFlowRaw]=arena_new(0)
+	var cells: Arena[TeFlowSlot]=arena_new(0)
+	var columns: Arena[TeCellColumn]=arena_new(0)
+	var j=te_flow_new(3)
+	let space=TeFlowRaw(cp: 32, tag: 0, lo: 100, hi: 3, style: 2, mode: 0, item: 2, byte: 0)
+	if not rows.push(space): return false
+	j.written=1
+	j.bytes=1
+	j.phase=10
+	if not te_flow_seal(rows:, j:, edit cells:, edit columns:): return false
+	if columns.len!=1: return false
+	var page: FixedArray[u32, 7]=fixed_new()
+	if not te_flow_page(rows:, j:, cells:, columns:, start: 0, edit dst: page.as_mut_slice()): return false
+	if page[2]!=100 or page[3]!=3 or page[4]!=2: return false
+	var tiny: Arena[TeCellColumn]=arena_new(1)
+	var next: Arena[TeFlowSlot]=arena_new(0)
+	if te_flow_seal(rows:, j:, edit cells: next, edit columns: tiny): return false
+	return tiny.len==0

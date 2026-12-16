@@ -1,0 +1,56 @@
+{
+  "basis": "Historical ledger commits. The contract/lower tree covers K, vendor, shared inputs, tests and vectors. Each digest hashes the compiler pin and tree id, each followed by LF.",
+  "ledger_sha256": "3d1207c6ebd8c4761fbd9190c6161ab75873006522f7238ba09d28a1b36f8608",
+  "campaigns": [
+    {
+      "ledger_commit": "7067da105b425f1a74c8dd8d5a1f0f45696ca39e",
+      "lower_tree": "efdbf3967ec3791bb8530e2535282f0d4159d271",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "files": [
+        "actions.lsrk",
+        "cell.lsrk",
+        "cells.lsrk",
+        "messages.lsrk",
+        "native.lsrk",
+        "projection.lsrk",
+        "row_look.lsrk",
+        "sections.lsrk",
+        "title.lsrk"
+      ],
+      "inputs_sha256": "d1dcb262a239d0d6bcb175ea46e3b35d16d83e5e14db0bd5763ac0b57b0c8010"
+    },
+    {
+      "ledger_commit": "d682a322fc63fd136356dd47565939269932f90b",
+      "lower_tree": "d80311bf80b44b2f93ce6f6fecdfb3048d7babc0",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "files": [
+        "value.lsrk"
+      ],
+      "inputs_sha256": "00f4aeff2863b8796e76eeadb57ac099e7363303a57b95e8eca31a939336fe42"
+    },
+    {
+      "ledger_commit": "73464c8c704897fb7b73f1b7e0a17fec276a9cb8",
+      "lower_tree": "63a8ce6fe611521c498f442ab07552f83d6720c4",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": [
+        "column.lsrk",
+        "dispatch.lsrk",
+        "grouped.lsrk",
+        "inputs.lsrk",
+        "lines.lsrk",
+        "rows.lsrk",
+        "shadow.lsrk"
+      ],
+      "inputs_sha256": "f3c287f57244309abe51096b0ee6bd0615830b1212a92dd0efbb923e941bb084"
+    },
+    {
+      "ledger_commit": "75f2aa995041ef1ed13ff1b4a91244eca9f9ac51",
+      "lower_tree": "d7973415bf722698aac8f941cb03a6c68d560007",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": [
+        "disabled.lsrk"
+      ],
+      "inputs_sha256": "ef31da4ef5cc902f07614d65025a03727db2e1b74cf724c79c25107535c24752"
+    }
+  ]
+}

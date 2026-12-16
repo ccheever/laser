@@ -42,3 +42,7 @@ field: 1)>i: return -2	field: 1)>i+1: return -2
 if (bits&32)!=0: size	if (bits&32)!=0 and (bits&64)==0: size
 if x!=x or x<y:	if x<y:
 if x!=x or x>y:	if x>y:
+let endy=painted_max(x: bottom, y:, ordered:)	let endy=painted_max(x: y, y: bottom, ordered:)
+if pa!=pb: return pa<pb	if false: return pa<pb
+if x!=x or x<y:	if x!=x or x<=y:
+if x!=x or x>y:	if x!=x or x>=y:

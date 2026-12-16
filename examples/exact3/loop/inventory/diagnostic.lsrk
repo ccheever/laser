@@ -1,0 +1,29 @@
+// Display text comes from the schema visitor. The raw message controls
+// the table extension hint. Tag 0 path, 1 table, 2 IO, 3 corrupt cache.
+@export_abi
+pub fn lo_inventory_format_error(tag: u32, file, message, display: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if tag>3 or base_validate(file)!=as_u64(file.len): return 0
+	if base_validate(message)!=as_u64(message.len) or base_validate(display)!=as_u64(display.len): return 0
+	if tag==0:
+		let end=lo_inventory_debug(key:file,edit dst:,start:5)
+		let _=lo_inventory_put(edit dst:,pos:0,s:b"path ")
+		return lo_inventory_put(edit dst:,pos:end,s:b" must be a nonempty repository-relative path")
+	var pos: u64=0
+	if tag==1: pos=lo_inventory_put(edit dst:,pos:,s:b"table-schema: ")
+	pos=lo_inventory_put(edit dst:,pos:,s:file)
+	pos=lo_inventory_put(edit dst:,pos:,s:b": ")
+	let extra=tag==1 and ((message.len>=14 and message.eq_at(0,b"unknown field ")) or (message.len>=16 and message.eq_at(0,b"unknown variant ")))
+	if extra:
+		var end: u32=0
+		var i: u32=0
+		while i<display.len:
+			let scalar=base_scalar(s:display,at:i)
+			i=as_u32(scalar>>32)
+			if not base_whitespace(as_u32(scalar)): end=i
+		if end==0: pos-=1
+		pos=lo_inventory_put(edit dst:,pos:,s:display.take(end))
+		return lo_inventory_put(edit dst:,pos:,s:b"\nIf this field is a deliberate extension of the table, land the parser first, then the tables that use it.")
+	pos=lo_inventory_put(edit dst:,pos:,s:display)
+	if tag==3: pos=lo_inventory_put(edit dst:,pos:,s:b"; remove the corrupt cache entry and retry")
+	return pos

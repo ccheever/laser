@@ -1,0 +1,61 @@
+// Directory handles are indexed by depth. A child borrows one slot
+// until op 5. K unwinds every live iterator on refusal or cancellation.
+// Callback 20 runs an operation 2 job for the selected input and path.
+fn lo_inventory_dir_request(edit s: Slice[u64], op, stage: u64) -> u32:
+	let request=lo_inventory_request(edit s:,op:,stage:,start:0,size:0)
+	s[2]=s[25]
+	if op==2: s[2]+=1
+	return request
+
+fn lo_inventory_drain(edit s: Slice[u64]) -> u32:
+	if s[25]==0: return lo_inventory_finish(edit s:,code:s[15],start:0,size:s[19])
+	return lo_inventory_dir_request(edit s:,op:5,stage:79)
+
+fn lo_inventory_materialize_next(edit s: Slice[u64]) -> u32:
+	if s[28]==s[29]: return lo_inventory_finish(edit s:,code:0,start:0,size:0)
+	s[26]=s[28]
+	s[27]=0
+	s[28]+=1
+	return lo_inventory_dir_request(edit s:,op:20,stage:78)
+
+@export_abi
+pub fn lo_inventory_directories(action: u32, words: Slice[u64], text: Slice[u8], edit s: Slice[u64], b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires s.len>=40
+	if action==0:
+		if s[39]!=0: return 0
+		s[39]=2
+		if words.len<2 or words[0]>as_u64(words.len-2) or words[1]>as_u64(text.len): return lo_inventory_finish(edit s:,code:4,start:0,size:0)
+		s[29]=words[0]
+		return lo_inventory_dir_request(edit s:,op:18,stage:70)
+	if s[39]!=2 or s[0]==0 or action>2 or r.len!=6: return 0
+	if r[0]!=s[1] or r[3]!=s[2] or r[4]!=s[3]: return 0
+	let stage=s[4]
+	if stage==71 and r[2]==0: s[25]+=1
+	if stage==74 or stage==79: s[25]-=1
+	if stage==79: return lo_inventory_drain(edit s:)
+	if r[5]>as_u64(b.len) or r[2]!=0 or action==2:
+		s[15]=1
+		if r[5]>as_u64(b.len): s[15]=3
+		else if r[2]!=0: s[19]=r[5]
+		else: s[15]=5
+		return lo_inventory_drain(edit s:)
+	if stage==70: return lo_inventory_dir_request(edit s:,op:2,stage:71)
+	if stage==72:
+		if r[1]==0: return lo_inventory_dir_request(edit s:,op:5,stage:74)
+		let path=b.take(as_u32(r[5]))
+		let rank=lo_inventory_find_input(key:path,text:,words:)
+		if rank==0xffffffffffffffff or r[1]>3:
+			s[15]=16
+			return lo_inventory_drain(edit s:)
+		s[26]=0xffffffff
+		if rank>=0x100000000: s[26]=rank&0xffffffff
+		s[27]=r[1]-1
+		if s[27]==1 and s[26]==0xffffffff: return lo_inventory_dir_request(edit s:,op:2,stage:71)
+		return lo_inventory_dir_request(edit s:,op:20,stage:73)
+	if stage==74:
+		if s[25]==0: return lo_inventory_materialize_next(edit s:)
+		return lo_inventory_dir_request(edit s:,op:7,stage:75)
+	if stage==75 and r[1]==0: return lo_inventory_dir_request(edit s:,op:9,stage:76)
+	if stage==78: return lo_inventory_materialize_next(edit s:)
+	return lo_inventory_dir_request(edit s:,op:7,stage:72)

@@ -1,7 +1,7 @@
-// Reserve the high bit for signed literal handles, and the top output
-// statuses for capacity, malformed trees and unrepresentable lengths.
+// Reserve the top output statuses for capacity, malformed trees and
+// unrepresentable lengths.
 fn ca_sizes(input,workspace,output: u64) -> bool:
-	return input<=0x7fffffff and workspace<=0xffffffff and output<=0xfffffffc
+	return input<=0xffffffff and workspace<=0xffffffff and output<=0xfffffffc
 
 // The public Rust Checked type can be constructed with undersized type
 // tables. Preserve the first index failure in component_scope order.

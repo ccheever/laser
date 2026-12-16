@@ -1,0 +1,6 @@
+// Every historical move must be delivered, even after one is accepted.
+@export_abi
+pub fn ash_motion_reply(edit result: Slice[bool], accepted, current: bool) -> u32:
+	requires result.len==1
+	result[0]=accepted or result[0]
+	return ash_moment(current_done: current, history: false, accepted: result[0])

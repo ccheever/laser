@@ -170,7 +170,7 @@ Rust's standard conversion directly. The host retains the process results,
 library storage and ABI carrier. An abort during an outstanding effect
 cannot roll it back.
 
-## Entry selection and proof checks
+## Initial entry selection and proof checks
 
 [observed] gb_hold consumes the original entry order, stages and locations
 and calls the unchanged gm_serves over a layout loan. The Rust ENTRIES
@@ -221,7 +221,7 @@ a test literal repeated implementation text. The seed driver now requires
 one match in the implementation and mutates that occurrence in the joined
 program. A guard against incomplete test entries checks the JSON status.
 
-## Integrated results
+## Initial integrated results before Update 7
 
 [observed] The stock and scratch workspaces agree on the names and
 statuses of all 35 bake and 67 painter tests on the macOS host. The
@@ -247,3 +247,241 @@ The projection and reexports in lib.rs receive no credit for the K paths
 called below them. The Vulkan reading example remains unchanged. The
 entire application still needs a WGSL implementation and native writers,
 the typed artifact assembly and a verification host for each platform.
+
+## Update 7 reflection
+
+The unchanged baseline check reproduced the previous 313 tests and 286
+vectors on compiler 3214567e49a7. The reflection pass imports one public
+GBRow definition. Its K arenas now replace binding sorting, input and
+interface ordering, and the per-entry vertex type map. The host still
+walks Naga, formats some errors and constructs typed results. The private
+K arena borrow needs an explicit index precondition. Converting an arena
+of records to a slice triggered LSR0107. Keeping the helper local with
+a borrowed arena and importing its element type works on both targets.
+
+The oracle keeps the original private Rust operations and extracts the
+ordering statements from the pinned source. It also compares projections
+of the stage block, with skip and error branches projected to tags. Sixty
+extra vectors and two misuse tests passed across all arms. Each of the
+five generated comparisons ran a million times. Lean approved 631 of 976
+production sites. All 40 mutations of the new table were refused.
+Unedited implementations retain their original TSVs. Each recorded
+digest includes the compiler pin, implementation, test and vector bytes
+and every vendor file. The default check compares against the latest
+published base snapshot by content. The 006 copy equals 007.
+
+The substitution gate compiles each original Rust replacement separately
+and checks which calls disappeared from rustc MIR. A reviewed function
+inventory with source digests catches a leftover call followed by a Rust
+answer. This is a structural control. The independent runtime control
+still disables coordinate repair and observes both original test failures.
+The directed faults run in disjoint copies of affected functions and all
+their callers. A failing test is required separately for each fault.
+
+## Portable HLSL run
+
+The pinned Naga feature hlsl-out builds on macOS. The previous Windows
+splice limitation can be narrowed. In scratch, the check enables the
+dxil module in a copy of each lib.rs and links the same pinned Naga.
+All five ordinary DXIL tests ran in each copy. The two Windows SDK
+signing tests remain ignored. No OS target is impersonated. The ordinary
+Cargo integration still uses the target's own feature selection.
+
+The first generated short DXC response trapped at eq_at. An explicit
+34-byte minimum before comparing the pinned prefix fixed the trap.
+The oracle extracts the original SDK and group predicates and stage
+branches. It compares stable digest order and first-occurrence handling
+with Rust sorting and BTreeSet. There are 72 more vectors, one private
+test, 448 total tests across four execution modes and 640 of 1,001
+production sites approved. All 40 new mutations were refused.
+
+## Vulkan transport
+
+The K stage gate now controls compute-only handling and the layout check.
+K orders and deduplicates vertex digests for publication. K formats the
+validator errors, including malformed UTF-8. The first validator write
+previously built one buffer of four times the number of words. The host
+now lends at most 16,384 words per conversion, closes stdin on the first
+write failure and still waits for the child. All 36 possible mutations of
+the diagnostic file were refused. The 491 tests include 42 additional
+Rust-generated vectors and one private misuse test. Lean approved 651 of
+1,012 production sites.
+
+A separate transport observer runs both versions with the same process
+double. It checks bytes from 40,000 words, captures an unsuccessful
+child, bakes vertex and compute modules with duplicate layouts and
+compares both encoded manifests and the empty-module error. This does
+not establish acceptance by the pinned validator. The ordinary ignored
+tests still require SPIRV-Tools 2025.1.
+
+## Metal translation
+
+The pipeline stage, pulling flag and mapping inclusion come from K for
+each entry. K also formats the admission, mapping and slot errors. Rust
+still converts device formats and builds the Naga options and typed slot
+structures. The host Metal compiler tests ran against the overlay. For
+the generated comparisons the oracle runs the original Rust stage and
+pipeline statements, take_slot, serves and vertex_layouts_digest. Each
+ran on a million inputs. The 592 K tests include 100 additional vectors
+and one private test. All 40 mutations of the new file were refused.
+Lean approved 668 of 1,029 production sites.
+
+## Recorded stages
+
+The recording adapter drops its Rust source BTreeMap. K sorts source
+keys, keeps the first matching source and checks each requested name
+against both the compiled slots and reflection for that variant. Rust
+continues to traverse typed frame commands and assemble requests.
+The observer compares BakedMetalVariant::stage on a real translation and
+varies its two name tables independently. It compares invalid UTF-8
+diagnostics using the original formatting expression. The 629 cases
+include 36 additional vectors and one misuse test. Lean approved 686
+of 1,057 production sites. One of the forty mutations exchanged the two
+private flags whose conjunction is the sole result. The other 39 failed.
+
+## Library storage
+
+The host builds a native Library owner and creates a session per compile.
+Each file read supplies 1 MiB blocks. All owners in that session share
+the completion cursor. The host cannot retrieve a library until all the
+expected slots complete. It projects the result into the public Rust
+vectors and releases each owner. Session teardown frees the remaining
+payloads on failure. A separate owner test exercises early reads, empty
+results, wrong indices and capacity refusal.
+
+The first byte arena left a real allocation-refusal mutation untested.
+Inspection of the generated storage code also showed an INT32_MAX
+element bound. The current arena packs four bytes per u32, and has an
+injectable word limit for the refusal test. All 40 mutations of the
+revised implementation failed. Native owner methods limit individual
+loans to INT32_MAX. A library exceeding u32::MAX bytes still cannot
+be represented. None of the boundary tests allocates a 4 GiB payload.
+The generated checks compare arbitrary bytes across publication with
+Rust's input bytes, lossy compiler output and first-line boundaries.
+The recording tool supplies the library vector through compile_in. The
+631 tests passed on all arms. Lean approved 695 of 1,074 production sites.
+
+## Game selection and manifest dependency
+
+The Cargo overlay now builds the complete sibling manifest K library
+and applies its unchanged typed adapter in scratch. Native bake keeps
+the vendor helpers private in its generated module to avoid duplicate
+symbols. All source copies are compared before building. Older sweeps
+retain their original vendor input lists. The new fingerprint includes
+the added backend and adapter. The independent Rust differential and
+the isolated HLSL and transport probes still link stock manifest.
+The separate manifest build approved 833 of 1,374 sites. A disabled
+encoding call made the empty-game test fail with OverflowTrap.
+
+K searches the ordered game names before the host visits payloads.
+It checks digests, sets group lengths and emits original request
+indices. The adapter has one borrowed request slice and the index
+loan. It calls the platform for each job and projects the resulting
+typed fields. K sorts final keys, the manifest library encodes them.
+The host still selects the platform arm. The selected row packet
+must fit one loan. The generated comparison uses the original select,
+including its errors and the empty-game distinction. The new tests
+also cover a million recording range plans, effect probes, override
+names and shader keys apiece. The sweep refused 38 mutations and the
+two equivalent changes are in mutation-survivors.tsv.
+
+## Vulkan reading example
+
+The example was previously untouched. The K program now determines the
+nonce sequence including u64 wraparound, filenames, handle resolution,
+source matching, bake order and the final artifact per key. The example
+adapter requests the actual frames, projects events and performs host
+I/O. It still relies on the mixed translation and the Rust device frame
+encoder. A separate Cargo probe builds the original example, an original
+main over the overlay, and the mixed main. It checks the actual MIR
+edges. Both runs use the same clock sample near u64::MAX and a recording
+process as the validator. All 13 files were byte-identical. The separate
+generated planner comparison uses Rust maps and generated typed events.
+It does not execute a million file-system writes or validator processes.
+
+Two mutations of invalid input lengths survived the first pass. Cases
+with a partial final event, a complete short key table and a partial
+final key now refuse them. The retained sweep rejected 40 of 40 changes.
+The suite reached 685 cases. Lean approved 740 of 1,164 production sites.
+
+## Public library result
+
+The public shim now calls the same compiler driver without requesting
+metadata. gb_project walks the completed payloads once, requests a
+MetalAbi only for the internal call, and permits publication after the
+last copy. The Rust projection expression from lib.rs supplies a check
+on which values escape. Its generated comparisons vary the number of
+libraries. They do not launch a million real compilers. The eight vectors
+come from the original compile_in with recorded host tools. The live
+macOS run also exercises both original exact-gpu-metal hostile tests.
+The unchanged export declarations remain Rust. The row is an adapter.
+All 40 mutations of the publication code were rejected. The run passed
+694 cases on four execution modes with 752 of 1,177 sites approved.
+
+## Segmented writer output
+
+The original adapter resized a Vec by four and lent its entire new
+length to a binding with a u32 limit. Large streams now enter a second
+K owner for the ID sets and instruction cursor. Its largest instruction
+loan is 65,535 words. On insertion the host lends windows in descending
+order with four spare words. K moves the words and constructs the new
+constant. Generated direct comparisons exercise one million streams with
+move windows of one through 63 words. A separate 1,048,585-word module
+exercises automatic routing. These checks use modest allocations. The
+largest address was not physically allocated. The contract remains
+immediate writer output with valid nonzero IDs.
+
+The first sweep exposed missing checks for an empty relocation and its
+overlap. A four-word spare region must remain untouched on an intermediate
+move. The retained sweep refused all 40 mutations. The first full check
+then stopped at `AssertionError: one=fresh` because both repairs use that
+assignment. Adding the following lines to the two affected patterns
+restored one unique source match for each of the 39 directed faults.
+
+## Reading the final results
+
+The first sections record the initial runs. The Update 7 sections
+supersede their ownership and test counts. See evidence.json for the
+inventory from the latest successful invocation. The implementation has
+no floating-point parameters. There are no min or max ties to retest.
+Fixture nonces wrap explicitly as in Rust. Platform tool calls and
+shader translation have real costs beyond the coordinate benchmark.
+
+The counts for generated inputs are per named comparison. Several
+comparisons consume different projections of the same generated input.
+They cover Rust private blocks, typed standard-library operations,
+original crate functions and transport round trips. They are not all
+independent end-to-end shader compilations. MIR checks cover the
+reviewed adapter entries. Only the coordinate and manifest bypasses
+also force failures in the original Cargo tests. The standalone example
+uses a controlled clock and an instrumented validator. Neither those
+controls nor a passing dependent establish full replacement of Naga,
+the platform drivers or unbounded serialization.
+
+The last full check passed 729 cases on all four execution modes,
+including 691 vectors and 38 private tests. Lean approved 770 of 1,202
+production sites and 2,761 of 3,328 Wasm suite sites. All 33 named
+generated comparisons ran one million iterations each. All 39 directed
+faults and 34 adapter substitutions were refused. The 23 pinned sweeps
+refused 904 of 916 mutations. The other 12 are documented identities
+or equivalents. The isolated build passed with RUST_TREE unset.
+
+The final coordinate benchmark again alternated the order of the arms.
+Median times were 8.763 ms Rust and 7.773 ms K. The separate macOS
+high-water readings are bytes. These small inputs use the ordinary
+repair path. Memory differences varied in sign between runs.
+
+```text
+coordinate 100000 Rust_ns=13341041 K_ns=8569708 words=4457097
+coordinate 100000 Rust_ns=8801625 K_ns=7972541 words=4457097
+coordinate 100000 Rust_ns=8836166 K_ns=7977125 words=4457097
+coordinate 100000 Rust_ns=8761375 K_ns=7832042 words=4457097
+coordinate 100000 Rust_ns=8799292 K_ns=7692083 words=4457097
+coordinate 100000 Rust_ns=8765333 K_ns=7617709 words=4457097
+coordinate 100000 Rust_ns=8746583 K_ns=7747792 words=4457097
+coordinate 100000 Rust_ns=8712250 K_ns=7738917 words=4457097
+coordinate 100000 Rust_ns=8709000 K_ns=7775333 words=4457097
+coordinate 100000 Rust_ns=8719042 K_ns=7770541 words=4457097
+rust ru_maxrss 2818048
+k ru_maxrss 2654208
+```

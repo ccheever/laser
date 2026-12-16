@@ -1,0 +1,36 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+  "matched": {
+    "process": [
+      "a_disabled_press_cue_needs_no_presenter",
+      "a_terminal_gets_results_on_stdout_and_refusals_on_stderr",
+      "an_argument_that_is_not_unicode_is_refused_in_an_envelope",
+      "android_check_uses_the_packagers_collection_port",
+      "android_setup_and_build_use_the_selected_sdk_platform",
+      "check_admits_the_editor_buffer_for_the_selected_host_or_preview",
+      "exact_check_json_piped_into_exact_fix_stdin_repairs_in_one_shot",
+      "exit_status_agrees_with_the_verdict_for_every_verb",
+      "host_fact_refusals_locate_only_the_incompatible_resources",
+      "ported_styles_and_actions_use_the_selected_host_and_grants",
+      "push_only_succeeds_for_an_explicit_local_check",
+      "strict_check_reports_preview_refusals_at_each_use",
+      "the_link_check_detects_both_module_starters_and_their_closures",
+      "the_process_cli_does_not_link_module_startup",
+      "tool_table_refusals_locate_the_tool_names_even_when_they_share_an_action",
+      "web_check_uses_the_entire_unsaved_buffer_set",
+      "web_check_uses_the_selected_entry_and_unsaved_source",
+      "web_checks_the_saved_or_overlaid_contract_against_the_typescript_export"
+    ],
+    "output": [
+      "a_closed_pipe_keeps_the_verdict",
+      "a_full_disk_is_an_environment_error_on_stderr",
+      "a_printed_envelope_keeps_its_code"
+    ],
+    "panic": [
+      "a_location_outside_the_workspace_keeps_only_its_crate_path",
+      "a_panic_is_recorded_with_where_it_happened_and_no_absolute_path"
+    ]
+  }
+}

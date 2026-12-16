@@ -29,21 +29,33 @@ impl<W> Clone for Windows<W> {
 }
 pub(super) struct Handoff<W> {
     pending: Option<Arc<Entry<W>>>,
-    releases: Vec<Arc<Entry<W>>>,
+    releases: [ash::AshRelease; 4],
+    pins: [Option<Arc<Entry<W>>>; 5],
+    count: u32,
     pub(super) facts: Option<(WindowId, RawViewFacts)>,
 }
 impl<W: Send + 'static> Handoff<W> {
     pub(super) fn take(self, shared: &Arc<Shared<W>>) -> Option<Window<W>> {
         for step in 0.. {
-            let request =
-                ash::ash_handoff(u32::try_from(self.releases.len()).unwrap(), step, self.pending.is_some()).unwrap();
+            let request = ash::ash_handoff(self.count, step, self.pending.is_some()).unwrap();
             let index = (request >> 8) as usize;
             match request & 255 {
                 0 => return None,
-                1 => drop(self.releases[index].take()),
-                2 => self.releases[index].id.end.complete(),
+                1 => drop(
+                    self.pins[self.releases[index].owner as usize]
+                        .as_ref()
+                        .unwrap()
+                        .take(),
+                ),
+                2 => self.pins[self.releases[index].owner as usize]
+                    .as_ref()
+                    .unwrap()
+                    .id
+                    .end
+                    .complete(),
                 3 => shared.update(|state| {
-                    for entry in self.releases.iter().rev() {
+                    for row in &self.releases[..self.count as usize] {
+                        let entry = self.pins[row.receipt as usize].as_ref().unwrap();
                         state.windows.complete(&entry.id)
                     }
                 }),
@@ -84,9 +96,14 @@ impl<W: Send + 'static> Windows<W> {
             if active & (1 << i) != 0 {
                 let id = self.ids[i].as_ref().unwrap();
                 let requested = id.end.requested.load();
-                s[21 + i] = requested.is_some() as u64;
-                s[25 + i] = requested.as_deref().copied().unwrap_or(0);
-                s[29 + i] = id.completed() as u64;
+                assert!(ash::ash_observe_end(
+                    &mut s,
+                    i as u32,
+                    requested.is_some(),
+                    requested.as_deref().copied().unwrap_or(0),
+                    id.completed()
+                )
+                .unwrap());
             }
         }
         s
@@ -233,11 +250,13 @@ impl<W: Send + 'static> Windows<W> {
         self.state = self.snapshot();
         let mut h = [0; 7];
         ash::ash_drain(&mut self.state, all, &mut h).unwrap();
-        let releases = h[3..]
-            .iter()
-            .take(h[2] as usize)
-            .map(|&i| self.entries[i as usize].take().unwrap())
-            .collect();
+        let mut releases = [ash::AshRelease::default(); 4];
+        let count = ash::ash_releases(&h, &mut releases).unwrap();
+        let mut pins = std::array::from_fn(|_| None);
+        for row in &releases[..count as usize] {
+            let i = row.owner as usize;
+            pins[i] = self.entries[i].take();
+        }
         if self.state[4] == 0 {
             self.facts = None
         }
@@ -247,6 +266,8 @@ impl<W: Send + 'static> Windows<W> {
         Handoff {
             pending: self.entries[h[0] as usize].take(),
             releases,
+            pins,
+            count,
             facts,
         }
     }

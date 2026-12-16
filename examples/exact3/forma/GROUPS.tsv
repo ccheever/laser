@@ -7,6 +7,6 @@ folding	forma/src/lib.rs,forma/src/ir.rs,forma/tests/it/common.rs,forma/tests/it
 edit	forma/src/edit.rs,forma/src/edit/batch.rs,forma/src/edit/declarations.rs,forma/src/edit/params.rs,forma/tests/it/edit.rs,forma/tests/it/edit_params.rs,forma/tests/it/limits_sweep.rs	folding	yes	done
 transactions	forma/src/session.rs,forma/src/history.rs,forma/src/file.rs,forma/tests/file.rs	edit	yes	done
 exchange	forma/src/import/mod.rs,forma/src/import/engine.rs,forma/src/import/kinds.rs,forma/src/import/landing.rs,forma/src/import/reach.rs,forma/tests/it/import_kinds.rs	edit	yes	done
-themes	forma/src/import/astryx.rs,forma/src/import/shadcn.rs,forma/src/import/tailwind.rs,forma/tests/it/import.rs,forma/tests/it/scale_css.rs	exchange	yes	lead
-dtcg	forma/src/import/dtcg.rs,forma/src/import/dtcg/kinds.rs,forma/src/import/dtcg/plan.rs,forma/src/import/dtcg/resolve.rs,forma/src/import/dtcg/pen.rs,forma/tests/it/import_pen.rs	exchange	yes	open
+themes	forma/src/import/astryx.rs,forma/src/import/shadcn.rs,forma/src/import/tailwind.rs,forma/tests/it/import.rs,forma/tests/it/scale_css.rs	exchange	yes	done
+dtcg	forma/src/import/dtcg.rs,forma/src/import/dtcg/kinds.rs,forma/src/import/dtcg/plan.rs,forma/src/import/dtcg/resolve.rs,forma/src/import/dtcg/pen.rs,forma/tests/it/import_pen.rs	exchange	yes	lead
 export	forma/src/export.rs,forma/src/export/refs.rs,forma/src/export/reimport.rs,forma/src/export_batch.rs,forma/src/export_dials.rs,forma/src/export_kinds.rs,forma/tests/it/export.rs,forma/tests/it/export_dials.rs,forma/tests/it/scale.rs	exchange,dtcg	yes	open

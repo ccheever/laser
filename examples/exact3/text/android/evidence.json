@@ -31,6 +31,31 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage": [
+    {
+      "path": "text/android/src/jni.rs",
+      "lines": 370,
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "path": "text/android/src/lib.rs",
+      "lines": 761,
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "path": "text/android/tests/shaper_parity.rs",
+      "lines": 457,
+      "status": "replayed",
+      "rung": 3
+    }
+  ],
+  "adapter_hashes": {
+    "build.rs": "4f94d4fabc92f697347534c8ed3e3807770ff36de2b5ae1615e6b367703ac660",
+    "jni.rs": "ae109d780c37ccc92e89a46f96170d63f32dbeccf2f428208a26775be4a897b6",
+    "lib.rs": "29fe29dc195a061846c5e0804d53fc4c9da2d68463788be496c67da6be687d2f"
+  },
   "vendor": {
     "snapshot": "007",
     "files": {
@@ -49,7 +74,7 @@
     "codec.lsrk": "f90368a4e16d4ea9d1903488585569ccdb9dd638280f93f40bf5c4146741976e",
     "fonts.lsrk": "fd0643f0c5ef7a51ca40028cfc15f6203c492b7dc478d0aafdbe7c578bf50318",
     "grapheme.lsrk": "bcbc0ae57f76ba65624947da8701aaf401d881ef3fe3e1f4a38ac67738f691f0",
-    "session.lsrk": "bd4fa1e7403e39e139db1ce7c3a59bed0cf19c03a6957a56df7c89875b518110",
+    "session.lsrk": "f1b80cef0ab20ec09113b2519d335a718ce4e58236c225176d7228c550ee71ee",
     "shape.lsrk": "8391f2c2af8c1b2a65c828d2db7bb2a8ddd2a65ab6dc158d204075dfa8354354",
     "jni/bridge.lsrk": "3ac7e1084324542c0a184427d2af36bfa2d45cedb22da98ee446afb6b69dabe9"
   },
@@ -82,7 +107,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 143,
+    "passed": 145,
     "failed": 0,
     "rejected": [
       "reverse direction",
@@ -115,7 +140,7 @@
       "fixtures.jsonl": "2a894d54bbd07d09763a16df70155088f1b76c453d497b72272414341189445b",
       "clusters.jsonl": "26901fed3987137cb2808e066e939880e1da42f218f5bbde0ee97483e127f052",
       "sessions.txt": "af4f778ac6876457998957492184dbdce65fb032021b9bc3c57744b3afafa9ad",
-      "jni.jsonl": "cd2b50df0332061ddcc4318ebadfdad9c7fc4a1c8da4025365c9ed406fe30ce4"
+      "jni.jsonl": "10bc279a46b73411a492d317351d5835df55b48ce11aa20bfced1395fc2c1bae"
     },
     "wasm_portable": {
       "clusters": 24,
@@ -123,6 +148,7 @@
     },
     "native": {
       "maps": 1000000,
+      "maximum_face_cases": 512,
       "valid_wires": 410246,
       "rejected_wires": 589754,
       "bypasses_refused": [
@@ -160,7 +186,7 @@
       ],
       "platform": "host JNI tables, no ART"
     },
-    "combined_passed_per_arm": 215,
+    "combined_passed_per_arm": 217,
     "wasm_sessions": 11,
     "kmutate": {
       "recorded_and_retested": {
@@ -196,8 +222,8 @@
         },
         "session": {
           "seeded": 40,
-          "refused": 29,
-          "additional": 11,
+          "refused": 40,
+          "additional": 0,
           "equivalent": 0
         },
         "shape": {
@@ -218,52 +244,61 @@
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "source": "25b1932db9f13e1f1bc19026d909f29d6b0e6a1a45eb4266e7f5e739f1e73df6",
           "sample": "oracle/mutations/cache.tsv",
-          "sha256": "8789f9457655e294daa2300f3ca20d246b166c5a663ce271c794d622b5bdbcb1"
+          "sha256": "8789f9457655e294daa2300f3ca20d246b166c5a663ce271c794d622b5bdbcb1",
+          "inputs": "91ace4a5fcad5bcd8cc86152bb66f3ac4c245ee6792a813947ca80a986eb2909"
         },
         "clusters.lsrk": {
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "source": "310f7bc08fe403d40199330df9db51c5c2d038a3f4e6d26e4ec3bddbed40efff",
           "sample": "oracle/mutations/clusters.tsv",
-          "sha256": "aed54c094c0e80fbc471f8b2c2a80ab15c1dc2e75b9ebf0b700e5d3ce444884b"
+          "sha256": "aed54c094c0e80fbc471f8b2c2a80ab15c1dc2e75b9ebf0b700e5d3ce444884b",
+          "inputs": "24d5a41cd4e3c97ed69168fd9ab87203f50717249f5c9e1e9cf8df4b5205d123"
         },
         "codec.lsrk": {
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "source": "f90368a4e16d4ea9d1903488585569ccdb9dd638280f93f40bf5c4146741976e",
           "sample": "oracle/mutations/codec.tsv",
-          "sha256": "a66247af472e63db5f435fe9b95272ee21ce64e9454b90b7c1e9ae210b65c78f"
+          "sha256": "a66247af472e63db5f435fe9b95272ee21ce64e9454b90b7c1e9ae210b65c78f",
+          "inputs": "d5084d369f4d4224433ccf2960727b54c08ed493e6d041b9eee292d328a585c5"
         },
         "fonts.lsrk": {
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "source": "fd0643f0c5ef7a51ca40028cfc15f6203c492b7dc478d0aafdbe7c578bf50318",
           "sample": "oracle/mutations/fonts.tsv",
-          "sha256": "11b40223fa22c89dac8dda9bd71f493ca878146f46782e4fa085819f925b1ed5"
+          "sha256": "11b40223fa22c89dac8dda9bd71f493ca878146f46782e4fa085819f925b1ed5",
+          "inputs": "38f9e3dc0ec1ad0e4ac7b0964dec8ee114687f574fb8b841dad03a0e32282655"
         },
         "grapheme.lsrk": {
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "source": "bcbc0ae57f76ba65624947da8701aaf401d881ef3fe3e1f4a38ac67738f691f0",
           "sample": "oracle/mutations/grapheme.tsv",
-          "sha256": "feec77aaba1eebe4e98ee70d70e763a4997453fd8265c1e3eebce5fcd7c1f0fc"
+          "sha256": "feec77aaba1eebe4e98ee70d70e763a4997453fd8265c1e3eebce5fcd7c1f0fc",
+          "inputs": "8e3637541ee2cc52891b0db1a3b6ee94802b38eec16416377cca2cb4c12a8c13"
         },
         "session.lsrk": {
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "source": "bd4fa1e7403e39e139db1ce7c3a59bed0cf19c03a6957a56df7c89875b518110",
+          "source": "f1b80cef0ab20ec09113b2519d335a718ce4e58236c225176d7228c550ee71ee",
           "sample": "oracle/mutations/session.tsv",
-          "sha256": "b7accfc43b885a36bc0478f4a0309abfbea3eb9a85e9947e109aaf5aa92d24f6"
+          "sha256": "8f971c8e8152d3331ace02a19691494194768a9e0c6a51ef95f5097d6f5d84c5",
+          "inputs": "cf3c02b052a1cda24b5d5e65384c10a946075b2b87ea62ee513da7c3a2de4e69"
         },
         "shape.lsrk": {
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "source": "8391f2c2af8c1b2a65c828d2db7bb2a8ddd2a65ab6dc158d204075dfa8354354",
           "sample": "oracle/mutations/shape.tsv",
-          "sha256": "4c9d8036b2654b7ef36962abcd782bb33dfe527bfd3665dd2dc9fa9270a0d4f6"
+          "sha256": "4c9d8036b2654b7ef36962abcd782bb33dfe527bfd3665dd2dc9fa9270a0d4f6",
+          "inputs": "f24baf48821f610b68d54e94361f2c09420068555d4ee211a59d47ce745756f6"
         },
         "jni/bridge.lsrk": {
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "source": "3ac7e1084324542c0a184427d2af36bfa2d45cedb22da98ee446afb6b69dabe9",
           "sample": "oracle/mutations/jni.tsv",
-          "sha256": "e3e23558bef8064ea57d8caf1361e42091b45078eac77672b64fb09d44f62d80"
+          "sha256": "508c6750bd62622be131b47ade7c8b2a24aa1f35171c2c14ba3f6a93bea5755b",
+          "inputs": "51e17a0284e7fa5047258f55df87f32d9c625dcb5fd641552899f78b526dcb81"
         }
       },
-      "jni_sampling": "kmutate jni/bridge.lsrk --root . --timeout 45 --jobs 2 --run 'TA_SUFFIX=jm$$ ./check.sh jni-replay' --out jni.tsv",
+      "jni_sampling": "kmutate jni/bridge.lsrk --root . --timeout 90 --run 'TA_SUFFIX=auditj ./check.sh jni-replay' --out jni.tsv",
+      "session_sampling": "kmutate session.lsrk --root . --timeout 90 --jobs 2 --run 'TA_SUFFIX=as$$ ./check.sh recover' --out session.tsv",
       "sampling": "kmutate FILE.lsrk --root . --timeout 45 --run ./check.sh <codec for clusters and codec, wasm for other files> --out FILE.tsv",
       "details": "Raw sweep results in oracle/mutations. Rebuild every non-equivalent survivor with added witnesses."
     }
@@ -282,6 +317,45 @@
     "jni_table": {
       "command": "RUSTFLAGS=\"--cfg exact_tier2_text --cfg exact_typography\" cargo run --offline --locked -p exact-text-android --example jni_table",
       "host_sessions": 70
+    },
+    "public_api": {
+      "entries": 30,
+      "binding_calls": {
+        "Utf16Map.default": 1,
+        "Utf16Map.fill": 1,
+        "Utf16Map.unit_len": 1,
+        "Utf16Map.byte": 1,
+        "Utf16Map.unit": 1,
+        "monotone_clusters": 1,
+        "decode_packed_run": 2,
+        "AndroidFonts.default": 5,
+        "AndroidFonts.new": 5,
+        "AndroidFonts.intern": 4,
+        "AndroidFonts.register_custom_stack": 2,
+        "AndroidFonts.resolve_font": 4,
+        "AndroidFonts.face_key": 2,
+        "AndroidFonts.faces": 2,
+        "AndroidFonts.lang": 2,
+        "AndroidFonts.lang_tag": 2,
+        "AndroidFonts.clear_environment_caches": 2,
+        "JniAndroidShaperBridge.new": 16,
+        "JniAndroidShaperBridge.provider_version": 1,
+        "JniAndroidShaperBridge.shape_run": 21,
+        "JniAndroidShaperBridge.font_metrics": 13,
+        "JniAndroidShaperBridge.word_boundaries": 17,
+        "JniAndroidShaperBridge.drop": 3,
+        "AndroidShaper.new": 6,
+        "AndroidShaper.shape": 33,
+        "AndroidShaper.fallback": 33,
+        "AndroidShaper.metrics": 19,
+        "AndroidShaper.word_boundaries": 22,
+        "AndroidShaper.capabilities": 2,
+        "AndroidShaper.reset_session_caches": 4
+      },
+      "stock_substitutions_refused": 30,
+      "host_unwinds": 4,
+      "transcript": "f82fb08baea575603497ddf1aac42f322f239b0784308e5aff3540557eff7d2b",
+      "command": "cargo build --offline --locked -p exact-text-android -p exact-text, rustc -Cpanic=unwind oracle/entries.rs with instrumented bindings"
     }
   }
 }

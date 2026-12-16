@@ -1,0 +1,27 @@
+launch	9223372036854775809	false	1	"launch clock must fit the exact nonnegative millisecond range"
+launch	9223372036854775809	true	1	"launch clock must fit the exact nonnegative millisecond range"
+launch	9223372036854775808	false	2	"supply the host metric column before boot"
+launch	9223372036854775808	true	0	""
+launch	0	false	2	"supply the host metric column before boot"
+launch	0	true	0	""
+launch	1	false	2	"supply the host metric column before boot"
+launch	1	true	0	""
+launch	4845873199050653695	false	2	"supply the host metric column before boot"
+launch	4845873199050653695	true	0	""
+launch	4845873199050653696	false	1	"launch clock must fit the exact nonnegative millisecond range"
+launch	4845873199050653696	true	1	"launch clock must fit the exact nonnegative millisecond range"
+launch	18442240474082181120	false	1	"launch clock must fit the exact nonnegative millisecond range"
+launch	18442240474082181120	true	1	"launch clock must fit the exact nonnegative millisecond range"
+launch	9218868437227405312	false	1	"launch clock must fit the exact nonnegative millisecond range"
+launch	9218868437227405312	true	1	"launch clock must fit the exact nonnegative millisecond range"
+launch	9221120237041090560	false	1	"launch clock must fit the exact nonnegative millisecond range"
+launch	9221120237041090560	true	1	"launch clock must fit the exact nonnegative millisecond range"
+action	1	1	0	0	9	Err(UnknownAction(ActionsId(1)))
+action	1	1	0	2	9	Err(UnknownAction(ActionsId(1)))
+action	1	1	0	1	9	Err(UnknownAction(ActionsId(1)))
+action	4294967295	1	0	0	9	Err(UnknownAction(ActionsId(4294967295)))
+action	4294967295	1	0	2	9	Err(UnknownAction(ActionsId(4294967295)))
+action	4294967295	1	0	1	9	Err(UnknownAction(ActionsId(4294967295)))
+action	0	1	1	0	11	Err(Arity { action: "change", expected: 1, actual: 0 })
+action	0	1	1	2	11	Err(Arity { action: "change", expected: 1, actual: 2 })
+action	0	1	1	1	0	Ok(())

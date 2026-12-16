@@ -1,0 +1,54 @@
+from "fields.lsrk" import NsPublish
+
+// Claim against a single acquire snapshot. The early publication path
+// exists only for the seeded wait defect. Reject and discard have
+// different ownership effects for a move-only payload.
+pub fn ns_claim(edit p:NsPublish,sent,taken:u64,cap:u32,waits,frees,alone:bool) -> u32:
+	requires cap>0 and taken<=sent
+	let decision=ns_send(sent:,taken:,cap:,waits:,frees:,alone:)
+	p.cursor=sent
+	p.slot=ns_slot(cursor:sent,cap:)
+	p.early=decision==2
+	p.step=1
+	if decision==0: p.step=0
+	if decision==2: p.step=3
+	if decision==3: p.step=4
+	return p.step
+
+// 0 return input, 1 try write, 2 invoke caller, 3 release count,
+// 4 drop input, 5 done. Failed try-lock never loses the sender's value.
+pub fn ns_publish(edit p:NsPublish,written:bool) -> u32:
+	requires p.step<=5
+	let step=p.step
+	if step==1:
+		p.step=0
+		if written:
+			p.step=2
+			if p.early: p.step=5
+	else if step==2:
+		p.step=3
+		if p.early: p.step=1
+	else if step==3:
+		p.step=5
+		if p.early: p.step=2
+	else if step==4:
+		p.step=5
+	return p.step
+
+// Receiver asks for an atomic spin increment only on the seeded path.
+// A completed read releases its slot before the caller sees the value.
+pub fn ns_receive(edit p:NsPublish,taken,sent:u64,cap:u32,waits,found:bool,spins:u64) -> u32:
+	requires cap>0 and p.step<=4
+	let step=p.step
+	p.step=4
+	if step==0:
+		if ns_recv(taken:,sent:):
+			p.cursor=taken
+			p.slot=ns_slot(cursor:taken,cap:)
+			p.step=1
+	else if step==1:
+		if found: p.step=3
+		else if waits: p.step=2
+	else if step==2:
+		if ns_spin(previous:spins): p.step=1
+	return p.step

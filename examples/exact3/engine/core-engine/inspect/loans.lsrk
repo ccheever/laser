@@ -1,0 +1,39 @@
+from "types.lsrk" import CeEngine, CeTurnLog, CeSpan
+from "../shared/shell.lsrk" import ce_shell_new, ce_shell_open, ce_shell_detach, ce_shell_retire
+from "../shared/journal_store.lsrk" import CeTurnStore, ce_turn_store, ce_turn_suffix
+
+// Inspection is an optional child of the shell's inspection state.
+// Directory 1 is the working directory. Directory 2 belongs to the app.
+// A closed engine may still have readable history.
+@export_abi
+pub fn ce_inspect_directory_loan(engine: CeEngine, development: bool) -> u32:
+	return ce_read_development(opened:engine.session!=0,dev:engine.inspection!=0 and development)
+
+@export_abi
+pub fn ce_inspect_projection(engine: CeEngine, completed: u32, native: bool, visits, items: u64, edit work: Slice[u64]) -> u32:
+	if work.len==0: return 0
+	let action=ce_walk(opened:engine.session!=0,completion:completed,native:)
+	work[0]=visits
+	if action>=3 and engine.inspection!=0:
+		if items>18446744073709551615-visits: return 2
+		work[0]=visits+items
+	return action
+
+// API payloads occupy consecutive one-based positions for the duration
+// of the read. The shell's log handle and the absolute high bits survive
+// compaction. No temporary array of turn indices is needed.
+fn ce_inspect_journal(engine: CeEngine, forgotten: u64, count: u32) -> CeTurnStore:
+	var store=ce_turn_store(turns:engine.log,refused:engine.log)
+	var log=store.log
+	log.forgotten=forgotten
+	store.log=log
+	store.count=count
+	return store
+
+@export_abi
+pub fn ce_inspect_turn(engine: CeEngine, forgotten: u64, count: u32, index: u64) -> u32:
+	let store=ce_inspect_journal(engine:,forgotten:,count:)
+	if store.log.turns==0 or index<store.log.forgotten: return 0
+	let suffix=ce_turn_suffix(forgotten:store.log.forgotten,count:store.count,start:index)
+	if suffix.count==0: return 0
+	return suffix.first+1

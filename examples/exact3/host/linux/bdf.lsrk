@@ -45,6 +45,11 @@ fn lx_bdf_error(tag,line: u32) -> u64:
   return (as_u64(tag)<<32)|as_u64(line)
 
 fn lx_bdf_scan(src: Slice[u8],panel: bool,edit table: Slice[u32]) -> u64:
+  return lx_bdf_scan_within(src:,panel:,limit: 0xffffffff,edit table:)
+
+// `limit` is the largest output in bytes: u32::MAX for the build, smaller
+// only so the oracle can compare both sides of the limit on small fonts.
+fn lx_bdf_scan_within(src: Slice[u8],panel: bool,limit: u64,edit table: Slice[u32]) -> u64:
   facets fuel
   if base_validate(src)!=as_u64(src.len): return lx_bdf_error(tag: 3,line: 1)
   if not panel and table.len<5: return lx_bdf_error(tag: 1,line: 5)
@@ -64,6 +69,12 @@ fn lx_bdf_scan(src: Slice[u8],panel: bool,edit table: Slice[u32]) -> u64:
   var bitmap=false
   var pos: u32=5
   var rows: u32=0
+  // Each pushed glyph prints at least 11+3*rows bytes. Once that bound
+  // passes u32 the table cannot be written, so rows are no longer kept;
+  // every check Rust makes still runs, and the refusal comes last.
+  var low: u64=0
+  var huge=false
+  var big=false
   while cursor<src.len:
     number+=1
     let start=cursor
@@ -83,14 +94,21 @@ fn lx_bdf_scan(src: Slice[u8],panel: bool,edit table: Slice[u32]) -> u64:
     let key=rest.take(i-begin)
     if lx_eq(s: key,word: b"ENDCHAR"):
       if panel and (not bitmap or rows!=18 or advance>255): return lx_bdf_error(tag: 9,line: number)
-      if as_u64(pos)+3+as_u64(rows)>as_u64(table.len): return lx_bdf_error(tag: 1,line: pos+3+rows)
+      var kept=rows
+      if huge: kept=0
+      if as_u64(pos)+3+as_u64(kept)>as_u64(table.len): return lx_bdf_error(tag: 1,line: pos+3+kept)
       if code<first: first=code
       table[pos]=code
       table[pos+1]=advance
-      table[pos+2]=rows
-      pos+=3+rows
+      table[pos+2]=kept
+      pos+=3+kept
       count+=1
+      // At most 2^29 glyphs fit a u32 source (8 bytes per ENDCHAR), so
+      // low stays below 2^29*(11+3*2^31), far inside u64.
+      low+=11+3*as_u64(rows)
+      if huge: big=true
       rows=0
+      huge=false
       bitmap=false
     else if lx_eq(s: key,word: b"BITMAP"):
       if not lx_fits_edge(as_i64(ascent)+as_i64(descent)): return lx_bdf_error(tag: 13,line: number)
@@ -99,12 +117,16 @@ fn lx_bdf_scan(src: Slice[u8],panel: bool,edit table: Slice[u32]) -> u64:
       let offset=as_i64(ascent)-as_i64(dy)
       if not lx_fits_edge(offset) or not lx_fits_edge(offset-as_i64(h)): return lx_bdf_error(tag: 11,line: number)
       rows=as_u32(size)
-      if as_u64(pos)+3+as_u64(rows)>0xffffffff: return lx_bdf_error(tag: 10,line: number)
-      if pos+3+rows>table.len: return lx_bdf_error(tag: 1,line: pos+3+rows)
-      var zero_row: u32=0
-      while zero_row<rows:
-        table[pos+3+zero_row]=0
-        zero_row+=1
+      // Each kept glyph takes 3+rows words and counted 11+3*rows in low,
+      // so pos <= 5+low/3, and low+11+3*rows <= limit <= u32::MAX keeps
+      // pos+3+rows below u32::MAX.
+      huge=big or low+11+3*as_u64(rows)>limit
+      if not huge:
+        if pos+3+rows>table.len: return lx_bdf_error(tag: 1,line: pos+3+rows)
+        var zero_row: u32=0
+        while zero_row<rows:
+          table[pos+3+zero_row]=0
+          zero_row+=1
       top=ascent-dy-h
       bitmap=true
     else if lx_eq(s: key,word: b"BBX"):
@@ -143,7 +165,7 @@ fn lx_bdf_scan(src: Slice[u8],panel: bool,edit table: Slice[u32]) -> u64:
       if dx<0 or w+%dx>16:
         table[0]=code
         return lx_bdf_error(tag: 7,line: number)
-      if top>=0 and as_u32(top)<rows: table[pos+3+as_u32(top)]=bits
+      if not huge and top>=0 and as_u32(top)<rows: table[pos+3+as_u32(top)]=bits
       if top==2147483647: return lx_bdf_error(tag: 13,line: number)
       top+=1
   if count==0: return lx_bdf_error(tag: 8,line: number+1)
@@ -188,6 +210,7 @@ fn lx_bdf_scan(src: Slice[u8],panel: bool,edit table: Slice[u32]) -> u64:
       return lx_bdf_error(tag: 9,line: number+1)
     index+=1
   if not lx_fits_edge(as_i64(ascent)+as_i64(descent)): return lx_bdf_error(tag: 13,line: number+1)
+  if big: return lx_bdf_error(tag: 10,line: number+1)
   return 0
 
 @export_abi
@@ -271,12 +294,18 @@ fn lx_diagnostic(tag,line: u32,src: Slice[u8],info: Slice[u32],edit dst: Slice[u
   if tag==12: return lx_emit(edit dst:,at: 0,s: b"attempt to shift right with overflow")
   if tag==13: return lx_emit(edit dst:,at: 0,s: b"attempt to add with overflow")
   if tag==14: return lx_emit(edit dst:,at: 0,s: b"attempt to multiply with overflow")
-  return lx_emit(edit dst:,at: 0,s: b"font is too large for the portable index")
+  return lx_emit(edit dst:,at: 0,s: b"the glyph table is larger than 4 GiB (4294967295 bytes), the most this port writes")
 
 @export_abi
 pub fn lx_compile_font(src: Slice[u8],edit table: Slice[u32],edit dst: Slice[u8]) -> u64:
+  return lx_compile_font_within(src:,limit: 0xffffffff,edit table:,edit dst:)
+
+// The build's compiler with a smaller output limit, for the oracle only.
+@export_abi
+pub fn lx_compile_font_within(src: Slice[u8],limit: u64,edit table: Slice[u32],edit dst: Slice[u8]) -> u64:
   facets fuel
-  let status=lx_bdf_scan(src:,panel: false,edit table:)
+  if limit>0xffffffff: return lx_bdf_error(tag: 10,line: 0)
+  let status=lx_bdf_scan_within(src:,panel: false,limit:,edit table:)
   if status!=0:
     let tag=as_u32(status>>32)
     if tag==1: return status
@@ -306,7 +335,10 @@ pub fn lx_compile_font(src: Slice[u8],edit table: Slice[u32],edit dst: Slice[u8]
       row+=1
     p=lx_emit(edit dst:,at: p,s: b"]),\n")
   p=lx_emit(edit dst:,at: p,s: b"];\n")
-  if p>0xffffffff: return lx_bdf_error(tag: 10,line: 0)
+  if p>limit:
+    let length=lx_diagnostic(tag: 10,line: 0,src:,info: table,edit dst:)
+    if length>as_u64(dst.len): return lx_bdf_error(tag: 2,line: as_u32(length))
+    return lx_bdf_error(tag: 10,line: as_u32(length))
   if p>as_u64(dst.len): return lx_bdf_error(tag: 2,line: as_u32(p))
   return p
 

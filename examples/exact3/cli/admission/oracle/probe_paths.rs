@@ -200,8 +200,43 @@ pub(super) fn locations() {
         ] {
             let file = Path::new("paths/app.contract");
             let span = contract_syntax::Span::at(line, col, last, 0);
+            #[cfg(typed)]
+            let range = single_span(cwd, src, file, span);
+            #[cfg(not(typed))]
             let range = span_to_range(cwd, &[(file, src)].into(), file, span);
             println!("{}", json!(["span", src, line, col, last, range]));
         }
     }
+}
+
+#[cfg(typed)]
+fn single_span(
+    cwd: &Path,
+    source: &str,
+    file: &Path,
+    span: contract_syntax::Span,
+) -> Option<(String, Range)> {
+    let mut bytes = [0; 16];
+    let n = k::xcli_admit_span(
+        source.as_bytes(),
+        span.line,
+        span.col,
+        span.end_col,
+        &mut bytes,
+    )
+    .unwrap();
+    if n == 0 {
+        return None;
+    }
+    assert_eq!(n, 16);
+    let mut r = Reader(&bytes);
+    let label = rel_display(cwd, &file.to_string_lossy());
+    let range = Range {
+        file: label.clone(),
+        start: r.num(),
+        end: r.num(),
+        line: r.num(),
+        column: r.num(),
+    };
+    Some((label, range))
 }
