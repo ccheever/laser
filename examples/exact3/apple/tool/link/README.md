@@ -29,10 +29,10 @@ reserved for invalid input or allocation refusal unless specified.
 ## Evidence boundary
 
 The table gives the intended interface. See coverage.csv for the
-subset actually supported. Four partial rows cover specific decisions.
+subset actually supported. All rows cover subsets.
 A row's line count is the whole Rust file, including remaining work.
 The 937 lines of local production K exclude dependencies. Scaffolding
-has 878 lines of Rust adapters and 1,422 lines of check scripts, test K
+has 878 lines of Rust adapters and 1,479 lines of check scripts, test K
 and Rust harnesses (including benchmarks, excluding vector data).
 Generated ABI files remain in scratch.
 
@@ -77,6 +77,12 @@ the other environment variables above. Run from this folder.
   spellings and reruns the real Rust adapter. It compares every response
   with the exact changes expected from those markers while keeping the
   ABI and generated constants unchanged. See probe.json.
+- ./check.sh products follows the linked run in the same scratch tree
+  after the Rust sources have been restored. It reads the four device
+  products written during the linked core tests, reruns the same two
+  ignored tests on stock Rust and compares the size and SHA-256 of
+  bundle contents. See products.json. This is a same-path comparison.
+  Rerun the linked check before repeating this command.
 - ./check.sh bench records raw paired samples and a process RSS peak.
   joined.json records the separate combined.build(groups) check from
   the parent oracle, using the groups with production sources in

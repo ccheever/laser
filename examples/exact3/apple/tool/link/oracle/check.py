@@ -82,7 +82,7 @@ def identity(body):
 
 def main():
     if mode==["capture"]: return harvest()
-    assert mode[0] in ("all","probe","bench","build","adapter","syntax","replay","differential","sweep")
+    assert mode[0] in ("all","products","probe","bench","build","adapter","syntax","replay","differential","sweep")
     stamp=Path("vendor/stamp/plist.lsrk").read_text()
     projected=Path("minimum.lsrk").read_text().split("\n",1)[1].replace("at_link_stamp_","ast_")
     assert projected in stamp
@@ -91,6 +91,9 @@ def main():
     import units
     body="\n".join(re.sub(r'^from .*$',"",Path(p).read_text(),flags=re.M) for p in units.standalone())+"\n"
     body=re.sub(r"^(?:  )+",lambda m:"\t"*(len(m[0])//2),body,flags=re.M)
+    if mode==["products"]:
+        import products
+        return products.compare(body)
     (work/"link.lsrk").write_text(body)
     if mode==["sweep"]:
         import units,survey

@@ -179,3 +179,38 @@ missing value, and a value truncated at EOF. The final check uses a
 internal work and reject publication. A separate explicit mutation
 reverses BACK_GUARDS for all three captured plans. It checks the define
 emitter only. Rust still supplies the plan flags.
+
+## Device cases
+
+[observed] The explicit ignored core tests do exercise production K.
+The ordinary five product_paths tests only exercise local Rust helpers.
+The initial classification of the entire product file as untouched
+changed when the linked device tests completed. Hello and Notes each
+built two actual arm64 release bundles, using the current engine and
+the incremental core. Only these two tests bypass the missing hourly
+checkout harness. A successful Notes assertion does not prove checkout
+independence. Credit rung 1 for this test file's subset. It lacks a
+three-arm differential of the products themselves.
+
+| Product | Engine bytes | Core bytes | Linked assertion |
+| --- | ---: | ---: | --- |
+| Hello | 4,996,264 | 1,650,696 | Fails at product_paths.rs:654 on the engine's routing contribution |
+| Notes | 5,592,096 | 4,313,848 | Passes the copied-engine exclusion |
+
+These are stripped executable lengths, not RSS. The Hello core is below
+the two-million-byte bound, but the engine control failed first. The
+elided symbol ledger must still be checked. Do not infer passing C8.
+
+## Integration caveats
+
+[observed] An earlier concurrent stock run reported a collision between
+two copies of exact-canvas in resident.rs:474. Its macOS doctest also
+reported E0463 for exact_apple_tool after 128 ordinary tests had passed.
+Serializing the target to one scratch checkout gave a clean macOS run
+including doctests. The linked tool passed 423 with 43 ignored and the
+PID 1 case excluded. The stock retry isolated the same Swift ceiling
+failure at ratchets_tests.rs:119. No shared source was edited to move
+a measured ceiling. In the active shell the compiler binary itself
+reports 3214567e49a7. The compiler bulletin header names dc92ac9b.
+Use the executed version in evidence.json. The driver checks every
+entry, the exact name set, native arms and Pilot fuel.
