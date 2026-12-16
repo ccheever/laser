@@ -2,6 +2,19 @@ use exact_core_plan::*;
 
 fn main() {
     columns();
+    // Set::encode cannot emit a malformed string. For one ASCII Str
+    // entry, check the ABI length contract independently in usize.
+    for (n, bytes) in [
+        (0u32, &b""[..]), (1, b""), (2, b"AB"), (3, b"AB"),
+        (u32::MAX - 9, b""), (u32::MAX - 8, b""),
+        (u32::MAX, b""), (u32::MAX - 5, b"AB"),
+    ] {
+        let mut wire = vec![1, 0, 0, 1, 0];
+        wire.extend(n.to_le_bytes());
+        wire.extend(bytes);
+        let refused = usize::try_from(n).unwrap() != wire[9..].len();
+        println!("str_length\t{}\t{}", hex(&wire), u8::from(refused));
+    }
     integral();
     // The full engine and paged source chains from src/tests.rs, followed
     // by single operations, order reversals and seeded compositions.

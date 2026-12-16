@@ -29,6 +29,17 @@ fn main() {
     let mut count = 0;
     let mut refused = 0;
     let mut malformed = 0;
+    // Only K accepts arbitrary wire bytes. Keep the reviewer's exact
+    // examples and generate every overflowing length at offset nine.
+    let mut overflow = 0;
+    let mut check_length = |wire: &[u8]| {
+        let mut out = [37, 41, 43];
+        assert_eq!(k::cp_links_state(wire, 0, 1, 2, &mut out).unwrap(), 1, "{wire:?}");
+        assert_eq!(out, [37, 41, 43], "{wire:?}");
+        overflow += 1;
+    };
+    check_length(&[1, 0, 0, 1, 0, 0xff, 0xff, 0xff, 0xff]);
+    check_length(&[1, 0, 0, 1, 0, 0xfa, 0xff, 0xff, 0xff, b'A', b'B']);
     let mut parsed = 0;
     let mut removed = 0;
     let mut wire = Vec::new();
@@ -175,6 +186,10 @@ fn main() {
             );
             assert_eq!(out, [flags, bits, n]);
             refused += 1;
+            let mut oversized = [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0];
+            oversized[5..9].copy_from_slice(&(u32::MAX - (count % 9)).to_le_bytes());
+            oversized[9..].copy_from_slice(&(count as u16).to_le_bytes());
+            check_length(&oversized[..9 + (count as usize % 3)]);
             let byte = i as u8;
             if byte > 3 {
                 wire[4] = byte;
@@ -197,5 +212,5 @@ fn main() {
             count += 1;
         }
     }
-    println!("{count} {parsed} {removed} {refused} {malformed} {ordinals}");
+    println!("{count} {parsed} {removed} {refused} {malformed} {ordinals} {overflow}");
 }

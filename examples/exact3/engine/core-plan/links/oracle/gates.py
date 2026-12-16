@@ -29,6 +29,7 @@ mutations=[
     ("catalogue","return as_u32(CP_LINKS_KINDS[prop])","return 255"),
     ("catalogue","if tabbed and key.len","if not tabbed and key.len"),
     ("catalogue",'b"invalid "', 'b"Invalid "'),
+    ("columns","if n>data.len-at: return 1","if at+%n>data.len: return 1"),
     ("columns","if step==3 and reply==2","if step==3 and reply==1"),
     ("columns","if step!=5:","if step==5:"),
     ("columns","kind<4","kind<3"),
