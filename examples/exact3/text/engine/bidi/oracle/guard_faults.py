@@ -40,3 +40,7 @@ phases=[
     ("repeat_w4","if phase==2:\n\t\t\tif i>=n or n-i<=1:","if true:\n\t\t\tif i>=n or n-i<=1:"),
     ("repeat_w5","if phase==3:\n\t\t\tif i>=n:\n\t\t\t\tq[0]=5","if true:\n\t\t\tif i>=n:\n\t\t\t\tq[0]=5"),
 ]
+faults.extend([
+    ("seq_poll_count","if spent<0: return -2","if false: return -2"),
+    ("seq_removed","if level==255: return false","if level==255: return true"),
+])

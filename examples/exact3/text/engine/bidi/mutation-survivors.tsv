@@ -4,3 +4,4 @@ stream.lsrk	118	>	>=	The preceding kind==4 branch continues, so 4 cannot reach t
 stream.lsrk	118	kind>4	false	The sole caller of the guard supplies a fixed 12-word packet. Only a different length lets te_css_decide return 5.
 tailor.lsrk	68	>=	>	At i==tokens.len the next disjunct is distance>=0 for every u32 distance. The other comparison on this line is covered by look_end.
 owner.lsrk	54	status==0	true	The two cached counts cannot be observed during an incomplete or failed nonpaged poll. A completed poll overwrites both before publication.
+sequence.lsrk	61	>=	>	At i==n the next disjunct n-i<=1 is true. For larger i both versions short-circuit before subtracting.

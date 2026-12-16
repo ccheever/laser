@@ -180,3 +180,18 @@ fn test_te_phase_single() -> bool:
 	q[1]=1
 	if te_seq_run(edit q: q.as_mut_slice(), edit t: cells, count: 3, budget: 1)!=1: return false
 	return q[1]==2 and cells.at(1).cls==TT_BC_ON
+
+@export_abi
+fn test_te_guards_seq_refusals() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,16]=fixed_new()
+	var seq: Arena[TeSeqRow]=arena_new(0)
+	var w=te_schedule(true)
+	if te_seq_poll(edit q: q.as_mut_slice(), edit seq:, count: 1, edit w:)!=-2: return false
+	if w.pending!=0 or w.steps!=0: return false
+	var rows: Arena[TeLevelRow]=arena_new(0)
+	if not te_level_add(edit rows:, original: TT_BC_L, resolved: TT_BC_L, level: 255): return false
+	let item=TeSeqRow(index: 0, cls: TT_BC_L, original: TT_BC_L, cp: 97, outer: 0, close: 0)
+	if te_seq_scatter(edit rows:, item:, base: 0): return false
+	if not te_level_resolve(edit rows:, index: 0, resolved: TT_BC_L, level: 0): return false
+	return te_seq_scatter(edit rows:, item:, base: 0)
