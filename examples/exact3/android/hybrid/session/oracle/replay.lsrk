@@ -15,6 +15,7 @@ fn ah_se_match(tag: u32,x,want: Slice[u8]) -> bool:
 
 fn ah_session_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
 	facets fuel
+	if tag==30: return ah_se_pump_case(x:,want:)
 	if tag<=2: return ah_se_match(tag:,x:,want:)
 	if tag==3:
 		var rows: FixedArray[u32,16]=fixed_new()
@@ -162,3 +163,95 @@ pub fn test_ah_session_dark_state() -> bool:
 	f[1]=0
 	f[2]=1
 	return ah_session_route(op:1,x:f.as_slice())==6
+
+fn ah_se_pump_case(x,want: Slice[u8]) -> bool:
+	facets fuel
+	var h: FixedArray[u64,8]=fixed_new()
+	var msg: FixedArray[u64,7]=fixed_new()
+	msg[0]=0x1000000ff
+	msg[1]=0xffffffff
+	msg[2]=as_u64(x[0])
+	msg[3]=0xffffffffffffffff
+	let calls=x.read_u32_le(1)
+	let fences=x.read_u32_le(5)
+	var status=ah_lib_pump_loader(edit h:h.as_mut_slice(),x:msg.as_slice().take(4))
+	for i in 0..<want.len+1:
+		if status!=4 or h[2]!=as_u64(i)+1 or h[6]!=0xffffffffffffffff: return false
+		var op: u64=5
+		if i<want.len: op=as_u64(want[i])
+		if h[3]!=op: return false
+		msg[2]=h[2]
+		msg[3]=op
+		let round=as_u32(h[4])
+		msg[5]=as_u64((calls>>round)&1)
+		msg[6]=as_u64((fences>>round)&1)
+		status=ah_lib_pump_loader(edit h:h.as_mut_slice(),x:msg.as_slice())
+	return status==0 and h[3]==0
+
+@export_abi
+pub fn test_ah_session_pump_protocol() -> bool:
+	facets fuel
+	var h: FixedArray[u64,8]=fixed_new()
+	var msg: FixedArray[u64,7]=fixed_new()
+	if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:msg.as_slice().take(3))!=2: return false
+	if ah_lib_pump_loader(edit h:h.as_mut_slice().take_mut(7),x:msg.as_slice().take(4))!=0x4000000001: return false
+	if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:msg.as_slice())!=2: return false
+	for mode in 0..<8:
+		msg[0]=0xffffffffffffffff
+		msg[1]=7
+		msg[2]=as_u64(mode)
+		msg[3]=123
+		msg[4]=0
+		if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:msg.as_slice().take(4))!=4: return false
+		if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:msg.as_slice().take(4))!=2: return false
+		var op: u64=2
+		if (mode&2)!=0: op=1
+		if (mode&1)!=0: op=4
+		if h[3]!=op or h[0]!=msg[0] or h[1]!=7 or h[5]!=as_u64(mode): return false
+		msg[2]=h[2]
+		msg[3]=op
+		for j in 0..<4:
+			msg[j]=msg[j]^1
+			if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:msg.as_slice())!=3: return false
+			msg[j]=msg[j]^1
+		if mode==2: msg[4]=5
+		if mode==6: msg[4]=1
+		if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:msg.as_slice())!=4 or h[3]!=5: return false
+		if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:msg.as_slice())!=3: return false
+		msg[2]=h[2]
+		msg[3]=5
+		var expected: u64=0
+		if mode==6: expected=2
+		if mode==2: expected=5
+		if mode==0:
+			msg[4]=1
+			expected=2
+		if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:msg.as_slice())!=expected: return false
+		if h[3]!=0 or h[2]!=2*as_u64(mode+1): return false
+	return true
+
+@export_abi
+pub fn test_ah_session_pump_limits() -> bool:
+	var h: FixedArray[u64,8]=fixed_new()
+	var m: FixedArray[u64,7]=fixed_new()
+	h[2]=0xffffffffffffffcd
+	if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:m.as_slice().take(4))!=2: return false
+	h[2]=0xffffffffffffffcc
+	m[2]=8
+	if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:m.as_slice().take(4))!=2: return false
+	m[2]=0
+	m[1]=0x100000000
+	if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:m.as_slice().take(4))!=2: return false
+	m[1]=0
+	if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:m.as_slice().take(4))!=4: return false
+	m[2]=h[2]
+	m[3]=6
+	if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:m.as_slice())!=2: return false
+	m[3]=2
+	m[4]=6
+	if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:m.as_slice())!=2: return false
+	m[4]=0
+	m[6]=2
+	if ah_lib_pump_loader(edit h:h.as_mut_slice(),x:m.as_slice())!=2: return false
+	m[6]=0
+	return ah_lib_pump_loader(edit h:h.as_mut_slice(),x:m.as_slice())==4 and h[3]==5

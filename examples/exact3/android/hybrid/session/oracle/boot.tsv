@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 session/boot.lsrk	5	1	>	>=	refused	2	if s.len>dst.len: return AH_SE_SHORT
 session/boot.lsrk	5	1	s.len>dst.len	true	refused	2	if s.len>dst.len: return AH_SE_SHORT
-session/boot.lsrk	5	1	s.len>dst.len	false	refused	2	if s.len>dst.len: return AH_SE_SHORT
+session/boot.lsrk	5	1	s.len>dst.len	false	refused	3	if s.len>dst.len: return AH_SE_SHORT
 session/boot.lsrk	10	1	and	or	refused	2	if x[0]==0 and x[2]!=0:
 session/boot.lsrk	10	1	!=	==	refused	2	if x[0]==0 and x[2]!=0:
-session/boot.lsrk	12	1	x[1]==0	true	refused	1	if x[1]==0:
+session/boot.lsrk	12	1	x[1]==0	true	refused	2	if x[1]==0:
 session/boot.lsrk	19	1	==	!=	refused	2	if x[0]==0:
-session/boot.lsrk	19	1	x[0]==0	true	refused	2	if x[0]==0:
+session/boot.lsrk	19	1	x[0]==0	true	refused	3	if x[0]==0:
 session/boot.lsrk	19	1	x[0]==0	false	refused	2	if x[0]==0:
-session/boot.lsrk	20	1	x[2]!=0	false	refused	1	if x[2]!=0:
+session/boot.lsrk	20	1	x[2]!=0	false	refused	2	if x[2]!=0:
 session/boot.lsrk	20	1	x[2]!=0	true	refused	2	if x[2]!=0:
-session/boot.lsrk	22	1	!=	==	refused	1	if x[1]!=0:
-session/boot.lsrk	25	1	==	!=	refused	1	if x[2]==1:
+session/boot.lsrk	22	1	!=	==	refused	2	if x[1]!=0:
+session/boot.lsrk	25	1	==	!=	refused	3	if x[2]==1:
 session/boot.lsrk	25	1	x[2]==1	true	refused	2	if x[2]==1:
-session/boot.lsrk	25	1	x[2]==1	false	refused	2	if x[2]==1:
+session/boot.lsrk	25	1	x[2]==1	false	refused	3	if x[2]==1:
 session/boot.lsrk	27	1	x[2]==2	false	refused	2	if x[2]==2: return AH_SE_OPEN
 session/boot.lsrk	27	1	==	!=	refused	2	if x[2]==2: return AH_SE_OPEN
-session/boot.lsrk	28	1	!=	==	refused	1	if x[1]!=0:
-session/boot.lsrk	28	1	x[1]!=0	true	refused	4	if x[1]!=0:
-session/boot.lsrk	34	1	x.len<3	false	refused	1	if x.len<3: return AH_SE_SHORT
-session/boot.lsrk	34	1	<	<=	refused	1	if x.len<3: return AH_SE_SHORT
-session/boot.lsrk	34	1	x.len<3	true	refused	1	if x.len<3: return AH_SE_SHORT
+session/boot.lsrk	28	1	!=	==	refused	2	if x[1]!=0:
+session/boot.lsrk	28	1	x[1]!=0	true	refused	2	if x[1]!=0:
+session/boot.lsrk	34	1	x.len<3	false	refused	2	if x.len<3: return AH_SE_SHORT
+session/boot.lsrk	34	1	<	<=	refused	3	if x.len<3: return AH_SE_SHORT
+session/boot.lsrk	34	1	x.len<3	true	refused	2	if x.len<3: return AH_SE_SHORT
 session/boot.lsrk	35	1	==	!=	refused	2	if tag==1: return ah_core_engine_check_colour_boot_admission(x:,edit dst:)
-session/boot.lsrk	35	1	tag==1	true	refused	2	if tag==1: return ah_core_engine_check_colour_boot_admission(x:,edit dst:)
-session/boot.lsrk	38	1	!=	==	refused	1	if (missing&1)!=0: return ah_se_error(s:b"plan uses node.Image, which requires --cfg exact_canvas_images on android/hybrid",edit dst:)
+session/boot.lsrk	35	1	tag==1	true	refused	3	if tag==1: return ah_core_engine_check_colour_boot_admission(x:,edit dst:)
+session/boot.lsrk	38	1	!=	==	refused	3	if (missing&1)!=0: return ah_se_error(s:b"plan uses node.Image, which requires --cfg exact_canvas_images on android/hybrid",edit dst:)
 session/boot.lsrk	38	1	(missing&1)!=0	true	refused	2	if (missing&1)!=0: return ah_se_error(s:b"plan uses node.Image, which requires --cfg exact_canvas_images on android/hybrid",edit dst:)
 session/boot.lsrk	38	1	(missing&1)!=0	false	refused	3	if (missing&1)!=0: return ah_se_error(s:b"plan uses node.Image, which requires --cfg exact_canvas_images on android/hybrid",edit dst:)
-session/boot.lsrk	39	1	!=	==	refused	3	if (missing&2)!=0: return ah_se_error(s:b"plan uses node.Video, which requires --cfg exact_video on android/hybrid",edit dst:)
-session/boot.lsrk	39	1	(missing&2)!=0	false	refused	2	if (missing&2)!=0: return ah_se_error(s:b"plan uses node.Video, which requires --cfg exact_video on android/hybrid",edit dst:)
+session/boot.lsrk	39	1	!=	==	refused	2	if (missing&2)!=0: return ah_se_error(s:b"plan uses node.Video, which requires --cfg exact_video on android/hybrid",edit dst:)
+session/boot.lsrk	39	1	(missing&2)!=0	false	refused	3	if (missing&2)!=0: return ah_se_error(s:b"plan uses node.Video, which requires --cfg exact_video on android/hybrid",edit dst:)
 session/boot.lsrk	40	1	(missing&4)!=0	false	refused	2	if (missing&4)!=0: return ah_se_error(s:b"plan uses native dialogs, which requires --cfg exact_native --cfg exact_dialogs on android/hybrid",edit dst:)
-session/boot.lsrk	41	1	(missing&8)!=0	false	refused	2	if (missing&8)!=0: return ah_se_error(s:b"inline SVG requires --cfg exact_vectors on Android",edit dst:)
-session/boot.lsrk	42	1	(missing&16)!=0	true	refused	3	if (missing&16)!=0: return ah_se_error(s:b"Android layout transitions require the layout motion presenter",edit dst:)
+session/boot.lsrk	41	1	(missing&8)!=0	false	refused	3	if (missing&8)!=0: return ah_se_error(s:b"inline SVG requires --cfg exact_vectors on Android",edit dst:)
+session/boot.lsrk	42	1	(missing&16)!=0	true	refused	2	if (missing&16)!=0: return ah_se_error(s:b"Android layout transitions require the layout motion presenter",edit dst:)
 session/boot.lsrk	43	1	(missing&32)!=0	true	refused	2	if (missing&32)!=0: return ah_se_error(s:b"Android transforms require --cfg exact_native --cfg exact_transforms",edit dst:)
-session/boot.lsrk	43	1	!=	==	refused	3	if (missing&32)!=0: return ah_se_error(s:b"Android transforms require --cfg exact_native --cfg exact_transforms",edit dst:)
-session/boot.lsrk	43	1	(missing&32)!=0	false	refused	1	if (missing&32)!=0: return ah_se_error(s:b"Android transforms require --cfg exact_native --cfg exact_transforms",edit dst:)
-session/boot.lsrk	45	1	!=	==	refused	2	if (missing&128)!=0: return ah_se_error(s:b"plan uses node.NativeView, which requires --cfg exact_native --cfg exact_native_views on android/hybrid",edit dst:)
-session/boot.lsrk	45	1	(missing&128)!=0	false	refused	1	if (missing&128)!=0: return ah_se_error(s:b"plan uses node.NativeView, which requires --cfg exact_native --cfg exact_native_views on android/hybrid",edit dst:)
-session/boot.lsrk	45	1	(missing&128)!=0	true	refused	1	if (missing&128)!=0: return ah_se_error(s:b"plan uses node.NativeView, which requires --cfg exact_native --cfg exact_native_views on android/hybrid",edit dst:)
-session/boot.lsrk	46	1	!=	==	refused	2	if (missing&256)!=0: return ah_se_error(s:b"Android app-owned operations require exact_local_calls",edit dst:)
+session/boot.lsrk	43	1	!=	==	refused	2	if (missing&32)!=0: return ah_se_error(s:b"Android transforms require --cfg exact_native --cfg exact_transforms",edit dst:)
+session/boot.lsrk	43	1	(missing&32)!=0	false	refused	3	if (missing&32)!=0: return ah_se_error(s:b"Android transforms require --cfg exact_native --cfg exact_transforms",edit dst:)
+session/boot.lsrk	45	1	!=	==	refused	3	if (missing&128)!=0: return ah_se_error(s:b"plan uses node.NativeView, which requires --cfg exact_native --cfg exact_native_views on android/hybrid",edit dst:)
+session/boot.lsrk	45	1	(missing&128)!=0	false	refused	2	if (missing&128)!=0: return ah_se_error(s:b"plan uses node.NativeView, which requires --cfg exact_native --cfg exact_native_views on android/hybrid",edit dst:)
+session/boot.lsrk	45	1	(missing&128)!=0	true	refused	2	if (missing&128)!=0: return ah_se_error(s:b"plan uses node.NativeView, which requires --cfg exact_native --cfg exact_native_views on android/hybrid",edit dst:)
+session/boot.lsrk	46	1	!=	==	refused	3	if (missing&256)!=0: return ah_se_error(s:b"Android app-owned operations require exact_local_calls",edit dst:)
 session/boot.lsrk	46	1	(missing&256)!=0	true	refused	2	if (missing&256)!=0: return ah_se_error(s:b"Android app-owned operations require exact_local_calls",edit dst:)

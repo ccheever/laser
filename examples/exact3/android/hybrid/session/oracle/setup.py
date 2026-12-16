@@ -123,6 +123,7 @@ def engine(s,capture):
         engine.set_back_to_first_tab(flags&4!=0);
         if flags&8!=0{engine.select_back_guards()?;}
         if flags&16!=0{engine.install_field_policy();engine.install_field_submit();}
+        #[cfg(exact_native_views)]
         if flags&32!=0{engine.install_key_receiver();engine.install_hover_receiver();}
         """
     s=s[:a]+t+s[b:]
@@ -138,10 +139,20 @@ def patch(pkg,oracle,capture):
     core=pkg/"src/core_engine.rs"
     f=oracle/"trace.rs" if capture else oracle/"adapter/session.rs"
     s=library(lib.read_text(),capture)
-    lib.write_text(s+"\nmod session_loan {\n"+(oracle/"loan.rs").read_text()+f.read_text()+"\n}\n")
-    core.write_text(engine(core.read_text(),capture))
+    if not capture:
+        a,_,b=section(s,"pump_loader")
+        s=a[:a.rindex("    pub(crate) fn pump_loader")]+b[len("\n    }"):]
+        s=s.replace("pub struct Session {","pub struct Session {\n    ah_pump: [u64; 8],")
+        s=s.replace("loader: Loader::new(","ah_pump: [0; 8],\n            loader: Loader::new(")
+        s+="\n"
+    lib.write_text(s+"\nmod session_loan {\n"+(oracle/"loan.rs").read_text()+f.read_text()+("" if capture else (oracle/"adapter/pump.rs").read_text())+"\n}\n")
+    code=engine(core.read_text(),capture)
+    if not capture:
+        code=code[:code.index('#[cfg(all(feature = "ibex-carrier", not(exact_local_calls)))]')]
+    core.write_text(code)
 
 def prepare(pkg,oracle):
+    scripted(pkg,oracle)
     patch(pkg,oracle,True)
     return TARGETS
 
@@ -179,6 +190,7 @@ def install_library(s):
 def install(pkg,oracle):
     patch(pkg,oracle,False)
     return {
+        "ah_lib_pump_loader":("0","session","boots_preloads_delivers"),
         "ah_session_admit":("0","dynamic_colours","check_colour_boot_admission_covers"),
         "ah_session_route":("258","exact_android","dark_mode_switches"),
         "ah_session_target":("false","session","a_box_with_a_press_handler")
@@ -195,6 +207,9 @@ OP_BYPASSES={
 }
 
 CHANGES=[
+    ("reply.count!=0 or reply.handle!=0","reply.count!=0 and reply.handle!=0"),
+    ("done<AH_SE_ROUNDS:", "done<15:"),
+    ("if reply.status==5: h[7]=5","if reply.status==5: h[7]=2"),
     ("if s.len>dst.len: return AH_SE_SHORT","if s.len>=dst.len: return AH_SE_SHORT"),
     ("x[0]==0 and x[2]!=0","x[0]!=0 and x[2]!=0"),
     ("cl_plan_uses_accent_color(bindings:) or","cl_plan_uses_accent_color(bindings:) and"),
@@ -214,3 +229,19 @@ CHANGES=[
     ("if x[1]>x[0]: return x[1]","if x[1]<x[0]: return x[1]"),
     ("if x[1]!=0: installs=installs|8","if x[1]!=0: installs=installs|4"),
 ]
+
+
+def scripted(pkg,oracle):
+    import os
+    import subprocess
+    from pathlib import Path
+    work=Path(os.environ["TMPDIR"])
+    src=(pkg/"src/core_engine.rs").read_text()
+    start=src.index("    const MAX_PUMP_ROUNDS:")
+    body=src[start:src.index("\n}",start)]
+    signature="fn stock(engine:&mut Engine,loader:&mut Loader,transport:&mut (),ibex:&mut Option<Carrier>,now_ms:u64){\n"
+    (work/"pump.rs").write_text((oracle/"pump.rs").read_text()+
+        (pkg/"src/ah_trace.rs").read_text()+signature+body+"\n}\n")
+    subprocess.run(["rustc","--edition=2021","-O","pump.rs"],cwd=work,check=True)
+    subprocess.run([work/"pump"],cwd=work,check=True,
+                   env=dict(os.environ,AH_TRACE=str(work/"trace.txt")))

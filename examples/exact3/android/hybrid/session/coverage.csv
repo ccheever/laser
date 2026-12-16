@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/core_engine.rs,280,src,partial,2,boot.lsrk input.lsrk,Colour admission and carrier selection with install flags. Plan decoding and engine construction remain Rust.
-android/hybrid/src/lib.rs,861,src,partial,2,input.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,Input checks and drain and activation policy. Rust owns platform objects and the loader and transports. K owns the joined session diagnostic.
+android/hybrid/src/core_engine.rs,280,src,partial,2,boot.lsrk input.lsrk pump.lsrk,Colour admission and carrier selection with install flags. Plan decoding and engine construction remain Rust.
+android/hybrid/src/lib.rs,861,src,partial,2,input.lsrk pump.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,Input checks and drain and activation and loader cursor. Rust owns platform objects and the loader and transports. K owns the joined session diagnostic.
 android/hybrid/tests/apps.rs,1151,test,partial,0,,Runtime cases reach K. Source and asset contracts do not.
 android/hybrid/tests/session.rs,671,test,partial,0,,Runtime session decisions replay. Build script and class checks have no K input.
 android/hybrid/tests/ibex_carrier.rs,535,test,partial,0,,K chooses presence and emptiness errors. Rust executes bytecode and the direct engine cases.

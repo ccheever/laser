@@ -1,0 +1,24 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "cases.lsrk": "955b91dc608e56b3ebc0542a73be94f725bba98a87826e6a74c2f7e374409230",
+    "types.lsrk": "dc94a13b5a6d1193953b67091dc5e790206a864abd1097d7a68922ebf14271e2",
+    "session/oracle/vectors.txt": "3752fb170794094edc3ab4eac19220675ba2381eaed449cb74ea190d4a6c4c8a",
+    "session/check.sh": "1662d9b03d278aa6d18f95253edf98dd2c496187ef62e5aca5ab81a891f1b60f",
+    "session/oracle/setup.py": "440bd8c649bd2cb35d1d5597ab3a88ed02686bab469353a6d5617cce18d63ec5",
+    "session/oracle/sweep.py": "a1036edab83e0ffc71e6ef0209e9422ad23aeb81d5c838e9e732aa6d5c4a73f7",
+    "session/join.txt": "8ccd32fed6c2e85c0e04a26e6bf85eafe60e8366e1ede734890c87d71918c6b0",
+    "vendor/scene/bytes.lsrk": "04563fab4d81429ea8d7bff6c3bbf4c5029220e98608c749c761211c26cab272",
+    "session/vendor/scene/read.lsrk": "1df17f52da1d76607e4e208a07a483c3aa2f4392b0321c312cee796e969f3e60",
+    "session/vendor/engine/core-link/predicates.lsrk": "64cfe58f878cbc97645ff5034e8fdac5fc613a32f5f7545c9289d2d99c924cde",
+    "session/boot.lsrk": "1e3a4374731d217b310d9caa07157c4c84767be17465323f293dea42b990cb65",
+    "session/input.lsrk": "56db493a922f62d5fafe3cb6086c61ef44da9d55a8d80e2e7657d1beb4dc0d92",
+    "session/pump.lsrk": "82c6284ff2d011fabefe7211b6ba38d6176d7e7161d28017d38de3c3d09a2598",
+    "oracle/group.py": "3d5c367929fc49f11c4ccb65b897ca715eb792b0e6d8176877383d4ed1e79259",
+    "oracle/group.lsrk": "f6d6d6613b50649320cdafee3d73923a1d2f4f64502517e6b7f058b46266622e",
+    "oracle/group.js": "d26b576267238c1c699182082f3d909bb81f56b62d53d9ffeea42a67a779d875",
+    "oracle/check.py": "7efd3b65e76d4bed80659a74eb1ae2d4fc80338c771c470e8f52aa181fba5979",
+    "oracle/combined.py": "8092fbf929138c58b66d48f9c75ef97914a6349e3f8164bbeb6c4fcff7267db5",
+    "oracle/review.py": "405fa07981cfc8f452303fa789a86b0535e63eae12a3cafcf7228b77275d65bc"
+  }
+}

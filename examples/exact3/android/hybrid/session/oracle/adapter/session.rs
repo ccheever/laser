@@ -20,6 +20,7 @@ impl Session {
         match action >> 1 {
             0 => {}
             1 => self.pump_loader(now),
+            #[cfg(exact_local_calls)]
             2 => self.pump_after_activation(v, now),
             _ => unreachable!(),
         }
