@@ -37,4 +37,4 @@ retry from original inputs and credit. A trap discards the job with unknown
 charge. No pointers survive a call. The ledger distinguishes Rust work from K
 even where a Rust caller uses one K decision inside a larger Rust operation.
 
-Scaffolding at interface definition time comprises zero harness and adapter lines.
+The Rust oracle and benchmark contain 224 lines. The adapter templates contain 173 lines. Both are scaffolding.

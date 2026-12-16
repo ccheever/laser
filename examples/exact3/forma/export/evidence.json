@@ -10,30 +10,32 @@
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "c387b6a69ecc5d2216339bd5022ad7890147260e2438c03708ffaae83156b843",
+    "sha256": "134452bf9f3a4b00581805805dd3e6bc6b8e31898a85773102f0ba4f417fe656",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-export/forma.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-export/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-export/abi --static-lib $CARGO_TARGET_DIR/forma-export/abi/libforma.a --json",
       "$LASER verify $CARGO_TARGET_DIR/forma-export/forma.lsrk --target=wasm32 --lean --json"
     ],
     "native64": {
-      "approved": 31,
-      "residual": 19,
-      "functions": 8
+      "approved": 1314,
+      "residual": 672,
+      "functions": 235
     },
     "wasm32": {
-      "approved": 31,
-      "residual": 19,
-      "functions": 8
+      "approved": 1314,
+      "residual": 672,
+      "functions": 235
     }
   },
   "rung2": {
     "commands": [
       "cd $CARGO_TARGET_DIR/forma-export/source && python3 oracle/group.py export harvest",
       "$LASER test $CARGO_TARGET_DIR/forma-export/replay.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/forma-export/mutants_0.lsrk --json --native-timeout-ms 3600000"
+      "$LASER test $CARGO_TARGET_DIR/forma-export/mutants_0.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-export/mutants_8.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-export/mutants_16.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000"
     ],
-    "passed": 2,
+    "passed": 5,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -41,27 +43,70 @@
     ],
     "refused": [
       "scheme",
-      "separator"
+      "separator",
+      "order",
+      "digest",
+      "scheme_mode",
+      "depth",
+      "path",
+      "charge",
+      "branch",
+      "axes",
+      "nesting",
+      "unique",
+      "prefer_kept",
+      "word",
+      "legacy",
+      "folded",
+      "curve",
+      "list_quote",
+      "numeric"
     ],
-    "vectors": 65,
-    "sha256": "d9785d1bf8b7079d684d55ab7af2f7fe641047b88d36ead5b472c9fe81736626",
+    "vectors": 322,
+    "sha256": "a72068be61a46dcb6d9488a6f4f323d5e2a09acf0553087ce18a31d44191ecb1",
     "mutation_batches": [
       [
         "scheme",
-        "separator"
+        "separator",
+        "order",
+        "digest",
+        "scheme_mode",
+        "depth",
+        "path",
+        "charge"
+      ],
+      [
+        "branch",
+        "axes",
+        "nesting",
+        "unique",
+        "prefer_kept",
+        "word",
+        "legacy",
+        "folded"
+      ],
+      [
+        "curve",
+        "list_quote",
+        "numeric"
       ]
-    ]
+    ],
+    "mutation_pilot_fuel": 200000000,
+    "mutation_fuel_exhausted": 0
   },
   "wasm32": {
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/forma-export/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-export/replay.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-export/replay.wasm"
     ],
-    "approved": 46,
-    "residual": 34,
+    "approved": 1362,
+    "residual": 695,
     "tests": [
       "laser_test_forma_export_utf8",
-      "laser_test_forma_export_0"
+      "laser_test_forma_export_0",
+      "laser_test_forma_export_1",
+      "laser_test_forma_export_2",
+      "laser_test_forma_export_3"
     ]
   },
   "rung3": {

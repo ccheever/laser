@@ -32,6 +32,11 @@ c.abi=c.work/"abi"
 c.abi.mkdir(exist_ok=True)
 c.build(body)
 c.verify(c.work/"forma.lsrk","wasm32")
+if sys.argv[1:]==["bench"]:
+    import bench
+    c.stage=c.report["bench"]={}
+    bench.run(local)
+    sys.exit(0)
 c.stage = c.report["rung2"]
 if (local/"mutation-audit.tsv").exists(): c.stage["recorded_independent_audit"]=json.loads(c.run(sys.executable,"oracle/group_audit.py","export","recorded",cwd=mirror))
 path = c.work / "replay.lsrk"

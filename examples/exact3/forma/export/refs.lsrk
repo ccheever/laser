@@ -1,0 +1,128 @@
+// A JSON pointer here must begin with '#'. Unlike token aliases, neither
+// leading nor trailing whitespace is ignored. Reuse the DTCG segment decoder.
+fn forma_ex_pointer(s,r: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if r.len==0 or r[0]!=35: return 0
+	if r.len==1: return 4
+	if r[1]!=47: return 0
+	var at: u32=4
+	var i: u32=2
+	while true:
+		let stop=forma_find(s: r,start: i,byte: 47)
+		let n=forma_dt_unescape(key: r.tail(i).take(stop-i),edit dst: tmp,pos: 0)
+		if n==FORMA_SHORT: return n
+		if s.read_u32_le(at)==1: at=forma_dt_index(s:,at:,key: tmp.take(n))
+		else: at=forma_dt_get(s:,at:,key: tmp.take(n))
+		if at==0 or stop==r.len: return at
+		i=stop+1
+	return 0
+
+// The exchange reader admits at most 127 open containers. A frame
+// retains the parent end, next key and path length before descent.
+fn forma_ex_flatten(s: Slice[u8],root: u32,edit tmp: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var frames: FixedArray[u32,384]=fixed_new()
+	var depth: u32=0
+	var at=root
+	var n: u32=0
+	var p=pos
+	while true:
+		if s.read_u32_le(at)==3:
+			if forma_dt_get(s:,at:,key: b"$value")!=0:
+				p=forma_string(edit dst:,pos: p,s: tmp.take(n))
+				p=forma_dt_dump(s:,at:,pos: p,edit dst:)
+				if p==FORMA_SHORT: return p
+			else:
+				frames[depth]=forma_ex_end(s:,at:)
+				frames[depth+1]=at+8
+				frames[depth+2]=n
+				depth+=3
+		while true:
+			if depth==0: return p
+			let key=frames[depth-2]
+			if key==frames[depth-3]:
+				depth-=3
+				continue
+			at=forma_ex_end(s:,at: key)
+			frames[depth-2]=forma_ex_end(s:,at:)
+			n=frames[depth-1]
+			let part=s.tail(key+8).take(at-key-8)
+			if forma_equal(a: part,b: b"$root"): break
+			if part.len!=0 and part[0]==36: continue
+			if n!=0: n=forma_add(edit dst: tmp,pos: n,s: b".")
+			n=forma_add(edit dst: tmp,pos: n,s: part)
+			if n==FORMA_SHORT: return n
+			break
+	return p
+
+fn forma_ex_error(s: Slice[u8],key,r,code: u32,budget: Slice[u64],edit dst: Slice[u8]) -> u32:
+	var p=forma_write(edit dst:,pos: 0,v: 1)
+	p=forma_add(edit dst:,pos: p,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: s.tail(key+8).take(forma_ex_end(s:,at: key)-key-8))
+	p=forma_add(edit dst:,pos: p,s: b"`: ")
+	if p==FORMA_SHORT: return p
+	if code==1: return forma_add(edit dst:,pos: p,s: b"references nest too deep")
+	if code==2:
+		let n=forma_work_message(state: budget,edit dst: dst.tail_mut(p))
+		if n==FORMA_SHORT: return n
+		return p+n
+	p=forma_add(edit dst:,pos: p,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: s.tail(r+8).take(forma_ex_end(s:,at: r)-r-8))
+	return forma_add(edit dst:,pos: p,s: b"` names nothing in this document")
+
+// Only a referenced set expands its sources. A literal object containing
+// "sources" is a tree. Debit the shared loan before each copy. A short
+// output or path scratch loan rolls the budget back at the outer boundary.
+fn forma_ex_expand(s: Slice[u8],edit budget: Slice[u64],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let contexts=forma_ex_contexts(s)
+	var key=forma_dt_first(s:,group: contexts)
+	var stack: FixedArray[u32,36]=fixed_new()
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	while key!=0:
+		let src=forma_ex_end(s:,at: key)
+		p=forma_ex_field(s:,at: key,edit dst:,pos: p)
+		let mark=p
+		p=forma_write(edit dst:,pos: p,v: 0)
+		if p==FORMA_SHORT: return p
+		var d: u32=0
+		stack[0]=forma_ex_list(s:,at: src,tag: 1)
+		stack[1]=forma_dt_first(s:,group: stack[0])
+		while true:
+			var at=stack[d+1]
+			if at==0:
+				if d==0: break
+				d-=2
+				continue
+			if d>32: return forma_ex_error(s:,key:,r: 0,code: 1,budget:,edit dst:)
+			stack[d+1]=forma_dt_advance(s:,group: stack[d],entry: at)
+			if forma_spend(edit state: budget,amount: 1)!=0: return forma_ex_error(s:,key:,r: 0,code: 2,budget:,edit dst:)
+			let r=forma_dt_get(s:,at:,key: b"$ref")
+			if r!=0 and s.read_u32_le(r)==6:
+				at=forma_ex_pointer(s:,r: s.tail(r+8).take(forma_ex_end(s:,at: r)-r-8),edit tmp:)
+				if at==FORMA_SHORT: return at
+				if at==0: return forma_ex_error(s:,key:,r:,code: 3,budget:,edit dst:)
+				let group=forma_ex_list(s:,at: forma_dt_get(s:,at:,key: b"sources"),tag: 1)
+				if group!=0:
+					d+=2
+					stack[d]=group
+					stack[d+1]=forma_dt_first(s:,group:)
+					continue
+			let cost=forma_dt_size(s:,at:,members: false)
+			if forma_spend(edit state: budget,amount: cost)!=0: return forma_ex_error(s:,key:,r: 0,code: 2,budget:,edit dst:)
+			p=forma_ex_flatten(s:,root: at,edit tmp:,edit dst:,pos: p)
+			if p==FORMA_SHORT: return p
+		let linked=forma_write(edit dst:,pos: mark,v: p)
+		key=forma_dt_advance(s:,group: contexts,entry: src)
+	return p
+
+@export_abi
+pub fn forma_export_tokens(s: Slice[u8],edit budget: Slice[u64],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if budget.len!=4: return FORMA_SHORT
+	let left=budget[1]
+	let over=budget[3]
+	let n=forma_ex_expand(s:,edit budget:,edit tmp:,edit dst:)
+	if n==FORMA_SHORT:
+		budget[1]=left
+		budget[3]=over
+	return n

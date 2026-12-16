@@ -1,0 +1,84 @@
+const FORMA_EXPORT_ROOT_PX: f64=16.0
+
+fn forma_ex_curve(a,b,c: f64,edit dst: Slice[u8]) -> u32:
+	var p=forma_real(edit dst:,pos: 0,x: a)
+	p=forma_real(edit dst:,pos: p,x: b)
+	p=forma_real(edit dst:,pos: p,x: c)
+	return forma_real(edit dst:,pos: p,x: 1.0)
+
+@export_abi
+pub fn forma_export_curve(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if forma_equal(a: s,b: b"linear"): return forma_ex_curve(a: 0.0,b: 0.0,c: 1.0,edit dst:)
+	if forma_equal(a: s,b: b"ease"): return forma_ex_curve(a: 0.25,b: 0.1,c: 0.25,edit dst:)
+	if forma_equal(a: s,b: b"ease-in"): return forma_ex_curve(a: 0.42,b: 0.0,c: 1.0,edit dst:)
+	if forma_equal(a: s,b: b"ease-out"): return forma_ex_curve(a: 0.0,b: 0.0,c: 0.58,edit dst:)
+	if forma_equal(a: s,b: b"ease-in-out"): return forma_ex_curve(a: 0.42,b: 0.0,c: 0.58,edit dst:)
+	var i=forma_skip(s:,start: 0,stop: s.len)
+	let end=forma_trim(s:,start: i,end: s.len)
+	if end-i<14 or not s.eq_at(i,b"cubic-bezier(") or s[end-1]!=41: return 0
+	i+=13
+	var p: u32=0
+	for k in 0..<4:
+		let stop=forma_find(s: s.take(end-1),start: i,byte: 44)
+		if (k==3)!=(stop==end-1): return 0
+		let lo=forma_skip(s:,start: i,stop:)
+		let hi=forma_trim(s:,start: lo,end: stop)
+		let value=num_parse_f64(s.tail(lo).take(hi-lo))
+		if value.status!=0: return 0
+		p=forma_real(edit dst:,pos: p,x: f64_from_bits(value.bits))
+		i=stop+1
+	return p
+
+fn forma_ex_quote(c: u8) -> bool:
+	return c==34 or c==39
+
+@export_abi
+pub fn forma_export_members(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var quote: u8=0
+	var start: u32=0
+	var p: u32=0
+	var i: u32=0
+	while true:
+		if i==s.len or (s[i]==44 and quote==0):
+			var lo=forma_skip(s:,start:,stop: i)
+			var hi=forma_trim(s:,start: lo,end: i)
+			while lo<hi and forma_ex_quote(s[lo]): lo+=1
+			while lo<hi and forma_ex_quote(s[hi-1]): hi-=1
+			p=forma_string(edit dst:,pos: p,s: s.tail(lo).take(hi-lo))
+			if i==s.len: return p
+			start=i+1
+		else if quote!=0:
+			if quote==s[i]: quote=0
+		else if forma_ex_quote(s[i]): quote=s[i]
+		i+=1
+	return p
+
+fn forma_ex_number(s: Slice[u8],at: u32) -> f64:
+	let bits=s.read_u64_le(at+8)
+	let tag=s.read_u32_le(at)
+	if tag==11: return f64_from_bits(bits)
+	if tag==9 and (bits>>63)!=0: return i64_to_f64(as_i64((bits>>1)|(bits&1)))*2.0
+	return i64_to_f64(as_i64(bits))
+
+// Compare preorder tapes. Numeric rows have equal width. Container end
+// offsets must also match, so nested empty arrays stay distinguishable.
+@export_abi
+pub fn forma_export_json_alike(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	var i: u32=4
+	while i<a.len:
+		let x=a.read_u32_le(i)
+		let y=b.read_u32_le(i)
+		let end=forma_ex_end(s: a,at: i)
+		if end!=forma_ex_end(s: b,at: i): return false
+		if x>=9 and x<=11 and y>=9 and y<=11:
+			if forma_ex_number(s: a,at: i)!=forma_ex_number(s: b,at: i): return false
+		else if x!=y: return false
+		else if x==5 or x==6:
+			if not a.eq_at(i+8,b.tail(i+8).take(end-i-8)): return false
+		if x==1 or x==3: i+=8
+		else: i=end
+	return true

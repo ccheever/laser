@@ -1,0 +1,57 @@
+fn forma_ex_word(c: u8) -> bool:
+	return forma_valpha(c) or forma_vdigit(c) or c==46 or c==45 or c==95
+
+// match_indices skips overlapping occurrences. Empty needles match only
+// scalar boundaries, including both ends of the slice.
+@export_abi
+pub fn forma_export_names(s,name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<=s.len and name.len<=s.len-at:
+		var n: u32=0
+		while n<name.len and forma_vlower(s[at+n])==forma_vlower(name[n]): n+=1
+		if n==name.len and (at==s.len or (s[at]&192)!=128):
+			let end=at+n
+			if (at==0 or not forma_ex_word(s[at-1])) and (end==s.len or not forma_ex_word(s[end])): return true
+			if n!=0:
+				at=end
+				continue
+		if at==s.len: break
+		at+=1
+	return false
+
+fn forma_ex_close(a,b: f64) -> bool:
+	let d=a-b
+	return d<0.000001 and d>0.0-0.000001
+
+@export_abi
+pub fn forma_export_alike(a,b: Slice[u8],render: bool) -> bool:
+	let x=forma_read_wide(a)
+	let y=forma_read_wide(b)
+	let p=color_linear_srgb(x)
+	let q=color_linear_srgb(y)
+	if not forma_ex_close(a: p.x,b: q.x) or not forma_ex_close(a: p.y,b: q.y) or not forma_ex_close(a: p.z,b: q.z): return false
+	if not render: return forma_ex_close(a: x.alpha,b: y.alpha)
+	let d=x.alpha-y.alpha
+	return d<0.001 and d>0.0-0.001
+
+@export_abi
+pub fn forma_export_read_css(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let p=color_parse(s)
+	if p.tag==1: return forma_write_wide(w: color_new(space: 0,c: color_unpack(p.rgb),alpha: p.alpha),edit dst:,pos: 0)
+	if p.tag==2: return forma_write_wide(w: color_written(p),edit dst:,pos: 0)
+	return 0
+
+@export_abi
+pub fn forma_export_same_css(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len==b.len:
+		var same=true
+		for i in 0..<a.len:
+			if forma_vlower(a[i])!=forma_vlower(b[i]): same=false
+		if same: return true
+	var x: FixedArray[u8,40]=fixed_new()
+	var y: FixedArray[u8,40]=fixed_new()
+	if forma_export_read_css(s: a,edit dst: x.as_mut_slice())==0: return false
+	if forma_export_read_css(s: b,edit dst: y.as_mut_slice())==0: return false
+	return forma_export_alike(a: x.as_slice(),b: y.as_slice(),render: false)
