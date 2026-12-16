@@ -1601,3 +1601,49 @@ assertion, timeout or test input changed.
 metal/tests/boundaries.rs:380:9:
 [Reply { submission: SubmissionId(2), generation: 1, body: Committed }, Reply { submission: SubmissionId(2), generation: 1, body: Presentation(PresentSkipped) }]
 ```
+
+### Combined check at afb487de6a
+
+In the root check, pacing installed the same joined graph in its own
+scratch GPU workspace. The unmodified Metal suite passed 247 tests
+with five ignored. Painter passed 60 with seven ignored. Both intermittent
+cases passed. Their executables contained gm_history_push. The 36 Metal
+test and support files and 27 painter Rust files matched the pin. The
+host layer lifecycle passed. The optional window instrument returned
+77 with `NOT RUN here: the display is asleep`.
+
+Nine child groups passed 672 tests per arm. The counts were archive
+144, validation 29, native 210, pacing 62, surfaces 105, passes 7,
+transfers 25, queue 45 and executor 45. The resource group matched
+all 79 observations from 15 Rust cases and its SDK fixture. It then
+failed the same check as at a0e8fb775b.
+
+```text
+resources/oracle/sweeps.py, line 80, in verify
+    assert cache[key]==live[key],f"stale mutation {key}"
+AssertionError: stale mutation vendor_sha256
+Metal group checks failed: resources
+```
+
+The driver now continues through the remaining groups and the joined
+graph, preserves the nonzero exit and records diagnostics in scratch
+under metal_reports/failed-groups.json. The only failed group was
+resources. The joined graph passed 50 schema tests, 151 shared tests,
+two history tests and one link test per arm. The shared and history
+replays passed on wasm32. The joined wasm32 file matched the clean
+clone's digest. It passed 17 workgroup products, 85 counter traces
+with three short loans and 64 texture traces with 1,024 refusals.
+
+Separate replays passed 138 reports tests and 147 resources tests per
+arm. Reports also verified its 29 fixed-vector refusals. The resource
+generator produced the same 142,604 bytes documented above. Those
+positive replays do not clear the failed cache check. The resource
+handoff is updated. No group tree or aggregate evidence was refreshed.
+The 22:18 Pacific sync found no newer integration commit.
+
+The first two offline repository checks passed the cap tests and issue
+format check, then reported `LLP references and metadata: spawnSync
+python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` The
+independent reference check passed. A repeat with Node's compile cache
+in scratch passed the unchanged gate in 20.55 seconds, including all
+22 cap tests and 2,475 references with zero errors or unchecked links.
