@@ -51,3 +51,18 @@ Run `./check.sh bench` for one warmup and nine alternating pairs of
 one million pack calls. Compare checksums, elapsed nanoseconds and
 allocated bytes per batch. Report medians and keep raw pairs. This
 measures the scalar ABI including its call overhead on a shared host.
+
+## Segmented calls
+
+The segmented interface in storage/windows.lsrk lets the adapter lend
+parts of an arbitrarily long Rust value. ah_fields_utf16_window keeps a
+possible high surrogate with the next unit. ah_fields_differences folds
+three unequal bits over corresponding byte windows of validated Rust
+strings. ah_fields_dispatch consumes those bits and the last four header
+words. It runs ah_fields_reconcile and writes four source indices into
+the leading words. Indices 0 through 3 identify the previous strings in
+header order and 4 identifies the input. Supply the usize ceiling and
+the Rust overflow-check setting. Status 2 requests an overflow panic
+after publication. These calls use the same four operation numbers.
+The Rust record and its strings remain caller storage. Rust supplies
+the backing allocations and materializes K's chosen values.

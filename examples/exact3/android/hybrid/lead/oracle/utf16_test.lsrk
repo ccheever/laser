@@ -1,0 +1,31 @@
+from "utf16.lsrk" import ah_fields_decode_utf16_strict
+
+pub fn test_ah_utf16() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var pos: u32=0
+	while pos<AH_U.len:
+		let n=AH_U.read_u32_le(pos)
+		let want=AH_U.read_u32_le(pos+4)
+		pos+=8
+		let units=AH_U.tail(pos).take(n)
+		pos+=n
+		dst[0]=42
+		if want==0xffffffff:
+			let status=ah_fields_decode_utf16_strict(units:, edit dst: dst.as_mut_slice())
+			if status!=-2 or dst[0]!=42: return false
+			if ah_fields_decode_utf16_strict(units:, edit dst: dst.as_mut_slice().take_mut(0))!=-2: return false
+		else:
+			if want>0:
+				if ah_fields_decode_utf16_strict(units:, edit dst: dst.as_mut_slice().take_mut(want-1))!=-1: return false
+				if dst[0]!=42: return false
+			let count=ah_fields_decode_utf16_strict(units:, edit dst: dst.as_mut_slice().take_mut(want))
+			if count!=as_i64(want): return false
+			for i in 0..<want:
+				if dst[i]!=AH_U[pos+i]: return false
+			pos+=want
+	return pos==AH_U.len and pos!=0
+
+pub fn test_ah_odd_utf16_bytes() -> bool:
+	var dst: FixedArray[u8, 3]=fixed_new()
+	return ah_fields_decode_utf16_strict(units: b"a", edit dst: dst.as_mut_slice())==-2

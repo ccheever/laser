@@ -1,0 +1,48 @@
+from "traits.lsrk" import ah_fields_unpack_traits
+
+// SOURCE
+
+fn ah_fields_lines(s: Slice[u8]) -> u32:
+	facets fuel
+	var count: u32=0
+	for i in 0..<s.len:
+		if s[i]==10: count+=1
+	if s.len!=0 and s[s.len-1]!=10: count+=1
+	return count
+
+fn ah_fields_contains(s, needle: Slice[u8]) -> bool:
+	facets fuel
+	if needle.len>s.len: return false
+	if needle.len==0: return true
+	for i in 0..<s.len-needle.len+1:
+		if s[i]==needle[0] and s.eq_at(i, needle): return true
+	return false
+
+// Only the first new node on an empty mirror is in this fixture.
+// Skip all three ID lists and check the cause of the caught panic.
+fn ah_fields_missing_geometry(delta: Slice[u8], node, mask: u32) -> bool:
+	facets fuel
+	if delta.len<13: return false
+	var at: u32=13
+	for i in 0..<3:
+		if delta.len-at<4: return false
+		let n=delta.read_u32_le(at)
+		at+=4
+		if n>(delta.len-at)/4: return false
+		at+=4*n
+	if delta.len-at<9 or delta.read_u32_le(at)==0: return false
+	if delta.read_u32_le(at+4)!=node: return false
+	let flags=as_u32(delta[at+8])
+	return flags==mask and (flags&1)==0
+
+@export_abi
+pub fn test_ah_fields_trace() -> bool:
+	facets fuel
+	// ASSERTIONS
+	var dst: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<AH_OBSERVED.len/44:
+		let row=AH_OBSERVED.tail(i*44)
+		if not ah_fields_unpack_traits(word: row.read_u32_le(0), argb: row.read_u32_le(4), edit dst: dst.as_mut_slice()): return false
+		for j in 0..<9:
+			if dst[j]!=row.read_u32_le(8+4*j): return false
+	return AH_OBSERVED.len>0 and AH_OBSERVED.len%44==0

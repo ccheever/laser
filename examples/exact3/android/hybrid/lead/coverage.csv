@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/fields.rs,336,src,complete,2,traits.lsrk utf16.lsrk hints.lsrk reconcile.lsrk,K owns traits and frame encoding and UTF-16 and reconciliation. Runtime adapter only. No Cargo dependent.
-android/hybrid/tests/fields_1246.rs,512,test,untouched,0,,Host contracts and malformed wire mirror test stay Rust. Four field cases exercised by oracle.
+android/hybrid/src/fields.rs,336,src,complete,1,traits.lsrk utf16.lsrk hints.lsrk reconcile.lsrk storage/windows.lsrk,Checked both release targets. New segmented ABI mutation sweep in progress.
+android/hybrid/tests/fields_1246.rs,512,test,replayed,1,oracle/contracts.lsrk oracle/hints_test.lsrk oracle/traits_test.lsrk,Six cases with captured source and wire checks. Mutation and adapter checks pending.
