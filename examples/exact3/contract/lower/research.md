@@ -2636,3 +2636,56 @@ correct order. The driver now records commands as it runs them. A
 separate replay with the identical archive, ABI and Wasm captured
 seven commands and passed all 143 native and portable record cases,
 nine dataset checks and three joined Wasm calls.
+
+## Coordinator build at 2eb275736a
+
+The coordinator's branch now contains the build driver. I cloned that
+branch locally, checked the full commit and a clean index, chose an
+empty cache, unset LANE_ROOT, RUST_TREE, KPORT and CARGO_TARGET_DIR
+and put failing Cargo, rustc, rustdoc and Node probes first on PATH.
+`./check.sh build` completed in 334.40 seconds at a peak of 1,961,748
+KiB. Native and freestanding Wasm each certified 45,181 of 73,485
+sites. The tree stayed clean and no probe ran. I verified all five
+artifact hashes, all 720 distinct paths and participation by every
+group. A separate invocation passed three calls against the resulting
+Wasm. The measured command contains no tests. See fleet-2eb in
+[evidence.json](evidence.json).
+
+### Testing group interfaces
+
+The first shared run stopped when the staged predicates and scale
+helpers changed. The scale difference was a comment beyond the final
+declaration. The guard now validates the predicate offset and length
+directly. The additional test covers the maximum end, overflow and
+duplicate handling. The replacement 40-fault sweep rejected 28 on
+the fast stage and six on replay. Six were equivalent. The next run
+found a stale PlanCode import in the isolated route module. Removing
+it passed all four three-way tests. Joining the syntax provider then
+added one empty line in the extracted guard helper. Normalizing the
+terminal separator restored the exact checked module and the 93
+mutation identities.
+
+The termination driver now reads prior mutation counts before writing
+its external report. Its staged archive is retained as input. The
+parent still requires a changed external stamp and matching source
+and compiler hashes. A focused check rejected an unchanged stamp and
+an altered source. The nine term ledger entries are complete or
+replayed on their recorded pins. This does not upgrade the whole job.
+
+### Expansion producer
+
+I ran the syntax owner's shared/source-check.sh at this integration
+revision. Fifty native, sanitizer and Pilot cases passed. All 2,385
+native and Wasm projections matched, including 138 instance and thunk
+tables, 51 prepared derive tables, 22 action roots with ordered cycle
+errors and 17 checked and hygienic graphs compared with Rust. These
+are provider results. Lower still needs the live caller.
+
+The unchanged outputs of shared/action-vendor.py supply expand_views,
+derive, action_roots and action_kernel. The existing expanded and
+calls modules match the generator. The earlier document snapshot
+supplies the same lease and live arena operations used by these
+modules. It does not expose the newer serialized declaration tags.
+The assembly compares every repeated syntax declaration after
+normalizing visibility and standalone comments. A differing body is
+an error. Keep one copy of each identical helper private in the join.
