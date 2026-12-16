@@ -63,3 +63,9 @@ pub record CCRoot:
 	width: i32
 	height: i32
 	widened: i32
+
+pub record CCProbe:
+	x: f32
+	y: f32
+	here: u32
+	there: u32

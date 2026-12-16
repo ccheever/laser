@@ -81,6 +81,30 @@ pub fn test_cc_root() -> bool:
 	if cc_root(event: 2,dirty: true,active: true,known: false,checked: true,slot: 0,generation: 0,width: 0,height: 0,edit state: state.as_mut_slice())!=2: return false
 	return state[0].slot==3 and state[0].generation==17 and state[0].width==1024 and state[0].height==768 and state[0].widened==1088
 
+pub fn test_cc_probe_order() -> bool:
+	facets fuel
+	var r: FixedArray[CCProbe, 49]=fixed_new()
+	if cc_probes(x: 1.0,y: 2.0,width: 12.0,height: 14.0,edit rows: r.as_mut_slice())!=49: return false
+	if r[0].x!=0.984375 or r[8].y!=2.0 or r[24].x!=7.0 or r[24].y!=9.0 or r[48].y!=16.015625: return false
+	if cc_first_hit(rows: r.as_slice())!=EC_SHORT: return false
+	r[32].there=1
+	r[7].here=2
+	return cc_first_hit(rows: r.as_slice())==7
+
+pub fn test_cc_structure() -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var map: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	ids[0]=42
+	if base_map64(edit slots: map.as_mut_slice(),key: 42,op: 1,value: 9)!=0x200000000: return false
+	if cc_structure(roots: true,node: 3,generation: 0,kind: 0,flags: 0,ids: ids.as_slice(),edit map: map.as_mut_slice(),edit dst: dst.as_mut_slice())!=20: return false
+	if not dst.as_slice().eq_at(0,b"roots [9, 0] items 3"): return false
+	if cc_structure(roots: false,node: 4,generation: 6,kind: 1,flags: 8,ids: ids.as_slice(),edit map: map.as_mut_slice(),edit dst: dst.as_mut_slice())==EC_SHORT: return false
+	if not dst.as_slice().eq_at(0,b"4 generation 6 kind 1 flags 8 children [9, 0]"): return false
+	if cc_side(table: b"x",key: 100,row: b"row",text: b"text",edit dst: dst.as_mut_slice())!=14: return false
+	return dst.as_slice().eq_at(0,b"x 100 row text")
+
 fn cc_check_route(family: u32, flags: bool, want: Slice[u8]) -> bool:
 	facets fuel
 	var r: FixedArray[CCRequest, 32]=fixed_new()

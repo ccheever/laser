@@ -54,15 +54,15 @@ c=block(read('classes'),'impl Identities','/// A scene',frag('classes'))
 c=c.replace('use std::collections::BTreeMap;', '')
 c=c.replace('pub struct Identities(BTreeMap<u32, u32>);',
             'pub struct Identities { map: Vec<u64>, history: Vec<u32> }')
-c=block(c,'fn normal(', 'let mut n = Normal', """fn normal(t:&Tables, order:&[u32], ids:&mut [u64])->Normal {
-    let mut items=vec![0;t.items.len()*4];
-    for (i,item) in t.items.iter().enumerate() {
-        let added=crate::k::base_map64(&mut items,item.node.node.into(),1,i.try_into().unwrap()).unwrap();
-        assert_eq!(added,0x200000000);
-    }
-    let mut id=|raw:u32|lookup(ids,raw).unwrap_or(0);
-    """)
-c=c.replace('let item = items[&raw];','let item = &t.items[lookup(&mut items,raw).unwrap() as usize];')
+c=block(c,'fn normal(', "    struct Rows<'a>",frag('structure'))
+c=c.replace('normal(reference, &ra,','normal(reference, ra,').replace('normal(core, &ca,','normal(core, ca,')
+c=block(c,'                self.2','            }',"""                let table=R::TABLE.name();
+                let text=format!("{text:?}");
+                let mut dst=vec![0;table.len()+row.len()+text.len()+24];
+                let len=crate::k::cc_side(table.as_bytes(),key,row.as_bytes(),text.as_bytes(),&mut dst).unwrap();
+                assert_ne!(len,u32::MAX);
+                dst.truncate(len as usize);
+                self.2.push(String::from_utf8(dst).unwrap());""")
 c=c.replace("&'a BTreeMap<u32, u32>", "&'a mut [u64]").replace("self.1.get(&(*key as u32)).copied()", "lookup(self.1,*key as u32)")
 c=c.replace('&self.reference.0','&mut self.reference.map').replace('&self.core.0','&mut self.core.map')
 c=block(c,'fn renumber','/// The comparison', """fn renumber(debug:&str,map:&mut[u64])->String{
@@ -91,8 +91,8 @@ c=block(c,'let mut worst =','if worst.0', '''let coords=|n:&Normal|n.geometry.it
             let (node,r)=x.geometry[i];let c=y.geometry[i].1;
             (class,format!("node {node}: core {c}, reference {r}"))
         };''')
-c=block(c,'let u = 1. / 64.;','let points =','''let axis=|x,w|std::array::from_fn::<_,7,_>(|i|crate::k::cc_point(x,w,i as u32).unwrap());
-        let xs=axis(x,w);let ys=axis(y,h);''')
+c=block(c,'for (control, points)','/// A frame',frag('probes'))
+c=block(c,'type Points =','fn hit(')
 save('classes',c)
 lib=read("lib").replace('mod k {','pub mod k {').replace('plan, 7, host()', 'plan, crate::k::cc_session(false).unwrap(), host()')
 lib=lib.replace('viewport: VIEWPORT,','''viewport: Viewport{
@@ -154,9 +154,6 @@ c=block(c,'let bound_gross =','if crate::k::cc_calibrate','let growth=value(3,i)
 c=block(c,'let mut v: Vec<f64>', '    let judged', '''let v:Vec<_>=insns.iter().enumerate().map(|(i,&x)|crate::k::cc_calibration_value(if i==0{4}else{5},0.,0.,x,0.,0).unwrap()).collect();''')
 c=c.replace('use exact_engine_cost::law;', '').replace('if let Err(why) = law(growth, FLAT, None) {','{ let why=crate::judge::why(growth,FLAT);').replace('let why = law(growth,bound,None).unwrap_err();','let why=crate::judge::why(growth,bound);')
 save('calibrate',c)
-c=block(read('classes'),'let mut origin =','let mut out = vec![];', 'let origin=origins(&tables);')
-c=c.replace('for item in &tables.items {','for (i,item) in tables.items.iter().enumerate() {').replace('origin[&node]','(origin[2*i],origin[2*i+1])')
-save('classes',c)
 c=read('calibrate')
 c=c.replace('root: Option<(SlotId, Constraints)>','root: [crate::k::CCRoot;1]').replace('root: None','root: Default::default()')
 c=block(c,'        if DIRTY_ALL {','        self.inner.mount','''        let space=root_space.unwrap_or_default();
