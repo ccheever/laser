@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/core_product.rs,1014,src,untouched,0,,core pending
+apple/tool/src/build/core_product_tests.rs,910,test,untouched,0,,core pending
+apple/tool/src/build/tier2_plan_check.rs,55,src,untouched,0,,core pending
+apple/tool/tests/compile_products.rs,359,test,untouched,0,,core pending
+apple/tool/tests/counted_loader.rs,154,test,untouched,0,,core pending
