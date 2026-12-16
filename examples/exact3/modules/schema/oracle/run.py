@@ -217,59 +217,33 @@ if not bench:
     assert set(verdict['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     stage.update(arms=verdict['arms'],passed=len(tests),boundary_passed=count,sha256=hashlib.sha256(recorded).hexdigest(),refused={})
     print('Three arms',len(tests),'boundary tests',count,flush=True)
-    from sweep import plan
-    changed,cached,no_candidates,old_pin=plan(paths,vectors,replay,limits)
-    samples=None
+    import sweep
+    changed,history,measured,current=sweep.plan(paths,vectors,replay,limits)
     if changed:
         sample_cmd=['./oracle/faults.sh',*changed]
         stage['commands'].append(shlex.join(sample_cmd))
-        with (scratch/'schema-mutations.log').open('w') as sample_log:
-            samples=subprocess.Popen(sample_cmd,stdout=sample_log,stderr=subprocess.STDOUT)
+        with (scratch/'schema-mutations.log').open('w') as log:
+            trial=subprocess.run(sample_cmd,stdout=log,stderr=subprocess.STDOUT)
+        if trial.returncode:
+            raise RuntimeError((scratch/'schema-mutations.log').read_text()[-1200:])
+        measured.update(sweep.collect(scratch/'schema-mutations',changed))
+    (scratch/'sampled.json').write_text(json.dumps(dict(inputs=current,files=measured),indent=2)+'\n')
+    stage['kmutate']=sweep.report(history,measured,changed,current)
+    print('kmutate checked',len(measured),'files, reran',len(changed),'historical',len(history),flush=True)
     from mutants import batches
-    stage['refused']=batches(body,parts,mutations,vectors,d,run,laser)
-    assert len(stage['refused'])==len(mutations)
-    print('Mutations refused',len(stage['refused']),flush=True)
-    if samples and samples.wait()!=0:
-        raise RuntimeError((scratch/'schema-mutations.log').read_text()[-1200:])
-    from equivalence import reason
-    sampled={}
-    equivalents=[]
-    invalid=[]
-    out=scratch/'schema-mutations'
-    outcomes=[]
-    if changed:
-        outcomes=[line.split() for line in (out/'outcomes').read_text().splitlines()]
-    for file in changed:
-        with (out/(file+'.tsv')).open() as f:
-            rows=list(csv.DictReader(f,delimiter='\t'))
-        # The TSV is sorted by line, while the runner uses seed order.
-        results=[r for r in outcomes if r[0]==file]
-        by_line={r[1]:r for r in results}
-        assert len(by_line)==len(results) and len({r['line'] for r in rows})==len(rows)
-        sampled[file]=[]
-        valid=0
-        for row in rows:
-            assert row['file']==file
-            site=dict(file=file,line=int(row['line']),old=row['was'],new=row['became'])
-            if row['result']=='SURVIVED':
-                assert reason(row),row
-                equivalents.append(dict(**site,reason=reason(row)))
-            else:
-                assert row['result']=='refused',row
-                record=by_line.pop(row['line'])
-                if record[2]=='invalid-range':
-                    assert (file,site['line']) in {('projection.lsrk',39),('shared/module_schema.lsrk',86)}
-                    assert (site['old'],site['new'])==('<','<=')
-                    invalid.append(dict(**site,reason="expected exclusive upper bound '..<'"))
-                    continue
-                assert record[2]=='failed' and 0<int(record[3])<=int(record[4]),(file,record)
-                sampled[file].append(dict(line=site['line'],old=site['old'],new=site['new'],failed=int(record[3])))
-            valid+=1
-        assert not by_line and valid==3 and sampled[file],(file,rows,results)
-    stage['kmutate']=dict(seed=1,limit_per_edited_file=3,files=len(changed)+len(cached)+len(no_candidates),
-                          no_candidates=no_candidates,rejected_syntax=invalid,refused=sampled,equivalent=equivalents,rerun=changed,
-                          reused=dict(compiler_by_file=old_pin,refused=cached))
-    print('kmutate refused',sum(map(len,sampled.values())),'fresh and',len(cached),'retained',flush=True)
+    named=sweep.inputs(paths,named=True)
+    named['replayed_vectors']=stage['sha256'] if not stage['additional_host_rows'] else sweep.stamp(vectors)
+    saved=Path('oracle/named.json')
+    record=json.loads(saved.read_text()) if saved.exists() else {}
+    reused=record.get('inputs')==named
+    if not reused:
+        record=dict(inputs=named,refused=batches(body,parts,mutations,vectors,d,run,laser))
+    stage['refused']=record['refused']
+    assert set(stage['refused'])==set(mutations)
+    stage['named_inputs_sha256']=sweep.stamp(named)
+    stage['named_reused']=reused
+    (scratch/'named.json').write_text(json.dumps(record,indent=2)+'\n')
+    print('Mutations refused',len(stage['refused']),'reused' if reused else 'fresh',flush=True)
     stage=report['rung1']=dict(commands=[])
     for target in ['native64','wasm32']:
         stage[target]=proof(target)

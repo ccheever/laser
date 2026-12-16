@@ -1,0 +1,148 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "reachable_sha256": "4e965daf253f5839de723e09d080d3f3314963456d154e09470bfd80aeb1742a",
+    "vectors_sha256": "0e18b8a393f1957615c3c25e708c33a045ce097694d5e57f7fbe7e193de04b2d",
+    "sources": {
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "shared/module_schema.lsrk": "59abd91f831df26a85435dc16d0cdb5343153b13c730ded70528ad64ce4429ab",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/base/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7",
+      "vendor/base/toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+      "vendor/toml/diagnostic.lsrk": "804a973c4fd3e3c58e80313cf101433aefed342b4cfe7112ea22a99ba7f98cd8",
+      "vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+      "vendor/contract/syntax/lex/grammar_table.lsrk": "4c86e93ceb11284b756e4b5b78920b4ddebca44d9e9f9f06e2fb04228bf534f4",
+      "vendor/contract/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
+      "vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+      "vendor/contract/syntax/lex/lex_raw.lsrk": "500e6f9bd5c9974517edda7a2dce14d9b80fab4b6067ff96dae275af01307b73",
+      "vendor/contract/syntax/lex/literals.lsrk": "d9fb9c6710e719bdb808a7e355afa8c4239dd0e045e9d9a9312fbb2ef84c992c",
+      "vendor/contract/syntax/lex/rows.lsrk": "f10dd4085d87cba2d0a258a4e2564360a5bec18879d49219a66064bce0ced62c",
+      "vendor/contract/syntax/cursor/parser.lsrk": "f18456e52fc1bb3cba45349edd4eef2c808c856b29d1db06bc99290b757cce94",
+      "vendor/contract/syntax/cursor/names.lsrk": "98b42519265c263018ff73c80cd6bf8da88c43bdedd3f3d3fc5c7326a4baeb78",
+      "shared/provider.lsrk": "114ff15766c7540e8798e46d65d1cd719e522fc7087a3c1c454c3b9c60e90f7d",
+      "shared/local_build.lsrk": "5881123af042ff55049f8fbd5059dc419a0f2791271cd04378d8d6e94146861d"
+    },
+    "harness": {
+      "oracle/order": "16f03bcd596a22e56af4ae1804c3baf5028089f34d4775408579bc71a0785232",
+      "oracle/provider-order": "59b4673637d10454fb4f290876e55cbdc8b3bf2b472a5258d1c928ab6a9b480d",
+      "oracle/provider-mutations": "2751c6ce0b8dfb24482029f665c4d47ddb5dee9b5547e6f4d72e4a6548c6e509",
+      "oracle/provider-fixtures.jsonl": "937a45a3a9e7b3d001ba65d93931fa2868b76140980d5e2532c921b0304c8164",
+      "oracle/provider_tests.lsrk": "4a5f109312d39a76c0de817b4ba972643185b33da100736f1725c69021b649a5",
+      "oracle/provider_pipeline.lsrk": "2c63be7e186c024f93d75bcd14f81dfa99070fb94924b7ceab76dc00cad35965",
+      "oracle/providers.py": "435a23fc015310a5efc3719c310ea7a4a55c622d3f84b7c2f6c388c4b950186b",
+      "oracle/replay.py": "0e82aa07a1ecc38fb33d0b1e1593846867cb210076dcfa1005169a9d96a01f4c",
+      "oracle/selection.py": "b7a1d96a3018938c37ed28c7205fcbdac692e2e1edb61902b1c1f83a39234f43",
+      "oracle/faults.sh": "25bb3bd2429f4a0bb4a128844483e4c0985a2d8590b34e49919c927dc118fd0a"
+    }
+  },
+  "original_scripts": {
+    "oracle/order": "16f03bcd596a22e56af4ae1804c3baf5028089f34d4775408579bc71a0785232",
+    "oracle/provider-order": "59b4673637d10454fb4f290876e55cbdc8b3bf2b472a5258d1c928ab6a9b480d",
+    "oracle/provider-mutations": "2751c6ce0b8dfb24482029f665c4d47ddb5dee9b5547e6f4d72e4a6548c6e509",
+    "oracle/provider-fixtures.jsonl": "937a45a3a9e7b3d001ba65d93931fa2868b76140980d5e2532c921b0304c8164",
+    "oracle/provider_tests.lsrk": "4a5f109312d39a76c0de817b4ba972643185b33da100736f1725c69021b649a5",
+    "oracle/provider_pipeline.lsrk": "2c63be7e186c024f93d75bcd14f81dfa99070fb94924b7ceab76dc00cad35965",
+    "oracle/providers.py": "331740aa4224cbf1b937fca5b7297850748fb2d761a003a95cc6a8d9b1b20865",
+    "oracle/replay.py": "0e82aa07a1ecc38fb33d0b1e1593846867cb210076dcfa1005169a9d96a01f4c",
+    "oracle/selection.py": "357178f57d1676c3ac97e9526f54c2e1a0ea0fadea5ec3513bc968ee75b2f608",
+    "oracle/faults.sh": "1ad5d479343d5ef3541d58917b54c0038ad7a6c70c770e00c872d56c75d799cd"
+  },
+  "revision": "b15441c639a1b2185373acab2c6626ac825c8e00",
+  "joined": "9d606b4e05d38f6546313933f3b20d66368ded0a246288c584e1c0dae315f7d1",
+  "named_refusals": {
+    "test_fault_schema_target_named": {
+      "test": "test_provider_selection",
+      "old": "b\"macos\"",
+      "new": "b\"macOS\""
+    },
+    "test_fault_schema_provider": {
+      "test": "test_provider_selection",
+      "old": "var status: u32=2",
+      "new": "var status: u32=1"
+    },
+    "test_fault_schema_adapter_paths": {
+      "test": "test_provider_selection",
+      "old": "!=target.ordinal",
+      "new": "==target.ordinal"
+    },
+    "test_fault_schema_operation": {
+      "test": "test_provider_binding",
+      "old": "column: 10",
+      "new": "column: 11"
+    },
+    "test_fault_schema_view": {
+      "test": "test_provider_binding",
+      "old": "column: 13",
+      "new": "column: 12"
+    },
+    "test_fault_schema_field_decl": {
+      "test": "test_provider_binding",
+      "old": "optional:, doc:",
+      "new": "optional: 1-optional, doc:"
+    },
+    "test_fault_schema_shape_fields": {
+      "test": "test_provider_binding",
+      "old": "column: 6",
+      "new": "column: 7"
+    },
+    "test_fault_schema_raw_string": {
+      "test": "test_provider_binding",
+      "old": "ty.kind==5",
+      "new": "ty.kind==4"
+    },
+    "test_fault_schema_binding": {
+      "test": "test_provider_streams",
+      "old": "if live: return stream",
+      "new": "if live: return SCHEMA_MISS"
+    },
+    "test_fault_schema_stream_contract": {
+      "test": "test_provider_streams",
+      "old": "amount: s.read_u32_le(amount+5)",
+      "new": "amount: s.read_u32_le(amount+5)+1"
+    },
+    "test_fault_schema_receipt": {
+      "test": "test_provider_receipt",
+      "old": "target:, surface:",
+      "new": "target: target+1, surface:"
+    },
+    "test_fault_schema_local_build": {
+      "test": "test_local_build_ios",
+      "old": "scan[p+8]==112",
+      "new": "scan[p+8]==99"
+    },
+    "test_fault_schema_apple_frame": {
+      "test": "test_local_build_ios",
+      "old": "b\"core\"",
+      "new": "b\"test\""
+    },
+    "test_fault_schema_apple_access": {
+      "test": "test_local_build_ios",
+      "old": "found.status!=0",
+      "new": "found.status==0"
+    }
+  },
+  "kmutate": {
+    "shared/provider.lsrk": {
+      "seed": 1,
+      "line": 177,
+      "old": "or",
+      "new": "and",
+      "tests": 6,
+      "failed": 1
+    },
+    "shared/local_build.lsrk": {
+      "seed": 1,
+      "line": 113,
+      "old": "next==0 or next-p<=8",
+      "new": "false",
+      "tests": 100,
+      "failed": 2
+    }
+  }
+}
