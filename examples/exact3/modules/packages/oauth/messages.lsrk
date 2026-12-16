@@ -1,0 +1,29 @@
+// Rust supplies only the borrowed value or foreign Debug fragment.
+@export_abi
+pub fn oa_message(code: u32, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if code==0:
+    let colon=base_find(s: value, needle: b"://", start: 0)
+    if colon<0: return -2
+    var p=oa_append(edit dst:, p: 0, value: b"scheme ")
+    let n=as_u32(colon)
+    if p>dst.len or n>dst.len-p: return -1
+    for i in 0..<n: dst[p+i]=oa_lower(value[i])
+    p=oa_append(edit dst:, p: p+n, value: b" refused for ")
+    return oa_size(oa_append(edit dst:, p:, value:))
+  if code==1:
+    var p=oa_append(edit dst:, p: 0, value: b"extra_params may not override reserved OAuth parameter `")
+    p=oa_append(edit dst:, p: p, value: value)
+    p=oa_append(edit dst:, p: p, value: b"`")
+    return oa_size(p)
+  if code==2:
+    var p=oa_append(edit dst:, p: 0, value: b"OS CSPRNG /dev/urandom unavailable: ")
+    p=oa_append(edit dst:, p: p, value: value)
+    return oa_size(p)
+  if code==3:
+    var p=oa_append(edit dst:, p: 0, value: b"OS CSPRNG read failed: ")
+    p=oa_append(edit dst:, p: p, value: value)
+    return oa_size(p)
+  if code==4:
+    return oa_text(s: b"PKCE verifier must be 43..=128 RFC 7636 unreserved ASCII chars", edit dst:)
+  return -2

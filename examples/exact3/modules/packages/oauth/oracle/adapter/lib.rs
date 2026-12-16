@@ -84,6 +84,9 @@ fn call(mut f: impl FnMut(&mut [u8]) -> i64) -> Result<Vec<u8>, i64> {
         }
     }
 }
+fn message(code: u32, v: &str) -> String {
+    text(bytes(|d| k::oa_message(code, v.as_bytes(), d).unwrap()))
+}
 fn text(data: Vec<u8>) -> String {
     String::from_utf8(data).unwrap()
 }
@@ -101,11 +104,7 @@ pub fn base64url_decode(input: &str) -> Result<Vec<u8>, OAuthError> {
 pub fn pkce_s256_challenge(verifier: &str) -> Result<String, OAuthError> {
     call(|d| k::oa_pkce_s256_challenge(verifier.as_bytes(), d).unwrap())
         .map(text)
-        .map_err(|_| {
-            OAuthError::InvalidPkce(
-                "PKCE verifier must be 43..=128 RFC 7636 unreserved ASCII chars".into(),
-            )
-        })
+        .map_err(|_| OAuthError::InvalidPkce(message(4, "")))
 }
 pub fn validate_endpoint_origin(
     url: &str,
@@ -119,10 +118,7 @@ pub fn validate_endpoint_origin(
         field(&mut v, &g.port.to_string());
     }
     match k::oa_validate_endpoint_origin(url.as_bytes(), &v, lan).unwrap() {
-        -2 => Err(OAuthError::UngrantedOrigin(format!(
-            "scheme {} refused for {url}",
-            url.split("://").next().unwrap().to_ascii_lowercase()
-        ))),
+        -2 => Err(OAuthError::UngrantedOrigin(message(0, url))),
         n if n < 0 => Err(OAuthError::UngrantedOrigin(url.into())),
         n => Ok(grants
             .iter()
@@ -217,9 +213,7 @@ fn query(
     .map(text)
     .map_err(|n| {
         let key = params.keys().nth(usize::try_from(-3 - n).unwrap()).unwrap();
-        OAuthError::InvalidPkce(format!(
-            "extra_params may not override reserved OAuth parameter `{key}`"
-        ))
+        OAuthError::InvalidPkce(message(1, key))
     })
 }
 pub struct OAuthClient {

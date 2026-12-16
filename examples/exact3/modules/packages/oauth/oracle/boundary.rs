@@ -95,3 +95,12 @@ fn arithmetic_build_policy() {
         assert_ne!(cfg!(debug_assertions), overflow_checked());
     }
 }
+
+#[test]
+fn refused_scheme_diagnostic() {
+    let error =
+        crate::validate_endpoint_origin("FtP://Example", &Default::default(), false).unwrap_err();
+    assert!(
+        matches!(error, crate::OAuthError::UngrantedOrigin(s) if s == "scheme ftp refused for FtP://Example")
+    );
+}

@@ -4,6 +4,7 @@ lib.rs begin_authorize oa_pending
 lib.rs build_logout_url oa_client
 lib.rs complete_revocation oa_client
 lib.rs initial_state oa_reduce
+lib.rs message oa_message
 lib.rs pkce_s256_challenge oa_pkce_s256_challenge
 lib.rs prepare_refresh oa_client
 lib.rs query oa_query
