@@ -5,6 +5,12 @@
     "results": "e9fb194970d390db5ffe812254e24931342b5a801a719abb0da710bd7a8eb9cf",
     "tried": 10
   },
+  "sites": {
+    "inputs": "342aa8fce6e2f39ec8ed67d28e29496366586490688b4cd202bfb2e9b6a92d3e",
+    "refused": 16,
+    "results": "809adc83e714858208f274b9288139887729ae03d59e736bc5d26275143c8b2c",
+    "tried": 16
+  },
   "subscriptions": {
     "inputs": "f9c1be817659d18c4de006746ca0b8c32171baa1d21211cdf2a19739011f312a",
     "refused": 15,
