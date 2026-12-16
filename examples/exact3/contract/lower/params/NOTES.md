@@ -4,7 +4,8 @@ Use sources.txt, or append `python3 -B oracle/join.py --body` after the
 foundation, frozen records, Forma records and core grammar,
 Forma design, folding and materialization, contract syntax document,
 contract types (lexical, inferred, checked, checked_shapes, ternaries)
-and shared design, occurrences, expansion, classes, syntax_index, facts, source_map, cli_params and param_ranges. Include base/table and base/number. Omit --body for a standalone module.
+and shared design, occurrences, expansion, classes, syntax_index, facts, source_map, cli_params, param_ranges, param_folded, file_tokens,
+element_attrs, param_visit, timing_sites, frame_names and scale_batch. Include base/table and base/number. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.
 
 ## For the lead
@@ -75,26 +76,11 @@ plus exact typed length variants and the option diagnostics for
 folded_in. The current cl_params_checked call indexes an existing
 checked Folding. No credit claimed for producing those results.
 
-### Linked assembly at 31a620780c
+### Linked assembly resolved at 6af607bf61
 
-The lead's assemble() now includes collections/session.lsrk and
-metrics.lsrk. The default flat join misses seven Plan and kernel
-functions (LSR0102). Apply the collections helper before import_records,
-then remove only the two matching scale imports via shared_scale.
-The collections helper alone led to LSR0202 and LSR0203 on
-ks_scale_column and ks_scale_evaluate. Both provider functions match
-the originals byte for byte. The following sequence built the release
-archive and ABI with the 638 inputs and the staged api and types.
-Use the same work directory for the three modules.
-
-```python
-import runpy
-source, paths = assemble()
-source = runpy.run_path(str(src/'collections/oracle/linked.py'))['parent'](source, work)
-source = import_records(source)
-source = runpy.run_path(str(src/'params/oracle/style.py'))['shared_scale'](source, work/'api.lsrk')
-(work/'combined.lsrk').write_text(source)
-```
+The lead's assemble and production_source now handle the two shared
+scale imports and the collections Plan closure. The three-module
+release build with ABI emission succeeded with all 724 inputs.
 
 ### ParamToken metadata and written ranges at 9103dc16d5
 
