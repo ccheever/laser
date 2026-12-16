@@ -6,6 +6,7 @@ import sys
 
 import commands
 import lifecycle
+import looks
 from subset import select
 
 
@@ -17,7 +18,15 @@ def check(file):
     lines = [row[:-1] for row in Path('oracle/vectors').read_text().splitlines()]
     src = Path('providers.lsrk').read_text()
     src += ''.join(Path(p).read_text() for p in Path('join').read_text().splitlines())
-    if file == 'seeds.lsrk':
+    if file == 'native_owner.lsrk':
+        src = ''
+        cases = ''.join(Path(name).read_text() for name in
+                        ('providers', file, 'oracle/owner_replay.lsrk', 'oracle/sealed_test.lsrk'))
+    elif file in ('resource.lsrk', 'tracking.lsrk', 'style.lsrk', 'look_error.lsrk'):
+        cases = Path('oracle', Path(file).stem + '_test.lsrk').read_text()
+        if file == 'look_error.lsrk':
+            cases += ''.join(looks.errors(lines, literal))
+    elif file == 'seeds.lsrk':'
         cases = Path('oracle/seeds.lsrk').read_text() + lifecycle.seed_reuse(lines)
     elif file in ('command_value.lsrk', 'display.lsrk'):
         helper, tests = commands.edges(lines, literal)

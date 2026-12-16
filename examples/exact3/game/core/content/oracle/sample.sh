@@ -11,14 +11,7 @@ export TMPDIR="$work"
 echo "$work"
 mkdir "$work/group"
 cp -r join *.lsrk oracle "$work/group"
-# No unrelated schemas, test replacements or fixture helpers.
-(cd ..; cat types.lsrk vendor/game/data/current/{primitives,sip,text,digest}.lsrk $(cat base/data.join)
- PYTHONPATH=oracle python3 -c 'from pathlib import Path; from base.wire_provider import source; print(source(Path.cwd(),False),end="")'
-    PYTHONPATH=oracle python3 -c 'from shared import directory,internal; print("".join(internal(directory/f) for f in ("arguments.lsrk","payload.lsrk","registration.lsrk","calls.lsrk","argwire.lsrk","records.lsrk","diagnostics.lsrk")), end="")'
- sed -n '/^fn gc_schema_compare(/,/^$/p' schema/registry.lsrk
- sed -n '/^const GC_WORLD_HEAD:/p; /^pub fn gc_world_new(/,/^$/p' world/world.lsrk
- cat world/access.lsrk world/resources.lsrk
-) > "$work/group/providers.lsrk"
+python3 oracle/providers.py > "$work/group/providers.lsrk"
 GROUP="$PWD" python3 oracle/owner.py > "$work/group/providers"
 cd "$work/group"
 files=()
@@ -44,7 +37,7 @@ Path(sys.argv[2]).write_text(f'{sys.argv[1]}\t{pin}\t{h.hexdigest()}\n')
 PY
     fast=()
     case "$file" in
-        seeds.lsrk|command_value.lsrk|display.lsrk)
+        seeds.lsrk|command_value.lsrk|display.lsrk|resource.lsrk|style.lsrk|tracking.lsrk|look_error.lsrk|native_owner.lsrk)
             fast=(--fast "python3 oracle/fast.py $file") ;;
     esac
     kmutate "$file" --root . "${fast[@]+"${fast[@]}"}" --run "$driver" --seed "${SAMPLE_SEED:-1}" --max "${SAMPLE_SIZE:-6}" --jobs "${SAMPLE_JOBS:-2}" --out "$work/$file.tsv" || status=$?

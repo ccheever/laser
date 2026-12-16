@@ -1,5 +1,10 @@
 ## For the lead
 
+The wider oracle/providers.py now reports a mismatch at shared/lerp.lsrk
+against its upstream provider on 9103dc16d5. Please synchronize that
+projection. The shared records comparison now passes. Content does
+not import lerp.
+
 Content consumes the argument and payload interfaces from shared/join.
 The independent module check links the published files as sibling
 inodes and imports each public type and operation from its owner.
