@@ -62,13 +62,61 @@ For an all-positive series it checks the sign of the Bar and Area
 baselines and the positive Line minimum. A3, A5 and A8 were already
 refused by the PRJ1 error, SDV1 and projection tests.
 
+### Clean run and mutation sample
+
+The clean archive of `9985d933ac` used compiler `3214567e` and Rust
+1.100.1. All 40 K cases, 33 named fault controls, 17 host tests and
+40 dependent server tests passed. The server and remaining skip controls
+had been outside the reviewer's time budget. Each of the 72 direct K
+bindings had a failing skip control. The benchmark, standalone replay
+and Wasm sample also passed. All 67,140 entries in the source manifest
+were unchanged. The later work below extends this run.
+
+The [current sample](oracle/mutation-round2.tsv) records the compiler
+on each row. I reran `kmutate` on PRJ1, scene projection and chart for
+the new audit tests, and on the two new implementation files. Of 200
+edits, 197 failed immediately. Two chart changes preserved the result.
+One storage change refused a batch with no new rows. The added checks
+for empty and populated stores with zero writes now reject that edit.
+I also added it to the regular named fault list.
+
+The seven unchanged modules retain their 280 results on `91ed8193`.
+In total, 466 changes failed and [14 have equivalence arguments](mutation-survivors.tsv).
+Build failures count as refusals. No sample timed out.
+
+### Additional K ownership
+
+The [slot and event operations](storage.lsrk) and [JNI helpers](jni.lsrk)
+extend the partial rows. The [core replay](oracle/replay.lsrk) now calls
+the merged K quota and rollback implementation. The [coverage table](coverage.csv)
+names the public maps, graph snapshots, session, callbacks and platform
+operations that remain in Rust. The [research notes](research.md)
+describe the costs and the parts that require Rust-owned state.
+
+### Final verification
+
+[The current evidence](evidence.json) comes from the expanded archive
+`6e111108d1` with compiler `3214567e` and Rust 1.100.1 on macOS arm64.
+All 44 cases passed on optimized native, ASan/UBSan, Pilot and release
+Wasm. All 40 named faults failed their intended tests. The unmodified
+host and server passed 17 and 40 tests respectively. They reached
+75 direct bindings, including all six new ones. The supplemental caller
+covered the other three. Each of the 78 skips failed on its first caller.
+
+The PRJ1 eligibility stream matched 785,682 full frames, 214,286 deltas
+and 32 refusals. The separate storage comparison matched one million
+slot batches, one million cell comparisons and one million event
+operations. The benchmark and both standalone modes passed. The latter
+ran without a Rust tree setting. All 67,146 entries in the archive
+manifest were unchanged. Linux and Android remain untested.
+
 ## First review
 
 The first audit found two wrong chart domains, a missing delta comparison
 and gaps in generated coverage. This response covers the fixes in the lane.
 The second review confirmed the corrected results on all 62 of its inputs.
 
-## F1 · Chart domains lost the sign of zero
+### F1 · Chart domains lost the sign of zero
 
 I reproduced C1 and C2 before editing [chart.lsrk](chart.lsrk).
 Both Wasm exports returned status 0 with a false result. In the Line
@@ -87,7 +135,7 @@ The stock and integrated [caller](oracle/routes.rs) print all four domain
 words for C1 and C2. Rust's zero tie choice was observed on macOS arm64.
 The comparison keeps signed zeros distinct on every host.
 
-## F2 · IEEE equality in PRJ1 deltas
+### F2 · IEEE equality in PRJ1 deltas
 
 The existing K comparison already uses floating-point equality. The
 missing test now encodes a delta for each optional numeric column
@@ -97,7 +145,7 @@ the node. Reusing the same NaN payload includes it. A one-bit subnormal
 change also includes it. This catches a wrong choice even when the
 encoder omits a nonfinite number from the payload.
 
-## F3 · Generated comparisons for the writers
+### F3 · Generated comparisons for the writers
 
 [writers.rs](oracle/writers.rs) runs in the normal native comparison.
 The stock and K-backed implementations receive the same typed inputs.
@@ -116,7 +164,7 @@ differences against platform Rust separately. Other marks use the stock
 crate directly. Numeric NaNs compare by class. Signed zeros and all
 other numeric results compare by bits. Encoded bytes compare exactly.
 
-## Mutation checks
+### Mutation checks
 
 The following changes are in [the named fault list](oracle/mutations.tsv).
 Each must fail the indicated replay test. The supplemental Rust caller
@@ -134,7 +182,7 @@ on equality makes the distance comparison unordered and selects index 1.
 Rust selects index 0. This input is also in the native comparison.
 The existing tests for M1, M3, M4, M6, M7 and M10–M12 remain in place.
 
-## Check and ownership
+### Check and ownership
 
 The Wasm runner isolates exports and reports every failure before exiting
 unsuccessfully. The original million-input fixture streams remain. An
@@ -148,7 +196,7 @@ modules. The adapter continues to check span widths before packing.
 Infallible APIs still have no recoverable error for a span over the u32
 ABI limit. The platform JNI and Android files remain outside the K claim.
 
-## Independent edits and the new sample
+### Independent edits and the new sample
 
 I applied each of M2, M5, M8 and M9 in isolation to a scratch copy.
 The unchanged Wasm sample passed. Each edited sample failed its named
@@ -173,9 +221,9 @@ The [equivalence table](mutation-survivors.tsv) explains the remaining
 pie slices, and reassigning an identical binary64 maximum preserves
 all bits.
 
-## First review verification from a clean archive
+### First review verification from a clean archive
 
-The [full check](evidence.json) and [benchmark](bench.json) used the
+The first review’s full check and benchmark used the
 implementation, replay and private boundary tests from archive
 `2f9c54c2e` on macOS arm64. The lane supplied compiler `91ed8193`
 (Update 5) and Rust 1.100.1. The full check verified all 20 vendored

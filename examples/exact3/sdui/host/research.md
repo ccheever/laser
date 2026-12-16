@@ -418,3 +418,22 @@ with truncation and 0.096 s when reusing one file per length. The check
 now reuses separate files for the finite set of generated lengths.
 It rewinds and overwrites the entire file on each case. The tradeoff
 is more live file descriptors during this part of the check.
+
+### Final results on 3214567e
+
+The full check, benchmark, standalone replay and sample ran from a
+clean archive of 6e111108d1 on macOS arm64. The source manifest
+matched on all 67,146 entries after the four commands. The native
+library had 2,181 approved sites and 1,824 residual checks. The release
+Wasm suite had 3,596 and 1,921 respectively. Its separate boundary
+unit had 2,420 and 1,839. The two Wasm units overlap.
+
+All 44 cases passed on every arm, and the 40 named faults each failed
+their designated test. The combined host and server suites reached 75
+direct entries. The supplemental caller reached three more. This time
+all 78 bindings had a failing first skip attempt. The generated checks
+matched the original 563,252 nonempty ledger results and the new
+million-case streams described in the audit response. In seven paired
+role samples the Rust median was 642,542 ns and K was 1,560,334 ns
+per million calls. Both checksums were 4,200,000. The K measurement
+includes crossing the binding. It remains slower for this scalar call.

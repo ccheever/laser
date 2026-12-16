@@ -39,8 +39,8 @@
         "command": "$LASER build host.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libhost.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2153,
-        "residual": 1798
+        "approved": 2181,
+        "residual": 1824
       }
     ],
     "bench": [
@@ -55,13 +55,13 @@
         "exit": 0,
         "columns": "calls rust_ns k_ns checksum",
         "samples": [
-          "pair 1000000 812584 1957583 4200000",
-          "pair 1000000 987792 3486542 4200000",
-          "pair 1000000 979166 2466500 4200000",
-          "pair 1000000 979125 1747875 4200000",
-          "pair 1000000 985000 2472792 4200000",
-          "pair 1000000 921541 1680208 4200000",
-          "pair 1000000 602750 2241250 4200000"
+          "pair 1000000 642167 1670083 4200000",
+          "pair 1000000 642542 1555583 4200000",
+          "pair 1000000 646417 1567625 4200000",
+          "pair 1000000 642125 1558375 4200000",
+          "pair 1000000 642917 1560334 4200000",
+          "pair 1000000 642333 1555334 4200000",
+          "pair 1000000 642959 1562458 4200000"
         ],
         "workload": "role lookup",
         "heap_bytes_per_lookup": 0
@@ -70,8 +70,8 @@
   },
   "passed": true,
   "sha256": {
-    "host.lsrk": "8ea480ccbdab90c7b60df037f9d47616d3097b00df947ba8ae6ccc957bfc0b81",
-    "suite.lsrk": "71bd4870dd6e38b2768efd235703c7aca5bb940ae25dde94387c5e60ebec1d11",
+    "host.lsrk": "444dd24c9edde09fec3ea38b599570b3f7ab466b1a75a2611b78a28138d9f7bc",
+    "suite.lsrk": "33e0c863d3ddba89f5e29daa4779fad9d19c7ce3e51081c9bdbc4c8d651e86be",
     "edges.lsrk": "3d3cc4a3a154b686f224b94fb0f95b73fa8b528d3c8da795803967ef4c33352c"
   }
 }
