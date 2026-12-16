@@ -514,11 +514,17 @@ fn main() {
     let mut kinds = std::collections::BTreeMap::<String, usize>::new();
     // INTL_FROM replays from one case: earlier blobs are generated, not run.
     let from: usize = std::env::var("INTL_FROM").map_or(0, |v| v.parse().unwrap());
+    // INTL_LIST (a file of case numbers, one per line) runs only those
+    // cases; INTL_STOP ends a comparison at its first difference.
+    let list: Option<std::collections::BTreeSet<usize>> = std::env::var("INTL_LIST").ok().map(|path| {
+        std::fs::read_to_string(path).unwrap().split_whitespace().map(|v| v.parse().unwrap()).collect()
+    });
+    let stop = std::env::var("INTL_STOP").is_ok();
     for i in 0..count {
         // Most cases use the small asset; every 16th uses a full one.
         let which = if i % 16 == 5 { 1 + (i / 16) % 2 } else { 0 };
         let blob = mutate(&mut rng, &assets[which].1);
-        if i < from {
+        if i < from || list.as_ref().is_some_and(|l| !l.contains(&i)) {
             continue;
         }
         if std::env::var("INTL_DUMP").is_ok_and(|v| v == i.to_string()) {
@@ -568,6 +574,10 @@ fn main() {
                     let path = dir.join(format!("provider-diff-{i}.bin"));
                     std::fs::write(&path, &blob).unwrap();
                     eprintln!("case {i} differs ({})\n  Rust {}  K    {}", path.display(), expected, answer);
+                }
+                if stop {
+                    println!("{i} differs");
+                    std::process::exit(1);
                 }
             }
         } else {

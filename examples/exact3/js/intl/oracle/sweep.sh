@@ -14,7 +14,15 @@ for file in "$@"; do
         compact.lsrk) extra=" --compact" ;;
     esac
     mkdir -p "$results/$(dirname "$file")"
-    kmutate "$file" --root . --jobs "${INTL_JOBS:-2}" --out "$results/${file%.lsrk}.tsv" \
-        --run "${INTL_ENV:-}python3 -B oracle/mutate.py$extra" || rc=1
+    vectors="${INTL_ENV:-}python3 -B oracle/mutate.py$extra"
+    if [ -n "${INTL_CORPUS:-}" ]; then
+        # The committed provider cases need the staged crate and assets
+        # that check.sh leaves; they run only on faults the vectors accept.
+        kmutate "$file" --root . --jobs "${INTL_JOBS:-2}" --out "$results/${file%.lsrk}.tsv" \
+            --fast "$vectors" --run "$vectors && bash oracle/corpus.sh" || rc=1
+    else
+        kmutate "$file" --root . --jobs "${INTL_JOBS:-2}" --out "$results/${file%.lsrk}.tsv" \
+            --run "$vectors" || rc=1
+    fi
 done
 exit "$rc"

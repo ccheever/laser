@@ -611,6 +611,7 @@ fn main() {
         (DecimalSymbolsV1::INFO, "en", ""),
         (DecimalDigitsV1::INFO, "und", "latn"),
         (DecimalCompactShortV1::INFO, "en", ""),
+        (DecimalCompactLongV1::INFO, "en", ""),
         (CurrencyFractionsV1::INFO, "und", ""),
         (CurrencyEssentialsV1::INFO, "en", ""),
         (CurrencySymbolsV1::INFO, "en", "USD"),
@@ -643,6 +644,7 @@ fn main() {
         ("en", 4, 24, f64::INFINITY),
         ("en", 0, 68, 12345.0),
         ("en", 0, 70, 12345.0),
+        ("en", 0, 72, 12345.0),
         ("en", 0, 64, f64::NEG_INFINITY),
     ] {
         let want = if kind == 4 {
@@ -666,7 +668,9 @@ fn main() {
             } else {
                 NumberStyle::Decimal
             };
-            let notation = if opt & 4 != 0 {
+            let notation = if opt & 8 != 0 {
+                NumberNotation::CompactLong
+            } else if opt & 4 != 0 {
                 NumberNotation::CompactShort
             } else {
                 NumberNotation::Standard
@@ -696,6 +700,42 @@ fn main() {
         println!("\tif state[0]!={}: return false", fresh.formatter_builds());
     }
     println!("\treturn true");
+    // ICU's locale preferences take a missing region from -u-sd; the
+    // catalogue applies that to date formatting only. The first pair
+    // whose separators differ shows which data the number call used.
+    {
+        let mut fresh = IntlCatalogue::from_postcard(&blob).unwrap();
+        let (lang, full, sd) = [("de", "de-CH", "chzh"), ("pt", "pt-PT", "pt11"), ("es", "es-MX", "mxcmx"), ("fr", "fr-CH", "chge")]
+            .into_iter()
+            .find(|(a, b, _)| fresh.format_number(a, &NumberOptions::default(), 12345.5).unwrap() != fresh.format_number(b, &NumberOptions::default(), 12345.5).unwrap())
+            .unwrap();
+        let mut packed = BlobBuilder::new();
+        for (m, loc, attr) in [
+            (DecimalSymbolsV1::INFO, lang, ""),
+            (DecimalSymbolsV1::INFO, full, ""),
+            (DecimalDigitsV1::INFO, "und", "latn"),
+        ] {
+            let locale = loc.parse().unwrap();
+            let mut req = DataRequest::default();
+            req.id = DataIdentifierBorrowed::for_marker_attributes_and_locale(
+                DataMarkerAttributes::try_from_str(attr).unwrap(),
+                &locale,
+            );
+            let r = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), m, req).unwrap();
+            packed.insert_entry(m, r.metadata.checksum, loc, attr, r.payload.get().to_vec());
+        }
+        start("cache_subdivision");
+        println!("\tlet wire: Slice[u8]={}", lit(&packed.finish().unwrap()));
+        println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 256]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar work: FixedArray[u8, 1024]=fixed_new()\n\tvar aux: FixedArray[u8, 1024]=fixed_new()\n\tvar extra: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()\n\tvar ends: FixedArray[u32, 1]=fixed_new()");
+        println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+        for tag in [format!("{lang}-u-sd-{sd}"), full.to_string(), lang.to_string()] {
+            let tag = tag.as_str();
+            let want = fresh.format_number(tag, &NumberOptions::default(), 12345.5).unwrap();
+            println!("\tif intl_call(src: wire, index: index.as_slice(), tag: {}, category: 0, options: 64, code: b\"\", bits: {}, minimum: 256, maximum: 256, text: b\"\", ends: ends.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false", lit(tag.as_bytes()), f64::to_bits(12345.5), want.len());
+            println!("\tif not dst.as_slice().eq_at(0, {}): return false", lit(want.as_bytes()));
+        }
+        println!("\treturn true");
+    }
     use icu_casemap::provider::CaseMapV1;
     use icu_time::provider::iana::TimezoneIdentifiersIanaCoreV1;
     // Supply a valid Roman year override on the English medium pattern.
@@ -826,6 +866,8 @@ fn main() {
         ("el", "ι υ ί υ Ϊ Ϋ α\u{301}ι α\u{301}υ Ω\u{345}ι", true),
         ("el", "άι όυ α\u{301}ι αι αυ ι\u{308}", true),
         ("el", "Μάιος ή Ή και άυλος ῳ", true),
+        // Both ends of the two Greek data ranges.
+        ("el", "\u{370}\u{301} \u{3ff}\u{301} \u{1f00} \u{1ffc}\u{301} \u{36f}\u{301} \u{400}\u{301} \u{1eff}\u{301} \u{1ffd}\u{301}", true),
     ] {
         let want = if upper {
             mapped.to_locale_upper_case(l, t)
@@ -1272,6 +1314,9 @@ fn mutated(blob: &[u8]) {
     let mut w = Wire::parse(blob);
     w.set(DatetimeNamesDayperiodV1::INFO, "en", "3", vzv(&["xm"]));
     cases.push(("pm", w, "en", None, Some(Short), None, 46800000));
+    let mut w = Wire::parse(blob);
+    w.set(DatetimeNamesDayperiodV1::INFO, "en", "3", vzv(&["xm"]));
+    cases.push(("noon", w, "en", None, Some(Short), None, 43200000));
     // An explicit hour cycle rewrites the hour field of whatever time
     // pattern loads, here a 12-hour pattern served for h23.
     let mut w = Wire::parse(blob);
@@ -1387,6 +1432,97 @@ fn mutated(blob: &[u8]) {
         start(&format!("money_rounding_{name}"));
         writer();
         answer(format!("intl_currency(essentials: {}, fractions: {}, symbol: b\"\", code: b\"USD\", symbols: {}, digits: {}, compact: b\"\", rules: b\"\", bits: {}, minimum: 256, maximum: 256, edit rendered: work.as_mut_slice(), edit sample: aux.as_mut_slice(), edit tmp: extra.as_mut_slice(), edit dst: dst.as_mut_slice())", lit(&real), lit(&p), lit(&symbols), lit(&digits), f64::to_bits(value)), &want);
+    }
+    // CurrencyEssentials::get_negative and get_positive over the English
+    // rows: the standard and alpha pairs, an alpha negative that differs,
+    // a negative index past the table (the positive pattern with a sign)
+    // and a standard row with no placeholders.
+    let rows: Vec<String> = {
+        let mut at = 0;
+        let body = wire_bytes(&real, &mut at);
+        let n = usize::from(u16::from_le_bytes([body[0], body[1]]));
+        let mut starts = vec![0usize];
+        for k in 1..n {
+            starts.push(usize::from(u16::from_le_bytes([body[2 * k], body[2 * k + 1]])));
+        }
+        let data = &body[2 * n..];
+        starts.push(data.len());
+        (0..n).map(|k| String::from_utf8(data[starts[k]..starts[k + 1]].to_vec()).unwrap()).collect()
+    };
+    let essentials_of = |rows: &[&str], pairs: [(u8, Option<u8>); 4]| {
+        let mut p = vzv(rows);
+        for (standard, negative) in pairs {
+            p.push(standard);
+            match negative {
+                None => p.push(0),
+                Some(x) => p.extend_from_slice(&[1, x]),
+            }
+        }
+        p
+    };
+    let r: Vec<&str> = rows.iter().map(String::as_str).collect();
+    assert_eq!(r.len(), 4);
+    assert_eq!(essentials_of(&r, [(0, None), (1, None), (0, Some(2)), (1, Some(3))]), real);
+    let plain = [(0, None), (1, None)];
+    for (name, table, head, value) in [
+        ("alpha_some", r.clone(), [(0, None), (1, Some(2))], -1234.5),
+        ("both_some", r.clone(), [(0, Some(2)), (1, Some(3))], -1234.5),
+        ("alpha_zero", r.clone(), [(0, None), (1, Some(0))], -1234.5),
+        ("missing_negative", r.clone(), [(0, Some(9)), (1, Some(9))], -1234.5),
+        ("same_negative", r.clone(), [(0, Some(2)), (1, Some(2))], -1234.5),
+        ("no_placeholders", vec!["\u{0}\u{1}", r[1], r[2], r[3]], plain, 1234.5),
+    ] {
+        let p = essentials_of(&table, [head[0], head[1], plain[0], plain[1]]);
+        let mut w = Wire::parse(blob);
+        w.set(essentials, "en", "", p.clone());
+        let opts = NumberOptions {
+            style: NumberStyle::Currency { code: "USD".into(), display: CurrencyDisplay::Code },
+            ..Default::default()
+        };
+        let want = open(&w).format_number("en", &opts, value).unwrap();
+        start(&format!("money_negative_{name}"));
+        writer();
+        answer(format!("intl_currency(essentials: {}, fractions: {}, symbol: b\"\", code: b\"USD\", symbols: {}, digits: {}, compact: b\"\", rules: b\"\", bits: {}, minimum: 256, maximum: 256, edit rendered: work.as_mut_slice(), edit sample: aux.as_mut_slice(), edit tmp: extra.as_mut_slice(), edit dst: dst.as_mut_slice())", lit(&p), lit(&fractions), lit(&symbols), lit(&digits), f64::to_bits(value)), &want);
+    }
+    // An empty symbol selects CurrencyPatternsNoCurrencyV1; without that
+    // marker ICU reports it missing (class 2).
+    {
+        use icu_experimental::dimension::provider::currency::no_currency::CurrencyPatternsNoCurrencyV1;
+        use icu_experimental::dimension::provider::currency::{essentials::CurrencyEssentialsV1, fractions::CurrencyFractionsV1, symbols::CurrencySymbolsV1};
+        let none = CurrencyPatternsNoCurrencyV1::INFO;
+        let hash = u32::from_be_bytes(none.id.hashed().to_bytes());
+        assert_eq!(hash, 1618687730);
+        let sym = base.get(CurrencySymbolsV1::INFO, "en", "USD");
+        let mut at = 0;
+        let body = wire_bytes(&sym, &mut at);
+        assert!(body.len() > 1 && at == sym.len());
+        let empty = vec![1, body[0]];
+        let mut w = Wire::parse(blob);
+        w.set(CurrencySymbolsV1::INFO, "en", "USD", empty);
+        let opts = NumberOptions {
+            style: NumberStyle::Currency { code: "USD".into(), display: CurrencyDisplay::Symbol },
+            ..Default::default()
+        };
+        let err = open(&w).format_number("en", &opts, 1.0).unwrap_err();
+        assert!(err.contains("Missing data for marker") && err.contains(&format!("{:?}", none.id)), "{err}");
+        let mut b = BlobBuilder::new();
+        for (m, loc, attr) in [
+            (DecimalSymbolsV1::INFO, "en", ""),
+            (DecimalDigitsV1::INFO, "und", "latn"),
+            (CurrencyFractionsV1::INFO, "und", ""),
+            (CurrencyEssentialsV1::INFO, "en", ""),
+            (CurrencySymbolsV1::INFO, "en", "USD"),
+        ] {
+            let (k, e) = w.find(m, loc, attr);
+            let loc = String::from_utf8(w.markers[k].3[e].0.clone()).unwrap();
+            b.insert_entry(m, w.markers[k].1, &loc, attr, w.get(m, &loc, attr));
+        }
+        b.register_marker(icu_experimental::dimension::provider::currency::symbols::CurrencyDecimalSymbolsV1::INFO);
+        start("money_empty_symbol");
+        println!("\tlet wire: Slice[u8]={}", lit(&b.finish().unwrap()));
+        println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 256]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar work: FixedArray[u8, 1024]=fixed_new()\n\tvar aux: FixedArray[u8, 1024]=fixed_new()\n\tvar extra: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()\n\tvar ends: FixedArray[u32, 1]=fixed_new()");
+        println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+        println!("\treturn intl_call(src: wire, index: index.as_slice(), tag: b\"en\", category: 0, options: 66, code: b\"USD\", bits: {}, minimum: 256, maximum: 256, text: b\"\", ends: ends.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())==0-as_i64({hash}+(as_u64(2)<<32))", f64::to_bits(1.0));
     }
     // Payloads ICU's deserializer refuses: the K checks must refuse them
     // and still accept the real payload.

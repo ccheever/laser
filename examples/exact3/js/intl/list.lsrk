@@ -1,37 +1,65 @@
 // ICU list special cases serialize a little-endian regex-automata v2
-// sparse DFA. Start anchored at text start, then feed one end symbol.
-fn intl_matches(dfa, text: Slice[u8]) -> bool:
+// sparse DFA, checked at load by intl_dfa_ok. icu_list's LazyAutomaton
+// starts at the anchored text start, steps one byte class at a time
+// until a match or dead state, else takes the EOI transition, and asks
+// whether the state is a match state. Without the alloc feature a start
+// state is only known not to be a match state, so decoding the state it
+// names can panic. Returns 1 on a match, 0 when not, 2 for that panic.
+fn intl_matches(dfa, text: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if dfa.len<632 or not dfa.eq_at(0, b"rust-regex-automata-dfa-sparse"): return false
-	if dfa.read_u32_le(32)!=65279 or dfa.read_u32_le(36)!=2: return false
+	if dfa.len<632 or not dfa.eq_at(0, b"rust-regex-automata-dfa-sparse"): return 0
 	let size=dfa.read_u32_le(312)
-	if size>dfa.len-632: return false
-	let table=316+size
-	if dfa.read_u32_le(table+260)!=6: return false
-	var state=dfa.read_u32_le(table+308)
-	var i: u32=0
-	while state!=0:
-		if state>=size or size-state<2: return false
-		let p=316+state
-		let word=as_u32(dfa.read_u16_le(p))
-		if (word&32768)!=0: return true
-		if word==0 or word*6>size-state-2: return false
-		let ranges=p+2
-		let targets=ranges+word*2
-		let count=word-1
-		if i==text.len:
-			let end=dfa.read_u32_le(targets+count*4)
-			if end>=size or size-end<2: return false
-			return (as_u32(dfa.read_u16_le(316+end))&32768)!=0
+	if size>dfa.len-632: return 0
+	let t=316+size
+	let patterns=dfa.read_u32_le(t+264)
+	var rows: u64=12
+	if patterns!=4294967295: rows+=6*as_u64(patterns)
+	if rows*4+32>as_u64(dfa.len-t-276): return 0
+	let sp=dfa.tail(t+276+as_u32(rows)*4).take(32)
+	let sparse=dfa.tail(316).take(size)
+	// An unanchored-only start table refuses the anchored start, which
+	// icu_list reads as no match.
+	if dfa.read_u32_le(t)==1: return 0
+	var state=dfa.read_u32_le(t+308)
+	for i in 0..<text.len:
+		let n=intl_dfa_decode(sparse:, id: state)
+		if n==0: return 2
+		// State::next skips the last transition, which is EOI's.
 		let symbol=dfa[56+as_u32(text[i])]
-		state=0
-		for j in 0..<count:
-			let first=ranges+j*2
-			if dfa[first]<=symbol and symbol<=dfa[first+1]:
-				state=dfa.read_u32_le(targets+j*4)
+		var next: u32=0
+		for j in 0..<n-1:
+			let first=state+2+j*2
+			if sparse[first]<=symbol and symbol<=sparse[first+1]:
+				next=sparse.read_u32_le(state+2+n*2+j*4)
 				break
-		i+=1
-	return false
+		state=next
+		if state==0: return 0
+		if (intl_dfa_class(sp:, id: state)&1)!=0: return 1
+	let n=intl_dfa_decode(sparse:, id: state)
+	if n==0: return 2
+	return intl_dfa_class(sp:, id: sparse.read_u32_le(state+2+n*2+(n-1)*4))&1
+
+// State::from as a search decodes it, where any short read panics: the
+// u16 count and match flag, the ranges, the targets, a match state's
+// pattern IDs and the accelerator. State::next and next_eoi index the
+// last transition, so a state without one panics too. Returns the
+// transition count, or 0 for a panic.
+fn intl_dfa_decode(sparse: Slice[u8], id: u32) -> u32:
+	facets no_gc, fuel
+	if id>sparse.len or sparse.len-id<2: return 0
+	let head=as_u32(sparse.read_u16_le(id))
+	let n=head&32767
+	var rest=sparse.len-id-2
+	if n==0 or n*6>rest: return 0
+	rest-=n*6
+	if (head>>15)==1:
+		if rest<4: return 0
+		let count=as_u64(sparse.read_u32_le(sparse.len-rest))
+		rest-=4
+		if count*4>as_u64(rest): return 0
+		rest-=as_u32(count)*4
+	if rest==0 or as_u32(sparse[sparse.len-rest])>=rest: return 0
+	return n
 
 // The ordinary CLDR joiner stores the two placeholders as byte offsets.
 // The first is implicit zero. Retain the final suffix for pair and end.
@@ -50,10 +78,13 @@ fn intl_joiner(data: Slice[u8], edit c: IntlCursor, last: Slice[u8]) -> u64:
 		let length=c.at-alt
 		let point=intl_byte(src: data, edit c:)
 		if point>length: c.err=5
-		if matches:
+		if matches==1:
 			start=alt
 			size=length
 			split=point
+		// Bit 56 records that matching panics; the caller reports it
+		// only for the joiner the list uses.
+		if matches==2: split=split|256
 	if size>65535: c.err=5
 	return as_u64(start)|(as_u64(size)<<32)|(as_u64(split)<<48)
 
@@ -84,9 +115,12 @@ pub fn intl_list(data, text: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -
 		let pair=intl_joiner(data:, edit c:, last: text.tail(last))
 		if n==2: join=pair
 	if c.err!=0: return -2
+	// ICU tests the special case only on the joiner it writes: pair for
+	// two items, end for more. The host reports -10 as that panic.
+	if n>=2 and ((join>>56)&1)!=0: return -10
 	let end=as_u32(join)
 	let total=as_u32((join>>32)&65535)
-	let split=as_u32(join>>48)
+	let split=as_u32((join>>48)&255)
 	var w=IntlCursor(at: 0, err: 0)
 	var pos: u32=0
 	for j in 0..<n:

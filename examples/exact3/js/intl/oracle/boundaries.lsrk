@@ -145,8 +145,13 @@ pub fn test_intl_subtags() -> bool:
 @export_abi
 pub fn test_intl_sparse() -> bool:
 	facets no_gc, fuel
-	if intl_matches(dfa: b"", text: b""): return false
-	var d: FixedArray[u8, 642]=fixed_new()
+	// A ten-byte transition table at 316, the start kind at 326, the
+	// anchored text start at 634 and the special ranges at 650, read as
+	// regex-automata 0.4 sparse.rs State::from, next and next_eoi and
+	// icu_list lazy_automaton.rs step them. The probe's dfa-start lines
+	// compare the same paths with Rust on the shipped DFAs.
+	if intl_matches(dfa: b"", text: b"")!=0: return false
+	var d: FixedArray[u8, 682]=fixed_new()
 	var w=IntlCursor(at: 0, err: 0)
 	if not intl_copy(edit dst: d.as_mut_slice(), edit w:, data: b"rust-regex-automata-dfa-sparse"): return false
 	d[32]=255
@@ -154,23 +159,43 @@ pub fn test_intl_sparse() -> bool:
 	d[36]=2
 	d[312]=10
 	d[586]=6
+	// State 0: one transition (EOI's) over every class to state 8.
+	d[316]=1
+	d[319]=255
+	d[320]=8
+	// Match states are 8..8: the EOI step from the start matches.
+	d[658]=8
+	d[662]=8
+	if intl_matches(dfa: d.as_slice(), text: b"")!=1: return false
+	// State::next never takes the last transition, so a byte goes dead.
+	if intl_matches(dfa: d.as_slice(), text: b"a")!=0: return false
+	d[658]=9
+	d[662]=9
+	if intl_matches(dfa: d.as_slice(), text: b"")!=0: return false
+	// A start at 8 decodes a count of zero: next_eoi indexes past it.
 	d[634]=8
-	d[325]=128
-	if true:
-		if not intl_matches(dfa: d.as_slice(), text: b""): return false
+	if intl_matches(dfa: d.as_slice(), text: b"")!=2: return false
+	// Starts at 9 and 10 leave fewer than two bytes for the count.
 	d[634]=9
-	d[326]=128
-	if true:
-		if intl_matches(dfa: d.as_slice(), text: b""): return false
-	d[634]=1
-	if true:
-		if intl_matches(dfa: d.as_slice(), text: b""): return false
-	d[317]=1
-	d[321]=8
-	if true:
-		if not intl_matches(dfa: d.as_slice(), text: b""): return false
+	if intl_matches(dfa: d.as_slice(), text: b"")!=2: return false
+	d[634]=10
+	if intl_matches(dfa: d.as_slice(), text: b"x")!=2: return false
+	// An unanchored-only table has no anchored start to decode.
+	d[326]=1
+	if intl_matches(dfa: d.as_slice(), text: b"")!=0: return false
+	d[326]=0
+	// The match flag needs four bytes of pattern count after the
+	// targets; the accelerator length must fit what remains.
+	d[634]=0
+	d[317]=128
+	if intl_matches(dfa: d.as_slice(), text: b"")!=2: return false
+	d[317]=0
+	d[324]=2
+	if intl_matches(dfa: d.as_slice(), text: b"")!=2: return false
+	d[324]=1
+	if intl_matches(dfa: d.as_slice(), text: b"")!=0: return false
 	d[0]=0
-	return not intl_matches(dfa: d.as_slice(), text: b"")
+	return intl_matches(dfa: d.as_slice(), text: b"")==0
 
 @export_abi
 pub fn test_intl_joiners() -> bool:
@@ -386,6 +411,8 @@ pub fn test_intl_currency_bounds() -> bool:
 	var aux: FixedArray[u8, 24]=fixed_new()
 	var result_bytes: FixedArray[u8, 24]=fixed_new()
 	if intl_precision(fractions: b"\x03USD\x00\x02", code: b"CAD")!=256: return false
+	// One key and no values, with a complete default after them.
+	if intl_precision(fractions: b"\x03USD\x00\x02\x00\x00\x00", code: b"USD")!=256: return false
 	if intl_precision(fractions: b"\x00\x00", code: b"CAD")!=256: return false
 	if intl_precision(fractions: b"\x03\xffSD\x02\x01\x00\x02\x00\x00\x00", code: b"CAD")!=2: return false
 	// A default FractionInfo needs its Rounding; R50 packs at bit 9.
