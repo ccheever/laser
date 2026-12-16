@@ -32,10 +32,9 @@ pub fn theme_property(role: &ColorRole) -> String {
 }
 #[track_caller]
 pub fn overridden(id: u8) -> Option<ColorValue> {
-    let bindings = bound().overrides();
-    let packed = session::keys(&bindings);
-    let index = k::ks_roles_override(&packed, id.into()).unwrap();
-    bindings.get(index as usize).map(|x| x.1)
+    let owner=bound();
+    let s=owner.0.borrow();
+    unpack(k::ks_style_roles_overridden(&s.keys,&s.tags,&s.bits,id.into()).unwrap())
 }
 pub fn native_name_ok(name: &str) -> bool {
     k::ks_native_name_ok(name.as_bytes()).unwrap()

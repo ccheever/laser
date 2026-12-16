@@ -62,6 +62,8 @@ fn ks_replay_role(mode: u32,v,s,t: Slice[u8]) -> bool:
 		let exact=ks_parse_platform(text: s,edit fields: fields.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(len))
 		if exact!=n: return false
 		return ks_replay_role_fields(v:,s:,t:,dst: dst.as_slice(),fields: fields.as_slice(),len:)
+	if mode==9 or mode==10: return ks_replay_session_rows(mode:,v:,s:,t:)
+	if mode==11: return ks_replay_registration(s:,t:)
 	if mode==3: return ks_replay_session(v:,s:,t:)
 	if mode==4: return ks_role_pair(id:,neutral: false)==v.read_u64_le(8) and ks_role_pair(id:,neutral: true)==v.read_u64_le(16)
 	if mode==5:

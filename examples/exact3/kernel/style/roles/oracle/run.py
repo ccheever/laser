@@ -6,7 +6,7 @@ sys.path.insert(0,str(root/'oracle'))
 
 def tests():
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
-    text=(here/'replay.lsrk').read_text()
+    text="\n".join(p.read_text() for p in sorted(here.glob("*.lsrk")))
     for i in range(0,len(vectors),24):
         raw=b''.join(vectors[i:i+24])
         word=''.join('\\x%02x'%c for c in raw)
@@ -36,6 +36,7 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     (here.parent/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['tests'],len(result['refused']))
 elif __name__=='__main__':
+    os.chdir(root)
     path=Path(os.environ['KMUTATE_ROOT'])/'roles_replay.lsrk'
     path.write_text(code()+'\n'+tests())
     os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(path),'--json'])

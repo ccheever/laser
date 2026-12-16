@@ -88,3 +88,15 @@ The first 80,000-call comparison measured median 2,230,375 ns Rust,
 2,178,000 ns control and 14,796,250 ns integrated. Median peak RSS
 was 1,654,784 and 1,785,856 bytes respectively. The ROM lookup plus
 ABI was slower. No claim of replacement parity.
+
+## Session tables
+
+The stock and focused overlay each passed 153 style and 30 dependent
+tests and matched the 600 original records. The next replay includes
+34 additional stock records for seeded edits, equality and nested
+installation. All 31 tests passed in three arms. The two column loans
+use shared/color.lsrk directly. ks_roles_set requests a Keep before
+the ticket is taken. The existing Rc is updated by replacing one
+snapshot. A thread lends identity and liveness for each registration.
+K returns a permutation and a diagnostic flag. Reference counts and
+TLS destruction still require host operations (workarounds 17, 65).

@@ -19,16 +19,9 @@ def apply(dest):
         code=code[:i]+code[code.index('\n}',i)+2:]
     code=code.replace('const PLATFORM_CAP: usize = 1024;','')
     p.write_text(code+'\n'+(here/'role.rs').read_text()+(here/'report.rs').read_text()+(here/'adapter/output.rs').read_text())
+    with p.open("a") as stream:
+        stream.write((here/'adapter/color.rs').read_text())
     p=root/'roles/session.rs'
-    code=p.read_text().replace('use super::{reported_generation, role_of};','use super::reported_generation;')
-    code=remove(code,'fn table(next:', '    let kept =').replace('    let kept =','''fn table(next: Vec<(u8, ColorValue)>,initial:usize) -> (Vec<(u8, ColorValue)>, crate::style::wide::Keep) {
-    let table=selected(&next,initial);
-    let kept =''')
-    code=code.replace('let (table, kept) = table(next);','let initial=next.len();\n        let (table, kept) = table(next,initial);',1)
-    code=remove(code,'        for &(id, c) in changes {','        *self.table.borrow_mut()').replace('        *self.table.borrow_mut()', '''        let initial=next.len();
-        next.extend_from_slice(changes);
-        let (table,kept)=table(next,initial);
-        *self.table.borrow_mut()''')
-    code=remove(code,'    /// The overridden role `id`','    /// Whether it overrides')
-    code=remove(code,'#[track_caller]\npub fn generation()', 'pub fn set_overrides(')
-    p.write_text(code+'\n'+(here/'session.rs').read_text())
+    original=p.read_text()
+    start=original.index("fn unbound(")
+    p.write_text((here/"session.rs").read_text()+original[start:original.index("\n}",start)+2]+"\n")

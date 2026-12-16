@@ -305,6 +305,8 @@ fn main() {
         emit(6, &[], &[], &[1024, slot.min(1024).into(), slot.into()])
     }
     reports();
+    sessions();
+    registrations();
     for name in [
         "", "aBC", "a0X", "ABC", "Éxact", "A", "Z", "[", "@", "LinkText",
     ] {
@@ -394,4 +396,86 @@ fn reports() {
         let gen = r::set_reported(entries);
         emit(7, &input, &snapshot(), &[m as u64, gen - old]);
     }
+}
+
+fn raw(c: Option<V>) -> (u32,u64) {
+    match c {
+        None => (7,0),
+        Some(V::Fixed(c)) => (0,c.0.into()),
+        Some(V::LightDark(a,b)) => (1,a.0 as u64 | (b.0 as u64)<<32),
+        Some(V::Role(i)) => (2,i.into()),
+        Some(V::Platform(i)) => (3,i.into()),
+        Some(V::Wide(i)) => (4,i.into()),
+        Some(V::Moving([a,b,c],d)) => (5,a as u16 as u64 | (b as u16 as u64)<<16 | (c as u16 as u64)<<32 | (d as u64)<<48),
+        Some(V::Profiled(i)) => (6,i.into())
+    }
+}
+
+fn rows(table: &[(u8,V)]) -> Vec<u8> {
+    table.iter().flat_map(|&(id,c)| {
+        let (tag,v)=raw(Some(c));
+        (id as u32).to_le_bytes().into_iter().chain(tag.to_le_bytes()).chain(v.to_le_bytes())
+    }).collect()
+}
+
+fn sessions() {
+    let mut old=vec![];
+    let pair=V::LightDark(Color(0x11112222),Color(u32::MAX));
+    for next in [vec![],vec![(0,pair)],vec![(0,pair)],vec![(0,V::Fixed(Color(0x11112222)))],
+        vec![(1,pair)],vec![(1,V::LightDark(Color(0x11112222),Color(0)))],vec![(1,V::Role(0)),(1,pair)],
+        vec![(1,V::Role(1)),(255,pair)],vec![]] {
+        let changed=r::set_overrides(next.clone());
+        let after=r::overrides();
+        emit(9,&rows(&old),&rows(&next),&[changed as u64,after.len() as u64]);
+        old=after;
+    }
+    let session=r::Roles::new(vec![]);
+    let _scope=r::bind(&session);
+    let mut seed=6761u32;
+    for i in 0..24 {
+        let mut batch=session.overrides();
+        let start=batch.len();
+        for _ in 0..4 {
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let id=((seed>>24)%9) as u8;
+            let c=match seed%8 {
+                0=>V::Role(id),
+                1=>V::Role((id+1)%9),
+                2=>pair,
+                3=>V::Platform(0),
+                4=>V::Wide(65535),
+                5=>V::Moving([-5,127,-32768],255),
+                6=>V::Profiled(0),
+                _=>V::Fixed(Color(seed)),
+            };
+            batch.push((id,c));
+        }
+        session.set(&batch[start..]);
+        let (tag,value)=raw(r::overridden(i%9));
+        emit(10,&rows(&batch),&rows(&session.overrides()),&[start as u64,(i%9) as u64,tag as u64,value,session.generation()]);
+    }
+}
+
+fn registrations() {
+    std::thread::spawn(||{
+        let owners:Vec<_>=(1..=4).map(|_| r::Roles::new(vec![])).collect();
+        let mut guards:Vec<_>=owners.iter().cloned().map(r::Installed::new).collect();
+        let mut bound=vec![];
+        let mut answers=vec![];
+        let ops=[1,2,9,10,3,1,16,6,7,16,4,8,5,17,2,6];
+        for op in ops {
+            match op {
+                1..=4 => guards[op as usize-1].install(),
+                5..=8 => guards[op as usize-5].uninstall(),
+                9..=12 => bound.push(r::bind(guards[op as usize-9].roles())),
+                16 => drop(bound.pop().unwrap()),
+                17 => r::install(&r::Roles::new(vec![])),
+                _=>unreachable!()
+            }
+            let locate=|x:&std::rc::Rc<r::Roles>|owners.iter().position(|v|std::rc::Rc::ptr_eq(v,x)).map_or(0,|i|i as u8+1);
+            answers.push(r::installed().as_ref().map_or(0,locate));
+            answers.push(locate(&r::bound()));
+        }
+        emit(11,&ops,&answers,&[]);
+    }).join().unwrap()
 }
