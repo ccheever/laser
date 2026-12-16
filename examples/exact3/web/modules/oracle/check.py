@@ -93,13 +93,12 @@ def main():
     stats['sha256']=hashlib.sha256(body.encode()).hexdigest()
     stats['dependencies']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
                            for p in sorted([P('../types.lsrk'),P('../sanitize/sanitize.lsrk'),P('../shared/file_map.lsrk'),
-                               *P('vendor/base').glob('*/*.lsrk'),*P('vendor/contract').glob('*.lsrk')])}
+                               *P('vendor/base').glob('*/*.lsrk'),*P('vendor/contract').glob('*.lsrk'),*P('vendor/grants').glob('*.lsrk')])}
     if mode not in ['k','test','recheck','message-bench']:
         stats['rustc']=run('rustc','--version').strip()
         harvest()
         if mode!='bench':
             vectors.harvest(run,tmp,mode=='harvest')
-            stats['unicode']=run('python3','-B','oracle/idna.py').strip()
     if mode in ('bench','message-bench'):
         run(laser,'build',src,'--release','--lean','--emit-abi',tmp,'--static-lib',tmp/'libwebmodules.a')
         if mode=='message-bench':

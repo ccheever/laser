@@ -17,7 +17,8 @@ def trial():
         src=d/'replay.lsrk'
         src.write_text(code)
         wasm=d/'replay.wasm'
-        subprocess.run([os.environ['LASER'],'build',src,'--lean','--release','--target=wasm32','-o',wasm],check=True)
+        # The dev profile keeps every run-time check and halves the build time of a trial.
+        subprocess.run([os.environ['LASER'],'build',src,'--lean','--dev','--target=wasm32','-o',wasm],check=True)
         subprocess.run(['node','oracle/wasm.mjs',wasm,str(tests.count('pub fn test_'))],check=True,timeout=15)
 
 def key(row):
