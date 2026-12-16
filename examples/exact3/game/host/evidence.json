@@ -1,6 +1,6 @@
 {
   "crate": "exact-game-host",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": {
     "os": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
@@ -28,24 +28,24 @@
       ],
       "lean_sites": {
         "suite_native64": {
-          "approved": 688,
+          "approved": 695,
           "total": 1123,
-          "residual": 435
+          "residual": 428
         },
         "suite_wasm32": {
-          "approved": 688,
+          "approved": 695,
           "total": 1123,
-          "residual": 435
+          "residual": 428
         },
         "api": {
-          "approved": 171,
+          "approved": 174,
           "total": 381,
-          "residual": 210
+          "residual": 207
         },
         "comparison": {
-          "approved": 239,
+          "approved": 241,
           "total": 528,
-          "residual": 289
+          "residual": 287
         }
       }
     },
