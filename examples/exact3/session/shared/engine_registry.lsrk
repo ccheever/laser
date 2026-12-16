@@ -1,0 +1,123 @@
+from "types.lsrk" import SesRequest, SesCompletion
+
+// One registry per resident. Slots name the host's typed E storage.
+// A make keeps the current engine pinned until the caller has checked
+// the candidate. A retired slot stays occupied through its drop receipt.
+pub record SesEngineRegistry:
+	session: u64
+	generation: u64
+	factory: u32
+	live: u32
+	next: u64
+	candidate: u32
+	retired: u32
+	retired_epoch: u64
+	last_post: u64
+	post: u64
+	event: u32
+	capacity: u64
+	verdict: u32
+	borrow: u64
+	failed: u32
+
+pub fn ses_engine_registry(session, generation: u64, factory, live: u32) -> SesEngineRegistry:
+	requires factory!=0 and live!=0
+	return SesEngineRegistry(session:,generation:,factory:,live:,next: 0,candidate: 0,retired: 0,retired_epoch: 0,last_post: 0,post: 0,event: 0,capacity: 0,verdict: 0,borrow: 0,failed: 0)
+
+fn ses_engine_available(r: SesEngineRegistry) -> bool:
+	return r.candidate==0 and r.retired==0 and r.post==0 and r.borrow==0 and r.next%2==0
+
+// Each make reserves an odd serial plus its even retirement serial.
+// Never reuse the key of a failed make, even for the same generation.
+pub fn ses_engine_make(edit r: SesEngineRegistry, input: u32) -> SesRequest:
+	var serial: u64=0
+	if ses_engine_available(r:) and r.generation<18446744073709551615 and r.next<18446744073709551614:
+		r.next+=1
+		serial=r.next
+	return SesRequest(session: r.session,epoch: r.generation,serial:,op: 48,resource: r.factory,payload: input,capacity: 1)
+
+pub fn ses_engine_made(edit r: SesEngineRegistry, done: SesCompletion) -> bool:
+	if r.next%2==0 or r.candidate!=0: return false
+	if done.session!=r.session or done.epoch!=r.generation or done.serial!=r.next: return false
+	if done.status!=0:
+		if done.resource!=0: return false
+		r.next+=1
+		return true
+	if done.resource==0 or done.resource==r.live: return false
+	r.candidate=done.resource
+	return true
+
+// The journal can borrow live and candidate rows in the same comparison.
+// The make serial identifies the candidate even across failed attempts.
+pub fn ses_engine_lend(edit r: SesEngineRegistry, serial: u64) -> bool:
+	if r.borrow!=0 or r.candidate==0 or r.next!=serial: return false
+	r.borrow=serial
+	return true
+
+// The host lends the typed equality result for the release, and the
+// canonical byte loans for the two inputs. A mismatch poisons this
+// candidate for the rest of the attempt, even if a later row agrees.
+pub fn ses_engine_compare(edit r: SesEngineRegistry, serial: u64, left, right: Slice[u8], equal: bool) -> bool:
+	facets fuel
+	if serial==0 or serial!=r.borrow: return false
+	var same=equal and left.len==right.len
+	if same:
+		for i in 0..<left.len:
+			if left[i]!=right[i]: same=false
+	if not same: r.failed=1
+	r.borrow=0
+	return same
+
+pub fn ses_engine_decide(edit r: SesEngineRegistry, serial: u64, replay, url, releases, edit_ok: bool) -> SesRequest:
+	var ticket: u64=0
+	if r.candidate!=0 and r.next==serial and r.borrow==0:
+		r.retired_epoch=r.generation
+		if replay and url and releases and edit_ok and r.failed==0:
+			r.retired=r.live
+			r.live=r.candidate
+			r.generation+=1
+		else:
+			r.retired=r.candidate
+			r.retired_epoch+=1
+		r.failed=0
+		r.candidate=0
+		r.next+=1
+		ticket=r.next
+	return SesRequest(session: r.session,epoch: r.retired_epoch,serial: ticket,op: 49,resource: r.retired,payload: 0,capacity: 0)
+
+pub fn ses_engine_dropped(edit r: SesEngineRegistry, done: SesCompletion) -> bool:
+	if r.retired==0 or done.resource!=r.retired or done.status!=0: return false
+	if done.session!=r.session or done.epoch!=r.retired_epoch or done.serial!=r.next: return false
+	r.retired=0
+	r.retired_epoch=0
+	return true
+
+// The Post key belongs to the resident actor, independently of makes.
+// Hold the verdict until the consumer has inspected it before Run.
+pub fn ses_engine_post(edit r: SesEngineRegistry, req: SesRequest) -> bool:
+	if not ses_engine_available(r:) or req.op!=6 or req.serial<=r.last_post or req.payload==0: return false
+	if req.session!=r.session or req.epoch!=r.generation or req.resource!=r.live: return false
+	r.last_post=req.serial
+	r.post=req.serial
+	r.event=req.payload
+	r.capacity=req.capacity
+	return true
+
+pub fn ses_engine_posted(edit r: SesEngineRegistry, serial: u64, verdict: u32, count: u64) -> SesCompletion:
+	var ticket: u64=0
+	var status: u32=2
+	var payload: u32=0
+	if serial!=0 and serial==r.post and verdict!=0 and r.verdict==0 and count<=r.capacity:
+		ticket=serial
+		r.verdict=verdict
+		payload=verdict
+		status=0
+	return SesCompletion(session: r.session,epoch: r.generation,serial: ticket,status:,resource: r.live,payload:,count:)
+
+pub fn ses_engine_consumed(edit r: SesEngineRegistry, serial: u64, verdict: u32) -> bool:
+	if verdict==0 or r.verdict!=verdict or r.post!=serial: return false
+	r.post=0
+	r.event=0
+	r.capacity=0
+	r.verdict=0
+	return true

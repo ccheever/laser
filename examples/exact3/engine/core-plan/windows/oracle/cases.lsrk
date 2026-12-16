@@ -1,0 +1,124 @@
+fn cp_windows_node_case(x, y: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,32]=fixed_new()
+	var words: FixedArray[u64,34]=fixed_new()
+	var key: FixedArray[u8,32]=fixed_new()
+	var ident: FixedArray[u8,32]=fixed_new()
+	let space=x[0]!=0
+	let pos=as_u32(x[1])
+	if cp_windows_view(space:, position: pos, count: as_u32(x[2]), children: as_u32(x[3]), height: x[4], edit dst: words.as_mut_slice(), edit text: bytes.as_mut_slice())!=0: return false
+	for i in 0..<as_u32(x[5]):
+		if words[i]!=y[i]: return false
+	for i in 0..<as_u32(x[6]):
+		if as_u64(bytes[i])!=y[as_u32(x[5])+i]: return false
+	for i in 7..<x.len: ident[i-7]=as_u8(x[i])
+	let n=cp_windows_key(space:, position: pos, identity: ident.as_slice().take(x.len-7), edit dst: key.as_mut_slice())
+	let base=as_u32(x[5]+x[6])
+	if base+n!=y.len: return false
+	for i in 0..<n:
+		if as_u64(key[i])!=y[base+i]: return false
+	return true
+
+fn cp_windows_styles_case(x, y: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var body: FixedArray[u32,3]=fixed_new()
+	var style: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	var b: u32=0
+	var s: u32=0
+	for i in 0..<3:
+		if ((x[0]>>i)&1)!=0:
+			body[b]=i
+			b+=1
+		if ((x[1]>>i)&1)!=0:
+			style[s]=i
+			s+=1
+	let result=cp_list_render(body: body.as_slice().take(b), style: style.as_slice().take(s), edit dst: dst.as_mut_slice())
+	if as_u32(result)!=as_u32(y[0]) or as_u32(result>>32)!=y.len-1: return false
+	for i in 1..<y.len:
+		if as_u64(dst[i-1])!=y[i]: return false
+	return true
+
+fn cp_windows_dirty_case(x, y: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,6]=fixed_new()
+	var cells: FixedArray[u32,2]=fixed_new()
+	var dirty: FixedArray[u32,3]=fixed_new()
+	let n=as_u32(x[0])
+	for i in 0..<n:
+		rows[2*i]=i
+		let flag=as_u32((x[1]>>i)&1)
+		rows[2*i+1]=flag
+		cells[1]+=flag
+	cells[0]=cells[1]+as_u32(x[2])
+	let size=cp_list_invalidate(rows: rows.as_slice().take(n*2), cells: cells.as_slice(), edit dirty: dirty.as_mut_slice())
+	if as_u64(size)!=y[0]: return false
+	for i in 0..<size:
+		if as_u64(dirty[i])!=y[1+i]: return false
+	return true
+
+fn cp_windows_budget_case(x, y: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var answer: FixedArray[u64,4]=fixed_new()
+	var bytes: FixedArray[u8,32]=fixed_new()
+	answer[0]=x[0]
+	answer[1]=x[1]
+	let status=cp_windows_budget(edit state: answer.as_mut_slice(), op: as_u32(x[2]), bytes: x[3])
+	if as_u64(status)!=y[0] or answer[0]!=x[0]: return false
+	for i in 1..<y.len:
+		if y[i]!=answer[i]: return false
+	return true
+
+fn cp_windows_case(op: u32, x, y: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var answer: FixedArray[u64,4]=fixed_new()
+	var bytes: FixedArray[u8,32]=fixed_new()
+	if op==1: return cp_windows_node_case(x:, y:)
+	if op==2: return cp_windows_row(index: as_u32(x[0]), staged: 2, prefix: 2, middle: 3, suffix: 2, appended: 2)==y[0]
+	if op==3:
+		let ok=cp_windows_charge(total: x[0], row: x[1], limit: 67108864, edit dst: answer.as_mut_slice())
+		return ok==(y[0]!=0) and answer[0]==y[1]
+	if op==4: return cp_windows_budget_case(x:, y:)
+	if op==6:
+		let offset=f64_from_bits(x[1])
+		let status=cp_window_feedback(flags: as_u32(x[0]), measured: false, within_start: offset==0.0, within_end: offset==895.0, handles_start: true, handles_end: true, offset:, leading: 0.0, maximum: 895.0, extent: 995.0, old_leading: 0.0, old_extent: 995.0, edit dst: answer.as_mut_slice())
+		return as_u64(status)==y[0] and answer[0]==y[1] and answer[1]==y[2]
+	if op==7:
+		for i in 1..<x.len: bytes[i-1]=as_u8(x[i])
+		let a=as_u32(x[0])
+		let data=bytes.as_slice().take(x.len-1)
+		return cp_windows_below(parent: data.take(a), path: data.tail(a))==(y[0]==1)
+	if op==8: return cp_windows_slot_key(x[0])==y[0]
+	if op==9: return cp_windows_styles_case(x:, y:)
+	if op==10:
+		bytes[0]=as_u8(x[1])
+		let v=x[0]
+		let change=cp_list_enclosing_change(moved: (v&1)!=0, subject: (v&2)!=0, rows: (v&4)!=0, props: (v&8)!=0, arguments: bytes.as_slice().take(1))
+		return cp_windows_refreshes(change)==(y[0]==1) and as_u64(change)==y[1]
+	if op==11: return cp_windows_dirty_case(x:, y:)
+	return false
+
+fn cp_windows_decode(data: Slice[u8], at, n: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var pos=at
+	for i in 0..<n:
+		dst[i]=data.read_u64_le(pos)
+		pos+=8
+	return pos
+
+fn cp_windows_vectors(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var x: FixedArray[u64,32]=fixed_new()
+	var y: FixedArray[u64,96]=fixed_new()
+	var at: u32=0
+	var line: u32=1
+	while at<data.len:
+		let op=as_u32(data[at])
+		let a=as_u32(data[at+1])
+		let b=as_u32(data[at+2])
+		at+=3
+		at=cp_windows_decode(data:, at:, n: a, edit dst: x.as_mut_slice())
+		at=cp_windows_decode(data:, at:, n: b, edit dst: y.as_mut_slice())
+		if not cp_windows_case(op:, x: x.as_slice().take(a), y: y.as_slice().take(b)): return line
+		line+=1
+	return 0

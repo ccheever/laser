@@ -1,0 +1,41 @@
+// Each plan span is a separate reference site. Repeated spans count
+// repeatedly. Like instructions(...).flatten(), stop at a malformed suffix.
+fn web_viewport_references(data: Slice[u8], span: u64, remove: bool, edit uses: Slice[u64]) -> i32:
+	facets fuel
+	let off=as_u32(span>>32)
+	let count=as_u32(span)
+	if off>data.len or count>data.len-off: return -3
+	let code=data.tail(off).take(count)
+	var cursor: FixedArray[u32,2]=fixed_new()
+	var ins: FixedArray[u64,6]=fixed_new()
+	for i in 0..<count:
+		if plan_code_iter(data: code,edit cursor: cursor.as_mut_slice(),edit dst: ins.as_mut_slice())!=1: break
+		if ins[1]!=7: continue
+		let id=as_u32(ins[2])
+		if id>=uses.len: return -3
+		if remove:
+			if uses[id]==0: return -3
+			uses[id]-=1
+		else: uses[id]+=1
+	return 0
+
+// The plan lends code ranges. Own counters and the reverse release
+// order in K, without asking the host for an expanded edge table.
+@export_abi
+pub fn web_viewport_bake_plan(data: Slice[u8], spans, bodies: Slice[u64], ready: Slice[u8], edit uses: Slice[u64], edit bake: Slice[u8]) -> i32:
+	facets fuel
+	if ready.len!=bodies.len or uses.len!=ready.len or bake.len!=ready.len: return -3
+	for i in 0..<ready.len:
+		uses[i]=0
+		bake[i]=0
+	for i in 0..<spans.len:
+		let result=web_viewport_references(data:,span: spans[i],remove: false,edit uses:)
+		if result!=0: return result
+	var i=ready.len
+	while i!=0:
+		i-=1
+		if ready[i]==0 or uses[i]!=0: continue
+		let result=web_viewport_references(data:,span: bodies[i],remove: true,edit uses:)
+		if result!=0: return result
+		bake[i]=1
+	return 0

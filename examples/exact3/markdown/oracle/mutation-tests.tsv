@@ -92,3 +92,6 @@
 "style.lsrk"	"221"	"50"	">"	">="
 "vendor/base/text.lsrk"	"118"	"9"	"false"	"true"
 "url.lsrk"	"209"	"10"	"<="	"<"
+"block.lsrk"	"57"	"24"	"6"	"7"
+"fields.lsrk"	"101"	"13"	"=="	"!="
+"block.lsrk"	"221"	"52"	"<"	"<="

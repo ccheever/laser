@@ -1,0 +1,67 @@
+// Store the input to physics/core pc_impacts. Do not normalize,
+// merge equal keys or apply the publication limit before that call.
+pub record P3ImpactEntry:
+	substep: u32
+	toi_bits: u32
+	low: u64
+	high: u64
+	i: u32
+	j: u32
+	x: f32
+	y: f32
+	z: f32
+	impulse: f32
+
+pub fn p3_impact_append(edit rows: Arena[P3ImpactEntry], row: P3ImpactEntry) -> bool:
+	return rows.push(row)
+
+pub fn p3_impact_words(rows: Arena[P3ImpactEntry], start: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	requires start<=rows.len
+	let n=rows.len-start
+	if n>dst.len/12: return 0xffffffff
+	for k in 0..<n:
+		let at=12*k
+		let r=rows.at(start+k)
+		dst[at]=r.substep
+		dst[at+1]=r.toi_bits
+		dst[at+2]=as_u32(r.low>>32)
+		dst[at+3]=as_u32(r.low&0xffffffff)
+		dst[at+4]=as_u32(r.high>>32)
+		dst[at+5]=as_u32(r.high&0xffffffff)
+		dst[at+6]=r.i
+		dst[at+7]=r.j
+		dst[at+8]=f32_to_bits(r.x)
+		dst[at+9]=f32_to_bits(r.y)
+		dst[at+10]=f32_to_bits(r.z)
+		dst[at+11]=f32_to_bits(r.impulse)
+	return n
+
+pub record P3FaceKeep:
+	low: u64
+	high: u64
+	parts: u64
+	x: f32
+	y: f32
+	z: f32
+
+// Prior dot is measured along the signed starting normal. The
+// delivered normal comes from the final placement.
+pub fn p3_face_test(persistent, front: bool, prior_dot, initial_height: f32) -> bool:
+	return persistent and front and not (prior_dot<=0.0 and initial_height<0.0)
+
+fn p3_face_inside(height: f32, covers: bool) -> bool:
+	return height<0.0 and covers
+
+fn p3_face_apply(height: f32, covers: bool, visit: fn(height: f32, covers: bool) -> bool) -> bool:
+	return visit(height:, covers:)
+
+pub fn p3_face_keep(edit rows: Arena[P3FaceKeep], row: P3FaceKeep, high_face: bool, height: f32, covers: bool) -> u32:
+	if not p3_face_apply(height:, covers:, visit: p3_face_inside): return 0
+	var item=row
+	if high_face:
+		item.x= -row.x
+		item.y= -row.y
+		item.z= -row.z
+	if not rows.push(item): return 2
+	return 1

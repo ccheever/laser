@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/origin/observed.rs,66,src,partial,1,observed.lsrk,Close observation only
-session/src/origin.rs,1064,src,partial,1,observed.lsrk,Close observation only
-session/src/origin_tests/closed/dropped.rs,239,test,untouched,0,,Interface only
-session/src/origin_tests/closed/native.rs,103,test,untouched,0,,Interface only
-session/src/origin_tests/closed/owed.rs,125,test,untouched,0,,Interface only
-session/src/origin_tests/closed/refused.rs,201,test,untouched,0,,Interface only
-session/src/origin_tests/closed/store_close.rs,72,test,untouched,0,,Interface only
-session/src/origin_tests/closed/unconfirmed.rs,69,test,untouched,0,,Interface only
-session/src/origin_tests/closed/waiter.rs,79,test,untouched,0,,Interface only
-session/src/origin_tests/closed.rs,1052,test,untouched,0,,Interface only
-session/src/origin_tests/declared.rs,171,test,untouched,0,,Interface only
-session/src/origin_tests/given_back.rs,133,test,untouched,0,,Interface only
-session/src/origin_tests/manifest.rs,226,test,untouched,0,,Interface only
-session/src/origin_tests/native.rs,230,test,untouched,0,,Interface only
-session/src/origin_tests/paged.rs,41,test,untouched,0,,Interface only
-session/src/origin_tests/served.rs,271,test,untouched,0,,Interface only
-session/src/origin_tests/shape.rs,317,test,untouched,0,,Interface only
-session/src/origin_tests.rs,385,test,untouched,0,,Interface only
+session/src/origin/observed.rs,66,src,partial,2,observed.lsrk,K owns source and module guards plus token transfer and one-shot refusal and observation. Rust holds the captured FnOnce and exact_partition_writer::Worker and sends on Ready.
+session/src/origin.rs,1064,src,partial,2,diagnostic.lsrk directory.lsrk host.lsrk manifest.lsrk message.lsrk observed.lsrk origin_rows.lsrk policy.lsrk reading.lsrk,K owns directory traversal and host record projection plus identity and launch failure selection. Rust retains contract::CompiledCollection and Collecting and the partition worker across calls. Host uses std::fs and channels.
+session/src/origin_tests/closed/dropped.rs,239,test,replayed,1,policy.lsrk oracle/adapter/audit.py oracle/adapter/children.py,8/8 matching native cases. 8 traced to K. Includes captured child replay.
+session/src/origin_tests/closed/native.rs,103,test,replayed,1,policy.lsrk oracle/adapter/audit.py,2/2 matching native cases. 2 traced to K.
+session/src/origin_tests/closed/owed.rs,125,test,replayed,1,policy.lsrk oracle/adapter/audit.py,4/4 matching native cases. 4 traced to K.
+session/src/origin_tests/closed/refused.rs,201,test,replayed,1,policy.lsrk oracle/adapter/audit.py,4/4 matching native cases. 4 traced to K.
+session/src/origin_tests/closed/store_close.rs,72,test,replayed,1,policy.lsrk oracle/adapter/audit.py oracle/adapter/children.py,2/2 matching native cases. 2 traced to K. Includes captured child replay.
+session/src/origin_tests/closed/unconfirmed.rs,69,test,replayed,1,policy.lsrk oracle/adapter/audit.py,2/2 matching native cases. 2 traced to K.
+session/src/origin_tests/closed/waiter.rs,79,test,replayed,1,policy.lsrk oracle/adapter/audit.py,1/1 matching native cases. 1 traced to K.
+session/src/origin_tests/closed.rs,1052,test,replayed,1,policy.lsrk oracle/adapter/audit.py oracle/adapter/children.py oracle/sentences.lsrk,19/19 matching cases. 18 native traces including child replay. Five Ended inputs from the CLI-only case replayed separately in K against stock messages. Production CLI stays Rust.
+session/src/origin_tests/declared.rs,171,test,replayed,1,policy.lsrk oracle/adapter/audit.py,2/2 matching native cases. 2 traced to K.
+session/src/origin_tests/given_back.rs,133,test,replayed,1,policy.lsrk oracle/adapter/audit.py,3/3 matching native cases. 3 traced to K.
+session/src/origin_tests/manifest.rs,226,test,replayed,1,policy.lsrk oracle/adapter/audit.py,6/6 matching native cases. 6 traced to K.
+session/src/origin_tests/native.rs,230,test,replayed,1,policy.lsrk oracle/adapter/audit.py,9/9 matching native cases. 9 traced to K.
+session/src/origin_tests/paged.rs,41,test,replayed,1,policy.lsrk oracle/adapter/audit.py,1/1 matching native cases. 1 traced to K.
+session/src/origin_tests/served.rs,271,test,replayed,1,policy.lsrk oracle/adapter/audit.py,3/3 matching native cases. 3 traced to K.
+session/src/origin_tests/shape.rs,317,test,replayed,1,policy.lsrk oracle/adapter/audit.py,3/3 matching native cases. 3 traced to K.
+session/src/origin_tests.rs,385,test,replayed,1,policy.lsrk oracle/adapter/audit.py,4/4 matching native cases. 4 traced to K.

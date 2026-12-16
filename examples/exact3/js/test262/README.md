@@ -10,8 +10,8 @@ Names in the K column have prefix `t262_`. Methods grouped on a row
 use that prefix and the listed method name unless mapped separately.
 Modules cli, ibex3, meta, run, suite, totals and vm_api follow their Rust
 stems. This table specifies the target interface. See coverage.csv for
-the implemented subset and evidence. All byte ranges are u32 half-open
-offsets in synchronous UTF-8 loans. Byte budgets are u64. The caller
+the implemented subset and evidence. Ranges within a loan use half-open
+u32 offsets. Paged cursors and byte budgets are u64. The caller
 owns the published result and drops scratch on failure.
 
 | Rust public surface | K representation or operation | Target owner |
@@ -63,24 +63,29 @@ the pin, so no row claims rung 3.
 
 | Module | K owns | Remaining Rust or host |
 |---|---|---|
-| meta | parse, opens_strict, lookup, workspace, retain and meta_error, including data layout, list order, retry sizes, flag lookup and text publication | supply the requested storage and translate the result into public Meta, Negative and Phase fields |
-| suite | selected, resolve, flagged, fits, sample_step, digest, entry, verify, git, neighbor, specifier and fixture_name | root and manifest handling, directory traversal and ordering, file operations, Git read sequence, fixture worklist |
-| run and lib | kind, plan, harness, program, attribution, judge, verdict, scan, prefix and realm transitions | trait objects, profile iteration, Oxc scope walk, caller-provided judge, panic handling, checkpoint operations, outstanding loans |
-| totals | directory, reason, add, area, merge, counted, names_digest, fields, tokens, compare, header, row and rank | public maps and lists, selected and reason frequencies, iteration, sorting reasons, joins and final output |
-| cli and main | both entry selectors, command, option, jobs, threads, claim, feature, reply, read_reply and worker actions | argument loans, thread and process handles, lock, timed reads and waits, storing results and features, printing and ledger I/O |
-| ibex3 | profile bytes, compile_base, format, on_graph, origin, rejection, limit, pending, thrown, one_line and unit sequence | Oxc and ibex3, host script, resolver state, graph and bytecode storage, promise and exception inspection, static profile views |
-| vm_api | limits, session buffer initialization, shape, log_value and thrown_equal | foreign values and traits, identity and retirement, snapshots, zero clock and empty time zone rules |
+| meta | parse, strict directives, flag lookup, storage sizes, publication and paged scanning | lend text and storage, project Meta, Negative and Phase |
+| suite | manifest fields, path order, selection, fixture discovery and LIFO stack, resolution, digest, Git parsing, verify and sample debt | std::fs, OsString, Git lookup sequence and retaining the read bodies |
+| run and lib | profile exclusions and global lookup, schedule, prelude, attribution, program, judgment, continuation, image comparison and diagnostics | Oxc walk, trait calls, panic handling, actual snapshots and the caller's judge |
+| totals | arithmetic profiles, names digest, ledger normalization, last-wins indexing, comparison, ranking and rendered rows | mutable public BTreeMaps and lists, iteration and output joins |
+| cli and main | engine and command, error exit bytes, options, job claims, feature grouping and ranking, worker protocol | argv, locks, threads, children, clock, response lifetimes, I/O and report assembly |
+| ibex3 | profile bytes, host script, graph membership and failure spans, rejection policy, emitted text and unit sequence | Oxc and ibex3 calls, bytecode, roots, promises, exceptions and static references into projected literals |
+| vm_api | limits, session buffers, result shape, export matching, refusal bytes, handle equality | foreign values, trait implementations, Arc lifetime, snapshot storage and time zone representation |
 
-Metadata is the self-contained port. A successful parse publishes a
-phase/type triple followed by key/start/end triples. The runner lends
-the source until retain packs the text and rebases offsets. Sizing can
-use an empty destination. A short loan leaves the offsets unchanged.
-Discard parse work on -6 and retry at the next workspace size. Invalid
-UTF-8 returns -7. Errors -1 to -5 map to the Rust diagnostics. The
-adapter marshals the current flag list on each lookup so edits by a Rust
-caller take effect. All lengths and offsets must fit the u32 loan ABI.
-The host is responsible for allocating requested loans. Allocation
-failure and multi-gigabyte inputs have no end-to-end evidence.
+The shared module declares T262Span, T262Row and T262Index once.
+The build checks the index import graph independently, then joins the
+modules for private helpers and ABI emission. K uses sorted rows for
+the graph and permutations for ordering variable-sized byte payloads.
+The ABI generates the corresponding Rust record declarations.
+
+For short metadata, the first triple records phase and type. Subsequent
+triples hold list tags and byte ranges. A short workspace returns -6.
+Retain publishes the packed bytes only when the loan is large enough.
+Invalid UTF-8 returns -7. Errors -1 through -5 map to Rust diagnostics.
+For long sources a T262Reader keeps absolute u64 offsets, requesting
+at most 1 MiB and 16 lookahead bytes at a time. Long diagnostics and
+flag names use multiple loans. Forced page cuts and fields over 1 MiB
+exercise this code. No allocation of 4 GiB was required. Other partial
+modules still have single-loan limits for large paths and messages.
 
 The sample comparison uses separate scratch libraries and a real worker
 process per job. Both original binaries and both adapted binaries run.
@@ -89,7 +94,21 @@ two workers and writes a scratch ledger because the sample ships none.
 All records, ledger bytes and console text except elapsed seconds must
 match. The scratch overlay replaces selected bodies, with unsafe allowed
 only in compiler-generated bindings. The negative probes are compiled
-separately. They never run in the positive comparison.
+separately. They never run in the positive comparison. Invalid commands
+also compare stderr and exit status on both engines.
+
+The build script checks SHA-256 of every installed source file against
+oracle/adapter-sources.json. Review the actual projection before
+updating this list. oracle/boundary.py enumerates the changed methods,
+substitutes original bodies or stubs out new helpers one at a time
+and requires Cargo to reject each substitution at this source check.
+This guard detects even a discarded K call followed by a Rust body.
+The substitutions are rejected before type checking. Runtime controls
+separately bypass selected calls or discard the result of each binding
+observed in the 41 integration cases. The check requires a failing
+unmodified test for every such binding. The build guard and the runtime
+probes have different scopes. Neither proves that a Rust host driver
+has become a pure projection.
 
 ## Reproduction and scaffolding
 
@@ -111,9 +130,9 @@ a time in that target directory. All Cargo builds are offline and locked.
 - `./check.sh bench` runs the optimized paired selector workload.
   [Raw baseline](oracle/baseline.txt) includes shared peak RSS.
 
-The differential and build harness has 721 Rust lines, 394 Python lines,
-18 JavaScript lines and 6 shell lines. The adapter has 689 Rust lines
-and 159 Python lines. These counts exclude generated bindings, fixtures,
+The differential and build harness has 1,062 Rust lines, 591 Python lines,
+18 JavaScript lines and 6 shell lines. The adapter has 1,140 Rust lines
+and 248 Python lines. These counts exclude generated bindings, fixtures,
 vectors and copied reference bodies. None count as K. The nine vendor
 files are unchanged. The build joins the imported base fields directly
 and expands indentation in scratch. The runner uses only the scalar

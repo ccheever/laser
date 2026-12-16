@@ -1,0 +1,40 @@
+// Retain a diagnostic as an immutable prefix until AdoptRefusal takes
+// its sentence. A scope belongs to the receipt, never to the sentence.
+pub record GcSavesDetail:
+	tag: u32
+	bits: u64
+	first: u32
+	size: u32
+
+pub record GcSavesNotice:
+	status: u32
+	site: u32
+	text: u32
+	size: u32
+	receipt: u32
+	length: u32
+	path: u32
+	depth: u32
+
+fn gc_saves_no_notice(status: u32) -> GcSavesNotice:
+	return GcSavesNotice(status:, site: 0, text: 0, size: 0, receipt: 0, length: 0, path: 0, depth: 0)
+
+@export_abi
+pub fn gc_saves_fragment(site, error, at, why, tag: u32, ty: u64, code, what, scope: Slice[u8], args: Slice[GcSavesDetail], data: Slice[u8], edit dst: Slice[u8]) -> GcSavesNotice:
+	var notes=gds_notes()
+	var f=gds_fragment_empty()
+	if error==0:
+		let start=gds_fragment_new(edit notes:, edit bytes: dst, edit f:, code:, text: what, site:)
+		if start!=0: return gc_saves_no_notice(status: start)
+		for i in 0..<args.len:
+			let a=args[i]
+			if a.first>data.len or a.size>data.len-a.first: return gc_saves_no_notice(status: 4294967295)
+			let added=gds_fragment_argument(edit notes:, edit bytes: dst, edit f:, tag: a.tag, bits: a.bits, data: data.tail(a.first).take(a.size))
+			if added!=0: return gc_saves_no_notice(status: added)
+	else:
+		let decoded=gds_fragment_decode(edit notes:, edit bytes: dst, edit f:, error:, at:, why:, tag:, ty:, what:, site:)
+		if decoded!=0: return gc_saves_no_notice(status: decoded)
+	if scope.len>0:
+		let scoped=gds_fragment_scope(edit notes:, edit bytes: dst, edit f:, name: scope)
+		if scoped!=0: return gc_saves_no_notice(status: scoped)
+	return GcSavesNotice(status: 0, site: f.site, text: f.text, size: f.text_len, receipt: f.receipt, length: f.receipt_len, path: f.path, depth: f.path_len)

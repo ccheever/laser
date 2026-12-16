@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-ibex_carrier.lsrk	25	1	d[2]==64	true	refused	2	if d[2]==64: return 0
-ibex_carrier.lsrk	31	1	d[4]==d[3]	true	refused	1	if d[4]==d[3]: return ce_data_next_round(edit d:)
-ibex_carrier.lsrk	35	1	op==CE_DATA_ROUND	false	refused	1	if op==CE_DATA_ROUND:
-ibex_carrier.lsrk	36	1	value!=0	false	refused	1	if value!=0: d[5]=1
-ibex_carrier.lsrk	38	1	op==CE_DATA_DRAIN	true	refused	1	if op==CE_DATA_DRAIN:
-ibex_carrier.lsrk	39	1	==	!=	refused	1	if value==0: return 0
-ibex_carrier.lsrk	43	1	==	!=	refused	1	if op==CE_DATA_BEFORE or op==CE_DATA_AFTER:
-ibex_carrier.lsrk	43	1	op==CE_DATA_BEFORE or op==CE_DATA_AFTER	false	refused	1	if op==CE_DATA_BEFORE or op==CE_DATA_AFTER:
-ibex_carrier.lsrk	43	1	==	!=	refused	1	if op==CE_DATA_BEFORE or op==CE_DATA_AFTER:
-ibex_carrier.lsrk	44	1	value!=0	true	refused	1	if value!=0:
-ibex_carrier.lsrk	44	1	!=	==	refused	1	if value!=0:
-ibex_carrier.lsrk	47	1	op==CE_DATA_BEFORE	true	refused	1	if op==CE_DATA_BEFORE: return CE_DATA_ADMIT
-ibex_carrier.lsrk	47	1	==	!=	refused	1	if op==CE_DATA_BEFORE: return CE_DATA_ADMIT
-ibex_carrier.lsrk	48	1	d[6]>=as_u64(verdicts.len)	false	refused	1	if d[6]>=as_u64(verdicts.len): return CE_DATA_ROOM
-ibex_carrier.lsrk	48	1	>=	>	refused	1	if d[6]>=as_u64(verdicts.len): return CE_DATA_ROOM
-ibex_carrier.lsrk	50	1	op==CE_DATA_ROOM	false	refused	1	if op==CE_DATA_ROOM:
-ibex_carrier.lsrk	53	1	==	!=	refused	1	if op==CE_DATA_ADMIT:
-ibex_carrier.lsrk	56	1	==	!=	refused	1	if op==CE_DATA_ANSWER: return CE_DATA_AFTER
-ibex_carrier.lsrk	56	1	op==CE_DATA_ANSWER	true	refused	1	if op==CE_DATA_ANSWER: return CE_DATA_AFTER
-ibex_carrier.lsrk	64	1	d.len<8	false	refused	1	if d.len<8: return CE_DATA_INVALID
-ibex_carrier.lsrk	64	1	d.len<8	true	refused	1	if d.len<8: return CE_DATA_INVALID
-ibex_carrier.lsrk	75	1	!=	==	refused	1	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
-ibex_carrier.lsrk	75	1	or	and	refused	1	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
-ibex_carrier.lsrk	75	1	!=	==	refused	1	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
-ibex_carrier.lsrk	75	1	or	and	refused	2	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
-ibex_carrier.lsrk	75	1	or	and	refused	2	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
-ibex_carrier.lsrk	75	1	d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op)	true	refused	1	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
-ibex_carrier.lsrk	76	1	op==0 or op>CE_DATA_ROOM or serial==0xffffffffffffffff	true	refused	1	if op==0 or op>CE_DATA_ROOM or serial==0xffffffffffffffff: return CE_DATA_INVALID
-ibex_carrier.lsrk	76	1	or	and	refused	1	if op==0 or op>CE_DATA_ROOM or serial==0xffffffffffffffff: return CE_DATA_INVALID
-ibex_carrier.lsrk	76	1	>	>=	refused	1	if op==0 or op>CE_DATA_ROOM or serial==0xffffffffffffffff: return CE_DATA_INVALID
-ibex_carrier.lsrk	76	1	==	!=	refused	1	if op==0 or op>CE_DATA_ROOM or serial==0xffffffffffffffff: return CE_DATA_INVALID
-ibex_carrier.lsrk	77	1	d[2]==0 or d[2]>64	true	refused	1	if d[2]==0 or d[2]>64: return CE_DATA_INVALID
-ibex_carrier.lsrk	77	1	d[2]==0 or d[2]>64	false	refused	1	if d[2]==0 or d[2]>64: return CE_DATA_INVALID
-ibex_carrier.lsrk	78	1	op>=CE_DATA_BEFORE and d[4]>=d[3]	false	refused	1	if op>=CE_DATA_BEFORE and d[4]>=d[3]: return CE_DATA_INVALID
-ibex_carrier.lsrk	78	1	>=	>	refused	1	if op>=CE_DATA_BEFORE and d[4]>=d[3]: return CE_DATA_INVALID
-ibex_carrier.lsrk	78	1	op>=CE_DATA_BEFORE and d[4]>=d[3]	true	refused	2	if op>=CE_DATA_BEFORE and d[4]>=d[3]: return CE_DATA_INVALID
-ibex_carrier.lsrk	79	1	>=	>	refused	1	if op==CE_DATA_DELIVER and (d[6]>=as_u64(verdicts.len) or value>EA_REPLY_REFUSED): return CE_DATA_INVALID
-ibex_carrier.lsrk	79	1	op==CE_DATA_DELIVER and (d[6]>=as_u64(verdicts.len) or value>EA_REPLY_REFUSED)	false	refused	1	if op==CE_DATA_DELIVER and (d[6]>=as_u64(verdicts.len) or value>EA_REPLY_REFUSED): return CE_DATA_INVALID
-ibex_carrier.lsrk	79	1	or	and	refused	1	if op==CE_DATA_DELIVER and (d[6]>=as_u64(verdicts.len) or value>EA_REPLY_REFUSED): return CE_DATA_INVALID
-ibex_carrier.lsrk	79	1	op==CE_DATA_DELIVER and (d[6]>=as_u64(verdicts.len) or value>EA_REPLY_REFUSED)	true	refused	1	if op==CE_DATA_DELIVER and (d[6]>=as_u64(verdicts.len) or value>EA_REPLY_REFUSED): return CE_DATA_INVALID
+ibex_carrier.lsrk	16	1	d[2]==64	true	refused	1	if d[2]==64: return 0
+ibex_carrier.lsrk	22	1	d[4]==d[3]	false	refused	1	if d[4]==d[3]: return ce_data_next_round(edit d:)
+ibex_carrier.lsrk	27	1	value!=0	false	refused	1	if value!=0: d[5]=1
+ibex_carrier.lsrk	29	1	op==CE_DATA_DRAIN	false	refused	1	if op==CE_DATA_DRAIN:
+ibex_carrier.lsrk	29	1	op==CE_DATA_DRAIN	true	refused	1	if op==CE_DATA_DRAIN:
+ibex_carrier.lsrk	30	1	==	!=	refused	1	if value==0: return 0
+ibex_carrier.lsrk	30	1	value==0	true	refused	1	if value==0: return 0
+ibex_carrier.lsrk	34	1	==	!=	refused	1	if op==CE_DATA_BEFORE or op==CE_DATA_AFTER:
+ibex_carrier.lsrk	34	1	==	!=	refused	1	if op==CE_DATA_BEFORE or op==CE_DATA_AFTER:
+ibex_carrier.lsrk	35	1	value!=0	false	refused	1	if value!=0:
+ibex_carrier.lsrk	35	1	!=	==	refused	1	if value!=0:
+ibex_carrier.lsrk	38	1	op==CE_DATA_BEFORE	false	refused	1	if op==CE_DATA_BEFORE: return CE_DATA_ADMIT
+ibex_carrier.lsrk	38	1	==	!=	refused	1	if op==CE_DATA_BEFORE: return CE_DATA_ADMIT
+ibex_carrier.lsrk	39	1	>=	>	refused	1	if d[6]-base>=as_u64(verdicts.len): return CE_DATA_ROOM
+ibex_carrier.lsrk	41	1	op==CE_DATA_ROOM	true	refused	1	if op==CE_DATA_ROOM:
+ibex_carrier.lsrk	41	1	op==CE_DATA_ROOM	false	refused	1	if op==CE_DATA_ROOM:
+ibex_carrier.lsrk	44	1	op==CE_DATA_ADMIT	false	refused	1	if op==CE_DATA_ADMIT:
+ibex_carrier.lsrk	44	1	==	!=	refused	1	if op==CE_DATA_ADMIT:
+ibex_carrier.lsrk	45	1	value!=0	false	refused	1	if value!=0: return ce_data_next_call(edit d:)
+ibex_carrier.lsrk	47	1	==	!=	refused	1	if op==CE_DATA_ANSWER: return CE_DATA_AFTER
+ibex_carrier.lsrk	55	1	d.len<8	false	refused	1	if d.len<8: return CE_DATA_INVALID
+ibex_carrier.lsrk	66	1	!=	==	refused	1	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
+ibex_carrier.lsrk	66	1	or	and	refused	1	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
+ibex_carrier.lsrk	66	1	!=	==	refused	1	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
+ibex_carrier.lsrk	66	1	or	and	refused	1	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
+ibex_carrier.lsrk	66	1	or	and	refused	1	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
+ibex_carrier.lsrk	66	1	d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op)	true	refused	1	if d.len<8 or d[7]!=epoch or d[1]!=serial or d[0]!=as_u64(op): return CE_DATA_INVALID
+ibex_carrier.lsrk	67	1	or	and	refused	1	if op==0 or op>CE_DATA_ROOM or serial==0xffffffffffffffff: return CE_DATA_INVALID
+ibex_carrier.lsrk	67	1	op==0 or op>CE_DATA_ROOM or serial==0xffffffffffffffff	true	refused	1	if op==0 or op>CE_DATA_ROOM or serial==0xffffffffffffffff: return CE_DATA_INVALID
+ibex_carrier.lsrk	67	1	==	!=	refused	1	if op==0 or op>CE_DATA_ROOM or serial==0xffffffffffffffff: return CE_DATA_INVALID
+ibex_carrier.lsrk	68	1	or	and	refused	1	if base>d[6] or d[2]==0 or d[2]>64: return CE_DATA_INVALID
+ibex_carrier.lsrk	68	1	base>d[6] or d[2]==0 or d[2]>64	true	refused	1	if base>d[6] or d[2]==0 or d[2]>64: return CE_DATA_INVALID
+ibex_carrier.lsrk	68	1	>	>=	refused	1	if base>d[6] or d[2]==0 or d[2]>64: return CE_DATA_INVALID
+ibex_carrier.lsrk	68	1	base>d[6] or d[2]==0 or d[2]>64	false	refused	1	if base>d[6] or d[2]==0 or d[2]>64: return CE_DATA_INVALID
+ibex_carrier.lsrk	69	1	op>=CE_DATA_BEFORE and d[4]>=d[3]	false	refused	1	if op>=CE_DATA_BEFORE and d[4]>=d[3]: return CE_DATA_INVALID
+ibex_carrier.lsrk	69	1	>=	>	refused	1	if op>=CE_DATA_BEFORE and d[4]>=d[3]: return CE_DATA_INVALID
+ibex_carrier.lsrk	69	1	op>=CE_DATA_BEFORE and d[4]>=d[3]	true	refused	1	if op>=CE_DATA_BEFORE and d[4]>=d[3]: return CE_DATA_INVALID
+ibex_carrier.lsrk	70	1	>=	>	refused	1	if op==CE_DATA_DELIVER and (d[6]-base>=as_u64(verdicts.len) or value>as_u64(EA_REPLY_REFUSED)): return CE_DATA_INVALID
+ibex_carrier.lsrk	70	1	op==CE_DATA_DELIVER and (d[6]-base>=as_u64(verdicts.len) or value>as_u64(EA_REPLY_REFUSED))	false	refused	1	if op==CE_DATA_DELIVER and (d[6]-base>=as_u64(verdicts.len) or value>as_u64(EA_REPLY_REFUSED)): return CE_DATA_INVALID
+ibex_carrier.lsrk	70	1	op==CE_DATA_DELIVER and (d[6]-base>=as_u64(verdicts.len) or value>as_u64(EA_REPLY_REFUSED))	true	refused	1	if op==CE_DATA_DELIVER and (d[6]-base>=as_u64(verdicts.len) or value>as_u64(EA_REPLY_REFUSED)): return CE_DATA_INVALID

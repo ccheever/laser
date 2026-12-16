@@ -1,0 +1,40 @@
+// The schema provider lends Target ordinals. The two Apple tool
+// callers resolve for iOS and macOS. Preserve schema order and
+// duplicate file entries from every matching AdapterSources item.
+pub record AtPackageTarget:
+	tag: u32
+
+pub fn at_package_target(mac: bool) -> AtPackageTarget:
+	if mac: return AtPackageTarget(tag: 1)
+	return AtPackageTarget(tag: 0)
+
+pub fn at_package_target_path(target: AtPackageTarget, folder: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if target.tag>1: return 0
+	if target.tag==1: return at_package_target_emit(folder:, name: b"macos", edit dst:)
+	return at_package_target_emit(folder:, name: b"ios", edit dst:)
+
+fn at_package_target_emit(folder, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var slash: u32=0
+	if folder.len!=0 and folder[folder.len-1]!=47: slash=1
+	let n=as_i64(folder.len)+as_i64(slash)+as_i64(name.len)
+	if n>as_i64(dst.len): return -n
+	for i in 0..<folder.len:
+		dst[i]=folder[i]
+	if slash==1: dst[folder.len]=47
+	for i in 0..<name.len:
+		dst[folder.len+slash+i]=name[i]
+	return n
+
+pub fn at_package_target_sources(target: AtPackageTarget, selected: u32, paths: Slice[u32], edit sources: Arena[u32]) -> bool:
+	facets fuel
+	if target.tag>1 or selected>6: return false
+	if selected!=target.tag: return true
+	for i in 0..<paths.len:
+		if paths[i]==4294967295: return false
+	// Discard the unpublished source list if an allocation fails.
+	var ok=true
+	for i in 0..<paths.len:
+		ok=ok and sources.push(paths[i])
+	return ok

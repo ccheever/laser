@@ -1,0 +1,21 @@
+// Keep, clear, replace head and append have different invalidation
+// policies. Bit 0 changes the view. Bit 1 drops the previous aggregate.
+@export_abi
+pub fn cd_page_transition(delta: u32, index: u64, old: u64, edit result: Slice[u64]) -> bool:
+	if result.len!=2 or delta>2: return false
+	if delta==2 and index==18446744073709551615: return false
+	result[0]=old
+	result[1]=0
+	if delta==0: return true
+	result[0]=0
+	result[1]=3
+	if delta==2:
+		result[0]=index+1
+		if index!=0: result[1]=1
+	return true
+
+@export_abi
+pub fn cd_release_view(reset, current: bool) -> u32:
+	if reset: return 2
+	if current: return 1
+	return 0

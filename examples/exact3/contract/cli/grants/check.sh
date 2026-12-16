@@ -8,4 +8,5 @@ fi
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 python3 ../oracle/snapshot.py
+if [ "$#" -eq 1 ] && [ "$1" = bench ]; then exec python3 -u oracle/bench.py; fi
 exec python3 -u oracle/check.py "$@"

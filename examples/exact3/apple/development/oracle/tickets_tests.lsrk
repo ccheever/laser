@@ -1,0 +1,12 @@
+pub fn test_dev_tickets() -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u64,3]=fixed_new()
+  ids[1]=0xffffffffffffffff
+  var buf: FixedArray[u8,26]=fixed_new()
+  var small: FixedArray[u8,1]=fixed_new()
+  if dev_tickets(ids: ids.as_slice().take(0),edit dst: buf.as_mut_slice())!=2: return false
+  if buf[0]!=91 or buf[1]!=93: return false
+  if dev_tickets(ids: ids.as_slice(),edit dst: small.as_mut_slice())!=26: return false
+  if dev_tickets(ids: ids.as_slice(),edit dst: buf.as_mut_slice())!=26: return false
+  let result=buf.as_slice()
+  return result.eq_at(0,b"[0,18446744073709551615,0]")

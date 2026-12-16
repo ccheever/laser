@@ -1,6 +1,11 @@
 from pathlib import Path
 src = Path(__file__).resolve().parent.parent
 parts = (src/'sources.txt').read_text().split()
+# The aggregate already supplies the typed tables. Its builder currently
+# selects only expression and binding roots. Include the hosted entries here.
+bridges = (src/'builder.txt').read_text().split()
+production = parts
+parts = production + bridges
 base = ['fields','text','checksum','radix','cursor'] + (src/'base.txt').read_text().split()
 # The aggregate already injects these modules. Use the same snapshots.
 vendors = ['plan/types','plan/semantics/paths','num/records','num/decimal',
@@ -13,6 +18,9 @@ shared += ['../types.lsrk','../foundation/bytes.lsrk','../shared/occurrences.lsr
            '../shared/syntax_index.lsrk']
 
 def read(p):
+    if p=='../plan-imports':
+        from plan import plan_sources
+        return plan_sources(src,'\n'.join(read(x) for x in shared[:-1]),parts)
     body=''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)
                    if not line.startswith('from '))
 
@@ -20,6 +28,8 @@ def read(p):
     if p.endswith('/shared/document.lsrk'): return body.replace('pub fn cs_', 'fn cs_')
     if p.startswith('../shared/'): return body.replace('pub fn cl_', 'fn cl_')
     return body
+
+shared.append('../plan-imports')
 
 def check_base():
     import hashlib, sys
@@ -36,7 +46,7 @@ def check_base():
 
 def join(body=False):
     check_base()
-    return '\n'.join(read(p) for p in (parts if body else shared+parts))
+    return '\n'.join(read(p) for p in (production if body else shared+parts))
 
 if __name__=='__main__':
     import sys

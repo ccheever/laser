@@ -1,0 +1,25 @@
+from "types.lsrk" import CpLinks
+// The caller supplies an unmodified product table and a view of the plan.
+// Site ids are never interpreted as handles to the plan itself.
+pub fn cp_links_in_column(links:CpLinks, column:u32) -> CpLinks:
+	var result=links
+	result.style_column=column
+	return result
+
+// Every admission entry lowers to a host, a scan selection and a site mode.
+// 0 is a linked check, 1 an explicit host, 2 the AppKit tool.
+@export_abi
+pub fn cp_admission_presenter(entry, current, requested:u32) -> u32:
+	if entry==2: return 2
+	if entry==1 and requested<4: return requested
+	if entry==0 and current<4: return current
+	return 4294967295
+
+// A standalone instruction can have two independent gaps. Low bit names
+// its opcode and high bit its stdlib call. Retain all occurrences of both.
+@export_abi
+pub fn cp_links_check_code(opcode, call, supported:bool) -> u32:
+	var bits:u32=0
+	if not opcode: bits=1
+	if call and not supported: bits=bits|2
+	return bits

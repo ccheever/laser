@@ -31,6 +31,9 @@ fn xtc_win_leaf(path: Slice[u8], edit j: Slice[u64]) -> bool:
 	return true
 
 fn xtc_win_request(edit j: Slice[u64], op: u32, handle: u64) -> u32:
+	j[24]=xtc_storage_generation(j:,token: handle)
+	if handle!=0 and j[26]==handle: j[24]=j[27]
+	if handle!=0 and j[24]==0: return 255
 	j[3]=handle
 	return xtc_resolve_request(edit j:, op:)
 
@@ -43,6 +46,11 @@ fn xtc_win_finish(edit j: Slice[u64]) -> u32:
 	if parent!=0:
 		j[7]=0
 		return xtc_win_request(edit j:, op: 6, handle: parent)
+	if j[9]!=0:
+		let transfer=j[9]
+		let gen=xtc_storage_generation(j:,token: transfer)
+		if not xtc_storage_live(edit j:,token: transfer,generation: gen,release: true): return 255
+		j[24]=gen
 	if j[2]==0 and (j[9]!=0 or j[11]==5): j[10]=1
 	j[0]=0
 	return 0
@@ -55,11 +63,15 @@ fn xtc_win_finish(edit j: Slice[u64]) -> u32:
 // Terminal: 1 invalid, 2 unavailable, 3 missing leaf, 4 bad directory,
 // 5 IO, 6 bad marker, 7 bad root, 99 canceled. No result on absence.
 @export_abi
-pub fn xtc_win_step(action, kind: u32, held: bool, path: Slice[u8], edit j: Slice[u64], reply: Slice[u64]) -> u32:
+pub fn xtc_win_step(action, kind, parent_kind, parent_slot: u32, path: Slice[u8], edit j: Slice[u64], reply: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if j.len<14 or kind>5: return 255
+	if j.len<32 or kind>5: return 255
+	let parent=xtc_storage_parent(kind: parent_kind,slot: parent_slot)
+	if parent==0xffffffff: return 255
+	let held=parent!=0
 	if action==0:
 		if j[1]!=0: return 255
+		j[25]=as_u64(parent)
 		j[11]=as_u64(kind)
 		j[6]=as_u64(path.len)
 		if kind==0 and held: return xtc_win_request(edit j:, op: 2, handle: 0)
@@ -71,7 +83,7 @@ pub fn xtc_win_step(action, kind: u32, held: bool, path: Slice[u8], edit j: Slic
 			j[4]=as_u64(path.len)
 		return xtc_win_request(edit j:, op: 1, handle: 0)
 	let op=j[0]
-	if op==0 or j[11]!=as_u64(kind): return 255
+	if op==0 or j[11]!=as_u64(kind) or j[25]!=as_u64(parent): return 255
 	if action==2:
 		if j[2]==0: j[2]=99
 		if j[9]!=0:
@@ -80,6 +92,9 @@ pub fn xtc_win_step(action, kind: u32, held: bool, path: Slice[u8], edit j: Slic
 		if op==6: return 6
 		return xtc_win_finish(edit j:)
 	if action!=1 or reply.len!=6 or reply[0]!=j[1]: return 255
+	let handle=j[3]
+	let gen=j[24]
+	if not xtc_storage_live(edit j:,token: handle,generation: gen,release: op==6): return 255
 	if op==6: return xtc_win_finish(edit j:)
 	let result=reply[1]
 	if reply[2]!=0:
@@ -96,8 +111,9 @@ pub fn xtc_win_step(action, kind: u32, held: bool, path: Slice[u8], edit j: Slic
 			j[2]=1
 		else: j[2]=2
 		return xtc_win_finish(edit j:)
+	if op>=1 and op<=4 or op==7:
+		if not xtc_storage_acquire(edit j:,token: result,role: as_u32(op)): return 255
 	if op==1 or op==2:
-		if result==0: return 255
 		if op==1 and kind==0:
 			j[9]=result
 			return xtc_win_finish(edit j:)
@@ -109,17 +125,16 @@ pub fn xtc_win_step(action, kind: u32, held: bool, path: Slice[u8], edit j: Slic
 			return xtc_win_request(edit j:, op: 9, handle: result)
 		return xtc_win_request(edit j:, op: 4, handle: result)
 	if op==4 or op==7:
-		if result==0: return 255
 		j[8]=result
 		if op==7: return xtc_win_request(edit j:, op: 8, handle: result)
 		return xtc_win_request(edit j:, op: 5, handle: result)
 	if op==3:
-		if result==0: return 255
 		j[9]=result
 	else if op==5 or op==8:
 		j[9]=j[8]
 		j[8]=0
 	else if op==9:
+		if result>j[12]: return 255
 		j[13]=result
 	else: return 255
 	return xtc_win_finish(edit j:)
@@ -129,16 +144,30 @@ pub fn xtc_win_stamp(leaf: Slice[u8], size, device, inode: u64, written, changed
 	facets no_gc, fuel
 	if dst.len<8: return false
 	var pair: FixedArray[i64, 2]=fixed_new()
-	dst[0]=size
-	dst[1]=0
+	var mode: u32=0
 	let n=leaf.len
-	if n>4 and leaf[n-4]==46 and (leaf[n-3]|32)==101 and (leaf[n-2]|32)==120 and (leaf[n-1]|32)==101: dst[1]=73
+	if n>4 and leaf[n-4]==46 and (leaf[n-3]|32)==101 and (leaf[n-2]|32)==120 and (leaf[n-1]|32)==101: mode=73
 	if not xtc_cache_timestamp(ticks: written, edit dst: pair.as_mut_slice()): return false
-	dst[2]=as_u64(pair[0])
-	dst[3]=as_u64(pair[1])
+	let sec=pair[0]
+	let frac=pair[1]
 	if not xtc_cache_timestamp(ticks: changed, edit dst: pair.as_mut_slice()): return false
-	dst[4]=as_u64(pair[0])
-	dst[5]=as_u64(pair[1])
+	let row=xtc_stamp_make(name: 1,identity: 1,size:,modified: sec,changed: pair[0],mode:)
+	let times=xtc_stamp_nanos_make(modified_ns: frac,changed_ns: pair[1])
+	dst[0]=row.size
+	dst[1]=as_u64(row.mode)
+	dst[2]=as_u64(row.modified)
+	dst[3]=as_u64(times.modified_ns)
+	dst[4]=as_u64(row.changed)
+	dst[5]=as_u64(times.changed_ns)
 	dst[6]=device
 	dst[7]=inode
 	return true
+
+// Only a completed bounded read may feed the shared map decoder.
+// An invalid document, including a partial one, yields no Complete.
+@export_abi
+pub fn xtc_win_complete(j: Slice[u64],s: Slice[u8],edit scratch: Slice[u8],edit buf: Slice[u8],edit meta: Slice[u64],edit rows: Slice[u64],edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if j.len<32 or j[0]!=0 or j[2]!=0 or j[10]!=1 or j[11]!=5: return false
+	if j[13]!=as_u64(s.len) or s.len>=8388608: return false
+	return xtc_marker_decode(s:,edit scratch:,edit buf:,edit meta:,edit rows:,edit order:)

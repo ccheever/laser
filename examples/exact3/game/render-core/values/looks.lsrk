@@ -1,20 +1,42 @@
-// These four values are constants of the component declaration. The host
-// supplies the type witness for its own registry. Place has no expiration.
-@export_abi
+// Static component identity also supplies the Rust associated constants.
+const RC_PLACE_ID: u64=0x13b3f5afa0862d1c
+const RC_PLACE_LIST: u64=0xffc28d752b99bd39
+const RC_PLACE_INDEX: u32=0
+const RC_PLACE_CLASS: u32=2
+
 pub fn rc_place_id() -> u64:
-	return 0x13b3f5afa0862d1c
+	return RC_PLACE_ID
 
-@export_abi
 pub fn rc_place_list() -> u64:
-	return 0xffc28d752b99bd39
+	return RC_PLACE_LIST
 
-@export_abi
 pub fn rc_place_index() -> u32:
-	return 0
+	return RC_PLACE_INDEX
 
-@export_abi
 pub fn rc_place_class() -> u32:
-	return 2
+	return RC_PLACE_CLASS
+
+fn rc_values_names(delivery: bool, edit names: Slice[u8]) -> u32:
+	if delivery:
+		return gd_copy(edit dst: names,at: 0,src: b"\x00\x00")
+	return gd_copy(edit dst: names,at: 0,src: b"exact-game-render-core::exact_game_render_core::looks\x00exact_game_render_core::looks\x00Place")
+
+// The only look in this list has no deadline. Names are NUL separated.
+// The header carries list id, look id, index, class and list cardinalities.
+@export_abi
+pub fn rc_list(delivery: bool, edit header: Slice[u64], edit names: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if header.len<9: return 0
+	let end=rc_values_names(delivery:,edit names:)
+	if end==0xffffffff: return 0
+	header[0]=rc_place_list()
+	header[1]=rc_place_id()
+	header[2]=as_u64(rc_place_index())
+	header[3]=as_u64(rc_place_class())
+	header[4]=1
+	for i in 5..<9:
+		header[i]=0
+	return end
 
 @export_abi
 pub fn rc_place_equal(a,b: Slice[u32]) -> bool:

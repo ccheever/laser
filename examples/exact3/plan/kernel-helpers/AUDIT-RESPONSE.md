@@ -171,7 +171,8 @@ Lean approved the same 3,890 of 6,730 sites, 1,123 cases passed on three
 arms and in Wasm, and all 230 rows were refused. The full check passed
 in the lane checkout.
 
-The machine's pin moved to 3214567e at 00:26 on 2026-12-16, before
-COMPILER.md described it. The same archive passed under that binary
-too, with 3,894 approvals. The evidence here stays on 335a4d45, the
-newest documented update.
+The machine's pin moved to 3214567e (update 7) at 00:26 on 2026-12-16.
+The same archive passed under that binary too, with 3,894 approvals.
+After merging port/exact3 again, the full check passed on 3214567e with
+no change to the K (3,894 of 6,730 approved, 1,123 cases, 230 refused),
+and evidence.json now records that run.

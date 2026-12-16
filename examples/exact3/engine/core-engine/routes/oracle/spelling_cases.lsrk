@@ -19,3 +19,22 @@ pub fn test_ce_routes_render() -> bool:
 			if ce_routes_render(code: i, left: b"/foo", right: b"x", edit workspace: a.as_mut_slice().take_mut(j), edit dst: d.as_mut_slice())!=0: return false
 	if ce_routes_render(code: 12, left: b"", right: b"", edit workspace: a.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
 	return ce_routes_render(code: 1, left: b"", right: b"", edit workspace: a.as_mut_slice(), edit dst: d.as_mut_slice())==15 and d.as_slice().eq_at(0,b"Table: ; fix: ")
+
+pub fn test_ce_routes_piece() -> bool:
+	if ce_routes_piece_room(prefix:2, bytes:0, space:1): return false
+	if ce_routes_piece_room(prefix:7, bytes:4294967288, space:4294967295): return false
+	if not ce_routes_piece_room(prefix:7, bytes:4294967287, space:4294967295): return false
+	if not ce_routes_piece_room(prefix:7, bytes:0, space:7): return false
+	var d: FixedArray[u8,64]=fixed_new()
+	if ce_routes_piece(code:0, second:false, first:true, data:b"abc", edit dst:d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b"abc"): return false
+	if ce_routes_piece(code:0, second:true, first:true, data:b"", edit dst:d.as_mut_slice())!=1: return false
+	if ce_routes_piece(code:0, second:true, first:true, data:b"x", edit dst:d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b"#x"): return false
+	if ce_routes_piece(code:11, second:false, first:true, data:b"", edit dst:d.as_mut_slice())!=8 or not d.as_slice().eq_at(0,b"Limit: "): return false
+	if ce_routes_piece(code:11, second:true, first:true, data:b"", edit dst:d.as_mut_slice())!=8 or not d.as_slice().eq_at(0,b"; fix: "): return false
+	if ce_routes_piece(code:1, second:true, first:false, data:b"\x00pq", edit dst:d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b"\x00pq"): return false
+	if ce_routes_piece(code:12, second:false, first:true, data:b"x", edit dst:d.as_mut_slice())!=0: return false
+	for i in 0..<9:
+		let n=ce_routes_piece(code:11, second:false, first:true, data:b"A", edit dst:d.as_mut_slice().take_mut(i))
+		if i<8 and n!=0: return false
+		if i==8 and (n!=9 or not d.as_slice().eq_at(0,b"Limit: A")): return false
+	return true

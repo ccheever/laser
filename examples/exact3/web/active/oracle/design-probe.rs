@@ -8,6 +8,9 @@ fn web_active_repeat_design() {
     let out = temp.path().join("site");
     let mut failures = std::collections::BTreeMap::<String, usize>::new();
     let mut n = 0;
+    assert_eq!(rows[18].name, "dynamic-property");
+    assert_eq!(rows[20].name, "head");
+    assert_eq!(rows[52].name, "design-mode");
     for round in 0..64 {
         for first in [18, 20] {
             for second in [50, 51, 52] {

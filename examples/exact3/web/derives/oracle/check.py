@@ -296,6 +296,7 @@ def main():
     if mode=='k':
         stage=data['joined']=dict(commands=[])
         joined()
+        Path('oracle/k-replay.json').write_text(json.dumps(data,indent=2)+'\n')
         return
     mutations()
     stage=data['joined']=dict(commands=[])

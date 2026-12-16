@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/publication.lsrk	9	1	paths.len%2!=0 or held.len<paths.len	false	refused	4	if paths.len%2!=0 or held.len<paths.len: return false
+editing/publication.lsrk	9	1	or	and	refused	3	if paths.len%2!=0 or held.len<paths.len: return false
+editing/publication.lsrk	9	1	paths.len%2!=0 or held.len<paths.len	true	refused	3	if paths.len%2!=0 or held.len<paths.len: return false
+editing/publication.lsrk	9	1	!=	==	refused	4	if paths.len%2!=0 or held.len<paths.len: return false
+editing/publication.lsrk	9	1	false	true	refused	3	if paths.len%2!=0 or held.len<paths.len: return false
+editing/publication.lsrk	9	1	<	<=	refused	3	if paths.len%2!=0 or held.len<paths.len: return false
+editing/publication.lsrk	10	1	<	<=	refused	1	for i in 0..<paths.len/2:
+editing/publication.lsrk	12	2	+	-	refused	3	let size=paths[i*2+1]
+editing/publication.lsrk	13	1	false	true	refused	3	if start>names.len or size>names.len-start: return false
+editing/publication.lsrk	13	1	>	>=	refused	3	if start>names.len or size>names.len-start: return false
+editing/publication.lsrk	13	1	or	and	refused	4	if start>names.len or size>names.len-start: return false
+editing/publication.lsrk	13	1	start>names.len or size>names.len-start	true	refused	3	if start>names.len or size>names.len-start: return false
+editing/publication.lsrk	13	1	start>names.len or size>names.len-start	false	refused	3	if start>names.len or size>names.len-start: return false
+editing/publication.lsrk	13	1	>	>=	refused	3	if start>names.len or size>names.len-start: return false
+editing/publication.lsrk	13	2	-	+	refused	3	if start>names.len or size>names.len-start: return false
+editing/publication.lsrk	14	2	+	-	refused	4	var token=i+3
+editing/publication.lsrk	15	1	ses_index_same(left: names.tail(start).take(size),right: path)	false	refused	2	if ses_index_same(left: names.tail(start).take(size),right: path): token=2
+editing/publication.lsrk	15	1	ses_index_same(left: names.tail(start).take(size),right: path)	true	refused	2	if ses_index_same(left: names.tail(start).take(size),right: path): token=2
+editing/publication.lsrk	18	1	mapped	true	refused	3	if mapped:
+editing/publication.lsrk	18	1	mapped	false	refused	3	if mapped:

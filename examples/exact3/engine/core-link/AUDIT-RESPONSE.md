@@ -1,5 +1,9 @@
 # Core-link audit responses
 
+The counts below describe the audited revisions. For subsequent
+ownership changes and the current run, see [the study](research.md)
+and [evidence](evidence.json).
+
 ## Audit of 546253a9c
 
 The reviewer found two missed faults and a gate that could not finish

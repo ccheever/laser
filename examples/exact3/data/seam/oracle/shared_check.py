@@ -1,4 +1,5 @@
 """Vendor one file into a different K caller. Use only stock Rust for the oracle."""
+import report
 import hashlib, json, os, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -10,7 +11,7 @@ def run(*args):
     log.append(shlex.join(cmd).replace(str(d), '$TMPDIR').replace(laser, '$LASER'))
     return subprocess.check_output(cmd, text=True)
 
-def stock():
+def stock(name="shared"):
     messages = run('cargo','build','--offline','--locked','--release','--message-format=json',
                    '--target-dir',d/'stock-target','--manifest-path',d/'stock/Cargo.toml','-p','exact-data-seam')
     artifacts = [j for j in map(json.loads, messages.splitlines()) if j.get('reason')=='compiler-artifact']
@@ -19,8 +20,8 @@ def stock():
                    if f.endswith(('.rlib','.so','.dylib'))})
     search = [flag for directory in dirs for flag in ('-L','dependency='+directory)]
     run('rustc','--edition=2021','-O','-Clto=thin','-Ccodegen-units=1','-Cpanic=abort',*search,'--extern','exact_data_seam='+lib,
-        'oracle/shared.rs','-o',d/'shared-reference')
-    return run(d/'shared-reference')
+        f'oracle/{name}.rs','-o',d/f'{name}-reference')
+    return run(d/f'{name}-reference')
 
 def main(root, mode):
     vectors = Path('oracle/shared-vectors.txt').read_text()
@@ -35,7 +36,7 @@ def main(root, mode):
     for i, row in enumerate(rows):
         tests += f'\npub fn test_call_{i}() -> bool:\n\tfacets fuel\n\treturn round_trip({row})\n'
     client.write_text(tests)
-    result = json.loads(run(laser,'test',client,'--json'))
+    result = report.tests(run(laser,'test',client,'--json'),client)
     assert result['ok'] and result['passed']==tests.count('pub fn test_'), result
     # Fault injection only. The preceding replay and all release builds use
     # the unchanged vendor copy. Exercise each append failure without 4 GiB.
@@ -43,7 +44,7 @@ def main(root, mode):
     limited.mkdir(exist_ok=True)
     (limited/'data.lsrk').write_text(src.read_text().replace('4294967295-pool.len','8-pool.len'))
     shutil.copyfile('oracle/shared_limit.lsrk',limited/'client.lsrk')
-    capacity = json.loads(run(laser,'test',limited/'client.lsrk','--json'))
+    capacity = report.tests(run(laser,'test',limited/'client.lsrk','--json'),limited/'client.lsrk')
     assert capacity['ok'] and capacity['passed']==1, capacity
     if mode == 'shared/data':
         return

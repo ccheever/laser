@@ -1,0 +1,9 @@
+pub fn test_web_transaction_boot_path_edges() -> bool:
+	facets fuel
+	var url: FixedArray[u8,55]=fixed_new()
+	let good=b"regions/0123456789012345678901234567890123456789012.js"
+	if web_transaction_boot_url(path: good.take(53), edit dst: url.as_mut_slice())!=-3: return false
+	if web_transaction_boot_url(path: b"regiOns/0123456789012345678901234567890123456789012.js", edit dst: url.as_mut_slice())!=-3: return false
+	if web_transaction_boot_url(path: b"regions/0123456789012345678901234567890123456789012.ts", edit dst: url.as_mut_slice())!=-3: return false
+	if web_transaction_boot_url(path: good, edit dst: url.as_mut_slice().tail_mut(1))!=-1: return false
+	return web_transaction_boot_url(path: good, edit dst: url.as_mut_slice())==55 and url.as_slice().eq_at(1,good)

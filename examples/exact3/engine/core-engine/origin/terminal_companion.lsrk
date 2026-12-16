@@ -1,4 +1,19 @@
-from "types.lsrk" import CeTerminalNodeMeta, CeTerminalCompanion
+from "types.lsrk" import CeTerminalNodeMeta, CeTerminalCompanion, CeEngine
+from "access.lsrk" import ce_is_open
+from "terminal_reload.lsrk" import ce_refresh_terminal_sources
+
+// Bit zero grants the window queue, bit one grants the session queue.
+// HOST_COMMANDS is bit 22 of the core-plan link selection.
+@export_abi
+pub fn ce_origin_command_queues(engine:CeEngine, select:u32) -> u32:
+	var queues:u32=0
+	if engine.window!=0 and (select&4194304)!=0: queues=1
+	if ce_is_open(engine): queues+=2
+	return queues
+
+@export_abi
+pub fn ce_origin_reader(engine:CeEngine, available:bool) -> bool:
+	return ce_is_open(engine) and engine.view!=0 and available
 
 // 1 paint override, 2 computed style, otherwise opacity defaults to one.
 // Comparing bits distinguishes signed zeros and preserves raw payloads.
@@ -18,12 +33,12 @@ pub fn ce_origin_metadata_change(held, previous, negative, was_negative, site: b
 // issue an empty delta, and that delta must freeze before extraction.
 // 1 take, 2 compare, 3 empty delta, 4 freeze, 5 extract, 6 none, 7 error.
 @export_abi
-pub fn ce_take_revision_with_terminal(prior: u32, native, ready, previous, success, present, changed: bool) -> u32:
+pub fn ce_take_revision_with_terminal(engine:CeEngine, prior: u32, native, ready, previous, success, present, changed: bool) -> u32:
 	if prior==0: return 1
 	if not success: return 7
 	if prior==1:
 		if present: return 5
-		if not native and ready and previous: return 2
+		if not native and ready and previous and ce_is_open(engine): return 2
 		return 6
 	if prior==2:
 		if changed: return 3
@@ -33,8 +48,8 @@ pub fn ce_take_revision_with_terminal(prior: u32, native, ready, previous, succe
 	return 0
 
 @export_abi
-pub fn ce_origin_snapshot(revision:u64, opened:bool, modals, nodes:u32) -> CeTerminalCompanion:
-	if not opened: return CeTerminalCompanion(revision:,open_modals:0,nodes:0)
+pub fn ce_origin_snapshot(revision:u64, engine:CeEngine, modals, nodes:u32) -> CeTerminalCompanion:
+	if not ce_is_open(engine): return CeTerminalCompanion(revision:,open_modals:0,nodes:0)
 	return CeTerminalCompanion(revision:,open_modals:modals,nodes:)
 
 fn ce_origin_ci(text, word: Slice[u8]) -> bool:
@@ -109,12 +124,12 @@ pub fn ce_open_terminal() -> u32:
 	return 5
 
 @export_abi
-pub fn ce_open_modals(opened,present:bool) -> bool:
-	return opened and present
+pub fn ce_open_modals(engine:CeEngine,present:bool) -> bool:
+	return ce_is_open(engine) and present
 
 @export_abi
-pub fn ce_update_terminal_surface(prior:u32, opened,success,changed:bool) -> u32:
-	return ce_refresh_terminal_sources(prior:,opened:,success:,changed:)
+pub fn ce_update_terminal_surface(prior:u32, engine:CeEngine,success,changed:bool) -> u32:
+	return ce_refresh_terminal_sources(prior:,opened:ce_is_open(engine),success:,changed:)
 
 // Window tags follow HostCommand. The result names the terminal tuple.
 // 0 discard, 1..3 scheme, 4 focus id, 5 blur, 6 focus window,
@@ -145,15 +160,15 @@ pub fn ce_origin_acted(writes, font, modals:bool, commands, prior_commands, work
 	return writes or font or modals or commands>prior_commands or work>prior_work
 
 @export_abi
-pub fn ce_close_terminal_modal_silently(opened,closed:bool) -> bool:
-	return opened and closed
+pub fn ce_close_terminal_modal_silently(engine:CeEngine,closed:bool) -> bool:
+	return ce_is_open(engine) and closed
 
 // 1 close, 2 dirty, 3 dispatch Cancel, 4 reproject and dirty again,
 // 5 closed, 6 unchanged, 7 propagate dispatch refusal.
 @export_abi
-pub fn ce_dismiss_terminal_modal(prior:u32,opened,closed,dialog,cancel,success,routed:bool) -> u32:
+pub fn ce_dismiss_terminal_modal(prior:u32,engine:CeEngine,closed,dialog,cancel,success,routed:bool) -> u32:
 	if prior==0:
-		if opened: return 1
+		if ce_is_open(engine): return 1
 		return 6
 	if prior==1:
 		if closed: return 2

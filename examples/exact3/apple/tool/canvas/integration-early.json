@@ -1,0 +1,64 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "85fe16a1a6fa9dd7a8e43f3783d63c12f1d4011df180ac203807423d7082e8df",
+  "adapter_sha256": "9f35f1ba5ba3c40b734f5602bb1351d8d1da7c6e8a92a47c47cdeac815e06741",
+  "commands": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib build::canvas::tests -- --test-threads=2",
+      "exit": 0,
+      "suites": [
+        {
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test canvas_2d --test canvas_registry -- --test-threads=2",
+      "exit": 0,
+      "suites": [
+        {
+          "passed": 3,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        }
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-session-ios --lib -- --test-threads=2",
+      "exit": 101,
+      "suites": [
+        {
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0
+        },
+        {
+          "passed": 43,
+          "failed": 2,
+          "ignored": 38
+        }
+      ],
+      "failure": "_child' (1400273) panicked at session/ios/src/control_session_tests.rs:381:68:\\ncalled `Result::unwrap()` on an `Err` value: \\\"xcrun --find xcodebuild refused (exit status: 72):\\\\n\\\\nxcrun: error: unable to find utility \\\\\\\"xcodebuild\\\\\\\", not a developer tool or in PATH\\\\n\\\"\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\\n\\nfailures:\\n    control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child\\n\\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 3.48s\\n\\n\", stderr: \"\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (1414998) panicked at session/ios/src/resident_tests.rs:690:66:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"git -C $CARGO_TARGET_DIR/canvas-work/workspace ls-files --cached --others --exclude-standard -z -- apple apple/development apple/images apple/inputs apple/stamp apple/tool canvas cli/op color contract/analyze contract/cli contract/lower contract/syntax contract/types data/seam delivery diag engine/api engine/api/collections engine/api/images engine/carrier engine/core engine/core-data engine/core-engine engine/core-eval engine/core-fetch engine/core-http engine/core-layout engine/core-link engine/core-plan engine/core-regions engine/core-route engine/origin engine/origin-state engine/stdlib engine/style engine/style/api engine/worker filesystem forma grants host/svg-file js/value kernel/schema kernel/style layout/api layout/block layout/flex layout/grid layout/unit loader location logic/abi markdown model modules/door modules/doubles modules/packages/clipboard modules/schema motion num plan plan/analysis plan/kernel-helpers plan/observe route scene scene/images session/host store/api store/collection-api svg-parse text/balance text/engine text/tables toolchain/api trust vector Cargo.toml Cargo.lock rust-toolchain.toml toolchain/device/release.toml toolchain/device/remap-rustc refused (exit status: 128):\\n\\nfatal: not a git repository (or any of the parent directories): .git\\n\")\n\n\nfailures:\n    control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 43 passed; 2 failed; 38 ignored; 0 measured; 0 filtered out; finished in 42.78s\n\nerror: test failed, to rerun pass `-p exact-session-ios --lib`\n"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-fail-fast -- --test-threads=2",
+      "exit": 101,
+      "suites": [
+        {
+          "passed": 419,
+          "failed": 6,
+          "ignored": 43
+        }
+      ],
+      "failure": "8 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1791687) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n---- build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow stdout ----\n\nthread 'build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow' (1752843) panicked at apple/tool/src/build/world_tests.rs:645:74:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"the world table for aarch64-apple-darwin did not build (Cargo's output is above); fix: each package a worlds row names exports `pub fn apple_world`, an `exact_apple_world::WorldMake`\")\n\n\nfailures:\n    build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice\n    build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic\n    build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace\n    build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow\n    build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 419 passed; 6 failed; 43 ignored; 0 measured; 0 filtered out; finished in 1001.09s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\nerror: 1 target failed:\n    `-p exact-apple-tool --lib`\n"
+    }
+  ]
+}

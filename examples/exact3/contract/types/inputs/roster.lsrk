@@ -1,0 +1,21 @@
+// The Plan wire ID is stable. A missing call name has no signature.
+@export_abi
+pub fn ct_plan_call(name: Slice[u8]) -> u32:
+	return plan_stdlib_from_name(name)
+
+@export_abi
+pub fn ct_plan_arity(id: u32) -> u64:
+	return (as_u64(plan_stdlib_call_min_arity(id))<<32)|as_u64(plan_stdlib_param_count(id))
+
+// Borrow text directly from the checked-in Plan pool. Position MAX
+// asks for the result. No partial spelling on a short loan.
+@export_abi
+pub fn ct_plan_spec(id,position: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var span=plan_stdlib_param(f: id,i: position)
+	if position==4294967295: span=plan_stdlib_result(id)
+	if span.offset==4294967295: return 4294967294
+	if span.len>dst.len: return 4294967295
+	let text=PLAN_STDLIB_TEXT
+	for i in 0..<span.len: dst[i]=text[span.offset+i]
+	return span.len

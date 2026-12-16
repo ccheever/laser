@@ -31,3 +31,60 @@ pub fn cp_session_answers(selection: u32, live: bool, data: Slice[u8], targets: 
 		requests[at]=(as_u64(4)<<32)|as_u64(i)
 		at+=1
 	return at
+
+// A reply needs the live target, its declared type and space for
+// a possible failure before the writer may run. The four words
+// carry the request, offered answer, destination and account flag.
+// 0 no answer, 1 value, 2 failure. With DATA off drop the offer.
+pub fn cp_session_door(selection: u32, data: bool, offer: u32, edit cursor: Slice[u32]) -> u32:
+	facets no_gc
+	if cursor.len!=4 or offer>2: return 8
+	cursor[0]=1
+	cursor[1]=0
+	if data: cursor[1]=offer
+	cursor[2]=0
+	cursor[3]=0
+	if (selection&CP_LINKS_STATEFUL)==0: cursor[0]=10
+	return cursor[0]
+
+// 1 mounted state, 2 issuing record, 3 type, 4 conforms,
+// 5 reserve failure, 6 source. 10..13 are MissingRouter,
+// InvalidIdentity, WrongClass and ResourceExhausted. 14..17
+// accept no answer, a mutation, a resource or a family member.
+pub fn cp_session_door_reply(request, answer: u32, source: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cursor.len!=4 or request!=cursor[0] or cursor[1]>2: return 8
+	if request!=6 and source.len!=0: return 8
+	if request==1:
+		if answer>1: return 8
+		if answer==0: cursor[0]=10
+		else if cursor[1]==0: cursor[0]=14
+		else: cursor[0]=2
+	else if request==2:
+		if answer>4 or cursor[1]==0: return 8
+		if answer==0: cursor[0]=10
+		else if answer==1: cursor[0]=11
+		else:
+			cursor[2]=answer+13
+			cursor[0]=3
+	else if request>=3 and request<=6:
+		if cursor[2]<15 or cursor[2]>17 or cursor[1]==0: return 8
+		if request==3:
+			if answer!=0: return 8
+			cursor[0]=4
+			if cursor[1]==2: cursor[0]=5
+		else if request==4:
+			if cursor[1]!=1 or (answer!=0 and answer!=4): return 8
+			if answer==4: cursor[0]=12
+			else: cursor[0]=5
+		else if request==5:
+			if answer>1: return 8
+			if answer!=0: cursor[0]=13
+			else if cursor[2]==16 and cursor[1]==1: cursor[0]=6
+			else: cursor[0]=cursor[2]
+		else:
+			if answer!=0 or cursor[2]!=16 or cursor[1]!=1: return 8
+			if source.len==12 and source.eq_at(0,b"exactAccount"): cursor[3]=1
+			cursor[0]=16
+	else: return 8
+	return cursor[0]
