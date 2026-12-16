@@ -31,6 +31,9 @@ pub fn test_la_line_transfer() -> bool:
 	if not atomics.push(LaLineAtomic(node: child, source: range, bounds: rect)): return false
 	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
 	g[1]=1
+	g[0]=1
+	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:) or item.state!=0 or rows.len!=0: return false
+	g[0]=0x100000000
 	item.value.glyphs.count=2
 	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
 	item.value.glyphs=one

@@ -21,6 +21,7 @@ IDs. The caller must pass the same backing arenas on every access.
 | layout/corpus | 6,184 | BoxStyle, TextStyle, CalcTable, AuthoredPercentage | shared/corpus_style.lsrk, shared/calculations.lsrk, shared/calc_values.lsrk, shared/paragraph_loans.lsrk, exchange.lsrk |
 | text/engine | 5,540 | NodeKey, LineSelectionExtension, LineTextRange, LineGlyph, LineAtomic, LineRecord | shared/line_publication.lsrk, exchange.lsrk |
 | gpu/metal | 4,188 | Binding, PipelineDesc, ComputePipelineDesc, TextureDesc, PassDesc, IndexFormat | shared/metal_device.lsrk |
+| text/engine | 4,053 | FragmentArena, Budget | shared/release_batches.lsrk, shared/grid_fragments.lsrk, exchange.lsrk, graph/SOURCES |
 | layout/grid | 3,731 | ChildList | shared/grid_children.lsrk, lists/SOURCES |
 | gpu/metal | 3,340 | BakedMetalVariant, MetalStageSlots, MetalTarget | shared/metal_manifest.lsrk |
 | layout/grid | 3,231 | BoxChildren, NodeKey | tree/children.lsrk, shared.lsrk, tree/windows.lsrk for wide cursors |
@@ -161,6 +162,27 @@ la_line_published checks owner, slot and final publication before the
 consumer reads the complete row. Glyphs, text ranges and atomic bounds
 keep the source ranges and the line carries its selection extension.
 Never duplicate a transfer token.
+
+### Charged cancellation and retirement
+
+Vendor shared/release_batches.lsrk and exchange.lsrk. Start a
+LaReleaseOwner with the non-recycled FragmentArena session. A
+LaReleaseBatch names job, posting, paragraph, line or graph holds
+(kinds 1 through 5) in the original owner's directory. Transfer
+each nonempty range with la_release_defer. Success clears the
+source count. Keep the owner available after its job disappears.
+
+Use la_release_poll with the same owner and LaBudget. A successful
+poll spends one unit, saturates spent and issues at most 256 records
+from the head job. Keep queue.serial and the granted prefix across a
+yield. Process only that prefix with the typed provider. For graph
+holds use shared/grid_fragments.lsrk on the live graph queue. For a
+cancelled shaping batch, stop the host before disposing of the
+posting rows. Acknowledge only completed records with la_release_ack.
+The caller advances its local span after a partial acknowledgement.
+Resume the same grant until active reaches zero. No second poll can
+claim it. Reentrant releases append behind the head. No payload
+destructor runs during enqueue.
 
 ## LayoutJob for contract/cli
 

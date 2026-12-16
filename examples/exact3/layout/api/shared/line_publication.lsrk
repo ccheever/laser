@@ -22,7 +22,7 @@ fn la_line_fits(span: LaSpan, length: u32) -> bool:
 // every embedded atomic node before moving the producer's hold.
 pub fn la_line_stage(edit rows: Arena[LaLineTransfer], edit item: LaLineTransfer, owner: u64, generations: Slice[u64], glyphs: Arena[LaLineGlyph], text: Arena[LaLineTextRange], atomics: Arena[LaLineAtomic]) -> bool:
 	facets fuel
-	if item.owner!=owner or item.state!=0 or not la_line_node_live(generations:, node: item.node): return false
+	if item.owner!=owner or item.state!=0: return false
 	let line=item.value
 	if not la_line_fits(span: line.glyphs, length: glyphs.len) or not la_line_fits(span: line.text_ranges, length: text.len): return false
 	let span=line.atomics
@@ -32,7 +32,7 @@ pub fn la_line_stage(edit rows: Arena[LaLineTransfer], edit item: LaLineTransfer
 	var next=item
 	next.slot=rows.len
 	next.state=1
-	let moved=rows.push(next)
+	let moved=la_line_node_live(generations:, node: item.node) and rows.push(next)
 	if moved: item=next
 	return moved
 

@@ -1,0 +1,55 @@
+from "release_batches.lsrk" import LaReleaseOwner, LaReleaseBatch, la_releases_new, la_release_defer, la_release_poll, la_release_ack
+
+pub fn test_la_release_batches() -> bool:
+	let owner: u64=0x100000002
+	var queue: LaReleaseOwner=la_releases_new(owner)
+	var rows: Arena[LaReleaseBatch]=arena_new(0)
+	var job: LaReleaseBatch=LaReleaseBatch(owner:, job: 41, kind: 1, span: LaSpan(start: 4, count: 257))
+	var work=job
+	var budget=LaBudget(remaining: 0, spent: 0)
+	if queue.owner!=owner or queue.active!=0 or queue.serial!=0 or queue.head!=0: return false
+	if la_release_poll(edit queue:, rows:, owner:, edit budget:, edit work:): return false
+	job.owner=2
+	if la_release_defer(queue:, edit rows:, edit value: job): return false
+	job.owner=owner
+	job.kind=0
+	if la_release_defer(queue:, edit rows:, edit value: job): return false
+	job.kind=6
+	if la_release_defer(queue:, edit rows:, edit value: job): return false
+	job.kind=1
+	job.span.start=0xffffffff
+	if la_release_defer(queue:, edit rows:, edit value: job): return false
+	job.span.start=4
+	if not la_release_defer(queue:, edit rows:, edit value: job) or job.span.count!=0: return false
+	if la_release_defer(queue:, edit rows:, edit value: job): return false
+	if la_release_poll(edit queue:, rows:, owner:, edit budget:, edit work:): return false
+	budget.remaining=2
+	if la_release_poll(edit queue:, rows:, owner: 2, edit budget:, edit work:): return false
+	if not la_release_poll(edit queue:, rows:, owner:, edit budget:, edit work:): return false
+	if work.span.start!=4 or work.span.count!=256 or queue.active!=256 or queue.serial!=1: return false
+	if budget.spent!=1 or budget.remaining!=1: return false
+	job.job=42
+	job.kind=5
+	job.span=LaSpan(start: 0xfffffffe, count: 1)
+	if not la_release_defer(queue:, edit rows:, edit value: job): return false
+	if la_release_poll(edit queue:, rows:, owner:, edit budget:, edit work:): return false
+	if la_release_ack(edit queue:, edit rows:, owner:, serial: 0, done: 1): return false
+	if la_release_ack(edit queue:, edit rows:, owner: 2, serial: 1, done: 1): return false
+	if la_release_ack(edit queue:, edit rows:, owner:, serial: 1, done: 0): return false
+	if la_release_ack(edit queue:, edit rows:, owner:, serial: 1, done: 257): return false
+	if not la_release_ack(edit queue:, edit rows:, owner:, serial: 1, done: 1): return false
+	if queue.active!=255 or rows.at(0).span.start!=5 or rows.at(0).span.count!=256: return false
+	if not la_release_ack(edit queue:, edit rows:, owner:, serial: 1, done: 255) or queue.head!=0: return false
+	if not la_release_poll(edit queue:, rows:, owner:, edit budget:, edit work:): return false
+	if work.span.start!=260 or work.span.count!=1 or work.job!=41 or queue.serial!=2: return false
+	if not la_release_ack(edit queue:, edit rows:, owner:, serial: 2, done: 1) or queue.head!=1: return false
+	if la_release_poll(edit queue:, rows:, owner:, edit budget:, edit work:): return false
+	budget.remaining=1
+	budget.spent=0xffffffff
+	queue.serial=0xffffffffffffffff
+	if la_release_poll(edit queue:, rows:, owner:, edit budget:, edit work:): return false
+	queue.serial=2
+	if not la_release_poll(edit queue:, rows:, owner:, edit budget:, edit work:): return false
+	if budget.spent!=0xffffffff or budget.remaining!=0 or work.kind!=5 or work.job!=42: return false
+	if not la_release_ack(edit queue:, edit rows:, owner:, serial: 3, done: 1): return false
+	return queue.head==2 and queue.active==0 and rows.at(1).span.start==0xffffffff

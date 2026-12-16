@@ -1,0 +1,58 @@
+from "exchange.lsrk" import LaSpan, LaBudget
+// One release owner per FragmentArena session. One row represents a
+// moved prefix of jobs (1), postings (2), paragraphs (3), lines (4)
+// or graph holds (5). IDs stay with the original provider.
+pub record LaReleaseBatch:
+	owner: u64
+	job: u64
+	kind: u32
+	span: LaSpan
+
+pub record LaReleaseOwner:
+	owner: u64
+	head: u32
+	serial: u64
+	active: u32
+
+pub fn la_releases_new(owner: u64) -> LaReleaseOwner:
+	return LaReleaseOwner(owner:, head: 0, serial: 0, active: 0)
+
+// Enqueue a cancellation without traversing or dropping the payload.
+// Appending from a callback cannot move the outstanding head.
+pub fn la_release_defer(queue: LaReleaseOwner, edit rows: Arena[LaReleaseBatch], edit value: LaReleaseBatch) -> bool:
+	if value.kind==0 or value.kind>5: return false
+	if value.span.count==0 or value.span.count>0xffffffff-value.span.start: return false
+	let moved=value.owner==queue.owner and rows.push(value)
+	if moved: value.span.count=0
+	return moved
+
+// Charge before exposing a bounded prefix. A blocked provider keeps the
+// existing grant and resumes it without another charge. Never carry the
+// end of a charged batch over to a different job.
+pub fn la_release_poll(edit queue: LaReleaseOwner, rows: Arena[LaReleaseBatch], owner: u64, edit budget: LaBudget, edit work: LaReleaseBatch) -> bool:
+	if owner!=queue.owner or queue.active!=0 or queue.head>=rows.len: return false
+	let row=rows.at(queue.head)
+	if row.owner!=owner or budget.remaining==0 or queue.serial==0xffffffffffffffff: return false
+	var count=row.span.count
+	if count>256: count=256
+	budget.remaining-=1
+	if budget.spent!=0xffffffff: budget.spent+=1
+	queue.serial+=1
+	queue.active=count
+	work=row
+	work.span.count=count
+	return true
+
+// A partial acknowledgement keeps the tail on this exact serial.
+// After the last element, advance before returning control to the caller.
+pub fn la_release_ack(edit queue: LaReleaseOwner, edit rows: Arena[LaReleaseBatch], owner,serial: u64, done: u32) -> bool:
+	if queue.owner!=owner or queue.serial!=serial or done==0 or done>queue.active: return false
+	if queue.head>=rows.len: return false
+	var row=rows.at(queue.head)
+	if row.owner!=owner or row.span.count<done: return false
+	row.span.start=row.span.start+done
+	row.span.count=row.span.count-done
+	rows[queue.head]=row
+	queue.active-=done
+	if row.span.count==0: queue.head+=1
+	return true
