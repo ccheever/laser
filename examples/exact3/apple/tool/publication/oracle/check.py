@@ -100,12 +100,16 @@ def main():
     if mode=='full':
         data['mutations']=audit.mutations()
         integrate.suites('stock')
+        data['stock_sdk']=integrate.sdk_cases('stock_')
         data['joined']=integrate.join()
         integrate.overlay()
         integrate.suites('linked')
         data['peer_lean']=peers.build(run,laser)
         peers.run_tests()
         data['sdk']=integrate.sdk_cases()
+        data['vectors']={p.stem:p.read_text().count('pub fn test_') for p in sorted(P('oracle').glob('*.lsrk'))}
+        data['vectors']['typed_preferences']=extra.preferences().count('pub fn test_')
+        assert sum(data['vectors'].values())==result['passed']
         errors=audit.collect(work,data)
     dest=P('evidence.json') if mode=='full' else work/'local.json'
     dest.write_text(json.dumps(data,indent=2)+'\n')

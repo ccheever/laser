@@ -104,3 +104,38 @@ No language change is proposed. Explicit edit parameters, a bounded
 parser loop and a persistent job suffice for these sections. The host
 protocol is verbose, especially around cancelling a descent. A structured
 scoped directory operation would be useful for future study.
+
+## Evidence and exclusions
+
+[observed] The release group archive approved 931 of 1,468 sites. The
+portable test module approved 1,646 of 2,258. The lead's native join
+approved 17,123 of 26,807 across 510 files in 15 groups. The test module
+ran 301 named cases on native O3, native ASan and UBSan, Pilot and Wasm.
+Rust supplied 52 schemes, 13 destination predicates, 66 manifest and
+plist cases, 105 marker probes and 16 pretty-product records. The typed
+bridge reused 23 of those plist cases. The remaining 26 are private checks.
+
+The mutation set refused 279 of 280 sampled changes across seven files
+with no timeouts. A first pass missed the Z endpoint of ASCII folding.
+A new boundary test refused that change. The remaining equivalent mutation
+is explained in mutation-survivors.tsv. These samples do not establish
+exhaustive branch coverage. The branch and vector hashes are checked
+before replay. The stamp projection was also swept separately.
+
+[observed] Clean stock and the combined K adapter both passed 423 library
+tests and failed the same Swift line ceiling. Both passed 44 dependent
+tests and failed on the missing design recovery diagnostic. The first
+stock attempt had the same test name but a different cause. Creating the
+oracle example during the test changed its input snapshot. Re-harvesting
+first and testing a stable copy reproduced the linked diagnostic. Check
+both the names and the failure text. A previous image adapter's generated
+include also survived a scratch reset. Updating the restored generator's
+timestamp forced Cargo to regenerate the stock include.
+
+The linked group replays both suspension files with the images adapter.
+The three cases cover a foreign ticket, a held reply and a committed
+revision. Separate K link-map probes exercise both carrier symbol cases.
+The third ordinary carrier pass exercises the Rust statistics helper,
+so it has no K credit. No network sessions or simulator launches were
+attempted. A stock-matched failure is still a failed Rust test. No row
+claims a full runtime bypass audit or rung 3.

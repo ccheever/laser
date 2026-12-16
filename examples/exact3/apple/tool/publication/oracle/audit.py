@@ -67,7 +67,8 @@ def collect(work,data):
     stock,linked=load('stock'),load('linked')
     assert len(stock)==len(linked)==4
     errors=[]
-    for ref,k in zip(stock,linked):
+    assert len(data['stock_sdk'])==len(data['sdk'])
+    for ref,k in zip(stock+data['stock_sdk'],linked+data['sdk']):
         for key in ['command','status','failures','passed','failed','ignored','filtered']:
             if key not in ref or key not in k or k[key]!=ref[key]:
                 errors.append([ref['command'],key,ref.get(key),k.get(key)])
@@ -77,6 +78,10 @@ def collect(work,data):
             for row in (ref,k):
                 if 'Swift has 23066 lines, ceiling 23000' not in row.get('output',''):
                     errors.append('Swift diagnostic changed or missing')
+        if 'resident_tests::replacement_compile_refusal_leaves_no_output' in ref['failures']:
+            for row in (ref,k):
+                if 'design/ink.forma:0:0 [forma-unreadable]' not in row.get('output',''):
+                    errors.append('iOS design diagnostic changed or missing')
     peers=load('peers')
     if any(x['status'] for x in peers) or peers[0].get('passed')!=3:errors.append('image or symbol test failed')
     if sys.platform=='darwin' and peers[1].get('passed')!=2:errors.append('missing carrier map tests')
@@ -85,8 +90,8 @@ def collect(work,data):
                                  excluded=['PID 1 signal','carrier_close_and_url_validation (loopback)'],
                                  rung3=False))
     data['checks']=[dict(row,step=label,exit=row['status']) for label,group in
-                    [('stock',stock),('linked',linked),('focused',peers),('sdk',data['sdk'])] for row in group]
-    if sys.platform=='darwin' and [row.get('passed') for row in data['sdk']]!=[1,3]:
+                    [('stock',stock),('linked',linked),('focused',peers),('stock_sdk',data['stock_sdk']),('sdk',data['sdk'])] for row in group]
+    if sys.platform=='darwin' and [row.get('passed',0)+row.get('failed',0) for row in data['sdk']]!=[1,3]:
         errors.append('incomplete local SDK replay')
     if any(not r['reason'] for m in data['mutations'].values() for r in m['survivors']):
         errors.append('unresolved mutation survivor')

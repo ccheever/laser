@@ -116,7 +116,7 @@ def overlay():
         path,_,kind,*_=row.split(',')
         if kind=='test': assert (tree/path).read_bytes()==(rust/path).read_bytes()
 
-def sdk_cases():
+def sdk_cases(prefix=''):
     """Local linking and signing only. No simulator session or loopback."""
     if sys.platform!='darwin':
         return []
@@ -125,7 +125,7 @@ def sdk_cases():
         ('build_record',['resident_build_records_the_selected_archive']),
         ('carrier',['carrier_device_bytes','launch_link_products','device_development_links_launch_marks'])
     ]:
-        rows.append(cargo('sdk_'+name,['test','-p','exact-apple-tool','--test',name,
+        rows.append(cargo(prefix+'sdk_'+name,['test','-p','exact-apple-tool','--test',name,
                                        '--','--ignored','--test-threads=1',*filters]))
-    (work/'sdk.json').write_text(json.dumps(rows,indent=2))
+    (work/(prefix+'sdk.json')).write_text(json.dumps(rows,indent=2))
     return rows
