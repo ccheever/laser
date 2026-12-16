@@ -18,11 +18,11 @@
       "exit": 0,
       "verified_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "observations": {
-        "vectors": 246,
-        "wasm": 242,
+        "vectors": 247,
+        "wasm": 245,
         "native": {
           "ok": true,
-          "passed": 242,
+          "passed": 245,
           "failed": 0,
           "pilot_fuel": 5000000,
           "fuel_exhausted": 0,
@@ -32,7 +32,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 6434.898,
+          "elapsed_ms": 8024.549,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -1005,7 +1005,19 @@
                   "status": "passed"
                 },
                 {
+                  "name": "test_apple_shot_241",
+                  "status": "passed"
+                },
+                {
                   "name": "test_apple_shot_loan",
+                  "status": "passed"
+                },
+                {
+                  "name": "test_apple_held_install",
+                  "status": "passed"
+                },
+                {
+                  "name": "test_apple_held_cache",
                   "status": "passed"
                 }
               ],
@@ -1016,10 +1028,13 @@
           ]
         },
         "lean": {
-          "approved": 320,
-          "residual": 461
+          "approved": 335,
+          "residual": 465
         },
         "bypass": {
+          "apple_snapshot_publish": "exit",
+          "apple_snapshot_cached": "vectors",
+          "apple_snapshot_retain": "exit",
           "apple_snapshot_apply": "vectors",
           "apple_snapshot_children": "vectors",
           "apple_snapshot_extent": "vectors",
@@ -1032,6 +1047,176 @@
           "apple_snapshot_place": "vectors",
           "apple_snapshot_presentation": "vectors",
           "apple_snapshot_walk": "vectors"
+        },
+        "adapter_calls": {
+          "apple_snapshot_publish": 36,
+          "apple_snapshot_cached": 331,
+          "apple_snapshot_retain": 74,
+          "apple_snapshot_apply": 37,
+          "apple_snapshot_children": 118,
+          "apple_snapshot_extent": 142,
+          "apple_snapshot_index": 142,
+          "apple_snapshot_mask": 142,
+          "apple_snapshot_modal": 37,
+          "apple_snapshot_observe": 12,
+          "apple_snapshot_ordinal": 3,
+          "apple_snapshot_parent": 142,
+          "apple_snapshot_place": 142,
+          "apple_snapshot_presentation": 39,
+          "apple_snapshot_walk": 74
+        },
+        "result_controls": {
+          "apple_snapshot_publish": {
+            "altered": "exit",
+            "discard": "matched"
+          },
+          "apple_snapshot_cached": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_retain": {
+            "altered": "exit",
+            "discard": "matched"
+          },
+          "apple_snapshot_apply": {
+            "altered": "exit",
+            "discard": "matched"
+          },
+          "apple_snapshot_children": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_extent": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_index": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_mask": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_modal": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_observe": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_ordinal": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_parent": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_place": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_presentation": {
+            "altered": "vectors",
+            "discard": "matched"
+          },
+          "apple_snapshot_walk": {
+            "altered": "vectors",
+            "discard": "matched"
+          }
+        },
+        "verified_sweeps": {
+          "held": {
+            "trials": 40,
+            "refused": 40
+          }
+        },
+        "faults": {
+          "variants": [
+            [
+              "if cache.len!=1 or count>children.len",
+              "if cache.len==1 or count>children.len",
+              202
+            ],
+            [
+              "if (h.ready&1)==0: return -1",
+              "if (h.ready&1)!=0: return -1",
+              203
+            ],
+            [
+              "h.ready=h.ready|1",
+              "h.ready=h.ready|2",
+              203
+            ],
+            [
+              "value==19: return canvas",
+              "value==19: return true",
+              209
+            ],
+            [
+              "value<=7: return true",
+              "value<=7: return false",
+              211
+            ],
+            [
+              "rows[p+5]==0: return -1",
+              "rows[p+5]==0: return 0",
+              203
+            ],
+            [
+              "if parent==0:",
+              "if parent!=0:",
+              204
+            ],
+            [
+              "if order[i]==id:",
+              "if order[i]!=id:",
+              204
+            ],
+            [
+              "if check!=0: return check",
+              "if check!=0: return 0",
+              212
+            ],
+            [
+              "roles[2*i+1]==7",
+              "roles[2*i+1]==6",
+              216
+            ],
+            [
+              "if tables[i]!=template:",
+              "if tables[i]==template:",
+              211
+            ],
+            [
+              "and (rows[at+2]&8)!=0",
+              "and (rows[at+2]&8)==0",
+              213
+            ],
+            [
+              "w=right-left",
+              "w=right+left",
+              205
+            ],
+            [
+              "h=bottom-top",
+              "h=bottom+top",
+              206
+            ],
+            [
+              "origin-0.25",
+              "origin+0.25",
+              231
+            ],
+            [
+              "x-=f32_from_bits(offsets",
+              "x+=f32_from_bits(offsets",
+              231
+            ]
+          ],
+          "refused": 16
         }
       },
       "archives": [
@@ -1088,7 +1273,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 4811.372,
+          "elapsed_ms": 4503.77,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -2234,7 +2419,7 @@
               "ignored": 0
             }
           ],
-          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (214453086) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (214453096) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:"
+          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (214864549) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (214864559) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:"
         },
         "stock-contract": {
           "exit": 101,
@@ -2243,7 +2428,7 @@
             "failed": 2,
             "ignored": 0
           },
-          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (214462867) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (214462868) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED"
+          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (214871305) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (214871306) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED"
         }
       },
       "failures": [
@@ -2274,7 +2459,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 820.897,
+          "elapsed_ms": 1101.936,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -3310,7 +3495,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 1398.974,
+          "elapsed_ms": 1270.223,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -4697,7 +4882,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 846.984,
+          "elapsed_ms": 844.535,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -5378,7 +5563,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 1100.728,
+          "elapsed_ms": 1080.101,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -6609,7 +6794,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 2192.451,
+          "elapsed_ms": 2441.771,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -9164,7 +9349,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 719.126,
+          "elapsed_ms": 948.463,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -9755,7 +9940,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 2824.617,
+      "elapsed_ms": 2574.832,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -10839,7 +11024,8 @@
     "default test name",
     "discarded result",
     "image source location",
-    "additional gesture failure"
+    "additional gesture failure",
+    "discarded snapshot publication"
   ],
   "comparison": "matched stock failures"
 }

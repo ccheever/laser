@@ -1,9 +1,10 @@
 # Apple session integration report
 
 The seven-file lead group reached rung 2. Its five source files are
-complete and both test files are replayed. All eight other groups are
-open and ready. Every one has a directory, a check and a coverage ledger.
-There is no unclaimed group without a directory in [GROUPS.tsv](GROUPS.tsv).
+complete and both test files are replayed. The lead also claimed the three
+[snapshot paths](snapshot/coverage.csv) in 3be651feae. The other seven
+groups are ready and open. Every group has a directory, check and ledger.
+[GROUPS.tsv](GROUPS.tsv) retains the original assignments.
 
 **The joined comparison matched stock. Rung 3 remains blocked.** Both
 default suites failed the same two Swift source tests. Both unfiltered
@@ -32,7 +33,7 @@ Allocation policy runs in K. The runtime still requires libc and the host ABI.
 
 ## Shared interfaces and adoption
 
-[SEAMS.tsv](SEAMS.tsv) now has **25 published and nine adopted interfaces**
+[SEAMS.tsv](SEAMS.tsv) now has **24 published and ten adopted interfaces**
 in [17 K modules](EXPORTS.md). No entry remains open. Adopted means a
 checked consumer uses that part of the interface. It leaves the other
 consumers in the ledger. [The reverse index](shared/waiting.tsv) covers 31
@@ -40,6 +41,14 @@ distinct waiting files with 12,622 lines. Counts overlap across interfaces
 and include unported work. [NEEDS.md](NEEDS.md) lists the provider types
 and the five paths without an Apple storage or callback dependency.
 [LEAD-NOTES.md](LEAD-NOTES.md) gives exact imports and replacements by group.
+
+The [snapshot consumer](snapshot/research.md) now uses the shared Held
+installer. K publishes accepted roots, invalidates both order caches
+and serves structural and live order queries. Accessibility consumes the
+live order. A refused delta preserves the previous views. The two source
+files remain partial because the host still supplies typed scene storage,
+hit testing and JSON. The next provider work is the scene loan and the
+typed event batch in [NEEDS.md](NEEDS.md).
 
 The earlier **apple/src/window/controller.rs (76 lines)** promotion remains in force.
 Both exported signatures dispatch through the K session request. K owns
@@ -52,6 +61,7 @@ check also installs this adapter in the disposable session crate.
 | Interface added or adopted | State | Remaining files | Remaining Rust lines |
 | --- | --- | ---: | ---: |
 | `SessionState` | adopted | 21 | 9,455 |
+| `Held` | adopted | 6 | 4,018 |
 | `ControllerRequest` | adopted | 4 | 2,583 |
 | `Registry.settings` | adopted | 3 | 1,368 |
 | `Registry.row_pairs` | adopted | 2 | 1,268 |
@@ -83,8 +93,9 @@ and coverage. [Lead evidence](evidence.json) includes the default
 stock and adapted Cargo runs. The outer command returned 0 for failure parity.
 The raw lead and gesture checks and native integration returned 1.
 Both default Cargo invocations and both full native builds exited 101.
-The comparison rejected four altered receipts covering a substituted
-test name, discarded answer, changed image location and extra failure.
+The comparison rejected five altered receipts covering a substituted
+test name, discarded lead or snapshot answer, changed image location
+and extra failure.
 Logs are under CARGO_TARGET_DIR/apple-check and apple-joined/native.
 
 The compiler reported 3214567e (Update 7). Exact3 is fa6a2bcc and
@@ -102,17 +113,17 @@ the 47 path assignments remain unchanged.
   on native O3, ASan/UBSan, Pilot and Wasm, including edited records
   and caller-owned arenas. All 33 also passed native record slice
   tests. AppleNames imports its declarations directly.
-* The nine groups passed 2,590 K tests per backend, comprising 372 lead,
-  242 snapshot, 215 gestures, 1,696 other group cases and 65 additional
+* The nine groups passed 2,593 K tests per backend, comprising 372 lead,
+  245 snapshot, 215 gestures, 1,696 other group cases and 65 additional
   controller cases. The 33 relay, 22 shared and seven provider cases
-  bring the total to 2,652 per backend. The joined repeat adds no cases.
+  bring the total to 2,655 per backend. The joined repeat adds no cases.
 * The lead matched 351 Rust observations and the persistent owner
-  passed 298 assertions. Snapshot matched 246 observations. Gestures
+  passed 298 assertions. Snapshot matched 247 observations. Gestures
   matched 191. The 215 gesture tests include three added by the lead.
   The two native catalogues matched 66 core and 68 image loans. K matched
   47 plan error strings, covering 35 main and eight nested tags.
   The lead's three libraries had 1,224 approved and 752
-  residual Lean sites. Snapshot had 320 approved and 461 residual.
+  residual Lean sites. Snapshot had 335 approved and 465 residual.
 * One million wire plans matched the Rust result and rejection text.
   Of these, 33,227 passed, 52,412 needed seek and 914,361 were refused.
   Twelve additional operations each ran a million generated comparisons.
@@ -123,7 +134,8 @@ the 47 path assignments remain unchanged.
   exit status or a host operation. Restoring the stock-matching answer
   after altering it restored all observations in each case. These
   controls use runtime switches in one adapted binary. Snapshot detected
-  12 skipped calls. The six other groups detected 39 and rejected 46 seeds.
+  15 skipped calls and 15 altered results. All 15 restorations matched.
+  It rejected 16 seeded faults. The six other groups detected 39 and rejected 46 seeds.
   The gesture runner rejected 23 omissions. The native visitor failed
   when either snapshot emission or gesture synchronization was skipped.
 * On Update 7 the lead rejected 155 of 160 edits to revision, registry,
@@ -135,6 +147,13 @@ the 47 path assignments remain unchanged.
   allocation failure with retry. The first full attempt refused stale
   gesture evidence and linked only 11 archives. The new sweep used
   seed 43 with 24 edits per file and verified the current compiler pin.
+* The [Held sample](snapshot/oracle/samples/held.json) rejected 40 of
+  40 edits in the fast Wasm stage with two jobs. The normal check verifies
+  the pin, seed, limit, 27 file hashes and the outcomes. All 34 negative
+  checks of the saved sample were refused. The initial receipt parser
+  conflated two operators on one line. The verifier now checks multiplicity
+  against the source. The [snapshot study](snapshot/research.md) also
+  records the initial result-hook compile error and fix.
 * [The lead ledger](oracle/mutations.tsv) spans several compiler
   versions. It records 311 refusals in 319 trials and [eight explained
   equivalences](mutation-survivors.tsv). Prior samples for unchanged
@@ -150,15 +169,19 @@ the 47 path assignments remain unchanged.
   The independent gesture profile also passed 58 exact-apple-inputs
   tests with two ignored. Its combined inputs and session run recorded
   138 passes, two Swift failures and two ignored.
-  Earlier separate profiles passed 11 native snapshot cases, five Ibex
-  cases and three Canvas cases on both sides. These test sets overlap.
+  The separate snapshot profile passed 11 native cases on each side.
+  Measured counts matched across 37 revisions. Three refusals left both
+  counters at zero. The other 34 took 111 live and 112 structural steps.
+  Earlier profiles passed five Ibex and three Canvas cases on each side.
+  These test sets overlap.
 * The earlier selector benchmark's nine-pair median for one million calls
   was 2.115917 ms for K and 1.761417 ms for Rust. The registry uses
   40 bytes. A second paired run reached 5,619,712 bytes maximum RSS.
   The [study](research.md) links the raw observations.
-* Offline `npm run check` passed in 29.44 seconds after the merge.
+* Offline `npm run check` passed twice after the merge, in 23.87 and
+  30.51 seconds.
   All seven budget categories, 22 regression tests, issue validation
-  and 2,371 references in 337 LLP documents across 66,349 files passed.
+  and 2,371 references in 337 LLP documents across 66,354 files passed.
   There were zero errors and zero unchecked references. Four earlier
   attempts exceeded the 60-second limit (60.13 s, 60.09 s, 60.02 s
   and 60.01 s). The last timeout reported
@@ -192,5 +215,6 @@ rebuilt the motion dependency and checked the complete default suite.
   settings, full-size editor integration, product links and allocator, panic
   and unwind hooks. The source contracts also inspect host source
   directly. The lane BLOCKERS.md gives reproductions, including the
-  remaining limits on native owner dependencies, record arena views,
-  writable slice prefixes and shared sums.
+  remaining limits on native owner dependencies, borrowed returns,
+  record arena views and shared sums. The scalar prefix case now
+  passes with take_mut.
