@@ -7,6 +7,14 @@ mod windows {
     use crate::controls_wire::text;
     include!("controls_windows.rs");
 }
+static LOANS: AtomicUsize = AtomicUsize::new(0);
+pub fn private_loan(op: u32, s: &str) -> Option<Vec<u8>> {
+    let v = windows::private_loan(op, s);
+    if v.is_some() {
+        LOANS.fetch_add(1, Relaxed);
+    }
+    v
+}
 static WINDOW_CASES: AtomicUsize = AtomicUsize::new(0);
 const SEED: u64 = 0x541dec15;
 const SAMPLES: usize = 1_000_000;
@@ -94,6 +102,46 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
             "", "*", "/", "\0", "Ａ", "z", "é", "🎶", "\x7f", "\u{80}", "\u{9f}", "`", "a+b.c_-",
             "A", "9", "\u{200b}", ws,
         ]);
+        if i % 100 == 0 {
+            let pad = "\u{3000}".repeat(50);
+            let zeros = "0".repeat(150);
+            let keys = format!(
+                "{pad}close-window={}{}{pad}",
+                "Meta+Alt+".repeat(24),
+                r.pick(&["Space", "F123", "F12", "+", "Shift+Q", "Meta+"])
+            );
+            let _ = menus::check_menu_keys(&[attr("-exact-menu-keys", &keys, 2)], true);
+            let remove = format!("{}{pad}{x}", "zoom ".repeat(32));
+            let _ = menus::check_menu_remove(&[attr("-exact-menu-remove", &remove, 2)], true);
+            let _ = l.field_appearance("input", &[attr("type", &zeros, 2)], span, &mut vec![]);
+            let number = r.pick(&[
+                "3",
+                "3.5",
+                "3e-1",
+                "NaN",
+                "-inf",
+                "InFiNiTy",
+                " ",
+                "3.0000000000000004",
+                "4",
+                "1.0",
+                x,
+            ]);
+            let level = match (i / 100) % 5 {
+                0 => format!("{pad}{number}{pad}"),
+                1 => format!("3{zeros}e-150"),
+                2 => format!("0.{zeros}3e151"),
+                3 => format!("{number}.{zeros}1"),
+                _ => format!("{pad}{number}{pad}3"),
+            };
+            let _ = l.heading_style(
+                "text",
+                &[attr("role", "heading", 2), attr("aria-level", &level, 3)],
+                &scope,
+                0,
+                &mut vec![],
+            );
+        }
         let word = format!(
             "{}{}{}",
             r.pick(&["image/", "video/", "IMAGE/", "audio/", "X-", "/", ""]),
@@ -262,6 +310,21 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
     }
 }
 pub fn run() {
+    // Loan the same initialized window repeatedly to exercise a real
+    // field stream past 2^32 bytes without a 4 GiB resident allocation.
+    let chunk = vec![b'0'; 1 << 20];
+    let mut state = [0_u64; 13];
+    let mut buf = [0_u8; 128];
+    for _ in 0..4096 {
+        assert_eq!(
+            ffi::cl_controls_loan(27, &chunk, false, &mut buf, &mut state).unwrap(),
+            0
+        );
+    }
+    let n = ffi::cl_controls_loan(27, b"3.5", true, &mut buf, &mut state).unwrap();
+    assert_eq!(&buf[..n as usize], b"3.50");
+    assert_eq!(state[10], (1u64 << 32) + 1);
+    println!("private_stream_bytes={}", (1u64 << 32) + 3);
     println!("seed={SEED}");
     for b in 0..=255 {
         public(&[b]);
@@ -284,6 +347,9 @@ pub fn run() {
     for start in (0..SAMPLES).step_by(2000) {
         batch(&mut r, start..SAMPLES.min(start + 2000));
     }
+    let loans = LOANS.load(Relaxed);
+    assert!(loans >= 40000);
+    println!("private_loans={loans}");
     let windows = WINDOW_CASES.load(Relaxed);
     assert!(windows >= SAMPLES);
     println!("segmented_lists={windows}");

@@ -35,6 +35,9 @@ def program():
     shutil.copy(root/'types.lsrk',work)
     return import_records(prefix+'\n'+'\n'.join(joined(f).expandtabs(2) for f in sources(src))+'\n')
 
+def adapter_program():
+    return program()+'\n'+(here/'adapter/loans.lsrk').read_text()
+
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
 
@@ -92,7 +95,7 @@ def compare(extra):
     return dict(packets_by_operation=dict(sorted(rows.items())),refusals=dict(sorted(errors.items())))
 
 def faults(code,raw,extra):
-    from faults import mutations,families
+    from faults import mutations,families,loan_mutations
     from harvest import packets
     # Mutate each disjoint selector and the wildcard test. Keep one
     # witness per selector in this extra negative build.
@@ -112,7 +115,7 @@ def faults(code,raw,extra):
     by_file,survivors,refreshed=mutations(families)
     documented={tuple(line.split('\t')[:4]) for line in (src/'mutation-survivors.tsv').read_text().splitlines()[1:]}
     assert set(survivors)==documented,survivors
-    return dict(swept_now=refreshed,reused=[k for k in families if k not in refreshed],wildcard=1,selectors=len(failed),kmutate_seed=41,
+    return dict(adapter_loans=loan_mutations(),swept_now=refreshed,reused=[k for k in families if k not in refreshed],wildcard=1,selectors=len(failed),kmutate_seed=41,
         seeded=sum(v[0] for v in by_file.values()),refused=sum(v[1] for v in by_file.values()),
         equivalent=len(survivors),history_sha256=sha((work/"mutations.json").read_bytes()),seeded_and_refused_by_file=by_file)
 
@@ -145,7 +148,7 @@ def main():
     from math_check import math_check
     from audit_faults import audit_faults
     base=snapshots()
-    code=program()
+    code=adapter_program()
     os.chdir(work)
     Path('controls.lsrk').write_text(code)
     verify=run('verify',laser,'verify','controls.lsrk','--lean',rung=1)
@@ -164,7 +167,7 @@ def main():
     raw=vector.read_text()
     extra=(here/'vectors.tsv').read_text()
     if 'k-only' not in sys.argv: stats=compare(extra)
-    suite=code+replay(raw)+packets(extra)+(here/'limits.lsrk').read_text()+(here/'heading_limits.lsrk').read_text()
+    suite=code+replay(raw)+packets(extra)+(here/'limits.lsrk').read_text()+(here/'heading_limits.lsrk').read_text()+(here/'loan_tests.lsrk').read_text()
     Path('suite.lsrk').write_text(suite)
     output=run('parity',laser,'test','--json','suite.lsrk','--native-timeout-ms','3600000')
     names=re.findall(r'^pub fn (test_cl_controls_\w+)\(',suite,re.M)

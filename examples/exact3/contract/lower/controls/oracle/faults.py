@@ -90,3 +90,33 @@ def mutations(selected):
     (work/'mutations.json').write_text(json.dumps(history,indent=2)+'\n')
     return counts,survived,refreshed
 if __name__=='__main__':print(mutations(sys.argv[1:] or list(families)))
+
+def loan_inputs():
+    # The adapter-only FFI export is appended after the production join.
+    # No production body depends on it. Track its own fixed tests separately.
+    common=fingerprint()
+    common.pop('tests')
+    common.pop('builder')
+    paths=['loan_replay.py','loan_tests.lsrk','mutate.py']
+    return dict(common,module=sha((here/'adapter/loans.lsrk').read_bytes()),limit=3,
+                adapter=sha(adapter_program().encode()),tests={k:sha((here/k).read_bytes()) for k in paths})
+
+def loan_mutations():
+    data=loan_inputs()
+    tool=data.pop('kmutate')
+    path=here/'loan_mutations.json'
+    history=json.loads(path.read_text()) if path.exists() else {}
+    stored=history.get('inputs',{}).copy()
+    old_tool=stored.pop('kmutate','')
+    fresh=stored!=data or len(old_tool)!=64 or 'resweep' in sys.argv
+    if fresh:
+        env['CONTROLS_ROOT']=str(root)
+        result=work/'loan-sweep.tsv'
+        cmd='python3 -B oracle/loan_replay.py'
+        run('faults_loan','kmutate','oracle/adapter/loans.lsrk','--root','.','--fast',cmd,
+            '--run',cmd+' full','--jobs','2','--max','3','--seed','41','--out',result,cwd=src)
+        history=dict(inputs=dict(data,kmutate=tool),rows=read_rows(result))
+    rows=history['rows']
+    assert len(rows)==3 and all(r['file']=='oracle/adapter/loans.lsrk' and r['result']=='refused' for r in rows)
+    (work/path.name).write_text(json.dumps(history,indent=2)+'\n')
+    return dict(swept_now=fresh,seeded=len(rows),refused=len(rows),sha256=sha((work/path.name).read_bytes()))

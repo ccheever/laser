@@ -17,5 +17,5 @@ def wasm(suite,names):
     return len(exports)
 if __name__=='__main__':
     from harvest import packets
-    suite=program()+replay((here/'picker.tsv').read_text())+packets((here/'vectors.tsv').read_text())+(here/'limits.lsrk').read_text()+(here/'heading_limits.lsrk').read_text()
+    suite=adapter_program()+replay((here/'picker.tsv').read_text())+packets((here/'vectors.tsv').read_text())+(here/'limits.lsrk').read_text()+(here/'heading_limits.lsrk').read_text()+(here/'loan_tests.lsrk').read_text()
     wasm(suite,re.findall(r'^pub fn (test_cl_controls_\w+)\(',suite,re.M))

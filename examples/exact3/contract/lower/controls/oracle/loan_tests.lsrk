@@ -1,0 +1,40 @@
+fn cl_controls_loan_pair(op: u32, a, b, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u64,13]=fixed_new()
+  var buf: FixedArray[u8,128]=fixed_new()
+  if cl_controls_loan(op:, chunk: a, last: false, edit buf: buf.as_mut_slice(), edit st: state.as_mut_slice())==CL_NONE: return false
+  let n=cl_controls_loan(op:, chunk: b, last: true, edit buf: buf.as_mut_slice(), edit st: state.as_mut_slice())
+  return n==expected.len and cl_same(a: buf.as_slice().take(n), b: expected)
+
+pub fn test_cl_controls_loans() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u64,13]=fixed_new()
+  var buf: FixedArray[u8,128]=fixed_new()
+  if cl_controls_loan(op: 26, chunk: b"X", last: true, edit buf: buf.as_mut_slice(), edit st: state.as_mut_slice().take_mut(12))!=CL_NONE: return false
+  if cl_controls_loan(op: 26, chunk: b"X", last: true, edit buf: buf.as_mut_slice().take_mut(127), edit st: state.as_mut_slice())!=CL_NONE: return false
+  if cl_controls_loan(op: 26, chunk: b"\xff", last: true, edit buf: buf.as_mut_slice(), edit st: state.as_mut_slice())!=CL_NONE: return false
+  if not cl_controls_loan_pair(op: 3, a: b" close-window=Meta+Met", b: b"a+F123 ", expected: b"?"): return false
+  if not cl_controls_loan_pair(op: 3, a: b" close-window=Meta+Met", b: b"a+F12 ", expected: b""): return false
+  if not cl_controls_loan_pair(op: 3, a: b"close-window=Meta+Alt+", b: b"Space", expected: b"?"): return false
+  if not cl_controls_loan_pair(op: 3, a: b"close-window=Meta+", b: b"+", expected: b"?"): return false
+  if not cl_controls_loan_pair(op: 3, a: b"close-window=none ", b: b"close-window=none", expected: b"?"): return false
+  if not cl_controls_loan_pair(op: 2, a: b"zoom zoom ", b: b"find", expected: b""): return false
+  if not cl_controls_loan_pair(op: 2, a: b"zoo", b: b"mx", expected: b"?"): return false
+  if not cl_controls_loan_pair(op: 27, a: b" 3.", b: b"5 ", expected: b"3.50"): return false
+  if not cl_controls_loan_pair(op: 27, a: b"0.000", b: b"3e+4", expected: b"3.0"): return false
+  if not cl_controls_loan_pair(op: 27, a: b"3 ", b: b"5", expected: b"?"): return false
+  if not cl_controls_loan_pair(op: 27, a: b"-", b: b"3", expected: b"0"): return false
+  if not cl_controls_loan_pair(op: 27, a: b"1e", b: b"30", expected: b"5"): return false
+  if not cl_controls_loan_pair(op: 27, a: b"in", b: b"F", expected: b"inF"): return false
+  if not cl_controls_loan_pair(op: 26, a: b"num", b: b"ber", expected: b"number"): return false
+  return cl_controls_loan_pair(op: 26, a: b"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz", b: b"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz", expected: b"?")
+
+pub fn test_cl_controls_splits() -> bool:
+  facets no_gc, fuel
+  let keys=b"close-window=Meta+Alt+Meta+Shift+Shift+F12"
+  let level=b" 0.00000000003e+11 "
+  for i in 0..<keys.len:
+    if not cl_controls_loan_pair(op: 3, a: keys.take(i), b: keys.tail(i), expected: b""): return false
+  for i in 0..<level.len:
+    if not cl_controls_loan_pair(op: 27, a: level.take(i), b: level.tail(i), expected: b"3.0"): return false
+  return true
