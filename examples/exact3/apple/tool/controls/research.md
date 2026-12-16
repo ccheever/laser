@@ -81,7 +81,7 @@ reported IOSSIMULATOR and minos 16.0 on all four. No keyboard,
 composition, readonly or mutation outcome follows from a successful link.
 The unmodified S2 harness can borrow another job's booted simulator.
 The ignored gestures test asks Xcode for eight jobs and creates device
-state outside the lane. Keep both rows at zero.
+state outside the lane. The independent replay below models host responses.
 
 The first repository gate ended with
 `LLP references and metadata: spawnSync python3 ETIMEDOUT` and
@@ -99,3 +99,24 @@ The complete default exact-macos run passed 128 and ignored 77 across
 compatibility for this run. They do not show that each dependent case
 itself invokes a control hook. Runtime call evidence comes from the
 separate instrumented adapter probe.
+
+## S2 simulator requests
+
+The original fixture has no call into the hook library. I added a
+test-only K driver and used the unchanged Rust function bodies with
+scripted process completions. The check compares full Swift bytes and
+argv for the regular, core, unobserved, IME and readonly builds, then
+orders every simulated command through drop. It distinguishes a launch
+error at bootstatus from an unsuccessful child, which explicitly
+requests shutdown. A borrowed simulator never requests shutdown.
+Scripted success or failure says nothing about actual UIKit behavior.
+
+A reduced reference build initially found missing selection symbols
+because the disposable checkout still contained the joined adapter.
+Rebuilding that checkout from the pinned tree restored the stock oracle.
+The first sampled sweep let a forced false mode==1 survive. The native
+generator exercised it but the portable tests only called the underlying
+file builder. Adding an exact-size replacement through the text entry
+caught it. All eight sampled faults and eight directed faults then failed.
+This sampled test-driver sweep is separate from the exhaustive sweep
+of the four shipping hook files.

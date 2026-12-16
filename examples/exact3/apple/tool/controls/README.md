@@ -68,7 +68,7 @@ Its five Rust files total 69 lines, including build and constant emission.
 The shared Rust oracle has 169 lines for reference, app inputs and
 generated comparisons, plus 69 for the benchmark. Local Rust scaffolding
 adds 44 lines for gesture fixtures, 18 for platform output and 42 for
-the negative adapter probe. Local Python orchestration totals 543 lines.
+the negative adapter probe. The S2 Rust oracle adds 341 lines. Local Python orchestration totals 813 lines.
 These counts exclude generated bindings. None of this scaffolding
 counts toward ported Rust lines.
 
@@ -82,3 +82,31 @@ The ignored gesture XCTest requires simulator state outside the lane,
 and the standalone S2 test can adopt an existing booted device. Neither
 device test enters the totals. See [research](research.md) for the
 supplemental Swift checks and the limits of their evidence.
+
+### S2 harness replay
+
+The test-only driver in [oracle/s2.lsrk](oracle/s2.lsrk) borrows the
+unchanged private token reader, comparison and ordered key traversal
+from devices. The K driver assembles the six Swift files, edits only
+the first IME and readonly anchors and builds all five argument lists.
+The job retains the lease decision, device byte length, stage and failure
+state. The SDK response and UDID have caller-owned backing storage.
+K distinguishes borrowing, booting, losing a boot race, a failed
+bootstatus launch and a nonzero bootstatus exit. A failed spawn still
+runs owned shutdown. The terminal status distinguishes assertion
+failure from successful compile-only fallback.
+
+The Rust reference runs the original test body in scratch with its
+Command import bound to a script. The script uses real file reads,
+writes and tempdirs. It records argument boundaries, the source bytes
+at the compiler call and every scripted response, including errors.
+The [committed fixture](oracle/s2.json) interns repeated command events
+and normalizes only the temporary directory. The gate compares all
+cases in order, recompiles the five captured variants on macOS and
+checks generated inputs against the generated native bindings.
+Only Swift compilation uses xcrun. No simctl action is executed.
+The K driver, test functions and fixtures are outside production order.
+
+The test driver survey uses eight sampled kmutate sites plus directed
+faults. Its cache binds the compiler, checker, joined K, generated tests,
+base and runner. Delete oracle/s2_survey.json to repeat the sweep.

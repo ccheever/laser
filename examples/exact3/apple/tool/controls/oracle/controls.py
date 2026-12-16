@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, str(Path("oracle").resolve()))
 import check
 import compiler_guard
+import drivers
 import integration
 import mutations
 import plan
@@ -109,6 +110,7 @@ def main():
         return
     result, tests = portable(source)
     if mode == ["build"]:
+        drivers.textarea(both, False)
         compiler_guard.verify(identity)
         return
     report = dict(**identity, exact3_pin=os.environ["EXACT3_PIN"], host=platform.platform(),
@@ -116,6 +118,7 @@ def main():
                   rung1=build, rung2=result, rung3=dict(claimed=False))
     try:
         result["rust"] = harvest()
+        result["s2"] = drivers.textarea(both, True)
         result["seeds"] = check.seeds(source, tests)
         result["seed_command"] = check.native_report.command("mutant.lsrk")
         result["survey"] = mutations.survey()

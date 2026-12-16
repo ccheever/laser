@@ -1,14 +1,14 @@
 # Apple tool controls
 
-Of 1,140 assigned Rust lines, 267 have rung 2 evidence and 873 remain
+Of 1,140 assigned Rust lines, 1,026 have rung 2 evidence and 114 remain
 at rung 0. No file is at rung 1, 3 or 4. Count the six paths once.
 The root inventory still reads the previous copy of these rows. The
 lead handoff is in [NOTES.md](NOTES.md).
 
 | Highest rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
-| 2 | 4 | 267 | Both complete hook sources, pan tests and date picker tests |
-| 0 | 2 | 873 | Gesture XCTest and S2 textarea simulator suite |
+| 2 | 5 | 1,026 | Both complete hook sources, pan, date picker and S2 replays |
+| 0 | 1 | 114 | Gesture XCTest |
 
 ## Evidence
 
@@ -30,6 +30,25 @@ the ported tool methods.
 [Measured predicate cost](benchmark.json) was 21.16% higher for K by
 median paired time. Neither arm allocated through the host counter.
 This result covers a single call boundary. Retain the Rust implementation.
+
+## S2 textarea replay
+
+The 759-line Rust test advanced from untouched to replayed. Its K
+driver assembles all six source files, applies the two W1 mutations,
+chooses targets and flags for five builds, selects a device from raw
+JSON, tracks boot ownership, checks stdout and stderr, and orders
+shutdown after success or failure. The Rust harness retains the mutex,
+temporary directory and file operations. Scripted xcrun completions
+replace device calls. The embedded Swift is opaque input.
+
+All 75 portable checks passed on each engine, including 65 process
+traces, six files and four additional boundary cases. The K archive
+had 579 approved and 434 residual Lean sites. The million generated
+inventories gave 721,827 absent, 135,599 borrowed and 142,574 boot
+selections. A further million SDK and seed text comparisons agreed.
+The eight directed faults and eight sampled faults were all refused.
+All five original variants linked for iOS Simulator, in addition to the
+four supplemental hook builds. No CoreSimulator command was sent.
 
 ## Remaining limits
 
