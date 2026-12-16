@@ -8,26 +8,26 @@
       {
         "command": "$LASER build emit.lsrk --release --lean --emit-abi abi --static-lib libemit.a",
         "exit": 0,
-        "approved": 1639,
-        "residual": 992
+        "approved": 1647,
+        "residual": 996
       },
       {
         "command": "$LASER build emit.lsrk --target=wasm32 --release --lean",
         "exit": 0,
-        "approved": 1639,
-        "residual": 992
+        "approved": 1647,
+        "residual": 996
       },
       {
         "command": "$LASER build bindings.lsrk --release --lean --static-lib libbindings.a",
         "exit": 0,
-        "approved": 1570,
-        "residual": 837
+        "approved": 1705,
+        "residual": 921
       },
       {
         "command": "$LASER build bindings.lsrk --target=wasm32 --release --lean",
         "exit": 0,
-        "approved": 1570,
-        "residual": 837
+        "approved": 1705,
+        "residual": 921
       }
     ],
     "2": [
@@ -70,8 +70,8 @@
       {
         "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
         "exit": 0,
-        "passed": 948,
-        "total": 948,
+        "passed": 949,
+        "total": 949,
         "entry": "complete",
         "test_report_version": 2
       },
@@ -79,7 +79,7 @@
         "command": "$LASER test mutant.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
         "passed": 156,
-        "total": 948,
+        "total": 949,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true
@@ -139,8 +139,8 @@
       {
         "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 15,
-        "total": 16,
+        "passed": 16,
+        "total": 17,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -154,8 +154,8 @@
       {
         "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 15,
-        "total": 16,
+        "passed": 16,
+        "total": 17,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -169,8 +169,8 @@
       {
         "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 15,
-        "total": 16,
+        "passed": 16,
+        "total": 17,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -184,8 +184,8 @@
       {
         "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 15,
-        "total": 16,
+        "passed": 16,
+        "total": 17,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -199,8 +199,8 @@
       {
         "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 15,
-        "total": 16,
+        "passed": 16,
+        "total": 17,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -251,6 +251,34 @@
         "fault": [
           "id: at+1, message: at+2",
           "id: at+2, message: at+2"
+        ]
+      },
+      {
+        "command": "$LASER test diagnostic_fault.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 96,
+        "total": 196,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "admission",
+        "fault": [
+          "if not cli_call_open(",
+          "if false and not cli_call_open("
+        ]
+      },
+      {
+        "command": "$LASER test diagnostic_fault.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 164,
+        "total": 196,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "admission",
+        "fault": [
+          "let outcome=cli_call_resume(edit call:, edit session:, edit active:, reply:)",
+          "var outcome=cli_call_resume(edit call:, edit session:, edit active:, reply:)\n\toutcome.status=0"
         ]
       },
       {
@@ -539,7 +567,7 @@
           "when::waking_asks_again_and_is_not_current_until_it_answers"
         ],
         "aborts": [
-          "thread '<unknown>' (1040572622) has overflowed its stack",
+          "thread '<unknown>' (1043539994) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "  process didn't exit successfully: `$SCRATCH/emit-tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2` (signal: 6, SIGABRT: process abort signal)"
         ],
@@ -564,15 +592,6 @@
             "stack_depth::deep_whens_fit_a_small_stack"
           ],
           "commands": [
-            {
-              "binary": "target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823",
-              "args": [
-                "--exact",
-                "--test-threads=1",
-                "stack_depth::deep_templates_fit_a_small_stack"
-              ],
-              "exit": 0
-            },
             {
               "binary": "target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823",
               "args": [
@@ -632,6 +651,7 @@
               "args": [
                 "--exact",
                 "--test-threads=1",
+                "shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically",
                 "static_data_pages::check_refuses_overlapping_siblings",
                 "static_data_pages::seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route",
                 "static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch",
@@ -694,8 +714,7 @@
                 "styles_rows::calculated_grid_tracks_lower_in_attributes_and_styles",
                 "styles_rows::contain_intrinsic_height_admits_only_pixels_and_none",
                 "styles_rows::contain_intrinsic_height_keeps_common_style_checks",
-                "styles_rows::contain_intrinsic_height_malformed_utf8_and_empty_refuse_without_panic",
-                "styles_rows::containment_inherit_refusal_names_css_wide_keywords"
+                "styles_rows::contain_intrinsic_height_malformed_utf8_and_empty_refuse_without_panic"
               ],
               "exit": 101
             },
@@ -704,6 +723,7 @@
               "args": [
                 "--exact",
                 "--test-threads=1",
+                "styles_rows::containment_inherit_refusal_names_css_wide_keywords",
                 "styles_rows::content_visibility_and_contain_intrinsic_height_lower_admitted_values",
                 "styles_rows::content_visibility_and_contain_intrinsic_height_refusals_name_rule_and_location",
                 "styles_rows::contract_fmt_resolves_imported_styles_in_both_modes",
@@ -766,8 +786,7 @@
                 "symbol_ink::a_states_tint_is_answered_in_and_out_of_the_state_and_a_computed_source_by_what_it_is",
                 "symbol_ink::a_symbols_tint_is_its_colour_and_a_native_face_or_a_raster_keeps_its_own",
                 "symbol_tint::a_class_colour_a_state_tint_and_a_row_a_face_shares_get_their_own_repairs",
-                "symbol_tint::a_drawn_button_in_a_component_used_twice_with_other_rows_still_warns",
-                "symbol_tint::a_drawn_default_button_a_class_tint_and_a_components_second_use_are_warned"
+                "symbol_tint::a_drawn_button_in_a_component_used_twice_with_other_rows_still_warns"
               ],
               "exit": 101
             },
@@ -776,6 +795,7 @@
               "args": [
                 "--exact",
                 "--test-threads=1",
+                "symbol_tint::a_drawn_default_button_a_class_tint_and_a_components_second_use_are_warned",
                 "symbol_tint::a_native_buttons_face_keeps_its_tint_and_a_drawn_buttons_symbol_warns",
                 "symbol_tint::a_native_face_under_an_if_or_with_a_button_style_keeps_its_tint",
                 "symbol_tint::a_symbol_by_template_or_choice_warns_and_a_raster_or_an_unknown_source_does_not",
@@ -838,8 +858,7 @@
                 "tables::vocab_answers_with_the_tags",
                 "tests_decl::a_file_and_a_test_carry_their_launch_facts",
                 "tests_decl::a_list_position_in_a_state_path_parses",
-                "tests_decl::a_negative_number_is_an_expect_state_value",
-                "tests_decl::a_perf_block_and_its_counts_parse_to_the_drivers_steps"
+                "tests_decl::a_negative_number_is_an_expect_state_value"
               ],
               "exit": 101
             },
@@ -848,6 +867,7 @@
               "args": [
                 "--exact",
                 "--test-threads=1",
+                "tests_decl::a_perf_block_and_its_counts_parse_to_the_drivers_steps",
                 "tests_decl::a_perf_block_refuses_the_wall_clock_and_counts_need_a_block",
                 "tests_decl::a_request_body_may_be_a_json_scalar",
                 "tests_decl::a_step_that_is_not_an_operation_is_refused",
@@ -910,8 +930,7 @@
                 "text_px_width::text_width_stops_at_positioned_subtrees",
                 "text_px_width::text_width_stops_at_separate_presentations",
                 "text_px_width::text_width_uses_grouped_list_typography",
-                "text_px_width::text_width_uses_lowered_control_appearance",
-                "text_px_width::text_width_uses_parents_inserted_by_lowering"
+                "text_px_width::text_width_uses_lowered_control_appearance"
               ],
               "exit": 0
             },
@@ -920,6 +939,7 @@
               "args": [
                 "--exact",
                 "--test-threads=1",
+                "text_px_width::text_width_uses_parents_inserted_by_lowering",
                 "text_px_width::text_width_uses_the_parents_effective_flex_axis",
                 "text_px_width::text_width_uses_visible_paragraph_runs",
                 "text_px_width::text_width_walks_html_inside_svg_foreign_objects",
@@ -982,8 +1002,7 @@
                 "transform_binding::transform_diagnostics_check_authored_rows_below_controls_and_collections",
                 "transform_binding::transform_diagnostics_check_dialog_and_control_path_rows",
                 "transform_binding::transform_diagnostics_name_statically_inert_or_disabled_path_elements",
-                "transform_binding::transform_diagnostics_preserve_view_defaults_in_dialogs",
-                "transform_binding::transform_geometry_is_checked_independently_of_scroll_ancestors"
+                "transform_binding::transform_diagnostics_preserve_view_defaults_in_dialogs"
               ],
               "exit": 101
             },
@@ -992,6 +1011,7 @@
               "args": [
                 "--exact",
                 "--test-threads=1",
+                "transform_binding::transform_geometry_is_checked_independently_of_scroll_ancestors",
                 "transform_binding::transform_handlers_compile_bake_roundtrip_and_export_old_and_new_ordinals",
                 "transform_binding::transform_targets_and_clips_must_be_views",
                 "transient_resources::a_declared_keep_reads_only_constants_and_the_router",
@@ -1054,8 +1074,7 @@
                 "visual::a_vendor_prefixed_name_is_an_attribute_before_its_equals_and_a_negation_elsewhere",
                 "visual::native_buttons_accept_touch_feedback_and_distinguish_action_outcomes",
                 "visual::pointercancel_names_the_pointerup_that_ends_a_hold",
-                "visual::regular_native_button_size_uses_the_existing_medium_operand",
-                "visual::the_three_rows_take_css_in_a_literal_a_style_and_a_conditional"
+                "visual::regular_native_button_size_uses_the_existing_medium_operand"
               ],
               "exit": 101
             },
@@ -1064,6 +1083,7 @@
               "args": [
                 "--exact",
                 "--test-threads=1",
+                "visual::the_three_rows_take_css_in_a_literal_a_style_and_a_conditional",
                 "visual::what_no_host_draws_is_refused_by_name",
                 "vocab::a_closed_output_pipe_ends_quietly",
                 "vocab::a_colour_lists_the_roles_it_takes",
@@ -1126,8 +1146,7 @@
                 "warnings::a_back_control_drawn_under_the_system_back_is_named_with_the_opt_out",
                 "warnings::a_back_control_the_bar_stands_for_or_a_route_with_no_bar_is_not_warned",
                 "warnings::a_builds_text_says_the_literal_colours_in_one_line_and_json_lists_each",
-                "warnings::a_button_with_words_a_name_or_a_doubt_is_not_named",
-                "warnings::a_chosen_noun_a_string_a_unit_or_a_total_is_not_named"
+                "warnings::a_button_with_words_a_name_or_a_doubt_is_not_named"
               ],
               "exit": 101
             },
@@ -1136,6 +1155,7 @@
               "args": [
                 "--exact",
                 "--test-threads=1",
+                "warnings::a_chosen_noun_a_string_a_unit_or_a_total_is_not_named",
                 "warnings::a_content_heading_that_says_the_bars_title_is_named_with_its_repair",
                 "warnings::a_count_before_a_plural_noun_is_named_with_its_repair",
                 "warnings::a_dialog_a_popover_and_a_modal_route_are_not_named",
@@ -1507,7 +1527,7 @@
           "when::waking_asks_again_and_is_not_current_until_it_answers"
         ],
         "aborts": [
-          "thread '<unknown>' (1041109902) has overflowed its stack",
+          "thread '<unknown>' (1044176998) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "  process didn't exit successfully: `$SCRATCH/emit-tree/target/debug/build/contract/0fcc3c77f6fb1330/out/it-0fcc3c77f6fb1330 --test-threads=2` (signal: 6, SIGABRT: process abort signal)"
         ],
@@ -2309,7 +2329,7 @@
   },
   "base_snapshot": "007",
   "sweep": "1112064 inputs per mapping",
-  "seam_sweep": "1000000 app parameter and design choices\n1000000 CSS selection and 1000000 retry comparisons",
+  "seam_sweep": "1000000 app parameter and design choices\n1000000 CSS selection and 1000000 retry comparisons, 1000000 stale replies refused",
   "parser_sweep": "1000000 differential cases each for CSS read, source pairs, directory actions and generation admission\n1000000 inputs per argument parser, baseline path, CSS importance, value and scope",
   "wasm": "1018 wasm comparisons",
   "names": 87,
@@ -2357,7 +2377,7 @@
     "fe_css_turn": 132
   },
   "bypassed_entries": 35,
-  "rejected_cases": 792,
+  "rejected_cases": 793,
   "failed_steps": [
     "stock",
     "adapted"

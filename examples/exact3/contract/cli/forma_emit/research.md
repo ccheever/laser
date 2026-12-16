@@ -468,3 +468,12 @@ this fixed request constructor. All three derive from the shared code
 and successful overlay installation before any reply is read. See
 mutation-survivors.tsv. The earlier admission.tsv and its two entries
 refer to the implementation before the session change.
+
+[observed] The full clean check at 0fae1a858a exited 0 after both
+Cargo runs, recovery and selective bypass. Each suite returned 101,
+with 2,294 passes, 116 failures, two ignored cases and the same
+small-stack abort. The inventory hashes and failure lists matched.
+Both passed all 19 dependent tests. All 25 controls passed and all
+25 targeted bypasses failed. See REPORT.md for the comparison and
+evidence.json for individual counts and commands. The CSS row remains
+partial at rung 2.

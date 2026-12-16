@@ -31,8 +31,9 @@ with_cx on this path. The lead still lists the admission producer as
 open. The evaluator, compiler, cache implementation, isolated app build,
 SVG copies, paths and I/O remain in Rust.
 
-Clean replay without a Rust tree passed 951/951. The full rerun is
-in scratch/cx-full.log. The smoke run passed 25 controls and refused all 25 selective bypasses.
+Clean replay without a Rust tree passed 951/951. The full clean
+comparison passed with zero differential regressions. The smoke run passed
+25 controls and refused all 25 selective bypasses.
 The CSS control compares the original overlay function with the adapted
 path for a valid proposal over a broken file and for a compiler refusal.
 All 215 targeted checks passed. Bypassing the shared open failed 100
@@ -95,7 +96,7 @@ form compiled and failed 55 cases. Changing the ID failed 34.
 The new mutation samples and equivalent changes are in oracle/audit,
 research.md and mutation-survivors.tsv.
 
-## Earlier audit integration at cdbfdd50b0
+## Integration at 0fae1a858a
 
 `./check.sh check` exited 0 in a clean checkout. The differential
 comparison found no new failures. The strict integrated result remains
@@ -120,7 +121,7 @@ CLI cases. The Rust paths outside this group passed 10 motion and
 23 of 24 icon tests. The grouped icon mismatch reproduced in isolation.
 The failing Cargo targets were compile_cost, it, llp1248_wave1, pages,
 ported and vnext. The notes app exceeded 33,762,858 instructions in
-both runs (35,237,384 stock and 34,269,961 adapted). These results
+both runs (34,356,922 stock and 34,567,140 adapted). These results
 do not isolate the cost of conversion. See evidence.json and the
 failure traces in oracle/. All 25 adapter controls passed and each
 failed when the test bypassed its own binding.
@@ -135,6 +136,9 @@ for protocol, uncertainty and capacities. No end-to-end speed or
 memory parity is claimed.
 
 ## Repository gate
+
+The final combined `npm run check` passed in 26.87 seconds with
+the updated evidence staged. The earlier timeouts are recorded below.
 
 The initial `npm run check` budget scan passed all seven categories.
 The other three commands ran out of time. The gate printed “4 check(s)
