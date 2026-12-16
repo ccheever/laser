@@ -57,9 +57,9 @@ gc_schema_has_cue and gc_schema_name.
 | assoc const `Rebuild::READS` | `gc_rebuild_READS` | schema | src/registry.rs#330 |
 | function `Rebuild::rebuild` | `gc_rebuild_rebuild` | schema | src/registry.rs#333 |
 | struct `Cleared` | `GcCleared` | schema | src/registry.rs#361 |
-| struct `ColumnEntry` (id, name, short, writer, about, class, kind, reads, rebuild) | `GcColumnEntry` | schema | src/registry.rs#370 |
+| struct `ColumnEntry` (id, name, short, writer, about, class, kind, reads, rebuild) | GcColumnSpec, GcColumnKind and gc_schema_columns | schema and typed Store | src/registry.rs#370 |
 | struct `LookEntry` (id, name) | `GcLookEntry` | schema | src/registry.rs#391 |
-| struct `ResourceEntry` (id, name, short, about, shape, decode) | `GcResourceEntry` | schema | src/registry.rs#397 |
+| struct `ResourceEntry` (id, name, short, about, shape, decode) | GcResourceEntry, gc_schema_info and gc_schema_open_resource | schema and resource owner | src/registry.rs#397 |
 | function `ResourceEntry::of` | `gc_resource_entry_of` | schema | src/registry.rs#411 |
 | struct `List` (id, name, path, columns, looks, resources, cues, deadlines) | `GcList` | schema | src/registry.rs#432 |
 | enum `Cost` &nbsp; Pages, Bytes (0) · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcCost` | schema | src/registry.rs#451 |
@@ -207,9 +207,10 @@ has eight tick slots. Rust still provides the live Sim, world hashes,
 allocator and actual serialization of the complete game. The alternate
 data entry calls K for byte consumption, canonicalization and structural
 errors and uses the type's decoder for aggregate hydration. It runs only in the
-two named upstream test files. The upstream warning about reads outside
-presentation remains ignored. The read dependency carries no file or
-line.
+two named upstream test files. The suite still marks the outside-read warning ignored.
+The check runs it separately. The K recorder controls whether a
+new site is retained. The scratch driver carries that location to
+the warning and checks the authored file and line.
 
 ### Storage contract
 
@@ -274,14 +275,15 @@ The runner also checks for that version in the user's versioned Bun directory.
 * `./check.sh build` verifies and builds native64 and wasm32 without Rust.
 * `./check.sh` also harvests Rust answers, requires an exact vector match,
   runs three-arm tests and standalone Wasm, overlays a scratch copy of
-  registry, engine, resource, simulation and hierarchy call sites, runs
+  registry, engine, recorder, resource, presentation, warning,
+  simulation and hierarchy call sites, runs
   core and Drift tests, checks individual
   K mutations, compares Camp row runs on the native ABI, replays the
   [Camp trace](oracle/trace.txt) and links the unmodified data and
   derive_names tests to the alternate row entry. The final gate writes
   [evidence.json](evidence.json). The run checks stock and integrated
   depth and allocation limits, observes successful ABI calls, requires
-  rejection of skipped calls and discarded answers, and runs 25
+  rejection of skipped calls and discarded answers, and runs 28
   seeded million-case comparisons plus 140,013 standalone decodes
   per type for ten types. The digest case has no refusal branch.
   The supplied-ID selector includes an exact starting-index hit.
@@ -292,7 +294,9 @@ The runner also checks for that version in the user's versioned Bun directory.
   The capability session comparison permutes bounded sections. The
   retained comparison uses generated pairs of vectors of enums with
   array, option and bounded text fields. Equal and invalid inputs
-  both expect no path. Seven entries build through actual K sibling
+  both expect no path. The registered checks add closed resource
+  readers, dependency updates and packed save directory queries.
+  Ten entries build through actual K sibling
   imports on both targets. Their tests run again in the join. The
   separate Gauge projection imports records and shapes, decodes the
   old wire header, declares the current defaults and checks mapping,
@@ -303,8 +307,10 @@ The runner also checks for that version in the user's versioned Bun directory.
   One process per binding calls K, corrupts its answer and returns
   the original Rust result. The ordinary output now agrees with Rust
   while the required change disappears. The check must catch this
-  for every entry. The catalog and alternate data entry use separate
-  skip, change and discard controls.
+  for every entry. The closed game bindings and alternate data entry use
+  separate skip, change and discard controls. The authored warning
+  checks skipped and changed calls. The registered resource comparison
+  also changes metadata and the returned cursor independently.
   The check removes the private observation helpers before running the
   full suites so the original public API inventory still applies.
   The scratch store exposes the real Kind layout and constructor
@@ -314,7 +320,7 @@ The runner also checks for that version in the user's versioned Bun directory.
 * `python3 oracle/check_mutations.py` reproduces the separate kmutate
   sample of 40 faults for each file except the historical exhaustive
   sweeps of 62 candidate changes in `resource.lsrk`
-  and 26 in `scalar.lsrk`. It runs the transitively
+  and 26 in `scalar.lsrk`, plus all 38 in observations.lsrk. It runs the transitively
   affected tests from the committed vectors and private checks. Review
   the equivalent cases in [mutation-survivors.tsv](mutation-survivors.tsv).
   [Sample provenance](mutation-inputs.tsv) identifies the matching
@@ -334,10 +340,52 @@ including both signs of zero.
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 1,489 K lines. The oracle has 2,858 Rust lines
-(including the benchmark), 1,339 Python lines, 1,103 K lines of private
-checks and 16 JavaScript lines. The adapter adds 1,361 Rust lines and
-795 Python lines. The shell entry has 16 lines. The seven direct imports
-use 23 header lines. The private dependency snapshot adds 1,141 K
+The production group has 1,663 K lines. The oracle has 3,356 Rust lines
+(including the benchmark), 1,451 Python lines, 1,414 K lines of private
+checks and 16 JavaScript lines. The adapter adds 1,476 Rust lines and
+906 Python lines. The shell entry has 16 lines. The ten direct imports
+use 34 header lines. The private dependency snapshot adds 1,141 K
 lines and 124 Rust lines. Shared source files in the adapter count once.
 No scaffolding earns source coverage.
+
+## Registered column and resource bodies
+
+For each list, gc_schema_columns takes six u64s per declaration in
+order (id, stride, alignment, derived, clone, drops). It returns the
+number of five-word rows (id, alignment, offset, size, shape handle)
+or u32::MAX. A saved handle indexes the list of shape factories and
+a derived column has u32::MAX. The host checks compatibility before
+installing any layout for unsafe typed operations.
+
+For Table, Blob and Seen use body 1, 2 and 3 respectively with the
+original registered id. gc_schema_info emits the declared wire and
+the concatenated declared, short and field names, with lengths and
+tool form in its result. Zero width refuses the request.
+gc_schema_open_resource requires exactly that wire. It returns the
+reader result and leaves any suffix unconsumed. A successful loan
+copies the raw representation for hydration or canonical bytes for
+encoding. The temporary resource claim ends before return.
+
+## Read dependencies
+
+gc_schema_record borrows one bank at a time. The inline owner mask
+travels as first, the following words as spill, and every explicit
+observation as a triple in declaration order. The returned count
+controls publication. A non-MAX deadline indexes the Before entry
+and arms the wake hook. Step status 1 asks for a larger spill. The
+scratch adapter retains the first outside resource location alongside
+its dependency until the next successful presentation replaces it.
+
+## Exact save sections
+
+gc_schema_section parses into a private directory and checks the
+selected namespace, id, declared wire and any sealed digest. A packed
+result borrows the capture at start. A compact result owns the first
+length bytes of its separate destination. Storage 1 selects an
+externally supplied claim. Preserve both the capture and expanded
+loans until every reader finishes. On parser failure the result
+preserves the provider's code, version, byte position (at), reason
+(why) and detail. The loan is empty. The generated differential
+checks the corresponding Rust variant, fields and displayed error.
+Codes 20 through 23 report an absent id, a mismatched declaration,
+a different content digest and an unsuccessful section loan.

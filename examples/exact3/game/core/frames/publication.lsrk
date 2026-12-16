@@ -1,0 +1,60 @@
+from "held.lsrk" import GcHeldRow, GcHeldDirectory, gc_held_changed
+from "projection.lsrk" import GcProjection, GcProjectionValue, GcProjectionCell, gc_projection_copy, gc_projection_begin, gc_projection_prepare, gc_projection_record, gc_projection_reserve, gc_projection_publish
+
+// The previous root can be the sorted bake on first install.
+// Each changed pair corresponds to one Look dependency. The caller
+// pins both directories until the change list and all readers finish.
+pub fn gc_frames_held(old: GcHeldDirectory, edit prior: Arena[GcHeldRow], fresh: GcHeldDirectory, edit current: Arena[GcHeldRow], edit changes: Slice[u64]) -> u32:
+	facets fuel
+	if old.count>prior.len or fresh.count>current.len: return 4294967295
+	var n: u32=0
+	for i in 0..<fresh.count:
+		let item=current.at(i)
+		if gc_held_changed(item:, other: old, edit rows: prior, removal: false):
+			if n>=changes.len/2: return 4294967295
+			changes[n*2]=item.row
+			changes[n*2+1]=item.key
+			n+=1
+	for i in 0..<old.count:
+		let item=prior.at(i)
+		if gc_held_changed(item:, other: fresh, edit rows: current, removal: true):
+			if n>=changes.len/2: return 4294967295
+			changes[n*2]=item.row
+			changes[n*2+1]=item.key
+			n+=1
+	return n
+
+// A detached projection shares only the immutable name and value
+// tables. Each edit is (look, slot, withdrawn name or MAX for set).
+pub fn gc_frames_project(old: GcProjection, edit prior: Arena[GcProjectionCell], serial: u64, edits: Slice[u64], edit candidate: GcProjection, edit cells: Arena[GcProjectionCell]) -> bool:
+	facets fuel
+	if edits.len%3!=0: return false
+	if not gc_projection_copy(p: old, edit src: prior, edit dst: cells, edit candidate:): return false
+	if not gc_projection_begin(edit p: candidate, edit cells:, serial:): return false
+	gc_projection_prepare(edit p: candidate)
+	for i in 0..<edits.len/3:
+		let at=i*3
+		if edits[at+2]>4294967295: return false
+		if not gc_projection_record(edit p: candidate, edit cells:, look: edits[at], slot: edits[at+1], removed: as_u32(edits[at+2])): return false
+	return gc_projection_reserve(edit p: candidate, edit cells:)
+
+// Resolve the sets in emission order from the newly committed Looks
+// slots. Withdrawals use only the retained name. Discard both private
+// roots on refusal, including a refusal after a successful prefix.
+pub fn gc_frames_resolve(edit candidate: GcProjection, edit cells: Arena[GcProjectionCell], committed: Slice[u64]) -> bool:
+	facets fuel
+	let n=candidate.pending
+	if n>cells.len or candidate.cursor!=0: return false
+	var pos: u32=0
+	for i in 0..<n:
+		let row=cells.at(i)
+		var value=GcProjectionValue(name: 0, value: 0, born: 0)
+		var slot: u64=0
+		if row.removed==4294967295:
+			if committed.len-pos<3 or committed[pos+1]>=as_u64(candidate.names): return false
+			slot=committed[pos]
+			value.name=as_u32(committed[pos+1])
+			value.value=committed[pos+2]
+			pos+=3
+		if not gc_projection_publish(edit p: candidate, edit cells:, slot:, current: value): return false
+	return pos==committed.len

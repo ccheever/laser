@@ -1,0 +1,8 @@
+file	line	was	became	reason
+scene.lsrk	11	>	>=	At equality the second guard already rejects zero remaining children. Both short-circuit safely above the length.
+driver.lsrk	8	false	true	Text mode clears mapped unconditionally in cli_compile_begin.
+driver.lsrk	8	4294967295	4294967294	The path field is never read for text mode.
+driver.lsrk	8	0	1	Both source IDs are present. The stage query never exports or dereferences the local source ID.
+driver.lsrk	11	0	1	Both file or plan IDs are present and yield identical stages. Neither ID escapes the stage query.
+driver.lsrk	11	4294967295	4294967294	The text mode never asks for a map.
+driver.lsrk	14	4294967295	4294967294	Nonzero error count returns from resume before inspecting either value or map. The same implication covers both sites.

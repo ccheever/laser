@@ -1,3 +1,5 @@
+from "types.lsrk" import KsSpan
+
 // End of the trimmed UTF-8 slice, without allocating a folded copy.
 fn ks_shape_end(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -65,6 +67,7 @@ fn ks_corner_one(s: Slice[u8]) -> u64:
 fn ks_corner_shape_check(s: Slice[u8],edit values: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if values.len<4: return 5
+	var stage: FixedArray[u64,4]=fixed_new()
 	var at=ks_trim_start(text: s,at: 0)
 	var n: u32=0
 	while at<s.len:
@@ -86,11 +89,12 @@ fn ks_corner_shape_check(s: Slice[u8],edit values: Slice[u64]) -> u32:
 			p=as_u32(step>>32)
 		let word=ks_corner_one(s.tail(at).take(p-at))
 		if word>=KS_CORNER_BAD: return 3+as_u32(word-KS_CORNER_BAD)
-		if n<4: values[n]=word
+		if n<4: stage[n]=word
 		n+=1
 		at=ks_trim_start(text: s,at: p)
 	if n==0 or n>4: return 2
-	let expanded=ks_shape_expand(n:,edit values:)
+	let expanded=ks_shape_expand(n:,edit values: stage.as_mut_slice())
+	for j in 0..<4: values[j]=stage[j]
 	return 0
 
 fn ks_corner_zero(value: u64) -> u64:
@@ -101,6 +105,7 @@ fn ks_corner_zero(value: u64) -> u64:
 fn ks_corner_shape_kind(values: Slice[u64]) -> u32:
 	if values.len<4: return 0
 	let a=ks_corner_zero(values[0])
+	if a>KS_CORNER_APPLE: return 0
 	if a!=KS_CORNER_APPLE and (a&0x7fffffff)>0x7f800000: return 0
 	for i in 1..<4:
 		if ks_corner_zero(values[i])!=a: return 0
@@ -124,9 +129,57 @@ fn ks_shape_size(p: u64,cap: u32) -> i64:
 fn ks_corner_shape_css(values: Slice[u64],edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if values.len<4: return -1
+	for j in 0..<4:
+		if values[j]>KS_CORNER_APPLE: return -1
 	var p=ks_corner_write(value: values[0],pos: 0,edit dst:)
 	if ks_corner_shape_kind(values)==0:
 		for i in 1..<4:
 			p=num_byte(edit dst:,pos: p,c: 32)
 			p=ks_corner_write(value: values[i],pos: p,edit dst:)
+	return ks_shape_size(p:,cap: dst.len)
+
+// A session starts linked on native and unlinked on the web. Linking
+// publishes the same grammar even when called more than once.
+@export_abi
+fn ks_corner_link() -> bool:
+	return true
+
+@export_abi
+fn ks_corner_shape_parse(linked: bool,s: Slice[u8],edit values: Slice[u64]) -> bool:
+	return linked and ks_corner_shape_check(s:,edit values:)==0
+
+@export_abi
+fn ks_corner_shape_default(edit values: Slice[u64]) -> bool:
+	if values.len<4: return false
+	for i in 0..<4: values[i]=ks_corner_code(0)
+	return true
+
+@export_abi
+fn ks_corner_shape_is_round(values: Slice[u64]) -> bool:
+	return ks_corner_shape_kind(values)==1
+
+@export_abi
+fn ks_corner_shape_is_apple_continuous(values: Slice[u64]) -> bool:
+	return ks_corner_shape_kind(values)==2
+
+// Return the packed value. The two strings have a single NUL separator.
+@export_abi
+fn ks_corner_keywords(i: u32,edit dst: Slice[u8]) -> u64:
+	if i>=7: return KS_CORNER_BAD
+	let span=ks_corner_word(i)
+	var p=num_bytes(edit dst:,pos: 0,s: KS_CORNER_WORDS.tail(span.first).take(span.count))
+	p=num_byte(edit dst:,pos: p,c: 0)
+	if i==6: p=num_bytes(edit dst:,pos: p,s: b"exact LLP 1077")
+	else: p=num_bytes(edit dst:,pos: p,s: b"css CSS Borders 4")
+	if p>as_u64(dst.len): return KS_CORNER_BAD
+	return ks_corner_code(i)
+
+@export_abi
+fn ks_corner_error(code: u32,edit dst: Slice[u8]) -> i64:
+	var p: u64=0
+	if code==1: p=num_bytes(edit dst:,pos: 0,s: b"superellipse( needs its )")
+	else if code==2: p=num_bytes(edit dst:,pos: 0,s: b"one to four corner shapes")
+	else if code==3: p=num_bytes(edit dst:,pos: 0,s: b"round, squircle, square, bevel, scoop, notch, superellipse(<number>) or -exact-continuous")
+	else if code==4: p=num_bytes(edit dst:,pos: 0,s: b"superellipse() takes a number, infinity or -infinity")
+	else: return -1
 	return ks_shape_size(p:,cap: dst.len)

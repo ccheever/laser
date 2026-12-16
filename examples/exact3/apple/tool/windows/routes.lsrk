@@ -1,0 +1,120 @@
+// Validated plan rows use zero-based route IDs. In Swift, zero means
+// no route. Default to checked addition, including on malformed plans.
+@export_abi
+pub fn at_route_split_specs(rows: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	return at_windows_split_mode(rows:, checked: true, edit dst:)
+
+@export_abi
+pub fn at_windows_split_mode(rows: Slice[u32], checked: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%4!=0: return AT_WINDOWS_INVALID
+	for i in 0..<rows.len/4:
+		if checked and rows[i*4]==0xffffffff: return AT_WINDOWS_INVALID
+	if dst.len<rows.len: return -as_i64(rows.len)
+	for i in 0..<rows.len:
+		var v=rows[i]
+		if i%4==0: v=as_u32(as_u64(v)+1)
+		dst[i]=v
+	return as_i64(rows.len)
+
+// trim() is Unicode. Inside a declaration, comma and ASCII whitespace
+// (excluding vertical tab) separate words. Preserve byte spans verbatim.
+fn at_windows_separator(c: u8) -> bool:
+	return c==44 or c==32 or c==9 or c==10 or c==12 or c==13
+
+fn at_windows_words(raw: Slice[u8], id, origin: u32, pos: i64, emit: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var first=raw.len
+	var end: u32=0
+	var i: u32=0
+	while i<raw.len:
+		let scalar=base_scalar(s: raw, at: i)
+		let next=as_u32(scalar>>32)
+		if not base_whitespace(as_u32(scalar)):
+			if first==raw.len: first=i
+			end=next
+		i=next
+	i=first
+	var n=pos
+	while i<end:
+		if at_windows_separator(raw[i]):
+			i+=1
+			continue
+		let start=i
+		while i<end and not at_windows_separator(raw[i]): i+=1
+		if n==pos: n+=2
+		if emit:
+			dst[as_u32(n)]=origin+start
+			dst[as_u32(n)+1]=i-start
+		n+=2
+	if emit and n!=pos:
+		dst[as_u32(pos)]=id
+		dst[as_u32(pos)+1]=as_u32((n-pos-2)/2)
+	return n
+
+// ends holds cumulative UTF-8 end offsets, including empty routes.
+// A nonempty result row is route ID, word count and (start,len) pairs.
+@export_abi
+pub fn at_route_detent_specs(ends: Slice[u32], text: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var pos: i64=0
+	for phase in 0..<2:
+		pos=0
+		var start: u32=0
+		for i in 0..<ends.len:
+			let end=ends[i]
+			if end<start or end>text.len: return AT_WINDOWS_INVALID
+			let raw=text.tail(start).take(end-start)
+			if phase==0 and base_validate(s: raw)!=as_u64(raw.len): return AT_WINDOWS_INVALID
+			pos=at_windows_words(raw:, id: i+1, origin: start, pos:, emit: phase==1, edit dst:)
+			start=end
+		if start!=text.len: return AT_WINDOWS_INVALID
+		if pos>as_i64(dst.len): return -pos
+	return pos
+
+fn at_windows_valid(rows: Slice[u32], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<rows.len:
+		if rows.len-p<2: return false
+		let n=rows[p+1]
+		p+=2
+		if n>(rows.len-p)/2: return false
+		for j in 0..<n:
+			let start=rows[p]
+			let size=rows[p+1]
+			if start>text.len or size>text.len-start: return false
+			if base_validate(s: text.tail(start).take(size))!=as_u64(size): return false
+			p+=2
+	return true
+
+fn at_windows_uint(pos: i64, value: u32, emit: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var digits: FixedArray[u8, 10]=fixed_new()
+	let n=base_digits(bits: as_u64(value), is_signed: false, edit dst: digits.as_mut_slice())
+	return at_windows_put(pos:, s: digits.as_slice().take(as_u32(n)), emit:, edit dst:)
+
+// Reuse the exact Rust shortest-roundtrip interval. A percentage near
+// the minimum subnormal may round to zero after the division.
+fn at_windows_exponent(pos: i64, bits: u64, emit: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if bits==0: return at_windows_put(pos:, s: b"0e0", emit:, edit dst:)
+	let exp=bits>>52
+	var m=bits&0xfffffffffffff
+	var e: i64=-1074
+	if exp!=0:
+		m=m|0x10000000000000
+		e+=as_i64(exp)-1
+	var digits: FixedArray[u8, 20]=fixed_new()
+	var k=base_shortest(m:, e:, narrow: exp>1 and m==0x10000000000000, json: false, edit buf: digits)
+	let n=as_u32(digits[19])
+	var p=at_windows_put(pos:, s: digits.as_slice().take(1), emit:, edit dst:)
+	if n>1:
+		p=at_windows_put(pos: p, s: b".", emit:, edit dst:)
+		p=at_windows_put(pos: p, s: digits.as_slice().tail(1).take(n-1), emit:, edit dst:)
+	p=at_windows_put(pos: p, s: b"e", emit:, edit dst:)
+	if k<0:
+		p=at_windows_put(pos: p, s: b"-", emit:, edit dst:)
+		k=0-k
+	return at_windows_uint(pos: p, value: as_u32(k), emit:, edit dst:)

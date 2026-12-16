@@ -1,4 +1,83 @@
-# Calling CpSizeIndex
+# Size index, sums and logical work
+
+Run `./check.sh` from this directory after sourcing the lane environment.
+For a separate checkout, set RUST_TREE to the pinned Exact3 workspace.
+The command writes [evidence.json](evidence.json). It compares stock
+and adapted Cargo outcomes by name, including known failures. Check
+`integration_passed` before awarding rung 3. The parent ledger result
+is recorded separately. The group validates its three paths, line
+counts and K sources against the parent inventory.
+
+* `./check.sh replay` rebuilds the pinned oracle, verifies both joins
+  with Lean, runs the three native test arms and Wasm, then checks
+  one million calls, one million loan inputs per reader and the adapter
+  controls. It writes a separate
+  replay-evidence.json and excludes mutations and Cargo integration.
+* The full check adds the per-file sweep, targeted faults, the
+  exact-core-plan suite and the direct dependent exact-core-cost.
+  The [sweep](oracle/sweep.py) takes four faults per file and keys
+  [the results](oracle/faults.json) by the compiler executable, its
+  version, all joined sources, tests, generators and fixed vectors.
+  It reruns when those bytes change. Additional regression tests
+  exercise the surviving edits on every full check. Each [host fragment](host)
+  has its own fault cache keyed by its joined program, harness and
+  compiler. New sweeps use [targeted.py](oracle/targeted.py) with
+  a fast Wasm stage before native replay, four seeds and two jobs.
+* `./check.sh bench` records prefix and lifecycle comparisons in
+  [baseline.json](baseline.json). The second includes construction,
+  replacement, measurement and destruction. Both include the native
+  bridge and compare result bits. See [research.md](research.md).
+
+The [parent join](../oracle/trace.py) fixes fragment order. For the
+group build [sources.py](oracle/sources.py) replaces the local
+capacity helper with the shared reservation, work, anchor and view
+definitions and [loans.lsrk](loans.lsrk). The [published join](oracle/published.py)
+selects the shared reservation for allocation and the persistent
+observer for op 52, then adds the anchor and duplicate projections,
+handle tables, target min/max rule and fingerprint renderer. A second
+build checks the unchanged lead join. Native byte loans still stop at
+i32::MAX. The combined node arena has u32 indices. Rust can represent
+larger inputs. See [NOTES.md](NOTES.md).
+
+The lead supplies 1,305 lines of Rust vectors, 679 lines of probes,
+a 624-line adapter and a 58-line benchmark. The group derives a
+668-line Rust bridge in scratch. Its two hand-written Rust fragments
+are in oracle/adapter. The overlay
+removes both private Rust modules, replaces geometry and
+preserves its inline test verbatim. No harness lines count as coverage.
+
+## Rust interface and ownership
+
+Numbers below are operations on CpSizeIndex.send. Each row names
+the Rust items and the corresponding K entry or field. The owner
+retains the arenas across calls. A consumer lends inputs and owns
+its copied results. The host binds the observer to a thread, holds
+original Rc objects, invokes open FnOnce closures and supplies primitive
+str and f64 Debug spellings for test snapshots.
+
+| Rust item | K counterpart | State and lifetime |
+|---|---|---|
+| IndexError, Display, Error | CpIndexError, status 1–7, cp_index_format_error | Caller retains status and rejected key |
+| SizeIndex, new, Clone | CpSizeIndex, 0, cp_index_copy_committed, cp_index_copy_armed | One independent tree and journal per copy |
+| arm, disarm, rollback | 1, 2, 3 | First checkpoint survives repeated arm, released on publish or undo |
+| replace_keys, replace_keys_indexed, splice_keys | 4, 42, 9 | Owner publishes the key pool, buckets, rows and new generations together |
+| push_back, push_front, pop_back, pop_front | 5–8 | Owner maintains head and end counts |
+| len, position, height | 10, 11, 12 | Read live membership |
+| key, shared_key, order | 48, 36, leases and bindings | K chooses original handle slots and pins them for undo |
+| fingerprint | fingerprint, cp_index_fingerprint | Caller lends word buffer for sorted positions, rows, sums and minima |
+| prefix, total_height, range_measured, row_at | 13–16 | Owner reads tree and charges visits |
+| leading, trailing, item_gap, scroll_extent, set_leading, set_trailing | 47, 14, 23, 24 | Owner retains geometry through checkpoint |
+| max_offset, padded_extent_definitely_fits, resize | 17, 19, 26 | Owner rebuilds on accepted resize |
+| MeasurementToken, measurement_token_at, measurement_token, is_measured_at, is_measured | CpMeasurementToken, 12, 28 | Caller holds epoch and generation, owner checks both |
+| MEASURE_NOISE, noise_at, denoised | cp_index_noise, 18, 49 | Read measured row in live epoch |
+| set_measured_height_at, set_measured_height, invalidate_all, invalidate_row, spread_estimates | 20, 29, 21, 22, 25 | Owner journals row changes and updates ancestors |
+| Anchor, END_SLACK, follows_end, capture_anchor, retarget_anchor, restore_anchor | CpAnchor, cp_size_index_capture_anchor, word 3, 30–32 | Caller holds anchor. K selects resolver calls |
+| Window, offset, visible, overscan, segments, window, window_led | CpWindow, window, 33–34 | Caller copies ranges before next window. For window both leads equal viewport |
+| SumTree, preview_heights, HeightPreview, set_height, total_height | CpIndexNode, CpPreviewPool, CpIndexPreview, 43–46 | Owner grants read loans. Release frees sparse paths |
+| work, count, entries | cp_index_receive, cp_index_observe, word 9 and op 52 | A dedicated K owner stores the total. Rust binds the handle to the calling thread |
+| Entries, get, Index, IndexMut, Deref, DerefMut, From, Clone, Positions | cp_index_read, cp_index_leaf, cp_index_copy_cost, cp_index_lookup and typed arena edits | Owner charges reads, slice lengths and clones at use sites. Mutable projections do not charge |
+
+## Calling CpSizeIndex
 
 The native owner is the final fragment in [the join](../oracle/trace.py).
 For a caller in the same K source use cp_index_message with the state,
@@ -182,10 +261,17 @@ height or only epoch counts two child reads per ancestor. Updating
 both counts four. A refused estimate spread can leave an earlier
 height visible until rollback.
 
-The native adapter keeps a borrowed key snapshot from order. A shared
-key access charges one entry even when the cache is warm. The cache
-preserves the key contents and the borrow lifetime. Pointer identity
-with an Rc passed in by the caller is outside this projection.
+In the group join, cp_lease_send reserves room before membership
+changes. On success, words 6 and 7 of operations 2–9 and 42 give the
+slot count and edit count. Each binding has a high u32 destination
+and a low u32 input index, or CP_MISS for release. Rust keeps one slot in a 256-entry page
+for each foreign reference. K owns the free list, ordered ids, lazy
+checkpoint and holds. Op 48 returns the live slot in word 1. The
+leases loan projects ordered ids. An unchanged replacement retains
+the caller's original handles. A splice takes the supplied middle
+handles even for equal strings. A snapshot holds its own clones.
+The outer Rc slice is fresh on each order call. Its allocation and
+strong counts need not match Rust's shared central slice.
 
 A push can enlarge and recenter the tree before failing with status 5.
 The new tree still holds the old keys, but a capacity-dependent answer
@@ -215,9 +301,11 @@ the key and emits all bytes, including embedded zeroes.
 ## Anchor callbacks
 
 For ops 31 and 32 word 8 reports whether Rust would call the supplied
-resolver. Use cp_index_resolve_row before borrowing the host callback.
-Pass the original row, follow-end bit and the new viewport. For retarget
-use a zero viewport. A missing row, a followed end and a refused viewport
+resolver. For the group bridge call cp_index_ticket with the six anchor words
+and viewport. A missing ticket suppresses the callback. Otherwise pass
+the matching old row and resolver result to cp_index_reply once. The
+original lead join uses cp_index_resolve_row with the original row,
+follow-end bit and viewport. For retarget use a zero viewport. A missing row, a followed end and a refused viewport
 all suppress the callback. A resolver that actually ran can still return
 a missing position. Send that result or the missing sentinel to the owner.
 
@@ -247,6 +335,27 @@ Leave this handle without a tree. Word 0 supplies the charge from
 a completed index call and receives the new u64 total. Supply zero
 to sample without incrementing. Attempting to charge an initialized
 tree returns 8. The observer never reports work of its own.
+Word 1 selects unchecked (0) or checked (1) addition. Word 2 carries
+the source operation. A direct charge is indivisible. On overflow a
+series of unit reads reaches u64::MAX before refusing the next read.
+Status 6 on the observer propagates as a Rust panic.
+
+In the group test bridge, operations 4–6, 9, 26 and 42 borrow the
+current checked total in word 7. The K checks in [work](host/work.lsrk)
+and their [join points](oracle/budget.py) account for individual
+reads, atomic copies and clone charges before publishing new rows.
+Status 9 carries the paid part in word 9. Status 10 also requests
+checkpoint release before unwinding, matching a failed note_whole
+clone. These are private observer signals. They are absent from
+the original lead protocol. On pop and rollback the host applies root
+edits before the observer may unwind.
+
+The standalone [rollback comparison](oracle/rollback_limit.py)
+still exits 1. From the parent core-plan directory run
+`RUST_TREE="$LANE_ROOT/rust" python3 -B index/oracle/rollback_limit.py`.
+The aggregate undo cost cannot tell the K owner which intermediate
+state to expose when a checked read fails. This diagnostic is outside
+the passing differential domain and blocks full coverage.
 
 ## Test fingerprint
 
@@ -258,8 +367,9 @@ length, generation and epoch, followed by the sorted positions.
 Each row in logical order contributes the height bits, generation
 and measured epoch or zero. Next come all sums and all minimum epochs,
 including unused cells. The final word counts the shared key reads
-and central rows. The adapter applies Rust Debug formatting to this
-loan and to the existing order snapshot. Op 53 in the harness records
+and central rows. cp_index_render writes the lists, map,
+rows, epochs, delimiters and decimal integers. Rust supplies only the
+primitive Debug bytes of each key and floating value. Op 53 in the harness records
 both the textual result and each word of the original observation.
 
 Private frame 54 sets the generation counter in the local test
@@ -268,3 +378,25 @@ before retargeting and the generation check. Once a new key needs
 a generation beyond u64::MAX, K stops charging old row reads while
 completing the key table for duplicate detection and retargeting.
 An exhausted splice charges its copied prefix and reused rows.
+
+## Generated comparisons and ownership controls
+
+[Float cases](oracle/floats.rs) vary every floating parameter, including
+each overscan lead, with signed zeros, infinities, NaN and subnormals.
+Compare result bits including a passed-through NaN payload. A NaN from
+preview addition is compared by class under R4. The optimized
+[tie probe](oracle/ties.rs) compares both operations on four ordered
+pairs of signed zeros against the K selector on this host. Wasm replay
+uses the host oracle's rule. An untested target needs its own run.
+
+The generated sequence compares key Rc pointers and fingerprint bytes
+after every step. [Identity cases](oracle/identities.rs) also use equal
+text in separate allocations. [Runtime controls](oracle/adapter/controls.py)
+execute a separate early return at every entry. A second, **source**
+gate checks the assembled bridge against [its reviewed digest](oracle/adapter/bridge.sha256)
+both for probes and after overlay installation. It rejects substitutions
+that leave a K call and append the corresponding stock body. Drop uses
+unit because the reference has no explicit Drop. These are assembly
+rejections before type checking, not compiled twin implementations.
+After any intended adapter edit, inspect the entire generated bridge
+before changing the digest.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+jobs.lsrk	5	1	phase==0	false	refused	3	if phase==0:
+jobs.lsrk	10	1	or	and	refused	3	if phase==2 or phase==5: op=8
+jobs.lsrk	11	1	or	and	refused	3	if phase==6 or phase==8 or phase==9 or phase==10: op=7
+jobs.lsrk	13	1	phase==13	false	refused	3	if phase==13: op=10
+jobs.lsrk	14	1	==	!=	refused	3	if phase==15 or phase==16: op=24
+jobs.lsrk	14	1	==	!=	refused	3	if phase==15 or phase==16: op=24
+jobs.lsrk	30	1	(bits&1)!=0	true	refused	3	if (bits&1)!=0: return 6
+jobs.lsrk	31	1	==	!=	refused	3	if kind==1: return 9
+jobs.lsrk	41	1	launch	false	refused	3	if launch: bits+=8
+jobs.lsrk	68	1	false	true	SURVIVED	3	return at_distribution_start(edit j:, kind: 4, enabled: false, origin: false, carrier: false, launch: false)
+jobs.lsrk	76	1	==	!=	refused	3	if j[3]==0 or j[8]!=0: return 2
+jobs.lsrk	76	1	j[3]==0 or j[8]!=0	false	refused	3	if j[3]==0 or j[8]!=0: return 2
+jobs.lsrk	77	1	done.len!=8	true	refused	3	if done.len!=8: return 3
+jobs.lsrk	93	1	last==1 and done[4]!=0 and done[5]==0	true	refused	3	if last==1 and done[4]!=0 and done[5]==0: next=2
+jobs.lsrk	93	1	==	!=	refused	3	if last==1 and done[4]!=0 and done[5]==0: next=2
+jobs.lsrk	94	1	==	!=	refused	3	if last==5: next=at_distribution_after_read(bits:, kind:)
+jobs.lsrk	95	1	==	!=	refused	3	if last==6: next=8
+jobs.lsrk	97	1	last==9	false	refused	3	if last==9:
+jobs.lsrk	100	1	==	!=	refused	3	if last==10 or last==11 or last==12:
+jobs.lsrk	100	1	last==10 or last==11 or last==12	false	refused	3	if last==10 or last==11 or last==12:
+jobs.lsrk	100	1	last==10 or last==11 or last==12	true	refused	3	if last==10 or last==11 or last==12:
+jobs.lsrk	100	1	or	and	refused	3	if last==10 or last==11 or last==12:
+jobs.lsrk	101	1	!=	==	refused	3	if (bits&4)!=0: next=13
+jobs.lsrk	102	1	last==11 and done[4]!=0 and done[5]==0	false	refused	3	if last==11 and done[4]!=0 and done[5]==0: next=12
+jobs.lsrk	102	1	and	or	refused	3	if last==11 and done[4]!=0 and done[5]==0: next=12
+jobs.lsrk	102	1	==	!=	refused	3	if last==11 and done[4]!=0 and done[5]==0: next=12
+jobs.lsrk	103	1	==	!=	refused	3	if last==15 or last==16:
+jobs.lsrk	105	1	==	!=	refused	3	if last==15 and done[4]==0: next=16
+jobs.lsrk	113	1	(bits&2)!=0	true	refused	3	if (bits&2)!=0: return 2
+jobs.lsrk	113	1	(bits&2)!=0	false	refused	3	if (bits&2)!=0: return 2
+jobs.lsrk	114	1	!=	==	refused	3	if (bits&8)!=0: return 1
+jobs.lsrk	119	1	==	!=	refused	3	if phase==1 or phase==2 or phase==6: return at_distribution_copy(s: b"delivery.json", edit dst:)
+jobs.lsrk	119	1	==	!=	refused	3	if phase==1 or phase==2 or phase==6: return at_distribution_copy(s: b"delivery.json", edit dst:)
+jobs.lsrk	121	1	==	!=	refused	3	if phase==4: return at_distribution_copy(s: b"origin.plan", edit dst:)
+jobs.lsrk	121	1	phase==4	false	refused	3	if phase==4: return at_distribution_copy(s: b"origin.plan", edit dst:)
+jobs.lsrk	122	1	phase==5 or phase==13	true	refused	3	if phase==5 or phase==13: return at_distribution_copy(s: b"app.ibc", edit dst:)
+jobs.lsrk	124	1	phase==9	true	refused	3	if phase==9: return at_distribution_copy(s: b"hello.plan", edit dst:)
+jobs.lsrk	125	1	==	!=	refused	3	if phase==10 or phase==11 or phase==12: return at_distribution_copy(s: b"launch.exls", edit dst:)
+jobs.lsrk	125	1	==	!=	refused	3	if phase==10 or phase==11 or phase==12: return at_distribution_copy(s: b"launch.exls", edit dst:)
+jobs.lsrk	125	1	==	!=	refused	3	if phase==10 or phase==11 or phase==12: return at_distribution_copy(s: b"launch.exls", edit dst:)

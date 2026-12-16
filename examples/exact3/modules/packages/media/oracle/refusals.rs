@@ -30,7 +30,10 @@ fn probe(op: &str, session: Value, payload: Value) -> Value {
         grants: Default::default(),
         binding: exact_module_door::Binding::Double,
     };
-    match panic::catch_unwind(|| MediaReducer.step(&state, &input, &env)) {
+    let before = state.clone();
+    let result = panic::catch_unwind(|| MediaReducer.step(&state, &input, &env));
+    assert_eq!(before, state, "input changed during step");
+    match result {
         Ok((next, effects)) => json!([op, session, payload, next.session, effects]),
         Err(err) => {
             let text = err

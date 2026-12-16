@@ -534,3 +534,59 @@ for each operation. No measured operation demonstrates parity.
 The results measure the public interface, including conversion and
 publication costs, on a shared machine. The timings do not separate
 the cost of a K edit from repeatedly crossing the Rust ABI.
+
+## Second independent audit at aa4e82d684
+
+The implementation now uses Rust's binary search order for resource
+pages. On every step size becomes ceil(size/2). The bound of 32 steps
+covers every nonempty u32 count. The size-one exit avoids redundant
+probes. Removing it keeps the same answer but repeats the final read.
+The unbounded version made a fault that changed > to >= hang on a
+singleton. This is why the loop bound is explicit.
+
+The depth check has two independent limits. Parent-first chains use
+cached depths on unwind. A chain stored child first must stop before
+pushing the 257th site. The latter case is important for a fixed K
+stack even though a Rust Vec could grow. The reverse-chain test builds
+its rows with plan_nodes_append and each length has its own arena.
+Keeping those arenas inside a loop over the lengths hit LSR1005.
+
+[observed] audit2.csv has 15 paired samples after three warmups.
+Each arm checks 14 path inputs 10,000 times in release mode. The order
+rotates. Median K time was 5.406 ms including the ABI, against
+1.439 ms for stock Rust, 1.441 ms for a repeated Rust control and
+2.057 ms for Rust with a UTF-8 check. The median paired K/Rust ratio
+was 3.77 with exclusive quartiles 3.64 and 4.37. Against Rust checking
+UTF-8 it was 2.63 with quartiles 1.83 and 2.82. The path harness has
+no per-call allocation measurement. Whole-process RSS is reported for
+the integrated workloads below.
+
+The independent review also reported 4,872 ms through the overlay
+against 13 ms for Rust at 32,000 distinct view extensions. Repeated
+insertion into the sorted arena and a separate deduplication scan
+during repacking can both take quadratic time. The shared package
+operation belongs to the published Plan module. A later integrated
+optimization needs to preserve key order, last-value selection and
+failure behavior while measuring the full conversion and publication
+cost. No adoption or speed parity is claimed.
+
+### Paired release measurements after the second audit
+
+[observed] audit2-integrated.csv records the stock Rust API and the
+K-backed API on the same sample. Each process warms up 100 calls and
+times 2,000. The harness discards three warmup pairs and alternates
+order. Times and peak RSS are medians across 15 pairs. The ratio uses
+the median and exclusive quartiles of the paired K/Rust measurements.
+
+| Case | Rust ms | K-backed ms | Paired ratio | Middle half | Rust peak MiB | K-backed peak MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| validate | 0.555 | 8.839 | 15.75 | 10.14–19.08 | 2.91 | 3.16 |
+| redecode | 4.592 | 17.037 | 3.75 | 2.75–5.17 | 3.16 | 3.34 |
+| design | 1.642 | 6.661 | 4.23 | 3.69–4.77 | 2.94 | 3.16 |
+| design_owned | 3.927 | 11.041 | 2.65 | 2.49–3.34 | 3.11 | 3.25 |
+| plan_edit | 2.321 | 29.707 | 13.11 | 10.77–13.69 | 3.14 | 3.41 |
+
+[inferred] Keep Rust for all five workloads. None shows parity in the
+measured API. These totals include projection and publication. They
+cannot isolate the native search cost or show the effect of the
+pagination fix on a particular application. Timing ran on shared hardware.

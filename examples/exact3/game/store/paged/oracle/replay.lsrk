@@ -95,3 +95,24 @@ fn gs_replay_slotdata(data: Slice[u8]) -> bool:
 		if present!=(data.read_u32_le(at+12)!=0): return false
 		if present and dst.as_slice().read_u32_le(0)!=data.read_u32_le(at+16): return false
 	return true
+
+fn gs_replay_pageseq(data: Slice[u8]) -> bool:
+	var message: FixedArray[u8, 128]=fixed_new()
+	let n=data.len/144
+	if gs_paged_schema(minimum: 0, checking: false, edit diagnostic: message.as_mut_slice())!=0xffffffff00000000: return false
+	if gs_paged_schema(minimum: 18446744073709551615, checking: true, edit diagnostic: message.as_mut_slice())!=0xffffffff00000000: return false
+	for i in 0..<n:
+		let p=i*144
+		let minimum=data.read_u64_le(p)
+		let cap=data.read_u32_le(p+8)
+		let size=data.read_u32_le(p+12)
+		if size>128: return false
+		if size>0:
+			message[0]=7
+			if gs_paged_schema(minimum:, checking: true, edit diagnostic: message.as_mut_slice().take_mut(size-1))!=4294967295: return false
+			if message.at(0)!=7: return false
+		let result=gs_paged_schema(minimum:, checking: true, edit diagnostic: message.as_mut_slice().take_mut(size))
+		if as_u32(result>>32)!=cap or as_u32(result)!=size: return false
+		for j in 0..<size:
+			if message.at(j)!=data[p+16+j]: return false
+	return n!=0

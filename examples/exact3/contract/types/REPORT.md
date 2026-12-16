@@ -3,9 +3,12 @@
 **The driver is the remaining partial file.** All 67 rows have
 rung 3 results for the behavior claimed. Of those, 61 are complete,
 five are replayed tests and one is partial. The joined application
-passed the type, analyzer and lower suites. The full independent
-group rerun is separate. Keep shipping Rust pending the driver,
-ownership checks and performance parity.
+passed the type, analyzer and lower suites. All twelve independent
+groups passed on compiler 3214567e. The lead and groups together
+matched 52,285 comparison vectors and passed 8,814 tests, with
+1,444 directed mutations rejected. The driver needs general
+syntax expansion and hygiene. Keep shipping Rust pending the
+driver, ownership checks and performance parity.
 
 | Highest tested rung | Files | Rust lines |
 |---|---:|---:|
@@ -2180,3 +2183,277 @@ passes 68 tests per target, including private stack transitions,
 with 1,320 approved and 273 retained sites. The root check invokes
 these gates and expansion before the original full run. They were
 run separately here while the original group rerun was in flight.
+
+
+### Independent rerun completed at 20:03 Pacific
+
+The [full gate](evidence.json) on 782c1f8dc1 finished with exit
+zero. All 12 independent groups passed in order. Their 50,570
+vectors, 8,576 tests and 1,307 directed mutations combine with
+1,715 vectors, 238 tests and 137 mutations from the lead. The
+61 shared tests and supplemental provider tests are separate.
+The joined Wasm observations reuse the same group vectors. Each
+Cargo overlay matched 285 active tests with three ignored. No
+test count here sums repeated runs of those tests.
+
+The aggregate evidence and 12 group files matched the compiler
+binary, pin, Rust inputs, production K hashes, group scripts,
+coverage hashes and recorded inventory. The 20:03 local sync
+still reported aa4e82d684. The owner of contract-syntax marks
+`types_expansion` partial for the 1,497 lines of lib.rs. This
+is the only unfinished row. It remains with the driver. There
+are no unclaimed groups. The other 12 are done.
+
+The full and supplemental gates recorded snapshot 006. Snapshot
+007 changes only the TOML implementation among K modules. All
+nine vendored copies here also match 007. The new content check
+accepted all nine in a repository and an isolated archive, then
+rejected a one-byte change to the scratch text module. No K or
+Rust implementation changed in this refresh.
+
+### Audit input verification
+
+The [mutation manifest](inputs/audit-inputs.json) identifies the
+compiler pin and binary, full provider files, fixed comparison
+vectors, runner and exact assembled test programs. The default
+check verifies them and reruns a changed input. The older
+1,200-change audit is historical and is not reused by this cache.
+Two interrupted trials in the refreshed input sweep needed an
+individual replay. The route position comparison was invalidated
+after 398 seconds. The harness summary stopped on its missing
+survivor. Replaying the same `>=` to `>` change passed all 68
+tests, consistent with the provider's own bounds check. Forcing
+the stale-lease condition to true timed out at 600 seconds and
+the summary rejected that result. Replaying the exact change
+failed all 15 expansion tests. The manifest preserves both original
+statuses and both replay hashes. Its four entries matched the
+independent audit counts and rechecked without a fresh mutation.
+
+### Joined build and import check on December 15
+
+The [import probe](oracle/imports.json) passed 53 record definitions
+with 237 fields in two sibling consumers per set. There are 52
+distinct names because two modules each declare CtSignature.
+All records passed native O3, ASan/UBSan, Pilot and Wasm. The
+root gate now includes both sets. The 23 shared interfaces are
+published and there are no requests in group NOTES.md files.
+
+The first timing command tried to assign zsh's read-only `status`
+before invoking the compiler. The corrected wrapper uses `ret`.
+At 613b033643 the expanded graph compiled natively but Wasm
+reported `ct.ct_input_ambiguous: Wasm Arena, Pool and Handle values
+must stay inside a call`. See BLOCKERS.md for the two-line
+reproduction. Staging the two arena services as internal
+functions in the flat root fixed the export. No original record,
+K function or test vector changed. The four supplemental audit
+keys verified without repeating a sweep.
+
+A cold archive of 4082f0746b passed `./check.sh build` in 144.49
+seconds. Its 13 groups plus Plan, route, branch and expansion
+inputs produced the native library and Wasm module. Lean approved
+8,828 sites per target and retained 7,597 checks. This measures
+compilation only. The driver coverage and adoption blockers stand.
+
+### Clean integration build on December 15
+
+A new local clone of `port/exact3` at `aa4e82d684f` passed
+`./check.sh build` in **181.29 seconds**. The 20:55 Pacific
+fetch and merge confirmed the same integration head. Git status
+was empty before and after the run. The command started at
+20:54:17 Pacific with load averages of 38.41, 42.36 and 53.11.
+The timer excludes the checkout and the status checks. The
+20-minute limit applies to the build command.
+
+| Source | Seconds | Maximum RSS in bytes | Lean approved per target | Checks retained per target |
+|---|---:|---:|---:|---:|
+| Integration clone aa4e82d684f | 181.29 | 441,450,496 | 8,601 | 7,515 |
+| Lane archive 4082f0746b | 144.49 | 414,793,728 | 8,828 | 7,597 |
+
+Both runs used fresh caches and exited zero. Each built nine
+native providers and joined all 13 groups in dependency order
+on native and wasm32. Neither run executed tests or built Rust.
+The [build record](oracle/fleet-build.json) gives the pins, times,
+script and artifact hashes. After timing, `ar -t` read both
+libraries and `WebAssembly.validate` accepted both Wasm modules.
+The lane graph includes the additional checker inputs described
+above. These single runs establish the build budget for each
+revision. They do not measure a change in checker performance.
+
+### Repository checks on December 15
+
+The offline `npm run check` with the staged changes in 2e8da6157e
+and its retry after the commit both reached the common time limit.
+The two runs reported `caps tests: spawnSync …/node ETIMEDOUT`,
+`issues: spawnSync …/node ETIMEDOUT` and `LLP references and
+metadata: spawnSync python3 ETIMEDOUT`. The last lines were
+`Gate exceeded its 60-second budget.` and `4 check(s) failed in
+60.04s.` on the first run and `4 check(s) failed in 60.07s.` on
+the retry.
+
+All four commands exited zero when run individually. Seven budget
+categories passed in 29.48 seconds. All 22 budget tests passed in
+23.08 seconds. Issue format passed in 0.12 seconds. Reference
+validation took 150.80 seconds for 337 LLP documents and 2,372
+references in 66,407 files, with zero errors and zero unchecked.
+The repository timer remains a failure. The crate build has its
+own 20-minute limit and passed.
+
+### Joined rerun with both import sets
+
+`./check.sh joined` on 7434f78df5 exited zero at 21:07 Pacific.
+The 215 production inputs, 12 independent group scripts and their
+coverage tables matched the earlier full run. The new runner
+checked 40 schema records and 13 service records. Both sets
+matched [the standalone import results](oracle/imports.json).
+The original joined comparison approved 8,714 sites per target and
+retained 7,562 checks. Use the build table above for the larger
+graph that includes all four new checker inputs.
+
+The 61 shared tests passed across 22 files. Wasm matched 50,570
+group observations and 337 answers over 27 surface visits. The
+check rejected 12 short loans, 14 type faults, 13 omitted producer
+operations, 74 skipped bindings and five substituted results. It
+compared one million cases per generated entry and exercised two
+successful refinements and 16 refusals.
+
+Cargo passed 78 contract-types, two contract-analyze and 205
+contract-lower tests with three ignored in lower. The driver
+replayed 29 scope and three page tests. The four input audit
+keys verified again. No production K or fixed vectors changed.
+The scratch `joined-evidence.json` has SHA-256
+`f18cfb229e3e5f3d88b2dab6ffe8e90185968a78300003a48f39ccc35b4a1eff`.
+
+### Driver audit after the 21:10 Pacific instruction
+
+The instruction names update 4 (9d7587d8). The environment and
+compiler-pin both select 3214567e, and Git confirms that update 4
+is an ancestor. The local integration head remained aa4e82d684f.
+No group was open. Twelve were done and the driver was already
+assigned to this lane. The group file assignments are unchanged.
+The current checkout matched snapshot 007 on all nine base copies,
+including the three entries flagged by the older STALE-BASE list.
+
+The new per-method control for the driver detected all 14 returns
+of the original Rust answer by checking which K calls disappeared.
+The first index probe failed at one with `invalid frame` instead
+of the Rust bounds panic. At 4,294,967,296 the adapter succeeded
+and put the binding in frame zero. See [the reproducer](BLOCKERS.md#driver-frame-index-conversion-on-a-64-bit-host-resolved).
+The corrected adapter matched the valid case and all five panics.
+The driver generator now reports the number of completed comparisons.
+
+I stopped the pre-fix check of 9dfb3af0f6 during the provider step
+(`Terminated: 15`, exit 143) and stopped the old provider timing
+at the same point. The already completed lead-only comparison uses
+the ten lead replacements and does not install the driver. The
+earlier driver timings are excluded from the new comparison.
+
+The corrected [driver check](driver/evidence.json) passed 966
+vectors, 161 tests per arm and Wasm, 28 rejected directed changes,
+two suppressed exports, 14 method substitutions covering 1,066 K
+calls and 1,000,000 generated branches. It matched 78 type tests
+and two analyzer tests, including all 29 scope and three page cases
+in the type suite. No driver K or fixed comparison vector changed.
+
+### New contract-syntax publication and root rerun
+
+The merge at 950aadd1fb included 9103dc16d5. The subsequent
+31a620780c merge changed no contract-types file. The first
+`./check.sh` at 950aadd1fb reached the provider comparison and
+failed after 774.63 seconds with the following output.
+
+```
+AssertionError: ['ct_admit_url_scheme timeout', 'ct_component_types_surface_arguments timeout', 'ct_currency_code timeout', 'ct_decl_name timeout', 'ct_decl_next timeout', 'ct_decl_text timeout', 'ct_frame_new timeout', 'ct_frame_push_name timeout', 'ct_frame_retype timeout', 'ct_frame_space timeout', 'ct_operand_error timeout', 'ct_plan_arity timeout']
+```
+
+The twelve timed-out substitutions all changed the observed
+result or caused the expected candidate failure on replay against
+the same control. Their reruns took 0.037–0.191 seconds apiece.
+The combined probe now allows 120 seconds per process and still
+rejects any timeout. The full command runs unmodified suites before
+any new audit work. All four input audit results are mandatory
+before it writes evidence.
+
+The first scratch trial of the updated syntax test returned
+`expected an existing source file: probe.lsrk`. The generator
+returned its count before writing the native probe. Moving the
+return after both writes fixed the harness.
+The [new expansion evidence](inputs/expansion-evidence.json)
+passed 17 tests on native O3, ASan/UBSan, Pilot and Wasm.
+Lean approved 34 sites and retained 13 per target. Twelve successful
+expansions matched Rust, including five ordered errors across four
+cases. One stateful case still requires status 4 with no sealed
+result. Four requests cover invalid modes and short storage.
+This is an independent source comparison. Rust still expands syntax
+in the Cargo checker. No coverage row was promoted.
+
+### New paired timings
+
+All [five timing commands](oracle/bench-driver-audit.txt) completed.
+They recorded 27 sets of 21 triples. Recomputing both paired
+medians and their bootstrap intervals from every triple matched
+the printed summaries. The branch regressed by 107.52% and the
+two source expansion cases by 300.81% and 282.24%. The action
+checker with only the driver was inconclusive. The full joined
+checker regressed on every measured workload. [Research](research.md)
+records method, memory, noise and adoption limits. Keep shipping Rust.
+
+### Clean build with checked expansion
+
+A clean archive of dbec54172a passed `./check.sh build` in 181.99
+seconds with peak RSS of 415,825,920 bytes. It built nine providers
+and joined all 13 groups using empty caches without the Rust tree.
+Native and Wasm each approved 8,828 sites and retained 7,597 checks.
+The [build record](oracle/fleet-build.json) includes the artifact
+hashes under `checked_expansion`. The assembled source matched the
+earlier staged build byte for byte. The archive index was readable
+and Node validated the Wasm module.
+
+### Refreshed mutation results with checked expansion
+
+The [40 new faults](inputs/expansion-faults.tsv) produced 37 test
+failures and one compiler rejection (LSR0105 at line 9 when the
+u32 maximum became 4,294,967,296). No fault timed out. The two
+[survivors](inputs/mutation-survivors.tsv) preserved the invalid mode
+refusal and the provider's generation check. Both ran through the
+full set of test arms. The fast Wasm stage or the rejection check
+caught all 38 other changes. The old expansion timeout and replay
+remain in the history of the manifest at 6b40a7bfbb.
+
+The three other staged programs and fingerprints matched their
+existing audit entries. The verified [four-file audit](inputs/audit.tsv)
+now accounts for 143 changes, with 127 test failures, ten compiler
+rejections and six equivalent changes. These are independent of
+the directed mutation counts above.
+
+### Repository checks after the driver changes
+
+At 6b40a7bfbb the offline `npm run check` passed the budgets
+and stopped on the same shared time limit.
+
+```
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.04s.
+```
+
+All four commands passed independently. The seven budget categories
+took 57.21 seconds and all 22 budget tests took 37.70 seconds.
+Issue format passed in 0.38 seconds. The reference checker took
+168.31 seconds for 337 LLP documents and 2,475 references in
+74,416 files with zero errors or unchecked references. The aggregate
+time limit remains unmet.
+
+### Provider rerun on the corrected probe
+
+The first three stages of the full rerun passed. The
+[input evidence](inputs/input-evidence.json) covers 68 cases
+per arm. The [expansion evidence](inputs/expansion-evidence.json)
+matched the earlier 17 cases byte for byte. The joined
+[provider check](inputs/providers-evidence.json) approved 8,827
+sites and kept 7,597 checks per target. It caught all 81 skipped
+bindings, five substituted results and 13 publication omissions.
+The three unmodified suites passed 78, two and 205 active tests
+respectively. Three lower tests were ignored. The nine base
+copies matched snapshot 007.

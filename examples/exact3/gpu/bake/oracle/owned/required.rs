@@ -97,6 +97,14 @@ pub fn run(n: usize, emit: bool) {
                 hex(text.as_bytes())
             );
         } else {
+            keys[64..].fill(0);
+            keys[64 + i % 64] = 1;
+            if i % 13 == 0 && !name.is_empty() {
+                let at = i % name.len();
+                name[at] ^= 1;
+            }
+            let code = variant.stage(&name, stage).is_none() as u32;
+            let text = missing(stage, &name);
             assert_eq!(
                 ffi::gb_required(&keys, &bytes, &fields, &keys[64..], stage as u32, &name).unwrap(),
                 code,

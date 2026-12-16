@@ -1,0 +1,12 @@
+// The same token and tuple can carry distinct scheme values.
+// Both are needed from the fold, even for an unchanged token name.
+fn scheme(pair: Slice[u32], dark: bool) -> u32:
+	requires pair.len==2
+	if dark: return pair[1]
+	return pair[0]
+
+pub fn test_scheme_pair() -> bool:
+	var values: FixedArray[u32,2]=fixed_new()
+	values[0]=23
+	values[1]=42
+	return scheme(pair: values.as_slice(),dark: false)!=scheme(pair: values.as_slice(),dark: true)

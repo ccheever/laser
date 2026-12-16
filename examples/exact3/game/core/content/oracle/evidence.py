@@ -26,14 +26,14 @@ assert receipt['rung2']['native_decimal_calls']==16384
 receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())
 receipt["rung2"]["isolated_bounds_mutations"]=sum(
     f"FAIL test_gc_content_private_{name}" in Path(f"bounds{i}.log").read_text()
-    for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity","row_overflow","member_bounds","member_width"],1))
-assert receipt["rung2"]["isolated_bounds_mutations"]==7
+    for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity","row_overflow","member_bounds","member_width","enum_bounds"],1))
+assert receipt["rung2"]["isolated_bounds_mutations"]==8
 receipt["rung2"]["additional_commands"]=[
     "node oracle/wasm.mjs", "node oracle/delivery.mjs", "node oracle/roots.mjs",
     "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
     "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
     "oracle/generated.sh against the unmodified exact-game-core rlib",
-    "laser test bounds0.lsrk through bounds7.lsrk"]
+    "laser test bounds0.lsrk through bounds8.lsrk"]
 messages,fragments,endpoints=Path("boundaries.count").read_text().splitlines()
 assert messages=="refusal messages 45056" and endpoints.startswith("float endpoints 6272 accepted ")
 receipt["rung2"]["refusal_messages"]=int(messages.split()[2])
@@ -50,7 +50,7 @@ for line in series+Path("codecs.count").read_text().splitlines():
     key,total,accepted=line.split()
     assert int(total)>=1000000 and 0<int(accepted)<int(total)
     counts[key]=dict(total=int(total),accepted=int(accepted),refused=int(total)-int(accepted))
-assert {'command_value','look_read','look_decode','codec','declared'}<=counts.keys()
+assert {'command_value','look_read','look_decode','codec','declared','style'}<=counts.keys()
 for line in Path('owned.count').read_text().splitlines():
     name,total,ok=line.split()
     assert int(total)>=1000000 and 0<int(ok)<=int(total)
@@ -69,11 +69,14 @@ installed=Path("adapter.entries").read_text().splitlines()
 replaced=Path("replaced").read_text().splitlines()
 assert installed==replaced==skips[1:] and installed==sorted(set(installed))
 edges=[s for s in Path('vectors').read_text().splitlines() if s.startswith('edge_command ')]
-assert len(edges)==36
+assert len(edges)==52
 receipt['rung2']['command_edges']=len(edges)
 imports=json.loads(Path("imports.json").read_text())
 assert imports["ok"] and imports["passed"]==5
-receipt['rung2']['import_checks']=imports["passed"]
+bindings=json.loads(Path("bindings.json").read_text())
+assert bindings["ok"] and bindings["passed"]>=1
+receipt['rung2']['import_checks']=imports["passed"]+bindings["passed"]
+receipt["rung2"]["additional_commands"].append("oracle/bindings.sh consuming shared game providers")
 receipt["rung2"]["additional_commands"].append("oracle/imports.sh consuming shared/arguments, payload, calls, argwire and registration")
 receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())
 assert receipt['rung2']['checkpoint_cases']>=3
@@ -87,12 +90,13 @@ ref=sum(ln.startswith(("origins ","sealed ")) for ln in Path("vectors").read_tex
 assert histories==ref and ref>=11
 negative=(owner/"skipped").read_text().splitlines()
 assert len(negative)==10
+assert negative==(owner/"replaced").read_text().splitlines()
 wasm_histories=int((owner/"wasm.count").read_text())
 assert wasm_histories==histories
 assert f'{histories}/{histories} passed' in (owner/"tests.log").read_text()
 steps=int((owner/"churn.count").read_text())
 assert steps>=100000
-receipt["rung2"]["native_owner"]={"steps":steps,"histories":histories,"detected_skips":negative,
+receipt["rung2"]["native_owner"]={"steps":steps,"histories":histories,"detected_skips":negative,"detected_replacements":negative,
                                   "wasm_histories":wasm_histories,"three_arm_histories":histories}
 receipt["rung2"]["additional_commands"].append("oracle/native.sh using GcLiveSeal with --owner")
 receipt["rung2"]["release_bake_requests"]=int(Path("bake-probe.count").read_text())

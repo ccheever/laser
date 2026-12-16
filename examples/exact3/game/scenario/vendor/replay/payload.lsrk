@@ -1,0 +1,79 @@
+// Decode only after the core reader has validated this entire event.
+// An axis keeps the two original float bit patterns, including NaNs.
+fn gr_payload_row(src: Slice[u8], pos: u32) -> GrEventRow:
+	let kind=src.read_u32_le(pos+9)
+	var row=GrEventRow(tick: src.read_u64_le(pos), player: as_u32(src[pos+8]), kind:, text_at: 0, text_len: 0, data_at: 0, data_len: 0, a: 0, b: 0, slot: 0, x: 0, y: 0, width: 0, height: 0, view: 0, phase: 0, ray: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0)
+	var p=pos+13
+	if kind<=2 or kind==5:
+		row.text_at=p+4
+		row.text_len=src.read_u32_le(p)
+		p=row.text_at+row.text_len
+	if kind==2:
+		row.a=as_u64(src.read_u32_le(p))
+		row.b=as_u64(src.read_u32_le(p+4))
+	if kind==4 or kind==5:
+		row.data_at=p+4
+		row.data_len=src.read_u32_le(p)
+	if kind==6:
+		row.a=src.read_u64_le(p)
+		row.b=src.read_u64_le(p+8)
+	if kind==7:
+		row.slot=src.read_u32_le(p)
+		p+=4
+	if kind==3 or kind==7:
+		row.x=src.read_u32_le(p)
+		row.y=src.read_u32_le(p+4)
+		row.width=src.read_u32_le(p+8)
+		row.height=src.read_u32_le(p+12)
+		row.view=src.read_u32_le(p+16)
+		row.phase=src.read_u32_le(p+20)
+		row.ray=as_u32(src[p+24])
+		if row.ray!=0:
+			row.ox=src.read_u32_le(p+25)
+			row.oy=src.read_u32_le(p+29)
+			row.oz=src.read_u32_le(p+33)
+			row.dx=src.read_u32_le(p+37)
+			row.dy=src.read_u32_le(p+41)
+			row.dz=src.read_u32_le(p+45)
+	return row
+
+// The shared wire reader uses one category for string and vector
+// lengths. Rust distinguishes the count of a growing list.
+fn gr_payload_error(src: Slice[u8], start: u32, reader: GcEventsReader, state: GrBatch) -> GrBatch:
+	var q=state
+	q.at=reader.at
+	q.code=reader.error
+	if q.code==2:
+		if src.read_u32_le(start+9)==4 or q.at>start+13: q.code=9
+	if q.code>=5 and q.code<=7:
+		q.tag=src.read_u32_le(q.at)
+		q.ty=12636697160415451601
+		if q.code==5: q.ty=17533732182600729999
+		if q.code==6: q.ty=230576590181802929
+	return q
+
+// Lend a bounded row window. A valid continuation starts at the first
+// byte following the last published event. The final window must consume
+// the whole frame. A zero-capacity loan preserves a nonempty cursor.
+@export_abi
+pub fn gr_payload(src: Slice[u8], offset, count: u32, contacts, check_count: bool, edit rows: Slice[GrEventRow]) -> GrBatch:
+	var state=GrBatch(at: offset, left: count, written: 0, code: 0, ty: 0, tag: 0)
+	if offset>src.len:
+		state.code=1
+		state.at=src.len
+		return state
+	if check_count and offset==12 and count>src.len-offset:
+		state.code=9
+		state.at=8
+		return state
+	var r=GcEventsReader(pos: offset, error: 0, at: offset)
+	for i in 0..<rows.len:
+		if state.left==0: break
+		let start=r.pos
+		if not gc_events_event(src:, edit r:, slots: contacts): return gr_payload_error(src:, start:, reader: r, state:)
+		rows[i]=gr_payload_row(src:, pos: start)
+		state.written+=1
+		state.left=state.left-1
+	state.at=r.pos
+	if state.left==0 and state.at!=src.len: state.code=8
+	return state

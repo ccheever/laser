@@ -13,7 +13,7 @@ for a missing producer. The lead reconciles requests to extend the schema.
 
 [GROUPS.tsv](GROUPS.tsv) fixes the path assignments and records lane status.
 All groups can start against the frozen schema. External inputs include
-base 003, text/tables, layout budget, styles, units and lengths. The bidi
+base 007, text/tables, layout budget, styles, units and lengths. The bidi
 writer owns CSS tailoring, itemize owns shaping and paint owns pieces and
 alignment. Put shared requests under `## For the lead` in your NOTES.md.
 Check [LEAD-NOTES.md](LEAD-NOTES.md) on each merge. Supply a check.sh at
@@ -21,13 +21,15 @@ the group root and keep one coverage row per owned Rust file. The
 lead table at the crate root covers core. The aggregate is in REPORT.md.
 List production K paths in build order in join.txt,
 one path per line relative to your group. Keep tests and vendor copies
-separate from production paths. List native-only arena helpers in
-native.txt and compile owner declarations separately in your check. The lead supplies the common dependencies.
+separate from production paths. List additional arena helpers and owner
+declarations in native.txt. The joined program includes them on both
+targets. Compile the host bindings of each owner separately in your
+check. The lead supplies the common dependencies.
 
 | Group | Files | Needs | Provides |
 |---|---|---|---|
 | core | src/lib, src/work, src/grapheme, src/linebreak, tests/unicode_conformance, tests/support/mod | - | TeWork, chunked parts, grapheme boundaries, UAX 14 tokens, states and opportunities. Lead combines Unicode results with bidi. Test support stays Rust. |
-| flow | src/items, src/whitespace, tests/collapse_normal | core | te_items_push and te_items_push_text collect TeItem with source map and open stack. te_phase_one produces TeFlow and TeCell tables. te_phase_two returns trailing tag. te_collapse_normal returns borrowed or owned UTF-8. |
+| flow | src/items, src/whitespace, tests/collapse_normal | core | te_items_push and te_items_push_text collect TeItem with its source map. te_inline_update owns the open stack transitions. te_phase_one produces TeFlow and TeCell tables. te_phase_two returns trailing tag. te_collapse_normal returns borrowed or owned UTF-8. |
 | bidi | src/bidi, src/bidi/sequence, src/linebreak/css | core, flow | te_resolve and te_resume publish TeParagraph from bytes with optional base or TeCheckpoint. te_visual_step advances TeVisualOrder by one transition, yielding TeVisualLine. Supply L1/L2 and class vectors to core. te_tailored consumes bytes, TeCssLineBreakConfig and word offsets. te_for_flow consumes flow, styles, clusters, restart and place flags, requests segmentation, returns TeCssBreak and LaSegmentation spans. |
 | itemize | src/itemize, src/itemize/fallback_tests, src/shaping | core, flow, bidi | te_itemize_steps consumes flow, styles, paragraph and clusters, asks for fallback ranges. Publish TeItemization with committed_through, run, context, edge and box tables. te_isolated_steps consumes TeRun, target range, TeEdges and style. Produce LaShapeInput requests, project validated replies. te_cached_run_new, te_cached_run_on_line supply glyph spans or TeIsolatedShape. |
 | prepare | src/lines/prepared, src/lines/prepare, src/lines/scheduling_tests, tests/prepared_footprint | core, flow, bidi, itemize | te_preparation_step consumes items, styles, settings, shaper replies and budget. Publish TePreparedCore and TePrepared. Provide offer/filter, edit, rare data, metrics and prefix queries. Use settings and hyphen operations from selection at integration. |
@@ -68,22 +70,38 @@ checks tags and bounds before constructing or accepting any private state.
   Reserve 0xffffffff for absent row IDs. ID zero is valid. Options over
   unrestricted scalars use an optional row. TeOpportunity and TeCssBreak
   name TeBreakState rows before and after lookahead, both retained.
-* Use sibling imports for native scalar and slice entry points. Copy the
-  frozen shared.lsrk unchanged beside the consumer. Import only used
-  names, e.g. `from "shared.lsrk" import TeCell, TeItem`. Stage the
-  unmodified base text module alongside it. Run `laser test unit.lsrk`
-  without a target and `laser build unit.lsrk --release --lean --emit-abi api`.
-  The native experiment in oracle/schema.py constructs and reads all 380
-  fields of all 78 records and checks the linked C result. No type layout
-  changed. For explicit targets, owners, record arguments (including edit),
-  record results and layout sums, join once in scratch. Order is base text, Unicode ROM
-  and table functions (oracle/assemble.py), vendor/layout/shared.lsrk
-  and used layout helpers, shared.lsrk, requested groups as above, tests.
-  Generate this combined source with `TMPDIR="$scratch" python3 oracle/groups.py`.
-  Use an existing absolute directory. Only the inventory check requires
-  the Rust checkout. The generator checks names before building.
-  Remove only resolved sibling imports. Layout's nested types and sums
-  still require the join. No duplicate La or Te definitions or edited vendor.
+* Use sibling imports for the 78 shared records on native64 and
+  wasm32. Stage shared.lsrk unchanged beside every caller and provider
+  in scratch. Both must import the named types, including returned
+  types and nested field types. Stage base text and the used sibling
+  modules beside them. Build the caller with
+  `"$LASER" build unit.lsrk --target=native64 --release --lean --emit-abi api`
+  or `"$LASER" build unit.lsrk --target=wasm32 --release --lean -o unit.wasm`.
+  Run `"$LASER" test unit.lsrk --json` on the entry containing tests.
+  [The probe](oracle/row_probe.py) passes every frozen type by value,
+  returns it, edits it, and lends two local rows for exclusive edits.
+  All 380 fields round-trip. Import both Inner and Outer for nested
+  records. Private scratch rows belong in their producer.
+* Keep a sum and its match together. A group needing the same cases
+  across modules should use the existing tagged rows. A persistent
+  owner may import its record declarations but must return scalars
+  or write to an output loan. Numeric row slices cannot contain a bool
+  field or take a mutable subrange. See [the current probes](BLOCKERS.md#record-imports-on-3214567e).
+  The combined native ABI and arena owners still use the ordered
+  source join for private helpers, sums and one exported library.
+  Order is base text, Unicode ROM and table functions (oracle/assemble.py),
+  vendor/layout/shared.lsrk and used layout helpers, shared.lsrk, shared
+  modules and groups as above. Run `./check.sh build` to verify and
+  compile that source with Lean for native64 and wasm32 without the
+  Rust workspace or test suites. Use `./check.sh` for the full check.
+  To inspect the source alone, run `TMPDIR="$scratch" python3 oracle/groups.py`
+  in an existing absolute scratch directory. Remove only resolved imports.
+  The generator checks names and compares its inputs with the production
+  K files on disk. Keep group sources at the top of their directory.
+  Update the group manifest with each new source. The lead adds core
+  sources in the [base assembly](oracle/assemble.py), [retirement
+  adapter](oracle/retire.py) or [group assembly](oracle/groups.py).
+  Keep all vendor files unchanged.
 * te_work_due_chunk(edit work: TeWork, n: u32) returns bool, as does
   te_work_due(edit work: TeWork). Save a pending bit before yielding, then
   execute that charged operation once on resume. te_grapheme_advance(edit

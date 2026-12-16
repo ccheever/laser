@@ -1,2 +1,3 @@
 file	line	was	became	source	reason
 native_result.lsrk	45	<	<=	requires row.point<40	gv_native_find checks the identical original point bound before the first read or edit, so point 40 still returns ContractViolation without mutation.
+flight_loans.lsrk	19	>	>=	if slot>=loan.readback_count or loan.readbacks>rows.len: return rows.len	At readbacks == rows.len a zero count rejects every slot. Any positive count exceeds the remaining zero rows. Both versions return rows.len without reading.

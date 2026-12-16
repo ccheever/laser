@@ -1,0 +1,441 @@
+{
+  "command": "python3 -B oracle/directed.py",
+  "control": 266,
+  "refused": 62,
+  "trials": [
+    {
+      "file": "rust.lsrk",
+      "was": " or cli_emit_extra_name(p:, id: t.name): continue",
+      "became": ": continue",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_34"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "\tif opts.emit_value==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b\"ContractValue\"): return false\n\tif dispatch and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b\"Sources\"): return false\n\tif dispatch and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b\"dispatch_source\"): return false\n\tif opts.emit_json==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b\"ContractJson\"): return false",
+      "became": "\tif opts.emit_json==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b\"ContractJson\"): return false\n\tif opts.emit_value==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b\"ContractValue\"): return false\n\tif dispatch and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b\"Sources\"): return false\n\tif dispatch and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b\"dispatch_source\"): return false",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_63"
+    },
+    {
+      "file": "typescript.lsrk",
+      "was": "s.len>1 and s.eq_at(0,b\"__\")",
+      "became": "s.len>2 and s.eq_at(0,b\"__\")",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_10"
+    },
+    {
+      "file": "typescript.lsrk",
+      "was": "if kind==1 or kind==6: width=1",
+      "became": "if kind==1: width=1",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_5"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "if t.kind==4 or t.kind==5:",
+      "became": "if t.kind==4:",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_17"
+    },
+    {
+      "file": "driver.lsrk",
+      "was": "id: fields[at+1]",
+      "became": "id: fields[at+2]",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_driver_batch"
+    },
+    {
+      "file": "driver.lsrk",
+      "was": "if not cli_diagnostic_push(edit rows:, batch:, row:): return -3",
+      "became": "if i>0 and not cli_diagnostic_push(edit rows:, batch:, row:): return -3",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_driver_batch"
+    },
+    {
+      "file": "driver.lsrk",
+      "was": "dst[pos+4]=unit.text",
+      "became": "dst[pos+4]=unit.digest",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_driver_sources"
+    },
+    {
+      "file": "driver.lsrk",
+      "was": "dst[pos]=pkg.name",
+      "became": "dst[pos]=pkg.version",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_driver_sources"
+    },
+    {
+      "file": "driver.lsrk",
+      "was": "request[3]=31",
+      "became": "request[3]=25",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_driver_all"
+    },
+    {
+      "file": "driver.lsrk",
+      "was": "if op==27: return as_i64(cli_design_text(designs:, cx:, key:))",
+      "became": "if op==27: return as_i64(cli_design_text(designs:, cx:, key: raw))",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_driver_overlay"
+    },
+    {
+      "file": "driver.lsrk",
+      "was": "if kind==1:\n\t\tstatus=cli_emit_resume",
+      "became": "if false:\n\t\tstatus=cli_emit_resume",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_driver_turns"
+    },
+    {
+      "file": "driver.lsrk",
+      "was": "request[4]=as_u64(turn.plan)",
+      "became": "request[4]=as_u64(turn.source)",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_driver_turns"
+    },
+    {
+      "file": "driver.lsrk",
+      "was": "request[5]=as_u64(turn.errors)",
+      "became": "request[5]=1",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_driver_all"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "item: b\"ContractJson\"",
+      "became": "item: b\"ContractJsoN\"",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_21"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "item: b\"dispatch_source\"",
+      "became": "item: b\"dispatch_sourcE\"",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_23"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "item: b\"Sources\"",
+      "became": "item: b\"SourceS\"",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_25"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "if t.kind==6 and cli_emit_equals(p:, id: t.name",
+      "became": "if false and cli_emit_equals(p:, id: t.name",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_0"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "if not cli_emit_check_type(p:, edit w:, edit dst:, id: r.ty)",
+      "became": "if false",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_0"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "if not cli_emit_app(p:, id: r.name, ts: false): continue",
+      "became": "if false: continue",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_16"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "if j>0:",
+      "became": "if j>1:",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_49"
+    },
+    {
+      "file": "texts.lsrk",
+      "was": "while shift>0 and",
+      "became": "while shift>4 and",
+      "stage": "all",
+      "first_failure": "test_cli_emit_debug_controls"
+    },
+    {
+      "file": "texts.lsrk",
+      "was": "if c==9: escaped=116",
+      "became": "if c==9: escaped=114",
+      "stage": "all",
+      "first_failure": "test_cli_emit_debug_controls"
+    },
+    {
+      "file": "texts.lsrk",
+      "was": "if c==39: return false",
+      "became": "if c==40: return false",
+      "stage": "all",
+      "first_failure": "test_cli_emit_debug_controls"
+    },
+    {
+      "file": "texts.lsrk",
+      "was": "if shift==0: break",
+      "became": "if true: break",
+      "stage": "all",
+      "first_failure": "test_cli_emit_debug_controls"
+    },
+    {
+      "file": "typescript.lsrk",
+      "was": "if seen: return false",
+      "became": "if seen: return true",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_0"
+    },
+    {
+      "file": "typescript.lsrk",
+      "was": "if kind==4: width=8",
+      "became": "if kind==4: width=4",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_2"
+    },
+    {
+      "file": "typescript.lsrk",
+      "was": "s.len>=6 and",
+      "became": "s.len>6 and",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_1"
+    },
+    {
+      "file": "typescript.lsrk",
+      "was": "if not known and not ids.push(id)",
+      "became": "if not ids.push(id)",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_0"
+    },
+    {
+      "file": "index.lsrk",
+      "was": "if node.letter>letter: break",
+      "became": "if false: break",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_29"
+    },
+    {
+      "file": "index.lsrk",
+      "was": "if node.item!=CLI_EMIT_NONE: return as_i64(node.item)",
+      "became": "if false: return as_i64(node.item)",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_30"
+    },
+    {
+      "file": "editor.lsrk",
+      "was": " and w.status!=-4: return w.status",
+      "became": ": return w.status",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_prior_names_on_missing_field"
+    },
+    {
+      "file": "editor.lsrk",
+      "was": "(found.len-1)/2<noted.len:",
+      "became": "(found.len-1)/2<=noted.len:",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_editor_tags"
+    },
+    {
+      "file": "editor.lsrk",
+      "was": "alias:, present: true",
+      "became": "alias: CLI_EMIT_NONE, present: true",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_prior_names_on_missing_field"
+    },
+    {
+      "file": "editor.lsrk",
+      "was": "let node=cli_ts_checked_node(row:)",
+      "became": "let node=cli_ts_plan_node(row:)",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_editor_tags"
+    },
+    {
+      "file": "editor.lsrk",
+      "was": "found[count*2+2]=t.name",
+      "became": "found[count*2+2]=id",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_tagged_alias"
+    },
+    {
+      "file": "editor.lsrk",
+      "was": "if node.kind==6:",
+      "became": "if node.kind==5:",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_prior_names_on_missing_field"
+    },
+    {
+      "file": "editor.lsrk",
+      "was": "if not cli_ts_note(edit nodes:, id:, node:): return -2",
+      "became": "if id>0 and not cli_ts_note(edit nodes:, id:, node:): return -2",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_editor_tags"
+    },
+    {
+      "file": "summary.lsrk",
+      "was": "if t.anonymous:",
+      "became": "if false:",
+      "stage": "all",
+      "first_failure": "test_cli_emit_tagged_alias"
+    },
+    {
+      "file": "summary.lsrk",
+      "was": "if not cli_ts_note(edit nodes:, id: i, node: cli_ts_plan_node(row:))",
+      "became": "if t.kind==2 and not cli_ts_note(edit nodes:, id: i, node: cli_ts_checked_node(row:)): return false\n\t\tif t.kind!=2 and not cli_ts_note(edit nodes:, id: i, node: cli_ts_plan_node(row:))",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_30"
+    },
+    {
+      "file": "summary.lsrk",
+      "was": "let t=cli_ts_lookup(nodes:, id: frame.id)",
+      "became": "let t=cli_ts_lookup(nodes:, id: 0)",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_2"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "opts.emit_sources==1 and opts.emit_value==0",
+      "became": "false",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_47"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "opts.emit_sources==1 and sources.len>0",
+      "became": "false",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_0"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "if opts.emit_json==1:\n\t\tlet _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_JSON)",
+      "became": "if opts.emit_json==0:\n\t\tlet _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_JSON)",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_16"
+    },
+    {
+      "file": "rust.lsrk",
+      "was": "item: b\"ContractValue\"",
+      "became": "item: b\"ContractValuE\"",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_27"
+    },
+    {
+      "file": "reach.lsrk",
+      "was": "if previous>=0: return cli_emit_collide",
+      "became": "if false: return cli_emit_collide",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_92"
+    },
+    {
+      "file": "reach.lsrk",
+      "was": "if depth>=typeCount:",
+      "became": "if depth>typeCount:",
+      "stage": "all",
+      "first_failure": "test_cli_emit_cycle"
+    },
+    {
+      "file": "module_rust.lsrk",
+      "was": "if checks:",
+      "became": "if not checks:",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_1"
+    },
+    {
+      "file": "module_rust.lsrk",
+      "was": "if m.live==1:",
+      "became": "if m.live==0:",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_2"
+    },
+    {
+      "file": "substitute.lsrk",
+      "was": "return result.tag==8",
+      "became": "return result.tag!=8",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_1"
+    },
+    {
+      "file": "substitute.lsrk",
+      "was": "return owner.tag==6",
+      "became": "return owner.tag!=6",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_1"
+    },
+    {
+      "file": "summary.lsrk",
+      "was": "let parens=t.kind==5",
+      "became": "let parens=t.kind==4",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_31"
+    },
+    {
+      "file": "summary.lsrk",
+      "was": "or cli_emit_extra_name(p:, id: r.name)",
+      "became": "or false",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_7"
+    },
+    {
+      "file": "typescript.lsrk",
+      "was": "if op==41 and j==1:",
+      "became": "if op==42 and j==1:",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_2"
+    },
+    {
+      "file": "typescript.lsrk",
+      "was": "if delegated.len==0:",
+      "became": "if delegated.len!=0:",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_0"
+    },
+    {
+      "file": "typescript.lsrk",
+      "was": "if not role: return false",
+      "became": "if role: return false",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_1"
+    },
+    {
+      "file": "tools.lsrk",
+      "was": "if duplicate: continue",
+      "became": "if not duplicate: continue",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_16"
+    },
+    {
+      "file": "tools.lsrk",
+      "was": "if tape.len<s.len:\n\t\tw.status=-1",
+      "became": "if tape.len<s.len:\n\t\tw.status=-2",
+      "stage": "all",
+      "first_failure": "test_cli_emit_short_tape"
+    },
+    {
+      "file": "requests.lsrk",
+      "was": "if order==0: return n",
+      "became": "if order!=0: return n",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_record_loan"
+    },
+    {
+      "file": "requests.lsrk",
+      "was": "if not accepted: return 10",
+      "became": "if accepted: return 10",
+      "stage": "fast",
+      "first_failure": "test_cli_emit_protocol"
+    },
+    {
+      "file": "common.lsrk",
+      "was": "if bytes!=end:",
+      "became": "if bytes>end:",
+      "stage": "all",
+      "first_failure": "test_cli_emit_view_offsets"
+    },
+    {
+      "file": "common.lsrk",
+      "was": "p.read_u32_le(100)>1",
+      "became": "p.read_u32_le(100)>2",
+      "stage": "all",
+      "first_failure": "test_cli_emit_view_offsets"
+    }
+  ]
+}

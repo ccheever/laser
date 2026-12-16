@@ -306,3 +306,127 @@ the adapter made 102 calls. All 96 marked diagnostic sites appeared
 in the 1,493 changed replies. The anatomy fixture passed all three arms.
 The final archive check compared 63,265 tracked files to their Git
 blob IDs and found zero changes.
+
+## Second independent review on 3214567e
+
+The second review found surviving changes at the function-key length,
+the exact 3.0 heading comparison and the seven-name text-field predicate.
+A separate reservation for Meta + Alt + Space escaped the fixed vectors.
+Rust and the unmutated decisions agreed. A fresh capture retained every
+earlier line. Its only additions were 140 operation 3 packets, 130
+operation 26 packets and 15 operation 27 packets. The independent replay
+requires zero mismatches on 28 cases followed by a specific one-bit mask
+per change. The three-digit, fractional and field cases also run in the
+generator. See AUDIT-RESPONSE.md for the pairs.
+
+### Sweep records and development failures
+
+Before replacing the vectors I checked the original suite digest against
+the audited tree for all 18 files, including the version, join and vendor
+inputs. The kmutate tool hash had changed. For the 13 unchanged families,
+I compared the selected TSV lines in order before preserving the pin,
+tool identity, results and original suite digest. An initial scratch
+conversion stopped with AssertionError because the comparison omitted
+the old limit of three. Restoring that field verified the original
+records. A clean target now validates the committed per-family digests
+before it decides whether to seed anything.
+
+The new sweep used seed 41, two jobs and a fast K-only stage. Its first
+heading run returned “8 seeded, 7 refused, 0 timed out, 1 SURVIVED”.
+Changing the bounds check at line 58 to a strict comparison escaped a
+zero-length or generously sized destination. A nested ternary reaches
+the guard with four bytes already in use. The added test exercises every
+short prefix and the exact 13-byte reply. The rerun refused all eight.
+
+An early targeted refresh dropped local results for unrelated files.
+I stopped the unintended repeat sweep (143) after menus had run again
+and view had started. The corrected writer preserves the other records.
+The view TSV had been removed by that restart. Its original kmutate log
+reported three seeded and three refused by the fast stage. I verified
+the three positions and replacements against the deterministic sampler
+and the earlier records. The committed view record includes the original
+log and leaves its lost per-row seconds empty. The other results came
+from their recorded rows. The only two surviving edits are the existing
+equivalent guards in mutation-survivors.tsv.
+
+### Segmented private fields
+
+For menu removal and keys, K streams Unicode whitespace and bounds each
+word by coalescing repeated chord modifiers. The ordinary chord and ID
+grammar validates the retained word. A long field literal cannot equal
+any of the short appearance or type names. A heading needs decimal
+comparisons around 1, 3 and 4. A rounding midpoint adjacent to these
+binary64 values has at most 54 fractional decimal places. K keeps 64
+significant digits and a sticky digit, and counts the leading zeros,
+digits before the point and signed exponent separately. The compact
+spelling goes through the existing level parser. Invalid decimal syntax
+must remain invalid, including inside a conditional.
+
+The first focused loan test returned “AssertionError: 1”. The failing
+expectation allowed Meta plus the plus key. Rust reserves that shortcut.
+A seeded change then removed the input guard. Short state, short output
+and invalid UTF-8 fixtures now refuse it. A later change discarded the
+exponent sign. The split 3000e-3 case now guards that branch.
+
+During the archive run at 9b40da12f7 a separate Rust comparison found
+“0.99999999999999999” followed by padding compacted to “0” with
+“left: 1” and “right: 2”. The first version treated all positive
+decimals below one as smaller than the rounding threshold. I stopped
+both checks (143), retained fractional digits for exponent zero, added
+the failing input and binary64 midpoint cases, and restarted. The
+scratch comparison then passed all 85 targeted and 100,000 generated
+decimal cases. It compared the original and compact spellings using
+Rust's f64 parser and the four heading decisions, including parse
+failure as a distinct outcome. This extra experiment is separate from
+the committed generator. See BLOCKERS.md for the aggregate limit.
+
+### Integration check outside the group
+
+On the second audit's integration revision 31a620780c the optional
+parent check changed since the earlier 553-file run. A flat assembly
+with groups.assemble() and import_records() now selects 636 files.
+Laser reported “FAILED (265284.62 ms, 8 diags)” with LSR0102 in
+collections. The missing entries were plan_builder_empty,
+plan_builder_new, plan_bindings_of, ks_scale_lookup (twice),
+ks_style_value_new, ks_style_value_set and ks_style_validate.
+
+Staging the existing collections/oracle/linked.py parent helper between
+those two calls supplied the missing Plan declarations and kernel
+module. That check returned “FAILED (258072.00 ms, 4 diags)” with
+LSR0202 and LSR0203 on ks_scale_column and ks_scale_evaluate. The
+params flat library already defines these two functions. I checked the
+two normalized bodies as described in NOTES.md before removing the two
+redundant imports from the scratch source. The next check returned
+“OK (264062.19 ms, 0 diags, 12494/37804 checks deleted)” on three
+modules. These are compiler checks, separate from the controls Lean
+counts. No parent file was changed.
+
+### Completed Linux checks
+
+Both `bash check.sh k-only` without RUST_TREE and `bash check.sh`
+passed from git archive 53540a3c30, each with its own target and
+cache. All 76,865 tracked files matched their Git blobs afterward.
+The complete adapter join received 4,623 Lean approvals out of 7,425
+sites. The remaining 2,802 have runtime checks. The 50,417 private and
+209 picker captures matched, and 6,350 tests passed on native optimized,
+sanitizers and Pilot, then in 100 Wasm batches. The 14 fault pairs,
+38 bad selectors, wildcard and 96 diagnostic sites were all detected.
+Changing the diagnostic positions affected 1,574 answers. An empty
+scratch target validated the 18 production and one adapter sweep records
+byte for byte without invoking the seeder.
+
+The generated comparison matched on 11,041,034 direct calls including
+40,000 short-window private fields. Another two million picker window
+comparisons and the 1,112,064 Unicode classifications passed. The level
+reader consumed 4,294,967,299 bytes across 4,097 calls. All 98,424
+motion math comparisons matched libm 0.2.16. The media benchmark
+observed medians of 9.609 ms in Rust and 5.099 ms in K including FFI,
+with a combined peak RSS of 50,784 KiB. These numbers characterize
+one predicate on this shared Linux host.
+
+The 205 stock and 25 dependent tests passed. Twelve probes made
+6,759 calls. All 82 negative runs failed as required. The three
+operand-limit cases passed on both binaries with 100 distinct captured
+packets and 102 adapter calls. All were already covered. The joined
+anatomy test passed all three arms. See evidence.json for the
+commands, hashes and per-operation counts.

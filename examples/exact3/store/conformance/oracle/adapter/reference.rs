@@ -88,8 +88,8 @@ impl Handle<'_> {
         let r = self.0;
         // A wire entry has eight header bytes and a packed entry has six.
         // Old bytes plus the entire packet cover any merge, even with no overlap.
-        let need = r.reg.borrow()[0] + packet.len() as u64;
-        let need = u32::try_from(need).map_err(|_| Refusal::Full)? as usize;
+        let used = u32::try_from(r.reg.borrow()[0]).map_err(|_| Refusal::Full)?;
+        let need = sc_k::sc_loan(used, packet.len() as u32).unwrap() as usize;
         for (loan, size) in [(&r.db, need), (&r.stage, need), (&r.changes, packet.len())] {
             let mut buf = loan.borrow_mut();
             if buf.len() < size {

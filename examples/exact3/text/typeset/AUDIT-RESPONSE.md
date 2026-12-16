@@ -138,3 +138,43 @@ decoder and encoder for each of those edits and found identical source.
 Simultaneous initial checks shared a Cargo artifact directory. Rustdoc
 lost the exact_layout library during that run. Both scripts now isolate
 Cargo output by crate below CARGO_TARGET_DIR.
+
+## Round 3 on aa4e82d684
+
+The audit reported no wrong result in the implementation. I reproduced
+U12, U3, U11 and U14 separately against the previous replay. Each
+passed all 15 crate tests. The revised replay rejects each at runtime.
+
+| Finding | Change and check |
+|---|---|
+| R1, calling K and discarding its answer | After the integrated suites, reach.py copies their adapter sources and instruments a test copy of the generated bindings. After a real typeset_law success the binding writes “changed law” and returns its length. The public law must return that exact error. The other five paths use distinct changed responses. Six separate builds retain the calls but substitute the stock observation at a different entry each time. All six fail at the expected observation. |
+| R2, interior hard break at the first cell | audit.rs records and compares original and merged engine lines for LF followed by ab in Pre and PreLine, and two LFs followed by ab in PreWrap. Width is 64,000 raw. Merged lines get the complete forced-false or forced-true message from stock. Mutation 86 fails. |
+| R3, one-byte overlap | This is reachable through public Items::push_text. Append a followed by LF at source 0 and append b at 0, 1, 2 or 3. The first line ends at 2. Stock rejects the two overlaps with their exact source diagnostic and accepts adjacency and a gap. Mutation 87 fails. |
+| R4, negative pen tolerance | The Pre engine shapes e followed by U+0301 at width 64,000 raw. Copy glyph 0 to position 1 and offset it from the raw pen 1,024 by each value from −3 through +3. Stock accepts −2 through +2. Mutations 88 and 90 independently close each tolerance boundary and both fail. |
+| R5, truncated glyph extent | test_typeset_short_extent calls the exported law on a complete 30-word record, then on each truncation of one through six words. It requires success for the full record and the invalid-packet marker for each short input. Mutation 89 fails. |
+
+The live test also checks a whole skip. evidence.py requires the 18
+observed binding calls and matches each effect to a refused substitution.
+A scratch adapter that called K and returned the Rust law failed the new
+check. A three-call receipt failed independently. The audit's U5 is
+equivalent. With exactly 14 header words, both count fields are readable
+and the minimum extent of 15 still exceeds the available size. U6 was
+already rejected by the native comparison.
+
+The new typeset_opened request consumes the preparation outcome in K.
+It directs the host to read or discard, including the borrowed refusal
+name. Mutations 91 and 92 cover the failure and request guards. Rust
+still services arbitrary trait calls. The 437-line source remains
+partial at rung 2. All 12 boundary cases remain replayed at rung 3.
+The two Core Text suites passed on this Apple host and were skipped by
+name on the reviewer's Linux host.
+
+The stock archive now holds 374 law results, including 17 new records.
+The native comparison checked one million generated paragraphs, all 40
+audit cases and the existing additional corpus. The 17 crate tests and
+two base regressions pass on optimized native, sanitizer, Pilot and Wasm.
+Lean approved 272 of 578 sites on each production target. All 92 seeded
+changes failed. The refreshed kmutate sample refused 173 of 200, including
+132 at the vectors-only stage. See mutation-survivors.tsv for the other
+27. The clean vendor bytes match snapshot 007. The check compares them
+directly with the newest published tree, independent of the old TSV label.

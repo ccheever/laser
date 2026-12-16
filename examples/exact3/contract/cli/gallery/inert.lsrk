@@ -1,0 +1,125 @@
+// Preorder projection of the borrowed syntax tree. Records have six words:
+// kind, exclusive subtree end (word offset), and four payload words.
+// 1 component, 2 binding, 3 property, 4 field, 5 when, 6 positional,
+// 7 attribute, 8 use argument. Expression tags start at 10. Text IDs
+// 1..4 stand for image, path, d and symbol:. Zero is absent.
+fn cli_inert_yields(tree: Slice[u32], root, prop: u32) -> bool:
+	facets no_gc, fuel
+	var p=root
+	while p<tree[root+1]:
+		let k=tree[p]
+		if k==10 and tree[p+2]==prop: return true
+		// Only a template containing exactly one expression passes its
+		// value through. Ternaries store the two result arms.
+		if k==16 or (k==14 and tree[p+2]==1):
+			p+=6
+		else:
+			p=tree[p+1]
+	return false
+
+fn cli_inert_symbol(tree: Slice[u32], p, prop: u32) -> bool:
+	if tree[p]!=14 or tree[p+2]!=2: return false
+	if tree[p+6]!=15 or tree[p+8]!=4: return false
+	return tree[p+12]==10 and tree[p+14]==prop
+
+fn cli_inert_enqueue(edit queue: Slice[u32], edit tail: u32, component, prop: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<tail:
+		if queue[i]==component and queue[i+1]==prop: return true
+		i+=2
+	if queue.len-tail<2: return false
+	queue[tail]=component
+	queue[tail+1]=prop
+	tail+=2
+	return true
+
+// Bits: symbol, image, path, colour, dimension. The symbol test is
+// deliberately local. Other sinks follow a component/parameter pair once.
+@export_abi
+pub fn cli_inert_sinks(tree: Slice[u32], component, prop: u32, edit queue: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var tail: u32=0
+	if not cli_inert_enqueue(edit queue:, edit tail:, component:, prop:): return -1
+	var head: u32=0
+	var flags: u32=0
+	while head<tail:
+		let name=queue[head]
+		let key=queue[head+1]
+		var i: u32=0
+		while i<tree.len:
+			if tree[i]==1 and tree[i+2]==name: break
+			i=tree[i+1]
+		if i<tree.len:
+			let end=tree[i+1]
+			i+=6
+			while i<end:
+				let kind=tree[i]
+				if kind==2 and tree[i+2]==key:
+					i=tree[i+1]
+					continue
+				if kind==6 or kind==7 or kind==8:
+					let root=i+6
+					let tag=tree[i+2]
+					let attr=tree[i+3]
+					if kind==6 and tag==1 and attr==0:
+						if head==0 and cli_inert_symbol(tree:, p: root, prop: key): flags=flags|1
+						if cli_inert_yields(tree:, root:, prop: key): flags=flags|2
+					if kind==7 and cli_inert_yields(tree:, root:, prop: key):
+						if tag==2 and attr==3: flags=flags|4
+						// Nonempty codec lists with only colour or only dimension.
+						if tree[i+4]==1: flags=flags|8
+						if tree[i+4]==2: flags=flags|16
+					if kind==8 and cli_inert_yields(tree:, root:, prop: key):
+						if not cli_inert_enqueue(edit queue:, edit tail:, component: tag, prop: attr): return -1
+				if kind==2:
+					i+=6
+				else:
+					i=tree[i+1]
+		head+=2
+	if (flags&8)!=0: flags=flags&15
+	return as_i64(flags)
+
+fn cli_inert_pair(tree: Slice[u32], left, right, prop: u32) -> u32:
+	if tree[left]!=10 or tree[left+2]!=prop or tree[right]!=11: return 0
+	return tree[right+2]
+
+// Traverse only conjunction and disjunction, keeping encounter order.
+@export_abi
+pub fn cli_inert_compared(tree: Slice[u32], component, prop: u32, ne: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<tree.len:
+		if tree[i]==1 and tree[i+2]==component: break
+		i=tree[i+1]
+	if i==tree.len: return 0
+	let end=tree[i+1]
+	i+=6
+	var n: u32=0
+	while i<end:
+		if tree[i]==2 and tree[i+2]!=prop:
+			i+=6
+			continue
+		if tree[i]==5:
+			var e=i+6
+			while e<tree[i+1]:
+				let op=tree[e]
+				if op==21:
+					e+=6
+					continue
+				if op==19 or (op==20 and ne):
+					let a=e+6
+					let b=tree[a+1]
+					var value=cli_inert_pair(tree:, left: a, right: b, prop:)
+					if value==0: value=cli_inert_pair(tree:, left: b, right: a, prop:)
+					if value!=0:
+						var seen=false
+						for j in 0..<n:
+							if dst[j]==value: seen=true
+						if not seen:
+							if n==dst.len: return -1
+							dst[n]=value
+							n+=1
+				e=tree[e+1]
+		i=tree[i+1]
+	return as_i64(n)

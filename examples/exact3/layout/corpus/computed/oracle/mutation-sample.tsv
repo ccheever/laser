@@ -1,49 +1,49 @@
 file	line	class	was	became	result	seconds	source
-computed.lsrk	10	1	x==40 or x==41 or x==44 or base_whitespace(x)	false	refused	13	if x==40 or x==41 or x==44 or base_whitespace(x):
-computed.lsrk	69	1	==	!=	refused	15	if count==0: return 0
-computed.lsrk	96	1	==	!=	refused	11	if s[i]==40: depth+=1
-computed.lsrk	138	1	dst.len-i<2	false	refused	11	if dst.len-i<2: return -1
-controls.lsrk	69	1	not	(removed)	refused	16	if not lcm_put(edit rows: child, kind: 6, tag: 2, a: as_i32(size>>16)): return -1
-controls.lsrk	78	1	not	(removed)	refused	26	if not lcm_put(edit rows: parent, kind: 11, tag: 1, a: 200): return -1
+computed.lsrk	100	1	i<s.len	false	refused	11	while i<s.len:
+computed.lsrk	258	1	x==40 or x==41 or x==44 or base_whitespace(x)	true	refused	11	if x==40 or x==41 or x==44 or base_whitespace(x): break
+computed.lsrk	318	1	state[5]>0x7fffffffffffffff	false	refused	11	if state[5]>0x7fffffffffffffff: state[5]=0x7fffffffffffffff
+computed.lsrk	329	1	exponent>9999	false	refused	11	if exponent>9999: exponent=9999
+controls.lsrk	69	1	not	(removed)	refused	15	if not lcm_put(edit rows: child, kind: 6, tag: 2, a: as_i32(size>>16)): return -1
+controls.lsrk	78	1	not	(removed)	refused	20	if not lcm_put(edit rows: parent, kind: 11, tag: 1, a: 200): return -1
 controls.lsrk	79	1	not lcm_put(edit rows: child, kind: 5, tag: 1, a: 150)	true	refused	16	if not lcm_put(edit rows: child, kind: 5, tag: 1, a: 150): return -1
-controls.lsrk	131	1	or	and	refused	17	if frames[at+8]!=lc_engine_browser_pixels(x) or frames[at+9]!=lc_engine_browser_pixels(y): wrong+=1
-decimal.lsrk	48	1	>	>=	SURVIVED	11	if c>9223372036854775807 or c%10==0 or exponent< -19 or exponent>20: return -7
-decimal.lsrk	59	1	and	or	refused	16	if as_i64(bits)<0 and not base_append(s: b"-", edit dst:, edit state: pos.as_mut_slice()): return -1
-decimal.lsrk	65	1	and	or	refused	17	if i!=0 and n-i==places:
-decimal.lsrk	68	1	<	<=	refused	1	for i in 0..<zeros:
-declarations_index.lsrk	20	1	>	>=	refused	13	if end<at or end>data.len: return -2
-declarations_index.lsrk	26	1	>	>=	refused	14	if first>payload.len: return -2
-declarations_index.lsrk	36	1	<	<=	refused	28	while lo<hi:
-declarations_index.lsrk	41	1	<	<=	SURVIVED	26	if base_compare(a: data.tail(start).take(ends[other]-start), b: data.tail(at).take(end-at))<0:
-names.lsrk	25	1	index==10	false	refused	13	if index==10: return lcm_copy(s: b"min-width", edit dst:)
-names.lsrk	64	1	index==49	false	refused	13	if index==49: return lcm_copy(s: b"grid-template-columns", edit dst:)
-names.lsrk	74	1	index==59	false	refused	12	if index==59: return lcm_copy(s: b"font-weight", edit dst:)
-names.lsrk	82	1	==	!=	refused	15	if index==67: return lcm_copy(s: b"word-spacing", edit dst:)
-observe.lsrk	9	1	lc_computed_agree(a:, b:)	true	refused	23	if lc_computed_agree(a:, b:): return 0
-observe.lsrk	42	1	work.len<count or order.len/2<count	false	refused	26	if work.len<count or order.len/2<count: return -1
-observe.lsrk	83	1	!=	==	refused	28	if left.len%72!=0 or right.len%72!=0: return -2
-observe.lsrk	94	1	>	>=	refused	25	if e<a or e>engine.len or f<b or f>browser.len: return -2
-percentage.lsrk	50	1	!=	==	refused	37	if width.len!=4 or lc_computed_percentage(p:, binary: false, edit dst: wanted.as_mut_slice())!=4: return -6
-percentage.lsrk	59	1	not base_append(s: debug, edit dst:, edit state: pos.as_mut_slice())	false	refused	20	if not base_append(s: debug, edit dst:, edit state: pos.as_mut_slice()): return -1
-percentage.lsrk	67	1	not base_append(s: browser, edit dst:, edit state: pos.as_mut_slice())	true	refused	24	if not base_append(s: browser, edit dst:, edit state: pos.as_mut_slice()): return -1
-percentage.lsrk	79	1	and	or	refused	19	if n==5 and name.as_slice().eq_at(0, b"width"): return i
-projection.lsrk	20	1	pos[1]!=0	false	refused	13	if pos[1]!=0: return -1
-projection.lsrk	59	1	tag==1 or (tag>1 and arg==1)	false	refused	12	if tag==1 or (tag>1 and arg==1):
-projection.lsrk	116	1	or	and	refused	14	if row==40 or row==42 or row==44 or row==45:
-projection.lsrk	120	1	row==53	false	refused	17	if row==53:
-readers_bridge.lsrk	14	1	or	and	refused	34	if at>=data.len or data[at]>=data.len-at: return -6
-readers_bridge.lsrk	15	1	i<57	true	refused	34	if i<57:
-readers_bridge.lsrk	37	1	span.count>data.len-at or not data.eq_at(span.first,buf.as_slice().take(span.count))	true	refused	29	if span.count>data.len-at or not data.eq_at(span.first,buf.as_slice().take(span.count)): return -6
-readers_bridge.lsrk	37	1	>	>=	refused	29	if span.count>data.len-at or not data.eq_at(span.first,buf.as_slice().take(span.count)): return -6
-rows.lsrk	6	1	!=	==	refused	14	if row>=72 or boxes.len!=57 or text.len!=15: return -6
-rows.lsrk	10	1	>=	>	refused	14	if p>=data.len or data[p]>=data.len-p: return -6
-rows.lsrk	42	1	n<0	false	refused	13	if n<0: return n
-rows.lsrk	47	1	<	<=	refused	14	if used<0: return used
-session_driver.lsrk	13	1	or	and	refused	14	if state[0]!=job or state[1]!=sequence: return -2
-session_driver.lsrk	17	1	==	!=	refused	26	else if event==2:
-session_driver.lsrk	20	1	==	!=	refused	31	else if event==3:
-session_driver.lsrk	32	1	req.expected==1	true	refused	28	if req.expected==1: return 9
-tracks.lsrk	13	1	tag==4	true	refused	13	else if tag==4:
-tracks.lsrk	64	1	f.len<5	true	refused	12	if f.len<5: return -6
-tracks.lsrk	92	1	at>=dst.len	false	refused	12	if at>=dst.len: return -1
-tracks.lsrk	103	1	at>=dst.len	false	refused	12	if at>=dst.len: return -1
+controls.lsrk	131	1	or	and	refused	20	if frames[at+8]!=lc_engine_browser_pixels(x) or frames[at+9]!=lc_engine_browser_pixels(y): wrong+=1
+decimal.lsrk	22	1	>=	>	refused	14	if e>=0:
+decimal.lsrk	43	1	==	!=	refused	9	if bits==0: return lcm_copy(s: b"0", edit dst:)
+decimal.lsrk	57	1	false	true	SURVIVED	31	let n=as_u32(base_digits(bits: c, is_signed: false, edit dst: buf.as_mut_slice()))
+decimal.lsrk	65	1	i!=0 and n-i==places	true	refused	13	if i!=0 and n-i==places:
+declarations_index.lsrk	24	1	not lc_declaration_set(edit rows:, edit slots:, data:, name_value: key, value:)	false	refused	9	if not lc_declaration_set(edit rows:, edit slots:, data:, name_value: key, value:): return -1
+declarations_index.lsrk	33	1	!=	==	refused	9	if v.first!=as_u32(fields[p+4]) or v.count!=as_u32(fields[p+5]): return -2
+declarations_index.lsrk	52	1	n==0 and data.len!=0	false	refused	9	if n==0 and data.len!=0: return -2
+declarations_index.lsrk	85	1	i+1<used and lcm_key_order(data:, ends:, left: dst[i], right: dst[i+1])==0	true	refused	9	if i+1<used and lcm_key_order(data:, ends:, left: dst[i], right: dst[i+1])==0: continue
+names.lsrk	25	1	index==10	false	refused	11	if index==10: return lcm_copy(s: b"min-width", edit dst:)
+names.lsrk	64	1	index==49	false	refused	9	if index==49: return lcm_copy(s: b"grid-template-columns", edit dst:)
+names.lsrk	74	1	index==59	false	refused	9	if index==59: return lcm_copy(s: b"font-weight", edit dst:)
+names.lsrk	82	1	==	!=	refused	10	if index==67: return lcm_copy(s: b"word-spacing", edit dst:)
+observe.lsrk	7	1	row>=72	false	refused	8	if row>=72: return -2
+observe.lsrk	141	1	>	>=	refused	8	if e<a or e>engine.len or f<b or f>browser.len: return -2
+observe.lsrk	158	1	row>=72	false	refused	8	if row>=72: return -2
+observe.lsrk	158	1	row>=72	true	refused	8	if row>=72: return -2
+percentage.lsrk	50	1	!=	==	refused	7	if width.len!=4 or lc_computed_percentage(p:, binary: false, edit dst: wanted.as_mut_slice())!=4: return -6
+percentage.lsrk	59	1	not base_append(s: debug, edit dst:, edit state: pos.as_mut_slice())	false	refused	8	if not base_append(s: debug, edit dst:, edit state: pos.as_mut_slice()): return -1
+percentage.lsrk	67	1	not base_append(s: browser, edit dst:, edit state: pos.as_mut_slice())	true	refused	9	if not base_append(s: browser, edit dst:, edit state: pos.as_mut_slice()): return -1
+percentage.lsrk	79	1	and	or	refused	7	if n==5 and name.as_slice().eq_at(0, b"width"): return i
+projection.lsrk	107	1	row==7	true	refused	8	if row==7: return lcm_choice(list: b"none|left|right|both|inline-start|inline-end", tag: x, edit dst:)
+projection.lsrk	119	1	row>=49 and row<=52	true	refused	8	if row>=49 and row<=52: return lcm_template(automatic: row>=51, f:, edit stack:, edit dst:)
+projection.lsrk	123	1	f[1]==0	true	refused	9	if f[1]==0: return n
+projection.lsrk	137	1	f.len==5 and f[2]!=0	true	refused	8	if f.len==5 and f[2]!=0:
+readers_bridge.lsrk	14	1	or	and	refused	7	if at>=data.len or data[at]>=data.len-at: return -6
+readers_bridge.lsrk	15	1	i<57	true	refused	7	if i<57:
+readers_bridge.lsrk	37	1	span.count>data.len-at or not data.eq_at(span.first,buf.as_slice().take(span.count))	true	refused	8	if span.count>data.len-at or not data.eq_at(span.first,buf.as_slice().take(span.count)): return -6
+readers_bridge.lsrk	37	1	>	>=	refused	8	if span.count>data.len-at or not data.eq_at(span.first,buf.as_slice().take(span.count)): return -6
+rows.lsrk	6	1	!=	==	refused	8	if row>=72 or boxes.len!=57 or text.len!=15: return -6
+rows.lsrk	10	1	>=	>	refused	8	if p>=data.len or data[p]>=data.len-p: return -6
+rows.lsrk	42	1	n<0	false	refused	9	if n<0: return n
+rows.lsrk	47	1	<	<=	refused	9	if used<0: return used
+session_driver.lsrk	13	1	or	and	refused	8	if state[0]!=job or state[1]!=sequence: return -2
+session_driver.lsrk	17	1	==	!=	refused	8	else if event==2:
+session_driver.lsrk	20	1	==	!=	refused	8	else if event==3:
+session_driver.lsrk	32	1	req.expected==1	true	refused	8	if req.expected==1: return 9
+tracks.lsrk	38	1	lcm_copy(s: b", ", edit dst: dst.tail_mut(at))<0	true	refused	9	if lcm_copy(s: b", ", edit dst: dst.tail_mut(at))<0: return -1
+tracks.lsrk	48	1	==	!=	refused	9	if stack[depth-1]==0:
+tracks.lsrk	57	1	==	!=	refused	8	if depth==0: return as_i64(at)
+tracks.lsrk	88	1	prefix<0	false	refused	8	if prefix<0: return -1

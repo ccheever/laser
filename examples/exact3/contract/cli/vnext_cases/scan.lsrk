@@ -1,0 +1,13 @@
+// Lossless leaves precede both compilation and CST recovery. Compare every
+// field, including byte columns on multiline and non-ASCII sources.
+fn cli_vnext_scanned(status,progress,total: u32) -> bool:
+  return status==0 and progress==total
+
+fn cli_vnext_scan(src, expected: Slice[u8], edit words: Slice[u32], edit stack: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let result=cs_scan_raw(src:, edit raw: words, edit stack:)
+  if not cli_vnext_scanned(status: result.status,progress: result.progress,total: src.len): return false
+  if expected.len%20!=0 or result.count!=expected.len/20: return false
+  for i in 0..<expected.len/4:
+    if words[i]!=expected.read_u32_le(i*4): return false
+  return true

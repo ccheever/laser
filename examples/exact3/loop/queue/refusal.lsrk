@@ -1,0 +1,57 @@
+// Bit positions follow BTreeSet string order. Zero means unclassified.
+@export_abi
+pub fn lo_queue_kind(reason: Slice[u8]) -> u32:
+	if reason.len>=13 and reason.eq_at(0,b"check-failed:"): return 1
+	if reason.len>=12 and reason.eq_at(0,b"interrupted:"): return 2
+	if reason.len>=15 and reason.eq_at(0,b"merge-conflict:"): return 4
+	if reason.len>=8 and reason.eq_at(0,b"message:"): return 8
+	if reason.len>=10 and reason.eq_at(0,b"ownership:"): return 16
+	if reason.len>=13 and reason.eq_at(0,b"table-schema:"): return 32
+	return 0
+
+@export_abi
+pub fn lo_queue_summary(mask: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if mask==0: return 0
+	if mask>63: return 0xffffffffffffffff
+	var n=lo_queue_put(edit dst:, at: 0, s: b"queue admission refused (")
+	var comma=false
+	for i in 0..<6:
+		if (mask&(as_u32(1)<<i))==0: continue
+		if comma: n=lo_queue_put(edit dst:, at: n, s: b", ")
+		comma=true
+		if i==0: n=lo_queue_put(edit dst:, at: n, s: b"check-failed")
+		if i==1: n=lo_queue_put(edit dst:, at: n, s: b"interrupted")
+		if i==2: n=lo_queue_put(edit dst:, at: n, s: b"merge-conflict")
+		if i==3: n=lo_queue_put(edit dst:, at: n, s: b"message")
+		if i==4: n=lo_queue_put(edit dst:, at: n, s: b"ownership")
+		if i==5: n=lo_queue_put(edit dst:, at: n, s: b"table-schema")
+	return lo_queue_byte(edit dst:, at: n, c: 41)
+
+// The first terminal reason wins. A prior admission refusal still
+// permits a check to ask the gate for independent findings.
+@export_abi
+pub fn lo_queue_verify(passed, checks, unchecked, skipped, failures: bool, interruption, worktree, index, tree: Slice[u8]) -> u32:
+	if interruption.len!=0: return 1
+	if passed and not checks: return 70
+	if unchecked: return 71
+	if not passed:
+		if skipped and not failures: return 72
+		return 73
+	if base_compare(a: worktree, b: tree)!=0: return 74
+	if base_compare(a: index, b: tree)!=0: return 75
+	return 0
+
+@export_abi
+pub fn lo_queue_checked_out(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<s.len:
+		let stop=lo_queue_line(s:, start: at)
+		var end=stop
+		if s[end-1]==10:
+			end-=1
+			if end>at and s[end-1]==13: end-=1
+		if base_compare(a: s.tail(at).take(end-at), b: b"branch refs/heads/main")==0: return true
+		at=stop
+	return false

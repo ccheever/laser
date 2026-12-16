@@ -1,0 +1,25 @@
+pub fn test_gv_objects_render_bounds() -> bool:
+	var a: FixedArray[u64, 15]=fixed_new()
+	if gv_objects_render_pass(edit q: a.as_mut_slice().take_mut(5))!=3: return false
+	a[2]=2
+	if gv_objects_render_pass(edit q: a.as_mut_slice())!=3: return false
+	a[2]=1
+	a[3]=1
+	if gv_objects_render_pass(edit q: a.as_mut_slice())!=3: return false
+	a[4]=2
+	if gv_objects_render_pass(edit q: a.as_mut_slice())!=2: return false
+	a[4]=0
+	a[3]=0
+	a[5]=2
+	if gv_objects_render_pass(edit q: a.as_mut_slice())!=2: return false
+	a[5]=1
+	if gv_objects_render_pass(edit q: a.as_mut_slice())!=3: return false
+	a[5]=0
+	return gv_objects_render_pass(edit q: a.as_mut_slice())==0
+
+pub fn test_gv_objects_resolve_room() -> bool:
+	var a: FixedArray[u64, 10]=fixed_new()
+	a[3]=1
+	a[4]=1
+	if gv_objects_render_pass(edit q: a.as_mut_slice().take_mut(8))!=3: return false
+	return gv_objects_render_pass(edit q: a.as_mut_slice())==0

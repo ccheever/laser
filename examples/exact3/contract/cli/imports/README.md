@@ -23,6 +23,7 @@ Names below include crate and parent visibility.
 | refused::Refused {errors,data_words,hidden,whole} | CliRefused | recovery owns hidden names and errors |
 | Refused::join, hides | cli_refused_join, cli_refused_hides | recovery retains first occurrence, transfers result once |
 | uses::UseLine {line,text}, UseFix {unit,path,lines,unresolved,brings,error} | CliUseLine, CliUseFix | fix set retains line and error IDs |
+| Loader::reached_with_fixes | cli_reached_with_fixes | walk owns reachable units and writable fixes |
 | Loader::data_only, use_fix | cli_data_only, cli_use_fix | scoped unit and proposed edge list |
 | Loader::shown, clash, specifier | cli_import_shown, cli_import_clash, cli_import_specifier | fix walk borrows paths and declarations |
 | apply, use_fixes, unreached | cli_apply_uses, cli_use_fixes, cli_import_unreached | edit writer and discovery walk |
@@ -40,7 +41,7 @@ Lean site counts, three-arm tests, Wasm, mutations, the control and
 adapter suites and an instrumented run of the assigned cases. Run
 `./check.sh bench` for paired recovery samples, including the original
 method and a benchmark-only Rust join with the same packed keys,
-interner and survivor cloning. Both commands take their tool
+stable identity mapping and survivor cloning. Both commands take their tool
 and tree paths from the environment. Products go in
 `$CARGO_TARGET_DIR/cli-imports`. A test-only Rust workspace there
 contains the adapter. The check restores the original source first.
@@ -58,21 +59,21 @@ The member list library stages the syntax provider, member_join.lsrk
 and its own tests via [member_join.py](oracle/member_join.py). This
 keeps the syntax owner's declarations separate from the CLI schema.
 The main root uses the paths group's workspace_policy and the lead's
-shared context and diagnostics unchanged. The test-only wrappers for
-both libraries use the generated Rust ABI.
+shared context and diagnostics unchanged. The separate fix_walk library imports the shared CliRange and
+workspace path comparator. All libraries use the generated Rust ABI.
 
 ## Current implementation
 
 | Module | K decisions | Retained Rust responsibilities |
 |---|---|---|
-| entry_file | Root containment, canonical before raw overlay, policy dispatch and each child or leaf request | Opening and canonicalizing, missing-parent fallback, host handles, read errors and payloads |
-| helpers | Status and intrinsic lookup, use descriptions and diagnostic row assembly | Plan roster, declarations, choices, related locations, messages and conversion to CompileError |
-| home | Package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion, JSON and linked-root identity |
-| library | Private design admission, self subpaths, relative eligibility and deepest owner | Parse cache, re-export recursion, alias search, ordering and publication |
-| members | Relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, interning, collecting declarations, moving typed payloads, constructing action sets and some diagnostic text |
-| packages | First-root retention, optional design and containment, namespace collision | Discovery, manifest data, reads, digesting, source IDs and watcher effects |
-| refused | Message and declaration matching, interval, passed actions, suppression, phase order and hash-table deduplication | Rust owns Refused storage, string and path interning, single-error iteration over hidden declarations and payload transfer |
-| uses | Reachability, iterative dependency order, collision policy, BOM and comment preserving edits | Declarations and maps, resolution, edge admission and diagnostics, scope insertion, fix grouping, directory search and retries |
+| entry_file | Root containment, overlay key identity and priority, missing leaf join, policy dispatch and each child or leaf request | Opening and canonicalizing, host handles, missing-parent requests, read errors and payloads |
+| helpers | Status and intrinsic lookup, quoted choices, unknown-name text, use descriptions and diagnostic row assembly | Plan roster, declarations, related locations and conversion to CompileError |
+| home | JSON names, path joins, package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion and linked-root selection |
+| library | Private design admission, JSON exports, self subpaths, deepest owner, cache lookup, alias selection and ordering | File reads, syntax payloads and re-export recursion |
+| members | Host grouping, name IDs, action membership, relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, collecting declarations, moving typed payloads and some diagnostic text |
+| packages | JSON metadata, design selection, namespace, first root and manifest, containment | Ancestor discovery, host reads, digesting, source IDs and watcher effects |
+| refused | Text and path identity, message and declaration matching, interval, passed actions, suppression, phase order and deduplication | Refused storage, single-error iteration over hidden declarations and payload transfer |
+| uses | Reached set, writable fixes, adjacency lists, iterative dependency order, collision policy, BOM and comment preserving edits | Declarations and maps, resolution, edge admission and diagnostics, scope insertion, fix grouping, directory search and retries |
 
 K-owned workspaces use local arenas and initialized output loans. Index
 IDs refer to their input tables until the adapter copies the answer.
@@ -82,17 +83,64 @@ stream fields beyond one u32 loan. This rules out production adoption.
 
 ## Evidence scope
 
-The test harness has 382 lines of Rust and 615 lines of Python outside
-the adapter. The adapter has 208 Rust lines and 243 Python lines,
+The test harness has 653 lines of Rust and 1359 lines of Python outside
+the adapter. The adapter has 384 Rust lines and 291 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,
 the shell entry point and all K. None count toward port coverage.
 
 The case trace in [entries.json](oracle/entries.json) is the set of calls
 observed per test, independent of Cargo's pass count. The formatting
-case in members.rs calls only the separate syntax crate. The all-arm
+case in members.rs calls only the separate syntax crate. The check
+also runs this exact case separately with the syntax formatter adapter. The all-arm
 vectors contain specific operations from fixtures and generated inputs.
-They do not encode whole compiler runs. The probe harness requires a
-real FFI call for each of five entries under Rust-answer bypass controls.
-Coverage remains conservative because other entries still lack such
-controls and many graph operations are still Rust.
+They do not encode whole compiler runs. The entry probes enumerate
+installed calls, run each generated binding
+with an unchanged result, then invert its scalar return after the FFI.
+Both skipping the call and returning the original answer despite the
+inverted scalar must fail. The adapter body hashes check the installed
+Rust source separately. These probes test scalar dependence in isolated
+binding calls. Only the case trace shows the integrated coverage.
+Six entries also have original-method bypass controls in the Rust
+differential drivers. Many graph operations remain in the Rust loader.
+
+The audit records in oracle/audits include per-input hashes, the pin
+and raw results. A changed input invalidates its record. The separate
+fix walk uses `oracle/sweeps.py` after the replay stage to sample 40
+sites with two jobs. The quick stage runs acyclic cases first. Publish
+the resulting fix-audit.json as oracle/audits/fix_walk.json only after
+investigating the outcomes. The original nine files retain their
+two-site samples.
+
+Build name_table.lsrk separately with the same shared, text and
+workspace_policy dependencies as the fix walk. cli_import_ids takes
+a byte loan and exclusive ends. It returns the number of distinct keys,
+one first-equivalent index per input and the distinct first indices in
+ascending order. Mode false compares bytes, true compares Unix paths.
+Regenerate its sample with keys.sweep on the staged inputs. Keep the
+audit JSON and explain each surviving mutation in the ledger.
+
+The metadata reader stages snapshot files by content, then builds
+the paths group's manifest and exports roots unchanged. meta.sweep
+uses the staged folder and rust_args generated from the Contract
+Cargo artifacts. The JSON comparison selects the raw_value build.
+The check can reuse its scratch index only after restoring the eight
+source files, checking the archive inventory, file modes, symlinks
+and bytes, and verifying the complete index. A mismatch triggers
+the lead's fresh stock setup. Both Cargo suites run in either case.
+
+The syntax formatter join uses the vendored lex, tree and format
+files with the syntax group's shared declarations and CST builder.
+oracle/formatter.py compares the joined source with the producer's
+join before building. It uses the syntax group's unchanged adapter
+installer to connect the pinned parser and typed document codec.
+The line counts above exclude that external installer and codec.
+The formatter-only case is a separate Rust test binary and adds no
+hits to the native CLI trace. checks.csv counts that trace only.
+
+The choices root imports name_table, workspace_policy and text.
+choice.prepare extracts the stock Rust message body from helpers.rs
+and supplies only the surrounding scope, use and error types.
+choice.sweep runs on the staged source, test and fixture files.
+The separate entry capture runs the original library test with the
+same instrumented archive after the assigned integration tests.

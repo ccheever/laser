@@ -18,6 +18,11 @@ for method,change in [('registered','if out_ret != 0 { settings[0] += 1; }'),
                       ('ordinary','if out_ret == 1 { trace[3] ^= 1; }'),
                       ('setup_word','if out_ret { dst[0] = 3; }'),
                       ('argument_words','if out_ret { dst[..4].copy_from_slice(current); }'),
+                      ('resource_info','if out_ret != 0 { names[0] ^= 1; }'),
+                      ('look_error','if out_ret != 0 { dst[0] ^= 1; }'),
+                      ('record_look','if out_ret == 1 { *entries.last_mut().unwrap() ^= 1; }'),
+                      ('style_rows','if !data.is_empty() { data.fill(0); }'),
+                      ('style_read','out_ret = 0;'),
                       ('owned_digest','out_ret = 42;')]:
     start=src.index('pub fn gc_content_'+method+'(')
     end=src.index('\n}',start)
@@ -31,8 +36,13 @@ for method,change in [('registered','if out_ret != 0 { settings[0] += 1; }'),
 Path(os.environ['CONTENT_ABI']).write_text(src)
 PY
 cd integrated/game
-for method in argument_words owned_digest setup_word; do
+for method in argument_words owned_digest setup_word record_look; do
+    target=content
     case "$method" in
+        record_look)
+            target=suite
+            name=look_rows::one_changed_reader_and_no_row_walk_at_rest
+            diagnostic='assertion `left == right` failed' ;;
         setup_word)
             name=a_save_rebuilds_content_from_the_arguments_that_sealed_it
             diagnostic='assertion `left == right` failed' ;;
@@ -43,7 +53,7 @@ for method in argument_words owned_digest setup_word; do
             name=a_load_names_changed_content_and_both_digests
             diagnostic='changed content loaded' ;;
     esac
-    run_case=(cargo test --offline --locked -p exact-game-core --test content -- "$name" --exact)
+    run_case=(cargo test --offline --locked -p exact-game-core --test "$target" -- "$name" --exact)
     normal="$TMPDIR/$method.pass"
     fault="$TMPDIR/$method.fail"
     CONTENT_SUBSTITUTE= "${run_case[@]}" > "$normal" 2>&1 || { tail -20 "$normal"; exit 1; }
@@ -65,10 +75,19 @@ CONTENT_ADAPTER=1 . "$GROUP/oracle/harvest.sh"
 cd "$TMPDIR"
 CONTENT_SUBSTITUTE= ./reference > positive
 cmp "$work/vectors" positive
-for method in ordinary registered; do
+for method in ordinary registered resource_info look_error; do
     CONTENT_SUBSTITUTE="$method" ./reference > "$method.rows" 2> "$method.log"
     grep -Fq "replaced $method" "$method.log"
     if cmp -s positive "$method.rows"; then exit 1; fi
     cmp <(grep -v "^$method " positive) <(grep -v "^$method " "$method.rows")
+    echo "Detected replacement of $method"
+done
+
+for method in style_rows style_read; do
+    if CONTENT_SUBSTITUTE="$method" ./reference > "$method.rows" 2> "$method.log"; then
+        echo "The presentation accepted an erased $method output" >&2
+        exit 1
+    fi
+    grep -Fq "replaced $method" "$method.log"
     echo "Detected replacement of $method"
 done

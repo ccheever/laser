@@ -592,3 +592,324 @@ pub fn test_web_modules_preview_limits() -> bool:
 	ends[0]=data.len
 	if web_preview_document_head(data:, ends: ends.as_slice(), literals: 1, bound: 0, live: 1, edit order: order.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
 	return web_preview_document_head(data:, ends: ends.as_slice(), literals: 1, bound: 0, live: 1, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())>0
+
+// The send contract on inputs the adapter never builds: text that is not
+// UTF-8, inconsistent tables and a non-compact delivery table. Each refusal
+// has its own code, and every other argument stays valid.
+fn web_modules_private_send(surface, topic, value, id, request, doc: Slice[u8], types, fields: Slice[u32], names: Slice[u8], ends: Slice[u32], room: u32, edit why, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var scratch: FixedArray[u8, 64]=fixed_new()
+	return web_world_send(argc: 5, surface:, topic:, value:, id:, request:, doc:, types:, fields:, names:, ends:, edit scratch: scratch.as_mut_slice(), edit why:, edit dst: dst.take_mut(room))
+
+pub fn test_web_modules_message_contract_refusals() -> bool:
+	facets fuel
+	var types: FixedArray[u32, 5]=fixed_new()
+	var none: FixedArray[u32, 1]=fixed_new()
+	var why: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let doc=b"{\"g\":{\"t\":\"U8\"}}"
+	let t=types.as_slice()
+	let f=none.as_slice().take(0)
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!=55: return false
+	if web_modules_private_send(surface: b"\"\xff\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"\xff\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"\xff", id: b"0", request: b"1", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"\xff", request: b"1", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"\xff", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	// A names table with bytes that are not UTF-8, ends that go backwards,
+	// or ends short of the names.
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	var fields: FixedArray[u32, 2]=fixed_new()
+	let one=fields.as_slice().take(1)
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: one, names: b"\xff", ends: ends.as_slice().take(1), room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: one, names: b"ab", ends: ends.as_slice().take(1), room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	ends[0]=2
+	ends[1]=1
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: fields.as_slice(), names: b"ab", ends: ends.as_slice(), room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	// Each malformed table alone: a partial type row, fields without names,
+	// a document that is not JSON, and JSON with whitespace between tokens.
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t.take(4), fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: one, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\"U8\"}", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\": {\"t\":\"U8\"}}", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\"U8\"}}\n", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\t\"U8\"}}", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\r\"U8\"}}", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	// Space and escaped quotes inside a string are text, not layout.
+	return web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"a\\\" b\":\"Bool\",\"t\":\"U8\"}}", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())==55
+
+// Option elements outside the table, and a nested option past the first
+// fifth of the table rows.
+pub fn test_web_modules_message_option_rows() -> bool:
+	facets fuel
+	var types: FixedArray[u32, 20]=fixed_new()
+	types[0]=4
+	types[1]=4
+	var none: FixedArray[u32, 1]=fixed_new()
+	let f=none.as_slice().take(0)
+	var why: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let doc=b"{\"g\":{\"t\":{\"option\":\"U8\"}}}"
+	let unknown=b"game message g.t: unknown Contract payload type"
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: types.as_slice(), fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -10-as_i64(unknown.len): return false
+	if not why.as_slice().eq_at(0,unknown): return false
+	// Two rows: option of row 1, itself an option.
+	types[1]=1
+	types[5]=4
+	let nested=b"game message g.t: nested options need a tagged representation"
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: types.as_slice().take(10), fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -10-as_i64(nested.len): return false
+	return why.as_slice().eq_at(0,nested)
+
+// A record with no fields may start at the end of the field table. A range
+// past the end is a malformed table.
+pub fn test_web_modules_message_field_rows() -> bool:
+	facets fuel
+	var types: FixedArray[u32, 5]=fixed_new()
+	types[0]=6
+	types[2]=1
+	var fields: FixedArray[u32, 1]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=1
+	var why: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let doc=b"{\"g\":{\"t\":{\"record\":[]}}}"
+	let answer=b"browserCommands.push([gameSend,\"g\",[\"t\",(v=>(r=>({}))(v))(x),1]]);"
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: types.as_slice(), fields: fields.as_slice(), names: b"x", ends: ends.as_slice(), room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(answer.len): return false
+	if not dst.as_slice().eq_at(0,answer): return false
+	types[3]=1
+	return web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":{\"record\":[[\"x\",\"U8\"]]}}}", types: types.as_slice(), fields: fields.as_slice(), names: b"x", ends: ends.as_slice(), room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())== -3
+
+// A mismatch needs no room in dst beyond the text written before it.
+pub fn test_web_modules_message_mismatch_room() -> bool:
+	facets fuel
+	var types: FixedArray[u32, 5]=fixed_new()
+	var none: FixedArray[u32, 1]=fixed_new()
+	let f=none.as_slice().take(0)
+	var why: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let prefix=b"browserCommands.push([gameSend,\"g\",[\"t\",(v=>"
+	let reason=b"game message g.t: Contract Number does not match game shape \"Bool\""
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\"Bool\"}}", types: types.as_slice(), fields: f, names: b"", ends: f, room: prefix.len, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -10-as_i64(reason.len): return false
+	return why.as_slice().eq_at(0,reason)
+
+// Module and world runtime refusals on tables the adapter never builds.
+pub fn test_web_modules_runtime_refusals() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var ends: FixedArray[u32, 3]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	let none=ends.as_slice().take(0)
+	let two=ends.as_slice().take(2)
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"", ends: none, configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"a", ends: ends.as_slice().take(1), configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"abc", ends: ends.as_slice(), configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"a\xff", ends: two, configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"abc", ends: two, configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"ab", ends: two, configs: b"\xff", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"ab", ends: two, configs: b"{}", views: b"\xff", grants: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"ab", ends: two, configs: b"{}", views: b"{}", grants: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_runtime(routes: 0, embed: 0, fragment: 0, has_views: 1, loaders: b"ab", ends: two, configs: b"{}", views: b"{}", grants: b"", edit dst: dst.as_mut_slice())!= -1: return false
+	// A world runtime is empty when worlds are off, whatever the table holds.
+	if web_world_runtime(enabled: 0, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"a\xff", ends: ends.as_slice().take(1), edit dst: dst.as_mut_slice())!=0: return false
+	if web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"a", ends: ends.as_slice().take(1), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"abc", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"a\xff", ends: two, edit dst: dst.as_mut_slice())!= -2: return false
+	return web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: 0, bundles: b"ab", ends: two, edit dst: dst.as_mut_slice())== -1
+
+// Answers the walk's requests from a described tree, as the adapter does
+// from the file system, and appends each published name and a newline.
+// Node 0 is the root; kind 1 directory, 2 file, 0 other, 3 unresolvable.
+// The copies live in helpers: a while loop and a counted loop in one
+// function fail the Lean cutpoint check (WORKAROUNDS 49).
+fn web_modules_walk_copy(src: Slice[u8], edit data: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var size=at
+	for b in 0..<src.len:
+		data[size]=src[b]
+		size+=1
+	return size
+
+fn web_modules_walk_children(names: Slice[u8], name_ends, kids: Slice[u32], first, count, base: u32, edit data: Slice[u8], edit ends: Slice[u32], edit paths: Slice[u32]) -> u32:
+	facets fuel
+	var size: u32=0
+	for k in 0..<count:
+		let child=kids[first+k]
+		let span=web_modules_span(ends: name_ends, index: child)
+		size=web_modules_walk_copy(src: names.tail(span.start).take(span.count), edit data:, at: size)
+		ends[k]=size
+		paths[base-1+k]=child
+	return size
+
+fn web_modules_walk_drive(names: Slice[u8], name_ends: Slice[u32], canons: Slice[u8], canon_ends, kinds, sizes, kid_start, kid_count, kids: Slice[u32], edit listing: Slice[u8]) -> i64:
+	facets fuel
+	var paths: FixedArray[u32, 256]=fixed_new()
+	var stack: FixedArray[u32, 256]=fixed_new()
+	var count: u32=1
+	let root=canons.take(canon_ends[0])
+	var request=WebRequest(serial: 1, epoch: 1, operation: 1, handle: 1, payload: 0, capacity: 0xffffffff)
+	var pos: u32=0
+	var steps: u32=0
+	var data: FixedArray[u8, 1024]=fixed_new()
+	var ends: FixedArray[u32, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	while request.operation!=0:
+		steps+=1
+		if steps>100000: return -100
+		let node=paths[request.handle-1]
+		let base=count+1
+		var size: u32=0
+		var listed: u32=0
+		var kind: u32=0
+		var status: u32=0
+		var bytes: u64=0
+		if request.operation==1:
+			listed=kid_count[node]
+			size=web_modules_walk_children(names:, name_ends:, kids:, first: kid_start[node], count: listed, base:, edit data: data.as_mut_slice(), edit ends: ends.as_mut_slice(), edit paths: paths.as_mut_slice())
+			count+=listed
+			bytes=as_u64(size)
+		else if request.operation==2:
+			if kinds[node]==3:
+				status=1
+			else:
+				kind=kinds[node]
+				let span=web_modules_span(ends: canon_ends, index: node)
+				size=web_modules_walk_copy(src: canons.tail(span.start).take(span.count), edit data: data.as_mut_slice(), at: 0)
+			bytes=as_u64(size)
+		else:
+			bytes=as_u64(sizes[node])
+		let reply=WebCompletion(serial: request.serial, epoch: request.epoch, status:, handle: request.handle, count: listed, bytes:, payload: request.payload)
+		let n=web_modules_walk_assets(edit request:, reply:, cancel: false, root:, data: data.as_slice().take(size), ends: ends.as_slice().take(listed), base:, kind:, edit stack: stack.as_mut_slice().take_mut(count), edit dst: dst.as_mut_slice())
+		if n<0: return n
+		if n>0:
+			if not web_modules_put(edit dst: listing, edit pos:, s: dst.as_slice().take(as_u32(n))): return -100
+			if not web_modules_put(edit dst: listing, edit pos:, s: b"\n"): return -100
+	return as_i64(pos)
+
+// One walk step from a fresh request and its matching reply, with one field
+// changed. Each refusal sits next to the nearest accepted input.
+fn web_modules_walk_step(serial, epoch: u64, operation, handle, payload: u32, reply_serial, reply_epoch: u64, reply_handle, reply_payload, status, count: u32, bytes: u64, data: Slice[u8], ends: Slice[u32], base, kind: u32, edit stack: Slice[u32]) -> i64:
+	facets fuel
+	var request=WebRequest(serial:, epoch:, operation:, handle:, payload:, capacity: 0xffffffff)
+	let reply=WebCompletion(serial: reply_serial, epoch: reply_epoch, status:, handle: reply_handle, count:, bytes:, payload: reply_payload)
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return web_modules_walk_assets(edit request:, reply:, cancel: false, root: b"/r", data:, ends:, base:, kind:, edit stack:, edit dst: dst.as_mut_slice())
+
+pub fn test_web_modules_walk_refusals() -> bool:
+	facets fuel
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	var empty: FixedArray[u32, 1]=fixed_new()
+	// A read (operation 3) with an empty stack completes with 0.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	if web_modules_walk_step(serial: 5, epoch: 0, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 0, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 0, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 0, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 0, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 0, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// The retained height may equal the stack length, not exceed it.
+	stack[3]=1
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 4, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 4, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 5, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 5, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// A popped handle of 0 was never lent by the host.
+	stack[0]=0
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 1, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 1, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// Each reply field must match its request.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 6, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 3, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 2, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 1, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 1, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -7: return false
+	// The last serial cannot advance.
+	if web_modules_walk_step(serial: 0xffffffffffffffff, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 0xffffffffffffffff, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 0xfffffffffffffffe, epoch: 2, operation: 3, handle: 1, payload: 0, reply_serial: 0xfffffffffffffffe, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	// Operations other than 1, 2 and 3.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 0, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 4, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 9, data: b"", ends: empty.as_slice().take(0), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// A listing must report its own count and bytes.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 1, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 3, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// Listing tables: base 0, handles past u32, a stack too short, an empty name.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 0, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 0xfffffffe, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 0xfffffffd, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 3, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 3, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -1: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 2, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 2, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!=0: return false
+	ends[0]=0
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"ab", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 1, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 2, bytes: 2, data: b"a\xff", ends: ends.as_slice(), base: 2, kind: 0, edit stack: stack.as_mut_slice())!= -2: return false
+	// A resolved child reports its own bytes, and a kind of at most 2.
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 4, data: b"/r/a", ends: empty.as_slice().take(0), base: 2, kind: 2, edit stack: stack.as_mut_slice())!=19: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 5, data: b"/r/a", ends: empty.as_slice().take(0), base: 2, kind: 2, edit stack: stack.as_mut_slice())!= -2: return false
+	if web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 4, data: b"/r/a", ends: empty.as_slice().take(0), base: 2, kind: 3, edit stack: stack.as_mut_slice())!= -2: return false
+	return web_modules_walk_step(serial: 5, epoch: 2, operation: 2, handle: 1, payload: 0, reply_serial: 5, reply_epoch: 2, reply_handle: 1, reply_payload: 0, status: 0, count: 0, bytes: 4, data: b"/q/a", ends: empty.as_slice().take(0), base: 2, kind: 2, edit stack: stack.as_mut_slice())== -5
+
+// Policy forms the adapter never sends: absent with entries, one origin
+// form with none or two, and forms past 2. Canonical text only.
+pub fn test_web_modules_policy_forms() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=9
+	ends[1]=18
+	var scratch: FixedArray[u8, 64]=fixed_new()
+	let data=b"https://ahttps://b"
+	if web_preview_policy(form: 0, declared: b"", ends: ends.as_slice().take(0), edit scratch: scratch.as_mut_slice())!=0: return false
+	if web_preview_policy(form: 0, declared: b"https://a", ends: ends.as_slice().take(1), edit scratch: scratch.as_mut_slice())!= -5: return false
+	if web_preview_policy(form: 1, declared: b"", ends: ends.as_slice().take(0), edit scratch: scratch.as_mut_slice())!= -5: return false
+	if web_preview_policy(form: 1, declared: b"https://a", ends: ends.as_slice().take(1), edit scratch: scratch.as_mut_slice())!=0: return false
+	if web_preview_policy(form: 1, declared: data, ends: ends.as_slice(), edit scratch: scratch.as_mut_slice())!= -5: return false
+	if web_preview_policy(form: 2, declared: data, ends: ends.as_slice(), edit scratch: scratch.as_mut_slice())!=0: return false
+	if web_preview_policy(form: 3, declared: data, ends: ends.as_slice(), edit scratch: scratch.as_mut_slice())!= -5: return false
+	if web_preview_policy(form: 2, declared: b"https://ahttps://\xff", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice())!= -2: return false
+	return web_preview_policy(form: 2, declared: data, ends: ends.as_slice(), edit scratch: scratch.as_mut_slice().take_mut(8))== -1
+
+// A frame admission with text that is not UTF-8 in one input at a time.
+// A head refuses origins that are not already canonical.
+pub fn test_web_modules_admit_text_and_head() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=9
+	var none: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let h=none.as_slice().take(0)
+	if web_preview_admit(standalone: 1, partition: 0, kind: 2, policy: 1, sandbox: b"", handlers: h, src: b"https://a", declared: b"https://a", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=9: return false
+	if web_preview_admit(standalone: 1, partition: 0, kind: 2, policy: 1, sandbox: b"\xff", handlers: h, src: b"https://a", declared: b"https://a", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_preview_admit(standalone: 1, partition: 0, kind: 2, policy: 1, sandbox: b"", handlers: h, src: b"https://a", declared: b"https://\xff", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	var order: FixedArray[u32, 1]=fixed_new()
+	if web_preview_document_head(data: b"https://a", ends: ends.as_slice(), literals: 1, bound: 0, live: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	if web_preview_document_head(data: b"https://A", ends: ends.as_slice(), literals: 1, bound: 0, live: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	ends[0]=10
+	return web_preview_document_head(data: b"https://a/", ends: ends.as_slice(), literals: 1, bound: 0, live: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())== -6
+
+// index.mjs before index.js, from the two file probes the host makes.
+pub fn test_web_modules_entry_choice() -> bool:
+	return web_modules_entry(mjs: 1, js: 1)==1 and web_modules_entry(mjs: 1, js: 0)==1 and web_modules_entry(mjs: 0, js: 1)==2 and web_modules_entry(mjs: 0, js: 0)==0
+
+// Local provider refusals: text that is not UTF-8 in each input, a missing
+// written slot, and a row without a provider call.
+pub fn test_web_modules_local_refusals() -> bool:
+	facets fuel
+	var asset: FixedArray[u8, 64]=fixed_new()
+	var written: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if web_modules_local_bundle(slug: b"\xff", code: b"", api: b"{}", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_bundle(slug: b"a", code: b"\xff", api: b"{}", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_bundle(slug: b"a", code: b"", api: b"\xff", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_bundle(slug: b"a", code: b"", api: b"{}", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	if web_modules_local_bundle(slug: b"a", code: b"", api: b"{}", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())!=86: return false
+	if web_modules_local_resource_row(initial: b"\xff", gate: b"", call: b"c", decode: b"", name: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_resource_row(initial: b"", gate: b"\xff", call: b"c", decode: b"", name: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_resource_row(initial: b"", gate: b"", call: b"\xff", decode: b"", name: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_resource_row(initial: b"", gate: b"", call: b"c", decode: b"\xff", name: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_resource_row(initial: b"", gate: b"", call: b"c", decode: b"", name: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_resource_row(initial: b"", gate: b"", call: b"", decode: b"", name: b"", edit dst: dst.as_mut_slice())!= -5: return false
+	if web_modules_local_handler(present: 1, press: b"\xff", name: b"", schema: b"[]", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_handler(present: 1, press: b"", name: b"\xff", schema: b"[]", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_handler(present: 1, press: b"", name: b"", schema: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=1
+	if web_modules_local_exports(outputs: 1, roster: 0, exports: b"\xff", ends: ends.as_slice(), required: b"", req: ends.as_slice().take(0), imports: 0)!= -2: return false
+	return web_modules_local_exports(outputs: 1, roster: 0, exports: b"a", ends: ends.as_slice(), required: b"\xff", req: ends.as_slice(), imports: 0)== -2

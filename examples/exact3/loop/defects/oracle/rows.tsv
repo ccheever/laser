@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+rows.lsrk	23	1	==	!=	refused	6	if x==10 or x==13: lines=true
+rows.lsrk	24	1	true	false	refused	5	if not base_whitespace(x): named=true
+rows.lsrk	24	1	not base_whitespace(x)	false	refused	0	if not base_whitespace(x): named=true
+rows.lsrk	36	1	or	and	refused	6	if u==3 or s==3 or e==3: return 3
+rows.lsrk	36	1	==	!=	refused	5	if u==3 or s==3 or e==3: return 3
+rows.lsrk	39	1	not	(removed)	refused	5	if not named or e!=1: return 1
+rows.lsrk	39	1	or	and	refused	5	if not named or e!=1: return 1
+rows.lsrk	42	1	==	!=	refused	6	if r==3: return 3
+rows.lsrk	43	1	and	or	refused	5	if r==0 or e!=0 or not (named or (u==0 and s==0)): return 2
+rows.lsrk	51	1	size>as_u64(dst.len)	false	refused	6	if size>as_u64(dst.len): return size

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-entry.lsrk	11	1	cc_assume(edit h:, st:, expr: cc_item(h:, a: reqs, i: j), negated: 0)==0	true	refused	4	if cc_assume(edit h:, st:, expr: cc_item(h:, a: reqs, i: j), negated: 0)==0: return 0
-entry.lsrk	34	1	cc_find(h:, rows: reads, name: key)!=0	false	refused	4	if cc_find(h:, rows: reads, name: key)!=0: return cc_named(edit h:, left: b"mutation `", a: key, right: b"` receives external replies")
-entry.lsrk	36	1	h[2]!=0	false	refused	3	if h[2]!=0: return 0
-entry.lsrk	36	1	h[2]!=0	true	refused	3	if h[2]!=0: return 0
-entry.lsrk	50	1	<	<=	refused	0	for i in 0..<limit40:
-entry.lsrk	68	1	h[line]==1	false	refused	3	if h[line]==1:
-entry.lsrk	70	1	h[line]==2	false	refused	3	else if h[line]==2:
-entry.lsrk	71	1	cc_supported(edit h:, expr:)==0	false	refused	4	if cc_supported(edit h:, expr:)==0: return 0
-entry.lsrk	72	1	==	!=	refused	3	if kind==0:
-entry.lsrk	76	1	==	!=	refused	4	if action==0: return cc_named(edit h:, left: b"unknown action `", a: act, right: b"`")
-entry.lsrk	78	1	==	!=	refused	4	if cc_action(edit h:, edit check:, edit tmp:, edit errors:, comp:, action:, inv: 0, goal: expr, prefix:)==0: return 0
-entry.lsrk	114	1	==	!=	refused	4	if used==0: used=12
-entry.lsrk	115	1	==	!=	refused	3	if cache.read_u32_le(4)==cache.len: return true
-entry.lsrk	117	1	false	true	refused	3	if buckets==0 or used>cache.len-4*buckets: return false
-entry.lsrk	117	1	==	!=	refused	3	if buckets==0 or used>cache.len-4*buckets: return false
-entry.lsrk	134	1	true	false	refused	3	return true
-entry.lsrk	145	1	hit	false	refused	3	if hit:
-entry.lsrk	149	1	<	<=	refused	0	for j in 4..<16:
-entry.lsrk	159	1	not cc_rehash(edit cache:)	true	refused	3	if not cc_rehash(edit cache:): return 4294967293
-entry.lsrk	164	1	as_u64(i)+148+as_u64(n)>as_u64(end)	false	refused	3	if as_u64(i)+148+as_u64(n)>as_u64(end): return 4294967293
-entry.lsrk	164	1	as_u64(i)+148+as_u64(n)>as_u64(end)	true	refused	3	if as_u64(i)+148+as_u64(n)>as_u64(end): return 4294967293
-entry.lsrk	187	1	h[2]!=0	false	refused	3	if h[2]!=0: return 4294967295
-entry.lsrk	187	1	h[2]!=0	true	refused	3	if h[2]!=0: return 4294967295
-entry.lsrk	193	1	ok==0	false	refused	4	if ok==0: return cc_text(h:, edit d:, pos: n, a: h[3])
-entry.lsrk	193	1	ok==0	true	refused	3	if ok==0: return cc_text(h:, edit d:, pos: n, a: h[3])
-entry.lsrk	195	1	certs!=0 and h[2]==0	false	refused	4	while certs!=0 and h[2]==0:
-entry.lsrk	198	1	!=	==	refused	4	if h[2]!=0: return 4294967295
-entry.lsrk	208	1	root==0	true	refused	3	if root==0: return 0
-entry.lsrk	209	1	root==1	true	refused	4	if root==1: return ~as_u64(0)
-entry.lsrk	213	1	as_u64(s.at(root+1))*3>as_u64(s.len)	true	refused	4	if as_u64(s.at(root+1))*3>as_u64(s.len): return ~as_u64(0)
+entry.lsrk	11	1	cc_assume(edit h:, st:, expr: cc_item(h:, a: reqs, i: j), negated: 0)==0	true	refused	8	if cc_assume(edit h:, st:, expr: cc_item(h:, a: reqs, i: j), negated: 0)==0: return 0
+entry.lsrk	34	1	cc_find(h:, rows: reads, name: key)!=0	false	refused	10	if cc_find(h:, rows: reads, name: key)!=0: return cc_named(edit h:, left: b"mutation `", a: key, right: b"` receives external replies")
+entry.lsrk	36	1	h[2]!=0	false	refused	9	if h[2]!=0: return 0
+entry.lsrk	36	1	h[2]!=0	true	refused	5	if h[2]!=0: return 0
+entry.lsrk	50	1	<	<=	refused	1	for i in 0..<limit40:
+entry.lsrk	68	1	h[line]==1	false	refused	5	if h[line]==1:
+entry.lsrk	70	1	h[line]==2	false	refused	8	else if h[line]==2:
+entry.lsrk	71	1	cc_supported(edit h:, expr:)==0	false	refused	5	if cc_supported(edit h:, expr:)==0: return 0
+entry.lsrk	72	1	==	!=	refused	6	if kind==0:
+entry.lsrk	76	1	==	!=	refused	6	if action==0: return cc_named(edit h:, left: b"unknown action `", a: act, right: b"`")
+entry.lsrk	78	1	==	!=	refused	6	if cc_action(edit h:, edit check:, edit tmp:, edit errors:, comp:, action:, inv: 0, goal: expr, prefix:)==0: return 0
+entry.lsrk	114	1	==	!=	refused	5	if used==0: used=12
+entry.lsrk	115	1	==	!=	refused	6	if cache.read_u32_le(4)==cache.len: return true
+entry.lsrk	117	1	false	true	refused	9	if buckets==0 or used>cache.len-4*buckets: return false
+entry.lsrk	117	1	==	!=	refused	5	if buckets==0 or used>cache.len-4*buckets: return false
+entry.lsrk	134	1	true	false	refused	5	return true
+entry.lsrk	145	1	hit	false	refused	5	if hit:
+entry.lsrk	149	1	<	<=	refused	1	for j in 4..<16:
+entry.lsrk	159	1	not cc_rehash(edit cache:)	true	refused	9	if not cc_rehash(edit cache:): return 4294967293
+entry.lsrk	164	1	as_u64(i)+148+as_u64(n)>as_u64(end)	false	refused	5	if as_u64(i)+148+as_u64(n)>as_u64(end): return 4294967293
+entry.lsrk	164	1	as_u64(i)+148+as_u64(n)>as_u64(end)	true	refused	5	if as_u64(i)+148+as_u64(n)>as_u64(end): return 4294967293
+entry.lsrk	187	1	h[2]!=0	false	refused	10	if h[2]!=0: return 4294967295
+entry.lsrk	187	1	h[2]!=0	true	refused	5	if h[2]!=0: return 4294967295
+entry.lsrk	193	1	ok==0	false	refused	7	if ok==0: return cc_text(h:, edit d:, pos: n, a: h[3])
+entry.lsrk	193	1	ok==0	true	refused	7	if ok==0: return cc_text(h:, edit d:, pos: n, a: h[3])
+entry.lsrk	195	1	certs!=0 and h[2]==0	false	refused	8	while certs!=0 and h[2]==0:
+entry.lsrk	198	1	!=	==	refused	7	if h[2]!=0: return 4294967295
+entry.lsrk	208	1	root==0	true	refused	6	if root==0: return 0
+entry.lsrk	209	1	root==1	true	refused	6	if root==1: return ~as_u64(0)
+entry.lsrk	213	1	as_u64(s.at(root+1))*3>as_u64(s.len)	true	refused	6	if as_u64(s.at(root+1))*3>as_u64(s.len): return ~as_u64(0)
 entry.lsrk	218	1	<	<=	refused	0	for j in 0..<n:
-entry.lsrk	229	1	not cc_load(t:, edit h:)	true	refused	3	if not cc_load(t:, edit h:): return 4294967295
-entry.lsrk	240	1	h[2]!=0	true	refused	4	if h[2]!=0: return 4294967295
-entry.lsrk	246	1	>	>=	refused	4	if size>as_u64(d.len)+1: return 4294967295
-entry.lsrk	246	1	size>as_u64(d.len)+1	false	refused	4	if size>as_u64(d.len)+1: return 4294967295
-entry.lsrk	259	1	==	!=	refused	3	if n==4294967295: return n
-entry.lsrk	273	1	cc_publish(h:, edit cache:, d: result, n: 16)!=4294967293	true	refused	4	if cc_publish(h:, edit cache:, d: result, n: 16)!=4294967293: return false
-entry.lsrk	274	1	false	true	SURVIVED	7	if cc_session(h:, cache:, edit d: result)!=0: return false
-entry.lsrk	297	1	!=	==	refused	3	if cc_session(h: h.as_slice(), cache: cache.as_slice(), edit d: result.as_mut_slice())!=0: return false
-entry.lsrk	304	1	not	(removed)	refused	3	return not cc_key(text: b"\xc0\x80", edit dst: dest.as_mut_slice())
+entry.lsrk	229	1	not cc_load(t:, edit h:)	true	refused	9	if not cc_load(t:, edit h:): return 4294967295
+entry.lsrk	240	1	h[2]!=0	true	refused	6	if h[2]!=0: return 4294967295
+entry.lsrk	246	1	>	>=	refused	7	if size>as_u64(d.len)+1: return 4294967295
+entry.lsrk	246	1	size>as_u64(d.len)+1	false	refused	7	if size>as_u64(d.len)+1: return 4294967295
+entry.lsrk	259	1	==	!=	refused	5	if n==4294967295: return n
+entry.lsrk	273	1	cc_publish(h:, edit cache:, d: result, n: 16)!=4294967293	true	refused	5	if cc_publish(h:, edit cache:, d: result, n: 16)!=4294967293: return false
+entry.lsrk	274	1	false	true	SURVIVED	16	if cc_session(h:, cache:, edit d: result)!=0: return false
+entry.lsrk	297	1	!=	==	refused	5	if cc_session(h: h.as_slice(), cache: cache.as_slice(), edit d: result.as_mut_slice())!=0: return false
+entry.lsrk	304	1	not	(removed)	refused	11	return not cc_key(text: b"\xc0\x80", edit dst: dest.as_mut_slice())

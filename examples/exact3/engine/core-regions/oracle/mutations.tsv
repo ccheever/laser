@@ -108,3 +108,8 @@ memo.lsrk	live_slots	keys[count]=slot	keys[count]=0
 memo.lsrk	live_slots	if id==slot: return mid+1	if id==slot: return mid
 gate_state.lsrk	debits	outer and hook	outer or hook
 gate_state.lsrk	mut_gate_state	state.inside=initial	state.inside=0
+forest.lsrk	short_work	depth>=work.len/3	depth>work.len/3
+forest.lsrk	two_branches	work[at+2]=0	// reset omitted
+mounted.lsrk	trie_chain	0..<65	0..<64
+pages.lsrk	mut_pages	frame.next<count	frame.next<=count
+pages.lsrk	mut_pages	a[i-1]>end_b	a[i-1]>=end_b

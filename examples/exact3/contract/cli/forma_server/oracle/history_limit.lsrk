@@ -1,0 +1,18 @@
+	// Test-only reachability shortcut for the last six issues.
+	fn near_limit() -> bool:
+		if directory.len!=0 or counter!=0: return false
+		counter=18446744073709551609
+		return true
+
+pub fn test_cli_fs_last_receipts() -> bool:
+	facets fuel
+	var h: CliFsHistory=CliFsHistory()
+	var dst: FixedArray[u8,26]=fixed_new()
+	if not h.start(name: b"s") or not h.near_limit(): return false
+	for slot in 1..<7:
+		if h.issue(slot:,edit dst: dst.as_mut_slice())!=26: return false
+		if h.select(id: dst.as_slice(),consume: false)!=slot: return false
+	if not dst.as_slice().eq_at(0,b"inv-s-18446744073709551615"): return false
+	if h.issue(slot: 7,edit dst: dst.as_mut_slice())!=0: return false
+	if h.select(id: b"inv-s-18446744073709551616",consume: true)!=0: return false
+	return h.select(id: b"inv-s-18446744073709551615",consume: true)==6

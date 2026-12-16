@@ -61,10 +61,18 @@ def guard(work, text, env, trace):
                         break
                     failures[name]=thread
                     break
+    missing=expected-rejected.keys()-generated
+    # The local provider runs the pinned esbuild before any of these entries.
+    # Without those tools the crate's local tests fail the same way in the stock
+    # and linked runs, and no test can reach them. Name them, never pass them.
+    environment=sorted(missing&TOOLS) if 'missing bin/esbuild under' in text else []
     return dict(entries=len(expected),observed=len(calls),refused=rejected,answer_only=bypassed,
                 generated=sorted(generated),survived=failures,
                 unpaired=sorted(calls.keys()-rejected.keys()-failures.keys()),
-                unaccounted=sorted(expected-rejected.keys()-generated))
+                environment=environment,unaccounted=sorted(missing-set(environment)))
+
+TOOLS={'web_modules_graph','web_modules_local_exports','web_modules_local_handler',
+       'web_modules_local_resource_row','web_modules_local_schema'}
 
 def message_probe(run, work, libs):
     """The crate tests need not reach the message compiler. Check that adapter independently."""
@@ -74,7 +82,7 @@ def message_probe(run, work, libs):
     exe=work/'send-replay'
     run('rustc','--edition=2021','-O','oracle/adapter_replay.rs',*libs,'-L',work,'-lstatic=webmodules','-o',exe,env=env)
     count=int(run(exe,env=env))
-    expected=sum(json.loads(line)['op']=='send' for line in Path('oracle/vectors.jsonl').read_text().splitlines())
+    expected=sum(json.loads(line)['op']=='send' for line in Path('oracle/vectors.jsonl').read_text().rstrip('\n').split('\n'))
     assert count and count==expected
     refused=[]
     for name in ['web_world_send','web_world_declarations']:

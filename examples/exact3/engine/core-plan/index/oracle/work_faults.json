@@ -1,0 +1,46 @@
+{
+  "sha256": "2c7a3352a8181a59b5c92922bc30222bbb3db608a5142ae50199e81c3ec4ee66",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rows": [
+    {
+      "file": "index/host/work.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if op==3 or op==4 or op==7 or op==8 or (op>=10 and op<=25) or (op>=27 and op<=36) or (op>=42 and op<=50) or op==53:"
+    },
+    {
+      "file": "index/host/work.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "requires base>0"
+    },
+    {
+      "file": "index/host/work.lsrk",
+      "line": "99",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if paid>=2*copied+rebuilt:"
+    },
+    {
+      "file": "index/host/work.lsrk",
+      "line": "107",
+      "class": "1",
+      "was": "not cp_index_fits(edit s:, nodes:, at: slot, value: height)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not cp_index_fits(edit s:, nodes:, at: slot, value: height): return 5"
+    }
+  ]
+}

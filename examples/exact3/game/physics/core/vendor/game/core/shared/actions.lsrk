@@ -1,0 +1,185 @@
+from "data_shape.lsrk" import gd_utf8
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool
+from "instance.lsrk" import GcInstanceKey, gc_instance_empty, gc_instance_intern, gc_instance_drop, gc_instance_order
+
+// Input's registered action and axis names share a directory. Retain
+// one immutable claim per (player, name). An edge borrows that claim
+// until the next admission, even when insertion moves earlier rows.
+pub record GcActionRow:
+	name: GcInstanceKey
+	down: bool
+	was: bool
+	pressed: bool
+	released: bool
+	buffered: bool
+	consumed: bool
+	at: u64
+	axis: bool
+	x: u32
+	y: u32
+
+pub record GcActionEdge:
+	name: GcInstanceKey
+	press: bool
+
+pub record GcActionState:
+	count: u32
+	edges: u32
+	tick: u64
+	fold: bool
+
+pub fn gc_actions_empty() -> GcActionState:
+	return GcActionState(count: 0, edges: 0, tick: 0, fold: false)
+
+fn gc_actions_same(a, b: GcInstanceKey) -> bool:
+	return a.claim.kind==b.claim.kind and a.claim.slot==b.claim.slot and a.claim.generation==b.claim.generation
+
+// The indicator for a missing token is the live count. No byte loan
+// crosses a mutation or a frame boundary.
+pub fn gc_actions_find(state: GcActionState, edit rows: Arena[GcActionRow], name: GcInstanceKey) -> u32:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	for i in 0..<state.count:
+		if gc_actions_same(a: rows.at(i).name, b: name): return i
+	return state.count
+
+pub fn gc_actions_register(edit state: GcActionState, edit rows: Arena[GcActionRow], edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], player: u8, text: Slice[u8], edit result: GcInstanceKey) -> bool:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if not gd_utf8(src: text): return false
+	var name=gc_instance_empty(namespace: as_u32(player), index: 0)
+	if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: name, key: text): return false
+	var at=state.count
+	for i in 0..<state.count:
+		let other=rows.at(i).name
+		let order=gc_instance_order(edit cells:, edit bytes:, left: name, right: other)
+		if order==2:
+			if not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: name): return false
+			result=other
+			return true
+		if order==1:
+			at=i
+			break
+	let row=GcActionRow(name:, down: false, was: false, pressed: false, released: false, buffered: false, consumed: false, at: 0, axis: false, x: 0, y: 0)
+	if state.count==rows.len and not rows.push(row):
+		let _=gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: name)
+		return false
+	for i in 0..<(state.count-at):
+		let dest=state.count-i
+		rows[dest]=rows.at(dest-1)
+	rows[at]=row
+	state.count+=1
+	result=name
+	return true
+
+pub fn gc_actions_begin(edit state: GcActionState, edit rows: Arena[GcActionRow], tick: u64, fold: bool) -> unit:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	state.edges=0
+	state.tick=tick
+	state.fold=fold
+	for i in 0..<state.count:
+		var row=rows.at(i)
+		row.was=row.down
+		row.pressed=false
+		row.released=false
+		row.consumed=false
+		if row.at>tick or tick-row.at>60: row.buffered=false
+		rows[i]=row
+
+fn gc_actions_append(edit state: GcActionState, edit edges: Arena[GcActionEdge], name: GcInstanceKey, press: bool) -> bool:
+	requires state.edges<=edges.len
+	let entry=GcActionEdge(name:, press:)
+	if state.edges<edges.len: edges[state.edges]=entry
+	else if not edges.push(entry): return false
+	state.edges+=1
+	return true
+
+// Action down, action up and axis are tags 0, 1 and 2. Axis values
+// preserve raw f32 bits. Duplicate presses are distinct tick edges.
+pub fn gc_actions_apply(edit state: GcActionState, edit rows: Arena[GcActionRow], edit edges: Arena[GcActionEdge], name: GcInstanceKey, kind, x, y: u32) -> bool:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	requires state.edges<=edges.len
+	if kind>2: return false
+	let at=gc_actions_find(state:, edit rows:, name:)
+	if at==state.count: return false
+	var row=rows.at(at)
+	if kind==2:
+		row.axis=true
+		row.x=x
+		row.y=y
+	else:
+		row.down=kind==0
+		if not state.fold:
+			if not gc_actions_append(edit state:, edit edges:, name:, press: row.down): return false
+			if row.down:
+				row.buffered=true
+				row.pressed=true
+				row.at=state.tick
+			else: row.released=true
+	rows[at]=row
+	return true
+
+// Folded input retains the last state in each stream. Only a net
+// release emits an edge, in (player, UTF-8 name) order. A failed
+// reservation leaves the visible prefix empty and may be retried.
+pub fn gc_actions_fold(edit state: GcActionState, edit rows: Arena[GcActionRow], edit edges: Arena[GcActionEdge]) -> bool:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	requires state.edges<=edges.len
+	if not state.fold: return false
+	var pending=state
+	for i in 0..<state.count:
+		let row=rows.at(i)
+		if not row.was or row.down: continue
+		if pending.edges>edges.len: return false
+		if not gc_actions_append(edit state: pending, edit edges:, name: row.name, press: false): return false
+	for i in 0..<state.count:
+		var row=rows.at(i)
+		row.released=row.was and not row.down
+		rows[i]=row
+	state.edges=pending.edges
+	state.fold=false
+	return true
+
+pub fn gc_actions_within(tick: u64, row: GcActionRow, window: u32) -> bool:
+	return window<=60 and row.buffered and not row.consumed and row.at<=tick and tick-row.at<=as_u64(window)
+
+pub fn gc_actions_consume(state: GcActionState, edit rows: Arena[GcActionRow], name: GcInstanceKey) -> bool:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	let at=gc_actions_find(state:, edit rows:, name:)
+	if at==state.count: return false
+	var row=rows.at(at)
+	row.consumed=true
+	rows[at]=row
+	return true
+
+pub fn gc_actions_finish(state: GcActionState, edit rows: Arena[GcActionRow]) -> u32:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	var count: u32=0
+	for i in 0..<state.count:
+		var row=rows.at(i)
+		if row.consumed:
+			row.buffered=false
+			row.consumed=false
+			rows[i]=row
+		if row.buffered: count+=1
+	return count
+
+pub fn gc_actions_drop(edit state: GcActionState, edit rows: Arena[GcActionRow], edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	requires state.count<=rows.len
+	state.edges=0
+	let n=state.count
+	for i in 0..<n:
+		var name=rows.at(n-1-i).name
+		if pool.used>bytes.len: return false
+		if not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: name): return false
+		state.count-=1
+	return true

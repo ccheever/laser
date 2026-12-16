@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -30,7 +30,7 @@
         "command": "./limits",
         "exit": 0,
         "counts": [
-          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
         ]
       },
       {
@@ -56,10 +56,10 @@
         ]
       },
       {
-        "command": "laser test tests.lsrk",
+        "command": "laser test tests.lsrk --native-timeout-ms 3600000",
         "exit": 0,
         "counts": [
-          "3-arm parity test tests.lsrk: 840/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test tests.lsrk: 1400/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ]
       },
       {
@@ -71,141 +71,141 @@
         "command": "node ./oracle/wasm.js",
         "exit": 0,
         "counts": [
-          "matched 840 Wasm tests"
+          "matched 1400 Wasm tests"
         ]
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 804/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1335/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "i=as_u32(next>>32)|i=s.len"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 720/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1274/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if c==10:|if c==11:"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 797/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1352/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "m[2]=m[t+5]|m[2]=0"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 839/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1399/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if q.len==0: return 0|if q.len==0: return 1"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 734/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1211/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"NORMAL\"|b\"NORM\""
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 839/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1399/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "B written|B saved"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 832/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1392/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if dirty: return 3|if dirty: return 4"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 839/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1399/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"redone\"|b\"undone\""
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 792/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1352/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"yanked\"|b\"copied\""
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 839/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1399/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"E486: Pattern not found: \"|b\"Not found: \""
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 839/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1399/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "m[6]=255|m[6]=254"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 839/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1399/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if base_validate(text)!=as_u64(text.len): return false|if false: return false"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 835/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1395/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "c==43 and s.len>1|c==43"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 834/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1394/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "c==43 and s.len>1|false"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 835/840 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 1395/1400 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "(0xffffffffffffffff-digit)/10: numeric=false|(0xffffffffffffffff-digit)/10+1: numeric=false"
       },
@@ -283,48 +283,41 @@
     ]
   },
   "vendor": {
-    "vendor/base/006/text.lsrk": "006",
-    "vendor/plan/debug.lsrk": "plan",
-    "vendor/plan/entry.lsrk": "plan",
-    "vendor/plan/pool.lsrk": "plan",
-    "vendor/plan/reader.lsrk": "plan",
-    "vendor/plan/types.lsrk": "plan",
-    "vendor/plan/values/bridge.lsrk": "plan",
-    "vendor/plan/values/encode.lsrk": "plan",
-    "vendor/plan/values/fields.lsrk": "plan",
-    "vendor/plan/values/format.lsrk": "plan",
-    "vendor/plan/values/mismatch.lsrk": "plan",
-    "vendor/plan/values/num_decimal.lsrk": "plan",
-    "vendor/plan/values/num_digits.lsrk": "plan",
-    "vendor/plan/values/num_records.lsrk": "plan",
-    "vendor/plan/values/num_text.lsrk": "plan",
-    "vendor/plan/values/num_writer.lsrk": "plan",
-    "vendor/plan/values/page.lsrk": "plan",
-    "vendor/plan/values/page_debug.lsrk": "plan",
-    "vendor/plan/values/projections.lsrk": "plan",
-    "vendor/plan/values/scalar.lsrk": "plan",
-    "vendor/plan/values/shape.lsrk": "plan",
-    "vendor/plan/values/shared.lsrk": "plan",
-    "vendor/plan/values/slots.lsrk": "plan",
-    "vendor/plan/values/text.lsrk": "plan",
-    "vendor/plan/values/value.lsrk": "plan",
-    "vendor/plan/values/variants.lsrk": "plan",
-    "vendor/plan/writer.lsrk": "plan"
+    "vendor/base/006/text.lsrk": "007"
+  },
+  "mutation_sweeps": {
+    "wire": {
+      "compiler": "3214567e sample; recheck of every survivor after 24 added ex vectors",
+      "inputs": "dc8c1253b5251ee209221cd9d65618c7d1ff7051f00aa632509dbc758c8caea3"
+    },
+    "buffer": {
+      "compiler": "3214567e sample; recheck of every survivor after 24 added ex vectors",
+      "inputs": "98eb708467e269841b807a04633220ebaf03a2f3b53efc9fbce4789c07608520"
+    },
+    "message": {
+      "compiler": "3214567e sample; recheck of every survivor after 24 added ex vectors",
+      "inputs": "fe422a06498ff4f291d52b398a3310e142c8b7df512d4663e74c5e964e04939c"
+    },
+    "lib": {
+      "compiler": "3214567e sample; recheck of every survivor after 24 added ex vectors",
+      "inputs": "516edebbf1c2bb7f790b727f99fed57e5786601e4df7a14f6289f509c38786aa"
+    }
   },
   "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
-  "compiler_checkout": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_checkout": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "declarations": 77,
+  "declarations": 79,
   "lean": {
-    "approved": 460,
-    "residual": 380,
-    "functions": 34
+    "approved": 481,
+    "residual": 395,
+    "functions": 35
   },
   "generated": "matched 1000000 generated Vim documents, searches and ex commands and 1112064 Unicode scalars",
-  "vectors": 822,
-  "parity_tests": 840,
+  "vectors": 1381,
+  "adapter_lines": 0,
+  "parity_tests": 1400,
   "mutations": 15,
-  "adapter_vectors": 822,
+  "adapter_vectors": 1381,
   "adapter_calls": {
     "command": "./early_replay",
     "suites": [
@@ -509,15 +502,244 @@
         "vim_message"
       ]
     ],
+    "invocations": {
+      "buffer.rs::from_text": 703,
+      "buffer.rs::refresh_search": 4524,
+      "buffer.rs::line": 5238,
+      "buffer.rs::set_search": 22,
+      "buffer.rs::next_search_hit": 16,
+      "lib.rs::new": 520,
+      "lib.rs::with_module": 521,
+      "lib.rs::on_resize": 134,
+      "lib.rs::cursor_override": 999,
+      "lib.rs::call": 284,
+      "lib.rs::build_frame": 805,
+      "lib.rs::should_quit": 327,
+      "lib.rs::process_key": 2608,
+      "buffer.rs::clamp_pos": 2615,
+      "buffer.rs::line_char_len": 2629,
+      "buffer.rs::insert_text": 462,
+      "buffer.rs::insert_newline": 317,
+      "buffer.rs::backspace": 362,
+      "buffer.rs::delete_char": 320,
+      "buffer.rs::replace_char": 587,
+      "buffer.rs::open_line_below": 320,
+      "buffer.rs::open_line_above": 315,
+      "buffer.rs::yank_range": 341,
+      "buffer.rs::delete_range": 350,
+      "buffer.rs::paste": 387,
+      "buffer.rs::undo": 756,
+      "buffer.rs::redo": 477,
+      "buffer.rs::text": 85,
+      "buffer.rs::open_file": 6,
+      "buffer.rs::save": 295,
+      "lib.rs::open_file": 3,
+      "buffer.rs::undo_retained_bytes": 5
+    },
     "substitutions": [
       {
         "method": "buffer.rs::line_char_len",
         "same_output": true,
-        "missing": [
-          "vim_chars"
+        "invocations": 2355,
+        "caught": 2355,
+        "branches": [
+          ""
         ]
       }
-    ]
+    ],
+    "perturbed": {
+      "entries": 31,
+      "branches": 0,
+      "refused": 31,
+      "trials": [
+        {
+          "method": "buffer.rs::backspace",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::clamp_pos",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::delete_char",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::delete_range",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::from_text",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::insert_newline",
+          "branch": "",
+          "result": "swap:panic",
+          "detail": "./early_replay: exit 101"
+        },
+        {
+          "method": "buffer.rs::insert_text",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::line",
+          "branch": "",
+          "result": "swap:panic",
+          "detail": "./early_replay: exit 101"
+        },
+        {
+          "method": "buffer.rs::line_char_len",
+          "branch": "",
+          "result": "swap:panic",
+          "detail": "./early_replay: exit 101"
+        },
+        {
+          "method": "buffer.rs::next_search_hit",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 14 answers changed"
+        },
+        {
+          "method": "buffer.rs::open_file",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 1 answers changed"
+        },
+        {
+          "method": "buffer.rs::open_line_above",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::open_line_below",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::paste",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::redo",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::refresh_search",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::replace_char",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::save",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::set_search",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::text",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 66 answers changed"
+        },
+        {
+          "method": "buffer.rs::undo",
+          "branch": "",
+          "result": "swap:panic;one:answer",
+          "detail": "return 1: ./early_replay: 1 answers changed"
+        },
+        {
+          "method": "buffer.rs::undo_retained_bytes",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_units --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "buffer.rs::yank_range",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "lib.rs::build_frame",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 522 answers changed"
+        },
+        {
+          "method": "lib.rs::call",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "lib.rs::cursor_override",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 671 answers changed"
+        },
+        {
+          "method": "lib.rs::new",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 429 answers changed"
+        },
+        {
+          "method": "lib.rs::on_resize",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 132 answers changed"
+        },
+        {
+          "method": "lib.rs::open_file",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 1 answers changed"
+        },
+        {
+          "method": "lib.rs::process_key",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "lib.rs::with_module",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 429 answers changed"
+        }
+      ]
+    }
   },
   "early_returns": [
     {
@@ -678,7 +900,7 @@
   ],
   "private_boundaries": {
     "commands": [
-      "laser test edges.lsrk",
+      "laser test edges.lsrk --native-timeout-ms 3600000",
       "laser build edges.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576",
       "node ./oracle/wasm.js edges.wasm"
     ],
@@ -690,7 +912,7 @@
       "clang -std=c11 -ffp-contract=off -O0 -Itrace hits.c -lm -o hits",
       "./hits"
     ],
-    "tests": 847,
+    "tests": 1407,
     "executed": [
       "vim_apply",
       "vim_begin",
@@ -704,6 +926,7 @@
       "vim_dec",
       "vim_digits",
       "vim_dispatch",
+      "vim_drop",
       "vim_edit",
       "vim_end",
       "vim_endline",
@@ -739,6 +962,7 @@
       "vim_step",
       "vim_str",
       "vim_style",
+      "vim_succ",
       "vim_tag",
       "vim_text_rows",
       "vim_top"

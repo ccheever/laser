@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/queue.rs,671,src,partial,2,step.lsrk paths.lsrk commands.lsrk refusal.lsrk union.lsrk text_ops.lsrk manifest.lsrk qualification.lsrk payload.lsrk,K owns row payloads and ordering and phase map and queue qualification fields. Rust retains GateReport Cost BudgetMiss serde and QueueVerdict Cleanup derives plus callback loops Git fs tempfile Instant and signal handles
+loop/src/queue/merge_tests.rs,103,test,replayed,2,step.lsrk text_ops.lsrk,2 of 2 in joined library. Parent order case reaches Git trimming only
+loop/src/queue/tests.rs,667,test,replayed,2,step.lsrk union.lsrk paths.lsrk refusal.lsrk,23 of 23 in joined library including two direct process lease tests. See case traces
+loop/src/queue/tests/regressions.rs,255,test,replayed,2,step.lsrk manifest.lsrk qualification.lsrk,9 of 9 in joined library including direct policy calls. See case traces
+loop/tests/queue_receipts.rs,1119,test,partial,0,step.lsrk,3 of 19 pass in stock and overlay. Gate fixtures stop early
+loop/tests/queue_receipts/landing_timing.rs,167,test,partial,0,step.lsrk,0 of 1 passes in stock and overlay. Cold submit refuses before warm landing
+loop/tests/queue_receipts/preview.rs,1002,test,partial,0,step.lsrk refusal.lsrk,10 of 20 pass in stock and overlay. Gate fixtures stop early

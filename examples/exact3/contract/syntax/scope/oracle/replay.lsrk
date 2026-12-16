@@ -104,6 +104,8 @@ fn cs_test_document(src: Slice[u8]) -> bool:
     let count=cs_implicit_notfound_view(routes:,view:,rows:rows.as_slice(),cells:cells.as_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:buf.as_mut_slice(),edit meta:meta.as_mut_slice(),edit log:log.as_mut_slice())
     if count!=1 or meta[3]!=count or meta[0]!=nt/2+1 or meta[1]<=nb: return false
     let request=log.as_slice().take(4)
+    var at=1
+    if not cs_test_text(id:request[2],ranges:ranges.as_slice(),buf:buf.as_slice(),answer:answer.as_slice().take(na),edit pos:at) or at!=na: return false
     if not buf.as_slice().eq_at(ranges[2*request[1]],b"component NotFound"): return false
     return cs_notfound_reply(request:,parsed:CS_NONE,start:nr/4,rows:rows.as_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),buf:buf.as_slice())==CS_NONE
   var result=0
@@ -142,7 +144,8 @@ pub fn test_cs_scope_capacity() -> bool:
   var cells: FixedArray[u64,1]=fixed_new()
   var empty: FixedArray[u32,1]=fixed_new()
   let r=empty.as_slice()
-  return not cs_sc_file(job:CsScopeJob(op:0,id:0,aux:0),root:0,vn:CS_NONE,mode:0,edit jobs:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:r,edges:r,table:r,buf:b"")
+  var index: Arena[CsScopeSlot]=arena_new(0)
+  return not cs_sc_file(job:CsScopeJob(op:0,id:0,aux:0),root:0,vn:CS_NONE,mode:0,edit jobs:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:r,edges:r,table:index,buf:b"")
 
 pub fn test_cs_scope_foreign() -> bool:
   var table: FixedArray[u32,8]=fixed_new()
@@ -164,10 +167,12 @@ pub fn test_cs_scope_foreign() -> bool:
   var log: FixedArray[u32,4]=fixed_new()
   var p=CsScopePass(texts:3,bytes:3,count:0,status:0,unit:2,mode:2,members:false)
   let saved=p
-  let first=cs_sc_named(key:0,span:9,table:table.as_slice(),edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice().take_mut(3))
+  var index: Arena[CsScopeSlot]=arena_new(0)
+  if not cs_sc_index(raw:table.as_slice(),edit table:index,ranges:ranges.as_slice(),buf:buf.as_slice()): return false
+  let first=cs_sc_named(key:0,span:9,table:index,edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice().take_mut(3))
   if first!=CS_NONE or p.status!=CS_NONE or p.count!=0: return false
   p=saved
-  let next=cs_sc_named(key:0,span:9,table:table.as_slice(),edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice())
+  let next=cs_sc_named(key:0,span:9,table:index,edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice())
   return next==CS_NONE and p.status==0 and p.count==1 and log[0]==12 and log[2]==9
 
 pub fn test_cs_scope_map_order() -> bool:
@@ -205,5 +210,7 @@ pub fn test_cs_scope_roster_request() -> bool:
   table[1]=1
   table[2]=1
   let job=CsScopeJob(op:CS_SC_PAGES,id:0,aux:0)
-  if cs_sc_roster_key(job:,rows:rows.as_slice(),cells:cells.as_slice(),table:table.as_slice().take(0),ranges:ranges.as_slice(),buf:b"pagesX")!=1: return false
-  return cs_sc_roster_key(job:,rows:rows.as_slice(),cells:cells.as_slice(),table:table.as_slice(),ranges:ranges.as_slice(),buf:b"pagesX")==CS_NONE
+  var index: Arena[CsScopeSlot]=arena_new(0)
+  if cs_sc_roster_key(job:,rows:rows.as_slice(),cells:cells.as_slice(),table:index,ranges:ranges.as_slice(),buf:b"pagesX")!=1: return false
+  if not cs_sc_index(raw:table.as_slice(),edit table:index,ranges:ranges.as_slice(),buf:b"pagesX"): return false
+  return cs_sc_roster_key(job:,rows:rows.as_slice(),cells:cells.as_slice(),table:index,ranges:ranges.as_slice(),buf:b"pagesX")==CS_NONE

@@ -1,24 +1,63 @@
 use laser_host_binding::ffi as k;
 
+// Keep borrowed spans inside the u32 ABI and split str only at UTF-8
+// boundaries. This size is also a whole number of RGBA pixels.
+const SPAN: usize = 1 << 20;
+fn first_span(text: &str) -> &str {
+    &text[..text.floor_char_boundary(SPAN)]
+}
+
 fn refusal(code: u32, publication: &str) -> Refusal {
-    let mut buffer = vec![0; 128 + publication.len()];
-    let n = k::gh_refusal(code, publication.as_bytes(), &mut buffer).unwrap();
+    // A name can exceed a single ABI slice. K formats a full first
+    // span and the suffix. Insert any remaining UTF-8 bytes between them.
+    let part = first_span(publication);
+    let mut buffer = vec![0; 128 + part.len()];
+    let n = k::gh_refusal(code, part.as_bytes(), &mut buffer).unwrap();
     assert_ne!(n, 0);
     buffer.truncate(n as usize);
-    Refusal(String::from_utf8(buffer).unwrap())
+    let mut reason = String::from_utf8(buffer).unwrap();
+    if part.len() < publication.len() && reason.starts_with(part) {
+        reason.insert_str(part.len(), &publication[part.len()..]);
+    }
+    Refusal(reason)
 }
+
 impl Origin {
     pub fn read(text: &str) -> (Self, &str) {
-        let mark = k::gh_origin(text.as_bytes()).unwrap();
-        let origin = [Self::Device, Self::Wake, Self::Tool, Self::App][mark.rank as usize];
-        (origin, &text[mark.body as usize..])
+        let mut rest = text;
+        let mut first = true;
+        loop {
+            let part = first_span(rest);
+            let last = part.len() == rest.len();
+            let mark = if first && last {
+                k::gh_origin(part.as_bytes())
+            } else {
+                k::gh_origin_part(part.as_bytes(), first, last)
+            }
+            .unwrap();
+            match mark.rank {
+                3 => return (Self::App, text),
+                5 => {
+                    rest = &rest[part.len()..];
+                    first = false;
+                }
+                rank => {
+                    let origin = [Self::Device, Self::Wake, Self::Tool][rank as usize];
+                    return (origin, &rest[mark.body as usize..]);
+                }
+            }
+        }
     }
 }
 pub fn rgba_readback(format: Format, bytes: &mut [u8]) -> Result<(), Refusal> {
-    k::gh_rgba_readback(format as u32, bytes)
-        .unwrap()
-        .then_some(())
-        .ok_or_else(|| refusal(6, ""))
+    // Check the possibly incomplete tail before modifying any whole span.
+    let (whole, tail) = bytes.split_at_mut(bytes.len() / SPAN * SPAN);
+    for pixels in std::iter::once(tail).chain(whole.chunks_mut(SPAN)) {
+        if !k::gh_rgba_readback(format as u32, pixels).unwrap() {
+            return Err(refusal(6, ""));
+        }
+    }
+    Ok(())
 }
 fn decode_placement(p: u32) -> Option<Placement> {
     (p != 0).then_some(Placement {

@@ -23,13 +23,15 @@ def paths(group):
     if group=="broad":
         result.append(Path("shared/proxy.lsrk"))
         result.append(Path("shared/slots.lsrk"))
-        result.extend([Path("shared/tree_nodes.lsrk"),Path("shared/tree_hits.lsrk"),Path("shared/adjacent.lsrk"),Path("shared/overlaps.lsrk"),Path("shared/links.lsrk"),Path("shared/worklists.lsrk")])
+        result.extend([Path("shared/tree_nodes.lsrk"),Path("shared/tree_hits.lsrk"),Path("shared/adjacent.lsrk"),Path("shared/overlaps.lsrk"),Path("shared/links.lsrk"),Path("shared/known.lsrk"),Path("shared/worklists.lsrk")])
     if group in ("bodies","solver"):
         result.append(Path("shared/body.lsrk"))
     if group=="solver":
         result.append(Path("shared/solver_bodies.lsrk"))
         result.append(Path("shared/sweeps.lsrk"))
     if group=="geometry":
+        result.extend(Path("shared",name+".lsrk") for name in
+                      ("body","geometry","proxy","shape_spans","mesh_view","regions"))
         result.append(Path("shared/scratch.lsrk"))
         result.append(Path("shared/part.lsrk"))
         result.append(Path("shared/patch.lsrk"))
@@ -41,8 +43,16 @@ def paths(group):
         result.append(p)
     return result
 
-def library(extra="",groups=("rotation",)):
+def library(extra="",groups=("rotation",),exchange=False):
     parts = list(dict.fromkeys(item for group in groups for item in paths(group)))
+    # The isolated geometry exchange supplies the six public declarations
+    # itself beside the consumer. The production closure owns them once.
+    if "p3_gt_directory(" in extra and "broad" not in groups:
+        supplied={"body","geometry","proxy","shape_spans","mesh_view","regions"}
+        parts=[p for p in parts if p.parent!=Path("shared") or p.stem not in supplied]
+    if exchange:
+        assert {"geometry","mesh","terrain"}<=set(groups)
+        parts.extend(sorted(Path("mesh/exchange").glob("*.lsrk")))
     if "convex" in groups:
         # The open source facet uses the same expansion as mesh sealing.
         parts=list(dict.fromkeys([Path("mesh/normal.lsrk"), *parts]))
@@ -50,7 +60,15 @@ def library(extra="",groups=("rotation",)):
     # entry points are exported. Arena loans must remain internal on Wasm.
     def source(p):
         code=p.read_text()
+        if p.parent==Path("mesh/exchange"):
+            for module,names in re.findall(r'(?m)^from "(\w+.lsrk)" import (.+)$',code):
+                provider=Path("shared")/module
+                assert provider in parts
+                for name in names.split(", "):
+                    assert re.search(r"(?m)^pub (fn|record) "+name+r"\b",provider.read_text()),name
+            code=re.sub(r'(?m)^from "[^"]+" import .+\n', "", code)
         if p.parent==Path("shared"):
+            code=code.replace('from "links.lsrk" import P3JointLink\n', "")
             code=code.replace('from "proxy.lsrk" import P3ProxyRow, p3_proxy_create\n', "")
             code=code.replace('from "body.lsrk" import P3BodyRow, p3_body_edit\n', "")
             code=re.sub(r'(?m)^from "geometry.lsrk" import P3GeometryRow\n', "", code)
@@ -61,7 +79,7 @@ def library(extra="",groups=("rotation",)):
         from contact_arenas import contact_arenas
         body+="\n"+contact_arenas(body,"terrain" in groups)
     deps = {}
-    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector", "power"]), (core, ["math", "wide", "lanes", "tier_sweep_paths", "boundary", "batches", "admission", "schema"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
+    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector", "power"]), (core, ["math", "wide", "lanes", "tier_sweep_paths", "boundary", "batches", "admission", "schema", "cold", "tier_inputs", "query/geometry"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
         for name in files:
             source = (module / (name + ".lsrk")).read_text()
             for part in re.split(r"(?m)(?=^(?:pub )?fn )", source):
@@ -75,6 +93,11 @@ def library(extra="",groups=("rotation",)):
     while unseen := set().union(*(calls(deps[f]) for f in used)) - used:
         used.update(unseen)
     types = [schema()]
+    if {"gm_min","gm_max"} & used:
+        tie,=re.findall(r"(?m)^const GM_RIGHT_TIE:.*$", (math/"shared/lerp.lsrk").read_text())
+        types.append(tie)
+    if "pc_row_kind" in used:
+        types.append((core/"schema.lsrk").read_text().split("fn pc_row_kind(")[0])
     if "pc_contact_bias" in used:
         zero,=re.findall(r"(?m)^const PC_IEEE_ZERO:.*$", (core/"math.lsrk").read_text())
         types.append(zero)

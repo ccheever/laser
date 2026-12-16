@@ -1,0 +1,64 @@
+// Begin with a keyed pane. Independently break each condition needed
+// before transferring its attribute to the matching route.
+fn cs_norm_check_split(edit a: Slice[u64], trial: u32) -> bool:
+  a[0]=2
+  let entry=cs_norm_text(edit a:, s: b"item")
+  let name=cs_norm_text(edit a:, s: b"screen")
+  let id=cs_norm_row2(edit a:, k: 58, t: 7, f0: entry, f1: 0)
+  let key=cs_norm_row3(edit a:, k: 58, t: 8, f0: id, f1: cs_norm_text(edit a:, s: b"id"), f2: 0)
+  var member=cs_norm_row3(edit a:, k: 58, t: 8, f0: id, f1: cs_norm_text(edit a:, s: b"name"), f2: 0)
+  var part=key
+  if trial==1: part=member
+  if trial==4: member=key
+  let pieces=cs_norm_ls1(edit a:, f0: cs_norm_row1(edit a:, k: 0, t: 1, f0: part))
+  let tpl=cs_norm_row2(edit a:, k: 58, t: 2, f0: pieces, f1: 0)
+  if trial==2: a[tpl+1]=5
+  let nav=cs_norm_ls2(edit a:, f0: cs_norm_text(edit a:, s: b"navigationKey"), f1: tpl)
+  let value=cs_norm_row2(edit a:, k: 58, t: 1, f0: cs_norm_text(edit a:, s: b"split"), f1: 0)
+  if trial==6: a[value+1]=7
+  let split=cs_norm_ls2(edit a:, f0: cs_norm_text(edit a:, s: b"navigationSplit"), f1: value)
+  let attrs=cs_norm_ls2(edit a:, f0: nav, f1: split)
+  if trial==5: cs_norm_push(edit a:, x: attrs, value: split)
+  let row=cs_norm_new(edit a:, kind: 0, tag: 0, n: 8)
+  cs_norm_set(edit a:, x: row, i: 0, v: name)
+  let nested=trial==7 or trial==8 or trial==12
+  if nested:
+    cs_norm_set(edit a:, x: row, i: 2, v: name)
+    if trial==7: cs_norm_set(edit a:, x: row, i: 6, v: name)
+    cs_norm_set(edit a:, x: split, i: 0, v: cs_norm_text(edit a:, s: b"navigationPresentation"))
+    if trial!=8: cs_norm_set(edit a:, x: value, i: 0, v: cs_norm_text(edit a:, s: b"modal"))
+    let flag=cs_norm_row2(edit a:, k: 58, t: 3, f0: 1, f1: 0)
+    cs_norm_push(edit a:, x: attrs, value: cs_norm_ls2(edit a:, f0: cs_norm_text(edit a:, s: b"navigationInspector"), f1: flag))
+  let pane=cs_norm_row3(edit a:, k: 54, t: 0, f0: name, f1: 0, f2: attrs)
+  let lit=cs_norm_row2(edit a:, k: 58, t: 1, f0: name, f1: 0)
+  let cond=cs_norm_row4(edit a:, k: 58, t: 13, f0: 5, f1: member, f2: lit, f3: 0)
+  if trial==3: cs_norm_set(edit a:, x: cond, i: 0, v: 6)
+  let arm=cs_norm_row3(edit a:, k: 54, t: 3, f0: 0, f1: cond, f2: cs_norm_ls1(edit a:, f0: pane))
+  let routes=cs_norm_ls3(edit a:, f0: name, f1: 0, f2: cs_norm_ls1(edit a:, f0: row))
+  let first=cs_norm_row2(edit a:, k: 58, t: 7, f0: name, f1: 0)
+  if trial==9: cs_norm_set(edit a:, x: first, i: 0, v: entry)
+  if trial==10: a[first+1]=1
+  let args=cs_norm_ls1(edit a:, f0: first)
+  if trial==11: cs_norm_push(edit a:, x: args, value: first)
+  let stack=cs_norm_row2(edit a:, k: 58, t: 10, f0: cs_norm_text(edit a:, s: b"stack"), f1: args)
+  let each=cs_norm_row6(edit a:, k: 54, t: 4, f0: 0, f1: entry, f2: 0, f3: stack, f4: key, f5: cs_norm_ls1(edit a:, f0: arm))
+  let back=cs_norm_ls1(edit a:, f0: cs_norm_text(edit a:, s: b"navigationBack"))
+  let main=cs_norm_row4(edit a:, k: 54, t: 0, f0: cs_norm_text(edit a:, s: b"main"), f1: 0, f2: cs_norm_ls2(edit a:, f0: back, f1: nav), f3: cs_norm_ls1(edit a:, f0: each))
+  let c=cs_norm_new(edit a:, kind: 39, tag: 0, n: 17)
+  cs_norm_set(edit a:, x: c, i: 16, v: cs_norm_ls1(edit a:, f0: main))
+  let file=cs_norm_new(edit a:, kind: 20, tag: 0, n: 27)
+  cs_norm_set(edit a:, x: file, i: 1, v: routes)
+  cs_norm_set(edit a:, x: file, i: 26, v: cs_norm_ls1(edit a:, f0: c))
+  cs_norm_splits(edit a:, file:)
+  if a[0]==0 or (cs_norm_get(a:, x: row, i: 5)==1)!=(trial==0): return false
+  let presentation=cs_norm_get(a:, x: row, i: 6)
+  if trial==12: return cs_norm_word(a:, x: presentation, s: b"inspector")
+  if trial==7: return presentation==name
+  return presentation==0
+
+@export_abi
+pub fn test_cs_norm_splits() -> bool:
+  var work: FixedArray[u64, 1024]=fixed_new()
+  for i in 0..<13:
+    if not cs_norm_check_split(edit a: work.as_mut_slice(), trial: i): return false
+  return true

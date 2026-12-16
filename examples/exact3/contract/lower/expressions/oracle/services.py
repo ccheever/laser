@@ -1,5 +1,5 @@
 """Assemble the lead's published modules without duplicating the base table."""
-import csv,hashlib,json,os,re,shlex,shutil,subprocess,sys
+import hashlib,re,shutil,sys
 from pathlib import Path
 
 def digest(path):
@@ -70,52 +70,3 @@ def fault_cases(root,directory):
     path.write_text(s)
     (directory/'visits_test.lsrk').write_text((root/'oracle/visits_test.lsrk').read_text()+
                                                 (root/'oracle/visits_faults.lsrk').read_text())
-
-def mutations(root,work,graph):
-    # Compiler update 6 permits carry-forward only with unchanged K and
-    # vectors. Keep the original command, counts and compiler identifiable.
-    prior=json.loads((root/'oracle/prior-mutations.json').read_text())
-    for name,sha in prior['files'].items():
-        assert digest(root/name)==sha,('new mutation sample needed',name)
-    private=set(p.name for p in root.glob('*.lsrk'))-{'visits.lsrk'}
-    results=prior['results']
-    assert set(results)==private|{p+'_default' for p in private}
-    print('Retained',len(private),'unchanged samples from',prior['commit'],prior['compiler'],flush=True)
-    directory=work/'visits'
-    directory.mkdir(exist_ok=True)
-    for name in graph: shutil.copyfile(work/name,directory/name)
-    fault_cases(root,directory)
-    # Build the edited consumer in the production release profile.
-    # Reuse compiled dependencies. Execute every test through its
-    # generated ABI, checking the status separately from the answer.
-    tests=directory/'visits_test.lsrk'
-    text=tests.read_text()
-    names=re.findall(r'^pub fn (test_cl_expressions_\w+)\(',text,re.M)
-    tests.write_text(text.replace('pub fn test_cl_expressions_', '@export_abi\npub fn test_cl_expressions_'))
-    assert names and len(names)==len(set(names))
-    runner=['#include "abi/trial.h"', 'int main(void) {', '    bool ok;']
-    for name in names:
-        runner.extend(['    ok = false;',f'    if (laser_{name}(&ok) || !ok) return 1;'])
-    (directory/'trial_main.c').write_text('\n'.join(runner+['    return 0;', '}', '']))
-    replay=('if [ -n "${K_SHELL_ENV:-}" ]; then . "$K_SHELL_ENV"; fi; '
-            'cat visits.lsrk visits_test.lsrk > trial.lsrk && '
-            '"$LASER" build trial.lsrk --release --lean --static-lib libtrial.a --emit-abi abi && '
-            'cc trial_main.c libtrial.a -lm -o replay && ./replay')
-    for suffix,flags in [('', ['--max','4','--seed','1243']),('_default',[])]:
-        key='visits.lsrk'+suffix
-        dest=work/(key+'.tsv')
-        dest.unlink(missing_ok=True)
-        released=os.environ.get('CL_EXPRESSIONS_RELEASED')
-        jobs='4' if released and Path(released).is_file() else '2'
-        cmd=['kmutate','visits.lsrk','--root','.','--run',replay,'--jobs',jobs,*flags,'--out','../'+dest.name]
-        proc=subprocess.run(cmd,cwd=directory)
-        if not dest.is_file(): raise RuntimeError(f'kmutate did not produce {dest.name}, exit {proc.returncode}')
-        with dest.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))
-        assert len(rows)==(40 if suffix else 4) and all(r['result'] in ('SURVIVED','refused') for r in rows)
-        pending=[r for r in rows if r['result']=='SURVIVED']
-        assert proc.returncode==int(bool(pending))
-        with (root/'mutation-survivors.tsv').open() as f: known=list(csv.DictReader(f,delimiter='\t'))
-        identity=lambda row:tuple(row[x] for x in ['file','line','was','became'])
-        assert {identity(r) for r in pending}=={identity(r) for r in known if r['file']=='visits.lsrk' and r.get('seed','1')==('1' if suffix else '1243') and r['reason'].strip()},pending
-        results[key]=dict(service_faults=['push refused','lookup missing','clear refused','clear incomplete'],sampled=len(rows),refused=len(rows)-len(pending),command=shlex.join(cmd))
-    return results
