@@ -1,0 +1,198 @@
+"""Shared runner for small game boundaries. All generated files live in the target tree."""
+import csv, hashlib, importlib.util, json, os, platform, re, resource, shutil, subprocess, sys, tempfile
+from pathlib import Path as P
+
+here = P.cwd()
+shared = P(__file__).resolve().parent
+exact = shared.parents[3]
+spec = importlib.util.spec_from_file_location("config", here/"oracle/config.py")
+c = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(c)
+mode = sys.argv[1] if len(sys.argv)>1 else "check"
+env = os.environ
+target = P(env["CARGO_TARGET_DIR"]).resolve()
+work = target/"tiny"/c.name
+work.mkdir(exist_ok=True,parents=True)
+if mode == "mutant":
+    work = P(tempfile.mkdtemp(dir=work))
+env.update(TMPDIR=str(work), CARGO_PROFILE_DEV_OPT_LEVEL="0", CARGO_PROFILE_DEV_DEBUG="0",
+           CARGO_PROFILE_RELEASE_LTO="false", CARGO_NET_OFFLINE="true")
+root = P(env.get("RUST_TREE","")).resolve()
+laser = env["LASER"]
+rust_path = next(csv.DictReader(open("coverage.csv")))["rust_path"].split("/")
+rel = "/".join(rust_path[:3])
+package = "exact-"+rel.replace("/","-")
+evidence = dict(crate=rel,host=platform.platform(),commands=[],counts={},tests={})
+counts = evidence["counts"]
+
+def clean(msg):
+    for path, label in [(str(work),"$WORK"),(str(target),"$CARGO_TARGET_DIR"),(str(shared),"$DRIVER"),
+                        (str(here),"$CRATE"),(str(root),"$RUST_TREE"),(laser,"$LASER")]:
+        msg = msg.replace(path,label)
+    return msg
+
+def run(*cmd, reject=False, quiet=False):
+    args = list(map(str,cmd))
+    display = clean(" ".join([P(args[0]).name if args[0].endswith("llvm-ar") else args[0],*args[1:]]))
+    if not quiet: print(display[:170],flush=True)
+    r = subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    evidence["commands"].append([display,r.returncode])
+    if (r.returncode==0)==reject:
+        print(r.stdout[-3000:],r.stderr[-5000:])
+        raise RuntimeError(display[:250])
+    return r.stdout if r.stdout else r.stderr
+
+def read(name):
+    return P("vendor/"+name+".lsrk").read_text()
+
+def body():
+    return c.prefix(read)+"\n"+P(c.name+".lsrk").read_text()
+
+def build(text, stem):
+    src=work/(stem+".lsrk")
+    src.write_text(text)
+    out=work/(stem+".wasm")
+    run(laser,"build",src,"--release","--lean","--target=wasm32","-o",out)
+    return out
+
+def replay(text, stem="vectors", reject=False):
+    wasm=build(text,stem)
+    result=run("node",shared/"replay.mjs",wasm,reject=reject)
+    if reject:
+        assert "Error: laser_test_" in result, result
+    else: return int(result)
+
+vectors=P("oracle/vectors.lsrk")
+if mode=="mutant":
+    try: replay(body()+"\n"+vectors.read_text())
+    finally: shutil.rmtree(work)
+    sys.exit()
+
+def native():
+    abi=work/"abi"
+    abi.mkdir(exist_ok=True)
+    src=work/(c.name+".lsrk")
+    src.write_text(body())
+    output=run(laser,"build",src,"--release","--lean","--emit-abi",abi)
+    m=re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean(?:, (\d+) residual)?",output)
+    assert m,output
+    counts["lean_approved"],counts["sites"],counts["residual"]=map(int,m.groups("0"))
+    obj=re.search(r"obj: (.+)",output)
+    assert obj,output
+    archive=work/("libtiny"+c.name+".a")
+    archive.unlink(missing_ok=True)
+    shutil.copyfile(obj.group(1),work/"port.o")
+    run(shutil.which("llvm-ar") or "ar","rcs",archive,work/"port.o")
+    env["TINY_ABI"]=str(abi/(c.name+".rs"))
+    build(body(),c.name)
+
+def rustc(src,out,libs=None,flags=(),link=False,reject=False):
+    args=["rustc","--edition=2021","-C","overflow-checks=yes",src,"-o",out,*flags]
+    if libs is not None:
+        for d in sorted(paths): args+=["-L","dependency="+str(d)]
+        for n,p in sorted(libs.items()): args+=["--extern",n+"="+str(p)]
+    if link: args+=["-L","native="+str(work),"-l","static=tiny"+c.name]
+    return run(*args,reject=reject)
+
+def cargo(action,packages,*flags):
+    return run("cargo",action,"--locked","--offline","--manifest-path",root/c.workspace/"Cargo.toml",
+               *[w for pkg in packages for w in ("-p",pkg)],*flags)
+
+def deps():
+    data=cargo("build",c.packages,"--lib","--message-format=json")
+    libs={}
+    for line in data.splitlines():
+        row=json.loads(line)
+        if row.get("reason")!="compiler-artifact": continue
+        for file in row["filenames"]:
+            p=P(file)
+            if p.suffix in (".rlib",".so",".dylib",".dll"): paths.add(p.parent)
+            if p.suffix==".rlib" and row["target"]["name"].startswith("exact_"):
+                libs[row["target"]["name"]]=p
+    return libs
+
+def tests(name,stdout):
+    found=re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored",stdout)
+    assert found,stdout[-800:]
+    passed,failed,ignored=map(sum,zip(*[list(map(int,f)) for f in found]))
+    assert not failed
+    evidence["tests"][name]=dict(passed=passed,ignored=ignored)
+    return passed
+
+def rustlib(name,src,libs,link=True):
+    out=work/("lib"+name+".rlib")
+    rustc(src,out,libs,["--crate-type=rlib","--crate-name",name],link)
+    libs[name]=out
+
+def integrate(libs):
+    name=package.replace("-","_")
+    libs.pop(name,None)
+    adapter=P("oracle/adapter/lib.rs")
+    rustlib(name,adapter,libs)
+    if hasattr(c,"prepare"): c.prepare(globals(),libs)
+    for path in c.tests:
+        env["CARGO_MANIFEST_DIR"]=str(root/rel)
+        exe=work/"suite"
+        rustc(root/path,exe,libs,["--test"])
+        assert tests(path,run(exe))>0
+    if hasattr(c,"extra"): c.extra(globals(),libs)
+
+paths=set()
+version=run(laser,"--version").strip()
+evidence.update(compiler=version,laser_pin=re.search("git=([0-9a-f]+)",version)[1],
+                rustc=run("rustc","--version").strip(),rust_pin=env["EXACT3_PIN"])
+assert evidence["laser_pin"]==env["K_PIN"] and "1.100.1" in evidence["rustc"]
+for k,v in c.vendors.items():
+    assert read(k)==(exact/(v+".lsrk")).read_text(),k
+if P("vendor/base").exists():
+    print(run("python3",exact/"base/refresh.py","vendor/base"))
+if mode!="record": native()
+if mode=="build": sys.exit()
+if mode=="bench":
+    env["TINY_BENCH"]=str(here/"oracle/bench.rs")
+    rustc(shared/"timing.rs",work/"timing",flags=["-O"],link=True)
+    proc=subprocess.Popen([work/"timing",str(getattr(c,"iterations",100000))],stdout=subprocess.PIPE,text=True)
+    pid,status,usage=os.wait4(proc.pid,0)
+    proc.returncode=status
+    assert status==0
+    rss=usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024)
+    result=f"{c.workload} / paired process peak {rss} bytes / round 0 warmup\nround rust_ns k_ns control_ns sum\n"+proc.stdout.read()
+    (work/"bench.txt").write_text(result)
+    print(result)
+    sys.exit()
+
+if mode!="replay":
+    assert env["RUST_TREE"]
+    libs=deps() if c.packages else {}
+    env["CARGO_MANIFEST_DIR"]=str(root/rel)
+    if hasattr(c,"prepare_source"): c.prepare_source(root,work,env)
+    rustc("oracle/harvest.rs",work/"oracle",libs)
+    stock=run(work/"oracle")
+    if mode=="record":
+        if vectors.exists(): raise RuntimeError("Refuse to replace recorded answers")
+        vectors.write_text(stock)
+    assert stock==vectors.read_text(),"Rust answers changed"
+    counts["vector_bytes"]=len(stock)
+    evidence["vector_sha256"]=hashlib.sha256(stock.encode()).hexdigest()
+    if mode=="record": sys.exit()
+text=body()+"\n"+vectors.read_text()
+counts["wasm"]=replay(text)
+report=json.loads(run(laser,"test",work/"vectors.lsrk","--json","--pilot-fuel","50000000"))
+assert report["ok"] and report["passed"]==counts["wasm"] and not report["failed"]
+assert len(report["entries"])==1 and report["entries"][0]["status"]=="complete"
+counts["laser_test"]=report["passed"]
+evidence["arms"]=report["arms"]
+if mode=="replay": sys.exit()
+for i,(old,new) in enumerate(c.seeds):
+    assert old in body()
+    mutant=P(c.name+".lsrk").read_text()
+    assert old in mutant
+    replay(c.prefix(read)+"\n"+mutant.replace(old,new,1)+"\n"+vectors.read_text(),"fault"+str(i),True)
+counts["refused_mutations"]=len(c.seeds)
+if hasattr(c,"stock"): c.stock(globals(),libs)
+else: tests(package,cargo("test",[package],"--lib"))
+if P("oracle/adapter/lib.rs").exists(): integrate(libs)
+counts["rust_passed"]=sum(t["passed"] for t in evidence["tests"].values())
+counts["rust_ignored"]=sum(t["ignored"] for t in evidence["tests"].values())
+(work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+print(counts)

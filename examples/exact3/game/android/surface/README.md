@@ -14,3 +14,5 @@ The application library has an immutable registry. The JVM and Android own all f
 ## Reproduction
 
 Set RUST_TREE to the pinned Exact3 root and use the coordinator environment for LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. Run `./check.sh` or `./check.sh bench`. See coverage.csv for verified scope.
+
+The shared driver lives in game/web/store/oracle. Generated evidence is under `$CARGO_TARGET_DIR/tiny/surface`. The oracle counts the registry and callback identity only. No platform method is simulated.
