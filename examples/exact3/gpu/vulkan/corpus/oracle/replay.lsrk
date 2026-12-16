@@ -15,17 +15,22 @@ fn gv_corpus_replay(data: Slice[u8], edit q: Slice[u64]) -> bool:
 			let tag=as_u64(data[p])
 			let value=as_u64(data.read_u32_le(p+1))
 			let count=data.read_u32_le(p+5)
+			if count==0 or count>(4+3*n-at)/3: return false
 			p+=9
 			for i in 0..<count:
 				q[at]=tag
 				q[at+1]=value
 				q[at+2]=0
 				at+=3
-		if at!=4+3*n: return false
-		if gv_commands_classify(edit q:q.take_mut(4+3*n))!=0: return false
-		for i in 0..<4:
-			if q[i]!=as_u64(data[expected+i]): return false
+		if !gv_corpus_classified(edit q:q.take_mut(4+3*n), data:data, expected:expected): return false
 	return p==data.len
+
+fn gv_corpus_classified(edit q: Slice[u64], data: Slice[u8], expected: u32) -> bool:
+	facets no_gc, fuel
+	if gv_commands_classify(edit q:q)!=0: return false
+	for i in 0..<4:
+		if q[i]!=as_u64(data[expected+i]): return false
+	return true
 
 // Queue rows preserve the whole loan, including all pending serials.
 // Every captured word is checked to fit u32 before compression.
@@ -53,6 +58,7 @@ fn gv_corpus_queue(data: Slice[u8], edit q: Slice[u64]) -> bool:
 
 fn gv_corpus_key(text, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if expected.len!=32: return false
 	var state: FixedArray[u8, 104]=fixed_new()
 	if gm_sha_chunk(mode:5, first:true, last:true, s:text, edit state:state.as_mut_slice())!=32: return false
 	return state.as_slice().eq_at(0, expected)

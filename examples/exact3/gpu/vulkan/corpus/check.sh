@@ -3,7 +3,7 @@ set -euo pipefail
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}" "${K_PIN:?}"
 if [[ ${1:-} != replay ]]; then
     : "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 checkout}" "${EXACT3_PIN:?}"
-    export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
+    RUST_TREE=$(cd "$RUST_TREE" && pwd)
 fi
 unset PYTHONOPTIMIZE
 export PYTHONDONTWRITEBYTECODE=1

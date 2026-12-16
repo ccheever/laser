@@ -8,6 +8,8 @@ import struct
 from collections import Counter
 from itertools import groupby
 
+import probes
+
 
 def encode(line):
     name, before, after, status = json.loads(line)
@@ -116,6 +118,8 @@ def replay(g, here, capture):
     source = (g.S/"owners.lsrk").read_text()
     helper = (here/"oracle/replay.lsrk").read_text()
     tests = additional_vectors(g, here, info, capture is None)
+    negative = probes.negatives(blocks)
+    tests.extend(negative)
     for kind, items in blocks.items():
         # Isolate exceptionally large arrays to keep stack loans small on other cases.
         rows = sorted(items, key=lambda row: row[0])
@@ -135,6 +139,8 @@ def replay(g, here, capture):
     assert passed == len(tests)
     info["wasm"] = dict(tests=passed, lean=list(map(int, re.search(r"LEAN (\d+)/(\d+)", out).groups())))
     info["mutations"] = mutations(g, here, blocks, source, helper, tests[0])
+    subset = [batch(kind, list(rows)[:64], 0) for kind,rows in blocks.items()]
+    info['sweep'] = probes.sweep(g, here, source, helper, [tests[0], *subset, *negative])
     return info
 
 
@@ -156,9 +162,11 @@ def mutations(g, here, blocks, source, helper, key_test):
     saved = here/"oracle/mutations.json"
     if saved.exists():
         previous = json.loads(saved.read_text())
-        if previous["sha256"] == key and set(previous["refused"]) == set(edits):
+        if (previous.get("compiler") and previous["sha256"] == faults.record(previous["compiler"], files, edits)
+                and previous["files"] == faults.inputs(files) and previous["edits"] == edits
+                and set(previous["refused"]) == set(edits)):
             return previous
     refused = faults.targeted("core/corpus", files, edits)
-    record = dict(sha256=key, refused=refused, edits=edits, files=faults.inputs(files))
+    record = dict(compiler=os.environ["K_PIN"], sha256=key, refused=refused, edits=edits, files=faults.inputs(files))
     (g.S/saved.name).write_text(json.dumps(record, indent=2)+"\n")
     return record
