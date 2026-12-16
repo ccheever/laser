@@ -5,16 +5,18 @@ nine original processor tests, the numeric and typed oracles, and the
 release adapter. It retains the lead's top-level numeric data so the
 linked runner can still validate the original call stream. The
 `observations` object records the extended stage independently.
-The release compiler approved 189 of 330 sites in the full processor
-graph with Lean. The other 141 retain runtime checks.
+The release compiler approved 204 of 353 sites in the full processor
+graph with Lean. The other 149 retain runtime checks.
 
 The 63 numeric vectors cover repeated frequencies, no elapsed time,
 counter regression, release-mode wrapping and floating total order.
-The 314 typed vectors include 96-block records and their refusals.
-The three K builds and Wasm each passed 15 numeric tests, 54 typed
+The 404 typed vectors include 96-block records and their refusals.
+The three K builds and Wasm each passed 16 numeric tests, 64 typed
 tests and four shared sample consumers. The sample inputs project
 existing columns and add no distinct vectors. All nine entry bypasses
-were detected. The [per-test calls](evidence.json) distinguish original
+were detected. After removing the oracle expressions, the nine original
+tests also detected result corruption after each of the nine successful
+K calls, one symbol at a time. The [per-test calls](evidence.json) distinguish original
 cases from extra boundaries and seeded data.
 
 ## Baseline
@@ -35,6 +37,37 @@ Both peaked at 1,589,248 bytes RSS. The paired timing medians were
 Noise and the common process image limit the memory comparison. K's
 call boundary remains in the measurement. Both short-column sorts
 use insertion sort and may regress against Rust on long input.
+
+The [audit run](oracle/baseline-audit.txt) includes the checked-mode
+branch with wrapping arithmetic selected. Median time was 444,334 ns
+Rust, 1,204,667 ns K and 447,292 ns Rust repeat. Both peak RSS readings
+were 1,605,632 bytes. Timing varied substantially across launches.
+
+## Arithmetic and refusal order
+
+The audit found two representation problems. usize::MAX could be mistaken
+for a missing current or held core, and the off-time calculation could
+preserve a negative zero when native Rust selected positive zero. Separate
+presence bits and a host tie rule resolve them. The adapter checks all
+eight combinations of signed zero for CPU, wall and printed off time.
+The guard for malformed exact-count columns now has its own seven-word
+input. An eight-word ranking header is a valid exact column.
+
+The [mode probes](oracle/modes.in) compare stock and adapter results
+with overflow checks enabled and debug assertions disabled, then vice
+versa. K checks ticks, product and running sum in order, and checks the
+core histogram sum after the time checks. The adapter turns the returned
+codes back into panics. Both probes also check the empty spread panic.
+Release arithmetic wraps. The default Cargo run uses release settings.
+
+A [seeded stream](oracle/generated.in) compares one million synthetic
+cpuinfo strings and one million typed records with the pinned Rust
+functions. Inputs are valid Rust strings. K consumes token and record
+words. The Rust test parser still owns raw text. The stream reaches
+acceptance and all 13 block diagnostic codes. The fixed tests also apply
+the 78 pairs of defect injections after a good block and before a later
+defect. Mutually exclusive faults in the same cell can overwrite one
+another. Rust supplies the expected first result for each combination.
 
 ## Independent perf counters
 
@@ -86,8 +119,15 @@ or dropping the held core histogram check survived for record.lsrk.
 Starting in the flags field survived for observations.lsrk. Added
 negative off-time, absent evidence in both directions, an empty held
 histogram, a repeated held core and an orphan flag token. The repeated
-campaign refused all 80 changes. The separate inherited numeric sweep
-keeps its historical compiler and its two equivalent changes.
+campaign refused all 80 changes. The audit changed all three units, so all three now have
+40-fault campaigns on 3214567e. The two-job sweeps used the Wasm
+vector check first. The numeric and record units each refused 39
+changes and observations refused all 40. A new repeated-core vector
+keeps the first count equal to the total and appends a zero count.
+The surviving record mutation changed the second disjunction, which
+is redundant once the preceding and following checks are applied.
+The numeric survivor repeats NaN canonicalization. See the
+[equivalence arguments](mutation-survivors.tsv).
 
 ## Scope and integration limits
 

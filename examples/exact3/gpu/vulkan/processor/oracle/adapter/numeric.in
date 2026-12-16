@@ -1,7 +1,9 @@
 fn spread(values: impl Iterator<Item=f64>) -> [f64;3] {
     let mut q = vec![0;3];
     q.extend(values.map(f64::to_bits));
-    assert_eq!(bridge::gv_processor_spread(&mut q).unwrap(), 0);
+    if bridge::gv_processor_spread(&mut q).unwrap() != 0 {
+        panic!("index out of bounds: the len is 0 but the index is 0");
+    }
     [q[0], q[1], q[2]].map(f64::from_bits)
 }
 

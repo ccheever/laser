@@ -84,6 +84,11 @@ def consumption(g, manifest, s, bindings, cases):
 def arithmetic(g, manifest, s):
     tests = manifest.parent / "vulkan/tests"
     (tests/"support/original.rs").write_bytes((g.rust/"gpu/vulkan/tests/support/processor.rs").read_bytes())
+    # Let the mode test call the private spread on an empty column. Public
+    # callers guard that case. Keep both implementations intact.
+    for name in ["original", "processor"]:
+        with (tests/f"support/{name}.rs").open("a") as handle:
+            handle.write("\npub fn empty_column() { let _ = spread(std::iter::empty()); }\n")
     (tests/"modes.rs").write_bytes(Path("oracle/modes.in").read_bytes())
     results = {}
     for overflow, debug in [("yes", "no"), ("no", "yes")]:

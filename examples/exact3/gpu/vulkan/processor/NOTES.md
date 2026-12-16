@@ -17,4 +17,4 @@ The root `./check.sh build` at 31a620780c stops before compilation with
 These are separate owner units according to workers/NOTES.md. Please
 exempt those four nonportable files from the completeness check in
 oracle/combined.py. A scratch checkout containing exactly the listed
-sources built all 47 production units on both targets (2803/4206).
+sources built all 47 production units on both targets (2818/4229).

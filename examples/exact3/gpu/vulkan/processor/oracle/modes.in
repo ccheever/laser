@@ -54,6 +54,20 @@ fn signed_zero() {
         cores:vec![], changes:0, mhz:None, capacity:None, switches:None,
         clocks:[None;2], counted:[None;2], threads:None, spent:[None;2],
     };
-    let record=b.row("1\theavy\tfree\tvulkan",1);
-    assert_eq!(original::checked(&record,1).unwrap_err(),processor::checked(&record,1).unwrap_err());
+    for cpu in [0., -0.] {
+        for wall in [0., -0.] {
+            for off in [0., -0.] {
+                let row = original::Block {times:[cpu,wall,off], ..b.clone()};
+                let record=row.row("1\theavy\tfree\tvulkan",1);
+                assert_eq!(original::checked(&record,1).unwrap_err(),processor::checked(&record,1).unwrap_err());
+            }
+        }
+    }
+}
+
+#[test]
+fn empty_column() {
+    let rust = outcome(original::empty_column);
+    assert!(rust.is_err());
+    assert_eq!(rust, outcome(processor::empty_column));
 }

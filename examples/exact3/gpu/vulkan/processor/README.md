@@ -30,8 +30,13 @@ call. A trap discards all unpublished output. No host opcode is needed.
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE and the pins in the port environment.
 The default check compares freshly harvested inputs with both committed
-vector files. `./check.sh record` updates the extended vectors and
-sample CSV from the pinned oracle. Use `./check.sh bench` for timing.
+vector files. It stages the harness in `$CARGO_TARGET_DIR/vulkan_processor`
+and writes the run's evidence.json there. The checkout remains untouched.
+Use `./check.sh record` to regenerate the extended vectors and sample CSV
+in the staged checkout/processor/oracle directory. Use `./check.sh bench`
+for timing and `./check.sh build` for the Rust-free native and Wasm builds.
+The latter reads only the manifest, K sources and environment, including
+K_PIN. It writes standalone/evidence.json under the same target directory.
 The release comparisons check computed NaNs by class and other values
 by bits. Distinct calls are kept in first-seen order.
 
@@ -49,16 +54,24 @@ environment set. The lead's root build uses the same manifest.
   [record.lsrk](record.lsrk). Each JSON line holds the symbol, input
   words, returned words and status. See [the adapter](oracle/adapter/)
   for field order. A consumer provides fresh zeroed result slots,
-  except that the initial missing rank is u64::MAX.
+  except that the initial missing rank is u64::MAX. An independent
+  presence flag distinguishes a missing current core from usize::MAX.
+  Word 1 of the mean and record inputs selects release wrapping (0)
+  or checked arithmetic (1). The adapter passes the same setting as
+  the test build's overflow-checks. Mean codes 4 and 5 restore the Rust
+  addition and multiplication panics. Word 2 of the block input carries
+  the native max(-0, +0) sign rule for off-time subtraction.
 * A record's first three words are completed blocks, held-core detail
   and frames per block. Core metadata, counter availability and block
   observations use tags 0, 1 and 2. K retains offsets into the loan
-  through the call. Core identifiers use the OS range. u64::MAX marks
-  absence. A process key is local to the record and a set key includes
+  through the call. Core identifiers retain the full usize range. Core metadata
+  uses a presence word. Block flags encode held in bit 0 and missing
+  start and end observations in bits 1 and 2. A process key is local to the record and a set key includes
   the workload, held state and executor. Status 0 accepts the prefix.
   Status 1 through 13 selects the first [diagnostic](oracle/adapter/record.in).
   The completed count locates its source line. Codes 14 and 15 reject
-  malformed transport or storage exhaustion.
+  malformed transport or storage exhaustion. Code 16 signals checked
+  overflow when summing frame counts.
 * [GvSample rows](oracle/samples.csv) give the 96 whole cycle observations
   of the synthetic two-executor record. Keys 0 through 3 denote free
   Vulkan, free wgpu, held Vulkan and held wgpu. Blocks start at one.
@@ -73,11 +86,11 @@ environment set. The lead's root build uses the same manifest.
 
 ## Scaffolding
 
-The numeric oracle has 38 Rust lines. The typed harness has 128 Rust
-lines of additional inputs and 357 lines of Rust adapter fragments
+The numeric oracle has 38 Rust lines. The typed harness has 321 Rust
+lines of additional inputs and 367 lines of Rust adapter fragments
 including their comparison branches. The benchmark adds 39 Rust lines.
-Local Python staging and checks total 419 lines and K test helpers
-119 lines. Counts exclude common Vulkan infrastructure, generated
+Local Python staging and checks total 595 lines and K test helpers
+186 lines. Counts exclude common Vulkan infrastructure, generated
 bindings, generated replay code and copied Exact3 sources.
 
 ## Timing
