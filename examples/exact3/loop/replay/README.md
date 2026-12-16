@@ -31,3 +31,6 @@ Run `bash check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE set. Use `bash check.sh bench` to compare
 optimized implementations. Tests, adapters and generated bindings earn
 no port credit.
+
+The first slice uses 34 Rust lines in the location oracle and 32 in
+the timing harness. No adapter is installed in this slice.

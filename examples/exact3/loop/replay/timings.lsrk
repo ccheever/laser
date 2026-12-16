@@ -1,0 +1,9 @@
+// Locations::resolve. The tag selects neither, old, new, missing or ambiguous.
+@export_abi
+pub fn lo_replay_resolve(old, new, required: bool) -> u32:
+	if old:
+		if new: return 4
+		return 1
+	if new: return 2
+	if required: return 3
+	return 0

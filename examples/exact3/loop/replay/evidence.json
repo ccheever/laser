@@ -1,0 +1,40 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "group": "replay",
+  "passed": true,
+  "rung1": {
+    "native": {
+      "command": "laser build replay.lsrk --release --lean --json --emit-abi abi --static-lib libreplay.a",
+      "approved": 0,
+      "residual": 0
+    },
+    "wasm": {
+      "command": "laser build replay.lsrk --release --lean --json --target=wasm32 -o replay.wasm",
+      "approved": 0,
+      "residual": 0
+    }
+  },
+  "rung2": {
+    "command": "laser test cases.lsrk --json",
+    "passed": 8,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutations": 1
+  },
+  "capture": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- timing_paths_replay_names_the_relocated_input_on_parse_errors oracle_presence --test-threads=2",
+    "exit": 0,
+    "vectors": 9,
+    "passed": 2
+  },
+  "rung3": {
+    "claimed": false,
+    "reason": "No dependent"
+  }
+}
