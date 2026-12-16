@@ -354,3 +354,12 @@ pub fn test_at_devices_url_offset() -> bool:
 	var d: FixedArray[u8,200]=fixed_new()
 	let events=b"[{\"event\":\"entry\",\"via\":\"willConnectTo\"},{\"event\":\"refusalLine\",\"line\":\"bad\"},{\"event\":\"handled\",\"location\":\"bad\",\"sessions\":[{\"refusal\":\"bad, open exact3:///\"}]}]"
 	return at_devices_url_trace(s: events, live: false, start: b"", url: b"bad", edit d: d.as_mut_slice())==0
+
+pub fn test_at_devices_truncated_triples() -> bool:
+	facets fuel
+	var d: FixedArray[u8,8]=fixed_new()
+	let triple=b"k\x00v\x00v\x00"
+	if at_devices_reader(s: b"", edit d: d.as_mut_slice())!=0: return false
+	for size in 1..<triple.len:
+		if at_devices_reader(s: triple.take(size), edit d: d.as_mut_slice())!=at_devices_bad: return false
+	return at_devices_reader(s: triple, edit d: d.as_mut_slice())==0

@@ -19,7 +19,7 @@ fn at_devices_equal_value(raw: Slice[u8], t: Arena[AtDevicesToken], a, b: u32) -
 			if x.tag==5 or x.tag==6:
 				if not at_devices_same(a: raw.take(x.raw_end).tail(x.raw_start), b: raw.take(y.raw_end).tail(y.raw_start)): return false
 			else:
-				if x.bits!=y.bits and x.tag>=9: return false
+				if x.bits!=y.bits and (x.tag==9 or x.tag==10): return false
 	return true
 
 fn at_devices_receipt(b: Slice[u8], t: Arena[AtDevicesToken], row: u32) -> bool:

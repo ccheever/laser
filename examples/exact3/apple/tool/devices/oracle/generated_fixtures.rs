@@ -63,6 +63,11 @@ pub fn run(x: u32, out: &mut [u8]) {
         11 => press = json!(x),
         12 => shown["revision"] = json!(x),
         13 => press["generation"] = json!(1),
+        14 => {
+            press["node"] = json!(false);
+            shown["hint"] = json!(x);
+            shown["input"]["Press"]["node"] = json!(false);
+        }
         _ => {}
     }
     let mut row = json!({"turns":[{"cause":{"Event":{"Shown":shown}}}],"presses":[press]});

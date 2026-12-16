@@ -12,6 +12,7 @@ seeds = [
     ("audit M8 trailing comma","if code==32:","if code==132:"),
     ("receipt extra key","if not at_devices_receipt(b:, t:, row: j):","if false and not at_devices_receipt(b:, t:, row: j):"),
     ("receipt missing key","return count==3","return count<=3"),
+    ("boolean payload","x.bits!=y.bits and (x.tag==9 or x.tag==10)","x.bits!=y.bits and x.tag>=9"),
     ("missing and null","if b==0: return t.at(a).tag==7","if b==0: return false"),
     ("duplicate submissions","if duplicate: p=at_devices_note","if not duplicate: p=at_devices_note"),
     ("missing result name","result has no name","result name absent"),
