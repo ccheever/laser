@@ -27,6 +27,18 @@ wide rows, cursor slots and two key lists to the arena at retirement.
 An outstanding published item stays with its consumer. The session
 cannot retire twice.
 
+### Placement and sizing at 9103dc16d5
+
+The lead installs both adapters unchanged at the coverage handoff.
+The placement session owns endpoints. The host currently converts a
+coverage reply into an Option and reconstructs its tag for sizing.
+Pass the raw pair once place publishes the accessor in the
+[lead notes](LEAD-NOTES.md). Only K interprets an absent line.
+Sizing writes six result words. It tries checked arithmetic first,
+saves the partially updated rows before a panic and retries in
+wrapping mode when the host operation wraps. Retain the separate
+owner lifetimes and the partial status in the sizing ledger.
+
 ## Frozen values and linking
 
 `shared.lsrk` remains frozen at SHA-256
@@ -66,6 +78,20 @@ archive in the following order, stripping imports resolved by the join.
    Keep standalone owner declarations out of ordinary test joins. Their methods
    should call the same K functions the replay exercises.
 
+For `./check.sh build`, append the seven owner declarations to that
+production join, resolving the placement owner's coverage import in
+scratch. Check that each production source occurs once. Make
+gd_baseline_store and gd_baseline_find private in this join because
+Wasm cannot export an arena argument. Both bodies remain in the
+module. Keep the original shared files public for imports.
+
+Compile this single source twice with `--lean --release`. The native
+archive and wasm32 module must both succeed. The build runs no
+tests and requires no Rust toolchain. The ordinary `./check.sh`
+also compiles these two targets before the record, job and group
+checks. Generate owner bindings for the native overlay separately.
+Laser invokes rustc during binding generation.
+
 For separately generated native archives, make each dependency's
 functions private in the scratch join. Remove both `@export_abi` and
 the `pub` on function declarations. Keep the defining module's public
@@ -80,7 +106,7 @@ four independent baseline sessions. Dropping the frame or returning
 it to the pool releases their arenas. See [SEAMS.tsv](SEAMS.tsv) for
 the consumers and [NEEDS.md](NEEDS.md) for layout API loans.
 
-The build also links the six layout API job modules in a separate
+The full check links the six layout API job modules in a separate
 test unit. The [recipe](oracle/job_loans.py) puts unit and core types
 first, followed by lists, graph, projection, tree and the six modules.
 It shares one copy of the frozen layout declarations. Keep the live

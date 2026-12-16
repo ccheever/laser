@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+runs.lsrk	22	1	<	<=	refused	0	for j in 0..<targets.len/5:
+runs.lsrk	59	1	or	and	refused	8	if not lo_artifacts_prefix(a: line,b: b"Running ") or line[line.len-1]!=41: return none
+runs.lsrk	90	1	not	(removed)	refused	6	if not lo_artifacts_prefix(a: s,b: b"ok. "): return 1
+runs.lsrk	96	1	not passed.valid or not lo_artifacts_prefix(a: counts,b: b"0 failed;")	true	refused	1	if not passed.valid or not lo_artifacts_prefix(a: counts,b: b"0 failed;"): return 1
+runs.lsrk	98	1	lo_artifacts_prefix(a: counts,b: b"0 failed; ")	true	refused	1	if lo_artifacts_prefix(a: counts,b: b"0 failed; "):
+runs.lsrk	113	1	ignored	true	refused	6	if ignored: return true
+runs.lsrk	154	1	false	true	refused	44	if not lo_artifacts_finish(summary:,ignored:,header:,log:,data:,edit needs:): return false
+runs.lsrk	179	1	not	(removed)	refused	2	else if not lo_artifacts_eq(a: verdict,b: b"FAILED"):

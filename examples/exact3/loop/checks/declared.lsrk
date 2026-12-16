@@ -1,0 +1,134 @@
+fn lo_checks_space(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len:
+		let c=base_scalar(s:, at: i)
+		if not base_whitespace(as_u32(c)): break
+		i=as_u32(c>>32)
+	return i
+
+fn lo_checks_expect(s: Slice[u8], i: u32, token: Slice[u8]) -> u32:
+	if not lo_checks_at(s:, i:, token:): return 0xffffffff
+	return lo_checks_space(s:, start: i+token.len)
+
+// A successful match returns the offset after the capture's enclosing
+// syntax. Mode 1 resolves relative to the file, mode 2 to the manifest.
+fn lo_checks_capture(s: Slice[u8], pos: u32, edit mode: u32, edit span: u64) -> u32:
+	facets no_gc, fuel
+	var i=pos
+	var attribute=false
+	mode=1
+	if s[pos]==35:
+		attribute=true
+		i=lo_checks_space(s:, start: i+1)
+		i=lo_checks_expect(s:, i:, token: b"[")
+		i=lo_checks_expect(s:, i:, token: b"path")
+		i=lo_checks_expect(s:, i:, token: b"=")
+	else:
+		if not lo_checks_at(s:, i:, token: b"include"): return 0
+		i+=7
+		if lo_checks_at(s:, i:, token: b"_str"): i+=4
+		else if lo_checks_at(s:, i:, token: b"_bytes"): i+=6
+		i=lo_checks_expect(s:, i:, token: b"!")
+		i=lo_checks_expect(s:, i:, token: b"(")
+		if i<s.len and s[i]==114:
+			i+=1
+			while i<s.len and s[i]==35: i+=1
+		else if lo_checks_at(s:, i:, token: b"concat!"):
+			mode=2
+			i=lo_checks_expect(s:, i:, token: b"concat!")
+			i=lo_checks_expect(s:, i:, token: b"(")
+			i=lo_checks_expect(s:, i:, token: b"env!")
+			i=lo_checks_expect(s:, i:, token: b"(")
+			i=lo_checks_expect(s:, i:, token: b"\"CARGO_MANIFEST_DIR\"")
+			i=lo_checks_expect(s:, i:, token: b")")
+			i=lo_checks_expect(s:, i:, token: b",")
+	if i>=s.len or s[i]!=34: return 0
+	i+=1
+	let first=i
+	while i<s.len and s[i]!=34: i+=1
+	if i==s.len or (i==first and mode!=2): return 0
+	span=lo_checks_pack(start: first, count: i-first)
+	i+=1
+	if attribute or mode==2:
+		i=lo_checks_space(s:, start: i)
+		if i==s.len: return 0
+		if attribute and s[i]!=93: return 0
+		if mode==2 and s[i]!=41: return 0
+		i+=1
+	return i
+
+@export_abi
+pub fn lo_checks_includes(s: Slice[u8], edit rows: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -1
+	var i: u32=0
+	var line: u64=1
+	var n: u32=0
+	while i<s.len:
+		if s[i]==35 or s[i]==105:
+			var mode: u32=0
+			var span: u64=0
+			let end=lo_checks_capture(s:, pos: i, edit mode:, edit span:)
+			if end!=0:
+				if n<rows.len/3:
+					rows[3*n]=line
+					rows[3*n+1]=as_u64(mode)
+					rows[3*n+2]=span
+				n+=1
+				for j in i..<end:
+					if s[j]==10: line+=1
+				i=end
+				continue
+		if s[i]==10: line+=1
+		i+=1
+	return as_i64(n)
+
+fn lo_checks_components(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if s.len>0 and s[0]==47: return false
+	var i: u32=0
+	while i<s.len:
+		var j=i
+		while j<s.len and s[j]!=47: j+=1
+		let part=s.tail(i).take(j-i)
+		if lo_checks_equal(a: part, b: b".."):
+			if n==0: return false
+			while n>0 and dst[n-1]!=47: n-=1
+			if n>0: n-=1
+		else if j!=i and not lo_checks_equal(a: part, b: b"."):
+			if n>0:
+				dst[n]=47
+				n+=1
+			for k in i..<j:
+				dst[n]=s[k]
+				n+=1
+		if j==s.len: break
+		i=j+1
+	return true
+
+@export_abi
+pub fn lo_checks_target(file, dir, value: Slice[u8], mode: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if mode==1:
+		var k=file.len
+		while k>0 and file[k-1]!=47: k-=1
+		if as_u64(k)+as_u64(value.len)>as_u64(dst.len): return -2
+		if not lo_checks_components(s: file.take(k), edit dst:, edit n:): return -1
+		if not lo_checks_components(s: value, edit dst:, edit n:): return -1
+	else if mode==2:
+		var i: u32=0
+		while i<value.len and value[i]==47: i+=1
+		if as_u64(dir.len)+as_u64(value.len-i)+1>as_u64(dst.len): return -2
+		if not lo_checks_components(s: dir, edit dst:, edit n:): return -1
+		if not lo_checks_components(s: value.tail(i), edit dst:, edit n:): return -1
+	else:
+		return -3
+	return as_i64(n)
+
+@export_abi
+pub fn lo_checks_declared(path, target: Slice[u8], script: bool) -> bool:
+	if lo_checks_equal(a: path, b: b"."): return true
+	if script: return not lo_checks_under(path:, dir: target)
+	return lo_checks_under(path: target, dir: path)

@@ -53,13 +53,12 @@ def focused(only=None):
             print(stem,row['decision'],'refused',flush=True)
     return counts
 
-def fingerprint(source,compiler,vendor):
+def fingerprint(source,compiler):
     import hashlib
     h=hashlib.sha256()
     def add(key,data):
         h.update(key.encode()+b'\0'+hashlib.sha256(data).digest())
     add('pin',compiler.encode())
-    add('vendor',vendor)
     add(str(source),source.read_bytes())
     stem=source.stem
     if source.parent==Path('native'):
@@ -68,23 +67,43 @@ def fingerprint(source,compiler,vendor):
         if stem=='packet':files.extend(['oracle/quota.py','oracle/quota.rs'])
         for path in files:add(path,Path(path).read_bytes())
     else:
+        # The complete module replay includes all joined vendor code, the
+        # generated cases and this module's probes. Plan/Motion are separate
+        # libraries and never enter a mutation replay.
+        import inspect
+        for fn in (program,replay,focused):
+            add(fn.__name__,inspect.getsource(fn).encode())
+        add('oracle/replay.py',Path('oracle/replay.py').read_bytes())
         add('compiled replay',program(stem).encode())
         for line in Path('oracle/faults.tsv').read_bytes().splitlines():
             if line.split(b'\t')[0]==stem.encode():add('fault',line)
     return h.hexdigest()
 
-def inputs(compiler):
+def vendor_digest():
     import hashlib
     h=hashlib.sha256()
     for p in sorted(Path('vendor').rglob('*')):
         if p.is_file():h.update(str(p).encode()+b'\0'+hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+def inputs(compiler):
     files=sorted(Path('.').glob('*.lsrk'))+sorted(p for p in Path('native').glob('*.lsrk') if p.stem not in ('fields','event','span'))
-    return {str(p):fingerprint(p,compiler,h.digest()) for p in files}
+    return {str(p):fingerprint(p,compiler) for p in files}
 
 def equivalents(path):
     with Path('mutation-survivors.tsv').open() as f:
         return [{k:row[k] for k in ('file','line','was','became','source')}
                 for row in csv.DictReader(f,delimiter='\t') if row['file']==path and row['reason']]
+
+def read_sweep(path,report,digest,compiler):
+    with report.open() as f:rows=list(csv.DictReader(f,delimiter='\t'))
+    assert 0<len(rows)<=40 and all(x['file']==path and x['result'] in ('refused','SURVIVED') for x in rows),rows
+    survivors=[{k:x[k] for k in ('file','line','was','became','source')}
+               for x in rows if x['result']=='SURVIVED']
+    assert survivors==equivalents(path),(path,survivors)
+    stem=Path(path).stem
+    return dict(sha256=digest,compiler=compiler,refused=len(rows)-len(survivors),
+                focused=focused(stem).get(stem,0),equivalent=survivors,seed=1,sampled=len(rows))
 
 def sweep(run,compiler):
     cache=Path('oracle/mutation-cache.json')
@@ -101,20 +120,18 @@ def sweep(run,compiler):
         runner='python3 -B oracle/mutations.py replay '+stem
         if source.parent==Path('native'):
             runner='python3 -B oracle/owner.py' if stem=='app' else 'python3 -B oracle/persistent.py '+stem
-        if stem=='packet':runner='python3 -B oracle/quota.py'
+        fast=runner
+        if source.parent!=Path('native'):
+            runner='python3 -B oracle/check.py replay'
+        elif stem=='packet':
+            runner+=' && python3 -B oracle/quota.py'
         report=work/(stem+'.tsv')
         report.unlink(missing_ok=True)
         try:
-            run('kmutate',source,'--root','.','--run',runner,'--seed','1','--max','12','--out',report)
+            run('kmutate',source,'--root','.','--fast',fast,'--run',runner,'--seed','1','--max','40','--jobs','2','--out',report)
         except subprocess.CalledProcessError as error:
             if error.returncode!=1 or not report.exists():raise
-        with report.open() as f:rows=list(csv.DictReader(f,delimiter='\t'))
-        assert len(rows)==12 and all(x['result'] in ('refused','SURVIVED') for x in rows),rows
-        survivors=[{k:x[k] for k in ('file','line','was','became','source')}
-                   for x in rows if x['result']=='SURVIVED']
-        assert survivors==equivalents(path),(path,survivors)
-        records[path]=dict(sha256=digest,compiler=compiler,refused=len(rows)-len(survivors),
-                           focused=focused(stem).get(stem,0),equivalent=survivors)
+        records[path]=read_sweep(path,report,digest,compiler)
     (work/'results').mkdir(exist_ok=True)
     (work/'results'/cache.name).write_text(json.dumps(records,indent=2)+'\n')
     return ({k:v['refused'] for k,v in records.items()},

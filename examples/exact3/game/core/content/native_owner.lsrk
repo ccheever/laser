@@ -2,8 +2,7 @@
 // An absent Blob is distinct from a sealed zero-byte Blob.
 record GcContentView:
 	args: GcArgumentState
-	root: GcPayload
-	digest: u64
+	item: GcSealedSlot
 	active: bool
 
 owner GcLiveSeal:
@@ -15,8 +14,8 @@ owner GcLiveSeal:
 		facets no_gc
 		if views.len!=0: return false
 		let args=gc_args_new(value: as_u64(setup), paused: false, limit: 1)
-		let root=gc_payload_empty(kind)
-		return views.push(GcContentView(args:, root:, digest: 0, active: true))
+		let item=gc_seal_empty(schema: 1, slot: 0, id: kind)
+		return views.push(GcContentView(args:, item:, active: true))
 
 	// A later admission changes only current. One input operation commits
 	// exactly one decoded argument. No pending queue escapes this call.
@@ -34,20 +33,21 @@ owner GcLiveSeal:
 		views[index]=view
 		return true
 
-	// Supply the canonical writer's scratch. No pointer to it survives.
-	fn seal(value: u8, edit scratch: Slice[u8]) -> bool:
-		facets no_gc, fuel
+	// One slot per game. The computed operation uses the setup argument
+	// even on reload after admission. The supplied resolver is Identity.
+	fn seal(value: u8, supplied: bool, digest: u64, wire: Slice[u8], edit scratch: Slice[u8]) -> bool:
+		facets fuel
+		if supplied and wire.len>268435456: return false
 		if views.len!=1: return false
 		var view=views.at(0)
-		if not view.active or view.root.generation!=0: return false
+		if not view.active: return false
+		var item=view.item
+		let plan=GcBlobMaker(schema: 1, id: item.value.kind, slot: 0, argument: 1, supplied:, resolver: 0, value:)
+		let input=GcMakerInput(argument: 1, digest:, source: supplied, start: supplied, found: supplied)
 		var work=gc_content_empty_work()
-		let result=gc_content_seal_blob(origin: view.args, value:, edit bytes: scratch, edit work:)
-		if result.code!=0: return false
-		var pool=gc_payload_pool(result.count-4)
-		var root=gc_payload_empty(view.root.kind)
-		if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: scratch.tail(4).take(result.count-4)): return false
-		view.root=root
-		view.digest=result.digest
+		var pool=gc_payload_pool(scratch.len)
+		if gc_make_blob(plan:, input:, args: view.args, wire:, edit temporary: scratch, edit work:, edit pool:, edit cells:, edit bytes:, edit dst: item)!=0: return false
+		view.item=item
 		views[0]=view
 		return true
 
@@ -59,11 +59,11 @@ owner GcLiveSeal:
 		let next=views.len
 		var dst=src
 		dst.active=false
-		dst.root=gc_payload_empty(src.root.kind)
+		dst.item=gc_seal_empty(schema: 1, slot: 0, id: src.item.value.kind)
 		if not views.push(dst): return 4294967295
-		var root=dst.root
-		if not gc_payload_share(edit cells:, source: src.root, edit dst: root): return 4294967295
-		dst.root=root
+		var item=dst.item
+		if not gc_seal_capture(edit cells:, item: src.item, edit saved: item): return 4294967295
+		dst.item=item
 		dst.active=true
 		views[next]=dst
 		return next
@@ -75,9 +75,9 @@ owner GcLiveSeal:
 		var dst=views.at(index)
 		let src=views.at(saved)
 		if not dst.active or not src.active: return false
-		var live=dst.root
-		var held=gc_payload_empty(live.kind)
-		if gc_payload_restore(edit cells:, capture: src.root, edit live:, edit held:)!=1: return false
+		var live=dst.item
+		var held=gc_seal_empty(schema: 1, slot: 0, id: live.value.kind)
+		if gc_seal_restore(edit cells:, saved: src.item, revision: 0, edit live:, edit held:)!=1: return false
 		dst.args=src.args
 		views[index]=dst
 		return true
@@ -87,13 +87,14 @@ owner GcLiveSeal:
 		if index>=views.len or words.len!=6: return false
 		let view=views.at(index)
 		if not view.active: return false
-		let cell=gc_payload_find(edit cells:, root: view.root)
+		let cell=gc_payload_find(edit cells:, root: view.item.value)
 		words[0]=view.args.setup.value
 		words[1]=view.args.current.value
-		words[2]=view.digest
+		words[2]=view.item.digest
 		words[3]=cell.claims
-		words[4]=as_u64(cell.size)
-		words[5]=as_u64(view.root.generation)
+		let span=gc_seal_read(edit cells:, item: view.item, schema: 1, slot: 0, id: view.item.value.kind)
+		words[4]=as_u64(span.size)
+		words[5]=as_u64(view.item.value.generation)
 		return true
 
 	fn read(index: u32, edit dst: Slice[u8]) -> bool:
@@ -101,18 +102,21 @@ owner GcLiveSeal:
 		if index>=views.len: return false
 		let view=views.at(index)
 		if not view.active: return false
-		return gc_payload_read(edit cells:, edit bytes:, root: view.root, edit dst:)
+		let span=gc_seal_read(edit cells:, item: view.item, schema: 1, slot: 0, id: view.item.value.kind)
+		if not span.ready or dst.len!=span.size: return false
+		for i in 0..<dst.len: dst[i]=bytes.at(span.start+i)
+		return true
 
 	fn release(index: u32) -> bool:
 		facets no_gc, fuel
 		if index>=views.len: return false
 		var view=views.at(index)
 		if not view.active: return false
-		var root=view.root
+		var item=view.item
 		var pool=gc_payload_pool(bytes.len)
 		pool.used=bytes.len
-		if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item:): return false
 		view.active=false
-		view.root=root
+		view.item=item
 		views[index]=view
 		return true

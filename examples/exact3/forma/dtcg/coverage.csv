@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/import/dtcg.rs,945,src,partial,1,names.lsrk pointers.lsrk extend.lsrk merge.lsrk,"Reader names, kind mapping, pointer and alias resolution, token shape and group inheritance. Differential slice only."
-forma/src/import/dtcg/kinds.rs,492,src,untouched,0,,dtcg
+forma/src/import/dtcg.rs,945,src,partial,1,class.lsrk deref.lsrk documents.lsrk expand.lsrk extend.lsrk figma.lsrk files.lsrk layers.lsrk merge.lsrk names.lsrk pointers.lsrk read.lsrk resolver.lsrk roots.lsrk sets.lsrk studio.lsrk tokens.lsrk,"Reader, name and type mapping, alias targets, groups, documents, Studio, Figma and resolver layers. Pen still calls the Rust Read methods."
+forma/src/import/dtcg/kinds.rs,492,src,complete,2,colour.lsrk family.lsrk kinds.lsrk motion.lsrk quantity.lsrk raw.lsrk typography.lsrk value.lsrk winners.lsrk,"Type walk, expansion in composites, text and colour candidates. Literal requests go to the exchange reader."
 forma/src/import/dtcg/pen.rs,804,src,untouched,0,,dtcg
 forma/src/import/dtcg/plan.rs,547,src,untouched,0,,dtcg
-forma/src/import/dtcg/resolve.rs,75,src,untouched,0,,dtcg
+forma/src/import/dtcg/resolve.rs,75,src,complete,2,memo.lsrk seen.lsrk winners.lsrk,"Per-tuple alias walk, colour cache and work charges. The planner still supplies the winners."
 forma/tests/it/import_pen.rs,1109,test,untouched,0,,dtcg

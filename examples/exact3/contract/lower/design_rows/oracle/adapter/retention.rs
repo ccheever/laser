@@ -151,22 +151,38 @@ impl Fonts {
                     .collect(),
             )
         };
-        let class = match attrs.iter().find(|a| a.name == "class").map(|a| &a.value) {
-            None => vec![],
-            Some(Expr::Ident(name, _)) => style(name, attrs)?.into_iter().cloned().collect(),
-            Some(Expr::Ternary(..)) => {
-                // Conditional pairing and side expansion belong to class::rows.
-                let a = std::cell::OnceCell::new();
-                let b = std::cell::OnceCell::new();
-                let arms = |name: &str| -> Option<&[Attr]> {
-                    let slot = if a.get().is_none() { &a } else { &b };
-                    let rows = style(name, &[])?.into_iter().cloned().collect::<Vec<_>>();
-                    Some(slot.get_or_init(|| rows).as_slice())
-                };
-                crate::class::rows(attrs, &arms, &[]).ok()??.1
-            }
-            _ => return None,
-        };
+        let mut names = String::new();
+        let mut ends = Vec::with_capacity(attrs.len());
+        let mut kinds = Vec::with_capacity(attrs.len());
+        for a in attrs {
+            names.push_str(&a.name);
+            ends.push(word(names.len()));
+            kinds.push(expr_kind(&a.value));
+        }
+        let mut selected = [0];
+        let class =
+            match k::cl_rows_font_class(names.as_bytes(), &ends, &kinds, &mut selected).unwrap() {
+                1 => vec![],
+                2 => return None,
+                3 => {
+                    let Expr::Ident(name, _) = &attrs[selected[0] as usize].value else {
+                        unreachable!()
+                    };
+                    style(name, attrs)?.into_iter().cloned().collect()
+                }
+                4 => {
+                    // Conditional pairing and side expansion belong to class::rows.
+                    let a = std::cell::OnceCell::new();
+                    let b = std::cell::OnceCell::new();
+                    let arms = |name: &str| -> Option<&[Attr]> {
+                        let slot = if a.get().is_none() { &a } else { &b };
+                        let rows = style(name, &[])?.into_iter().cloned().collect::<Vec<_>>();
+                        Some(slot.get_or_init(|| rows).as_slice())
+                    };
+                    crate::class::rows(attrs, &arms, &[]).ok()??.1
+                }
+                _ => unreachable!("invalid class projection"),
+            };
         let attrs = class
             .into_iter()
             .chain(attrs.iter().cloned())

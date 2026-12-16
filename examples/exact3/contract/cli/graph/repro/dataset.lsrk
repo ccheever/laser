@@ -1,0 +1,13 @@
+// Boot this captured app, press bump and read the route dataset row.
+// Pass false to copy the input. Pass true for the expected observation.
+pub fn cli_graph_repro_dataset(expected: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let input=b"component A\n  state count = 1\n  state wide = false\n  action bump\n    count = count + 1\n    wide = true\n  view\n    column testId=\"route\" data-trailing=\"compose\" data-count=count data-wide=wide data-mode=(wide ? some(\"wide\") : none)\n      button testId=\"bump\" press=bump\n        text \"bump\"\n      text \"plain\" testId=\"plain\"\n"
+	let answer=b"{\"count\":\"2\",\"mode\":\"wide\",\"trailing\":\"compose\",\"wide\":\"true\"}"
+	if expected:
+		if dst.len<answer.len: return -1
+		for i in 0..<answer.len: dst[i]=answer[i]
+		return as_i64(answer.len)
+	if dst.len<input.len: return -1
+	for i in 0..<input.len: dst[i]=input[i]
+	return as_i64(input.len)

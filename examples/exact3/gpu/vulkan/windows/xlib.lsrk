@@ -1,0 +1,106 @@
+// Xlib qualification window. The owner lends a connection token, never a
+// Display pointer. A fresh time read is required only after a missed poll.
+// Failure during open unwinds the new owner. Failed resize leaves it live.
+fn gv_windows_x_call(edit q: Slice[u64], op: u32) -> u32:
+	var d=q[16]
+	var w=q[17]
+	var b: u64=0
+	var first: u32=0
+	var count: u32=0
+	if op==83: w=q[18]
+	if op==83 or op==90 or op==93:
+		first=as_u32(q[19])
+		count=as_u32(q[20])
+	if op==84: b=131072
+	if op==86 or op==95: w=0
+	if op==88: b=19
+	if op==87 or op==89 or op==92:
+		d=0
+		w=0
+	if op==89: b=5000000
+	if op==93: b=44
+	return gv_windows_request(edit q:, op:, target: d, a: w, b:, start: first, count:)
+
+fn gv_windows_x_end(edit q: Slice[u64], error: u64) -> u32:
+	q[14]=error
+	if q[15]==1 and q[16]!=0:
+		if q[17]!=0: return gv_windows_x_call(edit q:, op: 94)
+		return gv_windows_x_call(edit q:, op: 95)
+	return 2
+
+@export_abi
+pub fn gv_windows_xlib(edit q: Slice[u64]) -> u32:
+	if q.len<23: return 3
+	if not gv_windows_ready(q): return 4
+	let action=q[15]
+	if q[2]==0:
+		if action==0 or action>4: return 4
+		if q[1]>18446744073709551600: return 3
+		if action==1:
+			if q[16]!=0 or q[17]!=0: return 4
+			q[14]=0
+			return gv_windows_x_call(edit q:, op: 80)
+		if q[16]==0: return 4
+		q[14]=0
+		if action==2:
+			if q[22]!=2: return gv_windows_x_end(edit q:, error: 4)
+			return gv_windows_x_call(edit q:, op: 93)
+		if action==3: return gv_windows_x_call(edit q:, op: 90)
+		return gv_windows_x_call(edit q:, op: 94)
+	if q[2]<2128 or q[2]>2143: return 4
+	let op=as_u32(q[2]-2048)
+	let c=gv_windows_completion(q)
+	q[2]=0
+	if op==94:
+		q[17]=0
+		return gv_windows_x_call(edit q:, op: 95)
+	if op==95:
+		q[16]=0
+		if q[14]!=0: return 2
+		return 0
+	if op==80 and c.value==0: return gv_windows_x_end(edit q:, error: 1)
+	if op==81:
+		if c.value==0: return gv_windows_x_end(edit q:, error: 2)
+		q[16]=c.value
+	if op==82: q[18]=c.value
+	if op==83: q[17]=c.value
+	if op==93:
+		if c.native!=0: return gv_windows_x_end(edit q:, error: q[5])
+		return 0
+	if c.status==1: return gv_windows_x_end(edit q:, error: 5)
+	if q[1]>=18446744073709551613: return gv_windows_x_end(edit q:, error: 6)
+	if op==90: return gv_windows_x_call(edit q:, op: 86)
+	if op==87: q[21]=c.value
+	if op==87 or op==89:
+		if action==1: return gv_windows_x_call(edit q:, op: 88)
+		return gv_windows_x_call(edit q:, op: 91)
+	if op==88 or op==91:
+		if op==88 and c.value!=0: return 0
+		if op==91 and c.native!=0 and (c.value&4294967295)==q[19] and (c.value>>32)==q[20]: return 0
+		return gv_windows_x_call(edit q:, op: 92)
+	if op==92:
+		if c.value<q[21] or c.value-q[21]>=5000000000: return gv_windows_x_end(edit q:, error: 3)
+		return gv_windows_x_call(edit q:, op: 89)
+	return gv_windows_x_call(edit q:, op: op+1)
+
+// q[23] is the count of native owners including the creator. An attach
+// retains a reference through the surface lifetime. Only the last drop
+// may begin the two-call Xlib shutdown, which can suspend between calls.
+@export_abi
+pub fn gv_windows_x_owner(edit q: Slice[u64]) -> u32:
+	if q.len<24: return 3
+	if q[2]!=0:
+		if q[15]!=4 or q[23]!=0: return 4
+		return gv_windows_xlib(edit q:)
+	if q[4]!=0 or q[16]==0 or q[23]==0: return 4
+	if q[15]==5:
+		if q[23]==18446744073709551615: return 3
+		q[23]+=1
+		return 0
+	if q[15]!=4: return 4
+	if q[23]>1:
+		q[23]-=1
+		return 0
+	let status=gv_windows_xlib(edit q:)
+	if status==1: q[23]=0
+	return status

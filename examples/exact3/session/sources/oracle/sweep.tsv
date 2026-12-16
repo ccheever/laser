@@ -1,0 +1,26 @@
+file	line	class	was	became	result	seconds	source
+sources/capture.lsrk	19	1	true	false	refused	4	return true
+sources/capture.lsrk	29	1	!=	==	refused	5	if base_validate(old)!=as_u64(old.len) or base_validate(next)!=as_u64(next.len): return -2
+sources/capture.lsrk	36	1	not	(removed)	refused	5	if not ses_src_same(a: old,b: next):
+sources/capture.lsrk	54	1	>	>=	refused	5	if r.file>r.before or r.before>r.after or r.after>bytes.len: return -1
+sources/capture.lsrk	55	1	r.after-r.before!=16 or bytes.len-r.after!=16	false	refused	4	if r.after-r.before!=16 or bytes.len-r.after!=16: return -1
+sources/snapshot.lsrk	20	1	ses_path_matches(row:,pool: left,name: right)	false	refused	1	if ses_path_matches(row:,pool: left,name: right): return true
+sources/snapshot.lsrk	27	1	!=	==	refused	6	if meta.len<32 or t.len<2 or snapshot.files!=1: return false
+sources/snapshot.lsrk	28	1	>	>=	refused	5	if selected>t[0] or inserted>t[0]: return false
+sources/snapshot.lsrk	35	1	not ses_sources_revision(t:,pool:,only: true,edit dst: pair.as_mut_slice().tail_mut(16))	false	refused	4	if not ses_sources_revision(t:,pool:,only: true,edit dst: pair.as_mut_slice().tail_mut(16)): return false
+sources/snapshot.lsrk	35	1	true	false	refused	5	if not ses_sources_revision(t:,pool:,only: true,edit dst: pair.as_mut_slice().tail_mut(16)): return false
+sources/publication.lsrk	6	1	not	(removed)	refused	4	if not frames.push(as_u8(bytes.len>>(8*j))): return false
+sources/publication.lsrk	24	1	==	!=	refused	5	if t[cursor+4]==0:
+sources/publication.lsrk	27	1	==	!=	refused	5	if n==SES_SRC_NIL: return 0
+sources/publication.lsrk	29	1	not ses_src_frame(edit frames:,bytes: name)	false	refused	4	if not ses_src_frame(edit frames:,bytes: name): return 0
+sources/publication.lsrk	34	1	n<0	false	refused	4	if n<0: return 0
+sources/query.lsrk	9	1	engine==0 or (locations.development==0 and locations.components!=0)	true	refused	4	if engine==0 or (locations.development==0 and locations.components!=0): return false
+sources/query.lsrk	20	1	==	!=	refused	3	if method==1: return ses_detail(edit reader:,turn: argument)
+sources/query.lsrk	24	1	false	true	SURVIVED	3	return ses_reader_ask(edit r: reader,method:,argument:,column_present: false)
+sources/query.lsrk	30	1	not ses_reader_result(edit r: reader,snapshot:,serial:,answer:)	true	refused	1	if not ses_reader_result(edit r: reader,snapshot:,serial:,answer:): return -1
+sources/query.lsrk	41	1	file.len>dst.len or end>dst.len-file.len	true	refused	4	if file.len>dst.len or end>dst.len-file.len: return -1
+sources/shift.lsrk	28	1	!=	==	refused	5	if dst.len<2 or base_validate(text)!=as_u64(text.len): return false
+sources/shift.lsrk	31	1	!=	==	refused	5	if line!=0:
+sources/shift.lsrk	45	1	or	and	refused	3	if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return false
+sources/shift.lsrk	76	1	<	<=	refused	0	for i in 0..<count:
+sources/shift.lsrk	87	1	shift.start<limit and shift.start<=first and last<=limit	false	refused	4	if shift.start<limit and shift.start<=first and last<=limit: return as_i64(i)+1

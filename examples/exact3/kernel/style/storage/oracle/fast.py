@@ -1,23 +1,29 @@
-"""Replay the affected stock fixture in a kmutate copy, without Cargo."""
+"""Replay only affected tests from the mutation copy, without Cargo."""
 import os
 import sys
 import re
 from pathlib import Path
 from run import code, focused
+from focus import focus
 
 name, = sys.argv[1:]
-wanted={'basis': ['basis'], 'fields': ['fields','field_guard']}[name]
+projects=['project_'+str(i) for i in range(0,291,20)]
+wanted={
+    'basis': ['basis'],
+    'fields': ['fields','field_guard'],
+    'resolved': ['resolved','resolved_guard'],
+    'inherit': ['refusal',*projects],
+    'patch': ['refusal',*projects],
+    'domain': ['rules','refusal'],
+    'relative': ['relative','full_relative'],
+    'snapshot': ['bank','short_pool','offset','reject'],
+}[name]
 body=focused()
-entries=re.findall(r'(?ms)^@export_abi\nfn test_ks_storage_(\w+)\(\) -> bool:\n((?:\t[^\n]*\n)+)',body)
-cases={key:part for key,part in entries}
-assert set(wanted)<=cases.keys()
-source=code()
-if name=='fields':
-    for key in ('FIELDS','NUMBERS'):
-        source+=re.search(r'(?m)^const KS_ST_'+key+r': .*$',body)[0]+'\n'
-for key in wanted:
-    source+='\n@export_abi\nfn test_ks_storage_'+key+'() -> bool:\n'+cases[key]
+marker='\n// End of the replay fixtures.\n'
+tests=' '.join('test_ks_storage_'+key for key in wanted)
+entry=focus(body+marker,marker,tests)
+assert set(re.findall(r'(?m)^fn (test_\w+)\(',entry))==set(tests.split())
 path=Path(os.environ['KMUTATE_ROOT'])/'storage_fast.lsrk'
-path.write_text(source)
+path.write_text(code()+entry)
 laser=os.environ['LASER']
 os.execvp(laser,[laser,'test',str(path),'--json'])

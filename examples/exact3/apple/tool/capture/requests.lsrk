@@ -1,0 +1,128 @@
+from "types.lsrk" import AtSpan
+
+// Only the frozen recipe contains delimiters. A loan can contain any bytes,
+// including a newline, a directive name, or a non-Unicode path.
+// Each argument is one borrowed list with a literal suffix on each element.
+// 0 = one empty value, 1..3 = root, build, module_path, 4..6 = SDK, triple, flags.
+// The ABI flattens (loan, start, length) after (step, row count, link start).
+fn at_capture_words(text: Slice[u8], edit rows: Slice[AtSpan]) -> u32:
+	facets fuel, no_gc
+	requires rows.len>=32
+	var first: u32=0
+	var n: u32=0
+	for i in 0..<text.len:
+		if text[i]!=10: continue
+		rows[n]=AtSpan(start: first, length: i-first)
+		n+=1
+		first=i+1
+	if first<text.len:
+		rows[n]=AtSpan(start: first, length: text.len-first)
+		n+=1
+	return n
+
+fn at_capture_path_end(path: Slice[u8]) -> u32:
+	if path.len==0 or path[path.len-1]==47: return 1
+	return 0
+
+fn at_capture_directive(arg, prefix: Slice[u8]) -> bool:
+	return arg.len>=prefix.len and arg.eq_at(0,prefix)
+
+// Only the final byte of a path is needed. Keep the full path as a loan
+// so no combined argument table or individual path has a 32-bit limit.
+@export_abi
+pub fn at_capture_request(previous: u32, reuse: bool, root, build_path, module_path: Slice[u8], edit text: Slice[u8], edit words: Slice[u32]) -> u32:
+	facets fuel, no_gc
+	if words.len<99 or text.len<768: return 0
+	let step=at_clipboard_attach(previous:, reuse:, ok: true)
+	var size: i64=0
+	if step==2 and at_capture_path_end(build_path)==0: at_capture_put(edit dst: text, edit pos: size, s: b"/")
+	at_capture_clipboard_recipe(step:, reuse:, edit dst: text, edit pos: size)
+	var rows: FixedArray[AtSpan,32]=fixed_new()
+	let n=at_capture_words(text: text.take(as_u32(size)), edit rows: rows.as_mut_slice())
+	var next: u32=0
+	var split: u32=0
+	for i in 0..<n:
+		let row=rows[i]
+		let tail=text.tail(row.start)
+		let arg=tail.take(row.length)
+		if at_capture_directive(arg:, prefix: b"$link"):
+			split=next
+			continue
+		var slot: u32=0
+		var skip: u32=0
+		if step==2:
+			slot=2
+		if at_capture_directive(arg:, prefix: b"$root/"):
+			slot=1
+			skip=5+at_capture_path_end(root)
+		if at_capture_directive(arg:, prefix: b"$build"):
+			slot=2
+			skip=6
+			if row.length>6: skip+=at_capture_path_end(build_path)
+		if at_capture_directive(arg:, prefix: b"$module/"):
+			slot=3
+			skip=7+at_capture_path_end(module_path)
+		if at_capture_directive(arg:, prefix: b"$sdk"):
+			slot=4
+			skip=4
+		if at_capture_directive(arg:, prefix: b"$triple"):
+			slot=5
+			skip=7
+		if at_capture_directive(arg:, prefix: b"$flags"):
+			slot=6
+			skip=6
+		let p=3+next*3
+		words[p]=slot
+		words[p+1]=row.start+skip
+		words[p+2]=row.length-skip
+		next+=1
+	words[0]=step
+	words[1]=next
+	if step!=8: split=next
+	words[2]=split
+	return 3+next*3
+
+// A write failure publishes the displayed path, separator and OS message.
+@export_abi
+pub fn at_capture_write_error(path, message: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel, no_gc
+	var size: i64=0
+	at_capture_put(edit dst:, edit pos: size, s: path)
+	at_capture_put(edit dst:, edit pos: size, s: b": ")
+	at_capture_put(edit dst:, edit pos: size, s: message)
+	return size
+
+// Keep the grant accumulator and precedence in K. Each loan is one
+// top-level array entry of the caller's already decoded manifest.
+@export_abi
+pub fn at_capture_allow(granted: bool, key, value: Slice[u8]) -> bool:
+	return granted or at_capture_grant(key:, value:)
+
+@export_abi
+pub fn at_capture_select_writer(p: Slice[u32], text, pool: Slice[u8], granted, standalone: bool, edit seen: Slice[u32], edit actions: Slice[u64]) -> u32:
+	facets fuel
+	let status=at_capture_writer(p:, text:, pool:, granted:, edit seen:, edit actions:)
+	if status>1: return status
+	if at_clipboard_select(selected: status==1, standalone:)==2: return 5
+	return status
+
+// Emit a prefix or displayed path in independent windows. The NUL is in
+// the K literal pattern only. Bytes from the caller are never scanned.
+@export_abi
+pub fn at_capture_window(kind: u32, first, last: bool, chunk, message: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel, no_gc
+	var frame: FixedArray[u8,256]=fixed_new()
+	var size: i64=0
+	if kind<2: at_clipboard_register(prefix: b"\x00", part: kind, edit dst: frame.as_mut_slice(), edit pos: size)
+	var pos: i64=0
+	let raw=frame.as_slice()
+	let pattern=raw.take(as_u32(size))
+	for i in 0..<pattern.len:
+		if pattern[i]!=0: continue
+		if first: at_capture_put(edit dst:, edit pos:, s: pattern.take(i))
+		at_capture_put(edit dst:, edit pos:, s: chunk)
+		if last: at_capture_put(edit dst:, edit pos:, s: pattern.tail(i+1))
+		return pos
+	if last: return at_capture_write_error(path: chunk, message:, edit dst:)
+	at_capture_put(edit dst:, edit pos:, s: chunk)
+	return pos

@@ -19,7 +19,7 @@ def mutation_pass(c,group,body,fixture):
     controls={}
     with (group.here/'mutations.tsv').open() as stream:
         for name,a,b in csv.reader(stream,delimiter='\t'):
-            scope={'snap':'snapshot','name':'names','session':'names','browser':'browser',
+            scope={'project':'project','snap':'snapshot','name':'names','session':'names','browser':'browser',
                    'measure':'resolve','font':'resolve','typed':'typed','reader':'readers','cmp':'pool'}.get(name.split('_')[0],'core')
             if scope not in controls:
                 if scope=='pool':

@@ -1,0 +1,4 @@
+file	line	was	became	resolution
+uri.lsrk	10	128	127	generate.rs requires ContractViolation for 127 and accepts 128
+uri.lsrk	34	>	>=	mutation-survivors.tsv
+uri.lsrk	34	4294967295	4294967294	mutation-survivors.tsv

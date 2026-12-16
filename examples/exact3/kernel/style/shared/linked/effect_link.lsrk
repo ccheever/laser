@@ -1,0 +1,36 @@
+pub record KsEffectParse:
+	status: u32
+	route: u32
+	count: u32
+	clip: KsClipPath
+
+pub fn ks_effects_grammar_link(web: bool,edit state: KsGrammar) -> bool:
+	if not web or (state.flags&2)!=0: return false
+	state.flags=state.flags|2
+	return true
+
+// Kind zero selects filter and one selects clip-path. A native session
+// always has both. On the web the two parsers become visible together.
+pub fn ks_effects_picker(state: KsGrammar,web: bool,kind: u32,css: Slice[u8],edit shape: Slice[u64],edit rows: Slice[u32],edit commands: Slice[u32]) -> KsEffectParse:
+	facets fuel
+	let route=ks_fx_route(web:,linked: (state.flags&2)!=0)
+	var result=KsEffectParse(status: 1,route:,count: 0,clip: KsClipPath(tag: 4,url: 0,rule: 0,commands: 0,shape: 0))
+	if route==0: return result
+	result.status=2
+	if kind>1: return result
+	if kind==0:
+		let n=ks_svg_filter(s: css,edit rows:)
+		if n==0xffffffff: return result
+		if n==0xfffffffe:
+			result.status=3
+			return result
+		result.count=n
+	else:
+		let clip=ks_clip_path_grammar(s: css,edit shape:,edit rows:,edit commands:)
+		if clip.tag==4: return result
+		if clip.tag==5:
+			result.status=3
+			return result
+		result.clip=clip
+	result.status=0
+	return result

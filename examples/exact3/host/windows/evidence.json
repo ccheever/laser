@@ -209,7 +209,27 @@
       1
     ],
     [
-      "cargo build --offline --locked -p exact-windows --config profile.dev.package.exact-windows.opt-level=2 --example platform --message-format=json",
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "cargo build --offline --locked -p exact-windows --config profile.dev.package.exact-windows.opt-level=2 --config profile.dev.package.exact-windows.overflow-checks=false --config profile.dev.package.exact-windows.debug-assertions=true --example platform --message-format=json",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform dpi",
+      0
+    ],
+    [
+      "cargo build --offline --locked -p exact-windows --config profile.dev.package.exact-windows.opt-level=2 --config profile.dev.package.exact-windows.overflow-checks=true --config profile.dev.package.exact-windows.debug-assertions=false --example platform --message-format=json",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform dpi",
       0
     ],
     [
@@ -219,6 +239,78 @@
     [
       "$CARGO_TARGET_DIR/debug/examples/platform adapter",
       0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform alter event",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform discard event",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform alter window",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform discard window",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform alter engine",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform discard engine",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform alter time",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform discard time",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform alter wait",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform discard wait",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform alter frame",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform discard frame",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform alter paint",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform discard paint",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform alter fault",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform discard fault",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform alter unwind",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform discard unwind",
+      1
     ],
     [
       "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
@@ -293,6 +385,58 @@
       1
     ],
     [
+      "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/exact-windows",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup one two",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup missing.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup malformed.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      1
+    ],
+    [
+      "cargo test --offline --locked -p exact-windows --test answers",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-windows --test answers",
+      101
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup missing.plan",
+      1
+    ],
+    [
       "cargo test --offline --locked -p exact-windows --test window",
       101
     ],
@@ -342,7 +486,7 @@
   },
   "rung2": {
     "ok": true,
-    "passed": 157,
+    "passed": 159,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -352,7 +496,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2119.605,
+    "elapsed_ms": 3339.237,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -677,6 +821,14 @@
             "status": "passed"
           },
           {
+            "name": "test_win32_hresult",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_dpi_overflow",
+            "status": "passed"
+          },
+          {
             "name": "test_win32_event_0",
             "status": "passed"
           },
@@ -996,14 +1148,29 @@
     ]
   },
   "rung1": {
-    "approved": 83,
+    "approved": 90,
     "residual": 15
   },
-  "wasm": 157,
-  "mutations": 28,
+  "wasm": 159,
+  "mutations": 30,
   "carrier": {
+    "overflow_checks": {
+      "false": 4,
+      "true": 4
+    },
+    "discard_refused": [
+      "event",
+      "window",
+      "engine",
+      "time",
+      "wait",
+      "frame",
+      "paint",
+      "fault",
+      "unwind"
+    ],
     "callbacks": 78,
-    "effects": 14,
+    "effects": 15,
     "generated": 1000000,
     "returns": [
       "event",
@@ -1076,6 +1243,12 @@
       ]
     ]
   },
+  "answer_controls": [
+    "dispatch",
+    "start",
+    "message",
+    "problem"
+  ],
   "bypass": {
     "dispatch": [
       "editable_pages_are_refused_before_presentation",
@@ -1090,5 +1263,12 @@
       3,
       4
     ]
+  },
+  "focused_samples": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "5c2abdb63eedededafc5805d8efdf8c8e307bc391f9c236cd0e360611e40f811",
+    "refused": {
+      "win32": 40
+    }
   }
 }

@@ -1,0 +1,96 @@
+from "folding.lsrk" import FormaFoldings, forma_folds_probe, forma_folds_timing
+from "motion_name_ops.lsrk" import cl_text, cl_put, cl_token_pair, cl_svg_frame_duplicate, cl_graphics_frames
+from "records.lsrk" import PlanBytes, PlanTable, PlanStrings, PlanText
+from "builder.lsrk" import plan_builder_keyframes
+
+// One Lowerer owns the Plan and the keyframe map. Names and declaration
+// triples have the graphics layout. Keep these loans for the whole job.
+pub record ClMotionNames:
+  generation: u64
+  builder: u32
+  header: u32
+  tokens: u32
+  size: u32
+  end: u32
+  count: u32
+  pending: u32
+  span: u32
+
+pub fn cl_frame_names(generation: u64, builder: u32) -> ClMotionNames:
+  requires builder<4294967295
+  return ClMotionNames(generation:, builder:, header: 0, tokens: 0, size: 0, end: 0, count: 0, pending: 0, span: 4294967295)
+
+// Use the same sealed Forma book as the folded parameter index. The
+// timing cursor skips non-timing rows, icons and later tuple values.
+pub fn cl_motion_load(edit job: ClMotionNames, generation: u64, book: FormaFoldings, data: Slice[u8], design, probe: u32, edit tokens: Slice[u8]) -> bool:
+  facets fuel
+  if job.generation!=generation or job.header!=0 or book.end>data.len: return false
+  let h=forma_folds_probe(book:, data:, design:, probe:)
+  if h==0 or data.read_u32_le(h+16)!=0: return false
+  var state: FixedArray[u32,2]=fixed_new()
+  var count: u32=0
+  var after: u32=0
+  while true:
+    let p=forma_folds_timing(data:, h:, after:)
+    if p==0: break
+    let start=p+28
+    let stop=start+data.read_u32_le(p+24)
+    let name=data.take(stop).tail(start)
+    let css=data.take(data.read_u32_le(p)).tail(stop+4)
+    if not cl_token_pair(key: name, value: css, edit dst: tokens, edit state: state.as_mut_slice()): return false
+    count+=1
+    after=p
+  job.header=h
+  job.tokens=count
+  job.size=state[0]
+  return true
+
+pub fn cl_motion_find(job: ClMotionNames, generation: u64, builder: u32, names: Slice[u8], decls: Slice[u32], name: Slice[u8]) -> u32:
+  facets fuel
+  if generation!=job.generation or builder!=job.builder or job.end>names.len or job.count>decls.len/3: return 4294967295
+  return cl_graphics_frames(names: names.take(job.end), decls: decls.take(3*job.count), name:)
+
+// Reject duplicates before folding the frame attributes. A zero result
+// reserves the name until completion. Only the committed prefix is live.
+pub fn cl_motion_reserve(edit job: ClMotionNames, generation: u64, builder, span: u32, name: Slice[u8], edit names: Slice[u8], decls: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  requires span<4294967295
+  let none: u32=4294967295
+  if generation!=job.generation or builder!=job.builder or job.span!=none or not cl_text(name): return none
+  if job.end>names.len or job.count>decls.len/3: return none
+  let n=cl_svg_frame_duplicate(name:, names: names.take(job.end), decls: decls.take(3*job.count), edit dst:)
+  if n!=0: return n
+  if job.count==decls.len/3: return none
+  let end=cl_put(edit dst: names, pos: job.end, part: name)
+  if end==none: return none
+  job.pending=end
+  job.span=span
+  return 0
+
+// Supply the exact cl_svg_declare_keyframes return and its bytes, or
+// cancel after an earlier row diagnostic. Status 1 drops a declaration,
+// 2 discards the private builder, 3 rejects a stale or malformed reply.
+pub fn cl_motion_admit(edit job: ClMotionNames, generation: u64, builder, span: u32, result: u64, cancel: bool, names, dst: Slice[u8], edit decls: Slice[u32], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if job.generation!=generation or job.builder!=builder or span==none or job.span!=span: return 3
+  let mask=as_u32(result>>32)
+  if cancel or mask==0x80000000:
+    job.span=none
+    job.pending=job.end
+    return 1
+  if mask>=0x80000000 or as_u32(result)>dst.len or job.count>=decls.len/3: return 3
+  if job.pending>names.len or job.end>job.pending: return 3
+  let name=names.take(job.pending).tail(job.end)
+  let css=dst.take(as_u32(result))
+  if not cl_text(css): return 3
+  let row=plan_builder_keyframes(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name:, css:)
+  if row==none: return 2
+  let p=3*job.count
+  decls[p]=job.end
+  decls[p+1]=name.len
+  decls[p+2]=mask
+  job.count+=1
+  job.end=job.pending
+  job.span=none
+  return 0

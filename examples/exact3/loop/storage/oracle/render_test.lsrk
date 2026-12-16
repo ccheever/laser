@@ -1,0 +1,18 @@
+pub fn test_lo_storage_debug_bytes() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	let src=b"\x01\n\r\t\x0c'\x22\\ \xff\xc3\xa9\x7f"
+	let cstr=b"\x22\\x01\\n\\r\\t\\x0c\\'\\\x22\\\\ \\xff\xc3\xa9\\x7f\x22"
+	let path=b"\x22\\u{1}\\n\\r\\t\\u{c}'\\\x22\\\\ \\xFF\xc3\xa9\\u{7f}\x22"
+	let n=lo_storage_debug(mode: 0, raw: src, edit dst: d.as_mut_slice())
+	if n!=as_u64(path.len) or not d.as_slice().eq_at(0,path): return false
+	let m=lo_storage_debug(mode: 1, raw: src, edit dst: d.as_mut_slice())
+	if m!=as_u64(cstr.len) or not d.as_slice().eq_at(0,cstr): return false
+	let escaped=b"\x22\\0\\u{301}\\u{202e}a\x22"
+	let p=lo_storage_debug(mode: 0, raw: b"\x00\xcc\x81\xe2\x80\xaea", edit dst: d.as_mut_slice())
+	if p!=as_u64(escaped.len) or not d.as_slice().eq_at(0,escaped): return false
+	let q=lo_storage_debug(mode: 2, raw: b".a\x008gone\x007b\x00", edit dst: d.as_mut_slice())
+	if q!=10 or not d.as_slice().eq_at(0,b"[\x22a\x22, \x22b\x22]"): return false
+	if lo_storage_debug(mode: 2, raw: b".abc", edit dst: d.as_mut_slice())!=0: return false
+	if lo_storage_debug(mode: 3, raw: b"", edit dst: d.as_mut_slice())!=0: return false
+	var short: FixedArray[u8,1]=fixed_new()
+	return lo_storage_debug(mode: 0, raw: src, edit dst: short.as_mut_slice())==n

@@ -3,7 +3,7 @@ use crate::private_tiles::*;
 use exact_gpu_device::Rect;
 
 pub fn cases() {
-    for sigma in [0.5f32, 1., 2.5, 6., 12., 40., 0.0, -0.75, 0.125, 8., 11.] {
+    for sigma in [0.5f32, 1., 2.5, 6., 12., 40., 0.0, -0.75, 0.125, 8., 11., f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
         let (radius, ws) = gaussian_weights(sigma);
         let mut dst = vec![radius];
         dst.extend(ws.map(f32::to_bits));

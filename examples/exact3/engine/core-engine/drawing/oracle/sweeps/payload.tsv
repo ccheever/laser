@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-retained/payload.lsrk	10	1	!=	==	refused	11	if key.len!=part.size: return false
-retained/payload.lsrk	12	1	false	true	refused	8	if bytes.at(part.first+i)!=key[i]: return false
-retained/payload.lsrk	28	1	false	true	refused	14	if slot==0 or parts.len<2 or count>parts.len-2: return false
-retained/payload.lsrk	28	1	or	and	refused	18	if slot==0 or parts.len<2 or count>parts.len-2: return false
-retained/payload.lsrk	32	1	and	or	refused	11	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
-retained/payload.lsrk	32	1	!=	==	refused	11	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
-retained/payload.lsrk	32	1	or	and	refused	15	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
-retained/payload.lsrk	32	1	!=	==	refused	19	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
-retained/payload.lsrk	32	1	!=	==	refused	17	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
-retained/payload.lsrk	33	1	<	<=	refused	15	while inputs.len<slot:
-retained/payload.lsrk	40	1	slot==0 or slot>inputs.len	true	refused	13	if slot==0 or slot>inputs.len: return false
-retained/payload.lsrk	42	1	false	true	refused	16	if row.node!=node or row.name==0 or ends.len!=row.names.count: return false
-retained/payload.lsrk	43	1	not ce_surface_equal(part:parts.at(row.name-1),bytes:,key:name)	true	refused	12	if not ce_surface_equal(part:parts.at(row.name-1),bytes:,key:name): return false
-retained/payload.lsrk	45	1	<	<=	refused	1	for i in 0..<ends.len:
-retained/payload.lsrk	47	1	false	true	refused	12	if end<start or end>text.len: return false
-retained/payload.lsrk	47	1	<	<=	refused	11	if end<start or end>text.len: return false
-retained/payload.lsrk	47	1	end<start or end>text.len	true	refused	12	if end<start or end>text.len: return false
-retained/payload.lsrk	54	1	==	!=	refused	12	if slot==0 or kind==0 or kind>5: return false
-retained/payload.lsrk	58	1	not	(removed)	refused	21	if not bytes.push(data[i]):
-retained/payload.lsrk	77	1	old.name==i+1	true	refused	19	if old.name==i+1:
-retained/payload.lsrk	87	1	!=	==	refused	10	if not lists_only and slot!=0 and slot<=inputs.len:
-retained/payload.lsrk	87	1	not lists_only and slot!=0 and slot<=inputs.len	false	refused	12	if not lists_only and slot!=0 and slot<=inputs.len:
-retained/payload.lsrk	96	1	==	!=	refused	10	if row.slot==slot and row.kind==kind: n+=1
-retained/payload.lsrk	96	1	row.slot==slot and row.kind==kind	true	refused	12	if row.slot==slot and row.kind==kind: n+=1
-retained/payload.lsrk	96	1	==	!=	refused	17	if row.slot==slot and row.kind==kind: n+=1
-retained/payload.lsrk	96	1	row.slot==slot and row.kind==kind	false	refused	15	if row.slot==slot and row.kind==kind: n+=1
-retained/payload.lsrk	101	1	slot!=0 and slot<=inputs.len and kind==2	false	refused	11	if slot!=0 and slot<=inputs.len and kind==2:
-retained/payload.lsrk	104	1	>=	>	refused	16	if index>=row.values.count: return 4294967296
-retained/payload.lsrk	106	1	<=	<	refused	10	if arg.size<=dst.len:
-retained/payload.lsrk	106	1	arg.size<=dst.len	true	refused	16	if arg.size<=dst.len:
-retained/payload.lsrk	112	1	!=	==	refused	11	if row.slot!=slot or row.kind!=kind: continue
-retained/payload.lsrk	112	1	row.slot!=slot or row.kind!=kind	true	refused	9	if row.slot!=slot or row.kind!=kind: continue
-retained/payload.lsrk	113	1	seen==index	false	refused	9	if seen==index:
-retained/payload.lsrk	113	1	==	!=	refused	9	if seen==index:
-retained/payload.lsrk	114	1	<=	<	refused	12	if row.size<=dst.len:
-retained/payload.lsrk	126	1	not gradients.push(CeDrawGradient(slot:,id:ids[i]))	true	refused	12	if not gradients.push(CeDrawGradient(slot:,id:ids[i])):
-retained/payload.lsrk	127	1	>	>=	refused	44	while gradients.len>before: gradients.pop()
-retained/payload.lsrk	137	1	true	false	refused	19	return true
-retained/payload.lsrk	144	1	!=	==	refused	15	if g.slot!=slot: continue
-retained/payload.lsrk	156	1	<	<=	refused	1	for i in 0..<error.len:
+retained/payload.lsrk	12	1	false	true	refused	1	if bytes.at(part.first+i)!=key[i]: return false
+retained/payload.lsrk	16	1	<=	<	refused	2	return n<=4294967295-first
+retained/payload.lsrk	47	1	>=	>	refused	2	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
+retained/payload.lsrk	55	1	slot==0 or slot>inputs.len	true	refused	2	if slot==0 or slot>inputs.len: return false
+retained/payload.lsrk	57	1	row.node!=node or row.name==0 or ends.len!=row.names.count	true	refused	1	if row.node!=node or row.name==0 or ends.len!=row.names.count: return false
+retained/payload.lsrk	58	1	not ce_surface_equal(part:parts.at(row.name-1),bytes:,key:name)	true	refused	1	if not ce_surface_equal(part:parts.at(row.name-1),bytes:,key:name): return false
+retained/payload.lsrk	69	1	slot==0 or kind==0 or kind>5	true	refused	2	if slot==0 or kind==0 or kind>5: return false
+retained/payload.lsrk	69	1	slot==0 or kind==0 or kind>5	false	refused	2	if slot==0 or kind==0 or kind>5: return false
+retained/payload.lsrk	69	1	or	and	refused	2	if slot==0 or kind==0 or kind>5: return false
+retained/payload.lsrk	76	1	false	true	refused	2	if slot==0 or tag==0 or tag>4: return false
+retained/payload.lsrk	76	1	slot==0 or tag==0 or tag>4	false	refused	2	if slot==0 or tag==0 or tag>4: return false
+retained/payload.lsrk	76	1	or	and	refused	2	if slot==0 or tag==0 or tag>4: return false
+retained/payload.lsrk	85	1	and	or	refused	2	if row.slot==slot and row.kind>5: return row.kind
+retained/payload.lsrk	98	1	<=	<	refused	2	if row.slot==slot and (mode==0 or (row.kind>=4 and (mode==1 or row.kind<=5))): continue
+retained/payload.lsrk	98	1	==	!=	refused	2	if row.slot==slot and (mode==0 or (row.kind>=4 and (mode==1 or row.kind<=5))): continue
+retained/payload.lsrk	98	1	row.slot==slot and (mode==0 or (row.kind>=4 and (mode==1 or row.kind<=5)))	false	refused	2	if row.slot==slot and (mode==0 or (row.kind>=4 and (mode==1 or row.kind<=5))): continue
+retained/payload.lsrk	99	1	<=	<	refused	2	if row.kind==1 and row.slot<=inputs.len:
+retained/payload.lsrk	99	1	==	!=	refused	1	if row.kind==1 and row.slot<=inputs.len:
+retained/payload.lsrk	101	1	==	!=	refused	2	if old.name==i+1:
+retained/payload.lsrk	103	1	row.first!=dst	false	refused	1	if row.first!=dst:
+retained/payload.lsrk	109	1	bytes.len>dst	false	refused	2	while bytes.len>dst: bytes.pop()
+retained/payload.lsrk	110	1	parts.len>used	false	refused	3	while parts.len>used: parts.pop()
+retained/payload.lsrk	111	1	mode==0 and slot!=0 and slot<=inputs.len	true	refused	2	if mode==0 and slot!=0 and slot<=inputs.len:
+retained/payload.lsrk	120	1	and	or	refused	2	if row.slot==slot and row.kind==kind: n+=1
+retained/payload.lsrk	125	1	<=	<	refused	2	if slot!=0 and slot<=inputs.len and kind==2:
+retained/payload.lsrk	125	1	!=	==	refused	2	if slot!=0 and slot<=inputs.len and kind==2:
+retained/payload.lsrk	130	1	arg.size<=dst.len	true	refused	2	if arg.size<=dst.len:
+retained/payload.lsrk	137	1	==	!=	refused	1	if seen==index:
+retained/payload.lsrk	138	1	row.size<=dst.len	false	refused	2	if row.size<=dst.len:
+retained/payload.lsrk	139	1	<	<=	refused	0	for j in 0..<row.size:
+retained/payload.lsrk	147	1	false	true	refused	1	if slot==0: return false
+retained/payload.lsrk	147	1	==	!=	refused	1	if slot==0: return false
+retained/payload.lsrk	152	1	false	true	refused	2	return false
+retained/payload.lsrk	157	1	<	<=	refused	3	if i<before and g.slot==slot: continue
+retained/payload.lsrk	160	1	>	>=	refused	2	while gradients.len>used: gradients.pop()
+retained/payload.lsrk	168	1	!=	==	refused	2	if g.slot!=slot: continue
+retained/payload.lsrk	169	1	n<dst.len	false	refused	2	if n<dst.len: dst[n]=g.id
+retained/payload.lsrk	177	1	n>as_u64(dst.len)	true	refused	2	if n>as_u64(dst.len): return n
+retained/payload.lsrk	177	1	>	>=	refused	2	if n>as_u64(dst.len): return n
+retained/payload.lsrk	180	1	<	<=	refused	0	for i in 0..<error.len:

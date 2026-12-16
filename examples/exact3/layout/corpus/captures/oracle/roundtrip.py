@@ -49,7 +49,7 @@ def compare():
     files,trace,drift,same=stock
     from rotation import record
     record()
-    return dict(files=len(files),rows=19000,batches=len(trace.splitlines()),
+    return dict(files=len(files),rows=sum(len(v.splitlines())-1 for v in files.values()),batches=len(trace.splitlines()),
                 trace_sha256=hashlib.sha256(trace).hexdigest(),
                 drift_sha256=hashlib.sha256(drift).hexdigest(),
                 recapture=same.decode().splitlines())

@@ -1,0 +1,12 @@
+from "packages.lsrk" import cli_bound
+
+// The same two located implementations are ambiguous if direct but
+// first-match if carried. Only package discovery supplies the boundary.
+pub fn test_cli_packages_needs_origin() -> bool:
+	let s=b"[{\x22kind\x22:\x22implementation\x22,\x22implements\x22:\x22x\x22,\x22targets\x22:[\x22linux\x22]},{\x22kind\x22:\x22implementation\x22,\x22implements\x22:\x22x\x22,\x22targets\x22:[\x22linux\x22]}]"
+	var nodes: FixedArray[u32,128]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var answer: FixedArray[u32,5]=fixed_new()
+	var error: FixedArray[u8,128]=fixed_new()
+	if cli_bound(name: b"x",target: b"linux",raw: s,named: false,direct: 2,edit nodes: nodes.as_mut_slice(),edit buf: buf.as_mut_slice(),edit answer: answer.as_mut_slice(),edit error: error.as_mut_slice())!= -5: return false
+	return cli_bound(name: b"x",target: b"linux",raw: s,named: false,direct: 0,edit nodes: nodes.as_mut_slice(),edit buf: buf.as_mut_slice(),edit answer: answer.as_mut_slice(),edit error: error.as_mut_slice())==0

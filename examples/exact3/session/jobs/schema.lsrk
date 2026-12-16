@@ -1,0 +1,16 @@
+// The validated kernel ROM already holds each length and name in
+// Forma byte order. Replace the string tag with the system flag.
+pub fn ses_jobs_role_bytes(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let colors=sc_group(b"colors")
+	var pos: u32=0
+	for i in 0..<sc_len(colors):
+		let name=sc_child(p: sc_child(p: colors,i:),i: 0)
+		let size=sc_len(name)+5
+		if size>dst.len-pos: return -1
+		let c=SC_ROM[name+5]
+		dst[pos]=0
+		if c>=65 and c<=90: dst[pos]=1
+		for j in 1..<size: dst[pos+j]=SC_ROM[name+j]
+		pos+=size
+	return as_i64(pos)

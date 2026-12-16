@@ -1,9 +1,7 @@
 import shutil
 
 def contents(oracle):
-    packet=(oracle.parent/'vendor/evolution/fault_packet.rs').read_text()
-    return ('#[allow(unused_variables)]\nmod symbol_packet {\n'+packet+
-            '\n}\n'+(oracle/'adapter/symbols.rs').read_text())
+    return (oracle/'adapter/symbols.rs').read_text()
 
 def install(oracle,target):
     s=target.read_text()

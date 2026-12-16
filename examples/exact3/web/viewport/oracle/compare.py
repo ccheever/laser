@@ -73,9 +73,14 @@ def main(evidence=None):
             stock_only=sorted(set(expected)-set(actual)),linked_only=sorted(set(actual)-set(expected)),different=[
             k for k in sorted(set(actual)|set(expected)) if actual.get(k)!=expected.get(k)])
     from recheck import tests
-    from fingerprint import digest
+    from fingerprint import digest,verified
     from pressure import limited
     work=Path(os.environ['TMPDIR'])
+    previous=verified(work)
+    assert evidence['cached_faults']['record']==hashlib.sha256(Path('oracle/audit/round2/record.json').read_bytes()).hexdigest()
+    assert evidence['rung2']['mutations']==previous['mutations']
+    assert evidence['rung2']['pointer_guards']==previous['pointer_guards']
+    assert audit['retested']==previous['retested']
     current=tests()+'\n'+limited(Path('pointer.lsrk').read_text())
     assert hashlib.sha256(current.encode()).hexdigest()==audit['tests_sha256']
     assert digest(work,tests())==audit['inputs']

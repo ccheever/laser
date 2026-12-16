@@ -1,0 +1,66 @@
+pub fn test_at_navigation_attr_limits() -> bool:
+	facets fuel
+	var d: FixedArray[u8,2]=fixed_new()
+	d[0]=91
+	if at_navigation_attributes(src: b"x",anchor: b"x",value: b"y",edit dst: d.as_mut_slice())!=-2: return false
+	if at_navigation_attributes(src: b"xy",anchor: b"x",value: b"",edit dst: d.as_mut_slice())!=-2: return false
+	if at_navigation_attributes(src: b"\xff",anchor: b"x",value: b"",edit dst: d.as_mut_slice())!=-3: return false
+	if at_navigation_attributes(src: b"x",anchor: b"\xff",value: b"",edit dst: d.as_mut_slice())!=-3: return false
+	if at_navigation_attributes(src: b"x",anchor: b"x",value: b"\xff",edit dst: d.as_mut_slice())!=-3: return false
+	return d[0]==91
+
+pub fn test_at_navigation_label_limits() -> bool:
+	facets fuel
+	if at_navigation_rgb(r: 256,g: 0,b: 0)!=0xffffffff: return false
+	if at_navigation_rgb(r: 0,g: 256,b: 0)!=0xffffffff: return false
+	if at_navigation_rgb(r: 0,g: 0,b: 256)!=0xffffffff: return false
+	if at_navigation_rgb(r: 255,g: 255,b: 255)!=16777215: return false
+	if at_navigation_pixel(pixels: b"abc",width: 1,height: 1,channels: 2,x: 0,y: 0)!=0xffffffff: return false
+	if at_navigation_pixel(pixels: b"abc",width: 1,height: 1,channels: 3,x: 1,y: 0)!=0xffffffff: return false
+	if at_navigation_pixel(pixels: b"abc",width: 1,height: 1,channels: 3,x: 0,y: 1)!=0xffffffff: return false
+	if at_navigation_label(pixels: b"ab",width: 1,height: 1,channels: 3,x0: 0,y0: 0,x1: 1,y1: 1,shown: true)!=0xffffffffffffffff: return false
+	if at_navigation_label(pixels: b"abc",width: 1,height: 1,channels: 3,x0: 1,y0: 0,x1: 1,y1: 1,shown: true)!=0xffffffffffffffff: return false
+	if at_navigation_label(pixels: b"abc",width: 1,height: 1,channels: 3,x0: 0,y0: 1,x1: 1,y1: 1,shown: true)!=0xffffffffffffffff: return false
+	if at_navigation_label(pixels: b"abc",width: 1,height: 1,channels: 3,x0: 0,y0: 0,x1: 2,y1: 1,shown: true)!=0xffffffffffffffff: return false
+	return at_navigation_label(pixels: b"abc",width: 1,height: 1,channels: 3,x0: 0,y0: 0,x1: 1,y1: 2,shown: true)==0xffffffffffffffff
+
+pub fn test_at_navigation_delta_limits() -> bool:
+	facets fuel
+	var c: FixedArray[u64,2]=fixed_new()
+	var d: FixedArray[u64,1]=fixed_new()
+	d[0]=7
+	if at_navigation_deltas(counts: c.as_slice(),edit dst: d.as_mut_slice())!=-2 or d[0]!=7: return false
+	var p: FixedArray[f64,14]=fixed_new()
+	if at_navigation_margins(width: 1.0,height: 1.0,y: 1.0,bar: 30.0,edit points: p.as_mut_slice().take_mut(13)): return false
+	if at_navigation_margins(width: 1.0,height: 1.0,y: -1.0,bar: 30.0,edit points: p.as_mut_slice()): return false
+	if at_navigation_margins(width: 1.0,height: 1.0,y: 0.0,bar: 29.0,edit points: p.as_mut_slice()): return false
+	if at_navigation_wake(initial: true,settled: true,valid: 31,before: 2,after: 2,revision: 0,quiet: 0,final_rev: 1)!=4: return false
+	return at_navigation_wake(initial: true,settled: true,valid: 5,before: 2,after: 4,revision: 0,quiet: 0,final_rev: 1)==28
+
+pub fn test_at_navigation_label_tall() -> bool:
+	facets fuel
+	let rows=b"abcdefghiJKL"
+	let colour=at_navigation_rgb(r: 103,g: 104,b: 105)
+	if at_navigation_label(pixels: rows,width: 1,height: 4,channels: 3,x0: 0,y0: 0,x1: 1,y1: 4,shown: false)!=as_u64(colour): return false
+	return at_navigation_label(pixels: rows,width: 1,height: 4,channels: 3,x0: 0,y0: 4,x1: 1,y1: 4,shown: false)==0xffffffffffffffff
+
+pub fn test_at_navigation_launch_misuse() -> bool:
+	facets fuel
+	var d: FixedArray[u8,90]=fixed_new()
+	if at_navigation_launch(kind: 1,id: b"\xff",identifier: b"p",tree: b"t",a: b"",b: b"",extra: b"",edit dst: d.as_mut_slice())!=0xffffffff: return false
+	if at_navigation_launch(kind: 3,id: b"s",identifier: b"p",tree: b"",a: b"",b: b"",extra: b"",edit dst: d.as_mut_slice())!=0xffffffff: return false
+	if at_navigation_launch(kind: 1,id: b"s",identifier: b"p",tree: b"",a: b"",b: b"",extra: b"\xff\x00",edit dst: d.as_mut_slice())!=0xffffffff: return false
+	if at_navigation_launch(kind: 1,id: b"s",identifier: b"p",tree: b"",a: b"",b: b"",extra: b"x",edit dst: d.as_mut_slice())!=0xffffffff: return false
+	if at_navigation_launch(kind: 1,id: b"s",identifier: b"p",tree: b"",a: b"\x00",b: b"",extra: b"",edit dst: d.as_mut_slice())!=0xffffffff: return false
+	if at_navigation_launch(kind: 2,id: b"s",identifier: b"p",tree: b"",a: b"",b: b"\x00",extra: b"",edit dst: d.as_mut_slice())!=0xffffffff: return false
+	if at_navigation_launch(kind: 0,id: b"s",identifier: b"p",tree: b"",a: b"\x00",b: b"",extra: b"",edit dst: d.as_mut_slice())==0xffffffff: return false
+	if at_navigation_launch(kind: 0,id: b"s",identifier: b"p",tree: b"",a: b"",b: b"",extra: b"",edit dst: d.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	return at_navigation_launch(kind: 1,id: b"s",identifier: b"p",tree: b"t",a: b"",b: b"",extra: b"",edit dst: d.as_mut_slice().take_mut(32))==0xffffffff
+
+pub fn test_at_navigation_launch_deadline() -> bool:
+	facets fuel
+	let answers=b"\x00\x03\x02\x02\x00\x03\x02\x02\x00\x04\x00\x04\x01\x06\x05\x05"
+	for i in 0..<16:
+		let got=at_navigation_capture(held: (i&8)!=0,magenta: (i&4)!=0,ready: (i&2)!=0,expired: (i&1)!=0)
+		if got!=as_u32(answers[i]): return false
+	return true

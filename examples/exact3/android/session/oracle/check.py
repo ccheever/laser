@@ -4,10 +4,12 @@ from join import join,audit
 from replay import tests
 from prepare import prepare,generated
 from owner import owner
-from mutations import sweep
+from mutations import sweep,vendor_digest
 import motion,delivery_host,plan,persistent
 from adapter.install import install
+from adapter import behavior
 env=os.environ
+env.pop(behavior.KEY,None)
 work=Path(env['TMPDIR'])
 laser=env['LASER']
 tree=work/'workspace'
@@ -155,7 +157,7 @@ def check():
     rustc=run('rustc','--version').strip()
     assert rustc.split()[1]==env['RUSTUP_TOOLCHAIN'],rustc
     result=dict(exact3=env['EXACT3_PIN'],compiler=pin,compiler_commit=commit,rustc=rustc,
-        host=platform.platform(),commands=commands,snapshot=snapshot,rung1=proofs,
+        host=platform.platform(),commands=commands,snapshot=snapshot,vendor_sha256=vendor_digest(),rung1=proofs,
         differential=dict(tests=report['passed'],arms=report['arms'],wasm=n,
             vectors=collections.Counter(r.split('\t')[0] for r in vectors.read_text().splitlines())))
     packages=['exact-android-session','exact-sdui-server']
@@ -181,7 +183,10 @@ def check():
             files=[rust/root] if root.endswith('.rs') else (rust/root).rglob('*.rs')
             for f in files: assert f.read_bytes()==(tree/f.relative_to(rust)).read_bytes()
         result['integration']={p:suite(p,stock.get(p)) for p in packages}
+        result['runtime_faults_refused']=behavior.check(run,tree)
     if mode!='all':return
+    import cross
+    result['supplemental']=cross.check(run,work)
     result['mutations_refused'],result['targeted_refused'],result['equivalent_mutations']=sweep(run,pin)
     (results/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
     for p,r in result['integration'].items():print(p,r['passed'],'passed',r['ignored'],'ignored')

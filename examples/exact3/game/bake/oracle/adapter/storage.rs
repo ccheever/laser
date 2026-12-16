@@ -1,6 +1,10 @@
-    let mut dst=vec![0;world.len()+64];
-    let n=k::gb_none(world.as_bytes(),target as u32,&mut dst).unwrap();
-    write_atomic(meta,&dst[..n as usize])
+    let long=k::gb_chunked(world.len() as u64).unwrap();
+    let field=if long{&[0][..]}else{world.as_bytes()};
+    let mut dst=vec![0;field.len()+64];
+    let n=k::gb_none(field,target as u32,&mut dst).unwrap();
+    dst.truncate(n as usize);
+    if long{dst=expand_field(&dst,world.as_bytes());}
+    write_atomic(meta,&dst)
 }
 
 fn write_atomic(path:&Path,bytes:&[u8])->Result<(),String>{

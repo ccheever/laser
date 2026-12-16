@@ -1,26 +1,28 @@
-"""Hash each implementation and the actual test functions and vectors selected for it."""
+"""Bind a per-module trial to its compiler, code, scripts, vectors and vendors."""
+from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
-import re
+import json,os
 from mutant import program,policies
 
-def fingerprint(file):
-    h=sha256()
-    # The implementation includes private K helpers even if the replay
-    # does not yet reach them. Every selected vector occurs in pc_chunk_*.
-    for p in (file,'oracle/mutant.py'):
-        h.update(Path(p).read_bytes())
-    for policy in policies(file):
-        source=program(file,policy)
-        h.update(str(policy).encode())
-        for chunk in re.split(r'(?m)(?=^(?:pub )?fn )',source):
-            name=re.match(r'(?:pub )?fn (\w+)\(',chunk)
-            if name and (name[1].startswith('pc_chunk_') or name[1]=='pc_trial' or
-                         any(('fn '+name[1]+'(') in code for code in helpers())):
-                h.update(chunk.strip().encode())
-    return h.hexdigest()
+def digest(parts):
+    return sha256(json.dumps(parts,sort_keys=True,separators=(',',':')).encode()).hexdigest()
 
-from functools import lru_cache
+def files(paths):
+    return digest({str(p):sha256(Path(p).read_bytes()).hexdigest() for p in paths})
+
 @lru_cache(None)
-def helpers():
-    return [Path('oracle/'+p+'.lsrk').read_text() for p in ('shapes','replay','boundaries')]
+def common():
+    vendor=files(p for p in Path('vendor').rglob('*') if p.is_file())
+    scripts=files(['modules','oracle/mutant.py','oracle/join.py','oracle/audit_inputs.py','oracle/audit.py'])
+    return dict(vendor=vendor,scripts=scripts)
+
+def inputs(file):
+    # Hash each pruned program including the shared K bodies and actual selected
+    # test functions and vector rows. Do not invalidate unrelated vector groups.
+    return dict(**common(),laser=os.getenv('K_PIN') or os.environ['LASER_PIN'],
+                implementation=files([file]),
+                trials=[sha256(program(file,tie).encode()).hexdigest() for tie in policies(file)])
+
+def fingerprint(file):
+    return digest(inputs(file))

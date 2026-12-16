@@ -236,7 +236,12 @@ pub fn test_gd_sz_exact_boundary() -> bool:
 	var large=gd_axis_sizing_new(first: 0, count: 4097, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
 	for i in 0..<2:
 		if not gd_axis_sizing_contribution(edit s: large, edit slots:, edit items:, edit baselines:, edit flexes:, span: empty, contribution: gd_contribution_default()): return false
-	return items.len==5 and large.empty_last==4
+	if items.len!=5 or large.empty_last!=4: return false
+	// A reversed span has length 0 and shares that group. It merges only
+	// with its own twin, not with an empty span of the same start.
+	for i in 0..<2:
+		if not gd_axis_sizing_contribution(edit s: large, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 0), contribution: gd_contribution_default()): return false
+	return items.len==6 and large.empty_last==5
 
 // A fixed 40-unit cap must not erase the authored floor. Baseline
 // alignment raises that floor by 20 before capping.
@@ -676,8 +681,8 @@ pub fn test_gd_sz_last_target() -> bool:
 	return true
 
 // Rust files an empty span, including one at the end line, in its own
-// length-0 group. A reversed span and a baseline at the end line are
-// refused.
+// length-0 group, and a reversed span there too: its Range::len is 0.
+// A baseline at the end line and a span past the prefix rows are refused.
 pub fn test_gd_sz_empty_span() -> bool:
 	facets no_gc, fuel
 	var slots: Arena[GdSzSlot]=arena_new(0)
@@ -688,7 +693,8 @@ pub fn test_gd_sz_empty_span() -> bool:
 		if not slots.push(gd_sz_slot(intrinsic: i, full: i, flex: 0, unfixed: i, fixed: 0)): return false
 	var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
 	let c=gd_contribution_default()
-	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 2, end: 1), contribution: c): return false
+	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 3, end: 1), contribution: c): return false
+	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 3), contribution: c): return false
 	var b=c
 	b.has_baseline=1
 	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 2, end: 2), contribution: b): return false
@@ -698,6 +704,10 @@ pub fn test_gd_sz_empty_span() -> bool:
 	if items.len!=2 or s.empty_first!=0 or s.empty_last!=1: return false
 	let first=items[0]
 	if first.next!=1: return false
+	if not gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 2, end: 1), contribution: c): return false
+	if items.len!=3 or s.empty_last!=2 or s.has_span: return false
+	let reversed=items[2]
+	if reversed.span.start!=2 or reversed.span.end!=1: return false
 	return gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 2), contribution: c)
 
 // A limit-stage scan plans an unlimited affected row at its base. When
@@ -1059,3 +1069,77 @@ pub fn test_gd_sz_first_kind() -> bool:
 		let f=s.search
 		if (f.overflow==GD_SZ_NEG)!=(wraps==1) or s.overflow!=GD_SZ_ADD: return false
 	return true
+
+// A reversed flexible span spreads as Rust's does. Each scan subtracts the
+// first track from the end in usize, which a checked build stops on before
+// anything changes. Wrapped, the span counts as spanning, and the scan walks
+// on until the space is spent or it indexes past the tracks.
+pub fn test_gd_sz_reversed_spread() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(0)
+	let t=gd_sz_fixture(base: 4, bits: 1065353216)
+	for i in 0..<3:
+		if not tracks.push(t): return false
+		if not plans.push(gd_sz_blank()): return false
+	var s=gd_axis_sizing_new(first: 0, count: 3, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.spread=gd_sz_spread_new(span: GdRange(start: 1, end: 0), stage: 0, target: 100, gap: 5, flexible: true, group: 1)
+	s.spreading=true
+	s.checked=true
+	if gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
+	let stopped=s.spread
+	if s.overflow!=GD_SZ_SUB or stopped.cursor!=1 or stopped.space!=100 or s.trapped: return false
+	s.checked=false
+	for i in 0..<2:
+		if not gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
+	let p=s.spread
+	if p.cursor!=3 or p.space!=92 or not s.spreading: return false
+	if gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
+	if not s.trapped or s.fault!=3: return false
+	// Spent space ends the spread before the walk reaches the end.
+	s.trapped=false
+	s.spread=gd_sz_spread_new(span: GdRange(start: 2, end: 0), stage: 0, target: 3, gap: 0, flexible: true, group: 1)
+	s.spreading=true
+	for i in 0..<2:
+		if not gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
+	return not s.spreading and not s.trapped
+
+// Rust's fraction search over a reversed span never meets its end. It walks
+// on, listing tracks and clearing their flags, until it indexes past them.
+pub fn test_gd_sz_reversed_search() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	var flexes: Arena[GdSzFlexItem]=arena_new(0)
+	var t=gd_sz_fixture(base: 4, bits: 1065353216)
+	t.fr_frozen=1
+	for i in 0..<3:
+		if not tracks.push(t): return false
+	var s=gd_axis_sizing_new(first: 0, count: 3, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.phase=GD_SZ_INTRINSIC_FLEX
+	if not flexes.push(GdSzFlexItem(span: GdRange(start: 1, end: 0), target: 50)): return false
+	if not gd_sz_flex(edit s:, edit tracks:, edit candidates:, edit flexes:): return false
+	if not s.searching: return false
+	for i in 0..<2:
+		if not gd_sz_flex(edit s:, edit tracks:, edit candidates:, edit flexes:): return false
+	let first=tracks[0]
+	let last=tracks[2]
+	if first.fr_frozen!=1 or last.fr_frozen!=0 or candidates.len!=2 or s.trapped: return false
+	if gd_sz_flex(edit s:, edit tracks:, edit candidates:, edit flexes:): return false
+	return s.trapped and s.fault==3
+
+// A reversed span across flexible tracks joins Rust's flexible group, not
+// the length-0 group, and marks the axis as having a spanning flexible item.
+pub fn test_gd_sz_reversed_group() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var baselines: Arena[GdSzNode]=arena_new(0)
+	var flexes: Arena[GdSzFlexItem]=arena_new(0)
+	for i in 0..<3:
+		if not slots.push(gd_sz_slot(intrinsic: i, full: i, flex: i, unfixed: i, fixed: 0)): return false
+	var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	if not gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 2, end: 1), contribution: gd_contribution_default()): return false
+	let group=slots[0]
+	return items.len==1 and group.first==0 and s.empty_first==GD_SZ_NIL and s.has_span

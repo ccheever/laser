@@ -410,3 +410,26 @@ the facts rows keep Rust in place until parity is measured. The
 adopted plan view adds one full table conversion per adapter call, and
 that cost is unmeasured. It is the first candidate for the
 optimization pass: build the view once per plan, not once per call.
+
+## Style parts and the second STEER round (compiler 3214567e)
+
+[observed] shared/style_parts.lsrk publishes binding-styles.rs `Parts`, the
+third shared form, after the plan view and the file map. Its token map
+reuses file_map.lsrk unchanged over the same byte pool, which tests the
+"published record keeps its name and layout" rule across two shared
+files. The declared set is the caller's StyleMask words as a
+`Slice[u64]`, not an arena, because the mask has a fixed size. Lean
+approves 59 of 81 sites on each target. [inferred] The 22 residual
+sites are likely the pool and row reads behind span checks made before
+a loop. The residual list has not been read site by site.
+
+[observed] The Update 7 report rules tightened the shared and facts
+checks without changing a result: every earlier refusal was already a
+failed test in a complete run. facts' Lean approvals rose from 2,191 to
+2,222 with the K unchanged.
+
+[observed] A row that passes rung 3's suites can still fail R9. facts'
+list_maximum adapter runs under the linked suites with every failure
+explained, but no test observes four of its five entries
+(facts/research.md). Rung 3 evidence for a writer needs a dependent
+test that executes what the writer emits.

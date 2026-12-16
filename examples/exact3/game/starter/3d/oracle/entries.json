@@ -1,0 +1,16 @@
+{
+  "examples/schema.rs/main#0": "750a65ea4f884dfb0c8ef11118170cdbe1c7a399a747681d814a2953c8bdc00d",
+  "src/lib.rs/bindings#0": "8ea5c0ffd68949342a6a18ad4f35b7bcb1e368ebc97aef3f50992f36d217f07e",
+  "src/lib.rs/courtyard#0": "6fb7582f6ea435b327051e5ef1dc1d6bb7132f16ccefe49bcfbdb00e919cb733",
+  "src/lib.rs/courtyard_camera#0": "47a3155561f1e314d9444bc0ccb5acd4df924d0bd3184dda06d0b067a0b7f84c",
+  "src/lib.rs/default#0": "101c3341a0cd61d255ca37e9427c6adf93beb3b5d49174a3295b3badc5d07278",
+  "src/lib.rs/lighting#0": "25b742b7553961ab7c91278e582d34932b26f67a7fde5199488565dad046155e",
+  "src/lib.rs/look#0": "51a6359fc8ebe5bd5df81fb6b91f0215436cf3fbf4b2ed4df4b2189d99c5d314",
+  "src/lib.rs/next#0": "35beec65089c0727ae7632c77db1acc7a0860e417de83ce0386b324953bca75e",
+  "src/lib.rs/present#0": "a0714d240f0d6a1cf99d40503efe199661b9c1e601fea3a4f2fad0c42b299a10",
+  "src/lib.rs/registration#0": "65886092ff1da089e0104176f2d3768a53bc790794a95e1a6b6cbe407532b3ce",
+  "src/lib.rs/setup#0": "46253a0e3c866bc10182a39a0d1896d3edc441546f1becbd69d43d896894b5f2",
+  "src/lib.rs/tick#0": "042a10bd569c80847e526429b62d5a2847222fd8c4aa7bb7d9d157d94831b6f7",
+  "src/lib.rs/view#0": "5a99dbb77466959caa7c98673f58dc77058965c70192705b0d9f55ace30f6616",
+  "src/main.rs/main#0": "60a9788f89091c595c35cc213f1e8502a8eadfa770e8e9a214f16dfcc20c8fbc"
+}

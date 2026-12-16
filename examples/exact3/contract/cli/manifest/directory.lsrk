@@ -1,0 +1,51 @@
+from "text.lsrk" import base_compare
+
+// Each directory entry keeps its original byte range through publication.
+// A stable merge orders the raw names, including invalid UTF-8, before a
+// display string is made. The adapter only retains the OS handle by ID.
+record CliMfFilename:
+	start: u32
+	len: u32
+
+fn cli_mf_before(data: Slice[u8], names: Arena[CliMfFilename], a, b: u32) -> bool:
+	facets no_gc, fuel
+	let left=names.at(a)
+	let right=names.at(b)
+	return base_compare(a: data.tail(left.start).take(left.len), b: data.tail(right.start).take(right.len))<=0
+
+@export_abi
+pub fn cli_manifest_directory(data: Slice[u8], ends: Slice[u32], edit ids: Slice[u32], edit scratch: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let count=ends.len
+	if ids.len<count or scratch.len<count: return -1
+	var names: Arena[CliMfFilename]=arena_new(0)
+	var pos: u32=0
+	for i in 0..<count:
+		let end=ends[i]
+		if end<pos or end>data.len: return -2
+		if not names.push(CliMfFilename(start: pos, len: end-pos)): return -1
+		ids[i]=i
+		pos=end
+	if pos!=data.len: return -2
+	for level in 0..<32:
+		let step: u32=1<<level
+		if step>=count: break
+		var first: u32=0
+		while first<count:
+			var mid=count
+			if step<count-first: mid=first+step
+			var last=count
+			if step<count-mid: last=mid+step
+			var x=first
+			var y=mid
+			for i in first..<last:
+				if y==last or (x<mid and cli_mf_before(data:, names:, a: ids[x], b: ids[y])):
+					scratch[i]=ids[x]
+					x+=1
+				else:
+					scratch[i]=ids[y]
+					y+=1
+			first=last
+		for i in 0..<count:
+			ids[i]=scratch[i]
+	return as_i64(count)

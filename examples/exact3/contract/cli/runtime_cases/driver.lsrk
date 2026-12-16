@@ -1,0 +1,15 @@
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin, cli_compile_resume
+
+// A standalone text compile uses slot zero in each of the source,
+// file and plan leases. Progress is the number of successful callbacks.
+// Recreate the immutable prefix so no borrowed file escapes into the host.
+@export_abi
+pub fn cli_runtime_compile(progress, errors: u32) -> u32:
+	var call=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)
+	for i in 0..<progress:
+		let pending=call.stage
+		if not cli_compile_resume(edit turn: call,stage: pending,value: 0,map: 4294967295,errors: 0): return 2
+	if errors!=0:
+		let failed=call.stage
+		if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2
+	return call.stage

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/block_pool.lsrk	2	1	>=	>	refused	1	if handle>=children.len or children[handle].refs==0: return KsRows(first: 0,count: 0,refs: 0)
+shared/linked/block_pool.lsrk	10	1	>	>=	refused	1	if start>cap-width: return 0xffffffff
+shared/linked/block_pool.lsrk	14	1	row.count==0	true	refused	1	if row.count==0: continue
+shared/linked/block_pool.lsrk	16	1	row.first<start+width and end>next	true	refused	1	if row.first<start+width and end>next: next=end
+shared/linked/block_pool.lsrk	16	1	and	or	refused	1	if row.first<start+width and end>next: next=end
+shared/linked/block_pool.lsrk	25	1	!=	==	refused	1	if ks_intern_release(index:,id: fields[2*j+1],edit owners:)!=1: return false
+shared/linked/block_pool.lsrk	25	1	ks_intern_release(index:,id: fields[2*j+1],edit owners:)!=1	false	refused	1	if ks_intern_release(index:,id: fields[2*j+1],edit owners:)!=1: return false
+shared/linked/block_pool.lsrk	31	1	fields[2*i]!=3	true	refused	1	if fields[2*i]!=3: continue
+shared/linked/block_pool.lsrk	32	1	ks_intern_weak_upgrade(index:,id: fields[2*i+1],edit owners:)!=0	false	refused	2	if ks_intern_weak_upgrade(index:,id: fields[2*i+1],edit owners:)!=0: continue
+shared/linked/block_pool.lsrk	32	1	!=	==	refused	1	if ks_intern_weak_upgrade(index:,id: fields[2*i+1],edit owners:)!=0: continue
+shared/linked/block_pool.lsrk	41	1	fields.len>pool.len or not ks_typed_fields_valid(fields)	false	refused	1	if fields.len>pool.len or not ks_typed_fields_valid(fields): return no
+shared/linked/block_pool.lsrk	41	1	not	(removed)	refused	1	if fields.len>pool.len or not ks_typed_fields_valid(fields): return no
+shared/linked/block_pool.lsrk	41	1	>	>=	refused	1	if fields.len>pool.len or not ks_typed_fields_valid(fields): return no
+shared/linked/block_pool.lsrk	46	1	row.refs!=0	false	refused	1	if row.refs!=0: return no
+shared/linked/block_pool.lsrk	47	1	==	!=	refused	1	if slot==no: slot=i
+shared/linked/block_pool.lsrk	47	1	slot==no	true	refused	1	if slot==no: slot=i
+shared/linked/block_pool.lsrk	48	1	row.first>pool.len or row.count>pool.len-row.first	false	refused	1	else if row.first>pool.len or row.count>pool.len-row.first: return no
+shared/linked/block_pool.lsrk	48	1	>	>=	SURVIVED	2	else if row.first>pool.len or row.count>pool.len-row.first: return no
+shared/linked/block_pool.lsrk	49	1	slot==no	true	refused	1	if slot==no: return no
+shared/linked/block_pool.lsrk	49	1	==	!=	refused	1	if slot==no: return no
+shared/linked/block_pool.lsrk	51	1	==	!=	refused	1	if start==no: return no
+shared/linked/block_pool.lsrk	52	1	not ks_child_pin_fields(fields:,index:,edit owners:)	true	refused	1	if not ks_child_pin_fields(fields:,index:,edit owners:): return no
+shared/linked/block_pool.lsrk	61	1	handle>=children.len	true	refused	1	if handle>=children.len: return false
+shared/linked/block_pool.lsrk	63	1	>	>=	SURVIVED	2	if row.refs!=0 or row.first>pool.len or row.count>pool.len-row.first: return false
+shared/linked/block_pool.lsrk	63	1	or	and	refused	1	if row.refs!=0 or row.first>pool.len or row.count>pool.len-row.first: return false
+shared/linked/block_pool.lsrk	65	1	false	true	refused	1	if not ks_typed_fields_valid(fields): return false
+shared/linked/block_pool.lsrk	65	1	not ks_typed_fields_valid(fields)	true	refused	1	if not ks_typed_fields_valid(fields): return false
+shared/linked/block_pool.lsrk	70	1	==	!=	refused	1	if slot==0 or slot>=owners.len: return false
+shared/linked/block_pool.lsrk	70	1	>=	>	refused	2	if slot==0 or slot>=owners.len: return false
+shared/linked/block_pool.lsrk	70	1	or	and	refused	1	if slot==0 or slot>=owners.len: return false
+shared/linked/block_pool.lsrk	72	1	!=	==	refused	1	if item.id!=id: return false
+shared/linked/block_pool.lsrk	74	1	<	<=	refused	0	for j in 0..<i:
+shared/linked/block_pool.lsrk	75	1	==	!=	refused	1	if fields[2*j]==3 and fields[2*j+1]==id: need+=1
+shared/linked/block_pool.lsrk	77	1	<	<=	refused	0	for i in 0..<fields.len/2:
+shared/linked/block_pool.lsrk	78	1	fields[2*i]!=3	true	refused	1	if fields[2*i]!=3: continue
+shared/linked/block_pool.lsrk	82	1	==	!=	refused	1	if status==0: return false
+shared/linked/block_pool.lsrk	82	1	false	true	SURVIVED	2	if status==0: return false
+shared/linked/block_pool.lsrk	83	1	status==2 and ks_intern_finalize(id:,slot:,edit index:,edit owners:)==0	false	refused	1	if status==2 and ks_intern_finalize(id:,slot:,edit index:,edit owners:)==0: return false
+shared/linked/block_pool.lsrk	83	1	status==2 and ks_intern_finalize(id:,slot:,edit index:,edit owners:)==0	true	refused	1	if status==2 and ks_intern_finalize(id:,slot:,edit index:,edit owners:)==0: return false
+shared/linked/block_pool.lsrk	83	1	==	!=	refused	1	if status==2 and ks_intern_finalize(id:,slot:,edit index:,edit owners:)==0: return false

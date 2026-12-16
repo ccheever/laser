@@ -402,3 +402,86 @@ and a separate ref-check confirmed exit zero, 337 LLP documents,
 22 caps tests and the issue format check passed.
 
 The complete `npm run check` retry passed in 18.92 seconds.
+
+## Standalone audit preparation
+
+The pre-audit run from an archive of 8e08fdaf01 reproduced the previous
+evidence byte for byte. The current machine and Update 7 both identify
+compiler 3214567e. The check reads the full commit from the executable,
+compares it with the environment pin and obtains the reference version
+from rustc. The silent-findings list has no Metal resources entry.
+There are no f32 literals in this group's K. The group uses the published
+integer and digest providers from base snapshot 007.
+
+The check now stages the entire Metal graph in scratch so the shared
+driver can create its intermediate evidence there. After all checks
+pass, the wrapper publishes the new report in the target directory.
+The SDK comes from the environment or xcrun. Apple-only steps are named
+in the non-Apple report. The live controls derive binding names from
+the adapter, and the runtime inventory separates direct calls from
+reachable K helpers. The original contiguous gm_resources_collect
+retains differential coverage at rung 2. It has no role in the runtime
+archive lookup. The two test rows still describe replayed Rust suites.
+
+A single command index or row count above u32::MAX now returns a width
+refusal. The K operation leaves its output unchanged. Its tests check
+the two neighboring values and both endpoints of the source range.
+Older work drains before a refusal, and a debug allocation failure takes
+precedence over the width error. In the original a cast of a command
+ordinal above u32::MAX can truncate. The new explicit refusal at that
+boundary is a documented limit of the partial row. The indirect pass
+still spans multiple windows. When K reports the draw counter rollover,
+the adapter uses the result of Rust's increment. Checked arithmetic
+panics at the same point and wrapping arithmetic starts again at zero.
+
+The first width build reported LSR0002 because `out` is reserved.
+Renaming the parameter to `narrow` fixed it. The reduced comparison
+passed 2,000 inputs per category and all five registration tests passed
+with the joined overlay. The [initial width sweep](oracle/registry-width-initial.tsv)
+exited 1 with two survivors. Weakening the job and ready count contract
+or the message buffer contract accepted malformed input. The wasm32
+runner now checks 33 malformed loans. The [updated sweep](oracle/registry-mutations.tsv)
+refused all 40 in the fast stage. The five other providers kept their
+verified results on the original pin.
+
+The new [hash benchmark](oracle/audit-bench.csv) had medians of
+26.08 ms Rust and 28.63 ms K for 100,000 keys. All eleven words matched
+the historical baseline. The allocator observed zero calls in either
+timed loop. The reservation and registration changes do not run in the
+hash benchmark.
+
+## Audit run from the archive
+
+I extracted `git archive HEAD | tar -x -C "$dest"` at f4dbe0db71.
+On macOS arm64 the full check ran from the extracted Metal parent with
+LANE, LANE_ROOT and SDKROOT unset and an external build cache. All 411
+files under Metal matched their pre-run SHA-256 values. Across the
+archive zero files were newer than the start marker. With a second,
+empty target directory and RUST_TREE, EXACT3_BASE and lane variables
+unset, build and replay succeeded from the extracted repository root.
+All six suites ran, with 150 tests in total. No Linux x86-64 runtime
+was available locally. Linux remains unverified.
+
+The full check passed all 150 tests on each of O3, ASan/UBSan, Pilot
+and wasm32 using 1,254 fixed vectors. The wasm32 ABI runner also
+checked 33 invalid loans. Sixteen generated sets of one million
+comparisons passed. The joined graph approved 863 of 1,450 sites on
+each target, with 587 residual. The registry graph approved 428 of
+594 sites including imports. The source inventory contains 60 local
+exports. Of these, 37 were controlled directly, 22 were reachable via
+those bindings and one has differential evidence only. The 37 direct
+and 11 shared bindings rejected all 48 early returns and all 48 passing
+stock answers without K receipts in nine cases.
+
+Metal passed 247 tests with five ignored and Painter passed 60 with
+seven ignored. All 15 assigned cases ran through the joined adapter.
+The 24 original Metal integration files and 27 Painter Rust files
+matched the pinned sources byte for byte. The current six sweeps
+rejected 233 of 240 mutations, with seven unchanged equivalences.
+The 62 targeted faults retain their recorded results and compiler pin.
+
+The first npm run check reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` at 60.03 seconds. Reference
+checking passed separately with 337 documents, 2,371 references, no
+errors and zero unchecked. The complete retry passed in 40.82 seconds.

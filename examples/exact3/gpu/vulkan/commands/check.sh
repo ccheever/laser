@@ -19,4 +19,8 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
-exec python3 ../oracle/group.py "$@"
+if [[ ${1:-check} == joined ]]; then
+    GV_REBUILD_JOIN=1 exec python3 oracle/linked.py
+fi
+python3 oracle/check.py "$@"
+if [[ ${1:-check} == check ]]; then exec python3 oracle/linked.py; fi

@@ -54,6 +54,8 @@ else
         python3 "$src/oracle/fixtures.py" layout
         "$compiler" "${flags[@]}" "$src/oracle/harvest.rs" -o harvest
         ./harvest
+        "$compiler" "${flags[@]}" "$src/oracle/publication.rs" -o publication
+        ./publication
         "$compiler" "${flags[@]}" --cfg test "$src/oracle/navigation.rs" -o navigation
         rm -f navigation.bin
         ./navigation
@@ -77,6 +79,11 @@ else
         "$compiler" "${flags[@]}" "$src/oracle/main.rs" -L . -l static=scene -o compare
         ./compare "$1"
         if [ "$1" = compare ]; then
+            bash "$src/oracle/profiles.sh" "$compiler"
+            "$compiler" "${flags[@]}" --extern serde_json="$json" --cfg compare_schema "$src/oracle/select.rs" -L . -l static=scene -o schema-compare
+            ./schema-compare
+            "$compiler" "${flags[@]}" --cfg compare_publication "$src/oracle/publication.rs" -L . -l static=scene -o publication-compare
+            ./publication-compare
             deps=()
             while IFS=$'\t' read -r key value; do
                 case "$key" in

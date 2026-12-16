@@ -150,7 +150,7 @@ No install or toolchain download is part of this check.
   neither RUST_TREE nor EXACT3_BASE and does not invoke rustc. `./check.sh isolated` also
   regenerates the private and portable Rust oracles and runs mutations.
 - `./check.sh bench` prints paired samples for one hundred 256 by 128
-  images per batch. The [latest samples](oracle/bench_update7.csv)
+  images per batch. The [latest samples](oracle/bench_audit.csv)
   follow output equality checks. The [update 5 samples](oracle/bench_update5.csv)
   and [update 4 samples](oracle/bench.csv) remain available.
 - `./oracle/mutate.sh FILE_STEM` samples additional faults. FAULTS controls
@@ -188,7 +188,7 @@ vendored K and ported code. Physical counts are listed below.
 | Scaffolding | Lines |
 | --- | ---: |
 | Rust oracle and benchmark | 1,591 |
-| Python runner and oracle | 1,450 |
+| Python runner and oracle | 1,452 |
 | Private K tests | 891 |
 | Rust adapter | 1,245 |
 | Python adapter including inline Rust | 487 |

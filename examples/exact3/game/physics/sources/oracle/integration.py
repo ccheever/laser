@@ -1,4 +1,4 @@
-"""Run complete consumers on both trees. A matching failure still fails."""
+"""Run complete consumers on both trees. Report differential agreement and rung 3 independently."""
 from pathlib import Path
 import hashlib, json, os, re
 import overlay
@@ -75,12 +75,31 @@ def integrated(run,evidence):
     assert observe(game,run)==expected
     evidence['binding_reference']=expected
     scratch={key for key in expected if key.startswith("scratch_")}
-    assert len(scratch)==3 and len(expected)==11
-    for entry,affected in [('ps_check_binding',set(expected)-scratch-{'valid'}),('ps_scratch',scratch)]:
+    assert len(scratch)==3 and len(expected)==12
+    for entry,affected in [('ps_check_binding',set(expected)-scratch-{'valid','dead_root'}),('ps_root',{'dead_root'}),('ps_scratch',scratch)]:
         skipped=observe(game,run,skip=entry)
         changed=[key for key in expected if expected[key]!=skipped[key]]
         assert set(changed)==affected,(entry,changed)
         evidence['skip'][entry]=dict(binary='ps_binding',failed=changed)
+    calls=set().union(*evidence['adapter_entries'].values())
+    checked=set(evidence['skip'])|set(evidence['ordered_index']['owner_skips'])|set(evidence['ordered_index']['entry_skips'])
+    # The linked window driver independently checks all three ps_bounds
+    # operations and ps_project, with the bypass disabled and enabled.
+    checked.update(('ps_bounds','ps_project'))
+    assert calls<=checked,sorted(calls-checked)
+    evidence['adapter_bypasses']=dict(entries=len(calls),refused=len(calls&checked),
+        direct_only=sorted(calls-set(evidence['skip'])-{'ps_bounds','ps_project'}))
     print('Matching cases and assertions:',evidence['same_outcomes_and_assertions'])
-    return evidence['same_outcomes_and_assertions'] and all(
-        row['exit']==0 and row['passed'] for row in evidence['commands'] if 'suite' in row)
+    suites={row['suite']:row for row in evidence['commands'] if 'suite' in row}
+    assert set(suites)=={'sources','wide','stock','adapter'}
+    evidence['rung3_passed']=evidence['same_outcomes_and_assertions'] and all(
+        row['exit']==0 and row['passed']>0 for row in suites.values())
+    # Differential success requires the identical failing tests AND operands.
+    # A build failure, crash, missing suite or new failed assertion never qualifies.
+    def completed(label):
+        result=suites[label]
+        failures=evidence[label]['failures']
+        assert result['passed'] and result['failed']==len(failures),label
+        return result['exit']==(101 if failures else 0)
+    return (evidence['same_outcomes_and_assertions'] and completed('stock') and completed('adapter')
+            and all(suites[n]['exit']==0 and suites[n]['passed']>0 for n in ('sources','wide')))

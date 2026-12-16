@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+table.lsrk	8	1	query	true	refused	2	if query: n=rtFind(a: path, pos: 0, c: 63, h: h)
+table.lsrk	10	1	rtAt(a: path, i: 0, h: h)==47	true	refused	3	if rtAt(a: path, i: 0, h: h)==47: lo=1
+table.lsrk	14	1	i==n or rtAt(a: path, i: i, h: h)==47	false	refused	2	if i==n or rtAt(a: path, i: i, h: h)==47:
+table.lsrk	14	1	i==n or rtAt(a: path, i: i, h: h)==47	true	refused	2	if i==n or rtAt(a: path, i: i, h: h)==47:
+table.lsrk	34	1	==	!=	refused	2	if p==0: return RT_NONE
+table.lsrk	36	1	rtU(a: p, h: h)>=as_u64(rtCount(t: t, h: h))	true	refused	2	if rtU(a: p, h: h)>=as_u64(rtCount(t: t, h: h)): return rtCount(t: t, h: h)
+table.lsrk	133	1	symbolic and domain!=0	true	refused	2	if symbolic and domain!=0: return false
+table.lsrk	138	1	rtWild(part: seg, h: h)	true	refused	1	if rtWild(part: seg, h: h):
+table.lsrk	138	1	rtWild(part: seg, h: h)	false	refused	2	if rtWild(part: seg, h: h):
+table.lsrk	139	1	rtLen(a: value, h: h)==0	false	refused	3	if rtLen(a: value, h: h)==0: return false
+table.lsrk	140	1	domain!=0 and not rtHas(a: domain, v: value, h: h)	true	refused	1	if domain!=0 and not rtHas(a: domain, v: value, h: h): return false
+table.lsrk	142	1	and	or	refused	3	if symbolic and rtWild(part: value, h: h): return false
+table.lsrk	142	1	symbolic and rtWild(part: value, h: h)	false	SURVIVED	5	if symbolic and rtWild(part: value, h: h): return false
+table.lsrk	158	1	rtLen(a: rtKeys(t: t, i: row, h: h), h: h)==0	false	refused	2	if rtLen(a: rtKeys(t: t, i: row, h: h), h: h)==0: return rtCovered(t: t, end: row, parts: pat, symbolic: false, h: h)
+table.lsrk	160	1	domain!=0 and rtLen(a: domain, h: h)==0	true	refused	2	if domain!=0 and rtLen(a: domain, h: h)==0: return false
+table.lsrk	161	1	true	false	refused	1	if rtCovered(t: t, end: row, parts: pat, symbolic: true, h: h): return true
+table.lsrk	173	1	not	(removed)	refused	2	if not rtCovered(t: t, end: row, parts: parts, symbolic: false, h: h): return false
+table.lsrk	173	1	not rtCovered(t: t, end: row, parts: parts, symbolic: false, h: h)	true	refused	2	if not rtCovered(t: t, end: row, parts: parts, symbolic: false, h: h): return false
+table.lsrk	176	1	<	<=	refused	0	for j in 0..<limit149:
+table.lsrk	191	1	rtAt(a: s, i: 0, h: h)!=47 or rtAt(a: s, i: 1, h: h)==47	true	refused	2	if rtAt(a: s, i: 0, h: h)!=47 or rtAt(a: s, i: 1, h: h)==47: return false
+table.lsrk	192	1	rtAt(a: s, i: rtLen(a: s, h: h)-1, h: h)<=32	false	refused	1	if rtAt(a: s, i: rtLen(a: s, h: h)-1, h: h)<=32: return false
+table.lsrk	199	1	false	true	refused	2	if n==0 or rtDotSegment(s: p, edit h: h): return false
+table.lsrk	201	1	==	!=	refused	2	if n==1 or rtHas(a: names, v: p, h: h): return false
+table.lsrk	205	1	or	and	refused	1	if c==95 or c==36 or loc_alpha(c): continue
+table.lsrk	205	1	c==95 or c==36 or loc_alpha(c)	false	refused	2	if c==95 or c==36 or loc_alpha(c): continue
+table.lsrk	210	1	==	!=	refused	2	if c<32 or c==58 or c==63 or c==35 or c==42 or c==40 or c==41: return false
+table.lsrk	211	1	==	!=	refused	2	if c==123 or c==125 or c==43 or c==92: return false
+table.lsrk	211	1	or	and	refused	2	if c==123 or c==125 or c==43 or c==92: return false
+table.lsrk	211	1	==	!=	refused	2	if c==123 or c==125 or c==43 or c==92: return false
+table.lsrk	246	1	false	true	SURVIVED	5	if rtAccept(t: t, row: prior-1, parts: parts, symbolic: false, h: h): return true
+table.lsrk	246	1	rtAccept(t: t, row: prior-1, parts: parts, symbolic: false, h: h)	true	refused	1	if rtAccept(t: t, row: prior-1, parts: parts, symbolic: false, h: h): return true
+table.lsrk	253	1	==	!=	refused	2	if n==0: return rtError(code: b"route-pattern", row: 0, msg: rtStr(s: b"a route table needs a root", edit h: h), edit h: h)
+table.lsrk	259	1	h[5]!=0	true	refused	1	if h[5]!=0: return 0
+table.lsrk	260	1	<	<=	refused	0	for j in 0..<n:
+table.lsrk	273	1	fallback	true	refused	1	if fallback:
+table.lsrk	277	1	bad	false	refused	1	if bad: return rtError(code: b"route-pattern", row: i, msg: rtMsg(prefix: b"invalid pattern for ", name: name, edit h: h), edit h: h)
+table.lsrk	278	1	fallback	true	refused	2	if fallback:
+table.lsrk	291	1	p>=n or h[marks+p]==i+1 or h[5]!=0	false	refused	2	if p>=n or h[marks+p]==i+1 or h[5]!=0:
+table.lsrk	297	1	<	<=	refused	0	for j in 0..<limit226:
+table.lsrk	307	1	<	<=	refused	0	for j in 0..<limit232:

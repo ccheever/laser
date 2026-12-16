@@ -1,0 +1,121 @@
+from "shared.lsrk" import CliAppParams, CliShownIndex
+from "app_params.lsrk" import CliAppParamEntry, cli_app_params_set, cli_app_params_find, cli_app_library_member, cli_app_shown
+from "lower.lsrk" import cl_params_shown_new, cl_params_shown_text, cl_theme_packages_band, cl_package_unband, cl_params_folds
+
+// Input codes are completions. Missing and unreadable files differ,
+// and a failed loader may still have discovered protected roots.
+fn cli_params_of_in(edit entries: Arena[CliAppParamEntry], path, empty, read: u32, rooted, loaded: bool, candidate: CliAppParams) -> u32:
+	facets fuel
+	let status=cli_params_of(read:,rooted:,loaded:)
+	if status==CLI_FP_NONE or path==CLI_FP_NONE or empty==CLI_FP_NONE: return CLI_FP_NONE
+	if not cli_app_params_set(edit entries:,path:,status:,empty:,loaded: candidate): return CLI_FP_NONE
+	return cli_app_params_find(entries:,path:)
+
+@export_abi
+pub fn cli_params_of(read: u32, rooted, loaded: bool) -> u32:
+	if read>2: return CLI_FP_NONE
+	if read!=0: return read
+	if not rooted: return 2
+	if not loaded: return 3
+	return 0
+
+@export_abi
+pub fn cli_fp_member(parts: u32, identity, listed: bool) -> bool:
+	return cli_app_library_member(parts:,identity:,listed:)
+
+fn cli_fp_attach_shown(edit entries: Arena[CliAppParamEntry], index, tokens, table: u32) -> u32:
+	return cli_app_shown(edit entries:,index:,tokens:,built: table)
+
+@export_abi
+pub fn cli_shown_index_fmt_debug(edit dst: Slice[u8]) -> i64:
+	var n: u64=0
+	cli_fp_put(edit dst:,edit n:,s: b"ShownIndex")
+	return cli_fp_finish(n:,capacity: dst.len)
+
+@export_abi
+pub fn cli_fp_index(data: Slice[u8], edit slots: Slice[u32], edit lengths: Slice[u32]) -> u32:
+	facets fuel
+	return cl_params_shown_new(data:,edit slots:,edit lengths:)
+
+@export_abi
+pub fn cli_app_params_shown(message, data: Slice[u8], slots, lengths: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(message)!=as_u64(message.len): return -2
+	let n=cl_params_shown_text(message:,data:,slots:,lengths:,local: false,edit dst:)
+	if n==CLI_FP_NONE: return -1
+	return as_i64(n)
+
+@export_abi
+pub fn cli_fp_unband(text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	let n=cl_package_unband(message: text,edit dst:)
+	if n==CLI_FP_NONE: return -1
+	return as_i64(n)
+
+// A default row is (line, column, source, identity). A package row
+// carries (source, home). Missing source IDs fall back to authored names.
+@export_abi
+pub fn cli_relocate(b: Slice[u8], line, col: u32, edit pos: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if pos.len<2: return -1
+	pos[0]=line
+	pos[1]=col
+	let files=b.read_u32_le(0)
+	let band=cl_theme_packages_band(line)
+	var id=CLI_FP_NONE
+	var fallback=CLI_FP_NONE
+	var length: u32=0
+	if band!=0xffffffffffffffff:
+		let list=b.read_u32_le(4)
+		let i=as_u32(band>>32)
+		if i>=b.read_u32_le(list): return -4
+		let pkg=cli_fp_at(b:,list:,i:)
+		id=b.read_u32_le(pkg)
+		fallback=b.read_u32_le(pkg+4)
+		length=b.read_u32_le(fallback)
+		pos[0]=as_u32(band)
+	else:
+		if line<536870912: return -4
+		let list=b.read_u32_le(8)
+		let i=line-536870912
+		if i>=b.read_u32_le(list): return -4
+		let p=cli_fp_at(b:,list:,i:)
+		pos[0]=b.read_u32_le(p)
+		pos[1]=b.read_u32_le(p+4)
+		id=b.read_u32_le(p+8)
+		fallback=b.read_u32_le(p+12)
+		length=b.read_u32_le(fallback)
+		let sep=cli_fp_last(s: b.tail(fallback+4).take(length),sep: 35)
+		if sep!=0: length=sep-1
+	if id<b.read_u32_le(files):
+		fallback=cli_fp_at(b:,list: files,i: id)
+		length=b.read_u32_le(fallback)
+	if length>dst.len: return -1
+	for i in 0..<length: dst[i]=b[fallback+4+i]
+	return as_i64(length)
+
+@export_abi
+pub fn cli_located(file: Slice[u8], line, col: u32, id, message: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return -2
+	var n: u64=0
+	cli_fp_put(edit dst:,edit n:,s: file)
+	cli_fp_byte(edit dst:,edit n:,c: 58)
+	cli_fp_number(edit dst:,edit n:,number: line)
+	cli_fp_byte(edit dst:,edit n:,c: 58)
+	cli_fp_number(edit dst:,edit n:,number: col)
+	cli_fp_put(edit dst:,edit n:,s: b": ")
+	cli_fp_put(edit dst:,edit n:,s: id)
+	cli_fp_put(edit dst:,edit n:,s: b": ")
+	cli_fp_put(edit dst:,edit n:,s: message)
+	return cli_fp_finish(n:,capacity: dst.len)
+
+@export_abi
+pub fn cli_hide(name: Slice[u8]) -> bool:
+	return name.len>=6 and name.eq_at(0,b"param.")
+
+@export_abi
+pub fn cli_app_params_folds(identity, file: Slice[u8], packaged, present: bool) -> bool:
+	facets fuel
+	return cl_params_folds(identity:,file:,packaged:,present:)

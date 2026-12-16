@@ -23,7 +23,7 @@ def summarize(label,cmd,code):
         result['errors']=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
         panics=re.findall(r"thread '([^']+)' (?:\(\d+\) )?panicked at ([^\n]+)\n([^\n]*)",log)
         result['messages']={name:scrub(where+' '+line)[:360] for name,where,line in panics}
-        result['output']=scrub(log[-750:])
+        result["output"]=scrub(log)[-750:]
     return result
 
 def baseline():
@@ -32,11 +32,14 @@ def baseline():
     for label,opts in [('routes',['-p','exact-web-routes-check']),('scroll',['-p','exact-static-web','--test','delivery-cold-scroll']),
                        ('lib',['-p','exact-static-web','--lib']),
                        ('fixtures',['-p','exact-static-web','--test','events','--test','authored_data']),
-                       ('requests',['-p','exact-static-web','--test','route_requests'])]:
+                       ('requests',['-p','exact-static-web','--test','route_requests']),
+                       ('web',['-p','exact-static-web'])]:
         key='ref-'+label
         cmd=['cargo','test','--offline','--locked','--no-fail-fast',*opts]
         with (work/(key+'.log')).open('w') as out:
-            p=subprocess.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS='2',CARGO_NET_OFFLINE='true'),stdout=out,stderr=subprocess.STDOUT)
+            p=subprocess.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS='2',
+                CARGO_NET_OFFLINE='true',TMPDIR=str(work.parent),
+                NODE_OPTIONS='--require='+str(Path('oracle/adapter/tmp.cjs').resolve())),stdout=out,stderr=subprocess.STDOUT)
         result=summarize(key,cmd,p.returncode)
         results[label]=result
         print(key,result['passed'],result['failed'],flush=True)
@@ -79,18 +82,21 @@ def text_cases(run,source):
     rust+='fn tab_expr(tab:&str)->Option<String>{\n'+split[i:split.index('\n}',i)+2]+'\n'
     parent=Path(os.environ.get('WEB_PARENT','..')).resolve()
     rust+='mod host {\n'+(parent/'shared/adapter/file_map.rs').read_text()+'\n}\n'
+    rust+=next(line for line in library.splitlines() if line.startswith("const HEAD:")).replace("const HEAD:", "const MODULE_HEAD:")+'\n'
     ref=work/'text_readers.rs'
     ref.write_text(rust)
     run('rustc','--edition=2021','-O','oracle/reads.rs','-L',work,'-lstatic=websplit','-o',work/'reads',
         env=dict(os.environ,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(ref)))
-    wrapped,arrows,modules,scalars,tabs,maps,reads=json.loads(run(work/'reads'))
+    wrapped,arrows,modules,scalars,tabs,maps,reads,guard=json.loads(run(work/'reads'))
+    assert sum(guard)==1000000 and all(guard)
     assert sum(reads)==1000000 and all(reads)
     assert sum(maps)==1000000 and all(maps)
     assert sum(tabs)==1000000 and all(tabs)
     assert sum(modules)==1000000 and all(modules)
     assert sum(scalars)==0x110000-0x800 and all(scalars)
     assert sum(wrapped)==sum(arrows)==1000000 and all(wrapped) and all(arrows[:3])
-    return dict(arm_source=dict(zip(('success','capacity','utf8','wrapper'),wrapped)),
+    return dict(share_input=dict(zip(('skipped','utf8','header','valid'),guard)),
+                arm_source=dict(zip(('success','capacity','utf8','wrapper'),wrapped)),
                 initializer=dict(zip(('inert','captured','utf8'),arrows)),
                 style_modules=dict(zip(('unchanged','rewritten','capacity','utf8'),modules)),
                 tab=dict(zip(('empty','written','capacity','utf8','no_panel'),tabs)),

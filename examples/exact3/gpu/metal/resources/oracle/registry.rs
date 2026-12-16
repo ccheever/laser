@@ -46,6 +46,10 @@ fn main(){
                 if tag!=10 && tag!=11 {break}
             }
         }
+        for value in [0u64,1,u32::MAX as u64-1,u32::MAX as u64,1<<32,(1<<32)+1,u64::MAX] {
+            let narrow=u32::try_from(value);
+            println!("gm_width_case(value: {value},valid: {},expected: {})",narrow.is_ok(),narrow.unwrap_or(42));
+        }
         let empty=vertex_layouts_digest(&[]);
         println!("gm_digest_case(empty: true,stride: 0,step: 0,format: 0,offset: 0,location: 0,expected: {})",literal(&empty));
         for (i,format) in [VertexFormat::Float32,VertexFormat::Float32x2,VertexFormat::Float32x3,VertexFormat::Float32x4,VertexFormat::Uint32,VertexFormat::Unorm8x4].into_iter().enumerate() {
@@ -66,6 +70,8 @@ fn main(){
     let names=["","\0","v","ß","长","v\0","v2"];
     let mut previous:Option<(([u8;32],PipelineKey),Vec<u8>)> = None;
     for i in 0..n {
+        let width=if i%2==0 {next()} else {next()>>32};
+        assert_eq!(resource_width(width as usize).ok(),u32::try_from(width).ok(),"width {width}");
         let layouts=(0..next()%4).map(|_| VertexLayout{
             stride:next(),step:[VertexStep::Vertex,VertexStep::Instance][next() as usize%2],
             attributes:(0..next()%5).map(|_| VertexAttribute{
@@ -129,5 +135,5 @@ fn main(){
         let expected=map.get(&key).or_else(||if compute {map.range((key.0,[0;32])..=(key.0,[255;32])).next().map(|(_,v)|v)} else {None});
         assert_eq!(choice.token,expected.copied().unwrap_or(0),"i={i} {key:?}");
     }
-    println!("{{\"archive_key_windows\":{n},\"vertex_layouts\":{n},\"stage_queries\":{n},\"archive_probes\":{n},\"library_windows\":{n},\"resource_messages\":{n}}}");
+    println!("{{\"resource_widths\":{n},\"archive_key_windows\":{n},\"vertex_layouts\":{n},\"stage_queries\":{n},\"archive_probes\":{n},\"library_windows\":{n},\"resource_messages\":{n}}}");
 }

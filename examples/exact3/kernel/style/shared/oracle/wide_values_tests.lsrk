@@ -1,0 +1,121 @@
+from "api.lsrk" import KsPaintRow, KsPackedColor, KsWideValue, KsWideSlot, KsValues, ks_paint_row, ks_wide_lookup, ks_wide_capture, ks_wide_available, ks_wide_sample, ks_wide_snapshot_clip, ks_wide_settle
+
+@export_abi
+pub fn test_wide_reuse() -> bool:
+	var slots: FixedArray[KsWideSlot,2]=fixed_new()
+	slots[0]=KsWideSlot(value: 0xffffffff,generation: 0,minted: 0)
+	slots[1]=KsWideSlot(value: 41,generation: 15,minted: 9)
+	var view=KsValues(first: 1,count: 0)
+	var keys: FixedArray[u32,3]=fixed_new()
+	var handles: FixedArray[u32,3]=fixed_new()
+	let stale=KsPackedColor(tag: 4,bits: 61441)
+	let fresh=KsPackedColor(tag: 4,bits: 1)
+	if ks_wide_capture(color: fresh,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=2: return false
+	if ks_wide_capture(color: stale,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=1: return false
+	if view.count!=1 or keys[0]!=0 or keys[1]!=61441 or handles[1]!=41: return false
+	if ks_wide_lookup(id: 61441,captured: false,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())!=41: return false
+	slots[1]=KsWideSlot(value: 58,generation: 0,minted: 15)
+	if ks_wide_lookup(id: 61441,captured: false,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())!=0xffffffff: return false
+	if ks_wide_lookup(id: 1,captured: true,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())!=0xffffffff: return false
+	if ks_wide_capture(color: stale,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=0: return false
+	if ks_wide_capture(color: fresh,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice().take_mut(2),edit handles: handles.as_mut_slice())!=3: return false
+	if ks_wide_capture(color: fresh,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice().take_mut(2))!=3: return false
+	if view.count!=1 or keys[2]!=0 or handles[2]!=0: return false
+	if ks_wide_capture(color: fresh,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=1: return false
+	if view.count!=2 or handles[2]!=58: return false
+	if ks_wide_lookup(id: 61441,captured: true,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())!=41: return false
+	return ks_wide_lookup(id: 1,captured: true,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())==58
+
+@export_abi
+pub fn test_wide_limits() -> bool:
+	var slots: FixedArray[KsWideSlot,1]=fixed_new()
+	slots[0]=KsWideSlot(value: 0xffffffff,generation: 0,minted: 0)
+	var view=KsValues(first: 0,count: 0)
+	var keys: FixedArray[u32,2]=fixed_new()
+	var handles: FixedArray[u32,2]=fixed_new()
+	let color=KsPackedColor(tag: 4,bits: 0)
+	if ks_wide_capture(color: KsPackedColor(tag: 1,bits: 1),slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=0: return false
+	if ks_wide_capture(color:,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=2: return false
+	if ks_wide_capture(color: KsPackedColor(tag: 4,bits: 1),slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=2: return false
+	slots[0].value=0
+	if ks_wide_capture(color: KsPackedColor(tag: 4,bits: 65536),slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=2: return false
+	if ks_wide_lookup(id: 65536,captured: false,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())!=0xffffffff: return false
+	if ks_wide_lookup(id: 1,captured: false,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())!=0xffffffff: return false
+	for i in 0..<2:
+		if i==0: view=KsValues(first: 3,count: 0)
+		else: view=KsValues(first: 1,count: 2)
+		if ks_wide_capture(color:,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=3: return false
+		if ks_wide_lookup(id: 0,captured: true,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())!=0xffffffff: return false
+	view=KsValues(first: 1,count: 1)
+	for n in 0..<2:
+		if ks_wide_capture(color:,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice().take_mut(n))!=3: return false
+		if ks_wide_lookup(id: 0,captured: true,view:,keys: keys.as_slice(),handles: handles.as_slice().take(n),slots: slots.as_slice())!=0xffffffff: return false
+	return true
+
+@export_abi
+pub fn test_wide_host_order() -> bool:
+	var v=KsWideValue(light: 0,dark: 5,text: 0,lightModern: 1,darkModern: 1)
+	var a: FixedArray[u8,2]=fixed_new()
+	if ks_wide_available(limited: false,v:,answers: a.as_slice())!=0: return false
+	if ks_wide_available(limited: true,v:,answers: a.as_slice().take(0))!=2: return false
+	if ks_wide_available(limited: true,v:,answers: a.as_slice().take(1))!=1: return false
+	a[0]=1
+	if ks_wide_available(limited: true,v:,answers: a.as_slice().take(1))!=3: return false
+	if ks_wide_available(limited: true,v:,answers: a.as_slice())!=1: return false
+	a[1]=1
+	if ks_wide_available(limited: true,v:,answers: a.as_slice())!=0: return false
+	if ks_wide_sample(v:,dark: true)!=5 or ks_wide_sample(v:,dark: false)!=0: return false
+	v.dark=0xffffffff
+	if ks_wide_available(limited: true,v:,answers: a.as_slice().take(1))!=0: return false
+	return ks_wide_sample(v:,dark: true)==0
+
+@export_abi
+pub fn test_wide_clip_on_settle() -> bool:
+	facets fuel
+	var buf: FixedArray[u64,10]=fixed_new()
+	buf[0]=f64_to_bits(1.0)
+	buf[3]=f64_to_bits(1.0)
+	buf[7]=f64_to_bits(1.0)
+	buf[8]=f64_to_bits(0.5)
+	var v=KsWideValue(light: 0,dark: 5,text: 0,lightModern: 1,darkModern: 1)
+	for n in 0..<10:
+		if ks_wide_snapshot_clip(v:,words: buf.as_slice().take(n)).tag!=7: return false
+	let pair=ks_wide_snapshot_clip(v:,words: buf.as_slice())
+	if pair.tag!=1 or pair.bits!=0x0000ff80ff0000ff: return false
+	v.dark=0xffffffff
+	let red=ks_wide_snapshot_clip(v:,words: buf.as_slice().take(5))
+	if red.tag!=0 or red.bits!=0xff0000ff: return false
+	v.light=11
+	if ks_wide_snapshot_clip(v:,words: buf.as_slice()).tag!=7: return false
+	v.light=0
+	v.dark=11
+	if ks_wide_snapshot_clip(v:,words: buf.as_slice()).tag!=7: return false
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	rows[0]=ks_paint_row(tag: 4,id: 31,value: pair)
+	var colors: FixedArray[KsPackedColor,4]=fixed_new()
+	colors[0]=red
+	colors[1]=KsPackedColor(tag: 4,bits: 31)
+	colors[2]=KsPackedColor(tag: 4,bits: 30)
+	colors[3]=KsPackedColor(tag: 2,bits: 1)
+	if ks_wide_settle(rows: rows.as_slice(),edit colors: colors.as_mut_slice())!=2: return false
+	if colors[0].bits!=red.bits or colors[1].tag!=1 or colors[1].bits!=pair.bits: return false
+	if colors[2].tag!=0 or colors[2].bits!=0 or colors[3].tag!=2: return false
+	return ks_wide_settle(rows: rows.as_slice(),edit colors: colors.as_mut_slice())==0
+
+@export_abi
+pub fn test_wide_projection_width() -> bool:
+	var slots: FixedArray[KsWideSlot,1]=fixed_new()
+	slots[0]=KsWideSlot(value: 31,generation: 0,minted: 0)
+	var view=KsValues(first: 0,count: 1)
+	var keys: FixedArray[u32,2]=fixed_new()
+	var handles: FixedArray[u32,2]=fixed_new()
+	keys[0]=65536
+	handles[0]=31
+	if ks_wide_lookup(id: 65536,captured: true,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())!=0xffffffff: return false
+	let tooBig=KsPackedColor(tag: 4,bits: 0x100000000)
+	if ks_wide_capture(color: tooBig,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=2: return false
+	if view.count!=1 or handles[1]!=0: return false
+	view=KsValues(first: 1,count: 0)
+	let stale=KsPackedColor(tag: 4,bits: 1)
+	if ks_wide_capture(color: stale,slots: slots.as_slice(),edit view:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice().take_mut(1))!=2: return false
+	return view.count==0

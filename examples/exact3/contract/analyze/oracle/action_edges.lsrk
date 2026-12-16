@@ -1,0 +1,27 @@
+
+// A clock prefix has no call stack. Four words fit its witness exactly.
+pub fn test_clock_witness_capacity() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u32, 40]=fixed_new()
+  w[16]=37
+  if ca_save_chain(edit w: w.as_mut_slice(), prefix: 3, depth: 0, slot: 4, cycle: 0): return false
+  w[16]=36
+  return ca_save_chain(edit w: w.as_mut_slice(), prefix: 3, depth: 0, slot: 4, cycle: 0) and w[16]==40
+
+// The same action row is scratch in a footprint, a memo in a suggestion.
+pub fn test_action_failure_scope() -> bool:
+  facets no_gc, fuel
+  let x=b"\x00\x14\x00\x00\x00\x00\x1a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
+  var w: FixedArray[u32, 29]=fixed_new()
+  w[16]=26
+  w[5]=1
+  if ca_walk_action(x:, c: 1, action: 1, prefix: 0, suggest: true, edit w: w.as_mut_slice())!=1: return false
+  return ca_walk_action(x:, c: 1, action: 1, prefix: 0, suggest: false, edit w: w.as_mut_slice())==0
+
+pub fn test_action_frame_boundary() -> bool:
+  facets no_gc, fuel
+  let x=b"\x00\x14\x00\x00\x00\x00\x1a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
+  var w: FixedArray[u32, 29]=fixed_new()
+  w[16]=26
+  if ca_walk_action(x:, c: 1, action: 1, prefix: 0, suggest: false, edit w: w.as_mut_slice().take_mut(28))!=CA_FULL: return false
+  return ca_walk_action(x:, c: 1, action: 1, prefix: 0, suggest: false, edit w: w.as_mut_slice())==0
