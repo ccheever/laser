@@ -3879,3 +3879,14 @@ GcRigKey anchor. Keep the saved revision in the rig when attaching
 a kept view. Leave the receiving view's own revision in place.
 A repeated name, rectangle or ViewId cannot imply equality. See
 EXPORTS.md for the contiguous and paged writers.
+
+## Joined workspace for the pending owner
+
+### Delivery
+
+The 02:47 UTC combined run reached the base adapter after 25 base
+tests and 29 refused mutations. delivery/oracle/owner.py line 34
+raised FileExistsError creating pending. The base Rust observer
+already occupied that path. I moved our executable to pending-observer
+and checked it in a fresh workspace before and after the Delivery
+owner build. Keep the existing directory and binding names.
