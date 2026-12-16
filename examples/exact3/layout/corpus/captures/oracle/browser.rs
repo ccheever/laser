@@ -86,10 +86,8 @@ impl Browser {
         self.line()
     }
     #[cfg(test)]
-    fn request(&mut self, value: Value) -> Result<Value, String> {
-        let bytes = format!("{value}\n");
-        serde_json::from_str(&self.exchange(bytes.as_bytes())?)
-            .map_err(|e| format!("invalid browser response: {e}"))
+    pub(crate) fn request(&mut self, value: Value) -> Result<Value, String> {
+        wire::control_value(&self.exchange(&wire::control(&value)?)?)
     }
     #[cfg(test)]
     pub fn computed(
@@ -137,11 +135,7 @@ pub(crate) fn frame(value: &Value) -> Result<Option<Frame>, String> {
 }
 impl Drop for Browser {
     fn drop(&mut self) {
-        let mut op = if self.state[5] == 1 {
-            k::lc_browser_submit(&mut self.state, 0, true).unwrap()
-        } else {
-            self.state[2] as u32
-        };
+        let mut op = k::lc_browser_close(&mut self.state).unwrap();
         while op != 8 {
             let status = match op {
                 3 => {

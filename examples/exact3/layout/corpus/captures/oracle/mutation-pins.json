@@ -2,7 +2,8 @@
   "rerun": [
     "flow.lsrk",
     "transfer.lsrk",
-    "rows.lsrk"
+    "rows.lsrk",
+    "admission.lsrk"
   ],
   "historical": "4a1ceb9f6a",
   "current": {
@@ -19,16 +20,23 @@
       "captures/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
     },
     "scripts": {
-      "captures/oracle/run.py": "fd777ed718081d0b1544733d1193a341e41126d0ea26d098cfa7fb961ed66def",
-      "captures/oracle/mutants.py": "847bcd9959c3389ab8dbca17587a298e0672ff8e5d63aae6206d27be02d1c605",
+      "captures/oracle/run.py": "634d4f8478bec1abd98fe6e900499b6730936d6335773b5162d9a0950dafe675",
+      "captures/oracle/mutants.py": "060f4d851af0eda8c783dfbfc01fa186735a22709d7800a077e0c00014d74b92",
       "captures/oracle/sweep.sh": "30dde9f0d57ac2add9b1eeae170d1900e2ba87fe0c2ed743fbf763c3d092130c",
       "captures/oracle/source.py": "a28eac162d21ea77ad4540a7a1227b5a08e3706a5ec7085aca80920189e38883",
       "oracle/check.py": "c94e262b7a411f58538f48875dbed2889c97761cb66880a7cf2ec0d4632141f4",
       "oracle/group.py": "ec6c6add11f12cb3669c378d0e9956ac7a77c488bcf9d619e575ce2647598d89"
     },
     "vectors": "cb66adbccf9944f944eb7ed1b7d67d4f5aabdcfd60fd13b7464077e8f86d55fe",
-    "sample": "a5e181b718e65370ce49544331dc4497eed09f74f78c76a2edb4c54d37aa7cb9",
+    "sample": "225ec2aa380c0c10190c26cd38cddde64306ceb33185f2e200c262c0a08497b5",
     "files": {
+      "admission.lsrk": {
+        "source": "f572d7de7159e195282b971bffcfdf60712be7582c6df3099db11850d3ea080b",
+        "unit": "0bda3d43ac8c368ed537e5842b255abd0ce089f56d8c2159c9b1a0ee2eefef02",
+        "tests": 3,
+        "refused": 4,
+        "tried": 4
+      },
       "batches.lsrk": {
         "source": "ccc68f776ee1b8e76f2703ed87e0410d8d7843549f22a37db69c8af644601f67",
         "unit": "1384b70dca30ffc5baef9d363ca284210f3127c39b75025558112e027826c8b1",
@@ -59,7 +67,7 @@
       },
       "flow.lsrk": {
         "source": "faa670987cd71827cc03a614ed2cd61b5d8090d2e1ca798e017c09cd69587b5d",
-        "unit": "f905520c581f45865282057edd3e8b5ce4e26eef49612136c7aa04a56f0e3776",
+        "unit": "a984aac97cf257712ad42debad405006ee2f1e10a443b95eb87a7f02b40fc90b",
         "tests": 5,
         "refused": 4,
         "tried": 4

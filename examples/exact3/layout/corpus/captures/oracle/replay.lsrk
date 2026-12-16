@@ -456,3 +456,40 @@ pub fn test_lc_rows_generation() -> bool:
 	let want=b"the held-out captures are not of generation x with the other set; recapture both"
 	let n=lcc_error_text(code: -5, seed: 0, got: 0, want: 0, identity: b"x", edit dst: dst.as_mut_slice())
 	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+pub fn test_lc_admission_wire() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,6]=fixed_new()
+	ends[0]=1
+	ends[1]=3
+	ends[2]=5
+	ends[3]=6
+	ends[4]=7
+	ends[5]=9
+	var keys: FixedArray[u8,21]=fixed_new()
+	var slots: FixedArray[u64,16]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	let input=b"abcabcabc"
+	let n=lc_browser_properties(data: input, ends: ends.as_slice(), edit keys: keys.as_mut_slice(), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let want=b"{\"properties\":[[\"a\",\"bc\"],[\"ab\",\"c\"],[\"a\",\"bc\"]]}\n"
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	ends[2]=2
+	return lc_browser_properties(data: input, ends: ends.as_slice(), edit keys: keys.as_mut_slice(), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_lc_admission_close() -> bool:
+	var state: FixedArray[u64,6]=fixed_new()
+	state[2]=8
+	if lc_browser_close(edit state: state.as_mut_slice())!=8: return false
+	state[5]=1
+	return lc_browser_close(edit state: state.as_mut_slice())==3
+
+pub fn test_lc_admission_value() -> bool:
+	facets fuel
+	var tags: FixedArray[u8,12]=fixed_new()
+	var words: FixedArray[u64,12]=fixed_new()
+	var text: FixedArray[u8,3]=fixed_new()
+	let s=b"[{\"k\":\"\\u03b1\"},-1,1.5,true,false,null]"
+	let n=lc_browser_value(s:, edit tags: tags.as_mut_slice(), edit payload: words.as_mut_slice(), edit text: text.as_mut_slice())
+	if n!=11 or tags[2]!=5 or tags[3]!=6 or tags[5]!=10 or tags[6]!=11: return false
+	if words[3]!=8589934593 or words[5]!=18446744073709551615 or not text.as_slice().eq_at(0,b"k\xce\xb1"): return false
+	return lc_browser_value(s: b"[", edit tags: tags.as_mut_slice(), edit payload: words.as_mut_slice(), edit text: text.as_mut_slice())== -2

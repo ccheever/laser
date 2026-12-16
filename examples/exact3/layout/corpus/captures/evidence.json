@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "d8bdac89d68bf049842b673728485e375e7181d0063c5ad2ec9dee059005761d",
+  "source_sha256": "2a80bce85d20ae9ce9f32a638dfb7d0d30e9efb020e0d6e71b54ce57da38cd76",
   "records": 415,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -41,6 +41,7 @@
     "$TMPDIR/captures_native start",
     "$TMPDIR/captures_native start_for",
     "$TMPDIR/captures_native frame",
+    "$TMPDIR/captures_native request",
     "$TMPDIR/captures_native capture",
     "$TMPDIR/captures_native capture_percent_calc",
     "$TMPDIR/captures_native capture_candidates",
@@ -65,20 +66,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 438,
+    "passed": 441,
     "failed": 0
   },
   "native": {
-    "approved": 3389,
-    "total": 5239,
-    "residual": 1850
+    "approved": 3444,
+    "total": 5317,
+    "residual": 1873
   },
   "wasm32": {
-    "approved": 4124,
-    "total": 6021,
-    "residual": 1897
+    "approved": 4204,
+    "total": 6124,
+    "residual": 1920
   },
-  "wasm_tests": 438,
+  "wasm_tests": 441,
   "differential": {
     "browser_err_ok": [
       943009,
@@ -91,6 +92,11 @@
       518075
     ],
     "documents": 19000,
+    "line_invalid_eof_ok": [
+      442200,
+      90902,
+      466898
+    ],
     "messages_styles_rotation_err_ok": [
       603818,
       396182,
@@ -105,6 +111,11 @@
       114920,
       222223
     ],
+    "properties_value_err_ok": [
+      1000000,
+      430567,
+      569433
+    ],
     "rotations": 952,
     "stored_err_ok": [
       830859,
@@ -112,8 +123,8 @@
     ],
     "parser_bypass_refused": true,
     "bypass": {
-      "entries": 26,
-      "refused": 26,
+      "entries": 27,
+      "refused": 27,
       "names": [
         "data_path",
         "path",
@@ -136,6 +147,7 @@
         "start",
         "start_for",
         "frame",
+        "request",
         "capture",
         "capture_percent_calc",
         "capture_candidates",
@@ -455,6 +467,36 @@
     }
   },
   "vectors_sha256": "cb66adbccf9944f944eb7ed1b7d67d4f5aabdcfd60fd13b7464077e8f86d55fe",
+  "sweep": {
+    "flow.lsrk": {
+      "source": "faa670987cd71827cc03a614ed2cd61b5d8090d2e1ca798e017c09cd69587b5d",
+      "unit": "a984aac97cf257712ad42debad405006ee2f1e10a443b95eb87a7f02b40fc90b",
+      "tests": 5,
+      "refused": 4,
+      "tried": 4
+    },
+    "transfer.lsrk": {
+      "source": "393ffd78b66d0634158c51e8f82a9b1ccf1dd433fc9f8f155f021cc263d127ee",
+      "unit": "ef19b0cb035fc38746f724155ef6105ea1ccfb5422e7f87a7076602e16e6baa8",
+      "tests": 4,
+      "refused": 4,
+      "tried": 4
+    },
+    "rows.lsrk": {
+      "source": "6b178f0cd5bdcccabc9874bc0b14f847233c5e2336e87429205dc950af50c4ed",
+      "unit": "72cdd511cbffcd8d2600817217e7fd6a5071ae248fbb273ffad373a241dcbff4",
+      "tests": 14,
+      "refused": 4,
+      "tried": 4
+    },
+    "admission.lsrk": {
+      "source": "f572d7de7159e195282b971bffcfdf60712be7582c6df3099db11850d3ea080b",
+      "unit": "0bda3d43ac8c368ed537e5842b255abd0ce089f56d8c2159c9b1a0ee2eefef02",
+      "tests": 3,
+      "refused": 4,
+      "tried": 4
+    }
+  },
   "rung3": {
     "stock": {
       "exit": 101,
@@ -577,12 +619,12 @@
       "pages": 53
     },
     "forwarding": {
-      "skip": 26,
-      "discard": 26,
+      "skip": 27,
+      "discard": 27,
       "source_sha256": {
         "captures.rs": "440c9e8dc60f45981f86afe625f4dadfe77de2a875b1a67130375722f8919399",
-        "browser.rs": "5c09aec3e9663891d0649b586d35b53145eed323c80aad05c3f048394169c237",
-        "lc_captures.rs": "20267f3f77a9b62584a2e62cb29e295b7951beb6d7f2885a3d74a9e164d070cd"
+        "browser.rs": "67a3e9427a186cb49d936af2a6e75fadcc41383357e2420b605dc6d35b74c1e6",
+        "lc_captures.rs": "7d1ea785762f971545903843c68de383021e8b048e57bfc1b0eb06bb70d6225f"
       }
     },
     "matched": true,
@@ -598,28 +640,5 @@
       "recapture rotation 31",
       "Recaptured 608 documents"
     ]
-  },
-  "sweep": {
-    "flow.lsrk": {
-      "source": "faa670987cd71827cc03a614ed2cd61b5d8090d2e1ca798e017c09cd69587b5d",
-      "unit": "f905520c581f45865282057edd3e8b5ce4e26eef49612136c7aa04a56f0e3776",
-      "tests": 5,
-      "refused": 4,
-      "tried": 4
-    },
-    "transfer.lsrk": {
-      "source": "393ffd78b66d0634158c51e8f82a9b1ccf1dd433fc9f8f155f021cc263d127ee",
-      "unit": "ef19b0cb035fc38746f724155ef6105ea1ccfb5422e7f87a7076602e16e6baa8",
-      "tests": 4,
-      "refused": 4,
-      "tried": 4
-    },
-    "rows.lsrk": {
-      "source": "6b178f0cd5bdcccabc9874bc0b14f847233c5e2336e87429205dc950af50c4ed",
-      "unit": "72cdd511cbffcd8d2600817217e7fd6a5071ae248fbb273ffad373a241dcbff4",
-      "tests": 14,
-      "refused": 4,
-      "tried": 4
-    }
   }
 }

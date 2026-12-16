@@ -268,6 +268,6 @@ fn main() {
     assert!(cases.iter().all(|v| *v > 0));
     println!(
         "{}",
-        serde_json::json!({"messages_styles_rotation_err_ok":messages,"child_traces":traces,"pairs":pairs,"development":dev,"documents":rows,"rotations":samples,"stored_err_ok":cases[..2],"browser_err_ok":cases[2..4],"digest_err_ok":cases[4..]})
+        serde_json::json!({"line_invalid_eof_ok":lines(),"properties_value_err_ok":controls(),"messages_styles_rotation_err_ok":messages,"child_traces":traces,"pairs":pairs,"development":dev,"documents":rows,"rotations":samples,"stored_err_ok":cases[..2],"browser_err_ok":cases[2..4],"digest_err_ok":cases[4..]})
     );
 }

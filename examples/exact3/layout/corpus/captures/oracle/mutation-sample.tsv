@@ -1,4 +1,8 @@
 file	line	class	was	became	result	seconds	source
+captures/admission.lsrk	17	1	data.len>keys.len or n>(keys.len-data.len)/4 or n>slots.len/2	true	refused	6	if data.len>keys.len or n>(keys.len-data.len)/4 or n>slots.len/2: return -1
+captures/admission.lsrk	36	1	<	<=	refused	1	for i in 0..<n:
+captures/admission.lsrk	51	1	==	!=	refused	6	if state[5]==1: return lc_browser_submit(edit state:, count: 0, stop: true)
+captures/admission.lsrk	71	1	==	!=	refused	5	if e==5 or e==6:
 captures/batches.lsrk	77	1	not lc_captures_frames_digest(corpus:, document:, rows: got, edit rendered:, edit work:, edit dst: key.as_mut_slice())	false	refused	5	if not lc_captures_frames_digest(corpus:, document:, rows: got, edit rendered:, edit work:, edit dst: key.as_mut_slice()): return -1
 captures/batches.lsrk	84	1	diff[1]==0	false	refused	6	if diff[1]==0: return 0
 captures/batches.lsrk	98	1	f==2	true	refused	7	if f==2: return lc_ranges_copy(s: b"grid", edit dst:)

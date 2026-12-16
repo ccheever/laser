@@ -161,3 +161,133 @@ fn messages() -> [usize; 6] {
     assert!(totals.iter().all(|n| *n != 0));
     totals
 }
+
+// Exercise the private control protocol separately from frame parsing.
+fn controls() -> [usize; 3] {
+    use serde_json::{Value, json};
+    let mut totals = [0; 3];
+    let mut seed = 0x4072cf82412303cbu64;
+    let mut draw = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed as usize
+    };
+    let css = [
+        "",
+        ":",
+        "a:b",
+        "b:c",
+        "a",
+        "c",
+        "calc(1px + 30%)",
+        "\"\\\r\n",
+        "α\0",
+        "max-content",
+    ];
+    let tokens = [
+        "false",
+        "true",
+        "null",
+        "1.5",
+        "-0",
+        "-4",
+        "18446744073709551615",
+        "1e999",
+        r#""\ud800""#,
+        r#""\ud834\udd1e""#,
+        "[]",
+        r#"{"a":1,"\u0061":null}"#,
+        "[",
+        r#""ä""#,
+    ];
+    for i in 0..1_000_000 {
+        let mut rows = Vec::new();
+        for _ in 0..draw() % 5 {
+            rows.push([css[draw() % css.len()], css[draw() % css.len()]]);
+        }
+        let v = json!({"properties":rows});
+        assert_eq!(
+            adapter::control(&v).unwrap(),
+            format!("{v}\n").as_bytes(),
+            "{i} {v}"
+        );
+        totals[0] += 1;
+        let mut s = format!(
+            "[{},\n{}]",
+            tokens[draw() % tokens.len()],
+            tokens[draw() % tokens.len()]
+        );
+        if i % 31 == 0 {
+            s = format!("\"{}\"", char::from((i % 256) as u8))
+        }
+        if i % 307 == 0 {
+            s = format!("{}0{}", "[".repeat(i % 131), "]".repeat(i % 131))
+        }
+        if i % 11 == 0 {
+            s.pop();
+        }
+        let stock =
+            serde_json::from_str::<Value>(&s).map_err(|e| format!("invalid browser response: {e}"));
+        assert_eq!(stock, adapter::control_value(&s), "{i} {s:?}");
+        totals[1 + stock.is_ok() as usize] += 1;
+    }
+    totals
+}
+
+// Compare just the bytes delivered by read_until, including malformed
+// UTF-8. Bytes after the first LF belong to the next call.
+fn lines() -> [usize; 3] {
+    use std::io::BufRead;
+    let mut counts = [0; 3];
+    let mut seed = 0xd6e8feb86659fd93u64;
+    let parts: &[&[u8]] = &[
+        b"",
+        b"\r\n",
+        b" ",
+        b"\t",
+        "α".as_bytes(),
+        "\u{3000}".as_bytes(),
+        "\u{0085}".as_bytes(),
+        b"\xef\xbb\xbf",
+        b"\xed\xa0\x80",
+        b"\xf0\x80\x80\x80",
+        b"\0",
+        b"ready",
+    ];
+    for i in 0..1_000_000 {
+        let mut bytes = Vec::new();
+        for _ in 0..i % 8 {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            bytes.extend_from_slice(parts[seed as usize % parts.len()]);
+        }
+        if i % 3 == 0 {
+            bytes.push(i as u8)
+        }
+        let mut original = String::new();
+        let mut input = Vec::new();
+        bytes.as_slice().read_until(b'\n', &mut input).unwrap();
+        let expected = match bytes.as_slice().read_line(&mut original) {
+            Err(_) => {
+                counts[0] += 1;
+                -2
+            }
+            Ok(0) => {
+                counts[1] += 1;
+                -3
+            }
+            Ok(_) => {
+                counts[2] += 1;
+                original.trim_end().len() as i64
+            }
+        };
+        assert_eq!(
+            expected,
+            lc::lc_browser_line(&input).unwrap(),
+            "{i} {bytes:?}"
+        );
+    }
+    counts
+}

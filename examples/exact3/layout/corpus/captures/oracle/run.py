@@ -3,7 +3,7 @@ from source import *
 
 from vendor import check_base
 if sys.argv[1:2] not in (['replay'],['sweep']): check_base()
-imports=join(['shared.lsrk','shared/keys.lsrk','shared/frames.lsrk','shared/messages.lsrk','shared/captures.lsrk','shared/session.lsrk','shared/files.lsrk','ledger/shape.lsrk','frames/geometry.lsrk','frames/ranges.lsrk','frames/box_page.lsrk'])+'\n'+production('styles')+'\n'+production('generator')+'\n'
+imports=join(['shared.lsrk','shared/keys.lsrk','shared/declarations.lsrk','shared/frames.lsrk','shared/messages.lsrk','shared/captures.lsrk','shared/session.lsrk','shared/files.lsrk','ledger/shape.lsrk','frames/geometry.lsrk','frames/ranges.lsrk','frames/box_page.lsrk'])+'\n'+production('styles')+'\n'+production('generator')+'\n'
 
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
@@ -76,6 +76,7 @@ def extra():
     probe="""pub fn lc_response(s:&str,documents:&[&Node])->Result<Vec<Result<Frames,String>>,String>{
     let output: Value=serde_json::from_str(s).map_err(|e|format!("invalid browser response: {e}"))?;
     """+suffix+'\n}'
+    probe+='\nimpl Browser {pub fn lc_request(&mut self, v:Value)->Result<Value,String>{self.request(v)}}'
     exe=compile_oracle('captures_native',source,{'captures.rs':read('pairs')+read('access'),'browser.rs':probe},libraries=['captures'])
     child=OUT/'child'
     child.mkdir(exist_ok=True)
@@ -88,8 +89,8 @@ def extra():
     env={'PATH':str(child)+os.pathsep+os.environ['PATH'],'LC_CHILD':str(child),'EXACT_CORPUS_ROTATION':'31'}
     names=json.loads(run(exe,'all',env=env).splitlines()[-1])
     forwards=re.findall(r"^        '(\w+)[(<]",(folder/'overlay.py').read_text(),re.M)
-    browser_entries=re.findall(r'^(?:    pub fn |pub\(crate\) fn |    fn )(\w+)\(',read('browser'),re.M)
-    public=[m for m in browser_entries if m not in ('line','capture_html','request','exchange')]
+    browser_entries=re.findall(r'^(?:    pub fn |    pub\(crate\) fn |pub\(crate\) fn |    fn )(\w+)\(',read('browser'),re.M)
+    public=[m for m in browser_entries if m not in ('line','capture_html','exchange')]
     assert sorted(names)==sorted(forwards+public),(names,forwards,public)
     refused=[]
     for name in names:

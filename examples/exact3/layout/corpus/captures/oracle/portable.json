@@ -1,17 +1,17 @@
 {
-  "sources": 157,
-  "sha256": "55d28d16254babaa7a89eb1051d20e3757859404974f92c922856baac8658300",
+  "sources": 161,
+  "sha256": "d56a997cf07fcabc42280cd87edea51cdc38774dd256bd28d64886115e266035",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "native": {
-    "approved": 8986,
-    "total": 11988,
-    "residual": 3002
+    "approved": 9396,
+    "total": 12588,
+    "residual": 3192
   },
   "wasm": {
-    "approved": 8986,
-    "total": 11988,
-    "residual": 3002
+    "approved": 9396,
+    "total": 12588,
+    "residual": 3192
   },
   "rows": 19000,
   "commands": [

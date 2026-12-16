@@ -49,6 +49,23 @@ projection and mixed generation error. Direct witnesses now distinguish
 all four. Each edited module has a pruned replay unit fingerprint. Earlier
 sample records are retained for history only.
 
+## Browser control requests
+
+The control call sites pass either property pairs or grid HTML. The
+declaration index uses the published LcProperty arena and shared key
+operations. A little-endian name length precedes the two strings so
+different splits of the same bytes cannot alias. A duplicate replaces
+its payload and still produces one tuple per original occurrence.
+The reply uses base_pull and base_unquote. K returns tags, numeric bits
+and decoded string spans. Rust converts them to Value. A Value supplied
+directly to frame still crosses as JSON via serde_json::to_vec.
+
+One million control responses included 430,567 rejected inputs and
+569,433 accepted inputs. The line comparison found 442,200 invalid UTF-8
+inputs, 90,902 EOFs and 466,898 successes. The first entry enumeration
+missed an indented pub(crate) method. The witness list caught the omission
+and the corrected inventory covers 27 entries.
+
 ## Generator boundaries
 
 The generator and style writer use different preorder records. K copies
@@ -86,12 +103,13 @@ each edited parameter. The lane BLOCKERS.md records both diagnostics.
 ## Evidence and limits
 
 Of 415 vector records, one holds script bytes for the row cases. The
-other 414 become tests and 24 extra checks exercise private boundaries,
+other 414 become tests and 27 extra checks exercise private boundaries,
 state changes and errors. The native oracle compares all pinned rows,
-assembly of both files, 952 rotation selections and seven streams of
+assembly of both files, 952 rotation selections and ten streams of
 one million generated inputs each. These cover stored fields, browser
 frame JSON, digest shape, paired headers, outer messages including strict
-mode, computed values and rotation strings. The streams include repeated
+mode, computed values, rotation strings, declarations, arbitrary JSON
+values and line reads. The streams include repeated
 inputs. Synthetic pairs with valid headers check body identity. Real
 stored pairs additionally check full parsing. The oracle compares the
 original capture response code on raw JSON and includes a negative
@@ -125,9 +143,9 @@ Rust, a second Rust control and the adapter over K. Each process runs
 100 warmup rounds and 2,000 measured iterations. It checks every
 rendered byte and includes allocation, packing and destruction.
 The initial medians were 190.1 ms Rust, 172.9 ms control and 134.0 ms K.
-The final nine pairs in bench.json gave 213.1 ms, 181.0 ms and 99.2 ms
+The final nine pairs in bench.json gave 569.1 ms, 327.0 ms and 244.4 ms
 respectively. The second and eighth ranks of the paired control ratio
-were 0.68 and 1.35. All three final median peak RSS values were
-22,806,528 bytes. Process RSS includes the launcher and cannot resolve
+were 0.36 and 1.29. All three final median peak RSS values were
+22,020,096 bytes. Process RSS includes the launcher and cannot resolve
 the allocation difference. The noise and narrow workload preclude an
 integrated speed or memory claim.

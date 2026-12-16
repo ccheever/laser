@@ -15,10 +15,11 @@ All names in the K column omit the common `lc_` prefix.
 | Rust | K | Owner |
 |---|---|---|
 | Browser, Browser::start, start_for | browser_start_for, browser_session | K selects the legacy or current script, checks the greeting and advances the session. The host lends the child and pipe handles. |
+| Browser::request | browser_properties, browser_request, browser_value | K indexes declarations and writes the two request forms used in tests. It returns typed JSON events. Rust constructs Value objects. |
 | Browser::computed | browser_computed | K writes document and name arrays, then decodes rows of optional strings. |
 | Browser::capture, capture_percent_calc, capture_candidates | browser_capture_candidates, browser_request | Document owns HTML. K checks counts and separates per-case gutter errors from fatal errors. Strict calls collect the first gutter error after validation. |
 | frame | browser_frame | K indexes JSON, decodes and publishes one frame tape or an error. |
-| Drop for Browser | browser_stop, browser_ack | K orders close before wait. The host executes each operation. |
+| Drop for Browser | browser_close, browser_stop, browser_ack | K orders close before wait. The host executes each operation. |
 | BATCH, SAMPLE_PER_FAMILY, ROTATIONS | LC_CAPTURES_BATCH, LC_CAPTURES_SAMPLE, LC_CAPTURES_ROTATIONS | K constants for chunking and wrapping. |
 | Expected, Capture | LcCapture, captures_parse_both | The pair owns an ordered index and development frame words. Held-out entries refer only to digest bytes in the file. |
 | data_path, path | captures_data_path, captures_path | K joins the manifest, data directory and set name. The host lends the root. |
@@ -90,7 +91,7 @@ A new failure or a different diagnostic fails the comparison.
 ./check.sh joined
 ./check.sh replay
 ./check.sh challenge
-./oracle/sweep.sh flow transfer rows
+./oracle/sweep.sh flow transfer rows admission
 ```
 
 The optional joined command builds the full corpus manifest, reads all
@@ -118,10 +119,10 @@ build for each discarded answer. Review forwarding.json on adapter edits.
 
 ## Size
 
-The 12 implementation files contain 1,481 K lines. The group has
-998 lines of Rust adapter code in oracle/adapter.rs, browser.rs, store.rs
+The 13 implementation files contain 1,559 K lines. The group has
+1,101 lines of Rust adapter code in oracle/adapter.rs, browser.rs, store.rs
 and adapter/*.rs, plus 31 injected lines from the lead's geometry adapter
-and its import. The remaining 2,209 lines under oracle are test drivers,
+and its import. The remaining 2,384 lines under oracle are test drivers,
 probes, overlay setup and K replay helpers. These physical counts exclude
 generated bindings, fixtures, vendor copies, the shared group driver and
 the linked styles, generator and frames adapters.

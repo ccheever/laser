@@ -129,6 +129,12 @@ fn entries(which: &str) {
     fs::write(root.join("mode"), "[[null]]").unwrap();
     let mut stock = browser::Browser::start().unwrap();
     let mut port = port_browser::Browser::start().unwrap();
+    let props = serde_json::json!({"properties":[["color","red"]]});
+    witness!(
+        "request",
+        stock.lc_request(props.clone()),
+        port.request(props.clone())
+    );
     witness!("capture", stock.capture(&[&one]), port.capture(&[&one]));
     witness!(
         "capture_percent_calc",

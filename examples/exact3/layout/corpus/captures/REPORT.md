@@ -8,7 +8,7 @@ The original Rust files and tests stay unchanged in the reference.
 
 | Pinned Rust file | Lines | Evidence | Open work |
 |---|---:|---|---|
-| browser.rs | 393 | K child state, request and typed reply codecs, JSON and frame diagnostics | Live scripts, Rust I/O diagnostics and Value conversion |
+| browser.rs | 393 | K child state, declaration indexing, JSON event and frame codecs | Live scripts, Rust I/O diagnostics and Value conversion |
 | captures.rs | 513 | K command scheduler, LcCapture index, LcFrame lists, regeneration, paired reads and writes, rotation and drift | Shared 32-byte digest guard, OS diagnostics, wide inputs and live observations |
 | captures_tests.rs | 214 | Six of seven unchanged tests passed through the adapter | Ignored live rotation case |
 
@@ -23,29 +23,29 @@ The full command is `./check.sh`. See evidence.json for the pins, inputs,
 commands and result counts. The benchmark has its own `./check.sh bench`
 command and paired raw samples in bench.json.
 
-- 415 records, 438 tests passed on each of native O3, ASan/UBSan, Pilot
-  and Wasm. Native Lean approved 3,389 of 5,239 sites with 1,850 residual.
-  Wasm including replay approved 4,124 of 6,021 with 1,897 residual.
-- The previous joined production build used the lead's manifest order, shared
+- 415 records, 441 tests passed on each of native O3, ASan/UBSan, Pilot
+  and Wasm. Native Lean approved 3,444 of 5,317 sites with 1,873 residual.
+  Wasm including replay approved 4,204 of 6,124 with 1,920 residual.
+- The joined production build used the lead's manifest order, shared
   modules and bytewise deduplication in scratch. Both targets built
-  with 157 sources, 8,986 of 11,988 sites approved and 3,002 residual.
+  with 161 sources, 9,396 of 12,588 sites approved and 3,192 residual.
   The optional `./check.sh joined` reads all 19,000 rows through Wasm
   with the default stack and checks each seed, tag, development box
   count and held-out digest span.
-- Seven million seeded native inputs, 19,000 document keys, 9,500
+- Ten million seeded native inputs, 19,000 document keys, 9,500
   development rows, 952 rotation selections and 14 scripted child
-  traces matched. All 26 runtime skip probes failed as required. Source checks
-  rejected 26 skip and 26 discard edits to the installed forwarding code.
+  traces matched. All 27 runtime skip probes failed as required. Source checks
+  rejected 27 skip and 27 discard edits to the installed forwarding code.
 - All 44 targeted mutations failed their witnesses. The fresh kmutate
-  sample refused 12 of 12 with zero timeouts. Earlier samples remain
+  sample refused 16 of 16 with zero timeouts. Earlier samples remain
   separate and include one equivalent survivor in mutation-survivors.tsv.
 - Synthetic release CLI runs matched 362 requests, the initial drift
   report, 28 files containing 19,000 rows and the subsequent successful
   recapture of 608 documents at rotation 31. Only private copies were
   rewritten. This check uses generated rectangles and no live Chrome.
-- The previous nine 2,000-iteration codec pairs gave medians of 213.1 ms for Rust,
-  181.0 ms for its control and 99.2 ms through K. All median process
-  peak RSS readings were 22,806,528 bytes. See research.md for noise.
+- Nine 2,000-iteration codec pairs gave medians of 569.1 ms for Rust,
+  327.0 ms for its control and 244.4 ms through K. All median process
+  peak RSS readings were 22,020,096 bytes. See research.md for noise.
 
 ## Integration blockers
 
