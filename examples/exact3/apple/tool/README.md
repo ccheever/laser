@@ -9,17 +9,24 @@ group supplies and verifies its replacement.
 
 The [catalogue interface](catalogue/README.md) covers all eight store, archive, audit and test paths.
 
-The [navigation checks](navigation/README.md) cover controller and sheet
+The [lead navigation checks](lead_navigation/README.md) cover controller and sheet
 requests, phase walks, scrolling, tabs and capture. Use
-`./navigation/check.sh` for the fresh Rust comparison,
-`./navigation/check.sh build` to replay saved inputs and
-`./navigation/check.sh bench` for the Swift extraction pairs.
+`./lead_navigation/check.sh` for the fresh Rust comparison,
+`./lead_navigation/check.sh build` to replay saved inputs and
+`./lead_navigation/check.sh bench` for the Swift extraction pairs.
 To test the joined library, run `./check.sh targets` with its own
 `AT_WORK`. Set `AT_TARGETS` to that directory and use a separate
-`AT_WORK` for `./navigation/check.sh integrate`. The integration
+`AT_WORK` for `./lead_navigation/check.sh integrate`. The integration
 command preserves both ratchet failures and returns a failure status.
 
+The independent [navigation group](navigation/README.md) retains its own
+test projections and coverage. The aggregate uses the stronger of the
+two results for each path.
+
 ## Running the joined check
+
+`./check.sh build` produces only the native and Wasm32 Lean builds.
+See PLAN.md for the test and integration modes.
 
 The native and Wasm graphs include every landed implementation in
 manifest order. The [store adoption check](joined-store-lifecycle.json)

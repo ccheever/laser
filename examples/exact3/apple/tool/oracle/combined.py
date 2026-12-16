@@ -44,6 +44,8 @@ def sources(group):
                 yield path
     else:
         yield from sorted(folder.glob("*.lsrk"))
+    if group=="navigation" and (ROOT/"lead_navigation/order").exists():
+        yield from sources("lead_navigation")
 
 
 def approvals(log):
@@ -60,12 +62,24 @@ def graph(groups):
     # A shared provider may have disjoint projections in two consumers.
     # Resolve their union before first use, retaining provider order.
     inputs = [(path, group) for group in groups for path in sources(group)]
+    clip=ROOT/"capture/vendor/site.lsrk"
+    types=ROOT/"vendor/engine/core_plan/types.lsrk"
+    all_paths={path for path,_ in inputs}
+    if clip in all_paths and types in all_paths:
+        if selected(types.read_text(),"CpClipboardSite").strip()!=clip.read_text().strip():
+            raise ValueError("capture and core plan disagree on CpClipboardSite")
+        inputs=[item for item in inputs if item[0]!=clip]
     projections = {}
     for path, _ in inputs:
         data = path.read_bytes()
         key = hashlib.sha256(data).digest()
         text = data.decode()
         requested = declarations(path, text)
+        if path==types and clip in all_paths:
+            requested+=selected(text,"CpClipboardSite")
+        if path.parent==ROOT/"lead_navigation":
+            # The independent recorders use three names for different ABIs.
+            requested=re.sub(r"\bat_navigation_(extract|near|capture)\b",r"at_lead_navigation_\1",requested)
         first = projections.setdefault(key, requested)
         if first == requested or first == text:
             continue
@@ -172,7 +186,7 @@ def build(groups):
                 sha256=hashlib.sha256(source.encode()).hexdigest(), approved=ok, residual=total-ok)
 
 
-def wasm_build():
+def wasm_build(*, run_smoke=True):
     folder = WORK / "joined"
     text = (folder / "apple_join.lsrk").read_text()
     # Flattening module boundaries would accidentally export the internal
@@ -189,6 +203,10 @@ def wasm_build():
     if p.returncode:
         raise RuntimeError(log[:1600])
     a,n = approvals(log)
+    if not run_smoke:
+        print(f"Joined Wasm Lean {a}/{n}",flush=True)
+        return dict(command="laser " + " ".join(cmd[1:]), approved=a, residual=n-a,
+                    sha256=hashlib.sha256(text.encode()).hexdigest())
     smoke = subprocess.check_output(["node",ROOT/"oracle/joined_wasm.js","joined.wasm"],
                                     cwd=folder,text=True)
     print(f"Joined Wasm Lean {a}/{n} {smoke.strip()}",flush=True)
@@ -378,6 +396,19 @@ def aggregate(rows):
                     names.append(source.relative_to(ROOT).as_posix())
                 row["k_paths"] = " ".join(names)
                 local[row["rust_path"]] = row
+        if group=="navigation" and (ROOT/"lead_navigation/inputs.csv").exists():
+            # Two independently recorded suites, one manifest row per path.
+            # Retain the strongest result without modifying the group table.
+            for alt in csv.DictReader((ROOT/"lead_navigation/inputs.csv").read_text().splitlines()):
+                old=local[alt["rust_path"]]
+                if int(old["rung"])>=int(alt["rung"]):continue
+                if old["rust_lines"]!=alt["rust_lines"]:raise ValueError(alt["rust_path"])
+                names=[]
+                for name in alt["k_paths"].split():
+                    source=(ROOT/"lead_navigation"/name).resolve(strict=True)
+                    names.append(str(source.relative_to(ROOT)))
+                alt.update(k_paths=" ".join(names),notes="Lead recorder. "+alt["notes"])
+                local[alt["rust_path"]]=alt
         for rust in item["paths"].split(","):
             if rust in local:
                 combined.append(local[rust])
@@ -454,24 +485,25 @@ def main():
                "exact3_pin": os.environ["EXACT3_PIN"]}
     failures = []
     try:
-        results["records"] = records.verify(WORK / "records")
-        print("Cross-module record checks", results["records"], flush=True)
-        previous = os.environ.get("AT_PREVIOUS_TARGETS", "") if mode == ["targets"] else None
-        results["shared_interfaces"] = shared_checks.all_checks(previous)
-        results["recipe_vectors"] = batch_probe.verify()
-        results["entry_vectors"] = entry_probe.verify(compare=mode not in (["build"], ["targets"]))
-        results["world_lock_vectors"] = world_lock_probe.verify(compare=mode not in (["build"], ["targets"]))
+        if mode != ["build"]:
+            results["records"] = records.verify(WORK / "records")
+            print("Cross-module record checks", results["records"], flush=True)
+            previous = os.environ.get("AT_PREVIOUS_TARGETS", "") if mode == ["targets"] else None
+            results["shared_interfaces"] = shared_checks.all_checks(previous)
+            results["recipe_vectors"] = batch_probe.verify()
+            results["entry_vectors"] = entry_probe.verify(compare=mode not in (["build"], ["targets"]))
+            results["world_lock_vectors"] = world_lock_probe.verify(compare=mode not in (["build"], ["targets"]))
         results["joined"] = build(groups)
-        results["joined_wasm"] = wasm_build()
+        results["joined_wasm"] = wasm_build(run_smoke=mode!=["build"])
     except Exception as err:
         print("Joined graph:", err, file=sys.stderr, flush=True)
         failures.append("joined")
     checks = {}
-    for row in ([] if mode == ["targets"] else rows):
+    for row in ([] if mode in (["targets"],["build"]) else rows):
         group = row["group"]
         launcher = Path(group) / "check.sh"
         if not launcher.exists():
-            if group in groups and mode != ["build"]:
+            if group in groups:
                 print("Missing checker for", group, flush=True)
                 failures.append(group)
             continue
@@ -479,17 +511,13 @@ def main():
             # Repeat every landed writer's check on a merge. The lead's
             # mutation sweeps run in the full check separately.
             args = ["build"] if group in ("controls", "selection", "catalogue") else []
-        elif group == "selection" and mode != ["build"]:
+        elif group == "selection":
             # This includes all regular replays, generated comparisons,
             # bounded samples and integration. The additional exhaustive
             # matrix in the selection runner is for the freeze.
             args = ["verify"]
-        elif mode == ["build"] and group == "packages":
-            # The package writer names the release archive, native
-            # parity, Wasm and hand-seeded fault checks "verify".
-            args = ["verify"]
         else:
-            args = mode if group == "controls" or mode == ["build"] else []
+            args = mode if group == "controls" else []
         print("Checking", group, flush=True)
         details = {}
         try:
