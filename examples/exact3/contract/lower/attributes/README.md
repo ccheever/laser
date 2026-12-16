@@ -23,6 +23,7 @@ storage. No pointers survive return.
 | routes::NavPlace {Outside, RootChild, TabbedRootChild, PanelChild, InRoot, InRoute} | ClNavPlace | Element stack owns path, tab links and primary id |
 | routes::split_placeholder, matches_id | split_placeholder, matches_id | First index and closed choice fold |
 | NavPlace::unnamed, grouped_page, sheet_page, primary_scroll, is_route, enter | routes_unnamed, routes_grouped_page, routes_sheet_page, routes_primary_scroll, routes_is_route, routes_enter | Implied rows, navigation transitions and refusal, elements restores ancestor state |
+| Scope::lookup, infer for subjects and arguments | attributes_scope | K interns spellings and types, builds frames and reads the scoped check. The checker supplies misses. |
 | match_view::MatchSubject {Resource, Mutation, TaggedEnum, StringEnum}, classify_subject | ClMatchSubject, classify_subject | Subject kind and payload in checked scope |
 | match_view::ArmBindingSource {Subject, MutationOk, ResourceFailure, MutationFailure, EnumField}, resolve_arm_bindings | ClArmBindingSource, resolve_arm_bindings | Ordered bindings and field operands |
 | match_view::emit_pattern_cond, emit_guarded_unwrap, emit_arm_binding_value | emit_pattern_cond, emit_guarded_unwrap, emit_arm_binding_value | Per-body labels and assembly requests |

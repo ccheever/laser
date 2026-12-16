@@ -18,10 +18,16 @@ and the type tape from its algebra oracle. The adapter now calls
 ct_ag_display through cl_attrs_type_text for unsupported subjects,
 attribute errors and handler signatures.
 
-The integration adapter uses the scope projection from the live Rust visitor.
-Retain the distinction between absent and failed lookups. The match
-service needs a mutation's inner option type or a resource's inferred
-type, gate, offset, variant and field handles. Supply one assembler
+cl_attributes_scope now loads the borrowed declarations and region
+frames into the shared component directory, interns their types and
+names and uses ct_infer_occurrence. One short-lived file per query
+keeps occurrence zero local. Failed checks and absent names are
+distinct. Mutation payloads use the returned child type. A computed
+miss still requires a scoped checker. The published lookup reads
+checked rows but cannot produce the check or its diagnostic. Supply
+the live CtFileLease, shapes, checker and the original occurrence and
+scope IDs to share a cache across visits. Retain gate, offset, variant
+and field handles. Supply one assembler
 for the whole body. Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.

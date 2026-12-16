@@ -15,6 +15,24 @@ def project(lower):
 
 def install(lower):
     project(lower)
+    types=lower.parents[1]/'types/src/lib.rs'
+    with types.open('a') as f:
+        f.write("""
+impl Scope {
+    /// Borrow declarations in insertion order without using the name map.
+    pub fn attribute_frames(&self)->impl Iterator<Item=(bool,&[(String,Ref,Ty)])> {
+        self.frames.iter().map(|f|(f.region,f.names.as_slice()))
+    }
+}
+impl Shapes {
+    /// Whether this occurrence needs the collection placement checker.
+    pub fn attribute_collection_read(&self,site:&Span)->bool {
+        self.collections.as_ref().is_some_and(|c|c.reads.contains(site))
+    }
+}
+""")
+    shutil.copyfile(here/'scope.rs',lower/'attribute_scope.rs')
+    with (lower/'lib.rs').open('a') as f: f.write('\nmod attribute_scope;\n')
     shutil.copy(here/'scroll_bounds.rs',lower/'scroll_bounds.rs')
     shutil.copy(here/'tables.rs',lower/'tables.rs')
     proj=lower/'attribute_projection.rs'
@@ -190,7 +208,23 @@ pub(crate) fn attribute_guard_names(file:&File, cond:&Expr)->Vec<u8>{
     with (lower/'attrs.rs').open('a') as f:
         f.write("\n#[cfg(test)] pub(crate) fn attribute_drag(l:&mut Lowerer<'_>,s:contract_syntax::Span,ty:&Ty,asm:&mut Asm,d:&mut u16)->Result<(),LowerError>{l.encode_drag_list(\"files\",s,ty,asm,d)}\n")
         f.write('\n#[cfg(test)] pub(crate) fn attribute_geometry(a:&Attr)->Option<(Expr,Expr)>{lift_geometry(a)}\n')
+    scoped='cl_attributes_subject(' in (lower/'match_view.rs').read_text()
     with (lower/'match_view.rs').open('a') as f:
+        f.write("""
+#[cfg(test)]
+pub(crate) fn attribute_lookup<'a>(scope:&'a Scope,name:&str)->Option<(u32,u32,&'a Ty)>{
+""" + ("""
+    crate::attribute_scope::resolve(scope,Some(name),None).map(|r|(r.kind,r.index,r.ty))
+""" if scoped else """
+    let (r,t)=scope.lookup(name)?;
+    let (kind,i)=match r{
+        Ref::Slot(i)=>(0,i),Ref::Derive(i)=>(1,i),Ref::Resource(i)=>(2,i),
+        Ref::Mutation(i)=>(3,i),Ref::Action(i)=>(4,i),Ref::Prop(i)=>(5,i),
+        Ref::Param(i)=>(6,i),Ref::Item(i)=>(7,i),Ref::Index(i)=>(8,i),
+        Ref::Bound(i)=>(9,i),Ref::Local(i)=>(10,i),
+    };
+    Some((kind,i,t))
+""")+"}\n")
         f.write('\n#[cfg(test)] pub(crate) fn attribute_reads(nodes:&[Node],name:&str)->usize{count_ident_reads_in_nodes(nodes,name)}\n')
     routes=lower/'routes.rs'
     code=routes.read_text()

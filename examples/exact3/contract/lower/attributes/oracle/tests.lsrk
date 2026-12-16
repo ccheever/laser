@@ -998,7 +998,7 @@ pub fn test_cl_attributes_mutation_subject() -> bool:
   var reply: FixedArray[u32,2]=fixed_new()
   var dst: FixedArray[u8,128]=fixed_new()
   for i in 0..<2:
-    if cl_attributes_subject(outcome:2,reference:2,inferred:0,optional:i==1,name:b"m",display:b"",edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+    if cl_attributes_subject(outcome:2,reference:3,inferred:0,optional:i==1,name:b"m",display:b"",edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
     if reply[0]!=1 or reply[1]!=i: return false
   return cl_attributes_subject(outcome:0,reference:0,inferred:3,optional:false,name:b"",display:b"",edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())==0 and reply[0]==3
 
@@ -1382,4 +1382,62 @@ fn cl_attributes_names_case(r,c,s,k,e,t,ids,a,b,both,missing: Slice[u8]) -> bool
     if i==1 and (n!=b.len or not dst.as_slice().eq_at(0,b)): return false
     if i==2 and (n!=both.len or not dst.as_slice().eq_at(0,both)): return false
     if i==3 and (n!=missing.len or not dst.as_slice().eq_at(0,missing)): return false
+  return true
+
+fn cl_attributes_scope_case(level,query,kind,idx,tag: u32) -> bool:
+  facets fuel
+  let text=b"\x01\x00\x00\x00r\x01\x00\x00\x00m\x01\x00\x00\x00p\x01\x00\x00\x00s\x01\x00\x00\x00d\x01\x00\x00\x00a\x01\x00\x00\x00i\x01\x00\x00\x00x\x01\x00\x00\x00C"
+  var frames: FixedArray[u32,6]=fixed_new()
+  frames[1]=6
+  frames[2]=1
+  frames[3]=2
+  frames[4]=1
+  frames[5]=1
+  var rows: FixedArray[u32,36]=fixed_new()
+  // Props, slot, derive, resource, option mutation, action.
+  let names=b"\x02\x03\x04\x00\x01\x05\x00\x06\x01"
+  let refs=b"\x05\x00\x01\x02\x03\x04\x07\x08\x09"
+  let ids=b"\x00\x01\x02\x00\x03\x04\x02\x01\x00"
+  for i in 0..<9:
+    rows[4*i]=5*as_u32(names[i])
+    rows[4*i+1]=as_u32(refs[i])
+    rows[4*i+3]=as_u32(ids[i])
+  var tape: FixedArray[u32,25]=fixed_new()
+  tape[0]=4
+  tape[5]=3
+  tape[10]=5
+  tape[15]=7
+  tape[16]=1
+  tape[20]=11
+  tape[24]=1
+  var items: FixedArray[u32,1]=fixed_new()
+  items[0]=1
+  var types: FixedArray[u32,23]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var scopes: FixedArray[u32,19]=fixed_new()
+  var bindings: FixedArray[u32,36]=fixed_new()
+  var pairs: FixedArray[u32,16]=fixed_new()
+  var result: FixedArray[u32,4]=fixed_new()
+  var n: u32=6
+  if level>0: n=7+level
+  var name=query*5
+  var checked=CL_NONE
+  if query>=8:
+    if query==8: name=CL_NONE
+    if query==9: name=0
+    if query==10: name=CL_NONE
+    checked=1
+    if query==10: checked=CL_NONE-1
+  let id=cl_attributes_scope(component:40,name:,checked:,text:,frames:frames.as_slice().take(2+2*level),edit rows:rows.as_mut_slice().take_mut(4*n),edit tape:tape.as_mut_slice(),edit items:items.as_mut_slice(),edit types:types.as_mut_slice(),edit edges:edges.as_mut_slice(),edit scopes:scopes.as_mut_slice(),edit bindings:bindings.as_mut_slice(),edit pairs:pairs.as_mut_slice(),edit result:result.as_mut_slice())
+  if query==9: return id==CL_NONE-2
+  if query==10: return id==CL_NONE-1
+  if tag==CL_NONE: return id==CL_NONE
+  if id>=5 or result[0]!=kind or result[1]!=idx or result[2]!=tag: return false
+  if tag==7: return result[3]==1
+  return result[3]==CL_NONE
+
+pub fn test_cl_attributes_scope_reply() -> bool:
+  facets fuel
+  for i in 8..<11:
+    if not cl_attributes_scope_case(level:2,query:i,kind:CL_NONE,idx:CL_NONE,tag:3): return false
   return true

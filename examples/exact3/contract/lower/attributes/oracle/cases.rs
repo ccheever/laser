@@ -634,6 +634,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     match_frames(l,scope);
     bytecode(l, scope);
     subjects(l, scope);
+    scoped_subjects(l);
     transfer(l, scope);
     drag(l);
     handler_lookup(l,scope);
