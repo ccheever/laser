@@ -1,0 +1,4 @@
+file	line	was	became	reason
+registrar.lsrk	4	>	>=	When height equals edge the extra assignment retains the same value.
+registrar.lsrk	33	>	>=	The first bound is 0xffffffff. Neither an RGBA size nor a sum of such sizes can equal this odd value. The second bound has an exact-fit test.
+time.lsrk	6	>	>=	Only the two signed zeros change branches and both cast to zero. Neither comparison accepts NaN.

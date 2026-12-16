@@ -67,7 +67,7 @@ indices and placement order. No speed claim for the added scatter.
 The shared declarations contract supplies defaults, mutually exclusive
 faces, raw bias, sample writes and the dense id cursor. The passes contract
 selects post and array hooks. No fork of either provider. One descriptor
-uses 48 bytes on this target in addition to the public Rust resource.
+uses 56 bytes on this target in addition to the public Rust resource.
 The facade re-reads public fields because outside producers can edit them
 directly. Sample insertion lends one tail row. The step table fills gaps
 and returns required capacity for retry. A separate K test poisons the

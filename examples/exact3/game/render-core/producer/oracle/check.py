@@ -36,6 +36,37 @@ import bypass
 import routes
 import compare
 
+def inventory():
+    expected = {row['rust_path']:(row['rust_lines'],row['kind']) for row in
+                csv.DictReader((root/'inventory.csv').open()) if row['group']=='producer'}
+    ledger=list(csv.DictReader((group/'coverage.csv').open()))
+    assert len(ledger)==len(expected) and expected=={
+        r['rust_path']:(r['rust_lines'],r['kind']) for r in ledger}
+    for name,(lines,_) in expected.items():
+        assert len((rust/name).read_bytes().split(b'\n'))==int(lines),name
+    # In the lead's aggregate staging area base is outside the copy.
+    snapshots=root.parents[1]/'base/snapshot'
+    if snapshots.is_dir():
+        current=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
+        for f in (root/'vendor/base').glob('*.lsrk'):
+            assert f.read_bytes()==(current/f.name).read_bytes(),f
+            print(f.name,'matches base',current.name,flush=True)
+        return current.name
+    if os.getenv('RC_JOIN_CHECK')!='1':
+        raise FileNotFoundError(snapshots)
+
+def mutations():
+    import sweep
+    report=sweep.run(group,work,staged,False)
+    keys=('file','line','was','became')
+    def key(r):
+        return tuple(r[k] for k in keys)
+    expected={key(r) for r in csv.DictReader((group/'mutation-survivors.tsv').open(),delimiter=chr(9)) if r['reason']}
+    survivors=[key(r) for path in (group/'oracle/sweeps').glob('*.tsv')
+               for r in csv.DictReader(path.open(),delimiter=chr(9)) if r['result']=='SURVIVED']
+    assert len(survivors)==len(expected) and set(survivors)==expected,survivors
+    return report
+
 def differential():
     subprocess.run([sys.executable, '../oracle/group.py', mode], cwd=staged/'producer', check=True)
     if mode == 'record':
@@ -112,10 +143,15 @@ if mode == "sweep":
     import sweep
     print(sweep.run(group,work,staged,True))
     sys.exit(0)
+if mode=='check':
+    snapshot=inventory()
+    sweeps=mutations()
 if mode != 'integrate':
     differential()
 if mode == 'check':
     result = json.loads((staged/'producer/evidence.json').read_text())
+    result['base_snapshot']=snapshot
+    result['rungs']['2']['kmutate']=sweeps
     if os.getenv('RC_JOIN_CHECK')!='1':
         data=integration()
         if data['stock_and_adapter_failures']:
