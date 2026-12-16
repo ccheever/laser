@@ -8,8 +8,9 @@ native copies and both empty-slice refusals for every row type. Keep host calls 
 loans. All 26 declarations remain in the original shared module.
 See PLAN.md for the joining contract.
 
-The lead holds nine production groups. Rotation has completed its two
-test files. [SEAMS.tsv](SEAMS.tsv) ranks the 77 interfaces from the
+Payload remains with the lead. Eight production groups are open for
+handoff with existing code and checks. Rotation has completed its two
+test files. See GROUPS.tsv for current assignments. [SEAMS.tsv](SEAMS.tsv) ranks the 77 interfaces from the
 original 28 partial rows. A waiting line count is a file-size measure,
 so adding those counts double-counts files. See [EXPORTS.md](EXPORTS.md)
 for the published shapes and [NEEDS.md](NEEDS.md) for requests to
@@ -869,3 +870,10 @@ Preserve the original archive order even if several pins coincide.
 Sync commits before the origin. The adapter still needs retained
 VerifiedArchive bytes and a real Pending table before it can replace
 the Rust Vec.
+
+## Publish checked signing requests with generation and ticket matching
+
+Signing, catalog and publish can import XtcKeyPair from shared/keypair.
+Keep the service slot while building each signed envelope and the trust
+ledger. The service still owes PKCS#8 parsing and signing as described
+in NEEDS.md. The probe covers request ownership only.

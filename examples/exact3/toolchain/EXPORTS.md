@@ -467,3 +467,13 @@ positive stage slots. Start with `xtc_objects_new()` and append with
 through 5 for record preparation, archive and record installation,
 commits directory sync and origin sync. Supply the optional record
 slot on the first completion. States 6 and 7 are success and failure. Run `./shared/objects/check.sh`.
+
+## shared/keypair/xtc_keypair.lsrk
+
+Use `xtc_pair_new` with a live service slot and generation after
+the public pin check. `xtc_pair_begin` borrows a nonzero message slot.
+Zero means busy, exhausted or released. `xtc_pair_finish` checks the
+identity and ticket. It returns 0 for an unrelated reply, 1 for a
+failed operation or wrong length, and 2 for a completed 64-byte loan.
+`xtc_pair_release` hands the slot back once when idle. Retire the
+generation before reuse. No private key bytes cross this interface.
