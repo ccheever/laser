@@ -5,6 +5,8 @@ fn check_scheme(id, expected: Slice[u8]) -> bool:
 	let n=expected.len
 	if at_publication_scheme(id:, edit dst: buf.as_mut_slice().take_mut(n-1))!=-as_i64(n): return false
 	if buf[0]!=99: return false
+	for i in 1..<n:
+		if buf[i]!=0: return false
 	if at_publication_scheme(id:, edit dst: buf.as_mut_slice().take_mut(n))!=as_i64(n): return false
 	return buf.as_slice().eq_at(0,expected)
 

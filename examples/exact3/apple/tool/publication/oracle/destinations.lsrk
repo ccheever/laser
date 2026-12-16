@@ -1,0 +1,26 @@
+pub fn test_copy_0() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/copied-app", skip_exact: true)==true
+pub fn test_copy_1() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/copied-assets", skip_exact: false)==true
+pub fn test_copy_2() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/app/out/source", skip_exact: true)==false
+pub fn test_copy_3() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/app", skip_exact: true)==false
+pub fn test_copy_4() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/app/assets/sub", skip_exact: false)==false
+pub fn test_copy_5() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/app/.exact/sub", skip_exact: false)==false
+pub fn test_copy_6() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/app/.exact/dev-ios/run-1/gen-1/source", skip_exact: true)==true
+pub fn test_copy_7() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/app/sub", skip_exact: true)==false
+pub fn test_copy_8() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/app/.exactly", skip_exact: true)==false
+pub fn test_copy_9() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/app2", skip_exact: false)==true
+pub fn test_copy_10() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/app", skip_exact: true)==false
+pub fn test_copy_11() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/./two//nested", skip_exact: false)==true
+pub fn test_copy_12() -> bool:
+	return at_resident_destination(src: b"/app", dst: b"/app/.exact/capture", skip_exact: true)==true

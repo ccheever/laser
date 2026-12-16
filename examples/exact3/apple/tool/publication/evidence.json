@@ -6,30 +6,32 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "base": "007",
   "rung1": {
-    "approved": 73,
-    "residual": 50
+    "approved": 143,
+    "residual": 71
   },
   "differential": {
-    "passed": 53,
+    "passed": 73,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "wasm": {
-      "approved": 130,
-      "residual": 55
+      "approved": 289,
+      "residual": 102
     },
-    "wasm_passed": 53
+    "wasm_passed": 73
   },
   "commands": [
     "laser --version",
     "laser build publication.lsrk --release --lean --static-lib libpublication.a --emit-abi abi",
     "rustc --edition=2021 scheme.rs -o scheme",
     "./scheme",
+    "rustc --edition=2021 -O walk_main.rs -L . -lstatic=publication -o walk_main",
+    "./walk_main",
     "laser test cases.lsrk --json --pilot-fuel 50000000",
     "laser build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
-    "node ./oracle/wasm.js replay.wasm 53",
+    "node ./oracle/wasm.js replay.wasm 73",
     "rustc --version"
   ]
 }

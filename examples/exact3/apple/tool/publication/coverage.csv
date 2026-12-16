@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/publication.rs,488,src,partial,1,scheme.lsrk,URL scheme only. Mutation sweep pending.
-apple/tool/src/build/resident.rs,476,src,untouched,0,,Awaiting replay
+apple/tool/src/build/publication.rs,488,src,partial,1,scheme.lsrk resident.lsrk,Scheme and directory byte traversal. Other requests pending.
+apple/tool/src/build/resident.rs,476,src,partial,1,resident.lsrk,Copy resolution traversal and session checks. Admission and launch pending.
 apple/tool/src/suspension_image_carrier_tests.rs,79,test,untouched,0,,Awaiting replay
 apple/tool/src/suspension_publication_tests.rs,96,test,untouched,0,,Awaiting replay
 apple/tool/tests/build_record.rs,461,test,untouched,0,,Awaiting replay

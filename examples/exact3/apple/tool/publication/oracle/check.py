@@ -35,6 +35,20 @@ def harvest():
     if mode=='harvest': P('oracle/vectors.lsrk').write_text(result)
     assert result==P('oracle/vectors.lsrk').read_text()
 
+def walking():
+    src=P(env['RUST_TREE'])/'apple/tool/src/build'
+    r=(src/'resident.rs').read_text()
+    p=(src/'publication.rs').read_text()
+    body=r[r.index('pub(super) fn copy_dir'):r.index('#[derive(Default)]')]
+    body+=p[p.index('pub(super) fn directory_bytes'):p.index('pub(super) struct MarkerExpectations')]
+    (work/'walk_body.rs').write_text(body.replace('fn resolve_path','pub(super) fn resolve_path').replace('fn reject_swift','pub(super) fn reject_swift'))
+    shutil.copy('oracle/walk.rs',work/'walk_main.rs')
+    shutil.copy('oracle/adapter/walk.rs',work)
+    run('rustc','--edition=2021','-O','walk_main.rs','-L','.','-lstatic=publication','-o','walk_main')
+    result=run('./walk_main')
+    if mode=='harvest': P('oracle/destinations.lsrk').write_text(result)
+    assert result==P('oracle/destinations.lsrk').read_text()
+
 def replay(body):
     (work/'cases.lsrk').write_text(body)
     status=json.loads(run(laser,'test','cases.lsrk','--json','--pilot-fuel','50000000'))
@@ -62,7 +76,11 @@ def main():
     print(native)
     if mode=='build': return
     harvest()
-    result=replay(body+P('oracle/private.lsrk').read_text()+P('oracle/vectors.lsrk').read_text())
+    if mode=="bench":
+        import bench
+        return bench.measure()
+    walking()
+    result=replay(body+P('oracle/destinations.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/private.lsrk').read_text()+P('oracle/vectors.lsrk').read_text())
     data=dict(exact3_pin=env['EXACT3_PIN'],compiler_pin=env['K_PIN'],version=version,
               rustc=run('rustc','--version').strip(),host=platform.platform(),base=latest.name,
               rung1=native,differential=result,commands=commands)
