@@ -15,5 +15,6 @@ def stage_k(work):
         shutil.copyfile(path,work/path.name)
     shared=Path(os.environ.get('PAGES_SHARED','../types.lsrk'))
     shutil.copyfile(shared,work/'types.lsrk')
+    shutil.copyfile(shared.parent/'shared/file_map.lsrk',work/'file_map.lsrk')
     lines = [line for p in sorted(Path('.').glob('*.lsrk')) for line in p.read_text().splitlines()]
     return '\n'.join([s for s in lines if s.startswith('from ')]+[s for s in lines if not s.startswith('from ')])+'\n'

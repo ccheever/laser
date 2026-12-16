@@ -4,7 +4,14 @@ import os,json
 
 
 def build(work,run):
+    from reference import leaves
+    leaves(work)
     manifest=Path(os.environ['RUST_TREE'])/'Cargo.toml'
+    head=(manifest.parent/'web/src/head.rs').read_text()
+    start=head.index('pub(crate) fn apply_statuses(')
+    path=work/'apply_statuses.rs'
+    path.write_text(head[start:head.index('\n}',start)+2])
+    os.environ['APPLY_STATUSES']=str(path)
     log=run('cargo','build','--locked','--offline','--manifest-path',manifest,
             '--target-dir',work/'json-target','--release','-p','exact-diag','-p','exact-plan','--lib','--message-format=json')
     dirs=set()

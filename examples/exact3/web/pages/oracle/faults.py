@@ -3,6 +3,10 @@ import json, re
 
 # Export suffix, test suffix, original source and replacement, one per line.
 seeds = r"""
+routes tables dst[0]!=91 dst[0]==91
+entries inputs tag!=6 tag==6
+json_error syntax line+=1 line+=2
+apply files values.len==0 values.len!=0
 segments segments pos!=data.len pos==data.len
 frontier frontier if~at<count if~at<=count
 prepend insert_order existing.len>2 existing.len>3

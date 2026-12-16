@@ -52,3 +52,24 @@ the scratch build. The group has no new shared record requests.
 
 See [BLOCKERS.md](BLOCKERS.md) for the three runnable request examples
 and the retained Rust intervals. No sibling layouts were changed.
+
+## For the lead — shared publication files and JSON
+
+The pages join now imports WebFile and the shared load, find, insert and
+store operations from shared/file_map.lsrk, together with base_json,
+base_pull and base_unquote. web_pages_apply receives flat files, sorted
+status keys, offsets and values, a word tape and three byte buffers.
+Zero preserves both maps. A positive result is the returned file map
+and consumes the status map. A short buffer returns -1, malformed JSON
+returns -2 and a malformed transport returns -3. web_pages_routes reads
+a route array before any visit. web_pages_entries returns successive
+decoded ends and a deferred non-string sentinel. web_pages_admit now
+also takes an exclusive u32 index, initially zero, retained between calls.
+
+The shared map's flat and unflat carriers, WebFile offsets and K slice
+lengths are u32. For a map larger than 4 GiB, please publish a segmented
+load/store or request interface with u64 logical offsets and a way to
+stream unchanged file bodies without copying them into one arena. The
+shared Value reader also lacks the typed serde Vec visitor's wrong-root
+error wording. The host currently formats only that shape error. The
+engine boot and effective node walk are still needed separately.

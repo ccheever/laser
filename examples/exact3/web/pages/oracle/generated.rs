@@ -3,7 +3,13 @@
 include!(env!("LEAVES"));
 include!(env!("BINDINGS"));
 
+mod publication;
+mod decisions;
+
 fn main() {
+    let decisions=serde_json::to_string(&decisions::run()).unwrap();
+    let mut accepted=0;
+    let mut refused=0;
     let mut seed = 0x1774ffc1u32;
     let mut next = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -121,6 +127,8 @@ fn main() {
             continue;
         }
         count += 1;
+        if publication::compare(i, &url) {accepted+=1;} else {refused+=1;}
+        publication::entries(i,&url);
         assert_eq!(name, authored_name(&url).len() as i64, "{url:?}");
         let target = url.split('#').next().unwrap();
         let n = if target.starts_with('/') && !target.starts_with("//") {
@@ -208,7 +216,7 @@ fn main() {
         assert_eq!(n, (pos - existing) as i64, "{rows:?}");
     }
     let absent = count + invalid - lists;
-    println!(r#"{{"valid":{count},"invalid":{invalid},"lists":{lists},"absent":{absent}}}"#);
+    println!(r#"{{"valid":{count},"invalid":{invalid},"lists":{lists},"absent":{absent},"decisions":{decisions},"maps_ok":{accepted},"maps_refused":{refused}}}"#);
 }
 
 fn wire(url: &str, i: u32, path: bool, escaped: &[u8], dst: &mut [u8]) {

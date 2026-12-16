@@ -134,6 +134,16 @@ def main():
         stage['grammar']=json.loads(run(work/'generated'))
         g=stage['grammar']
         assert g['valid']>=1000000 and g['invalid']>0
+        assert g['maps_ok'] and g['maps_refused'] and g['maps_ok']+g['maps_refused']==g['valid']
+        required='affected any arms closure field file frontier handler is_static known markup navigate patch_end pending populate probe query_free record removed scalar settle split statuses timer visible written'
+        assert set(g['decisions'])=={'web_pages_'+name for name in required.split()}
+        assert all(n>0 for n in g['decisions'].values())
+        run('rustc','--edition=2021','-O','oracle/scale.rs','-L',work,'-lstatic=pages','-o',work/'scale')
+        stage['scale']=[]
+        for line in run(work/'scale').splitlines():
+            op,size,rust,k,answer=line.split()
+            stage['scale'].append(dict(operation=op,size=int(size),rust_ns=int(rust),k_ns=int(k),answer=int(answer)))
+        assert {row['operation'] for row in stage['scale']}=={'continuity','admit'}
         assert g['lists'] and g['absent'] and g['lists']+g['absent']==g['valid']+g['invalid']
     tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),limits.width_test(text),Path('oracle/private.lsrk').read_text(),Path('oracle/audit.lsrk').read_text()])
     stage['admissions']=len(Path('oracle/known.tsv').read_text().splitlines())

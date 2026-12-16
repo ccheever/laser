@@ -100,3 +100,53 @@ pub fn test_web_pages_audit_index() -> bool:
 	index[0]=0
 	ends[1]=3
 	return web_pages_admit(url: b"a", edit bytes: bytes.as_mut_slice(), edit ends: ends.as_mut_slice(), edit state: state.as_mut_slice(), edit index: index.as_mut_slice())== -2
+
+pub fn test_web_pages_tables() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	var tape: FixedArray[u32,96]=fixed_new()
+	if web_pages_routes(raw: b" [ 2 ] ", edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"[2]"): return false
+	if web_pages_routes(raw: b"{}", edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_pages_routes(raw: b"[", edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	return web_pages_routes(raw: b"[]", edit tape: tape.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())== -1
+
+pub fn test_web_pages_inputs() -> bool:
+	var dst: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	let data=b"[\"a\",\"\\u00e9\",true]"
+	if web_pages_entries(raw: data, edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if ends[0]!=1 or ends[1]!=3 or ends[2]!=4294967295 or not dst.as_slice().eq_at(0,b"a\xc3\xa9"): return false
+	if web_pages_entries(raw: b"{}", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_pages_entries(raw: b"[]x", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_pages_entries(raw: b"[", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_pages_entries(raw: data, edit ends: ends.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!= -1: return false
+	if web_pages_entries(raw: data, edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+	return web_pages_entries(raw: b"[]", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_pages_syntax() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let want=b"EOF while parsing a list at line 2 column 1"
+	if web_pages_json_error(raw: b"\n[", edit dst: dst.as_mut_slice())!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	if web_pages_json_error(raw: b"[", edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+	return web_pages_json_error(raw: b"[]", edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_pages_files() -> bool:
+	var tape: FixedArray[u32,256]=fixed_new()
+	var draft: FixedArray[u8,256]=fixed_new()
+	var canon: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var values: FixedArray[u32,2]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[1]=8
+	ends[2]=9
+	values[0]=404
+	values[1]=201
+	if web_pages_apply(flat: b"\x0b\x00\x00\x00\x72\x6f\x75\x74\x65\x73\x2e\x6a\x73\x6f\x6e\x51\x00\x00\x00\x5b\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x78\x22\x2c\x22\x73\x74\x61\x74\x75\x73\x22\x3a\x32\x30\x30\x7d\x2c\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x78\x22\x2c\x22\x72\x65\x64\x69\x72\x65\x63\x74\x22\x3a\x6e\x75\x6c\x6c\x7d\x2c\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x61\x22\x7d\x5d", keys: b"\x34\x30\x34\x2e\x68\x74\x6d\x6c\x78", ends: ends.as_slice(), values: values.as_slice(), edit tape: tape.as_mut_slice(), edit draft: draft.as_mut_slice(), edit canonical: canon.as_mut_slice(), edit dst: dst.as_mut_slice())!=153 or not dst.as_slice().eq_at(0,b"\x0b\x00\x00\x00\x72\x6f\x75\x74\x65\x73\x2e\x6a\x73\x6f\x6e\x86\x00\x00\x00\x5b\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x78\x22\x2c\x22\x73\x74\x61\x74\x75\x73\x22\x3a\x32\x30\x31\x7d\x2c\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x78\x22\x2c\x22\x72\x65\x64\x69\x72\x65\x63\x74\x22\x3a\x6e\x75\x6c\x6c\x7d\x2c\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x61\x22\x7d\x2c\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x34\x30\x34\x2e\x68\x74\x6d\x6c\x22\x2c\x22\x6e\x6f\x74\x66\x6f\x75\x6e\x64\x22\x3a\x74\x72\x75\x65\x2c\x22\x73\x74\x61\x74\x75\x73\x22\x3a\x34\x30\x34\x7d\x5d"): return false
+	if web_pages_apply(flat: b"\x0b\x00\x00\x00\x72\x6f\x75\x74\x65\x73\x2e\x6a\x73\x6f\x6e\x51\x00\x00\x00\x5b\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x78\x22\x2c\x22\x73\x74\x61\x74\x75\x73\x22\x3a\x32\x30\x30\x7d\x2c\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x78\x22\x2c\x22\x72\x65\x64\x69\x72\x65\x63\x74\x22\x3a\x6e\x75\x6c\x6c\x7d\x2c\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x61\x22\x7d\x5d", keys: b"\x34\x30\x34\x2e\x68\x74\x6d\x6c\x78", ends: ends.as_slice(), values: values.as_slice(), edit tape: tape.as_mut_slice(), edit draft: draft.as_mut_slice(), edit canonical: canon.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(152))!= -1: return false
+	if web_pages_apply(flat: b"\x0b\x00\x00\x00\x72\x6f\x75\x74\x65\x73\x2e\x6a\x73\x6f\x6e\x02\x00\x00\x00\x5b\x5d", keys: b"\x34\x30\x34\x2e\x68\x74\x6d\x6c\x78", ends: ends.as_slice(), values: values.as_slice(), edit tape: tape.as_mut_slice(), edit draft: draft.as_mut_slice(), edit canonical: canon.as_mut_slice(), edit dst: dst.as_mut_slice())!=73 or not dst.as_slice().eq_at(0,b"\x0b\x00\x00\x00\x72\x6f\x75\x74\x65\x73\x2e\x6a\x73\x6f\x6e\x36\x00\x00\x00\x5b\x7b\x22\x64\x6f\x63\x75\x6d\x65\x6e\x74\x22\x3a\x22\x34\x30\x34\x2e\x68\x74\x6d\x6c\x22\x2c\x22\x6e\x6f\x74\x66\x6f\x75\x6e\x64\x22\x3a\x74\x72\x75\x65\x2c\x22\x73\x74\x61\x74\x75\x73\x22\x3a\x34\x30\x34\x7d\x5d"): return false
+	if web_pages_apply(flat: b"\x0b\x00\x00\x00\x72\x6f\x75\x74\x65\x73\x2e\x6a\x73\x6f\x6e\x02\x00\x00\x00\x5b\x5d", keys: b"\x34\x30\x34\x2e\x68\x74\x6d\x6c\x78", ends: ends.as_slice(), values: values.as_slice(), edit tape: tape.as_mut_slice(), edit draft: draft.as_mut_slice(), edit canonical: canon.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(72))!= -1: return false
+	if web_pages_apply(flat: b"", keys: b"\x34\x30\x34\x2e\x68\x74\x6d\x6c\x78", ends: ends.as_slice(), values: values.as_slice(), edit tape: tape.as_mut_slice(), edit draft: draft.as_mut_slice(), edit canonical: canon.as_mut_slice(), edit dst: dst.as_mut_slice())!= 0: return false
+	if web_pages_apply(flat: b"\x78", keys: b"\x34\x30\x34\x2e\x68\x74\x6d\x6c\x78", ends: ends.as_slice(), values: values.as_slice(), edit tape: tape.as_mut_slice(), edit draft: draft.as_mut_slice(), edit canonical: canon.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_pages_apply(flat: b"\x0b\x00\x00\x00\x72\x6f\x75\x74\x65\x73\x2e\x6a\x73\x6f\x6e\x04\x00\x00\x00\x5b\x31\x2c\x5d", keys: b"\x34\x30\x34\x2e\x68\x74\x6d\x6c\x78", ends: ends.as_slice(), values: values.as_slice(), edit tape: tape.as_mut_slice(), edit draft: draft.as_mut_slice(), edit canonical: canon.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_pages_apply(flat: b"\x0b\x00\x00\x00\x72\x6f\x75\x74\x65\x73\x2e\x6a\x73\x6f\x6e\x02\x00\x00\x00\x5b\x5d", keys: b"\x78\x34\x30\x34\x2e\x68\x74\x6d\x6c", ends: ends.as_slice(), values: values.as_slice().take(0), edit tape: tape.as_mut_slice(), edit draft: draft.as_mut_slice(), edit canonical: canon.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return web_pages_apply(flat: b"\x0b\x00\x00\x00\x72\x6f\x75\x74\x65\x73\x2e\x6a\x73\x6f\x6e\x02\x00\x00\x00\x5b\x5d", keys: b"\x78\x34\x30\x34\x2e\x68\x74\x6d\x6c", ends: ends.as_slice(), values: values.as_slice().take(1), edit tape: tape.as_mut_slice(), edit draft: draft.as_mut_slice(), edit canonical: canon.as_mut_slice(), edit dst: dst.as_mut_slice())== -3
