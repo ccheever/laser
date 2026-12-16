@@ -139,6 +139,10 @@ def metadata():
     deps=[p['name'] for p in packages if any(d['name']=='exact-loop' for d in p['dependencies'])]
     return dict(command=' '.join(cmd),packages=len(packages),dependents=deps)
 
+if os.getenv('POLICY_SAMPLE','transition')=='transition':
+    original_replay=replay
+    replay=lambda: original_replay()+'\n'+Path('oracle/transition.lsrk').read_text()
+
 source=stage()
 import fast
 source,replay=fast.corpus(source,replay,mode)
@@ -205,7 +209,7 @@ print(ev['generated'],flush=True)
 import paired, stamp
 ev['paired']=paired.check(mode)
 print(ev['paired'],flush=True)
-ev['sweep_hashes']={name:stamp.verify(name) for name in ['core','owners',*[
+ev['sweep_hashes']={name:stamp.verify(name) for name in ['core','owners','transition',*[
     Path(f).stem for f in Path('order').read_text().splitlines()
     if f not in Path('oracle/sweep/core.order').read_text().splitlines()]]}
 ev['refused']=json.loads(Path('oracle/baseline.json').read_text())['refused']

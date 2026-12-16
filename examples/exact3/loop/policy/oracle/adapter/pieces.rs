@@ -44,7 +44,7 @@ pub(crate) fn loans(
         );
         if result == u64::MAX {
             assert!(n < u32::MAX as usize);
-            n = (2 * n).min(u32::MAX as usize);
+            n = n.saturating_mul(2).min(u32::MAX as usize);
             continue;
         }
         dst.truncate(result as u32 as usize);
@@ -87,21 +87,40 @@ pub fn transition(before: &str, after: &str) -> Result<(), String> {
 
 pub fn ceilings(s: &str) -> Result<BTreeMap<String, usize>, String> {
     entered("ceilings");
-    let data = table(2, "", s)?;
-    let mut fields = data.split(|b| *b == 0);
-    let mut result = BTreeMap::new();
-    while let (Some(name), Some(count)) = (fields.next(), fields.next()) {
-        let mut bytes = Vec::new();
-        let mut it = name.iter().copied();
-        while let Some(x) = it.next() {
-            bytes.push(if x == 2 { it.next().unwrap() - 48 } else { x });
+    let mut n = 1024usize;
+    loop {
+        let mut pool = vec![0; n];
+        let mut pairs = vec![0; n];
+        let mut dst = vec![0; n];
+        let result = k::lo_policy_ceilings(
+            s.as_bytes(),
+            &mut vec![0; n],
+            &mut pool,
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut pairs,
+            &mut dst,
+        )
+        .unwrap();
+        if result == u64::MAX {
+            assert!(n < u32::MAX as usize);
+            n = n.saturating_mul(2).min(u32::MAX as usize);
+            continue;
         }
-        result.insert(
-            String::from_utf8(bytes).unwrap(),
-            std::str::from_utf8(count).unwrap().parse().unwrap(),
-        );
+        if result >> 32 != 0 {
+            dst.truncate(result as u32 as usize);
+            return Err(String::from_utf8(dst).unwrap());
+        }
+        return Ok(pairs
+            .chunks_exact(2)
+            .take(result as usize)
+            .map(|p| {
+                let start = (p[0] >> 32) as usize;
+                let name = &pool[start..start + p[0] as u32 as usize];
+                (String::from_utf8(name.to_vec()).unwrap(), p[1] as usize)
+            })
+            .collect());
     }
-    Ok(result)
 }
 
 pub(crate) fn replay_bounds(file: &str, s: &str) -> Result<[usize; 3], String> {
@@ -133,7 +152,9 @@ pub(crate) fn check_transition_with_changed(
     entered("revision");
     let mut data = Vec::new();
     let mut files = Vec::new();
+    let mut handles = Vec::with_capacity(inputs.len());
     for (name, input) in inputs {
+        handles.push(input);
         files.extend([
             pack(&mut data, name.as_bytes()),
             input
@@ -170,37 +191,27 @@ pub(crate) fn check_transition_with_changed(
         })
     };
     run(true, &data, &files, &mut selected)?;
-    prefetch(
-        inputs
-            .values()
-            .zip(&selected)
-            .filter(|(_, i)| **i != u32::MAX)
-            .map(|(input, _)| input),
-    )?;
-    let list: Vec<_> = inputs.values().collect();
-    for (i, (&target, file)) in selected.iter().zip(inputs.keys()).enumerate() {
-        if target == u32::MAX {
-            continue;
-        }
-        let Some(input) = list.get(target as usize) else {
-            break;
-        };
-        let observation = &mut files[i * 4 + 2..i * 4 + 4];
-        let value = input.bytes();
-        if let Err(message) = &value {
-            observation[0] = pack(&mut data, message.as_bytes());
-        }
+    let mut batch = vec![0; inputs.len()];
+    let count = k::lo_policy_batch(&selected, &mut batch).unwrap();
+    let batch = &batch[..count as usize];
+    prefetch(batch.iter().map(|&i| handles[i as usize]))?;
+    let mut state = [0; 7];
+    let mut target =
+        k::lo_policy_read(0, 0, &[], &data, &selected, batch, &mut files, &mut state).unwrap();
+    while target != u32::MAX {
         entered("observe");
-        if !k::lo_policy_observe(
-            file.as_bytes(),
-            value.as_ref().copied().unwrap_or_default(),
-            value.is_err(),
-            observation,
+        let (action, error, chunk) = match handles[target as usize].bytes() {
+            Err(message) => (2, pack(&mut data, message.as_bytes()), &[][..]),
+            Ok(bytes) => {
+                let rest = &bytes[state[1] as usize..];
+                let end = rest.len().min(u32::MAX as usize);
+                (if end == rest.len() { 1 } else { 3 }, 0, &rest[..end])
+            }
+        };
+        target = k::lo_policy_read(
+            action, error, chunk, &data, &selected, batch, &mut files, &mut state,
         )
-        .unwrap()
-        {
-            break;
-        }
+        .unwrap();
     }
     run(false, &data, &files, &mut selected).map(drop)
 }

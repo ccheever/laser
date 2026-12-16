@@ -122,7 +122,7 @@ the wrong answer. Subsequent samples also exercised short buffers,
 empty tables, invalid tags, missing storage for projection, and a
 diagnostic that fits exactly. One retirement capacity check is
 redundant for tables decoded into the same loan. See the derivation
-in mutation-survivors.tsv and the smaller post-parse loans in the
+in oracle/sweep/core-survivors.tsv and the smaller post-parse loans in the
 private tests.
 
 The second integration merge changed the piece-table parser and
@@ -254,3 +254,60 @@ The four new million-case comparisons included 765207 callbacks and
 disabled-entry controls failed as intended. The nine-file sample
 refused 89 of 90 faults. The remaining retirement guard is unchanged.
 Both release builds approved 2092 sites and retained 1688 checks.
+
+## Inventory revision on 3214567e
+
+K now enumerates the validated sorted piece rows and publishes a text
+span and a numeric limit per key. The host converts this to the Rust
+BTreeMap type. The old decimal parse and escape handling are gone.
+The existing retirement and link resolution logic supplies the new
+K batch and read operations. K chooses the prefetch indices, advances
+the cursor, handles read errors and stops before the first missing
+link. Rust keeps borrowed handles for Git IO. Its adapter converts
+the results and forwards requests. A final pure pass publishes the
+combined message. The two static host replay location constants must
+still be usable at Rust compile time.
+
+The source loans can span byte windows. A partial input consumes
+complete lines before a trailing fragment, retaining counters and
+the Rust lexer mode. The generator with seed 0xb3a47e6d compares
+source_lines after Rust UTF-8 validation, checked revision outcomes
+and the entire sorted ceilings map. It includes all tag bytes, links,
+changed and retired paths, read errors, missing source, nested comments,
+quoted and raw strings, growths and control bytes in path names.
+A test splits a long comment at 127 bytes. The earlier implementation
+counted the continuation as code. The regression now checks the
+continued comment and the following line. Additional K cases exercise
+split words and storage positions and counts beyond 2^32 without
+materializing a 4 GiB array. Individual documents, metadata and extreme
+tokens remain constrained as described in the lane blockers.
+
+This sweep replaces the earlier sample of transition.lsrk. The previous
+retirement argument remains in oracle/sweep/core-survivors.tsv with
+the old sample. New tests reject a lost newline between failures,
+an uncounted partial word and a reply for a missing target. The sweep
+scripts use separate file replays, up to two jobs and ten faults per
+sample. The check verifies the original joined input for every retained
+sample, including earlier owner and transition bytes reconstructed with
+the recorded reverse patches. Current files have independent hashes.
+
+## Final group check
+
+Both release targets approved 2139 Lean sites and kept 1780 checks.
+All 325 tests passed on native O3, sanitizers, Pilot and Wasm.
+The 126 indexed batches covered 16067 paths. The original, capture
+and adapter runs passed 34, 38 and 34 cases. The adapter recorded
+934 calls. Each of 11 disabled entries broke an original test and
+each of 11 post-call stock substitutions broke the paired probe.
+
+The pieces comparisons included 544752 revision refusals, 187272
+unreadable inputs and 153550 ceiling errors in one million cases
+each. Together with the four owner operations and the five original
+comparisons this is twelve million generated comparisons. Separate
+cases covered 1112064 Unicode scalars and 287 boundary documents.
+All 26 named faults were refused, with seven owner and eight transition
+results refreshed. The nine current independent samples refused 90
+of 90. Sixty results were retained from unchanged files.
+The unfiltered historical failures above are separate from this run.
+The combined lead check still fails at duplicate policy rows. The
+scratch-only import correction and record results are in NOTES.md.

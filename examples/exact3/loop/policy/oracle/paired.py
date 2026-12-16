@@ -45,10 +45,10 @@ controls={
  'authorize':('lo_policy_resume','file','b"leaf"','crate::stock_auth(file)'),
  'validate':('pt_run','after','b"!"','crate::stock_pieces::validate(s)'),
  'public':('pt_run','after','b"!"','crate::stock_pieces::transition(before,after)'),
- 'ceilings':('pt_run','after','b"!"','crate::stock_pieces::ceilings(s)'),
+ 'ceilings':('lo_policy_ceilings','s','b"!"','crate::stock_pieces::ceilings(s)'),
  'bounds':('lo_policy_bounds','file','b"other"','crate::stock_pieces::replay_bounds(file,s)'),
  'revision':('lo_policy_transition','after','b"!"','crate::stock_revision()'),
- 'observe':('lo_policy_observe','value','&[255]','crate::stock_revision()'),
+ 'observe':('lo_policy_read','value','&[255]','crate::stock_revision()'),
 }
 
 def compile_pair(cmd, fault=None, optimized=False):

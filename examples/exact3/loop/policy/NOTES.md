@@ -43,17 +43,21 @@ through its public base_toml_render interface. Do not join the
 renderer into policy.
 
 For a lazy inventory pass (name span, optional target span, 0, 0)
-per file to lo_policy_transition with plan set. Prefetch original
-indices whose selected word is not 0xffffffff. Read the indicated
-target for each in order. A target of 0xfffffffe ends the stream
-without a read. Otherwise lend the source file name and the target
-bytes to lo_policy_observe with the last two words of the original
-file row. On read error store its packed message in word 2 first.
-Stop on false. Call lo_policy_transition with plan clear and these
-updated rows. Only its final successful result publishes the check.
+per file to lo_policy_transition with plan set. Pass selected to
+lo_policy_batch and prefetch the original handles it publishes.
+Lend those indices and seven zero words to lo_policy_read. Action 0
+requests the first target. Action 1 returns final bytes, 2 a packed
+error message, 3 another byte window. The next offset is state[1].
+Follow the returned handle until 0xffffffff. K commits observations
+and ends the walk at the first unreadable or missing source. Call
+lo_policy_transition with plan clear to publish the final result.
+
+lo_policy_ceilings publishes ordered span and numeric limit pairs
+into the caller's u64 loan. Keep b until the names are consumed.
+The old framed pt_run entry remains available for compatibility.
 
 With that scratch import correction the final combined graph built
-with 4916 Lean approvals and 4587 residual checks on both release
+with 5034 Lean approvals and 4761 residual checks on both release
 targets. The record probe passed all three laser test arms and Node.
 This is isolated graph evidence. The unmodified top-level script
 stops on the ledger before reaching this build.

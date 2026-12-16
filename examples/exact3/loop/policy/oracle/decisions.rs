@@ -124,9 +124,10 @@ fn generate(n: usize) {
         refused += usize::from(expected.0.iter().any(Result::is_err));
         total += 1;
     }
+    let stats = piece_cases(n);
     println!(
         "{}",
-        serde_json::json!({"inputs":{"row":total,"coverage":total,"shared":total,"authorize":total},
+        serde_json::json!({"inputs":{"row":total,"coverage":total,"shared":total,"authorize":total,"revision":stats[0],"observations":stats[1],"ceiling_rows":stats[2]}, "revision_errors":stats[3],"unreadable":stats[4],"ceiling_errors":stats[5],
         "boundary_documents":boundary_documents(),"misses":misses,"shared":shared,"authorization_errors":refused,"callbacks":callbacks})
     );
 }
@@ -173,4 +174,149 @@ fn boundary_documents() -> usize {
         }
     }
     cases.len()
+}
+
+fn piece_cases(n: usize) -> [usize; 6] {
+    let mut seed = 0xb3a47e6du32;
+    let mut counts = [0usize; 6];
+    for i in 0..n {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let x = seed as usize;
+        let file = [
+            "leaf/a.rs",
+            "leaf/a.js",
+            "leaf/tests/c.rs",
+            "leaf/other.swift",
+            "leaf/test.java",
+            "leaf/extra.rs",
+        ][x % 6];
+        let mut bytes = match x / 6 % 8 {
+            0 => format!("/* {seed}\n/* */ */ fn f() {{}}\n").into_bytes(),
+            1 => format!("r##\"\n//{seed}\n\"##;\n").into_bytes(),
+            2 => vec![x as u8, 10, 13, 10, 0],
+            3 => format!("// {seed}\r\n\nlet c='é';\n").into_bytes(),
+            4 => Vec::new(),
+            5 => format!("//{seed}\n\nlet s=\"x\";\n/*\n*/\n").into_bytes(),
+            6 => format!("let s='\\u{{{seed}}}';\n\t \r\n{seed}").into_bytes(),
+            _ => vec![255, x as u8],
+        };
+        if i % 16384 == 0 {
+            bytes = b"/*\n//\n*/\nlet s=42;\n".repeat(4096);
+        }
+        if i % 16384 == 501 {
+            bytes = format!("// {}\nneutral", "a".repeat(1024)).into_bytes();
+        }
+        if i % 16384 == 502 {
+            bytes = format!("{}/* hidden\nstill hidden */", " ".repeat(126)).into_bytes();
+        }
+        if i % 16384 == 503 {
+            bytes = format!("{}é\nend", " ".repeat(126)).into_bytes();
+        }
+        if i % 16384 == 504 {
+            bytes = format!("{}r###\"abc\n//raw\"###", " ".repeat(125)).into_bytes();
+        }
+        if i < 256 {
+            bytes = vec![i as u8, 10, b'/'];
+        }
+        let mut observation = [file.len() as u64, u64::MAX, 0, 0];
+        let mut state = [0; 7];
+        let mut target = pieces::k::lo_policy_read(
+            0,
+            0,
+            &[],
+            file.as_bytes(),
+            &[0],
+            &[0],
+            &mut observation,
+            &mut state,
+        )
+        .unwrap();
+        while target != u32::MAX {
+            assert_eq!(target, 0);
+            let start = state[1] as usize;
+            let end = (start + 127).min(bytes.len());
+            target = pieces::k::lo_policy_read(
+                if end < bytes.len() { 3 } else { 1 },
+                0,
+                &bytes[start..end],
+                file.as_bytes(),
+                &[0],
+                &[0],
+                &mut observation,
+                &mut state,
+            )
+            .unwrap();
+            assert!(
+                target == u32::MAX || state[1] > start as u64,
+                "no progress {seed}"
+            );
+        }
+        let lines = std::str::from_utf8(&bytes)
+            .map(|s| exact_piece_table::source_lines(file, s) as u64)
+            .unwrap_or(u64::MAX);
+        assert_eq!(&observation[2..], &[lines, 2], "read {file:?} {bytes:?}");
+        counts[1] += 1;
+        counts[4] += usize::from(lines == u64::MAX);
+        let before = format!("[[piece]]\npath='leaf'\nceiling={}\n", seed % 23 + 2);
+        let after = match x / 48 % 13 {
+            0 => String::new(),
+            1 => format!("piece=[{{path='leaf',ceiling={seed}}}]"),
+            2 => format!("{before}[[piece]]\npath='leaf'\nceiling=1"),
+            3 => format!("{before}grow=[[1,'''a\nb'''],[-1,'trim']]"),
+            4 => format!("{before}[[piece]]\npath=\"a\\u0000\\u0002{seed}\"\nceiling=2"),
+            5 => format!("{before}grow=[[{},'reason']]", -(seed as i64)),
+            _ => format!("[[piece]]\r\npath='leaf'\r\nceiling={}\r\n", seed % 4),
+        };
+        let expected = stock_pieces::ceilings(&after);
+        assert_eq!(pieces::ceilings(&after), expected, "ceilings {after:?}");
+        counts[2] += 1;
+        counts[5] += usize::from(expected.is_err());
+        let kind = x / 624 % 9;
+        let data = if kind == 1 {
+            Err(format!("failed {seed}"))
+        } else {
+            Ok(bytes)
+        };
+        let mut map = tree::Inputs::new();
+        if kind != 0 {
+            let link = match kind {
+                2 => Some(("missing".into(), "missing".into())),
+                3 => Some(("other".into(), "other".into())),
+                _ => None,
+            };
+            map.insert(
+                file.to_owned(),
+                tree::Input {
+                    link,
+                    data: data.clone(),
+                },
+            );
+        }
+        if kind == 3 {
+            map.insert(
+                "other".into(),
+                tree::Input {
+                    link: None,
+                    data: Ok(b"a\nb\nc\n".to_vec()),
+                },
+            );
+        }
+        let changed = if x & 1 != 0 {
+            vec![file.to_owned()]
+        } else {
+            Vec::new()
+        };
+        let msg = if x & 2 != 0 {
+            "Ceiling-Reason: fix fixture."
+        } else {
+            ""
+        };
+        let expected =
+            stock_pieces::check_transition_with_changed(&before, &after, msg, &map, &changed);
+        let actual = pieces::check_transition_with_changed(&before, &after, msg, &map, &changed);
+        assert_eq!(actual,expected,"revision seed={seed} {before:?} {after:?} {msg:?} {changed:?} {file:?} kind={kind} {data:?}");
+        counts[0] += 1;
+        counts[3] += usize::from(expected.is_err());
+    }
+    counts
 }

@@ -14,8 +14,8 @@ implemented entries. See coverage.csv for what is implemented and exercised.
 | Owners::shared_file | lo_policy_shared | K selects a shared spec or unit file |
 | Owners::authorize, permission | lo_policy_join, lo_policy_resume and lo_policy_authorize | K compares revisions and publishes ordered decisions. Submission and package data come from queue |
 | Shared::matches, rows, changes | lo_policy_match, lo_policy_rows, lo_policy_changes | K owns chunk boundaries, matching and changed paths through authorization |
-| pieces::validate, ceilings, transition | pt_run operations 1, 2, 3 | Vendored K owns both parses and the returned prefix |
-| check_transition, check_transition_with_changed | lo_policy_transition and lo_policy_observe | K owns retirement, revision, file selection, links, counts and failure order. Inventory supplies source bytes |
+| pieces::validate, ceilings, transition | pt_run operations 1 and 3, lo_policy_ceilings | Vendored K owns both parses and the returned prefix |
+| check_transition, check_transition_with_changed | lo_policy_transition, lo_policy_batch and lo_policy_read | K owns retirement, revision, file selection, links, counts and failure order. Inventory supplies source bytes |
 | REPLAY, REPLAY_PATHS, REPLAY_SECTIONS | lo_policy_replay_name | Static UTF-8 literals, caller owns destination |
 | replay_bounds | lo_policy_bounds | K decodes and publishes the three totals or first error |
 
@@ -35,13 +35,13 @@ Cargo offline with the lockfile. Run from this directory.
 
 | Command | Scope |
 |---|---|
-| `bash check.sh` | Build both production targets, verify committed captures, run original group tests with and without the adapter, probe disabled entries, replay all vectors, compare generated inputs, check signed-off mutation inputs and results and write evidence.json |
+| `bash check.sh` | Build both production targets, verify committed captures, run original group tests with and without the adapter, probe disabled entries, replay all vectors, compare generated inputs, verify recorded mutation hashes and results and write evidence.json |
 | `bash check.sh build` | Production release builds and Lean without Exact3 sources |
 | `bash check.sh fault` | Lean Wasm build and Node replay of the committed group vectors |
 | `bash check.sh generate` | Native release differential generator |
 | `bash check.sh bench` | Alternate the two lookup implementations and print paired CSV |
 | `bash check.sh full` | Separate unfiltered comparison, preserving failures in oracle/full.json and oracle/full-failures.log |
-| `bash oracle/sweep.sh authorize bounds bridge changes lookup owners transition unit` | Reproduce the independent kmutate samples with seed 41. Include ledger for the ownership driver. Pass only changed files during development |
+| `bash oracle/sweep.sh authorize bounds bridge changes ledger lookup owners transition unit` | Reproduce the independent kmutate samples with seed 41. Pass only changed files during development |
 
 The `capture` argument refreshes vectors from the pin. The default
 command checks equality without refreshing them. Scratch contains a
@@ -71,12 +71,11 @@ disable controls run against the original crate cases as well.
 
 The cached samples under oracle/sweep include SHA-256 manifests.
 The baseline is the complete group run on 3214567e before this round.
-The reverse patch recovers the exact earlier owner source for checking
-the retained samples. A separate mandatory manifest covers the new
-source and the replacement owner sample. A change to a checked input
+The reverse patches recover the earlier owner and transition sources for checking
+the retained samples. Separate mandatory manifests cover the changed sources and replacement samples. A change to a checked input
 invalidates its result. For a changed file use the file-specific sweep
 above, inspect any survivors and rerun affected named faults with
-`python3 -B oracle/seed.py owners` for owners. Stamp a reviewed sample
+`python3 -B oracle/seed.py owners` for owners or the equivalent command for transition. Stamp a reviewed sample
 with `python3 -B oracle/stamp.py owners`. Never refresh hashes alone.
 
 The `retry` and `census` arguments recheck the failing library cases
@@ -95,8 +94,8 @@ the K pool. Direct mutable Vec fields, reference identity and generic
 serde traits are unavailable. Unit and shared authorization consume the policy
 projection in NOTES.md. Shared row comparison uses the K TOML
 renderer as a proxy for the Rust Debug key. The inventory driver
-still owns prefetch and lending results. Every buffer and each source
-loan must fit in u32 even on a 64-bit machine. The tests do not
+still owns prefetch and lending results. Source files can span windows, while a TOML document and each
+metadata pool must still fit a single u32 loan. The tests do not
 establish parity outside these boundaries.
 
 Use `bash check.sh extra` to run the hourly timeout and daily

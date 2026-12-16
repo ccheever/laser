@@ -36,4 +36,4 @@ def tree(work,laser,run,mode):
     assert result['entry_errors']==0 and len(result['entries'])==1
     assert all(e['status']=='complete' for e in result['entries'])
     assert result['ok'] and result['passed']==(len(cases)+127)//128 and len(result['arms'])==3
-    return dict(command='laser '+' '.join(cmd[1:]),tests=result['passed'],paths=len(cases),missing=0)
+    return dict(command='laser '+' '.join(cmd[1:]),tests=result['passed'],paths=len(cases),missing=sum(row.startswith(b"4294967295\t") for row in cases))
