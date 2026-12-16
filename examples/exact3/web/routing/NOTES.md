@@ -12,6 +12,24 @@ accepting the selected route indices plus the plan projection. Static
 page rows and escape redirects are still supplied as Value by pages.
 Neither those inputs nor duplicate-output state belong to the file map.
 
+The shared view supplies the string pool, two-word string spans and
+web_view_str_is. It has no routes. The required per-route supplement is
+name string id, pattern string id, notfound bit and raw RenderPolicy,
+in declaration order. The two accepted policy tags are Request and
+Client. The initial read also admits Build. This supplement and the
+enum tags can move into shared/adapter/plan_view.rs when other groups
+need them. No local replacement View is declared here.
+
+The route owner answers the two param_names queries via route_run.
+The five str::matches calls in route_requests.rs count JavaScript
+template markers, which the routing K writers already check. None
+performs a URL lookup. There is no retained publication handle to pass
+to route_again. To remove the rest of the adapter we need settled
+LaunchSet terms, refused rows, route guard ranges, source and fetch
+parameters with type ids, page indices, placeholder presence, carried
+request output and expression helper state. The published plan query
+tables do not represent these inputs or their updates.
+
 The public entry points are web_routes_emit and web_route_requests_emit.
 No shared changes requested. Both consume UTF-8 slices synchronously and
 write caller-owned unpublished output. History must provide the scroll

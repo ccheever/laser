@@ -1140,3 +1140,85 @@ pub fn test_web_routing_json_rows() -> bool:
 	if web_routing_list(text: b"a", ends: ends.as_slice().take(2), edit dst: dst.as_mut_slice())!=-3: return false
 	if web_routing_list(text: b"1", ends: ends.as_slice().take(3), edit dst: dst.as_mut_slice())!=-2: return false
 	return true
+
+pub fn test_web_routing_url_precedence() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var spans: FixedArray[u32,24]=fixed_new()
+	var heap: FixedArray[u32,1600]=fixed_new()
+	var q: FixedArray[u8,128]=fixed_new()
+	var a: FixedArray[u8,128]=fixed_new()
+	var spell: FixedArray[u8,128]=fixed_new()
+	if web_routing_url(name: b"\xff", pattern: b"/x", parent: 9, flags: 0, edit spans: spans.as_mut_slice().take_mut(0), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_routing_url(name: b"n", pattern: b"/x", parent: 9, flags: 0, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice().take_mut(25), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_url(name: b"n", pattern: b"/a b##", parent: 9, flags: 0, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=79: return false
+	return dst.as_slice().eq_at(0,b"{\"name\":\"n\",\"notfound\":false,\"parent\":null,\"parts\":[\"a b##\"],\"spell\":[\"a%20b\"]}")
+
+pub fn test_web_routing_owner_names() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,12]=fixed_new()
+	var strs: FixedArray[u32,8]=fixed_new()
+	var policies: FixedArray[u32,2]=fixed_new()
+	var result: FixedArray[u32,5]=fixed_new()
+	var heap: FixedArray[u32,4096]=fixed_new()
+	var packet: FixedArray[u8,512]=fixed_new()
+	var all: FixedArray[u8,64]=fixed_new()
+	var own: FixedArray[u8,64]=fixed_new()
+	policies[0]=1
+	policies[1]=2
+	let pool=b"a/:b/:pr/:a/:b/:a"
+	strs[1]=1
+	strs[2]=1
+	strs[3]=6
+	strs[4]=7
+	strs[5]=1
+	strs[6]=8
+	strs[7]=9
+	rows[1]=1
+	rows[3]=1
+	rows[4]=2
+	rows[5]=3
+	rows[7]=2
+	rows[8]=2
+	rows[9]=1
+	rows[11]=1
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=3: return false
+	if result[0]!=1 or result[1]!=2 or result[2]!=0: return false
+	if web_routing_resolve(initial: 0, name: b"a", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=3: return false
+	if result[0]!=0 or result[1]!=0 or result[2]!=1: return false
+	if web_routing_resolve(initial: 0, name: b"missing", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=0: return false
+	if web_routing_resolve(initial: 2, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-3: return false
+	if web_routing_resolve(initial: 0, name: b"\xff", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-2: return false
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice().take(11), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-3: return false
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice().take(7), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-3: return false
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice().take(1), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-3: return false
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice().take_mut(0), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-1: return false
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice().take_mut(0), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-1: return false
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice().take_mut(0), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-1: return false
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice().take_mut(0), edit result: result.as_mut_slice())!=-1: return false
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice().take_mut(0))!=-1: return false
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice().take_mut(2))!=-1: return false
+	rows[7]=0
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=3: return false
+	if result[0]!=2: return false
+	if web_routing_resolve(initial: 1, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=3: return false
+	if result[0]!=1: return false
+	rows[6]=1
+	if web_routing_resolve(initial: 1, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=3: return false
+	if result[0]!=2: return false
+	rows[2]=1
+	rows[6]=0
+	if web_routing_resolve(initial: 1, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=3: return false
+	if result[0]!=1 or result[1]!=0 or result[2]!=1: return false
+	rows[6]=2
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-3: return false
+	rows[6]=0
+	rows[5]=4
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-2: return false
+	rows[5]=3
+	strs[6]=18
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-2: return false
+	strs[6]=8
+	strs[7]=10
+	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-2: return false
+	return true

@@ -167,6 +167,10 @@ def main():
         data['session_tabs_ns']={'order':['Rust','K','Rust repeat'],'pairs':rows,
             'output_capacity_bytes':(w/'route-session.js').stat().st_size,
             'ratio_median':ratios[7],'ratio_middle_half':[ratios[3],ratios[11]]}
+        from fixtures import collect
+        from generate import compare
+        collect(w,rust,run,mode)
+        data['seam_ns']=compare(w,src,run,stage,bench=True)
         Path('baseline.json').write_text(json.dumps(data,indent=2)+'\n')
         print(data['session_tabs_ns'])
         return

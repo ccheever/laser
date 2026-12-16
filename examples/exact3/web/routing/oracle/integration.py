@@ -35,6 +35,9 @@ def prepare(w,rust,run):
         a='requests' if file=='route_requests' else 'routes'
         body+='\nuse crate::routing_abi as k;\n'+Path('oracle/adapter',a+'.rs').read_text()
         if file=='route_requests':
+            shutil.copyfile('../shared/adapter/plan_view.rs',out/'routing_view.rs')
+            body+='\n#[path="routing_view.rs"] mod routing_view;\n'
+            body+=Path('oracle/adapter/resolve.rs').read_text()
             body+=Path('oracle/adapter/terms.rs').read_text()+Path('oracle/adapter/launch.rs').read_text()
         if file=='routes':
             body=body[:body.index('    let root = format!("r.querySelector')]+body[body.index('    let frames ='):body.index('    let pane = match frames')]+body[body.index('    let overlay = plan.nodes'):]
