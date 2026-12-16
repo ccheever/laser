@@ -17,17 +17,18 @@
     "typography"
   ],
   "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-  "sha256": "6e91ae2fd40e459080dd719704e7a8b63889f6a00d59cd6f8bf57358c933cb43",
-  "approved": 16765,
+  "sha256": "fa0c2ff1c5551fd5dc1b742da630a175197bd4b2727d7f8517d75ded633e2c25",
+  "approved": 16774,
   "residual": 9570,
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "paths": 507,
+  "paths": 508,
   "local": [
     "typography/geometry.lsrk",
     "typography/readback.lsrk",
     "typography/reference.lsrk",
     "typography/support.lsrk",
     "typography/probes.lsrk",
-    "typography/runner.lsrk"
+    "typography/runner.lsrk",
+    "typography/sizes.lsrk"
   ]
 }

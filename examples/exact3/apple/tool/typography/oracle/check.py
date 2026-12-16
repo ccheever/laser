@@ -75,11 +75,13 @@ def harvest():
     return "\n".join(dict.fromkeys(run(["./reference"]).splitlines()))+"\n"
 
 from replay import replay
+import sizes
 
 def verify(source,rows):
     import runner
     traces=list(map(json.loads,Path("oracle/runner.jsonl").read_text().splitlines()))
     program=source+"\n"+replay(rows)+"\n"+runner.cases(traces)
+    program+="\n"+sizes.cases(list(map(json.loads,Path("oracle/sizes.jsonl").read_text().splitlines())))
     (work/"tests.lsrk").write_text(program)
     cmd=["test","tests.lsrk","--json","--pilot-fuel","200000000"]
     report=json.loads(run([laser,*cmd],env=native))
@@ -146,12 +148,15 @@ def main():
     traces=Path("oracle/runner.jsonl").read_text()
     if mode!=["replay"]:
         assert runner.capture(work,tests,libraries(),run)==traces
+    size_rows=Path("oracle/sizes.jsonl").read_text()
+    if mode!=["replay"]:
+        assert sizes.capture(work,tests,libraries(),run)==size_rows
     rows+=probe_rows
     result=verify(source,rows)
     wasm(result)
     if mode==["replay"]: return
     from collections import Counter
-    result["inputs"]=dict(Counter(r[0] for r in rows),runner=len(traces.splitlines()))
+    result["inputs"]=dict(Counter(r[0] for r in rows),runner=len(traces.splitlines()),sizes=len(size_rows.splitlines()))
     result["observations"]=sum(len(r[-1])//10 for r in rows if r[0]=="schedule")
     from controls import check
     result["refused"]=check(work,laser,native,result["passed"])
@@ -163,7 +168,7 @@ def main():
         host=platform.platform(),rustc=run(["rustc","--version"]).strip(),rung1=lean,
         geometry_adapter=adapter,source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         differential=dict(oracle=" ".join(cargo)+" --no-run --message-format=json; rustc reference.rs; ./reference",
-            vectors=len(rows)+len(traces.splitlines()),**result))
+            vectors=sum(result["inputs"].values()),**result))
     if not mode or mode==["full"]:
         from sweeps import survey
         evidence["differential"]["survey"]=survey(work)

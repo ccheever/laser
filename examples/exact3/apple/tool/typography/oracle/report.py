@@ -34,11 +34,13 @@ def host(mode,work):
         if sys.platform=="darwin":
             task(["oracle/probes.py"])
             task(["oracle/adapter/linked.py"])
-            if (work/"linked/stock.log").exists(): task(["oracle/adapter/isolate.py"])
+            if (work/"linked/stock.log").exists():
+                task(["oracle/adapter/isolate.py"])
+                task(["oracle/adapter/device.py"])
         else: return dict(skipped="macOS AppKit and iOS SDK"),failures
     # These experiments are not coverage gates for the partial K rows.
     report=dict(claimed=False,command="./check.sh full",ran_this_check=mode==["full"])
-    for name in ["join","swift","integration","isolation"]:
+    for name in ["join","swift","integration","isolation","device"]:
         p=Path("oracle/"+name+".json")
         if p.exists():
             data=json.loads(p.read_text())

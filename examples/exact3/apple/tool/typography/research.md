@@ -12,10 +12,18 @@ changes, seeded numeric replacements, the exact tolerance on both
 sides of zero and the neighboring values outside the interval.
 This tests the comparison on typed fields. It does not measure a label.
 
-The first nine samples in oracle/baseline.json show the K ABI path
+The first nine samples in oracle/first-baseline.json show the K ABI path
 slower on the median. The Rust projected comparator and K use the
 same fixed exact fields. The optimizer can see these constants in
 Rust. Peak memory is for the combined process. Keep shipping Rust.
+
+The second run in oracle/baseline.json loans all five projected fields
+from each of the 45 rows at runtime. Nine alternating pairs measure
+184,320 calls per process after warmup. Both checksums are 7,585,792.
+Median times were 1,317,875 ns for optimized Rust and 1,011,750 ns
+for K through its ABI. Both median process peaks were 1,966,080 bytes.
+The changed measurement reversed the ordering. This comparison excludes
+JSON projection, native rendering and socket costs on a shared machine.
 
 ## Staged fixtures
 
@@ -62,3 +70,54 @@ stock suite passed. Running only that same case then failed on both
 binaries with zero traced calls. ScrollInsets.swift:1469–1470 waits
 0.2 seconds before the assertion. These results do not establish a
 cause. They do rule out a clean integrated pass.
+
+## Quantized sizes
+
+The ink test only observes whether the set has two distinct keys.
+K keeps two words and refuses a third distinct value. It reads the
+binary64 exponent and significand to implement the saturating Rust
+conversion of a size multiplied by 64. The Rust harness includes the
+original set insertion. Its 72 inputs include adjacent values, negative
+sizes, saturation, all 32 relevant exponents, absent observations and
+sequences with duplicates. An initial harness assertion assumed one
+distinct key implied one row. The corrected check compares individual
+keys on single rows and the cardinality predicate on every sequence.
+
+## Fault coverage and limitations
+
+All 22 targeted faults built and failed named runtime checks. The
+sampled survey used kmutate on every local implementation file with
+seed 1 and a limit of 40 each. A first sizes.lsrk survey accepted the
+removal of the finite check on line 24. The invalid input came after
+two different sizes, so the third key independently forced refusal.
+Putting it after one size caught the fault. The final survey refused
+279 of 280. The one equivalent assignment in reference.lsrk is explained
+in mutation-survivors.tsv. The survey is sampled and may include build
+refusals. It does not establish exhaustive branch coverage.
+
+Of 511 replay cases, 499 come from the differential corpora and 12
+exercise K boundaries. The four schedules represent 1,596 positions.
+None of these are observations of a live label. The plan check uses
+the sibling typography selector on projected plan tables. The original
+frontend owns parsing and admission. The geometry adapter compares
+serialized bytes for typed value pairs. This does not implement general
+JSON equality, including floating-point signed zero. The support trace
+checks ordering and error codes with host doubles. It cannot attest to
+lease isolation, socket contents or the generated readback file.
+
+## Authoring
+
+The conversion spelled as_f64 failed with LSR0102. The supported
+u32_to_f64 form works. An early Rust extraction included a fallible
+call delimiter in the synthetic callback and produced E0277 on the
+unit result. The extraction now ends at the call boundary. The shared
+record imports need no changes. The lead's combined native build used
+508 files from 15 groups, with 16,774 approved and 9,570 residual sites.
+
+## Device control
+
+The unmodified ignored line_height_device_bytes ran in the linked
+scratch checkout without a simulator. Selection returned once. The
+product build then failed while listing Rust libraries for the absent
+aarch64-apple-ios target. The installed aarch64-apple-ios-sim target
+cannot supply those libraries. No executable or bundle size was claimed.

@@ -1,7 +1,7 @@
 {
   "identity": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "c31f671ae02d04ac39e4a2ecd8cc257ea627209e7a861b98e9ef5f7054695b0a"
+    "sha256": "9f28b6f0cb3a21f5d19162126591b3da0d7eaaf607a9fd941dbac404cef7f2ed"
   },
   "files": {
     "runner.lsrk": [
@@ -12,7 +12,7 @@
         "was": "job.len!=4 or (family!=2 and family!=3)",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if job.len!=4 or (family!=2 and family!=3): return false"
       },
       {
@@ -22,7 +22,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if job.len!=4 or (family!=2 and family!=3): return false"
       },
       {
@@ -42,7 +42,7 @@
         "was": "job.len!=4 or (family!=2 and family!=3)",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if job.len!=4 or (family!=2 and family!=3): return false"
       },
       {
@@ -52,7 +52,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if operation==0 or operation>18 or operation!=job[0] or sequence!=job[3]: return false"
       },
       {
@@ -62,7 +62,7 @@
         "was": "operation==0 or operation>18 or operation!=job[0] or sequence!=job[3]",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if operation==0 or operation>18 or operation!=job[0] or sequence!=job[3]: return false"
       },
       {
@@ -72,7 +72,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if operation==0 or operation>18 or operation!=job[0] or sequence!=job[3]: return false"
       },
       {
@@ -82,7 +82,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if sequence==0xffffffff: return false"
       },
       {
@@ -92,7 +92,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if at_typography_presented(family:, ordinal: cursor)==0xffffffffffffffff and cursor!=0:"
       },
       {
@@ -112,7 +112,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if at_typography_presented(family:, ordinal: cursor)==0xffffffffffffffff and cursor!=0:"
       },
       {
@@ -122,7 +122,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if at_typography_presented(family:, ordinal: cursor)==0xffffffffffffffff and cursor!=0:"
       },
       {
@@ -132,7 +132,7 @@
         "was": "at_typography_presented(family:, ordinal: cursor-1)==0xffffffffffffffff or operation<15",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if at_typography_presented(family:, ordinal: cursor-1)==0xffffffffffffffff or operation<15: return false"
       },
       {
@@ -152,7 +152,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if operation<=6 or operation==18: next=0"
       },
       {
@@ -162,7 +162,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if operation<=6 or operation==18: next=0"
       },
       {
@@ -192,7 +192,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if operation>=11 and operation<=14: next=15"
       },
       {
@@ -202,7 +202,7 @@
         "was": "operation>=11 and operation<=14",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if operation>=11 and operation<=14: next=15"
       },
       {
@@ -222,7 +222,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "else if operation==13:"
       },
       {
@@ -242,7 +242,7 @@
         "was": "operation==14",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "else if operation==14: next=13"
       },
       {
@@ -252,7 +252,7 @@
         "was": "operation==14",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "else if operation==14: next=13"
       },
       {
@@ -262,7 +262,7 @@
         "was": "operation==16",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "else if operation==16:"
       },
       {
@@ -272,7 +272,7 @@
         "was": "operation==16",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "else if operation==16:"
       },
       {
@@ -282,7 +282,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "else if operation==16:"
       },
       {
@@ -302,7 +302,7 @@
         "was": "((row>>16)&255)==0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if ((row>>16)&255)==0: next=8"
       },
       {
@@ -312,7 +312,7 @@
         "was": "((row>>16)&255)==0",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if ((row>>16)&255)==0: next=8"
       },
       {
@@ -322,7 +322,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if row==0xffffffffffffffff: next=17"
       },
       {
@@ -332,7 +332,7 @@
         "was": "job[2]!=0",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if job[2]!=0: next=18"
       },
       {
@@ -342,7 +342,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if job[2]!=0: next=18"
       },
       {
@@ -352,7 +352,7 @@
         "was": "job[2]!=0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if job[2]!=0: next=18"
       },
       {
@@ -362,7 +362,7 @@
         "was": "operation==18",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "else if operation==18:"
       },
       {
@@ -372,7 +372,7 @@
         "was": "operation==18",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "else if operation==18:"
       },
       {
@@ -382,7 +382,7 @@
         "was": "operation==16 and (job[2]&0x80000000)!=0",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if operation==16 and (job[2]&0x80000000)!=0:"
       },
       {
@@ -392,7 +392,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if operation==16 and (job[2]&0x80000000)!=0:"
       },
       {
@@ -402,7 +402,7 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return true"
       }
     ]

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/tests/typography/ink.rs,177,test,partial,2,readback.lsrk reference.lsrk support.lsrk,Trait and advance checks plus staged references. Dynamic UIKit sizes pending
+apple/tool/tests/typography/ink.rs,177,test,partial,2,sizes.lsrk readback.lsrk reference.lsrk support.lsrk,Traits and advances plus distinct size keys. Live UIKit pending
 apple/tool/tests/typography/line_height.rs,210,test,partial,2,geometry.lsrk reference.lsrk support.lsrk,Line geometry and staged references. Device bytes and UIKit pending
 apple/tool/tests/typography/multiline.rs,1164,test,partial,2,probes.lsrk,Swift seed edits and diagnostic predicates on scripted replies. Live simulator pending
 apple/tool/tests/typography/paragraph.rs,238,test,partial,2,readback.lsrk reference.lsrk support.lsrk,Line count and paragraph modes. UIKit readbacks pending

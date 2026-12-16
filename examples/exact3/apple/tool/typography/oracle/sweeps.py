@@ -9,6 +9,7 @@ def survey(work):
     root=Path.cwd()
     files=Path("order").read_text().splitlines()
     files.remove("runner.lsrk")
+    files.remove("sizes.lsrk")
     source=providers.providers()+"\n".join(Path(n).read_text() for n in files)
     # Keep the two survey inputs disjoint, including their order files.
     with tempfile.TemporaryDirectory(dir=work) as folder:
@@ -31,7 +32,8 @@ def survey(work):
             os.chdir(root)
         shutil.copyfile(target/"oracle/sweep.json","oracle/sweep.json")
     runner=runner_sweep.run(work)
-    rows=[row for report in (result,runner) for group in report["files"].values() for row in group]
+    sizes=runner_sweep.run(work,"sizes")
+    rows=[row for report in (result,runner,sizes) for group in report["files"].values() for row in group]
     assert set(result["files"])==set(files) and all(result["files"].values())
     counts=Counter(r["result"] for r in rows)
     def key(row):
@@ -41,7 +43,7 @@ def survey(work):
     assert {key(r) for r in rows if r["result"]!="refused"}=={key(r) for r in reasons}
     assert all(r["result"] in ("refused","SURVIVED") for r in rows)
     print("kmutate",dict(counts),flush=True)
-    return dict(command="./check.sh sweep",files=len(files)+1,counts=dict(counts),
-                inputs=[result["identity"],runner["identity"]])
+    return dict(command="./check.sh sweep",files=len(files)+2,counts=dict(counts),
+                inputs=[result["identity"],runner["identity"],sizes["identity"]])
 
 if __name__=="__main__": survey(Path(os.environ["TMPDIR"]))

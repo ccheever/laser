@@ -1,9 +1,11 @@
 """Each focused fault must build and fail a named assertion."""
 from pathlib import Path
 import json, subprocess, tempfile, os
-import runner, sweep
+import runner, sweep, sizes
 
 faults=[
+    ("size key","1069-exponent","1070-exponent"),
+    ("distinct sizes","key!=second","key==second"),
     ("inclusive tolerance","delta<=tolerance","delta<tolerance"),
     ("baseline array","errors=errors|64","errors=errors|0"),
     ("pixel identity","errors=errors|128","errors=errors|0"),
@@ -30,6 +32,7 @@ def check(work,laser,env,passed):
     source=(work/"typography.lsrk").read_text()
     traces=list(map(json.loads,Path("oracle/runner.jsonl").read_text().splitlines()))
     tests=sweep.suite()+"\n"+runner.cases(traces).replace("pub fn test_","@export_abi\npub fn test_")
+    tests+="\n"+sizes.cases(list(map(json.loads,Path("oracle/sizes.jsonl").read_text().splitlines()))).replace("pub fn test_","@export_abi\npub fn test_")
     js=Path("oracle/wasm.js").resolve()
     results={}
     with tempfile.TemporaryDirectory(dir=work) as folder:

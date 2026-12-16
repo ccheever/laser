@@ -6,7 +6,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build typography.lsrk --release --lean --static-lib libtypography.a --emit-abi abi",
-    "approved": 181,
+    "approved": 190,
     "residual": 90
   },
   "geometry_adapter": {
@@ -17,12 +17,12 @@
     "entries": 1,
     "refused": 1
   },
-  "source_sha256": "0e2bdc42ba96b1a43f2709fff020d6115deb560b2007cc6ab2d2544465143d01",
+  "source_sha256": "f659bb2cb9950fda9403c83d0b35c8f8cc25c8e4330c6ce0f2a68c50667b1570",
   "differential": {
     "oracle": "cargo test --offline --locked -p exact-apple-tool --test text_styles --no-run --message-format=json; rustc reference.rs; ./reference",
-    "vectors": 427,
+    "vectors": 499,
     "command": "laser test tests.lsrk --json --pilot-fuel 200000000",
-    "passed": 435,
+    "passed": 511,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -30,9 +30,9 @@
     ],
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o tests.wasm",
-      "approved": 1588,
+      "approved": 1734,
       "residual": 224,
-      "passed": 435
+      "passed": 511
     },
     "inputs": {
       "geometry": 45,
@@ -46,10 +46,13 @@
       "build": 23,
       "marker": 23,
       "change": 20,
-      "runner": 42
+      "runner": 42,
+      "sizes": 72
     },
     "observations": 1596,
     "refused": {
+      "size key": "size_3",
+      "distinct sizes": "size_2",
       "inclusive tolerance": "geometry_29",
       "baseline array": "geometry_21",
       "pixel identity": "geometry_25",
@@ -73,9 +76,9 @@
     },
     "survey": {
       "command": "./check.sh sweep",
-      "files": 6,
+      "files": 7,
       "counts": {
-        "refused": 239,
+        "refused": 279,
         "SURVIVED": 1
       },
       "inputs": [
@@ -85,7 +88,11 @@
         },
         {
           "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "sha256": "c31f671ae02d04ac39e4a2ecd8cc257ea627209e7a861b98e9ef5f7054695b0a"
+          "sha256": "9f28b6f0cb3a21f5d19162126591b3da0d7eaaf607a9fd941dbac404cef7f2ed"
+        },
+        {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sha256": "0044a0f70d451db54e66d4fb1a96857ce16b98853898eb2db75d95e4616538f6"
         }
       ]
     }
@@ -174,18 +181,19 @@
         "typography"
       ],
       "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-      "sha256": "6e91ae2fd40e459080dd719704e7a8b63889f6a00d59cd6f8bf57358c933cb43",
-      "approved": 16765,
+      "sha256": "fa0c2ff1c5551fd5dc1b742da630a175197bd4b2727d7f8517d75ded633e2c25",
+      "approved": 16774,
       "residual": 9570,
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "paths": 507,
+      "paths": 508,
       "local": [
         "typography/geometry.lsrk",
         "typography/readback.lsrk",
         "typography/reference.lsrk",
         "typography/support.lsrk",
         "typography/probes.lsrk",
-        "typography/runner.lsrk"
+        "typography/runner.lsrk",
+        "typography/sizes.lsrk"
       ]
     },
     "swift": {
@@ -302,7 +310,22 @@
           "main/main.swift:2895: Precondition failed: only the resting offset is due"
         ]
       }
-    ]
+    ],
+    "device": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --ignored --exact typography::line_height_device_bytes --test-threads=1 --nocapture",
+      "installed": [
+        "aarch64-apple-darwin",
+        "aarch64-apple-ios-sim",
+        "aarch64-apple-tvos-sim",
+        "wasm32-unknown-unknown"
+      ],
+      "exit": 101,
+      "calls": 1,
+      "diagnostics": [
+        "Error: Internal(\"read Rust libraries for aarch64-apple-ios: list Rust library directory $HOME/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-ios/lib: No such file or directory (os error 2)\")",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 5.79s"
+      ]
+    }
   },
   "benchmark": {
     "command": "./check.sh bench",
