@@ -43,12 +43,13 @@ fn read_resource_bytes<'a>(body:u32,id:u64,raw:&'a [u8],dst:&'a mut [u8])->Resul
 // A custom resolver may construct a different type, so retain its digest
 // if it differs from the original source key.
 fn resolved_digest(schema:&Schema,slot:usize,source:Option<&crate::Content>,saved:u64,current:u64)->u64 {
+    let Some(source)=source else {return current};
     let res=schema.resources[slot];
-    if saved!=current || resource_body(&res,&(res.shape)())!=2 ||
+    if saved!=current || res.name!="content-lifecycle.Blob" ||
         !schema.registration.initialisers.iter().any(|r|r.id==res.id && r.supplied) {
         return current
     }
-    let Some(source)=source else {return current};
+    if resource_body(res,&(res.shape)())!=2 {return current}
     let mut result=current;
     source.each(|key,wire| {
         if key!=saved {return}

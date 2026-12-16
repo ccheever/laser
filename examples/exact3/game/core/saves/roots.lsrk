@@ -24,6 +24,7 @@ pub fn gc_saves_resource(id: u64, body: u32, saving: bool, src: Slice[u8], edit 
 	else:
 		if not gc_payload_read(edit cells:, edit bytes:, root: value.root, edit dst: dst.tail_mut(1)): return result
 		if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value): return result
+	if pool.used!=0: return result
 	result.code=0
 	return result
 
@@ -62,5 +63,6 @@ pub fn gc_saves_root(id: u64, slot, mode: u32, digest, setup, current: u64, fill
 	result.digest=saved.digest
 	result.size=span.size
 	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: saved): return result
+	if pool.used!=0: return result
 	result.code=0
 	return result

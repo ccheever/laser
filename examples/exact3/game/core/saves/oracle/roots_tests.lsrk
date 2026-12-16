@@ -11,8 +11,9 @@ pub fn test_gc_saves_resource_body() -> bool:
 	if short.code!=1 or short.pos!=5 or short.at!=7: return false
 	let suffix=gc_saves_resource(id: 1, body: 3, saving: false, src: raw, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if suffix.code!=4 or suffix.at!=2: return false
+	dst[0]=0
 	let full=gc_saves_resource(id: 1, body: 1, saving: false, src: raw, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
-	if full.code!=8: return false
+	if full.code!=8 or dst[0]!=0: return false
 	let small=gc_saves_resource(id: 1, body: 1, saving: true, src: raw, edit scratch: scratch.as_mut_slice().take_mut(7), edit dst: dst.as_mut_slice().take_mut(9))
 	return small.code==8
 

@@ -39,3 +39,29 @@ pub fn test_gc_saves_live_anchor() -> bool:
 	if gc_saves_anchors(src: raw.take(16), slots: true, edit dst: dst.as_mut_slice())!=4294967295: return false
 	if gc_saves_anchors(src: b"\x00\x00\x00\x00!", slots: false, edit dst: dst.as_mut_slice())!=4294967295: return false
 	return gc_saves_anchors(src: b"\x00\x00\x00\x00", slots: true, edit dst: dst.as_mut_slice())==0
+
+pub fn test_gc_saves_held_anchors() -> bool:
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let raw=b"\x02\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x01\x03\x00\x00\x00\x04\x00\x00\x00\x05\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x0b\x00\x00\x00\x0c\x00\x00\x00\x20\x00\x00\x00\x1c\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00\x58\x00\x00\x00\x63\x00\x00\x00\x00\x01\x01\x00\x00\x00\x0b\x00\x00\x00\x0c\x00\x00\x00\x20\x00\x00\x00\x1c\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x00\x58\x00\x00\x00\x63\x00\x00\x00\x00"
+	if gc_saves_anchors(src: raw, slots: true, edit dst: dst.as_mut_slice())!=raw.len: return false
+	if not dst.as_slice().eq_at(0,raw): return false
+	return gc_saves_anchors(src: raw, slots: false, edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_gc_saves_catalog_pending() -> bool:
+	var nodes: FixedArray[u64, 1024]=fixed_new()
+	var rows: FixedArray[u32, 30]=fixed_new()
+	var data: FixedArray[GcParsedEntry, 5]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var wanted: FixedArray[u64, 1]=fixed_new()
+	var found: FixedArray[u32, 1]=fixed_new()
+	var raw: FixedArray[u8, 590]=fixed_new()
+	for i in 0..<590: raw[i]=GC_SAVES_PUBLISHED[i]
+	raw[519]=255
+	for i in 0..<3:
+		var len: u32=590
+		if i==2: len=0
+		let p=gc_saves_catalog(src: raw.as_slice().take(len), scan: false, inspect: i!=0, capsule: false, delivery: false, slots: false, edit triples: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice(), edit directory: data.as_mut_slice(), wanted: wanted.as_slice(), edit found: found.as_mut_slice())
+		if i==0 and p.code!=0: return false
+		if i==1 and p.code!=10: return false
+		if i==2 and p.code!=1: return false
+	return true
