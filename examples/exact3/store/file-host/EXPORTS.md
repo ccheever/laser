@@ -172,3 +172,9 @@ Use event_begin and event_record for the trace and observer queues. The trace ta
 [`shared/pending.lsrk`](shared/pending.lsrk) exports `pending_find`, `pending_insert`, `pending_remove`.
 
 Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table.
+
+### open_next_when admission
+
+[`shared/admission.lsrk`](shared/admission.lsrk) exports `AdmissionCall`, `admission_begin`, `admission_empty`, `admission_read`, `admission_synced`.
+
+Use admission_empty for the initial creation decision and admission_read after the guarded reread. Pass a sync refusal to admission_synced and keep the API batch with its provider.
