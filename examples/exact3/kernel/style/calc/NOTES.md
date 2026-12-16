@@ -1,11 +1,47 @@
 ## For the lead
 
-Use SOURCES.txt in order after the common numeric, text, radix, words,
-viewport, environment and shared comparison providers. No shared type
-edits are needed. The public tree representation remains the preorder
-pairs used by environment, grid and rows. A local block frame and token
-span are private parser state. The group check is independent of root
-evidence. KS_JOINED_CHECK still runs the lead's focused mutation job.
+Use SOURCES.txt in order with the parent's shared/types.lsrk,
+shared/records.lsrk, shared/comparison.lsrk, shared/props.lsrk,
+shared/environment.lsrk and linked dimension and value exports.
+Use the normal base, num, environment, word and viewport providers.
+The focused check selects those same declarations. The root check
+can continue using KS_JOINED_CHECK=1. The public interchange stays
+preorder pairs. A KsCalcNode borrows this arena, with first pointing
+at the first child and count giving the number of direct children.
+Advance across a child's entire subtree before reading its sibling.
+
+These operations are still needed at the group boundary.
+
+* For mod.rs and wire.rs, expose a dynamic row conversion that takes
+  StyleId, KsStyleValue, borrowed UTF-8, admits_auto and the link bits.
+  It must return the actual KsRowValue and KsRelative entries or
+  KsError. A Compare needs its held expression or exact authored key.
+  The published ks_style_validate status 9 requests a codec. Its
+  successful dimension link may also retain unresolved math as text.
+  Neither result supplies the generated StyleProps setter's row or
+  its ordered relative entries. The adapter still calls the external
+  row conversion. K requests Auto or Text and checks the response.
+  A reprint via ks_style_css would lose authored bytes in a text key.
+* For mod.rs, expose held KsCalcEntry storage with separate text,
+  node and key spans and retained comparison generation. A tree
+  projection must be invalidated when its environment or link state
+  changes. The current KsComparisonPool is a borrowed resolved
+  snapshot. It cannot itself satisfy Comparison::node returning
+  a stable Rust reference or retain an unprojected text entry.
+  Also expose the edge-specific local-inset diagnostic for strict
+  reads. The adapter currently obtains those values from Env.
+* For intern.rs and mod.rs, expose a locked key/hash request with
+  equality and weak-upgrade completions and an identity-protected
+  last-drop event. The public generic Table returns Arc<Value<K,V>>.
+  K cannot observe arbitrary clones, weak upgrades or user-defined
+  Eq and Hash through KsInternEntry.refs. One active host registration
+  is visible until final drop. K owns both indexes and the decision
+  to reclaim their backing. Rust owns generic values and weak refs.
+
+The K parse, simplification, CSS writer, substitution and wire checks
+use no copied provider declarations. Keep the immutable comparison
+pool, text and row owners alive for their entire borrowing interval.
+The focus build normalizes imports only in the scratch join.
 
 ## Tree contract
 
@@ -21,6 +57,7 @@ and zero otherwise. Callers must never publish scratch after a refusal.
 * ks_calc_parse accepts a UTF-8 slice, mode, limits flag, segment
   link bit and raw output words. Modes 0 through 5 mean length,
   grid, font, owner, owner without keyboard and public candidate.
+  Mode 6 is line height and rejects percentages before folding.
   On success the high word counts raw nodes. Low-word errors 1
   through 18 follow parse.rs refusal declaration order. 19 and 20
   reject grid or font operands. 33 through 37 carry EnvRefusal,
@@ -64,15 +101,27 @@ and zero otherwise. Callers must never publish scratch after a refusal.
   key with ks_calc_text_accept.
 * ks_calc_fallback reports 64 for a substitution, 0 for none or a
   refusal as in parse. ks_calc_substitute takes columns, rows, segment
-  count and title-bar presence. High word 1 commits the low word
-  byte count. High word 2 asks for more capacity. Zero rejects.
+  count and title-bar presence. Its frame slice has three words per
+  level including the root. High word 1 commits the low word byte
+  count. High word 2 requests more bytes and 3 requests more frame
+  words. Zero rejects. Retry from the original source.
+* ks_calc_request stages one three-word StyleValue. A nonzero
+  request is Text (1) or Auto (3). ks_calc_response accepts only
+  the dimension row tag (28) with an empty relative projection.
+* ks_calc_resolve edits a fresh tree projection. Supply four raw
+  inset words, cols, rows, regions and title-bar presence, four
+  local insets, five groups of four region insets, the title-bar
+  rectangle, then segment rectangles. Each rectangle is x, y,
+  width and height in binary32 bits. Return 2 marks absent leaves,
+  1 means defined, and 0 rejects malformed buffers.
 * ks_calc_index owns two bucket chains and a free list. Zero six
   words for metadata plus six per slot before first use. Call op 0
   again after growing. ks_calc_lookup with ID zero requests generic
   comparison at a hash candidate, then takes the rejected slot as
   cursor. Nonzero ID selects identity lookup. Serialized publication
   uses op 3 with a fresh ID from ks_calc_next. Last drop uses op 4
-  with slot and ID under the same lock. Stale drops leave replacement
+  with slot and ID under the same lock. Op 5 permits reclamation
+  only after the last removal. Stale drops leave replacement
   slots linked. The Rust host transports generic values and Weak.
   Only scratch bytes or word offsets cross calls, never borrowed
   references.
