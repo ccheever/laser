@@ -4,6 +4,7 @@ import importlib.util
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -34,7 +35,8 @@ def join(core, root):
     spec = importlib.util.spec_from_file_location('core_shared', core/'oracle/shared.py')
     shared = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(shared)
-    for name in ('payload','registration','rebuild'):
+    base += runpy.run_path(str(core/'oracle/base/wire_provider.py'))['source'](core, False)
+    for name in ('payload','registration','rebuild','argwire'):
         base += shared.internal((core/'shared'/(name+'.lsrk')).resolve())
     return base+''.join(manifest(root,'join'))
 
@@ -61,10 +63,17 @@ def fixtures(root):
             private += source[source.index(start):].split(end,1)[0].rstrip()+'\n'
     private += number[number.index('fn base_upper('):number.index('fn base_render(')]
     private += 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
-    private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','escape','view'])
+    # The production scalar provider already includes Game Data diagnostics.
+    wire = (vendor/'wire.lsrk').read_text()
+    begin = wire.index('fn gd_number(')
+    add = wire.index('@export_abi\npub fn gd_wire_add(')
+    describe = wire.index('@export_abi\npub fn gd_describe(')
+    assert wire[begin:add] + wire[describe:] in prelude
+    private += wire[:begin] + wire[add:describe]
+    private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['fixed','slots','escape','view'])
     private += (pinned/'description.lsrk').read_text()
     return private + ''.join((root/'oracle'/name).read_text() for name in
-                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk'))
+                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk'))
 
 
 def focus(text, subject, entries=None):

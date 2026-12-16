@@ -516,6 +516,7 @@ fn main() {
     count("slots", slots(&mut r));
     count("games", bindings(&mut r));
     count("rebuild", columns(&mut r));
+    arguments(&mut r);
 }
 
 // A byte-owned type like save/resource_work.rs::Wide. The other type is
@@ -717,4 +718,127 @@ fn columns(r: &mut Stream) -> u32 {
                 "rebuild {i} body={body} src={src:?} cap={cap} expected={expected} {want:?} got={got} {dst:?}");
     }
     accepted
+}
+
+fn read_arg<T: Data>(src: &[u8], bits: fn(T) -> u64) -> Result<u64, DecodeError> {
+    let wire = data::Wire::default();
+    let mut r = data::Reader::evolving(src, &wire);
+    let value = T::decode(&mut r)?;
+    r.finish()?;
+    Ok(bits(value))
+}
+
+// Each input checks an evolving Reader including finish and full error
+// text, then a separate successful Rust value with a varied output span.
+fn arguments(r: &mut Stream) {
+    for (tag, name, width) in [
+        (0, "args_unit", 0),
+        (1, "args_bool", 1),
+        (2, "args_u32", 4),
+        (3, "args_u64", 8),
+        (4, "args_f32", 4),
+        (5, "args_f64", 8),
+    ] {
+        let mut accepted = 0;
+        for i in 0..CASES {
+            let raw = match i {
+                0 => 0,
+                1 => 1,
+                2 => u64::MAX,
+                3 => 0x80000000,
+                4 => 0x8000000000000000,
+                5 => 0x7ff000007fa00001,
+                6 => 0x7ff800007fc00000,
+                7 => 0x7ff000007f800000,
+                _ => r.next(),
+            };
+            let mut input = [0u8; 17];
+            input[..8].copy_from_slice(&raw.to_le_bytes());
+            input[8..16].copy_from_slice(&r.next().to_le_bytes());
+            let mut n = if i < 8 || r.pick(3) == 0 {
+                width
+            } else {
+                r.pick(input.len() + 1)
+            };
+            if tag == 1 {
+                if i < 256 {
+                    input[0] = i as u8;
+                    n = 1;
+                } else if r.pick(2) == 0 {
+                    input[0] &= 1;
+                }
+            }
+            let src = &input[..n];
+            let result = match tag {
+                0 => read_arg::<()>(src, |_| 0),
+                1 => read_arg::<bool>(src, u64::from),
+                2 => read_arg::<u32>(src, u64::from),
+                3 => read_arg::<u64>(src, |x| x),
+                4 => read_arg::<f32>(src, |x| u64::from(x.to_bits())),
+                _ => read_arg::<f64>(src, f64::to_bits),
+            };
+            let mut reason = [0xee; 64];
+            let got = gc::gc_schema_decode_args(tag, src, &mut reason).unwrap();
+            let valid = match &result {
+                Ok(bits) => {
+                    accepted += 1;
+                    let same = match tag {
+                        4 if f32::from_bits(*bits as u32).is_nan() => {
+                            f32::from_bits(got.bits as u32).is_nan()
+                        }
+                        5 if f64::from_bits(*bits).is_nan() => f64::from_bits(got.bits).is_nan(),
+                        _ => got.bits == *bits,
+                    };
+                    same && got.code == 0 && got.at == 0 && got.why == 0 && got.written == 0
+                }
+                Err(error) => {
+                    let (code, at, why) = match error {
+                        DecodeError::End { at } => (1, *at, 0),
+                        DecodeError::Invalid { at, what: "a bool" } => (2, *at, 1),
+                        DecodeError::Invalid {
+                            at,
+                            what: "the end of the value",
+                        } => (2, *at, 5),
+                        _ => panic!("{name} {i} {src:?} {error}"),
+                    };
+                    let msg = error.to_string();
+                    got.bits == 0
+                        && got.code == code
+                        && got.at as usize == at
+                        && got.why == why
+                        && got.written as usize == msg.len()
+                        && reason.starts_with(msg.as_bytes())
+                }
+            };
+            assert!(
+                valid && reason[got.written as usize..].iter().all(|&b| b == 0xee),
+                "{name} decode {i} {src:?} expected {result:?} got {got:?} {reason:?}"
+            );
+            let (bits, bytes) = match tag {
+                0 => (0, data::encode(&())),
+                1 => (raw & 1, data::encode(&(raw & 1 != 0))),
+                2 => (raw & 0xffffffff, data::encode(&(raw as u32))),
+                3 => (raw, data::encode(&raw)),
+                4 => (raw & 0xffffffff, data::encode(&f32::from_bits(raw as u32))),
+                _ => (raw, data::encode(&f64::from_bits(raw))),
+            };
+            let cap = match i % 4 {
+                0 => width,
+                1 => width.saturating_sub(1),
+                2 => r.pick(10),
+                _ => 9,
+            };
+            let mut dst = [0xee; 9];
+            let got = gc::gc_schema_encode_args(tag, bits, &mut dst[..cap]).unwrap();
+            let mut want = [0xee; 9];
+            let expected = if cap >= bytes.len() {
+                want[..bytes.len()].copy_from_slice(&bytes);
+                bytes.len() as u32
+            } else {
+                u32::MAX
+            };
+            assert!(got==expected && dst==want,"{name} encode {i} bits={bits} cap={cap} expected={expected} {want:?} got={got} {dst:?}");
+        }
+        count(name, accepted);
+    }
 }

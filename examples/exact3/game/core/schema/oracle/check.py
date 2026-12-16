@@ -59,6 +59,7 @@ from hashlib import sha256
 evidence['payload_import'] = dict(native=count, wasm_build=True, sha256=sha256(payload).hexdigest())
 from providers import imports, compare_games
 evidence['closed_import'] = imports(root,'closed',['registration.lsrk','rebuild.lsrk'],'shape.py')
+evidence['scalar_import'] = imports(root,'scalar',['argwire.lsrk'],'wire_provider.py')
 game = Path(env['RUST_TREE'])/'game'
 evidence['rustc'] = run('rustc','--version',cwd=game).strip()
 assert evidence['rustc'].startswith('rustc 1.100.1 '), evidence['rustc']

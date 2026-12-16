@@ -37,7 +37,17 @@ impl engine::DerivedCapability for Local {
     const NAME: &'static str = "local";
     fn invalidate(&mut self) {}
 }
+struct Arguments;
+impl Game for Arguments {
+    type Args = u32;
+    fn registration() -> Registration {
+        Registration::new()
+    }
+    fn setup(_: &mut World, _: &u32) {}
+    fn tick(_: &mut World, _: &Input, _: &u32) {}
+}
 fn main() {
+    schema_args::<Arguments>();
     let r = Registration::new();
     println!("default {}", r.tick_rate());
     let r = r.hz(31);

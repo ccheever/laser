@@ -36,6 +36,16 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+The typed scalar path now imports shared/argwire.lsrk with data_codec
+from oracle/base/wire_provider.py. The simulation adapter chooses the
+registered tag using the concrete Args type, never the serialized data.
+It preserves the original evolving reader for all other types. Camp
+uses unit Args. Its owned and shared rows still require live typed
+Store capture and reinstallation, persistence and hash providers.
+The six scalar codecs cannot handle Gauge field evolution, Fighter
+enum hydration or Pack sharing. A structural projection and Camp trace
+are differential coverage only. Keep those aggregate seams open.
+
 The four game catalogs bind via shared/registration.lsrk. Schema checks
 each compiled ID and all three member counts before using descriptors.
 Registration and Args shape are fields of Calls in src/sim.rs. There is

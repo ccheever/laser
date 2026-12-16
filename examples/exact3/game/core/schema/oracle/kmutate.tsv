@@ -341,3 +341,29 @@ closed.lsrk	60	1	<	<=	refused	0	for i in 0..<col.count:
 closed.lsrk	61	1	not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell)	false	refused	2	if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295
 closed.lsrk	61	1	not	(removed)	refused	2	if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295
 closed.lsrk	61	1	not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell)	true	refused	2	if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295
+scalar.lsrk	12	3	8	7	refused	2	let invalid=GcSchemaArgs(bits: 0, code: 8, at: 0, why: 0, written: 0)
+scalar.lsrk	12	3	8	9	refused	2	let invalid=GcSchemaArgs(bits: 0, code: 8, at: 0, why: 0, written: 0)
+scalar.lsrk	12	3	0	1	refused	2	let invalid=GcSchemaArgs(bits: 0, code: 8, at: 0, why: 0, written: 0)
+scalar.lsrk	12	3	0	1	refused	2	let invalid=GcSchemaArgs(bits: 0, code: 8, at: 0, why: 0, written: 0)
+scalar.lsrk	12	3	0	1	refused	2	let invalid=GcSchemaArgs(bits: 0, code: 8, at: 0, why: 0, written: 0)
+scalar.lsrk	12	3	0	1	refused	2	let invalid=GcSchemaArgs(bits: 0, code: 8, at: 0, why: 0, written: 0)
+scalar.lsrk	13	1	tag>5	false	refused	2	if tag>5: return invalid
+scalar.lsrk	13	1	tag>5	true	refused	2	if tag>5: return invalid
+scalar.lsrk	13	1	>	>=	refused	1	if tag>5: return invalid
+scalar.lsrk	13	3	5	4	refused	2	if tag>5: return invalid
+scalar.lsrk	13	3	5	6	refused	2	if tag>5: return invalid
+scalar.lsrk	15	1	r.code==0	true	refused	2	if r.code==0: return GcSchemaArgs(bits: r.ty, code: 0, at: 0, why: 0, written: 0)
+scalar.lsrk	15	1	r.code==0	false	refused	2	if r.code==0: return GcSchemaArgs(bits: r.ty, code: 0, at: 0, why: 0, written: 0)
+scalar.lsrk	15	1	==	!=	refused	2	if r.code==0: return GcSchemaArgs(bits: r.ty, code: 0, at: 0, why: 0, written: 0)
+scalar.lsrk	15	3	0	1	refused	2	if r.code==0: return GcSchemaArgs(bits: r.ty, code: 0, at: 0, why: 0, written: 0)
+scalar.lsrk	15	3	0	1	refused	2	if r.code==0: return GcSchemaArgs(bits: r.ty, code: 0, at: 0, why: 0, written: 0)
+scalar.lsrk	15	3	0	1	refused	2	if r.code==0: return GcSchemaArgs(bits: r.ty, code: 0, at: 0, why: 0, written: 0)
+scalar.lsrk	15	3	0	1	refused	2	if r.code==0: return GcSchemaArgs(bits: r.ty, code: 0, at: 0, why: 0, written: 0)
+scalar.lsrk	15	3	0	1	refused	2	if r.code==0: return GcSchemaArgs(bits: r.ty, code: 0, at: 0, why: 0, written: 0)
+scalar.lsrk	17	1	n==4294967295	true	refused	2	if n==4294967295: return invalid
+scalar.lsrk	17	1	n==4294967295	false	refused	2	if n==4294967295: return invalid
+scalar.lsrk	17	1	==	!=	refused	2	if n==4294967295: return invalid
+scalar.lsrk	17	3	4294967295	4294967294	refused	2	if n==4294967295: return invalid
+scalar.lsrk	17	3	4294967295	4294967296	refused	0	if n==4294967295: return invalid
+scalar.lsrk	18	3	0	1	refused	2	return GcSchemaArgs(bits: 0, code: r.code, at: r.at, why: r.why, written: n)
+scalar.lsrk	22	3	0	1	refused	2	return gc_wire_encode(tag:, bits:, edit dst:, at: 0)

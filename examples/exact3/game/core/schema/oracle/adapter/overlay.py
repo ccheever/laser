@@ -114,3 +114,21 @@ path.write_text(s.replace(needle, '''                if crate::hier::schema_rebu
                     continue;
                 }
 ''' + needle))
+
+# Select scalar argument codecs by the registered Rust type. Keep the
+# original evolving reader for game-defined and aggregate arguments.
+s = path.read_text()
+needle = '            let mut r = Reader::evolving(bytes, wire);'
+assert s.count(needle) == 1
+s = s.replace('impl Calls {', (here/'scalar.rs').read_text() + '\nimpl Calls {', 1)
+s = s.replace(needle, '''            if let Some(tag) = schema_tag::<G::Args>() {
+                let bits = schema_decode_scalar(tag, bytes)?;
+                return Ok(schema_value!(Rc, tag, bits));
+            }
+''' + needle)
+needle = 'encode_args: |a, w| args::<G>(a).encode(w),'
+assert s.count(needle) == 1
+path.write_text(s.replace(needle, '''encode_args: |a, w| match schema_tag::<G::Args>() {
+                Some(tag) => schema_encode_scalar(tag, args::<G>(a), w),
+                None => args::<G>(a).encode(w),
+            },'''))

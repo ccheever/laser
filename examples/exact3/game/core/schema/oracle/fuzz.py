@@ -72,7 +72,7 @@ def check_fuzz():
         name,ok,bad = line.split()
         assert int(ok)+int(bad)>=1_000_000 and int(ok)>0 and int(bad)>0
         results[name] = dict(accepted=int(ok),refused=int(bad))
-    assert set(results)=={"data","store","layouts","admission","messages","denials","payload","slots","games","rebuild"}
+    assert set(results)=={"data","store","layouts","admission","messages","denials","payload","slots","games","rebuild","args_unit","args_bool","args_u32","args_u64","args_f32","args_f64"}
     return results
 
 if __name__=="__main__":
