@@ -11,6 +11,7 @@ from unittest.mock import patch
 import category_sample
 import driver_sample
 import trial_sample
+import digest_sample
 import record_sample
 import sweeps
 
@@ -95,6 +96,23 @@ class Receipts(unittest.TestCase):
         self.check_inputs(category_sample, 'Stale validation', (
             'validation/verdict.lsrk', 'lead/census.lsrk', 'validation/oracle/vectors.txt',
             'validation/oracle/guards.js', 'validation/oracle/category-mutations.tsv'))
+
+    def test_digest_sample(self):
+        digest_sample.check_sample()
+        original = Path.read_bytes
+        for name in ('compare/digest_piece.lsrk', 'compare/stream.lsrk', 'vendor/base/digest.lsrk',
+                     'compare/oracle/gate_replay.lsrk', 'compare/oracle/gate.hex',
+                     'compare/oracle/digest-stream.tsv'):
+            path = Path(name).resolve()
+            def changed(p):
+                return original(p) + (b'\n' if p==path else b'')
+            with patch.object(Path, 'read_bytes', changed):
+                self.assertRaisesRegex(RuntimeError, 'Stale digest', digest_sample.check_sample)
+        with patch.object(digest_sample, 'imports', return_value={'digest.lsrk':'other'}):
+            self.assertRaisesRegex(RuntimeError, 'Stale digest', digest_sample.check_sample)
+        for key in ('K_PIN', 'EXACT3_PIN'):
+            with patch.dict(os.environ, {key:'other'}):
+                self.assertRaisesRegex(RuntimeError, 'Stale digest', digest_sample.check_sample)
 
     def test_trial_sample(self):
         self.check_inputs(trial_sample, 'Stale trials', (

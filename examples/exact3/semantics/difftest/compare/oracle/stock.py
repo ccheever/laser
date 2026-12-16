@@ -115,7 +115,25 @@ fn dt_witness() {
             out.extend((name.len() as u64).to_le_bytes());
             out.extend(name.as_bytes());out.push(bytes.is_some() as u8);
             if let Some(data)=bytes {out.extend((data.len() as u64).to_le_bytes());out.extend(data);}''','out.len()')
-        wrap('inputs',[6],'crate::original::inputs()')
+        # A nonfinal piece returns status zero. Alter the completed chaining
+        # words and partial block, then observe the enclosing digest.
+        probe=main.read_text()
+        start=probe.index('pub fn dt_gate_piece(')
+        stop=probe.index('return Ok(0);',start)
+        probe=probe[:stop]+'''if !last {
+                    words[0]^=1;
+                    pending[0]^=1;
+                    return Ok(answer);
+                }
+                '''+probe[stop:]
+        main.write_text(probe)
+        wrap('inputs',[6,12,14,15],'crate::original::inputs()')
+        wrap('streamed',[11,14,15],'''let mut out=crate::original::hash(bytes).into_bytes();
+            if newline {out.push(10);} out''')
+        wrap('header',[12],'''let mut out=(name.len() as u64).to_le_bytes().to_vec();
+            out.extend(name.as_bytes());out.push(present as u8);
+            if present {out.extend(size.to_le_bytes());} out''')
+        wrap('same',[13],'left==right')
         wrap('check_checksum',[7],'crate::original::check_checksum(path,bytes)')
         wrap('write_record',[8,9],'crate::original::write_record(path,bytes)')
         wrap('verify_derivation',[8,10],'crate::original::verify_derivation(path,derived)')

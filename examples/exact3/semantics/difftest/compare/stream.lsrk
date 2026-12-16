@@ -1,0 +1,24 @@
+from "digest.lsrk" import dt_gate_sha
+// A nonfinal loan returns zero. Finish returns the exact output length.
+// Reserve the complete response before touching any of the stream state.
+@export_abi
+pub fn dt_gate_piece(data: Slice[u8], last, newline: bool, edit words: Slice[u32], edit pending: Slice[u8], edit total: u64, edit dst: Slice[u8]) -> u32:
+	var width: u32=64
+	if newline: width=65
+	if last and dst.len<width: return 2
+	var raw: FixedArray[u8,32]=fixed_new()
+	let code=dt_gate_sha(data:, last:, edit words:, edit pending:, edit total:, edit dst: raw.as_mut_slice())
+	if code!=0 or not last: return code
+	if base_hex(s: raw.as_slice(), edit dst:)!=64: return 4
+	if newline: dst[64]=10
+	return width
+
+// Reuse the same path/presence framing as a present, empty file.
+// Only the little-endian length changes when the body follows in loans.
+@export_abi
+pub fn dt_gate_header(name: Slice[u8], present: bool, size: u64, edit dst: Slice[u8]) -> u64:
+	let need=dt_gate_frame(name:, data: b"", present:, edit dst:)
+	if not present or need>as_u64(dst.len): return need
+	let p=as_u32(need)-8
+	for i in 0..<8: dst[p+i]=as_u8(size>>(8*i))
+	return need

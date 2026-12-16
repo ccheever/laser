@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compare/digest_piece.lsrk	5	1	<	<=	refused	2	if words.len<8 or pending.len<64: return 1
+compare/digest_piece.lsrk	5	1	or	and	refused	2	if words.len<8 or pending.len<64: return 1
+compare/digest_piece.lsrk	5	1	words.len<8 or pending.len<64	false	refused	3	if words.len<8 or pending.len<64: return 1
+compare/digest_piece.lsrk	5	1	<	<=	refused	2	if words.len<8 or pending.len<64: return 1
+compare/digest_piece.lsrk	5	1	words.len<8 or pending.len<64	true	refused	2	if words.len<8 or pending.len<64: return 1
+compare/digest_piece.lsrk	5	3	1	0	refused	3	if words.len<8 or pending.len<64: return 1
+compare/digest_piece.lsrk	6	1	<	<=	refused	2	if last and dst.len<32: return 2
+compare/digest_piece.lsrk	6	1	last and dst.len<32	false	refused	2	if last and dst.len<32: return 2
+compare/digest_piece.lsrk	6	1	last and dst.len<32	true	refused	2	if last and dst.len<32: return 2
+compare/digest_piece.lsrk	6	1	and	or	refused	2	if last and dst.len<32: return 2
+compare/digest_piece.lsrk	7	1	total>0xffffffffffffffff-as_u64(data.len)	true	refused	2	if total>0xffffffffffffffff-as_u64(data.len): return 3
+compare/digest_piece.lsrk	7	1	total>0xffffffffffffffff-as_u64(data.len)	false	refused	2	if total>0xffffffffffffffff-as_u64(data.len): return 3
+compare/digest_piece.lsrk	7	1	>	>=	refused	2	if total>0xffffffffffffffff-as_u64(data.len): return 3
+compare/digest_piece.lsrk	7	2	-	+	refused	3	if total>0xffffffffffffffff-as_u64(data.len): return 3
+compare/digest_piece.lsrk	9	1	!=	==	refused	2	if total!=0:
+compare/digest_piece.lsrk	9	1	total!=0	true	refused	2	if total!=0:
+compare/digest_piece.lsrk	9	1	total!=0	false	refused	2	if total!=0:
+compare/digest_piece.lsrk	10	1	<	<=	refused	0	for i in 0..<8: h[i]=words[i]
+compare/digest_piece.lsrk	12	2	&	|	refused	3	var n=as_u32(total&63)
+compare/digest_piece.lsrk	13	1	<	<=	refused	0	for i in 0..<n: buf[i]=pending[i]
+compare/digest_piece.lsrk	14	1	<	<=	refused	0	for i in 0..<data.len:
+compare/digest_piece.lsrk	17	1	n==64	true	refused	2	if n==64:
+compare/digest_piece.lsrk	17	1	==	!=	refused	2	if n==64:
+compare/digest_piece.lsrk	17	1	n==64	false	refused	2	if n==64:
+compare/digest_piece.lsrk	21	1	not	(removed)	refused	2	if not last:
+compare/digest_piece.lsrk	21	1	not last	true	refused	1	if not last:
+compare/digest_piece.lsrk	21	1	not last	false	refused	2	if not last:
+compare/digest_piece.lsrk	22	1	<	<=	refused	0	for i in 0..<8: words[i]=h[i]
+compare/digest_piece.lsrk	23	1	<	<=	refused	0	for i in 0..<n: pending[i]=buf[i]
+compare/digest_piece.lsrk	26	1	<	<=	refused	0	for i in n+1..<64: buf[i]=0
+compare/digest_piece.lsrk	26	2	+	-	refused	2	for i in n+1..<64: buf[i]=0
+compare/digest_piece.lsrk	27	1	n>=56	true	refused	2	if n>=56:
+compare/digest_piece.lsrk	27	1	n>=56	false	refused	2	if n>=56:
+compare/digest_piece.lsrk	27	1	>=	>	refused	2	if n>=56:
+compare/digest_piece.lsrk	29	1	<	<=	refused	0	for i in 0..<64: buf[i]=0
+compare/digest_piece.lsrk	32	1	<	<=	refused	0	for i in 0..<32:
+compare/digest_piece.lsrk	33	2	-	+	refused	2	dst[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+compare/digest_piece.lsrk	33	2	>>	<<	refused	2	dst[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+compare/digest_piece.lsrk	33	2	>>	<<	refused	2	dst[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+compare/digest_piece.lsrk	33	2	&	|	refused	3	dst[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))

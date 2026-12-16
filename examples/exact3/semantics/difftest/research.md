@@ -84,7 +84,7 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The joined
-build has 2,307 Lean-approved and 1,656 residual sites.
+build has 2,324 Lean-approved and 1,671 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
@@ -406,9 +406,8 @@ maximum escaped output could exceed a K slice. The probe forces short
 loans and checks the joined result against Contract. Lowering hex
 uses a separate two-byte output bound. The [gate encoder](compare/record.lsrk) now streams strings
 through 1,024-byte loans. The adapter no longer packs input fields
-or caps a record at the length of one K slice. The single-call API,
-replay module hashing and packed comparison tables retain single-loan
-limits. The [live renderer](driver/printer.lsrk) now borrows a node
+or caps a record at the length of one K slice. The packed comparison tables and single-call API retain
+single-loan limits. Replay module hashing now uses multiple loans. The [live renderer](driver/printer.lsrk) now borrows a node
 at a time. Its child and text cursors are u64. It no longer packs
 a whole Value or reserves output by multiplying the tape length by
 six. The adapter also feeds the source hash in 4,096-byte loans. The [counter tests](compare/oracle/record_replay.lsrk)
@@ -459,13 +458,13 @@ lines. These controls live only in the probe, outside the installed
 adapter. The verification input drawer uses the same fixed fixture
 as the two callers in its probe.
 
-For the other 57 entries see the [generator](generate/research.md)
+For the other 62 entries see the [generator](generate/research.md)
 and [comparison](compare/research.md) controls. They check the effect
 of each changed reply at the Rust operation that consumes it. Internal
 loan counts and offsets need not exist in Rust. For those helpers the
 control uses the corresponding Rust expressions or restores the enclosing
 operation's answer. The evidence counts selected entries. It does not
-count 121 independent implementations of the underlying ABI in Rust.
+count 126 independent implementations of the underlying ABI in Rust.
 
 ### Repeating the mutation checks
 
@@ -570,7 +569,7 @@ commit the session. These probes receive no source-file coverage.
 ## Command integration at 31a620780c
 
 The [eight additional parsers](commands/research.md) added 69
-production K lines. The default tests now call 83 distinct K bindings,
+production K lines. The default tests then called 83 distinct K bindings,
 including dt_cli_trial. Fourteen comparisons on the actual binary
 checked both streams and exits with only the recorded wall times
 separated. The new cases exercise all eight error paths and the source
@@ -580,8 +579,8 @@ without starting the generators or changing the checkout.
 
 The full and portable checks passed all 15 stages with the same joined
 source hash. Their [command sample](commands/oracle/trials-stream.tsv)
-caught all 40 mutations after strengthening the narrow replay. There
-are 361 fixed fault witnesses and 121 selected adapter entries across
+caught all 40 mutations after strengthening the narrow replay. At that revision there
+were 361 fixed fault witnesses and 121 selected adapter entries across
 the ten groups. The stock and adapted default suites both failed the
 same Caltrain assertion. Their opt-in suites also shared four opcode
 failures and the due-work failure. The [report](REPORT.md) lists the

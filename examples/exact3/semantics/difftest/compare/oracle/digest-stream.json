@@ -1,0 +1,47 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": [
+    "kmutate",
+    "compare/digest_piece.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "./compare/oracle/mutate.sh gate",
+    "--run",
+    "./compare/oracle/mutate.sh gate replay",
+    "--max",
+    "40",
+    "--jobs",
+    "1",
+    "--timeout",
+    "180"
+  ],
+  "files": {
+    "compare/digest_piece.lsrk": "099a666547f125ffc0aee9fd02aad99962c004a653958e5901305f4c06dff8a4",
+    "compare/directory.lsrk": "6acb5ae82d6bb16f1a9a88e8887c5fe4efc48d70588122e40103fa151a901285",
+    "compare/gate.lsrk": "fe28562fd1936e2c75ff5aa8e350f34697083e80fc30d02b6eac341bae657d1c",
+    "compare/oracle/gate.hex": "b9617f3f0a601321a6cba7c9d058f35d3748480bf42a598af85832f0a557348c",
+    "compare/oracle/gate_replay.lsrk": "7933fc4fd44ca02271627e4494fd42bcab08d5c1f0f8922d8de09a195baa719e",
+    "compare/oracle/mutate.sh": "f5d9b08bd968e54330833eca3f5654cb285b2e6fa871bc46eb8a2076949d047d",
+    "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
+    "compare/oracle/stage.py": "37abf0d24edb2aa00ddca2c9ef7ea703540d355a44eb742c28c22fb978cff4fd",
+    "compare/stream.lsrk": "a900edcfea43a61501d9168c714061e17d89addad5432af00d1acc2395ba9ab5",
+    "oracle/digest_sample.py": "817ae4e9992041b57f40d08c5ba1dfc34534757ce20b9a58a261ada6d6a97731",
+    "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+    "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+    "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a",
+    "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+    "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+  },
+  "staged": {
+    "replay.lsrk": "277f184f4337bc0dc0ed0c66eb6d6f2c91a32e5fdf16df5091028560de29cc0a",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+    "digest.lsrk": "07aca064f265b799bda2485503900b89a7139048ab358dd82049c330ed197da5"
+  },
+  "result": {
+    "compare/oracle/digest-stream.tsv": "c35e7aba48133036cae2f799902c5897d29bd7f74329eadbc8bdf7f2cebeda2e"
+  }
+}

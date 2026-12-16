@@ -22,7 +22,7 @@
     "compare/oracle/record.hex": "f8626e53c516a4fdffa314d087cf0f9609e2821962621aabe07f60b69194ccf3",
     "compare/oracle/record_replay.lsrk": "c5bb19935896a16baa2323f0b82ada86266b581a72cdb0e677623d15e9391a40",
     "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
-    "compare/oracle/stage.py": "8d3715e38a08c0036f00b2de1e6a7a237d164b3db0973e33818476a3add1d573",
+    "compare/oracle/stage.py": "37abf0d24edb2aa00ddca2c9ef7ea703540d355a44eb742c28c22fb978cff4fd",
     "compare/record.lsrk": "0e95eed9f5b996a34280e4cab0a75cb0e8168b70d510033dab4990900c094a1d",
     "oracle/record_sample.py": "770d5b9ef908b0a10df67c1ebdade4e382821783b282696484611fe32d871e91",
     "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
@@ -39,6 +39,6 @@
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
   },
   "result": {
-    "compare/oracle/record-stream.tsv": "08abb79f04274931e3bd81ad5d83406fd43ea06c801174306bcfee9e5e1e62db"
+    "compare/oracle/record-stream.tsv": "55a538ae16964ed31e4be8f75f9a926d531358e2d9d92d12dabfa63c3bc37faf"
   }
 }

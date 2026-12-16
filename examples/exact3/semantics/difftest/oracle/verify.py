@@ -215,7 +215,7 @@ def integrated(run,build):
               'dt_shrink','dt_shrink_groups','dt_compare','dt_compare_flatten',
               'dt_seed_of','dt_omitted_at','dt_compare_suffix','dt_chunks',
               'dt_sidecar_path','dt_sidecar_load','dt_gate_hash','dt_gate_program',
-              'dt_gate_order','dt_gate_frame','dt_gate_checksum','dt_gate_input',
+              'dt_gate_order','dt_gate_frame','dt_gate_piece','dt_gate_header','dt_gate_checksum','dt_gate_input',
               'dt_gate_same','dt_gate_publish','dt_gate_mode','dt_gate_walk',
               'dt_batch_label','dt_prepare','dt_directory','dt_corpus','dt_corpus_key','dt_corpus_variant','dt_expectations_on'}
     seen=results['adapter'][packages[0]]['calls']
@@ -233,7 +233,7 @@ def integrated(run,build):
     results['missing_calls']+=sorted(scheduler.difference(live))
     derivation=fresh_gate(run,build,'adapter')
     results['fresh_gate']={'adapter':derivation}
-    results['missing_calls']+=sorted({'cli_string','dt_cli_route','dt_record_next','dt_gate_hash','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
+    results['missing_calls']+=sorted({'cli_string','dt_cli_route','dt_record_next','dt_gate_hash','dt_gate_piece','dt_gate_header','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
     if results['missing_calls'] or 'dt_rng_new' not in results['adapter'][packages[1]]['calls']:
         results['ok']=False
     results['cli']={'adapter':cli(run,build,'adapter')}

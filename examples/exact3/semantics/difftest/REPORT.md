@@ -123,21 +123,21 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 | [Scripts](scripts/evidence.json) | 41 | 15 | 5 |
 | [Properties](properties/evidence.json) | 32 | 11 | 6 |
 | [Semantics](semantics/evidence.json) | 37 | 14 | 10 |
-| [Compare](compare/evidence.json) | 467 | 139 | 45 |
+| [Compare](compare/evidence.json) | 469 | 149 | 50 |
 | [Validation](validation/evidence.json) | 46 | 20 | 5 |
 | [Verification](verification/evidence.json) | 83 | 14 | 6 |
 | [Commands](commands/evidence.json) | 86 | 40 | 12 |
-| **Total** | **1,074** | **361** | **121** |
+| **Total** | **1,076** | **371** | **126** |
 
 The [fixed sweeps](oracle/seeded) record the first failed Wasm test
-for each of the 361 faults. Each ordinary run verifies the inputs
+for each of the 371 faults. Each ordinary run verifies the inputs
 and results by hash and executes the original tests again. The
 [negative controls](oracle/test_sweeps.py) cover changed code,
 imports, scripts, vectors, pins, fault order and results.
 
 The separate record probe exercises all 42 layouts and 194 fields on
 four builds. Four RNG guard checks also passed. The joined native and
-Wasm libraries each have 2,307 sites approved by Lean and 1,656 residual
+Wasm libraries each have 2,324 sites approved by Lean and 1,671 residual
 checks. The command parsers account for 24 new approvals and 11
 remaining checks on arithmetic, bounds and prefix length. The
 [review](commands/research.md) covers every new site. All vendored
@@ -156,12 +156,12 @@ documents and session execution still require Rust.
 The toolchain is identified by the pin printed in the evidence.
 No recorded group or provider approval count decreased from Update 6.
 
-The harness rejected 121 skipped calls and detected 121 altered replies,
+The harness rejected 126 skipped calls and detected 126 altered replies,
 including one changed projection of a property step.
-The substitution checks cover all 121 selected entries. For groups
+The substitution checks cover all 126 selected entries. For groups
 with a direct Rust counterpart, the probe substitutes the stock
 result after K finishes. The [12 generator](generate/research.md)
-and [45 comparison](compare/research.md) entries include internal
+and [50 comparison](compare/research.md) entries include internal
 helpers. Where Rust has no such entry the control replaces the
 enclosing operation’s answer or uses its original Rust expression.
 Those tests observe the caller’s result.
@@ -171,7 +171,8 @@ The [gate writer](compare/research.md) now streams UTF-8 fragments
 through K. A million generated records matched both writers. The
 original Rust expression matched all 27 combinations of column
 lengths from zero through two. The adapter no longer
-packs the whole record into one loan. Module hashing and packed
+packs the whole record into one loan. The new [digest implementation](compare/digest_piece.lsrk) also
+streams module bytes and ordered file frames. The packed path and
 comparison tables retain [single-loan limits](research.md).
 The [separate gate sample](compare/oracle/record-stream.tsv) rejected
 38 of 40 changes with no timeouts. Both survivors extend a negative
@@ -218,6 +219,24 @@ match the standalone run.
 The repository check passed 22 tests, issue formatting and validation
 of 2,475 references across 337 LLP documents. Five tests of saved
 sweeps and two tests of production build behavior also passed.
+
+## Gate hashing
+
+The adapter previously collected every file frame into one buffer.
+It now feeds K one frame or header and body fragments at a time.
+One million generated hashes, headers and equalities each matched
+Rust. K and the original sha2 implementation also produced identical
+digests over 4,295,032,832 bytes using 65,537 varying chunks.
+The [digest sample](compare/oracle/digest-stream.tsv) rejected 40
+changes with no timeouts. Its [receipt](compare/oracle/digest-stream.json)
+covers the staged Base implementation as well as the local code.
+The [review](compare/research.md) accounts for 17 additional Lean
+approvals and 15 residual checks.
+
+The first staging attempt mixed two-space and tab indentation.
+The isolated and joined builds now append the helper to a scratch
+copy of the unmodified Base digest source. A test binding named
+out produced LSR0002 and was renamed to output.
 
 ## Argument parsing
 
