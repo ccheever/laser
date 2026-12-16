@@ -93,6 +93,12 @@ each command together. The script runs native, sanitizer, Pilot
 and Wasm tests without a Rust source tree. Its output gives the
 importer, test count and elided and retained Wasm checks.
 
+After the full check, run `python3 -B shared/oracle/cli.py` with
+the same CARGO_TARGET_DIR to test the two CLI operations against
+stock Rust. It prints counts for successful batches, unknown nodes,
+unknown roots and failures after a prefix. The final line counts
+definite, max-content and min-content offers and nonempty baselines.
+
 ### StyleValue for contract/lower
 
 Vendor entry `value` from [value.lsrk](shared/linked/value.lsrk).

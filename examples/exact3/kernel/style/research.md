@@ -1446,3 +1446,24 @@ mutation-survivors.tsv files. The group notes describe the timeouts
 and separate cursor probes. Two repeated timeline sweeps supersede
 their earlier counts. These totals span compiler updates and exclude
 the deterministic changes run by check.sh.
+
+[observed] The [CLI comparison](shared/oracle/cli.py) used the
+stock Cargo workspace and the instrumented native archive on
+3214567e. For seed 7d08b3355512a7c9, the one million
+[atomic batches](shared/oracle/batches.rs) produced 460,589
+successes, 405,013 unknown nodes and 134,398 unknown roots.
+Of the failures, 247,312 occurred after earlier edits. For each
+trial Rust first reapplied the operations from the last published
+snapshot. The first error, operation index, ID, diagnostic bytes,
+node fields, root order, child lists, payload actions and preservation
+of the old snapshot agreed. The test checks action destinations
+without storing typed patches in K.
+
+[observed] The [paragraph comparison](shared/oracle/offers.rs)
+used 120 text pairs and 8,400 layout variants. Each width, height,
+baseline presence and baseline value matched the stock Rust bits.
+There were 604,800 definite offers and 201,600 each for max-content
+and min-content. Of the 1,008,000 results, 964,320 had a baseline.
+Both extra checks are outside the root count. Cargo warned about
+unused helpers from the shared property examples and missing
+documentation on test accessors.
