@@ -26,8 +26,8 @@
   "coverage": {
     "by_rung": {
       "0": {
-        "files": 21,
-        "rust_lines": 6152
+        "files": 18,
+        "rust_lines": 4218
       },
       "1": {
         "files": 0,
@@ -38,8 +38,8 @@
         "rust_lines": 0
       },
       "3": {
-        "files": 40,
-        "rust_lines": 12433
+        "files": 43,
+        "rust_lines": 14367
       },
       "4": {
         "files": 0,
@@ -49,8 +49,8 @@
     "statuses": {
       "complete": 3,
       "partial": 27,
-      "replayed": 10,
-      "untouched": 21
+      "replayed": 13,
+      "untouched": 18
     },
     "ledgers": {
       "base/coverage.csv": 7,
@@ -212,13 +212,13 @@
     "store": {
       "files": 7,
       "rust_lines": 4504,
-      "state": "open",
+      "state": "lead",
       "ready": "yes",
       "coverage": {
         "by_rung": {
           "0": {
-            "files": 4,
-            "rust_lines": 2675
+            "files": 1,
+            "rust_lines": 741
           },
           "1": {
             "files": 0,
@@ -229,8 +229,8 @@
             "rust_lines": 0
           },
           "3": {
-            "files": 3,
-            "rust_lines": 1829
+            "files": 6,
+            "rust_lines": 3763
           },
           "4": {
             "files": 0,
@@ -239,8 +239,8 @@
         },
         "statuses": {
           "partial": 2,
-          "untouched": 4,
-          "replayed": 1
+          "replayed": 4,
+          "untouched": 1
         },
         "ledgers": {
           "store/coverage.csv": 7

@@ -27,8 +27,8 @@
   "coverage": {
     "by_rung": {
       "0": {
-        "files": 4,
-        "rust_lines": 2675
+        "files": 1,
+        "rust_lines": 741
       },
       "1": {
         "files": 0,
@@ -39,8 +39,8 @@
         "rust_lines": 0
       },
       "3": {
-        "files": 3,
-        "rust_lines": 1829
+        "files": 6,
+        "rust_lines": 3763
       },
       "4": {
         "files": 0,
@@ -49,8 +49,8 @@
     },
     "statuses": {
       "partial": 2,
-      "untouched": 4,
-      "replayed": 1
+      "replayed": 4,
+      "untouched": 1
     },
     "ledgers": {
       "store/coverage.csv": 7
@@ -354,6 +354,533 @@
         "accepted": 294837,
         "refused": 705163
       }
+    },
+    "case_replay": {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "exact-game-store",
+        "--no-run",
+        "--test",
+        "fallback_contract",
+        "--test",
+        "poison",
+        "--test",
+        "sound",
+        "--test",
+        "store"
+      ],
+      "sources": {
+        "tests/fallback_contract.rs": "0d856f8c7e804456141bba08cbfdb406bc7e57730238b9178ed410b653267ddf",
+        "tests/lifecycle.rs": "79a8a168a0488b561b582c928d99ac0b7751e9b3d72a400b47f17ad8640bdb2f",
+        "tests/poison.rs": "be29234d4540e4626f6317db283b934b6ca9c69a86607b2f935337776eccbca3",
+        "tests/sound.rs": "eed70401e7749bdc87d4b7f81e10a0147a58ab1c7e8226817c95019fd245e8e9",
+        "tests/store.rs": "70173659133e5b7cd15b5ff3cc799f7834b0530417ebbb72b8ce9b079a63bda9"
+      },
+      "host_only": [],
+      "plan_sha256": "a1eccc163792946269b7bc7dc613c6130092bbcb6bf6a07419da7e1bd8245e2b",
+      "cases": {
+        "fallback_contract/a_capture_read_through_the_fallback_outlives_a_copy_on_write_of_its_source": {
+          "rejected": [
+            "store.gs_bind",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 45
+        },
+        "fallback_contract/a_derived_or_owning_source_can_be_bound": {
+          "rejected": [
+            "store.gs_bind",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 31
+        },
+        "fallback_contract/a_new_binding_requires_empty_uncaptured_columns": {
+          "rejected": [
+            "store.gs_bind",
+            "store.gs_capture_match"
+          ],
+          "reached": 28
+        },
+        "fallback_contract/opening_a_capture_accepts_its_existing_binding_with_rows": {
+          "rejected": [
+            "store.gs_bind",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 33
+        },
+        "fallback_contract/raw_page_rows_require_one_backing_slice": {
+          "rejected": [
+            "store.gs_bind",
+            "store.gs_change"
+          ],
+          "reached": 30
+        },
+        "fallback_contract/the_binding_refuses_what_it_says_it_checks": {
+          "rejected": [
+            "store.gs_bind",
+            "store.gs_change"
+          ],
+          "reached": 7
+        },
+        "poison/a_clone_that_calls_back_into_its_store_is_refused_and_poisons_it": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 45
+        },
+        "poison/a_clone_that_catches_the_refusal_of_its_call_back_still_poisons_the_store": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 45
+        },
+        "poison/a_clone_that_panics_in_a_page_copy_poisons_the_store": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 45
+        },
+        "poison/a_clone_that_writes_through_a_guard_taken_before_is_refused_and_poisons_the_store": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 45
+        },
+        "poison/a_drop_that_calls_back_into_its_store_is_refused_and_poisons_it": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 47
+        },
+        "poison/a_drop_that_panics_as_replaced_pages_are_released_poisons_the_store": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 47
+        },
+        "poison/a_drop_that_panics_in_a_despawn_poisons_the_store": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 45
+        },
+        "poison/a_drop_that_panics_in_a_restore_poisons_the_store": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 47
+        },
+        "poison/a_drop_that_panics_in_an_insert_over_a_row_or_a_clear_poisons_the_store": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 45
+        },
+        "poison/seeded_a_clone_that_is_given_a_row_of_the_page_being_copied_is_refused": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 43
+        },
+        "poison/seeded_a_store_that_a_caught_refusal_leaves_whole_is_refused": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_guard_action"
+          ],
+          "reached": 42
+        },
+        "poison/seeded_a_store_that_forgets_it_is_poisoned_is_refused": {
+          "rejected": [
+            "store.gs_change",
+            "store.gs_clone_step"
+          ],
+          "reached": 41
+        },
+        "sound/a_capture_of_another_store_is_refused_by_restore": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_advance"
+          ],
+          "reached": 32
+        },
+        "sound/a_fifth_filter_is_refused_where_it_is_added_naming_the_limit_and_the_fix": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 26
+        },
+        "sound/a_page_is_hashed_again_after_each_write_that_follows_a_hash": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 33
+        },
+        "sound/a_page_of_a_filter_added_after_its_query_was_iterated_is_kept_as_well": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 43
+        },
+        "sound/a_page_of_a_filter_is_kept_while_its_query_reads_it": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 43
+        },
+        "sound/a_query_of_six_terms_and_four_filters_iterates": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 34
+        },
+        "sound/a_query_refused_once_is_refused_again_and_never_yields": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 31
+        },
+        "sound/a_refused_load_leaves_the_store_as_it_was_made": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_table_budget"
+          ],
+          "reached": 47
+        },
+        "sound/a_row_held_for_writing_refuses_a_hash_a_save_and_a_page_read": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 35
+        },
+        "sound/a_row_with_no_drop_glue_that_is_not_copy_is_cloned_by_a_page_copy": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 36
+        },
+        "sound/a_saved_allocator_that_claims_a_live_row_with_no_generation_is_refused": {
+          "rejected": [
+            "store.gs_table_budget",
+            "store.gs_table_read"
+          ],
+          "reached": 25
+        },
+        "sound/a_saved_column_is_checked_whole_before_any_row_of_it_is_read": {
+          "rejected": [
+            "store.gs_table_budget",
+            "store.gs_table_read"
+          ],
+          "reached": 37
+        },
+        "sound/a_store_refuses_a_column_made_for_pages_of_another_size": {
+          "rejected": [
+            "store.gs_register"
+          ],
+          "reached": 2
+        },
+        "sound/an_unbounded_allocator_len_is_refused_before_allocating_slots": {
+          "rejected": [
+            "store.gs_table_budget",
+            "store.gs_table_read"
+          ],
+          "reached": 10
+        },
+        "sound/lending_checks_presence_generation_and_live_pages_after_copy_on_write": {
+          "rejected": [
+            "store.gs_allocator_despawn",
+            "store.gs_allocator_request"
+          ],
+          "reached": 43
+        },
+        "sound/lending_refuses_its_current_row": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 34
+        },
+        "sound/multi_page_allocator_and_zero_sized_column_round_trip": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_table_budget"
+          ],
+          "reached": 43
+        },
+        "sound/seeded_a_hash_that_leaves_its_page_prepared_is_refused": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 34
+        },
+        "sound/seeded_a_hash_that_takes_no_hold_is_refused": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 36
+        },
+        "sound/seeded_a_query_that_keeps_the_holds_it_had_when_it_is_given_a_filter_is_refused": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 40
+        },
+        "sound/seeded_a_query_that_takes_no_hold_on_its_filters_is_refused": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 40
+        },
+        "sound/seeded_a_refused_query_that_keeps_its_first_holds_is_refused": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_advance"
+          ],
+          "reached": 33
+        },
+        "sound/seeded_current_row_copy_is_refused_by_the_same_check": {
+          "rejected": [
+            "store.gs_allocator_request",
+            "store.gs_advance"
+          ],
+          "reached": 35
+        },
+        "sound/the_fault_that_turns_off_the_hold_check_is_not_injected_by_a_safe_call": {
+          "rejected": [
+            "store.gs_advance",
+            "store.gs_change"
+          ],
+          "reached": 6
+        },
+        "store/a_changed_page_is_given_with_the_span_of_its_marked_rows": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_guard_action"
+          ],
+          "reached": 41
+        },
+        "store/a_column_set_from_anothers_marked_rows_a_page_at_a_time": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_guard_action"
+          ],
+          "reached": 43
+        },
+        "store/a_column_set_from_itself_is_refused": {
+          "rejected": [
+            "store.gs_allocator_spawn",
+            "store.gs_change"
+          ],
+          "reached": 24
+        },
+        "store/a_loop_that_writes_every_row_prepares_each_page_once_at_two_sizes": {
+          "rejected": [
+            "store.gs_guard_action",
+            "store.gs_query_matching"
+          ],
+          "reached": 41
+        },
+        "store/a_page_a_write_replaces_stays_readable_while_a_borrow_can_see_it": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_guard_action"
+          ],
+          "reached": 37
+        },
+        "store/a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_guard_action"
+          ],
+          "reached": 35
+        },
+        "store/a_read_only_store_refuses_a_write": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_allocator_spawn"
+          ],
+          "reached": 25
+        },
+        "store/a_store_opened_over_a_capture_shares_pages_until_either_writes": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_guard_action"
+          ],
+          "reached": 37
+        },
+        "store/copies_under_a_capture_every_tick_come_from_the_pool": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_guard_action"
+          ],
+          "reached": 38
+        },
+        "store/counting_is_compiled_out_of_a_release_build": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_guard_action"
+          ],
+          "reached": 32
+        },
+        "store/derive_marked_preserves_hashes_restores_and_last_word_presence": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_allocator_spawn"
+          ],
+          "reached": 45
+        },
+        "store/deriving_existing_rows_keeps_their_presence_words": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_query_matching"
+          ],
+          "reached": 46
+        },
+        "store/measure_one_late_page": {
+          "rejected": [
+            "store.gs_query_matching",
+            "store.gs_allocator_spawn"
+          ],
+          "reached": 31
+        },
+        "store/one_refuses_none_by_count": {
+          "rejected": [
+            "store.gs_change"
+          ],
+          "reached": 13
+        },
+        "store/require_names_the_entity_and_the_component": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_allocator_spawn"
+          ],
+          "reached": 26
+        },
+        "store/reused_entity_is_refused_at_every_store_door": {
+          "rejected": [
+            "store.gs_allocator_despawn",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 37
+        },
+        "store/rows_that_own_are_cloned_by_a_page_copy_and_dropped_once": {
+          "rejected": [
+            "store.gs_allocator_despawn",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 40
+        },
+        "store/seeded_a_write_that_prepares_its_page_every_time_is_refused": {
+          "rejected": [
+            "store.gs_guard_action",
+            "store.gs_query_matching"
+          ],
+          "reached": 42
+        },
+        "store/seeded_derive_metadata_failures_are_refused": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_allocator_spawn"
+          ],
+          "reached": 46
+        },
+        "store/seeded_index_only_bundle_target_overwrites_the_replacement": {
+          "rejected": [
+            "store.gs_allocator_despawn",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 37
+        },
+        "store/seeded_redundant_derived_presence_is_refused": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_allocator_spawn"
+          ],
+          "reached": 39
+        },
+        "store/seeded_runtime_layout_reads_are_refused": {
+          "rejected": [
+            "store.gs_guard_action",
+            "store.gs_query_matching"
+          ],
+          "reached": 42
+        },
+        "store/sparse_pages_follow_allocations_and_capture_installation": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_query_matching"
+          ],
+          "reached": 41
+        },
+        "store/sparse_scans_probe_only_the_required_suffix": {
+          "rejected": [
+            "store.gs_query_matching",
+            "store.gs_allocator_spawn"
+          ],
+          "reached": 38
+        },
+        "store/spawn_needs_no_allocator_probes_for_its_bundle": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_allocator_spawn"
+          ],
+          "reached": 28
+        },
+        "store/the_lowest_free_index_is_reused_first": {
+          "rejected": [
+            "store.gs_allocator_despawn",
+            "store.gs_allocator_matches"
+          ],
+          "reached": 27
+        },
+        "store/two_queries_that_can_overlap_are_refused": {
+          "rejected": [
+            "store.gs_query_matching",
+            "store.gs_allocator_spawn"
+          ],
+          "reached": 32
+        },
+        "store/two_queries_whose_shapes_cannot_overlap_run_together": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_guard_action"
+          ],
+          "reached": 34
+        },
+        "store/typed_guards_read_without_resolving_the_runtime_layout": {
+          "rejected": [
+            "store.gs_allocator_matches",
+            "store.gs_guard_action"
+          ],
+          "reached": 42
+        }
+      },
+      "passed": 71,
+      "omissions": 140
     }
   },
   "commands": {
