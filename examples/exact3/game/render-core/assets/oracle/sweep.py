@@ -16,6 +16,8 @@ sys.path.insert(0, str(root/'oracle'))
 from providers import gpu_rows
 
 cases = {
+    'ranges': (),
+    'catalog': (),
     'cache': ('cache', 'cache_loan'),
     'views': ('users','drawn','assets_users_retry','assets_visits'),
     'world': ('assets_world','assets_world_limits','assets_world_reject','assets_world_space'),
@@ -27,6 +29,14 @@ cases = {
 
 
 def fixture(name):
+    if name=='catalog':
+        from adopt import registered
+        prefix=(root/'types.lsrk').read_text()+'\n'+registered()+'\n'
+        return prefix, (assets/'oracle/catalog_test.lsrk').read_text()
+    if name=='ranges':
+        from adopt import extra
+        prefix=(root/'types.lsrk').read_text()+'\n'+extra()+'\n'
+        return prefix, (assets/'oracle/ranges_test.lsrk').read_text()
     tables = defaultdict(list)
     for line in (assets/'oracle/vectors.txt').read_text().splitlines():
         key, *words = line.split()

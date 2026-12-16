@@ -1,0 +1,36 @@
+file	line	class	was	became	result	seconds	source
+catalog.lsrk	8	1	<	<=	refused	0	for owner in 0..<headers.len:
+catalog.lsrk	9	1	not rows.push(headers[owner])	false	refused	1	if not rows.push(headers[owner]): return false
+catalog.lsrk	9	1	not rows.push(headers[owner])	true	refused	1	if not rows.push(headers[owner]): return false
+catalog.lsrk	9	1	not	(removed)	refused	1	if not rows.push(headers[owner]): return false
+catalog.lsrk	9	1	false	true	refused	1	if not rows.push(headers[owner]): return false
+catalog.lsrk	10	1	false	true	refused	1	if not rc_registration_find(edit rows:,renderer:,owner:): return false
+catalog.lsrk	10	1	not	(removed)	refused	1	if not rc_registration_find(edit rows:,renderer:,owner:): return false
+catalog.lsrk	10	1	not rc_registration_find(edit rows:,renderer:,owner:)	true	refused	1	if not rc_registration_find(edit rows:,renderer:,owner:): return false
+catalog.lsrk	10	1	not rc_registration_find(edit rows:,renderer:,owner:)	false	refused	1	if not rc_registration_find(edit rows:,renderer:,owner:): return false
+catalog.lsrk	11	1	true	false	refused	1	return true
+catalog.lsrk	16	1	!=	==	refused	1	if headers.len!=counts.len: return 0xffffffffffffffff
+catalog.lsrk	16	1	headers.len!=counts.len	true	refused	1	if headers.len!=counts.len: return 0xffffffffffffffff
+catalog.lsrk	16	1	headers.len!=counts.len	false	refused	1	if headers.len!=counts.len: return 0xffffffffffffffff
+catalog.lsrk	16	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if headers.len!=counts.len: return 0xffffffffffffffff
+catalog.lsrk	16	3	0xffffffffffffffff	0x10000000000000000	refused	0	if headers.len!=counts.len: return 0xffffffffffffffff
+catalog.lsrk	17	1	not rc_assets_registered(headers:,renderer:,budget: 0)	false	refused	1	if not rc_assets_registered(headers:,renderer:,budget: 0): return 0xffffffffffffffff
+catalog.lsrk	17	1	not	(removed)	refused	2	if not rc_assets_registered(headers:,renderer:,budget: 0): return 0xffffffffffffffff
+catalog.lsrk	17	1	not rc_assets_registered(headers:,renderer:,budget: 0)	true	refused	1	if not rc_assets_registered(headers:,renderer:,budget: 0): return 0xffffffffffffffff
+catalog.lsrk	17	3	0	1	refused	1	if not rc_assets_registered(headers:,renderer:,budget: 0): return 0xffffffffffffffff
+catalog.lsrk	17	3	0xffffffffffffffff	0x10000000000000000	refused	1	if not rc_assets_registered(headers:,renderer:,budget: 0): return 0xffffffffffffffff
+catalog.lsrk	17	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if not rc_assets_registered(headers:,renderer:,budget: 0): return 0xffffffffffffffff
+catalog.lsrk	18	3	0	1	refused	3	var need: u64=0
+catalog.lsrk	19	1	<	<=	refused	1	for i in 0..<counts.len:
+catalog.lsrk	21	1	>	>=	refused	1	if need>as_u64(drawn.len): return need
+catalog.lsrk	21	1	need>as_u64(drawn.len)	true	refused	1	if need>as_u64(drawn.len): return need
+catalog.lsrk	21	1	need>as_u64(drawn.len)	false	refused	1	if need>as_u64(drawn.len): return need
+catalog.lsrk	22	3	0	1	refused	1	var at: u32=0
+catalog.lsrk	23	1	<	<=	refused	2	for owner in 0..<counts.len:
+catalog.lsrk	24	1	<	<=	refused	0	for index in 0..<counts[owner]:
+catalog.lsrk	26	2	|	&	refused	1	drawn[at]=(as_u64(id.owner)<<32)|as_u64(id.index)
+catalog.lsrk	26	2	<<	>>	refused	1	drawn[at]=(as_u64(id.owner)<<32)|as_u64(id.index)
+catalog.lsrk	26	3	32	33	refused	1	drawn[at]=(as_u64(id.owner)<<32)|as_u64(id.index)
+catalog.lsrk	26	3	32	31	refused	2	drawn[at]=(as_u64(id.owner)<<32)|as_u64(id.index)
+catalog.lsrk	27	3	1	0	refused	1	at+=1
+catalog.lsrk	27	3	1	2	refused	1	at+=1

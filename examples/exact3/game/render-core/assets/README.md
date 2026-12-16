@@ -22,24 +22,29 @@ CARGO_TARGET_DIR, EXACT3_PIN and RUST_TREE with the pinned toolchain
 and Bun on PATH. The check regenerates evidence.json. It uses the
 render-core join and an isolated Rust workspace. No test source changes.
 Use `./check.sh build` to verify K alone, `./check.sh generated` for
-the million-case corpus and `./check.sh bench` for both timing series.
+the million-case corpus and `./check.sh bench` for all timing series.
 RC_JOIN_CHECK=1 delegates integration to the lead.
 
-Each production unit has a 40-edit sweep. The check verifies the
+Each production unit has a sweep of up to 40 edits. The check verifies the
 compiler, actual test bytes, fixture prefix, runner and per-file hashes.
-To sample again use `python3 -B oracle/sweep.py cache views world geometry sampler layers queue`.
+To sample again use `python3 -B oracle/sweep.py ranges catalog cache views world geometry sampler layers queue`.
 The fast stage uses only the affected Wasm replay. Surviving edits
 reach the three native arms. Review survivors and run `python3 -B oracle/receipts.py record` after
 accounting for every one. The raw receipts live under oracle/sweeps.
 
-The Rust reference and queue driver total 410 lines. The generator,
-world, layer and overflow drivers use 231 lines. The return probes
-use 126 and the timing programs 93. Replay and contract tests use
-640 K lines. The Rust adapter takes 388 lines plus 115 Python lines
-for its workspace transformation. The extractor has 111 Python lines.
-Integration, counters, return tests, timing and sweeps use 591 more
-Python lines. These counts exclude shared code, extracted source,
-generated bindings and vectors.
+The lead's manifest still lacks the contract modules. The local
+integration check stages the published providers and their consumers
+in scratch via oracle/adopt.py. It runs the normal production join,
+Rust test overlay and result challenges there. The isolated group
+continues to test the earlier path for the unextended lead join.
+The contract suite checks the extended source separately on all
+targets. The isolated ABI probes and integrated suite both use the
+published path. See NOTES.md for adoption steps and missing loans.
+
+Scaffolding counts exclude generated bindings, extracted source and
+shared tools. The adapter has 412 Rust lines and 168 Python lines.
+The oracle has 1008 Rust lines, 750 Python lines and 737 K test lines.
+The shell driver has 45 lines. None count as ported Rust.
 
 ## Interface and publication
 
@@ -53,11 +58,11 @@ See BLOCKERS.md for cross-group requirements.
 | Exact3 entry | K boundary | State and publication |
 |---|---|---|
 | bytes_of, Geometry::new | rc_attribute, rc_vertex_count, rc_index_plan, rc_index_size, rc_geometry_write | Geometry takes the vertices and the packed mirror after validation. The storage group owns Mirror and Dirty. |
-| Geometry::reach, Geometry::write_indices | rc_geometry_reach, gd_op, rc_assets_invalidate, rc_index_plan, rc_index_dirty, rc_geometry_write | Geometry owns an AVL range cache. rc_assets_cache supplies the SortedVec development fault. Invalidate on a successful nonempty rewrite. |
+| Geometry::reach, Geometry::write_indices | rc_geometry_reach, rc_assets_lookup, rc_assets_fill, gd_op, rc_assets_invalidate, rc_index_plan, rc_index_dirty, rc_geometry_write | Geometry owns four ordered rows and an AVL for later misses. rc_assets_cache supplies the SortedVec development fault. Invalidate on a successful nonempty rewrite. |
 | Geometry::remember | rc_assets_arrival, rc_dirty_mark | Geometry selects the arrival run. The storage owner merges it. |
 | WorldUsers, GeometryViews::update, forget, drawn | rc_assets_world, rc_assets_user, rc_assets_draw, rc_assets_delta, rc_assets_saved | One recording per ViewKey, one membership per distinct world geometry. Tracking begins from recorded frames. |
 | GeometryViews::wake, tracking, wake_world | rc_assets_scope, rc_assets_wake | A session publishes either the world or the last drawing views into its shared scope set. |
-| Renderer::single, record_view_geometry, tracks_view_geometry, track_view_geometry | rc_assets_tracking | Renderer owns the session, seats and optional tracking table. Initial mode is single. |
+| Renderer::single, record_view_geometry, tracks_view_geometry, track_view_geometry | rc_assets_tracking, rc_assets_catalog | Renderer owns the session, seats and optional tracking table. Initial mode is single. |
 | LayerWrite, LAYER_BYTES, LayerHooks, LAYERS, MIPS | RcLayerWrite, rc_assets_hooks, rc_assets_rebuild | GPU owns queue backing and actual function pointers. K selects the specialization and rebuild order. Default budget is 1 MiB. |
 | Renderer::layer_bound, layer_bound_now | rc_layer_bound, rc_assets_minimum | Publish credit only after the pending writes and all formats admit it. |
 | Renderer::write_layer, write_layer_mip | rc_assets_name, rc_layer_accept, rc_assets_window, rc_layers_write, rc_assets_store | Producer lends current pixels. Queue a region only after a successful copy. |

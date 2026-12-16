@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ranges.lsrk	9	1	==	!=	refused	1	return table.id.index==id.index and table.id.owner==id.owner and table.id.renderer==id.renderer
+ranges.lsrk	9	1	and	or	refused	1	return table.id.index==id.index and table.id.owner==id.owner and table.id.renderer==id.renderer
+ranges.lsrk	9	1	and	or	refused	1	return table.id.index==id.index and table.id.owner==id.owner and table.id.renderer==id.renderer
+ranges.lsrk	9	1	==	!=	refused	1	return table.id.index==id.index and table.id.owner==id.owner and table.id.renderer==id.renderer
+ranges.lsrk	13	1	>	>=	refused	1	if table.used>rows.len or rows.len!=4 or tree.used>nodes.len: return 0xffffffff
+ranges.lsrk	13	1	>	>=	refused	1	if table.used>rows.len or rows.len!=4 or tree.used>nodes.len: return 0xffffffff
+ranges.lsrk	13	1	table.used>rows.len or rows.len!=4 or tree.used>nodes.len	true	refused	1	if table.used>rows.len or rows.len!=4 or tree.used>nodes.len: return 0xffffffff
+ranges.lsrk	13	1	or	and	refused	1	if table.used>rows.len or rows.len!=4 or tree.used>nodes.len: return 0xffffffff
+ranges.lsrk	13	1	or	and	refused	1	if table.used>rows.len or rows.len!=4 or tree.used>nodes.len: return 0xffffffff
+ranges.lsrk	14	1	not	(removed)	refused	1	if not rc_assets_owns(table:,id:): return 0xffffffff
+ranges.lsrk	14	1	not rc_assets_owns(table:,id:)	true	refused	1	if not rc_assets_owns(table:,id:): return 0xffffffff
+ranges.lsrk	15	1	or	and	refused	1	if first>geometry.elements or count>geometry.elements-first: return 0xffffffff
+ranges.lsrk	15	1	>	>=	refused	1	if first>geometry.elements or count>geometry.elements-first: return 0xffffffff
+ranges.lsrk	15	1	first>geometry.elements or count>geometry.elements-first	false	refused	1	if first>geometry.elements or count>geometry.elements-first: return 0xffffffff
+ranges.lsrk	15	1	>	>=	refused	1	if first>geometry.elements or count>geometry.elements-first: return 0xffffffff
+ranges.lsrk	15	1	first>geometry.elements or count>geometry.elements-first	true	refused	1	if first>geometry.elements or count>geometry.elements-first: return 0xffffffff
+ranges.lsrk	19	1	at<table.used	false	refused	1	if at<table.used:
+ranges.lsrk	23	1	table.used<rows.len	false	refused	1	if table.used<rows.len: return 1
+ranges.lsrk	23	1	table.used<rows.len	true	refused	1	if table.used<rows.len: return 1
+ranges.lsrk	27	1	tree.found	false	refused	1	if tree.found: return 0
+ranges.lsrk	27	1	tree.found	true	refused	1	if tree.found: return 0
+ranges.lsrk	34	1	!=	==	refused	1	if table.used>rows.len or rows.len!=4 or tree.used>nodes.len: return false
+ranges.lsrk	34	1	or	and	refused	1	if table.used>rows.len or rows.len!=4 or tree.used>nodes.len: return false
+ranges.lsrk	34	1	>	>=	refused	1	if table.used>rows.len or rows.len!=4 or tree.used>nodes.len: return false
+ranges.lsrk	35	1	clear	true	refused	1	if clear:
+ranges.lsrk	35	1	clear	false	refused	1	if clear:
+ranges.lsrk	38	1	true	false	refused	1	return true
+ranges.lsrk	39	1	not rc_assets_owns(table:,id:)	true	refused	1	if not rc_assets_owns(table:,id:): return false
+ranges.lsrk	39	1	false	true	refused	1	if not rc_assets_owns(table:,id:): return false
+ranges.lsrk	40	1	or	and	refused	1	if first>geometry.elements or count>geometry.elements-first: return false
+ranges.lsrk	40	1	first>geometry.elements or count>geometry.elements-first	true	refused	1	if first>geometry.elements or count>geometry.elements-first: return false
+ranges.lsrk	40	1	>	>=	refused	1	if first>geometry.elements or count>geometry.elements-first: return false
+ranges.lsrk	40	1	false	true	refused	1	if first>geometry.elements or count>geometry.elements-first: return false
+ranges.lsrk	41	1	table.used<rows.len	true	refused	1	if table.used<rows.len:
+ranges.lsrk	41	1	table.used<rows.len	false	refused	1	if table.used<rows.len:
+ranges.lsrk	46	1	as_u32(rc_index_need(t: tree)>>32)>nodes.len	false	refused	1	if as_u32(rc_index_need(t: tree)>>32)>nodes.len: return false
+ranges.lsrk	46	1	as_u32(rc_index_need(t: tree)>>32)>nodes.len	true	refused	1	if as_u32(rc_index_need(t: tree)>>32)>nodes.len: return false
+ranges.lsrk	46	1	false	true	refused	1	if as_u32(rc_index_need(t: tree)>>32)>nodes.len: return false
+ranges.lsrk	46	1	>	>=	refused	1	if as_u32(rc_index_need(t: tree)>>32)>nodes.len: return false
+ranges.lsrk	50	1	==	!=	refused	1	return tree.code==0

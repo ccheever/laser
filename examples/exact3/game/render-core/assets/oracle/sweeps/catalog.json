@@ -1,0 +1,10 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "prefix": "c291d915b121ffbd2a42009f0b1a5faeae7fb753b4ee4dd6a51be6357ef416dd",
+  "tests": "a5d429cb28507b302a32f2eb64713f4cf703d7e5924729a233d36734acaa47fa",
+  "source": "c9a65a5fbefad89ad43be5dc86f839243dfb4dd48f0fc50f83ea6bcb18715f7f",
+  "command": "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix > tests.lsrk && sed \"/^from /d\" catalog.lsrk >> tests.lsrk && cat suffix >> tests.lsrk && \"$LASER\" build tests.lsrk --target=wasm32 --lean -o tests.wasm && node wasm.js",
+  "runner": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+  "full": "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix > tests.lsrk && sed \"/^from /d\" catalog.lsrk >> tests.lsrk && cat suffix >> tests.lsrk && \"$LASER\" build tests.lsrk --target=wasm32 --lean -o tests.wasm && node wasm.js && \"$LASER\" test tests.lsrk --json --native-timeout-ms 3600000",
+  "result": "0f135b26baade66d93f1e8693c2d2078c33956095b0f61696e6cbfcbd17ec15d"
+}

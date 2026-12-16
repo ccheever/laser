@@ -1,0 +1,28 @@
+from "registered.lsrk" import RcRegistrationState, rc_registration_find
+from "types.lsrk" import RcGeometryId
+
+// A snapshot borrows the committed dense slot order. Use the same
+// registration check for every owner before exposing any geometry.
+fn rc_assets_registered(headers: Slice[RcRegistrationState], renderer: u64, budget: u32) -> bool:
+	var rows: Arena[RcRegistrationState]=arena_new(budget)
+	for owner in 0..<headers.len:
+		if not rows.push(headers[owner]): return false
+		if not rc_registration_find(edit rows:,renderer:,owner:): return false
+	return true
+
+// Count first. A short output loan stays untouched and can be retried.
+@export_abi
+pub fn rc_assets_catalog(headers: Slice[RcRegistrationState], counts: Slice[u32], renderer: u64, edit drawn: Slice[u64]) -> u64:
+	if headers.len!=counts.len: return 0xffffffffffffffff
+	if not rc_assets_registered(headers:,renderer:,budget: 0): return 0xffffffffffffffff
+	var need: u64=0
+	for i in 0..<counts.len:
+		need+=as_u64(counts[i])
+	if need>as_u64(drawn.len): return need
+	var at: u32=0
+	for owner in 0..<counts.len:
+		for index in 0..<counts[owner]:
+			let id=RcGeometryId(index:,owner:,renderer:)
+			drawn[at]=(as_u64(id.owner)<<32)|as_u64(id.index)
+			at+=1
+	return as_u64(at)

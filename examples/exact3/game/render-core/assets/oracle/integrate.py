@@ -42,6 +42,8 @@ import join
 import overlay
 import pool
 import observe
+import adopt
+adopt.stage(root)
 entries = observe.install(root)
 
 commands = []

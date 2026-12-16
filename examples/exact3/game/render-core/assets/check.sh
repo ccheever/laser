@@ -10,7 +10,7 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export TMPDIR="$CARGO_TARGET_DIR"
 mode=${1:-check}
 case "$mode" in
-    bench) python3 ../oracle/group.py bench; exec python3 oracle/integrate.py bench ;;
+    bench) python3 ../oracle/group.py bench; python3 oracle/debug.py bench; exec python3 oracle/integrate.py bench ;;
     integration) exec python3 oracle/integrate.py ;;
     build|smoke|record|generated) exec python3 ../oracle/group.py "$mode" ;;
     check) ;;

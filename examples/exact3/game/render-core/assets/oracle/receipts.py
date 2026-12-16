@@ -17,7 +17,8 @@ for name in cases:
             assert row['was'] in lines[int(row['line'])-1]
             row['file']='assets/'+row['file']
             records.append([row[key] for key in fields])
-assert len(records)==40*len(cases)
+    expected={'catalog':35}.get(name,40)
+    assert sum(record[0]=='assets/'+name+'.lsrk' for record in records)==expected,name
 header=fields+['reason']
 def read(path):
     with path.open() as f:

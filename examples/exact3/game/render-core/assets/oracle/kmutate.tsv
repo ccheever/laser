@@ -1,4 +1,79 @@
 file	line	was	became	result	reason
+assets/ranges.lsrk	9	==	!=	refused	-
+assets/ranges.lsrk	9	and	or	refused	-
+assets/ranges.lsrk	9	and	or	refused	-
+assets/ranges.lsrk	9	==	!=	refused	-
+assets/ranges.lsrk	13	>	>=	refused	-
+assets/ranges.lsrk	13	>	>=	refused	-
+assets/ranges.lsrk	13	table.used>rows.len or rows.len!=4 or tree.used>nodes.len	true	refused	-
+assets/ranges.lsrk	13	or	and	refused	-
+assets/ranges.lsrk	13	or	and	refused	-
+assets/ranges.lsrk	14	not	(removed)	refused	-
+assets/ranges.lsrk	14	not rc_assets_owns(table:,id:)	true	refused	-
+assets/ranges.lsrk	15	or	and	refused	-
+assets/ranges.lsrk	15	>	>=	refused	-
+assets/ranges.lsrk	15	first>geometry.elements or count>geometry.elements-first	false	refused	-
+assets/ranges.lsrk	15	>	>=	refused	-
+assets/ranges.lsrk	15	first>geometry.elements or count>geometry.elements-first	true	refused	-
+assets/ranges.lsrk	19	at<table.used	false	refused	-
+assets/ranges.lsrk	23	table.used<rows.len	false	refused	-
+assets/ranges.lsrk	23	table.used<rows.len	true	refused	-
+assets/ranges.lsrk	27	tree.found	false	refused	-
+assets/ranges.lsrk	27	tree.found	true	refused	-
+assets/ranges.lsrk	34	!=	==	refused	-
+assets/ranges.lsrk	34	or	and	refused	-
+assets/ranges.lsrk	34	>	>=	refused	-
+assets/ranges.lsrk	35	clear	true	refused	-
+assets/ranges.lsrk	35	clear	false	refused	-
+assets/ranges.lsrk	38	true	false	refused	-
+assets/ranges.lsrk	39	not rc_assets_owns(table:,id:)	true	refused	-
+assets/ranges.lsrk	39	false	true	refused	-
+assets/ranges.lsrk	40	or	and	refused	-
+assets/ranges.lsrk	40	first>geometry.elements or count>geometry.elements-first	true	refused	-
+assets/ranges.lsrk	40	>	>=	refused	-
+assets/ranges.lsrk	40	false	true	refused	-
+assets/ranges.lsrk	41	table.used<rows.len	true	refused	-
+assets/ranges.lsrk	41	table.used<rows.len	false	refused	-
+assets/ranges.lsrk	46	as_u32(rc_index_need(t: tree)>>32)>nodes.len	false	refused	-
+assets/ranges.lsrk	46	as_u32(rc_index_need(t: tree)>>32)>nodes.len	true	refused	-
+assets/ranges.lsrk	46	false	true	refused	-
+assets/ranges.lsrk	46	>	>=	refused	-
+assets/ranges.lsrk	50	==	!=	refused	-
+assets/catalog.lsrk	8	<	<=	refused	-
+assets/catalog.lsrk	9	not rows.push(headers[owner])	false	refused	-
+assets/catalog.lsrk	9	not rows.push(headers[owner])	true	refused	-
+assets/catalog.lsrk	9	not	(removed)	refused	-
+assets/catalog.lsrk	9	false	true	refused	-
+assets/catalog.lsrk	10	false	true	refused	-
+assets/catalog.lsrk	10	not	(removed)	refused	-
+assets/catalog.lsrk	10	not rc_registration_find(edit rows:,renderer:,owner:)	true	refused	-
+assets/catalog.lsrk	10	not rc_registration_find(edit rows:,renderer:,owner:)	false	refused	-
+assets/catalog.lsrk	11	true	false	refused	-
+assets/catalog.lsrk	16	!=	==	refused	-
+assets/catalog.lsrk	16	headers.len!=counts.len	true	refused	-
+assets/catalog.lsrk	16	headers.len!=counts.len	false	refused	-
+assets/catalog.lsrk	16	0xffffffffffffffff	0xfffffffffffffffe	refused	-
+assets/catalog.lsrk	16	0xffffffffffffffff	0x10000000000000000	refused	-
+assets/catalog.lsrk	17	not rc_assets_registered(headers:,renderer:,budget: 0)	false	refused	-
+assets/catalog.lsrk	17	not	(removed)	refused	-
+assets/catalog.lsrk	17	not rc_assets_registered(headers:,renderer:,budget: 0)	true	refused	-
+assets/catalog.lsrk	17	0	1	refused	-
+assets/catalog.lsrk	17	0xffffffffffffffff	0x10000000000000000	refused	-
+assets/catalog.lsrk	17	0xffffffffffffffff	0xfffffffffffffffe	refused	-
+assets/catalog.lsrk	18	0	1	refused	-
+assets/catalog.lsrk	19	<	<=	refused	-
+assets/catalog.lsrk	21	>	>=	refused	-
+assets/catalog.lsrk	21	need>as_u64(drawn.len)	true	refused	-
+assets/catalog.lsrk	21	need>as_u64(drawn.len)	false	refused	-
+assets/catalog.lsrk	22	0	1	refused	-
+assets/catalog.lsrk	23	<	<=	refused	-
+assets/catalog.lsrk	24	<	<=	refused	-
+assets/catalog.lsrk	26	|	&	refused	-
+assets/catalog.lsrk	26	<<	>>	refused	-
+assets/catalog.lsrk	26	32	33	refused	-
+assets/catalog.lsrk	26	32	31	refused	-
+assets/catalog.lsrk	27	1	0	refused	-
+assets/catalog.lsrk	27	1	2	refused	-
 assets/cache.lsrk	10	>	>=	refused	-
 assets/cache.lsrk	10	or	and	refused	-
 assets/cache.lsrk	10	used>rows.len or first>elements or count>elements-first	true	refused	-

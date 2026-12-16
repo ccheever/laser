@@ -69,6 +69,21 @@ fn main(){
     compare!(rc_geometry_reach,(&bytes,0,2,width),pair);
     let mut cache=[k::RcAssetsReach::default()];
     compare!(rc_assets_cache,(&mut cache,0,2,0,2,pair,true),g.reaches.borrow().len() as u32-1);
+    let headers=[k::rc_registration_new(19,0).unwrap(),k::rc_registration_new(19,1).unwrap()];
+    let counts=[2,1];
+    let expected:Vec<_>=counts.iter().enumerate().flat_map(|(p,&n)|
+        (0..n).map(move |g| (p as u64)<<32 | g as u64)).collect();
+    let mut drawn=[0;3];
+    compare!(rc_assets_catalog,(&headers,&counts,19,&mut drawn),expected.len() as u64);
+    assert_eq!(expected,drawn);
+    let mut table=k::RcReachTable::default();
+    let id=table.id;
+    let mut tree=k::rc_index_new().unwrap();
+    let mut inline=[k::RcReach::default();4];
+    let geom=k::RcGeometry{elements:g.elements,..Default::default()};
+    compare!(rc_assets_fill,(&mut table,&mut inline,&mut tree,&mut [],&geom,id,0,2,pair,false),g.reaches.borrow().len()==1);
+    compare!(rc_assets_lookup,(&table,&inline,&mut tree,&mut [],&geom,id,0,2),u32::from(g.reaches.borrow().len()==0));
+    assert_eq!(tree.old,pair);
     let n=g.write_indices(0,&[3]);
     compare!(rc_index_dirty,(0,1,width),n/width as u64);
     compare!(rc_assets_invalidate,(1,width),g.reaches.borrow().len() as u32);

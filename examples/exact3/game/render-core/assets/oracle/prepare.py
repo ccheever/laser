@@ -6,16 +6,30 @@ def splice(s,start,end,repl):
     i=s.index(start)
     return s[:i]+repl+s[s.index(end,i):]
 
-def geometry(s):
+def geometry(s, published=False):
     s=splice(s,'    match format {','/// The views whose','''    k::rc_attribute(format as u32).unwrap()
 }
 
 ''')
     adapter=Path(__file__).parent/'adapter'
-    s=splice(s,'/// The views whose','/// Which views',(adapter/'reaches.rs').read_text())
+    reaches=(adapter/'reaches.rs').read_text()
+    if published or 'ranges.lsrk' in (adapter.parents[1]/'sources.order').read_text().split():
+        reaches=reaches.replace('    tree: k::GDTree,','''    tree: k::GDTree,
+    table: k::RcReachTable,
+    inline: [k::RcReach;4],''').replace('            nodes: Vec::new(),','''            nodes: Vec::new(),
+            table: Default::default(),
+            inline: Default::default(),''')
+        reaches=reaches.replace('            self.tree = k::rc_index_new().unwrap();','''            assert!(k::rc_assets_fill(&mut self.table,&mut self.inline,&mut self.tree,
+                &mut self.nodes,&Default::default(),Default::default(),0,0,0,true).unwrap());''')
+        reaches=reaches[:reaches.index('        let key = k::gd_pack')]+(adapter/'ranges.rs').read_text()
+    s=splice(s,'/// The views whose','/// Which views',reaches)
     s=s.replace('Option<&[(u32, u32)]>', 'Option<&[u64]>')
     s=splice(s,'/// [`GeometryViews`]', '/// Wakes the views', (adapter/'views.rs').read_text())
-    s=splice(s,'        if self.tracks_view_geometry()', '        self.world_views = Some(Box::new(views));', (adapter/'track.rs').read_text())
+    track=(adapter/'track.rs').read_text()
+    if 'catalog.lsrk' in (adapter.parents[1]/'sources.order').read_text().split():
+        track=track.replace('        for seat in', (adapter/'catalog.rs').read_text()+'        for seat in')
+        track=splice(track,'                4 => {','                _ =>','                4 => drawn.extend_from_slice(&all),\n')
+    s=splice(s,'        if self.tracks_view_geometry()', '        self.world_views = Some(Box::new(views));',track)
     s=s.replace('shared.insert(ScopeKey(None));','WorldViews::default().wake(producer, geometry, shared);')
     s=s.replace('if self.world_views.is_none() {','if self.world_views.is_none() && k::rc_assets_tracking(0,false,false,false).unwrap()==1 {')
     s=s.replace('use exact_game_core::data::{KeyMap, KeySet};','use exact_game_core::data::KeySet;')

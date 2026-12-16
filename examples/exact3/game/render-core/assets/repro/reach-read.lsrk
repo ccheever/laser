@@ -1,0 +1,8 @@
+record Row:
+	n: u32
+
+fn lookup(rows: Slice[Row]) -> u32:
+	return rows.len
+
+pub fn fill(edit rows: Slice[Row]) -> u32:
+	return lookup(rows:)

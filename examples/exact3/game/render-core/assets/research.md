@@ -262,3 +262,44 @@ Rust observation and deliberately hide a bad K answer with that
 observation. The check caught every substitution. The first combined
 run was interrupted. A fresh combined run after merging the storage
 changes passed both suites and the controls for all 30 exports.
+
+## Shared geometry ownership
+
+Each indexed geometry gets a private loan with a four-row RcReach
+prefix. Later distinct keys enter the existing AVL. The prefix never
+grows, so its search has a fixed upper bound and the descending
+insertion tests still count work. Counters charge every possible
+inline comparison and shift. We checked zero-length tails, invalid
+ids, exact and short loans, repeated lookup and clearing both parts.
+In a million generated Rust comparisons 168,236 were hits and 7,846
+steps rewrote an index. A million registration catalogs also matched.
+The catalog copies the real slot headers into a temporary arena to
+call rc_registration_find. It checks all owners before expansion.
+
+The native cache driver rotates shipping Geometry::reach, the
+adapter including K calls and a Rust control using four sorted
+inline entries and KeyMap overflow. All use the same packed Mirror
+and 65,536 descending queries per trial. After three warmups, take
+21 paired ratios and resample their medians 10,000 times with seed
+439. This is a local cache baseline. It excludes renderer scheduling
+and creation of the original geometry. See reach-current.csv.
+
+| Keys | K time versus stock, 95% interval | K time versus inline Rust, 95% interval |
+|---:|---:|---:|
+| 4 | +161.2% [+160.2%, +161.4%] | +213.3% [+213.0%, +213.4%] |
+| 4,096 | +13.5% [+9.0%, +30.8%] | +17.3% [+12.3%, +28.6%] |
+
+Stock's release KeyMap header uses 112 bytes. Both inline versions
+use 184 bytes. K reserved no node buffer with four keys and 196,608
+bytes with 4,096. Rust's private dynamic allocations were not measured.
+The K advantage of fewer AVL descents did not pay for a cross-language
+call on each hit. Profile batches of lookups separately. Retain Rust.
+
+### RFC candidate for shared reads of an edited record slice
+
+Allow a synchronous read-only loan of an edited record slice when
+the borrower cannot store it or call back into an editor. Reject
+simultaneous mutation while the read is live. Test overlapping
+borrows and escaping references before measuring the cost of a
+combined cache call. The current split keeps exclusive ownership
+in Rust across lookup and fill. See repro/reach-read.lsrk.
