@@ -30,4 +30,4 @@ d="$PWD"
 ./checkload | tee native-load.log
 node "$here/load.mjs" | tee wasm-load.log
 ./generate | tee generated.json
-python3 "$here/load_mutate.py" | tee load-mutations.log
+python3 "$here/../sweep.py" "$here/load_mutate.py" -- reload.lsrk save-* hashes-* "$here/load.mjs" "$here/load.sh" | tee load-mutations.log

@@ -2940,3 +2940,20 @@ matched all 62 Rust observations. Skip and replacement controls
 failed as intended. A new occupied-slot case caught a surviving
 guard mutation. The repeated sweep rejected 39 of 40 faults and
 the redundant temporary-length check is recorded as equivalent.
+
+### Verifying unchanged World fault runs
+
+I listed the fixed inputs for 58 World fault runs. Native vectors
+live in their generated single-file test modules. Wasm comparisons
+also read named binary cases, save files and hash traces. The wrapper
+keys the results on the actual joined K, including all vendored and
+shared definitions, so an unrelated provider cannot invalidate a
+narrow replay. No Rust build or generator runs inside an individual
+fault. The test scripts retain their specific failure criteria.
+The input lists and the syntax of every refusal list were checked
+against the previous complete workspace. Its older compiler receipt
+was excluded from the new cache. An isolated control passed on an
+identical second use and forced fresh execution after changes to K,
+vectors, script and compiler identity. A failed subprocess left no
+receipt. Altered results were rejected. The 03:17 UTC World check
+uses the previous direct runners in its frozen snapshot.

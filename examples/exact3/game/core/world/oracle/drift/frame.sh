@@ -19,4 +19,4 @@ python3 "$here/frame.py"
 node "$here/frame.mjs" | tee frame-wasm.log
 node "$here/wide.mjs" | tee wide-wasm.log
 "$LASER" test narrow_tests.lsrk --target=native64 | tee frame-tests.log
-python3 "$here/frame_mutate.py" | tee frame-mutations.log
+python3 "$here/../sweep.py" "$here/frame_mutate.py" -- frame_driver.lsrk narrow.save wide.bin "$here/frame.mjs" "$here/wide.mjs" "$here/frame.sh" | tee frame-mutations.log
