@@ -8,7 +8,7 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
-* scale.rs imports the kernel style scale and shadows bundle as
+* scale.rs imports the kernel style resolve, scale and shadows bundle as
   kernel_api.lsrk. The separate module test uses the unmodified
   provider. The lead's flat build strips imports and would collide
   with base, num, schema and color definitions. oracle/style.py
@@ -23,6 +23,9 @@ Use the original numeric sources only once per aggregate.
   The separate kernel evaluator rejects unterminated math blocks
   that cssparser closes at EOF. cl_scale_evaluate retries those
   in scratch storage up to the shared depth limit.
+  cl_scale_shadow_reason lends the platform reference to ks_theme_color
+  and the validated fallback to ks_shadow_link. A registered color
+  profile still needs the current profile table from the caller.
 
 * motion.rs shares the variable package merge and sealed Folded
   buffer. forma_folds_timing returns name and CSS ranges for the

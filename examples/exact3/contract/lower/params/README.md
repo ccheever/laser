@@ -38,7 +38,7 @@ occurrences, expansion, classes, syntax_index, facts and source_map.
 The standalone and aggregate flat builds use vendor/kernel_flat.lsrk.
 Regenerate it with python3 -B oracle/style.py after updating
 vendor/kernel_api.lsrk from kernel/style/shared/vendor.py with the
-scale and shadows entries. The separate consumer imports that bundle
+resolve, scale and shadows entries. The separate consumer imports that bundle
 unchanged. The full check compares the flat projection and exercises
 the actual imports in 25 sibling tests.
 

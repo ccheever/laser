@@ -780,6 +780,10 @@ pub record KsSpan:
 	first: u32
 	count: u32
 
+pub record KsThemeScope:
+	previous: u32
+	thread: u64
+
 pub fn ks_space(c: u8) -> bool:
 	return c==32 or c==9 or c==10 or c==12 or c==13
 
@@ -1669,6 +1673,96 @@ fn color_name(index: u32,edit output: Slice[u8]) -> u32:
 	if index==17: return color_text(s: b"hwb",edit output:)
 	return 0
 
+fn color_profile(index: u32,edit name: Slice[u8],edit platform: Slice[u8]) -> u32:
+	if index==0:
+		if color_text(s: b"--dci-p3",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceDCIP3",edit output: platform)==0: return 0
+		return 3|(8<<8)|(18<<16)
+	if index==1:
+		if color_text(s: b"--rec709",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceITUR_709",edit output: platform)==0: return 0
+		return 3|(8<<8)|(21<<16)
+	if index==2:
+		if color_text(s: b"--rec2020-srgb-transfer",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceITUR_2020_sRGBGamma",edit output: platform)==0: return 0
+		return 3|(23<<8)|(32<<16)
+	if index==3:
+		if color_text(s: b"--rec2020-linear",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceLinearITUR_2020",edit output: platform)==0: return 0
+		return 3|(16<<8)|(28<<16)
+	if index==4:
+		if color_text(s: b"--display-p3-pq",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceDisplayP3_PQ",edit output: platform)==0: return 0
+		return 3|(15<<8)|(25<<16)
+	if index==5:
+		if color_text(s: b"--display-p3-hlg",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceDisplayP3_HLG",edit output: platform)==0: return 0
+		return 3|(16<<8)|(26<<16)
+	if index==6:
+		if color_text(s: b"--rec709-pq",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceITUR_709_PQ",edit output: platform)==0: return 0
+		return 3|(11<<8)|(24<<16)
+	if index==7:
+		if color_text(s: b"--rec709-hlg",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceITUR_709_HLG",edit output: platform)==0: return 0
+		return 3|(12<<8)|(25<<16)
+	if index==8:
+		if color_text(s: b"--aces-cg",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceACESCGLinear",edit output: platform)==0: return 0
+		return 3|(9<<8)|(25<<16)
+	if index==9:
+		if color_text(s: b"--romm-rgb",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceROMMRGB",edit output: platform)==0: return 0
+		return 3|(10<<8)|(20<<16)
+	if index==10:
+		if color_text(s: b"--gray-gamma-2.2",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceGenericGrayGamma2_2",edit output: platform)==0: return 0
+		return 1|(16<<8)|(32<<16)
+	if index==11:
+		if color_text(s: b"--gray-linear",edit output: name)==0: return 0
+		if color_text(s: b"kCGColorSpaceLinearGray",edit output: platform)==0: return 0
+		return 1|(13<<8)|(23<<16)
+	return 0
+
+fn color_standard(s: Slice[u8]) -> bool:
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--dci-p3"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--rec709"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--rec2020-srgb-transfer"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--rec2020-linear"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--display-p3-pq"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--display-p3-hlg"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--rec709-pq"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--rec709-hlg"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--aces-cg"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--romm-rgb"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--gray-gamma-2.2"): return true
+	if color_spells(s:,lo: 0,hi: s.len,word: b"--gray-linear"): return true
+	return false
+
+fn color_parse_profiled(input: Slice[u8],edit name: Slice[u8]) -> ColorParsed:
+	certify no_alloc
+	if not num_utf8(input): return color_empty(0)
+	let lo=color_skip(s: input,lo: 0,hi: input.len)
+	let hi=color_end_trim(s: input,lo:,hi: input.len)
+	let tail=input.tail(lo)
+	let s=tail.take(hi-lo)
+	let f=color_fields(s:)
+	if f.space!=COLOR_PROFILE: return color_empty(0)
+	var p=color_finish(s:,f:)
+	if p.tag==0: return p
+	let begin=as_u32(f.profile>>32)
+	let rest=s.tail(begin)
+	let ident=rest.take(as_u32(f.profile)-begin)
+	if ident.len>name.len: return color_empty(0)
+	let fold=color_standard(ident)
+	for i in 0..<ident.len:
+		if fold: name[i]=as_u8(color_lower(as_u32(ident[i])))
+		else: name[i]=ident[i]
+	p.count=f.count
+	p.length=ident.len
+	return p
+
+// num_js reports the written prefix. Every binary64 fits in 32 bytes.
 fn color_js(v: f64,edit dst: FixedArray[u8,32]) -> u32:
 	let result=num_js(edit dst: dst.as_mut_slice(),bits: f64_to_bits(v))
 	return result.end
@@ -2137,6 +2231,20 @@ fn sc_flag(on: bool, mask: u32) -> u32:
 
 // Exact-num CSS grammar differs from the general float reader at the
 // decimal point and at infinities. The reader checks the exponent.
+fn sc_word_index(list,s: Slice[u8]) -> u32:
+	var start: u32=0
+	var n: u32=0
+	for i in 0..<list.len:
+		if list[i]==32:
+			if sc_eq(a:list.tail(start).take(i-start),b:s): return n
+			start=i+1
+			n+=1
+	if sc_eq(a:list.tail(start),b:s): return n
+	return SC_NONE
+
+// The typed schema boundary lends each row as little-endian field length,
+// codec length, one flag byte, then both UTF-8 strings. A failed result
+// publishes no bytes. A capacity result encodes the exact size as -2-size.
 fn ks_calc_sign(s: Slice[u8],at: u32) -> u32:
 	if at<s.len and (s[at]==43 or s[at]==45): return at+1
 	return at
@@ -2292,6 +2400,56 @@ fn ks_wide_parse(text: Slice[u8],legacy: bool,edit v: Slice[u64],edit dst: Slice
 	let n=ks_wide_css(c:,text: s,pos: 0,edit dst:)
 	return ks_shape_size(p: n,cap: dst.len)
 
+fn ks_profile_source(s: Slice[u8],count: u32,declared: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var name: FixedArray[u8,64]=fixed_new()
+	var platform: FixedArray[u8,64]=fixed_new()
+	for i in 0..<12:
+		let code=color_profile(index: i,edit name: name.as_mut_slice(),edit platform: platform.as_mut_slice())
+		if ((code>>8)&255)==s.len and s.eq_at(0,name.as_slice().take(s.len)):
+			if (code&255)!=count: return 0
+			return i+1
+	var p: u32=0
+	var id: u32=13
+	while p<declared.len:
+		if declared.len-p<4: return 0
+		let n=declared.read_u32_le(p)
+		p+=4
+		if n>declared.len-p: return 0
+		if n==s.len and declared.eq_at(p,s): return id
+		p+=n
+		id+=1
+	return 0
+
+fn ks_profile_parse(text,declared: Slice[u8],limited: bool,edit tmp: Slice[u8],edit v: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if limited or tmp.len<text.len or v.len<7: return -1
+	let parsed=color_parse_profiled(input: text,edit name: tmp)
+	if parsed.count==0: return -1
+	let name=tmp.take(parsed.length)
+	let id=ks_profile_source(s: name,count: parsed.count,declared:)
+	if id==0: return -1
+	v[0]=as_u64(id)
+	v[1]=as_u64(parsed.count)
+	v[2]=f64_to_bits(parsed.x)
+	v[3]=f64_to_bits(parsed.y)
+	v[4]=f64_to_bits(parsed.z)
+	v[5]=f64_to_bits(parsed.w)
+	v[6]=f64_to_bits(parsed.alpha)
+	var p=num_bytes(edit dst:,pos: 0,s: b"color(")
+	p=num_bytes(edit dst:,pos: p,s: name)
+	for i in 0..<parsed.count:
+		p=num_byte(edit dst:,pos: p,c: 32)
+		p=num_float(edit dst:,pos: p,bits: v[2+i],mode: 5,frac: 0)
+	if parsed.alpha<1.0:
+		p=num_bytes(edit dst:,pos: p,s: b" / ")
+		p=num_float(edit dst:,pos: p,bits: v[6],mode: 5,frac: 0)
+	p=num_byte(edit dst:,pos: p,c: 41)
+	for i in 2..<7:
+		v[i]=as_u64(f32_to_bits(f64_to_f32(f64_from_bits(v[i]))))
+	return ks_shape_size(p:,cap: dst.len)
+
+// A hit remains valid when the table is full.
 fn ks_role_eq(s: Slice[u8],p: u32) -> bool:
 	if s.len!=sc_len(p): return false
 	for i in 0..<s.len:
@@ -2300,6 +2458,9 @@ fn ks_role_eq(s: Slice[u8],p: u32) -> bool:
 
 fn ks_role_upper(c: u8) -> bool:
 	return c>=65 and c<=90
+
+fn ks_role_css(name: Slice[u8]) -> bool:
+	return name.len>0 and ks_role_upper(name[0])
 
 fn ks_role_web(row: u32) -> bool:
 	let n=sc_child(p: row,i: 0)
@@ -2361,12 +2522,116 @@ fn ks_role(text: Slice[u8]) -> u32:
 	if ks_role_nospace(s): return ks_role_flat(input: b"AccentColorText",web: false)
 	return ks_role_flat(input: s,web: false)
 
+fn ks_role_alnum(c: u8) -> bool:
+	return (c>=48 and c<=57) or (c>=97 and c<=122) or ks_role_upper(c)
+
+fn ks_native_name_ok(name: Slice[u8]) -> bool:
+	if name.len>=6 and name.eq_at(0,b"named:"):
+		for i in 6..<name.len:
+			let c=name[i]
+			if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+		return name.len>6
+	if name.len<=5 or name[0]<97 or name[0]>122 or not name.eq_at(name.len-5,b"Color"): return false
+	for i in 0..<name.len:
+		if not ks_role_alnum(name[i]): return false
+	return true
+
+const KS_PLATFORM_CALL: Slice[u8]=b"-exact-platform-color("
+
+// Return a half-open range. Unclosed calls consume the rest.
+fn ks_platform_part(text: Slice[u8],start,end: u32,edit fields: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let span=ks_shape_trim(text.tail(start).take(end-start))
+	let s=text.tail(start+span.first).take(span.count)
+	var j: u32=0
+	while j<s.len:
+		let c=base_scalar(s:,at: j)
+		if base_whitespace(as_u32(c)): break
+		j=as_u32(c>>32)
+	let key=s.take(j)
+	let first=ks_trim_start(text: s,at: j)
+	let name=s.tail(first)
+	if name.len==0: return false
+	var at: u32=0
+	if sc_eq(a: key,b: b"web"):
+		at=4
+		for i in 0..<name.len:
+			if name[i]==123 or name[i]==125 or name[i]==59: return false
+	else:
+		if not ks_native_name_ok(name): return false
+		if sc_eq(a: key,b: b"macos"):
+			at=2
+		else if not sc_eq(a: key,b: b"ios"): return false
+	if fields[at+1]!=0: return false
+	fields[at]=start+span.first+first
+	fields[at+1]=name.len
+	return true
+
 fn ks_role_hex(v: u32,pos: u64,edit dst: Slice[u8]) -> u64:
 	var p=num_byte(edit dst:,pos:,c: 35)
 	let digits=b"0123456789abcdef"
 	for i in 0..<8:
 		p=num_byte(edit dst:,pos: p,c: as_u32(digits[(v>>(28-4*i))&15]))
 	return p
+
+fn ks_role_fallback(text: Slice[u8],edit fields: Slice[u32]) -> bool:
+	let t=ks_shape_trim(text)
+	let s=text.tail(t.first).take(t.count)
+	if s.len>=12 and s.eq_at(0,b"light-dark(") and s[s.len-1]==41:
+		let body=s.tail(11).take(s.len-12)
+		let split=svg_top_level_comma(body)
+		if split==SVG_BAD: return false
+		let a=ks_color_parse(body.take(split))
+		let b=ks_color_parse(body.tail(split+1))
+		if a==0 or b==0: return false
+		fields[6]=1
+		fields[7]=as_u32(a)
+		fields[8]=as_u32(b)
+		return true
+	let v=ks_color_parse(s)
+	if v==0: return false
+	fields[7]=as_u32(v)
+	return true
+
+fn ks_platform_css(fields: Slice[u32],text: Slice[u8],edit dst: Slice[u8]) -> i64:
+	var p=num_bytes(edit dst:,pos: 0,s: KS_PLATFORM_CALL)
+	for i in 0..<3:
+		let n=fields[i*2+1]
+		if n==0: continue
+		if i==0: p=num_bytes(edit dst:,pos: p,s: b"ios ")
+		if i==1: p=num_bytes(edit dst:,pos: p,s: b"macos ")
+		if i==2: p=num_bytes(edit dst:,pos: p,s: b"web ")
+		p=num_bytes(edit dst:,pos: p,s: text.tail(fields[i*2]).take(n))
+		p=num_bytes(edit dst:,pos: p,s: b", ")
+	if fields[6]==1: p=num_bytes(edit dst:,pos: p,s: b"light-dark(")
+	p=ks_role_hex(v: fields[7],pos: p,edit dst:)
+	if fields[6]==1:
+		p=num_bytes(edit dst:,pos: p,s: b", ")
+		p=ks_role_hex(v: fields[8],pos: p,edit dst:)
+		p=num_byte(edit dst:,pos: p,c: 41)
+	p=num_byte(edit dst:,pos: p,c: 41)
+	return ks_shape_size(p:,cap: dst.len)
+
+// Three optional source ranges, pair flag, then light and dark RGBA.
+// A close before an open makes depth negative in the reference.
+fn ks_parse_platform(text: Slice[u8],edit fields: Slice[u32],edit dst: Slice[u8]) -> i64:
+	if fields.len<9 or not num_utf8(text): return -1
+	let t=ks_shape_trim(text)
+	let s=text.tail(t.first).take(t.count)
+	if s.len<=KS_PLATFORM_CALL.len or not s.eq_at(0,KS_PLATFORM_CALL) or s[s.len-1]!=41: return -1
+	for i in 0..<9:
+		fields[i]=0
+	var depth: i64=0
+	var start=t.first+KS_PLATFORM_CALL.len
+	let end=t.first+t.count-1
+	for i in start..<end:
+		if text[i]==40: depth+=1
+		if text[i]==41: depth-=1
+		if text[i]==44 and depth==0:
+			if not ks_platform_part(text:,start:,end: i,edit fields:): return -1
+			start=i+1
+	if not ks_role_fallback(text: text.tail(start).take(end-start),edit fields:): return -1
+	return ks_platform_css(fields:,text:,edit dst:)
 
 fn ks_svg_word(s,word: Slice[u8]) -> bool:
 	return ks_word(text: s,first: 0,end: s.len,pattern: word)
@@ -2522,6 +2787,45 @@ fn ks_len_alpha(c: u8) -> bool:
 fn ks_len_word(c: u8) -> bool:
 	return ks_len_alpha(c) or sc_digit(c) or c==46 or c==45
 
+fn ks_len_bit(s: Slice[u8]) -> u64:
+	var hash: u32=37
+	for i in 0..<s.len: hash=((hash^as_u32(s[i]))*51)&63
+	return as_u64(1)<<hash
+
+fn ks_len_match(mode,kind: u32,role,inside: bool,name,text: Slice[u8]) -> bool:
+	let exact=sc_eq(a: name,b: text)
+	if mode==0: return exact or (role and sc_ci(a: name,b: text))
+	if mode==1: return exact
+	var synthetic=false
+	var space=false
+	for i in 0..<text.len:
+		if text[i]==40: synthetic=true
+		if text[i]==32 or text[i]==35: space=true
+	if text.len==0: return false
+	if mode==3: return not space and not synthetic and exact and kind!=0
+	if inside or kind!=0 or (not synthetic and space): return false
+	return exact or (not synthetic and role and sc_ci(a: name,b: text))
+
+// Decisions for a bound non-color token. Self aliases use the base
+// without reentering the table. Math and shadow rewrites are separate.
+fn ks_len_color(id: u32) -> bool:
+	let p=sc_field(p: sc_row(key: b"styles",i: id),key: b"codec")
+	if p==0: return false
+	let word=SC_ROM.tail(p+5).take(sc_len(p))
+	return sc_word_index(list: b"color auto-color current-color symbol-palette paint background-image mask-image box-shadow text-shadow filter backdrop-filter",s: word)!=SC_NONE
+
+fn ks_len_admits(kind,id: u32) -> bool:
+	let number=id==48 or id==69 or id==20 or id==65 or id==144 or id==212 or id==215
+	if kind==0: return ks_len_color(id)
+	if kind==1: return not ks_len_color(id) and (id==69 or not number)
+	if kind==2: return number
+	if kind==3: return id==57
+	if kind==4: return id==151
+	if kind==5: return (id>=64 and id<=67) or id==69
+	return kind==6 and id==67
+
+// An exact declaration masks a base even when the requested kind
+// does not match. Only ask the callback after this test.
 fn sc_scale_node(id,col: u32) -> u32:
 	if col>=5: return 0
 	return sc_child(p:sc_row(key:b"scale",i:id),i:col+1)
@@ -2581,6 +2885,138 @@ fn sc_cells_shape(p: u32) -> bool:
 	if sc_kind(p)!=123 or sc_len(p)!=2: return false
 	return true
 
+pub record KsThemeTable:
+	handle: u32
+	count: u32
+
+pub record KsThemeColor:
+	status: u32
+	entry: u32
+	first: u32
+	count: u32
+	tag: u32
+	bits: u64
+	named: u64
+
+pub fn ks_theme_table(handle: u32) -> KsThemeTable:
+	return KsThemeTable(handle:,count: 0)
+
+fn ks_theme_span(pool: Slice[u8],at,n: u32) -> bool:
+	if at>pool.len or n>pool.len-at: return false
+	return num_utf8(pool.tail(at).take(n))
+
+pub fn ks_theme_put(edit table: KsThemeTable,edit rows: Slice[u32],pool: Slice[u8],at,name,size,value,length,kind,flags: u32) -> bool:
+	if table.handle==SC_NONE or at>table.count or at>=rows.len/6: return false
+	if kind>6 or flags>3: return false
+	if not ks_theme_span(pool:,at: name,n: size) or not ks_theme_span(pool:,at: value,n: length): return false
+	let p=at*6
+	rows[p]=name
+	rows[p+1]=size
+	rows[p+2]=value
+	rows[p+3]=length
+	rows[p+4]=kind
+	rows[p+5]=flags
+	if at==table.count: table.count+=1
+	return true
+
+// Exact system spellings or aliases win. Only a bare theme key
+// may omit the -exact- prefix of a non-system role.
+pub fn ks_theme_role_named(name: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if not num_utf8(name): return 0xffffffffffffffff
+	var id=ks_role(name)
+	let colors=sc_group(b"colors")
+	if id==KS_ROLE_NONE and name.len>0 and name[0]!=45:
+		let key=name.take(ks_shape_end(name))
+		for i in 0..<sc_len(colors):
+			let item=sc_child(p: sc_child(p: colors,i: i),i: 0)
+			if not ks_role_upper(SC_ROM[item+5]) and ks_role_eq(s: key,p: item):
+				id=i
+				break
+	if id==KS_ROLE_NONE: return 0xffffffffffffffff
+	let row=sc_child(p: sc_child(p: colors,i: id),i: 0)
+	let key=SC_ROM.tail(row+5).take(sc_len(row))
+	var n: u64=0
+	if not ks_role_css(key): n=num_bytes(edit dst:,pos: 0,s: b"-exact-")
+	return (as_u64(id)<<32)|num_bytes(edit dst:,pos: n,s: key)
+
+fn ks_theme_result(status,entry,first,count,tag: u32,bits,named: u64) -> KsThemeColor:
+	return KsThemeColor(status:,entry:,first:,count:,tag:,bits:,named:)
+
+fn ks_theme_failure(status,entry,size: u32) -> KsThemeColor:
+	return ks_theme_result(status:,entry:,first: 0,count: size,tag: 7,bits: 0,named: 0)
+
+// Only a single replacement is parsed. The Rust resolver disables
+// further table reads while the callback is running.
+fn ks_theme_paint(s,profiles: Slice[u8],edit scratch: Slice[u8]) -> KsPackedColor:
+	facets fuel
+	let role=ks_role(s)
+	if role<256: return KsPackedColor(tag: 2,bits: as_u64(role))
+	var buf: FixedArray[u8,1]=fixed_new()
+	if s.len>=22 and s.eq_at(0,b"-exact-platform-color("):
+		var fields: FixedArray[u32,9]=fixed_new()
+		if ks_parse_platform(text: s,edit fields: fields.as_mut_slice(),edit dst: buf.as_mut_slice())!= -1: return KsPackedColor(tag: 3,bits: 0)
+	if s.len>=8 and ks_word(text: s,first: 0,end: 8,pattern: b"color(--"):
+		if scratch.len<s.len: return KsPackedColor(tag: 8,bits: as_u64(s.len))
+		var data: FixedArray[u64,7]=fixed_new()
+		if ks_profile_parse(text: s,declared: profiles,limited: false,edit tmp: scratch,edit v: data.as_mut_slice(),edit dst: buf.as_mut_slice())!= -1:
+			return KsPackedColor(tag: 6,bits: data[0])
+		return KsPackedColor(tag: 7,bits: 0)
+	return ks_shadow_color(s)
+
+// On an unbound name read the query itself. Quoted or spaced
+// synthetic expressions are still eligible for exact matching.
+fn ks_theme_selected(table: KsThemeTable,rows: Slice[u32],pool,query,profiles: Slice[u8],edit scratch: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	if table.count>rows.len/6: return ks_theme_failure(status: 2,entry: SC_NONE,size: 0)
+	let span=ks_shape_trim(query)
+	let key=query.tail(span.first).take(span.count)
+	if key.len>0 and key[0]!=35:
+		for i in 0..<table.count:
+			let p=6*i
+			let name=rows[p]
+			let size=rows[p+1]
+			let value=rows[p+2]
+			let length=rows[p+3]
+			if rows[p+4]>6 or rows[p+5]>3 or not ks_theme_span(pool:,at: name,n: size) or not ks_theme_span(pool:,at: value,n: length):
+				return ks_theme_failure(status: 2,entry: i,size: 0)
+			let token=pool.tail(name).take(size)
+			if not ks_len_match(mode: 2,kind: rows[p+4],role: (rows[p+5]&1)!=0,inside: false,name: token,text: key): continue
+			let text=pool.tail(value).take(length)
+			let range=ks_shape_trim(text)
+			let paint=ks_theme_paint(s: text.tail(range.first).take(range.count),profiles:,edit scratch:)
+			let named=ks_len_bit(token)
+			if paint.tag==8: return ks_theme_result(status: 5,entry: i,first: value,count: length,tag: 7,bits: paint.bits,named:)
+			if paint.tag==7:
+				let fixed=ks_color_parse(query)
+				if (fixed>>32)!=0: return ks_theme_result(status: 0,entry: SC_NONE,first: 0,count: query.len,tag: 0,bits: as_u64(as_u32(fixed)),named:)
+				return ks_theme_result(status: 4,entry: i,first: value,count: length,tag: 7,bits: 0,named:)
+			return ks_theme_result(status: 0,entry: i,first: value,count: length,tag: paint.tag,bits: paint.bits,named:)
+	let raw=ks_theme_paint(s: key,profiles:,edit scratch:)
+	if raw.tag==8: return ks_theme_result(status: 5,entry: SC_NONE,first: 0,count: query.len,tag: 7,bits: raw.bits,named: 0)
+	if raw.tag==7: return ks_theme_failure(status: 4,entry: SC_NONE,size: query.len)
+	return ks_theme_result(status: 0,entry: SC_NONE,first: 0,count: query.len,tag: raw.tag,bits: raw.bits,named: 0)
+
+pub fn ks_theme_color(edit context: KsThemeContext,thread: u64,table: KsThemeTable,rows: Slice[u32],pool,query,profiles: Slice[u8],style: u32,edit scratch: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	if not num_utf8(query): return ks_theme_failure(status: 3,entry: SC_NONE,size: query.len)
+	if style!=SC_NONE and (style>=256 or not ks_len_admits(kind: 0,id: style)): return ks_theme_failure(status: 6,entry: SC_NONE,size: query.len)
+	let binding=ks_theme_bind(edit context:,thread:,table: table.handle)
+	if binding.token==0: return ks_theme_failure(status: 1,entry: SC_NONE,size: 0)
+	let result=ks_theme_selected(table:,rows:,pool:,query:,profiles:,edit scratch:)
+	if not ks_theme_restore(edit context:,thread:,binding:): return ks_theme_failure(status: 1,entry: SC_NONE,size: 0)
+	return result
+
+pub fn ks_theme_color_reason(status: u32,edit dst: Slice[u8]) -> u64:
+	if status==1: return num_bytes(edit dst:,pos: 0,s: b"invalid theme scope")
+	if status==2: return num_bytes(edit dst:,pos: 0,s: b"invalid theme entry")
+	if status==3: return num_bytes(edit dst:,pos: 0,s: b"invalid UTF-8")
+	if status==4: return num_bytes(edit dst:,pos: 0,s: b"invalid color")
+	if status==5: return num_bytes(edit dst:,pos: 0,s: b"short profile buffer")
+	if status==6: return num_bytes(edit dst:,pos: 0,s: b"property does not admit a color")
+	return 0
+
+// Columns are in scale::COLUMNS order. The schema owns their cells.
 pub record KsScaleResult:
 	status: u32
 	column: u32
@@ -2902,6 +3338,44 @@ pub fn ks_shadow_reason(code: u32,edit dst: Slice[u8]) -> u64:
 
 // Each emitter owns one context. IDs refer to immutable retained
 // tables. All ones denotes the absence of a table, including at root.
+pub record KsThemeContext:
+	thread: u64
+	table: u32
+	last: u64
+	top: u64
+
+pub record KsThemeBinding:
+	scope: KsThemeScope
+	parent: u64
+	token: u64
+
+pub fn ks_theme_new(thread: u64) -> KsThemeContext:
+	return KsThemeContext(thread:,table: 0xffffffff,last: 0,top: 0)
+
+pub fn ks_theme_find(context: KsThemeContext,thread: u64) -> u32:
+	if thread!=context.thread: return 0xffffffff
+	return context.table
+
+pub fn ks_theme_bind(edit context: KsThemeContext,thread: u64,table: u32) -> KsThemeBinding:
+	let saved=KsThemeScope(previous: context.table,thread: context.thread)
+	let parent=context.top
+	if thread!=context.thread or table==0xffffffff or context.last==0xffffffffffffffff:
+		return KsThemeBinding(scope: saved,parent:,token: 0)
+	context.last+=1
+	context.top=context.last
+	context.table=table
+	return KsThemeBinding(scope: saved,parent:,token: context.top)
+
+pub fn ks_theme_restore(edit context: KsThemeContext,thread: u64,binding: KsThemeBinding) -> bool:
+	if thread!=context.thread or binding.scope.thread!=thread: return false
+	if binding.token==0 or binding.token!=context.top: return false
+	context.table=binding.scope.previous
+	context.top=binding.parent
+	return true
+
+// Operations use the eight words of KsStyleOp in declaration order.
+// The old version stays immutable. The result publishes all staged
+// columns together only on status zero, including the payload edits.
 fn ks_link_pair(text: Slice[u8]) -> bool:
 	let p=ks_shape_trim(text)
 	let s=text.tail(p.first).take(p.count)

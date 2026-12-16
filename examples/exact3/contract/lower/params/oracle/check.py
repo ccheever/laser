@@ -262,8 +262,9 @@ if __name__=='__main__':
     ])
     for before,after in [
         ('return 0x100000000|as_u64(answer.bits)','return as_u64(answer.bits)'),
-        ('let list=ks_shadow_link(kind: tag-1', 'let list=ks_shadow_link(kind: 1'),
+        ('var list=ks_shadow_link(kind: tag-1', 'var list=ks_shadow_link(kind: 1'),
         ('as_u32(ks_scale_column(column:,', 'as_u32(ks_scale_column(column: 0,'),
+        ('if n!=0: list=ks_shadow_link','if n==0: list=ks_shadow_link'),
         ('ranges[4*i+2]=css','ranges[4*i+2]=name'),
         ('kinds[i]=kind\n        n=n+1','kinds[i]=0\n        n=n+1'),
         ('coords[start]=rows.read_u32_le(p+28)','coords[start]=0'),

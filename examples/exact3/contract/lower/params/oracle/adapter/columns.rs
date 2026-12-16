@@ -57,7 +57,9 @@ fn fold_request(expr: &[u8], column: usize) -> Option<f32> {
 }
 fn shadow_error(tag: u32, text: &str) -> Option<String> {
     let mut dst = vec![0; 128];
-    let n = cl_ffi::cl_scale_shadow_reason(tag, text.as_bytes(), &mut dst).unwrap();
+    let n =
+        cl_ffi::cl_scale_shadow_reason(tag, text.as_bytes(), &mut vec![0; text.len()], &mut dst)
+            .unwrap();
     assert!(n as usize <= dst.len());
     (n != 0).then(|| cl_ffi::string(dst, n))
 }

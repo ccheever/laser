@@ -238,7 +238,7 @@ mod scaling {
         pub fn witnesses() {
             assert_eq!(column_names().collect::<Vec<_>>(),scale::COLUMNS.map(|c| c.0));
             for kind in [forma::Kind::BoxShadow,forma::Kind::TextShadow] {
-                for s in ["0 space.md -1px red","space.md 0 1px 2px red","space.md 0","0 space.md red,0 0 blue"] {
+                for s in ["0 1px 2px -exact-platform-color(ios named:space.md, #000000)","0 space.md -1px red","space.md 0 1px 2px red","space.md 0","0 space.md red,0 0 blue"] {
                     assert_eq!(refusal(kind,"id",s),super::refusal(kind,"id",s),"{s:?}");
                 }
             }
