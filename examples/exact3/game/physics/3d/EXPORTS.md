@@ -395,3 +395,18 @@ arena per list, sorted by physical index then generation.
 `shared/mesh_view.lsrk` reads a vertex's sealed incidence row
 in stored order. Positions start at zero. A missing or malformed
 entry returns 0xffffffff. The view must have a nonzero length.
+
+## Drift flights
+
+Import `P3FlightRow` from `shared/flights.lsrk`. The three plane
+columns hold normals paired with body slots. The turn keeps the
+rate, momentum presence and all three f64 momentum components.
+Missing fixed, anchor and carrier indices are 0xffffffff.
+
+| Operation | Contract |
+|---|---|
+| `p3_flight_begin(rx, ry, rz, held, mx, my, mz)` | Initialize all fields with the supplied torque-free turn and no constraints. |
+| `p3_flight_plane(edit row, x, y, z, other)` | Append one plane, preserving the row on overflow at three. |
+| `p3_flight_store(edit rows, slot, bodies, row)` | Replace or append at the end. Validate active body slots before writing. Skipping a slot or passing a count over three violates the precondition. |
+| `p3_flight_capacity(rows, i, j, limit)` | Return remaining advances after charging the larger count, floored at zero. Both slots must exist. |
+| `p3_flight_clear(edit rows)` | Return the old count and empty the table. |

@@ -815,3 +815,11 @@ projected tests are a separate gate. The automatic sweep of the
 shared sweep list refused all 28 changes. TriMesh3D.incident
 (2,067 lines waiting) uses the checked mesh view. The client
 covers bad offsets, bad triangles and the end of a vertex row.
+
+## Drift.flight publication
+
+`shared/flights.lsrk` covers Drift.flight (1,814 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 15 sites and retained 2.
+Wasm rejected 5 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

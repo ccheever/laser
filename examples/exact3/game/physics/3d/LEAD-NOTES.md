@@ -977,3 +977,19 @@ Offsets in the view already include the source displacement.
 `src/tree.rs` (359) uses shared tree nodes and query callbacks.
 `src/broadphase.rs` (1,092) uses shared incidence. The joined
 build is recorded in `shared/broad-joined.json`.
+
+## Drift flight storage
+
+### drift
+
+For `src/ccd.rs` (740), create an arena of `P3FlightRow` from
+`shared/flights.lsrk` in gathered body order at each substep.
+Compute the turn in rotation. The anchor index addresses immutable
+manifold keys. Keep the core wide anchor in a parallel column at
+the carried body's own slot. The carrier index names its parent.
+
+### search
+
+For `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336),
+borrow this table and the corresponding wide anchors for the
+same trajectory revision. Use `p3_flight_capacity` before advancing.
