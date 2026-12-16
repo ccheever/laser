@@ -23,12 +23,18 @@ def stage_source():
     return private_source(['vendor/game/data/current/primitives.lsrk', 'vendor/game/data/current/text.lsrk', 'world/staging_keys.lsrk'], 'world/stage_owner.lsrk')
 
 
+def scratch_source():
+    return private_source(['vendor/game/data/current/primitives.lsrk',
+                           'vendor/game/data/current/text.lsrk',
+                           'world/scratch.lsrk', 'world/epochs.lsrk'],
+                          'world/scratch_owner.lsrk')
+
+
 def build(out):
     units = [
         ('break', 'GcBreakPage', 'breaks', (core/'world/break_owner.lsrk').read_text()),
         ('stage', 'GcStageKeys', 'stage', stage_source()),
-        ('scratch', 'GcScratchLoans', 'scratch', private_source(
-            ['vendor/game/data/current/primitives.lsrk', 'vendor/game/data/current/text.lsrk', 'world/scratch.lsrk', 'world/epochs.lsrk'], 'world/scratch_owner.lsrk')),
+        ('scratch', 'GcScratchLoans', 'scratch', scratch_source()),
         ('column', 'GcStageDirectory', 'columns', (core/'world/column_owner.lsrk').read_text()),
         ('cell', 'GcResourceCells', 'cells', private_source(
             ['world/writes.lsrk','world/cells.lsrk'], 'world/cell_owner.lsrk')),

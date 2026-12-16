@@ -3537,3 +3537,19 @@ gc_bake_read delegates to Content's global or view lookup on that
 scope's range. Keep user overrides ahead of this fallback. Preserve
 the supplied error code for InitialContent and handle mismatched
 descriptions as E0752. The delivery path still uses LookRow constants.
+
+## World adapter and replay on 3214567e
+
+### World, Integration and Content
+
+The standalone World receipt now includes 98 refused bypasses,
+the fixed allocation check and a scratch owner built from the same
+Game Data primitives and text as the running adapter. Use
+oracle/adapter/owner.py scratch_source for that owner. The control
+trace for factory order lives at bypass/control-factories.txt.
+Fault runs may append to their own factories.txt.
+
+The World ledger now counts tests/dense.rs, tests/dense/twins.rs,
+tests/miri.rs, tests/scratch.rs and tests/cow_paging_020.rs as
+replayed. Their assignment remains unchanged. The separate Pages
+release copy counter failure remains open.

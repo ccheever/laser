@@ -25,27 +25,24 @@ No additional Store operation is requested for this interface.
 Store published [detached.lsrk](shared/detached.lsrk). Use with kind.lsrk and versions.lsrk for detached decode, validation and install. Open codecs and type-specific destruction stay with the game.
 No additional Store operation is requested for this interface.
 
-3,359 lines across the following rows.
+2,829 lines across the following rows.
 
 - `game/core/src/registry.rs` (1,048)
 - `game/core/src/save.rs` (957)
 - `game/core/src/staged.rs` (109)
 - `game/core/src/world.rs` (388)
 - `game/core/tests/data.rs` (327)
-- `game/core/tests/dense.rs` (530)
 
 ## game/store · `Fetch / Query / Holds`
 
 Store published [fetch.lsrk](shared/fetch.lsrk). Use with versions.lsrk for read holds, fetched rows and the observer loan. Foreign reference projection and unwinding still require a game binding.
 No additional Store operation is requested for this interface.
 
-2,799 lines across the following rows.
+2,096 lines across the following rows.
 
 - `game/core/src/engine.rs` (381)
 - `game/core/src/present/driver.rs` (235)
 - `game/core/src/world.rs` (388)
-- `game/core/tests/dense.rs` (530)
-- `game/core/tests/dense/twins.rs` (173)
 - `game/core/tests/gather.rs` (594)
 - `game/core/tests/present_fixes.rs` (498)
 
@@ -54,11 +51,10 @@ No additional Store operation is requested for this interface.
 Store published [effective.lsrk](shared/effective.lsrk). Pass both primary and fallback stamps, presence and membership to the scan. Count the visited words before filtering.
 No additional Store operation is requested for this interface.
 
-2,222 lines across the following rows.
+1,692 lines across the following rows.
 
 - `game/core/src/engine.rs` (381)
 - `game/core/src/present/targets.rs` (219)
-- `game/core/tests/dense.rs` (530)
 - `game/core/tests/gather.rs` (594)
 - `game/core/tests/present_fixes.rs` (498)
 
@@ -67,27 +63,23 @@ No additional Store operation is requested for this interface.
 Store published [versions.lsrk](shared/versions.lsrk). Pin column directories, versions and allocator before comparing runs or restoring a detached candidate. Core must retain referenced payloads.
 No additional Store operation is requested for this interface.
 
-3,489 lines across the following rows.
+2,422 lines across the following rows.
 
 - `game/core/src/checkpoints.rs` (293)
 - `game/core/src/hier.rs` (820)
 - `game/core/src/save.rs` (957)
-- `game/core/tests/cow_paging_020.rs` (303)
 - `game/core/tests/declarations.rs` (352)
-- `game/core/tests/dense.rs` (530)
-- `game/core/tests/miri.rs` (234)
 
 ## game/store · `Work / PresentWork`
 
 Store published [meter.lsrk](shared/meter.lsrk). Charge each operation at the site doing the work and snapshot the same meter on entry and return.
 No additional Store operation is requested for this interface.
 
-2,034 lines across the following rows.
+1,731 lines across the following rows.
 
 - `game/core/src/present.rs` (785)
 - `game/core/src/present/targets.rs` (219)
 - `game/core/src/tests/present_table.rs` (133)
-- `game/core/tests/cow_paging_020.rs` (303)
 - `game/core/tests/gather.rs` (594)
 
 ## game/data · `Shape / About / Wire`

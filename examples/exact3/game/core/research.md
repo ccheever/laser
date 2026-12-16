@@ -3358,3 +3358,30 @@ and replacement controls. Lean approved 189 of 274 sites per target.
 The fixed-vector sweep rejected 39 of 40 faults. The delivery-only
 constants bit cannot affect a host listing. Its equivalence is in
 shared/mutation-survivors.tsv.
+
+## World receipt on 3214567e
+
+The standalone run began with the World sources from 636ac6323c.
+After its fixed vectors passed, header mutation 56 in tests/content.rs
+line 370 allocated 129 times against a bound of 128. Two temporary
+schema lists now share one buffer with 32 inline words and at most
+one spill. The unchanged 10,000 mutations passed in isolation and
+in the rerun of both adapter suites.
+
+The constructor trace passed its immediate comparison. Two injected
+failures later appended five lines to that same file. Move the
+successful trace before the fault loop so the receipt checks all 56
+lines independently. A repeated resource probe in the same directory
+also appended to the old output. A clean resource directory matched
+all four files. The scratch owner replay was joining stale Data text.
+It now shares the adapter's source function. Repeating the 80 histories
+and 24 edits restored the byte comparison against the live owner.
+The scratch edit runner caches fixed-vector results only after checking
+the tests, driver, histories, scripts, compiler pin and both binaries.
+
+The resumed run issued the receipt after all these stages passed.
+Both targets approved 2,607 of 5,084 sites. Core passed 887 tests
+with 19 ignored and Drift passed 16. The replay recorded 30,982
+events per arm and 1,024 rejected edits. The adapter refused 98
+bypasses. Five more test paths have replay evidence. Their 1,417
+lines leave 40 partial paths with 21,233 lines in the aggregate.
