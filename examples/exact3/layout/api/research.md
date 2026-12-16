@@ -2321,3 +2321,13 @@ loans, short checkpoints, mismatched release identities and a skipped
 first page, even when both pages have equal lengths. A blank suffix
 keeps the previous line-break class. The sweep improved from 33/40
 to 39/40. The only survivor computes a zero page count at EOF.
+
+### Debug values and answer refusals
+
+The exact 48-byte scalar loan now checks FloatSide, FlexWrap,
+JustifyContent, AlignItems and inset_credit using the pinned enum
+order. It formats 2.0 and declines 1.5. The style sweep improved
+from 32/40 to 40/40. The held-answer test also refuses an absent
+root, a short arena, an isolated root passed as a boundary, a
+mismatched transaction, malformed counts and an occupied return
+slot. These failed transfers must leave the live owners intact.
