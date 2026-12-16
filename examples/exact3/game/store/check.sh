@@ -9,7 +9,8 @@ elif [[ -z "${STORE_STAGED:-}" ]]; then
     exec python3 oracle/portable.py "$@"
 fi
 if [[ "${1:-}" = groups && -f "$LANE_ROOT/scratch/store-joined-check/checkpoint.json" ]]; then
-    exec python3 oracle/checkpoint.py
+    python3 oracle/checkpoint.py
+    exec python3 oracle/adapter/consumers.py
 fi
 if [[ "${1:-}" = groups ]]; then shift; fi
 if [[ "${1:-}" = audit ]]; then
@@ -19,5 +20,9 @@ fi
 if [[ -z "${1:-}" || "${1:-}" == providers ]]; then
     python3 oracle/providers.py
     if [[ "${1:-}" == providers ]]; then exit 0; fi
+fi
+if [[ $# -eq 0 ]]; then
+    python3 oracle/run.py
+    exec python3 oracle/adapter/consumers.py
 fi
 exec python3 oracle/run.py "$@"

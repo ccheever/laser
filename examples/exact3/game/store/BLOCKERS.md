@@ -522,7 +522,23 @@ These limits concern faithful replacement of the open Rust interface and its sta
 | src/sparse.rs, src/staging.rs, src/prepared.rs, src/indexed.rs, src/indexed/bands.rs | Entries return references into generic storage. Sorting, removal, settle and rollback invoke arbitrary Key, Ord, Clone, Default and Drop, including callbacks on live values. The supplied data index does not transport these Rust keys and references. No u64-only map is counted as their replacement. |
 | src/paged.rs, src/paged_difference.rs | Shared typed leaves, guard writes and retained slices need the row ABI. Canonical differences additionally require rendering arbitrary declared shapes. |
 | examples/limits.rs, examples/paged_bars.rs | The limit entry points use shared typed blobs and the full dynamic Wasm store. The timing example compares typed PagedVec and Vec on the host clock, including slice guards. |
-| Remaining Rust test files | See the one-writer assignment for each in PLAN.md. They exercise the same retained features as their source groups. Selected fixtures and a passing integration run do not establish complete differential input coverage. The three input replays are tests/hash.rs, tests/lifecycle.rs and tests/tools.rs. The last includes a separate K trace and detected call omissions for every test. |
+| tests/sound.rs, tests/dense.rs, tests/derive.rs, tests/paged_sound.rs | The 24, 16, 9 and 2 native cases respectively reached K. Five additional cases need [Miri to reject invalid references](#expected-miri-refusals-through-the-store-abi). |
+| tests/common/padded.rs | This fixture supplies the padded row to tests/paged_cursor.rs and tests/paged_sound.rs. The second paged Miri case still needs that row. See [padded rows](#padded-and-pointer-bearing-rows) and the Miri reproducer below. |
+| tests/fallback.rs | Nine cases reached K. The tenth tests the local assertion helper on two fixed messages. It has no store input. See [the negative control](#fallback-negative-control). |
+
+### Fallback negative control
+
+After a root check, take the executable path from the `Running tests/fallback.rs` line of `scratch/store-joined-check/integrated.log`. In the adapted store directory run
+
+```sh
+STORE_TEST_PROBE=trace "$fallback_binary" --test-threads=1 --nocapture --exact seeded_the_replaced_sentences_are_refused
+```
+
+The result is one pass and no `K_REACHED` line. At tests/fallback.rs:557 the test calls only its own Rust helper `names_both` and inspects the errors. The dash in [the holds plan](holds/oracle/cases.tsv) requires that result. Changing the test or adding an unrelated call would defeat the purpose of the control.
+
+### Example entry points
+
+For examples/limits.rs, start with the exported `hash_limit`. Both calls to `hash_large_shared_rows` retain typed rows across the hash. The [dynamic page pool](#dynamic-page-pool-on-wasm) and the [generic row](#generic) examples isolate the storage and type requirements. The native tests of the shared limit inputs do not execute these Wasm exports. For examples/paged_bars.rs, the first read loop keeps a slice from `read_page` and the first write loop holds a `write_page` guard while mutating each element. The [guard](#guard) and [loan](#loan) snippets isolate those requirements. A host driver would still have to measure the median of 11 samples using Instant and the original Vec baseline.
 
 ## Group reproductions on 2f0700f0
 
@@ -581,19 +597,19 @@ check loan.lsrk: FAILED (0.25 ms, 1 diags, 0/0 checks deleted)
 
 ### Index
 
-The generic and call examples block arbitrary keys, comparison and fallible rebuild callbacks. The guard and loan examples apply to typed sparse leaves and indexed references. Returning handles alone changes the Rust caller contract. These gaps also prevent full replay of the band and arrival tests.
+The generic and call examples block arbitrary keys, comparison and fallible rebuild callbacks. The guard and loan examples apply to typed sparse leaves and indexed references. Returning handles alone changes the Rust caller contract. The band and arrival inputs now run through K with the typed storage in Rust.
 
 ### Holds
 
-The guard and loan examples preclude storing the Rust row loan inside a movable K guard that remains valid while another operation replaces a page. The call example applies to typed equality and the refusal delivery hooks. Rust still controls drop during unwinding. The shape, fallback and lending suites require those typed contracts for complete replay.
+The guard and loan examples preclude storing the Rust row loan inside a movable K guard that remains valid while another operation replaces a page. The call example applies to typed equality and the refusal delivery hooks. Rust still controls drop during unwinding. The native shape and lending tests run across that boundary. See the separate fallback control above.
 
 ### Store
 
-The generic, call and guard snippets apply to heterogeneous bundle insertion, callbacks, drop and fallback row ownership. See also the retained page and typed drop reproductions above. K chooses whether a binding is legal. Rust still supplies layout, class and reference counts, finds incoming edges, owns allocation and invokes typed code during replacement. Full fallback, soundness, poison and store replay still require these operations.
+The generic, call and guard snippets apply to heterogeneous bundle insertion, callbacks, drop and fallback row ownership. See also the retained page and typed drop reproductions above. K chooses whether a binding is legal. Rust still supplies layout, class and reference counts, finds incoming edges, owns allocation and invokes typed code during replacement. The native tests exercise the K decisions in that arrangement. The Miri test still needs interpreter support.
 
 ### Save
 
-The generic and call examples apply to type-specific codecs and staged row moves. An incoming table retains typed pages across the operation, which also needs the drop and retained loan interfaces above. The remaining span and staging tests require execution of arbitrary user codecs. The limits example and tests also require dynamic Wasm allocation. The LaserArena reproducer applies to them.
+The generic and call examples apply to type-specific codecs and staged row moves. An incoming table retains typed pages across the operation, which also needs the drop and retained loan interfaces above. The span and staging tests exercise K with Rust codecs. The limits example also requires dynamic Wasm allocation. The LaserArena reproducer applies to them.
 
 ### Shortening a writable watch loan
 
@@ -619,7 +635,7 @@ The call, loan and guard reproducers apply to Fetch, per-term lifetimes, lending
 
 ### Paged
 
-The generic and guard examples apply to persistent leaves and PagedMut. The loan and call examples apply to returning references into shared leaves, lending mutable runs, computing user shapes and invoking visit callbacks. The host still materializes the field path and typed text. The delivery receipt path requires the complete generic row codec and dynamic Wasm owners. The timing example and the full replay of paged tests depend on these contracts.
+The generic and guard examples apply to persistent leaves and PagedMut. The loan and call examples apply to returning references into shared leaves, lending mutable runs, computing user shapes and invoking visit callbacks. The host still materializes the field path and typed text. The delivery receipt path requires the complete generic row codec and dynamic Wasm owners. The timing example depends on these contracts. The two deliberate Miri violations remain unverified.
 
 ### Padded and pointer-bearing rows
 
