@@ -1,0 +1,129 @@
+// The table owns its output directory. Check for an existing lock only
+// after choosing the first available input. A failed write stops the job.
+@export_abi
+pub fn at_world_stage(edit j: Slice[u64], c: Slice[u64], count: u32) -> u32:
+	if not at_world_identity(j:,c:): return 3
+	let phase=j[2]
+	var next=phase+1
+	var flags=j[16]
+	if j[5]!=0 or c[5]!=0:
+		j[4]=phase+1
+		j[3]=0
+		j[11]=0
+		return 1
+	if phase==0: j[7]=as_u64(count)
+	if phase==1 and c[4]==0: next=3
+	if phase==3 and j[7]==0: next=5
+	if phase==4:
+		j[6]+=1
+		j[7]-=1
+		if j[7]!=0: next=4
+	if phase==8 and c[4]!=0:
+		flags=1
+		next=10
+	if phase==9 and c[4]==0: next=0
+	if phase==10 and c[4]!=0: next=0
+	if phase==11: next=0
+	if next==0:
+		j[3]=0
+		j[11]=0
+		j[8]=1
+		return 0
+	var op: u64=19
+	if next==1 or (next>=8 and next<=10): op=4
+	if next==2 or next==3: op=8
+	if next==5: op=6
+	if next==6 or next==7: op=13
+	if next==11: op=20
+	at_world_request(edit j:,op:,handle: next,flags:)
+	j[2]=next
+	return 0
+
+// Paths remain OS bytes until used as command arguments or in TOML.
+@export_abi
+pub fn at_world_paths(root, app, outdir: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_path_frame(base: app,path: b"Cargo.toml",edit d:,edit n:)
+	at_world_path_frame(base: root,path: b"game",edit d:,edit n:)
+	at_world_path_frame(base: root,path: b"game/Cargo.toml",edit d:,edit n:)
+	at_world_path_frame(base: root,path: b"apple/world",edit d:,edit n:)
+	at_world_path_frame(base: outdir,path: b"world-table",edit d:,edit n:)
+	at_world_path_frame(base: outdir,path: b"world-table/Cargo.toml",edit d:,edit n:)
+	at_world_path_frame(base: outdir,path: b"world-table/lib.rs",edit d:,edit n:)
+	at_world_path_frame(base: app,path: b"Cargo.lock",edit d:,edit n:)
+	at_world_path_frame(base: root,path: b"game/Cargo.lock",edit d:,edit n:)
+	at_world_path_frame(base: outdir,path: b"world-table/Cargo.lock",edit d:,edit n:)
+	return at_world_done(n:,limit: d.len,bad: false)
+
+fn at_world_path_frame(base,path: Slice[u8],edit d: Slice[u8],edit n: u32) -> unit:
+	facets fuel
+	let start=n
+	n+=4
+	at_world_path(base:,path:,edit d:,edit n:)
+	var p=start
+	at_world_word(edit d:,edit n: p,v: n-start-4)
+
+@export_abi
+pub fn at_world_meta(index: u32,edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_put(edit d:,edit n:,s: b"world-")
+	at_world_number(edit d:,edit n:,v: as_u64(index),radix: 10)
+	at_world_put(edit d:,edit n:,s: b".meta.json")
+	return at_world_done(n:,limit: d.len,bad: false)
+
+// Request one manifest projection at a time. A tag 2 projection owns
+// the framed candidates and lends them until the row terminates.
+// Only K advances through this list. A missing member stops the search.
+@export_abi
+pub fn at_world_lookup(edit j: Slice[u64],c: Slice[u64],reply,members: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not at_world_identity(j:,c:): return -4294967296
+	if j[5]!=0 or c[5]!=0:
+		j[4]=1
+		j[3]=0
+		j[11]=0
+		return 0
+	if j[2]==0:
+		at_world_request(edit j:,op: 19,handle: 0,flags: 0)
+		return 0
+	if j[3]==8:
+		var handle: u64=2
+		if c[4]==0: handle=3
+		at_world_request(edit j:,op: 19,handle:,flags: 0)
+		return 0
+	if reply.len==0 or reply[0]>3: return -4294967296
+	if reply[0]==0:
+		let size=reply.len-1
+		if size>d.len: return -as_i64(size)
+		for i in 0..<size: d[i]=reply[i+1]
+		j[8]=1
+		j[3]=0
+		j[11]=0
+		return as_i64(size)
+	if reply[0]==1:
+		at_world_request(edit j:,op: 19,handle: 1,flags: 0)
+		return 0
+	if j[6]==as_u64(members.len):
+		at_world_request(edit j:,op: 19,handle: 3,flags: 0)
+		return 0
+	if j[6]>as_u64(members.len): return -4294967296
+	let start=as_u32(j[6])
+	let end=at_world_end(s: members,p: start)
+	if end==0: return -4294967296
+	var n: u32=0
+	at_world_put(edit d:,edit n:,s: members.take(end).tail(start+4))
+	if n>d.len: return -as_i64(n)
+	j[6]=as_u64(end)
+	at_world_request(edit j:,op: 8,handle: 2,flags: 0)
+	j[15]=as_u64(n)
+	return as_i64(n)
+
+@export_abi
+pub fn at_world_bake_manifest(dir,game: Slice[u8],inside: bool,edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if inside: at_world_path(base: game,path: b"Cargo.toml",edit d:,edit n:)
+	else: at_world_path(base: dir,path: b"Cargo.toml",edit d:,edit n:)
+	return at_world_done(n:,limit: d.len,bad: false)

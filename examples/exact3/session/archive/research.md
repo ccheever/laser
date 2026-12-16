@@ -76,11 +76,13 @@ test inputs are transcribed in the harvest, so a change to the original
 fixtures needs review at the next pin. The native integration preserves
 and runs the original Rust test module directly.
 
-There are 88 harvested cases. The breakdown is 41 holder keys, 12
+There are 93 harvested cases. The breakdown is 41 holder keys, 12
 retirement hashes, 14 small store traces, 18 full and compact codec
-pairs and three longer store traces. The long traces insert 5,500,
+pairs, three longer store traces and five audit cases. The new cases
+cover disk and RAM minima, growth order, saturation of the loss clock,
+Studio status bounds and integer syntax. The long traces insert 5,500,
 1,000 and 8,000 entries. The first ends with 1,024 RAM entries,
-11,542,905 disk bytes and 1,885 expired records. A further 21 K tests
+11,542,905 disk bytes and 1,885 expired records. A further 29 K tests
 exercise private state and refusals, including short loans, slot reuse,
 duplicate and stale requests, retry exhaustion, cancellation, short
 writes, failed removal and failed reads. The file double consumes
@@ -105,16 +107,18 @@ private Cargo package. A marker after successful return confirms the
 entry ran. A second run of a relevant original test makes that entry
 return an error before calling K. The close control checks for leaked
 directories too, since Drop cannot propagate an error. Both the
-unfiltered control and the integrated run report the same 16 failed
-session cases. The lead also reports the web host, Notes, selection,
-record, diagnostic and launcher failures. See evidence.json for output.
-All six tests in this file and the 14 dependent tests pass. The
-dependent exercises a subset of the archive bindings.
+unfiltered suites run with the same offline browser package when
+available. Compare each complete target by name, result and counts.
+An injected change of failure name or inventory digest must fail
+comparison even if the total number of failures stays constant. See
+evidence.json for individual failures and the two exit statuses.
 
-The adapter now builds a typed Rust value lazily for get_ram. It caches
-that projection until K returns the slot for replacement. No insert
-retains a Rust Abandoned. RAM lookup_why and spills read K's block
-chains directly through ses_archive_project. For a selected disk line
+The adapter builds a typed Rust value lazily for get_ram and caches
+that projection until K returns the slot for replacement. Ordinary RAM
+lookup_why and spills read K's block chains through ses_archive_project.
+An insertion too large for a loan or for the remaining block IDs keeps
+the typed value in the slot selected by K. The adapter can use that
+value to answer a K-selected lookup or project a spill. For a selected disk line
 K validates and decodes the wire format before Rust projects the tape
 back into owned strings and vectors. Rust lends backing buffers and
 growing codec scratch. On OS entropy failure it reports directory
@@ -125,11 +129,27 @@ row up front. The retained form now accepts a u64 logical row bound,
 including the maximum, and requests at most 1,024 initial rows.
 When the caller retries with enough storage, K rebuilds the hash chains
 in insertion order before publishing the new record. The K ABI still
-limits a contiguous loan to u32 elements. In repro/wide_loan.lsrk,
-even a u64 index compiles to a slice binding with a u32 length. Thus
-a 4 GiB string cannot enter the adapter's byte loan. Aggregated row and
-pool storage must also fit their individual word loans. This is a
-real parity gap for very large data, independent of the suite failures.
+limits a contiguous loan to u32 elements. Compiler update 5 requires
+the guard and explicit conversion in repro/wide_loan.lsrk. The Rust
+binding checks the loan length even if the index fits.
+
+Measure the projection before allocating it. The extra traversal
+counts bytes by string length and words by field. A string at 2^32
+bytes and an aggregate pool needing more than 67,108,863 blocks now
+take typed slots. With the standard 16 MiB budget an individual tape
+that exceeds a u32 length cannot fit a segment. On eviction K requests
+a compact record. The test harness can inflate just the measured sizes
+for one unmodified Rust test and observe both exceptional routes.
+The ordinary adapter run has no inflation.
+
+Row storage still needs one loan. Growth now uses all 429,495,033
+addressable rows before the next row requires a wider loan. That
+request can still exhaust memory or fail in the binding. A custom
+disk budget above 2 × (2^32 − 1) bytes could admit a full record
+larger than the ABI range. The adapter can compact it early or fail
+on reading a segment of that size. Ordinary capacities avoid these
+two limits. These cases and Rust's typed overflow storage keep this
+row partial.
 
 ## Retained values
 
@@ -159,9 +179,9 @@ a two-byte disk budget, keeping a pool loan of 46,592 bytes. This is
 a storage test. The differential evidence comes from the original
 module and the runtime comparison.
 
-## Update 4 audit
+## Compiler audit
 
-The integration branch and compiler agree on 9d7587d8. The published
+The update 5 compiler checks explicit u32 slice indices. The published
 silent findings refer to session/api and session/host/engine. No archive
 row was listed. Checking the joined source found no unknown names.
 The gate also checks for duplicate top-level names before compilation.
@@ -187,7 +207,7 @@ allows the largest file double and store to coexist in Wasm.
 ## Mutation review
 
 Each implementation file received a sample of 40 changes with kmutate
-during development. The original six scans are separate from the 20 directed
+during development. The original six scans are separate from the directed
 mutations in the full check. The table shows the last scan of each file
 before the targeted follow-up. For filters this was a repeat after
 adding the retirement hash vectors.
@@ -234,9 +254,9 @@ listed with the other explanations. No scan changed a vendored source.
 The holder workload runs 41 keys 5,000 times for 205,000 calls per
 sample. Both arms compute the six bit positions and sum all six results.
 Across nine pairs the checksum was 304152655000. The median time was
-12.847 ms in optimized Rust and 13.183 ms through the native K binding.
-The Linux process high-water mark was 2,312 KiB at the median in each
-arm. See bench.json for alternating raw samples. This includes binding
+29.041 ms in optimized Rust and 38.450 ms through the native K binding.
+The Linux process high-water mark was 2,768 KiB in Rust and 2,760 KiB in K
+at the median. See bench.json for alternating raw samples. This includes binding
 overhead and shared machine noise. It measures neither store residency
 nor filesystem performance.
 
@@ -248,3 +268,28 @@ reported undefined symbol laser_ses_archive_probes and related symbols.
 The driver now removes the injected sample source after cargo rustc
 produces the executable. That restores the stock package's target set
 before its unfiltered test run.
+
+## Independent review follow-up
+
+The audit reported no differing output. The new status and leading-zero
+vectors check both the complete JSON value and the unsigned reader.
+This matters because the preliminary JSON scan can refuse an input
+before the numeric branch ever reads it. Likewise the segment retirement
+test compares both full bitmaps, so it does not depend on a later
+probabilistic lookup happening to hit a stale word. The targeted
+checks, independent expectations and current mutation sample are
+listed in [the response](AUDIT-RESPONSE.md).
+
+The new mutation run sampled 84 edits across the seven implementation
+files. Sixteen passed the initial Wasm replay. Five have equivalent
+results and the other eleven have directed checks. Every directed
+mutation runs through Laser test with two independent jobs in flight
+at most. A compiler failure cannot satisfy the replay assertion.
+
+The first attempt to combine the settlement tag checks with the
+existing writer loop failed the Wasm Lean cutpoint check even though
+all three native and interpreter arms passed. A separate settlement
+test keeps the same assertions and leaves the loop unchanged. The
+full command runs the standalone Wasm replay before dispatching
+the mutation cases and the Cargo suites. Each uses separate files
+and the mutation process inherits its own environment.

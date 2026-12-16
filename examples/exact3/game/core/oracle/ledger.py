@@ -47,9 +47,18 @@ assert len(rows) == len(index) == 166 and sum(int(r['rust_lines']) for r in rows
 checks = json.loads((g / 'evidence.json').read_text())
 base = set(checks['rungs']['3']['files'])
 allowed = {checks['compiler_pin']}
-if args.groups and not args.receipts:
+if args.groups and args.receipts:
+    # While the new receipt is being assembled, the checkout still
+    # contains its predecessor. Use only this invocation's build pin.
+    run_pin = (args.receipts.parent / 'compiler-pin').read_text().strip()
+    if not run_pin:
+        raise ValueError('missing build compiler revision')
+    allowed = {run_pin}
+elif args.groups:
     # Earlier receipts remain visible only in the individual summary.
     # A combined receipt must still match the exact build pin.
+    allowed.add('335a4d4504eec71fe52b2eec6c4cfcbad0c7b039')
+    allowed.add('91ed8193ec878057442a32463ff2c33e4a7b57be')
     allowed.add('9d7587d8ff26367b49c573e7b913cfbdd79e2d64')
     allowed.add('2f0700f0c59dbe568fb89bcc0548a577065dcede')
     allowed.add('378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')

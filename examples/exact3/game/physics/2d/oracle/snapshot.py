@@ -20,21 +20,22 @@ def snapshots():
 if __name__=='__main__':snapshots()
 
 def game_snapshot():
-    """Reject both stale and locally edited dependency declarations."""
-    import hashlib
-    game=Path(os.environ.get('P2_GAME','../..'))
+    """Pin the copied sources to their publication, independent of sibling edits."""
+    import hashlib,json
+    expected=json.loads(Path('oracle/game-source.json').read_text())
     digest=hashlib.sha256()
-    count=0
+    seen=set()
     for path in sorted(Path('vendor/game').rglob('*.lsrk')):
-        key=path.relative_to('vendor/game')
-        data=path.read_bytes()
-        if not (game/key).is_file() or data!=(game/key).read_bytes():
-            raise SystemExit(f'{path} differs from game/{key}')
-        digest.update(key.as_posix().encode()+b'\0'+hashlib.sha256(data).digest())
-        count+=1
-    if not count:raise SystemExit('Missing game dependencies')
-    print(f'Verified {count} game files against the checkout',flush=True)
-    return dict(files=count,sha256=digest.hexdigest())
+        key=path.relative_to('vendor/game').as_posix()
+        sha=hashlib.sha256(path.read_bytes())
+        if expected['files'].get(key)!=sha.hexdigest():
+            raise SystemExit(f"{path} differs from {expected['revision']}")
+        digest.update(key.encode()+b'\0'+sha.digest())
+        seen.add(key)
+    missing=expected['files'].keys()-seen
+    if not seen or missing:raise SystemExit(f'Missing game dependencies {sorted(missing)}')
+    print(f"Verified {len(seen)} game files against {expected['revision']}",flush=True)
+    return dict(files=len(seen),sha256=digest.hexdigest(),revision=expected['revision'])
 
 def inventory():
     """Count the pinned manifest, fixtures and Rust sources once each."""

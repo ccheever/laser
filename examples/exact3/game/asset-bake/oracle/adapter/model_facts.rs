@@ -11,42 +11,25 @@ impl FitContract {
         let mut extra=[0;2];
         let failed=ab_bridge::ab_fit(&values,&limits.map(Option::unwrap_or_default),mask,&mut extra).unwrap();
         if failed==0{return Ok(());}
-        let [max_axis,dist]=extra.map(f32::from_bits);
-        let height=ext[1];
         let mut faults=Vec::new();
-        if failed&1!=0{
-            faults.push(Fault::new("A-fit",format!("{path}: has {} triangles, exceeding fit contract max {}",facts.triangles,self.max_triangles.unwrap()),"decimate the mesh or raise max_triangles in the fit contract"));
-        }
-        if failed&2!=0{
-            faults.push(Fault::new("A-fit",format!("{path}: height {height:.4} m is below fit contract min {:.4} m",self.min_height_m.unwrap()),"export in metres or run static normalization"));
-        }
-        if failed&4!=0{
-            faults.push(Fault::new("A-fit",format!("{path}: height {height:.4} m exceeds fit contract max {:.4} m",self.max_height_m.unwrap()),"export in metres (check cm-to-m scale) or run static normalization"));
-        }
-        if failed&8!=0{
-            faults.push(Fault::new("A-fit",format!("{path}: max extent {max_axis:.4} m exceeds fit contract max {:.4} m",self.max_extent_m.unwrap()),"rescale the model to metres"));
-        }
-        if failed&16!=0{
-            faults.push(Fault::new("A-fit",format!("{path}: foot pivot offset ({:.4}, {:.4}, {:.4}) m (distance {dist:.4} m) exceeds max {:.4} m",off[0],off[1],off[2],self.max_foot_pivot_offset_m.unwrap()),"re-center the model on its base or run normalize_static_record"));
+        for index in 0..5 {
+            if failed&(1<<index)==0 {continue;}
+            let (mut dst,mut fix,mut sizes)=(vec![0;path.len()+384],vec![0;96],[0;2]);
+            assert!(ab_bridge::ab_fit_fault(path.as_bytes(),index,&values,&limits.map(Option::unwrap_or_default),
+                &extra,&mut dst,&mut fix,&mut sizes).unwrap());
+            dst.truncate(sizes[0]as usize);
+            fix.truncate(sizes[1]as usize);
+            faults.push(Fault::new("A-fit",String::from_utf8(dst).unwrap(),std::str::from_utf8(&fix).unwrap()));
         }
         Err(faults)
     }
 }
 
 fn model_error(code:u32,bytes:&[u8],scale:f32)->Fault{
-    let variants=["Short","Magic","Kind","Version","Field","Empty","Overflow","Length","Grid","Rect","Samples","Order","Place","Palette","Index","Digest","Unlike","Absent","Bound","UnsupportedEncoding"];
-    let (message,fix)=match code{
-        1=>("bytes are not a valid EXAR model record".into(),"bake the glTF model first"),
-        2=>(format!("normalization scale {scale} must be finite and positive"),"pass a positive finite metre scale"),
-        3=>("cannot vertex-normalize an animated or skinned model (EXAR v2)".into(),"normalize the rig in its source asset so inverse-bind matrices stay aligned"),
-        820..=839=>{
-            let kind=if bytes[5]==2{"animated"}else{"rigid"};
-            (format!("{kind} model record invalid: {}",variants[(code-820)as usize]),"re-bake the glTF asset")
-        }
-        1820..=1839=>(format!("normalized model failed validation: {}",variants[(code-1820)as usize]),"inspect source vertex positions for extreme ranges"),
-        _=>unreachable!(),
-    };
-    Fault::new("A-fit",message,fix)
+    let (mut dst,mut fix,mut ends)=([0;256],[0;96],[0;2]);
+    assert!(ab_bridge::ab_fact_error(code,scale.to_bits(),bytes,&mut dst,&mut fix,&mut ends).unwrap());
+    Fault::new(if code==4{"A-decode"}else{"A-fit"},String::from_utf8(dst[..ends[0]as usize].to_vec()).unwrap(),
+        std::str::from_utf8(&fix[..ends[1]as usize]).unwrap())
 }
 
 pub fn baked_model_facts(baked:&BakedModel)->Result<ModelFacts,Fault>{

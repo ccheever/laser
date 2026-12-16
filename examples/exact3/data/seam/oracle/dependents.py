@@ -24,13 +24,31 @@ data["commands"].append(shlex.join(cmd).replace(str(work), "$TMPDIR"))
 data["rung3"]["additional_dependents"] = dict(packages=["caltrain-data", "exact-plan-analysis"], counts=counts)
 # Report the executed subset separately from the installed overlay.
 r=data["rung3"]
-ids={int(f.name) for f in (work/"trace").iterdir()}
+edges={}
+for f in (work/"trace").iterdir():
+    index,abi=f.name.split("-",1)
+    edges.setdefault(int(index),set()).add(abi)
+ids=set(edges)
 assert ids, "No K returns observed in the overlay"
 r["replacements"]=[name for i,name in enumerate(r["installed"]) if i in ids]
 r["not_observed"]=[name for i,name in enumerate(r["installed"]) if i not in ids]
 assert len(r["replacements"])==len(ids)
 missing=set(Path("oracle/observed.txt").read_text().splitlines())-set(r["replacements"])
 assert not missing, sorted(missing)
+assert not r["not_observed"], r["not_observed"]
+required=dict(line.split("\t") for line in Path("oracle/edges.tsv").read_text().splitlines())
+assert set(required)==set(r["installed"])
+r["abi_edges"]={}
+for i,method in enumerate(r["installed"]):
+    expected=set(required[method].split())
+    assert expected and "seam_table_size" not in expected
+    def covers(observed):
+        return expected<=observed
+    assert covers(edges[i]),(method,expected-edges[i],edges[i])
+    # The edge check must also reject an instrumented early return and
+    # a dummy K call followed by a Rust implementation for each method.
+    assert not covers(set()) and not covers({"seam_table_size"}),method
+    r["abi_edges"][method]=sorted(edges[i])
 import csv
 with open("coverage.csv") as f:
     for row in csv.DictReader(f):

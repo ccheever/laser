@@ -46,7 +46,7 @@ Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
 
 The root and session checks use the published refresh.py to verify
-the lead's dependencies against base snapshot 006. An isolated
+the lead’s dependencies against base snapshot 007. An isolated
 copy of this directory needs CP_BASE_DIR set to the absolute path
 of examples/exact3/base. The parent also compares group copies to
 every published snapshot, reports older matches and rejects edited
@@ -71,7 +71,9 @@ work. For binary installs outside the coordinated environment set LASER_COMMIT
 and EXACT3_PIN to the full revisions.
 
 The index check first verifies fresh Rust answers byte for byte,
-replays them with K and builds the persistent library. It tests mutated
+replays them with K and builds the persistent library. A million
+seeded calls compare the native index with Rust after each edit,
+including the full fingerprint, logical work and every refusal. It tests mutated
 source copies and runs stock and adapted tests in separate trees. The default returns nonzero on any
 failure, including the stock census discrepancy documented in research.
 Use `./check.sh differential` for rungs 1 and 2 only. The last run writes
@@ -95,18 +97,28 @@ It handles up to 256 root slots and 512 parameter and declared-write
 words. Before evaluation K checks typed parameters and capture rules
 against the declared plan schema. The same evaluator checks writes, derives
 and replies before publication. K selects the last submitted value for
-each slot and finds the proposed router. Hooks, mixed action bodies and graph settlement
+each slot and finds the proposed router. Op 112 evaluates bounded
+mixed actions, including record construction, command arguments,
+text and list lengths, string searches and finite rounding. It reports
+original input loans for unchanged stores. K tracks the active action and
+last write PCs. Hook callbacks, larger actions and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
 cp_session_once. The owner reserves and publishes the selected
 UTF-8 lines and exposes the stored bytes to Rust for borrowed journal
 views. K stores host geometry and answers frame and measure
 during action evaluation. For overload drains it orders the commands
-using the answers from the host callback. Pending direct writes
-use K indices over Rust value loans. Only an accepted publication
-clears the pending table. The owner resolves resource names and
+using the answers from the host callback. K owns ordinary command
+argument lists through delivery and applies the committed batch's
+modal changes atomically. The host materializes a borrowed
+view on demand and retains exceptional loans. K stores pending primitive
+bits and owns a plan value pool for bounded strings and aggregates.
+Rust requests the live kind and bits from K on first borrow. Only an
+exceptional loan needs a Rust value at submission.
+Submission order survives failed publication. Only an accepted
+publication clears the pending table. The owner resolves resource names and
 checks settled value visibility, including retained results during
-a refresh. The graph supplies cells and complex value equality.
+a refresh. The graph supplies cells. K compares structural values through the evaluator.
 
 In the scratch copy of exact-core-regions, the default check replaces
 the static site map with the upstream K trie and its adapter. The upstream Rust 2021 binding is a separate library. This also
@@ -174,10 +186,11 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,969 lines and the index Rust adapter has 624. The
-session oracle has 6,403 lines and its adapter has 1,349 lines of Rust
-and 801 lines of Python. The unchanged regions fixture adds 134 lines
-of Rust and 10 lines of Python. Shell launchers are separate. These counts
+root oracle has 4,491 lines and the index Rust adapter has 624. The
+session oracle has 9,034 lines and its adapter has 1,954 lines of Rust
+and 1,211 lines of Python. The unchanged regions fixture adds 134 lines
+of Rust and 10 lines of Python. The unchanged route table adapter adds
+171 Rust lines. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -887,17 +900,17 @@ earn no source coverage.
 | `Session::anchored_sub_arena` | `CpSession.send` 4 | session |
 | `Session::unanchor_sub_arena` | `CpSession.send` 5 | session |
 | `Session::row_fields` | `cp_session_row_fields` | session |
-| `Session::slot` | `CpSession.send` 23 for numbers, 31 for pending graph values | session |
+| `Session::slot` | `CpSession.send` 23 for numbers, 31 for the borrowed pending view, 117 and 119 at settlement | session |
 | `Session::derive` | `cp_session_derive` | session |
 | `Session::role` | `cp_session_role` | session |
 | `Session::journal` | `CpSession.send` 10 or 50 | session |
 | `Session::open_modals` | `CpSession.send` 8 | session |
-| `Session::commands` | `CpSession.send` 13 | session |
-| `Session::drain_commands` | `CpSession.send` 12 or 48 mode 0, then 14 | session |
-| `Session::drain_matching_commands` | `CpSession.send` 29 or 48 mode 2 with predicate answers, then 14 | session |
-| `Session::drain_command_overloads` | `CpSession.send` 29 or 48 mode 2 with predicate answers, then 14 | session |
-| `Session::restore_commands` | `CpSession.send` 47 mode 0, or 11 per command in reverse order | session |
-| `Session::drain_named_commands` | `CpSession.send` 12 or 48 mode 1, then 14 | session |
+| `Session::commands` | `CpSession.send` 121 mode 0 | session |
+| `Session::drain_commands` | `CpSession.send` 48 mode 0, then 121 and 122 | session |
+| `Session::drain_matching_commands` | `CpSession.send` 121 for names, 48 mode 2 with predicate answers, then 121 and 122 | session |
+| `Session::drain_command_overloads` | `CpSession.send` 121 for names, 48 mode 2 with predicate answers, then 121 and 122 | session |
+| `Session::restore_commands` | `CpSession.send` 120 mode 0 | session |
+| `Session::drain_named_commands` | `CpSession.send` 48 mode 1, then 121 and 122 | session |
 | `Session::set_validate_dialog_commands` | `CpSession.send` 42 | session |
 | `Session::take_did_reset` | `CpSession.send` 46 | session |
 | `Session::check_guards_all_tabs` | `cp_session_check_guards_all_tabs` | session |
@@ -913,7 +926,7 @@ earn no source coverage.
 | `Session::handler` | `cp_session_handler` | session |
 | `Session::handler_row` | `cp_session_site mode 3 and cp_session_handler` | session |
 | `Session::node_site` | `cp_session_site mode 0` | session |
-| `Session::dispatch` | `cp_session_dispatch` | session |
+| `Session::dispatch` | `cp_session_forward` for component action resolution and caller selection, Rust for evaluation | session |
 | `Session::dispatch_at` | `cp_session_dispatch_at` | session |
 | `Session::dispatch_at_args` | `cp_session_dispatch_at_args` | session |
 | `Session::dispatch_control_event` | `cp_session_dispatch_control_event` | session |
@@ -928,7 +941,7 @@ earn no source coverage.
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `Session::action` | `CpSession.send` 24 for numeric bodies, cp_session_scalars for numeric and Boolean actions | session |
+| `Session::action` | `CpSession.send` 24 for numeric bodies, cp_session_scalars and cp_session_values for mounted actions, 113–115 for active sites | session |
 
 ### `src/state/boot.rs`
 
@@ -1025,7 +1038,7 @@ earn no source coverage.
 | `Admitted::set_root_settings` | `cp_admitted_set_root_settings` | session |
 | `ActionHook` | `cp_action_hook dispatch` | session |
 | `ActionHook::markers` | `cp_action_hook_markers` | session |
-| `ActionHook::eval_marked` | `cp_action_hook_eval_marked` | session |
+| `ActionHook::eval_marked` | `cp_session_overrides` for the pending snapshot, host callback for the marked body | session |
 | `ActionHook::commit_concluded` | `cp_action_hook_commit_concluded` | session |
 | `Session::open_modal` | `CpSession.send` 6 | session |
 | `Session::set_action_hook` | `cp_session_set_action_hook` | session |
@@ -1034,7 +1047,7 @@ earn no source coverage.
 | `Session::enable_accounts` | `cp_session_enable_accounts` | session |
 | `Session::account_seal` | `cp_session_account_seal` | session |
 | `Session::write_slots` | `CpSession.send` 22 for numbers | session |
-| `Session::set_slots_direct` | `CpSession.send` 21 for numbers, 30 for sparse slots | session |
+| `Session::set_slots_direct` | `CpSession.send` 21 for dense numbers, 116 and 118 for sparse primitives and pooled values | session |
 | `Session::push_log` | `CpSession.send` 9 | session |
 | `Session::journal_lines` | `CpSession.send` 10 or 50 | session |
 | `Session::site_of` | `cp_session_site mode 1` | session |

@@ -25,6 +25,9 @@ def origins():
 def base_snapshot():
     snapshots=Path("../../base/snapshot")
     latest=max(p for p in snapshots.iterdir() if p.name.isdigit())
+    label=Path("vendor/base/SNAPSHOT").read_text().strip()
+    if label != latest.name:
+        raise ValueError(f"vendor/base/SNAPSHOT names {label}, expected {latest.name}")
     checked={}
     for path in sorted(Path("vendor/base").rglob("*.lsrk")):
         source=latest/path.relative_to("vendor/base")
@@ -34,3 +37,11 @@ def base_snapshot():
         checked[str(path)]=latest.name
     assert checked
     return checked
+
+
+def methods():
+    # Project the same three unmodified grants definitions for a small
+    # isolated replay. The integrated join already includes all three.
+    body=origins()
+    return ''.join(re.search(r'^(?:pub )?fn '+name+r'\(.*?\n(?=\n|$|(?:pub )?fn )',body,re.S|re.M)[0]
+                   for name in ("gr_lower","gr_ci","gr_method"))

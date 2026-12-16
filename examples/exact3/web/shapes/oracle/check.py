@@ -2,15 +2,14 @@ import sys, os, struct, re, subprocess, json, shutil, platform
 from pathlib import Path
 from collections import Counter
 from results import clean,report
-from seeds import mutants,bypass
+from seeds import mutants,bypass,review_faults
 from overlay import suites,harvest,edges,boundaries
 from combined import combined
+from live import check_link,control
 
 work=Path(os.environ['TMPDIR'])
 laser=os.environ['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
-continuing=mode=='integrate'
-if continuing:mode='check'
 refresh=mode=='refresh'
 if refresh:mode='check'
 vectors=Path('oracle/vectors.tsv')
@@ -92,6 +91,7 @@ if mode=='focused':
     Path('joined.json').write_text(json.dumps(joined,indent=2)+'\n')
     linked=suites(work,False,run)
     Path('focused.json').write_text(json.dumps(linked,indent=2)+'\n')
+    if not check_link(linked):sys.exit('Missing linked K operations. See focused.json.')
     sys.exit(int(any(r['exit'] or not r.get('passed') for r in linked.values())))
 if mode=='joined':
     print(combined(work,run))
@@ -112,20 +112,20 @@ if mode=='bench':
     from portbench import measure
     measure(work,run,pins)
     sys.exit()
-if mode in ('generate','check'):
+if mode in ('generate','check','dependencies'):
     build()
     (work/'generated.tsv').unlink(missing_ok=True)
-if mode not in ('quick','record','generate','capture' ,'check','differential','resume','regenerate'):
+if mode not in ('quick','record','generate','capture' ,'check','differential','resume','regenerate','dependencies'):
     raise SystemExit('Use check, differential, replay, capture, joined, focused or bench')
 if mode in ('quick','resume','regenerate'):
     log['oracle']=json.loads((work/'capture.json').read_text())
 else:
-    log['oracle']=suites(work,True,run,generated=mode in ("check","generate"))
+    log['oracle']=suites(work,True,run,generated=mode in ("check","generate","dependencies"))
     (work/'capture.json').write_text(json.dumps(log['oracle']))
 assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
-if mode in ('check','generate'):
+if mode in ('check','generate','dependencies'):
     n,errors=map(int,(work/'generated.tsv').read_text().split())
-    log['generated']=dict(seed="5eeda171",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection','href scheme','activation'])
+    log['generated']=dict(seed="5eeda171",finite_seed="5eeda17100000001",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection','href scheme','activation','finite argument quote','relative href'])
     assert n>=1000000 and 0<errors<n
     print(log['generated'],flush=True)
     if mode=='generate': sys.exit()
@@ -141,10 +141,24 @@ if mode=='quick':
     replay()
     sys.exit()
 assert actual==vectors.read_text()
+if mode=='dependencies':
+    # Repeat the generated comparisons and all assigned web cases after a
+    # sibling change. Keep the full-suite outcome in its own evidence file.
+    import hashlib
+    log['joined']=combined(work,run)
+    log['joined_source_sha256']=hashlib.sha256((work/'together/webjoined.lsrk').read_bytes()).hexdigest()
+    log['assigned']=suites(work,False,run)
+    Path('dependencies.json').write_text(json.dumps(log,indent=2)+'\n')
+    assert check_link(log['assigned']),log['assigned']
+    for i,count in enumerate([9,8]):
+        row=log['assigned'][str(i)]
+        assert row['exit']==0 and row['passed']==count and not row['failed']
+    sys.exit()
 build()
 replay()
 log['wasm_refusals']=len(Path('oracle/refusals.tsv').read_text().splitlines())+1
 log['bypass_refused_ops']=bypass(work,run)
+log['audit_factory_faults']=review_faults(work,run,src)
 log['mutant_refused_ops']=mutants(work,run,src,log['vectors'])
 assert log['bypass_refused_ops']==len(log['vectors'])
 log['differential']=True
@@ -153,30 +167,26 @@ def save():
     Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')
 save()
 if mode=='check':
-    if not continuing:
-        audit_log=(work/'mutations.log').open('w')
-        process=subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=audit_log,stderr=subprocess.STDOUT)
+    audit_log=(work/'mutations.log').open('w')
+    process=subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=audit_log,stderr=subprocess.STDOUT)
+    import hashlib
+    focused=suites(work,False,run)
+    deps=dict(log,assigned=focused,joined_source_sha256=hashlib.sha256((work/'together/webjoined.lsrk').read_bytes()).hexdigest())
+    Path('dependencies.json').write_text(json.dumps(deps,indent=2)+'\n')
+    log['stock_body_fault']=control(work,run,suites)
+    save()
     linked=suites(work,False,run,True)
     log['integration']=linked
     save()
     log['integration']=report(work,linked)
     save()
-    if continuing:
-        # Rejoin an independently started audit only on byte-identical inputs.
-        from audit import report as classify
-        root=Path(os.environ['CARGO_TARGET_DIR'])/'shape-audit'
-        files=sorted(Path('.').glob('*.lsrk'))
-        for path in files+[vectors,Path('oracle/refusals.tsv'),Path('oracle/private.lsrk'),
-                           Path('oracle/mutate.py'),Path('oracle/wasm.mjs')]:
-            assert path.read_bytes()==(root/'src'/path).read_bytes(),path
-        log['audit']=classify({p.name:root/(p.name+'.tsv') for p in files})
+    from assigned import selected
+    assigned=selected(work,log['compiler'],log['joined'])
+    code=process.wait()
+    audit_log.close()
+    if Path('audit.json').exists():
+        log['audit']=json.loads(Path('audit.json').read_text())
         save()
-    else:
-        code=process.wait()
-        audit_log.close()
-        if Path('audit.json').exists():
-            log['audit']=json.loads(Path('audit.json').read_text())
-            save()
-        if code:sys.exit('Mutation audit failed. See mutations.log and audit.json.')
-    if any(r['exit'] or not r.get('passed') for r in linked.values()):
-        sys.exit('Integration failed. See evidence.json and oracle/failures.')
+    if code:sys.exit('Mutation audit failed. See mutations.log and audit.json.')
+    from gates import require
+    require(log,focused,assigned)

@@ -32,9 +32,13 @@ def scene_inputs(app, examples):
     end = selection.index("pub(crate) fn app_sources(")
     (examples / "at_link_types.in").write_text(selection[start:end])
     catalogue = (app.parent / "link_table.rs").read_text()
-    a = selection.index("macro_rules! presenter")
-    b = selection.index("mod canvas;",a)
-    (examples / "at_catalogue.in").write_text(catalogue + "\n" + selection[a:b])
+    # The registry inputs enumerate the original catalogue in both
+    # arms. Keep the macro local to the fixture, outside the adapter.
+    import os
+    original = (Path(os.environ["RUST_TREE"]) / "apple/tool/src/selection.rs").read_text()
+    a = original.index("macro_rules! presenter")
+    b = original.index("mod canvas;",a)
+    (examples / "at_catalogue.in").write_text(catalogue + "\n" + original[a:b])
     start = tests.index("fn list_plan(")
     end = tests.index("fn list_calls(", start)
     seek = tests.index("const ROW_SEEK:")
@@ -59,6 +63,21 @@ def scene_inputs(app, examples):
         kinds+="\n"+selection[start:end]
     (examples / "at_registry_types.in").write_text(kinds+"\n")
     import re
+    # Use the exact manifests and application sources from all three
+    # ignored clock tests. Never start the listener or a simulator here.
+    import json
+    clocks = (app / "tests/clock_selection.rs").read_text()
+    manifests = re.findall(r'        r#"(.*?)"#,', clocks, re.S)
+    if len(manifests)!=6 or 'root.join("apps/apple-vectors/app.contract")' not in clocks:
+        raise ValueError("clock selection fixtures changed")
+    paths = [app.parents[1] / "apps/apple-vectors/app.contract"]
+    for i in range(0,6,2):
+        parent = examples / f"at_clock_{i//2}"
+        parent.mkdir(exist_ok=True)
+        (parent / "app.json").write_text(manifests[i])
+        paths.append(parent / "app.contract")
+        paths[-1].write_text(manifests[i+1])
+    (examples / "at_clocks.in").write_text(json.dumps([str(p) for p in paths],ensure_ascii=False)+"\n")
     registry = (app / "src/registry_selection_tests.rs").read_text()
     samples = []
     for group, access in re.findall(r"emit\(\s*&\[([^\]]*)\],\s*(true|false|accessible),?\s*\)", registry):
@@ -67,6 +86,26 @@ def scene_inputs(app, examples):
             samples.append(f'    registry_record(&[{group}], {flag}, 0, 0, false, false);')
     if len(samples)!=6:
         raise ValueError(f"expected all six calls from the two registry tests, got {samples}")
+    # Even on macOS, harvest the two inputs of the Linux-only linker
+    # probe verbatim. Its symbol and execution assertions still need Linux.
+    start=tests.index("fn list_seek_registry_archive_keeps_seek_code_outside_the_window_row(")
+    end=tests.index("\n}",start)
+    loop=next(line for line in tests[start:end].splitlines() if "for (selected, rows) in" in line)
+    assert "let (header, _) = emit(rows, false).unwrap();" in tests[start:end]
+    samples.extend([loop.replace("(selected, rows)","(_, rows)"),
+                    "        registry_record(rows, false, 0, 0, false, false);","    }"])
+    # The ignored Canvas link test can fail in the release build before
+    # reaching emit(). Exercise every fixture and row independently.
+    start=tests.index("fn canvas_product_needs_registry_rows_for_list_window_and_seek(")
+    end=tests.index("\n}",start)
+    body=tests[start:end]
+    begin=body.index("        for (name, rows) in [")
+    stop=body.index("            let (header, _) = emit(rows, false).unwrap();",begin)
+    samples.extend([body[begin:stop].replace("(name, rows)","(_, rows)"),
+                    "            registry_record(rows, false, 0, 0, false, false);","        }"])
+    assert 'app.join("app.contract")' in body and 'fixture.join("retired-wake.contract")' in body
+    assert 'contract::compile_path(&root.join("apps/hello/app.contract"))' in tests
+    assert 'let rows = required_rows(&required_links(bytes).unwrap());' in tests
     (examples / "at_registry_cases.in").write_text("{\n"+"\n".join(samples)+"\n}\n")
     account=(app/"src/selection_account_tests.rs").read_text()
     credential=next(row for row in account.splitlines() if row.startswith("const CREDENTIALED:"))
@@ -188,6 +227,12 @@ def scene_inputs(app, examples):
     inputs+=tier[a:b]+"    ruling_record(&plan);\n"
     inputs+=scale+"        ruling_record(&plan);\n    }\n"
     inputs+="".join(tier_inputs).replace("tier_record(&","ruling_record(&").replace(",None);",");")
+    # These six original cases also supply the expanded provider
+    # columns for the diagnostics group's earlier label projection.
+    labels=(app/"src/lib_tests.rs").read_text()
+    a=labels.index("    for style in [",labels.index("fn plain_label_styles_agree"))
+    b=labels.index("            let per_app =",a)
+    inputs+=labels[a:b]+'            let _=accepted;\n            ruling_record(&plan);\n        }\n    }\n'
     (examples/"at_ruling_inputs.in").write_text("{\n"+inputs+"}\n")
 
 def draw_inputs(app, examples, probe=False):

@@ -52,14 +52,15 @@ No external handles survive a call. Shipping Rust stays in place.
 
 ## Linked providers
 
-The full comparison links the history group’s stores_live proof for router writes. Other sibling calls use Rust. A second [joined
-probe](providers.json) replaces the scroll session with the landed
-history writer and the stateless page wrapper with the expressions
-writer. It borrows their exact sources, including the history input
-projection. Both run inside the original publication fixtures. The
-scope is those two operations. Kept history, helper definitions, plan
-lookup, canonical location, mutation and page selection still need
-providers. The full and joined runs share the same K routing sources.
+The full comparison links the history group’s stores_live proof for router
+writes. Other sibling calls use Rust. A second [joined
+probe](providers.json) builds the scroll session with the
+history writer, applies the retention transform, emits the URL codec
+and uses the expressions group’s stateless script wrapper. The joined
+probe reuses provider sources and their packet projections in the
+original publication fixtures. Rust supplies the scope key, app hash,
+CodecSpec construction, helper definitions, canonical location, mutation
+and page selection. The full and joined runs share the same K routing sources.
 
 ## Reproduction
 
@@ -67,8 +68,8 @@ Source the lane environment. RUST_TREE may point to another clean copy at
 the same pin. Keep CARGO_TARGET_DIR and LASER_CACHE_DIR in scratch. Run
 `./check.sh` here to build, harvest and compare both Rust oracles, replay
 the vectors, seed faults, link the scratch tree, run the two package suites
-and compare publication with the stock crate. Then run the joined
-history and expression probe. The command records
+and compare publication with the stock crate. The same command runs
+the joined provider probe. It records
 `evidence.json` and `providers.json` and exits nonzero on integration failure. The debug Cargo
 profile, explicit ignored publication walk and fresh workspace copy are
 expensive. Do not share the same scratch target across concurrent runs.
@@ -79,7 +80,7 @@ expensive. Do not share the same scratch target across concurrent runs.
 | `./check.sh replay` | Compare committed vectors and private tests on the three Laser arms |
 | `./check.sh mutations` | Seed two changes per file with kmutate and run Wasm comparisons |
 | `./check.sh vectors` | Rebuild both targets and check the oracles and mutations, writing vectors.json in scratch |
-| `./check.sh siblings` | Join the history scroll and expression script exports and run the eight publication cases |
+| `./check.sh siblings` | Join the codec, scroll, retention and expression script exports and run the eight publication cases |
 | `./check.sh publication-cost` | Immediately after siblings, compare the saved fixture executable with stock under the same test profile |
 | `./check.sh bench` | Record 15 optimized pairs and Rust repeats on the tabs choice in route-session.js |
 
@@ -91,7 +92,7 @@ The raw benchmark includes call, allocation and UTF-8 costs. Keep Rust
 until paired primary and integrated results establish parity.
 
 The implementation has 2,070 top-level K lines. Scaffolding is separate. There are
-689 Rust adapter lines and 1,580 lines of oracle, private tests and drivers
+689 Rust adapter lines and 1,695 lines of oracle, private tests and drivers
 under oracle, excluding input vectors and diagnostics.
 
 ## Verification boundaries
@@ -115,3 +116,12 @@ per thread and entry. The shorter writer keys count finished writes.
 The checks overlap. They cannot be added as distinct test cases.
 
 See [provider reproducers](repro/README.md) and [handoff](NOTES.md).
+
+[Library reach](oracle/library.tsv) groups completed bindings by the
+original test thread. A dash identifies the active tests with no recorded
+K return. The seeded quadratic walk reaches field splitting while its
+deliberate linear search stays in Rust. [Fixture reach](oracle/fixtures.tsv) uses the joined run, including
+ignored tests. The encoder matrix builds contracts in unnamed Rust
+workers. Its entries come from a separate invocation of the same test
+binary under --exact. Only those worker returns are attributed to the
+encoder test.

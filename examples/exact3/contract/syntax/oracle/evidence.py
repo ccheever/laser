@@ -138,19 +138,58 @@ def combined():
     assert numbers('joined.verify.log',r'(\d+)/(\d+) sites Lean-certified')==(approved,total)
     assert numbers('joined.wasm.log',r'LEAN (\d+)/(\d+)')==(approved,total)
     graph=json.loads(get("graph.json"))
-    assert (graph["approved"],graph["sites"])==(approved,total)
+    assert graph["sites"]+graph["standalone_calls"]==total
+    assert graph["residual"]+graph["standalone_residual"]==residual
+    assert graph["approved"]+graph["residual"]==graph["sites"]
     assert numbers("graph.replay.log",r"(\d+) Wasm scans matched (\d+) raw tokens")==numbers("wasm.log",r"(\d+) Wasm scans matched (\d+) raw tokens")
     graph["replay"]="node oracle/wasm.js graph.wasm"
+    accepted,declared,sums=numbers("records.log",r"(\d+)/(\d+) records accepted (\d+) sums")
+    passed,attempted=numbers("records.log",r"(\d+)/(\d+) passed")
+    records=json.loads(get("records/imports.json"))
+    assert not records["rejected"] and accepted==declared==passed==attempted==len(records["accepted"])
+    assert records["accepted"]==re.findall(r"^pub record (\w+):",get("syntax_fields.lsrk"),re.M)
+    assert set(graph["imports"])<=set(records["accepted"])
+    graph["records"]=dict(command="python3 -B oracle/imports.py",declared=declared,
+                          passed=passed,local_sums=sums)
+    checked,all_tests=numbers("shared.log",r"(\d+)/(\d+) passed")
+    wasm,=numbers("shared.log",r"(\d+) Wasm session probes matched")
+    storage,=numbers("shared.log",r"(\d+) Wasm storage probes matched")
+    assert checked==all_tests and checked>=5 and wasm>=22 and storage>=6
+    for module in (src/"shared/sources.txt").read_text().splitlines():
+        assert graph["sha256"][module]==digest(src/"shared"/module)
+        assert module in graph["modules"]
+    assert graph["sha256"]["session.lsrk"]==digest(src/"shared/session.lsrk")
+    graph_sessions,=numbers("graph.session.log",r"(\d+) Wasm parser session cases matched")
+    span_cases,=numbers("graph.session.log",r"(\d+) Wasm span and extent cases matched")
+    assert span_cases==8
+    for kind in ("occurrence","range precondition"):
+        assert (4,)==numbers("shared.log",r"(\d+) Wasm "+kind+" probes matched")
+    assert graph_sessions==29 and "native session loans matched" in get("actions.log")
+    graph["session"]=dict(command="bash shared/check.sh",tests=checked,wasm=wasm,storage=storage,
+                          graph_command="node cursor/oracle/session.js graph.wasm",graph_cases=graph_sessions,span_cases=span_cases,occurrence=4,range_precondition=4)
     roots,refusals,controls=numbers("actions.log",r"(\d+) Wasm statement rows, (\d+) refusals, (\d+) control requests")
     assert roots+refusals+controls==115 and roots and refusals and controls==2
     assert (roots,refusals,controls)==(44,69,2)
-    assert (115,)==numbers("actions.log",r"(\d+) native statement traces matched")
+    branches=numbers("actions.log",r"BRANCHES (\d+) Wasm control rows, (\d+) refusals")
+    matches=numbers("actions.log",r"MATCHES (\d+) Wasm control rows, (\d+) refusals")
+    assert branches==(40,47) and matches==(36,55)
+    native,=numbers("actions.log",r"(\d+) native statement traces matched")
+    assert native==115+sum(branches)+sum(matches)
     graph["actions"]=dict(commands=["node oracle/actions.js actions.bin","K_ACTION_ABI=$PWD/graph_abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions","./actions"],
-                          rows=roots,refusals=refusals,requests=controls,native=115,trace_sha256=digest("actions.bin"))
+                          rows=roots,refusals=refusals,requests=controls,native=native,
+                          branches=dict(rows=branches[0],refusals=branches[1]),
+                          matches=dict(rows=matches[0],refusals=matches[1]),trace_sha256=digest("actions.bin"))
+    n,volume,ok,errors,peak=numbers("nested.log",r"(\d+) nested inputs, (\d+) bytes, (\d+) roots, (\d+) refusals, (\d+) peak rows")
+    branches,options,patterns=numbers("nested.log",r"(\d+) if, (\d+) option, (\d+) multi-arm")
+    assert n==ok+errors==1000000 and branches+options+patterns==ok
+    assert (branches,options,patterns,errors)==(242883,46266,44543,666308)
+    graph["actions"]["generated"]=dict(command="./nested",seed="0x5ca7103d",
+        source_sha256=digest(src/"oracle/nested.rs"),inputs=n,bytes=volume,roots=ok,
+        conditionals=branches,options=options,patterns=patterns,refusals=errors,peak_rows=peak)
     tests,total_tests=numbers("assembled.log",r"(\d+)/(\d+) passed")
-    assert tests==total_tests and tests>=18
+    assert tests==total_tests and tests>=24
     mutations=get("assembly.negative.log").splitlines()
-    assert len(mutations)>=59 and all(s.endswith(" rejected") for s in mutations)
+    assert len(mutations)>=73 and all(s.endswith(" rejected") for s in mutations)
     graph["assembly"]=dict(commands=["laser test assembled.lsrk","python3 oracle/assembly.py"],
                            sha256=digest("assembled.lsrk"),tests=tests,mutations_rejected=len(mutations))
     groups = {}

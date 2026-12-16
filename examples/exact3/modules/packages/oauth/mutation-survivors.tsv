@@ -1,0 +1,8 @@
+file	line	change	reason
+claims.lsrk	61	< to <=	base_accept validated the object. Its comma or closing brace is in bounds.
+claims.lsrk	61	and to or	For a validated object this skips either the comma as usual or the closing brace. The root object has only optional whitespace after that brace, so either way iteration ends.
+claims.lsrk	73	< to <=	base_accept validated the array. Its comma or closing bracket is in bounds.
+claims.lsrk	81	< to <= on leeway	At leeway zero exp cannot be smaller than i64::MIN. If the second comparison changes instead, equality gives exp + leeway exactly i64::MIN on either path.
+claims.lsrk	94	at>=s.len to false	Missing exp gives at equal to the length. oa_value_end returns that same length and base_integer rejects the empty slice with the same status 5.
+lib.lsrk	77	< to <=	With exactly 17 bytes the mandatory access field still needs its four-byte length. oa_put returns OA_FULL and the same -1 without publishing rotation.
+lib.lsrk	113	at>=s.len to false	After base_accept a missing key gives at=s.len. oa_value_end returns that endpoint, the empty tail fails base_integer, and both paths return -2.

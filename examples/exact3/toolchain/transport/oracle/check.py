@@ -49,7 +49,7 @@ def harvest():
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=transport'])
     exe=target/'release/xtc-transport-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record','pem']
+    assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record','pem','remaining']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated transport comparisons',flush=True)
@@ -88,6 +88,14 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('transport Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/commit/check.sh'])
+        report['commit_sha256']=sha((root/'shared/commit/evidence.json').read_bytes())
+        run(2,[root/'shared/deadline/check.sh'])
+        report['deadline_sha256']=sha((root/'shared/deadline/evidence.json').read_bytes())
+        run(2,[root/'shared/origin/check.sh'])
+        report['origin_sha256']=sha((root/'shared/origin/evidence.json').read_bytes())
+        run(2,[root/'shared/archive/check.sh'])
+        report['archive_sha256']=sha((root/'shared/archive/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)
@@ -113,50 +121,9 @@ def check():
         counts['wasm_skip']='missing node or wasm-ld'
         if mode=='full':raise RuntimeError('Wasm mutation runner unavailable')
     if mode=='replay':return
-    seeds=json.loads((oracle/'seeds.json').read_text())
-    counts['refused']=0
-    from concurrent.futures import ThreadPoolExecutor
-    counts['seeds_sha256']=sha((oracle/'seeds.json').read_bytes())
-    # Pin the assertion of an earlier full replay by its input digest.
-    # Every ordinary, three-arm and kmutate replay still runs every case.
-    # A targeted change with no prior observation runs the full replay.
-    pinned=(oracle/'witnesses.json').read_bytes()
-    witnesses=json.loads(pinned)
-    ids={sha(row):n for n,row in enumerate(raw.splitlines(),2)}
-    ids['private']=1
-    counts['witnesses_sha256']=sha(pinned)
-    keys=[sha(json.dumps(seed,separators=(',',':')).encode()) for seed in seeds]
-    assert len(set(keys))==len(keys) and set(witnesses)<=set(keys)
-    assert set(witnesses.values())<=set(ids)
-    targets=[ids[witnesses[k]] if k in witnesses else None for k in keys]
-    counts['targeted_assertions']=len(witnesses)
-    def compare(item):
-        index,(old,new)=item
-        assert source.count(old)==1,old
-        log={'1':{'commands':[]},'2':{'commands':[]}}
-        try:
-            with tempfile.TemporaryDirectory(dir=work) as tmp:
-                folder=Path(tmp)
-                for f in work.glob('*.lsrk'):
-                    if f.name!='cases.lsrk':shutil.copyfile(f,folder/f.name)
-                expected=targets[index]
-                replay=body if expected is None else trial(rows,only=expected)
-                wasm(source.replace(old,new)+replay,True,folder,log)
-                if expected is not None:
-                    cmd=log['2']['commands'][-1]
-                    cmd['witness']=witnesses[keys[index]]
-                    assert cmd['expected']==f'transport assertion {expected}',cmd
-        except Exception as exc:
-            return log,RuntimeError(f'seed {index} ({old!r}) failed: {exc}')
-        return log,None
-    workers=min(2,max(1,int(os.getenv('CARGO_BUILD_JOBS','1'))))
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        for index,(log,error) in enumerate(pool.map(compare,enumerate(seeds))):
-            for key in log:
-                for cmd in log[key]['commands']:
-                    report['rungs'][key]['commands'].append(dict(cmd,seed=index))
-            if error:raise error
-            counts['refused']+=1
+    from mutations import compare_seeds
+    compare_seeds(oracle, work, source, raw, body,
+                  lambda n: trial(rows, only=n), wasm, report['rungs'])
     print('transport refused',counts['refused'],'mutations',flush=True)
     report['rungs']['3']['status']='see the combined overlay'
 try:

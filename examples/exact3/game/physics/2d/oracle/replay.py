@@ -21,16 +21,31 @@ def suite(code,vectors):
         lines=[]
         args=iter(args)
         changes={}
-        if name=='schedule':
+        if name in ('schedule','arrange'):
             expected,roots,sequence,groups=expected
             changes={'edit roots':roots,'edit sequence':sequence,'edit groups':groups}
+        if name=='sleep':
+            expected,saved=expected
+            changes={'edit saved':saved}
+        if name in ('pass','batch'):
+            expected,impulses,motion=expected
+            changes={'edit impulses':impulses,'edit motion':motion}
         want=iter(expected)
-        def literal(t):
+        def literal(t,args=args):
             if t in types:
-                return t+'('+','.join(f'{label}: {literal(ft)}' for label,ft in types[t])+')'
+                return t+'('+','.join(f'{label}: {literal(ft,args)}' for label,ft in types[t])+')'
             n=next(args)
             if t.startswith('Slice['):
                 var='v'+str(len(lines))
+                if t!='Slice[u32]':
+                    item=t[6:-1]
+                    assert n
+                    lines.append(f'var {var}: FixedArray[{item}, {len(n)}]=fixed_new()')
+                    for i,row in enumerate(n):
+                        values=iter(row)
+                        lines.append(f'{var}[{i}]={literal(item,values)}')
+                        assert not list(values)
+                    return f'{var}.as_slice()'
                 lines.append(f'var {var}: FixedArray[u32, {max(1,len(n))}]=fixed_new()')
                 lines.extend(f'{var}[{i}]={v}' for i,v in enumerate(n))
                 return f'{var}.as_slice().take({len(n)})'
@@ -62,7 +77,10 @@ def suite(code,vectors):
         for key,words in changes.items():
             var=key.split()[1]
             for i,word in enumerate(words):
-                lines.append(f'if {var}[{i}]!={word}: return false')
+                if name in ('sleep','pass','batch') and is_nan('f32',word):
+                    lines.append(f'if ({var}[{i}]&0x7fffffff)<=0x7f800000: return false')
+                else:
+                    lines.append(f'if {var}[{i}]!={word}: return false')
         assert not list(args) and not list(want),name
         lines.append('return true')
         cases.append(f'pub fn test_p2_{len(cases)}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(lines))
@@ -122,7 +140,12 @@ def result_types(code):
     return {k:list(leaves(t)) for k,t in re.findall(r'(?m)^pub fn p2_(\w+)\(.*\) -> (\w+):',code)}
 
 def equal_result(types,name,left,right):
-    if name=='schedule':
+    if name in ('sleep','pass','batch'):
+        if len(left)!=len(right) or [*map(len,left)]!=[*map(len,right)]:return False
+        for a,b in zip(left[1:],right[1:]):
+            if any(x!=y and not (is_nan('f32',x) and is_nan('f32',y)) for x,y in zip(a,b)):return False
+        left,right=left[0],right[0]
+    if name in ('schedule','arrange'):
         if left[1:]!=right[1:]:return False
         left,right=left[0],right[0]
     if len(types[name])!=len(left) or len(left)!=len(right):return False

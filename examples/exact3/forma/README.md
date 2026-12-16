@@ -156,26 +156,26 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `import::Unmapped { block, name, value, why, token }` | `FormaUnmapped` | Exchange | `src/import/mod.rs:66` |
 | `import::WORK_LIMIT` | `FORMA_IMPORT_WORK_LIMIT` | Exchange | `src/budget.rs:17` |
 | `import::astryx` | `forma_import_astryx_*` | Exchange | `src/import/mod.rs:19` |
-| `import::astryx::import` | `forma_import_astryx_import` | Exchange | `src/import/astryx.rs:126` |
+| `import::astryx::import` | `forma_import_astryx_import`, `forma_theme_palette`, `forma_theme_carried` | Exchange | `src/import/astryx.rs:126` |
 | `import::colour_literal` | `forma_import_colour_literal` | Exchange | `src/import/mod.rs:275` |
 | `import::counted` | `forma_import_counted` | Exchange | `src/import/mod.rs:303` |
-| `import::css_blocks` | `forma_import_css_blocks` | Exchange | `src/import/mod.rs:333` |
-| `import::css_read` | `forma_import_css_read` | Exchange | `src/import/mod.rs:353` |
+| `import::css_blocks` | `forma_css_read` | Exchange | `src/import/mod.rs:333` |
+| `import::css_read` | `forma_css_read` | Exchange | `src/import/mod.rs:353` |
 | `import::dtcg` | `forma_import_dtcg_*` | Exchange | `src/import/mod.rs:20` |
 | `import::dtcg::import` | `forma_import_dtcg_import` | Exchange | `src/import/dtcg/plan.rs:24` |
 | `import::dtcg::import_with` | `forma_import_dtcg_import_with` | Exchange | `src/import/dtcg/plan.rs:33` |
 | `import::dtcg::pen` | `forma_import_dtcg_pen_*` | Exchange | `src/import/dtcg.rs:49` |
 | `import::dtcg::pen::import_with` | `forma_import_dtcg_pen_import_with` | Exchange | `src/import/dtcg/pen.rs:740` |
 | `import::dtcg::pen::import_within` | `forma_import_dtcg_pen_import_within` | Exchange | `src/import/dtcg/pen.rs:752` |
-| `import::forma_name` | `forma_import_forma_name` | Exchange | `src/import/mod.rs:92` |
+| `import::forma_name` | `forma_import_name` | Exchange | `src/import/mod.rs:92` |
 | `import::marks_of` | `forma_import_marks_of` | Exchange | `src/export_dials.rs:437` |
 | `import::measure_work` | `forma_import_measure_work` | Exchange | `src/budget.rs:61` |
 | `import::reconcile` | `forma_import_reconcile` | Exchange | `src/import/mod.rs:129` |
 | `import::shadcn` | `forma_import_shadcn_*` | Exchange | `src/import/mod.rs:25` |
-| `import::shadcn::import` | `forma_import_shadcn_import` | Exchange | `src/import/shadcn.rs:121` |
-| `import::tailwind` | `forma_import_tailwind_*` | Exchange | `src/import/mod.rs:26` |
-| `import::tailwind::import` | `forma_import_tailwind_import` | Exchange | `src/import/tailwind.rs:279` |
-| `import::tailwind::import_with` | `forma_import_tailwind_import_with` | Exchange | `src/import/tailwind.rs:284` |
+| `import::shadcn::import` | `forma_import_shadcn_import`, `forma_theme_fates`, `forma_theme_select`, `forma_theme_drafts`, `forma_theme_radius` | Exchange | `src/import/shadcn.rs:121` |
+| `import::tailwind` | `forma_theme_*` | Exchange | `src/import/mod.rs:26` |
+| `import::tailwind::import` | `forma_theme_slots`, `forma_theme_cascade`, `forma_theme_owners`, `forma_theme_expand`, `forma_theme_compose` | Exchange | `src/import/tailwind.rs:279` |
+| `import::tailwind::import_with` | `forma_theme_slots`, `forma_theme_cascade`, `forma_theme_owners`, `forma_theme_expand`, `forma_theme_compose` | Exchange | `src/import/tailwind.rs:284` |
 | `import::unfolded` | `forma_import_unfolded` | Exchange | `src/import/mod.rs:252` |
 | `is_name` | `forma_is_name` | Source | `src/lex.rs:238` |
 | `over_name` | `forma_over_name` | Folding | `src/lib.rs:218` |
@@ -325,9 +325,12 @@ dispatch, fallbacks, contrast, query projections and IR. Its 20 bindings
 also have individual early-return checks. The [edit writer](edit/NOTES.md)
 implements operation batches, lookup, undo and parameter changes. The [transaction group](transactions/NOTES.md)
 adds version comparison, inverse planning, native parameter closure,
-multi-file planning, diff and file publication requests. The import
-and export operations still execute in Rust. The
-host supplies filesystem calls and callback results. Suite credit stays tied to
+multi-file planning, diff and file publication requests.
+The [exchange group](exchange/NOTES.md) adds CSS and JSON readers,
+theme selection, alias resolution, reconciliation, role reachability,
+joint kind checks and landing decisions. The [theme group](themes/NOTES.md)
+adds Astryx, shadcn and Tailwind through K in its integrated build.
+DTCG and export still execute in Rust. The host supplies filesystem calls and callback results. Suite credit stays tied to
 the bypass list in each evidence file.
 
 The core runner executes the public Rust oracle and imports the original
@@ -356,6 +359,37 @@ See [research](research.md) for the comparison and limitations.
 The transaction projection also reuses the checker design and typed
 value projections and the color group's color encoding. The numbers
 above count new source under transactions only.
+
+| Exchange scaffolding | Handwritten lines |
+|---|---:|
+| Rust boundary and callback adapter | 652 |
+| Input packets, Rust examples and stress tests | 857 |
+| K replay | 1442 |
+| Python setup, call comparison and binding checks | 226 |
+| Shell launcher | 14 |
+
+Exchange also reuses the checker design projection, transaction
+wire helpers and operation reader. These counts cover new source in
+exchange only.
+
+| Themes scaffolding | Handwritten lines |
+|---|---:|
+| Rust boundary and callback adapter | 530 |
+| Input packets, Rust examples and stress tests | 1069 |
+| K replay | 526 |
+| Python setup, case transcripts and binding checks | 419 |
+| Shell launcher | 14 |
+
+Themes uses the exchange packets and checker design loan. The table
+counts the additional source under themes only.
+
+| Shared interface tests | Handwritten lines |
+|---|---:|
+| K sibling probes | 71 |
+| Verification and shell launcher | 48 |
+
+See [EXPORTS.md](EXPORTS.md) for stable shared K imports and
+[SEAMS.tsv](SEAMS.tsv) for the consumers of each interface.
 
 Counts exclude generated bindings, vector data, the Cargo lockfile and
 vendored dependencies. Scaffolding contributes zero ported rows.

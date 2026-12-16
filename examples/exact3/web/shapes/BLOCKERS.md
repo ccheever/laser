@@ -35,6 +35,25 @@ FixedArray[u32,14] with a checked count works. The input and output
 storage still scale with the source. I would like numeric arenas to lend
 the same way as a byte arena. No compiler change is required here.
 
+### Borrowing a typed arena on 335a4d45
+
+I tried sites.as_slice() to publish Arena[WebShapesSite]. The compiler
+reported `[LSR0107] unknown Arena method` for `as_slice`. The table writer
+now takes the arena on loan and reads sites.at(i). A shared read-only
+slice of the populated prefix would avoid declaring an edit in this
+reader. The comparator parameter in cache.lsrk needs labels for both
+Slice[u8] inputs. The first unlabeled attempt produced
+`[LSR0105] name every operation input for a named, repeated or four-argument signature`.
+
+### Field sizes
+
+The JS field handle path in oracle/adapter/bridge.rs addresses large
+strings on the two complete rows. The ABI still accepts one u32-sized
+slice for packed metadata and for each unexpanded output draft.
+The partial inputs, such as an aggregate row content cache, still have
+a u32 byte-store limit. Their sources and publication state need a
+paged owner to remove that limit.
+
 ## Remaining ownership
 
 These are missing dependency operations and shared state, not compiler
@@ -53,11 +72,13 @@ with its binding identity, literal value and update indices. See
 the same indices. A previous skipped binding changes the runtime ID and
 therefore the data bytes. A candidate index alone cannot publish the
 right ID. The joined bindings query surface has no runtime_id entry
-and the derives owner has no leaf_updates::indices adapter here.
+and the linked unit has no plan-to-indices adapter. The derives group
+has web_derives_indices for an already computed selection, sorted reads
+and reached slots. This unit still needs those inputs from the plan.
 
 Rust still walks children and ancestors, obtains the binding and handler
 facts, projects literals through serde_json::Value and stores the
-BTreeMap and Vec<Vec<Value>> publication state. The adapter serializes
+body interning map, published site vector and Vec<Vec<Value>> records. K constructs and sorts the site map. The adapter serializes
 the property key with serde_json. The original script guard in the data
 sink is also required by the source mutation in sanitize_tests.rs.
 See oracle/failures/first-lint.txt. The affected ranges are 145–181,
@@ -76,8 +97,7 @@ with the matching component, member and span identities.
 
 Rust still obtains compiled source text and caches the syntax tree,
 projects paths, links exact_plan::Value answers to sites, obtains the
-key through exact_data_seam::encoding::value_json and stores the content,
-diagnostic and activation maps. K orders admission, error, removal and
+key through exact_data_seam::encoding::value_json and stores document payloads, diagnostics and activation maps. K chooses the content lookup and insertion position. K orders admission, error, removal and
 table writes. The affected ranges are 14–35, 69–96, 168–222, 278–301,
 327–343, 429–437, 455–489, 490–516, 528–549 and 579–589, or 250/589
 lines (42.4%). The source comes from compiled_sources. No filesystem
@@ -85,12 +105,12 @@ read was substituted for that operation.
 
 ### web/src/markup.rs
 
-The missing capability is **relative URL resolution with the pinned
+The missing capability is **general URL resolution with the pinned
 url::Url semantics**. [repro/markup.lsrk](repro/markup.lsrk) and
 [repro/url.rs](repro/url.rs) use the same two IPv6 references. The K
 sanitizer accepts both. The original URL join rejects the invalid host.
 K now owns trimming, atom refusal, the policy check through the sanitize
-group and final scheme selection. The join at 232–233 still requires
+group, plain relative references and final scheme selection. The join at 232–233 still requires
 Rust (2/297 lines, 0.7%). Including the plan and binding boundary at
 130–184 gives 57/297 affected lines (19.2%). The caller still supplies
 the lowering result and fixed value and records links through the
@@ -102,4 +122,15 @@ The brief prohibits installing the missing playwright-core dependency
 and changing other groups or stock fixtures. Preserve full-suite and
 stock outcomes separately. See REPORT.md and oracle/failures for the
 gate status. The aggregate npm check timed out at the 60-second gate
-on the reference step. All four checks passed independently.
+during the caps tests on the latest merge. All four checks passed independently.
+
+### Mutation of a function parameter call
+
+In a copy of writer.lsrk, replacing the only content-index call by an
+early return produced the following diagnostic.
+
+    fault.lsrk: K line 584: [LSR0105] `web_shapes_content_index` needs a concrete call with a named K function
+
+The mutant now inserts the early return ahead of the original call.
+The callback is still monomorphized. The Wasm test must run and return
+wrong bytes. A compilation error cannot satisfy the fault check.

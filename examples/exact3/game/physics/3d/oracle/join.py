@@ -20,6 +20,10 @@ def paths(group):
              if line.strip() and not line.lstrip().startswith("#")]
     assert entries and len(entries)==len(set(entries)),group
     result=[]
+    if group=="bodies":
+        result.append(Path("shared/body.lsrk"))
+    if group=="terrain":
+        result.extend([Path("shared/geometry.lsrk"),Path("shared/part_walk.lsrk")])
     for item in entries:
         p=root/item
         assert p.resolve().is_relative_to(root.resolve()) and p.suffix==".lsrk",p
@@ -31,9 +35,17 @@ def library(extra="",groups=("rotation",)):
     if "convex" in groups:
         # The open source facet uses the same expansion as mesh sealing.
         parts=list(dict.fromkeys([Path("mesh/normal.lsrk"), *parts]))
-    body = "\n".join(p.read_text() for p in parts)
+    # The single-file release join has no module boundary. Only its CPU/wasm
+    # entry points are exported. Arena loans must remain internal on Wasm.
+    def source(p):
+        code=p.read_text()
+        if p.parent==Path("shared"):
+            code=re.sub(r'(?m)^from "geometry.lsrk" import P3GeometryRow\n', "", code)
+            code=re.sub(r"(?m)^pub (?=fn [^\n]+Arena\[)", "", code)
+        return code
+    body = "\n".join(source(p) for p in parts)
     deps = {}
-    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector", "power"]), (core, ["math", "wide", "lanes"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
+    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector", "power"]), (core, ["math", "wide", "lanes", "tier_sweep_paths", "boundary", "batches", "admission", "schema"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
         for name in files:
             source = (module / (name + ".lsrk")).read_text()
             for part in re.split(r"(?m)(?=^(?:pub )?fn )", source):

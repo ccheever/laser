@@ -165,7 +165,7 @@ per-case log verifies use in the integrated executable.
 
 ## Measurement follow-up
 
-[observed] The latest baseline.json repeats the join experiment and adds
+[observed] The initial two-workload baseline repeats the join experiment and adds
 24 ordinary and text activation shapes, 24 rounds per sample. Both
 implementations construct a fresh string for each request and compare all
 bytes with the same precomputed Rust answer. The K side includes flag
@@ -351,3 +351,198 @@ joining controls, embed and events passed the listener, embed and
 controls checks. All-group assembly failed with duplicate NumWidth,
 including in a run that excluded controls. The two copies in edits
 and modes use the same fields. See NOTES.md.
+
+## Update 5
+
+[observed] The paired baseline at 91ed8193 retains 21 triples per
+workload. Over 578,000 joins per sample the K median change was
++15.43% [12.24,29.21] with the Rust repeat at -0.20% [-0.97,0.88].
+Over 576 activation calls the K change was -90.17% [-91.46,-89.53].
+The Rust repeat moved +8.73% [-7.58,24.82]. The activation comparison
+is noisy. Returned bytes and capacities stayed the same. Reader storage
+is still eight bytes in the packed K interface and sixteen in Rust.
+These are section measurements only. Integrated parity is unestablished.
+
+[observed] The first 91ed8193 wide sweep seeded 602 faults. They
+comprised 40 in each of 15 files and both available edits in the
+gesture handoff. Of those, 561 failed directly, 34 needed additional
+assertions and seven had no observable effect. See mutation-survivors.tsv
+for the latter and two equivalences found in earlier samples. The
+additional assertions cover direct status returns, tag and mask boundaries,
+both sides of closed-field decisions, textarea and editable row emission,
+sticky output failures, empty report completion and diagnostic bytes.
+I replayed the accumulated 52 previously accepted edits from all samples
+at all 60 matching token positions. Each provoked an assertion failure.
+
+[observed] The new Rust vectors cover the seven independent blockers
+for a single text input, the positive case, two ordinary editor shapes,
+72 outputs for records, listeners and text dispatch, and six disabled
+and inert combinations across audit modes. Forty existing repair outputs
+also check the separate pending-string API. This brings the probes
+to 826 alongside the harvested hooks. No production K changed for
+these additions.
+
+## Integration on 9d7587d8 with the evaluator
+
+[observed] The focused 90 and ten private cases passed. The full
+run had 1,037 passes, 47 failures, 250 ignored and 3,825,967 logged
+returns. The routes dependent had 85 passes, six failures, 21 ignored
+and 93,573 returns. The negative controls detected 55 premature
+returns and 37 suppressed trace entries. Both Cargo exits were 101.
+The wrapper also failed its initial six-edit sample on the admission
+trigger. The subsequent direct and widened replays caught that edit.
+
+[observed] The stock rerun reproduced 46 web failures and six dependent
+failures at the same assertion sites. The extra shadow failure at
+web/tests/shadow.rs line 246 returned None where the test expected
+a paired box-shadow rebuild diagnostic. The exact stock binary passed
+that case alone 50 times and in 20 two-thread runs of all 19 shadow
+tests. This failure remains unexplained. It must stay distinct from
+the stock failures even if it is intermittent.
+
+## Assembly after 7ed7c602a
+
+[observed] The three-group build repeated 5,616 controls comparisons,
+189 embed calls, four event lowerings and eight listener checks.
+Both targets had 2,086 approvals and 1,743 retained checks. The lead
+assembler now handles the earlier NumWidth collision. All 42 groups
+give 34 conflicts, involving edits, styles and windows. The 39 inputs
+from the lead's held.tsv give nine conflicts. CSS pulls styles in
+again. Both errors reproduce without controls.
+
+[observed] To isolate the import I excluded CSS from the second
+diagnostic in scratch. The remaining 38 groups joined 459 sources.
+Each target passed Lean with 27,177 approvals and 16,763 residuals.
+Both sets of exports passed the lead check. The 3,263,125-byte wasm
+module passed the same comparisons as the three-group build. This is
+a diagnostic subset. It earns no integrated coverage. The controls
+join script exposes this roster as available --without-css.
+
+## Shadow reruns and update 6
+
+[observed] The same shadow case passed in the 91ed8193 adapter run.
+I copied the built shadow test binary before stock Cargo could replace
+it. Through oracle/runner.sh with the same temporary directory and
+NODE_OPTIONS, --exact source_shadow_edit_prepares_the_candidate_document_scheme
+passed 50 times with 17,100 recorded K returns. All 20 two-thread
+repetitions of the 19-case suite passed with 129,800 K returns. The
+preceding failure has no established cause.
+
+[observed] Update 6 landed at 335a4d45. No file remained partial for
+lack of storage or shared records. The 17-word evaluator state and
+row slices still cross a foreign interface and must remain flat. The
+lead still joins the group sources. The new compiler produced identical
+standalone controls wasm bytes to 91ed8193. The additional 38-group
+diagnostic repeated all 5,616 comparisons and retained the same Lean
+totals per target.
+
+[observed] With 335a4d45 the 21 paired median changes were +27.38%
+[14.18,27.79] for reader joins and -90.53% [-92.34,-89.41] for
+activation. Rust repeat medians were 0.00% [-0.30,0.09] and -2.76%
+[-12.69,35.47] respectively. The machine was shared and the activation
+repeat interval was wide. Storage and capacity costs did not change.
+These measurements support retaining Rust. They supply no evidence
+of parity for integrated publication.
+
+[observed] The complete 91ed8193 check finished with the expected
+nonzero gate. On the unmodified full suites the web result was 1,038
+passed, 46 failed and 250 ignored with 3,826,045 logged returns. Routes
+had 85 passes, six failures and 21 ignored with 93,573 returns. The
+original sources reproduced every failure at the same assertion site.
+Both integrated suites and both stock failure runs exited 101. The
+fresh mutation sample rejected 595 edits and accepted only the seven
+equivalences. All 60 regression positions and eight directed changes
+failed their assertions as intended.
+
+[observed] The addendum to update 6 calls for retaining the original
+kmutate sample for unchanged K and unchanged tests. I stopped the first
+335a4d45 wrapper during verification before its sweep started and
+restarted with this rule. The hashes in oracle/sweep.json were checked
+against the complete prior result at ddfec67c2, its raw TSV files and
+the source copies used by the sampler. An isolated extra newline in
+gesture_values.lsrk caused just its two edits to run. All 15 other
+samples retained their old pin. Separate changes to private.lsrk,
+probes.jsonl, wasm.mjs or the trial code each invalidated all 16.
+The eight directed changes and all stored regressions still run.
+
+[observed] The first run with sweep reuse exposed a race. The assembler
+temporarily changed the process working directory at the same time the
+worker tried to find its copies. The old sweep had taken long enough
+to mask this. The check now completes the join before submitting any
+worker. I reran the join followed by the worker in an isolated directory.
+The join output matched the original exactly. All 60 mutated token
+positions and eight directed changes triggered assertions under
+335a4d45. The 602-edit sample retains its 91ed8193 pin.
+
+## Full run on 335a4d45
+
+[observed] The Rust pin was fa6a2bcc with rustc 1.100.1. On both
+native64 and wasm32 Lean approved 384 controls sites and retained 952.
+The separate core-eval build had 3,075 approvals and 1,559 residuals
+per target. Controls passed 3,635 tests on each of native-o3,
+native-asan-ubsan and Pilot, plus 5,616 comparisons on wasm. The
+evaluator passed 58 on each arm and 58 on wasm. Native probes agreed
+on seven million text inputs, one million reports and one million
+tokens. Each text entry saw 159,009 invalid UTF-8 inputs. The report
+run included 348,122 invalid UTF-8 inputs.
+
+[observed] All 90 assigned cases passed in stock, capture and adapter
+runs. Of the 90, 86 invoked controls directly and four had independent
+fixture replays. The assigned run logged 122,100 K returns. The ten
+private cases passed with 2,618 returns. Admission agreed on 467 calls
+with 212 distinct inputs. All 55 premature returns and 37 suppressed
+traces tripped the respective gates.
+
+[observed] The full web suite passed 1,037, failed 47 and ignored 250
+with 3,821,222 returns. exact-web-routes-check passed 85, failed six
+and ignored 21 with 93,573 returns. Both exited 101. Stock Rust
+reproduced 46 web failures and all six routes failures at the same
+assertion sites. The earlier shadow assertion passed. Both stock
+reruns also exited 101. The four logs in oracle/failures preserve
+the failing output. Matching sites alone cannot establish equality.
+
+[observed] The exception was every_mechanism_and_pair_publishes in
+web/tests/mechanism_matrix.rs at 208:5. The adapter run counted
+2,700 of 2,701. The dynamic-property+design-mode case returned
+web.static-required with Style(BadColor { style: TextColor }).
+The stock rerun passed. The exact test in the unchanged adapter
+binary then available in scratch also passed in isolation in
+1,072.98 s, with 545,736 K returns. Its result is separate from
+the failed suite in evidence.json. The cause remains unresolved.
+
+[observed] After recording the stock results, the original wrapper
+exited 1 when it collected the worker exception. The worker had
+failed to open $TMPDIR/seeds/types.lsrk during the join described
+above. I combined the successful isolated mutation replay with the
+original evidence, preserving the failed integrated gate. The
+mutation sample rejected 595 of 602 edits. Seven equivalences are
+documented. The sample's original pin and per-file hashes remain in
+oracle/sweep.json. No new implementation or vector required a sweep.
+
+[observed] At 549c1a092f all seven controls dependencies in 006 and
+all thirteen base inputs in the evaluator matched snapshot 007.
+The repeated standalone builds and replays gave the same counts and
+source digest. The newer join with events and embed had 2,746 Lean
+approvals and 1,125 residuals on each target. Its 416,375-byte wasm
+passed the 5,616 comparisons, 189 embed calls, four event lowerings
+and eight listener checks. The original join remains in embed_join.
+The later one is in post_merge_join.
+
+[observed] The lead's 42-group and available 38-group builds each
+failed with LSR0203 at the images import and 30 certification errors
+in images.lsrk. Removing controls reproduced those errors and added
+missing references to controls. NOTES.md identifies the conflicting
+lookup. The repository check exceeded 60 seconds at 60.04 s. Each
+component passed separately, including 22 budget tests and 2,233
+references across 328 LLP docs in 54,173 files.
+
+[observed] I removed only the redundant images import from a scratch
+copy of the 42-group output. Native64 verify with --lean returned 0
+with ok and lean_certify_ok true and 41,012 of 58,982 sites approved.
+This diagnostic stops before build, export checks and wasm. Both
+official attempts still fail. The lead owns the import resolution.
+
+[decision] All 2,243 source lines and 2,086 replayed test lines stay
+at rung 2. There is no partial file and no language change needed to
+finish an individual file. A clean integrated run and paired end to
+end measurements remain prerequisites for adoption. Retain Rust.

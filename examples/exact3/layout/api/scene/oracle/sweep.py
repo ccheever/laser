@@ -2,8 +2,10 @@
 from collections import Counter
 import csv
 import os
+import re
 from pathlib import Path
 import subprocess
+from confirm import confirm
 
 
 def key(row):
@@ -20,20 +22,46 @@ def scan(out, prod):
     with open("mutation-survivors.tsv") as f:
         documented = Counter(map(key, csv.DictReader(f, delimiter="\t")))
     accepted = Counter()
+    counts = {}
     for file in files:
         command = f"python3 -B oracle/fault.py {file.stem}"
-        if "LANE_ROOT" in env and (Path(env["LANE_ROOT"])/"lane-env.sh").is_file():
-            command = '. "$LANE_ROOT/lane-env.sh"; ' + command
+        if env.get("SCENE_SHELL_ENV"):
+            command = '. "$SCENE_SHELL_ENV"; ' + command
         report = out / (file.stem + ".tsv")
         report.unlink(missing_ok=True)
-        result = subprocess.run(["kmutate", file, "--root", ".", "--seed", "1",
-            "--max", "40", "--jobs", env.get("SCENE_MUTATION_JOBS","1"), "--run", command, "--out", report], env=env)
+        limit = env.get("SCENE_MUTATION_MAX", "40")
+        result = subprocess.Popen(["kmutate", file, "--root", ".", "--seed", "1",
+            "--max", limit, "--timeout", env.get("SCENE_MUTATION_TIMEOUT", "600"), "--jobs", env.get("SCENE_MUTATION_JOBS","1"), "--run", command, "--out", report], env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        log = []
+        for line in result.stdout:
+            print(line, end="", flush=True)
+            log.append(line)
+        result.wait()
+        tried = re.search(r"(\d+) possible faults, trying (\d+)", "".join(log))
         if not report.exists():
-            result.check_returncode()
+            raise subprocess.CalledProcessError(result.returncode, "kmutate")
         with report.open() as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
-        assert len(rows) == 40
-        assert all(r["result"] in {"SURVIVED", "refused"} for r in rows)
-        accepted.update(key(r) for r in rows if r["result"] == "SURVIVED")
+        assert tried and len(rows) == int(tried[2]) == min(int(limit), int(tried[1])), (tried, len(rows))
+        assert all(r["result"] in {"SURVIVED", "refused", "timeout"} for r in rows), Counter(r["result"] for r in rows)
+        quick = [r for r in rows if r["result"] == "SURVIVED"]
+        verdict = confirm(file, quick, env, int(env.get("SCENE_MUTATION_JOBS", "1")),
+                          int(env.get("SCENE_MUTATION_TIMEOUT", "600")))
+        for r in quick:
+            r["full"] = verdict[(int(r["line"]), r["was"], r["became"])]
+        with (out / (file.stem + "-full.tsv")).open("w") as f:
+            w = csv.DictWriter(f, fieldnames=[*rows[0].keys(), "full"], delimiter="\t", restval="")
+            w.writeheader()
+            w.writerows(rows)
+        survivors = [r for r in quick if r["full"] == "SURVIVED"]
+        counts[file.name] = dict(possible=int(tried[1]), tried=len(rows),
+            refused=sum(r["result"] == "refused" for r in rows),
+            timeout=sum(r["result"] == "timeout" for r in rows),
+            survived_subset=len(quick), refused_full=sum(r["full"] != "SURVIVED" for r in quick),
+            survived=len(survivors))
+        print(file.name, counts[file.name], flush=True)
+        accepted.update(key(r) for r in survivors)
         print(report, flush=True)
-    assert not accepted - documented, accepted - documented
+    assert not set(accepted) - set(documented), set(accepted) - set(documented)
+    return counts

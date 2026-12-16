@@ -5,6 +5,7 @@ from replay import cases
 
 
 def definitions(source):
+    source="\n".join(line for line in source.splitlines() if line.strip() and not line.startswith("//"))
     return {m[1]:m[0] for m in re.finditer(
         r'(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)[^\n]*(?:\n\t[^\n]*)*',source)}
 

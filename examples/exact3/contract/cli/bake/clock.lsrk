@@ -1,14 +1,16 @@
 // A branch controls all PCs below its join. For a forward scan the
 // greatest live end suffices, even for nested or overlapping intervals.
-fn cli_clock_join(code: Slice[u8], at, target: u32) -> u32:
+fn cli_clock_join(code: Slice[u8], before, at, target: u32) -> u32:
 	facets fuel
 	var pc=at
-	var prev=at
+	// The first instruction at or past a backward target is the
+	// conditional itself. Its predecessor can still be a Jump.
+	var prev=before
 	while pc<target and pc<code.len:
 		prev=pc
 		pc=cli_dep_step(code:, pc:)
 		if pc==0: return target
-	if pc<code.len and code[prev]==29 and pc-prev>=5:
+	if pc<code.len and pc-prev>=5 and code[prev]==29 and cli_dep_step(code:, pc:)!=0:
 		let to=code.read_u32_le(prev+1)
 		if to>target: return to
 	return target
@@ -19,6 +21,7 @@ fn cli_clock_writes(s: Slice[u8], code: Slice[u8], edit marks: Arena[u8]) -> boo
 	var statement=false
 	var local=false
 	var until: u32=0
+	var before: u32=0
 	var pc: u32=0
 	while pc<code.len:
 		let next=cli_dep_step(code:, pc:)
@@ -30,7 +33,7 @@ fn cli_clock_writes(s: Slice[u8], code: Slice[u8], edit marks: Arena[u8]) -> boo
 			statement=statement or local
 		else if op==30 or op==31:
 			if statement:
-				let end=cli_clock_join(code:, at: pc, target: x)
+				let end=cli_clock_join(code:, before:, at: pc, target: x)
 				if end>until: until=end
 		else if op==37:
 			local=local or statement or pc<until
@@ -44,6 +47,7 @@ fn cli_clock_writes(s: Slice[u8], code: Slice[u8], edit marks: Arena[u8]) -> boo
 			statement=false
 		else:
 			statement=statement or cli_dep_reads(s:, op:, id: x, marks:, mode: 0)
+		before=pc
 		pc=next
 	return changed
 

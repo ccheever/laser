@@ -38,7 +38,10 @@ def sources(group):
     if order.exists():
         return [folder / line.strip() for line in order.read_text().splitlines()
                 if line.strip() and not line.lstrip().startswith("#")]
-    return sorted(p for p in folder.rglob("*.lsrk")
+    # The first consumer lists the stable sibling modules it introduces.
+    shared = folder / "SHARED"
+    deps = [Path.cwd() / "shared" / f for f in shared.read_text().split()] if shared.is_file() else []
+    return deps + sorted(p for p in folder.rglob("*.lsrk")
                   if not set(p.relative_to(folder).parts[:-1]) & {"oracle", "tests", "vendor", "fixtures"}
                   and not p.name.startswith(("test_", "smoke.")))
 
@@ -48,9 +51,11 @@ def assembly(files):
     providers=list(dict.fromkeys(p.parent/"PROVIDERS" for p in files if (p.parent/"PROVIDERS").is_file()))
     pieces = [library()]
     if providers:
-        pieces.append(select(providers, {"base_scalar", "base_validate", "base_whitespace", "base_flags"}))
+        pieces.append(select(providers, {"base_scalar", "base_validate", "base_whitespace", "base_flags", "base_digits"}))
     for p in files:
         code = p.read_text()
+        if p.parent.name=="shared":
+            code = code.replace("pub record ", "record ").replace("pub fn ", "fn ")
         pieces.append(re.sub(r"(?m)^from .*\n", "", code))
     body = "\n".join(pieces)
     names = re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) (\w+)", body)

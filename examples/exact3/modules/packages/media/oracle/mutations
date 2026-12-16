@@ -4,7 +4,7 @@ capture0	if now==0: s[6]=1	if now==0: s[6]=2
 capture4	audio==0 and video==0	audio==1 and video==0
 web601001	b"web"	b"weB"
 boxes3	\"moof\"	\"xxxx\"
-tick2	last-first+1	last-first+2
+tick2	last-%first+%1	last-%first+%2
 filename	count: 13	count: 14
 file	size>67108864	size>=67108864
 file	attempt[0]>=32	attempt[0]>32
@@ -18,3 +18,37 @@ drain3	peak>65535	peak>=65535
 drain4	channels>255	channels>256
 error_message	or status==15	or status==18
 admit	if error==3: return 14	if error==2 or error==3: return 14
+transactions	else if previous==7: command=15	else if previous==7: command=8
+host_time	if op==1 and now>s[0]	if op!=1 and now>s[0]
+host_time	if code==22: return med_put	if false: return med_put
+no_boxes	if p>=s.len or s[p]!=91	if p>s.len or s[p]!=91
+empty_field	if end>=i+2 and	if end>i+2 and
+unterminated_member	if pos<s.len and s[pos]==44:	if pos<=s.len and s[pos]==44:
+counter_limits	if checked and producer==18446744073709551615	if false
+invalid_states	if start: return 4294967293	if false: return 4294967293
+capture_bounds	cap>4294967295	cap>=4294967295
+capture_bounds	s[7]>=cap	s[7]>cap
+capture_bounds	if n>as_u64(dst.len/8)	if n>=as_u64(dst.len/8)
+host_refusals	if op>5: return 0	if op>6: return 0
+host_refusals	if completion==2: command=9	if false: command=9
+host_refusals	if event==5: return 5	if false: return 5
+media_labels	if code==23: return med_put	if false: return med_put
+media_labels	if code==28: n=med_put	if false: n=med_put
+fragment_ends:med_field	while i<s.len and s[i]==34:	while i<s.len or s[i]==34:
+fragment_ends:med_field	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
+fragment_ends:med_field	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
+input_order	not med_valid(durable)	false
+input_order	base_validate(target)!=as_u64(target.len)	false
+unrecognized	base_compare(a: name, b: b"takePhoto")==0	true
+drain_storage	if s.len<13 or s[6]==0:	if s.len<=13 or s[6]==0:
+drain_storage	if slot>=as_u64((s.len-13)/6): return 4294967295	if false: return 4294967295
+drain_storage	slot>=as_u64((s.len-13)/6): return 4294967295	slot>as_u64((s.len-13)/6): return 4294967295
+pcm_fragments:med_moof	if i>=s.len or s[i]!=44:	if i>=s.len and s[i]!=44:
+pcm_fragments:med_item	if end>=s.len: return at	if false: return at
+pcm_fragments:med_tick	if pos>=s.len or s[pos]!=44:	if pos>=s.len and s[pos]!=44:
+pcm_fragments:med_append	while end<s.len and s[end]!=93:	while end<=s.len and s[end]!=93:
+value_boundaries	if event==35:	if true:
+value_boundaries	if base_validate(s)!=as_u64(s.len): return false	if false: return false
+value_boundaries	if finish>=s.len or finish<pos+2:	if false:
+otherArray	denied or photo or not (	denied or photo and not (
+resumeZero:med_profile_step	if cap==0: cap=1	if false: cap=1

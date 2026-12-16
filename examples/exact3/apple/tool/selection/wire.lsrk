@@ -1,0 +1,132 @@
+const AT_WIRE_INDEX: Slice[u8]=b"\x00\x00\x1c\x00\x2b\x00\x69\x00\x7d\x00\x8c\x00\xa6\x00\xcc\x00\xf1\x00\x6a\x01\x95\x01\xb1\x01\xbb\x01\xd2\x01\x1e\x02\x35\x02\x7b\x02\xbe\x02\x20\x03\x31\x03\x51\x03\x60\x03\x6c\x03\xcb\x03\x1e\x04\x4d\x04\x59\x04\x70\x04\x88\x04\xc3\x04\xdc\x04\xfa\x04\x14\x05\x2f\x05\x93\x05\xa6\x05\xcd\x05\xe6\x05\x08\x06\x1b\x06\x2c\x06\x4c\x06\x63\x06\x95\x06\xa4\x06\xc2\x06\xd4\x06\xee\x06\x0c\x07\x35\x07\x87\x07\xb8\x07\x11\x08\x46\x08\x61\x08\x8d\x08\xb2\x08\xe3\x08\x08\x09\x1f\x09\x6e\x09\xe2\x09\xf5\x09\xfd\x09\x04\x0a"
+const AT_WIRE_NAMES: Slice[u8]=b"types kind elem fields name fields name ty faces source weight weight_max stretch_min stretch_max italic families name faces stacks members stack_members kind family slots name ty init owner late persist derives name ty body owner unsettled resources name source args context ty initial initial_args reader placeholder placeholder_value each transient keep gate mutations name slot ty refreshes then mode mutation_refreshes resource args expr sources name params ty modules source extension package declared send live request sync substitute fetch_parts name value fetches source method url origin params headers body document pointer module_events extension package declared action raised hold budget tools name consequence additive idempotent closed description action returns fails available face source_params ty actions name params writes body params name ty writes slot timers change wait max_ms tolerance_ms interval_ms action once frame name gated gate keyed key sequences name gated gate keyed key tracks bpm from count_in clock clock_out ended regions kind parent arm order subject key arms arms region surface_args name expr surfaces mode name args nodes node_type parent arm order bindings handlers surface activity_slots name root bindings kind id expr written looks node state bindings handlers event action args routes name pattern parent tab notfound render activate paint pages pages_args presentation detents keyframes name css sounds src frames rate channels digest profiles name src intent theme name role value kind slices theme_slices value axes name values icons name sf view_box path svg hatches word platforms views tag extension package displayed binds agent texts key text locales name rtl format texts query_params name list_maxima maximum count component_defs name arm props component_uses def parent arm order args route_params route name is_query kind identity required default_value enum_values redirects from_pattern to_route param_map status route_guards route predicate redirect_to slot_name resources pending_component hold_slot route_splits route width min_width min_pane max_pane route_windows route policy component_def_frames def slots action_props component_use_actions target curried component_use_frames use_id action_args slot_arm component_slots def parent arm order route_inspectors route resource_pages resource cursor_ty query_key_expr next_expr max_pages args gate header app_id router locale format snapshot_entry surface snapshot_refresh ext_features compiler_identity pool_mask directory table_id strings Stdlib "
+
+// The decoder lends all strings for the duration of one query. Only
+// offsets into the original input can escape. No candidate survives
+// a decode failure or a request for a larger caller-owned loan.
+fn at_wire_error(e: PlanError, edit dst: Slice[u64]) -> u32:
+	dst[0]=as_u64(e.table)
+	dst[1]=as_u64(e.row)
+	dst[2]=as_u64(e.field)
+	dst[3]=e.x
+	dst[4]=e.y
+	dst[5]=as_u64(e.code.tag)
+	dst[6]=as_u64(e.code.pc)
+	dst[7]=as_u64(e.code.name)
+	dst[8]=as_u64(e.code.value)
+	return e.tag
+
+// Pack only the bytecode provider columns used by cp_app_source_names.
+// The string table addresses the whole wire image, including on retries.
+fn at_wire_source_rows(data: Slice[u8], spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64], edit work: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let sources=tables.at(PLAN_TABLE_SOURCES)
+	let modules=tables.at(PLAN_TABLE_MODULES)
+	let fetches=tables.at(PLAN_TABLE_FETCHES)
+	let need=24+as_u64(spans.len)*2+as_u64(sources.rows)*4+as_u64(modules.rows)*7+as_u64(fetches.rows)
+	if need>as_u64(work.len) or sources.rows>=dst.len:
+		dst[0]=need
+		dst[1]=as_u64(sources.rows)+1
+		return PLAN_NONE
+	var pos: u32=24
+	work[0]=pos
+	for i in 0..<spans.len:
+		let slice=spans.at(i)
+		work[pos]=slice.offset
+		work[pos+1]=slice.len
+		pos+=2
+	work[1]=pos
+	work[19]=pos
+	for i in 0..<sources.rows:
+		let source=plan_sources_read(t: sources, cells:, data:, id: i)
+		work[pos]=source.name.index
+		pos+=4
+	work[20]=pos
+	work[21]=pos
+	for i in 0..<modules.rows:
+		let m=plan_modules_read(t: modules, cells:, data:, id: i)
+		work[pos]=m.source
+		pos+=7
+	work[22]=pos
+	for i in 0..<fetches.rows:
+		let f=plan_fetches_read(t: fetches, cells:, data:, id: i)
+		work[pos]=f.source
+		pos+=1
+	work[23]=pos
+	let n=at_selection_app_sources(p: work, text: data, edit dst:)
+	if n<0: return PLAN_INVALID
+	let count=as_u32(n)
+	for j in 0..<count:
+		let span=spans.at(as_u32(dst[j+1]))
+		dst[j+1]=(as_u64(span.len)<<32)|as_u64(span.offset)
+	return 0
+
+// Pass nine or more result words. Success stores count then (offset,
+// length) pairs packed low word first. PLAN_NONE supplies both required
+// capacities. All other statuses are exact plan provider error tags.
+@export_abi
+pub fn at_selection_wire_sources(data: Slice[u8], edit work: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if dst.len<9: return PLAN_INVALID
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let e=plan_decode_admitted(data:, admitted: plan_schema_all_mask(), mode: 0, entry: b"", lent: false, edit view:, edit spans:, edit tables:, edit cells:, edit scratch: work)
+	if e.tag==PLAN_CAPACITY and e.x>as_u64(work.len):
+		dst[0]=e.x
+		dst[1]=9
+		return PLAN_NONE
+	if e.tag!=0: return at_wire_error(e:, edit dst:)
+	return at_wire_source_rows(data:, spans:, tables:, cells:, edit work:, edit dst:)
+
+// Each table name precedes its fields. The two header-like rows follow
+// the real tables. The final rows name the two non-table code domains.
+fn at_wire_label(table, ordinal: u32) -> PlanBytes:
+	facets no_gc, fuel
+	var row=table
+	if table==PLAN_NONE: row=60
+	else if table==PLAN_NONE-1: row=61
+	if row>=64: return PlanBytes(offset: 0, len: 0)
+	var pos=AT_WIRE_INDEX.read_u16_le(row*2)
+	let end=AT_WIRE_INDEX.read_u16_le(row*2+2)
+	var index: u32=0
+	for i in pos..<end:
+		if AT_WIRE_NAMES[i]!=32: continue
+		if index==ordinal: return PlanBytes(offset: pos, len: i-pos)
+		pos=i+1
+		index+=1
+	return PlanBytes(offset: 0, len: 0)
+
+@export_abi
+pub fn at_selection_wire_diagnostic(data: Slice[u8], tag: u32, detail: Slice[u64], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if detail.len<9 or tag==0 or tag>35: return PLAN_NONE
+	var w: FixedArray[u64, 8]=fixed_new()
+	w[0]=as_u64(tag)
+	w[1]=detail[1]
+	w[2]=detail[3]
+	w[3]=detail[4]
+	w[4]=detail[2]
+	w[5]=detail[5]
+	w[6]=detail[6]
+	w[7]=detail[8]
+	if tag==PLAN_WRONG_SURFACE:
+		let off=as_u32(w[2])
+		let len=as_u32(w[2]>>32)
+		if len==0: return plan_semantics_display(words: w.as_slice(), a: b"gui", b: b"gui", c: b"", edit output:)
+		if off>data.len or len>data.len-off: return PLAN_NONE
+		let part=data.tail(off)
+		return plan_semantics_display(words: w.as_slice(), a: part.take(len), b: b"gui", c: b"", edit output:)
+	let table=as_u32(detail[0])
+	let a=at_wire_label(table:, ordinal: 0)
+	var b=PlanBytes(offset: 0, len: 0)
+	if detail[2]<as_u64(PLAN_NONE): b=at_wire_label(table:, ordinal: as_u32(detail[2])+1)
+	var name=as_u32(detail[7])
+	if w[5]==6: name=63
+	else if name==60: name=62
+	let c=at_wire_label(table: name, ordinal: 0)
+	let x=AT_WIRE_NAMES.tail(a.offset)
+	let y=AT_WIRE_NAMES.tail(b.offset)
+	let z=AT_WIRE_NAMES.tail(c.offset)
+	return plan_semantics_display(words: w.as_slice(), a: x.take(a.len), b: y.take(b.len), c: z.take(c.len), edit output:)

@@ -1,0 +1,108 @@
+{
+  "name": "detent create/register/down/move/move/up/two drains/drop",
+  "iterations": 1000,
+  "raw": [
+    {
+      "k": {
+        "ns": 656345542,
+        "peak_rss_bytes": 2949120,
+        "checksum": 27000
+      },
+      "rust": {
+        "ns": 153006250,
+        "peak_rss_bytes": 2768896,
+        "checksum": 27000
+      }
+    },
+    {
+      "rust": {
+        "ns": 281306625,
+        "peak_rss_bytes": 2818048,
+        "checksum": 27000
+      },
+      "k": {
+        "ns": 407532167,
+        "peak_rss_bytes": 3063808,
+        "checksum": 27000
+      }
+    },
+    {
+      "k": {
+        "ns": 386881250,
+        "peak_rss_bytes": 3031040,
+        "checksum": 27000
+      },
+      "rust": {
+        "ns": 324577166,
+        "peak_rss_bytes": 2834432,
+        "checksum": 27000
+      }
+    },
+    {
+      "rust": {
+        "ns": 543691375,
+        "peak_rss_bytes": 2785280,
+        "checksum": 27000
+      },
+      "k": {
+        "ns": 646281459,
+        "peak_rss_bytes": 3014656,
+        "checksum": 27000
+      }
+    },
+    {
+      "k": {
+        "ns": 821796167,
+        "peak_rss_bytes": 2998272,
+        "checksum": 27000
+      },
+      "rust": {
+        "ns": 248350875,
+        "peak_rss_bytes": 2801664,
+        "checksum": 27000
+      }
+    },
+    {
+      "rust": {
+        "ns": 382190334,
+        "peak_rss_bytes": 2785280,
+        "checksum": 27000
+      },
+      "k": {
+        "ns": 968783709,
+        "peak_rss_bytes": 3047424,
+        "checksum": 27000
+      }
+    },
+    {
+      "k": {
+        "ns": 622365667,
+        "peak_rss_bytes": 3014656,
+        "checksum": 27000
+      },
+      "rust": {
+        "ns": 238069250,
+        "peak_rss_bytes": 2768896,
+        "checksum": 27000
+      }
+    }
+  ],
+  "commands": [
+    "cargo build --release --locked --offline --target-dir $CARGO_TARGET_DIR/apple-gestures/bench-target -p exact-motion --message-format=json",
+    "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --crate-type=rlib --crate-name=exact_motion $TMPDIR/motion/facade/motion/src/lib.rs --extern laser_motion=$TMPDIR/motion/abi/liblaser_motion.rlib --out-dir $CARGO_TARGET_DIR/apple-gestures/bench-target",
+    "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --cfg feature=\"gestures\" $CARGO_TARGET_DIR/apple-gestures/bench-target/rust/main.rs --extern exact_motion=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/libexact_motion.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/build/exact-color/bf5bf351ca0de9b3/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/build/libm/ea0ef893ed433190/out -o $CARGO_TARGET_DIR/apple-gestures/bench-target/rust/bench",
+    "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --cfg feature=\"gestures\" $CARGO_TARGET_DIR/apple-gestures/bench-target/k/main.rs --extern exact_motion=$CARGO_TARGET_DIR/apple-gestures/bench-target/libexact_motion.rlib -Ldependency=$TMPDIR/motion/abi -Lnative=$TMPDIR -lstatic=gestures -o $CARGO_TARGET_DIR/apple-gestures/bench-target/k/bench",
+    "rustc --version"
+  ],
+  "rust": {
+    "ns": 281306625,
+    "peak_rss_bytes": 2785280
+  },
+  "k": {
+    "ns": 646281459,
+    "peak_rss_bytes": 3014656
+  },
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

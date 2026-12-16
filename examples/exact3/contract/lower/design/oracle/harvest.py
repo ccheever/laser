@@ -1,0 +1,20 @@
+from stage import lower, overlay, oracle
+
+def attach():
+    import shutil
+    packet=lower/'src/theme/design_packet.rs'
+    if not packet.exists():
+        shutil.copyfile(oracle/'reference.rs',packet)
+        with (lower/'src/theme.rs').open('a') as f: f.write('\nmod design_packet;\n')
+    for source,extra in [('theme.rs','conditions.rs'),('theme.rs','mentions.rs'),('theme.rs','span_cases.rs'),('theme/scan.rs','read_cases.rs'),('theme.rs','key_cases.rs'),('theme/bind.rs','admit_cases.rs'),('theme.rs','binder_cases.rs'),('theme.rs','package_cases.rs'),('theme/scan.rs','scan_cases.rs'),('theme.rs','fold_cases.rs'),('theme.rs','design_cases.rs'),('theme/retained.rs','retention.rs')]:
+        with (lower/'src'/source).open('a') as f:
+            f.write('\n'+(oracle/extra).read_text())
+
+def harvest(run,label):
+    public=run(label+'_public',['cargo','run','--offline','--locked','-p','contract-lower','--example','design_harvest'],overlay)
+    actual=''.join(s+'\n' for s in public.splitlines() if s[:2] in ('B ','L ','U '))
+    assert actual and actual==(oracle/'vectors.tsv').read_text(),label+' public answers drifted'
+    attach()
+    private=run(label+'_private',['cargo','test','--offline','--locked','-p','contract-lower','--lib','design_','--','--nocapture','--test-threads=1'],overlay)
+    cases=''.join(s.split('DESIGN ',1)[1]+'\n' for s in private.splitlines() if 'DESIGN [' in s)
+    assert cases and cases==(oracle/'private.jsonl').read_text(),label+' private answers drifted'

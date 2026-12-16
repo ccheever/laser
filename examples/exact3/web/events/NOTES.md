@@ -10,12 +10,15 @@ directory despite CARGO_TARGET_DIR. Create that directory in the private
 test copy before launching exact-web-routes-check. Without it the URL and
 history product fail at check.rs lines 696 and 945.
 
-The lead assembler accepts events alone and embed + facts + events on
-both targets. The refreshed join resolves the former JSON conflict.
-Assembly over all landed directories now fails before checking this
-group. It includes dg_boundary from records/linked/private.lsrk and
-records/vendor/diag/record.lsrk. The same error occurs without events.
-See join.json for both invocations. No sibling file changed.
+The lead assembler accepts events alone and embed, sanitize, facts
+and events on both targets. The NumWidth conflict was resolved in
+the shared assembler. On b6a8643bd, 34 declarations conflict in the
+42-group assembly and in the control excluding events. The first is
+motion_word_is_number in edits/vendor/motion/linked.lsrk and
+styles/support/printer.lsrk. Holding out styles, windows and modules
+still brings styles back through peer resolution. This yields nine
+conflicts starting at motion_easing_validate. See join.json for the
+input lists, peer groups and errors.
 
 Census repeated ancestry feeds focus row selection in oracle/census.lsrk.
 The expression site check consumes the command decision from events.
@@ -25,7 +28,7 @@ including ordered diagnostic sites, code text and whether the row was
 captured. The current census interface classifies sites and selects a
 result supplied by its caller. Keep the tables with their owners.
 
-### Remaining provider calls on Update 4
+### Remaining provider calls on Update 6
 
 The frozen records are sufficient for the decisions tested here. The
 following operations need the same table generation as the consuming
@@ -47,7 +50,21 @@ WebPlan. They are requests to providers, not new record declarations.
 
 The policy transport accepts the existing Value at each manifest key.
 Rows have a tag, subtree end in words and three byte offsets delimiting
-the key and value. List children are in declaration order, map children
+the key and value. Numeric spans are eight bytes in little-endian
+order. K derives the number spelling. List children are in declaration order, map children
 in the manifest owner's order. The eight output slots hold normalized
 tooltip values or three field offsets for shortcuts. Each policy keeps
 its own table. A caller cannot mix a field index with another table.
+
+
+### Consumer check on b6a8643bd
+
+The new WebExprFrame, WebExprScope and WebExprFact descriptors
+are compatible with the required scope data. The expressions owner still
+needs ordered errors and call and derive facts from lower. The shared
+reader has no action evaluation callback yet. The updated census
+provider passes the two admission and site tests. The regions test
+uses two different selection replies from the same site. The windows
+test now passes the real reach writer into the event runtime and checks
+that retirement changes the emitted check. The live publisher still
+needs to supply the matching window option bits for each site.

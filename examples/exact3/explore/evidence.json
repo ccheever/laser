@@ -1,31 +1,54 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "5918895553146ecf5894448c9c7930e3d652e97d534ce76a86027fc08a4c4f92",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "entry": "./check.sh",
   "oracle": {
     "commands": [
-      "cargo build --offline --locked --release --lib -p exact-explore -p exact-model",
+      "rustc --version",
+      "cargo --version",
+      "cargo build --offline --locked --release --lib --message-format=json -p exact-explore",
       "$LASER build $CARGO_TARGET_DIR/k/explore/explore.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/k/explore --static-lib $CARGO_TARGET_DIR/k/explore/libexplore.a",
-      "rustc --edition=2021 -Cpanic=abort -Clto=thin -O $EXPLORE_ORACLE/main.rs -L dependency=$CARGO_TARGET_DIR/release/deps --extern exact_explore=$CARGO_TARGET_DIR/release/libexact_explore.rlib --extern exact_model=$CARGO_TARGET_DIR/release/libexact_model.rlib -L $CARGO_TARGET_DIR/k/explore -l static=explore -L dependency=$CARGO_TARGET_DIR/release/build/toml/406d9e81c9172673/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-engine-wire/58cdf055bba66c20/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-engine-wire/3dab5bf48d486dd0/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-engine-wire/8ce9b6eb8568a6b6/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/d4d52ad6274aaed1/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/77bc23c4e091ca27/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-data-actor-api/67fe89f838a16142/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_parser/e59264addcd934a3/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_spanned/efa4d813961550ca/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/d7088e3fe24da528/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/12fff90e9db6c5d5/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/18b4176bfbed1bb9/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/3249af5d7b8720e3/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/1b4cd0d6c2520fbd/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/315c944b5291db8d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/499fa8931be273e8/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/30e11012f79083e2/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/80c92816ca7d79b3/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/094cc3e4853eee0f/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -L dependency=$CARGO_TARGET_DIR/release/build/winnow/1be21247869cfc8e/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/9dd2b104250079e5/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/37c498ad24f4ebfd/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_writer/b972b72ba5d52c23/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_datetime/bd937bd03cea1da8/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/bd638d2ffdcb7898/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/435d4cd21c52a18b/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/3330ffd0488205c3/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/13a9b214e896cd4c/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/cb7f874aae8674db/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/2fa800eb92c90f42/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-explore/3b582ff4971c9a9a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-explore/c976adefb1fa5526/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-explore/bee4319c56f1d744/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-explore/69bcfaf61b9c8952/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-explore/aaf9db9886173707/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-explore/430f2bf18e2ead97/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -o $CARGO_TARGET_DIR/k/explore/oracle",
+      "rustc --edition=2021 -Cpanic=abort -O $EXPLORE_ORACLE/main.rs --extern exact_explore=$CARGO_TARGET_DIR/release/libexact_explore.rlib --extern exact_model=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out/libexact_model-e101e1528ffb1900.rlib -L $CARGO_TARGET_DIR/k/explore -l static=explore -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -o $CARGO_TARGET_DIR/k/explore/oracle",
       "$CARGO_TARGET_DIR/k/explore/oracle"
     ],
+    "vendor": {
+      "vendor/model/app.lsrk": "published model/app.lsrk",
+      "vendor/model/checkpoint.lsrk": "published model/checkpoint.lsrk",
+      "vendor/model/engine.lsrk": "published model/engine.lsrk",
+      "vendor/model/fixtures.lsrk": "published model/fixtures.lsrk",
+      "vendor/model/lib.lsrk": "published model/lib.lsrk",
+      "vendor/model/observe.lsrk": "published model/observe.lsrk",
+      "vendor/model/protocol.lsrk": "published model/protocol.lsrk",
+      "vendor/model/record.lsrk": "published model/record.lsrk",
+      "vendor/model/recovery.lsrk": "published model/recovery.lsrk",
+      "vendor/model/schedule.lsrk": "published model/schedule.lsrk",
+      "vendor/model/step.lsrk": "published model/step.lsrk",
+      "vendor/model/storage.lsrk": "published model/storage.lsrk",
+      "vendor/model/tags.lsrk": "published model/tags.lsrk",
+      "vendor/model/text.lsrk": "published model/text.lsrk",
+      "vendor/model/trace.lsrk": "published model/trace.lsrk",
+      "vendor/model/verdict.lsrk": "published model/verdict.lsrk"
+    },
     "library": {
-      "definitions": 226,
+      "definitions": 231,
       "largest_local_arrays_bytes": 0
     },
-    "vectors_sha256": "da0160e269e7579e5d742d6e67c28cd8ea1c7611c5e0a954b9554fd3fe2fe054",
-    "cases": 49
+    "vectors_sha256": "1abbc58e708aad1f376642980ac178060b51e5706ea48cc6257def5139491c32",
+    "cases": 82
   },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "release_lto": "false",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/k/explore/explore.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/k/explore/explore.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/k/explore --static-lib $CARGO_TARGET_DIR/k/explore/libexplore.a"
     ],
-    "source_sha256": "f3f3af2f62593c5778652e5f4298a8720720fcab87f95e7c67f8de0216e5e8b1",
-    "approved": 1697,
-    "residual": 1849
+    "source_sha256": "c7de2cfa16c8e84e096612511edf0f1ada73c736e7a662290a8948f63e82178e",
+    "approved": 1600,
+    "residual": 2030
   },
   "rung2": {
     "commands": [
@@ -44,13 +67,17 @@
       "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json"
     ],
     "audit": {
-      "definitions": 280,
+      "definitions": 320,
       "largest_local_arrays_bytes": 663552
     },
-    "tests": 49,
+    "tests": 82,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -131,15 +158,73 @@
         "The wait chain differs from the turn record.",
         "The wait chain matches the turn record.",
         1
+      ],
+      [
+        "if first>last:",
+        "if first<last:",
+        1
+      ],
+      [
+        "if old==0: return 95",
+        "if old==0: return 1037",
+        1
+      ],
+      [
+        "if a==0 or b==0: return 94",
+        "if a==0 and b==0: return 94",
+        1
+      ],
+      [
+        "if m[0]>4294967295-as_u64(reply_len):",
+        "if m[0]>=4294967295-as_u64(reply_len):",
+        1
       ]
     ]
   },
   "wasm32": {
     "commands": [
-      "$LASER build $CARGO_TARGET_DIR/k/explore/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 -o $CARGO_TARGET_DIR/k/explore/vectors.wasm",
+      "$LASER build $CARGO_TARGET_DIR/k/explore/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $CARGO_TARGET_DIR/k/explore/vectors.wasm",
       "node $EXPLORE_ORACLE/wasm.js $CARGO_TARGET_DIR/k/explore/vectors.wasm"
     ],
-    "passed": 49
+    "passed": 82
+  },
+  "comparison": {
+    "commands": [
+      "python3 $EXPLORE_ORACLE/adapter/install.py",
+      "rustc --edition=2021 -Cpanic=abort -O $CARGO_TARGET_DIR/k/explore/probe/compare.rs --extern exact_explore=$CARGO_TARGET_DIR/release/libexact_explore.rlib --extern exact_model=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out/libexact_model-e101e1528ffb1900.rlib -L $CARGO_TARGET_DIR/k/explore -l static=explore -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -o $CARGO_TARGET_DIR/k/explore/probe/compare",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "SKIP_ENTRY=explore_alphabet $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "SKIP_ENTRY=explore_detail $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "SKIP_ENTRY=explore_next $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "SKIP_ENTRY=explore_cli $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare end stock",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare end port",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare restore stock",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare restore port",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare request stock",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare request port",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare generate"
+    ],
+    "panic_pairs": {
+      "end": "no entry found for key",
+      "restore": "no entry found for key",
+      "request": "restored request"
+    },
+    "seed": 731,
+    "inputs": {
+      "options": 1000000,
+      "schedules": 1000000,
+      "traces": 1000000,
+      "requests": 1000000,
+      "mutant_output": 1000000
+    },
+    "bypasses_refused": [
+      "explore_alphabet",
+      "explore_detail",
+      "explore_next",
+      "explore_cli"
+    ],
+    "driver_sha256": "666f87caa0acf1c1084dcb8de3e2bfabf55d0b1863e2cb11bf7d547dec3a0fea"
   },
   "rung3": {
     "commands": [
@@ -181,6 +266,8 @@
         "failed",
         "invalid-utf8",
         "empty",
+        "reversed",
+        "reversed-invalid",
         "missing-count",
         "missing-value",
         "non-number",
@@ -479,7 +566,7 @@
           "$CARGO_TARGET_DIR/k/explore/edge-29.schedule"
         ]
       ],
-      "passed": 65,
+      "passed": 67,
       "failed": 0,
       "failures": [],
       "exit": 0

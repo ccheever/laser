@@ -5,27 +5,32 @@ import hashlib,re
 # Keep this contract independent of the adapter text. Removing a whole
 # adapter body must also fail the check.
 CONTRACT={"xtc_"+n for n in """
+backup_receipt backup_ack backup_check ledger_next ledger_line ledger_accept publish_floor publish_stage stage_text record_path publish_clock publish_freshness qualify_hex qualify_command qualify_legs publish_backup publish_receipt publish_covered publish_name publish_step publish_main
 cache_tree cache_install cache_names cache_stage_name cache_walk marker_read cache_fast cache_listed cache_difference admit_step
 diagnostic host_kind keep_name keep_step local_checked recheck_step
 local_located local_overlap local_reason local_record local_record_bound
 local_require_origin payload payload_step storage_step
 apart_step place_step resolve_step entered_step resolve_reason
 marker_slots marker_bound marker_encode marker_decode cache_digest
-transport_name transport_step transport_route transport_policy transport_ca transport_timeout transport_url http_step http_attempt roots_step roots_text bundle_step bundle_reason pem_certificates pem_error http_error http_validate_origin_url
-archive_digest archive_entry archive_hex archive_safe archive_executable archive_compress archive_windows archive_plan bootstrap archive_manifest archive_pin parts_install parts_for parts_directory
+transport_name transport_step transport_remaining transport_route transport_policy transport_ca transport_timeout transport_url http_step http_attempt roots_step roots_text bundle_step bundle_reason pem_certificates pem_error http_error http_validate_origin_url
+archive_gzip archive_retention archive_live archive_digest archive_entry archive_hex archive_safe archive_executable archive_compress archive_windows archive_plan bootstrap archive_manifest archive_pin archive_tar archive_json unpack_step parts_install parts_for parts_directory
+trust_bridge_decode trust_bridge_encode catalog_anchor catalog_step catalog_row catalog_number catalog_digest catalog_validity catalog_title catalog_line
+state_load state_reason client_confirm client_step client_exchange update_age update_receipt update_text trust_bridge_head
+origin_bound origin_signer origin_finish origin_forward origin_scan origin_stage origin_marker origin_merge origin_clock
 trust_publish_threshold trust_publish_verify_origin trust_publish_checkpoint_error trust_publish_parse_checkpoint trust_publish_format_checkpoint
 http_reason release_pin release_time release_observe release_signed_message release_is_valid_semver_label release_signature_hex release_decode release_read_step release_read_reason release_verify_head release_parse_record release_stage release_archives_step
 """.split()}
 
 def instrument(bindings,src):
     required=set()
-    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing','lib','parts','xtc_archive','xtc_participants']:
+    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing','lib','parts','xtc_archive','xtc_retention','xtc_participants','xtc_unpack','trust_publish_install','trust_publish_origin','xtc_origin','xtc_guard','xtc_client','cache_update','app_exchange','trust_bridge','update','xtc_catalog','catalog','xtc_publish','origin','ledger','publish_main','publish','qualification']:
         required.update(re.findall(r'\bxtc::(xtc_\w+)\(', (src/(module+'.rs')).read_text()))
     # Cargo can reuse a test executable from a different overlay with
     # the same workspace-relative paths. Bind every call to this graph.
     digest=hashlib.sha256((bindings.parent/'libxtc.a').read_bytes())
     for f in sorted(src.rglob('*.rs')):
         digest.update(str(f.relative_to(src)).encode()+b'\0'+hashlib.sha256(f.read_bytes()).digest())
+    digest.update((src.parent/'pack.py').read_bytes())
     fingerprint=digest.hexdigest()
     data=bindings.read_text()
     names=set()

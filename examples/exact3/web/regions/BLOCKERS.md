@@ -1,4 +1,4 @@
-# Web regions blockers on compiler update 4
+# Web regions blockers on compiler update 6
 
 Run `./check.sh boundaries` in the group with the lane environment.
 The seven files under `repro/` join directly to production K and
@@ -47,7 +47,14 @@ admission in the route-requests fixture. The exclusion now belongs to
 address detection and the test checks both the real and overridden
 answer. The corrected scoped run passed all 25 active tests.
 
-## Compiler change during the integration run
+On update 6 a pending-row allocation failure can be tested by lending
+a small budget to a copy of the graph walker. A zero budget is unlimited.
+For a u32, one byte refuses the first push and four bytes allow just
+the root. The production function stays unbounded. Borrowing an empty
+slice before filling its array gave LSR1003 in the new defer test.
+Moving the write before the loan resolved it.
+
+## Earlier compiler change during the integration run
 
 The full check started under update 4. The sourced compiler changed to
 91ed8193ec878057442a32463ff2c33e4a7b57be during Cargo integration.
@@ -73,3 +80,9 @@ Lean certify gate failed on `cutpoint` (2 residual site(s)): cutpoint.web_region
 The required capability is verification of the bounded multiplication
 loop with runtime checks retained. No private fork of base, reduced
 proof level or compiler modification was used.
+
+**Resolved during rollout.** At 09:19 Pacific on December 15 the
+matching Lean checker replaced the previous executable. With the same
+compiler and unchanged source, the reproducer certified on a fresh
+cache, the route probe built, and the native and wasm builds passed.
+The failure above was transient. The seven missing services remain.

@@ -68,6 +68,7 @@ lens height=-1: use a finite height > 0
 lens fov_y=3.1415927: use a finite fov_y in (0, pi)
 lens near=-1: use a finite near > 0
 the camera framing these points (frame points nearer the origin) must be finite
+lens height=NaN: use a finite height > 0
 lens shift.x=inf: use a finite shift.x offset
 lens shift.y=-inf: use a finite shift.y offset
 min > max, or either was NaN. min = NaN, max = 0.5
@@ -82,6 +83,7 @@ safe rect must be finite
 safe rect must be >= 0
 frame rotation must be finite
 lens shift.x=inf: use a finite shift.x offset
+lens height=-5: use a finite height > 0
 lens height=-5: use a finite height > 0
 lens height=-5: use a finite height > 0
 lens height=-5: use a finite height > 0

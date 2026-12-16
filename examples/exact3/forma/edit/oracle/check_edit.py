@@ -40,7 +40,10 @@ def harvest(stock):
         if got!=answers.read_text():
             c.write(c.work/('actual-'+file),got)
             raise ValueError('oracle drift '+file)
-    c.stage['vectors']={'edit':len(rows),'native':len(markers)-len(cases),'cases':len(cases)}
+    # guards.txt is harvested from the stock crate by probe.py (harvest mode)
+    # and replayed with edit.txt; count its rows with the rest.
+    guards=(local/'guards.txt').read_text().splitlines()
+    c.stage['vectors']={'edit':len(rows),'guards':len(guards),'native':len(markers)-len(cases),'cases':len(cases)}
 
 def replay():
     return (local/'replay.lsrk').read_text()+chunks((local/'edit.txt').read_text()+(local/'guards.txt').read_text(),'EDIT','forma_edit_replay',blob)

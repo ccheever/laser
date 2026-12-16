@@ -33,7 +33,7 @@ if recorded {
 // @drain
 loop {
     let (v, recorded) = run_captured(session, Engine::run)?;
-    *ran |= recorded;
+    *ran=crate::k::ai_ran(*ran,recorded).unwrap();
     match crate::k::ai_turn(v as u32, true).unwrap() {
         4 => return Ok(()),
         3 => continue,
@@ -50,7 +50,7 @@ let mut step = crate::k::ai_wake(v as u32, true).unwrap();
 if step == 3 {
     match run_captured(session, Engine::run) {
         Ok((result, recorded)) => {
-            *ran |= recorded;
+            *ran=crate::k::ai_ran(*ran,recorded).unwrap();
             v = result;
         }
         Err(error) => return session.record(Err(error)),
@@ -128,7 +128,7 @@ let session=&mut *raw.cast::<FieldSession>();
 let Ok(loaded)=session.engine() else {return false};
 let mut found=0;
 for turn in loaded.engine.call_turn_heads(*cursor as u64) {
-    *cursor=turn.index as usize+1;
+    *cursor=usize::try_from(turn.index).unwrap().checked_add(1).unwrap();
     let fields=match turn.cause {
         Cause::Event(Event::Observed{record,..})=>(true,record.interaction,
             record.kind==exact_scene::Observed::Value as u32,
@@ -142,3 +142,32 @@ if found==0 {return false}
 *accepted=found==2;
 session.finish_reading_turns();
 true
+// @capture_shown
+let loaded=session.engine();
+if crate::k::ai_token(false,loaded.is_ok()).unwrap()==0 {return ptr::null_mut()}
+Box::into_raw(Box::new(loaded.unwrap().engine.shown_identity()))
+// @deadline
+let next=session.engine().ok().and_then(|e|e.engine.armed_deadline());
+if crate::k::ai_issue(next.is_some(),true,true,true).unwrap()==0 {return ptr::null_mut()}
+let arm=next.unwrap();
+(*when,*leeway)=crate::entries::arm(Some(arm.time),now).unwrap();
+Box::into_raw(Box::new(arm))
+// @exact_armed_deadline_release
+if crate::k::ai_token(true,!raw.is_null()).unwrap()==2 {drop(Box::from_raw(raw))}
+// @carrier_open_kept
+let s=&mut *raw.cast::<Session<$e>>();
+let original=if url.is_null(){&[][..]} else {slice::from_raw_parts(url,url_len)};
+let Some(path)=crate::session_k::location(original) else {return false};
+let data=if crate::k::ai_kept(!kept.is_null(),kept_len as u64).unwrap() {
+    slice::from_raw_parts(kept,kept_len)
+} else {&[]};
+let settle=s.settler();
+let result=s.engine().and_then(|e| {
+    e.open_kept(&path,data).map_err(|err| {
+        let original=if original.is_empty(){"/"}else{std::str::from_utf8(original).unwrap()};
+        format!("unknown location {original}: {err:?}; open exact3:///")
+    })?;
+    settle(e);
+    Ok(())
+});
+s.record(result)

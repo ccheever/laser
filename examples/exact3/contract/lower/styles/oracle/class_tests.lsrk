@@ -238,35 +238,72 @@ fn cl_styles_test_declaration(name, input, expected: Slice[u8]) -> bool:
     if hint_len!=0: reply=3
   return false
 
+fn cl_index_test_prior(keys: Slice[u8], edit index: Slice[u32], edit arena: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p: u32=0
+  while p<keys.len:
+    let n=keys.read_u32_le(p)
+    let name=keys.tail(p+4).take(n)
+    if cl_styles_class_store(name:, action: 2, edit index:, edit arena:)==CL_NONE: return false
+    p+=4+n
+  return p==keys.len
+
+fn cl_index_test_row(decls, expected: Slice[u8], p: u32, edit index: Slice[u32], edit arena: Slice[u8], edit cursor: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  if cl_styles_class_index(index: index, arena: arena, decls:, edit cursor:)!=1: return CL_NONE
+  if cursor[1]!=as_u32(expected[p]): return CL_NONE
+  let at=cursor[3]
+  if at>decls.len or decls.len-at<4: return CL_NONE
+  let name=decls.tail(at+4).take(decls.read_u32_le(at))
+  if cursor[0]!=at+4+name.len: return CL_NONE
+  let code=cl_styles_class_publish(style: name, duplicate: cursor[2], omitted: as_u32(expected[p+1]), edit dst: dst.as_mut_slice())
+  let size=as_u32(expected[p+3])
+  if as_u32(code>>32)!=as_u32(expected[p+2]) or as_u32(code)!=size: return CL_NONE
+  if not cl_same(a: dst.as_slice().take(size), b: expected.tail(p+4).take(size)): return CL_NONE
+  if cl_styles_class_store(name:, action: as_u32(code>>32), edit index:, edit arena:)==CL_NONE: return CL_NONE
+  return p+4+size
+
 fn cl_styles_test_index(input: Slice[u8], count: u32, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   let keys=input.tail(1).take(as_u32(input[0]))
   let decls=input.tail(1+keys.len)
-  var plan: FixedArray[u32,64]=fixed_new()
-  var dst: FixedArray[u8,128]=fixed_new()
-  let n=cl_styles_class_index(keys:, decls:, edit plan: plan.as_mut_slice())
-  if n!=count*3: return false
+  var index: FixedArray[u32,64]=fixed_new()
+  var arena: FixedArray[u8,128]=fixed_new()
+  var cursor: FixedArray[u32,4]=fixed_new()
+  if not cl_index_test_prior(keys:, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice()): return false
   var p: u32=0
   for i in 0..<count:
-    if plan[3*i]!=as_u32(expected[p]): return false
-    let at=plan[3*i+2]
-    let name=decls.tail(at+4).take(decls.read_u32_le(at))
-    let code=cl_styles_class_publish(style: name, duplicate: plan[3*i+1], omitted: as_u32(expected[p+1]), edit dst: dst.as_mut_slice())
-    let size=as_u32(expected[p+3])
-    if as_u32(code>>32)!=as_u32(expected[p+2]) or as_u32(code)!=size: return false
-    if not cl_same(a: dst.as_slice().take(size), b: expected.tail(p+4).take(size)): return false
-    p+=4+size
-  return p==expected.len
+    p=cl_index_test_row(decls:, expected:, p:, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice(), edit cursor: cursor.as_mut_slice())
+    if p==CL_NONE: return false
+  return p==expected.len and cl_styles_class_index(index: index.as_slice(), arena: arena.as_slice(), decls:, edit cursor: cursor.as_mut_slice())==0
+
+fn cl_styles_index_step(decls: Slice[u8], edit cursor: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var index: FixedArray[u32,3]=fixed_new()
+  return cl_styles_class_index(index: index.as_slice(), arena: b"", decls:, edit cursor:)
 
 pub fn test_cl_styles_index_bounds() -> bool:
   facets no_gc, fuel
-  var plan: FixedArray[u32,3]=fixed_new()
+  var cursor: FixedArray[u32,4]=fixed_new()
   let decls=b"\x00\x00\x00\x00\x01\x00\x00\x00x"
   for i in 1..<decls.len:
-    if cl_styles_class_index(keys: b"", decls: decls.take(i), edit plan: plan.as_mut_slice())!=CL_NONE: return false
-  if cl_styles_class_index(keys: b"", decls:, edit plan: plan.as_mut_slice().take_mut(2))!=CL_NONE: return false
-  if cl_styles_class_index(keys: b"", decls:, edit plan: plan.as_mut_slice())!=3: return false
-  return plan[0]==0 and plan[1]==0 and plan[2]==4
+    if cl_styles_index_step(decls: decls.take(i), edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<4:
+    if cl_styles_index_step(decls:, edit cursor: cursor.as_mut_slice().take_mut(i))!=CL_NONE: return false
+  if cl_styles_index_step(decls:, edit cursor: cursor.as_mut_slice())!=1: return false
+  if cursor[0]!=9 or cursor[1]!=0 or cursor[2]!=0 or cursor[3]!=4: return false
+  if cl_styles_index_step(decls:, edit cursor: cursor.as_mut_slice())!=0: return false
+  cursor[1]=1
+  if cl_styles_index_step(decls:, edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
+  cursor[0]=10
+  cursor[1]=0
+  if cl_styles_index_step(decls:, edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
+  cursor[0]=0
+  let invalid=b"\x01\x00\x00\x00\x01\x00\x00\x00\xff"
+  if cl_styles_index_step(decls: invalid, edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
+  let other=b"\x00\x00\x00\x00\x01\x00\x00\x00\xff"
+  return cl_styles_index_step(decls: other, edit cursor: cursor.as_mut_slice())==CL_NONE
 
 fn cl_styles_test_cover(tag, input: Slice[u8], want, reply: u32) -> bool:
   facets no_gc, fuel
@@ -284,9 +321,52 @@ pub fn test_cl_styles_cover_bounds() -> bool:
   if cl_styles_class_cover(tag: b"scroll", attrs: b"", first: b"", second: b"", reply: 1)!=CL_NONE: return false
   return cl_styles_class_cover(tag: b"scroll", attrs: b"", first: b"", second: b"x", reply: 0)==CL_NONE
 
+fn cl_styles_test_paint_stream(style, name: Slice[u8], kind: u32, want: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,2]=fixed_new()
+  var rows: FixedArray[u8,32]=fixed_new()
+  var msg: FixedArray[u8,512]=fixed_new()
+  let phase=kind-kind%3
+  state[0]=2
+  state[1]=phase
+  rows[0]=99
+  rows[1]=173
+  let op=want>>32
+  var size: u32=2
+  if op==1: size=17
+  if op==2: size=12
+  if size>2:
+    rows[size-1]=37
+    if cl_styles_paint_append(style:, name:, text: b"underline", kind: kind%3, bits: 0x4008000000000000, edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(size-1), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+    if rows[size-1]!=37 or state[0]!=2 or state[1]!=phase: return false
+  let step=cl_styles_paint_append(style:, name:, text: b"underline", kind: kind%3, bits: 0x4008000000000000, edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(size), edit message: msg.as_mut_slice())
+  if step!=want or state[0]!=size or rows[0]!=99 or rows[1]!=173: return false
+  if op==5: return state[1]==phase and msg.as_slice().eq_at(0,expected)
+  if op==3: return state[1]==3
+  if state[1]!=0 or as_u32(rows[2])!=as_u32(want) or as_u64(rows[3])!=op: return false
+  if op==1: return rows.as_slice().read_u32_le(4)==9 and rows.as_slice().eq_at(8,b"underline")
+  return op==2 and rows.as_slice().read_u64_le(4)==0x4008000000000000
+
+pub fn test_cl_styles_paint_stream_invalid() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,2]=fixed_new()
+  var rows: FixedArray[u8,16]=fixed_new()
+  var msg: FixedArray[u8,16]=fixed_new()
+  if cl_styles_paint_append(style: b"s", name: b"color", text: b"\xff", kind: 1, bits: 0, edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  for i in 0..<4:
+    if i==0: state[1]=1
+    if i==1: state[1]=2
+    if i==2: state[1]=4
+    if i==3:
+      state[1]=0
+      state[0]=17
+    if cl_styles_paint_append(style: b"s", name: b"color", text: b"x", kind: 1, bits: 0, edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  return rows[0]==0
+
 fn cl_styles_test_paint(style, name: Slice[u8], kind: u32, want: u64, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,512]=fixed_new()
+  if kind<6 and not cl_styles_test_paint_stream(style:, name:, kind:, want:, expected:): return false
   let got=cl_styles_paint(style:, name:, kind:, edit dst: dst.as_mut_slice())
   if got!=want: return false
   if (got>>32)!=5: return expected.len==0
@@ -336,3 +416,162 @@ pub fn test_cl_styles_single_capacity() -> bool:
   if cl_styles_class_single(own: keys, declared: keys.take(9), edit plan: plan.as_mut_slice())!=CL_NONE: return false
   if cl_styles_class_single(own: keys.take(5), declared: keys, edit plan: plan.as_mut_slice())!=1: return false
   return plan[0]==1
+
+fn cl_styles_test_store(input: Slice[u8], omitted: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,64]=fixed_new()
+  var arena: FixedArray[u8,128]=fixed_new()
+  var lines: FixedArray[u8,21]=fixed_new()
+  var p: u32=0
+  while p<input.len:
+    let n=as_u32(input[p])
+    let name=input.tail(p+1).take(n)
+    let id=cl_styles_class_store(name:, action: as_u32(input[p+2+n]), edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())
+    if id==0 or id>20: return false
+    lines[id]=input[p+1+n]
+    p+=3+n
+  if index[2]!=omitted: return false
+  var count: u32=0
+  p=0
+  while p<expected.len:
+    let n=as_u32(expected[p])
+    let name=expected.tail(p+1).take(n)
+    let id=cl_styles_class_read(name:, omitted: false, index: index.as_slice(), arena: arena.as_slice())
+    if id==0 or id>20 or lines[id]!=expected[p+1+n]: return false
+    let hidden=cl_styles_class_read(name:, omitted: true, index: index.as_slice(), arena: arena.as_slice())
+    if expected[p+2+n]==2:
+      if hidden!=id: return false
+    else:
+      if hidden!=0: return false
+    if cl_styles_class_find(names: arena.as_slice().take(index[1]), key: name)!=id: return false
+    count+=1
+    p+=3+n
+  if index[0]!=count: return false
+  return cl_styles_class_read(name: b"missing", omitted: false, index: index.as_slice(), arena: arena.as_slice())==0
+
+pub fn test_cl_styles_store_capacity() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,6]=fixed_new()
+  var arena: FixedArray[u8,5]=fixed_new()
+  if cl_styles_class_store(name: b"xx", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_store(name: b"x", action: 2, edit index: index.as_mut_slice().take_mut(5), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_store(name: b"x", action: 0, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_store(name: b"\xff", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if index[0]!=0 or index[1]!=0 or index[2]!=0: return false
+  if cl_styles_class_store(name: b"x", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=1: return false
+  if cl_styles_class_store(name: b"y", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_store(name: b"x", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=1: return false
+  if index[0]!=1 or index[1]!=5 or index[2]!=0: return false
+  if cl_styles_class_read(name: b"x", omitted: true, index: index.as_slice(), arena: arena.as_slice())!=0: return false
+  if cl_styles_class_read(name: b"x", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=1: return false
+  index[3]=3
+  return cl_styles_class_read(name: b"x", omitted: false, index: index.as_slice(), arena: arena.as_slice())==CL_NONE
+
+pub fn test_cl_styles_store_order() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,12]=fixed_new()
+  var arena: FixedArray[u8,16]=fixed_new()
+  if cl_styles_class_store(name: b"b", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=1: return false
+  if cl_styles_class_store(name: b"a", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=2: return false
+  if cl_styles_class_store(name: b"aa", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=3: return false
+  if index[0]!=3 or index[1]!=16 or index[2]!=2: return false
+  if index[3]!=5 or index[4]!=2 or index[5]!=0: return false
+  if index[6]!=10 or index[7]!=3 or index[8]!=1: return false
+  return index[9]==0 and index[10]==1 and index[11]==1
+
+pub fn test_cl_styles_store_header() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,6]=fixed_new()
+  var arena: FixedArray[u8,4]=fixed_new()
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice().take(2), arena: b"")!=CL_NONE: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice().take(3), arena: b"")!=0: return false
+  if cl_styles_class_store(name: b"", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=1: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=1: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice().take(5), arena: arena.as_slice())!=CL_NONE: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice().take(3))!=CL_NONE: return false
+  index[2]=2
+  if cl_styles_class_read(name: b"", omitted: true, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[2]=0
+  arena[0]=1
+  return cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())==CL_NONE
+
+pub fn test_cl_styles_store_inconsistent() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,6]=fixed_new()
+  var arena: FixedArray[u8,4]=fixed_new()
+  index[0]=1
+  index[1]=4
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[4]=2
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[4]=1
+  index[5]=2
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[5]=0
+  index[2]=1
+  if cl_styles_class_store(name: b"", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if index[2]!=1 or index[5]!=0: return false
+  index[5]=1
+  index[2]=0
+  if cl_styles_class_store(name: b"", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  return index[2]==0 and index[5]==1
+
+pub fn test_cl_styles_store_poison() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,9]=fixed_new()
+  index[0]=1
+  index[1]=0xfffffffb
+  index[3]=0
+  index[4]=1
+  if cl_class_insert(used: 6, slot: 3, action: 2, begin: 0xfffffffb, end: CL_NONE, edit index: index.as_mut_slice())!=CL_NONE: return false
+  if index[0]!=1 or index[1]!=0xfffffffb or index[2]!=0: return false
+  return index[3]==0 and index[4]==1 and index[5]==0 and index[7]==0
+
+fn cl_styles_test_paint_batch(input: Slice[u8], stop: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var counts: FixedArray[u32,3]=fixed_new()
+  var state: FixedArray[u32,6]=fixed_new()
+  var rows: FixedArray[u8,30]=fixed_new()
+  var message: FixedArray[u8,256]=fixed_new()
+  if input.len>3 or expected.len%3!=0: return false
+  for i in 0..<input.len: counts[i]=as_u32(input[i])
+  var calls: u32=0
+  var reply: u32=0
+  var at: u32=0
+  while at<expected.len:
+    let request=cl_styles_paint_batch(counts: counts.as_slice().take(input.len), reply:, edit state: state.as_mut_slice())
+    let op=as_u32(request>>32)
+    let ordinal=as_u32(request)
+    if op!=as_u32(expected[at]) or state[2]!=as_u32(expected[at+1]): return false
+    if op==1:
+      if ordinal!=as_u32(expected[at+2]): return false
+      let code=cl_styles_paint_append(style: b"s", name: b"color", text: b"", kind: 2, bits: 0x4008000000000000, edit state: state.as_mut_slice().take_mut(2), edit rows: rows.as_mut_slice(), edit message: message.as_mut_slice())
+      if (code>>32)!=2: return false
+      calls+=1
+      reply=1
+      if calls==stop: reply=3
+    else:
+      if op!=2 or ordinal!=10*as_u32(expected[at+2]): return false
+      reply=2
+      if stop==255 and state[2]+1==input.len: reply=3
+    at+=3
+  let done=cl_styles_paint_batch(counts: counts.as_slice().take(input.len), reply:, edit state: state.as_mut_slice())
+  if stop==0: return done==cl_tags_failure(p: 3, size: input.len) and state[0]==0
+  if expected.len<3 or state[0]!=state[4] or state[1]!=0: return false
+  return done==cl_tags_failure(p: 4, size: as_u32(expected[expected.len-2]))
+
+pub fn test_cl_styles_paint_batch_limits() -> bool:
+  facets no_gc, fuel
+  var counts: FixedArray[u32,1]=fixed_new()
+  var state: FixedArray[u32,6]=fixed_new()
+  counts[0]=1
+  if cl_styles_paint_batch(counts: counts.as_slice(), reply: 0, edit state: state.as_mut_slice().take_mut(5))!=CL_TAGS_BAD: return false
+  if cl_styles_paint_batch(counts: counts.as_slice(), reply: 0, edit state: state.as_mut_slice())!=cl_tags_failure(p: 1, size: 0): return false
+  for i in 0..<3:
+    if cl_styles_paint_batch(counts: counts.as_slice(), reply: i, edit state: state.as_mut_slice())!=CL_TAGS_BAD: return false
+  state[1]=3
+  state[0]=10
+  if cl_styles_paint_batch(counts: counts.as_slice(), reply: 1, edit state: state.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_paint_batch(counts: counts.as_slice(), reply: 3, edit state: state.as_mut_slice())!=cl_tags_failure(p: 4, size: 0): return false
+  if state[0]!=0 or state[1]!=0: return false
+  return cl_styles_paint_batch(counts: counts.as_slice(), reply: 3, edit state: state.as_mut_slice())==CL_TAGS_BAD

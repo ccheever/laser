@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-filesystem/src/directory.rs,396,src,partial,2,types.lsrk directory.lsrk publish.lsrk api.lsrk,Linux only. Rust shim executes OS calls and transfers handles
+filesystem/src/directory.rs,396,src,partial,2,types.lsrk directory.lsrk publish.lsrk api.lsrk,K owns the POSIX state machine. Rust executes OS calls and transfers handles. A single u32 loan limits reads and writes
 filesystem/src/directory_windows.rs,632,src,untouched,0,,Platform interface is the substance of the NT backend
 filesystem/src/lib.rs,46,src,complete,2,types.lsrk visit.lsrk api.lsrk,K visitor emits callbacks with borrowed parents
-filesystem/src/main.rs,543,src,partial,2,main.lsrk guard.lsrk bytes.lsrk codec.lsrk json.lsrk publish.lsrk visit.lsrk reply.lsrk retain.lsrk,Host supplies OS and line transport. Invalid JSON diagnostics differ
-filesystem/src/tests.rs,692,test,replayed,2,guard_tests.lsrk oracle/replay.lsrk,17 unmodified tests against K. Live race through adapter
+filesystem/src/main.rs,543,src,partial,2,main.lsrk guard.lsrk bytes.lsrk codec.lsrk json.lsrk publish.lsrk inventory.lsrk visit.lsrk reply.lsrk retain.lsrk,K parses and emits JSON. Host transports lines and executes effects. K streams inventory. Request and result spans use u32 storage
+filesystem/src/tests.rs,692,test,replayed,2,guard_tests.lsrk tests.lsrk api_tests.lsrk audit_tests.lsrk oracle/replay.lsrk,Unchanged Unix tests through the native adapter. Stable snapshots replayed on all K arms
 filesystem/src/windows_tests.rs,373,test,untouched,0,,Needs NT filesystem and Windows tests

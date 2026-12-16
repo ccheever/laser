@@ -28,3 +28,10 @@
         }
         self.log.push((serial,change));
     }
+    fn diagnostic(name: &str, published: &data::Shape, detail: String, decode: bool) -> String {
+        let ty = format!("{published:?}");
+        let mut text = vec![0; name.len() + ty.len() + detail.len() + 128];
+        let n = gc::gc_looks_diagnostic(&mut text, name.as_bytes(), ty.as_bytes(), detail.as_bytes(), decode).unwrap();
+        text.truncate(n as usize);
+        String::from_utf8(text).unwrap()
+    }

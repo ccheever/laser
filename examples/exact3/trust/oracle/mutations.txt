@@ -58,3 +58,19 @@ origin_1436|  if gap: return words<8|  if gap: return words<=8
 origin_1408|if at==i or (s[at]==48 and i-at>1): return false|if at==i: return false
 parse_1653|(x==1844674407370955161 and digit>5)|(x==1844674407370955161 and digit>6)
 parse_1622|if count>=TRUST_MAX_SIGS_PER_ROLE: return 9|if count>TRUST_MAX_SIGS_PER_ROLE: return 9
+verify_4628|  if code==1: return trust_fail(edit r:,code:,role:,a: as_u64(limit),b: 0,c: 0)|  if code==1: return trust_fail(edit r:,code:,role:,a: 0,b: 0,c: 0)
+verify_4642|code==33 or code==35:|code==33 or code==36:
+verify_4632|    return trust_fail(edit r:,code:,role: 0,a: 0,b: 0,c: 0)|    return trust_fail(edit r:,code:,role:,a: 0,b: 0,c: 0)
+verify_4677|y: 1632+j*96,n: 96): seen=true|y: 1632+j*96,n: 96): seen=seen
+verify_4684|x: queues[j*16]-32,b: env,y: pos,n: 32): seen=true|x: queues[j*16]-32,b: env,y: pos,n: 32): seen=seen
+verify_4686|x: queues[j*16]-32,b: env,y: pos,n: 32)|x: queues[j*16]-32,b: env,y: pos,n: 33)
+verify_4688|x: queues[j*16]-32,b: env,y: pos,n: 32)|x: queues[j*16]-32,b: env,y: pos,n: 31)
+verify_4690|    if active>=16: return false|    if active>=15: return false
+verify_4679|      if round>=lengths[j]: continue|      if round>lengths[j]: continue
+refuse_4677_5|  if answers.len>0 and r[19]>0 and as_u64(answers.len)!=r[19]: return 99|  if answers.len>0 and r[19]>0 and as_u64(answers.len)<r[19]: return 99
+request_4679_2|    r[2]=as_u64(msg.len)|    r[2]=as_u64(msg.len+1)
+private|    if r[14]==0: r[3]=1|    if r[14]!=0: r[3]=1
+private|  if answers.len==0:<NL>    if trust_ed25519(key:,msg:,sig:): return 1|  if answers.len==1:<NL>    if trust_ed25519(key:,msg:,sig:): return 1
+private|or answers[p]>1: return 99|or answers[p]>2: return 99
+verify_4709|y: 1632+j*96,n: 96)|y: 1632+j*96,n: 95)
+verify_4711|y: 1632+j*96,n: 96)|y: 1632+j*97,n: 96)

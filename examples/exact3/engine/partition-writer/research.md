@@ -309,3 +309,67 @@ and split-row comparisons still receive generated differential tests.
 The fixed seed, cases and first-failure output are in oracle/bytes.rs.
 The adapter supplies typed Row values to the dependency's Wire method.
 The K comparison does not claim to implement that dependency's codec.
+
+## Archive preflight and admission timing
+
+The regular integration preflight observed 73 writer and 60 dependent
+entries. The full direct inventory has 77. The standalone example and
+the guard probe exercised the other four. The first challenge with
+skipped entry points failed each of the 77 individual checks as required.
+
+The new per-file audit stopped first with the following output.
+
+```
+kmutate: load.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED
+  SURVIVED load.lsrk:32  `<` -> `<=`   let staged=same and id>1 and x[6]<x[2]
+```
+
+For the new case to be true the page has to match the saved page and
+the named load has to match the saved ID. This is a retry and the
+presence of a name requests row comparison. Every comparison outcome
+returns from that earlier branch. The equality case never reaches the
+changed comparison. This survivor is in the equivalence table.
+
+An intermediate benchmark used the archive built with compiler 91ed8193. The benchmark and full check produced byte-identical
+static libraries. In nine paired runs the median for 4.5 million
+admissions was 8.98 ms in Rust and 61.82 ms in K. The median of paired
+ratios was 6.75×. Peak RSS reached 2,048 KiB each. Both modes returned
+14,000,000 every time. This was measured on the shared machine during
+the two store sweeps. It is evidence of scalar call overhead and is
+too noisy for a comparison between compiler versions.
+
+I reran `./check.sh audit` from a fresh Git archive of eaf1eef0d with
+RUST_TREE, EXACT3_BASE and LANE_ROOT unset. The harness joined each
+mutated copy with the committed vectors. All nine 40-change samples
+completed. Of the 360 changes, 357 were rejected. The other three match
+[mutation-survivors.tsv](mutation-survivors.tsv) exactly. No sample timed
+out. The generated totals match [oracle/mutations.tsv](oracle/mutations.tsv).
+All 49,068 regular files in this archive had the same hashes before and
+afterward. The benchmark, audit and integration built identical native
+archives on the new pin.
+
+## Compiler rollover during archive verification
+
+The first fresh archive attempt on compiler 91ed8193 finished 230 stock
+cases in 10,125.70 seconds and 20 extended cases in 10,105.74 seconds.
+During these walks the installed compiler changed to 335a4d45. The
+comparison driver stopped as intended before issuing evidence.
+
+```
+AssertionError: compiler changed during replay
+```
+
+The two compilers produced byte-identical native archives from the same
+source. The rerun uses fixed copies of the 335a4d45 executable and the
+Lean checker from the environment, compared by SHA-256 at launch.
+The new shared record support still does not represent stored, capturing
+Rust callbacks or borrowed engine views. The join selects dependency
+functions with internal helpers. It is not needed to duplicate a local
+record. All local state already crosses calls in numeric slices.
+
+The [latest admission samples](samples.json) use that same native
+archive with compiler 335a4d45. The nine paired runs measured a median
+5.17 ms in Rust and 53.18 ms through the K binding for 4.5 million
+admissions. The median paired ratio was 10.26×. Maximum process RSS
+reached 2,176 KiB in Rust and 2,048 KiB in K. The shared machine and
+the single-call workload limit the interpretation of both differences.

@@ -22,3 +22,14 @@ vendor/plan/values/shared.lsrk
 vendor/plan/values/text.lsrk
 vendor/plan/values/value.lsrk
 callbacks.lsrk
+vendor/num/records.lsrk
+vendor/num/decimal.lsrk
+vendor/num/lib.lsrk
+vendor/num/writer.lsrk
+vendor/num/utf8.lsrk
+vendor/num/digits.lsrk
+vendor/num/text.lsrk
+vendor/num/js.lsrk
+templates.lsrk
+limits.lsrk
+callback_scope.lsrk

@@ -1,0 +1,137 @@
+from "lease.lsrk" import XtcFileLease, xtc_lease_new, xtc_lease_acquire, xtc_lease_find, xtc_lease_release
+
+// Job words are operation, ticket, outcome, byte count, acknowledged
+// prefix, rename publication, mode, generation and lease role. A prepared name stays
+// owned until install, replacement or release. Only the unlink result
+// may be ignored. The first failure survives all cleanup requests.
+fn xtc_publish_request(op: u32,edit job: Slice[u64]) -> u32:
+	job[0]=as_u64(op)
+	job[1]+=1
+	return op
+
+fn xtc_publish_finish(code: u64,edit job: Slice[u64]) -> u32:
+	job[0]=0
+	job[2]=code
+	return 0
+
+// Actions 0 create, 1 complete, 2 install, 3 replace, 4 abandon,
+// 5 inspect, 6 create commits. A ticket identifies one pending request.
+// Events 0 success, 1 I/O, 2 ISDIR, 3 NOENT, 4 EXIST, 5 interrupted.
+@export_abi
+pub fn xtc_publish_stage(action,event: u32,ticket,value: u64,edit job: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len!=9 or event>5 or ticket!=job[1] or ticket==0xffffffffffffffff: return 255
+	// Slot 1 is the output file until close. After close it represents
+	// the staged directory entry. The two roles have distinct generations.
+	if job[7]>2 or job[8]>2: return 255
+	var lease=xtc_lease_new(1)
+	lease.generation=as_u32(job[7])
+	lease.role=as_u32(job[8])
+	let op=job[0]
+	if op==0:
+		if action==4 and ticket!=0 and lease.role==0 and event==0: return 0
+		if ticket!=0 or event!=0: return 255
+		for i in 2..<9:
+			if job[i]!=0: return 255
+		if action==5: return xtc_publish_request(op: 10,edit job:)
+		if action==6:
+			job[6]=493
+			return xtc_publish_request(op: 11,edit job:)
+		if action!=0: return 255
+		job[3]=value
+		return xtc_publish_request(op: 1,edit job:)
+	if op==3 or op==4 or op==5 or (op==9 and job[6]==420):
+		if not xtc_lease_find(lease:,slot: 1,generation: 1,role: 1): return 255
+	else if (op>=6 and op<=9) or op==13:
+		if not xtc_lease_find(lease:,slot: 1,generation: 2,role: 2): return 255
+	else if lease.role!=0 or lease.generation!=0: return 255
+	if op==13:
+		if event!=0: return 255
+		if action==2: return xtc_publish_request(op: 6,edit job:)
+		if action==3: return xtc_publish_request(op: 7,edit job:)
+		if action==4: return xtc_publish_request(op: 9,edit job:)
+		return 255
+	if action!=1: return 255
+	if op==10:
+		if event==3: return xtc_publish_finish(code: 4,edit job:)
+		if event!=0: return xtc_publish_finish(code: 1,edit job:)
+		if (value&61440)==32768: return xtc_publish_finish(code: 5,edit job:)
+		return xtc_publish_finish(code: 6,edit job:)
+	if op==11:
+		if event!=0 and event!=4: return xtc_publish_finish(code: 1,edit job:)
+		return xtc_publish_request(op: 12,edit job:)
+	if op==12:
+		if event!=0: return xtc_publish_finish(code: 1,edit job:)
+		return xtc_publish_finish(code: 0,edit job:)
+	if op==1:
+		if event!=0: return xtc_publish_finish(code: 3,edit job:)
+		job[6]=420
+		return xtc_publish_request(op: 2,edit job:)
+	if op==2:
+		if event!=0: return xtc_publish_finish(code: 1,edit job:)
+		if xtc_lease_acquire(edit lease:,role: 1)!=1: return 255
+		job[7]=as_u64(lease.generation)
+		job[8]=as_u64(lease.role)
+		if job[3]==0: return xtc_publish_request(op: 4,edit job:)
+		return xtc_publish_request(op: 3,edit job:)
+	if op==3:
+		if event==5: return xtc_publish_request(op: 3,edit job:)
+		if event==0:
+			if job[4]>job[3] or value>job[3]-job[4]: return 255
+			if value==0:
+				job[2]=7
+				return xtc_publish_request(op: 9,edit job:)
+			job[4]+=value
+			if job[4]<job[3]: return xtc_publish_request(op: 3,edit job:)
+			return xtc_publish_request(op: 4,edit job:)
+		job[2]=1
+		return xtc_publish_request(op: 9,edit job:)
+	if op==4:
+		if event!=0:
+			job[2]=1
+			return xtc_publish_request(op: 9,edit job:)
+		return xtc_publish_request(op: 5,edit job:)
+	if op==5:
+		if not xtc_lease_release(edit lease:,slot: 1,generation: 1,role: 1): return 255
+		job[8]=as_u64(lease.role)
+		job[6]=0
+		if job[2]!=0: return xtc_publish_finish(code: job[2],edit job:)
+		if xtc_lease_acquire(edit lease:,role: 2)!=2: return 255
+		job[7]=as_u64(lease.generation)
+		job[8]=as_u64(lease.role)
+		return xtc_publish_request(op: 13,edit job:)
+	if op==6 or op==7:
+		if event==0:
+			job[5]=1
+			if op==7: return xtc_publish_request(op: 8,edit job:)
+		else if op==7 and event==2: job[2]=2
+		else: job[2]=1
+		return xtc_publish_request(op: 9,edit job:)
+	if op==8:
+		if event!=0: job[2]=1
+		return xtc_publish_request(op: 9,edit job:)
+	if op==9:
+		if job[6]==420:
+			return xtc_publish_request(op: 5,edit job:)
+		if not xtc_lease_release(edit lease:,slot: 1,generation: 2,role: 2): return 255
+		job[8]=as_u64(lease.role)
+		return xtc_publish_finish(code: job[2],edit job:)
+	return 255
+
+// Constants chosen by the transaction, including both refusal messages
+// that do not originate in an operating system error.
+fn xtc_stage_copy(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if dst.len<s.len: return 0
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return s.len
+
+@export_abi
+pub fn xtc_stage_text(tag: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==2: return xtc_stage_copy(s: b"remove the directory at head.json under the origin, then run --repair-head ORIGIN PRIVATE_KEY_DER",edit dst:)
+	if tag==3: return xtc_stage_copy(s: b"cannot name publication stage",edit dst:)
+	if tag==7: return xtc_stage_copy(s: b"failed to write whole buffer",edit dst:)
+	if tag==8: return xtc_stage_copy(s: b"head.json",edit dst:)
+	if tag==11: return xtc_stage_copy(s: b"commits",edit dst:)
+	return 0

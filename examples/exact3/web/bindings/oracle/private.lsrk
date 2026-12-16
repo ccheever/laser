@@ -60,6 +60,9 @@ pub fn web_bindings_private_stops() -> bool:
 	if web_binding_stops_read(flags: 16, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= -8: return false
 	if web_binding_stops_read(flags: 0, facts: facts.as_slice().take(0), edit dst: dst.as_mut_slice())!= -8: return false
 	if web_binding_stops_read(flags: 0, facts: facts.as_slice().take(2), edit dst: dst.as_mut_slice())!= -8: return false
+	facts[1]=3
+	if web_binding_stops_read(flags: 0, facts: facts.as_slice().take(4), edit dst: dst.as_mut_slice())!= -8: return false
+	facts[1]=0
 	facts[0]=0x7ff0000000000000
 	if web_binding_stops_read(flags: 0, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= -6: return false
 	facts[0]=0
@@ -230,6 +233,10 @@ pub fn web_bindings_private_constants() -> bool:
 	rows[4]=6
 	let lit=b"\x02\x00\x00\x00\x00\x28"
 	if web_bindings_private_eval(code: lit, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=6: return false
+	rows[4]=4294967278
+	if web_bindings_private_eval(code: lit, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=0: return false
+	rows[4]=4
+	if web_bindings_private_eval(code: lit, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=0: return false
 	rows[4]=7
 	if web_bindings_private_eval(code: lit, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=0: return false
 	return true
@@ -241,8 +248,10 @@ pub fn test_web_bindings_private_constants() -> bool:
 @export_abi
 pub fn web_bindings_private_rows() -> bool:
 	facets fuel
+	if web_bindings_row_action(op: 1, flags: 16, enclosing: b"ab", key: b"cd")!=0: return false
+	if web_bindings_row_action(op: 1, flags: 16, enclosing: b"ab", key: b"ab")!=1: return false
 	if web_bindings_row_action(op: 7, flags: 2, enclosing: b"", key: b"")!=0: return false
-	var nodes: FixedArray[u32,12]=fixed_new()
+	var nodes: FixedArray[u32,18]=fixed_new()
 	var regions: FixedArray[u32,16]=fixed_new()
 	nodes[2]=1
 	nodes[7]=1
@@ -258,6 +267,39 @@ pub fn web_bindings_private_rows() -> bool:
 	if web_bindings_passive(flags: 1, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice().take(8), bindings: nodes.as_slice().take(0)): return false
 	if not web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice().take(8), bindings: nodes.as_slice().take(0)): return false
 	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	// A neighboring region on this arm conflicts only at the root or child.
+	regions[10]=1
+	regions[9]=0
+	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	regions[9]=2
+	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	regions[9]=3
+	if not web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	regions[9]=2
+	regions[10]=2
+	if not web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	// A nested node on the same arm disqualifies the leaf.
+	nodes[12]=2
+	nodes[13]=1
+	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	nodes[13]=2
+	if not web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	// Reject an absent container, a nested region or a non-view container.
+	regions[1]=0
+	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	regions[1]=4
+	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	regions[1]=1
+	regions[2]=1
+	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	regions[2]=0
+	nodes[1]=2
+	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	nodes[1]=0
+	nodes[2]=0
+	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	nodes[2]=1
+	if not web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
 	for op in 0..<7:
 		for i in 0..<2:
 			let f=i*2

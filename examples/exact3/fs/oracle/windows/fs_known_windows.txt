@@ -1,0 +1,417 @@
+pub fn test_efs_dirs_stale_0() -> bool:
+	var s=EfsWinStep(request: 0, error: 5, index: 0)
+	var a: FixedArray[u64, 2]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 22, held: 7, edit slots: a.as_mut_slice()): return false
+	return s.request==0 and s.index==0 and s.error==5 and a[0]==0 and a[1]==0
+
+pub fn test_efs_dirs_stale_1() -> bool:
+	var s=EfsWinStep(request: 4, error: 5, index: 1)
+	var a: FixedArray[u64, 2]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 22, held: 7, edit slots: a.as_mut_slice()): return false
+	return s.request==4 and s.index==1 and s.error==5 and a[0]==0 and a[1]==0
+
+pub fn test_efs_dirs_stale_2() -> bool:
+	var s=EfsWinStep(request: 1, error: 5, index: 2)
+	var a: FixedArray[u64, 2]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 22, held: 7, edit slots: a.as_mut_slice()): return false
+	return s.request==1 and s.index==2 and s.error==5 and a[0]==0 and a[1]==0
+
+pub fn test_efs_dirs_stale_3() -> bool:
+	var s=EfsWinStep(request: 2, error: 5, index: 3)
+	var a: FixedArray[u64, 2]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 22, held: 7, edit slots: a.as_mut_slice()): return false
+	return s.request==2 and s.index==3 and s.error==5 and a[0]==0 and a[1]==0
+
+pub fn test_efs_dirs_0() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(0))!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_dirs_1() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(1))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(1))!=false: return false
+	if a[0]!=4294967297: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_dirs_2() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[0]!=4294967297: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=4294967298: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=4294967299: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967300, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[3]!=4294967300: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967301, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[4]!=4294967301: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_dirs_3() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 5, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[0]!=0: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_dirs_8() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 5, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[0]!=0: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_dirs_4() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[0]!=4294967297: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_mkdir(edit s:, result: 5, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=0: return false
+	if s.request!=2 or s.index!=0: return false
+	if a[0]!=4294967297: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[0]!=0: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_dirs_9() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[0]!=4294967297: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_mkdir(edit s:, result: 5, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=0: return false
+	if s.request!=2 or s.index!=0: return false
+	if a[0]!=4294967297: return false
+	if efs_win_mkdir(edit s:, result: 22, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[0]!=22: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_dirs_5() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[0]!=4294967297: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=4294967298: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_mkdir(edit s:, result: 5, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=0: return false
+	if s.request!=2 or s.index!=1: return false
+	if a[1]!=4294967298: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=0: return false
+	if s.request!=2 or s.index!=0: return false
+	if a[0]!=4294967297: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[0]!=0: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_dirs_10() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[0]!=4294967297: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=4294967298: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_mkdir(edit s:, result: 5, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=0: return false
+	if s.request!=2 or s.index!=1: return false
+	if a[1]!=4294967298: return false
+	if efs_win_mkdir(edit s:, result: 22, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=22: return false
+	if s.request!=2 or s.index!=0: return false
+	if a[0]!=4294967297: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[0]!=0: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_dirs_6() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[0]!=4294967297: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=4294967298: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=4294967299: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_mkdir(edit s:, result: 5, held: 4294967300, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[3]!=0: return false
+	if s.request!=2 or s.index!=2: return false
+	if a[2]!=4294967299: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=0: return false
+	if s.request!=2 or s.index!=1: return false
+	if a[1]!=4294967298: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=0: return false
+	if s.request!=2 or s.index!=0: return false
+	if a[0]!=4294967297: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[0]!=0: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_dirs_11() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[0]!=4294967297: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=4294967298: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=4294967299: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_mkdir(edit s:, result: 5, held: 4294967300, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[3]!=0: return false
+	if s.request!=2 or s.index!=2: return false
+	if a[2]!=4294967299: return false
+	if efs_win_mkdir(edit s:, result: 22, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=22: return false
+	if s.request!=2 or s.index!=1: return false
+	if a[1]!=4294967298: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=0: return false
+	if s.request!=2 or s.index!=0: return false
+	if a[0]!=4294967297: return false
+	if efs_win_mkdir(edit s:, result: 13, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[0]!=13: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_dirs_7() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[0]!=4294967297: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=4294967298: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=4294967299: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967300, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[3]!=4294967300: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_mkdir(edit s:, result: 5, held: 4294967301, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[4]!=0: return false
+	if s.request!=2 or s.index!=3: return false
+	if a[3]!=4294967300: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967300, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[3]!=0: return false
+	if s.request!=2 or s.index!=2: return false
+	if a[2]!=4294967299: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=0: return false
+	if s.request!=2 or s.index!=1: return false
+	if a[1]!=4294967298: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=0: return false
+	if s.request!=2 or s.index!=0: return false
+	if a[0]!=4294967297: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[0]!=0: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_dirs_12() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	var a: FixedArray[u64, 5]=fixed_new()
+	if efs_win_mkdir(edit s:, result: 0, held: 0, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[0]!=4294967297: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=4294967298: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=4294967299: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967300, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[3]!=4294967300: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_mkdir(edit s:, result: 5, held: 4294967301, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[4]!=0: return false
+	if s.request!=2 or s.index!=3: return false
+	if a[3]!=4294967300: return false
+	if efs_win_mkdir(edit s:, result: 22, held: 4294967300, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[3]!=22: return false
+	if s.request!=2 or s.index!=2: return false
+	if a[2]!=4294967299: return false
+	if efs_win_mkdir(edit s:, result: 0, held: 4294967299, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[2]!=0: return false
+	if s.request!=2 or s.index!=1: return false
+	if a[1]!=4294967298: return false
+	if efs_win_mkdir(edit s:, result: 13, held: 4294967298, edit slots: a.as_mut_slice().take_mut(5))!=true: return false
+	if a[1]!=13: return false
+	if s.request!=2 or s.index!=0: return false
+	if a[0]!=4294967297: return false
+	if efs_win_mkdir(edit s:, result: 22, held: 4294967297, edit slots: a.as_mut_slice().take_mut(5))!=false: return false
+	if a[0]!=22: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_exclusive_0() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_exclusive_1() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 22)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_exclusive_2() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_exclusive_3() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_exclusive_4() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 5)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 22)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 13)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_exclusive_5() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 5)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 22)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 13)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_exclusive_6() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 5)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 22)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 13)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_exclusive_7() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 0)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 5)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 22)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_exclusive(edit s:, result: 13)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_exclusive_idle_0() -> bool:
+	var s=EfsWinStep(request: 0, error: 5, index: 0)
+	if efs_win_exclusive(edit s:, result: 4): return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_exclusive_idle_9() -> bool:
+	var s=EfsWinStep(request: 9, error: 5, index: 0)
+	if efs_win_exclusive(edit s:, result: 4): return false
+	return s.request==9 and s.error==5

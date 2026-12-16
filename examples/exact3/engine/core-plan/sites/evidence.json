@@ -1,39 +1,46 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
   "rungs": {
     "1": [
       {
         "command": "$LASER build query.lsrk --release --lean --emit-abi abi --static-lib abi/libcpsites.a",
         "exit": 0,
-        "approved": 446,
+        "approved": 448,
         "residual": 497
       },
       {
         "command": "$LASER verify test.lsrk --lean",
         "exit": 0,
-        "approved": 830,
-        "residual": 534
+        "approved": 1183,
+        "residual": 543
       },
       {
         "command": "$LASER build test.lsrk --target=wasm32 --release --lean -o test.wasm",
         "exit": 0,
-        "approved": 830,
-        "residual": 534
+        "approved": 1183,
+        "residual": 543
+      },
+      {
+        "command": "npm run check",
+        "exit": 0,
+        "directory": "$REPO",
+        "passed": 22,
+        "total": 22
       },
       {
         "command": "$LASER verify extra.lsrk --lean",
         "exit": 0,
-        "approved": 500,
+        "approved": 533,
         "residual": 518
       },
       {
         "command": "$LASER build extra.lsrk --target=wasm32 --release --lean -o extra.wasm",
         "exit": 0,
-        "approved": 500,
+        "approved": 533,
         "residual": 518
       }
     ],
@@ -50,16 +57,16 @@
         "command": "$LASER test test.lsrk",
         "exit": 0,
         "clock": 113,
-        "plans": 16,
-        "replies": 2346,
-        "private": 4,
-        "passed": 21,
-        "total": 21
+        "plans": 21,
+        "replies": 3650,
+        "private": 11,
+        "passed": 33,
+        "total": 33
       },
       {
         "command": "node $PORT/oracle/wasm.js test.wasm",
         "exit": 0,
-        "tests": 21
+        "tests": 33
       },
       {
         "command": "$LASER test fault.lsrk",
@@ -73,28 +80,31 @@
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "component label",
-        "passed": 3,
-        "total": 4,
+        "passed": 10,
+        "total": 11,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "unrelated label property",
-        "passed": 3,
-        "total": 4,
+        "passed": 9,
+        "total": 11,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "split UTF-8 key",
-        "passed": 3,
-        "total": 4,
+        "passed": 10,
+        "total": 11,
         "refused": true
       },
       {
         "mode": "probe",
+        "environment": {
+          "CARGO_PROFILE_TEST_DEBUG": "0"
+        },
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
         "cwd": "$BUILD/overlay",
         "exit": 101,
@@ -132,6 +142,9 @@
         "same_census": true
       },
       {
+        "environment": {
+          "CARGO_PROFILE_TEST_DEBUG": "0"
+        },
         "command": "CP_FORCE_SKIP=1 cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2 --exact sites_audit::entries",
         "exit": 101,
         "entries": 40,
@@ -179,7 +192,7 @@
           "timed_progress",
           "with_styles"
         ],
-        "digest": "847dd6d15a629dc44ce76b1c193d36636b264dc180d288054402165d88df642e",
+        "digest": "871ec0e210020c4dc8ff2784a03c18677c29bea026535c0dcf5538d5b04772e9",
         "generated": {
           "cp_clock_minutes": {
             "compared": 1148576,
@@ -204,86 +217,94 @@
           "cp_sites_query": {
             "compared": 1148576,
             "negative": 654477
+          },
+          "table_part": {
+            "compared": 1148576,
+            "negative": 1144441
+          },
+          "form_control": {
+            "compared": 1148576,
+            "negative": 1011
           }
         },
         "audit_passed": true
       },
       {
-        "command": "kmutate clock.lsrk --root . --run 'python3 -B oracle/mutant.py clock' --max 12 --out $FAULTS/clock.tsv",
+        "command": "kmutate clock.lsrk --root . --run 'python3 -B oracle/mutant.py clock' --max 24 --jobs 2 --out $FAULTS/clock.tsv",
         "mutation": "clock",
-        "seeded": 12,
-        "refused": 12,
-        "expected": 12,
+        "seeded": 24,
+        "refused": 24,
+        "expected": 24,
         "exit": 0
       },
       {
-        "command": "kmutate panels.lsrk --root . --run 'python3 -B oracle/mutant.py panels' --max 3 --out $FAULTS/panels.tsv",
+        "command": "kmutate panels.lsrk --root . --run 'python3 -B oracle/mutant.py panels' --max 24 --jobs 2 --out $FAULTS/panels.tsv",
         "mutation": "panels",
-        "seeded": 3,
-        "refused": 3,
-        "expected": 3,
+        "seeded": 24,
+        "refused": 24,
+        "expected": 24,
         "exit": 0
       },
       {
-        "command": "kmutate visibility.lsrk --root . --run 'python3 -B oracle/mutant.py visibility' --max 3 --out $FAULTS/visibility.tsv",
+        "command": "kmutate visibility.lsrk --root . --run 'python3 -B oracle/mutant.py visibility' --max 24 --jobs 2 --out $FAULTS/visibility.tsv",
         "mutation": "visibility",
-        "seeded": 3,
-        "refused": 3,
-        "expected": 3,
+        "seeded": 24,
+        "refused": 24,
+        "expected": 24,
         "exit": 0
       },
       {
-        "command": "kmutate sites.lsrk --root . --run 'python3 -B oracle/mutant.py sites' --max 3 --out $FAULTS/sites.tsv",
+        "command": "kmutate sites.lsrk --root . --run 'python3 -B oracle/mutant.py sites' --max 24 --jobs 2 --out $FAULTS/sites.tsv",
         "mutation": "sites",
-        "seeded": 3,
-        "refused": 3,
-        "expected": 3,
+        "seeded": 24,
+        "refused": 24,
+        "expected": 24,
         "exit": 0
       },
       {
-        "command": "kmutate overflow.lsrk --root . --run 'python3 -B oracle/mutant.py overflow' --max 3 --out $FAULTS/overflow.tsv",
+        "command": "kmutate overflow.lsrk --root . --run 'python3 -B oracle/mutant.py overflow' --max 24 --jobs 2 --out $FAULTS/overflow.tsv",
         "mutation": "overflow",
-        "seeded": 3,
-        "refused": 3,
-        "expected": 3,
+        "seeded": 24,
+        "refused": 24,
+        "expected": 24,
         "exit": 0
       },
       {
-        "command": "kmutate tags.lsrk --root . --run 'python3 -B oracle/mutant.py tags' --max 3 --out $FAULTS/tags.tsv",
+        "command": "kmutate tags.lsrk --root . --run 'python3 -B oracle/mutant.py tags' --max 24 --jobs 2 --out $FAULTS/tags.tsv",
         "mutation": "tags",
-        "seeded": 3,
-        "refused": 3,
-        "expected": 3,
+        "seeded": 24,
+        "refused": 24,
+        "expected": 24,
         "exit": 0
       },
       {
-        "command": "kmutate facts.lsrk --root . --run 'python3 -B oracle/mutant.py facts' --max 3 --out $FAULTS/facts.tsv",
+        "command": "kmutate facts.lsrk --root . --run 'python3 -B oracle/mutant.py facts' --max 24 --jobs 2 --out $FAULTS/facts.tsv",
         "mutation": "facts",
-        "seeded": 3,
-        "refused": 3,
-        "expected": 3,
+        "seeded": 24,
+        "refused": 24,
+        "expected": 24,
         "exit": 0
       },
       {
-        "command": "kmutate query.lsrk --root . --run 'python3 -B oracle/mutant.py query' --max 3 --out $FAULTS/query.tsv",
+        "command": "kmutate query.lsrk --root . --run 'python3 -B oracle/mutant.py query' --max 24 --jobs 2 --out $FAULTS/query.tsv",
         "mutation": "query",
-        "seeded": 3,
-        "refused": 3,
-        "expected": 3,
+        "seeded": 24,
+        "refused": 24,
+        "expected": 24,
         "exit": 0
       },
       {
         "command": "$LASER test extra.lsrk",
         "exit": 0,
-        "plans": 49,
-        "replies": 6500,
-        "passed": 49,
-        "total": 49
+        "plans": 80,
+        "replies": 14051,
+        "passed": 80,
+        "total": 80
       },
       {
         "command": "node $PORT/oracle/wasm.js extra.wasm",
         "exit": 0,
-        "tests": 49
+        "tests": 80
       },
       {
         "command": "rustc --edition=2021 -O replay.rs -L abi -lstatic=cpsites",
@@ -292,14 +313,55 @@
       {
         "command": "./replay traces",
         "exit": 0,
-        "plans": 2582,
-        "replies": 1452450,
-        "sha256": "ba6339185d86c51c820631b5ea8806d31f9130453d8e4ae7fea4257cc7cd123e"
+        "plans": 2587,
+        "replies": 2014449,
+        "sha256": "6a0eb87049e252abdfe4d91acd97dfc8c88d90746a8cbf4b113f097d3924dbed",
+        "operations": {
+          "1": 2587,
+          "2": 2587,
+          "3": 2587,
+          "4": 56018,
+          "5": 56018,
+          "6": 91555,
+          "7": 56018,
+          "8": 2587,
+          "9": 5174,
+          "10": 2587,
+          "11": 56018,
+          "12": 168054,
+          "13": 56018,
+          "14": 56018,
+          "15": 56018,
+          "16": 56018,
+          "17": 56018,
+          "18": 56018,
+          "19": 56018,
+          "20": 56018,
+          "21": 56018,
+          "22": 54628,
+          "23": 56018,
+          "24": 56018,
+          "25": 56018,
+          "26": 112036,
+          "27": 56537,
+          "28": 525,
+          "29": 112036,
+          "30": 112036,
+          "31": 56018,
+          "32": 56018,
+          "33": 56018,
+          "34": 56018,
+          "35": 112036,
+          "36": 56537
+        }
       }
     ],
     "3": [
       {
         "mode": "stock",
+        "environment": {
+          "CARGO_PROFILE_TEST_DEBUG": "0"
+        },
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
         "cwd": "$BUILD/overlay",
         "exit": 101,
@@ -330,6 +392,9 @@
       },
       {
         "mode": "adapter",
+        "environment": {
+          "CARGO_PROFILE_TEST_DEBUG": "0"
+        },
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
         "cwd": "$BUILD/overlay",
         "exit": 101,
@@ -340,7 +405,7 @@
             "ignored": 6
           },
           "exact-core-plan": {
-            "passed": 459,
+            "passed": 460,
             "failed": 1,
             "ignored": 0
           }
@@ -359,11 +424,18 @@
         ],
         "extra_tests": [
           "sites_audit::entries",
-          "sites_generated::readers"
+          "sites_generated::readers",
+          "sites_committed::committed_replies"
         ],
         "original_tests_preserved": true,
         "same_census": true
       }
+    ]
+  },
+  "base_snapshots": {
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
     ]
   }
 }

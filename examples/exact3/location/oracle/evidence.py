@@ -29,15 +29,23 @@ def replay(name):
     pair = result(name,r'vectors (\d+) matched (\d+) failed')
     if pair:return {'matched':pair[0],'failed':pair[1]}
 
+def shares(name, pattern):
+    return {key: {'cases': int(n), 'answered': int(m)} for key, n, m in re.findall(pattern, log(name), re.M)}
+
 def fuzz_declared():
     nums = result('fuzz-declared', r'fuzz_declared (\d+) matched (\d+) failed \(total (\d+), ok (\d+), err (\d+)\)')
     if nums:
-        return {'matched': nums[0], 'failed': nums[1], 'total': nums[2], 'ok': nums[3], 'err': nums[4]}
+        return {'matched': nums[0], 'failed': nums[1], 'total': nums[2], 'ok': nums[3], 'err': nums[4],
+                'modes': shares('fuzz-declared', r'^mode (.+): (\d+) cases, (\d+) answered$'),
+                'entity_keys': result('fuzz-declared', r'entity keys returned: (\d+)')}
 
 def fuzz_url():
-    nums = result('fuzz-url', r'fuzz_url (\d+) matched (\d+) failed \(total (\d+), url (\d+), wire_elv (\d+)\)')
+    nums = result('fuzz-url', r'fuzz_url (\d+) matched (\d+) failed \(total (\d+), url (\d+), wire_elv (\d+), table (\d+), table_ok (\d+)\)')
     if nums:
-        return {'matched': nums[0], 'failed': nums[1], 'total': nums[2], 'url': nums[3], 'wire_elv': nums[4]}
+        return {'matched': nums[0], 'failed': nums[1], 'total': nums[2], 'url': nums[3], 'wire_elv': nums[4],
+                'table': nums[5], 'table_ok': nums[6],
+                'tables': shares('fuzz-url', r'^table (.+): (\d+) cases, (\d+) answered$'),
+                'redirects_taken': result('fuzz-url', r'redirects taken: (\d+)')}
 
 def checksum(p):
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
@@ -69,7 +77,8 @@ if not pin:
 source = s/'location.lsrk'
 r1 = {'commands':['python3 ../base/refresh.py vendor/base','bash oracle/build.sh','laser verify location.lsrk --target=native64 --lean',
                   'laser build location.lsrk --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --release --lean'],
-      'base_snapshot':log('base').strip().splitlines(),
+      'base_snapshot':[line[line.index('vendor/base'):] if 'vendor/base' in line else line
+                       for line in log('base').strip().splitlines()],
       'native64':lean('build'),'verify':lean('verify'),'wasm32':lean('wasm'),'forced':lean('forced')}
 r2 = {'commands':['bash oracle/harvest.sh','python3 oracle/corpus.py','./replay vectors.bin all',
                   'laser build location.lsrk --target=native64 --release --lean --force-all-checks --emit-abi forced',
@@ -77,8 +86,8 @@ r2 = {'commands':['bash oracle/harvest.sh','python3 oracle/corpus.py','./replay 
                   'node oracle/wasm.js location.wasm vectors.bin','laser test location.lsrk --target=native64',
                   'python3 oracle/three.py focused','python3 oracle/three.py url','python3 oracle/mutate.py',
                   'bash oracle/link.sh probe && ./probe',
-                  'bash oracle/link.sh fuzz_declared && ./fuzz_declared 1000000',
-                  'bash oracle/link.sh fuzz_url && ./fuzz_url 1000000 200000',
+                  'bash oracle/link.sh fuzz_declared && ./fuzz_declared 9000000',
+                  'bash oracle/link.sh fuzz_url && ./fuzz_url 11000000 2000000 13000000',
                   './replay loans.bin','./forced-check loans.bin','node oracle/wasm.js location.wasm loans.bin'],
       'committed_vectors':result('corpus',r'(\d+) committed mutation vectors'),
       'committed_vectors_sha256':checksum(Path('oracle/mutation-vectors.gz')),
@@ -124,8 +133,13 @@ r2['mutation_count']=len(expected)
 fd = r2['fuzz_declared']
 fu = r2['fuzz_url']
 checks=bool(counts) and all(r2[k]=={'matched':sum(counts.values()),'failed':0} for k in ['native','wasm','forced'])
-checks=checks and bool(fd) and fd['failed']==0 and fd['matched']==fd['total'] and fd['total']>=1000000
-checks=checks and bool(fu) and fu['failed']==0 and fu['matched']==fu['total'] and fu['total']>=1000000
+# A million generated cases for every entry point, each of which answered some.
+million=1000000
+checks=checks and bool(fd) and fd['failed']==0 and fd['matched']==fd['total'] and len(fd['modes'])==9
+checks=checks and bool(fd) and all(x['cases']>=million and x['answered']>0 for x in fd['modes'].values())
+checks=checks and bool(fu) and fu['failed']==0 and fu['matched']==fu['total'] and len(fu['tables'])==13
+checks=checks and bool(fu) and fu['url']>=11*million and fu['wire_elv']>=2*million
+checks=checks and bool(fu) and all(x['cases']>=million and x['answered']>0 for x in fu['tables'].values())
 checks=checks and all(x['replay']=={'matched':4,'failed':0} and x['retries'] and x['retries'][0]>0
                       for x in r2['workspace_probes'].values())
 checks=checks and set(r2['mutations_refused'])=={m[0] for m in expected}

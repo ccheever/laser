@@ -4,3 +4,9 @@ if forced: => if not forced:
 if kind==1: return 3 => if kind==1: return 4
 if index<3: return index+1 => if index<2: return index+1
 if done==3 and ok: return 4 => if done==3 and ok: return 5
+if state==4: return 21<<8 => if state==4: return 20<<8
+if id==20 or id==25: return 1 => if id==20 or id==24: return 1
+if index+1==part: return 1 => if index+1==part: return 0
+value: b"unknown location " => value: b"unknown address "
+if size<=8192: return 0 => if size<8192: return 0
+if src.len>dst.len: return false => if src.len>=dst.len: return false

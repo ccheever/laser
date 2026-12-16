@@ -21,6 +21,7 @@ pub(crate) enum ContributionNeed {
 fn session() -> Session {
     let mut s = Session::new(1).unwrap();
     s.create(0).unwrap();
+    assert!(s.check_products(0, cfg!(debug_assertions)).unwrap());
     s
 }
 
@@ -131,7 +132,7 @@ impl AxisSizing {
         let mut delta = 0;
         let mut error = None;
         if s.request_line(0, &mut request).unwrap() {
-            let line = request[0] as i64;
+            let line = request[0];
             let style = ctx.tree.style(ctx.node);
             let fixed = [&style.grid.columns, &style.grid.rows][axis];
             delta = coverage
@@ -173,6 +174,7 @@ impl AxisSizing {
             budget.layout_work.grid_limit_tracks += u32::try_from(result[4]).unwrap();
         }
         match result[0] {
+            4 => panic!("flex arithmetic overflow"),
             0 if result[1] == u64::from(u32::MAX) => panic!("axis allocation failure"),
             0 => Progress::Refused(error.unwrap()),
             1 => Progress::Continue,
@@ -275,8 +277,12 @@ impl AxisSizing {
     }
 
     pub fn positioned_edge(&self, line: i64, start: bool) -> Option<LayoutUnit> {
-        let x = self.session.borrow_mut().edge(0, line, start).unwrap();
-        if cfg!(debug_assertions) && x == i64::MAX {
+        let x = self
+            .session
+            .borrow_mut()
+            .edge(0, line, start, cfg!(debug_assertions))
+            .unwrap();
+        if x == i64::MAX {
             panic!("line offset overflow")
         }
         i32::try_from(x).ok().map(LayoutUnit::from_raw)
@@ -307,6 +313,7 @@ pub(crate) fn finalize_simple_tracks(
             align as u32,
         )
         .unwrap();
+    assert_ne!(inner, i64::MAX, "flex arithmetic overflow");
     let raw = i32::try_from(inner).expect("axis allocation failure");
     for (i, t) in tracks.iter_mut().enumerate() {
         let mut dst = [0; 3];

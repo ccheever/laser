@@ -39,7 +39,10 @@ for parent in selected[1:]:
             own=setup
 
 def replay():
-    return (local/'replay.lsrk').read_text()+chunks((local/(name+'.txt')).read_text(),name,'forma_'+name+'_replay',blob)
+    checks=(local/'replay.lsrk').read_text()
+    if (local/'boundaries.lsrk').exists():
+        checks+='\n'+(local/'boundaries.lsrk').read_text()
+    return checks+chunks((local/(name+'.txt')).read_text(),name,'forma_'+name+'_replay',blob)
 
 def audit_library(tests):
     # Keep every function of the group under test, every declaration
@@ -68,8 +71,12 @@ def mutate():
     calls=re.findall(r'^pub fn (test_\w+)\(',tests,re.M)
     assert calls
     entry="pub fn main() -> u32:\n"+''.join(f"\tif not {call}(): return {i+1}\n" for i,call in enumerate(calls))+"\treturn 0\n"
+    program=audit_library(tests)+tests+entry
+    if sys.argv[2:]==['probe-source']:
+        sys.stdout.write(program)
+        return
     dest=Path(os.environ.get('KMUTATE_ROOT',os.environ['TMPDIR']))/(name+'_probe.lsrk')
-    dest.write_text(audit_library(tests)+tests+entry)
+    dest.write_text(program)
     r=subprocess.run([c.laser,'run',dest,'--entry','main','--release'],stdout=subprocess.PIPE,text=True)
     sys.exit(0 if r.returncode==0 and r.stdout.strip()=='0' else 1)
 
@@ -127,8 +134,9 @@ if sys.argv[2:]==['harvest']:
     print(len(raw.splitlines()),'rows')
     sys.exit(0)
 body=a.assembly(files)
-if sys.argv[2:]==['mutate']:
+if sys.argv[2:] in (['mutate'],['probe-source']):
     mutate()
+    sys.exit(0)
 assert not sys.argv[2:]
 try:
     run()

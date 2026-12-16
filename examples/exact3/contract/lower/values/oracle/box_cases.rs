@@ -30,7 +30,11 @@ fn box_cases(buf: &mut String) {
                             Expr::None(_) => expected.push(0),
                             Expr::Str(s, _) => {
                                 expected.push(1);
-                                expected.extend((s.len() as u32).to_le_bytes());
+                                expected.extend(
+                                    (u32::try_from(s.len())
+                                        .expect("projection exceeds the K u32 limit"))
+                                    .to_le_bytes(),
+                                );
                                 expected.extend(s.as_bytes());
                             }
                             Expr::Number(x, _) => {

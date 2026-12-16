@@ -1,0 +1,120 @@
+# Shared K interfaces for exact-core-plan
+
+Copy these modules unchanged as siblings. Import a record directly
+from its defining file and functions from the implementation file.
+The layouts below are fixed. The original catalogue in `types.lsrk`
+retains its own pin.
+
+## Root settings
+
+`shared/settings_types.lsrk` exports `CpRootSettings`. Its fields in
+order are `store`, `phase`, `size`, `next`, `slot` (all u32) and
+`waiting` (bool). One cursor serves one ordered request batch. A store
+id is private to the session. Zero means no host store.
+
+Import the following functions from `shared/settings.lsrk`.
+
+- `cp_settings_start(store, phase, size, committed)` constructs a
+  cursor. Phase 0 is idle, 1 selects loads, 2 selects saves. An absent
+  store or an uncommitted save disables the batch.
+- `cp_settings_next(edit cursor, rows)` borrows the same ordered
+  `Slice[u64]` throughout the batch. Supply at least `size` rows.
+  The low word is the slot id. High-word bits 0 and 1 denote
+  persistence and component ownership. K requests only persistent
+  roots. It returns 0 at end, 1 for load, 2 for save and 3 for a
+  pending request or invalid active phase. Read the id from `slot`.
+- `cp_settings_answer(edit cursor, store, slot, present, conforms)`
+  returns 0 for an initializer fallback, 1 for an accepted load, 2
+  for a completed save and 3 for an unmatched response. A mismatch
+  preserves the outstanding request. Finish a call before continuing
+  the batch. Discard the cursor after completion.
+
+The caller supplies the host store and loans its value to the schema
+checker. K retains no host pointers. Native and wasm32 tests are in
+`shared/settings_tests.lsrk` and run in `./check.sh joined`.
+
+## Admission and boot
+
+Use the original `CpAdmitted` from the crate's `types.lsrk`. Put
+that file beside `shared/admission_types.lsrk` and
+`shared/admission.lsrk` at build time. The former exports
+`CpBootCursor` with `entry: CpAdmitted` and `step: u32`, in that
+order. Import the following calls from the latter.
+
+- `cp_admitted_new(links)` starts with a nonzero links handle. Each
+  cursor refers to a separate table of typed provider loans.
+- `cp_admitted_answer(edit boot, reply, handle)` accepts the
+  outstanding request number and result. Step 1 transfers the plan.
+  Step 2 obtains the admission and counts. Step 3 requires support
+  for that same admission. Step 4 makes the pairing public. A zero
+  handle returns 5 and drops the private association. Return 8
+  rejects an out-of-order or mismatched completion without an edit.
+- `cp_admitted_member(boot, member)` returns a handle for plan (1),
+  links (2), counts (3) or store (4). Zero means absent or unpublished.
+- `cp_admitted_set_root_settings(edit boot, store)` changes only
+  the store and returns false before publication.
+- `cp_admitted_boot(boot, entry, offered)` selects loans for a
+  repeated boot. The entry values 0 through 3 select boot, facts,
+  options and kept. Low bits 0 through 3 select facts, explicit split
+  geometry, rooted launch and kept answers. An invalid entry or
+  unpublished admission returns `0xffffffff`.
+
+The cursor owns the association. Providers own the referenced plan,
+links, counts and host store. A session can retain its own loans when
+the caller drops the admission.
+
+## Image reads
+
+Import `CpImageSlot` and `CpImageReads` from `shared/image_types.lsrk`.
+A slot has an `id` (u64) and five bools in order, `local`, `owned`,
+`readable`, `staged` and `pending`. Reads hold a u32 `size`. The caller
+lends a strictly increasing prefix of that length in a u64 key slice.
+Keep IDs wide enough for the synthetic clock and alias wait keys.
+
+Import these functions from `shared/image.lsrk`.
+
+- `cp_image_reads(size)` describes the prefix. Start with zero for an
+  empty set. All key operations require size at most the slice length.
+- `cp_image_find(reads, keys, id)` returns the first index at or above
+  the id, or size. Check equality before indexing an associated value.
+- `cp_image_insert(edit reads, edit keys, id)` inserts once in order.
+  A duplicate succeeds even when full. A new key without room returns
+  false and preserves the entire set.
+- `cp_image_source(slot)` chooses an owner (1), committed value (2),
+  direct write (3), staged value (4), malformed cell (8) or missing
+  component owner (19). A staged value takes priority over a direct
+  write. Both need a real source cell.
+- `cp_image_read(edit reads, edit keys, slot)` makes that choice and
+  subscribes only for 2, 3 or 4. A capacity refusal returns 0.
+
+The graph and context loan the payloads. The caller must finish any
+external mutable loan before invoking the next K edit. See
+`shared/image_tests.lsrk` for direct native and wasm32 calls.
+
+## Evaluator dispatch
+
+Import `CpRunLink` (provider u32) and `CpRunCall` (provider and request,
+both u32) from `shared/run_types.lsrk`. Import the four functions from
+`shared/run.lsrk`. A handle is local to the evaluator loan table of
+the calling session. An action hook has a separate loan.
+
+- `cp_run_link(provider)` binds a loan. Zero means absent.
+- `cp_run_resolve(link, site)` returns a loan in the high word with
+  tag 3 in the low word. Use site 0 for an optional caller, 1 for an
+  expression, 2 for stateful boot, 3 for page settlement and 4 for
+  timers. Absence returns respectively 0, 8 (Malformed at pc 0),
+  9 (missing boot evaluator), 10 (InvalidPlan) and 11 (MissingRouter).
+- `cp_run_start(link, action, marked)` opens a call. Only actions
+  may be marked. Serve request 1 with the scalar interpreter, 2 with
+  the value interpreter, 3 with the selected linked evaluator and
+  4 with the matching action hook. A missing expression returns 8.
+- `cp_run_answer(edit call, request, reply)` accepts 0 for success,
+  1 for a trap and 2 for unsupported. Only interpreters 1 and 2 can
+  decline a call. A stale, terminal or inadmissible reply returns
+  false without changing the cursor. A new request may follow.
+  Terminal 5 succeeds, 6 propagates the trap, 7 appends the hook's
+  extra writes and journal and 8 reports a missing evaluator.
+
+The payload and trap stay with the selected provider until the
+terminal result. The host must preserve the same scope through all
+attempts. An unsupported attempt may publish nothing.

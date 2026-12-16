@@ -1,13 +1,13 @@
 // Each bit describes a fact, never a precomputed eligibility decision.
 // Global bits are router, fetches, resources, mutations, derives, timers,
-// controlled, viewport, scoped. Slot bytes are kind (string=1, bool=2,
+// controlled, viewport, scoped, Each region. Slot bytes are kind (string=1, bool=2,
 // number=3), local (4), writable (8). Node triples are parent+1, arm+1,
 // bits (virtualized, child on arm, region on arm, control, needs control).
 // Arm triples are owning region's parent+1, outer arm+1, each flag.
 @export_abi
 pub fn web_derives_flat(facts: u32, slots: Slice[u8], nodes, arms: Slice[u32]) -> bool:
 	facets fuel
-	if (facts&127)!=64 or nodes.len%3!=0 or arms.len%3!=0: return false
+	if (facts&639)!=64 or nodes.len%3!=0 or arms.len%3!=0: return false
 	for s in 0..<slots.len:
 		if (slots[s]&4)!=0: return false
 	for a in 0..<arms.len/3:
@@ -99,6 +99,45 @@ pub fn web_derives_indices(selected: Slice[u8], reads, reached: Slice[u32], edit
 		let id=reads[j]
 		if j>0 and reads[j-1]>=id: return -3
 		if id>=selected.len or selected[id]==0: continue
+		while next<reached.len and reached[next]<id: next+=1
+		if next==reached.len or reached[next]!=id: return -3
+		if n>=dst.len: return -1
+		dst[n]=next
+		n+=1
+	return as_i64(n)
+
+// Return instructions do not contribute to the shape of a binding.
+@export_abi
+pub fn web_derives_shape_code(ops: Slice[u32]) -> u32:
+	facets fuel
+	if ops.len%2!=0: return 0
+	var flags: u32=0
+	var n: u32=0
+	for i in 0..<ops.len/2:
+		let op=ops[2*i]
+		if op==40: continue
+		if n==0 and op==6: flags=1
+		if n==1 and op==33 and ops[2*i+1]==4: flags+=2
+		n+=1
+		if n>2: return 0
+	return flags+n*4
+
+// Access rows for different expressions overlap and need not be ordered.
+// Build the union before projecting to resource positions. The plan lends
+// the immutable slot mask and sorted resource IDs for this generation.
+@export_abi
+pub fn web_derives_leaf_reads(selected: Slice[u8], reads, reached: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var used: Arena[u8]=arena_new(0)
+	for i in 0..<selected.len:
+		if not used.push(0): return -1
+	for i in 0..<reads.len:
+		let id=reads[i]
+		if id<selected.len and selected[id]!=0: used[id]=1
+	var next: u32=0
+	var n: u32=0
+	for id in 0..<used.len:
+		if used.at(id)==0: continue
 		while next<reached.len and reached[next]<id: next+=1
 		if next==reached.len or reached[next]!=id: return -3
 		if n>=dst.len: return -1

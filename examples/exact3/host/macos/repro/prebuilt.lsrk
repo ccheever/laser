@@ -1,9 +1,10 @@
-// Direct Record decoding rejects duplicate format keys. The Value index
-// available to the host instead selects the final value.
+// K now refuses the duplicate itself. Its result still lacks serde's
+// public field name and column. Two distinct errors share one status.
 pub fn test_repro_prebuilt() -> bool:
 	facets fuel
-	let s=b"{\"format\":2,\"format\":1,\"builder\":\"b\",\"recipe\":\"r\",\"archive\":\"a\"}"
-	var tape: FixedArray[u32,96]=fixed_new()
-	if not base_index(s:,edit tape:tape.as_mut_slice()): return false
-	let at=mac_get(s:,tape:tape.as_slice(),obj:0,key:b"format")
-	return at<s.len and s[at]==49
+	var slots: FixedArray[u32,7]=fixed_new()
+	var data: FixedArray[u8,96]=fixed_new()
+	let duplicate=b"{\"format\":2,\"format\":1,\"builder\":\"b\",\"recipe\":\"r\",\"archive\":\"a\"}"
+	let missing=b"{\"format\":1,\"builder\":\"b\",\"recipe\":\"r\"}"
+	if mac_pack_decode(s:duplicate,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	return mac_pack_decode(s:missing,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())==0

@@ -19,7 +19,7 @@ job and its uncommitted storage. No charge is known on that path.
 | Named::NAME, DevelopmentCommands::NAME, SavedField::INLINE, OwnedField, IsCopy::YES, NotCopy::YES | Row and inline plus declaration name handles, trait checks remain Rust | declaring K module supplies type metadata |
 | About::{plain,Plain,Hint,Capped,Items,Record,Enum}, Fields, Form, Told, Hint, DESCRIBED | About, Fields, Told, Hint, DESCRIBED | metadata table owns form, marker, name ranges, units, caps, children and default bytes |
 | Row::{Kind,KEYS}, TableKind, LookKind, TableRow, LookRow, authored! | Row, listing and authored checks on params, tables, looks and bake, macro remains Rust | K validates listing rows, Rust registers declarations |
-| DecodeError::{End,Invalid,UnknownField,MissingField,UnknownVariant,TooLong,Reshaped}, Display, Error | Error code with offset, reason, type, tag or size payload, error_text | failing operation |
+| DecodeError::{End,Invalid,UnknownField,MissingField,UnknownVariant,TooLong,Reshaped}, Display, Error | Error code with offset, reason, type, tag or size payload, describe | failing operation |
 | Writer::{new,default,u8,u16,u32,u64,i8,i16,i32,i64,bool,f32,f64,len,raw,bytes,str,section,as_bytes,into_bytes,clear} | put, copy, len, bytes, open/close and a caller-held end offset | K byte store, section marker is an offset, raw float bits on input |
 | Reader::{new,evolving,set_fault,take,u8,u16,u32,u64,i8,i16,i32,i64,bool,f32,f64,len,count,bytes,str,section,steps,position,is_empty,rest,finish,saved_fields}, CodecFault | reader, take, read, length, blob, section, boundary, end, wire_lookup | K cursor owns offset, steps and fault, borrows bytes and wire |
 | WireField, Wire::{default,is_empty,record,record_fields} | tag/skip pairs, wire_record and wire_add | K list of type plans owns saved tag order and retired shape references |
@@ -27,8 +27,8 @@ job and its uncommitted storage. No charge is known on that path.
 | Str::{new,default,as_str}, Seq::{new,default,push,pop,clear,Deref}, Shared::{new,clone,Deref} | fixed_str, seq, capacity, seq_op, push, pop, clear, shared, retain, release | K fixed buffer owns defaults and active prefix, shared pool owns immutable values and counts |
 | Shape, Record, Field, Retired, Enum, Variant, Planned, Cap::NONE, Printed::PRINTS, NESTING | shape_decode nodes, name and default sidecars, retired pairs, static trait constants remain Rust | K schema buffers and caller-supplied declarations |
 | variant_id, variant_fingerprint | same names | local Sip and FNV |
-| Shape::{encode,decode,evolved,skip,least,render,first_difference,path_names} | shape_encode, shape_decode, evolved, wire_plan, skip, measure, view (render or compare), path_names | K traversal frames own nesting, path and hollow work credit |
-| Hole, Bytes::{Write,Locate,Filled}, Placed, Shape::{convert,locate} | convert with modes Write, Locate and Filled | K conversion owns offsets, reconstruction and order |
+| Shape::{encode,decode,evolved,skip,least,render,first_difference,path_names} | shape_encode, shape_decode, evolved, plan_order, wire_plan, skip, measure, view (render or compare), path_names | K traversal frames own nesting, path and hollow work credit; evolved names the nearest record or variant for Reshaped and keys retired tags by current node |
+| Hole, Bytes::{Write,Locate,Filled}, Placed, Shape::{convert,locate} | convert with modes Write, Locate and Filled | K conversion owns offsets, reconstruction and order; a failure inside a reordered record leaves output and placements as before it |
 | Slot, Alt, Step, skip, fields, variants, repeat, step, step_variant | schema ranges, slot_next, repeat, alt and decode, caller supplies typed operations | K schema and reader |
 | Cursor::{default,plan,field,or_default,finish} | slot_next, cursor_read, cursor_end, decode, plan_needed, seek and default | K plan owns declaration offsets, next index and end position |
 | Migration::{source,destination,shapes,is_typed,rewrite}, migrate, dropped, renamed, record_id | Migration, migration, apply, header, dropped, renamed, identity | K descriptor and byte publication, caller supplies typed transform |
@@ -56,6 +56,23 @@ Publish only the returned prefix on success.
   absolute within that slice. Codes 1 through 7 follow the table's
   DecodeError order. Code 8 means insufficient workspace. A byte writer returns its next
   offset or `GD_NONE` (u32 maximum). A tree can also refuse with 12.
+- Limit above 4 GiB. K slices and indices are u32. Positions that
+  Rust keeps as `usize` are u64 in K: the reader's absolute offset,
+  `gd_advance`, and the positions taken and returned by slot_next,
+  cursor_read and cursor_end. So `step`, `rewrite`, `Cursor` and
+  `take` give Rust's answer at any position. The overlay lends K a
+  window of the input, never the whole slice. A window longer than
+  `u32::MAX` is refused with
+  `DecodeError::TooLong{capacity: u32::MAX, len}`, a value of Rust's
+  own error type. Rust itself answers there (for example `len()` on
+  zeroed bytes returns `Ok(0)`). It applies when more than
+  4 GiB remain after the reader's position and the call lends them
+  all to K: `len`, `count`, `bytes`, `str`, `section`,
+  `decode_list`, `Shape::decode` and value `skip`. Rust answers
+  those calls, and the overlay refuses them. No path traps. The same
+  limit is in the notes of the codec, slots and migration rows.
+  `oracle/adapter/wide.rs` compares both builds across 2^32 and
+  asserts the refusal on each side of the boundary.
 - Schema nodes take eight u64 words in preorder. The words hold kind,
   id, count, tag, subtree end, minimum bytes, parent, and capacity.
   Offsets are word indices. Keep declaration-only capacities, names
@@ -64,12 +81,21 @@ Publish only the returned prefix on success.
   `GD_NONE`. A saved plan compares interned skip handles. The slot
   driver reads shape tables directly and requires a separate offset
   per saved node. Decode only after checking schema compatibility.
+  For skip_value and field_bytes, lend three u32 words of scratch per
+  nested frame. Three per node always suffices. For declared records,
+  measure the nodes before traversal. Decoding a serialized schema
+  enforces the Rust nesting limit. A declaration already in memory
+  may be deeper and may contain duplicate tags.
   For typed code, slot_next chooses skip callbacks in saved order.
   cursor_read requests a read, default decode or raw default.
   cursor_end chooses the final offset. Application code supplies the
   codec and default functions. A migration request similarly tells
   the caller when to decode, transform or encode a typed row.
-- Conversion receives sorted non-overlapping holes. Each triple gives
+- Conversion receives sorted non-overlapping holes. A declaration
+  built in memory may repeat a field tag. Write mode then uses the
+  first saved field with that tag and refuses a current field that no
+  saved field reached, as Rust does. Locate and Filled modes walk the
+  declaration's own fields in order. Each triple gives
   an id, path length and step offset. The placement slice holds a count
   then five words per hole. The workspace needs four words per current
   node plus the largest reordered record's byte count and five words
@@ -101,47 +127,116 @@ Publish only the returned prefix on success.
   refusal chunks and sorting to generated bindings. The overlay
   compares both test trees with the originals before running Cargo.
   Rust still handles const expressions, trait constraints, generic
-  ownership and panic semantics. The original map implementations,
-  shape conversion and diagnostic views also remain in that overlay.
+  ownership and panic semantics. path_names runs through K. The
+  original map implementations, shape conversion, render and
+  first_difference remain in that overlay. K's view walker keeps 66
+  frames in a fixed array, while Rust's recursion is unbounded.
   Direct K comparisons exercise the ported portions separately.
 
 ## Accounting
 
-There are 2,871 local production K lines, including the committed
-escape table, and 434 K test lines. Vendored text (162 lines) and
-number (554 lines) are unchanged snapshots 001 and 002. The build
-selects only the used definitions. The oracle excluding the adapter
-has 3,357 lines, including 2,184 Rust and 778 K. The adapter has 903
-lines, including 618 Rust. The runner has 46 lines. Counts exclude
-generated bindings, copied fixtures, vector pages and build products.
+The ledger uses wc -l on the pinned Rust files. Of 5,765 lines in 18
+files, 1,509 belong to two complete sources and eight replayed tests
+at rung 3. The other 4,256 belong to eight partial files at rung 2.
+Those counts describe file scope. They do not credit every line in a
+partial file.
+
+Local production K totals 2,979 lines including the escape table.
+The private K tests add 1,485. Snapshot 006 supplies three unchanged
+files under vendor/base, with 28 lines of fields, 539 of number and
+229 of text. The build selects the definitions it uses. The oracle
+excluding the adapter has 4,894 lines including 3,184 Rust and 975 K,
+plus 1,643 committed Rust answers. The adapter has 1,488 lines including
+1,025 Rust. The runner has 51 lines. Generated bindings, scratch
+fixtures and generated replay pages are excluded.
 
 ## Measurement
 
-Run `./check.sh bench` once for digest-16MiB. The optimized Rust
-and K entry points share a prebuilt byte slice and alternate first
-position across three paired samples. The harness checks equality
-and prints raw nanoseconds plus combined process memory.
+Run `./check.sh bench` for digest-16MiB. The optimized Rust and K
+entry points share a prebuilt byte slice and alternate first position
+across three paired samples. The harness checks equality and prints
+raw nanoseconds. Darwin also reports combined process memory.
+
+On 335a4d45 (Darwin arm64, shared host) the paired samples in ns
+were Rust-first (3822375, 3968417), K-first (4842959, 4890417) and
+Rust-first (10090750, 3943666), with Rust listed first in each pair.
+Both digests were 6f75c818f992c56b. Peak resident size was
+18,808,832 bytes for the combined process. K was slower in two pairs,
+and the third Rust sample is an outlier. The result is inconclusive,
+and no Rust is replaced on it.
 
 ## Running the checks
 
-Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
-and CARGO_TARGET_DIR set. Use the pinned compiler and Exact3 revision
-in evidence.json. Set RUST_TREE to the reference checkout for the
-full comparison and benchmark. The optional COMPILER_PIN and
-EXACT3_PIN overrides identify other revisions outside the lane setup.
+Run in this directory of a full Laser checkout. Set LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. Use the
+compiler and Rust versions in [evidence.json](evidence.json). The
+comparison and benchmark also require RUST_TREE pointing to Exact3,
+K_PIN and EXACT3_PIN identifying the actual inputs, the pinned
+RUSTUP_TOOLCHAIN, offline Cargo dependencies, Python 3, Node, Clang
+and ar (overridable with AR). Use absolute paths for the tool and
+tree variables. Keep caches outside the source tree.
 
 ```bash
-./check.sh build
+(unset RUST_TREE && ./check.sh build)
 ./check.sh
 ```
 
-The first command builds native and Wasm K independently. The second
-prints its scratch directory and replaces evidence.json. It requires
-the pinned game toolchain, offline Cargo dependencies, Python 3,
-Node, Clang and llvm-ar. Each Rust Writer record has a family and a
-hex payload. The generated replay checks pages of up to 256 records.
-Every family runs on optimized native, ASan/UBSan, Pilot and Wasm.
-The native ABI comparison adds larger index workloads. Each mutation
-runs the private or compact replay tests that transitively call the
-edited function and must produce a test failure. A compiler error
-does not count. The ledger gives the integrated scope per file.
+The first command builds native and Wasm K. The second prints its
+scratch directory on the first line and writes evidence.json there.
+It leaves the checked-in evidence intact. The full check verifies
+the vendored snapshots and regenerates the Unicode escape table
+using every scalar from the pinned toolchain. It locates libraries
+via Cargo's artifact stream.
+
+Each Rust Writer record has a family and a hex payload. Replay pages
+of at most 256 records run on optimized native, ASan/UBSan, Pilot and
+Wasm. The native ABI suite adds larger index workloads and a seeded
+million-case grammar comparison. Each case exercises schema decoding,
+reader operations, text and bytes, field spans, migration headers,
+value decoding, skip, conversion and diagnostics. It reports the
+first differing input. Numeric NaNs compare by class. Other numerical
+results compare bitwise, including signed zero. Wire encodings, raw
+float payloads and receipt bytes are exact byte contracts.
+
+The same Rust client runs against the original and the disposable
+overlay. The check also bypasses every generated K call listed in
+oracle/adapter/required.txt individually. Each bypass must be reached
+and cause client failure. A second control, GD_SPOIL, lets K answer
+and then spoils each field of that answer: a bool is negated and an
+integer is xored with 1. The probe or a dependent test must then fail
+or print something different, so an adapter that calls K and returns
+Rust's own answer fails the check. In the K mutation suite each change must
+cause a test failure. A compiler rejection alone earns no credit.
+
+To repeat a kmutate sample, set GD_UNITS to the absolute path of
+this unmodified directory. Run from here with a writable TMPDIR and
+the same tools in PATH. The second sample used `--max 40 --seed 7`.
+
+```bash
+export GD_UNITS="$PWD" PYTHONDONTWRITEBYTECODE=1
+for f in $(cat modules); do
+    kmutate "$f" --root "$PWD" --max 40 --seed 7 --jobs 2 \
+        --timeout 200 --run "python3 oracle/fault.py $f" \
+        --out "$TMPDIR/$f.tsv"
+done
+```
+
+The runner joins the copy with private tests and committed Rust
+answers, then keeps callers that can reach the affected code. The
+full comparison rechecks those answers against fresh Rust output.
+oracle/mutation-sample.tsv counts the first sample (seed 1, 12 per
+file). oracle/mutation-sample-7.tsv counts the second (seed 7, 40
+per file, 560 mutants). That sample left 123 survivors. New vectors
+or K tests now refuse 88 of them. 32 are listed as equivalent in
+mutation-survivors.tsv. Two sat on lines that were later rewritten,
+and fresh mutants of the new lines are refused. One makes the
+conversion walker loop where Rust refuses. The files edited after
+that sample were swept again: slots, convert and view at seed 11 and
+convert at seed 13, 30 mutants each. Hand-written mutants also cover
+each new function. oracle/mutation-resweep.tsv counts these runs.
+Each survivor is now refused or listed as equivalent. The refused
+mutants are in oracle/regressions.json (199 pairs), so the check
+itself requires each refusal from a K test or a replayed vector in
+the control subset. Float diagnostics replay as their own family,
+debugview, so adding view cases does not shift that subset. Line numbers in mutation-survivors.tsv refer to the current
+source.

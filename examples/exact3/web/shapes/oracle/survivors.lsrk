@@ -12,3 +12,152 @@ pub fn test_web_shapes_empty_slot_set() -> bool:
 	a[1]=0
 	let second=web_shapes_emit(op: 47, a: a.as_slice(), e: e.as_slice(), t: b"", edit d: d.as_mut_slice())
 	return second==1 and d[0]==76
+
+pub fn test_web_shapes_key_capacity() -> bool:
+	facets fuel
+	var data: Arena[u8]=arena_new(1)
+	var ends: FixedArray[u32,2]=fixed_new()
+	var n: u32=0
+	let done=web_shapes_pair(edit data:, edit ends: ends.as_mut_slice(), edit n:, key: b"ab", value: b"")
+	return not done and n==0 and data.len==1
+
+pub fn test_web_shapes_saturating_budget() -> bool:
+	facets fuel
+	if web_shapes_budget_probe(size: 4294966654)!=4294967294: return false
+	if web_shapes_budget_probe(size: 4294966655)!=4294967295: return false
+	return web_shapes_budget_probe(size: 4294966656)==4294967295
+
+// Limit the draft to 400 bytes. The left rewrite needs 397. The right
+// side alone fills the draft before the first key has been appended.
+pub fn test_web_shapes_right_draft_refusal() -> bool:
+	facets fuel
+	var a: FixedArray[u32,3]=fixed_new()
+	var e: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	a[1]=1
+	let s=b"function kept(id,key,inputs,compute){inputs.length===old.inputs.length&&inputs.every((v,i)=>cacheEqual(v,old.inputs[i]))const value=compute();\nfunction region("
+	var source: Arena[u8]=arena_new(600)
+	for i in 0..<s.len:
+		if not source.push(s[i]): return false
+	for i in 0..<400:
+		if not source.push(97): return false
+	e[1]=source.len
+	let n=web_shapes_pressure_probe(a: a.as_slice(), e: e.as_slice(), t: source.as_slice(), edit d: d.as_mut_slice())
+	return n==-1 and d[0]==79
+
+// In inline mode the data already is JSON. The quotes and ampersand
+// must survive both JS string quoting and HTML entity encoding.
+pub fn test_web_shapes_inline_json() -> bool:
+	facets fuel
+	var a: FixedArray[u32,4]=fixed_new()
+	var e: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	a[0]=1
+	a[1]=1
+	let s=b"[\"&\"]"
+	e[1]=s.len
+	let n=web_shapes_emit(op: 52, a: a.as_slice(), e: e.as_slice(), t: s, edit d: d.as_mut_slice())
+	return n>0 and d.as_slice().eq_at(0,b"const shapeSites=[\"&\"];")
+
+// The end matches and every range is ordered, but byte zero is unowned.
+// Either conjunction in the entry guard would admit this descriptor.
+pub fn test_web_shapes_orphan_prefix() -> bool:
+	facets fuel
+	var a: FixedArray[u32,1]=fixed_new()
+	var e: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	e[0]=1
+	e[1]=1
+	e[2]=1
+	let n=web_shapes_emit(op: 1, a: a.as_slice(), e: e.as_slice(), t: b"x", edit d: d.as_mut_slice())
+	return n==-3 and d[0]==0
+
+// The supplemental copy checks that each binary search step reduces the
+// candidate interval. A singleton exercises both directions at the bound.
+pub fn test_web_shapes_search_progress() -> bool:
+	facets fuel
+	var e: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u8,2]=fixed_new()
+	e[1]=1
+	e[2]=2
+	let left=web_shapes_content_index(e: e.as_slice(), t: b"ab", before: web_shapes_before, edit d: d.as_mut_slice())
+	if left!=2 or not d.as_slice().eq_at(0,b"I0"): return false
+	let right=web_shapes_content_index(e: e.as_slice(), t: b"ba", before: web_shapes_before, edit d: d.as_mut_slice())
+	if right!=2 or not d.as_slice().eq_at(0,b"I1"): return false
+	let equal=web_shapes_content_index(e: e.as_slice(), t: b"aa", before: web_shapes_before, edit d: d.as_mut_slice())
+	return equal==2 and d.as_slice().eq_at(0,b"H0")
+
+// Exercise each byte independently so all three occurrences of "or"
+// must reject the same near misses as to_ascii_lowercase().starts_with.
+pub fn test_web_shapes_http_prefix() -> bool:
+	facets fuel
+	if not web_shapes_external(b"HtTp:"): return false
+	if not web_shapes_external(b"https:"): return false
+	if web_shapes_external(b"xttp:"): return false
+	if web_shapes_external(b"hxtp:"): return false
+	if web_shapes_external(b"htxp:"): return false
+	return not web_shapes_external(b"httx:")
+
+// A reference can be present but denied. An admitted link also needs
+// nonempty text in its href field before the publisher is called.
+pub fn test_web_shapes_link_admission() -> bool:
+	facets fuel
+	var a: FixedArray[u32,4]=fixed_new()
+	var e: FixedArray[u32,5]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	a[0]=4
+	for i in 1..<5:
+		e[i]=1
+	a[2]=8
+	let empty=web_shapes_emit(op: 30, a: a.as_slice(), e: e.as_slice(), t: b"t", edit d: d.as_mut_slice())
+	if empty!=0: return false
+	for i in 2..<5:
+		e[i]=3
+	a[2]=0
+	let denied=web_shapes_emit(op: 30, a: a.as_slice(), e: e.as_slice(), t: b"t/a", edit d: d.as_mut_slice())
+	if denied!=0: return false
+	a[2]=8
+	let linked=web_shapes_emit(op: 30, a: a.as_slice(), e: e.as_slice(), t: b"t/a", edit d: d.as_mut_slice())
+	return linked==12 and d.as_slice().eq_at(0,b"0000000002/a")
+
+pub fn test_web_shapes_empty_endpoint() -> bool:
+	facets fuel
+	if not web_shapes_match(s: b"x", pos: 1, needle: b""): return false
+	if web_shapes_match(s: b"x", pos: 2, needle: b""): return false
+	if web_shapes_match(s: b"x", pos: 1, needle: b"x"): return false
+	return web_shapes_match(s: b"x", pos: 0, needle: b"x")
+
+pub fn test_web_shapes_site_size() -> bool:
+	facets fuel
+	if web_shapes_site_budget_probe(n: 0, publish: true)!=0: return false
+	if web_shapes_site_budget_probe(n: 1, publish: true)!=48: return false
+	if web_shapes_site_budget_probe(n: 89478485, publish: true)!=4294967280: return false
+	if web_shapes_site_budget_probe(n: 89478486, publish: true)!= -3: return false
+	return web_shapes_site_budget_probe(n: 89478486, publish: false)==0
+
+pub fn test_web_shapes_site_progress() -> bool:
+	facets fuel
+	var sites: Arena[WebShapesSite]=arena_new(64)
+	let first=WebShapesSite(id: 2, level: 0, group: 1, flags: 5)
+	let after=WebShapesSite(id: 3, level: 1, group: 2, flags: 6)
+	let before=WebShapesSite(id: 1, level: 2, group: 3, flags: 7)
+	let same=WebShapesSite(id: 2, level: 1, group: 4, flags: 3)
+	if not web_shapes_site_insert(edit sites:, row: first): return false
+	if not web_shapes_site_insert(edit sites:, row: after): return false
+	if not web_shapes_site_insert(edit sites:, row: before): return false
+	if not web_shapes_site_insert(edit sites:, row: same): return false
+	if sites.len!=3: return false
+	let a=sites.at(0)
+	let b=sites.at(1)
+	let c=sites.at(2)
+	return a.id==1 and b.id==2 and c.id==3 and b.level==1 and b.group==4 and b.flags==3
+
+pub fn test_web_shapes_site_capacity() -> bool:
+	facets fuel
+	var sites: Arena[WebShapesSite]=arena_new(16)
+	let first=WebShapesSite(id: 2, level: 0, group: 1, flags: 5)
+	let after=WebShapesSite(id: 3, level: 1, group: 2, flags: 6)
+	if not web_shapes_site_insert(edit sites:, row: first): return false
+	if web_shapes_site_insert(edit sites:, row: after): return false
+	let old=sites.at(0)
+	return sites.len==1 and old.id==2

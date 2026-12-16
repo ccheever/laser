@@ -1,30 +1,40 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-session-host",
-  "sha256": "af1b353401cc62e216744b32fd0de14432d63deafa37be9956c745a74b7a6502",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "setup": {
+    "commands": [
+      "python3 $EXACT3/base/refresh.py vendor/base/006"
+    ]
+  },
+  "base": "7 files match 006, copied 0",
+  "sha256": "bce1bd229c43f24bf21790bbf394bea7c88b24764061ef993fee1791751fa0a1",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/host/host.lsrk --lean --target=native64 --json",
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/host/host.lsrk --lean --target=wasm32 --json",
-      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/host/host.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/host --static-lib $CARGO_TARGET_DIR/exact3-proofs/host/libhost.a"
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/host/host.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/host --static-lib $CARGO_TARGET_DIR/exact3-proofs/host/libhost.a",
+      "rustc --edition=2021 -O oracle/unicode.rs -o $CARGO_TARGET_DIR/exact3-proofs/host/unicode",
+      "$CARGO_TARGET_DIR/exact3-proofs/host/unicode"
     ],
     "native64": {
-      "approved": 744,
-      "residual": 850
+      "approved": 932,
+      "residual": 988
     },
     "wasm32": {
-      "approved": 744,
-      "residual": 850
+      "approved": 932,
+      "residual": 988
     }
   },
+  "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
   "rung2": {
     "commands": [
       "cargo run --offline --locked -q --release -p exact-session-host --example lane_host",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/suite.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_0.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_1.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_0.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_2.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_3.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_4.lsrk --json",
@@ -119,11 +129,18 @@
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_93.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_94.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_95.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_96.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_96.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_97.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_98.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_99.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_100.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_101.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_102.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_103.lsrk --json"
     ],
-    "vectors": 253,
-    "private": 15,
-    "vectors_sha256": "35b3eeec9777c1cffee4bf1d61d91ae2423bfb78fcfac9b3a6d395cb1dd202e7",
+    "vectors": 305,
+    "private": 48,
+    "vectors_sha256": "6aa8823522f92a00731c3c19a082baef38fc49730d37856acc8b6b967d0d129b",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -279,8 +296,8 @@
         "b\"    input omitted\\n\""
       ],
       [
-        "if have_name: return -2",
-        "if not have_name: return -2"
+        "if have_name: return 105",
+        "if not have_name: return 105"
       ],
       [
         "if not have_name or not have_time:",
@@ -411,8 +428,8 @@
         "b\"too long\""
       ],
       [
-        "s[end]!=93",
-        "s[end]!=125"
+        "event!=2:",
+        "event!=4:"
       ],
       [
         "b\"missing field \\x60name\\x60\"",
@@ -517,24 +534,86 @@
       [
         "b\"invalid type: floating point \\x60\"",
         "b\"invalid type: float \\x60\""
+      ],
+      [
+        "if event==5 and st[1]==1:",
+        "if event==5 and st[1]==2:"
+      ],
+      [
+        "if field==7: slots[9]=1",
+        "if field==7: slots[9]=0"
+      ],
+      [
+        "present[i]=0",
+        "present[i]=1"
+      ],
+      [
+        "if not returned: return 8589934592",
+        "if not returned: return 0"
+      ],
+      [
+        "if clear: return 0",
+        "if clear: return 1"
+      ],
+      [
+        "if indent==4294967295: return 0",
+        "if false: return 0"
+      ],
+      [
+        "if end==size: return size",
+        "if false: return size"
       ]
     ]
   },
   "wasm": {
     "commands": [
-      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/host/suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $CARGO_TARGET_DIR/exact3-proofs/host/suite.wasm",
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/host/suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/exact3-proofs/host/suite.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact3-proofs/host/suite.wasm"
     ],
-    "passed": 268
+    "passed": 353
+  },
+  "generated_inputs": {
+    "commands": [
+      "cargo rustc --offline --locked --release -p exact-session-host --example lane_generated_host -- -Lnative=$CARGO_TARGET_DIR/exact3-proofs/host -lstatic=host",
+      "$CARGO_TARGET_DIR/release/examples/lane_generated_host"
+    ],
+    "generated": {
+      "lease_load": 1000000,
+      "lease_store": 1000000,
+      "stage_read": 1000000,
+      "stage_json": 1000000,
+      "design": 1000000,
+      "splice": 1000000,
+      "read_reply": 1000000,
+      "work": 1000000
+    }
   },
   "integration": {
     "commands": [
       "cargo test --offline --locked -p exact-session-host --no-fail-fast",
       "cargo test --offline --locked -p exact-session-host-engine --no-fail-fast",
+      "cargo run --offline --locked -q -p exact-session-host --example lane_host",
+      "cargo run --offline --locked -q -p exact-session-host --example lane_host",
+      "cargo run --offline --locked -q -p exact-session-host --example lane_host",
+      "cargo run --offline --locked -q -p exact-session-host --example lane_host",
+      "cargo run --offline --locked -q -p exact-session-host --example lane_host",
+      "cargo run --offline --locked -q -p exact-session-host --example lane_host",
+      "cargo run --offline --locked -q -p exact-session-host --example lane_host",
+      "cargo run --offline --locked -q -p exact-session-host --example lane_host",
       "cargo run --offline --locked -q -p exact-session-host --example lane_host"
     ],
     "exact-session-host": 2,
     "exact-session-host-engine": 14,
-    "overlay_vectors": 253
+    "overlay_vectors": 305,
+    "skipped_k": {
+      "start": "assertion or unwrap failed",
+      "finish": "assertion or unwrap failed",
+      "without_timings": "differs from stock trace",
+      "read": "assertion or unwrap failed",
+      "candidate": "differs from stock trace",
+      "revision_of": "differs from stock trace",
+      "list": "assertion or unwrap failed",
+      "reply_verdict": "assertion or unwrap failed"
+    }
   }
 }

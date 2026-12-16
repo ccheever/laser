@@ -26,8 +26,8 @@ lexer. The two helper modules are private to the group.
 
 The K entry cli_grants_check handles app eligibility, source traversal,
 directory exclusions, read cancellation and the two ordered passes over
-files. The host retains directory iterators and performs requested reads,
-metadata calls and path joins. It follows the original Unix path conventions.
+files. The host opens and advances directory handles at slots selected by K
+and performs requested reads, metadata calls and path joins. It follows the original Unix path conventions.
 cli_grant_order sorts stored file indices by component. cli_kept_names
 selects a single initializer and runs the seam and grants parsers, preserving
 duplicates and withholding every name on refusal.
@@ -35,15 +35,28 @@ duplicates and withholding every name on refusal.
 The scratch dependency join selects reachable declarations from the vendored
 seam, grants, plan analysis and contract lower snapshots. It uses the common
 base text module. The K metadata reader calls the same Value reader as agent,
-including duplicate replacement. Rust marshals syntax in preorder including
+including duplicate replacement. Rust serializes syntax as roots followed by each row’s children.
+cli_grant_walk uses an arena stack to recover the exact pre-order of
 nested statement bodies and both sides of branches. K performs source lookups
-and selects a first MIDI use and distinct module requirements. K constructs
-all warning messages. Rust maps the selected span, file and diagnostic kind
-into CompileError. These host and syntax loans keep grants.rs partial.
+and selects a first MIDI use and distinct module requirements. cli_grant_schedule
+selects a one-based table ID by exact locale and orders warning
+candidates using the final directory state. A zero ID identifies an
+absent Strings argument. UINT_MAX leaves a missing table pending
+until a diagnostic actually requires a lookup. cli_grant_publish consumes the schedule, selects the call text and grant
+requirements, formats each warning, discards suppressed candidates
+and appends a typed CliCompileError in a K arena. It returns eight words
+per row. The first six are the shared diagnostic. The remaining two
+describe the message bytes indexed by the diagnostic’s message ID. Only
+a nonnegative count publishes the batch. Rust converts the selected IDs
+to the public strings, path and span and returns the records.
 
-The group check builds all ten modules with Lean, compares the committed
+The group check builds all thirteen modules with Lean, compares the committed
 transcripts with Rust and runs the K replays in three configurations.
-It tests the adapters with six early returns injected in scratch. The
+It tests the adapters with six early returns injected in scratch. Two
+further controls skip the K calls inside the Rust adapter and two replace
+their answers. One swaps the diagnostic ID and one reorders the walk.
+Both require an observable difference in the original Rust result. The
+two newest modules also replay all 204 cases together on wasm32. The
 application driver compares original and adapted results on real temporary
 directories. Its second generator covers package metadata, module overrides,
 imports and static grant initializers. The full integration runs account_cli,

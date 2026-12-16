@@ -162,3 +162,105 @@ pub fn ss_static_type(rel: Slice[u8],edit dst: Slice[u8]) -> u64:
 	let r=as_u64(ss_msg_put(edit b: dst,at: 0,s: b"text/html; charset=utf-8"))
 	if ss_http_eq(a: rel,b: b"artifacts/index.html"): return r|4294967296
 	return r
+
+@export_abi
+pub fn ss_site_integrity(js: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if dst.len<51: return 0
+	let offset=ss_msg_put(edit b: dst,at: 0,s: b"sha256-")
+	let digest=web_sha256_b64(bytes: js,edit dst: dst.tail_mut(offset))
+	// A 32-byte hash occupies eleven padded groups in the remaining 44 bytes.
+	return offset+as_u32(digest)
+
+// Two independent directories hold binary site files and UTF-8 policies.
+// Header [bytes used, live rows] precedes sorted [key, body] spans.
+// The host only grows backing storage. Replacing a key reuses its row.
+pub record SsSiteRow:
+	key: u64
+	body: u64
+
+fn ss_site_valid(b: Slice[u8],dir: Slice[u64]) -> bool:
+	return dir.len>=2 and dir[0]<=as_u64(b.len) and dir[1]<=as_u64((dir.len-2)/2)
+
+fn ss_site_has(b: Slice[u8],word: u64) -> bool:
+	let at=as_u32(word)
+	return at<=b.len and as_u32(word>>32)<=b.len-at
+
+fn ss_site_search(b,key: Slice[u8],dir: Slice[u64]) -> u64:
+	requires dir.len>=2
+	var lo: u32=0
+	var hi=as_u32(dir[1])
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let span=dir[2+2*mid]
+		if not ss_site_has(b:,word: span): return 0xffffffffffffffff
+		let cmp=base_compare(a: b.tail(as_u32(span)).take(as_u32(span>>32)),b: key)
+		if cmp==0: return ss_req_span(at: mid,n: 1)
+		if cmp<0:
+			lo=mid+1
+		else:
+			hi=mid
+	return as_u64(lo)
+
+@export_abi
+pub fn ss_site_lookup(b,key: Slice[u8],dir: Slice[u64]) -> u64:
+	if not ss_site_valid(b:,dir:): return 0xffffffffffffffff
+	let r=ss_site_search(b: b.take(as_u32(dir[0])),key:,dir:)
+	if (r>>32)!=1: return 0xffffffffffffffff
+	let body=dir[3+2*as_u32(r)]
+	if not ss_site_has(b: b.take(as_u32(dir[0])),word: body): return 0xffffffffffffffff
+	return body
+
+fn ss_site_row(edit pair: Slice[u64],row: SsSiteRow) -> unit:
+	requires pair.len>=2
+	pair[0]=row.key
+	pair[1]=row.body
+	return
+
+@export_abi
+pub fn ss_site_store(key,body: Slice[u8],path: bool,edit b: Slice[u8],edit dir: Slice[u64]) -> bool:
+	if not ss_site_valid(b:,dir:): return false
+	let used=as_u32(dir[0])
+	let count=as_u32(dir[1])
+	if key.len>b.len-used or body.len>b.len-used-key.len: return false
+	for i in 0..<key.len:
+		var x=key[i]
+		if path and x==92: x=47
+		b[used+i]=x
+	let r=ss_site_search(b: b.take(used),key: b.tail(used).take(key.len),dir:)
+	if r==0xffffffffffffffff: return false
+	let at=2+2*as_u32(r)
+	if (r>>32)==0:
+		if (dir.len-2)/2==count: return false
+		var j=2+2*count
+		while j>at:
+			j-=1
+			dir[j+2]=dir[j]
+		dir[1]+=1
+	let start=used+key.len
+	let _=ss_msg_put(edit b:,at: start,s: body)
+	let row=SsSiteRow(key: ss_req_span(at: used,n: key.len),body: ss_req_span(at: start,n: body.len))
+	let _=ss_site_row(edit pair: dir.tail_mut(at),row:)
+	dir[0]=as_u64(start+body.len)
+	return true
+
+// Apply all parsed policy pairs. A non-string policy still requests
+// asset injection. Non-UTF8 files remain byte-for-byte unchanged.
+@export_abi
+pub fn ss_site_apply(s,sri: Slice[u8],pairs: Slice[u64],edit files: Slice[u8],edit fd: Slice[u64],edit policies: Slice[u8],edit pd: Slice[u64],edit tmp: Slice[u8]) -> bool:
+	if pairs.len%2!=0 or not ss_site_valid(b: files,dir: fd) or not ss_site_valid(b: policies,dir: pd): return false
+	for i in 0..<pairs.len/2:
+		let k=pairs[2*i]
+		let v=pairs[2*i+1]
+		if not ss_site_has(b: s,word: k): return false
+		let key=s.tail(as_u32(k)).take(as_u32(k>>32))
+		if v!=0xffffffffffffffff:
+			if not ss_site_has(b: s,word: v): return false
+			if not ss_site_store(key:,body: s.tail(as_u32(v)).take(as_u32(v>>32)),path: false,edit b: policies,edit dir: pd): return false
+		let raw=ss_site_lookup(b: files,key:,dir: fd)
+		if raw==0xffffffffffffffff: continue
+		let n=as_u32(raw>>32)
+		if base_validate(s: files.tail(as_u32(raw)).take(n))!=as_u64(n): continue
+		let end=ss_inject_demo_assets(html: files.tail(as_u32(raw)).take(n),sri:,edit b: tmp)
+		if end>tmp.len: return false
+		if not ss_site_store(key:,body: tmp.take(end),path: false,edit b: files,edit dir: fd): return false
+	return true

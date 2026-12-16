@@ -175,7 +175,7 @@ parse_read	if depth>0 and kinds[depth-1]==6	if depth>0 and kinds[depth-1]==7
 parse_read	if old: opens[level]=pos+1	if old: opens[level]=pos
 parse_read	if cs_is_reserved(name):	if not cs_is_reserved(name):
 parse_read	a decimal number cannot have leading zeroes	a number has a leading zero
-parse_read	if s[start]>=128:	if s[start]>=127 and s[start]<128:
+parse_read	if s[start]>=127 or (s[start]<32 and not cs_space(s[start])):	if s[start]==127 or (s[start]<32 and not cs_space(s[start])):
 parse_read	if mark>0 and s[mark-1]==44:	if mark>0 and s[mark-1]==45:
 parse_read	if level==128: return ms_type_depth	if level==127: return ms_type_depth
 parse_read	if depth==128: return ms_type_depth	if depth==127: return ms_type_depth
@@ -221,3 +221,5 @@ materialize	if tag>=50 and tag<=54:	if tag>=50 and tag<54:
 materialize	if kind==48:	if kind==47:
 materialize	single: false, edit dst: bits.as_mut_slice()	single: true, edit dst: bits.as_mut_slice()
 materialize	(tag==30 and col==4)	(tag==30 and col==3)
+add_sources	if shape==42: return schema_lease_replace	if shape==41: return schema_lease_replace
+declaration	let literals=s[9]==7	let literals=false

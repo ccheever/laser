@@ -7,7 +7,7 @@ seeds = [
     ('decorations','word: b"none"', 'word: b"no"'),
     ('scheme','text[text.len-1]!=58','text[text.len-1]==58'),
     ('scheme','if i==0: return false','if i==1: return false'),
-    ('scheme','c!=45','c!=44'),
+    ('scheme','c!=43 and c!=45 and c!=46','c!=43 and c!=44 and c!=46'),
     ('short','depth>0 or not atom','depth>0 or atom'),
     ('short','var space=c==32 or c==9 or c==10 or c==12','var space=c==32 or c==9 or c==10 or c==11'),
     ('atom','if atom: space=base_whitespace(c)','if not atom: space=base_whitespace(c)'),
@@ -49,7 +49,7 @@ seeds += [
     ('measure','bits:, single: false, json: false', 'bits:, single: false, json: true'),
     ('type_rows','if number[0]>65535:', 'if number[0]>=65535:'),
     ('type_rows','if not style and cl_same', 'if style and cl_same'),
-    ('type_rows','b"-apple-system-"', 'b"-Apple-system-"'),
+    ('type_rows','key: b"-apple-system-"', 'key: b"-Apple-system-"'),
     ('type_rows','if slash!=CL_NONE: n=', 'if slash==CL_NONE: n='),
     ('type_rows','if i<end: n=', 'if i>=end: n='),
     ('type_rows','if weight: return 0','if not weight: return 0'),
@@ -204,10 +204,10 @@ seeds += [
     ('decoration','part: b"underline line-through"', 'part: b"line-through underline"'),
     ('decoration','text-decoration needs a CSS component','text-decoration needs a component'),
     ('decoration','b"underline-line-through"):', 'b"underline-through"):'),
-    ('decoration','and c!=40:\n        let token=', 'and c==40:\n        let token='),
-    ('decoration','if name.len==0 or (name[0]>=65 and name[0]<=90): continue', 'if name.len==0: continue'),
+    ('decoration','and c!=40:\n        let fix=cl_values_role_fix(', 'and c==40:\n        let fix=cl_values_role_fix('),
+    ('decoration','if exact!=CL_NONE and not cl_values_system(exact):', 'if exact!=CL_NONE:'),
     ('decoration','if base_whitespace(c) or c==44 or c==40 or c==41:', 'if base_whitespace(c) or c==40 or c==41:'),
-    ('decoration','if sc_ci(a: name, b: word): return field','if sc_ci(a: name, b: word): return 0'),
+    ('decoration','candidate.len!=0 and sc_ci(a: word, b: candidate): return i','candidate.len!=0 and sc_ci(a: word, b: candidate): return CL_NONE'),
 ]
 seeds += [
     ('state_choices','if hidden==0: hidden=pending', 'if hidden==0: hidden=0'),
@@ -426,14 +426,14 @@ seeds += [
     ('class_check','if kind==0 or kind==4 or kind==5: return 0\n  if kind==1', 'if kind==0 or kind==4: return 0\n  if kind==1'),
 ]
 seeds += [
-    ('class_index','if parameters==0:\n      if plan.len','if parameters!=0:\n      if plan.len'),
-    ('class_index','if previous==0:\n        duplicate=', 'if previous!=0:\n        duplicate='),
-    ('class_index','if cl_same(a: key, b: decls.tail', 'if not cl_same(a: key, b: decls.tail'),
-    ('class_index','plan[used]=ordinal','plan[used]=ordinal+1'),
+    ('class_index', 'if parameters==0:\n      let previous=', 'if parameters!=0:\n      let previous='),
+    ('class_index', 'if previous!=0: duplicate=1', 'if previous==0: duplicate=1'),
+    ('class_index', 'omitted: false, index:, arena:', 'omitted: true, index:, arena:'),
+    ('class_index', 'cursor[1]=ordinal', 'cursor[1]=ordinal+1'),
     ('class_index','if omitted!=0: action=2','if omitted==0: action=2'),
     ('class_index','if duplicate==1:\n    n=cl_put','if duplicate==0:\n    n=cl_put'),
     ('class_index','part: b"` is declared twice")\n  return cl_tags_failure(p: action','part: b"` is declared again")\n  return cl_tags_failure(p: action'),
-    ('class_index','if plan.len-used<3: return CL_NONE','if plan.len-used<=3: return CL_NONE'),
+    ('class_index', 'if cursor.len<4: return CL_NONE', 'if cursor.len<=4: return CL_NONE'),
 ]
 seeds += [
     ('class_cover','if cl_same(a: tag, b: b"list"):\n    if reply==0:', 'if not cl_same(a: tag, b: b"list"):\n    if reply==0:'),
@@ -479,15 +479,15 @@ seeds += [
     ('decor_bind','if reply!=2: return CL_TAGS_BAD\n  if not cl_type_publish', 'if reply==2: return CL_TAGS_BAD\n  if not cl_type_publish'),
 ]
 seeds += [
-    ('decor_json','value: as_u32(rows[p]))\n    n=cl_put','value: as_u32(rows[p])+1)\n    n=cl_put'),
-    ('decor_json','if p!=0: n=cl_put(edit dst:, pos: n, part: b",")','if p==0: n=cl_put(edit dst:, pos: n, part: b",")'),
-    ('decor_json','if pos!=0: n=cl_put(edit dst:, pos: n, part: b",")','if pos==0: n=cl_put(edit dst:, pos: n, part: b",")'),
+    ('decor_json','value: as_u32(rows[p]))\n    n=cl_styles_json_piece','value: as_u32(rows[p])+1)\n    n=cl_styles_json_piece'),
+    ('decor_json','if p!=0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")','if p==0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")'),
+    ('decor_json','if pos!=0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")','if pos==0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")'),
     ('decor_json','if kind!=2 or rows.len-p<8:', 'if kind==2 or rows.len-p<8:'),
-    ('decor_json','let size=base_quote(s: rows.tail(p).take(length)', 'let size=base_quote(s: rows.tail(p).take(0)'),
-    ('decor_json','let size=base_quote(s: selected.tail(pos).take(key)', 'let size=base_quote(s: selected.tail(pos).take(0)'),
-    ('decor_json','bits:, single: false, json: true, edit dst: temp','bits:, single: false, json: false, edit dst: temp'),
+    ('decor_json','let size=cl_styles_json_quote(measure:, s: rows.tail(p).take(length)', 'let size=cl_styles_json_quote(measure:, s: rows.tail(p).take(0)'),
+    ('decor_json','let size=cl_styles_json_quote(measure:, s: selected.tail(pos).take(key)', 'let size=cl_styles_json_quote(measure:, s: selected.tail(pos).take(0)'),
+    ('decor_json','bits:, single: false, json: true, edit dst: dst.tail_mut(n)','bits:, single: false, json: false, edit dst: dst.tail_mut(n)'),
     ('decor_json','part: b"null")\n      else:', 'part: b"NaN")\n      else:'),
-    ('decor_json','return as_u64(cl_put(edit dst:, pos: n, part: b"}"))','return as_u64(cl_put(edit dst:, pos: n, part: b"]"))'),
+    ('decor_json','return as_u64(cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"}"))','return as_u64(cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"]"))'),
 ]
 
 seeds += [
@@ -603,13 +603,13 @@ seeds += [
 ]
 
 seeds += [
-    ('atom_json','if comma: n=cl_put','if not comma: n=cl_put'),
-    ('atom_json','if field==1: n=cl_put','if field==0: n=cl_put'),
-    ('atom_json','if field==2: n=cl_put','if field==3: n=cl_put'),
-    ('atom_json','if field==3: n=cl_put','if field==4: n=cl_put'),
-    ('atom_json','if field==4: n=cl_put','if field==5: n=cl_put'),
-    ('atom_json','if field==5: n=cl_put','if field==6: n=cl_put'),
-    ('atom_json','if field==6: n=cl_put','if field==5: n=cl_put'),
+    ('atom_json','if comma: n=cl_styles_json_piece','if not comma: n=cl_styles_json_piece'),
+    ('atom_json','if field==1: n=cl_styles_json_piece','if field==0: n=cl_styles_json_piece'),
+    ('atom_json','if field==2: n=cl_styles_json_piece','if field==3: n=cl_styles_json_piece'),
+    ('atom_json','if field==3: n=cl_styles_json_piece','if field==4: n=cl_styles_json_piece'),
+    ('atom_json','if field==4: n=cl_styles_json_piece','if field==5: n=cl_styles_json_piece'),
+    ('atom_json','if field==5: n=cl_styles_json_piece','if field==6: n=cl_styles_json_piece'),
+    ('atom_json','if field==6: n=cl_styles_json_piece','if field==5: n=cl_styles_json_piece'),
     ('atom_json','if border==1:\n      let width=selected','if border==0:\n      let width=selected'),
     ('atom_json','bits: width, single: false, json: true','bits: width, single: false, json: false'),
     ('atom_json','starts[5]=starts[2]','starts[5]=CL_NONE'),
@@ -706,24 +706,24 @@ seeds += [
 seeds += [
     ('state_choose','CL_STATE_NAME: Slice[u8]=b"$state-base"', 'CL_STATE_NAME: Slice[u8]=b"$other-base"'),
     ('state_choose','if kind==1: unset=1','if kind==1: unset=0'),
-    ('state_choose','unset=work[4*end+1]|work[4*right+1]', 'unset=work[4*end+1]&work[4*right+1]'),
-    ('state_choose','plan[at]=(node<<4)|op','plan[at]=(node<<3)|op'),
+    ('state_choose','unset=left.unset|right.unset', 'unset=left.unset&right.unset'),
+    ('state_choose','plan.push((node<<4)|op','plan.push((node<<3)|op'),
     ('state_choose','if binding==0: return cl_state_emit(at:, op: 3', 'if binding==0: return cl_state_emit(at:, op: 2'),
     ('state_choose','op: 6, node: binding-1', 'op: 6, node: binding'),
     ('state_choose','capture=found!=0','capture=found==0'),
     ('state_choose','var capture=cl_same(a: key, b: CL_STATE_NAME)','var capture=false'),
     ('state_choose','op: 7, node: i, edit plan:', 'op: 5, node: i, edit plan:'),
     ('state_choose','op: kind+2, node: i, edit plan:', 'op: kind+1, node: i, edit plan:'),
-    ('state_choose','work[4*(i+1)+2]=binding', 'work[4*(i+1)+2]=0'),
-    ('state_choose','work[4*right+2]=binding', 'work[4*right+2]=0'),
-    ('state_choose','if i<work[4*parent]: break','if i<=work[4*parent]: break'),
-    ('state_choose','if work[4*i+1]!=0:', 'if work[4*i+1]==0:'),
+    ('state_choose','pending.push(binding)', 'pending.push(0)'),
+    ('state_choose','let sibling=binding', 'let sibling=0'),
+    ('state_choose','if i<shape.at(count-1-parent).end: break','if i<=shape.at(count-1-parent).end: break'),
+    ('state_choose','if row.unset!=0:', 'if row.unset==0:'),
     ('state_choose',"a state's row chooses no value in a","a state's row chooses a value in a"),
     ('state_choose','op: 9, node: 0, edit plan:', 'op: 8, node: 0, edit plan:'),
-    ('state_choose','if i>=work[4*(parent+1)]:','if i>work[4*(parent+1)]:'),
+    ('state_choose','if i>=shape.at(shape.len-2-parent).end:','if i>shape.at(shape.len-2-parent).end:'),
     ('state_choose','op: 10, node: 0, edit plan:', 'op: 9, node: 0, edit plan:'),
     ('state_choose','op: 11, node: parent, edit plan:', 'op: 11, node: i, edit plan:'),
-    ('state_choose','if empty and work[1]!=0:', 'if empty or work[1]!=0:'),
+    ('state_choose','if empty and shape.at(count-1).unset!=0:', 'if empty or shape.at(count-1).unset!=0:'),
 ]
 
 seeds += [
@@ -889,12 +889,12 @@ seeds += [
 ]
 
 seeds += [
-    ('style_values','if rows.len==2: return cl_style_family','if rows.len==3: return cl_style_family'),
-    ('style_values','table: CL_STYLE_QUADS, width: 4','table: CL_STYLE_QUADS, width: 3'),
-    ('style_values','if cl_same(a: rows, b: table.tail(i*width).take(width))','if not cl_same(a: rows, b: table.tail(i*width).take(width))'),
+    ('style_family','if rows.len==2:\n    for i in 0..<7:', 'if rows.len==3:\n    for i in 0..<7:'),
+    ('style_family','if rows.len==4:\n    for i in 0..<10:', 'if rows.len==3:\n    for i in 0..<10:'),
+    ('style_family','if CL_VALUES_PAIRS.eq_at(i*2,rows)', 'if not CL_VALUES_PAIRS.eq_at(i*2,rows)'),
     ('style_values','if kind!=0 and kind!=5: return 0','if kind!=0 or kind!=5: return 0'),
     ('style_values','if kind==5: return cl_tags_failure(p: 3, size:)','if kind==5: return cl_tags_failure(p: 1, size:)'),
-    ('style_values','if cl_style_four_sided(rows.take(size)):', 'if not cl_style_four_sided(rows.take(size)):'),
+    ('style_values','if cl_values_four_sided(rows.take(size)):', 'if not cl_values_four_sided(rows.take(size)):'),
     ('style_values','if reply==0: return cl_tags_failure(p: 2, size:)','if reply==0: return cl_tags_failure(p: 1, size:)'),
     ('style_values','if reply==2:\n      return cl_tags_failure(p: 4, size:)','if reply==1:\n      return cl_tags_failure(p: 4, size:)'),
 ]
@@ -912,4 +912,263 @@ seeds += [
     ('shorthand_bind','n=cl_bind_emit(pos: n, op: 6, start: i','n=cl_bind_emit(pos: n, op: 6, start: 0'),
     ('shorthand_bind','if font: n=cl_bind_emit(pos: n, op: 7','if not font: n=cl_bind_emit(pos: n, op: 7'),
     ('shorthand_bind','op: 7, start: 270','op: 7, start: 271'),
+]
+
+seeds += [
+    ('decoration','cl_edits_role_hint(text:, colour: false','cl_edits_role_hint(text:, colour: true'),
+    ('decoration','if found==0: return pos','if found==0: return 0'),
+    ('decoration','pos:, part: b"; ")','pos:, part: b", ")'),
+    ('border','cl_edits_role_hint(text: word, colour: true','cl_edits_role_hint(text: word, colour: false'),
+    ('border','if found==0: return 0','if found==0: return 1'),
+    ('border','hint.as_mut_slice(), offset: start','hint.as_mut_slice(), offset: 0'),
+    ('border','cl_edits_lead(attr: name, text:, word: token','cl_edits_lead(attr: word, text:, word: token'),
+]
+seeds += [
+    ('style_family','if CL_VALUES_FAMILIES.eq_at(i*4,rows)', 'if not CL_VALUES_FAMILIES.eq_at(i*4,rows)'),
+]
+seeds += [
+    ('fold','if old.len%2!=1 or next.len%2!=1 or next.len<=old.len:', 'if old.len%2!=1 or next.len%2!=1 or next.len<old.len:'),
+    ('fold','if (meta>>32)!=1: return false', 'if (meta>>32)==1: return false'),
+    ('fold','op: 1, value: as_u32(meta)', 'op: 1, value: 6'),
+    ('fold','if code!=0x200000000: return false', 'if code==0x200000000: return false'),
+    ('fold','next[0]+=1','next[0]+=2'),
+    ('fold','return next[0]==old[0]','return next[0]<=old[0]'),
+    ('fold','graph[call-1]!=kind', 'graph[call-1]==kind'),
+    ('fold','if not cl_text(names.tail(start)):', 'if cl_text(names.tail(start)):'),
+    ('fold','let size=names.len-start','let size=names.len'),
+    ('fold','return 0x100000000|as_u64(graph.read_u32_le(first))','return 0x100000000|as_u64(graph.read_u32_le(call))'),
+    ('fold','if index[0]>=as_u64(index.len/4):', 'if index[0]>as_u64(index.len/4):'),
+    ('fold','op: 1, value: call)', 'op: 1, value: 6)'),
+    ('fold','index[0]+=1\n  return 0','index[0]+=2\n  return 0'),
+]
+seeds += [
+    ('class_store','let cmp=base_compare(a: arena.tail(at+4).take(n), b: name)','let cmp=base_compare(a: name, b: name)'),
+    ('class_store','if cmp<0:\n      lo=mid+1','if cmp>0:\n      lo=mid+1'),
+    ('class_store','if (pos>>32)==0: return 0','if (pos>>32)==0: return 1'),
+    ('class_store','if omitted and index[slot+2]==0: return 0', 'if omitted and index[slot+2]==1: return 0'),
+    ('class_store','return index[slot+1]\n\n// Use the publication','return 0\n\n// Use the publication'),
+    ('class_store','if action!=1 and action!=2: return CL_NONE','if action!=0 and action!=2: return CL_NONE'),
+    ('class_store','index[2]=index[2]-prior+(action-1)','index[2]=index[2]+(action-1)'),
+    ('class_store','index[slot+2]=action-1\n    return index[slot+1]', 'index[slot+2]=prior\n    return index[slot+1]'),
+    ('class_store','if index.len-used<3 or arena.len-begin<4','if index.len-used<=3 or arena.len-begin<4'),
+    ('class_store','if end==CL_NONE: return CL_NONE\n  var p=used','if end!=CL_NONE: return CL_NONE\n  var p=used'),
+    ('class_store','index[p+3]=index[p]', 'index[p+3]=0'),
+    ('class_store','index[slot]=begin\n  index[slot+1]=handle','index[slot]=0\n  index[slot+1]=handle'),
+    ('class_store','index[slot+2]=action-1\n  index[0]=handle','index[slot+2]=0\n  index[0]=handle'),
+    ('class_store','index[2]+=action-1\n  return handle','index[2]+=0\n  return handle'),
+]
+seeds += [
+    ('computed','cl_graph_link(kind: 7,','cl_graph_link(kind: 6,'),
+    ('fold','cl_graph_link(kind: 6,','cl_graph_link(kind: 7,'),
+    ('fold','graph[first-1]!=kind','graph[first-1]==kind'),
+    ('fold','if added!=0x200000000:','if false:'),
+    ('fold','or start>names.len:', 'or start>=names.len:'),
+]
+seeds += [
+    ('class_store','if end==CL_NONE: return CL_NONE\n  var p=used','if false: return CL_NONE\n  var p=used'),
+    ('class_store','index.len<3 or index[0]>(index.len-3)/3','index.len<=3 or index[0]>(index.len-3)/3'),
+    ('class_store','if index[1]>arena.len or index[2]>index[0]', 'if index[1]>arena.len and index[2]>index[0]'),
+    ('class_store','if n>index[1]-at-4:', 'if false:'),
+    ('class_store','if handle==0 or handle>index[0] or index[5+mid*3]>1:', 'if false:'),
+    ('class_store','index[2]-prior>=index[0]', 'index[2]-prior>index[0]'),
+    ('class_store','or index[1]-at<4:', 'or index[1]-at<=4:'),
+    ('class_store','or arena.len-begin<4 or name.len', 'or arena.len-begin<=4 or name.len'),
+]
+seeds += [
+    ('component','if slot>=3 or word.len==0:', 'if slot>3 or word.len==0:'),
+    ('component','if slot>=3 or word.len==0:', 'if slot>=3 or word.len==1:'),
+    ('component','if fields.len-p<4: return CL_NONE','if fields.len-p<=4: return CL_NONE'),
+    ('component','if count>fields.len-p: return CL_NONE','if count>=fields.len-p: return CL_NONE'),
+    ('component','if not cl_text(fields.tail(p).take(count)):', 'if false:'),
+    ('component','if i==slot:\n      start=p', 'if i!=slot:\n      start=p'),
+    ('component','if p!=fields.len: return CL_NONE','if p>fields.len: return CL_NONE'),
+    ('component','if slot==0:\n    let op=cl_styles_component_width', 'if slot==1:\n    let op=cl_styles_component_width'),
+    ('component','if op!=0: return op\n  word[0]', 'if op==1: return op\n  word[0]'),
+    ('component','word[0]=(as_u64(size)<<32)|as_u64(start)', 'word[0]=(as_u64(start)<<32)|as_u64(size)'),
+    ('class_index', 'cursor[0]=p+size', 'cursor[0]=p'),
+    ('class_index', 'cursor[3]=p-4', 'cursor[3]=p-3'),
+    ('class_index', 'if cursor[1]>=p/8', 'if cursor[1]>p/8'),
+    ('class_index', 'if p>decls.len: return CL_NONE\n  var ordinal', 'if p>=decls.len: return CL_NONE\n  var ordinal'),
+    ('class_index', 'if not cl_text(key): return CL_NONE\n    ordinal+=1', 'if false: return CL_NONE\n    ordinal+=1'),
+    ('class_index', 'if previous==CL_NONE: return CL_NONE\n      var duplicate', 'if previous==CL_NONE: return 0\n      var duplicate'),
+    ('class_index', 'ordinal=cursor[1]+1', 'ordinal=cursor[1]'),
+    ('class_index', 'cursor[2]=duplicate', 'cursor[2]=0'),
+    ('component', 'count==0 or plan.len%3!=0 or count>stack.len/2', 'count==0 or plan.len%3==0 or count>stack.len/2'),
+    ('component', 'if op<14:\n      live+=1', 'if op<13:\n      live+=1'),
+    ('component', 'if live>peak: peak=live', 'if live<peak: peak=live'),
+    ('component', 'else if op==16:\n      if live', 'else if op==15:\n      if live'),
+    ('component', 'if op>16: return false\n    var second', 'if op>17: return false\n    var second'),
+    ('component', 'if live<2: return false\n      live-=1', 'if live<=2: return false\n      live-=1'),
+    ('component', 'second=live\n    stack', 'second=live-1\n    stack'),
+    ('component', 'stack[i*2]=second', 'stack[i*2]=0'),
+    ('component', 'stack[i*2+1]=live-1', 'stack[i*2+1]=live'),
+    ('component', 'if live!=1: return false\n  stack[0]', 'if live==0: return false\n  stack[0]'),
+    ('component', 'stack[0]=peak', 'stack[0]=live'),
+    ('component', 'if not cl_component_slots(plan: plan.take(n)', 'if cl_component_slots(plan: plan.take(n)'),
+]
+seeds += [
+    ('state_choose','if plan.len>slots.len: return 0','if plan.len>=slots.len: return 0'),
+    ('state_choose','if pending==0 or (word>>4)>=sources:', 'if pending==0 and (word>>4)>=sources:'),
+    ('state_choose','if pending==0 or (word>>4)>=sources:', 'if pending==0 or (word>>4)>sources:'),
+    ('state_choose','if op==0 or op>11:', 'if op==0 and op>11:'),
+    ('state_choose','if op==0 or op>11:', 'if op==0 or op>12:'),
+    ('state_choose','or op==7 or op==9: children=2', 'or op==7: children=2'),
+    ('state_choose','if op==8: children=3', 'if op==8: children=2'),
+    ('state_choose','if op==10: children=1', 'if op==10: children=0'),
+    ('state_choose','slots[i]=pending', 'slots[i]=pending+1'),
+    ('state_choose','pending>plan.len-i-1-children:', 'pending>=plan.len-i-1-children:'),
+    ('state_choose','if pending>peak: peak=pending', 'if pending<peak: peak=pending'),
+    ('state_choose','if pending!=0: return 0\n  return peak', 'if pending==0: return 0\n  return peak'),
+]
+seeds += [
+    ('state_choose','if snapshot and work.len/4<count:', 'if snapshot and work.len/4<=count:'),
+    ('state_choose','if not snapshot and work.len!=0:', 'if not snapshot and work.len>1:'),
+    ('state_choose','if not shape.push(ClStateShape(end:, unset:)):', 'if not shape.push(ClStateShape(end:, unset: 0)):'),
+    ('state_choose','if left.end>=count:', 'if left.end+1>=count:'),
+    ('state_choose','if not pending.push(0): return CL_TAGS_BAD','if not pending.push(1): return CL_TAGS_BAD'),
+    ('state_choose','if not path.push(i):','if not path.push(0):'),
+    ('state_choose','if size!=as_u32(action):', 'if size==as_u32(action):'),
+    ('state_choose','if size>plan.len:\n    if snapshot:', 'if size>=plan.len:\n    if snapshot:'),
+    ('state_choose','if snapshot: return as_u64(CL_NONE)', 'if not snapshot: return as_u64(CL_NONE)'),
+    ('state_choose','return cl_tags_failure(p: 3, size:)\n  for i in 0..<size:', 'return cl_tags_failure(p: 3, size: size-1)\n  for i in 0..<size:'),
+    ('state_choose','plan[i]=commands.at(i)', 'plan[i]=commands.at(0)'),
+    ('state_choose','if (action>>32)!=1: return action\n  let size=commands.len', 'if (action>>32)!=1: return CL_TAGS_BAD\n  let size=commands.len'),
+]
+seeds += [
+    ('state_place', 'if plan.len<5 or (plan.len-5)%3!=0:', 'if plan.len<5 or (plan.len-5)%3==0:'),
+    ('state_place', 'if base>pressed or pressed>size', 'if base>=pressed or pressed>size'),
+    ('state_place', 'if folded.len!=pressed-base or classes.len<size-base:', 'if classes.len<size-base:'),
+    ('state_place', 'if folded.len!=pressed-base or classes.len<size-base:', 'if folded.len!=pressed-base or classes.len<=size-base:'),
+    ('state_place', 'if folded[i]>1:', 'if folded[i]>2:'),
+    ('state_place', 'classes[i]=folded[i]', 'classes[i]=0'),
+    ('state_place', 'if op<2:\n      if dest!=CL_NONE:', 'if op<2:\n      if dest==CL_NONE:'),
+    ('state_place', 'if dest!=first or first>=base:', 'if dest==first or first>=base:'),
+    ('state_place', 'if op==4:\n        if written>=early.len:', 'if op==3:\n        if written>=early.len:'),
+    ('state_place', 'if written>=early.len: return CL_NONE', 'if written>=early.len: return written'),
+    ('state_place', 'early[written]=first', 'early[written]=first+1'),
+    ('state_place', 'if op!=2 and op!=5: return CL_NONE', 'if op!=2 and op!=6: return CL_NONE'),
+    ('state_place', 'if dest!=next or next>=size:', 'if dest==next or next>=size:'),
+    ('state_place', 'classes[next-base]=0', 'classes[next-base]=1'),
+    ('state_place', 'if op==5: classes[next-base]=1', 'if op==5: classes[next-base]=0'),
+    ('state_place', 'plan[1]>first-written: return CL_NONE', 'plan[1]>first: return CL_NONE'),
+]
+
+seeds += [
+    ('atom_json','return as_u64(n)+as_u64(size)','return as_u64(n)+as_u64(size)-1'),
+    ('atom_json','n+=as_u32(length)\n      comma=true','n+=as_u32(length)-1\n      comma=true'),
+    ('decor_json','n+=as_u32(size)\n      p+=length','n+=as_u32(size)-1\n      p+=length'),
+    ('decor_json','n+=as_u32(size)\n    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b":")','n+=as_u32(size)-1\n    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b":")'),
+    ('decor_json','n+=as_u32(size)\n    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"]")','n+=as_u32(size)-1\n    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"]")'),
+]
+
+seeds += [
+    ('atom_registry','var n=51+as_u64(name)','var n=52+as_u64(name)'),
+    ('atom_registry','n+=state[i]>>32','n+=state[i]>>31'),
+    ('atom_registry','if not base: n+=5','if base: n+=5'),
+    ('atom_registry','n+=6+(state[at+3]>>32)','n+=5+(state[at+3]>>32)'),
+    ('atom_registry','n+=10\n  if n>=as_u64(CL_NONE)','n+=11\n  if n>=as_u64(CL_NONE)'),
+    ('atom_registry','slot: i, edit dst: dst.tail_mut(n+5)','slot: i, edit dst: dst.tail_mut(n+4)'),
+    ('atom_registry','x: entry&0xffffffff, size: 4','x: 0, size: 4'),
+    ('atom_registry','n+=as_u32(entry)\n  return cl_tags_failure','n+=0\n  return cl_tags_failure'),
+]
+
+seeds += [
+    ('atom_paint','plan[mid]=entry','plan[mid]=plan.at(mid)'),
+    ('atom_paint','if order<0: low=mid+1','if order>0: low=mid+1'),
+    ('atom_paint','plan[last]=previous','plan[last]=entry'),
+    ('atom_paint','plan[low]=entry','plan[0]=entry'),
+]
+
+seeds += [
+    ('atom_declare','literal: literal==1, prior: state[2], phase: 0','literal: literal!=1, prior: state[2], phase: 0'),
+    ('atom_declare','prior: state[2], phase: 0','prior: 0, phase: 0'),
+    ('atom_declare','if op==1 or op==2:\n      state[2]=op','if op==1:\n      state[2]=op'),
+    ('atom_declare','state[2]=op\n      state[3]=as_u32(result)','state[2]=1\n      state[3]=as_u32(result)'),
+    ('atom_declare','state[3]=as_u32(result)\n    if op==3:', 'state[3]=0\n    if op==3:'),
+    ('atom_declare','if op==3:\n      state[4]=p','if op==3 and state[5]==0:\n      state[4]=p'),
+    ('atom_declare','state[4]=p\n      state[5]=length','state[4]=0\n      state[5]=length'),
+    ('atom_declare','state[5]=length\n    p+=length','state[5]=0\n    p+=length'),
+    ('atom_declare','state[1]=ordinal+1\n    if op==4:', 'state[1]=ordinal+2\n    if op==4:'),
+    ('atom_declare','if op==4: return cl_tags_failure(p: 4, size: ordinal)','if op==3: return cl_tags_failure(p: 4, size: ordinal)'),
+    ('atom_declare','p: 4, size: ordinal)','p: 4, size: ordinal+1)'),
+    ('atom_declare','prior: state[2], phase: 1','prior: 1, phase: 1'),
+    ('atom_declare','phase: 0, edit dst: dst.tail_mut(state[3])','phase: 0, edit dst: dst.tail_mut(0)'),
+]
+
+seeds += [
+    ('paint','kind: kind+state[1], edit dst: message','kind: kind, edit dst: message'),
+    ('paint','state[1]=3\n    return step','state[1]=0\n    return step'),
+    ('paint','rows.len-start<6 or text.len>rows.len-start-6','rows.len-start<6 or text.len>=rows.len-start-6'),
+    ('paint','if rows.len-start<10: return CL_TAGS_BAD','if rows.len-start<=10: return CL_TAGS_BAD'),
+    ('paint','rows[start]=as_u8(as_u32(step))','rows[start]=0'),
+    ('paint','rows[start+1]=as_u8(kind)','rows[start+1]=0'),
+    ('paint','cursor[0]=start+2\n  if kind==1:', 'cursor[0]=start+1\n  if kind==1:'),
+    ('paint','x: as_u64(text.len), n: 4): return CL_TAGS_BAD\n    if not base_append(s: text, edit dst: rows','x: as_u64(text.len)+1, n: 4): return CL_TAGS_BAD\n    if not base_append(s: text, edit dst: rows'),
+    ('paint','edit dst: rows, edit state: cursor.as_mut_slice(), x: bits, n: 8','edit dst: rows, edit state: cursor.as_mut_slice(), x: 0, n: 8'),
+    ('paint','state[0]=cursor[0]\n  state[1]=0','state[0]=cursor[0]\n  state[1]=3'),
+]
+
+seeds += [
+    ('atom_registry','as_u64(a)+as_u64(p-first-4)+as_u64(length)','as_u64(a)+as_u64(p-first-3)+as_u64(length)'),
+    ('atom_registry','as_u64(a)+as_u64(p-first-4)+as_u64(length)','as_u64(p-first-4)+as_u64(length)'),
+    ('atom_registry','as_u64(a)+as_u64(p-first-4)+as_u64(length)','as_u64(a)+as_u64(p-first-4)'),
+    ('atom_registry','as_u64(b)+as_u64(length)+4+as_u64(count)','as_u64(length)+4+as_u64(count)'),
+    ('atom_registry','as_u64(b)+as_u64(length)+4+as_u64(count)','as_u64(b)+4+as_u64(count)'),
+    ('atom_registry','as_u64(b)+as_u64(length)+4+as_u64(count)','as_u64(b)+as_u64(length)+4'),
+]
+
+seeds += [
+    ('atom_json','var count=as_u64(s.len)+2','var count=as_u64(s.len)+1'),
+    ('atom_json','x>=32 and x!=34 and x!=92','x>=32 and x!=92'),
+    ('atom_json','x>=32 and x!=34 and x!=92','x>=32 and x!=34'),
+    ('atom_json','count+=as_u64(size)-3','count+=as_u64(size)-2'),
+    ('atom_json','length=cl_styles_json_number_size(bits: width, at: n)','length=cl_styles_json_number_size(bits: width, at: n)+1'),
+    ('decor_json','n+=width\n    else:\n      n=cl_decimal','n+=width-1\n    else:\n      n=cl_decimal'),
+    ('decor_json','size=cl_styles_json_number_size(bits:, at: n)','size=cl_styles_json_number_size(bits:, at: n)+1'),
+]
+
+seeds += [
+    ('decor_registry','let tail=packed.len-4-packed.read_u32_le(0)','let tail=packed.len-packed.read_u32_le(0)'),
+    ('decor_registry','let tail=packed.len-4-packed.read_u32_le(0)','let tail=packed.len-4'),
+    ('decor_registry','as_u64(n)+as_u64(end-offset)+as_u64(tail)','as_u64(end-offset)+as_u64(tail)'),
+    ('decor_registry','as_u64(n)+as_u64(end-offset)+as_u64(tail)','as_u64(n)+as_u64(tail)'),
+    ('decor_registry','as_u64(n)+as_u64(end-offset)+as_u64(tail)','as_u64(n)+as_u64(end-offset)'),
+]
+
+seeds += [
+    ('paint_batch','state[0]=state[4]\n      state[1]=0','state[0]=0\n      state[1]=0'),
+    ('paint_batch','return cl_tags_failure(p: 4, size: state[2])','return cl_tags_failure(p: 3, size: state[2])'),
+    ('paint_batch','if reply!=state[5] or state[1]!=0:', 'if reply==state[5] or state[1]!=0:'),
+    ('paint_batch','if state[3]>=count or state[0]<=state[4]:','if state[3]>0 or state[0]<=state[4]:'),
+    ('paint_batch','state[4]=state[0]\n      state[3]+=1','state[4]=0\n      state[3]+=1'),
+    ('paint_batch','state[4]=state[0]\n      state[3]+=1','state[4]=state[0]\n      state[3]+=2'),
+    ('paint_batch','if state[3]!=count or state[0]!=state[4]:','if state[3]==count or state[0]!=state[4]:'),
+    ('paint_batch','state[2]+=1\n      state[0]=0','state[2]+=1\n      state[0]=1'),
+    ('paint_batch','state[0]=0\n      state[3]=0\n      state[4]=0','state[0]=0\n      state[3]=1\n      state[4]=0'),
+    ('paint_batch','return cl_tags_failure(p: 3, size: state[2])','return cl_tags_failure(p: 3, size: 0)'),
+    ('paint_batch','if state[3]<counts[state[2]]:', 'if state[3]<=counts[state[2]]:'),
+    ('paint_batch','return cl_tags_failure(p: 1, size: state[3])','return cl_tags_failure(p: 1, size: 0)'),
+    ('paint_batch','return cl_tags_failure(p: 2, size: state[4])','return cl_tags_failure(p: 2, size: state[3])'),
+]
+
+seeds += [
+    ('atom_names','if scope_len>visible: visible=scope_len','if scope_len<visible: visible=scope_len'),
+    ('atom_names','let message=as_u64(names.len)+as_u64(visible)+256','let message=as_u64(visible)+256'),
+    ('atom_names','if message>=as_u64(CL_NONE):','if message>as_u64(CL_NONE):'),
+    ('atom_names','if as_u32(token>>32)==p: break','if as_u32(token>>32)!=p: break'),
+    ('atom_names','words+=4\n  return (as_u64(words)<<32)|message','words+=3\n  return (as_u64(words)<<32)|message'),
+    ('atom_names','if cl_atom_before(a: word, b: other): high=mid','if not cl_atom_before(a: word, b: other): high=mid'),
+    ('atom_names','order[at]=previous\n      at-=1','order[at]=p\n      at-=1'),
+    ('atom_names','order[low]=p\n    p+=4+size','order[low]=0\n    p+=4+size'),
+    ('atom_names','p=order.at(i)\n    n=cl_put','p=order.at(0)\n    n=cl_put'),
+]
+
+seeds += [
+    ('fold','head=pos+1\n      start=graph.read_u32_le(pos+5)', 'head=pos\n      start=graph.read_u32_le(pos+5)'),
+    ('fold','stop: start+size, call: head','stop: start, call: head'),
+    ('fold','state[2]+=1\n      head=graph.read_u32_le(head+12)', 'state[2]+=0\n      head=graph.read_u32_le(head+12)'),
+    ('fold','state[1]=2\n      return 0x200000000', 'state[1]=3\n      return 0x200000000'),
+    ('fold','head=cl_fold_stage(edit graph:, root: body, previous: head)', 'head=cl_fold_stage(edit graph:, root: body, previous: 0)'),
+    ('fold','if child<=pos: return CL_NONE', 'if child==pos: return CL_NONE'),
+    ('fold','word: as_u32(code)): return 0x300000000','word: 0): return 0x300000000'),
 ]

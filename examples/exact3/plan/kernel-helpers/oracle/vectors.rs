@@ -211,6 +211,27 @@ fn regions() {
     let tail = (plan.bindings.get(index).unwrap().expr.offset + 5) as usize;
     plan.code.to_mut()[tail] = 0;
     panel(&plan);
+    // A load naming no derive row: one past the last, and far past it.
+    // Rust's derives.get refuses both and reads the alias as it is.
+    plan.code.to_mut()[tail] = exact_plan::Opcode::Return as u8;
+    for missing in [plan.derives.len() as u32, 0xffff_fff0] {
+        let at = tail - 4;
+        plan.code.to_mut()[at..at + 4].copy_from_slice(&missing.to_le_bytes());
+        panel(&plan);
+    }
+    // One past the last derive, where the packed handler events that
+    // follow spell a settled-looking row whose body is the "tabpanel"
+    // literal. Rust stops at derives.get(1); so must K.
+    let past = (plan.derives.len() as u32).to_le_bytes();
+    plan.code.to_mut()[tail - 4..tail].copy_from_slice(&past);
+    plan.handlers = [role.expr.offset, role.expr.len, 1]
+        .map(|v| exact_plan::HandlersRow {
+            event: exact_plan::EventKind::from_wire(v as u8).unwrap(),
+            action: exact_plan::ActionsId(0),
+            args: exact_plan::ArgsRange { start: 0, len: 0 },
+        })
+        .to_vec();
+    panel(&plan);
 }
 
 fn scan(p: &Plan) {
@@ -279,10 +300,31 @@ fn scans() {
         r#"{"doors":["mobile"]}"#,
         r#"{"doors":[0,"w\u0065b"]}"#,
         r#"{"doors":["web"],"doors":[]}"#,
+        // Text the grants tape reads but serde_json refuses.
+        r#"{"doors":["web"],}"#,
+        r#"{"doors":["web"],"v":"\ud800"}"#,
+        "{\"doors\":[\"web\"],\"v\":\"\u{1}\"}",
+        r#"{"doors":["web"],"v":01}"#,
+        r#"{"doors":["web"],"v":1e500}"#,
+        r#"{"doors":["web"],"v":1.797693134862315807e308}"#,
+        r#"{"doors":["web"],"v":1.797693134862315808e308}"#,
+        r#"{"doors":["web"],"v":-1797.693134862315808e305}"#,
+        r#"{"doors":["web"],"v":0.0001e312}"#,
+        r#"{"doors":["web"],"v":1e-99999999999}"#,
+        r#"{"doors":["web"],"v":0e99999999999}"#,
     ] {
         let mut b = new();
         b.tool("x", "", [false; 3], "", exact_plan::ActionsId(0), [None; 3]);
         let id = b.str(face);
+        let mut p = b.plan().clone();
+        p.tools[0].face = id;
+        scan(&p);
+    }
+    // serde_json stops at 128 nested arrays and objects.
+    for depth in [126, 127, 128] {
+        let mut b = new();
+        b.tool("x", "", [false; 3], "", exact_plan::ActionsId(0), [None; 3]);
+        let id = b.str(&format!("{{\"doors\":[\"web\"],\"v\":{}{}}}", "[".repeat(depth), "]".repeat(depth)));
         let mut p = b.plan().clone();
         p.tools[0].face = id;
         scan(&p);
@@ -385,6 +427,20 @@ fn scans() {
             b.node(0, None, None, 0, &[row], &[], None);
             scan(b.plan());
         }
+    }
+    // Each side of both timeline style ranges, by wire number.
+    for id in [
+        S::DragTimeline as u16 - 1,
+        S::TimelineScope as u16 + 1,
+        S::ScrollTimelineName as u16 - 1,
+        S::ViewTimelineInset as u16 + 1,
+    ] {
+        let mut b = new();
+        let mut row = binding(&mut b, P::Tip, "x");
+        row.kind = BindingKind::Style;
+        row.id = id;
+        b.node(0, None, None, 0, &[row], &[], None);
+        scan(b.plan());
     }
     for n in [
         N::SvgMask,
@@ -575,6 +631,33 @@ fn extra() {
         mask(uses_units(&x)),
         b"",
     );
+    // Each two-byte-operand load before a call: its operand's bytes spell
+    // Call FormatDate, so a wrong width reads a call that is not there or
+    // skips the one that is. A string literal naming a command is no
+    // command.
+    use exact_plan::{Opcode, asm::Arg};
+    let fake = 33 | (Stdlib::FormatDate as u16) << 8;
+    for op in [
+        Opcode::LoadParam,
+        Opcode::LoadItem,
+        Opcode::LoadBound,
+        Opcode::Field,
+        Opcode::LoadLocal,
+        Opcode::LoadIndex,
+    ] {
+        let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
+        let mut a = Asm::new();
+        a.op(op, &[Arg::U16(fake)]).call(Stdlib::Measure);
+        let c = b.code(a);
+        let x = More(b.plan().clone(), c);
+        emit("units", &pack::plan(x.plan(), &[c]), mask(uses_units(&x)), b"");
+    }
+    let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
+    let mut a = Asm::new();
+    a.str(b.str("share")).call(Stdlib::Measure);
+    let c = b.code(a);
+    let x = More(b.plan().clone(), c);
+    emit("units", &pack::plan(x.plan(), &[c]), mask(uses_units(&x)), b"");
     for s in ["", "IO", "unknown", " text_transform"] {
         emit(
             "unknown",
@@ -612,17 +695,40 @@ fn decoration_cases() {
         "var(--exact-separator)",
         "VAR(--exact-separator, inherit)",
         "var(--exact-accent, var(--exact-linktext))",
+        // The accent fallback admits only web roles (audit m8).
+        "var(--exact-accent, Canvas)",
+        "var(--exact-accent, -exact-label)",
+        "var(--exact-accent, var(--exact-label))",
+        "var(--exact-accent, AccentColor)",
+        // System roles by exact name: var() admits only the web ones,
+        // the -exact- prefix none.
+        "var(--exact-canvas)",
+        "var(--exact-Highlight, red)",
+        "var(--exact-linktext)",
+        "var(--exact-AccentColor)",
+        "-exact-canvas",
+        "-exact-linktext",
+        "-exact-AccentColor",
+        "-exact-label",
         "red",
         "rgb(1,2,3)",
         "light-dark(rgb(2, 3, 5),#fff)",
         "#f008",
         "CanvasText",
         "-apple-system-red",
+        // Platform colours whose legacy fallback K refuses before any handle
+        // request (a valid fallback is the host interner's, compared in
+        // the generated cases).
+        "-exact-platform-color()",
+        "-exact-platform-color(ios x, light-dark(red))",
+        "-exact-platform-color(ios x, light-dark(red,))",
     ] {
         let (tag, a, b) = match face_color(s) {
             Some(Fixed(c)) => (1, c.0, 0),
             Some(LightDark(c, d)) => (2, c.0, d.0),
             Some(Role(r)) => (3, u32::from(r), 0),
+            Some(Wide(_)) => (4, 0, 0),
+            Some(Platform(_)) => (5, 0, 0),
             None => (0, 0, 0),
             _ => unreachable!(),
         };
@@ -642,6 +748,24 @@ fn decoration_cases() {
         r#"{"k":true}"#,
         r#"{"x":[[1,false]]}"#,
         r#"{"b":[],"a":[[0,2]]}"#,
+        // Each malformed row shape.
+        r#"{"a":[[]]}"#,
+        r#"{"a":[[1]]}"#,
+        r#"{"a":[[1,2,3]]}"#,
+        r#"{"a":[[256,1]]}"#,
+        r#"{"a":[[-1,1]]}"#,
+        r#"{"a":[[1.5,1]]}"#,
+        r#"{"a":[{"x":1,"y":2}]}"#,
+        r#"{"a":[{"x":1}]}"#,
+        r#"{"a":[3]}"#,
+        // Literal values at the edge of f64, in serde_json's rounding;
+        // 1e308 parses and the setter refuses it, 1e38 fits an f32.
+        r#"{"a":[[1,1.797693134862315807e308]]}"#,
+        r#"{"a":[[1,1.797693134862315808e308]]}"#,
+        r#"{"a":[[1,-1797.693134862315808e305]]}"#,
+        r#"{"a":[[1,0.0001e312]]}"#,
+        r#"{"a":[[1,1e38]]}"#,
+        r#"{"a":[[1,1e-99999999999]]}"#,
     ] {
         let (status, names) = match StyleTable::decode(s) {
             Ok(t) => {
@@ -654,6 +778,9 @@ fn decoration_cases() {
                     "decoration styles: expected rows" => 2,
                     "decoration styles: unknown row" => 4,
                     "decoration styles: expected literal" => 6,
+                    // The kernel's typed setter refused the row (it
+                    // is the host's, so the replay answers it with 2).
+                    e if e.starts_with("decoration styles: ") => 8,
                     _ => 1,
                 },
                 String::new(),
@@ -661,11 +788,37 @@ fn decoration_cases() {
         };
         emit("styles", s.as_bytes(), status, names.as_bytes());
     }
+    // The f64 each numeric row literal hands the kernel setter, as
+    // serde_json reads it: K must store the same bits at every request.
+    for s in [
+        r#"{"a":[[1,-2],[1,-0],[1,0],[1,1.5],[1,0.1],[1,1e38],[1,1e308]],"b":[[2,"x"],[2,4294967296.5]]}"#,
+        r#"{"a":[[1,18446744073709551615],[1,9223372036854775808],[1,9223372036854775807],[1,-9223372036854775808]]}"#,
+        r#"{"z":[[1,9007199254740993],[1,-9007199254740993],[1,123456789012345678901234567890]],"y":[]}"#,
+        r#"{"a":[[1,2.2250738585072011e-308],[1,1e-99999999999],[1,0.0001e312]]}"#,
+        r#"{"a":[[1,1.00000000000000011102230246251565404236316680908203125],[1,9007199254740992.9999999999999]]}"#,
+    ] {
+        let table: std::collections::BTreeMap<String, serde_json::Value> = serde_json::from_str(s).unwrap();
+        let mut bits = Vec::new();
+        for row in table.values().flat_map(|rows| rows.as_array().unwrap()) {
+            if let Some(n) = row[1].as_f64() {
+                bits.extend(n.to_bits().to_le_bytes());
+            }
+        }
+        emit("style_bits", s.as_bytes(), 0, &bits);
+    }
     let refused = r#"{"a":[[1,"abc"],[1,null]]}"#;
     let message=StyleTable::decode(refused).unwrap_err();
     assert!(message.starts_with("decoration styles: WrongKind"));
     emit("styles",refused.as_bytes(),8,b"");
-    for s in ["[]","[1"," [1","\n [","null","true","false","1","-2","-0","1.210","1e3","1e24","1e-8","1e999","\"a\"","\"é😝\"","\"abc\\n\"","\"a\\u0000\"","nulll","bad","0.1a","false]","n", " ","{", "[]xxx","[\"xxx"] {
+    for s in ["[]","[1"," [1","\n [","null","true","false","1","-2","-0","1.210","1e3","1e24","1e-8","1e999","\"a\"","\"é😝\"","\"abc\\n\"","\"a\\u0000\"","nulll","bad","0.1a","false]","n", " ","{", "[]xxx","[\"xxx",
+        // serde_json's own decimal rounding, and integers past u64 and i64.
+        "1.00000000000000011102230246251565404236316680908203125","9007199254740992.9999999999999",
+        "2.2250738585072011e-308","18446744073709551615","18446744073709551616","-9223372036854775808",
+        "-9223372036854775809","123456789012345678901234567890",
+        // Object keys: an escape error at each position, and input ending
+        // right after a key.
+        r#"{"a""#, r#"{"a" "#, "{\"a\"\n", r#"{"\x":1}"#, r#"{"a\x":1}"#, r#"{"\ud800":1}"#, r#"{"\ud800\u0041":1}"#,
+        "{\"a\u{1}\":1}", r#"{"\u12":1}"#, r#"{"\u12"#, r#"{"a\"#, r#"{"a"#] {
         let message=StyleTable::decode(s).unwrap_err();
         emit("map_error",s.as_bytes(),0,message.as_bytes());
     }
@@ -749,6 +902,11 @@ fn decoration_cases() {
         r#"{"value":"a","spans":[{}]}"#,
         r#"{"value":"","spans":[{"name":"a","start":0}]}"#,
         r#"{"value":"a\"\n","spans":[{"name":"\u03b1","start":5e9,"end":0.5}]}"#,
+        // An offset that is no number, though its text reads as one.
+        r#"{"value":"a","spans":[{"name":"a","start":"0","end":1}]}"#,
+        r#"{"value":"a","spans":[{"name":"a","start":0,"end":"1"}]}"#,
+        r#"{"value":"a","spans":[{"name":"a","start":[0],"end":1}]}"#,
+        r#"{"value":"a","spans":[{"name":"a","start":0,"end":true}]}"#,
     ] {
         let mut w = pack::Wire::default();
         let err = match decode(s) {
@@ -859,11 +1017,40 @@ fn design_cases() {
     b.action("x", &[], &[], body);
     let p = b.plan();
     emit("structure", &p.encode(), 0, structure(p).as_bytes());
+    // Each optional header field (bits 0..=5), an optional table, which adds
+    // EXT_FEATURES (bit 6), the data pool, and all of them at once.
+    for case in 0..10 {
+        let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
+        b.node(0, None, None, 0, &[], &[], None);
+        let mut p = b.finish().unwrap();
+        let all = case == 9;
+        if case == 0 || all { p.router = Some(exact_plan::SlotsId(0)); }
+        if case == 1 || all { p.locale = Some(exact_plan::SlotsId(1)); }
+        if case == 2 || all { p.format = Some(exact_plan::SlotsId(2)); }
+        if case == 3 || all { p.snapshot_entry = "entry".into(); }
+        if case == 4 || all { p.surface = "terminal".into(); }
+        if case == 5 || all { p.snapshot_refresh = Some(exact_plan::SourcesId(3)); }
+        if case == 6 || all { p.list_maxima.push(exact_plan::ListMaximaRow { maximum: 7 }); }
+        if case == 7 || all { p.data = vec![1, 2, 3].into(); }
+        if case == 8 || all { p.compiler_identity = 0x0102030405060708; }
+        emit("structure", &p.encode(), 0, structure(&p).as_bytes());
+    }
     for (kind, s) in [
         (5, "italic 400 12px/1.5 A Serif"),
         (5, "12rem"),
         (5, "bad"),
         (5, "12px A\u{8}\u{301}\u{200d}B"),
+        // Debug escapes, each toggle point of the escape table and its neighbour.
+        (5, "12px A\"B\\C"),
+        (5, "12px A\tB\rC\nD\0E"),
+        (5, "12px A\u{7e}\u{7f}\u{a0}\u{a1}\u{ac}\u{ad}\u{ae}B"),
+        // Theme size keywords and the largest weight.
+        (5, "-exact-body A"),
+        (5, "-EXACT-x/2 A"),
+        (5, "-apple-system-body A"),
+        (5, "-apple-system A"),
+        (5, "65535 12px A"),
+        (5, "65536 12px A"),
         (6, "  serif  "),
     ] {
         let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
@@ -934,6 +1121,15 @@ fn design_cases() {
         r#"{"kind":"forma-batch","structure":"","design":"","tokens":[]}"#,
         r#"{"kind":"forma-snapshot","structure":"x","design":"a","tokens":[],"scrub":{"id":"a","rev":-1}}"#,
         r#"{"kind":"forma-snapshot","structure":"x","design":"a","tokens":[{"name":"a","value":"b","slices":[null]}]}"#,
+        // Each refusal of the kind and of the four required fields.
+        r#"{"kind":"forma-other","structure":"x","design":"a","tokens":[]}"#,
+        r#"{"kind":1,"structure":"x","design":"a","tokens":[]}"#,
+        r#"{"kind":"forma-snapshot","structure":1,"design":"a","tokens":[]}"#,
+        r#"{"kind":"forma-snapshot","structure":"x","design":null,"tokens":[]}"#,
+        r#"{"kind":"forma-snapshot","structure":"x","design":"a","tokens":{}}"#,
+        r#"{"kind":"forma-batch","structure":"x","design":"a","tokens":[]}"#,
+        r#"{"kind":"forma-batch","structure":"x","base":"b","design":"a","tokens":[]}"#,
+        r#"{"kind":"forma-snapshot","structure":"x","design":"a","tokens":[{"name":"a","value":1,"slices":[]}]}"#,
     ] {
         parse(s);
     }

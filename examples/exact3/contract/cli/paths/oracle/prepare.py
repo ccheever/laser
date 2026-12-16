@@ -177,3 +177,27 @@ fixture=cases[cases.index('struct App('):cases.index('#[test]')]
 Path('local_fixture.rs').write_text('use std::{path::PathBuf,fs};\n'+fixture+
     'pub fn fixture() -> impl std::ops::Deref<Target=PathBuf> { App::new() }\n'
     'impl std::ops::Deref for App { type Target=PathBuf; fn deref(&self)->&PathBuf { &self.0 } }\n')
+
+# Harvest each sdk_root.rs build invocation. Keep the two unsets, executable
+# location and override expression, normalizing the checkout and PID paths.
+import re
+sdk = (src.parent/'tests/it/sdk_root.rs').read_text()
+assert '.env_remove("CARGO_MANIFEST_DIR")' in sdk and '.env_remove("EXACT_ROOT")' in sdk
+assert 'app.0.join("bin/contract")' in sdk
+assert 'Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")' in sdk
+calls = re.findall(r'let (\w+) = build\((&?binary), &app\.0, (.*?)\);',sdk)
+assert calls and len(calls)==sdk.count(' = build(')
+overrides = {'&[]': None, '&[("EXACT_ROOT", &root.0)]': '/tmp/exact-sdk-root-checkout',
+             '&[("EXACT_ROOT", &checkout)]': '/tree/contract/cli/../..'}
+inputs=[]
+for name, exe, arg in calls:
+    named = overrides[arg]
+    outside = exe.startswith('&')
+    path = '/tmp/exact-sdk-root-outside/bin/contract' if outside else '/tree/target/debug/contract'
+    # The fixture has a Cargo.toml at both explicitly named roots. With no
+    # override, only the in-tree executable has a checkout ancestor.
+    hit = 1 if named else (0 if outside else len(Path(path).parents)-1)
+    root = f'Some("{named}".into())' if named else 'None'
+    inputs.append(f'Case {{ named: {root}, exe: Some("{path}".into()), hit: {hit}, ..Case::default() }}')
+Path('sdk_inputs.rs').write_text('vec![\n'+',\n'.join(inputs)+'\n]\n')
+print('SDK build inputs',len(inputs),*(name for name,_,_ in calls))

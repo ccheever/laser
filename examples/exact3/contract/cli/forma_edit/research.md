@@ -19,7 +19,7 @@ and reports the first invalid field in evaluation order. The reader lifts tags
 and strings into Rust enum storage. The capture wrapper calls the original
 function on the original Value first. It serializes that result independently
 of the adapter. The first run observed 340 calls including additional probes
-and 64 distinct input and result pairs. A tag swap failed the three-arm replay.
+and 64 distinct input and result pairs. The new capture observed 339 calls with the same 64 distinct records. A tag swap failed the three-arm replay.
 
 The assigned integration binaries include direct lowering and compile calls.
 Running all 82 against the adapted CLI does not mean every case used a port.
@@ -54,15 +54,15 @@ mutants were rejected.
 
 ## Final differential coverage
 
-The committed replay contains 331 Rust vectors. The ten literal vectors
+The committed replay contains 349 Rust vectors. The ten literal vectors
 check every shorter capacity. There are 64 distinct design operation
-records from 340 calls including probes, 54 line, history and span
-records, 31 parameter records, 28 split records, 15 history comparisons,
-14 row and placement cases, 32 state edits, 33 request cases, 26 file
-selections and 24 comment checks. Eight further K tests cover misuse and
-internal capacity boundaries. All 339 cases passed on optimized native,
-ASan/UBSan, Pilot and freestanding wasm32 in Node. Lean approved 995 of
-1,546 production sites and 3,863 of 4,498 sites in the standalone Wasm
+records from 339 calls including probes, 62 line, history and span
+records, 35 parameter records, 28 split records, 15 history comparisons,
+14 row and placement cases, 38 state edits, 33 request cases, 26 file
+selections and 24 comment checks. Thirty additional tests cover misuse and
+internal boundaries, including the encoding refusal. All 379 cases passed on optimized native,
+ASan/UBSan, Pilot and freestanding wasm32 in Node. Lean approved 1,167 of
+1,800 production sites and 4,629 of 5,395 sites in the standalone Wasm
 test build. Residual checks remain active.
 
 The native line sweep uses seed 0x7949d05e for a million pairs and span
@@ -78,11 +78,22 @@ is what the other builds replay.
 
 ## Mutation findings
 
-The targeted faults and sampled mutations use different commands.
-The twenty hand-selected edits must each produce a failed Laser test.
-The audit samples four small changes per file with kmutate seed 1.
-The 60 final samples were refused. The machine-readable list includes
-the changed source text. Sampling leaves untested branches possible.
+The 27 directed mutations must fail a named Laser test. The 12 seed-6
+samples per implementation file use a fresh join inside each kmutate copy,
+then run the WebAssembly replay under Node. The first pass over the 17
+pre-planner files found 40 survivors in 204 samples. New guards exercise
+partial writes, invalid tags and columns, hash collisions, empty paths,
+same-line placement order, competing headers and parameter attributes.
+The typed planner has its own sample and directed phase-order mutation.
+The exact reasons for equivalent changes are in mutation-survivors.tsv.
+The samples bound the evidence. They cannot establish exhaustive coverage.
+
+The audit identified five missing vectors. The independent state probe
+borrows test coordinates, so inline source forms do not establish a
+parser claim. The Rust preformat body supplies their answers. Compound
+border names now occur in the million-case sweep. The fixed comparison
+also proved a real difference on a synthetic key past the line end. K
+now applies the same clamp as the original Rust value_range.
 
 Several first attempts survived. The high-value misses were a stale
 digest of the right length, signed zero compared with a nonzero number,
@@ -116,7 +127,7 @@ the immutable declaration kind. These changes preserved the checks.
 ## Timing and memory
 
 In oracle/baseline.txt each of the nine pairs covers 80,000 literal calls.
-Median elapsed time was 7,065,708 ns for Rust and 4,216,917 ns for K.
+Median elapsed time was 10,661,417 ns for Rust and 6,185,334 ns for K.
 The largest Rust result capacity was 32 bytes. The K caller reserved
 80 bytes for the largest input. The paired process reached 2,457,600
 bytes of resident memory on a separate run. This measurement cannot
@@ -132,7 +143,66 @@ operation requests are harvested automatically. Other interfaces have
 purpose-built probes. The adapter calls K at run time, but still relies
 on Rust for syntax, app-level effects, diagnostics and aggregate output.
 The K functions accept private argument projections, without a shared
-store root or a session effect log. The dependent exact-agent-mcp only
+store root. Only the retained snapshot has a metadata completion log. The dependent exact-agent-mcp only
 links the contract library. Its passing tests cannot demonstrate coverage
 of the binary-private functions. See REPORT.md and evidence.json for the
 stock and adapted package failures.
+
+## Compiler and dependency update
+
+On 335a4d45, the 18 production sources built without the Rust tree.
+The group has no f32 arithmetic, signed 64-bit slice, duplicate name or
+missing call. The earlier audit's CLI unchecked invariants were outside
+this group's implementation. Eight dynamic eq_at sites now share an
+explicit length check and byte loop. Its guard exercises unequal UTF-8,
+embedded NUL, short windows and the maximum offset. Literal needles stay
+on eq_at. Production fixed arrays are small. Test-only buffers use a
+one MiB Wasm stack. Both Wasm replays ran in Node. The provider uses
+internal helpers from base 006 and the same byte-for-byte copies as
+Forma. No compiler source changed in this lane.
+
+The design dependency landed during the follow-up. oracle/design.py
+selects the transitive definitions of forma_parse, forma_lines,
+forma_history_edits and forma_history_order in scratch. The typed
+adapter lifts public fields and passes the version tape to K. The
+provider native build approved 673 sites with 762 residual guards.
+The standalone check additionally runs 32 syntax and 32 history
+records from the upstream Rust oracle, the first 16 distinct short
+records per status or direction. Syntax records come from
+forma/oracle/syntax.txt and history records from
+forma/transactions/oracle/transactions.txt. The latter compare the
+ordered revert result as well as forward edits.
+
+Native seed 0x2ca9351d matched Rust on 266,246 accepted designs and
+733,754 refusals. It compared 11,694 version pairs and the same number
+of reversions. Seed 0x1ee7bc31 exercised a million requests per path.
+The accepted counts were 218,136 parameter lines, 638,402 splits,
+357,149 history pair lists, 189,926 digest maps, 428,239 optional
+fields and 171,057 required fields. The sweep also checked files_json,
+invalid nodes and truncation. Rust still owns JSON decoding and number
+display. No serde-derived Rust decision counts toward a K claim.
+
+The runtime control builds the probes with stock functions, then
+compares the linked answers and confirms which K symbols returned.
+It retries once per symbol with the binding skipped. Each skip must
+change a result or fail the Rust test. The initial depth probe used
+braces and did not distinguish zero. Nested parentheses fixed the
+probe. The control covers 32 group bindings plus the four design
+bindings when the design provider is linked. The integration trace
+adds a receipt only after successful status conversion and runs each
+assigned case separately. An observed call establishes execution of
+that entry point only. It cannot establish complete K replacement.
+
+
+## Typed planning and limits
+
+The new plan.lsrk stores its ordered file, edit and restore descriptors
+in an arena of CliFePlanRow. The borrowed path bytes live only through
+the call. Keeping the missing-path refusal at the end preserves the first
+failure when an earlier edit fails. The adapter applies that stream to
+typed Rust payloads. It still owns the parsed tree and commits the
+approved changed texts. The tested private ABI has u32 lengths and
+cannot represent an arbitrarily large Rust string. Propagating checked
+writer errors removes the negative-to-usize panic in fallible paths.
+It cannot remove a host allocation limit or create a Rust error channel
+for an infallible API.

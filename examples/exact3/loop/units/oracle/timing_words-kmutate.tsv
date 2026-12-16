@@ -1,0 +1,211 @@
+file	line	class	was	became	result	seconds	source
+timing_words.lsrk	3	1	<	<=	refused	0	for i in 0..<command.len:
+timing_words.lsrk	4	1	and	or	refused	2	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	1	and	or	refused	2	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	1	or	and	refused	2	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	1	command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml")))	false	refused	2	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	1	>=	>	refused	2	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	1	and	or	refused	1	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	1	>=	>	refused	2	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	1	==	!=	refused	1	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	1	true	false	refused	2	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	1	command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml")))	true	refused	3	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	2	-	+	refused	3	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	2	-	+	refused	2	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	3	14	13	refused	1	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	3	20	21	refused	2	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	3	14	15	refused	2	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	3	20	19	refused	1	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	3	114	113	refused	1	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	4	3	114	115	refused	1	if command[i]==114 and ((command.len-i>=14 and command.eq_at(i,b"recorded.jsonl")) or (command.len-i>=20 and command.eq_at(i,b"replay-ceilings.toml"))): return true
+timing_words.lsrk	5	1	false	true	refused	2	return false
+timing_words.lsrk	12	1	not lo_units_mentions_time(command:)	true	refused	2	if not lo_units_mentions_time(command:): return 0
+timing_words.lsrk	12	1	not	(removed)	refused	2	if not lo_units_mentions_time(command:): return 0
+timing_words.lsrk	12	1	not lo_units_mentions_time(command:)	false	refused	3	if not lo_units_mentions_time(command:): return 0
+timing_words.lsrk	12	3	0	1	refused	2	if not lo_units_mentions_time(command:): return 0
+timing_words.lsrk	13	1	false	true	refused	2	var active=false
+timing_words.lsrk	14	1	false	true	refused	2	var comment=false
+timing_words.lsrk	15	1	false	true	refused	1	var escaped=false
+timing_words.lsrk	16	3	0	1	refused	1	var quote: u8=0
+timing_words.lsrk	17	3	0	1	refused	6	var used: u32=0
+timing_words.lsrk	18	3	0	1	refused	6	var mask: u32=0
+timing_words.lsrk	19	1	<	<=	refused	0	for i in 0..<command.len:
+timing_words.lsrk	21	1	comment	true	refused	2	if comment:
+timing_words.lsrk	21	1	comment	false	refused	1	if comment:
+timing_words.lsrk	22	1	false	true	refused	2	if c==10: comment=false
+timing_words.lsrk	22	1	c==10	false	refused	3	if c==10: comment=false
+timing_words.lsrk	22	1	c==10	true	refused	2	if c==10: comment=false
+timing_words.lsrk	22	1	==	!=	refused	2	if c==10: comment=false
+timing_words.lsrk	22	3	10	11	refused	1	if c==10: comment=false
+timing_words.lsrk	22	3	10	9	refused	2	if c==10: comment=false
+timing_words.lsrk	23	1	escaped	false	refused	2	else if escaped:
+timing_words.lsrk	23	1	escaped	true	refused	2	else if escaped:
+timing_words.lsrk	24	1	false	true	refused	1	escaped=false
+timing_words.lsrk	25	1	c!=10	true	refused	2	if c!=10:
+timing_words.lsrk	25	1	c!=10	false	refused	2	if c!=10:
+timing_words.lsrk	25	1	!=	==	refused	2	if c!=10:
+timing_words.lsrk	25	3	10	9	refused	2	if c!=10:
+timing_words.lsrk	25	3	10	11	refused	2	if c!=10:
+timing_words.lsrk	26	1	!=	==	refused	1	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	1	and	or	refused	1	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	1	!=	==	refused	1	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	1	and	or	refused	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	1	!=	==	refused	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	1	quote==34 and c!=34 and c!=36 and c!=96 and c!=92	false	refused	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	1	and	or	refused	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	1	quote==34 and c!=34 and c!=36 and c!=96 and c!=92	true	refused	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	1	==	!=	refused	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	1	and	or	refused	1	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	1	!=	==	refused	1	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	3	36	35	SURVIVED	1	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	3	92	91	SURVIVED	3	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	3	96	97	refused	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	3	96	95	SURVIVED	3	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	3	36	37	SURVIVED	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	3	92	93	SURVIVED	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	3	34	33	refused	1	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	3	34	33	SURVIVED	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	3	34	35	SURVIVED	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	26	3	34	35	refused	2	if quote==34 and c!=34 and c!=36 and c!=96 and c!=92:
+timing_words.lsrk	27	3	92	93	SURVIVED	2	scratch[used]=92
+timing_words.lsrk	27	3	92	91	SURVIVED	1	scratch[used]=92
+timing_words.lsrk	28	3	1	0	refused	3	used+=1
+timing_words.lsrk	28	3	1	2	refused	2	used+=1
+timing_words.lsrk	30	3	1	0	refused	2	used+=1
+timing_words.lsrk	30	3	1	2	refused	2	used+=1
+timing_words.lsrk	31	1	quote!=0 and c==quote	true	refused	2	else if quote!=0 and c==quote:
+timing_words.lsrk	31	1	and	or	refused	2	else if quote!=0 and c==quote:
+timing_words.lsrk	31	1	!=	==	refused	2	else if quote!=0 and c==quote:
+timing_words.lsrk	31	1	quote!=0 and c==quote	false	refused	2	else if quote!=0 and c==quote:
+timing_words.lsrk	31	1	==	!=	refused	2	else if quote!=0 and c==quote:
+timing_words.lsrk	31	3	0	1	refused	3	else if quote!=0 and c==quote:
+timing_words.lsrk	32	3	0	1	refused	2	quote=0
+timing_words.lsrk	33	1	==	!=	refused	2	else if quote!=39 and c==92:
+timing_words.lsrk	33	1	!=	==	refused	2	else if quote!=39 and c==92:
+timing_words.lsrk	33	1	and	or	refused	2	else if quote!=39 and c==92:
+timing_words.lsrk	33	1	quote!=39 and c==92	true	refused	2	else if quote!=39 and c==92:
+timing_words.lsrk	33	1	quote!=39 and c==92	false	refused	2	else if quote!=39 and c==92:
+timing_words.lsrk	33	3	39	40	refused	2	else if quote!=39 and c==92:
+timing_words.lsrk	33	3	39	38	refused	2	else if quote!=39 and c==92:
+timing_words.lsrk	33	3	92	93	refused	2	else if quote!=39 and c==92:
+timing_words.lsrk	33	3	92	91	refused	1	else if quote!=39 and c==92:
+timing_words.lsrk	34	1	true	false	refused	2	escaped=true
+timing_words.lsrk	35	1	true	false	refused	2	active=true
+timing_words.lsrk	36	1	quote==0 and (c==34 or c==39)	true	refused	2	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	1	quote==0 and (c==34 or c==39)	false	refused	1	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	1	==	!=	refused	2	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	1	or	and	refused	2	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	1	and	or	refused	2	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	1	==	!=	refused	1	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	1	==	!=	refused	2	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	3	0	1	refused	1	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	3	39	40	refused	1	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	3	34	35	refused	2	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	3	39	38	refused	2	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	36	3	34	33	refused	2	else if quote==0 and (c==34 or c==39):
+timing_words.lsrk	38	1	true	false	refused	2	active=true
+timing_words.lsrk	39	1	==	!=	refused	2	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	1	==	!=	refused	2	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	1	quote==0 and (c==32 or c==9 or c==10)	true	refused	1	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	1	or	and	refused	2	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	1	quote==0 and (c==32 or c==9 or c==10)	false	refused	1	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	1	and	or	refused	3	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	1	==	!=	refused	2	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	1	or	and	refused	2	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	1	==	!=	refused	2	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	3	0	1	refused	1	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	3	10	9	refused	2	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	3	32	31	refused	1	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	3	32	33	refused	1	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	3	9	10	refused	2	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	3	9	8	refused	2	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	39	3	10	11	refused	2	else if quote==0 and (c==32 or c==9 or c==10):
+timing_words.lsrk	40	1	used!=0	false	refused	1	if used!=0: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	40	1	!=	==	refused	2	if used!=0: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	40	1	used!=0	true	SURVIVED	1	if used!=0: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	40	2	|	&	refused	2	if used!=0: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	40	3	0	1	SURVIVED	2	if used!=0: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	41	3	0	1	refused	1	used=0
+timing_words.lsrk	42	1	false	true	refused	2	active=false
+timing_words.lsrk	43	1	and	or	refused	2	else if c==35 and not active:
+timing_words.lsrk	43	1	c==35 and not active	true	refused	2	else if c==35 and not active:
+timing_words.lsrk	43	1	not	(removed)	refused	2	else if c==35 and not active:
+timing_words.lsrk	43	1	==	!=	refused	3	else if c==35 and not active:
+timing_words.lsrk	43	1	c==35 and not active	false	refused	2	else if c==35 and not active:
+timing_words.lsrk	43	3	35	36	refused	2	else if c==35 and not active:
+timing_words.lsrk	43	3	35	34	refused	2	else if c==35 and not active:
+timing_words.lsrk	44	1	true	false	refused	2	comment=true
+timing_words.lsrk	47	3	1	0	refused	3	used+=1
+timing_words.lsrk	47	3	1	2	refused	2	used+=1
+timing_words.lsrk	48	1	true	false	refused	2	active=true
+timing_words.lsrk	49	1	!=	==	refused	2	if used!=0 and quote==0 and not escaped: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	49	1	used!=0 and quote==0 and not escaped	false	refused	2	if used!=0 and quote==0 and not escaped: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	49	1	used!=0 and quote==0 and not escaped	true	refused	2	if used!=0 and quote==0 and not escaped: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	49	1	not	(removed)	refused	2	if used!=0 and quote==0 and not escaped: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	49	1	==	!=	refused	2	if used!=0 and quote==0 and not escaped: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	49	1	and	or	refused	2	if used!=0 and quote==0 and not escaped: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	49	1	and	or	refused	2	if used!=0 and quote==0 and not escaped: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	49	2	|	&	refused	2	if used!=0 and quote==0 and not escaped: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	49	3	0	1	refused	8	if used!=0 and quote==0 and not escaped: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	49	3	0	1	SURVIVED	1	if used!=0 and quote==0 and not escaped: mask=mask|lo_units_timing_word(word: scratch.take(used))
+timing_words.lsrk	55	1	!=	==	refused	1	if begin!=0: begin=lo_units_append(at: begin, text: b", ", edit dst:)
+timing_words.lsrk	55	1	begin!=0	false	refused	3	if begin!=0: begin=lo_units_append(at: begin, text: b", ", edit dst:)
+timing_words.lsrk	55	1	begin!=0	true	refused	2	if begin!=0: begin=lo_units_append(at: begin, text: b", ", edit dst:)
+timing_words.lsrk	55	3	0	1	refused	2	if begin!=0: begin=lo_units_append(at: begin, text: b", ", edit dst:)
+timing_words.lsrk	60	1	==	!=	refused	2	if mask==0: return 0
+timing_words.lsrk	60	1	mask==0	false	refused	2	if mask==0: return 0
+timing_words.lsrk	60	1	mask==0	true	refused	1	if mask==0: return 0
+timing_words.lsrk	60	3	0	1	refused	1	if mask==0: return 0
+timing_words.lsrk	60	3	0	1	refused	2	if mask==0: return 0
+timing_words.lsrk	61	3	160	161	SURVIVED	4	var items: FixedArray[u8, 160]=fixed_new()
+timing_words.lsrk	61	3	160	159	SURVIVED	1	var items: FixedArray[u8, 160]=fixed_new()
+timing_words.lsrk	62	3	0	1	refused	1	var n: u32=0
+timing_words.lsrk	63	1	!=	==	refused	2	if (mask&1)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	63	1	(mask&1)!=0	true	refused	3	if (mask&1)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	63	1	(mask&1)!=0	false	refused	1	if (mask&1)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	63	2	&	|	refused	2	if (mask&1)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	63	3	1	0	refused	3	if (mask&1)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	63	3	1	2	refused	1	if (mask&1)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	63	3	0	1	refused	2	if (mask&1)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	64	1	(mask&2)!=0	true	refused	2	if (mask&2)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	64	1	(mask&2)!=0	false	refused	3	if (mask&2)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	64	1	!=	==	refused	2	if (mask&2)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	64	2	&	|	refused	1	if (mask&2)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	64	3	2	3	refused	2	if (mask&2)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	64	3	0	1	refused	1	if (mask&2)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	64	3	2	1	refused	2	if (mask&2)!=0: n=lo_units_time_item(at: n, word: b"loop/src/hourly/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	65	1	!=	==	refused	2	if (mask&4)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	65	1	(mask&4)!=0	false	refused	2	if (mask&4)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	65	1	(mask&4)!=0	true	refused	2	if (mask&4)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	65	2	&	|	refused	2	if (mask&4)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	65	3	4	3	refused	2	if (mask&4)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	65	3	4	5	refused	3	if (mask&4)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	65	3	0	1	refused	2	if (mask&4)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/recorded.jsonl", edit dst: items.as_mut_slice())
+timing_words.lsrk	66	1	(mask&8)!=0	false	refused	2	if (mask&8)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	66	1	(mask&8)!=0	true	refused	2	if (mask&8)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	66	1	!=	==	refused	1	if (mask&8)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	66	2	&	|	refused	2	if (mask&8)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	66	3	0	1	refused	2	if (mask&8)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	66	3	8	7	refused	2	if (mask&8)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	66	3	8	9	refused	2	if (mask&8)!=0: n=lo_units_time_item(at: n, word: b"loop/tables/replay-ceilings.toml", edit dst: items.as_mut_slice())
+timing_words.lsrk	74	3	0	1	refused	2	var named: u32=0
+timing_words.lsrk	75	3	0	1	refused	2	var found: u32=0
+timing_words.lsrk	76	1	<	<=	refused	0	for i in 0..<paths.len:
+timing_words.lsrk	78	2	>>	<<	refused	1	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+timing_words.lsrk	78	3	32	31	refused	2	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+timing_words.lsrk	78	3	32	33	refused	2	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+timing_words.lsrk	79	1	true	false	refused	1	named=named|lo_units_timing_bits(value: path, exact: true)
+timing_words.lsrk	79	2	|	&	refused	2	named=named|lo_units_timing_bits(value: path, exact: true)
+timing_words.lsrk	80	1	false	true	refused	2	found=found|lo_units_timing_bits(value: path, exact: false)
+timing_words.lsrk	80	2	|	&	refused	2	found=found|lo_units_timing_bits(value: path, exact: false)
+timing_words.lsrk	81	1	<	<=	refused	0	for i in 0..<commands.len:
+timing_words.lsrk	83	1	as_u32(key)>scratch.len	false	refused	2	if as_u32(key)>scratch.len: return 0xffffffffffffffff
+timing_words.lsrk	83	1	>	>=	refused	2	if as_u32(key)>scratch.len: return 0xffffffffffffffff
+timing_words.lsrk	83	1	as_u32(key)>scratch.len	true	refused	2	if as_u32(key)>scratch.len: return 0xffffffffffffffff
+timing_words.lsrk	83	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if as_u32(key)>scratch.len: return 0xffffffffffffffff
+timing_words.lsrk	83	3	0xffffffffffffffff	0x10000000000000000	refused	0	if as_u32(key)>scratch.len: return 0xffffffffffffffff
+timing_words.lsrk	84	2	>>	<<	refused	2	let command=text.tail(as_u32(key>>32)).take(as_u32(key))
+timing_words.lsrk	84	3	32	31	refused	3	let command=text.tail(as_u32(key>>32)).take(as_u32(key))
+timing_words.lsrk	84	3	32	33	refused	2	let command=text.tail(as_u32(key>>32)).take(as_u32(key))
+timing_words.lsrk	85	2	|	&	refused	3	found=found|lo_units_time_command(command:, edit scratch:)
+timing_words.lsrk	86	2	&	|	refused	2	return lo_units_time_message(id:, mask: found^(found&named), edit dst:)

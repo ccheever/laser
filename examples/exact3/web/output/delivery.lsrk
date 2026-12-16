@@ -1,4 +1,3 @@
-from "text.lsrk" import base_validate
 
 fn web_output_put(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
 	if pos<0: return pos
@@ -34,3 +33,30 @@ pub fn web_delivery_attach_prepared(name, data: Slice[u8], edit dst: Slice[u8]) 
 	n=web_output_prefix(edit dst:, pos: n, depth:)
 	n=web_output_put(edit dst:, pos: n, s: b"delivery.json\"></script>")
 	return web_output_put(edit dst:, pos: n, s: data.tail(tail))
+
+@export_abi
+pub fn web_output_delivery_file(index: u32, canonical: Slice[u8], edit key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if index>1: return -3
+	if index==0:
+		if base_validate(canonical)!=as_u64(canonical.len): return -2
+		if web_output_put(edit dst: key, pos: 0, s: b"delivery.json")<0: return -1
+		return web_output_put(edit dst:, pos: 0, s: canonical)
+	if web_output_put(edit dst: key, pos: 0, s: b"delivery.js")<0: return -1
+	return web_output_put(edit dst:, pos: 0, s: WEB_OUTPUT_JS)
+
+// Zero skips the config. One requests a stat, two requests a read.
+@export_abi
+pub fn web_delivery_prepare(fragment: bool, state: u32, edit dst: Slice[u8]) -> i64:
+	if fragment or state==1: return 0
+	if state==0: return web_output_put(edit dst:, pos: 0, s: b"delivery.json")
+	if state==2: return 2
+	return -3
+
+@export_abi
+pub fn web_delivery_prepare_for_build(canonical: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(canonical)!=as_u64(canonical.len): return -2
+	let n=web_output_put(edit dst:, pos: 0, s: b"exact-delivery.json\x00")
+	if n<0 or dst.len<28: return -1
+	for i in 0..<8:
+		dst[20+i]=as_u8(as_u64(canonical.len)>>(i*8))
+	return web_output_put(edit dst:, pos: 28, s: canonical)

@@ -1,0 +1,121 @@
+reply	0	0	0	{"kind":"Network","message":"scheduled failure"}
+reply	0	0	18446744073709551615	{"kind":"Network","message":"scheduled failure"}
+reply	0	1	0	{"kind":"Network","message":"scheduled failure"}
+reply	0	1	18446744073709551615	{"kind":"Network","message":"scheduled failure"}
+reply	1	0	0	{"kind":"Timeout","message":"scheduled failure"}
+reply	1	0	18446744073709551615	{"kind":"Timeout","message":"scheduled failure"}
+reply	1	1	0	{"kind":"Timeout","message":"scheduled failure"}
+reply	1	1	18446744073709551615	{"kind":"Timeout","message":"scheduled failure"}
+reply	2	0	0	{"kind":"Refused","message":"scheduled failure"}
+reply	2	0	18446744073709551615	{"kind":"Refused","message":"scheduled failure"}
+reply	2	1	0	{"kind":"Refused","message":"scheduled failure"}
+reply	2	1	18446744073709551615	{"kind":"Refused","message":"scheduled failure"}
+reply	3	0	0	{"body":"unavailable","status":3}
+reply	3	0	18446744073709551615	{"body":"unavailable","status":3}
+reply	3	1	0	{"body":"unavailable","status":3}
+reply	3	1	18446744073709551615	{"body":"unavailable","status":3}
+reply	200	0	0	{"body":"{\"id\":\"a\",\"title\":\"Saved 0\"}","status":200}
+reply	200	0	18446744073709551615	{"body":"{\"id\":\"a\",\"title\":\"Saved 18446744073709551615\"}","status":200}
+reply	200	1	0	{"body":"[{\"id\":\"a\",\"title\":\"Saved 0\"}]","status":200}
+reply	200	1	18446744073709551615	{"body":"[{\"id\":\"a\",\"title\":\"Saved 18446744073709551615\"}]","status":200}
+reply	201	0	0	{"body":"{\"id\":\"a\",\"title\":\"Saved 0\"}","status":201}
+reply	201	0	18446744073709551615	{"body":"{\"id\":\"a\",\"title\":\"Saved 18446744073709551615\"}","status":201}
+reply	201	1	0	{"body":"[{\"id\":\"a\",\"title\":\"Saved 0\"}]","status":201}
+reply	201	1	18446744073709551615	{"body":"[{\"id\":\"a\",\"title\":\"Saved 18446744073709551615\"}]","status":201}
+reply	204	0	0	{"body":"","status":204}
+reply	204	0	18446744073709551615	{"body":"","status":204}
+reply	204	1	0	{"body":"","status":204}
+reply	204	1	18446744073709551615	{"body":"","status":204}
+reply	290	0	0	{"body":"[","status":290}
+reply	290	0	18446744073709551615	{"body":"[","status":290}
+reply	290	1	0	{"body":"[","status":290}
+reply	290	1	18446744073709551615	{"body":"[","status":290}
+reply	291	0	0	{"body":"{","status":291}
+reply	291	0	18446744073709551615	{"body":"{","status":291}
+reply	291	1	0	{"body":"{","status":291}
+reply	291	1	18446744073709551615	{"body":"{","status":291}
+reply	292	0	0	{"body":"word","status":292}
+reply	292	0	18446744073709551615	{"body":"word","status":292}
+reply	292	1	0	{"body":"word","status":292}
+reply	292	1	18446744073709551615	{"body":"word","status":292}
+reply	293	0	0	{"body":"{}x","status":293}
+reply	293	0	18446744073709551615	{"body":"{}x","status":293}
+reply	293	1	0	{"body":"{}x","status":293}
+reply	293	1	18446744073709551615	{"body":"{}x","status":293}
+reply	294	0	0	{"body":"[]","status":294}
+reply	294	0	18446744073709551615	{"body":"[]","status":294}
+reply	294	1	0	{"body":"[]","status":294}
+reply	294	1	18446744073709551615	{"body":"[]","status":294}
+reply	295	0	0	{"body":"[]","status":295}
+reply	295	0	18446744073709551615	{"body":"[]","status":295}
+reply	295	1	0	{"body":"[]","status":295}
+reply	295	1	18446744073709551615	{"body":"[]","status":295}
+reply	296	0	0	{"body":"unavailable","status":296}
+reply	296	0	18446744073709551615	{"body":"unavailable","status":296}
+reply	296	1	0	{"body":"unavailable","status":296}
+reply	296	1	18446744073709551615	{"body":"unavailable","status":296}
+reply	297	0	0	{"body":"{\"id\":\"a\",\"title\":\"Saved 0\"}","status":297}
+reply	297	0	18446744073709551615	{"body":"{\"id\":\"a\",\"title\":\"Saved 18446744073709551615\"}","status":297}
+reply	297	1	0	{"body":"[{\"id\":\"a\",\"title\":\"First\"},{\"id\":\"a\",\"title\":\"Second\"}]","status":297}
+reply	297	1	18446744073709551615	{"body":"[{\"id\":\"a\",\"title\":\"First\"},{\"id\":\"a\",\"title\":\"Second\"}]","status":297}
+reply	298	0	0	{"body":"{}","status":298}
+reply	298	0	18446744073709551615	{"body":"{}","status":298}
+reply	298	1	0	{"body":"{}","status":298}
+reply	298	1	18446744073709551615	{"body":"{}","status":298}
+reply	299	0	0	{"body":"not JSON","status":299}
+reply	299	0	18446744073709551615	{"body":"not JSON","status":299}
+reply	299	1	0	{"body":"not JSON","status":299}
+reply	299	1	18446744073709551615	{"body":"not JSON","status":299}
+reply	65535	0	0	{"body":"unavailable","status":65535}
+reply	65535	0	18446744073709551615	{"body":"unavailable","status":65535}
+reply	65535	1	0	{"body":"unavailable","status":65535}
+reply	65535	1	18446744073709551615	{"body":"unavailable","status":65535}
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	1
+blocking	queue		[2, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 2, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 1, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 1, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 201, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 199, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]	1
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]	1
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]	1
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 64, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 64, 1, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 65, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 65, 1, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 66, 0, 0, 0]	0
+blocking	queue		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 66, 1, 0, 0]	0
+blocking	parallel		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 64, 0, 0, 0]	0
+blocking	parallel		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 64, 1, 0, 0]	0
+blocking	parallel		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 65, 0, 0, 0]	1
+blocking	parallel		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 65, 1, 0, 0]	0
+blocking	parallel		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 66, 0, 0, 0]	0
+blocking	parallel		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 66, 1, 0, 0]	0
+blocking	parallel-1		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 64, 0, 0, 0]	0
+blocking	parallel-1		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 64, 1, 0, 0]	0
+blocking	parallel-1		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 65, 0, 0, 0]	0
+blocking	parallel-1		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 65, 1, 0, 0]	0
+blocking	parallel-1		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 66, 0, 0, 0]	0
+blocking	parallel-1		[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 1, 66, 1, 0, 0]	0
+blocking	queue	then-state	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	1
+blocking	queue	then-state	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]	1
+blocking	queue	then-state0	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	1
+blocking	queue	then-state0	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]	0
+blocking	queue	queue-batch	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	1
+blocking	queue	queue-batch	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]	1
+blocking	queue	refresh-recovery	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	1
+blocking	queue	refresh-recovery	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]	1
+blocking	queue	equal-depth-0	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	1
+blocking	queue	equal-depth-0	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]	0
+blocking	queue	equal-depth-1	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	1
+blocking	queue	equal-depth-1	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]	0
+blocking	queue	equal-depth-3	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]	1
+blocking	queue	equal-depth-3	[1, 1, 0, 0, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]	0

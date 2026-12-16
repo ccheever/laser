@@ -21,3 +21,18 @@ pub fn test_ibx_local_storage() -> bool:
 
 fn ibx_local_error(s: Slice[u8]) -> bool:
 	return s.eq_at(0,b"10:-bad")
+
+@export_abi
+pub fn test_ibx_local_bad_request() -> bool:
+	facets no_gc, fuel
+	if ibx_local_allowed(package: b"local/\xff", op: b"op", send: true): return false
+	if ibx_local_allowed(package: b"local/m", op: b"\x80", send: true): return false
+	if ibx_local_op(op: b"poll", text: b"\xff", known: false, options: false)!=2: return false
+	if ibx_local_op(op: b"m#\xff", text: b"{}", known: true, options: false)!=2: return false
+	var bad: FixedArray[u64, 1]=fixed_new()
+	var header: FixedArray[u64, 2]=fixed_new()
+	var table: FixedArray[u64, 3]=fixed_new()
+	if ibx_local_ticket(edit ids: bad.as_mut_slice(), complete: false, id: 0)!=4294967295: return false
+	if ibx_local_ticket(edit ids: header.as_mut_slice(), complete: false, id: 0)!=4294967293: return false
+	if ibx_local_ticket(edit ids: table.as_mut_slice(), complete: true, id: 0)!=4294967295: return false
+	return table[0]==0 and table[1]==0 and table[2]==0

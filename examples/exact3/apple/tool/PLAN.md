@@ -1,10 +1,10 @@
 # Apple tool port
 
-The lead owns this directory's shared files, controls and selection. Each
+The lead owns this directory's shared files, controls, selection and catalogue. Each
 other writer works only in the directory named in [GROUPS.tsv](GROUPS.tsv).
 It owns the implementation, oracle, adapter, coverage, evidence and notes
 for those paths. Keep one coverage row across the whole tree per assigned
-Rust file. The root coverage file holds controls. Selection has its own table. The manifest is the
+Rust file. The root coverage file holds controls. Selection and catalogue have their own tables. The manifest is the
 inventory until each group lands. The 274 files total 117,666 physical
 lines. The unrelated nested fixture package in tests/canvas/resident/data
 and the externally included transport, canvas and calls_wire sources do
@@ -62,6 +62,17 @@ unchanged in each sibling directory. Use the same declaration once in
 the combined graph. No constructor or layout rewrite is needed. Do not
 export a record through the scalar C ABI.
 
+On 335a4d45 every one of the 97 records also supports a mutable
+cross-module argument. Import the type directly in both files. Use
+a public helper such as `pub fn advance(edit span: AtSpan) -> bool`
+and pass a mutable local with `advance(edit span:)`. The updated check
+reads every field, changes the first field in the sibling and checks
+all 646 fields again in the caller. A false return may leave edits in
+place. Validate before modifying published data or edit a private copy.
+The plan reader and its row constructors are private. A root containing
+only imports cannot expose all group functions. Both constraints on
+the combined build were reproduced on this pin.
+
 The root check reads GROUPS.tsv in prerequisite order. Provide a local
 order file with one production K source path per line when order matters
 or dependencies are private. Otherwise the lead takes the group's
@@ -73,6 +84,117 @@ readers and types still require a source join. The combined native graph
 includes them. With compiler update 4 the portable plan replay runs the
 same private readers over both borrowed and materialized storage. Keep
 the Arena inside the call and use only scalar and slice ABI parameters.
+
+## Catalogue input handoff
+
+Catalogue can begin with the archive store, ordered recipe arguments,
+private directory choice and host_artifacts. They take original bytes and
+do not need a live snapshot. The catalogue owner passes exactly three
+Cargo streams in examples, session, development order. On success it
+publishes one AtHostInputs with the three path handles in that order.
+If a stream is missing or invalid it keeps the first failure, discards
+all candidate paths and publishes no partial record. catalogue_inputs
+borrows the successful paths from the preparation job.
+
+For Catalogue::load_recipes the catalogue owner supplies ordered recipe
+argument spans and the sorted unique package and target spans. The
+catalogue_inputs owner retains AtInputs and AtSnapshot. On success it
+lends a handle to the inputs and the optional bypass reason. Its key
+operation takes that handle, package, target and ordered argument spans
+and returns one key span. Catalogue hashes those keys in recipe order.
+Keep each read failure separate from a successful load with a bypass
+reason. Archive verification takes the inputs handle, package and
+target. Snapshot verification takes the snapshot handle. Each returns
+success or the first failure message. Catalogue releases the inputs
+only after its final verification or cancellation. Record provider
+answers in fixtures until the corresponding K calls land. Do not count
+those recorded answers as implemented input discovery or verification.
+
+## Prebuilt resident handoff
+
+Prebuilt can start with the registry, host recipe, Swift flag selection,
+commit validation and builder lease. For ResidentKind::for_plan, pass
+the original image to at_selection_wire_sources. Propagate its error
+before using the name count. Draws and a nonempty result select tags
+0 through 3 in the order Core, Calls, Canvas, CanvasCalls. The payload
+is absent. An ordinary registry uses at_selection_wire_registry. For
+an every-row host the prebuilt writer owns the list switch, paired
+rows and final publisher. The two grid fragments are available from
+at_selection_link_border_grid. Keep a staged source loan from seeds
+alive until the recipe has consumed its bytes.
+
+The preparation owns AtRecipe, AtIdentity and its private work and
+pending directories. Catalogue owns AtReadFiles and AtDeviceWrapper.
+Its resident compilation borrows the workspace, ordered Cargo arguments,
+published wrapper, key, private work path and optional frozen Cargo
+home. It returns an archive path, freshness bit and AtResidentInputs
+handle on success. Catalogue keeps the configuration paths and lock
+alive through the last verification. A failure returns a diagnostic
+and no usable handle.
+
+Before publishing a rebuilt host, check the recorded reads for changes,
+check the Cargo configuration against the compile, recompute the key
+and compare it byte for byte, then ask catalogue to verify and consume
+AtResidentInputs. On an earlier failure release that handle without
+writing the verified marker. Only a successful publish yields the new
+AtPrepared with the archive and link steps in order. Keep acquired
+host and input locks separate. Record real provider completions for
+isolated tests until the corresponding exports are available.
+
+## Core archive handoff
+
+Core can test the product suffixes, archive admission, no-std selection,
+ordered Cargo arguments and artifact selection independently. The recipe
+takes a directory, AtCoreArchivePlan and an optional generated links path.
+A present empty path differs from absence. Preserve the source order of
+all arguments and configuration flags. The core job owns the argument
+spans and any generated links file through command completion.
+
+For an AtSelected input, packages lends AtPackages and its calls bit.
+Request at_packages_local_views and at_packages_can_reuse from that
+owner as needed, following packages/README.md. The selection owner lends
+the ordered registry and control decisions. Core owns the choice of
+archive options, including the separate stress-lab bit.
+
+For a build, pass the workspace root, build directory and ordered
+argument spans to catalogue for device Cargo setup. On success retain
+the returned command handle and adjusted arguments until the result
+has been read. Core supplies the optional Mac store and deployment
+overrides. Catalogue executes the request once and returns the full
+Cargo message bytes or the failure. Core keeps the first static library
+from each matching compiler artifact and returns the last such match.
+The command owner releases the handle on every terminal path. A recorded
+command reply exercises artifact selection only.
+
+## Swift hook handoff
+
+Swift can start with scene_catalogue, optional feature arguments,
+session construction, SDUI path selection and the row raster hooks.
+at_scene_catalogue takes vectors, scene_admission, native_hints,
+typography and images in that order. The output is a byte loan under
+the hook writer convention. For archive arguments the caller lends
+target, catalogue and piece spans plus the option bits. Publish argument
+spans in invocation order, preserving repeated flags. The build owns
+the argument bytes and the process completion.
+
+For the composite emitter the job owns AtSwiftHooks and all child
+stores. Resolve owner to one AtOwnerPolicy, image_events to one
+AtImageEvents, route_splits to ordered four-word rows and route_detents
+to (route ID, list of string spans) rows. Hold these loans through the
+last append. Pass load and error separately to the sources emitter.
+Windows takes the session flags and route lists described below.
+Its owner and effect emitters borrow the hooks and owner policy.
+Its app hook receives shared_delivery and ibex_carrier. Preserve
+the order of calls within SwiftHooks::emit. In a standalone check the
+caller may replay an absent provider's byte response at that position.
+It cannot use that response to claim the provider's selection logic.
+
+Use the existing controls writers with their start offset. Pass a
+fresh destination window to each seed stub, whose first byte is at
+zero. Swift decides the release and acceptance predicates before
+calling these writers. Advance the output cursor by the written length
+only on success. Record every unavailable cross-group call separately
+and use the real provider when it lands. No shared layout changes.
 
 ## State and publication
 
@@ -100,6 +222,53 @@ byte span. K checks identity before advancing a cursor or spending credit.
 Retain bytes across suspension. K decides retries, short reads, deadlines,
 cleanup and cancellation. A trap discards unpublished state with unknown
 charge. Never repeat a committed host effect on restart.
+
+### Admission and haptics
+
+After the manifest read succeeds, the admission job lends the app path,
+manifest bytes and validated plan to the haptics job. Only one answer
+crosses back. A zero status means success and a one carries the UTF-8
+error span. Haptics retains AtPatterns. Admission consumes only the
+error, if any, and constructs the AtIosAdmissionRefusal with no nodes
+or binding, the apple.haptics key and the original guidance. Continue
+with the remaining checks in order. A failed manifest read returns its
+own refusal before requesting haptics. This boundary lets the admission
+writer replay both completions before the haptics body lands.
+
+### Window policy, capture and origin
+
+The windows writer can begin with route lists, session hooks, owner
+policy and motion. The plan owner lends the plan and style columns for
+one call. Return all AtOwnerPolicy flags in field order. The window
+emitter borrows the window-host, ABI, styled, resident and split flags,
+ordered split quadruples, and ordered pairs of route ID and detent word
+spans. Append only to its own output. The effect emitter consumes the
+scroll_edge, refresh and motion fields of AtSwiftHooks.
+
+For the window and scroll fixtures, capture takes a plan plus clock,
+scroll, companion and dialog booleans. The caller lends the window
+decision as the scroll bit where the original test does so. Capture
+publishes an optional AtCapturedInputs handle. Sharing borrows it and
+AtCommands with reveal set from element_scroll. Capture retains the
+descriptor until the last emitter finishes. For fixtures that also
+call admission, pass the original directory and compile-only flag.
+Return success or the ordered AtIosAdmissionRefusal list separately.
+Until those writers publish their functions, record their completions
+as fixtures. A recorded provider answer does not cover its body.
+
+The origin writer can start with account selection, target dispatch
+and product recipes. The compiler provider supplies either an ordinary
+plan and map, or a collection plan, map and envelope. Preserve target
+check failures before dispatch. Borrow the source path, map and
+AtOriginTarget. A standalone payload holds the app directory and
+compile-only bit. The resident and core tags have no payload.
+Selection accepts the original envelope at at_selection_wire_origin
+and at_selection_wire_origin_registry. On success origin owns AtOrigin
+and its envelope, optional source range, AtOriginCollection and optional
+account record. Keep those handles live through the link job. Return
+the ordinary plan with no origin handle on the ordinary branch.
+The account field fixture lends AtFieldEntries with the selected view
+prefix to capture. Record provider completions separately until joined.
 
 ## Writer order and calls
 

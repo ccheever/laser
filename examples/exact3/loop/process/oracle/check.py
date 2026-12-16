@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'lo_process'
 laser = os.environ['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if not __debug__ or mode not in ('check','bench','integration','fault','harvest','joined','generate','bypass','repro'):
+if not __debug__ or mode not in ('check','build','bench','integration','fault','harvest','joined','generate','bypass','repro'):
     raise RuntimeError('Expected enabled assertions and a supported check mode')
 vectors = Path('oracle/vectors.json')
 def module():
@@ -80,6 +80,30 @@ def literal(s):
 def tests():
     lines=[]
     for i,(kind,s,*v) in enumerate(rows()):
+        if kind=='failure':
+            lines.append(f'\tif not lo_process_test_failure(code: {v[0]}, text: {literal(s)}): return {i+1}')
+            continue
+        if kind=='config_error':
+            lines.append(f'\tif not lo_process_test_config_error(doc: {literal(bytes(s))}, expected: {literal(v[0])}): return {i+1}')
+            continue
+        if kind=='roots':
+            wire=len(s.encode()).to_bytes(8,'little')+bytes(8)+s.encode()
+            lines.append(f'\tif not lo_process_test_roots(input: {literal(wire)}, paths: {literal(v[0])}): return {i+1}')
+            continue
+        if kind=='holder_error':
+            lines.append(f'\tif not lo_process_test_holder_error(src: {literal(s)}, expected: {literal(v[0])}): return {i+1}')
+            continue
+        if kind=='holder_path':
+            parent,path=v
+            wire=bytes(24)+s.encode()
+            valid=str(parent is not None).lower()
+            lines.append(f'\tif not lo_process_test_holder_path(input: {literal(wire)}, parent: {literal(parent or "")}, path: {literal(path)}, valid: {valid}): return {i+1}')
+            continue
+        if kind=='lease':
+            path,seconds,expiry,payload,live=v
+            wire=seconds.to_bytes(8,'little')+bytes(8)+(7).to_bytes(8,'little')+s.encode()
+            lines.append(f'\tif lo_process_test_lease(input: {literal(wire)}, path: {literal(path)}, json: {literal(payload)}, expiry: {expiry}, live: {str(live).lower()})!=0: return {i+1}')
+            continue
         if kind=='fixture':
             lines.append(f'\tif not lo_process_test_fixture(mask: {v[0]}, mode: {v[1]}, size: {v[2]}, visits: {v[3]}, expected: {v[4]}): return {i+1}')
             continue
@@ -108,6 +132,8 @@ def tests():
                 err={'pending':108,'budget-exceeded: no time to start a command':106,'helper output is not UTF-8':131}[out]
             else:
                 ok,timeout,code,msg=out
+            if err in (106,131):
+                lines.append(f'\tif not lo_process_test_failure(code: {err}, text: {literal(out)}): return {i+1}')
             stdout=bytes(seen or [])
             stderr=b''
             if not merged and code==7:
@@ -142,7 +168,8 @@ def exercise(src,fail=False,fixture=None):
     cmd=[laser,'test','replay.lsrk','--json']
     result=json.loads(run(cmd,d,fail))
     if fail:
-        assert result['failed']>0 and not result['ok']
+        assert result['failed']>0 and not result['ok'] and len(result['arms'])==3
+        return result['failures']
     else:
         assert result['ok'] and result['passed'] and len(result['arms'])==3
     return dict(command='laser '+' '.join(cmd[1:]),passed=result['passed'],arms=result['arms'])
@@ -224,6 +251,11 @@ def generated():
             begin=rust.index('let named = |item:')
             end=rust.index('.ok_or_else(|| refusal(',begin)
             extra=extra.replace('// PINNED_NAMED',rust[begin:end].rstrip()+';')
+            begin=rust.index('let mut args = vec!["rustup"')
+            end=rust.index('let cargo = capture',begin)
+            extra=extra.replace('// PINNED_ARGS',rust[begin:end])
+            micros,=[line.strip() for line in rust.splitlines() if 'let micros = ' in line]
+            extra=extra.replace('// PINNED_MICROS',micros)
         with (src/(module+'.rs')).open('a') as f:
             f.write('\n'+extra)
     cmd=cargo+['lo_generated_', '--test-threads=1']
@@ -238,6 +270,8 @@ def generated():
         print(kind,counts[kind],flush=True)
     holder=counts['holder']
     process=counts['process']
+    assert holder['messages']==holder['paths']
+    assert holder['paths']>=1_000_000 and 0<holder['no_parent']<holder['paths']
     assert holder['accepted']+holder['refused']>=1_000_000
     assert process['checks'] and min(process['checks'].values())>=1_000_000
     ok=not holder['message_differences'] and not process['mismatches']
@@ -302,8 +336,19 @@ def joined_probe():
     (d/'nested.lsrk').write_text(source)
     os.chdir(root.parent)
     try:
-        hooks={group: joined.group_source(d,group,joined.sources(group))
-               for group in ('schedule','process','units')}
+        joined.base_module(d)
+        hooks={}
+        for group in ('schedule','process','units'):
+            paths=joined.sources(group)
+            if group=='units':
+                # Local fragments called diagnostic and projection hide
+                # the base modules with the same basename in group_source.
+                # Stage unchanged fragments under distinct names.
+                for i,path in enumerate(paths):
+                    if path.name in {b.name for b in joined.BASE}:
+                        paths[i]=d/('unit_'+path.name)
+                        shutil.copy(path,paths[i])
+            hooks[group]=joined.group_source(d,group,paths)
         result=joined.probe(d,hooks)
     finally:
         os.chdir(root)
@@ -316,6 +361,18 @@ def joined_probe():
         assert build['ok'] and build['verification_mode']=='lean4'
         result[name]=dict(command='laser '+' '.join(cmd[1:]),approved=build['lean_approved'],
                           residual=build['lean_total']-build['lean_approved'])
+    cmd=[laser,'build','combined.lsrk','--release','--lean','--target=wasm32','-o','loop.wasm','--json']
+    build=json.loads(run(cmd,d))
+    assert build['ok'] and build['verification_mode']=='lean4'
+    result['wasm']=dict(command='laser '+' '.join(cmd[1:]),approved=build['lean_approved'],
+                        residual=build['lean_total']-build['lean_approved'])
+    replay=json.loads(run([laser,'test','combined.lsrk','--json'],d))
+    assert replay['ok'] and replay['passed'] and len(replay['arms'])==3
+    result['test']=dict(command='laser test combined.lsrk --json',passed=replay['passed'],arms=replay['arms'])
+    run(['node','../oracle/records.js',d/'loop.wasm'])
+    result['records_command']='node ../oracle/records.js loop.wasm'
+    for name,script in [('process','oracle/wasm.js'),('text','../oracle/process.js')]:
+        result[name]=int(run(['node',script,d/'loop.wasm',vectors]))
     template=Path('oracle/joined_probe.rs').read_text()
     body=Path('oracle/adapter/configuration.rs').read_text()
     (d/'probe.rs').write_text(template.replace('// DRIVER',body))
@@ -325,10 +382,13 @@ def joined_probe():
     print(json.dumps(result,indent=2))
 
 def main():
+    shutil.copy('../types.lsrk',d)
     shutil.copy('vendor/base/digest.lsrk',d)
     shutil.copy('vendor/base/text.lsrk',d)
-    if mode!='fault':
-        shutil.copy('../types.lsrk',d)
+    if mode=='build':
+        print(json.dumps(build(),indent=2))
+        return
+
     if mode=='repro':
         build()
         return repro()
@@ -350,6 +410,7 @@ def main():
         print(json.dumps(exercise(source)))
         return
     base=Path('vendor/base')
+    assert Path('vendor/toml/diagnostic.lsrk').read_bytes()==Path('../../base/toml/diagnostic.lsrk').read_bytes()
     version=(base/'SNAPSHOT').read_text().strip()
     snapshot=Path('../../base/snapshot')/version
     assert snapshot==max(path for path in snapshot.parent.iterdir() if path.name.isdigit())
@@ -372,6 +433,10 @@ def main():
                   vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
                   host=platform.platform(),rustc=run(['rustc','--version']).strip(),passed=False)
     assert evidence['rustc'].split()[1] in (tree/'rust-toolchain.toml').read_text()
+    run(['rustc','--edition=2021','-O','oracle/debug.rs','-o',d/'debug'])
+    table=run([d/'debug']).encode()
+    assert table==Path('debug_table.lsrk').read_bytes()
+    evidence['debug_table_sha256']=hashlib.sha256(table).hexdigest()
     evidence['oracle']=capture()
     if mode=='harvest': return
     evidence['rung1']=build()
@@ -385,15 +450,38 @@ def main():
                    ('b"channel"','b"chenNEl"'),('if phase==121: s[24]=2','if phase==121: s[24]=1')])
     faults.extend([('code: 45+i','code: 46+i'),('return 0x8000000000000000|','return 0|'),
                    ('s[6]=start+r[5]','s[6]=start+r[5]+1')])
+    faults.append(('if code==48: return lo_process_message', 'if code==47: return lo_process_message'))
+    # Keep the audit's nine edits in report order. The check runs each
+    # edit independently against the same K tests as the control.
+    audit=[
+        ('if (s[i]&192)!=128: left-=1','if (s[i]&128)!=128: left-=1'),
+        ('b"RUST_TEST_NOCAPTURE"): return true','b"RUST_TEST_NOCAPTURE"): return false'),
+        ('key: b"interrupted")','key: b"interrupteD")'),
+        ('if stem==parent: stem=end','if stem==parent: stem=stem'),
+        ('s[22]=lo_process_add(a: r[1], b: s[20])','s[22]=r[1]+%s[20]'),
+        ('col=0','col=1'),
+        ('if i==0 and state[6]!=0:', 'if i==0 and state[6]>1:'),
+        ('if sec<=18446744073:', 'if sec<18446744073:'),
+        ('if input.len!=16 or input.read_u64_le(8)>=1000000000:',
+         'if input.len!=16 or input.read_u64_le(8)>1000000000:'),
+    ]
+    faults.extend(audit)
+    findings={}
     for old,new in faults:
         print('mutating',old,flush=True)
         assert source.count(old)==1
-        exercise(source.replace(old,new,1),True)
+        failures=exercise(source.replace(old,new,1),True)
+        if (old,new) in audit:
+            # An unavailable sanitizer or a compiler failure does not
+            # demonstrate a refusal. Require a concrete failing test.
+            assert any(f['o3_success'] and f['checked_success'] and f['pilot'].startswith('Ok(')
+                       for f in failures), failures
+            findings['m'+str(audit.index((old,new))+1)]=failures
     fixture=Path('oracle/fixture.lsrk').read_text()
     fault=('visits+=2','visits+=3')
     assert fixture.count(fault[0])==1
     exercise(source,True,fixture.replace(*fault))
-    evidence['rung2']=dict(replay=replay,refused=faults+[fault])
+    evidence['rung2']=dict(replay=replay,refused=faults+[fault],audit=findings)
     save()
     evidence['generated']=generated()
     save()
@@ -411,7 +499,7 @@ def save():
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 evidence={'passed':False}
-if mode!='fault':
+if mode not in ('build','fault','joined'):
     tree=Path(os.environ['RUST_TREE']).resolve()
 with tempfile.TemporaryDirectory(dir=work) as temp:
     d=Path(temp)

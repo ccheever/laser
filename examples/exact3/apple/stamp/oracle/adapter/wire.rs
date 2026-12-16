@@ -58,7 +58,7 @@ pub fn info(o: &PlistOptions) -> (Vec<u8>, u32) {
         .iter()
         .enumerate()
         {
-            add(13 + i as u8, v);
+            add(13 + u8::try_from(i).unwrap(), v);
         }
     }
     for s in &o.orientations {
@@ -185,7 +185,7 @@ pub fn drawings(p: &exact_plan::Plan) -> (Vec<u32>, Vec<u8>) {
         match p {
             Paint::None => [0, 0, 0],
             Paint::Current => [1, 0, 0],
-            Paint::Row(i) => [4, i as u32, 0],
+            Paint::Row(i) => [4, u32::try_from(i).expect("paint row exceeds u32"), 0],
             Paint::Color { light, dark } => [3, light, dark],
         }
     }
@@ -227,7 +227,7 @@ pub fn drawings(p: &exact_plan::Plan) -> (Vec<u32>, Vec<u8>) {
             t.extend([
                 match n.parent {
                     Some(65535) => 65536,
-                    Some(i) => i as u32,
+                    Some(i) => u32::try_from(i).expect("row index exceeds u32"),
                     None => 65535,
                 },
                 kind,
@@ -284,7 +284,7 @@ pub(crate) struct Query {
 }
 
 pub(crate) fn size(n: usize) -> u32 {
-    n.try_into().expect("display table exceeds u32")
+    n.try_into().expect("table length exceeds u32")
 }
 
 impl Query {
@@ -371,4 +371,46 @@ pub fn surface_rows(
         }
     });
     result
+}
+
+// Serialize an existing Value for transport without recursively walking
+// nested containers on the native stack. K inspects the resulting values.
+pub fn value_bytes(root: &serde_json::Value) -> Vec<u8> {
+    use serde_json::Value;
+    enum Item<'a> {
+        Visit(&'a Value),
+        Key(&'a str),
+        Byte(u8),
+    }
+    use Item::*;
+    let mut out = vec![];
+    let mut todo = vec![Visit(root)];
+    while let Some(item) = todo.pop() {
+        match item {
+            Byte(b) => out.push(b),
+            Key(s) => serde_json::to_writer(&mut out, s).unwrap(),
+            Visit(Value::Array(a)) => {
+                out.push(b'[');
+                todo.push(Byte(b']'));
+                for (i, v) in a.iter().enumerate().rev() {
+                    todo.push(Visit(v));
+                    if i > 0 {
+                        todo.push(Byte(b','));
+                    }
+                }
+            }
+            Visit(Value::Object(m)) => {
+                out.push(b'{');
+                todo.push(Byte(b'}'));
+                for (i, (k, v)) in m.iter().enumerate().rev() {
+                    todo.extend([Visit(v), Byte(b':'), Key(k)]);
+                    if i > 0 {
+                        todo.push(Byte(b','));
+                    }
+                }
+            }
+            Visit(v) => serde_json::to_writer(&mut out, v).unwrap(),
+        }
+    }
+    out
 }

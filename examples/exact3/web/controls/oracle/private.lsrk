@@ -479,3 +479,60 @@ pub fn test_web_controls_note_spans() -> bool:
 	if web_control_notes(rows: rows.as_slice(), text: b"x\xc0", edit d: d.as_mut_slice())!=-2: return false
 	if web_control_notes(rows: rows.as_slice(), text: b"x", edit d: d.as_mut_slice())!=-3: return false
 	return web_control_notes(rows: rows.as_slice(), text: b"", edit d: d.as_mut_slice())==-3
+
+pub fn test_web_controls_fragment_status() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	var p: i64=0
+	let h=web_controls_state(137438953472)
+	if not web_controls_order(many: false, part: 2, edit d: d.as_mut_slice(), edit p:) or p!=0: return false
+	if not web_controls_blocked(h:, edit d: d.as_mut_slice(), edit p:) or p<=0: return false
+	p=0
+	if not web_controls_door(h:, only: false, edit d: d.as_mut_slice(), edit p:) or p<=0: return false
+	return web_control_repair(bits: 0, only: 0, pending: b"&&ok", edit d: d.as_mut_slice())==21 and d.as_slice().eq_at(0,b"if(r.contains(n)&&ok)")
+
+pub fn test_web_controls_kind_tags() -> bool:
+	if web_control_kind(node: 0, name: b"range")!=0: return false
+	if web_control_kind(node: 1, name: b"range")!=1: return false
+	if web_control_kind(node: 2, name: b"checkbox")!=2: return false
+	if web_control_kind(node: 2, name: b"range")!=3: return false
+	if web_control_kind(node: 2, name: b"select")!=4: return false
+	if web_control_kind(node: 2, name: b"switch")!=5: return false
+	if web_control_kind(node: 2, name: b"date")!=6: return false
+	if web_control_kind(node: 2, name: b"time")!=7: return false
+	if web_control_kind(node: 2, name: b"selects")!=8: return false
+	return web_control_kind(node: 2, name: b"times") == 8
+
+pub fn test_web_controls_readonly_warning() -> bool:
+	var d: FixedArray[u8,96]=fixed_new()
+	if web_control_parts(row: 561, turns: 0)!=32: return false
+	if web_control_parts(row: 49, turns: 0)!=0: return false
+	if web_control_level()!=256: return false
+	if web_control_diagnostic(field: 1, edit d: d.as_mut_slice())!=32: return false
+	if not d.as_slice().eq_at(0,b"An unread text field is readonly"): return false
+	let s=b"This bound text field defaults to readonly. To allow edits, add a reader or set readonly=false."
+	if web_control_diagnostic(field: 2, edit d: d.as_mut_slice())!=as_i64(s.len): return false
+	return d.as_slice().eq_at(0,s)
+
+pub fn test_web_controls_empty_report() -> bool:
+	var data: FixedArray[u32,6]=fixed_new()
+	var fields: FixedArray[u32,5]=fixed_new()
+	if web_control_index(combined: 512, decision: 1, masks: fields.as_slice().take(0), edit data: data.as_mut_slice())!=6: return false
+	fields[4]=7
+	if web_control_complete(edit data: data.as_mut_slice(), fields: fields.as_slice())!=0: return false
+	return data[0]==1 and data[5]==7
+
+pub fn test_web_controls_failed_quote() -> bool:
+	var d: FixedArray[u8,4]=fixed_new()
+	var p: i64=-2
+	if web_controls_quote(edit d: d.as_mut_slice(), edit p:, text: b"a"): return false
+	return p==-2 and d[0]==0
+
+pub fn test_web_controls_write_status() -> bool:
+	var d: FixedArray[u8,1]=fixed_new()
+	var p: i64=0
+	if not web_controls_put(edit d: d.as_mut_slice(), edit p:, s: b"x"): return false
+	if not web_controls_put(edit d: d.as_mut_slice(), edit p:, s: b""): return false
+	if web_controls_put(edit d: d.as_mut_slice(), edit p:, s: b"y") or p!=-1: return false
+	p=-2
+	if web_controls_put(edit d: d.as_mut_slice(), edit p:, s: b"z"): return false
+	return p==-2 and d[0]==120

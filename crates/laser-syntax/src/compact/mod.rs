@@ -13,7 +13,7 @@ mod fixed;
 mod owners;
 mod origins;
 pub use origins::{SourceMap, Origin};
-pub use owners::{HostOwner, host_owner};
+pub use owners::{HostOwner, host_owner, native_owner};
 mod statements;
 #[cfg(test)]
 mod tests;
@@ -368,15 +368,16 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             continue;
         }
         if sum {
-            // @ref LLP 0043.012#value-and-match — keep a single typed payload.
+            // @ref LLP 0043.012.000#unsigned-values — forward the exact
+            // declared width and sign through the existing private sum path.
             let (variant, fields) = match t {
                 [variant] => (variant, String::new()),
-                [variant, "(", field, ":", "i32", ")"]
+                [variant, "(", field, ":", ty @ ("i32" | "u32"), ")"]
                     if expressions::name(field) && *field != "_" =>
                 {
-                    (variant, format!("({field}: i32)"))
+                    (variant, format!("({field}: {ty})"))
                 }
-                _ => return Err(fail("expected a variant name or Variant(field: i32)")),
+                _ => return Err(fail("expected a variant name, Variant(field: i32) or Variant(field: u32)")),
             };
             if !expressions::name(variant) || *variant == "_" {
                 return Err(fail("expected a variant name"));
@@ -394,9 +395,10 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                 return Err(fail("expected one typed field per line"));
             }
             if let Some(fields) = &mut public_fields {
-                if !matches!(ty, ["u8" | "u32" | "u64" | "i32" | "i64" | "f32" | "f64"]) {
+                // Named fields need the resolved graph, including imported children.
+                if ty.len() != 1 || ty == ["usize"] {
                     return Err(fail(
-                        "public record fields require a fixed-width integer, f32 or f64",
+                        "public record fields require a fixed-width integer, float, bool or shared record",
                     ));
                 }
                 if !fields.insert(*field) {

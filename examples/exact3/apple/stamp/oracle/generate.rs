@@ -12,7 +12,10 @@ use std::collections::BTreeMap;
 const SEED: u64 = 0xbef0_125a_14ef_3ed1;
 
 include!(env!("AST_READERS"));
+include!("build_errors.rs");
+include!("audit.rs");
 fn main() {
+    let panics = build_errors();
     let host = rust::host_manifest::HostPackManifest::default_for(rust::SdkTarget::Device);
     let other = adapted::host_manifest::HostPackManifest::default_for(adapted::SdkTarget::Device);
     let mut tape1 = vec![0; 2048];
@@ -22,6 +25,8 @@ fn main() {
     let mut generated = vec![0; 2048];
 
     let copy_plan=contract::compile("component App:\n  action copy:\n    copyText(\"Diary\")\n  view:\n    button \"Copy\" press=copy\n").unwrap();
+    let deep = depth_cases(&copy_plan, &host.hosts[0], &other.hosts[0]);
+    let privacy = privacy_cases();
     let mut scratch = vec![0; 512];
     let mut seed = SEED;
     let temp = tempfile::tempdir().unwrap();
@@ -178,11 +183,11 @@ fn main() {
         let mut ends = vec![0u32];
         for j in 0..raw_names.len() {
             if rand(4) == 0 {
-                ends.push(j as u32);
+                ends.push(u32::try_from(j).unwrap());
             }
         }
-        ends.push(raw_names.len() as u32);
-        let mut expected: Vec<_> = (0..ends.len() as u32 - 1).collect();
+        ends.push(u32::try_from(raw_names.len()).unwrap());
+        let mut expected: Vec<_> = (0..u32::try_from(ends.len()).unwrap() - 1).collect();
         expected.sort_by_key(|j| {
             &raw_names[ends[*j as usize] as usize..ends[*j as usize + 1] as usize]
         });
@@ -522,6 +527,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"seed":format!("{SEED:#x}"),"comparisons":counts})
+        json!({"seed":format!("{SEED:#x}"),"comparisons":counts,"build_panics":panics,"depth_cases":deep,"privacy":privacy})
     );
 }

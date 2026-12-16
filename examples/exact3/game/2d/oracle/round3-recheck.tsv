@@ -1,0 +1,6 @@
+file	line	column	was	became	first_failing_test
+atlas.lsrk	163	14	>	>=	laser_test_g2_flat_window
+text.lsrk	58	13	>	>=	laser_test_g2_layout_capacity
+text.lsrk	158	63	true	false	laser_test_g2_validate_0
+atlas.lsrk	58	93	true	false	laser_test_g2_region_0
+atlas.lsrk	143	97	false	true	laser_test_g2_flatplan_0

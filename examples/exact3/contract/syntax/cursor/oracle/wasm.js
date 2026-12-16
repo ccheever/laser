@@ -63,7 +63,7 @@ while (pos<input.length) {
   assert.equal(words[24],expected)
   const silent=next(), exact=next()
   assert.equal(silent,slip)
-  assert.equal(api.laser_cs_measure_edit_geometry(s,pair(6,addr,length),rows,slip,out),0)
+  assert.equal(api.laser_cs_measure_edit_geometry(s,pair(6,addr,length),r,rows,slip,out),0)
   assert.equal(words[24],expected)
   assert.equal(mem[out+4],silent)
   assert.equal(mem[out+5],exact)

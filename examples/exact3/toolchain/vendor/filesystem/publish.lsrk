@@ -25,7 +25,9 @@ fn fs_all(edit io: FsIo, log: Slice[u64], b: Slice[u8], fd, body: u32) -> bool:
 fn fs_acquire(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], root, path, token: u32) -> FsLock:
 	facets no_gc, fuel
 	let parent=fs_parent(edit io:, log:, edit b:, root:, path:, create: true)
-	let fd=fs_file(edit io:, log:, b:, fd: parent.fd, leaf: parent.leaf, flags: 66)
+	var flags: u32=66
+	if io.mac: flags=514
+	let fd=fs_file(edit io:, log:, b:, fd: parent.fd, leaf: parent.leaf, flags:)
 	var lock=FsLock(root:, dir: parent.fd, fd:, leaf: parent.leaf, path:, head: 0, token:, previous: 0)
 	if io.err==0:
 		let locked=fs_call(edit io:, log:, op: 14, fd:, a: 6, b: 0, c: 0, d: 0)
@@ -96,6 +98,10 @@ fn fs_stream_file(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], root, dir, 
 	if not fs_alias(edit io:, log:, b:, fd: root, a: prefix, other: exact): return false
 	let head=fs_text(edit io:, edit b:, s: b"exact.json")
 	let name=fs_text(edit io:, edit b:, s: b".lock")
+	return fs_stream_alias(edit io:, log:, b:, dir:, leaf:, head:, name:)
+
+fn fs_stream_alias(edit io: FsIo, log: Slice[u64], b: Slice[u8], dir, leaf, head, name: u32) -> bool:
+	facets no_gc, fuel
 	if io.err!=0: return false
 	if fs_alias(edit io:, log:, b:, fd: dir, a: leaf, other: head): return true
 	return fs_alias(edit io:, log:, b:, fd: dir, a: leaf, other: name)
@@ -139,7 +145,9 @@ fn fs_write(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], lock: FsLock, pla
 	let number=fs_decimal(edit io:, edit b:, value: as_u64(pid), width: 0)
 	let start=fs_join(edit io:, edit b:, left: 0, sep: b".tmp-", right: number)
 	let temp=fs_join(edit io:, edit b:, left: start, sep: b"-", right: token)
-	let fd=fs_file(edit io:, log:, b:, fd: dir, leaf: temp, flags: 193)
+	var flags: u32=193
+	if io.mac: flags=2561
+	let fd=fs_file(edit io:, log:, b:, fd: dir, leaf: temp, flags:)
 	if io.err!=0: return 0
 	let filled=fs_all(edit io:, log:, b:, fd:, body:)
 	if plan.sync:

@@ -15,6 +15,8 @@
     "rustc -O oracle/reference.rs (see compile_reference)",
     "$TMPDIR/reference",
     "$TMPDIR/math $TMPDIR/vectors.tsv",
+    "RUSTFLAGS=\"--cfg exact_native --cfg exact_host_appkit\" cargo test --offline --locked -p exact-core-engine --lib fields_stock_rows -- --nocapture",
+    "$TMPDIR/reference limits",
     "$TMPDIR/reference generate 1000000",
     "laser test $TMPDIR/carried_tests.lsrk",
     "laser build $TMPDIR/carried_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/carried_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
@@ -36,9 +38,12 @@
     "laser test $TMPDIR/effects_tests.lsrk",
     "laser test $TMPDIR/effects_tests.lsrk",
     "laser test $TMPDIR/effects_tests.lsrk",
+    "laser test $TMPDIR/effects_tests.lsrk",
+    "laser test $TMPDIR/effects_tests.lsrk",
     "laser test $TMPDIR/projection_tests.lsrk",
     "laser build $TMPDIR/projection_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/projection_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/projection_tests.wasm",
+    "laser test $TMPDIR/projection_tests.lsrk",
     "laser test $TMPDIR/projection_tests.lsrk",
     "laser test $TMPDIR/projection_tests.lsrk",
     "laser test $TMPDIR/markdown_tests.lsrk",
@@ -83,19 +88,19 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 2761,
-        "residual": 4884
+        "approved": 3285,
+        "residual": 3250
       },
       "wasm32": {
-        "approved": 2761,
-        "residual": 4884
+        "approved": 3285,
+        "residual": 3250
       }
     },
     "2": {
       "carried": {
-        "tests": 51,
-        "wasm_tests": 51,
-        "vectors": 48,
+        "tests": 71,
+        "wasm_tests": 71,
+        "vectors": 67,
         "refused": [
           [
             "flags=flags|16",
@@ -120,8 +125,8 @@
         ]
       },
       "controls": {
-        "tests": 26,
-        "wasm_tests": 26,
+        "tests": 27,
+        "wasm_tests": 27,
         "vectors": 22,
         "refused": [
           [
@@ -139,10 +144,18 @@
         ]
       },
       "effects": {
-        "tests": 25,
-        "wasm_tests": 25,
-        "vectors": 20,
+        "tests": 45,
+        "wasm_tests": 45,
+        "vectors": 39,
         "refused": [
+          [
+            "if n>8: n=8",
+            "if n>7: n=7"
+          ],
+          [
+            "eps: f32=0.000001",
+            "eps: f32=0.00001"
+          ],
           [
             "x>10000.0: return 10000.0",
             "x>1000.0: return 1000.0"
@@ -158,10 +171,14 @@
         ]
       },
       "projection": {
-        "tests": 22,
-        "wasm_tests": 22,
-        "vectors": 17,
+        "tests": 29,
+        "wasm_tests": 29,
+        "vectors": 23,
         "refused": [
+          [
+            "value<10000000000000000.0",
+            "value<=10000000000000000.0"
+          ],
           [
             "payload=value[0]+%1",
             "payload=value[0]+%2"
@@ -173,8 +190,8 @@
         ]
       },
       "markdown": {
-        "tests": 30,
-        "wasm_tests": 30,
+        "tests": 33,
+        "wasm_tests": 33,
         "vectors": 26,
         "refused": [
           [
@@ -203,9 +220,9 @@
         ]
       },
       "publication": {
-        "tests": 12,
-        "wasm_tests": 12,
-        "vectors": 57,
+        "tests": 20,
+        "wasm_tests": 20,
+        "vectors": 58,
         "refused": [
           [
             "if present: bits=2",
@@ -234,8 +251,8 @@
         ]
       },
       "sites": {
-        "tests": 73,
-        "wasm_tests": 73,
+        "tests": 76,
+        "wasm_tests": 76,
         "vectors": 68,
         "refused": [
           [
@@ -342,6 +359,7 @@
             "range_bounds_from_props",
             "remove_rows",
             "remove_table_key",
+            "render",
             "retained_strings",
             "run_dialog_command_button",
             "sanitize_range_value",
@@ -365,6 +383,7 @@
             "fields_bindings_of",
             "fields_declared",
             "fields_section",
+            "fields_sort",
             "header_flags",
             "holds",
             "is_split_placeholder",
@@ -388,6 +407,9 @@
           "ce_extent",
           "ce_fields_bind_step",
           "ce_fields_binding",
+          "ce_fields_index_edit",
+          "ce_fields_index_get",
+          "ce_fields_keyed_find",
           "ce_fields_keyed_patch",
           "ce_fields_keyed_present",
           "ce_fields_record_equal",
@@ -395,8 +417,38 @@
           "ce_fields_site_facts",
           "ce_header_flags",
           "ce_is_split_placeholder",
+          "ce_keyed_holds",
+          "ce_keyed_put",
           "ce_markdown",
+          "ce_merge_sides",
           "ce_navigates",
+          "ce_remove_rows",
+          "ce_repeated_site",
+          "ce_sort_removals"
+        ],
+        "missing_trace_rejected": [
+          "ce_button_policy",
+          "ce_control_type_of",
+          "ce_editor_flags",
+          "ce_extent",
+          "ce_fields_bind_step",
+          "ce_fields_binding",
+          "ce_fields_index_edit",
+          "ce_fields_index_get",
+          "ce_fields_keyed_find",
+          "ce_fields_keyed_patch",
+          "ce_fields_keyed_present",
+          "ce_fields_record_equal",
+          "ce_fields_side_visit",
+          "ce_fields_site_facts",
+          "ce_header_flags",
+          "ce_is_split_placeholder",
+          "ce_keyed_holds",
+          "ce_keyed_put",
+          "ce_markdown",
+          "ce_merge_sides",
+          "ce_navigates",
+          "ce_remove_rows",
           "ce_repeated_site",
           "ce_sort_removals"
         ]
@@ -417,6 +469,9 @@
             "ce_fault",
             "ce_fields_bind_step",
             "ce_fields_binding",
+            "ce_fields_index_edit",
+            "ce_fields_index_get",
+            "ce_fields_keyed_find",
             "ce_fields_keyed_patch",
             "ce_fields_keyed_present",
             "ce_fields_record_equal",
@@ -428,16 +483,62 @@
             "ce_image_edges",
             "ce_image_is_lazy",
             "ce_is_split_placeholder",
+            "ce_keyed_holds",
+            "ce_keyed_put",
             "ce_markdown",
             "ce_markdown_text",
+            "ce_merge_sides",
             "ce_navigates",
+            "ce_remove_rows",
+            "ce_remove_table_key",
             "ce_repeated_site",
+            "ce_sort_removals"
+          ],
+          "missing_trace_rejected": [
+            "base_sha256",
+            "ce_button_policy",
+            "ce_carried",
+            "ce_control_type_of",
+            "ce_editor_flags",
+            "ce_extent",
+            "ce_fault",
+            "ce_fields_bind_step",
+            "ce_fields_binding",
+            "ce_fields_index_edit",
+            "ce_fields_index_get",
+            "ce_fields_keyed_find",
+            "ce_fields_keyed_patch",
+            "ce_fields_keyed_present",
+            "ce_fields_record_equal",
+            "ce_fields_side_visit",
+            "ce_fields_site_facts",
+            "ce_fields_slot",
+            "ce_fields_video_flags",
+            "ce_header_flags",
+            "ce_image_edges",
+            "ce_image_is_lazy",
+            "ce_is_split_placeholder",
+            "ce_keyed_holds",
+            "ce_keyed_put",
+            "ce_markdown",
+            "ce_markdown_text",
+            "ce_merge_sides",
+            "ce_navigates",
+            "ce_remove_rows",
+            "ce_remove_table_key",
+            "ce_repeated_site",
+            "ce_sort_removals"
+          ],
+          "discard_rejected": [
+            "ce_editor_flags",
+            "ce_fault",
+            "ce_markdown_text",
             "ce_sort_removals"
           ],
           "early_return_failures": [
             "carried::video_tests::video_controls_do_not_change_playback_or_source_flags",
-            "publication::helpers::fields_probes::fields_adapter_probe",
-            "sites::tests::sha256_matches_standard_vector"
+            "sites::tests::sha256_matches_standard_vector",
+            "publication::helpers::fields_probes::fields_adapter_probe"
           ],
           "rust_fallback_missing": [
             "ce_editor_flags",
@@ -446,7 +547,8 @@
             "ce_sort_removals"
           ]
         },
-        "probe_passed": 1
+        "probe_passed": 1,
+        "navigation_probe_passed": 1
       },
       "engine": {
         "command": "cargo test --offline --locked -p exact-core-engine",
@@ -460,7 +562,7 @@
         "exit": 101,
         "passed": 109,
         "ignored": 0,
-        "failure": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' (608614) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' (608804) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' (608855) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\nPROPERTY REFUSED $TMPDIR/.tmpN4NdZk/corpus/properties/cone-clock.test.contract: 2:3 [analyze-property-read] `time` -> fn `readClock` -> `performanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing (expected)\nPROPERTY REFUSED $TMPDIR/.tmpN4NdZk/corpus/properties/cone-resource.test.contract: 2:3 [analyze-property-read] `outer` -> `inner` -> resource `data`: its value would be the oracle's or would change on a step that commits nothing (expected)\n\nthread '<unnamed>' (608630) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\nthread 'oracle::programs_match_ledger' (608629) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.87s\n\nerror: test failed, to rerun pass `-p exact-core-engine --test oracle`\n",
+        "failure": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' (3906054) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' (3906719) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' (3906782) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\nPROPERTY REFUSED $TMPDIR/.tmpbkONWq/corpus/properties/cone-clock.test.contract: 2:3 [analyze-property-read] `time` -> fn `readClock` -> `performanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing (expected)\nPROPERTY REFUSED $TMPDIR/.tmpbkONWq/corpus/properties/cone-resource.test.contract: 2:3 [analyze-property-read] `outer` -> `inner` -> resource `data`: its value would be the oracle's or would change on a step that commits nothing (expected)\n\nthread '<unnamed>' (3906076) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\nthread 'oracle::programs_match_ledger' (3906075) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.57s\n\nerror: test failed, to rerun pass `-p exact-core-engine --test oracle`\n",
         "partial_targets": [
           {
             "passed": 10,
@@ -481,10 +583,11 @@
   "passed": false,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "binary_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "binary_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
   "source_sha256": "f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3",
   "base": {
+    "vendor/base/006/ascii.lsrk": "006",
     "vendor/base/006/codec.lsrk": "006",
     "vendor/base/006/digest.lsrk": "006",
     "vendor/base/006/fields.lsrk": "006",
@@ -493,7 +596,7 @@
     "vendor/base/libm/integral.lsrk": "006",
     "vendor/base/libm/libm-LICENSE.txt": "006"
   },
-  "unique_symbols": 657,
+  "unique_symbols": 687,
   "unicode": {
     "md": {
       "scalars": 1112064,
@@ -521,7 +624,9 @@
       "max_ulp": 0
     }
   },
+  "stock_native_rows": 42,
   "generated": {
+    "markdown_limits": 39314,
     "seed": 130668527167453069,
     "unicode": 1112064,
     "rounds": 1000000,
@@ -530,74 +635,122 @@
       {
         "operation": "read",
         "rows": 500,
-        "rust_ns": 96822,
-        "k_ns": 82696
+        "rust_ns": 150193,
+        "k_ns": 135234
       },
       {
         "operation": "sort",
         "rows": 500,
-        "rust_ns": 2084,
-        "k_ns": 38542
+        "rust_ns": 4438,
+        "k_ns": 1673
       },
       {
         "operation": "read",
         "rows": 1000,
-        "rust_ns": 180800,
-        "k_ns": 168166
+        "rust_ns": 284004,
+        "k_ns": 279726
       },
       {
         "operation": "sort",
         "rows": 1000,
-        "rust_ns": 1613,
-        "k_ns": 85281
+        "rust_ns": 4408,
+        "k_ns": 2775
       },
       {
         "operation": "read",
         "rows": 2000,
-        "rust_ns": 364366,
-        "k_ns": 338126
+        "rust_ns": 568139,
+        "k_ns": 569692
       },
       {
         "operation": "sort",
         "rows": 2000,
-        "rust_ns": 3337,
-        "k_ns": 183224
+        "rust_ns": 7694,
+        "k_ns": 5501
       },
       {
         "operation": "read",
         "rows": 4000,
-        "rust_ns": 719664,
-        "k_ns": 675741
+        "rust_ns": 1110119,
+        "k_ns": 1124295
       },
       {
         "operation": "sort",
         "rows": 4000,
-        "rust_ns": 6492,
-        "k_ns": 405372
+        "rust_ns": 14347,
+        "k_ns": 10430
       },
       {
         "operation": "read",
         "rows": 8000,
-        "rust_ns": 1441080,
-        "k_ns": 1342886
+        "rust_ns": 2348177,
+        "k_ns": 2179900
       },
       {
         "operation": "sort",
         "rows": 8000,
-        "rust_ns": 11491,
-        "k_ns": 907207
+        "rust_ns": 24857,
+        "k_ns": 18936
       },
       {
         "operation": "read",
         "rows": 16000,
-        "rust_ns": 2909122,
-        "k_ns": 2714396
+        "rust_ns": 5037677,
+        "k_ns": 4746078
       },
       {
         "operation": "sort",
         "rows": 16000,
-        "rust_ns": 21230,
-        "k_ns": 2106232
+        "rust_ns": 48922,
+        "k_ns": 41377
+      },
+      {
+        "operation": "random_sort",
+        "rows": 1,
+        "rust_ns": 1183,
+        "k_ns": 80
+      },
+      {
+        "operation": "random_sort",
+        "rows": 2,
+        "rust_ns": 1202,
+        "k_ns": 161
+      },
+      {
+        "operation": "random_sort",
+        "rows": 3,
+        "rust_ns": 851,
+        "k_ns": 2164
+      },
+      {
+        "operation": "random_sort",
+        "rows": 31,
+        "rust_ns": 8176,
+        "k_ns": 4318
+      },
+      {
+        "operation": "random_sort",
+        "rows": 257,
+        "rust_ns": 66214,
+        "k_ns": 21481
+      },
+      {
+        "operation": "random_sort",
+        "rows": 1000,
+        "rust_ns": 231295,
+        "k_ns": 70813
+      },
+      {
+        "operation": "random_sort",
+        "rows": 10000,
+        "rust_ns": 2333370,
+        "k_ns": 682073
+      },
+      {
+        "operation": "random_sort",
+        "rows": 100000,
+        "rust_ns": 27126341,
+        "k_ns": 6909728
       }
     ]
   },

@@ -1,24 +1,34 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-painted",
-  "sha256": "0e236949ec36c6a51ae4c0cbb0483c5370b08b4210e82c7d9a81e2b24309810f",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "setup": {
+    "commands": [
+      "python3 $EXACT3/base/refresh.py vendor/base/006"
+    ]
+  },
+  "base": "3 files match 006, copied 0",
+  "sha256": "386e7795186e02951212f1b86bae18bd0d7897f891af483248cb5ae545d29eff",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --target=native64 --json",
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --target=wasm32 --json",
-      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/painted --static-lib $CARGO_TARGET_DIR/exact3-proofs/painted/libpainted.a"
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/painted --static-lib $CARGO_TARGET_DIR/exact3-proofs/painted/libpainted.a",
+      "rustc --edition=2021 -O oracle/unicode.rs -o $CARGO_TARGET_DIR/exact3-proofs/painted/unicode",
+      "$CARGO_TARGET_DIR/exact3-proofs/painted/unicode"
     ],
     "native64": {
-      "approved": 453,
-      "residual": 523
+      "approved": 471,
+      "residual": 537
     },
     "wasm32": {
-      "approved": 453,
-      "residual": 523
+      "approved": 471,
+      "residual": 537
     }
   },
+  "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
   "bench": {
     "commands": [
       "cargo rustc --offline --locked --release -p exact-painted --example lane_bench -- -Lnative=$CARGO_TARGET_DIR/exact3-proofs/painted -lstatic=painted",
@@ -29,27 +39,27 @@
     "rust": {
       "max_rss_bytes": 2031616,
       "samples": [
-        "959000"
+        "1275917"
       ]
     },
     "k": {
       "max_rss_bytes": 2048000,
       "samples": [
-        "2107666"
+        "12482167"
       ]
     },
     "paired": {
       "max_rss_bytes": 2048000,
       "samples": [
-        "891250 2080833",
-        "929042 2047541",
-        "952375 1768209",
-        "869667 2038625",
-        "870208 2075625",
-        "856583 2032875",
-        "862833 2036875",
-        "971708 2022459",
-        "869667 2035625"
+        "1541041 15351625",
+        "1419750 13410833",
+        "13246042 13997542",
+        "2148375 1879791",
+        "1032042 1902417",
+        "1301625 9859542",
+        "9305667 17883708",
+        "1021917 1870291",
+        "1020959 8319791"
       ]
     }
   }

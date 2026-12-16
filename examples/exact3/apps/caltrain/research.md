@@ -6,25 +6,29 @@
 **Author:** Codex
 **Date:** 2026-12-15
 
-[observed] Measurement vectors from the pinned platform cover Definite, MinContent and MaxContent with Unicode, seeded widths, empty lines, missing runs and unusual float values. K counts scalar starts during validation using base 003 for non-ASCII text. The three returned words include the baseline. Pure K tests drive cancellation, failed effects, capacity, revision absence and exact action order. The app adapter checks each actual measurement against the original during integration. The app contract is a frozen copy compared to the pin before linking.
+## Correctness and ownership
 
-[observed] The K protocol uses four u64 slots for operation, request, total and remaining calls. The adapter holds opaque resources until the requested action consumes them. Failed construction or opening drops unpublished Rust objects. Contract compilation, snapshot baking, engine methods, carrier and scene services are actual Rust dependencies in this experiment. The vendored K interfaces do not yet provide this complete host path. cal_start and cal_step provide the local request interface. No shared type definition changed.
+The three offers, Unicode columns, empty paragraphs, run boundaries and seeded IEEE inputs run against the pinned measurer. A new subnormal case exposed a negative-zero error at the minimum. The corrected K path preserves signed zeros and compares NaNs by class. Typed f32 factors make rounding explicit. An extra delivery with an empty batch is refused. K accepts cancellation and distinguishes release and debug behavior for unexpected verdicts.
 
-[observed] See [paired measurement](oracle/baseline.txt). The optimized host allocates to coalesce runs in both arms. K also validates UTF-8 and iterates bytes. The integrated engine still uses a Rust host. No application speedup is established.
+The K state holds operation, request, total and batch remainder. Rust lends the engine and provider and retains the opaque plans, tokens and revisions. Contract compilation, snapshot baking, carrier and engine services still use foreign APIs. Their reference interfaces are vendored separately. The integrated differential and replacement suites use the vendored K data provider with its published libm units. The published K source constant is compared byte for byte with app.contract. Its immutable file offered no mutation sites.
 
-[inferred] Measure a streaming version over already validated runs before proposing a trusted text type. The current untrusted byte path needs the checks. Retain Rust. There is no language change or panel review in this lane.
+The first combined build failed Lean cutpoint checks in ct_time and base_cbrt. The identical join later passed with the current toolchain. No dependency source changed to accommodate the verifier. Each loan now holds at most 64 KiB of UTF-8. K continues the calculation in three 64-bit counters. The wide-count test crosses the 32-bit limit using synthetic state. The adapter tests also exercise a split next to a four-byte character.
 
-[observed] The integrated build also replaces caltrain-data with its unchanged vendored K unit and Rust wire adapter. All ten tests pass with both libraries replaced. The data lane reports unresolved distance precision for arbitrary coordinates. This application suite exercises a seeded corridor. A previous run of the same suite passed with shipping data. Neither constitutes a separate consumer of the caltrain crate.
+[Evidence](evidence.json) records compiler `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039` and `rustc 1.100.1 (20ddd0171 2026-11-25)`. All 94 replay cases passed under native optimization, sanitizers, Pilot and Wasm. The original suite and adapter each passed 10 tests. The application build approved 97 of 148 Lean sites and retained 51 runtime checks. The integration approved 490/694 sites.
 
-## Paired samples
+The full check rejected 6 skipped entries, one selective Rust substitution and 27 deliberate K faults. The [audit response](AUDIT-RESPONSE.md) explains how the checks distinguish a correct answer from a completed K invocation on the observed paths. [Additional mutations](oracle/kmutate.tsv) use the default sample of up to 40 faults per implementation file. The sample establishes no guarantee about untested changes. No real downstream suite exists for rung 3.
 
-[observed] [Raw samples](oracle/baseline.txt) are nanoseconds per batch on macOS arm64. The driver uses optimized Rust for the measured crate and a release Lean K build with Clang at O3 and contraction disabled. Shared dependencies retain the Cargo test profile. The equality assertion precedes the warmup. A separate metered executable reports requested heap bytes and allocation calls, including growth. These are cumulative costs, excluding stack use and peak RSS.
+## Paired measurements
 
-| Workload | Rust ns/call | K with adapter ns/call | Paired change | Median interval | Rust control noise |
-|---|---:|---:|---:|---:|---:|
-| measure before | 208.5 | 1,285.4 | +498.1% | +461.6% to +520.1% | 8.0% |
-| measure | 181.5 | 241.3 | +33.2% | +29.5% to +33.7% | 0.6% |
+[Raw samples](oracle/baseline.txt) include the benchmark run and two repeats of the same binary. Each run excluded a warmup pair and alternated the order of 13 measured pairs. The app uses optimized Rust and release K with Lean, Clang O3 and disabled FP contraction. Shared dependencies retain their Cargo test profile. An equality assertion precedes timing. The separate allocator run counts requested heap bytes including growth. Stack space and peak resident memory are unmeasured.
 
-[observed] After one warmup the test alternated execution order for 13 pairs. Columns show marginal medians, median paired percentage change, the third and eleventh ordered paired changes, and the median absolute difference between the Rust control and Rust as a percentage. The interval has about 97.8% coverage for a continuous median with independent samples. Shared-machine contention and serial correlation limit that interpretation.
+| Workload | Rust ns/call | K ns/call | Paired change | Median interval | Control noise | Rust calls / bytes | K calls / bytes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| measure | 219.4 | 274.0 | +24.3% | +15.0% to +29.1% | 14.1% | 1 / 336 | 0 / 0 |
+| boot | 82,395,792.0 | 88,724,250.0 | +10.2% | -6.3% to +21.4% | 28.0% | 66,582 / 9,917,193 | 66,171 / 9,905,943 |
 
-[observed] The [first run](oracle/before.txt) validated the complete byte slice before counting scalar starts. The revised loop consumes ASCII directly and uses base_scalar for other characters in the same pass. Both runs report one 336-byte allocation per call in each arm. The revision remains slower than the original Rust platform. End-to-end engine latency remains unresolved.
+Times are marginal medians. Change is the median of the 39 within-pair percentage changes, with negative values favoring K. The interval uses the 13th and 27th ordered changes, about 97.6% coverage for independent continuous samples. Control noise is the median absolute percentage difference between the Rust timing and its repeat. Shared-machine contention and correlated samples limit the interval's interpretation.
+
+The measure workload passes one mixed Unicode paragraph through the platform trait. Rust already receives validated strings. K checks bytes while scanning for line breaks. Direct lending saves one allocation of 336 bytes. K still takes 24.3% longer at the paired median. Boot includes plan decoding, engine creation, the root route, draining and presentation, with a URL observation after boot. Both timed arms use the same Rust data service to isolate the app change. The integrated correctness suites additionally replace that service with K. Boot took 10.2% longer at the paired median. The interval crosses zero and the Rust control varied by 28.0%. Keep Rust pending a separate profile of decoding and scalar iteration.
+
+The old before.txt records an earlier development experiment. Its samples are excluded from this comparison.

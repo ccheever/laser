@@ -58,8 +58,12 @@ fields. The caller retains prerequisite edges and job labels. See the
 
 The piece-table K files are copied unchanged in vendor/piece_table.
 Use the base 006 dependencies in vendor/base, including toml, with that
-graph. The scheduler requires no piece-table call. The other groups and
-their host effects are still Rust at this checkpoint.
+graph. The scheduler requires no piece-table call. The process driver
+runs its own host operations and supplies a policy module. Units
+imports the process stop classifier for workspace discovery. Rust
+still supplies parsed shell steps and decoded checkout metadata. The
+group reports distinguish the implemented K operations from the
+remaining Rust work.
 
 ## Scheduler implementation
 
@@ -143,7 +147,7 @@ and [raw paired times](oracle/bench.csv). Keep shipping Rust.
 
 Physical lines exclude generated build products and reference tests.
 The oracle outside adapter/ uses 753 Rust lines (capture, frozen, bench),
-882 Python lines, 171 JavaScript lines and a 54-line K test template.
+901 Python lines, 171 JavaScript lines and a 54-line K test template.
 The adapter directory contains 270 lines of Rust marshalling, constants
 and forwarding, 34 lines of test code and a 37-line Python installer.
 The 21-line Bash launcher is separate. None counts as ported Rust.

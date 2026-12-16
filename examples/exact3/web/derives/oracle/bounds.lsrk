@@ -1,0 +1,117 @@
+pub fn test_web_derives_selection() -> bool:
+	facets fuel
+	var slots: FixedArray[u8,3]=fixed_new()
+	slots[0]=9
+	slots[1]=10
+	slots[2]=11
+	var chosen: FixedArray[u8,3]=fixed_new()
+	var nodes: FixedArray[u32,6]=fixed_new()
+	nodes[2]=8
+	nodes[3]=1
+	var arms: FixedArray[u32,3]=fixed_new()
+	var reads: FixedArray[u32,12]=fixed_new()
+	for i in 0..<3:
+		reads[i*4]=2
+		reads[i*4+1]=i
+		reads[i*4+2]=2
+		reads[i*4+3]=5
+	reads[6]=4
+	reads[11]=11
+	if web_derives_leaves(facts: 64, slots: slots.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), reads: reads.as_slice(), edit selected: chosen.as_mut_slice())!=2: return false
+	if chosen[0]!=0 or chosen[1]!=1 or chosen[2]!=1: return false
+	nodes[2]=9
+	if web_derives_leaves(facts: 64, slots: slots.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), reads: reads.as_slice(), edit selected: chosen.as_mut_slice())!=0: return false
+	arms[2]=1
+	nodes[4]=1
+	if web_derives_leaves(facts: 64, slots: slots.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), reads: reads.as_slice(), edit selected: chosen.as_mut_slice())!=1: return false
+	if chosen[0]!=1: return false
+	arms[1]=1
+	return web_derives_leaves(facts: 64, slots: slots.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), reads: reads.as_slice(), edit selected: chosen.as_mut_slice())==-3
+
+pub fn test_web_derives_misuse() -> bool:
+	facets fuel
+	var bad: FixedArray[u8,1]=fixed_new()
+	bad[0]=255
+	var row: FixedArray[u32,4]=fixed_new()
+	if web_derives_field(value: bad.as_slice(), autocomplete: 1, sensitive: 1)!=-2: return false
+	if web_derives_field(value: b"", autocomplete: 2, sensitive: 0)!=-3: return false
+	if web_visit_writes(carried: 0, limit: 0, program: row.as_slice(), urls: row.as_slice(), seeds: row.as_slice(), edit marked: bad.as_mut_slice())!=-3: return false
+	if web_derives_leaves(facts: 0, slots: b"x", nodes: row.as_slice(), arms: row.as_slice(), reads: row.as_slice(), edit selected: bad.as_mut_slice().take_mut(0))!=-1: return false
+	var result_cells: FixedArray[u32,4]=fixed_new()
+	if web_derives_indices(selected: bad.as_slice(), reads: row.as_slice(), reached: row.as_slice(), edit dst: result_cells.as_mut_slice())!=-3: return false
+	return true
+
+pub fn test_web_derives_leaf_union() -> bool:
+	facets fuel
+	var reads: FixedArray[u32, 5]=fixed_new()
+	reads[0]=3
+	reads[1]=1
+	reads[2]=3
+	reads[3]=2
+	reads[4]=4
+	var reached: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4: reached[i]=i
+	var result: FixedArray[u32, 2]=fixed_new()
+	let selected=b"\x00\x01\x00\x01"
+	if web_derives_leaf_reads(selected:, reads: reads.as_slice(), reached: reached.as_slice(), edit dst: result.as_mut_slice())!=2: return false
+	if result[0]!=1 or result[1]!=3: return false
+	if web_derives_leaf_reads(selected:, reads: reads.as_slice(), reached: reached.as_slice(), edit dst: result.as_mut_slice().take_mut(1))!=-1: return false
+	return web_derives_leaf_reads(selected:, reads: reads.as_slice(), reached: reached.as_slice().take(3), edit dst: result.as_mut_slice())==-3
+
+pub fn test_web_derives_pending() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 18]=fixed_new()
+	if web_derives_pending(op: 0, buckets: 3, offset: 7, size: 2, edit store: s.as_mut_slice())!=0: return false
+	if web_derives_pending(op: 0, buckets: 3, offset: 7, size: 5, edit store: s.as_mut_slice())!=0: return false
+	if web_derives_pending(op: 0, buckets: 3, offset: 7, size: 2, edit store: s.as_mut_slice())!=0: return false
+	if web_derives_pending(op: 0, buckets: 3, offset: 8, size: 1, edit store: s.as_mut_slice())!=-1: return false
+	if web_derives_pending(op: 1, buckets: 3, offset: 0, size: 0, edit store: s.as_mut_slice())!=1: return false
+	if s[1]!=7 or s[2]!=2 or s[0]!=2: return false
+	if web_derives_pending(op: 1, buckets: 3, offset: 0, size: 0, edit store: s.as_mut_slice())!=1: return false
+	if s[1]!=7 or s[2]!=5 or s[0]!=1: return false
+	if web_derives_pending(op: 1, buckets: 3, offset: 0, size: 0, edit store: s.as_mut_slice())!=0 or s[0]!=0: return false
+	if web_derives_pending(op: 1, buckets: 0, offset: 0, size: 0, edit store: s.as_mut_slice())!=-3: return false
+	return web_derives_pending(op: 2, buckets: 3, offset: 0, size: 0, edit store: s.as_mut_slice())==-3
+
+pub fn test_web_derives_sink_order() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 25]=fixed_new()
+	rows[0]=3
+	rows[1]=8
+	rows[5]=1
+	rows[6]=2
+	rows[10]=1
+	rows[11]=2
+	rows[14]=1
+	rows[15]=1
+	rows[16]=1
+	rows[19]=2
+	rows[21]=47
+	let marks=b"\x01\x01\x00"
+	var order: FixedArray[u32, 3]=fixed_new()
+	if web_derives_sinks(rows: rows.as_slice(), marked: marks, edit dst: order.as_mut_slice())!=3: return false
+	if order[0]!=4 or (order[1]!=1 and order[1]!=2) or order[2]!=0: return false
+	if web_derives_sinks(rows: rows.as_slice(), marked: marks, edit dst: order.as_mut_slice().take_mut(2))!=-1: return false
+	rows[0]=4
+	if web_derives_sinks(rows: rows.as_slice(), marked: marks, edit dst: order.as_mut_slice())!=-3: return false
+	rows[0]=3
+	rows[4]=3
+	return web_derives_sinks(rows: rows.as_slice(), marked: marks, edit dst: order.as_mut_slice())==-3
+
+pub fn test_web_derives_seeds() -> bool:
+	facets fuel
+	var handlers: FixedArray[u32, 2]=fixed_new()
+	var actions: FixedArray[u32, 4]=fixed_new()
+	actions[0]=2
+	actions[1]=4
+	actions[3]=2
+	var writes: FixedArray[u32, 2]=fixed_new()
+	var roots: FixedArray[u8, 4]=fixed_new()
+	if web_derives_seeds(handlers: handlers.as_slice(), actions: actions.as_slice(), writes: writes.as_slice(), edit roots: roots.as_mut_slice())!=3: return false
+	if roots[0]!=1 or roots[1]!=0 or roots[2]!=1 or roots[3]!=1: return false
+	if web_derives_seeds(handlers: handlers.as_slice(), actions: actions.as_slice(), writes: writes.as_slice(), edit roots: roots.as_mut_slice().take_mut(3))!=-1: return false
+	actions[3]=3
+	if web_derives_seeds(handlers: handlers.as_slice(), actions: actions.as_slice(), writes: writes.as_slice(), edit roots: roots.as_mut_slice())!=-3: return false
+	actions[3]=2
+	handlers[1]=1
+	return web_derives_seeds(handlers: handlers.as_slice(), actions: actions.as_slice(), writes: writes.as_slice(), edit roots: roots.as_mut_slice())==-3

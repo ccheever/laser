@@ -1,0 +1,25 @@
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_find, cl_occ_resolve, cl_occ_begin, cl_occ_infer
+
+@export_abi
+pub fn cl_occ_guard(op, value: u32) -> bool:
+  facets fuel
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  if op==0: return cl_occ_add(edit rows:, generation: 1, node: value, parent: 4294967295, scope: 0)==0
+  if op==1: return cl_occ_add(edit rows:, generation: 1, node: 0, parent: 4294967295, scope: value)==0
+  let id=cl_occ_add(edit rows:, generation: 1, node: 0, parent: 4294967295, scope: 0)
+  if id!=0: return false
+  if op==2: return cl_occ_find(rows:, generation: 1, scope: value, id:)==0
+  if op==3: return cl_occ_resolve(edit rows:, generation: 1, scope: value, id:, kind: 0, target: 0, type_id: 0)
+  if op==4: return cl_occ_resolve(edit rows:, generation: 1, scope: 0, id:, kind: value, target: 0, type_id: 0)
+  if op==5: return cl_occ_resolve(edit rows:, generation: 1, scope: 0, id:, kind: 0, target: value, type_id: 0)
+  var memo=cl_occ_begin(generation: 1)
+  return cl_occ_infer(edit rows:, edit memo:, scope: value, id:, type_id: 0)
+
+@export_abi
+pub fn cl_occ_capacity() -> bool:
+  facets fuel
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  if cl_occ_add(edit rows:, generation: 1, node: 0, parent: 4294967295, scope: 0)!=0: return false
+  if cl_occ_add(edit rows:, generation: 1, node: 1001, parent: 0, scope: 0)!=4294967295 or rows.len!=1: return false
+  if cl_occ_add(edit rows:, generation: 1, node: 1002, parent: 0, scope: 0)!=4294967294 or rows.len!=2: return false
+  return cl_occ_add(edit rows:, generation: 1, node: 1003, parent: 0, scope: 0)==4294967295 and rows.len==2

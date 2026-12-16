@@ -1,0 +1,43 @@
+from "shared.lsrk" import CliCompileSession
+from "context.lsrk" import CliOverlay, cli_held_contract_text
+from "session_state.lsrk" import cli_session_new
+from "overlays.lsrk" import CliOverlayInput, cli_overlays_present, cli_overlays_replace, cli_overlays_contains
+
+pub fn test_cli_overlay_batches() -> bool:
+	facets no_gc, fuel
+	var session=cli_session_new(store: 2,cache: 1)
+	var overlays: Arena[CliOverlay]=arena_new(0)
+	var inputs: Arena[CliOverlayInput]=arena_new(0)
+	let top: u32=4294967294
+	let none: u32=4294967295
+	if cli_overlays_present(overlays,2) or cli_overlays_replace(edit overlays:,edit session:,fresh: 2,inputs:): return false
+	if not inputs.push(CliOverlayInput(raw: 10,key: top,text: 0)): return false
+	if not inputs.push(CliOverlayInput(raw: top,key: 12,text: top)): return false
+	if not cli_overlays_replace(edit overlays:,edit session:,fresh: top,inputs:): return false
+	if session.contract_overlays!=top or overlays.len!=2: return false
+	if not cli_overlays_contains(overlays:,store: top,missing_key: top): return false
+	if cli_overlays_contains(overlays:,store: none,missing_key: top): return false
+	if cli_overlays_contains(overlays:,store: top,missing_key: none): return false
+	if cli_held_contract_text(overlays:,store: top,key: 10)!=0 or cli_held_contract_text(overlays:,store: top,key: top)!=top: return false
+	inputs.clear()
+	if not cli_overlays_replace(edit overlays:,edit session:,fresh: 4,inputs:): return false
+	if cli_overlays_replace(edit overlays:,edit session:,fresh: top,inputs:): return false
+	return session.contract_overlays==4 and not cli_overlays_present(overlays,4) and cli_overlays_present(overlays,top)
+
+pub fn test_cli_overlay_refusals() -> bool:
+	facets no_gc, fuel
+	var session=cli_session_new(store: 2,cache: 1)
+	var overlays: Arena[CliOverlay]=arena_new(16)
+	var inputs: Arena[CliOverlayInput]=arena_new(0)
+	let none: u32=4294967295
+	if not inputs.push(CliOverlayInput(raw: 1,key: 2,text: 3)): return false
+	for i in 0..<4:
+		var item=CliOverlayInput(raw: 2,key: 1,text: 10)
+		if i==0: item.raw=none
+		if i==1: item.key=none
+		if i==2: item.text=none
+		if not inputs.push(item): return false
+		if cli_overlays_replace(edit overlays:,edit session:,fresh: 3,inputs:): return false
+		if overlays.len!=0 or session.contract_overlays!=2: return false
+		inputs.pop()
+	return true

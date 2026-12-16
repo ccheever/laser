@@ -10,12 +10,11 @@ to time the posted event ring.
 
 ## Ownership
 
-* The engine retains one zeroed pair of u32 words per input ring. K
-  assigns and releases slots. The Rust bridge owns the typed event in
-  each occupied slot. Grant zero indicates full on push and empty on
-  pop. The u32 maximum indicates invalid storage. A grant from 1 to 16
-  must be filled before the next operation. Read a live grant by offset
-  with ce_queue_at. On teardown drain in FIFO order.
+* The joined engine uses the [typed input ring](../EXPORTS.md). K owns
+  admission, logical positions, descriptor fields and release. The host
+  retains Event, Arrival and ArmedDeadline payloads by one-based slot.
+  The two-word grant interface remains for the standalone state worker
+  and earlier queue trace.
 * A lifecycle wrapper retains 68 u64 words. The first four contain the
   suspended and presented flags, number of viewport samples and count
   of pending events ahead of them. Each of the sixteen four-word rows
@@ -216,8 +215,23 @@ nine-word rows in wire order. Each row gives name offset and length,
 the offset of a 32-byte key, then three offset and length pairs for
 ETag, last modified and the validated plan value. Zero-length validators
 are absent. Copy the typed entries before releasing the bytes and index.
-The adapter still materializes Rust Values and a sorted map for the
-session and uses the Rust encoder on a dirty take.
+For each admitted value use plan_values_decode_abi with exact set
+and both credits at u64::MAX. Rebuild the Rust session's typed values
+from the postorder events. Reuse a held object on a repeated identity
+within this value. Release the identity table before the next value.
+The session still holds a sorted Rust map.
+
+A dirty take uses ce_image_begin to size the header. The
+high word locates the count and the low word gives the header length.
+Zero means the account cannot be represented, returning an empty
+result. Write the header with cd_kept_begin. Visit the map in key
+order. Send the typed value over the plan postorder transport to
+ce_image_value. It returns CD_NONE on failure or the canonical size.
+A short output loan stays untouched. Resize and repeat if needed.
+Give ce_image_reserve the four wide field lengths and written
+length. On no growth skip the entry. Otherwise grow the buffer and
+call cd_kept_append with the original count offset. The Rust bridge
+lends the plan transport bytes and provides the output storage.
 
 ## Product links and refusal text
 

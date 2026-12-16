@@ -9,14 +9,53 @@ mod metrics;
 mod overflow;
 mod reference;
 
-fn atom<'a>(seed: &mut u64, words: &'a [&str]) -> &'a str {
+fn atom<'a>(seed: &mut u64, words: &[&'a str]) -> &'a str {
     *seed = seed
         .wrapping_mul(6364136223846793005)
         .wrapping_add(1442695040888963407);
     words[(*seed >> 32) as usize % words.len()]
 }
+
+// The iterator may lend the same syntax repeatedly. Its logical byte count
+// need not fit one range even when the projected text fits comfortably.
+fn wide_stream() {
+    let span = Span::point(1, 1);
+    let attr = |name: &str, text: String| Attr {
+        name: name.into(),
+        value: Expr::Str(text, span),
+        span,
+        written: true,
+    };
+    let repeated = attr("other", "x".repeat(1 << 20));
+    let last = attr("overflow", "clip auto".into());
+    let attrs = || std::iter::repeat_n(&repeated, 4097).chain([&last]);
+    let bytes: u64 = attrs()
+        .map(|a| match &a.value {
+            Expr::Str(s, _) => s.len() as u64,
+            _ => unreachable!(),
+        })
+        .sum();
+    assert!(bytes > u64::from(u32::MAX));
+    let expected = overflow::Overflow::of(attrs(), "visible");
+    let actual = crate::overflow::Overflow::of(attrs(), "visible");
+    assert_eq!(expected.0, actual.0);
+    assert_eq!(expected.may_scroll(), actual.may_scroll());
+    assert_eq!(expected.may_scroll_y(), actual.may_scroll_y());
+    assert_eq!(expected.scrolls_y(), actual.scrolls_y());
+
+    // Reuse a range whose two interior axes must still borrow the right text.
+    let pair = attr("overflow", format!("{}é auto", " ".repeat(65536)));
+    let other = attr("other", "ignored".into());
+    let attrs = [&pair, &other, &pair, &pair];
+    let expected = overflow::Overflow::of(attrs, "visible");
+    let actual = crate::overflow::Overflow::of(attrs, "visible");
+    assert_eq!(expected.0, actual.0);
+    eprintln!("wide stream {bytes} literal bytes");
+}
+
 #[test]
 fn cross_check() {
+    wide_stream();
     let mut seed = 0xd011_f00d_bace_1055;
     let at = Span::point(1, 3);
     let mut cx = crate::cx::LowerCx::default();
@@ -100,7 +139,49 @@ fn cross_check() {
                 assert_eq!($l, $r, "case {i}, seed {seed:x}, input {s:?}")
             };
         }
-        same!(reference::flex_longhands(&v), super::flex_longhands(&v));
+        let mut extra_seed = seed;
+        let token = atom(
+            &mut extra_seed,
+            &["true", "false", "TRUE", "False", "mixed", "", "\0", a, b],
+        );
+        let literal = lit(token);
+        same!(
+            reference::aria_bool_literal(&literal),
+            super::aria_bool_literal(&literal)
+        );
+        let words = [token, atom(&mut extra_seed, &["false", "true", b]), a];
+        same!(
+            reference::aria_takes_bool(&words),
+            super::aria_takes_bool(&words)
+        );
+        let template = Expr::Template(
+            vec![
+                TemplatePart::Text(a.into()),
+                TemplatePart::Expr(if i % 3 == 0 {
+                    Expr::None(at)
+                } else {
+                    v.clone()
+                }),
+                TemplatePart::Text(b.into()),
+            ],
+            at,
+        );
+        same!(
+            reference::constant_text(&template),
+            super::constant_text(&template)
+        );
+        let bits = |n: f64| {
+            if n.is_nan() {
+                f64::NAN.to_bits()
+            } else {
+                n.to_bits()
+            }
+        };
+        let factors = |(x, y, basis): (f64, f64, String)| (bits(x), bits(y), basis);
+        same!(
+            reference::flex_longhands(&v).map(factors),
+            super::flex_longhands(&v).map(factors)
+        );
         same!(reference::flex_bounds(&v), super::flex_bounds(&v));
         same!(
             reference::flex_basis_bounds(&s),
@@ -358,6 +439,9 @@ fn cross_check() {
         }
     }
     for name in [
+        "aria_bool_literal",
+        "aria_takes_bool",
+        "constant_text",
         "flex_longhands",
         "flex_bounds",
         "flex_basis_bounds",

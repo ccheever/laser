@@ -1,0 +1,481 @@
+use crate::webcss_k as k;
+use crate::{census::Census, plan::Plan, viewport_pointer};
+use exact_kernel_style::StyleId;
+use exact_plan::{BindingKind, NodesId};
+use std::collections::{BTreeMap, BTreeSet};
+
+// A scoped run records the first K return on each named test thread.
+// Worker-thread calls alone cannot establish per-case coverage.
+pub(crate) fn observed() {
+    thread_local! {static SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };}
+    if SEEN.with(|seen| seen.replace(true)) {
+        return;
+    }
+    if let (Some(path), Some(name)) = (
+        std::env::var_os("WEB_CSS_OBSERVED"),
+        std::thread::current().name(),
+    ) {
+        use std::io::Write;
+        let mut log = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .unwrap();
+        log.write_all(format!("{name}\n").as_bytes()).unwrap();
+    }
+}
+
+fn index(x: usize) -> u32 {
+    u32::try_from(x).unwrap()
+}
+
+pub(crate) fn output(room: usize, mut f: impl FnMut(&mut [u8]) -> i64) -> String {
+    let mut bytes = vec![0; room.max(16)];
+    loop {
+        let n = f(&mut bytes);
+        observed();
+        if n != -1 {
+            let count = usize::try_from(n).unwrap();
+            assert!(count <= bytes.len());
+            bytes.truncate(count);
+            return String::from_utf8(bytes).unwrap();
+        }
+        bytes.resize(bytes.len().checked_mul(2).unwrap(), 0);
+    }
+}
+pub(crate) fn fmt_css_num(n: impl Into<f64>) -> String {
+    let bits = n.into().to_bits();
+    output(32, |dst| k::web_css_number(bits, dst).unwrap())
+}
+fn flatten(parts: &[String]) -> (Vec<u8>, Vec<u32>) {
+    let mut data = Vec::new();
+    let ends = parts
+        .iter()
+        .map(|s| {
+            data.extend_from_slice(s.as_bytes());
+            index(data.len())
+        })
+        .collect();
+    (data, ends)
+}
+pub(crate) fn fold_js_style_parts(parts: Vec<String>) -> Vec<String> {
+    let (text, ends) = flatten(&parts);
+    let mut offsets = vec![0; ends.len()];
+    let mut bytes = vec![0; text.len() + 16];
+    loop {
+        let n = k::web_css_fold(&text, &ends, &mut offsets, &mut bytes).unwrap();
+        observed();
+        if n == -1 {
+            bytes.resize(bytes.len() * 2, 0);
+            continue;
+        }
+        let mut start = 0;
+        return offsets[..usize::try_from(n).unwrap()]
+            .iter()
+            .map(|&end| {
+                let s = String::from_utf8(bytes[start..end as usize].to_vec()).unwrap();
+                start = end as usize;
+                s
+            })
+            .collect();
+    }
+}
+fn mask(excluded: &BTreeSet<StyleId>) -> u32 {
+    use StyleId::*;
+    [
+        PaddingTop,
+        PaddingRight,
+        PaddingBottom,
+        PaddingLeft,
+        MarginTop,
+        MarginRight,
+        MarginBottom,
+        MarginLeft,
+        BorderRadiusTopLeft,
+        BorderRadiusTopRight,
+        BorderRadiusBottomRight,
+        BorderRadiusBottomLeft,
+        RowGap,
+        ColumnGap,
+    ]
+    .into_iter()
+    .enumerate()
+    .fold(0, |m, (i, id)| m | ((excluded.contains(&id) as u32) << i))
+}
+pub(crate) fn normalize_css(prefix: &str, body: &str, excluded: &BTreeSet<StyleId>) -> String {
+    output(prefix.len() + body.len() + 1, |dst| {
+        k::web_css_normalize(prefix.as_bytes(), body.as_bytes(), mask(excluded), dst).unwrap()
+    })
+}
+
+pub(crate) fn can_share_class(plan: &Plan, site: NodesId, census: &Census) -> bool {
+    k::web_css_share(
+        census.css_sheet.enabled,
+        census.split_regions,
+        census.split_regions && crate::active::in_region(plan, plan.node(site)),
+    )
+    .unwrap()
+}
+fn facts(
+    plan: &Plan,
+    site: usize,
+    tag: &str,
+    pointer: &viewport_pointer::Sheet,
+) -> (i64, BTreeSet<StyleId>) {
+    let rows: Vec<_> = plan
+        .node(NodesId(index(site)))
+        .bindings
+        .iter()
+        .map(|id| {
+            let b = plan.binding(id);
+            let style = b.kind == BindingKind::Style;
+            if !style {
+                return 0;
+            }
+            let keep = crate::projection::nodes::keep_style(tag, b.id, b.written);
+            let link = style && crate::resource::link_color(plan, &b, tag);
+            let literal = exact_plan::bytecode::is_literal(plan, plan.code(b.expr));
+            u32::from(b.id)
+                | ((style as u32) << 16)
+                | ((keep as u32) << 17)
+                | ((pointer.binding(id.0) as u32) << 18)
+                | ((link as u32) << 19)
+                | ((literal as u32) << 20)
+        })
+        .collect();
+    let mut dynamic = [0; 256];
+    let code = k::web_css_site(
+        &rows,
+        crate::mode::changing(plan) as u32,
+        crate::window_mode::enabled(plan) as u32,
+        exact_plan_kernel_helpers::bridge::tuples(plan),
+        &mut dynamic,
+    )
+    .unwrap();
+    (
+        code,
+        StyleId::ALL
+            .into_iter()
+            .filter(|&id| dynamic[id as usize] != 0)
+            .collect(),
+    )
+}
+pub(crate) fn dynamic_style_ids(
+    plan: &Plan,
+    site: usize,
+    tag: &str,
+    pointer: &viewport_pointer::Sheet,
+) -> BTreeSet<StyleId> {
+    facts(plan, site, tag, pointer).1
+}
+pub(crate) fn can_hoist_site(
+    plan: &Plan,
+    site: usize,
+    tag: &str,
+    pointer: &viewport_pointer::Sheet,
+) -> bool {
+    facts(plan, site, tag, pointer).0 == 1
+}
+pub(crate) fn can_hoist_prefix(
+    plan: &Plan,
+    site: usize,
+    tag: &str,
+    pointer: &viewport_pointer::Sheet,
+) -> bool {
+    facts(plan, site, tag, pointer).0 == 2
+}
+
+pub(crate) struct Sheet {
+    pub(crate) enabled: bool,
+    words: Vec<u32>,
+    bytes: Vec<u8>,
+}
+impl Default for Sheet {
+    fn default() -> Self {
+        let mut sizes = [0; 3];
+        assert_eq!(k::web_css_capacity(&[], 0, 0, 0, &mut sizes), Ok(0));
+        Self {
+            enabled: false,
+            words: vec![0; sizes[0] as usize],
+            bytes: vec![],
+        }
+    }
+}
+impl Sheet {
+    pub(crate) const MARK: char = '\x1d';
+    fn reset(&mut self, plan: &Plan, blockers: u32) {
+        let pool: Vec<u8> = plan
+            .strings
+            .iter()
+            .flat_map(|s| s.as_bytes().iter().copied())
+            .collect();
+        assert_eq!(k::web_css_init(blockers, &pool, &mut self.words), Ok(0));
+        self.enabled = k::web_css_enabled(&self.words).unwrap();
+        observed();
+    }
+    pub(crate) fn init(&mut self, plan: &Plan, eligible: bool) {
+        self.reset(plan, (!eligible) as u32)
+    }
+    pub(crate) fn init_for_build(
+        &mut self,
+        plan: &Plan,
+        options: &crate::Build,
+        embed: bool,
+        edit_only: bool,
+        has_paint: bool,
+    ) {
+        let flags = [
+            options.development,
+            options.fragment.is_some(),
+            embed,
+            crate::grouped::selected(plan),
+            crate::routes::split::selected(plan),
+            edit_only,
+            has_paint,
+        ];
+        self.reset(plan, pack(&flags));
+    }
+    pub(crate) fn apply_doc(
+        &mut self,
+        layout: &mut String,
+        covered: bool,
+        drag: bool,
+        sites: bool,
+        paint: bool,
+    ) {
+        layout.push_str(&output(3, |dst| {
+            k::web_css_apply(&mut self.words, pack(&[covered, drag, sites, paint]), dst).unwrap()
+        }));
+        self.enabled = k::web_css_enabled(&self.words).unwrap();
+        observed();
+    }
+    pub(crate) fn next_doc(&mut self) {
+        assert!(k::web_css_next(&mut self.words).unwrap())
+    }
+    fn write(
+        &mut self,
+        size: usize,
+        used: Option<&mut BTreeSet<usize>>,
+        mut call: impl FnMut(&mut [u32], &mut [u8], &mut [u32], &mut [u8]) -> i64,
+    ) -> String {
+        let mut which = [0];
+        let mut dst = vec![0; size + 32];
+        loop {
+            let n = call(&mut self.words, &mut self.bytes, &mut which, &mut dst);
+            observed();
+            if n == -1 {
+                let mut sizes = [0; 3];
+                assert_eq!(
+                    k::web_css_capacity(
+                        &self.words,
+                        index(self.bytes.len()),
+                        index(size),
+                        index(dst.len()),
+                        &mut sizes
+                    ),
+                    Ok(0)
+                );
+                self.words.resize(sizes[0] as usize, 0);
+                self.bytes.resize(sizes[1] as usize, 0);
+                dst.resize(sizes[2] as usize, 0);
+                continue;
+            }
+            let n = usize::try_from(n).unwrap();
+            if let (Some(set), Some(i)) = (used, which[0].checked_sub(1)) {
+                set.insert(i as usize);
+            }
+            return String::from_utf8(dst[..n].to_vec()).unwrap();
+        }
+    }
+    fn attr(&mut self, tag: u8, css: &str, used: Option<&mut BTreeSet<usize>>) -> String {
+        self.write(css.len(), used, |w, b, u, d| {
+            k::web_css_attr(w, b, tag, css.as_bytes(), u, d).unwrap()
+        })
+    }
+    pub(crate) fn html_attr(&mut self, s: &str) -> String {
+        self.attr(b'H', s, None)
+    }
+    pub(crate) fn html_prefix_attr(&mut self, s: &str) -> String {
+        self.attr(b'P', s, None)
+    }
+    pub(crate) fn js_attr(&mut self, s: &str, used: Option<&mut BTreeSet<usize>>) -> String {
+        self.attr(b'J', s, used)
+    }
+    pub(crate) fn js_prefix_attr(&mut self, s: &str, used: Option<&mut BTreeSet<usize>>) -> String {
+        self.attr(b'Q', s, used)
+    }
+    pub(crate) fn emit_js_style_attrs(
+        plan: &Plan,
+        id: usize,
+        tag: &str,
+        census: &mut Census,
+        mut styles: Vec<String>,
+        prefix: usize,
+        live: Vec<String>,
+        link: bool,
+        attrs: &mut Vec<String>,
+    ) {
+        let (kind, excluded) = facts(plan, id, tag, &census.pointer);
+        let share = can_share_class(plan, NodesId(index(id)), census);
+        let before = styles.len();
+        styles.extend(live);
+        let (text, ends) = flatten(&styles);
+        let attr =
+            census
+                .css_sheet
+                .write(text.len(), census.css_sheet_used.as_mut(), |w, b, u, d| {
+                    k::web_css_js(
+                        w,
+                        b,
+                        &text,
+                        &ends,
+                        index(prefix),
+                        index(before),
+                        mask(&excluded),
+                        if share { kind as u32 } else { 0 },
+                        census.development,
+                        link,
+                        u,
+                        d,
+                    )
+                    .unwrap()
+                });
+        if !attr.is_empty() {
+            attrs.push(attr)
+        }
+    }
+    pub(crate) fn finalize(&mut self) {
+        assert!(k::web_css_finalize(&mut self.words, &self.bytes).unwrap() >= 0)
+    }
+    fn count(&self) -> usize {
+        usize::try_from(k::web_css_count(&self.words).unwrap()).unwrap()
+    }
+    pub(crate) fn snapshot_uses(&self) -> Vec<usize> {
+        let mut buf = vec![0; self.count()];
+        let n = k::web_css_snapshot(&self.words, &mut buf).unwrap();
+        buf[..n as usize].iter().map(|&x| x as usize).collect()
+    }
+    pub(crate) fn diff_uses(&self, prev: &[usize]) -> Vec<(usize, usize)> {
+        let mut buf = vec![0; 2 * self.count()];
+        let prev: Vec<_> = prev.iter().copied().map(index).collect();
+        let n = k::web_css_diff(&self.words, &prev, &mut buf).unwrap();
+        buf[..n as usize]
+            .chunks_exact(2)
+            .map(|a| (a[0] as usize, a[1] as usize))
+            .collect()
+    }
+    pub(crate) fn replay_uses(&mut self, deltas: &[(usize, usize)]) {
+        let words: Vec<_> = deltas
+            .iter()
+            .flat_map(|&(i, n)| [index(i), index(n)])
+            .collect();
+        assert!(k::web_css_replay(&mut self.words, &words).unwrap());
+    }
+    fn flags(&self, ids: &BTreeSet<usize>, bit: u32) -> Vec<u32> {
+        (0..self.count())
+            .map(|i| if ids.contains(&i) { bit } else { 0 })
+            .collect()
+    }
+    pub(crate) fn resolve(
+        &self,
+        text: &str,
+        allowed: &BTreeSet<usize>,
+        used: &mut BTreeSet<usize>,
+    ) -> String {
+        let mut flags = self.flags(allowed, 1);
+        let s = output(text.len(), |dst| {
+            k::web_css_resolve(&self.words, &self.bytes, text.as_bytes(), &mut flags, dst).unwrap()
+        });
+        used.extend((0..flags.len()).filter(|&i| flags[i] & 2 != 0));
+        s
+    }
+    fn rules(&self, used: &BTreeSet<usize>, pairs: bool) -> String {
+        let flags = self.flags(used, 2);
+        output(self.bytes.len(), |dst| {
+            k::web_css_rules(&self.words, &self.bytes, &flags, pairs, dst).unwrap()
+        })
+    }
+    pub(crate) fn rules_css(&self, used: &BTreeSet<usize>) -> String {
+        self.rules(used, false)
+    }
+    pub(crate) fn rules_pairs(&self, used: &BTreeSet<usize>) -> Vec<(String, String)> {
+        let storage = self.rules(used, true);
+        let mut wire = storage.as_str();
+        let mut rows = vec![];
+        while !wire.is_empty() {
+            let (class, tail) = wire.split_once(':').unwrap();
+            let (len, tail) = tail.split_once(':').unwrap();
+            let (body, rest) = tail.split_at(len.parse().unwrap());
+            rows.push((class.into(), body.into()));
+            wire = rest;
+        }
+        rows
+    }
+    pub(crate) fn finalize_files(
+        &mut self,
+        files: &mut BTreeMap<String, Vec<u8>>,
+        regions: &mut BTreeMap<String, crate::regions::Document>,
+        data: &mut BTreeMap<String, std::ops::Range<usize>>,
+    ) {
+        self.finalize();
+        for (file, bytes) in files {
+            let mut g = vec![0; 4];
+            if let Some(doc) = regions.get_mut(file) {
+                g = vec![
+                    2,
+                    index(doc.shape_bytes),
+                    index(doc.activation.start),
+                    index(doc.activation.end),
+                ];
+                let positions = std::cell::RefCell::new(g);
+                doc.remap_ranges(&|x| {
+                    positions.borrow_mut().push(index(x));
+                    x
+                });
+                g = positions.into_inner();
+            } else if let Some(range) = data.get(file) {
+                g = vec![1, 0, index(range.start), index(range.end)];
+            }
+            let mut flags = vec![0; self.count()];
+            let mut updated = vec![0; g.len()];
+            let mut dst = vec![0; bytes.len() + 16];
+            loop {
+                let n = k::web_css_sheet_emit(
+                    &self.words,
+                    &self.bytes,
+                    bytes,
+                    &g,
+                    &mut updated,
+                    &mut flags,
+                    &mut dst,
+                )
+                .unwrap();
+                if n == -2 {
+                    break;
+                }
+                if n == -1 {
+                    dst.resize(dst.len() * 2, 0);
+                    continue;
+                }
+                dst.truncate(usize::try_from(n).unwrap());
+                *bytes = dst;
+                let range = updated[2] as usize..updated[3] as usize;
+                if let Some(doc) = regions.get_mut(file) {
+                    doc.shape_bytes = updated[1] as usize;
+                    doc.activation = range;
+                    let iter = std::cell::RefCell::new(updated[4..].iter());
+                    doc.remap_ranges(&|_| *iter.borrow_mut().next().unwrap() as usize);
+                } else if let Some(r) = data.get_mut(file) {
+                    *r = range
+                }
+                break;
+            }
+        }
+    }
+}
+fn pack(values: &[bool]) -> u32 {
+    values
+        .iter()
+        .enumerate()
+        .fold(0, |m, (i, &b)| m | ((b as u32) << i))
+}

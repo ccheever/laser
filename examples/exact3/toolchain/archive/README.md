@@ -36,7 +36,7 @@ targeted change to fail an assertion. The independent sample uses
   of 0 publishes them. A larger value is the required diagnostic
   length. The Rust adapter still compresses with the reference
   backend. The K replay checks both byte loans, refusal text and
-  when compression is skipped. Gzip and tar algorithms remain open.
+  when compression is skipped.
 
 The fixed inputs include the tar and tiny raw file from
 src/payload_tests.rs, the uses in tests/archive.rs, all components
@@ -150,3 +150,117 @@ toolchain key and checks the prefix, hash length and lowercase digits.
 Zero writes 64 hash bytes. A short positive length gives the refusal
 message, and 255 signals an invalid loan. The host still decodes JSON
 and handles duplicate keys before this interface.
+
+## Reading a compressed archive
+
+Start `xtc_unpack_step` with the compressed bytes, expected hex
+digest, action 0, nine zeroed job words and a 64-byte reason loan.
+Reply with action 1, the ticket, success bit and four observation
+words. Use action 2 to discard a pending request. Each terminal
+response transfers the result or refusal and releases the reader,
+temporary bytes and map. The driver must discard unpublished work
+on a trap. Operation 255 reports a protocol error.
+
+| Op | Requested operation |
+|---|---|
+| 1 | Read gzip to the bounded length in job word 8 |
+| 2 | Read the next tar header and UTF-8 path, or report end |
+| 3 | Decode the mode |
+| 4 | Read the current member |
+| 5 | Store its bytes and the K-selected executable bit, reporting replacement |
+| 6 | Remove the manifest and report its presence |
+| 7 | Decode and validate the manifest and return the listed count |
+| 8 | Return the exact manifest bytes to the map with the executable bit clear |
+| 9 | Supply the next listed name, pin, size and mode and the corresponding map entry |
+
+Job words 0 and 1 give operation and ticket, 2 and 3 give refusal and
+message length. Word 4 is the executable bit. Words 5 through 7 are
+the entry count, declared count and number of verified members.
+K decides whether to continue at each step. Only completion with
+tag zero publishes the manifest and files. The adapter passes
+through a child error on tag 9. Tags 3 and 8 use the original
+member name. Cancellation returns 99.
+
+The native oracle compares the original unpack function with this
+driver, including every output byte, mode and exact error. The K
+replay checks the complete request and completion sequence. Input
+tar header decoding, the physical map and JSON decoding remain in
+Rust. The 4,095 through 4,097 entry archives run in the native
+comparison. The replay has a separate boundary check on the counter.
+
+## Writing tar records
+
+Call `xtc_archive_tar` on a validated relative path, member bytes and
+executable bit. Supply an empty destination to measure, then a loan of
+the returned size. A short loan for a valid record stays unchanged.
+Set finish to write the two zero blocks at the end of the archive.
+A zero length rejects an invalid name. Bit 63 marks a path error
+from GNU long-name handling. The low word then gives the byte count
+of the diagnostic. Individual loans must fit a u32 length.
+
+K sets the UStar prefix and name, selects and fills a GNU long-name
+record when necessary, formats the octal fields and computes the
+checksum. The Rust adapter appends to a growable byte vector. It
+still compresses the complete archive. The oracle compares complete
+outputs from the pinned append function, including alignment, the
+two final blocks and the error when truncation creates a parent
+component. The sampled equivalent edit is in mutation-survivors.tsv.
+
+## Manifest bytes
+
+Pass version and component ordinals, commit, target, then a byte loan
+and a u64 row loan for each map to `xtc_archive_json`. The file map
+comes first. The caller supplies sorted keys from the existing Rust
+BTreeMaps. A row contains the exclusive end of the key, the exclusive
+end of the hash, the size and the executable bit. Part rows have a
+zero final word. Empty output requests a conservative reservation
+including worst-case JSON escapes. A nonempty destination returns
+the exact length or zero on a malformed or short loan. Release any
+partial writes on zero. This interface assumes a validated manifest
+for packing and requires all byte and row loans to fit u32 lengths.
+
+K uses base_quote, base_digits and the toolchain API's component
+writer. It emits fields in declaration order, preserves the two map
+orders and commits no additional whitespace. Rust still decodes
+manifest bytes during extraction. The oracle compares typed values
+serialized by the pinned serde_json crate with the exact output
+bytes, including integer limits, separators and control characters.
+
+## Local pack retention
+
+The Rust archive test starts the unchanged Python test suite. Its
+scratch copy of pack.py retains the original record loader and sorting.
+The driver asks K to reject invalid limits before loading records.
+After validation K selects the prefix to retain. For each archive name
+K compares all retained core and part digests before the driver unlinks
+an unreferenced file. The driver removes records before listing blobs.
+The 64-byte digest loan preserves duplicates, so a shared part is kept
+if any retained record references it. A malformed loan stops deletion.
+
+The native helper links the same instrumented K archive and bindings as
+the Rust tests. The audit checks for eight limit and seven membership
+calls from the hourly test. The original pack.py is also the standalone
+reference on freshly populated directories. Its observations include
+noninteger and nonpositive limits, a shared runtime, orphaned cores,
+a limit above the record count, empty origins and malformed filenames.
+
+## Reading gzip members
+
+The extraction driver passes the compressed bytes and the K-selected
+raw limit plus one to `xtc_archive_gzip`. Start with an empty destination
+and three zeroed u64 words. They hold the next member offset, the
+verified output prefix and the requested capacity. Tag 8 requests
+storage. Grow the loan without losing its prefix and resubmit the same
+source and job. Tag 0 publishes the prefix. Discard all output on
+tags 1 through 7, including a failure after a good member. Tag 255
+rejects an invalid job or bound.
+
+K checks the fixed header, optional extra bytes, filename, comment
+and header checksum. It counts the output of each DEFLATE stream
+before reserving memory, then writes into a distinct suffix, checks
+CRC32 and the uncompressed length and starts a fresh history for the
+next member. The bit reader, Huffman tables, lengths, distances and
+stored blocks come from asset-bake. The streaming copy loop starts
+with zero history to match the pinned Rust decoder. K decides which
+failure occurred. The adapter renders the message and manages
+the physical allocation. The writer still uses Rust compression.

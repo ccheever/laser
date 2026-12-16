@@ -1,6 +1,7 @@
 import hashlib,json,os,platform,shlex,shutil,subprocess,sys
 from pathlib import Path
 from stage import work
+from faults import audit_faults,audit_mutant,with_limits
 
 env=os.environ
 mode=sys.argv[1]
@@ -30,6 +31,7 @@ def tests(rows):
     from replay import query_cases
     cases.append(query_cases())
     cases.append(Path('oracle/private.lsrk').read_text())
+    cases.append(Path('oracle/boundaries.lsrk').read_text())
     for i,(op,flags,src,result,*args) in enumerate(rows):
         pins,placement=args if op==12 else ("","")
         nodes,slots=args if op==13 else (0,0)
@@ -73,7 +75,10 @@ def replay(body,rows,mutation=False):
 
 def main():
     global stage
-    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined','limits')
+    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined','limits','frames','replay')
+    if mode=='frames':
+        from frames import verify
+        return verify(run,evidence)
     if mode=='limits':
         from limits import verify
         return verify(run,evidence)
@@ -82,6 +87,13 @@ def main():
         return
     body=build()
     if mode=='build': return
+    if mode=='replay':
+        stage=evidence['replay']=dict(commands=[])
+        replay(body,json.loads(Path('oracle/vectors.json').read_bytes()))
+        stage['sha256']=hashlib.sha256((work/'replay.lsrk').read_bytes()).hexdigest()
+        stage['wasm_calls']=int(run('node','oracle/wasm.mjs',work/'webbindings.wasm'))
+        Path('replay.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        return
     if not env.get('RUST_TREE'): raise ValueError('RUST_TREE is required for Rust comparisons')
     evidence.update(rust_pin=env['EXACT3_PIN'],rustc=run('rustc','--version').strip())
     if mode=="constant-bench":
@@ -112,7 +124,10 @@ def main():
     assert stage['generated']['inputs_per_entry']>=1_000_000
     query=Path('oracle/queries.json')
     raw=(work/'queries.json').read_bytes()
-    if mode=='harvest': query.write_bytes(raw)
+    if mode=='harvest':
+        tmp=query.with_suffix('.partial')
+        tmp.write_bytes(raw)
+        tmp.replace(query)
     assert raw==query.read_bytes()
     stage['queries']=len(json.loads(raw))
     rows=json.loads(out.read_bytes())
@@ -129,9 +144,33 @@ def main():
         assert result.returncode and 'AssertionError' in result.stderr,(name,result.stderr[-500:])
         stage['commands'].append(clean(shlex.join(list(map(str,cmd)))))
         stage['bypass_rejected'].append(name)
-    stage['mutation_check']='node oracle/wasm.mjs $TMPDIR/mutated.wasm'
+    def mutation_probe(unit):
+        source=work/'mutated.lsrk'
+        source.write_text(with_limits(unit))
+        wasm=work/'mutated.wasm'
+        run(laser,'build',source,'--release','--lean','--target=wasm32','-o',wasm)
+        cmd=['env','BINDINGS_LIMITS=1','node','oracle/wasm.mjs',wasm]
+        stage['commands'].append(clean(shlex.join(list(map(str,cmd)))))
+        return subprocess.run(cmd,capture_output=True,text=True)
+    baseline=mutation_probe(body)
+    assert baseline.returncode==0, baseline.stderr
+    stage['mutation_wasm_calls']=int(baseline.stdout)
+    stage['audit_faults']=[]
+    for index,(old,new) in enumerate(audit_faults):
+        mutated=audit_mutant(body,index)
+        result=mutation_probe(mutated)
+        assert result.returncode and 'AssertionError' in result.stderr,(index,old,result.stderr[-500:])
+        row=dict(id=f'M{index}',old=old,new=new,wasm='refused')
+        if index in (1,3,7):
+            replay(mutated,rows,mutation=True)
+            row['replay']='refused'
+        stage['audit_faults'].append(row)
+        print('Refused',row['id'],flush=True)
+    (work/'replay.lsrk').write_text(body+'\n'+tests(rows))
     stage['mutations']=[]
-    for old,new in [('cacheRefuse();','cacheAccept();'),('first==buf.len','first!=buf.len'),('buf.len>dst.len','buf.len>=dst.len'),
+    for old,new in [('if order==0: return a.id<b.id','if order==0: return a.id>b.id'),
+        ('if pending and base_compare(a: value, b: b"nav")>=0','if pending and base_compare(a: value, b: b"nav")>0'),
+        ('cacheRefuse();','cacheAccept();'),('first==buf.len','first!=buf.len'),('buf.len>dst.len','buf.len>=dst.len'),
         ('viewportForget(id)','viewportForget(k)'),('version(site,key,true)','version(site,key,false)'),
         ('routeSeen.locals.add','routeSeen.locals.has'),('scopeRetire(acceptedScope','scopeRetire(routeSeen'),
         ('scopeKeep(identity,old.scope)','scopeKeep(key,old.scope)'),('cacheUndo=[]','cacheUndo=null'),
@@ -158,11 +197,7 @@ def main():
         ('if retained or (flags&4)!=0','if not retained or (flags&4)!=0')]:
         assert old in body
         mutated=body.replace(old,new,1)
-        source=work/'mutated.lsrk'
-        source.write_text(mutated)
-        wasm=work/'mutated.wasm'
-        run(laser,'build',source,'--release','--lean','--target=wasm32','-o',wasm)
-        result=subprocess.run(['node','oracle/wasm.mjs',wasm],capture_output=True,text=True)
+        result=mutation_probe(mutated)
         assert result.returncode and 'AssertionError' in result.stderr,(old,result.stderr[-500:])
         stage['mutations'].append([old,new])
     stage=evidence['rung3']=dict(commands=[],complete=False)
@@ -173,6 +208,11 @@ def main():
         Path('integration.json').write_text(json.dumps(stage,indent=2)+'\n')
         if not complete:
             evidence['stock']=compare()
+            if 'exact-static-web' in evidence['stock']:
+                pair={k:evidence[k] for k in ('compiler_pin','rust_pin','rustc','host')}
+                pair.update(sha256=stage['sha256'],linked=stage['isolated_pair'],
+                            stock=evidence['stock']['exact-static-web']['isolated_pair'])
+                Path('matrix-repeats.json').write_text(json.dumps(pair,indent=2)+'\n')
             raise RuntimeError('Rung 3 failed. See integration.json and linked diagnostics.')
 
 if __name__=='__main__':

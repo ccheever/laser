@@ -1,12 +1,26 @@
 # Laser K compiler requests from the Exact3 port
 
-[Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [New cases](#additional-requests)
+[Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
 
-## Status on compiler 9d7587d8
+## Status on compiler 335a4d45
 
-[observed] The item numbers identify the corresponding files in [repro/](repro/).
-**Fixed** means the reported fault is absent, including cases where the compiler
-now rejects an invalid program. **Changed** means part of the request remains.
+[observed] Compiler `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039` with its
+matching Lean checker. **32 fixed, 54 still open**, including partly fixed
+requests. Every open and partly fixed case was checked on this pin.
+[49](#49-verify-loops-that-share-a-function) and [50](#50-identify-the-compiler-used-for-an-audit)
+pass. [81](#81-specify-the-width-of-slice-indices-and-extents) is answered
+by the documented width rule. The five new requests start at
+[82](#82-lend-more-storage-between-modules).
+
+The 26 fixed rows in the original table retain the measurements from
+`9d7587d8`. For 46, 47 and 80 the baseline is `91ed8193`. The new run
+includes the standalone product cases, the ordinary storage build and
+the widening check. The joined layout measurement and compiler test
+in 46 and 47 retain the baseline results.
+
+[observed] The item numbers identify the inputs in [repro/](repro/) or the linked port directory.
+**Fixed** means the request is answered, including rejection of an
+invalid program or documentation of the requested rule. **Changed** means part of the request remains.
 **Open** includes language rules that still require a different spelling in K.
 Diagnostics pair the code with the message, omitting location and severity
 where space is tight. A passing three-arm test compares
@@ -18,20 +32,20 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 02 | Diagnose missing callees | **Fixed**. ``[LSR0102] unknown K function `close` `` and ``[LSR0107] unknown method `starts_with` for this receiver``. |
 | 03 | Round constant and literal arithmetic at `f32` precision | **Fixed**. `"passed":4,"failed":0`. Wasm gives `laser_test_fc_const status 0 result 1` and `laser_test_fc_literal status 0 result 1`. |
 | 04 | Protect the wasm stack | **Fixed**. `stack frame size (65552) exceeds limit (65536) in 'laser_sf_probe'`. The layout override gives `wasm32 requires --stack-first to protect static data`. |
-| 05 | Preserve signed slice elements and type arena bindings | **Changed**. `uint32_t laser_sk_first(LaserSliceI64 s, int64_t *out_ret);` and `status=0 first=-5 expected=-5`. The arena header takes `LaserArena * rows`. Rust has `// C only. No Rust ABI for ab_refresh.` Wasm says `Wasm Arena, Pool and Handle values must stay inside a call.` |
+| 05 | Preserve signed slice elements and type arena bindings | **Changed**. `uint32_t laser_sk_first(LaserSliceI64 s, int64_t *out_ret);` and `status=0 first=-5 expected=-5`. The native [owner](repro/n25_signed_owner.lsrk) also reads and writes signed slices, including `i64::MIN`. The arena header takes `LaserArena * rows`. Rust has `// C only. No Rust ABI for ab_refresh.` Wasm says `Wasm Arena, Pool and Handle values must stay inside a call.` |
 | 06 | Enforce the same arena byte budget | **Fixed**. ``pilot=Ok(1500) arm1=`test_ab_1500 0 1500` arm2=`test_ab_1500 0 1500` ``. All five counts agree. Boolean assertions give `5/5 passed`. |
 | 07 | Reject duplicate names | **Fixed**. ``[LSR0102] duplicate constant `DC_UNIT` `` and ``[LSR0102] duplicate function `dp_pick` ``. Both checks identify line 2 as the first declaration. |
 | 08 | Terminate on a keyword field | **Fixed**. ``[LSR0002] expected field name; found `out` ``. Exit 2 under a six-second, 1 GiB bound. |
 | 09 | Use internal arenas and pools on wasm32 | **Fixed**. Native builds both. Calling both operations in one three-arm test gives `"passed":1,"failed":0`. Wasm gives `laser_ar_grow status 0 result 1` and `laser_po_keep status 0 result 1`. |
-| 10 | Share records and import library code | **Changed**. Float fields give `built 2 modules` and `laser_test_md_point status 0 result 1`. A shared `f32`, `f64` record passed to a third module works on both targets. A public `bool` field gets `public record fields require a fixed-width integer, f32 or f64`. K `use std.sha256` gets `K line 2: unexpected token in K`. |
+| 10 | Share records and import library code | **Changed**. `10-contour/app.lsrk` gives `laser_test_closed 0 1`, `10-edit/app.lsrk` gives `laser_test_put 0 1`. Nested fields, flags, floats and simple contracts work on both targets. `10-borrow.lsrk` gives `K line 2: public record fields require a fixed-width integer, float, bool or shared record`. K `use std.sha256` gets `K line 2: unexpected token in K`. |
 | 11 | Build loops with computed bounds | **Fixed**. Both bound files give `7/7 CheckIr sites approved by Lean`, the index file `LEAN 3/3`. The `count+1` build succeeds with `1/4 CheckIr sites approved by Lean, 3 residual`. |
 | 12 | Lend initialized bytes of a local arena | **Fixed**. Both read and edit tests give `"passed":1,"failed":0`. Wasm gives `laser_test_al_view status 0 result 1` and `laser_test_mut status 0 result 1`. A borrowed parameter is outside this case and gets `[LSR1003] as_slice requires a local owner of type Arena[u8]`. |
 | 13 | Raise Pilot fuel and avoid repeated slice copies | **Fixed**. Default `"fuel_exhausted":1`. With `--pilot-fuel 200000000`, `"passed":1,"failed":0,"pilot_fuel":200000000,"fuel_exhausted":0`. Slice test `"elapsed_ms":269.675`. Both native builds pass. Wasm gives `laser_test_pf_large status 0 result 1` and, with a larger stack, `laser_test_pc_probe status 0 result 1`. |
 | 14 | Carry data in a sum | **Changed**. `check 14-sum-payload.lsrk: OK`. A private `i32` case with a match passes on all arms and wasm. This tests no public ABI. The `u32` case in `14-unsigned-payload.lsrk` gets `K line 2: expected a variant name or Variant(field: i32)`. |
-| 15 | Pass a function as a parameter | **Open**. ``[LSR0005] expected type; found `fn` ``. |
+| 15 | Pass a function as a parameter | **Changed**. [A named predicate](examples/pred/app.lsrk) passes all three arms and wasm32. `15-wake.lsrk` gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`. |
 | 16 | Declare a trait or generic record | **Open**. Both give `K line 2: expected fn or pub fn`. |
 | 17 | Call a host function | **Open**. `extern` gives `K line 2: expected fn or pub fn`. The assembly probe gives `native K build: K line 3: expected a named register or shift below 64, got #0x80`. |
-| 18 | Store arrays in records and owners, use typed rows | **Changed**. Flat arrays give `"passed":1,"failed":0` and `laser_test_rows status 0 result 1`. Read-only and editable slice exports on native and wasm32 give `sum status 0 result 4 first status 0 result 4`. `[LSR1003] local record arrays require flat numeric fields`. Fields get `expected one typed field per line` or `invalid or duplicate owner field`. `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. |
+| 18 | Store arrays in records and owners, use typed rows | **Changed**. Both targets build the [private record](repro/18-array-record-field.lsrk) and [owner declaration](repro/18-array-owner-field.lsrk) as standalone files. `built queue owner AfQueue` with the native owner interface. `18-imported-array/app.lsrk` gives `[LSR1003] a local record array needs a locally declared row`. Local nested rows still get `[LSR1003] local record arrays require flat numeric fields`. `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. |
 | 19 | Link checked `u64` multiplication | **Fixed**. `built 19-u64-multiply-wasm32 (wasm32 freestanding, -O3, 945 bytes`. `laser_mu_product status 0 result 63n` for 7 × 9. Maximum times two returns a nonzero status. |
 | 20 | Call for effects | **Changed**. `20-unit-call.lsrk` gives `"passed":1,"failed":0`. Discarding the original `bool` gives `[LSR0105] a call statement must return unit`. |
 | 21 | Match an integer | **Open**. `K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):` |
@@ -62,18 +76,17 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 
 ## Still open, most wanted first
 
-[observed] Of 45 original items, 26 are fixed, 11 are open and 8 have
-changed with part still open. The 35 additional requests bring the
-total needing work to **54**. The order below includes all of them.
+[observed] Of 45 original items, 26 are fixed, 10 open and 9 changed
+with work remaining. Of 41 additional requests, 6 are fixed and 35
+still need work. The ranking includes all 54 unresolved requests.
 
 [inferred] Rank by port directories with evidence of a workaround, then
 by reporting lanes, then by item number. A directory can count for more
 than one request. The ranking measures how widely the work is spread.
-It gives no weight to runtime cost or severity. In particular, the
-linker and proof regressions in 47 and 48 have direct tests even though
-neither has a workaround in the lane reports.
+It gives no weight to runtime cost or severity. For example,
+48 has a failing reproducer and no counted workaround.
 
-[observed] The snapshot is `3b5476346ff4ad5fed8e92fee2e8474588abcbbe`.
+[observed] The `origin/port/exact3` snapshot is `b6a8643bd7602b7960bbbec98e671ae44aff42da`.
 The [directory counts](#directory-counts) give the inputs to each total.
 **Ports** counts a report together with the indicated source or build
 pattern in that directory. **Lanes** counts distinct lanes naming the
@@ -84,65 +97,66 @@ A source match alone cannot establish why the code has that shape.
 
 | Rank | Request | Ports | Lanes | Workaround counted |
 |---:|---|---:|---:|---|
-| 1 | **10** Share more record types and signatures | 123 | 195 | Joined sources, vendored K and either a `bool` or named field type, an arena input or a named type beside `edit` or `requires`. |
-| 2 | **15** Accept function parameters | 104 | 127 | Explicit dispatch, callbacks, visitors, closures, hooks, handlers, predicates, calls, sinks or tokens named in K. |
-| 3 | **17** Call the host | 96 | 95 | K names for requests, replies, commands, actions, completions, resumptions or host operations. |
-| 4 | **49** Certify several loops together | 86 | 80 | A reported split, helper, move, unrolling or flattening near a Lean refusal, with multiple functions and a loop in K. |
-| 5 | **16** Support traits and generics | 64 | 61 | Specializations with tag, kind, type ID, operation, token, payload, handle or action fields. |
-| 6 | **38** Propagate panics | 27 | 25 | Host code raises, catches or resumes a panic, including in the oracle. |
-| 7 | **25** Build portable owners | 26 | 31 | A K `owner` plus a separate `--owner` invocation in a script. |
-| 8 | **36** End named loans at last use | 25 | 25 | Shorter scopes or views via `if true`, `as_slice`, `take` or `tail`. |
-| 9 | **14** Generalize sum payloads | 24 | 24 | Tag, kind, variant or operation fields or tag helpers. |
-| 10 | **26** Prove recursion | 22 | 21 | K uses stacks, frames, depth, cursors or parent links. |
-| 11 | **40** Accept reordered labels or mixed indentation | 16 | 25 | Scripts expand tabs or K supplies ordered labels after a reported ordering problem. |
-| 12 | **60** Add 128-bit arithmetic | 15 | 15 | Narrower `u64` or `i64` arithmetic for wide values, including limb pairs. |
-| 13 | **27** Provide atomic access | 14 | 14 | Rust atomic types, imports or `fetch_add` in the host or oracle. |
-| 14 | **53** Parse shifts in comparisons | 14 | 14 | Parenthesized shifts or masks before comparisons. |
-| 15 | **78** Admit test-only root imports | 13 | 13 | Tooling handles `from … import` lines where the report identifies unused imports. |
-| 16 | **18** Support larger or embedded arrays | 12 | 12 | Scalar buffers, named rectangles or slab views in ports reporting fixed-array or typed-row limits. |
-| 17 | **05** Bind exported arenas | 11 | 10 | Slice interfaces in ports that identify the arena ABI restriction. |
-| 18 | **51** Allow rooted slice results | 10 | 10 | Return or reuse positions and lengths, or reconstruct views with `tail` or `take`. |
-| 19 | **46** Lower high and guarded products | 9 | 9 | Shifts, halves or limbs in ports reporting a guarded or high product failure. |
-| 20 | **23** Type masked shift counts | 8 | 13 | A local arithmetic or bitwise result used as the shift count on the next line. |
-| 21 | **39** Read before taking an edit loan | 7 | 8 | Field copied to a local on the line before an `edit` call. |
-| 22 | **42** Evaluate constant calls | 7 | 8 | Separate numeric constants in place of computation at declaration. |
-| 23 | **50** Print a build revision | 7 | 7 | Scripts record a pin, revision or compiler hash separately. |
-| 24 | **52** Allow loop-local arenas | 7 | 7 | Ports reporting allocation moved out of a loop or into a helper retain `arena_new`. |
-| 25 | **20** Discard non-unit calls | 6 | 9 | `let _=f(…)` with a local declaration of `f` returning a non-unit type. |
-| 26 | **54** Add compound multiply and divide | 6 | 6 | Explicit `x=x*y` or `x=x/y`. |
+| 1 | **17** Call the host | 132 | 126 | K names for requests, replies, commands, actions, completions, resumptions or host operations. |
+| 2 | **16** Support traits and generics | 74 | 68 | Specializations with tag, kind, type ID, operation, token, payload, handle or action fields. |
+| 3 | **15** Pass runtime or captured operations | 45 | 46 | Reported open, stateful, retained or typed callbacks with K dispatch, request, callback, token, handle, slot or visitor names. |
+| 4 | **26** Prove recursion | 33 | 32 | K uses stacks, frames, depth, cursors or parent links. |
+| 5 | **38** Propagate panics | 30 | 27 | Host code raises, catches or resumes a panic, including in the oracle. |
+| 6 | **14** Generalize sum payloads | 29 | 29 | Tag, kind, variant or operation fields or tag helpers. |
+| 7 | **36** End named loans at last use | 29 | 29 | Shorter scopes or views via `if true`, `as_slice`, `take` or `tail`. |
+| 8 | **25** Build portable owners | 28 | 37 | A K `owner` plus a separate `--owner` invocation in a script. |
+| 9 | **40** Accept reordered labels or mixed indentation | 21 | 38 | Scripts expand tabs or K supplies ordered labels after a reported ordering problem. |
+| 10 | **10** Share records with borrowed data | 20 | 18 | Separate slices and spans, offsets, positions, indices or lengths where a record cannot keep the loan. |
+| 11 | **53** Parse shifts in comparisons | 19 | 17 | Parenthesized shifts or masks before comparisons. |
+| 12 | **60** Add 128-bit arithmetic | 17 | 17 | Narrower `u64` or `i64` arithmetic for wide values, including limb pairs. |
+| 13 | **51** Allow rooted slice results | 15 | 14 | Return or reuse positions and lengths, or reconstruct views with `tail` or `take`. |
+| 14 | **27** Provide atomic access | 14 | 14 | Rust atomic types, imports or `fetch_add` in the host or oracle. |
+| 15 | **78** Admit test-only root imports | 14 | 13 | Tooling handles `from … import` lines where the report identifies unused imports. |
+| 16 | **18** Use imported or nested local rows | 13 | 12 | Local record types, scalar storage or slab views in ports reporting array or row restrictions. |
+| 17 | **23** Type compound shift counts | 12 | 15 | A local arithmetic or bitwise result used as the next shift count, or a cast at the shift. |
+| 18 | **05** Bind exported arenas | 12 | 11 | Slice interfaces in ports that identify the arena ABI restriction. |
+| 19 | **82** Lend more storage between modules | 11 | 11 | Joined arena users with calls between files and a custom wasm stack or shim. Includes the painter contour case. |
+| 20 | **52** Allow loop-local arenas | 9 | 9 | Ports reporting allocation moved out of a loop or into a helper retain `arena_new`. |
+| 21 | **57** Rebind views | 9 | 9 | Offsets, lengths or fresh views. |
+| 22 | **39** Read before taking an edit loan | 8 | 9 | Field copied to a local on the line before an `edit` call. |
+| 23 | **54** Add compound multiply and divide | 8 | 8 | Explicit `x=x*y` or `x=x/y`. |
+| 24 | **20** Discard non-unit calls | 7 | 10 | `let _=f(…)` with a local declaration of `f` returning a non-unit type. |
+| 25 | **42** Evaluate constant calls | 7 | 8 | Separate numeric constants in place of computation at declaration. |
+| 26 | **55** Use literal receivers | 7 | 7 | Byte literals bound with `let` or `const`. |
 | 27 | **72** Store callables | 6 | 6 | Slots, tags, tokens, requests, dispatch or callback handlers. |
-| 28 | **79** Diagnose `elif` | 5 | 5 | Nested, successive or `else if` branches. |
-| 29 | **56** Infer cast operand widths | 4 | 10 | Typed wide or negative bindings separate from the conversion. |
-| 30 | **55** Use literal receivers | 4 | 5 | Byte literals bound with `let` or `const`. |
-| 31 | **70** Allow computed row writes | 4 | 4 | Simple index and bound value in a field assignment. |
-| 32 | **58** Saturate to `u32` | 4 | 3 | Signed or wider saturation or an explicit maximum. |
-| 33 | **57** Rebind views | 3 | 3 | Offsets, lengths or fresh views. |
-| 34 | **63** Explain signed shifts | 2 | 2 | Unsigned conversions or explicit arithmetic shifts. |
-| 35 | **64** Export nested sums | 2 | 2 | Numeric kind, tag or axis at the boundary. |
-| 36 | **59** Lower repeated row copies | 1 | 4 | Build scripts enable `-mbulk-memory`. |
-| 37 | **24** Convert `u32` to `f32` | 1 | 1 | `f64_to_f32(u32_to_f64(…))`. |
-| 38 | **61** Admit `u16` slices | 1 | 1 | Wider or byte elements for code units. |
-| 39 | **62** Support conditional initializers | 1 | 1 | Mutable initialization followed by `if`. |
-| 40 | **65** Model weak handles | 1 | 1 | Explicit handle, upgrade or token operations. |
-| 41 | **66** Format floating point | 1 | 1 | Decimal digit or formatting routines in K. |
-| 42 | **67** Read a header in a contract | 1 | 1 | Element zero read in the body. |
-| 43 | **68** Share an observation counter | 1 | 1 | Per-call `msg[9]` and host accumulation. |
-| 44 | **69** Return an element by reference | 1 | 1 | Index the original storage at use. |
-| 45 | **71** Edit a nested field | 1 | 1 | Copy, edit and commit the result. |
-| 46 | **73** Preserve compound length guards | 1 | 1 | Separate length branch. |
-| 47 | **74** Prove masked indices | 1 | 1 | Compute the ASCII digit arithmetically with `digit+%87`. |
-| 48 | **75** Lend a fixed prefix directly | 1 | 1 | `as_mut_slice().take_mut(…)`. |
-| 49 | **76** Propagate failure | 1 | 1 | A precondition or explicit push check. |
-| 50 | **77** Allow multi-line constructors | 1 | 1 | Multi-field construction on one line. |
-| 51 | **80** Prove unsigned widening | 1 | 1 | Combine disjoint bits with OR in `sh_short`. |
-| 52 | **21** Match integers | 0 | 0 | No report attributes a chain of comparisons to this restriction. |
-| 53 | **47** Stabilize the storage test | 0 | 0 | Linker comparison in the compiler suite. No counted port workaround. |
-| 54 | **48** Track a saved index | 0 | 0 | The server retains runtime checks. No source workaround in the reports. |
+| 28 | **79** Diagnose `elif` | 6 | 6 | Nested, successive or `else if` branches. |
+| 29 | **83** Lend an initialized word arena | 6 | 6 | Separate numeric slices, fixed storage or direct arena access in place of a typed view. |
+| 30 | **84** Compare a prefix without trapping | 5 | 5 | Length test on the same or previous line as `eq_at(0,…)` after a reported short input. |
+| 31 | **56** Infer cast operand widths | 4 | 10 | Typed wide or negative bindings separate from the conversion. |
+| 32 | **70** Allow computed row writes | 4 | 4 | Simple index and bound value in a field assignment. |
+| 33 | **58** Saturate to `u32` | 4 | 3 | Signed or wider saturation or an explicit maximum. |
+| 34 | **24** Convert `u32` to `f32` | 2 | 2 | `f64_to_f32(u32_to_f64(…))`. |
+| 35 | **61** Admit `u16` slices | 2 | 2 | Wider or byte elements for code units. |
+| 36 | **63** Explain signed shifts | 2 | 2 | Unsigned conversions or explicit arithmetic shifts. |
+| 37 | **64** Export nested sums | 2 | 2 | Numeric kind, tag or axis at the boundary. |
+| 38 | **75** Lend a fixed prefix directly | 2 | 2 | `as_mut_slice().take_mut(…)`. |
+| 39 | **77** Allow multi-line constructors | 2 | 2 | Multi-field construction on one line. |
+| 40 | **59** Lower repeated row copies | 1 | 4 | Build scripts enable `-mbulk-memory`. |
+| 41 | **86** Point to a reserved parameter | 1 | 2 | `is_when` in place of `when` after an error at the use. |
+| 42 | **62** Support conditional initializers | 1 | 1 | Mutable initialization followed by `if`. |
+| 43 | **65** Model weak handles | 1 | 1 | Explicit handle, upgrade or token operations. |
+| 44 | **66** Format floating point | 1 | 1 | Decimal digit or formatting routines in K. |
+| 45 | **67** Read a header in a contract | 1 | 1 | Element zero read in the body. |
+| 46 | **68** Share an observation counter | 1 | 1 | Per-call `msg[9]` and host accumulation. |
+| 47 | **69** Return an element by reference | 1 | 1 | Index the original storage at use. |
+| 48 | **71** Edit a nested field | 1 | 1 | Copy, edit and commit the result. |
+| 49 | **73** Preserve compound length guards | 1 | 1 | Separate length branch. |
+| 50 | **74** Prove masked indices | 1 | 1 | Compute the ASCII digit arithmetically with `digit+%87`. |
+| 51 | **76** Propagate failure | 1 | 1 | A precondition or explicit push check. |
+| 52 | **85** Disambiguate sibling imports | 1 | 1 | Prefix the press target selector with the group name. |
+| 53 | **21** Match integers | 0 | 0 | No report attributes a chain of comparisons to this restriction. |
+| 54 | **48** Track a saved index | 0 | 0 | The high-parameter reduction retains checks. No source workaround in the reports. |
 
 ## Reproduce the results
 
 [observed] Ubuntu x86-64, Clang 21.1.8, LLD 22.1.6, Node 24.18.0 and the
-matching Lean checker. The checkout's compiler sources match the pin.
+matching Lean checker. For compiler tests use the compiler checkout at
+`335a4d45`. The count above uses the separate port revision.
 Use a fresh output directory per input. Run from `repro/`, with `laser` on
 `PATH`, `LASER_LEAN_CHECK` set and `STD` pointing at the repository's `std/`.
 
@@ -198,7 +212,7 @@ nothing about the returned value.
   `10-records/app.lsrk` as entries. Each passes 1/1. The third constructs
   a point locally. For the cross-module call use the second graph with fields
   `x: f32` and `y: f64`, pass a point with values 1.0 and 2.0, and read `p.x`
-  in the provider. This gives `built 3 modules` and `laser_test_read status 0 result 1`.
+  in the provider. This gives `built 3 modules` and `laser_test_pair 0 1`.
   `check 10-type-only.lsrk: OK`. Add `--std-dir "$STD"` for both SHA files.
   Beam `10-std-import-target.lsr` gives `LEAN 123/123` on wasm32.
   In a file named `app.lsrk`, `from "std:fmt_bytes" import to_lower_ascii`
@@ -216,7 +230,16 @@ nothing about the returned value.
   and construct `KwVocab(default: 7)` and check `r.default==7`.
   The C keyword parameter test exports `kw_check(signed,short: i32)`
   returning `signed<short` and calls it with 0 and 1. All three arms pass.
-- **18**. `18-record-slice.lsrk` builds with `LEAN 3/3`. Its test returns
+- **18**. `18-array-record-field.lsrk` declares the type. The
+  [queue test](workarounds.md#18-arrays-numeric-rows-and-local-storage)
+  constructs it with `fixed_new()`, lends the whole record for editing
+  and reads back 7 on all three arms and wasm32. The ABI still gets
+  `[LSR1005] a record with fixed storage requires a private value or edit parameter`.
+  Copy `18-array-owner-field.lsrk` to `queue.lsrk` and build with
+  `--owner AfQueue --release --lean --emit-abi "$OUT" --static-lib "$OUT/q.a"`.
+  Using the generated Rust `host::Session` on one created slot,
+  `add(0,7)` returns counts 1 through 16 and the next call returns an error.
+  `18-record-slice.lsrk` builds with `LEAN 3/3`. Its test returns
   true without calling either helper. To exercise them, remove the test
   and mark both helpers `@export_abi` and `pub`. Pass one `RsPair` with
   fields 1 and 3 to `rs_sum` and one `RsPose` with `t.x=1.0` and `w=4.0`
@@ -239,7 +262,10 @@ nothing about the returned value.
   and `33-hyphen-file-name.lsrk` with `--check-asm` give
   `native K build: expected a named .lsrk module and valid identifiers`.
   Copying the owner to `holder.lsrk` gives `built holder owner OwSnapshot`
-  by default. Both explicit targets still fail.
+  by default. Both explicit targets still fail. The
+  [owner with a declaration sibling](examples/owner/app.lsrk) builds
+  using `--owner Store --release --lean --emit-abi "$OUT"`. Adding
+  `--paged` gets `experimental native options require a standalone native K module with --emit-abi`.
 - **24**. In addition to `24-fmod-wasm32.lsrk` run `SOURCE` from
   `crates/laser-cli/tests/outcomes/numbers.rs`. `laser_test_numbers status 0 result 1`
   covers `f64_floor`, `f64_trunc`, `popcnt32` and `popcnt64`. The conversion
@@ -259,19 +285,94 @@ nothing about the returned value.
 
 [observed] Use `laser check` unless the command below selects another phase.
 
-- **10**. `10-flag.lsrk` and `10-nested.lsrk` both get
-  `public record fields require a fixed-width integer, f32 or f64`.
-  In `10-edit/app.lsrk` a record travels beside an `edit` slice. In
-  `10-contract/app.lsrk` the provider has a precondition. Both fail on
-  both targets with `shared records require a contract-free function with read-only inputs, plain numeric records and no projections`.
-  `10-arena/app.lsrk` gets `public symbol provider.add cannot be imported into K because argument 1 is neither a scalar nor a slice`.
-  The provider files check alone. Keep the source of the provider and
-  consumer together where the signature needs one of these forms.
+### 10. Shared records and imports
+
+[observed] **20 workaround directories, 18 reporting lanes** for borrowed
+fields. [The two-dimensional renderer](../game/2d/BLOCKERS.md) needs
+a byte view in a value. Run `laser check 10-borrow.lsrk`.
+
+```text
+pub record G2Held:
+	bytes: Slice[u8]
+```
+
+[The complete input](repro/10-borrow.lsrk) stops at `K line 2: public record fields require a fixed-width integer, float, bool or shared record`.
+Pass the bytes separately. Store an offset and length and validate the
+range at each use. [The archive](../session/archive/research.md) has
+the same need. Item 51 covers a borrowed result.
+
+[observed] A [painter contour](repro/10-contour/app.lsrk) with
+`closed: bool` now works by value. `10-flag.lsrk`, `10-nested.lsrk`,
+`10-edit/app.lsrk` and `10-contract/app.lsrk` build on native and wasm32.
+Append a test for `gs_start(7)==7` to the last entry. It passes all
+three arms and wasm32.
+The [nested example](examples/nested/app.lsrk) imports a point and a
+frame from different providers. The [edit example](examples/edits/app.lsrk)
+updates a span and a slice with `requires span.first<dst.len`. These
+cases no longer require source joins.
+
+The [same edit with a mask](repro/10-mask/app.lsrk) checks in the
+provider alone. `laser check 10-mask/app.lsrk` gives
+`[LSR0203] public symbol ops.put cannot be imported into K because shared records and arenas support in or edit arguments, a scalar or shared Copy result and simple u32 or bool preconditions only`.
+Move `requires (span.count&1)==0` into a body guard when an ordinary
+refusal is acceptable. See [82](#82-lend-more-storage-between-modules)
+for the distinct limits on borrowed storage.
+
+[inferred] Allow an imported record to borrow a caller's slice for
+the duration of a call and reject any longer escape. Preserve the
+provider's precondition on import, including masked counts.
+
+### 15. Operations selected at runtime
+
+[observed] **45 workaround directories, 46 reporting lanes**. Run
+`laser check 15-wake.lsrk` on [the game callback](../game/native/BLOCKERS.md).
+
+```text
+pub fn wake(handler: fn(u32) -> bool, message: u32) -> bool:
+	return handler(message)
+```
+
+`[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`.
+Adding a caller alone gives the same error. Remove `pub`, add
+`fn yes(x: u32) -> bool:` with body `return x==1` and test
+`wake(yes, 1)`. That passes the three arms and wasm32.
+
+[The binding printer](../web/bindings/BLOCKERS.md) lends a mutable
+Rust callback over typed values. Its [scalar reduction](repro/15-binding.lsrk)
+gives ``[LSR0105] `print_stop` needs a concrete call with a named K function``.
+A caller selecting a local `fn stop(value: f64) -> u32` works.
+`15-function-parameter.lsrk` likewise needs a caller for `cb_apply`.
+Use [a named visitor](examples/visitor/app.lsrk) for a choice made
+at the call or [a tag](examples/choice/app.lsrk) for a stored finite set.
+
+| Input to `laser check` | Diagnostic |
+|---|---|
+| [15-input.lsrk](repro/15-input.lsrk) | `K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs` |
+| [15-forward.lsrk](repro/15-forward.lsrk) | `[LSR0105] a call binding an operation requires an ordinary unshadowed caller` |
+| [15-save.lsrk](repro/15-save.lsrk) | ``[LSR0102] unknown identifier `accept` `` |
+| [15-returned.lsrk](repro/15-returned.lsrk) | ``[LSR0005] expected type; found `fn` `` |
+| [15-recur.lsrk](repro/15-recur.lsrk) | ``[LSR0105] recursive call through `__kfn_5_apply_even` `` |
+
+[inferred] Let a caller lend a typed callback with its context to a
+public function and let that function forward the loan. A callback that
+outlives the call needs ownership and release rules. Item 72 isolates
+the stored field. Item 17 covers executing host code.
+
+### Other boundaries
+
 - **23**. `23-masked-count.lsrk` uses `full>>(63-(finish&63))`.
   A mask inside the count still requires a separate typed binding.
-- **25**. `laser build n25_signed_owner.lsrk --owner Depth --release --emit-abi "$OUT"`
-  gives `native K build: unsupported owner slice or mode` for `Slice[i64]`.
-  An ordinary standalone build omits the owner interface.
+  [The web encoder](../web/data/BLOCKERS.md) also hits the width
+  mismatch in [`as_u64(n)>>(56-8*j)`](repro/23-shift-count-expr.lsrk).
+  Bind `let shift: u32=56-8*j` first. The smaller `significand>>(1074-e)`
+  with `e: u32` builds on both targets.
+- **05 and 25**. `laser build n25_signed_owner.lsrk --owner Depth --release --lean --emit-abi "$OUT" --static-lib "$OUT/owner.a"`
+  gives `built n25_signed_owner owner Depth`. For one created Rust session
+  slot, `load(0, &[n], &mut dst)` returns `Ok(1)` and copies −5, the
+  minimum signed word, 0 and 13 exactly. Adding `--paged` gives
+  `native K build: unsupported function __ko5_Depth_call_load in page trial`.
+  A method `fn read(words: Slice[i64]) -> Slice[i64]` returning `words`
+  gets `a borrowed slice cannot escape an owner method`.
 - **36**. `36-named-view.lsrk` gets `Create and use the view inside a smaller block. Access the original storage after that block ends.`
   The named slice stays live across the write even after its final read.
 - **42**. `42-const-fn.lsrk` gets `K line 2: expected fn or pub fn`.
@@ -281,53 +382,41 @@ nothing about the returned value.
 ## Additional requests
 
 [observed] These cases come from the checkout's lane records and the
-target and proof comparisons below. Each input is in `repro/`. Run the
-command with `OUT` set to a writable scratch directory. The requests
+target and proof comparisons below. Run commands from `repro/` unless
+a case specifies another directory. Set `OUT` to a writable scratch
+directory. The requests
 describe the K the port needs. Some require a language decision.
 
 ### 46. Keep high and guarded products in freestanding wasm32
 
-With Clang 22.1.2 and LLD 22.1.6 run
+**Fixed**. [The layout input](layout-api/multi3.lsrk),
+[the high half](repro/46-product-high.lsrk) and
+[the guarded product](repro/46-guarded-product.lsrk) link directly.
 
 ```sh
-LASER_WASM_CC=clang-22 laser build 46-product-high.lsrk --target=wasm32 --release -o "$OUT/high.wasm"
+laser build 46-product-high.lsrk --target=wasm32 --release --lean -o "$OUT/high.wasm"
+laser build 46-guarded-product.lsrk --target=wasm32 --release --lean -o "$OUT/guard.wasm"
 ```
 
-Both this reduction and [the layout input](layout-api/multi3.lsrk) give
-`undefined symbol: __multi3`. The operation is the upper half of an
-unsigned product. Four wrapping 32-by-32 products and their carries
-compute `(hi*%y)+%(t>>32)+%(u>>32)`. Compiling the emitted C with
-`-O3 --target=wasm32 -ffreestanding -DLASER_FREESTANDING -S -emit-llvm`
-gives these two instructions with Clang 22.1.2.
+Each wasm export matched integer arithmetic on all 49 pairs drawn
+from 0, 1, 2, 2³²−1, 2³², 2⁶³ and 2⁶⁴−1 with Clang and LLD 18.1.3
+and with Clang 21.1.8 or 22.1.2 and LLD 22.1.6. Compare the upper 64
+bits or the product capped at 2⁶⁴−1, respectively. The guard works
+with either `a*%b` or `a*b`. An input defining
+`__multi3` with a constant high word of 73 returned 73 on every pair
+with Clang 22. An `int(int,int)` shim gets `function signature mismatch: __multi3`.
 
-```llvm
-%6 = mul nuw i128 %4, %5
-%7 = lshr i128 %6, 64
-```
-
-Clang 21.1.8 emits four `mul nuw i64` operations. The high half links
-there and on Clang 18.1.3. Plain checked `a*b` in 19 links on all three.
-Keep the wrapping expression usable without a host import.
-
-For the layout/API join, use the source order in `oracle/groups.py`
-including `SESSION`. With bulk memory enabled and the published
-`vendor/layout/unit/lib.lsrk` unchanged, Clang 22 gives twelve references
-to `__multi3`. The checked-in `oracle/run.py` substitutes
-`core/product.lsrk` in the join. It splits one carry at 16 bits.
-That build links and `oracle/product.mjs` gives
-`{"products":66112,"imports":0,"exports":1753}`. Clang 21 links both joins.
-
-```sh
-laser build 46-guarded-product.lsrk --target=wasm32 --release -o "$OUT/guard.wasm"
-```
-
-The store needs a saturation guard `b>18446744073709551615/a` after
-excluding zero. With that guard both `a*%b` and `a*b` give
-`undefined symbol: __multi3` on Clang 18, 21 and 22.
+For [layout/api](../layout/api/), assemble `SOURCES`, non-core
+production groups in assignment order and `SESSION` from `oracle/groups.py`.
+Read the 111 inputs verbatim, including `vendor/layout/unit/lib.lsrk`.
+Using `oracle/wasm-cc.sh` for bulk memory with Clang 22.1.2 and LLD
+22.1.6, `oracle/product.mjs` reports
+`{"products":66112,"imports":0,"exports":1763}`.
 
 ### 47. Give the storage test a consistent stack export
 
-With Clang 21.1.8, Ubuntu LLD 18.1.3 selected as the wasm linker,
+**Fixed** for the compiler test. An ordinary storage build still has
+linker-dependent exports. With Clang 21.1.8, Ubuntu LLD 18.1.3 selected as the wasm linker,
 `laser` on `PATH` and `OUT` exported, run this single command. For the
 linker comparison, `wasm-ld` and `wasm-ld-21` on `PATH` both point at
 the selected LLD.
@@ -357,10 +446,10 @@ Changing only the linker to LLD 22.1.6 gives
 
 From the repository root the matching command is
 `cargo test -p laser-cli --test outcomes wasm_storage::two_units_reuse_spills_and_preserve_host_pages_on_success_and_checked_exit`.
-It fails on the read of `e.__stack_pointer.value` with LLD 18.1.3 and
-passes with LLD 22.1.6. Keep `var bytes: Arena[u8]=arena_new(0)` and
-`bytes.fill(n, 1)` portable. If the test needs the global, request it
-explicitly for the test. A host cannot assume that export exists.
+It prints `test result: ok. 1 passed` with each linker. The test asks
+for the global explicitly. The ordinary `laser_grow(1,p)` call gives
+status zero and result one with either linker when `p` points into a
+fresh page. A host cannot assume that `__stack_pointer` exists.
 
 ### 48. Preserve bounds when saving a destination index
 
@@ -377,45 +466,55 @@ locals. They do not change the data copied.
 |---|---|---|
 | `2f0700f0` | `13/13 sites Lean-certified`, exit 0 | `53/83 CheckIr sites approved by Lean, 30 residual` |
 | `9d7587d8` | `11/13 sites Lean-certified`, exit 1 | `50/83 CheckIr sites approved by Lean, 33 residual` |
+| `335a4d45` | `11/13 sites Lean-certified`, exit 1 | `53/83 CheckIr sites approved by Lean, 30 residual` |
 
-The reduction gets `failed certify bounds_eliminated` and
+**Changed**. In the server, native and wasm32 recover all three sites.
+Comparing `laser verify FILE --lean --json` on the same source shows
+that `ss_scope_append` sites 66, 72 and 73 leave the residual list.
+These are `dest+2`, `dest+3` and the bound on `rows.tail_mut(dest+3)`.
+
+The reduction still gets `failed certify bounds_eliminated` and
 `failed certify no_trap (includes callees)`. Sites 7 and 10 for
-`rows[dest+1]` and `rows[dest+2]` report `expression is not directly linearizable in Lean CheckIr (opaque/untracked variable or cast)`.
-Keep the stores as written and carry the index facts into each access.
-
-To isolate the three sites in the port, omit the `certify` line and
-the destination guard in a copy. With `laser verify FILE --lean --json`
-the count falls from 9/12 to 6/12. The extra residuals are the additions
-`dest+2`, `dest+3` and the bound on `rows.tail_mut(dest+3)`. The full
-function's emitted C has those same three additional checks. The port
-build succeeds with runtime checks. Only the explicit claim fails.
+`rows[dest+1]` and `rows[dest+2]` report `no proof slot for the saved store index at the 32-variable limit`.
+Omitting the claim and destination guard gives 6/12 on both `9d7587d8`
+and `335a4d45`. Preserve the saved index facts under this pressure.
+The [split helper](workarounds.md#48-preserve-bounds-for-a-saved-row-index)
+gets `14/14 sites Lean-certified`.
 
 ### 49. Verify loops that share a function
 
-Run `laser verify FILE --lean` on each of these. All five pass `laser check`.
-Each gets `Lean cutpoint check failed. Function not proved.` even with
-simple local bounds. These are separate from the range expressions in 11.
+**Fixed**. `laser verify FILE --lean` reports `LEAN CHECKED` on
+all five inputs. Each also builds with `--release --lean` on native and
+wasm32. The totals below count certified sites. The compiler keeps the
+remaining checks at runtime.
 
-| File | Diagnostic fragment | K to keep |
+| File | Lean result | K exercised |
 |---|---|---|
-| `49-nested-search.lsrk` | `See loops on K lines 5, 7.` | Search inside the dispatch loop before `store.tail(x)` and `continue`. |
-| `49-key-cache.lsrk` | `See loops on K lines 8, 14, 21.` | Compare a key in the scan and append it on a miss. |
-| `49-scan.lsrk` | `See loops on K lines 4, 6.` | Scan while `i<s.len and s[i]>=48`, then traverse `pos..<end`. |
-| `49-prefix-loops.lsrk` | `See loops on K lines 4, 5.` | Copy a byte prefix and a name into the same buffer. |
-| `49-full-queue.lsrk` | `See the loop on K line 11.` | Check 30 refusals after filling seven slots. The test gives `"passed":1,"failed":0`. |
+| [49-nested-search.lsrk](repro/49-nested-search.lsrk) | `1/3 sites Lean-certified` | Search inside dispatch before `store.tail(x)` and `continue`. |
+| [49-key-cache.lsrk](repro/49-key-cache.lsrk) | `8/25 sites Lean-certified` | Compare keys in a scan and append on a miss. |
+| [49-scan.lsrk](repro/49-scan.lsrk) | `2/3 sites Lean-certified` | Scan while `i<s.len and s[i]>=48`, then traverse `pos..<end`. |
+| [49-prefix-loops.lsrk](repro/49-prefix-loops.lsrk) | `4/7 sites Lean-certified` | Copy a prefix and a name into the same buffer. |
+| [49-full-queue.lsrk](repro/49-full-queue.lsrk) | `33/34 sites Lean-certified` | Check 30 refusals after seven pushes. `"passed":1,"failed":0`. |
 
-A diagnostic naming the failed edge and fact would help decide which
-loop to split. In particular, the repeated calls in the last test come
-after the loop.
+On all three arms and wasm32, `scan(b"12!",0)` returns 6 and
+`scan(b"",0)` returns 0. With four words in both slices, two passes,
+kind 3 and one word, the search returns 1 at offset 4 and 0 at offset 0.
+Inserting `[5]` with ID 7 returns 4294967303. Looking up the same key
+with next ID 8 returns 7. The prefix copy returns length 18 with
+`X` at offset 17. The [remainder loop](../game/native/repro/rem.lsrk)
+and the [region loop](../web/regions/repro/compiler/cutpoint.lsrk)
+also verify with `1/2 sites Lean-certified` each.
 
 ### 50. Identify the compiler used for an audit
 
-The one command in `50-version.txt`, `laser --version`, gives
-``error: unknown subcommand `--version` `` and exits 2. A build revision
-in this output would let a gate record the executable's identity before
-checking any K file. The command takes no source.
+**Fixed**. The command in [50-version.txt](repro/50-version.txt),
+`laser --version`, exits 0 and prints
 
-### 51 to 80. Remaining reductions in cost order
+```text
+laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94
+```
+
+### 51 to 79. Remaining reductions in cost order
 
 Run `laser check FILE` unless a row gives a different command.
 Each row quotes the refusal and shows the requested form. Where an
@@ -423,23 +522,25 @@ existing spelling is enough, the request is for a shorter form or a hint.
 
 | # | File | Diagnostic | K the port wants |
 |---|---|---|---|
-| 60 | `60-wide-product.lsrk` | ``[LSR0101] unknown type `u128` `` | Use `a*b` over `u128` for ratios and scaled products. |
 | 53 | `53-shift-comparison.lsrk` | ``[LSR0010] mixing operator precedence classes requires explicit parentheses `(...)` `` | Read `x>>2==y` as `(x>>2)==y`. |
-| 78 | `78-root/app.lsrk` | ``[LSR0202] unused import `test_one` from module `provider` (Go/Roc hygiene rule)`` | Include a test provider at a graph root without an artificial call to each entry. |
+| 60 | `60-wide-product.lsrk` | ``[LSR0101] unknown type `u128` `` | Use `a*b` over `u128` for ratios and scaled products. |
 | 51 | `51-return-slice.lsrk`, `51-return-literal.lsrk`, `51-project.lsrk` | ``function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)``. Following that hint gives `K line 1: expected parameter or edit parameter`. | Return `a.take(1)` tied to `project a: Slice[u8]` or return a literal with static storage. |
+| 78 | `78-root/app.lsrk` | ``[LSR0202] unused import `test_one` from module `provider` (Go/Roc hygiene rule)`` | Include a test provider at a graph root without an artificial call to each entry. |
 | 52 | `52-loop-arena.lsrk` | `[LSR1005] cannot consume outer moved value inside a loop body` | Create `var dst: Arena[u8]=arena_new(0)` inside the loop and drop it each iteration. |
+| 57 | `57-rebind-view.lsrk` | ``[LSR1013] derived slice/view `text` must be a non-rebindable `let` binding (not `var`)`` | Select either borrowed input with `var text=a` and `if pick: text=b` where both outlive the use. |
 | 54 | `54-multiply-assign.lsrk`, `54-divide-assign.lsrk` | `K line 3: invalid assignment target` | Write `cap*=2` and `cap/=2` with checked arithmetic. |
+| 55 | `55-literal-tail.lsrk` | `[LSR0107] unsupported call target in K` | Call `b"spritesanother".tail(0).take(7)` directly. |
 | 72 | `72-callable-field.lsrk` | `K line 2: expected one typed field per line` | Retain `encode: fn(u32) -> bool` in a record. Item 15 tests a parameter. |
 | 79 | `79-elif.lsrk` | `K line 3: use an explicit return, binding or assignment` | Spell the second branch `elif x==0: return 2`, or suggest `else if`, which checks. |
 | 56 | `56-wide-literal.lsrk`, `56-negative-cast.lsrk` | ``integer literal 18446744073709551615 does not fit `u32` `` and ``integer literal -2 does not fit `u32` `` | Type the literal from `as_u64(18446744073709551615)` or the inner cast of `as_u32(as_i32(-2))`. |
-| 55 | `55-literal-tail.lsrk` | `[LSR0107] unsupported call target in K` | Call `b"spritesanother".tail(0).take(7)` directly. |
 | 70 | `70-indexed-field.lsrk`, `70-field-value.lsrk` | `K line 6: invalid assignment target` and `K line 7: use a simple index and bind the new field value before assignment` | Write `rows[c.slot].next=2` and `rows[slot].next=c.slot+1`. Binding the index first works for a literal value. |
 | 58 | `58-saturating-cast.lsrk` | ``[LSR0102] unknown K function `f64_to_u32_sat` `` | Saturate to the full unsigned range with `f64_to_u32_sat(x)`. |
-| 57 | `57-rebind-view.lsrk` | ``[LSR1013] derived slice/view `text` must be a non-rebindable `let` binding (not `var`)`` | Select either borrowed input with `var text=a` and `if pick: text=b` where both outlive the use. |
+| 61 | `61-short-slice.lsrk` | ``[LSR0101] unknown type `u16` `` | Read a code unit directly from `Slice[u16]`. |
 | 63 | `63-signed-shift.lsrk` | ``[LSR0117] `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)`` | Unpack `packed>>32`. The hint distinguishes `shr_arith` from a logical shift after conversion. |
 | 64 | `64-nested-sum.lsrk` | `[LSR0105] nested outcome has no checked foreign mirror` | Export a position containing `axis: Axis` without replacing the sum by a number. |
+| 75 | `75-fixed-prefix.lsrk` | ``[LSR0107] unknown method `take_mut` for this receiver`` | Lend `a.take_mut(4)` on a fixed array. `a.as_mut_slice().take_mut(4)` checks. |
+| 77 | `77-constructor.lsrk` | `K line 5: close delimiters on the same line` | Split `Point(x: 0, y: 0)` after the comma. |
 | 59 | `59-row-copy.lsrk` | `undefined symbol: memmove` | Return `Twice(a: r, ok: true, b: r)` without a linker dependency. Use the wasm command below. |
-| 61 | `61-short-slice.lsrk` | ``[LSR0101] unknown type `u16` `` | Read a code unit directly from `Slice[u16]`. |
 | 62 | `62-if-expression.lsrk` | ``[LSR0013] `if` is a statement, not an expression`` | Initialize `let answer=if pick then 1 else 2`. |
 | 65 | `65-weak-handle.lsrk` | ``[LSR0101] unknown type `Weak` `` | Check `owner.upgrade()` on a weak foreign handle under an explicit lifetime contract. |
 | 66 | `66-format-float.lsrk` | ``[LSR0102] unknown K function `f64_format` `` | Write the shortest round-trip decimal with `f64_format(x:, edit buf:)`. |
@@ -449,10 +550,7 @@ existing spelling is enough, the request is for a shorter form or a hint.
 | 71 | `71-edit-field.lsrk` | ``[LSR1003] edit argument `n` of `clear` needs a writable variable`` | Pass `clear(edit n: c.total)` with writeback into the editable record. |
 | 73 | `73-length-guard.lsrk` | ``cannot prove `name.len >= 4` from cutpoint facts: name.len >= 0`` | Certify `name.len==4 and name.eq_at(0,b"word")`. Use `laser verify FILE --lean`. A separate `if` gives `1/1 sites Lean-certified`. |
 | 74 | `74-mask.lsrk` | `bitwise/shift expression is non-linear in Lean CheckIr` | Certify `keys[x&15]` for sixteen elements. Use `laser verify FILE --lean`. |
-| 75 | `75-fixed-prefix.lsrk` | ``[LSR0107] unknown method `take_mut` for this receiver`` | Lend `a.take_mut(4)` on a fixed array. `a.as_mut_slice().take_mut(4)` checks. |
 | 76 | `76-fail.lsrk` | `K line 2: use an explicit return, binding or assignment` | Propagate an allocation refusal with `if not a.push(1): fail 1`. |
-| 77 | `77-constructor.lsrk` | `K line 5: close delimiters on the same line` | Split `Point(x: 0, y: 0)` after the comma. |
-| 80 | `80-widen-add.lsrk` | `integer cast is not directly linearized in Lean CheckIr` | Certify `4294967296+as_u64(n)` for `n: u32` with `laser verify FILE --lean`. These bits are disjoint. Using bitwise OR gives `PROVED (portable K claims and postconditions only)`. |
 
 For 59 use Clang and LLD 18.1.3 together.
 
@@ -464,39 +562,182 @@ The repeated 72-byte row triggers the missing move. Clang 18 with
 `-mbulk-memory` via the layout wrapper gives `built 59-row-copy (wasm32 freestanding, -O3, 850 bytes`.
 Clang 21 and 22 link this input with their default options.
 
+### 80. Prove unsigned widening
+
+**Fixed**. `laser verify 80-widen-add.lsrk --lean` gives
+`PROVED (portable K claims and postconditions only)` and
+`1/1 sites Lean-certified` for `4294967296+as_u64(n)`.
+[The function](repro/80-widen-add.lsrk) builds on native and wasm32.
+At `n=4294967295` all three test arms and wasm confirm the result 8589934591.
+See the [three proof rules](workarounds.md#three-rules-for-lean-proofs)
+for the sum of two widened words and its limits.
+
+### 81. Specify the width of slice indices and extents
+
+**Fixed by documentation**. [Writing K](../../../README.md#writing-k)
+specifies a `u32` slice length and requires explicit narrowing after a
+wide guard. The [archive lookup](../session/archive/repro/wide_loan.lsrk)
+builds on both targets. Keep the width check in front of the cast.
+
+```text
+if index>=as_u64(bytes.len): return 0
+return bytes[as_u32(index)]
+```
+
+On bytes 51 and 97, all three arms and wasm32 return 51 and 97 for
+indices 0 and 1 and zero for 2, 2³², 2³²+1 and 2⁶⁴−1. For an empty
+tail allow equality. A guard alone leaves the type unchanged.
+`laser check 81-wide-index.lsrk` and `laser check 81-wide-extent.lsrk`
+both give ``[LSR0105] storage index or extent: expected `u32`, found `u64` ``.
+See [81 in the guide](workarounds.md#81-guard-a-wide-index-or-extent-before-narrowing).
+
+### 82. Lend more storage between modules
+
+[observed] **11 workaround directories, 11 reporting lanes** for the
+combination of arena calls across source files and custom wasm options.
+For example, [the origin bridge](../engine/origin-state/bridge.lsrk)
+calls [`os_fits`](../engine/origin-state/answers.lsrk) with an editable
+arena. Its [wasm build](../engine/origin-state/oracle/km.py) sets a
+1 MiB stack. The [painter](../gpu/painter/types.lsrk) also supplies a row
+that works by value and fails as a slice. Run
+`laser check 82-flag-row/app.lsrk`.
+
+```text
+from "types.lsrk" import gp_Contour
+pub fn copy(src: Slice[gp_Contour], edit dst: Slice[gp_Contour]) -> bool:
+	if src.len==0 or dst.len==0: return false
+	dst[0]=src[0]
+	return true
+```
+
+[The sibling](repro/82-flag-row/ops.lsrk) gets
+`[LSR1003] Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record`.
+With the [numeric span](examples/rows/types.lsrk) from
+[game/store](../game/store/types.lsrk), [the copy](examples/rows/ops.lsrk)
+writes 2 and 7 and returns false for an empty source on both targets.
+For a local `FixedArray[GsSpan, 2]` the separate restriction is
+[18](repro/18-imported-array/app.lsrk).
+
+[The arena example](repro/10-arena/app.lsrk) passes the three arms
+and gives `laser_test_add 0 1` on wasm32. [The dash helper](examples/arena/ops.lsrk)
+also pushes into a caller's `Arena[u32]`. Adding a stack size to the
+first build isolates a second limit.
+
+```sh
+laser build 10-arena/app.lsrk --release --target=wasm32 --wasm-ld-arg=-zstack-size=1048576 -o "$OUT/loan.wasm"
+```
+
+`Wasm arena loans between modules exclude custom shims and linker arguments`.
+A `--wasm-shim` also gets this message. Keep the helper in the same
+compilation unit if the build needs these options.
+
+[inferred] Allow a shared row with a flag to keep its field types
+when lent. Permit an explicit stack size and compatible shims when
+the arena stays inside a wasm call. The count measures the latter
+combination. It gives no separate frequency estimate for flag fields.
+
+### 83. Read and edit initialized words of an arena
+
+[observed] [The word tape](../contract/cli/emit/repro/word_tape.lsrk)
+passes a mutable view to another function. `laser check 83-edit.lsrk`
+gives ``[LSR0107] unknown Arena method `as_mut_slice` ``.
+[History](../web/history/BLOCKERS.md) and [shapes](../web/shapes/BLOCKERS.md)
+need only a read. `laser check 83-read.lsrk` gives
+``[LSR0107] unknown Arena method `as_slice` ``. The read also fails
+for `Arena[u64]` and [signed depths](../layout/grid/lanes/oracle/loan-depths.lsrk).
+
+[inferred] Lend `a.as_slice()` and `a.as_mut_slice()` over initialized
+words of a local `Arena[u32]` with the same loan rules as bytes in 12.
+Today the caller supplies a slice or a private helper reads the arena.
+
+### 84. Return false on a short prefix
+
+[observed] [Local authentication](../modules/packages/local-auth/BLOCKERS.md)
+checks the length first. `laser check 84-short-prefix.lsrk` gives
+``[LSR0107] unknown method `starts_with` for this receiver``.
+
+[inferred] Let `bytes.starts_with(b"auth")` mean
+`bytes.len>=4 and bytes.eq_at(0,b"auth")`. That spelling gives false
+for `b"a"` and `b"auto"`, true for `b"auth"` and `b"author"` on all
+three arms and wasm32. Item 01 covers a checked window at an offset.
+
+### 85. Disambiguate sibling imports
+
+[observed] [Web regions](../web/regions/BLOCKERS.md) prefixes a
+draft selector to distinguish it from the literal action helper.
+`laser check 85-alias/app.lsrk` gives
+``K line 2: invalid or duplicate imported name `press_targets` ``.
+Remove the first import and its call to isolate the alias syntax.
+The remaining import gives `K line 1: expected a comma between imported functions`.
+
+[inferred] Accept `from "draft.lsrk" import press_targets as draft_press_targets`
+beside the literal import. Rename the draft provider and its use to
+`web_regions_press_targets` and import it under that name. Their sum is 3 on the
+three arms and wasm32.
+
+### 86. Point to a reserved parameter
+
+[observed] `laser check 86-when.lsrk` gives
+``K line 2: [LSR0013] expected expression; found `}` `` on a function
+that returns its `when` parameter. [Web regions](../web/regions/name_guards.lsrk)
+uses `is_when`. The renamed test returns 42 for 42 on all four runs.
+
+[inferred] Identify the reserved name at its declaration on line 1.
+The source ends at `return when` and has no closing brace.
+
 ## Directory counts
 
-[observed] The tree under `examples/exact3/` has 352 `research.md` and
-34 `BLOCKERS.md` files in 352 directories. Combine the records by parent
+[observed] The tree under `examples/exact3/` has 480 `research.md` and
+49 `BLOCKERS.md` files in 480 directories. Combine the records by parent
 directory. Attribute each tracked file to its nearest such ancestor so
-a parent does not inherit a subport's work. The scan covers 5,908 K
+a parent does not inherit a subport's work. The scan covers 7,847 K
 sources plus Python, shell, JavaScript, Rust and order files. Exclude
 `vendor`, `repro`, `repros`, `probes`, `limits` and `failures` directories.
-For 10 record the presence of vendored K separately. Strip `//` comments
-from K. Tests and build adapters count because the port maintains them.
+Strip `//` comments from K. Tests and build adapters count because
+the port maintains them.
 
 Use the most frequent `Merge lane` label for each record in the
 first-parent log, including merge diffs against the first parent.
-Both records of a directory agree on the lane. There are 231 distinct
+Both records of a directory agree on the lane. There are 307 distinct
 lane labels. To inspect the inputs from `examples/exact3/` run
 
 ```sh
-git log 3b547634 --first-parent --diff-merges=first-parent --format='::%h %s' --name-only --relative -- ':(glob)**/research.md' ':(glob)**/BLOCKERS.md'
+git log b6a8643bd7 --first-parent --diff-merges=first-parent --format='::%h %s' --name-only --relative -- ':(glob)**/research.md' ':(glob)**/BLOCKERS.md'
 ```
 
-[inferred] Read the matches for diagnostic codes, feature names and
-workaround descriptions in context. For example, a callback URL alone
-does not identify a function parameter. For 10 look for joins or source
-assembly and the record or signature shapes in the ranking. For 49
-look within 360 characters of the Lean failure for the change to the
-loop. The patterns can miss equivalent spellings or match unrelated code
-in the same directory. Directory and lane assignments below make the
-judgment calls explicit.
+[observed] The 25 `BLOCKERS.md` files changed since `0b618a2e6`
+include the held slice in `game/2d` (10), callback inputs in `game/native`
+and `web/bindings` (15), the shift and `elif` in `web/data` (23, 79),
+a loan retained across a write and a multiline constructor in
+`contract/lower/expressions` (36, 77), and a fixed prefix in
+`contract/types` (75). Items 83 to 86 give the extra reductions.
+A missing provider in a partial join does not establish a compiler fault.
+
+[inferred] Read diagnostic codes, feature names and workaround descriptions
+in context. For the three cross-file and callback requests use these
+narrower tests.
+
+- **10**. Require a report of a slice or view that cannot be kept in a
+  record, plus separate slice and span or position fields or parameters.
+  A source join, nested record or boolean field alone adds nothing.
+- **15**. Look for runtime selection, caller state, captured, retained,
+  public or typed callbacks. Check K for the dispatch or adapter names
+  in the ranking. Exclude a closed predicate, comparator or visitor
+  alone. The same port can also need a stored field (72) or host call (17).
+- **82**. Require a report describing assembly of sources and arena
+  use, an `edit` arena parameter with a call from another file, and a
+  build using `--wasm-ld-arg` or `--wasm-shim`. Count a lane once.
+  These reports describe code that still needs review before splitting.
+  They do not all report the new compiler diagnostic.
+
+Source and build matches can belong to different paths in a directory.
+The estimates can miss differently named adaptations and include
+unrelated uses. The assignments below expose each judgment.
 
 [observed] Without the report requirement, the code patterns reach
-further. In 109 directories `let _=` discards a call with a local non-unit
-signature. In 57 directories `f64_to_f32(u32_to_f64(` occurs directly,
-and 173 use `.as_mut_slice().take_mut(`. In 240 directories two consecutive
+further. In 146 directories `let _=` discards a call with a local non-unit
+signature. In 62 directories `f64_to_f32(u32_to_f64(` occurs directly,
+and 260 use `.as_mut_slice().take_mut(`. In 326 directories two consecutive
 one-line `if x==N: return …` cases on the same name precede a default
 return. None of the reports identifies integer `match` as the reason.
 
@@ -508,306 +749,318 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 
 | Directory | Lane | Ports | Reports |
 |---|---|---|---|
-| `agent/mcp` | `agent-mcp` | 10 17 27 | 10 17 27 |
-| `android/hybrid` | `android-hybrid-lead` | 10 17 61 78 | 10 17 61 78 |
-| `android/shell` | `android-shell` | 15 17 27 49 60 | 15 17 27 49 60 |
-| `apple` | `apple-lead` | 10 15 25 | 10 15 25 |
-| `apple/auth` | `apple-auth` | 15 38 | 10 15 17 38 |
-| `apple/inputs` | `apple-inputs` | 15 | 15 |
-| `apple/stamp` | `apple-stamp` | 15 16 17 | 15 16 17 |
-| `apple/tool` | `apple-tool-lead` | 10 17 | 10 17 |
-| `apple/tool/selection` | `apple-tool-lead` | 79 | 79 |
-| `apple/world` | `apple-world` | 10 27 | 10 27 |
-| `apps/caltrain/data` | `apps-caltrain-data-and3` | 10 | 10 |
-| `apps/duo-lab/rust` | `apps-duo-lab-rust-and2` | 10 | 10 17 |
-| `apps/harness` | `apps-caltrain-data-and3` | 10 17 | 10 17 |
-| `apps/llp` | `apps-caltrain-data-and3` | 10 | 10 |
-| `apps/panel-monitor` | `apps-duo-lab-rust-and2` | 17 | 10 17 |
-| `apps/vim` | `apps-caltrain-data-and3` | 10 | 10 |
+| `agent/mcp` | `agent-mcp` | 17 27 | 17 27 |
+| `android/hybrid` | `android-hybrid-lead` | 17 61 78 | 17 61 78 |
+| `android/shell` | `android-shell` | 17 27 60 | 17 27 60 |
+| `android/tool` | `android-tool` | 15 17 84 | 15 17 84 |
+| `apple` | `apple-lead` | 17 25 | 17 25 40 |
+| `apple/auth` | `apple-auth` | 38 | 17 38 |
+| `apple/images` | `apple-images` | 14 15 17 25 | 14 15 17 25 |
+| `apple/inputs` | `apple-inputs` | 17 | 17 86 |
+| `apple/origin` | `apple-origin` | 15 17 25 | 15 17 25 |
+| `apple/stamp` | `apple-stamp` | 16 17 84 | 16 17 84 |
+| `apple/tool` | `apple-tool-lead` | 17 | 17 40 |
+| `apple/tool/diagnostics` | `apple-tool-g-diagnostics` | 17 | 17 25 40 |
+| `apple/tool/selection` | `apple-tool-lead` | 17 79 | 17 79 |
+| `apple/tool/symbols` | `apple-tool-g-symbols` | 55 | 40 55 |
+| `apple/transport` | `apple-delivery-and2` | 17 | 17 |
+| `apple/world` | `apple-world` | 10 15 16 17 23 27 38 | 10 15 16 17 23 27 38 |
+| `apps/caltrain` | `apps-duo-lab-rust-and2` | 16 | 16 |
+| `apps/harness` | `apps-caltrain-data-and3` | 17 | 17 |
 | `auth/door` | `auth-door` | 05 15 17 27 36 | 05 15 17 27 36 |
-| `auth/oauth` | `auth-oauth` | 05 15 16 17 20 40 | 05 10 15 16 17 20 40 |
-| `auth/test-idp` | `idp-fixture-studio` | 17 49 | 17 49 |
-| `base` | `base` | 40 | 10 15 40 |
+| `auth/oauth` | `auth-oauth` | 05 10 16 17 20 40 | 05 10 16 17 20 40 |
+| `auth/test-idp` | `idp-fixture-studio` | 17 82 | 17 82 |
+| `base` | `base` | 40 | 40 |
 | `base/libm` | `base-libm` | 23 | 23 |
-| `base/toml` | `base-toml` | 10 16 49 51 | 10 16 49 51 |
-| `canvas` | `canvas-vector` | 10 40 49 53 54 | 10 40 49 53 54 |
-| `canvas-painter` | `canvas-painter` | 10 14 15 16 | 10 14 15 16 |
-| `canvas-painter/dash` | `canvas-painter-dash` | 10 25 52 | 10 25 52 |
-| `cli/governs` | `cli-governs` | 10 17 | 10 17 |
-| `cli/op` | `engine-small` | 15 26 | 15 26 |
-| `color` | `color` | 10 40 49 | 10 40 49 |
-| `contract/certify` | `contract-certify-and1` | 26 60 | 10 26 49 60 |
-| `contract/certify-validator` | `api-small` | 10 26 60 | 10 26 60 |
-| `contract/cli` | `contract-cli-lead` | 10 17 78 | 10 17 78 |
-| `contract/lower` | `contract-lower-lead` | 17 49 50 | 10 17 49 50 53 |
-| `contract/lower/assets` | `contract-lower-g-assets` | 10 15 17 49 | 10 15 17 49 |
-| `contract/lower/collections` | `contract-lower-g-collections` | 38 49 | 10 38 40 49 |
-| `contract/lower/locales` | `contract-lower-g-locales` | 49 | 10 49 |
-| `contract/lower/params` | `contract-lower-g-params` | 15 | 10 15 |
-| `contract/lower/sites` | `contract-lower-g-sites` | 49 | 10 49 |
-| `contract/lower/sources` | `contract-lower-g-sources` | 17 49 50 | 10 17 49 50 |
-| `contract/lower/styles` | `contract-lower-lead` | 20 26 49 53 | 20 26 49 53 |
-| `contract/lower/tags` | `contract-lower-lead` | 49 | 15 49 |
-| `contract/lower/term` | `contract-lower-g-term` | 15 | 15 |
-| `contract/lower/transforms` | `contract-lower-g-transforms` | – | 10 |
-| `contract/syntax` | `contract-syntax-lead` | 10 14 15 26 36 40 49 57 78 | 10 14 15 26 36 40 49 57 78 |
-| `contract/syntax/decl` | `contract-syntax-g-decl` | 36 39 | 10 36 39 |
-| `contract/syntax/expr` | `contract-syntax-g-expr` | 26 | 10 26 |
-| `contract/syntax/members` | `contract-syntax-g-members` | – | 10 |
+| `base/toml` | `base-toml` | 16 39 51 | 16 39 51 |
+| `canvas` | `canvas-vector` | 40 53 54 | 40 53 54 |
+| `canvas-painter` | `canvas-painter` | 14 16 | 14 16 |
+| `canvas-painter/dash` | `canvas-painter-dash` | 25 52 | 25 52 |
+| `cli` | `cli-lead` | 17 | 17 |
+| `cli/catalog` | `cli-lead` | 17 | 17 |
+| `cli/fix` | `cli-lead` | 17 | 17 |
+| `cli/governs` | `cli-governs` | 17 | 17 |
+| `cli/op` | `engine-small` | 26 | 26 |
+| `cli/parse` | `cli-lead` | 17 51 | 17 51 |
+| `color` | `color` | 40 | 40 |
+| `contract/certify` | `contract-certify-and1` | 26 60 | 26 60 |
+| `contract/certify-validator` | `api-small` | 26 60 | 26 60 |
+| `contract/cli` | `contract-cli-lead` | 17 78 | 17 78 |
+| `contract/cli/assertions` | `contract-cli-g-assertions` | 51 | 51 |
+| `contract/cli/bake` | `contract-cli-g-bake` | 17 | 17 |
+| `contract/cli/emit` | `contract-cli-g-emit` | 36 83 | 36 83 |
+| `contract/cli/forma_edit` | `contract-cli-g-forma_edit` | 57 | 57 |
+| `contract/cli/modules` | `contract-cli-g-modules` | 10 | 10 |
+| `contract/cli/profiles` | `contract-cli-g-profiles` | 26 | 26 40 |
+| `contract/cli/projection` | `contract-cli-g-projection` | 26 82 | 26 82 |
+| `contract/cli/publish` | `contract-cli-g-publish` | 17 54 55 57 | 17 54 55 57 |
+| `contract/lower` | `contract-lower-lead` | 17 | 17 53 |
+| `contract/lower/assets` | `contract-lower-g-assets` | 17 | 17 |
+| `contract/lower/collections` | `contract-lower-g-collections` | 38 | 38 40 |
+| `contract/lower/expressions` | `contract-lower-g-expressions` | 15 26 36 40 77 | 15 26 36 40 77 |
+| `contract/lower/sources` | `contract-lower-g-sources` | 17 | 17 |
+| `contract/lower/styles` | `contract-lower-lead` | 20 26 53 | 20 26 53 |
+| `contract/lower/warnings_layout` | `contract-lower-g-warnings_layout` | 26 | 25 26 |
+| `contract/syntax` | `contract-syntax-lead` | 14 15 26 36 40 57 78 | 14 15 26 36 40 57 78 |
+| `contract/syntax/decl` | `contract-syntax-g-decl` | 36 39 | 36 39 |
+| `contract/syntax/expr` | `contract-syntax-g-expr` | 26 | 26 |
 | `contract/syntax/tree` | `contract-syntax-g-tree` | – | 40 |
-| `contract/syntax/view` | `contract-syntax-g-view` | 15 17 26 | 10 15 17 26 |
-| `contract/syntax/walk` | `contract-syntax-g-walk` | 15 16 26 | 15 16 26 |
-| `contract/types` | `contract-types-lead` | 10 49 54 57 78 | 10 20 40 49 54 57 78 |
-| `contract/types/algebra` | `contract-types-lead` | 15 17 49 | 15 17 49 |
-| `contract/types/collections` | `contract-types-lead` | 49 | 49 |
-| `contract/types/events` | `contract-types-lead` | – | 10 |
-| `contract/types/routes` | `contract-types-lead` | 49 | 40 49 |
-| `contract/validate` | `contract-certify-and1` | – | 10 |
-| `data/actor-api` | `explore-actor` | 15 | 10 15 |
-| `data/crypto` | `crypto` | – | 10 |
-| `data/seam` | `data-seam` | 10 15 16 17 38 51 65 72 | 10 15 16 17 38 51 65 72 |
-| `delivery` | `delivery-pilot` | 10 14 15 17 40 | 10 14 15 17 40 |
-| `diag` | `small-a` | 10 | 10 |
-| `engine/api` | `engine-api` | 10 15 16 18 | 10 15 16 18 |
-| `engine/carrier` | `engine-style-and1` | – | 10 15 |
-| `engine/core` | `engine-core-lead` | 10 15 25 46 49 51 | 10 15 25 46 49 51 |
-| `engine/core-cost` | `engine-core-cost` | 16 17 | 15 16 17 |
-| `engine/core-data` | `engine-core-data` | 10 25 42 49 | 10 25 42 49 |
-| `engine/core-engine` | `engine-core-engine-lead` | 15 17 38 78 | 10 15 17 38 78 |
-| `engine/core-engine/fields` | `engine-core-engine-g-fields` | – | 10 40 |
-| `engine/core-engine/native` | `engine-core-engine-g-native` | 10 49 | 10 40 49 |
-| `engine/core-engine/snapshot` | `engine-core-engine-g-snapshot` | 15 | 10 15 25 |
-| `engine/core-engine/state` | `engine-core-engine-g-state` | 10 17 | 10 17 20 56 |
-| `engine/core-engine/windows` | `engine-core-engine-g-windows` | 10 15 17 27 38 | 10 15 17 27 38 |
+| `contract/syntax/view` | `contract-syntax-g-view` | 15 17 26 | 15 17 26 |
+| `contract/syntax/walk` | `contract-syntax-g-walk` | 16 26 | 16 26 |
+| `contract/types` | `contract-types-lead` | 51 54 57 75 78 | 20 40 51 54 57 75 78 |
+| `contract/types/algebra` | `contract-types-lead` | 17 | 17 |
+| `contract/types/data` | `contract-types-lead` | 14 | 14 |
+| `contract/types/patterns` | `contract-types-lead` | 51 | 51 |
+| `contract/types/routes` | `contract-types-lead` | – | 40 |
+| `data/seam` | `data-seam` | 15 16 17 38 51 65 72 | 15 16 17 38 51 65 72 |
+| `delivery` | `delivery-pilot` | 14 17 40 | 14 17 40 |
+| `engine/api` | `engine-api` | 16 18 | 16 18 |
+| `engine/core` | `engine-core-lead` | 25 51 | 25 51 |
+| `engine/core-cost` | `engine-core-cost` | 16 17 | 16 17 |
+| `engine/core-data` | `engine-core-data` | 25 42 84 | 25 42 84 |
+| `engine/core-engine` | `engine-core-engine-lead` | 16 17 38 51 53 57 78 | 16 17 25 38 51 53 57 78 |
+| `engine/core-engine/fields` | `engine-core-engine-g-fields` | – | 40 |
+| `engine/core-engine/native` | `engine-core-engine-g-native` | – | 40 |
+| `engine/core-engine/snapshot` | `engine-core-engine-g-snapshot` | 15 | 15 25 |
+| `engine/core-engine/state` | `engine-core-engine-g-state` | 17 | 17 20 56 |
+| `engine/core-engine/viewport` | `engine-core-engine-g-viewport` | 17 | 17 |
+| `engine/core-engine/windows` | `engine-core-engine-g-windows` | 15 17 27 38 | 15 17 27 38 |
 | `engine/core-eval` | `engine-core-eval` | 15 17 36 | 15 17 36 |
-| `engine/core-fetch` | `engine-core-fetch` | 05 10 | 05 10 |
+| `engine/core-fetch` | `engine-core-fetch` | 05 | 05 |
 | `engine/core-http` | `engine-core-small` | 17 | 17 |
-| `engine/core-layout` | `engine-core-layout` | 10 14 26 49 64 | 10 14 26 49 64 |
-| `engine/core-link` | `engine-core-link` | 15 49 72 | 15 49 72 |
-| `engine/core-plan` | `engine-core-plan-lead` | 10 15 17 25 39 49 68 70 | 10 15 17 25 39 49 68 70 |
-| `engine/core-plan/bytecode` | `engine-core-plan-g-bytecode` | 10 | 10 56 |
-| `engine/core-plan/catalogue` | `engine-core-plan-g-catalogue` | 15 17 49 | 10 15 17 49 |
-| `engine/core-plan/clocks` | `engine-core-plan-g-clocks` | – | 10 |
-| `engine/core-plan/display` | `engine-core-plan-g-display` | 49 | 10 15 49 56 |
-| `engine/core-plan/links` | `engine-core-plan-g-links` | 17 36 | 10 15 17 36 56 |
-| `engine/core-plan/native` | `engine-core-plan-g-native` | 15 17 50 72 | 10 15 17 50 72 |
-| `engine/core-plan/paint` | `engine-core-plan-g-paint` | 36 49 73 | 36 49 73 |
+| `engine/core-layout` | `engine-core-layout` | 14 26 64 | 14 26 64 |
+| `engine/core-link` | `engine-core-link` | 72 | 72 |
+| `engine/core-plan` | `engine-core-plan-lead` | 17 25 39 68 70 | 17 25 39 68 70 |
+| `engine/core-plan/bytecode` | `engine-core-plan-g-bytecode` | – | 56 |
+| `engine/core-plan/catalogue` | `engine-core-plan-g-catalogue` | 10 17 | 10 17 |
+| `engine/core-plan/display` | `engine-core-plan-g-display` | – | 56 |
+| `engine/core-plan/links` | `engine-core-plan-g-links` | 17 36 | 17 36 56 |
+| `engine/core-plan/lists` | `engine-core-plan-g-lists` | 36 | 36 |
+| `engine/core-plan/native` | `engine-core-plan-g-native` | 15 17 72 | 15 17 72 |
+| `engine/core-plan/paint` | `engine-core-plan-g-paint` | 16 36 73 | 16 36 73 |
 | `engine/core-plan/session` | `engine-core-plan-lead` | 15 17 25 | 15 17 25 |
-| `engine/core-plan/sites` | `engine-core-plan-g-sites` | 49 | 10 15 49 56 |
-| `engine/core-regions` | `engine-core-regions` | 15 26 38 49 51 | 10 15 23 26 38 49 51 |
-| `engine/core-route` | `engine-core-small` | – | 10 15 |
-| `engine/cost` | `engine-cost` | 16 17 27 | 15 16 17 27 |
-| `engine/origin` | `engine-origin` | – | 15 |
-| `engine/origin-start` | `engine-origin-start` | 27 | 10 15 16 27 |
-| `engine/origin-state` | `engine-origin-state` | 10 49 | 10 49 |
-| `engine/origin/development` | `engine-origin-development` | – | 10 15 |
-| `engine/partition-writer` | `engine-partition-writer` | 15 16 17 | 10 15 16 17 |
-| `engine/slice` | `slice-painted-host` | 10 16 | 10 16 |
-| `engine/stdlib` | `engine-small` | – | 10 |
-| `engine/style/api` | `engine-small` | – | 10 |
-| `engine/wire` | `engine-small` | 10 | 10 |
-| `engine/worker` | `engine-worker` | 17 | 10 17 |
-| `explore` | `explore-actor` | 16 | 10 16 |
-| `explore-engine` | `explore-engine` | 10 14 15 16 17 | 10 14 15 16 17 |
-| `filesystem` | `filesystem` | 17 | 10 17 |
-| `forma` | `forma-lead` | 10 15 36 54 78 | 10 15 36 54 78 |
-| `fs` | `fs` | 15 16 17 50 53 54 55 | 10 15 16 17 50 53 54 55 |
-| `game/2d` | `game-2d` | 05 15 40 55 58 | 05 10 15 40 55 58 |
-| `game/3d` | `game-3d-lead` | 10 15 78 | 10 15 78 |
-| `game/asset` | `game-asset` | 10 17 | 10 15 17 |
-| `game/asset-bake` | `game-asset-bake` | 15 17 49 | 15 17 49 |
-| `game/audio` | `game-audio` | 10 17 | 10 17 |
-| `game/bench` | `game-clips-scene` | 38 | 15 38 |
-| `game/camera` | `game-camera` | 10 15 16 17 | 10 15 16 17 |
-| `game/clips` | `game-clips-scene` | – | 15 |
-| `game/clips/indexed` | `game-mesh-and3` | 49 | 10 49 |
+| `engine/core-plan/sites` | `engine-core-plan-g-sites` | – | 56 |
+| `engine/core-regions` | `engine-core-regions` | 10 15 26 38 51 | 10 15 23 26 38 51 |
+| `engine/cost` | `engine-cost` | 16 17 27 | 16 17 27 |
+| `engine/origin-start` | `engine-origin-start` | 27 | 16 27 |
+| `engine/origin-state` | `engine-origin-state` | 82 | 82 |
+| `engine/partition-writer` | `engine-partition-writer` | 16 17 | 16 17 |
+| `engine/slice` | `slice-painted-host` | 16 | 16 |
+| `engine/worker` | `engine-worker` | 17 | 17 |
+| `explore` | `explore-actor` | 16 | 16 |
+| `explore-engine` | `explore-engine` | 14 16 17 | 14 16 17 |
+| `filesystem` | `filesystem` | 15 17 36 82 | 15 17 36 82 |
+| `forma` | `forma-lead` | 17 36 54 78 | 17 36 54 78 |
+| `forma/edit` | `forma-g-edit` | 17 82 | 17 82 |
+| `fs` | `fs` | 16 17 53 54 55 | 16 17 53 54 55 |
+| `game/2d` | `game-2d` | 05 10 15 40 55 58 | 05 10 15 40 55 58 |
+| `game/3d` | `game-3d-lead` | 78 | 25 78 |
+| `game/asset` | `game-asset` | 17 | 17 |
+| `game/asset-bake` | `game-asset-bake` | 17 26 | 17 26 |
+| `game/audio` | `game-audio` | 17 | 17 |
+| `game/bench` | `game-clips-scene` | 38 | 38 |
+| `game/camera` | `game-camera` | 15 16 17 | 15 16 17 |
 | `game/collide` | `game-collide-steer` | 17 38 | 17 38 |
-| `game/collide/rigid` | `game-collide-rigid` | 10 36 60 | 10 36 60 |
-| `game/core` | `game-core-lead` | 10 14 15 16 17 18 38 78 | 10 14 15 16 17 18 38 78 |
-| `game/core/archives` | `game-core-g-archives` | 17 36 | 10 15 17 36 |
-| `game/core/content` | `game-core-g-content` | 15 16 26 66 | 10 15 16 23 26 66 |
-| `game/core/delivery` | `game-core-g-delivery` | 16 39 42 49 | 16 39 42 49 |
-| `game/core/events` | `game-core-g-events` | 10 36 51 | 10 36 51 |
-| `game/core/frames` | `game-core-g-frames` | 16 17 38 40 49 | 10 15 16 17 38 40 49 |
-| `game/core/history` | `game-core-g-history` | 10 15 38 | 10 15 38 59 |
-| `game/core/looks` | `game-core-g-looks` | 16 49 | 10 16 49 |
-| `game/core/motion` | `game-core-g-motion` | 10 17 | 10 17 |
-| `game/core/pages` | `game-core-g-pages` | 15 16 | 15 16 |
-| `game/core/pose` | `game-core-g-pose` | 10 18 | 10 18 |
-| `game/core/queue` | `game-core-g-queue` | 49 55 | 10 15 49 55 |
-| `game/core/reads` | `game-core-g-reads` | – | 10 15 |
-| `game/core/saves` | `game-core-g-saves` | 10 36 62 | 10 36 62 |
-| `game/core/schema` | `game-core-g-schema` | 38 49 | 10 38 49 |
-| `game/core/tree` | `game-core-g-tree` | 10 | 10 |
-| `game/core/views` | `game-core-g-views` | 16 46 71 79 | 10 16 46 71 79 |
-| `game/data` | `game-data` | 10 14 15 16 23 36 38 46 49 74 | 10 14 15 16 23 36 38 46 49 74 |
-| `game/durable` | `store-small` | – | 10 25 |
-| `game/foliage` | `game-web-pictures-and3` | – | 10 |
-| `game/foresight` | `game-collide-steer` | 16 17 | 15 16 17 |
-| `game/fx` | `game-fx` | 10 25 38 49 60 | 10 15 25 38 49 60 |
-| `game/host` | `game-host` | 10 16 60 | 10 16 60 |
-| `game/hosted` | `game-hosted` | 15 | 10 15 |
-| `game/id-pass` | `game-kin-id-player` | 15 | 15 |
+| `game/collide/rigid` | `game-collide-rigid` | 36 60 | 36 60 |
+| `game/core` | `game-core-lead` | 14 16 17 18 38 78 | 14 16 17 18 38 78 |
+| `game/core/archives` | `game-core-g-archives` | 17 36 | 17 36 |
+| `game/core/content` | `game-core-g-content` | 15 16 26 66 | 15 16 23 26 66 |
+| `game/core/delivery` | `game-core-g-delivery` | 16 39 42 | 16 39 42 |
+| `game/core/events` | `game-core-g-events` | 36 51 | 36 51 |
+| `game/core/frames` | `game-core-g-frames` | 10 16 17 38 40 83 | 10 16 17 38 40 83 |
+| `game/core/history` | `game-core-g-history` | 38 | 38 59 |
+| `game/core/looks` | `game-core-g-looks` | 16 | 16 |
+| `game/core/motion` | `game-core-g-motion` | 17 | 17 |
+| `game/core/pages` | `game-core-g-pages` | 16 | 16 |
+| `game/core/pose` | `game-core-g-pose` | 18 | 18 |
+| `game/core/queue` | `game-core-g-queue` | 55 57 | 55 57 |
+| `game/core/saves` | `game-core-g-saves` | 36 62 | 36 62 |
+| `game/core/schema` | `game-core-g-schema` | 38 | 38 |
+| `game/core/views` | `game-core-g-views` | 16 71 79 | 16 71 79 |
+| `game/data` | `game-data` | 14 15 16 23 36 38 74 | 14 15 16 23 36 38 74 |
+| `game/durable` | `store-small` | – | 25 |
+| `game/foresight` | `game-collide-steer` | 16 17 | 16 17 |
+| `game/fx` | `game-fx` | 25 38 60 | 25 38 60 |
+| `game/host` | `game-host` | 16 60 | 16 60 |
+| `game/hosted` | `game-hosted` | 15 | 15 |
 | `game/input` | `game-input` | 20 | 20 |
-| `game/math` | `game-math` | 10 39 42 | 10 39 42 49 |
+| `game/math` | `game-math` | 39 42 | 39 42 |
 | `game/mesh-gen` | `game-sound-and3` | – | 15 |
-| `game/mount` | `game-mount` | 15 16 17 27 | 10 15 16 17 27 |
-| `game/music` | `game-spatial-music` | 10 | 10 59 |
-| `game/native` | `game-native` | 15 16 17 60 | 10 15 16 17 60 |
-| `game/physics/2d` | `game-physics-2d` | 16 | 15 16 |
-| `game/physics/3d` | `game-physics-3d-lead` | 10 64 | 10 64 |
-| `game/physics/3d/mesh` | `game-physics-3d-lead` | 49 | 49 |
-| `game/physics/core` | `game-physics-core` | 10 15 16 60 | 10 15 16 60 |
-| `game/physics/hulls` | `game-sound-and3` | – | 49 |
-| `game/physics/sources` | `game-physics-sources` | 10 15 16 49 72 | 10 15 16 49 72 |
-| `game/player` | `game-kin-id-player` | 15 17 27 | 15 17 27 |
-| `game/playtest` | `game-playtest` | 10 15 16 17 26 49 | 10 15 16 17 26 49 |
-| `game/render-core` | `game-render-core-lead` | 10 14 15 16 18 38 40 42 | 10 14 15 16 18 25 38 40 42 58 |
+| `game/mount` | `game-mount` | 15 16 17 27 | 15 16 17 27 |
+| `game/music` | `game-spatial-music` | – | 59 |
+| `game/native` | `game-native` | 15 16 17 24 60 | 15 16 17 24 60 |
+| `game/physics/2d` | `game-physics-2d` | 16 | 16 |
+| `game/physics/3d` | `game-physics-3d-lead` | 15 64 | 15 64 |
+| `game/physics/core` | `game-physics-core` | 16 60 | 16 60 |
+| `game/physics/sources` | `game-physics-sources` | 15 16 72 | 15 16 72 |
+| `game/player` | `game-kin-id-player` | 17 27 | 17 27 |
+| `game/playtest` | `game-playtest` | 15 16 17 26 | 15 16 17 26 |
+| `game/render-core` | `game-render-core-lead` | 10 14 16 18 38 40 42 | 10 14 16 18 25 38 40 42 58 |
 | `game/render-core/producer` | `game-render-core-lead` | 58 | 58 |
 | `game/render-core/records` | `game-render-core-lead` | 58 | 58 |
-| `game/render-core/storage` | `game-render-core-lead` | 15 16 36 | 15 16 36 |
-| `game/replay` | `game-replay` | 10 15 56 | 10 15 25 40 56 |
+| `game/render-core/storage` | `game-render-core-lead` | 16 36 | 16 36 |
+| `game/replay` | `game-replay` | 56 | 25 40 56 |
 | `game/save-check` | `game-mesh-and3` | – | 15 17 |
-| `game/scenario` | `game-scenario` | 14 36 49 | 10 14 15 36 40 49 |
-| `game/scene` | `game-clips-scene` | 49 | 15 49 |
-| `game/session` | `game-session` | 10 14 15 17 40 79 | 10 14 15 17 40 79 |
-| `game/spatial` | `game-spatial-music` | 05 10 46 | 05 10 25 46 |
-| `game/starter/2d` | `game-web-pictures-and3` | 17 56 | 10 17 56 |
-| `game/steer` | `game-collide-steer` | 10 38 | 10 38 |
-| `game/store` | `game-store-lead` | 10 15 16 17 23 25 36 38 46 51 67 69 78 | 10 15 16 17 23 25 36 38 46 51 67 69 78 |
-| `game/tiles` | `game-tiles` | 10 15 16 49 | 10 15 16 49 |
-| `game/web` | `game-web` | 15 23 27 | 10 15 23 27 |
-| `game/web/pictures` | `game-web-pictures-and3` | – | 15 |
-| `gpu/device` | `gpu-device` | 10 27 | 10 27 |
-| `gpu/metal` | `gpu-metal-lead` | 10 15 78 | 10 15 78 |
-| `gpu/metal/native` | `gpu-metal-lead` | 15 | 15 |
-| `gpu/painter` | `gpu-painter` | 10 15 49 | 10 15 49 |
-| `gpu/vulkan` | `gpu-vulkan-lead` | 10 17 25 | 10 17 25 |
+| `game/scenario` | `game-scenario` | 14 36 | 14 36 40 |
+| `game/scene-text` | `game-scene-text` | 60 | 60 |
+| `game/session` | `game-session` | 14 15 17 40 79 | 14 15 17 40 79 |
+| `game/spatial` | `game-spatial-music` | 05 82 | 05 25 82 |
+| `game/starter/2d` | `game-web-pictures-and3` | 17 56 | 17 56 |
+| `game/steer` | `game-collide-steer` | 38 | 38 |
+| `game/store` | `game-store-lead` | 10 16 17 23 25 36 38 51 67 69 78 83 | 10 16 17 23 25 36 38 51 67 69 78 83 |
+| `game/tiles` | `game-tiles` | 16 | 16 |
+| `game/web` | `game-web` | 23 27 | 23 27 |
+| `gpu/device` | `gpu-device` | 27 | 27 |
+| `gpu/metal` | `gpu-metal-lead` | 17 78 | 17 78 |
+| `gpu/painter` | `gpu-painter` | 82 | 82 |
+| `gpu/vulkan` | `gpu-vulkan-lead` | 17 25 | 17 25 |
 | `gpu/vulkan/clock` | `gpu-vulkan-lead` | 60 | 60 |
 | `gpu/vulkan/readings` | `gpu-vulkan-lead` | – | 25 |
 | `gpu/vulkan/workers` | `gpu-vulkan-lead` | 15 17 | 15 17 |
-| `gpu/wgpu` | `gpu-wgpu` | 10 17 | 10 17 |
-| `grants` | `grants` | 18 53 | 10 18 53 |
-| `host/linux` | `host-linux` | 05 17 58 | 05 15 17 58 |
-| `host/macos` | `host-macos` | 17 | 17 |
-| `host/svg-file` | `host-svg-file-and1` | 10 49 | 10 49 |
-| `host/terminal` | `host-terminal` | 15 17 | 15 17 |
-| `host/tui-stub` | `host-tui-stub-lead` | 17 | 10 15 17 |
-| `host/windows` | `host-svg-file-and1` | 15 | 10 15 17 |
-| `js/admit` | `js-admit` | 10 26 39 | 10 26 39 |
-| `js/api` | `js-intl-pack-and2` | 10 16 17 25 49 | 10 16 17 25 49 |
-| `js/ibex` | `js-ibex` | 10 15 17 26 36 | 10 15 17 26 36 |
-| `js/intl` | `js-intl` | 10 36 | 10 36 |
-| `js/value` | `js-value` | 10 14 26 38 49 | 10 14 26 38 49 |
-| `kernel/schema` | `kernel-schema` | 10 26 36 49 | 10 26 36 49 |
-| `kernel/style` | `kernel-style-lead` | 10 14 15 38 | 10 14 15 38 |
-| `kernel/style/calc` | `kernel-style-lead` | 49 53 54 | 23 49 53 54 |
-| `kernel/style/gradients` | `kernel-style-lead` | 38 49 | 38 49 |
-| `kernel/style/roles` | `kernel-style-lead` | 49 53 | 49 53 |
-| `kernel/style/shapes` | `kernel-style-lead` | 49 51 | 49 51 |
+| `gpu/wgpu` | `gpu-wgpu` | 15 17 | 15 17 |
+| `grants` | `grants` | 18 53 | 18 53 |
+| `host/linux` | `host-linux` | 05 17 58 | 05 17 58 |
+| `host/macos` | `host-macos` | 16 17 | 16 17 |
+| `host/terminal` | `host-terminal` | 17 | 17 |
+| `host/tui-stub` | `host-tui-stub-lead` | 10 17 | 10 17 |
+| `host/tui-stub/kernel` | `host-tui-stub-lead` | 53 | 53 |
+| `host/windows` | `host-svg-file-and1` | – | 17 |
+| `js/admit` | `js-admit` | 26 39 | 26 39 |
+| `js/api` | `js-intl-pack-and2` | 14 16 17 25 | 14 16 17 25 |
+| `js/ibex` | `js-ibex` | 15 17 26 36 | 15 17 26 36 40 |
+| `js/intl` | `js-intl` | 36 | 36 |
+| `js/value` | `js-value` | 14 26 38 | 14 26 38 |
+| `kernel/schema` | `kernel-schema` | 26 36 | 26 36 |
+| `kernel/style` | `kernel-style-lead` | 14 38 | 14 38 |
+| `kernel/style/calc` | `kernel-style-lead` | 53 54 | 23 53 54 |
+| `kernel/style/effects` | `kernel-style-lead` | 53 | 53 |
+| `kernel/style/gradients` | `kernel-style-lead` | 38 | 38 |
+| `kernel/style/properties_text` | `kernel-style-lead` | – | 38 |
+| `kernel/style/roles` | `kernel-style-lead` | 53 | 53 |
+| `kernel/style/shapes` | `kernel-style-lead` | 51 | 51 |
 | `kernel/style/timelines` | `kernel-style-lead` | 40 | 40 |
-| `layout/api` | `layout-api-lead` | 10 14 15 16 17 18 20 40 46 49 53 59 60 | 10 14 15 16 17 18 20 40 46 49 53 59 60 |
-| `layout/api/graph` | `layout-api-g-graph` | – | 10 25 |
-| `layout/api/jobs` | `layout-api-g-jobs` | 15 49 | 10 15 49 |
-| `layout/api/leaf` | `layout-api-g-leaf` | 16 | 10 16 |
-| `layout/api/lengths` | `layout-api-g-lengths` | 15 17 | 15 17 |
-| `layout/api/lists` | `layout-api-g-lists` | 15 | 10 15 |
-| `layout/api/observe` | `layout-api-g-observe` | 17 | 10 17 |
-| `layout/api/scene` | `layout-api-g-scene` | 38 49 | 10 38 49 |
-| `layout/api/text` | `layout-api-g-text` | 10 | 10 |
-| `layout/api/tree` | `layout-api-g-tree` | 10 15 16 17 38 50 | 10 15 16 17 38 50 59 |
-| `layout/api/txn` | `layout-api-g-txn` | 16 53 | 10 16 53 |
-| `layout/api/views` | `layout-api-g-views` | 15 | 10 15 |
-| `layout/block` | `layout-block-lead` | 10 26 | 10 26 |
-| `layout/columns` | `layout-columns` | 10 17 20 25 49 56 77 | 10 17 20 25 49 56 77 |
-| `layout/corpus` | `layout-corpus-lead` | 10 25 49 | 10 25 49 |
-| `layout/corpus/computed` | `layout-corpus-lead` | – | 10 |
-| `layout/corpus/engine` | `layout-corpus-lead` | 38 49 | 38 49 |
-| `layout/flex` | `layout-flex-lead` | 10 18 40 49 60 | 10 18 25 40 49 60 |
+| `layout/api` | `layout-api-lead` | 14 16 17 18 20 40 53 59 60 | 14 16 17 18 20 40 53 59 60 |
+| `layout/api/graph` | `layout-api-g-graph` | – | 25 |
+| `layout/api/leaf` | `layout-api-g-leaf` | 16 | 16 |
+| `layout/api/lengths` | `layout-api-g-lengths` | 17 | 17 |
+| `layout/api/lists` | `layout-api-g-lists` | 10 | 10 |
+| `layout/api/observe` | `layout-api-g-observe` | 17 | 17 |
+| `layout/api/scene` | `layout-api-g-scene` | 38 | 38 |
+| `layout/api/tree` | `layout-api-g-tree` | 10 15 16 17 38 | 10 15 16 17 38 59 |
+| `layout/api/txn` | `layout-api-g-txn` | 15 16 53 | 15 16 40 53 |
+| `layout/block` | `layout-block-lead` | 17 26 | 17 26 |
+| `layout/columns` | `layout-columns` | 17 20 25 56 77 | 17 20 25 56 77 |
+| `layout/corpus` | `layout-corpus-lead` | 25 | 25 |
+| `layout/corpus/columns` | `layout-corpus-lead` | – | 17 |
+| `layout/corpus/engine` | `layout-corpus-lead` | 38 | 38 |
+| `layout/corpus/flex` | `layout-corpus-lead` | 38 | 38 |
+| `layout/flex` | `layout-flex-lead` | 16 18 40 60 | 16 18 25 40 60 |
+| `layout/flex/frame` | `layout-flex-lead` | 16 17 | 16 17 25 |
 | `layout/flex/item` | `layout-flex-lead` | 26 63 | 26 63 |
-| `layout/grid` | `layout-grid-lead` | 10 16 25 36 49 60 75 | 10 16 25 36 49 60 75 |
+| `layout/flex/support` | `layout-flex-lead` | 18 | 18 |
+| `layout/grid` | `layout-grid-lead` | 14 16 25 27 36 60 75 82 83 | 14 16 25 27 36 60 75 82 83 |
+| `layout/grid/geometry` | `layout-grid-g-geometry` | 20 | 20 |
 | `layout/grid/place` | `layout-grid-lead` | 25 | 25 |
-| `layout/grid/sizing` | `layout-grid-g-sizing` | 25 | 25 |
-| `layout/grid/support` | `layout-grid-lead` | 17 25 | 10 17 25 |
-| `layout/grid/tracks` | `layout-grid-g-tracks` | 10 14 52 60 | 10 14 52 60 |
-| `layout/shapes` | `layout-shapes` | 10 80 | 10 20 80 |
-| `layout/unit` | `layout-unit` | 10 14 | 10 14 |
-| `loader` | `loader` | 10 36 40 49 | 10 36 40 49 |
-| `location` | `location` | 15 16 42 | 10 15 16 42 |
-| `logic/abi` | `logic-abi` | 05 10 15 25 | 05 10 15 25 |
-| `loop` | `loop-lead` | 15 18 78 | 10 15 18 78 |
+| `layout/grid/sizing` | `layout-grid-g-sizing` | 25 82 | 25 82 |
+| `layout/grid/support` | `layout-grid-lead` | 17 25 | 17 25 |
+| `layout/grid/tracks` | `layout-grid-g-tracks` | 14 52 60 82 | 14 52 60 82 |
+| `layout/shapes` | `layout-shapes` | – | 20 |
+| `layout/unit` | `layout-unit` | 14 | 14 |
+| `loader` | `loader` | 36 40 | 36 40 |
+| `location` | `location` | 16 42 | 16 42 |
+| `logic/abi` | `logic-abi` | 05 25 | 05 25 |
+| `loop` | `loop-lead` | 10 78 | 10 78 |
+| `loop/process` | `loop-g-process` | 17 | 17 |
+| `loop/units` | `loop-lead` | 40 54 78 | 40 54 78 |
 | `markdown` | `markdown` | 18 38 39 | 18 38 39 |
-| `model` | `model` | 16 26 53 | 10 16 26 49 53 |
-| `modules/builtins-parity` | `modules-small` | 16 | 10 15 16 17 |
-| `modules/documents-parity` | `modules-small` | – | 10 17 |
-| `modules/door` | `modules-door` | 10 15 16 17 25 70 76 | 10 15 16 17 25 42 70 76 |
-| `modules/doubles` | `modules-doubles-and3` | 15 16 17 | 10 15 16 17 |
-| `modules/packages/auth-session` | `modules-packages-local-auth-and2` | 15 16 | 15 16 |
-| `modules/packages/background` | `modules-packages-background` | 17 | 10 17 |
+| `model` | `model` | 16 26 53 | 16 26 53 |
+| `modules/builtins-parity` | `modules-small` | 16 | 16 17 |
+| `modules/documents-parity` | `modules-small` | – | 17 |
+| `modules/door` | `modules-door` | 16 17 25 70 76 | 16 17 25 42 70 76 |
+| `modules/doubles` | `modules-doubles-and3` | 17 | 17 |
+| `modules/packages/auth-session` | `modules-packages-local-auth-and2` | 10 16 84 | 10 16 84 |
+| `modules/packages/background` | `modules-packages-background` | 17 | 17 |
 | `modules/packages/clipboard` | `modules-packages-clipboard` | 05 16 17 53 | 05 16 17 53 |
-| `modules/packages/device` | `modules-packages-media-and3` | 05 15 | 05 10 15 |
-| `modules/packages/keyboard` | `modules-packages-local-auth-and2` | 15 16 | 15 16 |
-| `modules/packages/local-auth` | `modules-packages-local-auth-and2` | 15 16 17 49 | 10 15 16 17 49 |
-| `modules/packages/local-server` | `modules-packages-local-server` | 15 16 17 | 10 15 16 17 23 |
-| `modules/packages/media` | `modules-packages-media-and3` | 05 15 | 05 10 15 |
-| `modules/packages/notifications` | `modules-doubles-and3` | – | 10 53 |
-| `modules/packages/oauth` | `modules-doubles-and3` | 16 17 | 10 16 17 |
-| `modules/packages/photos` | `modules-packages-media-and3` | 15 | 10 15 |
-| `modules/packages/sign-in` | `modules-packages-media-and3` | 15 | 10 15 |
-| `modules/packages/webview` | `modules-packages-webview` | 23 50 53 | 10 23 50 53 |
-| `modules/receipts` | `modules-doubles-and3` | – | 10 |
-| `modules/schema` | `modules-schema` | 14 16 17 | 10 14 16 17 |
-| `modules/subtle-crypto` | `modules-small` | – | 10 17 |
-| `motion` | `motion-lead` | 10 14 15 17 20 27 78 | 10 14 15 17 20 27 78 |
+| `modules/packages/device` | `modules-packages-media-and3` | 05 16 17 | 05 16 17 |
+| `modules/packages/keyboard` | `modules-packages-local-auth-and2` | 10 16 | 10 16 |
+| `modules/packages/local-auth` | `modules-packages-local-auth-and2` | 10 15 16 17 84 | 10 15 16 17 84 |
+| `modules/packages/local-server` | `modules-packages-local-server` | 16 17 23 | 16 17 23 |
+| `modules/packages/media` | `modules-packages-media-and3` | 05 16 17 | 05 16 17 |
+| `modules/packages/notifications` | `modules-doubles-and3` | 17 | 17 |
+| `modules/packages/oauth` | `modules-doubles-and3` | 15 17 | 15 17 |
+| `modules/packages/photos` | `modules-packages-media-and3` | 16 | 16 |
+| `modules/packages/sign-in` | `modules-packages-media-and3` | 16 | 16 |
+| `modules/packages/webview` | `modules-packages-webview` | 23 53 | 23 53 |
+| `modules/schema` | `modules-schema` | 14 16 17 | 14 16 17 |
+| `modules/subtle-crypto` | `modules-small` | – | 17 |
+| `motion` | `motion-lead` | 14 15 17 20 27 78 | 14 15 17 20 27 78 |
 | `num` | `num` | 14 16 | 14 16 |
-| `painted` | `slice-painted-host` | 10 | 10 |
-| `piece-table` | `small-a` | 10 | 10 |
-| `plan` | `plan-lead` | 10 25 38 52 | 10 25 38 52 |
-| `plan/analysis` | `plan-analysis` | 10 15 23 49 | 10 15 23 49 56 |
-| `plan/code` | `plan-code` | 10 25 | 10 25 |
-| `plan/kernel-helpers` | `plan-kernel-helpers` | 10 15 17 36 49 | 10 15 17 36 49 |
-| `plan/observe` | `engine-core-small` | – | 10 |
-| `plan/schema` | `plan-schema` | 10 | 10 40 |
-| `plan/semantics` | `plan-g-semantics` | 14 15 17 49 52 70 | 10 14 15 17 25 49 52 70 |
-| `plan/texts` | `plan-texts` | 10 15 16 17 42 49 52 | 10 15 16 17 42 49 52 |
-| `plan/values` | `plan-values` | 10 25 38 49 51 52 | 10 25 38 49 51 52 |
-| `route` | `route` | 14 18 26 27 49 | 10 14 18 26 27 39 49 |
-| `scene` | `scene` | 10 17 38 49 | 10 17 38 49 |
-| `sdui/server` | `sdui-server` | 10 14 49 53 | 10 14 49 53 |
-| `sdui/wire` | `sdui-wire` | 10 26 49 | 10 26 49 |
-| `secrets` | `secrets` | 10 15 16 17 25 27 49 | 10 15 16 17 25 27 49 |
-| `semantics/difftest` | `semantics-difftest-lead` | 10 60 | 10 60 |
-| `session` | `session-lead` | 17 | 15 17 55 |
-| `session/api` | `session-api-and1` | 10 15 16 17 | 10 15 16 17 |
-| `session/host` | `slice-painted-host` | 10 14 15 16 17 | 10 14 15 16 17 |
-| `session/host/engine` | `session-api-and1` | 17 | 10 17 25 |
-| `session/ios` | `session-ios` | 15 17 49 | 15 17 49 |
+| `plan` | `plan-lead` | 16 25 26 38 52 | 16 25 26 38 52 |
+| `plan/analysis` | `plan-analysis` | 23 | 23 56 |
+| `plan/code` | `plan-code` | 25 | 25 |
+| `plan/kernel-helpers` | `plan-kernel-helpers` | 17 36 | 17 36 |
+| `plan/observe` | `engine-core-small` | – | 84 |
+| `plan/schema` | `plan-schema` | – | 40 |
+| `plan/semantics` | `plan-g-semantics` | 14 17 52 70 | 14 17 25 52 70 |
+| `plan/texts` | `plan-texts` | 16 17 42 52 | 16 17 42 52 |
+| `plan/values` | `plan-values` | 25 38 51 52 | 25 38 51 52 |
+| `route` | `route` | 14 18 26 27 | 14 18 26 27 39 |
+| `scene` | `scene` | 17 38 | 17 38 |
+| `sdui/host` | `sdui-host` | 53 | 53 |
+| `sdui/server` | `sdui-server` | 14 53 | 14 53 |
+| `sdui/wire` | `sdui-wire` | 26 | 26 |
+| `secrets` | `secrets` | 25 | 25 |
+| `semantics/difftest` | `semantics-difftest-lead` | 60 | 60 |
+| `semantics/difftest/compare` | `semantics-difftest-lead` | 26 | 26 |
+| `session` | `session-lead` | 17 55 | 17 55 |
+| `session/api` | `session-api-and1` | 15 16 17 | 15 16 17 |
+| `session/archive` | `session-g-archive` | 10 17 | 10 17 |
+| `session/carriers` | `session-g-carriers` | 15 | 15 |
+| `session/host` | `slice-painted-host` | 14 16 17 | 14 16 17 |
+| `session/host/engine` | `session-api-and1` | 15 17 | 15 17 25 |
+| `session/ios` | `session-ios` | 17 | 17 |
 | `session/verify/api` | `api-small` | 26 | 16 26 |
-| `store/api` | `store-small` | 25 | 10 25 |
-| `store/collection` | `store-collection` | 10 14 18 25 36 46 49 51 56 57 | 10 14 18 25 36 40 46 49 51 56 57 |
-| `store/collection-api` | `store-collection-api` | 10 16 23 49 | 10 15 16 23 49 |
-| `store/collection-host` | `store-collection-host` | 10 16 17 25 36 70 | 10 16 17 25 36 70 |
-| `store/conformance` | `store-conf-sqlite` | 10 15 | 10 15 |
-| `store/faults` | `store-reader` | 10 15 49 | 10 15 49 |
-| `store/file-host` | `store-file-host-lead` | 10 15 17 40 42 46 53 60 79 | 10 15 17 40 42 46 53 60 79 |
-| `store/files` | `store-small` | 17 23 | 10 17 23 |
-| `store/memory` | `store-small` | – | 10 25 |
-| `store/operation` | `store-operation` | 10 15 16 36 49 50 72 | 10 15 16 23 36 49 50 72 |
-| `store/reader` | `store-reader` | 10 | 10 |
-| `store/sqlite` | `store-conf-sqlite` | 17 | 10 17 |
-| `store/web` | `store-web-lead` | 10 15 39 46 49 51 55 | 10 15 39 46 49 51 55 |
-| `studio` | `studio` | 10 14 15 16 17 | 10 14 15 16 17 |
-| `svg-parse` | `svg-parse` | 10 | 10 |
-| `text/balance` | `text-small` | – | 15 |
-| `text/coretext` | `text-coretext` | 05 16 17 | 05 10 15 16 17 |
-| `text/engine` | `text-engine-lead` | 10 15 16 17 18 25 49 52 53 54 63 72 78 79 | 10 15 16 17 18 25 49 52 53 54 63 72 78 79 |
-| `text/tables` | `text-tables` | – | 10 |
-| `text/typeset` | `text-small` | 49 | 49 |
-| `toolchain` | `toolchain-lead` | 15 17 49 | 10 15 17 49 |
-| `toolchain/api` | `api-small` | – | 10 |
-| `trust` | `crypto` | 15 40 49 | 10 15 40 49 |
-| `vector` | `canvas-vector` | 24 36 49 | 10 24 36 49 |
-| `web` | `web-lead` | – | 10 |
-| `web/motion` | `web-motion` | 17 49 | 10 17 49 |
+| `session/waits` | `session-g-waits` | 17 57 82 | 17 57 82 |
+| `session/web` | `session-web` | 10 15 17 | 10 15 17 |
+| `store/api` | `store-small` | 25 | 25 |
+| `store/collection` | `store-collection` | 14 18 25 36 51 56 57 | 14 18 25 36 40 51 56 57 |
+| `store/collection-api` | `store-collection-api` | 16 17 23 | 16 17 23 |
+| `store/collection-host` | `store-collection-host` | 16 17 25 36 70 | 16 17 25 36 70 |
+| `store/conformance` | `store-conf-sqlite` | 15 | 15 |
+| `store/file-host` | `store-file-host-lead` | 17 40 42 53 60 79 | 17 40 42 53 60 79 |
+| `store/files` | `store-small` | 17 23 | 17 23 |
+| `store/memory` | `store-small` | – | 25 |
+| `store/operation` | `store-operation` | 15 16 23 36 72 | 15 16 23 36 72 |
+| `store/sqlite` | `store-conf-sqlite` | 17 | 17 |
+| `store/web` | `store-web-lead` | 39 51 53 55 | 39 51 53 55 |
+| `studio` | `studio` | 14 16 17 | 14 16 17 |
+| `text/coretext` | `text-coretext` | 05 16 17 61 | 05 16 17 61 |
+| `text/engine` | `text-engine-lead` | 15 16 17 18 25 52 53 54 63 72 78 79 | 15 16 17 18 25 52 53 54 63 72 78 79 |
+| `toolchain` | `toolchain-lead` | 15 17 | 15 17 |
+| `toolchain/web-bake` | `toolchain-web-bake` | 16 17 | 16 17 |
+| `trust` | `crypto` | 40 | 40 |
+| `vector` | `canvas-vector` | 24 36 | 24 36 |
+| `web` | `web-lead` | – | 40 |
+| `web/bindings` | `web-g-bindings` | 15 | 15 |
+| `web/chunks` | `web-g-chunks` | 60 | 60 |
+| `web/css` | `web-g-css` | 18 | 18 |
+| `web/data` | `web-g-data` | 17 23 40 79 | 17 23 40 79 |
+| `web/draw` | `web-g-draw` | 17 26 52 | 17 26 52 |
+| `web/events` | `web-g-events` | 14 17 | 14 17 |
+| `web/expressions` | `web-g-expressions` | 10 | 10 |
+| `web/facts` | `web-lead` | 10 | 10 |
+| `web/history` | `web-g-history` | 05 17 57 83 | 05 17 57 83 |
+| `web/lower` | `web-g-lower` | 26 40 | 26 40 |
+| `web/modules` | `web-g-modules` | 17 | 17 |
+| `web/motion` | `web-motion` | 17 | 17 |
+| `web/pages` | `web-g-pages` | 40 | 40 |
+| `web/records` | `web-g-records` | 17 | 17 |
+| `web/regions` | `web-g-regions` | 85 86 | 85 86 |
+| `web/routespec` | `web-g-routespec` | 15 | 15 |
+| `web/routing` | `web-g-routing` | 17 | 17 |
+| `web/shapes` | `web-g-shapes` | 83 | 83 |
+| `web/styles` | `web-g-styles` | 17 38 | 17 38 |
+| `web/viewport` | `web-g-viewport` | 26 52 | 26 52 |
+| `web/windows` | `web-g-windows` | 26 | 26 |
 
 </details>

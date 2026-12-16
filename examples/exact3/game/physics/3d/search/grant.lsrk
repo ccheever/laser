@@ -1,0 +1,91 @@
+// Per-direction reach bound. straight is the root at the flight clock,
+// motion is the sampled collider, possibly attached to another root.
+record P3AxisBody:
+	motion: P3PlaneMotion
+	straight: PcStraight
+	rotating_anchor: bool
+	spin: GMV3
+	at: f32
+
+record P3AxisInput:
+	prescribed: bool
+	roots: bool
+	contact: bool
+	budget: u32
+	slop: f32
+	allowance: f32
+	inscribed: f32
+	turning: f32
+	clock: f32
+	elapsed: f32
+	remain: f32
+	dt: f32
+
+record P3Grant:
+	present: bool
+	t: f32
+
+fn p3_apart(v, n: GMV3, sign: f32) -> bool:
+	return v.x*n.x*sign>=0.0 and v.y*n.y*sign>=0.0 and v.z*n.z*sign>=0.0
+
+fn p3_slide(m: P3PlaneMotion, n: GMV3, dt: f32) -> f32:
+	let tangent=gm_v3_sub(a: m.linear, b: gm_v3_scale(a: n, k: gm_v3_dot(a: m.linear, b: n)))
+	return pc_drift_error(origin: m.origin, centre: m.centre, offset: m.offset, linear: tangent, normal: n, swept: m.swept, rate: 0.0, reach: 0.0, h: dt)
+
+@export_abi
+fn p3_reserve(a, b: P3PlaneMotion, n: GMV3, dt, rest: f32, prescribed: bool) -> f32:
+	let rounds=p3_slide(m: a, n:, dt:)+p3_slide(m: b, n:, dt:)
+	if prescribed or rounds>rest: return 0.0
+	return gm_min(a: 2.0*rounds, b: rest)
+
+fn p3_axis_time(c: P3AxisInput, a, b: P3AxisBody, n: GMV3, sigma, plane, snap, eps, share, beta: f32, region: bool) -> P3Grant:
+	facets fuel
+	let clear=P3Grant(present: true, t: f32_from_bits(0x7f800000))
+	let none=P3Grant(present: false, t: 0.0)
+	let x=a.motion
+	let y=b.motion
+	let error=snap+p3_plane_error(m: x, normal: n, h: c.dt)+p3_plane_error(m: y, normal: n, h: c.dt)
+	let left=c.remain-c.elapsed
+	var depth=c.slop
+	var resting=c.inscribed
+	if c.prescribed:
+		depth=c.allowance
+		resting=depth
+	if not region and beta<=0.0 and c.turning==0.0 and sigma>= -depth+error: return clear
+	var exact=plane
+	if region: exact=sigma
+	let part=resting*share
+	var turn_error: f32=0.0
+	if c.turning!=0.0: turn_error=0.000003814697265625*(x.reach+y.reach)
+	let valid=exact+part-p3_reserve(a: x, b: y, n:, dt: c.dt, rest: part, prescribed: c.prescribed)-c.turning*left-turn_error
+	let centred=gm_v3_eq(a: x.offset, b: gm_v3_zero()) and gm_v3_eq(a: y.offset, b: gm_v3_zero())
+	if (c.turning==0.0 or centred) and not c.contact and (c.prescribed or error>c.slop*0.25) and valid>=0.0 and not a.rotating_anchor and not b.rotating_anchor:
+		let dt=pc_straight_advance(a: a.straight, b: b.straight, n:, sigma: valid, terminal: snap, clock: c.clock, elapsed: c.elapsed, end: c.clock+c.remain)
+		if dt>0.0: return P3Grant(present: true, t: dt)
+	let rest=c.allowance*share
+	let travel=gm_max(a: beta, b: 0.0)*left
+	if c.prescribed and sigma+rest-error>=travel: return clear
+	if not region and c.roots and c.turning==0.0 and p3_apart(v: y.linear, n:, sign: 1.0) and p3_apart(v: x.linear, n:, sign: -1.0) and not a.straight.carried and not b.straight.carried and sigma+rest+eps>=0.0: return clear
+	var floor: f32=0.0
+	if sigma<=eps:
+		if sigma< -rest-eps: return none
+		floor= -rest
+	let room=sigma+depth*share-error
+	if room>=travel and (beta<=0.0 or sigma-floor>beta*left+eps or (floor<0.0 and c.allowance<c.slop and sigma-floor+eps>=beta*left)): return clear
+	if floor<0.0 and region:
+		if beta>0.0: return P3Grant(present: true, t: gm_max(a: gm_min(a: sigma-floor-eps, b: room), b: 0.0)/beta)
+		return none
+	let gap=gm_min(a: sigma, b: room)
+	if gap>0.0 and beta>0.000001: return P3Grant(present: true, t: gap/beta)
+	return none
+
+@export_abi
+fn p3_axis_grant(c: P3AxisInput, a, b: P3AxisBody, n: GMV3, sigma, plane, snap, eps, share, beta: f32, region: bool) -> P3Grant:
+	facets fuel
+	let dt=p3_axis_time(c:, a:, b:, n:, sigma:, plane:, snap:, eps:, share:, beta:, region:)
+	if not region or c.budget!=0 or a.straight.carried or b.straight.carried: return dt
+	let start=gm_max(a: a.at, b: b.at)
+	if dt.present and pc_can_recheck(start:, clock: c.clock, next: c.clock+c.elapsed+dt.t): return dt
+	let rate=gm_v3_dot(a: gm_v3_sub(a: a.motion.linear, b: b.motion.linear), b: n)
+	let speed=rate+gm_v3_length(gm_cross(a: a.spin, b: n))*a.motion.reach+gm_v3_length(gm_cross(a: b.spin, b: n))*b.motion.reach
+	return p3_axis_time(c:, a:, b:, n:, sigma:, plane:, snap:, eps:, share:, beta: speed, region:)

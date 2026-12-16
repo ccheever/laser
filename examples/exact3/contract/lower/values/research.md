@@ -32,11 +32,12 @@ is needed here.
 
 The scratch oracle adds observers to a copy of the pinned workspace.
 It keeps the original functions and includes the three original
-values/tests.rs cases. They issue five arm queries. A sixth query
-exercises a successful match binding. Comparisons include the offending
-span and actual visit count. The new capture also borrows the original
-overflow case sequence for order checks. The 2,879 rows cover 24
-families. The 21 extra observations in oracle/bindings.txt check adapter
+values/tests.rs cases. They issue five arm queries. Three more
+cover a successful match binding, typed arms and lexical shadowing.
+Comparisons include the offending span and actual visit count. The new capture also borrows the original
+overflow case sequence for order checks. The 2,910 rows cover 24
+families. A dash denotes an empty byte string in a hex column.
+The 22 extra observations in oracle/bindings.txt check adapter
 paths that can otherwise return the right default by accident.
 
 The stock suites run first against the replacement modules, with no
@@ -48,8 +49,9 @@ failing test. Some bindings are reached only by the additional probes.
 The two suite traces in evidence.json describe actual stock coverage.
 
 The generated native test uses a deterministic grammar with repetition.
-Each iteration checks 20 entries, including style admission on a rotation
-of 15 rows, prop admission on five props, and choice transforms. The
+Each iteration checks 23 entries, including style admission on a rotation
+of 15 rows, prop admission on five props, choice transforms, two ARIA
+helpers and constant templates. The
 separate optimized target-name comparison has its own seed. A million
 iterations per entry does not imply a million distinct values or full
 branch coverage. Generated Rust free functions are installed only after
@@ -68,10 +70,16 @@ claim extends to whole-program lowering.
 
 The first mutation passes missed a successful match binding, malformed
 attribute ranges, the two gap rows and the exact lower bound of one for
-orphans and widows. Added probes retain all original cases. The private
+orphans and widows. Added probes retain all original cases. The style probes cover mixed clearing replies, an unknown transition
+property and an out-of-range diagnostic opcode. The private
 role test checks an empty edit even when the caller ignores its bytes.
 The seeded kmutate sample is three faults per source with seed 41.
-The one equivalent comparison has its proof in mutation-survivors.tsv.
+The wider default-seed sweep uses 40 faults per file. It compiles the
+mutated copy with the joined dependencies and runs a native main that
+requires success from each selected test. The driver follows references
+from tests to the file inside the selected vector families and includes
+the boundary tests. The unchanged copy must pass first. Reasons for
+equivalent changes appear in [the ledger](mutation-survivors.tsv).
 This is a sample of the mutation space. Bypass tests check that a
 binding matters, without proving every branch within it.
 
@@ -95,3 +103,72 @@ The K path was about 7.5 times slower here. It includes a binding call
 and UTF-8 validation on each typed Rust string. Combined peak resident
 memory was 2,572,288 bytes. It cannot be assigned to either side.
 These are initial shared-machine measurements of one predicate.
+
+A [repeat from the clean archive](oracle/bench-portable.log) used
+the portable RSS collector and compiler 335a4d45. It measured median
+Rust 2.779 ms and K 18.175 ms for the same work, a 6.5× ratio, with
+2,621,440 bytes of combined peak RSS. Both runs took place on a shared host.
+
+## Integration checks beyond the replay
+
+The regular contract-lower invocation exercised all 13 original tests
+in these files, six in edits, four in overflow and three in values.
+All passed. The three ignored tests in the wider crate are full-width
+operand checks. I ran the same operand_limits binary from the adapted
+stock suite separately with `--ignored --test-threads=1`. All three
+passed. [Their log](oracle/operand-limits.log) is separate from the
+default suite counts. The joined parent module with 288 sources verified
+with Lean at integration commit b6a8643bd. It certified 15,681 of
+25,113 sites. The parent inventory projection returns 186 distinct
+paths and one row for each assigned file. Its separate status check
+stops on termination.rs, which the term group marks partial while the
+parent marks that group done.
+
+## Audit results
+
+The initial wider sample missed malformed graphs, nested glass-group
+initializers, exact buffer sizes, implicit flex components and refusal
+priority. New checks include a stale scratch slot beyond the last
+node, invalid UTF-8 before a fast path, exact and short work arrays,
+u32 shift overflow, type mismatch after a valid detent, and a failed
+grouped-metric debug assertion. The observer compares the panic text
+from Rust with the message K returns to the adapter. Lengths and
+ordinals use checked conversion. The ABI wrappers also check slice
+lengths before calling K. The two nonliteral eq_at needles are the
+two- and four-byte style row sets. Each comparison checks the shape
+before indexing. The only f32 conversion is a finite-range check.
+
+The [independent audit response](AUDIT-RESPONSE.md) records the
+retained-body negative control and paired fixed vectors. The update
+preserves all 2,888 earlier observations and adds 22. The [wider
+sample](mutation-audit.json) ran on all 17 implementation files with
+compiler 335a4d45. It rejected 671 of 680 seeded faults, with nine
+equivalent changes and no timeout. The new projection also passed the
+native comparison across 4,296,015,881 repeated literal bytes. This
+does not establish support for a single physical slice over u32::MAX.
+
+The Rust-free run with RUST_TREE and EXACT3_BASE unset passed all 285
+tests on optimized native, ASan/UBSan, Pilot and Wasm. Its production,
+parity and Wasm source files match the ones in the full run from an
+archive of e4faa5b04 under a path with spaces. Both ran on macOS arm64.
+The earlier Linux audit reproduced the previous counts but the shared
+compiler changed before it could publish evidence. Linux has not been
+rerun here on the new pin.
+
+The standalone join certified 2,708 of 4,059 sites with Lean and kept
+1,351 runtime checks. The three-arm runs rejected all 24 directed
+faults, including the percentage, perspective, signed-number and metric
+kind edits. Each fails its intended test.
+
+The adapted crate passed 205 active tests and exact-core-eval passed 25.
+Both suites reached K prop validation. The two captures matched byte for
+byte, and every one of 64 binding bypasses spoiled the result. The
+seed-41 sample rejected 50 of 51 changes. Its only survivor is the
+equivalent empty numeric prefix before the px suffix. There were no
+timeouts in either mutation sweep.
+
+All 24 million generated comparisons matched. The clean archive retained
+the same contents and modes across 51,341 files and symlinks. The
+[recorded evidence](evidence.json) includes the live compiler digest,
+the count of logical bytes in the large iterator and the measured
+results for each generated parser.

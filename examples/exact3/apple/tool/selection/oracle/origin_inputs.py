@@ -15,12 +15,17 @@ use super::opener;
 """
     src=raw[a:b]
     if probe:
-        src=src[:src.index("    fn for_plan(")]+(path/"adapter/origin_impl.rs").read_text()+"\n}\n"
-        src+=(path/"adapter/origin.rs").read_text()
+        src=src[:src.index("    pub(crate) fn for_envelope(")]+(path/"adapter/origin_impl.rs").read_text()+"\n}\n"
+        src+="\nuse super::at_views;\n"+(path/"adapter/origin.rs").read_text()
+        needle="        let mut normalized=Vec::new();"
+        assert src.count(needle)==1
+        src=src.replace(needle,'        if std::env::var("AT_BYPASS").as_deref()==Ok("selection_wire_origin"){return Err("disabled".into());}\n'+needle)
         for needle,name,result in [
+                ("    let plan=opened.plan();","facts","0"),
                 ("        let tag=crate::at_bridge::at_selection_origin_kind","kind","Self::Flat"),
                 ("        let mut dst=vec![0;128];","check","Ok(self)"),
-                ("    let calls=[","recipe",'("",&[])'),
+                ("    let bits=crate::at_bridge::at_selection_origin_recipe","recipe",'("",&[])'),
+                ("    let n=crate::at_bridge::at_selection_origin_arguments","arguments",'("",&[])'),
                 ("    let mut pair=Vec::new();","suffix","(String::new(),String::new())")]:
             assert src.count(needle)==1
             src=src.replace(needle,'    if std::env::var("AT_BYPASS").as_deref()==Ok("selection_origin_'+name+'"){return '+result+';}\n'+needle)

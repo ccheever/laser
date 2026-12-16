@@ -1,9 +1,9 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
   "rungs": {
     "1": {
       "commands": [
@@ -12,22 +12,22 @@
       ],
       "specs": {
         "native64": {
-          "approved": 94,
+          "approved": 97,
           "residual": 56
         },
         "wasm32": {
-          "approved": 94,
+          "approved": 97,
           "residual": 56
         }
       },
       "ce_native": {
         "native64": {
-          "approved": 1838,
-          "residual": 1261
+          "approved": 1847,
+          "residual": 1263
         },
         "wasm32": {
-          "approved": 1838,
-          "residual": 1261
+          "approved": 1847,
+          "residual": 1263
         }
       },
       "lead_join": {
@@ -36,15 +36,16 @@
           "engine",
           "native"
         ],
-        "files": 52,
-        "approved": 2223,
-        "residual": 1581,
+        "files": 72,
+        "sha256": "2580d5c5835ac6857d9127af19795020f16447243555005ecad154da62fc0e73",
+        "approved": 5334,
+        "residual": 2427,
         "commands": [
           "laser verify combined_native.lsrk --target=native64 --lean --json",
           "laser build combined_native.lsrk --target=native64 --lean --release --emit-abi abiall --static-lib abiall/libcombined_native.a",
           "laser test combined_test.lsrk"
         ],
-        "tests": 33
+        "tests": 44
       }
     },
     "2": {
@@ -58,7 +59,27 @@
       ],
       "inventory": {
         "unique_paths": 5,
-        "base_text": "006",
+        "base": {
+          "fields.lsrk": "006",
+          "number.lsrk": "006",
+          "radix.lsrk": "006",
+          "text.lsrk": "006"
+        },
+        "dependencies": {
+          "vendor/schema/bars.lsrk": "../../../kernel/schema/bars.lsrk",
+          "vendor/schema/common.lsrk": "../../../kernel/schema/common.lsrk",
+          "vendor/schema/confirmation.lsrk": "../../../kernel/schema/confirmation.lsrk",
+          "vendor/schema/gradient.lsrk": "../../../kernel/schema/gradient.lsrk",
+          "vendor/schema/node.lsrk": "../../../kernel/schema/node.lsrk",
+          "vendor/schema/numbers.lsrk": "../../../kernel/schema/numbers.lsrk",
+          "vendor/schema/rom.lsrk": "../../../kernel/schema/rom.lsrk",
+          "vendor/schema/rows.lsrk": "../../../kernel/schema/build/rows.lsrk",
+          "vendor/schema/symbols.lsrk": "../../../kernel/schema/symbols.lsrk",
+          "vendor/schema/types.lsrk": "../../../kernel/schema/types.lsrk",
+          "vendor/schema/vocabulary.lsrk": "../../../kernel/schema/vocabulary.lsrk",
+          "vendor/location/store.lsrk": "../../../location/store.lsrk",
+          "vendor/location/url.lsrk": "../../../location/url.lsrk"
+        },
         "unicode_tables": 4,
         "command": "rustc --edition=2021 -O ../../../base/oracle/unicode.rs -o unicode && ./unicode"
       },
@@ -71,13 +92,13 @@
         ]
       },
       "ce_native": {
-        "tests": 139,
-        "wasm": 139,
+        "tests": 147,
+        "wasm": 147,
         "refused": []
       },
       "fields_join": {
         "command": "python3 -B oracle/effects_join.py",
-        "tests": 12
+        "tests": 13
       },
       "audit_mutations": [
         {
@@ -100,8 +121,87 @@
           "was": "f32_from_bits(style[6])<0.0",
           "became": "f32_from_bits(style[6])<=0.0",
           "refused_by": "axis_sign"
+        },
+        {
+          "id": "X2",
+          "file": "transfer.lsrk",
+          "was": "(exponent<<23)+fraction",
+          "became": "(exponent<<23)|fraction",
+          "refused_by": "carry"
+        },
+        {
+          "id": "X3",
+          "file": "navigation.lsrk",
+          "was": "(as_u64(r[root+13])<<32)|as_u64(r[root+14])",
+          "became": "(as_u64(r[root+14])<<32)|as_u64(r[root+13])",
+          "refused_by": "key_order"
+        },
+        {
+          "id": "X4",
+          "file": "navigation.lsrk",
+          "was": "return ce_native_error(tag:11,detail:name)",
+          "became": "return 0",
+          "refused_by": "scroll_names"
+        },
+        {
+          "id": "X5",
+          "file": "presentation.lsrk",
+          "was": "for j in 0..<32:",
+          "became": "for j in 0..<31:",
+          "refused_by": "last_stop"
+        },
+        {
+          "id": "X6",
+          "file": "navigation.lsrk",
+          "was": "c==1564",
+          "became": "c==1565",
+          "refused_by": "arabic_mark"
+        },
+        {
+          "id": "X7",
+          "file": "field.lsrk",
+          "was": "if password: dst[4]=11",
+          "became": "if password: dst[4]=12",
+          "refused_by": "password"
+        },
+        {
+          "id": "X10",
+          "file": "field.lsrk",
+          "was": "q.b-q.a>8",
+          "became": "q.b-q.a>=8",
+          "refused_by": "section"
+        },
+        {
+          "id": "X12",
+          "file": "navigation.lsrk",
+          "was": "return ce_native_error(tag:10,detail:name)",
+          "became": "return 0",
+          "refused_by": "scroll_names"
         }
       ],
+      "generated": {
+        "command": "cargo test --offline --locked -p exact-core-engine --lib -- native::ce_generated:: ce_tab_inputs --nocapture",
+        "scene": "scene-admission.rs",
+        "cases_per_entry": 1000000,
+        "tab_rows": 755244,
+        "tab_omissions": 244756,
+        "entries": [
+          "local_drop",
+          "gesture_spec",
+          "field",
+          "navigation_extract",
+          "dialog_entry",
+          "dialog_publish",
+          "publish_drop",
+          "publish_drag_offer",
+          "pixel",
+          "spec",
+          "collapse",
+          "record_colour_scope",
+          "navigation_publish",
+          "publish_tab_bars"
+        ]
+      },
       "harvest": {
         "nav": {
           "calls": 23,
@@ -131,21 +231,9 @@
           "tab_bar::ce_tab_inputs"
         ]
       },
-      "generated": {
-        "command": "cargo test --offline --locked -p exact-core-engine --lib -- native::ce_generated:: --nocapture",
-        "cases_per_entry": 1000000,
-        "entries": [
-          "local_drop",
-          "gesture_spec",
-          "field",
-          "navigation_extract",
-          "dialog_entry",
-          "dialog_publish"
-        ]
-      },
       "skip_negative": {
         "command": "cargo test --offline --locked -p exact-core-engine --lib -- native::",
-        "entries_skipped": 25,
+        "entries_skipped": 26,
         "exit": 101,
         "failed": [
           "native::dialog_tests::dialog_rows_follow_published_positions",
@@ -232,7 +320,7 @@
         },
         {
           "file": "navigation.lsrk",
-          "line": "176",
+          "line": "177",
           "class": "1",
           "was": "==",
           "became": "!=",
@@ -241,7 +329,7 @@
         },
         {
           "file": "navigation.lsrk",
-          "line": "278",
+          "line": "279",
           "class": "1",
           "was": "<",
           "became": "<=",
@@ -719,22 +807,21 @@
           "failed": 5,
           "ignored": 0,
           "exit": 101,
-          "output": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 278848) should be <= len (is 0)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch stdout ----\n\nthread 'oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\n\nthread '<unnamed>' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)\n\nthread 'oracle::programs_match_ledger' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s"
+          "output": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 278848) should be <= len (is 0)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch stdout ----\n\nthread 'oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\n\nthread '<unnamed>' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)\n\nthread 'oracle::programs_match_ledger' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.47s"
         },
         "unit": {
           "command": "cargo test --offline --locked -p exact-core-engine --lib",
-          "passed": 81,
+          "passed": 82,
           "failed": 0,
           "ignored": 0,
           "exit": 0
         },
         "worker": {
           "command": "cargo test --offline --locked -p exact-engine-worker",
-          "passed": 40,
-          "failed": 1,
+          "passed": 41,
+          "failed": 0,
           "ignored": 0,
-          "exit": 101,
-          "output": "failures:\n\n---- tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable stdout ----\n\nthread 'tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable' panicked at engine/worker/src/tests/shutdown.rs:96:41:\nmailbox read waits for a queued destructor: Timeout\n\n\nfailures:\n    tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable\n\ntest result: FAILED. 40 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.26s"
+          "exit": 0
         },
         "views": {
           "command": "cargo test --offline --locked -p exact-core-engine --test native_views",
@@ -757,7 +844,7 @@
           "failed": 5,
           "ignored": 2,
           "exit": 101,
-          "output": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 278848) should be <= len (is 0)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch stdout ----\n\nthread 'oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\n\nthread '<unnamed>' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)\n\nthread 'oracle::programs_match_ledger' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.40s",
+          "output": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 278848) should be <= len (is 0)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch stdout ----\n\nthread 'oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\n\nthread '<unnamed>' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)\n\nthread 'oracle::programs_match_ledger' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 75.31s",
           "external_fixture_only": "cargo run --offline --locked -p exact-core-engine --example ce_regen"
         }
       }

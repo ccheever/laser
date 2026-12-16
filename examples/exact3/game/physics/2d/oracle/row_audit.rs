@@ -102,13 +102,31 @@ fn audit_regressions(){
         let mut touch=initial;
         let (gap,geom,n,t)=row::refresh_contact_axes([[y,-y],[y,-y]],[0.;2],o,x,x*slop,x,x,-y,
             1.,0.,0.5,2,swept,false,slop,false,&mut touch,[false;2]);
-        case!("refresh",[y,-y,y,-y,o,o,x,x*slop,x,x,-y,1f32,0f32,0.5f32,true,swept,false,slop,false,initial,false,false,false,0f32],
+        case!("refresh",[y,-y,y,-y,o,o,x,x*slop,x,x,-y,1f32,0f32,0.5f32,2u32,swept,false,slop,false,initial,false,false,false,0f32],
             [x,gap,geom,n,t,touch]);
     }
     for count in [1,2] {
         r.count=count;
         r.coeff=Some(SoftCoeffs{bias_rate:f32::NAN,..SoftCoeffs::HARD});
         audit_transition(3,r,pair,false);
+    }
+    single_mass_cases();
+    sparse_cases();
+    target_cases();
+    bias_and_noop_cases();
+}
+
+// Scalar fallback has its own effective mass guard, independent of friction.
+fn single_mass_cases(){
+    for mass in [0.,-0.,f32::from_bits(1),-f32::from_bits(1),1.] {
+        for joint in [false,true] {
+            let (pair,mut r)=audit_pair(0.5,0.25);
+            r.count=1;
+            r.normal.diag.x=mass;
+            r.j.x=0.5;
+            if joint {r.joint=Some(EntityKey::default().to_entity());}
+            for relax in [false,true] { audit_transition(3,r,pair,relax); }
+        }
     }
 }
 
@@ -159,6 +177,109 @@ pub(super) fn audit_matrix(){
                     }
                 }
             }
+        }
+    }
+}
+
+// A sparse loan uses body-array order. Exercise both row orientations,
+// a non-contiguous pair and both endpoints borrowing the same body.
+fn sparse_cases(){
+    let c=PhysicsConfig::default();
+    let h=c.dt/c.substeps as f32;
+    let (pair,base)=audit_pair(0.5,-0.75);
+    for ids in [[0usize,3usize],[3,0],[2,2],[3,1]] {
+        let mut bodies=[Body::default();4];
+        bodies[ids[0]]=pair[0];
+        bodies[ids[1]]=pair[1];
+        let mut r=base;
+        r.normal.arm[0].x=0.5;
+        bodies[ids[0]].mass.inv_inertia=0.5;
+        bodies[ids[0]].spin=0.75;
+        r.ids=ids;
+        r.j=V::new(0.5,0.25);
+        r.t=V::new(0.1,-0.125);
+        r.restitution=0.75;
+        r.approach=[-3.,-2.];
+        r.responded=[true,true];
+        let mut indices=ids;
+        indices.sort();
+        let [lo,hi]=indices;
+        case!("targets",[0u32,Constraint(r,false),false],[true,lo as u32,hi as u32]);
+        for op in 0..=5u32 {
+            let mut b=bodies;
+            let mut t=r;
+            let [a,z]=ids.map(|i|b[i]);
+            match op {
+                0=>t.refresh(&b,c.slop,true),
+                1=>t.capture(&b,h,c.restitution_threshold),
+                2=>t.warm(&mut b),
+                3=>t.solve_inner(&mut b,c,h,false),
+                4=>t.bounce(&mut b,c),
+                5=>t.apply(&mut b,r.j,r.t),
+                _=>unreachable!(),
+            }
+            let [u,v]=ids.map(|i|b[i]);
+            case!("update",[op,Constraint(r,false),c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,true,
+                a.p,a.rot,Endpoint(a),z.p,z.rot,Endpoint(z)],
+                [Constraint(t,true),u.v,u.spin,v.v,v.spin]);
+            let (l,higher)=(bodies[lo],bodies[hi]);
+            case!("window",[op,Constraint(r,false),c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,true,
+                l.p,l.rot,Endpoint(l),higher.p,higher.rot,Endpoint(higher)],
+                [Constraint(t,true),b[lo].v,b[lo].spin,b[hi].v,b[hi].spin]);
+        }
+    }
+}
+
+// An empty body slice distinguishes a true early return from a no-op
+// after an indexed read. Restore the original hook after these probes.
+fn target_cases(){
+    let c=PhysicsConfig::default();
+    let h=c.dt/c.substeps as f32;
+    let (_,base)=audit_pair(0.5,-1.);
+    let hook=std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_|{}));
+    for joint in [true,false] {
+        for rate in [None,Some(0.),Some(f32::from_bits(1)),Some(f32::NAN),Some(-1.)] {
+            let mut row=base;
+            if joint {row.joint=Some(EntityKey::default().to_entity());}
+            row.coeff=rate.map(|bias_rate|SoftCoeffs{bias_rate,..SoftCoeffs::HARD});
+            for relax in [false,true] {
+                for op in [2u32,3,4] {
+                    let read=std::panic::catch_unwind(||{
+                        let mut t=row;
+                        match op {
+                            2=>t.warm(&mut []),
+                            3=>t.solve_inner(&mut [],c,h,relax),
+                            _=>t.bounce(&mut [],c),
+                        }
+                    }).is_err();
+                    case!("targets",[op,Constraint(row,false),relax],[read,0u32,1u32]);
+                }
+            }
+        }
+    }
+    std::panic::set_hook(hook);
+}
+
+// A closed row may have a positive gap + depth. Its bias is still
+// capped at zero. A zero impulse return preserves the old zero signs.
+fn bias_and_noop_cases(){
+    let (pair,mut r)=audit_pair(0.5,-1.);
+    r.count=1;
+    r.gap.x= -0.25;
+    r.coeff=Some(SoftCoeffs{bias_rate:8.,..SoftCoeffs::HARD});
+    r.j.x=0.25;
+    for d in [0.25f32.next_down(),0.25,0.25f32.next_up(),0.5,f32::NAN] {
+        r.depth=d;
+        audit_transition(3,r,pair,false);
+    }
+    for speed in [1.,0.,-1.] {
+        let (pair,mut t)=audit_pair(0.5,speed);
+        t.count=1;
+        t.t=V::new(-0.,-0.);
+        for held in [-0.,0.,f32::from_bits(1)] {
+            t.j.x=held;
+            audit_transition(3,t,pair,false);
         }
     }
 }

@@ -1,5 +1,6 @@
 """Rebuild from K and compare the committed streams with a fresh Rust harvest."""
 import verify
+import proof
 import overlay
 from assemble import assemble
 import fcntl
@@ -26,7 +27,8 @@ evidence = dict(exact3=env['EXACT3_PIN'], compiler=env['K_PIN'],
 
 def run(*cmd, reject=False, suite=False, cwd=root):
     text = ' '.join(map(str,cmd))
-    for name,val in [('LASER',laser),('BUILD',build),('RUST_TREE',tree),('ROOT',root)]:
+    for name,val in [('LASER',laser),('BUILD',build),('RUST_TREE',tree),('ROOT',root),
+                     ('CARGO_TARGET_DIR',env['CARGO_TARGET_DIR'])]:
         text = text.replace(str(val),'$'+name)
     evidence['commands'].append(text)
     result = sp.run(cmd, stdout=sp.PIPE, stderr=sp.PIPE, cwd=cwd)
@@ -169,6 +171,8 @@ def main():
             assert Path('vendor/base/SNAPSHOT').read_text().strip()==latest.name
             target=latest/path.name
         assert target.read_bytes()==path.read_bytes(),path
+    evidence['checked_provider']=proof.probe(run,build/'proof')
+    print('Contract provider',evidence['checked_provider'],flush=True)
     evidence['library']=verify.build_all(run,build)
     print(evidence['library'],flush=True)
     if portable:

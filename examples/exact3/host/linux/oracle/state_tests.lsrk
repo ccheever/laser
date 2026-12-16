@@ -429,7 +429,10 @@ pub fn test_lx_bdf_edges() -> bool:
   if lx_bdf_scan(src: b"ENDCHAR",panel: false,edit table: t.as_mut_slice().take_mut(8))!=4294967305: return false
   if lx_bdf_scan(src: b"FONT_ASCENT 1\nBITMAP\nZ",panel: false,edit table: t.as_mut_slice())!=25769803779: return false
   if lx_bdf_scan(src: b"FONT_ASCENT 1\nBBX 17 1 0 0\nBITMAP\nF",panel: false,edit table: t.as_mut_slice())!=30064771076: return false
-  if lx_bdf_scan(src: b"ENCODING 0\nENDCHAR\nENCODING 2\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=38654705669: return false
+  // The table holds exactly the strike, so a code one past the range
+  // must be skipped rather than written; one word less is refused.
+  if lx_bdf_scan(src: b"ENCODING 0\nENDCHAR\nENCODING 2\nENDCHAR",panel: false,edit table: t.as_mut_slice().take_mut(13))!=38654705669: return false
+  if lx_bdf_scan(src: b"ENCODING 0\nENDCHAR\nENCODING 2\nENDCHAR",panel: false,edit table: t.as_mut_slice().take_mut(12))!=4294967309: return false
   t[10]=17
   if lx_bdf_scan(src: b"FONT_ASCENT 1\nBITMAP\nF\nF\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=0: return false
   return t[10]==17
@@ -726,3 +729,93 @@ pub fn test_lx_dynamic_words() -> bool:
   word[2]=100
   if lx_eq(s: b"abc",word: word.as_slice()): return false
   return lx_eq(s: b"",word: word.as_slice().take(0))
+
+pub fn test_lx_pointer_overflow() -> bool:
+  // Each side of the two edge guards in lx_hit and lx_scroller: the
+  // largest right edge that fits answers, one past it refuses.
+  var v: FixedArray[i32,9]=fixed_new()
+  v[0]=7
+  v[1]=2147483646
+  v[3]=1
+  v[4]=1
+  v[5]=0
+  v[7]=2147483647
+  v[8]=1
+  let x=f32_from_bits(0x4effffff)
+  if lx_hit(x:,y: 0.0,controls: v.as_slice())!=0: return false
+  v[3]=2
+  if lx_hit(x:,y: 0.0,controls: v.as_slice())!=8589934592: return false
+  v[3]=1
+  v[5]=1
+  if lx_hit(x:,y: 0.0,controls: v.as_slice())!=8589934592: return false
+  v[1]=0
+  v[3]=1
+  v[5]=0
+  v[6]=0
+  v[7]=1
+  if lx_hit(x: 0.5,y: 0.5,controls: v.as_slice())!=4294967303: return false
+  var p: FixedArray[i32,12]=fixed_new()
+  p[0]=3
+  p[1]=2147483520
+  p[3]=1
+  p[4]=1
+  p[5]=1
+  p[6]=4
+  p[7]=2147483520
+  p[9]=127
+  p[10]=1
+  if lx_scroller(x:,y: 0.5,ports: p.as_slice(),fallback: false)!=4294967299: return false
+  p[5]=0
+  if lx_scroller(x:,y: 0.5,ports: p.as_slice(),fallback: true)!=4294967300: return false
+  if lx_scroller(x:,y: 0.5,ports: p.as_slice(),fallback: false)!=0: return false
+  p[9]=128
+  if lx_scroller(x:,y: 0.5,ports: p.as_slice(),fallback: false)!=8589934592: return false
+  // The overflowing port first in the list is checked as well.
+  var q: FixedArray[i32,6]=fixed_new()
+  q[0]=4
+  q[1]=2147483520
+  q[3]=128
+  q[4]=1
+  if lx_scroller(x:,y: 0.5,ports: q.as_slice(),fallback: true)!=8589934592: return false
+  q[3]=127
+  return lx_scroller(x:,y: 0.5,ports: q.as_slice(),fallback: true)==4294967300
+
+pub fn test_lx_touch_empty() -> bool:
+  // A tap on no control aims at nothing and activates nothing, even when
+  // node 0 exists: action 2 with an empty target, not action 4.
+  var state: FixedArray[u64,10]=fixed_new()
+  var reply: FixedArray[u64,2]=fixed_new()
+  if not lx_contact_boot(edit state: state.as_mut_slice()): return false
+  if lx_pointer(edit state: state.as_mut_slice(),event: 3,id: 1,x: 1.0,y: 1.0,hit: 0,edit reply: reply.as_mut_slice())!=0: return false
+  if lx_pointer(edit state: state.as_mut_slice(),event: 5,id: 1,x: 0.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())!=2 or reply[0]!=0: return false
+  if lx_pointer(edit state: state.as_mut_slice(),event: 3,id: 1,x: 1.0,y: 1.0,hit: 4294967296,edit reply: reply.as_mut_slice())!=0: return false
+  return lx_pointer(edit state: state.as_mut_slice(),event: 5,id: 1,x: 0.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())==4 and reply[0]==4294967296
+
+pub fn test_lx_scaled_limit() -> bool:
+  // A scaled frame is one portable loan: n*k*k pixels up to u32::MAX.
+  if lx_scaled_count(n: 1073741823,scale: 2)!=4294967292: return false
+  if lx_scaled_count(n: 1073741824,scale: 2)!=4294967296: return false
+  if lx_scaled_count(n: 0,scale: 65535)!=0: return false
+  return lx_scaled_count(n: 0,scale: 65536)==4294967296
+
+// One font through the build compiler: the emitted source or the exact
+// refusal text the stock build script panics with (oracle/fonts.txt).
+fn lx_test_font(src: Slice[u8],ok: bool,expected: Slice[u8]) -> bool:
+  facets fuel
+  var table: FixedArray[u32,512]=fixed_new()
+  var text: FixedArray[u8,4096]=fixed_new()
+  let status=lx_compile_font(src:,edit table: table.as_mut_slice(),edit dst: text.as_mut_slice())
+  let tag=status>>32
+  if tag==1 or tag==2: return false
+  let n=as_u32(status)
+  if (tag==0)!=ok or n!=expected.len: return false
+  return text.as_slice().eq_at(0,expected)
+
+pub fn test_lx_panel_shape() -> bool:
+  // The runtime atlas accepts only the panel face: 95 glyphs from 32,
+  // ascent 13, descent 5. One well-formed glyph with the right metrics
+  // passes ENDCHAR and is refused after the last line (tag 9, line 6).
+  facets fuel
+  var t: FixedArray[u32,64]=fixed_new()
+  let one=lx_bdf_scan(src: b"FONT_ASCENT 13\nFONT_DESCENT 5\nENCODING 32\nBITMAP\nENDCHAR",panel: true,edit table: t.as_mut_slice())
+  return one==38654705670

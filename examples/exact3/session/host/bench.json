@@ -1,24 +1,34 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-session-host",
-  "sha256": "af1b353401cc62e216744b32fd0de14432d63deafa37be9956c745a74b7a6502",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "setup": {
+    "commands": [
+      "python3 $EXACT3/base/refresh.py vendor/base/006"
+    ]
+  },
+  "base": "7 files match 006, copied 0",
+  "sha256": "bce1bd229c43f24bf21790bbf394bea7c88b24764061ef993fee1791751fa0a1",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/host/host.lsrk --lean --target=native64 --json",
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/host/host.lsrk --lean --target=wasm32 --json",
-      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/host/host.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/host --static-lib $CARGO_TARGET_DIR/exact3-proofs/host/libhost.a"
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/host/host.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/host --static-lib $CARGO_TARGET_DIR/exact3-proofs/host/libhost.a",
+      "rustc --edition=2021 -O oracle/unicode.rs -o $CARGO_TARGET_DIR/exact3-proofs/host/unicode",
+      "$CARGO_TARGET_DIR/exact3-proofs/host/unicode"
     ],
     "native64": {
-      "approved": 744,
-      "residual": 850
+      "approved": 932,
+      "residual": 988
     },
     "wasm32": {
-      "approved": 744,
-      "residual": 850
+      "approved": 932,
+      "residual": 988
     }
   },
+  "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
   "bench": {
     "commands": [
       "cargo rustc --offline --locked --release -p exact-session-host --example lane_bench -- -Lnative=$CARGO_TARGET_DIR/exact3-proofs/host -lstatic=host",
@@ -29,27 +39,27 @@
     "rust": {
       "max_rss_bytes": 2015232,
       "samples": [
-        "614500"
+        "685875"
       ]
     },
     "k": {
       "max_rss_bytes": 2015232,
       "samples": [
-        "16265667"
+        "19195875"
       ]
     },
     "paired": {
       "max_rss_bytes": 2015232,
       "samples": [
-        "652500 16046167",
-        "648500 16010917",
-        "648625 15570750",
-        "651667 15773250",
-        "647708 16644167",
-        "670708 17052584",
-        "670917 16961750",
-        "675167 15462916",
-        "674833 16589500"
+        "902209 21472375",
+        "907917 19101833",
+        "862875 20929708",
+        "680625 19347166",
+        "679542 19965042",
+        "662917 21307625",
+        "661125 21853167",
+        "714416 17949250",
+        "3769667 27624000"
       ]
     }
   }

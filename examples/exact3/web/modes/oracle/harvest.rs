@@ -3,7 +3,9 @@ include!("reference.rs");
 fn hex(s: &[u8]) -> String {
     s.iter().map(|b| format!("{b:02x}")).collect()
 }
+mod axis_edges;
 fn main() {
+    axis_edges::edges();
     extra();
     let mut words = vec!["".to_owned(), "x&<>\"'雪".into(), "a=b\0".into()];
     for line in include_str!("mode_pins.rs").lines() {

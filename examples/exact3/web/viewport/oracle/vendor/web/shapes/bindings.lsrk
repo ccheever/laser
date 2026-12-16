@@ -1,0 +1,42 @@
+// Tag 0 asks which expression to lower. Tag 1 consumes that completion.
+// An invalid reader takes precedence over a missing text property.
+fn web_shapes_binding(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len<4 or a.len%2!=0 or a[0]>1 or e.len!=2: return -3
+	var markup=a.len
+	var text=a.len
+	for i in 0..<(a.len-4)/2:
+		let at=4+i*2
+		if a[at]!=a[1]: continue
+		if a[at+1]==a[2] and markup==a.len: markup=i
+		if a[at+1]==a[3] and text==a.len: text=i
+	var p: i64=0
+	if markup==a.len: return p
+	if a[0]==0:
+		web_shapes_num(edit p:, edit d:, n: markup)
+	else if t.len!=8 or not t.eq_at(0,b"markdown"):
+		web_shapes_put(edit p:, edit d:, s: b"Emarkup needs the constant markdown reader")
+	else if text==a.len:
+		web_shapes_put(edit p:, edit d:, s: b"Emarkup needs text")
+	else:
+		web_shapes_num(edit p:, edit d:, n: text)
+	return p
+
+// Lowered text wins even if the binding also has a fixed value. A
+// non-string fixed value suppresses a lowering error as in the reference.
+fn web_shapes_fixed(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=2 or e.len!=3: return -3
+	var p: i64=0
+	if a[0]==1:
+		web_shapes_put(edit p:, edit d:, s: b"T")
+		web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+	else if a[1]==1:
+		web_shapes_put(edit p:, edit d:, s: b"T")
+		web_shapes_field(edit p:, edit d:, e:, t:, i: 1)
+	else if a[1]==0 and a[0]==2:
+		web_shapes_put(edit p:, edit d:, s: b"E")
+		web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"N")
+	return p

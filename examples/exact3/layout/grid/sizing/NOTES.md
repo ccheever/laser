@@ -24,11 +24,25 @@ the ContentAlign tag. SILENT-FINDINGS lists geometry outside this group.
 
 ## Audit follow-up
 
-The owner request_line method now writes one signed line as u64 bits and
+The owner request_line method now writes one line into Slice[i64] and
 returns presence separately. This preserves i64::MIN. Query indices and
 item counts pass through u64, with bounds checked in K before conversion.
 The public grid exchange records are unchanged. Intrinsic returns 0 or 1,
 or GD_SZ_NIL on invalid access. The read method accepts three words for
 simple results, or six for the trace driver's additional private fields.
 The standalone check joins core_power before percentage and isolates
-overlay Cargo artifacts. No root staging edits are needed for sizing.
+overlay Cargo artifacts. The owner edge call takes a final checked flag.
+The adapter passes cfg!(debug_assertions) for the two standard builds.
+The public K kernel uses wrapping subtraction for the unchecked case.
+
+Please refresh the sizing rows in the lead's
+`oracle/provider-mutation-sample.tsv` and `mutation-survivors.tsv`.
+Four axis entries and four flex entries in the provider sample now
+point to different source lines, including the positioned edge guard.
+Regenerate the grid evidence after integration. The disposable sizing
+rewrite in arena_stage.py can be retired since both Wasm builds now
+run in the group's own check.
+The sizing sample in `oracle/kmutate.tsv` includes the column of each
+changed token. The seeded regression list in `oracle/mutations.tsv`
+also covers the auditor's own probes. No sibling edit is needed for
+the shared declarations.

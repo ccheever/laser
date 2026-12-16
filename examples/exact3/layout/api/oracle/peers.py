@@ -5,7 +5,7 @@ from pathlib import Path
 import struct
 
 from projection import projections
-from session import private_names
+from session import fixtures, private_names
 from run import LASER, OUT, run
 
 
@@ -29,8 +29,8 @@ def check(wire, combined):
         words=row[:inputs]+row[65:65+outputs]
         cases[inputs,outputs].append(struct.pack(f"<{len(words)}I",*words))
     assert all(counts.values())
-    files=[OUT/"combined.lsrk",Path("oracle/probe.lsrk"),Path("oracle/adapter/root.lsrk"),Path("oracle/peers.lsrk"),Path("oracle/projection.lsrk"),Path("oracle/boundary.lsrk"),Path("oracle/journal.lsrk"),Path("oracle/publication.lsrk"),Path("oracle/shaping.lsrk")]
-    source=[p.read_text() for p in files]
+    files=[OUT/"combined.lsrk",Path("oracle/probe.lsrk"),Path("oracle/adapter/root.lsrk"),Path("oracle/peers.lsrk"),Path("oracle/projection.lsrk")]
+    source=[p.read_text() for p in files]+[fixtures()]
     private=len(private_names())
     pairs,projection_batches,projection_tests=projections()
     source.append(projection_tests)

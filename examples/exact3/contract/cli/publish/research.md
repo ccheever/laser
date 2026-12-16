@@ -18,151 +18,196 @@ arm64e.x1-macos`. Dropping Clang's override to LLD on Darwin selected the
 installed system linker and passed. [Paired samples](baseline.json)
 measure only the selector under this machine's varying load.
 
-## Surface maps
+## Surface maps and Plan loans
 
-Base 006 supplies UTF-8, serde-compatible event reading, key sorting,
-number rendering, JSON quoting and SHA-256. The group stages these
-unchanged modules in dependency order. The join only normalizes leading
-indentation and strips imports. Arguments use Value semantics and keys use
-a typed visitor before normalization. A malformed value hidden by a
-duplicate name must still invalidate the warning map. The host lends file
-bytes, executes directory requests, materializes returned maps and
-resolves plan-analysis callbacks. The shape selector consumes those
-callbacks, so this remains partial. The oracle now includes 21 documents
-per reader and compares the parser's diagnostic on syntax failures.
+Base 006 supplies UTF-8, JSON event reading, key sorting, number rendering,
+quoting and SHA-256. The check verifies the snapshot before staging it.
+The argument reader needs Value semantics, including duplicate replacement.
+The keys reader needs typed validation before normalization. A malformed
+value hidden by a duplicate name must still invalidate the whole warning
+map. The file request distinguishes absence, bytes and OS error text.
+K emits the tagged map records that the shim converts to native maps.
+If the input or its loans exceed the 32-bit transport, Rust decodes the
+same byte snapshot directly. The adapter tries fallible reservations and
+bounds retries. Syntax errors retain their original line and column.
+The independent audit caught a surviving column mutation. The added
+multiline error now fails that change on all three native arms.
+
+I initially used Rust for literal extraction and canvas validation.
+The Plan analysis sources in this checkout provide both operations.
+The join takes the complete pa_surface_name function from a byte-identical
+copy of surface_record and includes the canvas validator, Plan declarations,
+table access and common helpers. The join excludes unrelated signature and
+size routines. The check compares all five vendor files with their sources.
+K consumes the bake Plan projection, extended with canvas name IDs.
+Nine harvested cases compare full loan bytes and exact lint messages.
+The Plan loan is a trusted projection of an in-memory Plan. The boundary
+tests for the directory extent do not establish safety for arbitrary
+untrusted tables.
 
 ## Transaction effects
 
 K issues one request at a time. A failure creating an external slot
 marker requests removal of only the empty directory before recovery.
 A failed commit requests rollback. A failed cleanup after commit still
-reports success. The private tests inspect the request sequence, stale
-completions, cancellation and restore identities. The Rust oracle also
-checks real owner files, the marker-before-pending failure, journal bytes,
-slot spellings and stage ownership. The adapter uses real file and
-directory handles. Its reference fragments are listed in
-[install.py](oracle/adapter/install.py). The Rust journal reader,
-canonicalization, lock set, recovery walk and diagnostic formatting
-prevent a complete row. The integration copy leaves the original tests
-intact. All 16 focused observations passed in the first adapted run.
+reports success. Each canonical lock key has a byte offset and length.
+K searches component order and inserts the two-word ranges into
+borrowed storage. A duplicate leaves both byte and range loans unchanged.
+The host mirrors successful insertions in its descriptor list. The recovery cursor acquires every observation
+before returning restore actions in reverse order. The Rust oracle checks
+real owner files, marker-before-pending failure, journal bytes, slot
+spellings and stage ownership. The protocol tests check stale completions,
+cancellation, failure ordering and restore identities.
+
+The Artifact decoder reads named objects or positional sequences. An
+event stream preserves duplicate fields that a map would collapse. The
+shared ignore scanner skips unknown values with caller-provided storage.
+Each record publishes flags plus two string ranges. The K result for
+typed rejection lacks serde's details. The adapter calls the reference
+reader for that diagnostic and refuses even if Rust would have accepted.
+This leaves a real ownership gap. Whole-buffer reading also observes
+late I/O failures that a streaming decoder might never reach. The
+descriptor checks and OS operations retained in the scratch host are
+assembled by [install.py](oracle/adapter/install.py).
 
 ## Manifest reach and fixtures
 
-The oracle reuses the private faces and catalog bodies, an existing
-tool-bearing app and generated JSON values. K validates price types,
-unique item IDs, allowed doors, destructive consequences, description,
-name length, parameter declarations and return shape. It uses a bounded
-open-addressed index for catalog IDs. The corresponding adapter still
-converts borrowed manifest and signature values, calls the agent and auth
-passes, mutates the plan and renders diagnostics. In particular the
-negative face replay compares refusal class, not final diagnostic text.
+The K cursor requests authentication before app identity, obtains hatches,
+orders the navigation checks, selects shortcut and purchase modules, and
+requests the face pass before committing the ID. A failure stops the host
+before its next request. The catalog uses an open-addressed ID index.
+The face checker validates doors, destructive consequences, description,
+name length, parameter declarations and return shape. It retains token
+offsets for escaped parameters and returns all door tags in input order.
+The oracle compares complete face IDs and diagnostics, including UTF-8
+name lengths and non-ASCII diagnostic text. The generated inputs borrow
+the pin's private decision bodies in the oracle only. Rust still owns
+the compiler callback objects and native Plan updates. K looks up
+the first matching tool through a comparator parameter specialized to
+byte equality. Update 6 supports the two named slice inputs. The host
+projects Plan strings into a byte table with cumulative end offsets.
 
-The 22 launch calls and 8 GUI, terminal and CLI invocations are captured
-separately in [compiler_inputs.jsonl](oracle/compiler_inputs.jsonl).
-These are observations of the Rust compiler. They do not certify K
-lowering, encoding, generators or command handling. Driver, analysis and
-command have only inventories in this checkout. The two test rows stay
-at zero. The mutation audit and full stock/adapted suite are independent
-of the 3-arm replay. Neither a stock failure nor matching failure lists
-give integration credit.
+The 22 launch calls and eight GUI, terminal and command invocations in
+[compiler_inputs.jsonl](oracle/compiler_inputs.jsonl) are Rust observations.
+The K producers are absent. These inputs do not certify lowering, encoding,
+generators or command handling.
 
-## Directory requests and fault controls
+## Directory requests and controls
 
-The first adapter owned read_dir recursion. The K scan now owns traversal
-decisions and the depth of the iterator stack. A missing declaration or
-root directory ends the scan. A failed child open resumes its parent.
-A missing entry, failed metadata lookup or unrelated file leaves the
-incumbent unchanged. The host retains the selected path on request.
-Cancellation drains every live iterator. The selector still sees each
-candidate's original OS bytes. Traces cover mismatched session, generation
-and sequence, short loans, repeated completion and exhaustion.
+The K scan owns traversal decisions and iterator stack depth. A missing
+declaration or root directory ends the scan. A failed child open resumes
+its parent. An unreadable entry, failed metadata lookup or unrelated
+file leaves the incumbent unchanged. Cancellation drains live iterators.
+The host retains the selected OS path. Traces cover mismatched session,
+generation and sequence, short loans, repeated completion and exhaustion.
 
-Both generated streams use a fixed 32-bit generator. For each of a
-million iterations the first stream compares the two map readers,
-slot-name admissibility and timestamp selection with Rust predicates.
-It covers truncation, duplicate declarations, depth boundaries and
-165,668 instances of invalid UTF-8. It observed 335,047 valid declarations
-and 664,953 refusals. It compares projection or refusal, leaving exact
-parser messages to the fixed vectors.
+The check stages a separate observation test on scratch stock and adapted
+trees outside the unmodified suites. It covers the two publication exports,
+the five surface functions and manifest attachment through compile_path.
+Each handwritten entry can return a default before doing any work.
+A separate control also skips each generated binding independently.
+A failed build cannot satisfy either check. The reverse-time control
+requires a named replay failure. Each integration run records actual
+successful native calls per adapter function. Substitution controls
+use the original arguments and keys bodies in turn. Returning the right
+map passes the value test and fails the invocation check. See [audit response](AUDIT-RESPONSE.md).
 
-The second stream uses the pin's private catalog and face decisions on
-generated values, without the filesystem and Plan methods around them.
-It also checks substitutions against Value updates, journal bytes against
-Rust quoting in field order, and stage names against a generated allowed
-set. In one million calls per operation, 636,518 catalogs and 770,744
-tool faces were refused, 301,322 substitutions were skipped, 90,910
-journal paths were invalid UTF-8 and 645,960 names were outside the
-allowed set. All nine million results matched. The complete manifest,
-recovery and filesystem protocols do not have million-case generators.
+## Differential results on compiler 335a4d45
 
-The scratch control inserts a default return before each generated Rust
-forwarder in turn. Each of the 23 early returns broke the live probe.
-That result covers the bindings. It cannot establish that every Rust
-caller crosses its intended boundary. The publication and manifest
-adapters still do material work. The negative timestamp control also
-checks for a named replay failure, so a failed build is insufficient.
+The silent-result audit found no conflicting declarations, unresolved
+calls, f32 arithmetic, signed 64-bit slice exports or oversized local
+frames. Four nonliteral byte checks now use a checked window helper.
+Tests include unequal, empty, exact-fit and short windows. The build
+checks the joined declarations for duplicates. Arena and numeric row
+workarounds were unnecessary. The Plan projection remains an indexed
+byte loan because its variable-width string table crosses the ABI.
 
-## Dependencies and friction
+All 265 Rust observations and 36 private traces passed under optimized
+native, sanitizer, Pilot and Wasm. Lean approved 1,373 of 2,036 native
+sites with 663 residual and 2,687 of 3,383 Wasm sites with 696 residual.
+The Wasm image includes the replay exports. The new loops over journal
+rows, Plan offsets and mutable output windows retain runtime checks.
+The approval counts do not establish termination or host correctness.
 
-The K-only build reads no Rust source. The local helpers in json_view
-supply compact token offsets, field selection and error formatting.
-They depend on the unchanged base 006 JSON, text, numeric and digest
-modules. The scan uses fixed-width biased seconds and raw Unix bytes.
-The host still supplies SystemTime, OS directory entries, descriptor
-operations, lock ordering and process-specific entropy. The current
-full Plan callbacks use exact_plan_analysis surface_record and
-canvas_performance with Rust Plan rows. The separate face join borrows
-the lead's compatible agent modules and their row transport.
+The two seeded programs compared one million inputs per operation.
 
-In the scan fixture, byte views cannot be rebound. A named literal plus
-a variable prefix length can express the desired shorter view. Calling
-take on the literal directly produced LSR0107. Joining base's digest
-and other sources required normalizing leading spaces to tabs on staging.
-The unchanged files remain available for the base snapshot check.
+| Operation | Refused, skipped or duplicate |
+| --- | ---: |
+| Argument declaration | 664,953 |
+| Catalog | 636,518 |
+| Face | 770,744 |
+| Substitute | 301,322 |
+| Journal writer | 90,910 |
+| Stage name | 645,960 |
+| Artifact reader | 459,476 |
+| Existing lock key | 602,880 |
+| Projected surface Plan | 571,285 |
+| Manifest refusals | 491,795 |
+| Duplicate lock insertions | 602,880 |
+| Absent tool names | 249,696 |
 
-## Differential results
+The first program also compared the projected argument rows, both key
+representations, timestamp selection and slot-name admissibility. It
+included 165,668 invalid UTF-8 inputs and compared full argument error
+text. The second checked unknown fields nested 135 levels, duplicate
+fields, tuples and byte perturbations. It also varied Plan argument
+ranges, record types, fields and canvas references and called the
+unmodified shape function. Manifest phase traces use an independent
+Rust model over Value observations. That comparison assumes successful
+host callbacks. It is weaker than the end-to-end Cargo tests. The journal generation compares
+typed acceptance and returned fields. It cannot certify K rejection
+text. The seventeen million comparisons cover individual operations.
+There is no million-case oracle for a complete compiler invocation or a
+filesystem transaction. The 35 generated binding skips all failed their
+probes and reversing timestamp order failed 28 tests.
 
-The final replay ran 258 Rust observations and 18 protocol tests. Native
-optimized, sanitizer, Pilot and Node Wasm each passed all 276. Native
-Lean approved 1,033 of 1,556 CheckIr sites, leaving 523 checked at run
-time. The Wasm build includes the replay exports and approved 1,757 of
-2,305 sites with 548 residual. Neither result establishes termination or
-proves the adapter's filesystem behavior.
+## Mutation findings
 
-The reverse-time control failed 28 tests. The randomized mutation audit
-seeded 40 changes per file. All 40 were refused in surface and scan, 39
-in publication and json_view and 38 in reach. The four survivors are
-[documented individually](mutation-survivors.tsv). These are sampled
-faults. The initial audit found that a stale sequence masked the short
-reply and that a short output did not distinguish two quote errors.
-The corrected scan and publication runs refused both faults. No timeouts
-occurred in the final samples.
+The first Update 6 run refused 186 of 200 seeded changes. Five
+survivors preserve the result. Nine led to stronger cases. The tests now
+exercise a one-byte-short keys path and canvas diagnostic, an unknown
+publication kind, lock extents outside the loan and a scalar journal
+entry without room for a row. Reach cases now verify an empty object
+substitute, the end of a door array, all three door tags and the
+difference between an unknown parameter and a bad return type.
+
+The current [equivalence table](mutation-survivors.tsv) retains earlier
+observations alongside the current sample. A row identifies a specific
+file, line and replacement. An unexplained survivor fails the check.
+The mutation counts cover only the seeded sample and the replay command.
+The cursor run includes the selector, all timestamp vectors and the
+scan protocol traces. Other runs use the entire replay.
+
+The final run rejected 40 of 40 changes each in json_view, publication,
+reach and scan. Surface rejected 35 of 40. Its five remaining changes
+affect two positions inside validated objects, two comparisons where
+zero is unreachable and the literal flag in a source-only predicate.
+No job timed out. The surface mutation tool exited 1 and its five changes
+matched the documented reasons. All nine new cases of changed behavior
+were detected on the rerun.
 
 ## Timing and memory
 
-On macOS arm64, over nine paired samples of one million newest-source
-comparisons, Rust's median was 41.010 ms and K's was 9.158 ms. Each
-selected 261,905 paths per sample. The two implementations shared one
-process with a peak resident size of 2,097,152 bytes. The run includes
-the K ABI call and Rust's Path operations. It excludes directory I/O,
-compilation and publication. These figures measure a small selector on
-a busy machine. The [raw samples](baseline.json) allow a fresh comparison.
+Nine paired samples after warmup each made one million newest-source
+comparisons. The median on macOS arm64 was 28.871 ms for Rust and
+8.246 ms for K. Both implementations selected 261,905 paths per sample.
+The paired process peaked at 2,097,152 bytes. The samples include Path
+operations and the generated K binding. They do not include directory
+I/O, compilation or publication. The machine was shared. See the
+[raw samples](baseline.json) for the spread.
 
-## Integration attempts
+## Integration evidence
 
-The first Cargo run stopped partway through the 1,928-case integration
-binary. The harness now obtains its test list and runs unreported names
-in groups with one test thread. It retains the first failing Cargo exit
-and identifies the aborting case on retry. This is the same test binary,
-with no stack-size change or test edits. An initial parser assumed names
-were followed immediately by the result delimiter. Rust marks expected
-panics with an extra annotation. The corrected parser includes those
-tests and retains the failed expected-panic assertion in theme.
-
-Both stock and publish-only Cargo runs exited 101. The following targets
-failed. These excerpts are from the scratch logs.
+The original Cargo suites ran with rustc 1.100.1. Both exited 101.
+After the main integration binary aborted the harness enumerated every
+unreported test and ran those names with the same stack limit. One
+test aborted on its own. The comparison retains the abort as well as
+the named results. The two logs include the following output.
 
 ```text
+stock    apps/notes/app.contract: 34968713 instructions exceed 33762858
+adapted  apps/notes/app.contract: 34468077 instructions exceed 33762858
+fatal runtime error: stack overflow, aborting
 error: 6 targets failed:
     `-p contract --test compile_cost`
     `-p contract --test it`
@@ -170,31 +215,26 @@ error: 6 targets failed:
     `-p contract --test pages`
     `-p contract --test ported`
     `-p contract --test vnext`
-
-stock    apps/notes/app.contract: 34025139 instructions exceed 33762858
-adapted  apps/notes/app.contract: 33856008 instructions exceed 33762858
-fatal runtime error: stack overflow, aborting
 ```
 
-The shop module failed with syntax-expected-declaration. The plain-plan
-wire image compared 5e1cbc29… with 394a5da3…. Ported-entry comparisons
-differed on plan bytes and omission records, and vnext reported a style
-alternative missing for style.transition. See the failure lists and
-resume attempts in [evidence.json](evidence.json). The repository gate
-passed, including 22 budget regression cases and 1,980 LLP references.
+The trace records each wrapper whose corresponding native call completed.
+It found a limit in the original suite. The shortcut warning caller in
+contract/cli/src/lib.rs returns before keys when the file is absent.
+The eight-entry observation creates it explicitly. Full and focused
+runs use only the pin's tests and require their own observed calls.
+The first full comparison flagged the absent keys entry and nine missing
+mutation checks. Both are covered separately in the final harness.
+Earlier in preparation, a generator build failed after moving its tool
+name into a byte buffer. Retaining the name fixed that build before the
+generated comparisons ran. The initial scratch trace preflight also
+found and fixed a local Python name collision.
 
-The final stock and publish-only runs each reported 2,275 Contract
-passes, 116 failures, two ignored tests and one abort. All 1,928 names
-in the integration binary were attempted once across each original
-report and its previously unreported cases. The same 116 names failed
-and stack_depth::deep_whens_fit_a_small_stack aborted in both runs.
-The dependent exact-agent-mcp passed 19 of 19 in each. All 16 focused
-publish and recovery tests passed, including two private unit tests
-and the four cases in the assigned integration files. Adding the agent
-group's K face implementation yielded 19 of 19 focused passes.
-
-These results were collected in stages after fixing the resume parser
-and two mutation tests. Only the two full Cargo suites remain failed
-in the recorded evidence. Both compiler-test files still need a real
-K driver. The retained Rust host and callback work independently limits
-the source rows to partial differential coverage.
+The final run recorded 2,275 passes, 116 failures, two ignored cases
+and the same stack abort in both Contract builds. All 19 dependent
+tests passed twice. The named outcome hashes agree. Both focused runs
+passed, with 16 cases for publication and recovery and 19 after adding
+the agent faces implementation. Six distinct publisher entry scopes
+recorded native calls in each focused run and seven in the full suite.
+The separate observation recorded all eight. The harness detected all
+eight early returns and both Rust reader substitutions. The default
+comparison exited 0 and recorded a failed rung 3 in evidence.json.

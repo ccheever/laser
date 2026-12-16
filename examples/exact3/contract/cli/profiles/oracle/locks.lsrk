@@ -1,0 +1,104 @@
+// The positive case observes text props at boot, before any actions.
+// The syntax view includes state bindings and the guard's identifier.
+fn cli_case_bound(s: Slice[u8], component, expr: u32) -> u32:
+	if cli_pr_kind(s:, i: expr)!=CLI_PR_BRANCH: return expr
+	let guard=cli_pr_child(s:, i: expr)
+	let name=s.tail(guard+13).take(cli_pr_len(s:, i: guard))
+	let state=cli_pr_get(s:, parent: component, kind: 17, key: name)
+	let value=cli_pr_child(s:, i: state)
+	if cli_pr_is(s:, i: value, key: b"true"): return cli_case_arm(s:, expr:, branch: 0)
+	if cli_pr_is(s:, i: value, key: b"false"): return cli_case_arm(s:, expr:, branch: 1)
+	return s.len
+
+fn cli_case_alias(s: Slice[u8], element, attr, index: u32, edit dst: Slice[u8]) -> u32:
+	let pos=cl_tags_payload(index)
+	let table=CL_TAGS_DATA
+	let offsets=CL_TAGS_OFFSETS
+	let n=table.read_u16_le(offsets.read_u16_le(index*2)+2)
+	var p=cli_pr_put(edit dst:, p: 0, text: b"lower-unknown-attr\x00`")
+	p=cli_pr_copy(s:, i: element, edit dst:, p:)
+	p=cli_pr_put(edit dst:, p:, text: b"` has no attribute `")
+	p=cli_pr_copy(s:, i: attr, edit dst:, p:)
+	p=cli_pr_put(edit dst:, p:, text: b"`; `")
+	p=cli_pr_copy(s:, i: attr, edit dst:, p:)
+	p=cli_pr_put(edit dst:, p:, text: b"` is spelled `")
+	p=cli_pr_put(edit dst:, p:, text: table.tail(pos).take(n))
+	return cli_pr_put(edit dst:, p:, text: b"` here, the web's name (LLP 1017 \xc2\xa78.1)")
+
+fn cli_case_lock(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let values=CL_VALUES_WORDS_10
+	var split: u32=0
+	while split<values.len and values[split]!=0: split+=1
+	var p: u32=0
+	var i: u32=0
+	var component=s.len
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_COMPONENT: component=i
+		if cli_pr_kind(s:, i:)==CLI_PR_ELEMENT:
+			var j=cli_pr_child(s:, i:)
+			while j<cli_pr_end(s:, i:) and cli_pr_kind(s:, i: j)==CLI_PR_ATTR:
+				let name=s.tail(j+13).take(cli_pr_len(s:, i: j))
+				let alias=cl_tags_renamed(name)
+				if alias!=CL_NONE: return cli_case_alias(s:, element: i, attr: j, index: alias, edit dst:)
+				let index=cl_tags_find(family: 1, name:)
+				if index!=CL_NONE:
+					let table=CL_TAGS_DATA
+					let pos=cl_tags_payload(index)
+					if table[pos]==1 and table.read_u16_le(pos+1)==268:
+						let value=cli_case_bound(s:, component:, expr: cli_pr_child(s:, i: j))
+						var start=split+1
+						var found=false
+						for k in start..<(values.len+1):
+							if k==values.len or values[k]==0:
+								if cli_pr_is(s:, i: value, key: values.tail(start).take(k-start)): found=true
+								start=k+1
+						if not found:
+							p=cli_pr_put(edit dst:, p: 0, text: b"lower-attr-value\x00")
+							return cli_pr_put(edit dst:, p:, text: values.take(split))
+						let id=cli_pr_child(s:, i: cli_pr_attr(s:, parent: i, key: b"testId"))
+						if id==s.len: return CLI_PR_FULL
+						if p!=0: p=cli_pr_put(edit dst:, p:, text: b"\x00")
+						p=cli_pr_copy(s:, i: id, edit dst:, p:)
+						p=cli_pr_put(edit dst:, p:, text: b"\x00")
+						p=cli_pr_copy(s:, i: value, edit dst:, p:)
+				j=cli_pr_end(s:, i: j)
+		i=cli_pr_first(s:, i:)
+	return p
+
+// Test-only grammar for a named block of expect-wakelock lines.
+@export_abi
+pub fn cli_case_script(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return CLI_PR_FULL
+	if src.len<8 or not src.eq_at(0,b"test \x22"): return CLI_PR_FULL
+	var i: u32=6
+	while i<src.len and src[i]!=34: i+=1
+	if src.len-i<2 or src[i+1]!=10: return CLI_PR_FULL
+	var p=cli_pr_put(edit dst:, p: 0, text: src.tail(6).take(i-6))
+	i+=2
+	var line: u32=1
+	let head=b"  expect wakelock "
+	while i<src.len:
+		line+=1
+		if src.len-i<head.len or not src.eq_at(i,head): return CLI_PR_FULL
+		i+=head.len
+		while i<src.len and src[i]==32: i+=1
+		let start=i
+		while i<src.len and src[i]!=32 and src[i]!=10: i+=1
+		let held=i-start==4 and src.eq_at(start,b"held")
+		if not held and (i-start!=8 or not src.eq_at(start,b"released")):
+			return cli_pr_put(edit dst:, p: 0, text: b"syntax-expected-step\x00`expect wakelock` takes `held` or `released`")
+		while i<src.len and src[i]==32: i+=1
+		if i<src.len and src[i]!=10:
+			let token=i
+			while i<src.len and src[i]!=32 and src[i]!=10: i+=1
+			p=cli_pr_put(edit dst:, p: 0, text: b"syntax-expected-newline\x00expected end of line, found `")
+			p=cli_pr_put(edit dst:, p:, text: src.tail(token).take(i-token))
+			return cli_pr_put(edit dst:, p:, text: b"`")
+		p=cli_pr_put(edit dst:, p:, text: b"\x00")
+		p=cli_case_decimal(value: line, edit dst:, p:)
+		if held: p=cli_pr_put(edit dst:, p:, text: b"\x00true")
+		else: p=cli_pr_put(edit dst:, p:, text: b"\x00false")
+		if i<src.len: i+=1
+	return p

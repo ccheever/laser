@@ -30,6 +30,7 @@ fn web_hooks_replace(edit buf: Arena[u8], name, body: Slice[u8]) -> i64:
 	var found=buf.len
 	let limit=buf.len-width+1
 	for i in 0..<limit:
+		if found!=buf.len and i<found+width: continue
 		if buf.at(i)!=47: continue
 		if not web_hooks_match(buf:, at: i, s: b"/*control."): continue
 		if not web_hooks_match(buf:, at: i+10, s: name): continue
@@ -97,3 +98,167 @@ fn web_hooks_grow(edit buf: Arena[u8], growth, tail: u32) -> bool:
 		let b=buf.at(old-1-i)
 		buf[buf.len-1-i]=b
 	return true
+
+fn web_hooks_decimal(edit buf: Arena[u8], x: u32) -> bool:
+	facets no_gc, fuel
+	var place: u32=1000000000
+	var started=false
+	for i in 0..<10:
+		let digit=(x/place)%10
+		if digit!=0 or started or place==1:
+			if not buf.push(as_u8(digit+48)): return false
+			started=true
+		place=place/10
+	return true
+
+fn web_hooks_property(s: Slice[u8], key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<key.len or not s.eq_at(0,key): return false
+	if s.len==key.len: return true
+	let b=s[key.len]
+	return not ((b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==95)
+
+pub fn web_hooks_owned(s: Slice[u8], audit: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var buf: Arena[u8]=arena_new(0)
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return -1
+		if audit and s[i]==46:
+			let next=s.tail(i+1)
+			if web_hooks_property(s: next,key: b"value") or web_hooks_property(s: next,key: b"checked") or web_hooks_property(s: next,key: b"selectedIndex"):
+				if not web_hooks_add(edit buf:, s: b"/*control*/"): return -1
+	return web_hooks_publish(buf:, edit dst:)
+
+pub fn web_hooks_payload(index: u32, body: Slice[u8], audit: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(body)!=as_u64(body.len): return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not web_hooks_add(edit buf:, s: b"{const p"): return -1
+	if not web_hooks_decimal(edit buf:, x: index): return -1
+	if not web_hooks_add(edit buf:, s: b"=e.target."): return -1
+	if audit and not web_hooks_add(edit buf:, s: b"/*control*/"): return -1
+	if not web_hooks_add(edit buf:, s: b"value;"): return -1
+	if not web_hooks_add(edit buf:, s: body): return -1
+	if not buf.push(125): return -1
+	return web_hooks_publish(buf:, edit dst:)
+
+pub fn web_hooks_remove(retire: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(retire)!=as_u64(retire.len): return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not web_hooks_add(edit buf:, s: b"for(const node of old.values())"): return -1
+	if retire.len>0:
+		if not buf.push(123): return -1
+		if not web_hooks_add(edit buf:, s: retire): return -1
+	if not web_hooks_add(edit buf:, s: b"node.remove();"): return -1
+	if retire.len>0 and not buf.push(125): return -1
+	return web_hooks_publish(buf:, edit dst:)
+
+// Default row flags are contained_reach and row_input. Optional fields
+// and strings start absent. Default strings are literals 7 and 8.
+pub fn web_hooks_defaults() -> u32:
+	return 3
+
+pub fn web_hooks_literal(tag: u32, opt: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tag==0: return web_hooks_owned(s: b"if(node!==cursor)parent.insertBefore(node,cursor);else cursor=cursor.nextElementSibling;", audit: false, edit dst:)
+	if tag==1: return web_hooks_owned(s: b"e.target.value", audit: opt, edit dst:)
+	if tag==2: return web_hooks_owned(s: b"e.target.checked", audit: opt, edit dst:)
+	if tag==3: return web_hooks_owned(s: b"controlNumber(e.target.value,e.target.step,e.target.min,e.target.max)", audit: opt, edit dst:)
+	if tag==4: return web_hooks_owned(s: b"e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?Number(e.target.value):e.target.value", audit: opt, edit dst:)
+	if tag==5: return web_hooks_owned(s: b"if(node===cursor||!fresh&&node.contains(focus===undefined?focus=document.activeElement:focus))cursor=node.nextElementSibling;else parent.insertBefore(node,cursor);", audit: false, edit dst:)
+	if tag==6 and not opt: return 0
+	if tag==6: return web_hooks_owned(s: b"controlDrop(child);", audit: false, edit dst:)
+	if tag==7: return web_hooks_owned(s: b"node._press(e)", audit: false, edit dst:)
+	if tag==8: return web_hooks_owned(s: b"if(row.tag!=='input')", audit: false, edit dst:)
+	if tag==10: return web_hooks_owned(s: b"Controlled inputs need a row writer; restore the control hooks", audit: false, edit dst:)
+	if tag==9: return web_hooks_owned(s: b"for(const [n,v]of controlEarly)n.model=v;controlEarly=null;", audit: false, edit dst:)
+	return -3
+
+const WEB_HOOKS_RUNTIME: Slice[u8]=b"function patch(parent,rows){const old=new Map(Array.from(parent.children,n=>[n.dataset.k,n]));let cursor=parent.firstElementChild/*control.focus*/;for(const row of rows){let node=old.get(row.key);const fresh=!node;old.delete(row.key);if(!node){node=document.createElement(row.tag);node.dataset.k=row.key;}if(!node._door){/*control.mount*/node._door=e=>r.contains(node)&&node._press?/*control.press*/:'Dropped';/*control.input*/}for(const [name,value]of Object.entries(row.attrs)){/*control.attrs*/if(node.getAttribute(name)!==String(value))node.setAttribute(name,value);}if(row.text!==undefined){if(node.textContent!==String(row.text))node.textContent=String(row.text);}/*control.native-view*//*control.window-children*/else patch(node,row.children);/*control.record*/node._press=row.press;/*control.inert*//*control.click*//*control.placement*//*control.selection*/}/*control.remove*//*control.after-patch*/}\n"
+
+pub fn web_hooks_runtime(flags: u32, press, input, mount, attrs, row, inert, click, retire, after: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>31: return -3
+	var buf: Arena[u8]=arena_new(0)
+	if not web_hooks_add(edit buf:, s: WEB_HOOKS_RUNTIME): return -1
+	var status: i64=0
+	status=web_hooks_replace(edit buf:, name: b"press", body: press)
+	if status==-4: return -4
+	if status!=0: return status
+	status=web_hooks_replace(edit buf:, name: b"input", body: input)
+	if status==-4: return -5
+	if status!=0: return status
+	status=web_hooks_replace(edit buf:, name: b"mount", body: mount)
+	if status==-4: return -6
+	if status!=0: return status
+	status=web_hooks_replace(edit buf:, name: b"attrs", body: attrs)
+	if status==-4: return -7
+	if status!=0: return status
+	status=web_hooks_replace(edit buf:, name: b"record", body: row)
+	if status==-4: return -8
+	if status!=0: return status
+	if (flags&4)!=0:
+		status=web_hooks_replace(edit buf:, name: b"native-view", body: b"else if(row.nativeView)$modMountView(node,row.nativeView);")
+	else:
+		status=web_hooks_replace(edit buf:, name: b"native-view", body: b"")
+	if status==-4: return -9
+	if status!=0: return status
+	if (flags&8)!=0:
+		status=web_hooks_replace(edit buf:, name: b"window-children", body: b"else if(row.windowPitch!==undefined)windowRows(node,row);else if(row.windowItem)windowPatchItem(node,row.windowItem);")
+	else:
+		if (flags&16)!=0:
+			status=web_hooks_replace(edit buf:, name: b"window-children", body: b"else if(row.windowPitch!==undefined)windowRows(node,row);")
+		else:
+			status=web_hooks_replace(edit buf:, name: b"window-children", body: b"")
+	if status==-4: return -10
+	if status!=0: return status
+	status=web_hooks_replace(edit buf:, name: b"inert", body: inert)
+	if status==-4: return -11
+	if status!=0: return status
+	status=web_hooks_replace(edit buf:, name: b"click", body: click)
+	if status==-4: return -12
+	if status!=0: return status
+	if (flags&1)!=0:
+		status=web_hooks_replace(edit buf:, name: b"focus", body: b",focus")
+	else:
+		status=web_hooks_replace(edit buf:, name: b"focus", body: b"")
+	if status==-4: return -13
+	if status!=0: return status
+	if (flags&1)!=0:
+		status=web_hooks_replace(edit buf:, name: b"placement", body: b"if(node===cursor||!fresh&&node.contains(focus===undefined?focus=document.activeElement:focus))cursor=node.nextElementSibling;else parent.insertBefore(node,cursor);")
+	else:
+		status=web_hooks_replace(edit buf:, name: b"placement", body: b"if(node!==cursor)parent.insertBefore(node,cursor);else cursor=cursor.nextElementSibling;")
+	if status==-4: return -14
+	if status!=0: return status
+	if (flags&2)!=0:
+		status=web_hooks_replace(edit buf:, name: b"selection", body: b"if(fresh&&row.tag==='input')node.setSelectionRange(0,0,'none');")
+	else:
+		status=web_hooks_replace(edit buf:, name: b"selection", body: b"")
+	if status==-4: return -15
+	if status!=0: return status
+	if base_validate(retire)!=as_u64(retire.len): return -2
+	var removal: Arena[u8]=arena_new(0)
+	if not web_hooks_add(edit buf: removal, s: b"for(const node of old.values())"): return -1
+	if retire.len>0:
+		if not removal.push(123): return -1
+		if not web_hooks_add(edit buf: removal, s: retire): return -1
+	if not web_hooks_add(edit buf: removal, s: b"node.remove();"): return -1
+	if retire.len>0 and not removal.push(125): return -1
+	status=web_hooks_replace(edit buf:, name: b"remove", body: removal.as_slice())
+	if status==-4: return -16
+	if status!=0: return status
+	status=web_hooks_replace(edit buf:, name: b"after-patch", body: after)
+	if status==-4: return -17
+	if status!=0: return status
+	return web_hooks_publish(buf:, edit dst:)
+
+pub fn web_hooks_error(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not web_hooks_add(edit buf:, s: b"/*control."): return -1
+	if not web_hooks_add(edit buf:, s: name): return -1
+	if not web_hooks_add(edit buf:, s: b"*/"): return -1
+	return web_events_hook_error(anchor: buf.as_slice(), edit dst:)

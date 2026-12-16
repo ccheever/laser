@@ -1,0 +1,15 @@
+pub fn test_ci_process_state() -> bool:
+	facets fuel
+	var kind: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,96]=fixed_new()
+	if at_catalogue_completion(launched: true,accepted: true,program: b"",args: b"",detail: b"",stdout: b"x",stderr: b"",edit kind: kind.as_mut_slice().take_mut(0),edit dst: buf.as_mut_slice())!=0: return false
+	if at_catalogue_completion(launched: true,accepted: true,program: b"",args: b"",detail: b"",stdout: b"x",stderr: b"",edit kind: kind.as_mut_slice(),edit dst: buf.as_mut_slice())!=0: return false
+	if kind[0]!=1: return false
+	let launch=b"cannot start x: missing; check the pinned toolchain"
+	if at_catalogue_completion(launched: false,accepted: true,program: b"x",args: b"",detail: b"missing",stdout: b"",stderr: b"",edit kind: kind.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(1))!=-as_i64(launch.len): return false
+	if kind[0]!=1 or buf[0]!=0: return false
+	if at_catalogue_completion(launched: false,accepted: false,program: b"x",args: b"",detail: b"missing",stdout: b"",stderr: b"",edit kind: kind.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(launch.len))!=as_i64(launch.len): return false
+	if kind[0]!=2 or not buf.as_slice().eq_at(0,launch): return false
+	let refused=b"x a b refused (exit):\nA\xef\xbf\xbd\nE"
+	if at_catalogue_completion(launched: true,accepted: false,program: b"x",args: b"a\x00b",detail: b"exit",stdout: b"A\xff",stderr: b"E",edit kind: kind.as_mut_slice(),edit dst: buf.as_mut_slice())!=as_i64(refused.len): return false
+	return kind[0]==3 and buf.as_slice().eq_at(0,refused)

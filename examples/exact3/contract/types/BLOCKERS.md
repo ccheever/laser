@@ -1,5 +1,31 @@
 # Contract types
 
+## Resolved during compiler update 5
+
+At 09:17 the compiler changed during root and calls runs. With
+91ed8193 and the previous Lean checker, native and Wasm both
+reported `base_scale10 (function 1), declared on K line 11: Lean
+cutpoint check failed. Function not proved. See loops on K lines
+14, 18.` The unchanged reproducer passed on both targets after
+the checker was rebuilt at 09:19. From this directory, reproduce
+the check using the current environment and snapshot 006.
+
+```sh
+source "$LANE_ROOT/lane-env.sh"
+out="$LANE_ROOT/scratch"
+sed -n '12,32p' vendor/base/number.lsrk >"$out/scale10.lsrk"
+cat >>"$out/scale10.lsrk" <<'EOF'
+
+@export_abi
+pub fn ct_probe_scale(x:u32) -> u32:
+	var a: FixedArray[u32,120]=fixed_new()
+	a[0]=1
+	return base_scale10(edit a:,used: 1,exponent: x%300)
+EOF
+"$LASER" build "$out/scale10.lsrk" --release --lean -o "$out/scale"
+"$LASER" build "$out/scale10.lsrk" --release --lean --target=wasm32 -o "$out/scale.wasm"
+```
+
 ## Friction
 
 Update 3 (2f0700f0) resolves the imported Pair example on native
@@ -358,13 +384,13 @@ naming the reserved word and its role would explain the correction.
 
 ### Static JSON output capacity
 
-The first implementation wrote §out§ for a local and grouped cursor
-and scratch arguments under one §edit§. The first spelling is reserved
+The first implementation wrote `out` for a local and grouped cursor
+and scratch arguments under one `edit`. The first spelling is reserved
 (LSR0002). In the second, the later argument was read-only (LSR0105,
 LSR1003 and LSR0107). In data/json_keys.lsrk, removing the second
-§edit§ on the cursor in ct_data_key and running §data/check.sh build§
-reproduces the issue. The code now uses explicit §edit§ per loan and
-a local named §pos§. I wanted the parameter list to group the mode
+`edit` on the cursor in ct_data_key and running `data/check.sh build`
+reproduces the issue. The code now uses explicit `edit` per loan and
+a local named `pos`. I wanted the parameter list to group the mode
 as it groups the type. More importantly, a checked append returning
 a space request would eliminate manual sentinel propagation. See
 the proposed experiment in data/research.md. Neither blocks the port.
@@ -377,19 +403,15 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| checks | 8 | 2,220 | Expression acceptance and specialized checks |
-| calls | 5 | 1,966 | Calls, actions, tasks and sequences |
-| patterns | 6 | 2,072 | Match, pattern and injection checks |
-| components | 4 | 2,926 | Component verification and derives |
-| facts | 3 | 2,077 | Refinement domains, evaluation and proofs |
-| holes | 2 | 2,466 | Hole collection and suggestions |
+| lead | 3 | 139 | Move surface payloads, frame edits and the diagnostic stores to K |
 | driver | 3 | 2,343 | Check publication, scope and integration tests |
 
 The driver needs syntax expansion and hygiene and the remaining Plan
 value operations. Syntax now supplies the argument renderer and
 spelling comparisons. Plan searches the checked-in standard-name
 roster. The record and frame helpers share a field index.
-No lead source needs a local copy of a shared type.
+See [NEEDS.md](NEEDS.md) for the requests to the owning crates and
+[SEAMS.tsv](SEAMS.tsv) for overlapping file counts.
 
 ## Adoption
 
@@ -445,3 +467,87 @@ a static slice would make the labels easier to audit. Passing
 LSR0105 and left later alias conflicts in the test. The probe now
 uses its own four-word array. A mutable prefix operation would let
 it share the original one.
+
+### Projected names and temporary views
+
+The property matcher needed a slice whose bytes come only from
+`a`, with offsets in `p`. The compiler reported LSR1002 for
+`fn ct_pa_name(p: Slice[u32],a: Slice[u8],at: u32) -> Slice[u8]`
+with “without exactly one project root parameter”. Returning
+`a.tail(p[at]).take(p[at+1])` is easy to inline. A diagnostic with
+the exact position of the projection annotation and a suggested
+parameter would make this straightforward to share.
+
+### Component diagnostic suffix (resolved)
+
+A conditional action hint used `var remedy=b""` followed by
+`if computed: remedy=b"; write one action"`. LSR1013 forbids
+rebinding the slice. I used `let hint=b"; write one action"` and
+a mutable length, then `let remedy=hint.take(count)`. A conditional
+expression selecting two static text slices could retain the
+same lifetime without a second variable.
+
+### Capture loops (resolved)
+
+The first late-parameter scan combined parameter rejection, a nested
+search for an earlier name and a selector write. Lean reported
+`ct_cp_share` and `ct_components_captures` as failed cutpoints. Splitting
+selection of complete types off the front was insufficient. See the
+separate `ct_cp_silent`, `ct_cp_said` and `ct_cp_handoff` in
+`components/captures.lsrk` for the passing version. I wanted to keep
+the nested traversal together and see the first failed loop invariant.
+
+### Concurrent Cargo publication
+
+Two overlapping checks in this lane used the same release target.
+After the group gates passed, the root check once failed the
+unique existing archive assertion for `libexact_num.rlib`. To
+exercise the race, run two copies of `./check.sh harvest` in
+`components` with the same `CARGO_TARGET_DIR`. The Cargo command
+succeeded in isolation. The root runner now holds an advisory lock
+from the start of the release build through copying the six selected
+archives to the invocation directory. The original cause remains
+unconfirmed. No K source or verification rule changed.
+
+### Bit packing for refinement facts
+
+The expression `param==p[6]>>1` produced LSR0010 on both targets.
+The accepted spelling is `param==(p[6]>>1)`. I would keep the
+explicit grouping and include the two competing subexpressions
+in the diagnostic. Negative and positive zero compare equal as
+numbers. Interval equality compares their bits. The local minimum
+and maximum implement the signed-zero tie rules explicitly.
+
+### Mutable windows and local format choices
+
+`edit dst: dst.as_mut_slice().take(3)` yielded LSR0105 and
+LSR1003. The short and exact capacity tests now use different
+arrays. An explicit checked `take_mut` would state the intended
+loan. Assigning one of four constant byte strings to `var label`
+hit LSR1013. The formatter now passes the literal in each branch
+and saves the returned length. A branch expression producing a
+single immutable slice would avoid repeating the format call.
+
+`var out: FixedArray[u8,8]=fixed_new()` produced LSR0002. The
+test now uses `buffer`. A diagnostic that names `out` as reserved
+would distinguish this from a missing binding name.
+
+### Visit order with dynamic counts
+
+Adding `for kind in 1..<last` and a nested `for j in 0..<p[kind]`
+to the phase switch made both native and Wasm report
+`ct_holes_plan (function 55) ... Lean cutpoint check failed`.
+In `holes/plan.lsrk` the same visit schedule proves after factoring
+out `ct_ho_walk` and assigning `let count=p[kind]` before that
+inner loop. I want to write the direct bound and see which loop and
+value need a witness when the compiler cannot prove it.
+
+### Projected mutable tails on the frame reader
+
+A scratch consumer tried to return metadata and the typed rows in
+a single word loan. `ct_type_decode(data: text, start: at+4, length:
+count, edit rows: rows.tail(4))` produced `LSR0105`, expected
+`MutSlice[u32]`, found `Slice[u32]`, followed by an aliasing
+diagnostic. I want a mutable suffix whose borrow ends on return.
+For now the host can lend metadata and output separately. No
+compiler change is required for the surface reader.

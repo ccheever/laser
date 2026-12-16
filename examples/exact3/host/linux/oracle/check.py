@@ -76,6 +76,14 @@ def replay(data):
             expr=f"lx_progress(w: {a[0]},value: {a[1]})=={a[2]}"
         elif kind=="atlas":
             expr=f"lx_test_atlas(src: {literal(a[0])},expected: {literal(a[1])})"
+        elif kind=="font":
+            ok="true" if a[1]=="1" else "false"
+            expr=f"lx_test_font(src: {literal(a[0])},ok: {ok},expected: {literal(a[2])})"
+        elif kind=="painted":
+            # Whole frames need the Rust host; the integration stage
+            # compares these rows with the K-backed tree. The placeholder
+            # keeps each later row's test number equal to its line number.
+            expr="true"
         elif kind=="session":
             body=["  var state: FixedArray[u64,13]=fixed_new()",
                   "  var receipt: FixedArray[u64,1]=fixed_new()"]
@@ -138,9 +146,21 @@ def replay(data):
     return "".join(Path("oracle/"+n+".lsrk").read_text() for n in ("private","pixel_tests","state_tests"))+"".join(
         f"\npub fn test_lx_{i}() -> bool:\n{c}\n" for i,c in enumerate(cases))
 
+def rust_literals():
+    # Rust constants with no public observer, compared with K's bytes.
+    src=(tree/"host/linux/src/answer.rs").read_text()
+    text=re.search(r'let message = "([^"\\]+)"\.to_string\(\);',src)[1].encode()
+    return f"""
+pub fn test_lx_abandoned_text() -> bool:
+  var msg: FixedArray[u8,{len(text)+8}]=fixed_new()
+  let n=lx_abandoned(edit dst: msg.as_mut_slice())
+  return n=={len(text)} and msg.as_slice().eq_at(0,{literal("x"+text.hex())})
+"""
+
 def check(code, data, reject=False):
     path = d/("probe.lsrk" if "probe" in sys.argv else "cases.lsrk")
-    path.write_text(code+replay(data))
+    extra = rust_literals() if tree else ""
+    path.write_text(code+replay(data)+extra)
     r = json.loads(run(laser,"test",path,"--json",reject=reject))
     assert r["failed"] > 0 if reject else r["ok"] and r["passed"] > 0
     return r
@@ -201,32 +221,84 @@ values = {
     "lx_fade_checked": ("out_ret ^ 1","colour"), "lx_empty": ("!out_ret","contains"),
 }
 
+# Outputs that are working space, not results. Perturbing them after the
+# call tells nothing about whether the adapter uses K's answer.
+SCRATCH = {"work", "stack"}
+
+# A count whose low bit only grows the table needs a change that drops a byte.
+# A paragraph's wrap limit moved by one pixel rarely moves a break: halve
+# it, and change the scale in the high word.
+CHANGED = {"lx_word_count": "out_ret - 1",
+           "lx_paragraph": "(((out_ret >> 32) ^ 1) << 32) | u64::from(out_ret as u32 / 2)"}
+# Bindings whose Rust original is a constant no public API shows: the
+# private replay compares K's bytes with the Rust literal instead.
+CONSTANT = {"lx_abandoned": "the message of a dropped Answer is a Rust string literal; "
+            "the plan sees only that the call failed (test_lx_abandoned_text compares K's "
+            "bytes with the literal read from the Rust tree)"}
+
+def outputs(sig):
+    return [n for n,_ in re.findall(r"(\w+): &mut \[(\w+)\]",sig) if n not in SCRATCH]
+
 def vary_result(match):
-    name = match[1]
-    if name not in values: return match[0]
-    changed = values[name][0]
-    return match[0].replace("Ok(out_ret)", f"""
-    static ALTER: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *ALTER.get_or_init(|| std::env::var("LX_ALTER").as_deref()==Ok("{name}")) {{
-        return Ok({changed});
+    # Every binding can be told to return a changed answer: LX_ALTER=name
+    # changes the return value, LX_ALTER=name:out flips a bit in every
+    # element of each output slice after K wrote it.
+    name, text = match[1], match[0]
+    sig = text.split("{",1)[0]
+    ret = re.search(r"-> Result<(\w+),",sig)[1]
+    if name in values: changed = values[name][0]
+    elif name in CHANGED: changed = CHANGED[name]
+    elif ret == "bool": changed = "!out_ret"
+    elif ret in ("f32","f64"): changed = "out_ret + 1.0"
+    else: changed = "out_ret ^ 1"
+    flip = "".join(f"for x in {n}.iter_mut() {{ *x ^= 1; }} " for n in outputs(sig))
+    return text.replace("Ok(out_ret)", f"""
+    static ALTER: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
+    match *ALTER.get_or_init(|| match std::env::var("LX_ALTER").as_deref() {{
+        Ok("{name}") => 1, Ok("{name}:out") => 2, _ => 0 }}) {{
+        1 => return Ok({changed}),
+        2 => {{ {flip} }}
+        _ => {{}}
     }}
     Ok(out_ret)""")
 
-def require_results(cmd, cwd):
+def require_results(harvest, tests, entries, bindings):
     rows=Path("oracle/vectors.txt").read_text().splitlines()
+    sigs={m[1]:m[0] for m in re.finditer(r"^pub fn (lx_\w+)\(.*$",bindings.read_text(),re.M)}
+    # A changed answer that makes a test hang is a changed outcome too.
+    def altered(cmd, alter):
+        try:
+            return subprocess.run(cmd,cwd=harvest[1],capture_output=True,text=True,timeout=60,
+                                  env={**env,"LX_ALTER":alter})
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(cmd,"timeout","","")
     witnesses={}
+    # The direct public outputs: the same input row must change value.
     for name,(_,kind) in values.items():
-        r=subprocess.run(cmd,cwd=cwd,capture_output=True,text=True,timeout=90,
-                         env={**env,"LX_ALTER":name})
-        actual=r.stdout.splitlines()
-        # Require the *same input* to have a different public result.
-        # An error, missing row, or early exit cannot witness value use.
+        actual=altered(harvest[0],name).stdout.splitlines()
         for i,(a,b) in enumerate(zip(rows,actual)):
             if a.startswith(kind+" ") and a!=b and a.split()[0]==b.split()[0]:
-                witnesses[name]=i
+                witnesses[name]=("harvest row",i)
                 break
-    missing=sorted(set(values)-set(witnesses))
-    print("Changed successful results",len(witnesses),"discarded",missing,flush=True)
+    # Every other visited binding: its output slices when it writes any,
+    # otherwise its return value. The harvest must change, or a stock
+    # test that compares against Rust's answer must fail.
+    for name in sorted(set(entries)-set(values)-set(CONSTANT)):
+        alter=name+":out" if outputs(sigs[name]) and name not in CHANGED else name
+        r=altered(harvest[0],alter)
+        if r.returncode=="timeout" or r.stdout.splitlines()!=rows:
+            witnesses[name]=("harvest",alter)
+            continue
+        first=entries[name][1]
+        for cmd in [first]+[c for c in tests if c!=first]:
+            code=altered(cmd,alter).returncode
+            if code:
+                witnesses[name]=(Path(cmd[0]).name,alter,"hang" if code=="timeout" else "fail")
+                break
+    missing=sorted((set(entries)|set(values))-set(CONSTANT))
+    missing=[n for n in missing if n not in witnesses]
+    witnesses.update({n:("constant",why) for n,why in CONSTANT.items()})
+    print("Changed results witnessed",len(witnesses),"discarded",missing,flush=True)
     assert not missing,("adapter discarded K result",missing)
     return witnesses
 
@@ -246,7 +318,7 @@ def integrate(root, examples):
     }) { return Err(LaserError::ContractViolation); }
 '''.replace("@",m[1])
     raw=re.sub(r"^pub fn (lx_\w+)\(.*?^\}",vary_result,bindings.read_text(),flags=re.M|re.S)
-    assert raw.count("static ALTER:")==len(values)
+    assert raw.count("static ALTER:")==len(re.findall(r"^pub fn lx_",raw,re.M))
     bindings.write_text(re.sub(r"^pub fn ((?:lx_|base_)\w+)\(.*\{$",instrument,
                                raw,flags=re.M))
     env.pop("LX_REFUSE",None)
@@ -268,6 +340,8 @@ def integrate(root, examples):
     builds=[cargo(root,"build","--example","harvest",*args),
             artifacts]
     witnesses={}
+    harvest=None
+    tests=[]
     for log in builds:
         for line in log.splitlines():
             row=json.loads(line)
@@ -282,7 +356,9 @@ def integrate(root, examples):
             r=subprocess.run(cmd,cwd=examples.parent,capture_output=True,text=True,check=True)
             if len(cmd)==1:
                 assert r.stdout==Path("oracle/vectors.txt").read_text()
-                evidence["result_use"]=require_results(cmd,examples.parent)
+                harvest=(cmd,examples.parent)
+            else:
+                tests.append(cmd)
             for entry in re.findall(r"LX_ENTRY (\w+)",r.stderr):
                 witnesses.setdefault(entry,(target["name"],cmd))
     assert witnesses
@@ -291,6 +367,8 @@ def integrate(root, examples):
                          env={**env,"LX_REFUSE":entry},timeout=30)
         assert r.returncode and "ContractViolation" in r.stderr,(entry,cmd,r.stderr[-400:])
     called={n:witnesses[n][0] for n in sorted(witnesses)}
+    evidence["result_use"]=require_results(harvest,tests,
+        {n:w for n,w in witnesses.items() if n.startswith("lx_")},bindings)
     used=set()
     for path in (examples.parent/"src").rglob("*.rs"):
         if path!=bindings:
@@ -318,8 +396,9 @@ def main():
                 limits[kind]-=1
         check(code, "\n".join(keep))
         return
+    fonts = Path("oracle/fonts.txt").read_text()
     if "replay" in sys.argv:
-        check(code, Path("oracle/vectors.txt").read_text())
+        check(code, Path("oracle/vectors.txt").read_text()+fonts)
         return
     evidence["mode"]="bench" if "bench" in sys.argv else "check"
     evidence["laser_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
@@ -348,10 +427,12 @@ def main():
     if "integrate" in sys.argv:
         integrate(root,examples)
         return
-    evidence["rung2"] = check(code,data)
+    # Font vectors come from the verbatim stock build.rs body (checked
+    # against the committed file below, once the font driver is built).
+    evidence["rung2"] = check(code,data+fonts)
     evidence["vectors"] = len(data.splitlines())
     bad = d/"negative.lsrk"
-    bad.write_text(negative_cases(code,replay,data))
+    bad.write_text(negative_cases(code,replay,data+fonts))
     result = json.loads(run(laser,"test",bad,"--json",reject=True))
     assert result["failed"]==len(seeds) and not result["passed"],result
     evidence["mutations"] = dict(refused=result["failed"],seeds=seeds)
@@ -371,6 +452,8 @@ def main():
         extra=["--extern","libm="+libm] if name=="math" else []
         run("rustc","--edition=2021",d/(name+".rs"),"-L",d,"-l","static=lx",*extra,"-o",d/name)
     evidence["fonts"]=json.loads(whole_fonts(d,tree/"host/linux",run))
+    assert run(d/"fonts","vectors")==fonts,"oracle/fonts.txt differs from the stock build.rs"
+    evidence["font_vectors"]=len(fonts.splitlines())
     evidence["atlas"]=json.loads(run(d/"atlas",examples.parent/"fonts/born2bsportyv2-16.bdf"))
     evidence["math"]=json.loads(run(d/"math"))
     shutil.copy(d/"linux.rs",examples)
@@ -379,6 +462,13 @@ def main():
         "--config","profile.dev.package.exact-linux.opt-level=3",
         "--example","generated","--","-Copt-level=3","-L",d,cwd=root)
     evidence["generated"]=json.loads(run(executable(log,"generated")))
+    # Frame drawing, inner, rectangle arithmetic, snap and the D-pad
+    # search on generated inputs, Rust panics compared as refusals.
+    shutil.copy("oracle/geometry.rs",examples)
+    log=run("cargo","rustc","--message-format=json","--offline","--locked","-p","exact-linux",
+        "--config","profile.dev.package.exact-linux.opt-level=3",
+        "--example","geometry","--","-Copt-level=3","-L",d,cwd=root)
+    evidence["geometry"]=json.loads(run(executable(log,"geometry")))
     if "bench" in sys.argv:
         shutil.copy("oracle/bench.rs",examples)
         with (examples/"bench.rs").open("a") as f:

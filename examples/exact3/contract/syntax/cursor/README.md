@@ -208,7 +208,8 @@ style and uses the name group's separate pass.
 The installed lex_cst loans five words per possible leaf to K, then
 decodes the returned SyntaxKind and byte ranges. For edit geometry
 the parser still supplies the result of parsing the slipped program. The adapter lends the builder's published
-preorder rows directly to cs_measure_edit_geometry. The K result
+preorder rows and raw tokens to cs_measure_edit_geometry. A delimiter
+must occupy the full token at either end of the group. The K result
 reports changed lines, the slip result and balanced exact round-trip.
 The Wasm harness checks all three fields against the original Rust
 results. Hand-constructed trees use the query stream below.
@@ -455,6 +456,31 @@ CS_NONE, 8 the current statement depth, 9 the expression log length,
 expression work. Words 16 through 20 give row, cell, range, edge and
 byte counts. Words 21 through 23 give map record count, name count
 and head tag. Keep the two effect logs separate through publication.
+
+## Nested action statements
+
+cs_p_action accepts the same loans as cs_p_action_line. It drives
+expressions, calls, conditional chains, option matches and pattern
+matches through child completion. Use cs_p_action_line when the
+caller needs to handle control requests itself.
+
+Status 201 from cs_p_action identifies a collection write, including
+one inside a nested block. The entire input state remains unchanged.
+Hand the original statement to a driver with a collection owner.
+Status 100 also preserves every state word. Discard all outstanding
+scratch and retry with longer loans. A syntax error returns the
+diagnostic and progress after restoring the input statement depth.
+Only status zero publishes a statement row.
+
+K owns a local arena of at most 64 suspended controls. A sibling
+reuses its predecessor's slot. A pending control reserves eight
+stack words, three more per completed conditional arm and one per
+live list entry. Expressions borrow the suffix above those entries.
+A disabled statement uses temporary side-table counters. Restore
+both log lengths and the binder counter even when its child fails.
+Events and token progress survive. Disabled option arms supply their
+body to the enclosing match, matching the Rust closure. Disabled
+enum arms and ordinary statements release their private tree rows.
 
 ## Opening an action match arm
 
@@ -882,3 +908,52 @@ Discard all four scratch outputs on error. Retry CS_TOKEN_FULL
 with additional rows or CS_TEXT_FULL with additional replacement
 bytes. CS_NONE rejects a busy parser or inconsistent pending rows.
 An invalid closing cursor can yield CS_P_EXPECTED.
+
+## Checking the installed calls
+
+`check.sh` runs the audit. To repeat it, run `bash omissions.sh "$work"` from this directory after check.sh,
+where work is the cursor scratch directory printed on its first line.
+In a root run this is the first line of cursor.log. Keep the Cargo
+target and checked workspace together. The audit uses the original
+stock outputs and compiles fresh drivers against the generated
+bindings. It does not write into the installed parser.
+
+The audit finds every binding in the installed crate except the
+lexer calls tested by the parent. It requires one target per name in
+oracle/omissions/targets.txt. The match driver compares eleven
+binary streams. The repair driver compares the printed attribute,
+element and optional rewrites. The output driver also observes CST
+addresses, leaf fields, geometry, binder names, hints, diagnostic
+ordering and edits. It appends identical observations to copies of
+the original and installed parsers.
+
+Controls must agree before the audit runs one binary at a time
+with the selected call returning its default value. A changed result
+or a Rust panic counts only after observing the selected binding.
+A timeout or a missing call fails the audit.
+
+## Generated trees
+
+The cursor check compares one million seeded sources against the
+unchanged Rust crate. For every input it compares the lossless
+leaves, all node fields including addresses, query results at a
+sampled byte offset, edit geometry and the Debug representation of
+the partial parse. The generation includes stray closers, lone
+controls, interrupted strings, slashdash, nested view elements,
+truncated declarations, properties, overloaded names and invalid
+numbers. The first difference prints its case index, source, offset,
+source identity and the two differing output windows. The parser
+still delegates several productions and normalization to Rust.
+
+## Occurrences and names on the parser session
+
+During the installed run, cs_p_store_extent either writes the next
+one-based ID or extends the range for an existing occurrence. The
+parser lends a spare row and publishes the returned count. Closing
+an interpolation calls cs_p_extent_close with its saved count even
+on refusal. cs_p_span_map takes the ten-word span pairs for a file
+and an optional five-word key. An empty key returns the first key
+and last value ordinals in coordinate order. The populated key
+returns zero or one value ordinal. IDs remain local to the same
+source. The Rust adapter packs transport words and returns the
+selected spans to grammar consumers still using Rust collections.

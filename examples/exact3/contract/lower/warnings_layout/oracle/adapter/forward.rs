@@ -96,7 +96,21 @@ pub(super) fn owners(c: &Checked<'_>, out: &mut Vec<LowerError>) {
     emit(11, Tree::checked(c, 11), out)
 }
 pub(super) fn check(view: &[Node], styles: &[StyleDecl], out: &mut Vec<LowerError>) {
-    emit(12, Tree::drag(view, styles), out);
+    fn order(class: &[Attr], attrs: &[Attr]) -> Vec<Attr> {
+        let reply = call(16, &Tree::drag_input(class, attrs).finish());
+        reply
+            .chunks_exact(4)
+            .map(|row| {
+                let i = word(row);
+                if i < attrs.len() {
+                    attrs[i].clone()
+                } else {
+                    class[i - attrs.len()].clone()
+                }
+            })
+            .collect()
+    }
+    emit(12, Tree::drag(view, styles, order), out);
 }
 pub(crate) fn horizontal_flex(defaults: &[(StyleId, &str)], attrs: &[Attr]) -> Option<bool> {
     match call(13, &Tree::axis(defaults, attrs).finish())[..] {

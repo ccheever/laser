@@ -10,12 +10,17 @@ import subprocess
 import os
 
 families = {
+    'folded': 'fold-radius',
+    'floor': 'fold-floor',
+    'ceiling': 'limit-tag',
+    'witness': 'row-site',
+    'snapshot': 'snapshot-channel',
     'region': 'loop-reason when-reason',
     'segment_count': 'b7_segment_cap',
-    'wire': 'v_boundary v_drop_neg_width dash-period dash-count align parent row node-count finite trailing encoding',
+    'wire': 'pack-fit verb-tag label-utf8 encoded-size v_boundary v_drop_neg_width dash-period dash-count align parent row node-count finite trailing encoding',
     'seed': 'sweep relative close',
     'geometry': 'ellipse length',
-    'bake': 'alias',
+    'bake': 'publication-site alias',
     'refusal': 'refusal',
     'overflow': 'diagnostic',
     'lower': 'align-axis px box repeat',
@@ -25,7 +30,7 @@ families = {
     'retirement': 'presence',
     'swift': 'swift',
     'constant': 'constant-return',
-    'plan': 'child-order root-type row-reuse v_wrap',
+    'plan': 'binding-last binding-range node-sentinel child-order root-type row-reuse v_wrap',
     'template': 'template template-error',
     'shape': 'shape-radius circle line points short-points',
     'transform': 'transform matrix short-transform',

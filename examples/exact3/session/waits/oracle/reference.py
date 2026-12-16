@@ -31,6 +31,11 @@ def harvest(rust,adapted=False):
     parts=['pub use exact_session::api;']
     for module in (['wait_wire','wait_eval'] if adapted else [])+['condition','observed']:
         src=(rust/'session/src'/(module+'.rs')).read_text().replace('//!','//')
+        if module=='observed':
+            # Exercise the original private derive helper on a real Plan.
+            lookup=('let i=k::ses_wait_derive(&derives(p),name.as_bytes()).unwrap(); (i!=u32::MAX).then_some(i as usize)'
+                    if adapted else 'derive(p,name).ok()')
+            src+='\npub fn lookup(p:&exact_plan::Plan,name:&str)->Option<usize>{'+lookup+'}\n'
         if module=='condition':
             src+='\npub fn checked(app:&Path,x:&str,b:bool)->Result<Until,String>{compile_checked(app,x,b)}\n'
         parts.append('mod '+module+' {\n'+src+'\n}')
@@ -39,6 +44,9 @@ def harvest(rust,adapted=False):
     if adapted:
         parts.append(Path('oracle/damaged.rs').read_text())
         cases=cases.replace('fn main() {','fn main() {if std::env::var_os("WAIT_GENERATE").is_some(){damaged();return;}')
+    parts.append(Path('oracle/workload.rs').read_text())
+    mode='false' if adapted else 'true'
+    cases=cases.replace('fn main() {','fn main() {if let Ok(n)=std::env::var("WAIT_TRIALS"){generated_waits('+mode+',n.parse().unwrap());return;}')
     parts.append(cases)
     source=d/(a+'.rs')
     source.write_text('\n'.join(parts))
@@ -67,27 +75,73 @@ def generated(rust):
     flags=d/'generated.flags'
     flags.write_text('\n'.join(args)+'\n')
     run('rustc','@'+str(flags))
-    n=int(run(d/'generated'))
-    assert n==1000000
-    return n
+    counts=json.loads(run(d/'generated'))
+    assert set(counts)=={'operands','utf8','typed','table_checks','bytecode'}
+    assert min(counts.values())>=1000000
+    return counts
+
+def workload(w,adapted):
+    env['WAIT_TRIALS']='1000000'
+    try: result=json.loads(run(d/('adapter' if adapted else 'original'),cwd=w))
+    finally: del env['WAIT_TRIALS']
+    for name in ['derive','paths','observed']:
+        assert result[name]['trials']>=1000000
+    return result
+
+
+# Binding to observe and arguments for the real, original Rust substitution.
+PROBES={
+    'compile':('ses_wait_read','app,expression'),
+    'compile_checked':('ses_wait_read','app,expression,boolean'),
+    'values':('ses_values','until,answer'),
+    'observation':('ses_observation','expression,v'),
+    'presented':('ses_wait_revisions','engine,applied,presented,wanted,hostless'),
+    'evaluate':('ses_evaluate','until,answer'),
+    'paths':('ses_wait_paths','bytes,names'),
+    'observed':('ses_observed','bytes,names,paths,values'),
+}
+
+def instrument(src):
+    # Use a private copy of the exact generated ABI. Count only successful
+    # returns from exported wait functions, never entry into an adapter.
+    bindings=(d/'waits.rs').read_text()
+    # The ffi call contains nested slice initializers. Split at function
+    # boundaries instead of depending on their printed layout.
+    def mark(m):
+        return m[1]+f'crate::calls::hit("{m[2]}");'
+    pattern=r'(?ms)(^pub fn (ses_\w+)\((?:(?!^pub fn ).)*?LaserError::from_status\(st\)\?;)'
+    bindings=re.sub(pattern,mark,bindings)
+    for symbol,_ in PROBES.values():
+        assert f'crate::calls::hit("{symbol}");' in bindings,symbol
+    (d/'traced.rs').write_text(bindings)
+    old='pub use exact_plan_observe::k;'
+    assert src.count(old)==1
+    return src.replace(old,'pub mod k { include!(concat!(env!("OUT_DIR"), "/traced.rs")); }')
 
 def bypass():
-    """Inject one early return per adapter entry, only in a scratch executable."""
-    src=(d/'adapter.rs').read_text()
-    names=['compile','compile_checked','values','observation','presented','evaluate','paths','observed']
-    for name in names:
+    src=instrument((d/'adapter.rs').read_text())
+    for name,(symbol,args) in PROBES.items():
         pattern=r'((?:pub )?fn '+name+r'\([^{}]*?\) -> Result<[^{}]*?> \{)'
+        module='control_observed' if name in ('paths','observed') else 'control_condition'
+        method='checked' if name=='compile_checked' else name
         seed='if std::env::var("SKIP_WAIT").as_deref()==Ok("'+name+'"){return Err("skipped K".into());}'
+        seed+='if crate::calls::substitute("'+name+'"){return crate::'+module+'::'+method+'('+args+');}'
         src,n=re.subn(pattern,lambda m:m[1]+seed,src,count=1)
         assert n==1,name
     src=src.replace('let result = condition::checked(app, x, boolean);',
                     'let result = if boolean {condition::compile(app,x)} else {condition::checked(app,x,boolean)};')
-    # Also exercise the actual scalar adapter for all revision vectors.
     revs=[]
     for line in Path('oracle/revisions.tsv').read_text().splitlines():
         a,b,c,w,h,tag,text=line.split('\t')
         revs.append(f'let r=condition::presented({a},{b},{c},{w},{h});println!("{{}}\\t{{}}",if r.is_ok(){{0}}else{{5}},r.unwrap_or_else(|s|s));')
-    src=src.replace('fn main() {','fn main() {'+'\n'.join(revs),1)
+    src=src.replace('fn main() {','fn main() {let _record=calls::Record;'+'\n'.join(revs),1)
+    src+='\n'+Path('oracle/calls.rs').read_text()
+    for module in ('condition','observed'):
+        body=Path(env['RUST_TREE'],'session/src',module+'.rs').read_text().replace('//!','//')
+        if module=='condition':
+            body=body.replace('crate::observed::','crate::control_observed::')
+            body+='\npub fn checked(app:&Path,x:&str,b:bool)->Result<Until,String>{compile_checked(app,x,b)}\n'
+        src+='\nmod control_'+module+' {\n'+body+'\n}\n'
     (d/'skipped.rs').write_text(src)
     args=(d/'adapter.flags').read_text().splitlines()
     args[2]=str(d/'skipped.rs')
@@ -97,12 +151,30 @@ def bypass():
     run('rustc','@'+str(d/'skipped.flags'),cwd=d/'workspace')
     expected=''.join(line.split('\t',5)[5]+'\n' for line in Path('oracle/revisions.tsv').read_text().splitlines())
     expected+=Path('oracle/cases.jsonl').read_text()
-    assert run(d/'skipped',cwd=d/'workspace')==expected
-    for name in names:
-        env['SKIP_WAIT']=name
-        try:
-            actual=run(d/'skipped',cwd=d/'workspace')
-            assert actual!=expected and 'skipped K' in actual,name
+    def trial(key=None,name=None):
+        trace=d/'calls.json'
+        trace.unlink(missing_ok=True)
+        if key:env[key]=name
+        try: answer=run(d/'skipped',cwd=d/'workspace')
         finally:
-            del env['SKIP_WAIT']
-    return names
+            if key:del env[key]
+        return answer,json.loads(trace.read_text())
+    normal,counts=trial()
+    assert normal==expected
+    refused=[]
+    for name in PROBES:
+        actual,_=trial('SKIP_WAIT',name)
+        assert actual!=expected and 'skipped K' in actual,name
+        refused.append(name)
+    substitutions={}
+    for name in [*PROBES,'paths,observed']:
+        actual,trace=trial('RUST_WAIT',name)
+        assert actual==expected,name
+        changes={}
+        for key in name.split(','):
+            symbol=PROBES[key][0]
+            before,after=counts.get(symbol,0),trace.get(symbol,0)
+            assert before>after,(name,symbol,before,after)
+            changes[symbol]=dict(normal=before,substitution=after)
+        substitutions[name]=changes
+    return refused,substitutions

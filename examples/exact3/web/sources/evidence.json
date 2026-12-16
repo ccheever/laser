@@ -1,50 +1,587 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "failures": [],
   "rung1": {
     "commands": [
+      "$LASER --version",
       "$LASER build $TMPDIR/websources.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebsources.a",
       "$LASER verify $TMPDIR/websources.lsrk --target=native64 --lean --json",
       "$LASER build $TMPDIR/websources.lsrk --release --lean --target=wasm32 -o $TMPDIR/websources.wasm",
       "$LASER verify $TMPDIR/websources.lsrk --target=wasm32 --lean --json"
     ],
     "native64": {
-      "approved": 4,
-      "residual": 0
+      "approved": 1026,
+      "residual": 277
     },
     "wasm32": {
-      "approved": 4,
-      "residual": 0
+      "approved": 1026,
+      "residual": 277
     }
   },
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
+      "node oracle/wasm.js $TMPDIR/websources.wasm",
+      "rustc --edition=2021 -O $TMPDIR/pages.rs -o $TMPDIR/pages",
+      "$TMPDIR/pages",
       "rustc --version",
       "rustc --edition=2021 -O $TMPDIR/reference.rs -o $TMPDIR/reference",
       "$TMPDIR/reference",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "$LASER test $TMPDIR/mutants.lsrk --json",
+      "cargo clean --offline --locked --profile test -p exact-static-web",
+      "cargo test --offline --locked --config profile.test.package.exact-static-web.codegen-units=30 -p exact-static-web --lib capture_source_",
+      "rustc --edition=2021 -O $TMPDIR/generated.rs @$TMPDIR/generated.args --extern web_sources_abi=$TMPDIR/libweb_sources_abi.rlib -L $TMPDIR -o $TMPDIR/generated",
+      "$TMPDIR/generated"
     ],
+    "wasm_passed": 64,
+    "page_vectors": 56,
     "carrier_vectors": 8,
-    "passed": 10,
+    "passed": 169,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "refused": [
-      "tag==3",
-      "tag>7",
-      "dst.len<WEB_SOURCES_SECRET.len"
-    ]
+      {
+        "test": "missing_operand",
+        "original": "router!=4294967295 and router==arg",
+        "replacement": "router==arg"
+      },
+      {
+        "test": "record_order",
+        "original": "if result!=0:",
+        "replacement": "if result==1:"
+      },
+      {
+        "test": "keyed_admission",
+        "original": "router or pages",
+        "replacement": "router and pages"
+      },
+      {
+        "test": "count_limit",
+        "original": "value>4294967295",
+        "replacement": "value>=4294967295"
+      },
+      {
+        "test": "state_refusals",
+        "original": "if owner and persist:",
+        "replacement": "if owner or persist:"
+      },
+      {
+        "test": "diagnostics",
+        "original": "derives.cycle",
+        "replacement": "derives.order"
+      },
+      {
+        "test": "bad_reference",
+        "original": "if refs[i]>=platform.len: return -3",
+        "replacement": "if refs[i]>=platform.len: return -1"
+      },
+      {
+        "test": "mark_after_child",
+        "original": "marks[0]=1",
+        "replacement": "marks[0]=0"
+      },
+      {
+        "test": "gate_range",
+        "original": "index>4294967295-start",
+        "replacement": "index>=4294967295-start"
+      },
+      {
+        "test": "admission_precedence",
+        "original": "if placeholder:",
+        "replacement": "if false:"
+      },
+      {
+        "test": "mount_seam",
+        "original": "resources[i]>7",
+        "replacement": "resources[i]>=7"
+      },
+      {
+        "test": "fetch_order",
+        "original": "if paginated:",
+        "replacement": "if false:"
+      },
+      {
+        "test": "argument_access",
+        "original": "not pages and not routes",
+        "replacement": "not pages or not routes"
+      },
+      {
+        "test": "order_failures",
+        "original": "if hook.len==45:",
+        "replacement": "if false:"
+      },
+      {
+        "test": "section_zero",
+        "original": "if a<0: return err",
+        "replacement": "if a<=0: return err"
+      },
+      {
+        "test": "dynamic_bytes",
+        "original": "if s[offset+j]!=word[j]",
+        "replacement": "if false"
+      },
+      {
+        "test": "page_flow",
+        "original": "if app: return 9",
+        "replacement": "if app: return 6"
+      },
+      {
+        "test": "wire_actions",
+        "original": "done==5 and development",
+        "replacement": "done==5 or development"
+      },
+      {
+        "test": "member_actions",
+        "original": "if app: return 6",
+        "replacement": "if app: return 5"
+      },
+      {
+        "test": "gate_only",
+        "original": "if gates[i]!=0: return true",
+        "replacement": "if false: return true"
+      },
+      {
+        "test": "carrier_3",
+        "original": "if tag==3: return 1",
+        "replacement": "if tag==2: return 1"
+      },
+      {
+        "test": "invalid",
+        "original": "tag>7",
+        "replacement": "tag>8"
+      },
+      {
+        "test": "secret",
+        "original": "dst.len<WEB_SOURCES_SECRET.len",
+        "replacement": "dst.len<=WEB_SOURCES_SECRET.len"
+      },
+      {
+        "test": "reversed_hooks",
+        "original": "if b<0: return err-1",
+        "replacement": "if b<=0: return err-1"
+      },
+      {
+        "test": "invalid_child",
+        "original": "if fields[i]>=count: return false",
+        "replacement": "if fields[i]>=count: return true"
+      },
+      {
+        "test": "check_order",
+        "original": "duplicate=true",
+        "replacement": "duplicate=false"
+      },
+      {
+        "test": "rewrite_all_or_none",
+        "original": "if op==59 or op==60: return 17",
+        "replacement": "if op==59 or op==60: return 9"
+      },
+      {
+        "test": "keyed_log",
+        "original": "if keyed==1: k=web_sources_put",
+        "replacement": "if false: k=web_sources_put"
+      },
+      {
+        "test": "origin",
+        "original": "if not app:\n\t\tn=web_sources_put",
+        "replacement": "if false:\n\t\tn=web_sources_put"
+      },
+      {
+        "test": "invalid_message",
+        "original": "if code==-78:",
+        "replacement": "if true:"
+      },
+      {
+        "test": "empty_arguments",
+        "original": "if n<0: return n\n\t\tvar kind: u32=6",
+        "replacement": "if n<=0: return n\n\t\tvar kind: u32=6"
+      },
+      {
+        "test": "quote_chunks",
+        "original": "last-=2",
+        "replacement": "last-=1"
+      }
+    ],
+    "fixture_vectors": 37,
+    "generated_entries": [
+      "pa_value_bytes",
+      "plan_code_decode",
+      "web_sources_count",
+      "web_sources_decode",
+      "web_sources_error",
+      "web_sources_expand",
+      "web_sources_has_record",
+      "web_sources_members",
+      "web_sources_pages_emit",
+      "web_sources_placeholder",
+      "web_sources_request",
+      "web_sources_selected"
+    ],
+    "generated": {
+      "bytecode": 1000000,
+      "header_template": 1000000,
+      "url_template": 1000000,
+      "selected": 1000000,
+      "members": 1000000,
+      "pages_emit": 1000000,
+      "template_bytes": 1000000,
+      "request": 1000000,
+      "placeholder": 1000000,
+      "decode": 1000000
+    },
+    "observed_public_entries": 77
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung3": {
-    "commands": [],
-    "passed": 0
+    "commands": [
+      "$LASER build $TMPDIR/planproject.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libplanproject.a",
+      "$LASER build $TMPDIR/planproject.lsrk --target=wasm32 --release --lean -o $TMPDIR/planproject.wasm",
+      "$LASER verify $TMPDIR/planproject.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/planproject.lsrk --target=wasm32 --lean --json",
+      "rustc --edition=2021 --crate-name web_sources_abi --crate-type=rlib $TMPDIR/bridge.rs -L $TMPDIR -lstatic=websources -lstatic=planproject -o $TMPDIR/libweb_sources_abi.rlib",
+      "cargo test --offline --locked --config profile.test.package.exact-static-web.codegen-units=28 -p exact-static-web --lib -- resource::sources:: --include-ignored --skip capture_source_limits",
+      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=29 -p exact-static-web --lib -- resource::sources:: --include-ignored --skip capture_source_limits",
+      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=29 -p exact-static-web --test sources --test sources-requests --test sources-status -- --include-ignored",
+      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=29 -p exact-painted --test browser -- --include-ignored",
+      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=29 -p exact-sdui-server",
+      "cargo test --offline --locked --no-fail-fast --config profile.test.package.exact-static-web.codegen-units=29 -p exact-static-web --lib capture_source_limits"
+    ],
+    "passed": 127,
+    "plan_native64": {
+      "approved": 203,
+      "residual": 253
+    },
+    "plan_wasm32": {
+      "approved": 203,
+      "residual": 253
+    },
+    "browser": "chromium_headless_shell-1255",
+    "playwright": "playwright-core@1.65.1@@@1",
+    "passes": [
+      41,
+      44,
+      1,
+      40,
+      1
+    ],
+    "suites": [
+      "test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 532 filtered out",
+      "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 572 filtered out"
+    ],
+    "processes_in_k": [
+      1,
+      3,
+      1,
+      2,
+      1
+    ],
+    "entries": [
+      [
+        "web_sources_access_needed",
+        "web_sources_any",
+        "web_sources_arguments",
+        "web_sources_arity",
+        "web_sources_carried",
+        "web_sources_count",
+        "web_sources_decode",
+        "web_sources_delayed",
+        "web_sources_element",
+        "web_sources_emit",
+        "web_sources_error",
+        "web_sources_extended",
+        "web_sources_family_member",
+        "web_sources_fetch",
+        "web_sources_finish",
+        "web_sources_form",
+        "web_sources_gates",
+        "web_sources_graphql",
+        "web_sources_graphql_body",
+        "web_sources_helpers",
+        "web_sources_init_action",
+        "web_sources_initial",
+        "web_sources_keyed",
+        "web_sources_keyed_row",
+        "web_sources_literal",
+        "web_sources_log",
+        "web_sources_log_flags",
+        "web_sources_member_step",
+        "web_sources_members",
+        "web_sources_modes",
+        "web_sources_omit_unread_viewport",
+        "web_sources_page_helpers",
+        "web_sources_page_step",
+        "web_sources_pages_emit",
+        "web_sources_paginated_row",
+        "web_sources_placeholder",
+        "web_sources_platform",
+        "web_sources_platforms",
+        "web_sources_positions",
+        "web_sources_projection_checks",
+        "web_sources_read_only",
+        "web_sources_reference",
+        "web_sources_reply_input",
+        "web_sources_request",
+        "web_sources_request_helpers",
+        "web_sources_request_mount",
+        "web_sources_resource",
+        "web_sources_retry",
+        "web_sources_reuse",
+        "web_sources_rewrite",
+        "web_sources_root",
+        "web_sources_root_initializers",
+        "web_sources_root_slot",
+        "web_sources_routed",
+        "web_sources_scalar_gate_rows",
+        "web_sources_selected",
+        "web_sources_site",
+        "web_sources_slot",
+        "web_sources_spent",
+        "web_sources_state",
+        "web_sources_structured",
+        "web_sources_value",
+        "web_sources_view",
+        "web_sources_viewport_field",
+        "web_sources_viewport_placeholder",
+        "web_sources_wire_step"
+      ],
+      [
+        "web_sources_access_needed",
+        "web_sources_any",
+        "web_sources_arguments",
+        "web_sources_arity",
+        "web_sources_can_reask",
+        "web_sources_carried",
+        "web_sources_count",
+        "web_sources_decode",
+        "web_sources_delayed",
+        "web_sources_element",
+        "web_sources_emit",
+        "web_sources_extended",
+        "web_sources_family_member",
+        "web_sources_fetch",
+        "web_sources_finish",
+        "web_sources_form",
+        "web_sources_gates",
+        "web_sources_graphql",
+        "web_sources_graphql_body",
+        "web_sources_helpers",
+        "web_sources_init_action",
+        "web_sources_keyed",
+        "web_sources_keyed_row",
+        "web_sources_literal",
+        "web_sources_log",
+        "web_sources_log_flags",
+        "web_sources_member_step",
+        "web_sources_modes",
+        "web_sources_omit_unread_viewport",
+        "web_sources_order_gates",
+        "web_sources_order_needed",
+        "web_sources_page_step",
+        "web_sources_pages_emit",
+        "web_sources_paginated_row",
+        "web_sources_placeholder",
+        "web_sources_platform",
+        "web_sources_platforms",
+        "web_sources_positions",
+        "web_sources_projection_checks",
+        "web_sources_read_only",
+        "web_sources_records",
+        "web_sources_reference",
+        "web_sources_reply_input",
+        "web_sources_request",
+        "web_sources_request_helpers",
+        "web_sources_request_mount",
+        "web_sources_resource",
+        "web_sources_retry",
+        "web_sources_reuse",
+        "web_sources_rewrite",
+        "web_sources_root",
+        "web_sources_root_initializers",
+        "web_sources_routed",
+        "web_sources_selected",
+        "web_sources_site",
+        "web_sources_slot",
+        "web_sources_spent",
+        "web_sources_state",
+        "web_sources_structured",
+        "web_sources_view",
+        "web_sources_viewport_placeholder",
+        "web_sources_wire_step"
+      ],
+      [
+        "web_sources_count",
+        "web_sources_omit_unread_viewport",
+        "web_sources_platforms",
+        "web_sources_reference"
+      ],
+      [
+        "web_sources_access_needed",
+        "web_sources_any",
+        "web_sources_arguments",
+        "web_sources_carried",
+        "web_sources_count",
+        "web_sources_decode",
+        "web_sources_delayed",
+        "web_sources_emit",
+        "web_sources_extended",
+        "web_sources_finish",
+        "web_sources_form",
+        "web_sources_gates",
+        "web_sources_graphql",
+        "web_sources_graphql_body",
+        "web_sources_helpers",
+        "web_sources_init_action",
+        "web_sources_keyed",
+        "web_sources_modes",
+        "web_sources_omit_unread_viewport",
+        "web_sources_placeholder",
+        "web_sources_platform",
+        "web_sources_platforms",
+        "web_sources_positions",
+        "web_sources_read_only",
+        "web_sources_reference",
+        "web_sources_request",
+        "web_sources_request_helpers",
+        "web_sources_request_mount",
+        "web_sources_resource",
+        "web_sources_retry",
+        "web_sources_reuse",
+        "web_sources_rewrite",
+        "web_sources_root",
+        "web_sources_root_initializers",
+        "web_sources_routed",
+        "web_sources_selected",
+        "web_sources_site",
+        "web_sources_slot",
+        "web_sources_spent",
+        "web_sources_state",
+        "web_sources_structured",
+        "web_sources_wire_step"
+      ],
+      [
+        "web_sources_carrier",
+        "web_sources_carrier_error",
+        "web_sources_constant",
+        "web_sources_count",
+        "web_sources_cycle",
+        "web_sources_decode_error",
+        "web_sources_omit_unread_viewport",
+        "web_sources_order_needed",
+        "web_sources_platform",
+        "web_sources_records",
+        "web_sources_reference",
+        "web_sources_slot",
+        "web_sources_state"
+      ]
+    ],
+    "stock_passed": 41,
+    "bypass_refused": "No runtime source K calls",
+    "dependencies": [
+      "cp_orders",
+      "pa_placeholder",
+      "plan_code_decode",
+      "plan_code_project",
+      "web_resource_probe",
+      "web_resource_slot_source",
+      "web_resource_turn_query"
+    ],
+    "public_entries": 77,
+    "linked_entries": [
+      "web_sources_access_needed",
+      "web_sources_any",
+      "web_sources_arguments",
+      "web_sources_arity",
+      "web_sources_can_reask",
+      "web_sources_carried",
+      "web_sources_carrier",
+      "web_sources_carrier_error",
+      "web_sources_constant",
+      "web_sources_count",
+      "web_sources_cycle",
+      "web_sources_decode",
+      "web_sources_decode_error",
+      "web_sources_delayed",
+      "web_sources_element",
+      "web_sources_emit",
+      "web_sources_error",
+      "web_sources_extended",
+      "web_sources_family_member",
+      "web_sources_fetch",
+      "web_sources_finish",
+      "web_sources_form",
+      "web_sources_gates",
+      "web_sources_graphql",
+      "web_sources_graphql_body",
+      "web_sources_helpers",
+      "web_sources_init_action",
+      "web_sources_initial",
+      "web_sources_keyed",
+      "web_sources_keyed_row",
+      "web_sources_literal",
+      "web_sources_log",
+      "web_sources_log_flags",
+      "web_sources_member_step",
+      "web_sources_members",
+      "web_sources_modes",
+      "web_sources_omit_unread_viewport",
+      "web_sources_order_gates",
+      "web_sources_order_needed",
+      "web_sources_page_helpers",
+      "web_sources_page_step",
+      "web_sources_pages_emit",
+      "web_sources_paginated_row",
+      "web_sources_placeholder",
+      "web_sources_platform",
+      "web_sources_platforms",
+      "web_sources_positions",
+      "web_sources_projection_checks",
+      "web_sources_read_only",
+      "web_sources_records",
+      "web_sources_reference",
+      "web_sources_reply_input",
+      "web_sources_request",
+      "web_sources_request_helpers",
+      "web_sources_request_mount",
+      "web_sources_resource",
+      "web_sources_retry",
+      "web_sources_reuse",
+      "web_sources_rewrite",
+      "web_sources_root",
+      "web_sources_root_initializers",
+      "web_sources_root_slot",
+      "web_sources_routed",
+      "web_sources_scalar_gate_rows",
+      "web_sources_selected",
+      "web_sources_site",
+      "web_sources_slot",
+      "web_sources_spent",
+      "web_sources_state",
+      "web_sources_structured",
+      "web_sources_value",
+      "web_sources_view",
+      "web_sources_viewport_field",
+      "web_sources_viewport_placeholder",
+      "web_sources_wire_step"
+    ]
   }
 }

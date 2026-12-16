@@ -1,0 +1,14 @@
+literal.lsrk
+types.lsrk
+jobs.lsrk
+expressions.lsrk
+declarations.lsrk
+components.lsrk
+program.lsrk
+enums.lsrk
+walk.lsrk
+sharing.lsrk
+shapes.lsrk
+entry.lsrk
+io.lsrk
+render.lsrk

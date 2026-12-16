@@ -75,9 +75,11 @@ are listed in PLAN.md and GROUPS.tsv.
   carries a private resolver and the root settings store is a plan-owned
   trait object. These two setters still need typed plan support. K now decodes
   saved images and checks resource conformance. The Rust boot interface
-  requires typed Value and BTreeMap materialization. A dirty take still
-  uses the Rust image encoder and store. The loan assumes a valid plan
-  whose projected name bytes and table words fit the u32 slice ABI.
+  requires typed Value and BTreeMap materialization. Plan K owns value
+  decoding and encoding. The bridge still visits sorted Rust entries
+  and projects typed values into the plan's postorder transport. The
+  admitted plan's name bytes and table words, and each individual
+  postorder transport, must fit a u32 slice loan.
 * The row-pair owner now uses the scene matcher. The Rust bridge
   still supplies host numbering and indexes. The scene packet copies
   the held rows before matching. The layout queue transfers are in K
@@ -296,3 +298,39 @@ The actual probe reported
 A function returning a view into literal storage would suffice. The
 working probe calls ce_usage with the literal at each branch and
 returns its scalar token. No persistent owner retains the slice.
+
+### Sibling scratch at 335a4d45
+
+The schema decides isolation using Slice[u32] flags and edit Slice[u8]
+mask. I wanted to grow both in K, then lend their initialized slices.
+This file fails under laser check with
+`[LSR0107] unknown Arena method as_mut_slice`. The read-only
+as_slice call also gets LSR0107. Changing u32 to u8 passes.
+
+```text
+pub fn test_lend() -> bool:
+	var flags: Arena[u32]=arena_new(0)
+	if not flags.push(1): return false
+	let loan=flags.as_mut_slice()
+	return loan[0]==1
+```
+
+The live publication now holds a K byte arena for the mask and
+borrows the initialized mutable child words for flags. K saves
+the original child IDs with their packed inputs in the unpublished
+part of the destination. It restores the IDs as it commits the
+selected prefix. The checked entry with disjoint slices remains
+available to callers holding immutable child IDs.
+
+### Sibling arena parameters and the joined ABI
+
+Update 6 accepts an internal sibling function with an edited arena. A
+flattened source that keeps `pub fn ce_ring_append(edit ring: CeInputRing,
+edit rows: Arena[CeQueuedInput], item: CeQueuedInput) -> u32` tries to
+export the arena. The first combined build failed with
+`combined.ce_ring_append: Wasm Arena, Pool and Handle values must stay inside a call`.
+Keep the function public in shared/posted.lsrk and internal in the
+flattened source. The host calls ce_ring_post with numeric record rows.
+The same shared record cannot back a local mutable fixed array in the
+consumer. The in-process tests use a K arena and the ABI probes supply
+initialized rows. No compiler change is needed for either path.

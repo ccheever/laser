@@ -2,16 +2,20 @@
 from pathlib import Path
 import csv, os, re, subprocess, sys, tempfile
 from subset import subset
+from modules import local
 
 files = sorted(Path().glob("vendor/*/**/*.lsrk"))+sorted(Path().glob("*.lsrk"))
 vectors = Path("oracle/vectors.txt").read_text()
 def test(name, src):
-    code="\n".join(src if f==name else f.read_text() for f in files)
+    code=local("\n".join(src if f==name else f.read_text() for f in files))
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/"case.lsrk"
         path.write_text(subset(code,vectors,name.stem))
         p=subprocess.run([os.environ["LASER"],"test",path],text=True,timeout=600,
                          stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        if p.returncode==0 and name.stem=="host":
+            from native_fault import host_answer
+            return "passed" if host_answer(code,d) else "refused"
     if p.returncode==0: return "passed"
     if "FAIL test_" in p.stdout: return "refused"
     raise RuntimeError(p.stdout[-500:])
@@ -32,6 +36,8 @@ for table in sys.argv[1:]:
             lines=src.splitlines(keepends=True)
             # Preserve the first campaign verbatim and relocate the affected
             # expressions when repeating it on the post-audit sources.
+            if name.stem=="paint" and 59<=line<=82 and old not in lines[line-1]:
+                line+=1  # decoder progress check
             if Path(table).name=="mutation-results.tsv":
                 if name.stem=="grid" and line in (40,95,98,100,179):
                     line+=34

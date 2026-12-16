@@ -63,10 +63,8 @@ def module(group, dest, groups):
     name=group.name
     if name=="waits":
         return waits_module(group,dest,groups)
-    if name=="carriers":
-        dependency(group/"vendor/base/text.lsrk",dest,set())
     stage=group/"oracle/stage.py"
-    if name in ("checks","sources","editing") and stage.exists():
+    if name in ("checks","sources","jobs","editing") and stage.exists():
         cwd=Path.cwd()
         try:
             os.chdir(group)

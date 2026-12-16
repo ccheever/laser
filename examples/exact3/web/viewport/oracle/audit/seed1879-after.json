@@ -1,0 +1,272 @@
+[
+  {
+    "file": "api.lsrk",
+    "line": "5",
+    "class": "1",
+    "was": "==",
+    "became": "!=",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if status.len==0: return -1"
+  },
+  {
+    "file": "api.lsrk",
+    "line": "10",
+    "class": "1",
+    "was": ">=",
+    "became": ">",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
+  },
+  {
+    "file": "api.lsrk",
+    "line": "11",
+    "class": "1",
+    "was": "<=",
+    "became": "<",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
+  },
+  {
+    "file": "common.lsrk",
+    "line": "26",
+    "class": "1",
+    "was": "==",
+    "became": "!=",
+    "result": "refused",
+    "seconds": "5",
+    "source": "if value==0: break"
+  },
+  {
+    "file": "common.lsrk",
+    "line": "35",
+    "class": "1",
+    "was": "anchor.len==0 or anchor.len>s.len",
+    "became": "true",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if anchor.len==0 or anchor.len>s.len: return -1"
+  },
+  {
+    "file": "common.lsrk",
+    "line": "37",
+    "class": "1",
+    "was": "start>=end",
+    "became": "true",
+    "result": "refused",
+    "seconds": "5",
+    "source": "if start>=end: return -1"
+  },
+  {
+    "file": "list.lsrk",
+    "line": "33",
+    "class": "1",
+    "was": "or",
+    "became": "and",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if value.len<3 or not value.eq_at(0,b\"...\"):"
+  },
+  {
+    "file": "list.lsrk",
+    "line": "88",
+    "class": "1",
+    "was": "p<0",
+    "became": "false",
+    "result": "refused",
+    "seconds": "3",
+    "source": "if p<0: return p"
+  },
+  {
+    "file": "list.lsrk",
+    "line": "185",
+    "class": "1",
+    "was": "==",
+    "became": "!=",
+    "result": "refused",
+    "seconds": "9",
+    "source": "if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)"
+  },
+  {
+    "file": "plan.lsrk",
+    "line": "69",
+    "class": "1",
+    "was": "==",
+    "became": "!=",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if count==rows.len: return -1"
+  },
+  {
+    "file": "plan.lsrk",
+    "line": "95",
+    "class": "1",
+    "was": "moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len",
+    "became": "true",
+    "result": "refused",
+    "seconds": "2",
+    "source": "if moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len: return -3"
+  },
+  {
+    "file": "plan.lsrk",
+    "line": "149",
+    "class": "1",
+    "was": "<",
+    "became": "<=",
+    "result": "refused",
+    "seconds": "5",
+    "source": "if end<start or end>text.len: return -3"
+  },
+  {
+    "file": "pointer.lsrk",
+    "line": "49",
+    "class": "1",
+    "was": "<",
+    "became": "<=",
+    "result": "refused",
+    "seconds": "0",
+    "source": "for i in 0..<value.len:"
+  },
+  {
+    "file": "pointer.lsrk",
+    "line": "87",
+    "class": "1",
+    "was": "or",
+    "became": "and",
+    "result": "refused",
+    "seconds": "5",
+    "source": "if op!=21 or flags>extra.len: return -3"
+  },
+  {
+    "file": "pointer.lsrk",
+    "line": "132",
+    "class": "1",
+    "was": "id>=derives.len or derives[id]==0",
+    "became": "false",
+    "result": "refused",
+    "seconds": "6",
+    "source": "if id>=derives.len or derives[id]==0: return false"
+  },
+  {
+    "file": "rows.lsrk",
+    "line": "5",
+    "class": "1",
+    "was": "i==4",
+    "became": "true",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if i==4: return 1"
+  },
+  {
+    "file": "rows.lsrk",
+    "line": "37",
+    "class": "1",
+    "was": "kind==1",
+    "became": "false",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if kind==1:"
+  },
+  {
+    "file": "rows.lsrk",
+    "line": "138",
+    "class": "1",
+    "was": "count>(meta.len-5)/4 or gate_len>extra.len",
+    "became": "false",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if count>(meta.len-5)/4 or gate_len>extra.len: return -3"
+  },
+  {
+    "file": "topology.lsrk",
+    "line": "78",
+    "class": "1",
+    "was": "op==11",
+    "became": "false",
+    "result": "refused",
+    "seconds": "7",
+    "source": "if op==11: p=web_viewport_put(edit dst:,p:,s: b\"platformPixelRatio.close();\")"
+  },
+  {
+    "file": "topology.lsrk",
+    "line": "80",
+    "class": "1",
+    "was": "i==1",
+    "became": "false",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if i==1:"
+  },
+  {
+    "file": "topology.lsrk",
+    "line": "270",
+    "class": "1",
+    "was": "not first",
+    "became": "false",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if not first: p=web_viewport_put(edit dst:,p:,s: b\"||\")"
+  },
+  {
+    "file": "viewport_fields.lsrk",
+    "line": "6",
+    "class": "1",
+    "was": "name.len==16 and name.eq_at(0,b\"devicePixelRatio\")",
+    "became": "true",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if name.len==16 and name.eq_at(0,b\"devicePixelRatio\"): return 0"
+  },
+  {
+    "file": "viewport_fields.lsrk",
+    "line": "7",
+    "class": "1",
+    "was": "name.len==18 and name.eq_at(0,b\"prefersColorScheme\")",
+    "became": "true",
+    "result": "refused",
+    "seconds": "5",
+    "source": "if name.len==18 and name.eq_at(0,b\"prefersColorScheme\"): return 1"
+  },
+  {
+    "file": "viewport_fields.lsrk",
+    "line": "8",
+    "class": "1",
+    "was": "and",
+    "became": "or",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if name.len==20 and name.eq_at(0,b\"prefersReducedMotion\"): return 2"
+  },
+  {
+    "file": "wire.lsrk",
+    "line": "47",
+    "class": "1",
+    "was": ">",
+    "became": ">=",
+    "result": "refused",
+    "seconds": "3",
+    "source": "if meta.len<2 or meta[0]>meta[1] or meta[1]>extra.len: return -3"
+  },
+  {
+    "file": "wire.lsrk",
+    "line": "124",
+    "class": "1",
+    "was": "dev",
+    "became": "true",
+    "result": "refused",
+    "seconds": "8",
+    "source": "if dev: p=web_viewport_put(edit dst:,p:,s: b\"hostRetireStyles?.();\")"
+  },
+  {
+    "file": "wire.lsrk",
+    "line": "130",
+    "class": "1",
+    "was": "topology",
+    "became": "true",
+    "result": "refused",
+    "seconds": "4",
+    "source": "if topology: p=web_viewport_put(edit dst:,p:,s: b\"true\")"
+  }
+]

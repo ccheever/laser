@@ -1,0 +1,100 @@
+fn cli_v_alias_end(s: Slice[u8], at: u32) -> u32:
+	for i in at..<s.len:
+		if s[i]==44 and i+1<s.len and s[i+1]==32: return i
+	return s.len
+
+fn cli_v_concept_id(name: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<CLI_V_CONCEPTS_COUNT:
+		let id=i*4
+		let key_id=id
+		let key=CLI_V_CONCEPTS.tail(cli_v_start(t: CLI_V_CONCEPTS, id: key_id)).take(cli_v_size(t: CLI_V_CONCEPTS, id: key_id))
+		if cli_v_eq(a: key, b: name): return id
+		let aliases_id=id+2
+		let aliases=CLI_V_CONCEPTS.tail(cli_v_start(t: CLI_V_CONCEPTS, id: aliases_id)).take(cli_v_size(t: CLI_V_CONCEPTS, id: aliases_id))
+		var at: u32=0
+		while at<aliases.len:
+			let end=cli_v_alias_end(s: aliases, at:)
+			if cli_v_eq(a: aliases.tail(at).take(end-at), b: name): return id
+			at=end+2
+	return CLI_V_NONE
+
+fn cli_v_concept_row(edit dst: Slice[u8], edit w: CliVWriter, id: u32) -> unit:
+	for j in 0..<4:
+		cli_v_field(edit dst:, edit w:, t: CLI_V_CONCEPTS, id: id+j)
+		cli_v_byte(edit dst:, edit w:, c: 0)
+
+@export_abi
+pub fn cli_concepts(edit dst: Slice[u8]) -> i64:
+	var w=cli_v_writer()
+	for i in 0..<CLI_V_CONCEPTS_COUNT:
+		cli_v_concept_row(edit dst:, edit w:, id: i*4)
+	return cli_v_done(w:, cap: dst.len)
+
+@export_abi
+pub fn cli_concept(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_v_valid(name): return -2
+	let id=cli_v_concept_id(name)
+	if id==CLI_V_NONE: return 0
+	var w=cli_v_writer()
+	cli_v_concept_row(edit dst:, edit w:, id:)
+	return cli_v_done(w:, cap: dst.len)
+
+fn cli_v_concept_text(edit dst: Slice[u8], edit w: CliVWriter, id: u32) -> unit:
+	cli_v_field(edit dst:, edit w:, t: CLI_V_CONCEPTS, id:)
+	cli_v_put(edit dst:, edit w:, s: b" (a concept): ")
+	cli_v_field(edit dst:, edit w:, t: CLI_V_CONCEPTS, id: id+1)
+	cli_v_put(edit dst:, edit w:, s: b"\n")
+	cli_v_field(edit dst:, edit w:, t: CLI_V_CONCEPTS, id: id+3)
+	cli_v_put(edit dst:, edit w:, s: b"\n")
+
+@export_abi
+pub fn cli_concept_text(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_v_valid(name): return -2
+	let id=cli_v_concept_id(name)
+	if id==CLI_V_NONE: return 0
+	var w=cli_v_writer()
+	cli_v_concept_text(edit dst:, edit w:, id:)
+	return cli_v_done(w:, cap: dst.len)
+
+// Keep line endings in the body. An unfinished fence publishes no block.
+fn cli_v_blocks(edit dst: Slice[u8], edit w: CliVWriter, answer: Slice[u8], json: bool) -> unit:
+	facets fuel
+	var pos: u32=0
+	var start=CLI_V_NONE
+	var any=false
+	while pos<answer.len:
+		let end=cli_v_end(s: answer, at: pos, c: 10)
+		var a=pos
+		var b=end
+		while a<b and answer[a]<=32: a+=1
+		while b>a and answer[b-1]<=32: b=b-1
+		let line=answer.tail(a).take(b-a)
+		if start==CLI_V_NONE:
+			if cli_v_eq(a: line, b: b"```contract"): start=end+1
+		else if cli_v_eq(a: line, b: b"```"):
+			let block=answer.tail(start).take(pos-start)
+			if json:
+				if any:
+					cli_v_byte(edit dst:, edit w:, c: 44)
+				cli_v_line(edit dst:, edit w:, more: 1)
+				cli_v_quote(edit dst:, edit w:, s: block)
+			else:
+				cli_v_put(edit dst:, edit w:, s: block)
+				cli_v_byte(edit dst:, edit w:, c: 0)
+			any=true
+			start=CLI_V_NONE
+		pos=end+1
+	if any and json:
+		cli_v_line(edit dst:, edit w:, more: 0)
+
+@export_abi
+pub fn cli_concept_contract(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_v_valid(name): return -2
+	let id=cli_v_concept_id(name)
+	if id==CLI_V_NONE: return 0
+	var w=cli_v_writer()
+	let answer_id=id+3
+	let answer=CLI_V_CONCEPTS.tail(cli_v_start(t: CLI_V_CONCEPTS, id: answer_id)).take(cli_v_size(t: CLI_V_CONCEPTS, id: answer_id))
+	cli_v_blocks(edit dst:, edit w:, answer:, json: false)
+	return cli_v_done(w:, cap: dst.len)

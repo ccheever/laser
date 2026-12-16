@@ -1,0 +1,52 @@
+// Read one directory entry at a time under the store lock. The host
+// keeps the directory entry live until the slot is either skipped or
+// copied. Archive metadata follows symlinks. Entry metadata does not.
+// Completion codes are pending, success, not found and other error.
+@export_abi
+pub fn at_store_stat(name: Slice[u8], archive_status, modified_status: u32) -> u32:
+	facets no_gc, fuel
+	if not at_store_entry_key(name:): return 0
+	if archive_status==0: return 1
+	if archive_status>2: return 5
+	if modified_status==0: return 2
+	if modified_status!=1: return 5
+	if archive_status==2: return 4
+	return 3
+
+// A stable sort on each successive column orders rows by the same
+// tuple as Rust. Keys are unique within one directory. The final size
+// field can therefore never break a tie. Start with the least significant
+// eight bytes of the name and finish with signed Unix seconds.
+@export_abi
+pub fn at_store_prune(names: Slice[u8], seconds: Slice[u64], nanos: Slice[u32], sizes: Slice[u64], incoming, budget: u64, edit slots: Slice[u32], edit keys: Slice[u64], edit ranks: Slice[u32], edit tmp: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let n=sizes.len
+	if names.len%64!=0 or names.len/64!=n or seconds.len!=n or nanos.len!=n: return -1
+	if slots.len<n or keys.len<n or ranks.len<n or tmp.len<n: return -1
+	var size=incoming
+	for i in 0..<n:
+		size=size+%sizes[i]
+		slots[i]=i
+	if size<=budget and n<256: return 0
+	for pass in 0..<10:
+		var mode: u32=0
+		if pass==9: mode=2
+		for i in 0..<n:
+			let id=slots[i]
+			if pass==9:
+				keys[i]=seconds[id]
+			else if pass==8:
+				keys[i]=as_u64(nanos[id])
+			else:
+				var word: u64=0
+				let first=id*64+(7-pass)*8
+				for j in 0..<8:
+					word=(word<<8)|as_u64(names[first+j])
+				keys[i]=word
+		let _=base_merge(keys: keys.take(n), order: mode, edit p: ranks, edit work: tmp)
+		for i in 0..<n: tmp[i]=slots[ranks[i]]
+		for i in 0..<n: slots[i]=tmp[i]
+	for i in 0..<n:
+		if size<=budget and n-i<256: return as_i64(i)
+		size=size-%sizes[slots[i]]
+	return as_i64(n)

@@ -255,3 +255,188 @@ twenty-module adapter. After building the example programs, all 123
 cases in durable, relative_store, default_store, reload_stdio (debug),
 turns, hostless, arrival, live and session passed. This was a diagnostic
 during the build. Only the Cargo runs are eligible integration evidence.
+
+## Differential and integration boundaries
+
+The joined update 4 replay exercised 2,335 recorded answers and 23
+private K checks. The second Rust pass linked the pinned native crate
+and matched 417 records. It included 24 metrics, 97 script, 148 command,
+57 store and 91 codec records. Of the codecs only 14 PNGs used the
+public API. The 77 save-envelope cases still call a private body in
+that binary. Many of the other oracles use original source spans with
+substitute receivers to reach failure cases. Those spans can miss a
+change in receiver behavior. The host test pass checks a different
+property and alone cannot give full vector coverage.
+
+The 21-module adapter passed 241 native tests and ignored 22. The
+additional native-sound run passed 33 and ignored one. Each of its four
+quiet tests failed at the unmodified 60-second watchdog. In a separate
+one-test run, both the original Rust host and the adapter failed the
+unseeded case with less than a second of CPU time each. Only the start
+of the session crossed K in that run. The scheduling explanation is
+plausible but unproven. See BLOCKERS.md for the paired timings.
+
+The native runtime trace records the first call per binding and thread.
+Repeated calls on the same thread collapse into one entry. Replaying
+a test alone lets us also attribute calls without a named thread.
+This proves a runtime crossing for that case. It does not show how
+much of the test's result depends on K, or how much of its Rust file
+is still required. Only the entries in oracle/scope.tsv are candidates
+for runtime credit. Isolated decisions stay at build credit unless
+the corresponding bodies were installed and observed.
+
+## Compiler update 5
+
+The full verification attempt under 91ed8193 rejected 17 functions,
+starting in base_scale10. The two installed checker files compared
+equal by SHA-256 even though the compiler announcement calls for
+a changed checker. The remainder-loop reproducer is in repro/rem.lsrk.
+The measurements for 9d7587d8 remain attributed to that pin.
+
+At 09:59 Pacific the installed checker digest changed. The original
+seven-line reproducer then verified. The unchanged 21-module join
+built for native and wasm32 with 1,081 approvals and 626 residual
+sites. A standalone three-arm replay passed all 2,358 tests.
+The [update 5 benchmark](oracle/bench_update5.csv) had 11 matching
+pairs. Median time in milliseconds per batch was 234.8 Rust,
+1,556.5 K and 242.6 in the second Rust timing.
+
+## Guide and native runtime calls
+
+On 9d7587d8, all 22 exact-game-guide tests passed. The guide linked
+the same overlay and reached six bindings. Its end-to-end game called
+gn_capture. The native tests entered all 60 distinct bindings required
+in oracle/scope.tsv. A second pass over 22 tests used a separate trace
+directory per test, so a child running Drift or resolving a default
+store could be matched to its parent. Only ten test files, comprising
+99 cases, have evidence of a call in every case. The 13 source and
+example rows with runtime evidence are all partial. The remaining
+17 partial rows have build credit only. The failure in native-sound
+is preserved separately.
+
+## Final run on 91ed8193
+
+The check driver rebuilt the Rust vectors, ran 5,000,010 stress
+comparisons, passed all 2,358 cases on three arms, refused all 35
+seeded mutants and matched the same 417 linked records. The native
+tests passed 241 and ignored 22. The guide passed 22 and ignored none.
+Native-sound passed 37, failed 0 and ignored 1. The recorded
+exit code for that package is 0. The native bindings recorded
+62 distinct entries. The trace covers all 60 required bindings
+and the same 99 tests in ten files. The inventory audit also compared
+the vendored sources with their upstream versions.
+
+## Follow-up under 335a4d45
+
+After the merge, none of this crate's files appeared in the silent
+findings or stale base lists. The 289 joined declarations were unique.
+The six calls with nonliteral eq_at needles all guard their extents.
+The compiler includes the variable-needle correction. Six additional
+checks change the signature, flag, operation, field key, catalogue
+digest or pin while preserving its length. The joiner checks for
+duplicates on each build. There are no Slice[i64] parameters or f32
+arithmetic chains with a floating literal. The largest fixed numeric
+array in the implementation is the 1,024-byte histogram. The wasm
+build checks frame size. No Rust serde derive handles a ported format.
+
+The follow-up benchmark on this machine used the same eleven pairs,
+with medians of 150.1 ms Rust and 1,005.4 ms K for 100 images. The
+second Rust median was 112.7 ms. The histogram footprint is unchanged.
+The machine was shared and K remained slower. The samples are in
+oracle/bench_update6.csv.
+
+The example oracle records the native launcher bodies against typed
+fixture stand-ins. It sees the selected title, launch values, producer
+order, optional shader lookup, failure, admission and transfer. Original
+Rust controls application configuration in the oracle. In the adapter
+these decisions come from launch.lsrk. Host storage for a title with
+static lifetime is initialized once per example process. The gate
+oracle reads Rust's conditional platform and message and records both
+supported and unsupported examples. Only the actual machine's linked
+executor runs. The editor protocol includes the missing and refused
+files and a matching flag after earlier arguments. A successful
+interactive drawing session remains untested.
+
+The directory listing used a second array of 65-byte slots and binary
+insertion. K now requests the next entry, filters it, and runs a
+max-heap over indices. Only two strings cross each comparison. Rust
+stores the external list and performs the requested swaps. The iteration
+refuses read and type errors and skips non-files. The remaining u32
+count bound and typed step log are documented in BLOCKERS.md.
+
+For the cursor, demand, grab, release, suspended and focused transitions,
+the visibility sequence and the diagnostic are emitted by K. Rust
+owns the actual Window handle. Its Drop implementation starts the K
+release protocol during unwinding. The unmodified Screen test objects
+exercise refused grabs and restoration. In the differential harness
+4,096 four-operation words cover the capture and contact paths.
+
+The implementation has explicit requests instead of callback objects
+at the host boundary. Update 6 supports a private function argument
+with a statically named target. Capturing, storing and later invoking
+a Rust closure with its original lifetime still requires an opaque
+host handle. BLOCKERS.md identifies the affected ranges and the
+smallest rejected forms. The byte-array and index workarounds remain
+appropriate for the joined ABI. A simple Arena can be lent to a K
+sibling but its generated Rust file has no callable owner binding.
+
+The generated differential now includes a million inputs per text
+operation for the script, reload string, bool, u64 and f32, quoting,
+operation tags, catalogue lookup, manifest pins and editor flags.
+The operation tags use a table drawn from the Rust dispatch. This
+does not exercise a million full reload sessions. The existing five
+million envelope, command, logical name, file name and reload hex
+comparisons and ten PNG cases also ran. The K replay after the last
+test change passed on all three arms, 2,458 of 2,458.
+
+The five implementation files supporting the completed-file candidates
+received 194 additional kmutate trials. All 34 Wharf trials and 40
+each for the bundle, launch and gates were refused. For the pointer
+module 39 of 40 were refused. A failed lock could take the wrong
+branch in the mutant without the old assertion detecting the request.
+The new assertion requires the confined request. With that change the
+original passes 120 of 120 and the same mutant passes 119, failing
+test_gn_grab_protocol. The initial sample files are kept unchanged.
+Some samples preceded the switch to Update 6. The check also seeds
+its own faults on the compiler it runs with.
+
+The sample reports for the changed partial modules examples and store,
+and the changed tests in command, envelope, reload, script and shelf,
+were refreshed on 335a4d45. All 28 additional faults were refused.
+The earlier reports for replaced groups remain in Git history. The
+Wharf keys sample finished under 91ed8193. The bundle and launch
+campaigns overlapped the deployment at 11:57 Pacific, so their logs
+do not establish a single compiler revision for every trial. Gates
+and pointer finished on 335a4d45. Only the three-way replay and the
+check's own 43 seeded runs are used as current differential evidence
+for every group. The 222 new kmutate trials are sampled, not exhaustive.
+
+## Integration outcome on Update 6
+
+The full run reached Cargo with 417 linked comparisons matching the
+corpus. The first native build failed on the FnOnce admission handle
+in the Wharf example. See BLOCKERS.md for the compiler output. Sound
+and guide passed in that run. After fixing the forwarding code I used
+the integrate entry of the same driver. It reverified the source,
+compiler binary, Rust version, pins and proof against the recorded
+differential run. It rebuilt both targets, repeated the linked and
+bypass comparisons and ran all three packages. The temporary overlay
+used the earlier private workspace path to reuse Cargo compilation.
+The original and faulty cursor programs also ran again. No test or
+K implementation was weakened or skipped for this retry.
+
+The successful run has 223 thread rows and 22 isolated case runs.
+In the native suite 68 different generated bindings recorded a call.
+With the launchers there were 70, including the 69 required entries.
+Guide entered gn_capture in guide_game_runs_end_to_end. All 99 test
+functions in the ten credited files have a direct or isolated trace.
+No credit was assigned to a file with only some cases observed.
+
+The ordinary and Metal Drift hashes both read 205bdf0c579be3a0 and
+the corresponding Wharf hashes both read ee25497b02135c42. This is
+a one-tick held simulation without a screenshot. The Vulkan wrappers
+executed the platform refusal on this machine. Two directories in
+place of files reached the bundle error emitter. An empty shader key
+table with unrelated manifest bytes reached the Wharf pin refusal.
+The editor stopped at its missing file. These checks do not qualify
+a display, physical GPU, successful shader bake or interactive editor.

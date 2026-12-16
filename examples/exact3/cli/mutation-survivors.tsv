@@ -5,3 +5,12 @@ manual/help.lsrk	141	0	1	The top prefix is longer than one byte. The writer skip
 manual/help.lsrk	146	0	1	Every verb begins with the six bytes of "exact ". Neither capacity fits that first piece. The private count still advances by six.
 manual/reference.lsrk	37	<	<=	base_json_pretty returns -1 or -2 on error. Every valid JSON value occupies at least one byte. Zero is unreachable.
 manual/reference.lsrk	37	0	1	Testing used < 1 adds only zero to the error branch. The base writer cannot emit empty JSON.
+admission/manifest.lsrk	78	n<0	false	The staged document is canonical JSON with a shallow ASCII slug insertion. Pretty printing that valid document can only fail for space with -1. Its u32 conversion is maximal and the next bound always returns -1 for it. Keep the signed check to forward future formatter errors.
+admission/inspect.lsrk	59	>=	>	The input is canonical JSON. xcli_co_find already pulled the entire link value at greater nesting depth. Its bounded array slice cannot produce a syntax or depth error on a second pass.
+admission/module.lsrk	45	<	<=	The validated slug has at least one byte. ms_slug otherwise returns a negative status. Zero cannot occur.
+admission/module.lsrk	69	>	>=	The preceding kind==3 branch has already accepted equality. This test sees only zero or values above three.
+admission/module.lsrk	98	<	<=	ms_kotlin_package writes at least the exact.local. prefix on success. Errors are strictly negative.
+admission/admit.lsrk	23	>	>=	The single selected cp_lists_repair literal is at most 298 bytes in the vendored advice table. It cannot equal 512.
+admission/admit.lsrk	109	<	<=	The enclosing condition requires unequal byte starts. Equality cannot reach this return.
+admission/overlays.lsrk	21	top!=1	false	A complete scalar sets phase 1 at depth zero. Another pull then returns EOF or trailing input. Parse failures latch in state[7]. Neither can yield the array opener required on the next line.
+admission/overlays.lsrk	38	or	and	Two recognized strings with a repeated key leave one offset zero. A successful root has whitespace, an object or an array at byte zero. Unquoting there fails and returns zero with no published packet.

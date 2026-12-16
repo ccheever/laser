@@ -1,0 +1,159 @@
+# Split integration
+
+## Remaining source work by file
+
+These counts use the physical lines in the assigned Exact3 pin. They
+measure the parts that directly require the missing interface, including
+the checks on its results. They are lower bounds on affected code. They
+do not credit the rest of any file as complete.
+
+| Rust file | Required capability | Lines in the pin | Share |
+|---|---|---|---:|
+| data_arms.rs | Parse edited ECMAScript modules with the first Oxc diagnostic | 141–148, 163, 277, 343 | 11/358 (3.1%) |
+| data_library.rs | Read a module into a scope-resolved activation and recheck the edited scopes | 152–279, 296, 475–479, 482 | 135/539 (25.0%) |
+| data_split.rs | Publish against the enclosing web plan and its mutable file and census state | 83–89, 147–150, 162, 166–168, 172, 213, 217–232, 294–295, 319, 325, 339, 348 | 39/370 (10.5%) |
+
+Run `./check.sh k` followed by `./repro/check.sh` from split with the
+lane environment. The four K examples append to the same staged unit.
+On 335a4d45 all four passed on native-o3, native-asan-ubsan and Pilot,
+demonstrating the limitations below. The separate word loan check then
+exited 1 as recorded under Friction. None counts as an acceptance test.
+
+* `repro/data_arms.lsrk` shows the envelope accepts a broken declaration
+  `const x=;`. Validation belongs after reconstruction too. The chunks
+  fragment does not implement this parser. The host also decodes plan
+  operations for K's selector and resolves enclosing tabs.
+* `repro/data_library.lsrk` shows the two shape-valid reference streams
+  for `function f(x){return {x}}` inside an activation with an outer x.
+  Only the empty outer use list is correct. Tagged syntax rows now let K
+  classify inert initializers. The reader must still derive scopes, spans
+  and diagnostics from source and check the statement count after edits.
+* `repro/data_split.lsrk` shows two documents on one route with opposite
+  results depending on the static pages fact. The publishing context
+  must supply route matches, page flags, scope items, literals, headers,
+  source map and activation ranges. A host I/O completion cannot determine
+  them from filenames. K owns style rewriting, document edits and census
+  JSON. Rust still orders phases, reports plan and file errors, updates
+  the import map, converts JSON into serde_json::Value and commits files
+  and census. The conversion counts as host work under R10.
+
+See split/NOTES.md for the requested provider interfaces. The three gaps
+are integration dependencies. No compiler fix is assumed for them.
+
+## Friction
+
+The generated safe Rust entry points are inside a module containing
+unsafe extern declarations. exact-static-web forbids unsafe code.
+Link the generated module as a separate rlib and use its safe functions.
+
+### Word arena loan
+
+data_library.rs share uses maps of statement and binding indexes. Wanted
+to own this temporary storage locally and pass the initialized words
+to slice helpers, as for Arena[u8]. Instead K initializes a checked
+prefix of caller-lent storage. Minimal input and laser check output
+
+```text
+fn first(edit words: Slice[u32]) -> u32:
+	return words[0]
+pub fn probe() -> u32:
+	var a: Arena[u32]=arena_new(0)
+	if not a.push(0): return 1
+	return first(edit words: a.as_mut_slice())
+check repro/word_loan.lsrk: FAILED (2.65 ms, 1 diags, 0/1 checks deleted)
+  [LSR0107] Error line 6:2 (142..184): unknown Arena method `as_mut_slice`
+```
+
+### Short suffix in a comparison
+
+The first reduced cold-scroll loop compared a 52-byte needle at every
+offset. Pilot trapped on the 51-byte suffix while native builds returned
+false. Run `"$LASER" test repro/short_needle.lsrk --json` for the two-byte
+reduction on 91ed8193 and 335a4d45. The result is one failed test.
+
+```text
+pilot: Err("Trap(Bounds { detail: \"slice.take(2) out of bounds (len=1)\" })")
+native-o3: test_short_suffix 1 0
+native-asan-ubsan: test_short_suffix 1 0
+o3_success: true
+checked_success: true
+```
+
+COMPILER.md Update 2 specifies a trap when the needle cannot fit.
+Pilot reports that trap. Both native runs let the negative test pass.
+Guarding
+the available length before the call worked on all three builds. The
+19 production calls have bounds from prior span checks, row widths or
+explicit length guards. The discrepancy was in the reduced example.
+
+## Cold scroll stops before build
+
+web/tests/delivery-cold-scroll.rs:28 expects one occurrence of
+`if visit.name == "other" and marks != 0` followed by a newline.
+apps/web-fixture/delivery-turn/startup/app.contract instead has
+`if visit.name == "other" && marks != 0:`. The scratch copy and the pin
+compare byte for byte. The unmodified test fails at the first assertion,
+before the first build, with this output
+
+```
+assertion `left == right` failed
+  left: 0
+ right: 1
+```
+
+The sole case stops at line 28 and leaves lines 29–106 unreachable
+(78/106, 73.6%). The whole file remains untouched at rung 0.
+`repro/delivery_cold_scroll.lsrk` compares the two exact lines with a
+guarded scan. The original Rust test remains authoritative.
+
+Keep both inputs unchanged. The fixture and test need reconciliation
+upstream. No compiler change.
+
+### Smaller bounded traversals
+
+The original single declaration walk in data_library.rs share needed
+to compare bound reads, prune shared statements and intersect all modules.
+A monolithic K loop failed Lean verification. The exact first output was
+not retained. Current K uses web_split_reads, web_split_prune and
+web_split_intersect with separate bounds. A single bounded traversal with
+the same early returns would express the invariant more locally. No
+isolated compiler defect is claimed.
+
+An early combined join omitted routing_bytes.lsrk. Including routing in
+the lead join resolved that import. The standalone oracle stages the
+regions providers alongside their dependencies in scratch. An earlier
+bench invocation without RUST_TREE raised KeyError. The check script now
+falls back to the Rust tree under the lane root.
+
+## Integration
+
+The unmodified web suite is red. The partial adapter still requires Oxc,
+the upstream web owners and Rust publication. Missing playwright-core
+prevents Chromium assertions from running. Browser tests also contain
+literal temporary paths. The Node test using /tmp/exact-p2-sh- was run
+with that exact prefix redirected to the lane scratch directory. The
+preliminary session-web attempt had six passes, 65 failures and an
+interrupted CLI target. It reported the missing module and "path must
+be shorter than SUN_LEN". The CLI was stopped after its literal /tmp
+scratch and nested cargo were identified. No installation was attempted.
+
+The same 86 routes tests passed, five failed and 21 were ignored on
+both the partial build and pristine Rust. Messages were identical.
+
+```
+awaited.rs:12:85: missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js
+declared_split.rs:92:5: paired split byte delta differs in ["release"]
+keyboard.rs:193:13: seed not-focusable needs "{tag:'button',key:'n2'+k,attrs:{type:\"button\","
+tabs.rs:415:5: assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap() as usize
+```
+
+Two tests hit the missing key. The startup, events and authored_data
+failures also reproduced in the original Rust tree staged under scratch.
+See the group evidence for the complete target list, failed test names
+and excerpts. Do not promote any file to rung 3 or replace Rust.
+
+The sibling test web/tests/turn-journey.rs:47 checks the current
+`&& marks != 0:` in the very same source. Its unchanged nine tests
+passed including delivery_startup_publications. This supports fixing
+the obsolete cold-scroll test upstream. The route_requests size
+overrun also reproduced on pristine Rust at 52,523 versus 51,231 bytes.

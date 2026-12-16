@@ -1,5 +1,5 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -370,8 +370,8 @@
     },
     "batch": {
       "source_sha256": "6c450e5dbcbcac742a5092000ed39d179e369de5d77da104a5b4afc0b71c0f8b",
-      "approved": 50,
-      "residual": 29,
+      "approved": 51,
+      "residual": 28,
       "oracle": {
         "plans": 1000000,
         "labels": 2000000,

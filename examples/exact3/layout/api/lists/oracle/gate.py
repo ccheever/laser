@@ -75,7 +75,7 @@ def join():
     return core.join()+'\n'+'\n'.join(Path(f).read_text() for f in Path('SOURCES').read_text().split())+'\n'
 
 def generate():
-    flags=core.rust()+['-Cembed-bitcode=yes','-Clto=thin']
+    flags=core.rust()
     command('rustc',*flags,ROOT/'oracle/make.rs','-o',OUT/'make',cwd=RUST)
     command(OUT/'make')
     data=(OUT/'cases').read_bytes()
@@ -149,7 +149,7 @@ def main(e):
     from bench import bench
 
     files=[*core.SOURCES,*map(Path,Path('SOURCES').read_text().split())]
-    snapshots=API.parents[1]/'base/snapshot'
+    snapshots=Path(os.environ.get('BASE_SNAPSHOTS',API.parents[1]/'base/snapshot'))
     table=(API/'vendor/base/table.lsrk').read_bytes()
     if snapshots.is_dir():
         versions={p.parent.name:hashlib.sha256(p.read_bytes()).hexdigest()
@@ -178,6 +178,11 @@ def main(e):
         args=['--emit-abi',OUT,'--static-lib',OUT/'liblists.a'] if target=='native64' else ['-o',OUT/'lists.wasm']
         core.build(path,target,args)
     if mode=='build': return
+    if mode=='matrix':
+        from adapter.integrate import prepare
+        from adapter.matrix import compare
+        work,env,_=prepare(ws,command,core)
+        return compare(ws,command,core,work,env)
     if mode=='adapter':
         harvest()
         generate()
@@ -192,8 +197,8 @@ def main(e):
     assert result['ok'] and result['passed'] and not result['failed']
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     e['rung2']=r=dict(commands=[
-        'cargo build --offline --locked --release -p exact-layout --message-format=json',
-        'rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/make.rs --extern exact_layout=<rlib> -o make',
+        'CARGO_PROFILE_RELEASE_LTO=false cargo build --offline --locked --release -p exact-layout --message-format=json',
+        'rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/make.rs --extern exact_layout=<rlib> -o make',
         './make','laser test replay.lsrk --json','node oracle/check.mjs',
         'laser build tests.lsrk --target=wasm32 --release --lean -o tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
         'node oracle/wasm.mjs','laser test changed.lsrk --json per control and executable mutation'],
@@ -219,12 +224,14 @@ def main(e):
     assert r['wasm_normalization']==r['traces']['cases']['count']
     r['rejected']=mutate.reject(LASER,OUT,replay.read_text())
     r['mutations_rejected']=len(r['rejected'])
-    suites,skipped,edges=adapt(ws,command,core)
+    suites,skipped,edges,matrix=adapt(ws,command,core)
     audit_result=dict(sha256=hashlib.sha256(audit).hexdigest(),bytes=len(audit))
-    e['rung3']={'suites':suites,'release_edges':edges,'skip_faults':skipped,'audit':audit_result,'scope':'space.rs, lanes.rs, child_list.rs',
+    e['rung3']={'suites':suites,'child_matrix':matrix,'release_edges':edges,'skip_faults':skipped,'audit':audit_result,'scope':'space.rs, lanes.rs, child_list.rs',
         'commands':['rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 instrumented.rs -Lnative=. -lstatic=lists',
-                    'CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --offline --locked --release -p exact-layout --message-format=json for both flags.rs arms',
-                    'rustc --edition=2024 -Copt-level=3 -Cpanic=unwind -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/flags.rs --extern exact_layout=<rlib>',
+                    'CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --offline --locked --release -p exact-layout --message-format=json for both flags.rs arms',
+                    'rustc --edition=2024 -Copt-level=3 -Cpanic=unwind -Ccodegen-units=1 oracle/flags.rs --extern exact_layout=<rlib>',
+                    'cargo build --offline --locked -p exact-layout --message-format=json for dev and --release with unwind, both arms',
+                    'rustc --edition=2024 -Cpanic=unwind oracle/child_matrix.rs with matching debug assertions, compare full streams and inject LISTS_POINT_FAULT=status,offset',
                     'cargo tree --offline --locked -p exact-layout-grid',
                     'relink oracle/make.rs --cfg lists_adapter against adapted exact-layout, compare eight streams, rerun with LISTS_SKIP for each binding']}
     assert e['rung3']['suites'][0]['passed']==trace['passed']
@@ -268,7 +275,7 @@ def rust_environment(e):
 
 if __name__=='__main__':
     mode=sys.argv[1] if len(sys.argv)>1 else 'check'
-    assert mode in ('check','source','build','adapter','bench','quick','vectors')
+    assert mode in ('check','source','build','adapter','matrix','bench','quick','vectors')
     e=dict(host={'platform':platform.platform(),'jobs':int(os.environ.get('CARGO_BUILD_JOBS',1))},passed=False)
     try:
         if mode not in ('source','build','vectors'):

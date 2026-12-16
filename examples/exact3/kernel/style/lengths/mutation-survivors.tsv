@@ -1,0 +1,2 @@
+file	line	change	reason
+scale.lsrk	47	>= becomes >	The only changed length is two. The only possible suffix is px, which leaves an empty number and num_parse_f64 refuses it.

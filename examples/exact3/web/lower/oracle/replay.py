@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 
 
 def literal(data):
@@ -79,4 +80,10 @@ def replay_vectors():
         else:
             from bodies import render
             render(kind,args,writer,array,case,literal,flag)
+    for line in Path('oracle/finite.jsonl').read_text().splitlines():
+        words,root,dim,text,expected=json.loads(line)
+        fn=f'web_lower_finite_lower(rows: rows.as_slice(), root: {root}, dimension: {flag(dim)}, text: {literal(text.encode())}, '
+        writer('visit_fixture',fn,expected.encode(),array('rows',words))
+    from extra import extra_cases
+    extra_cases(writer,case,literal,flag,array)
     return '\n'.join(cases)

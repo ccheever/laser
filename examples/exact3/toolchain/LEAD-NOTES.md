@@ -2,10 +2,11 @@
 
 The shared file still has its original names, layouts and digest. Each
 group may import any of the 26 public declarations from the same
-types.lsrk. On 9d7587d8, contract-free read-only record arguments and
-returns worked in two modules, on all three test arms and Wasm. Keep
-mutable record calls local. The stable host ABI stays scalar and slice
-based. See PLAN.md for the joining contract.
+types.lsrk. On 335a4d45 the shared probe now checks
+mutable calls and read-only round trips for every field, plus the
+native copies and both empty-slice refusals for every row type. Keep host calls on scalar and slice
+loans. All 26 declarations remain in the original shared module.
+See PLAN.md for the joining contract.
 
 The lead owns payload and claimed storage in 4461f4920 after checking
 the coordinated tree. Other lanes keep their published paths and own
@@ -120,3 +121,401 @@ until the matching checker was installed at 17:20 UTC. The full
 number module and both reductions then passed. No vendor edits or
 shared record changes are needed. Rebuild any comparison spanning
 the change of checker.
+
+### Optional parts and bootstrap
+
+The command selector and application pin validator passed the
+isolated archive comparison on 91ed8193. The bootstrap waits to
+report incorrect update operands until after location checks.
+Client can pass the decoded application view to xtc_archive_pin.
+The Windows filename check and command selection are portable tests.
+There is still no native Windows driver.
+
+### Matched checker gate
+
+The 17:35 UTC synchronization found 0b618a2e6 unchanged. The five
+groups passed their comparisons with the paired 91ed8193 tools.
+The full gate still reports the three uncalled entries and the
+existing CLI diagnostic mismatch. No requests for shared declaration
+changes arrived. The current records and layouts stay frozen.
+
+### Tar records and the target suite
+
+The archive writer now accepts a size query and a bounded output
+loan. The eight targets cases all reached K in individual runs. The
+hourly Python retention case in archive.rs logged no calls. Keep
+that suite open. There are no changes to the shared type file.
+
+### Origin and rotation
+
+The 17:51 UTC merge to 513a16a27 contained the compiler crates and
+the earlier archive slice. No other group or type request appeared.
+All 88 vendored K files match, including the upstream filesystem
+changes. The lead took origin in b9c10e9eb. Both original origin unit
+tests and all eight recovery tests reached K for staging, merging
+and marker names. Rotation is now ready to use the Unix overlay and
+observe these calls. Keep the remaining Rust exposure, rollback and
+destructor logic visible in any coverage claim.
+
+### Origin scan
+
+Rotation can now compare stale cleanup and the first durability
+barrier through xtc_origin_scan. Modes 0 through 2 also handle
+root history and metadata probes. The original interruption matrix
+recorded 5,322 scan calls. After an interrupted cleanup, discard all
+work state and inspect the visible directory on retry.
+
+### Client
+
+The 18:09 and 18:27 UTC merges found no shared type requests or
+new group handoffs. The lead claimed client at ab637f8f0. Call
+xtc_trust_bridge_decode and xtc_trust_bridge_encode for the saved
+floors. xtc_trust_bridge_head checks all pinned fields. The case
+audit lists the exact calls in the eight original confined path
+and HTTP tests. The client still relies on Rust for the enclosing
+update and enrollment sequence.
+
+### Catalog
+
+Catalog was claimed at 35984e489. Publish can use xtc_catalog_step
+for withdrawals and xtc_catalog_validity for expiry checks. Both
+take borrowed inputs. The catalog group supplies read-only anchor
+selection and summaries. Rust still drives page construction,
+verification and installation.
+
+### Rotation and publish
+
+Rotation is complete as a test-only group. Each of the seven cases
+exercises both the marker and scan operations. This leaves the origin
+production ledger at partial. The lead claimed publish at b8c4aee66
+after checking the shared branch for a directory. All rows now have
+an owner. No group requested a shared declaration change.
+
+### Publisher integration
+
+All six publisher test cases reached the K command, qualification,
+ledger, bridge or signer operations in isolation. The ordinary Unix
+suite never opens a populated signing ledger, creates a publication
+stage through the publisher or calls binary main. Keep those missing
+calls in the aggregate audit. Windows startup remains a simulated path.
+
+### Archive retention
+
+The previously unreached hourly test now reaches both retention
+operations through the original Python suite. Keep the pack.py adapter
+inside the scratch tree. The shipping file and both test files stay
+unchanged. The integration harness verifies their test hashes and
+requires the two operation counts in the hourly case.
+
+### Recovery and catalog calls
+
+The signer and timestamp checks consume authenticated checkpoint
+metadata. Use the combined operation for repair to retain the targets
+merge if the timestamp conflicts. The install adapter invokes the K
+recovery writer before dropping stages. Catalog rows request bytes and
+then a parse from the caller. The publisher supplies command results
+to the per-host qualification check. No shared layout changed.
+There were no new group requests through b6a8643bd.
+
+## Full group ownership
+
+Every row now has a group-local check, ledger and evidence file. Payload
+uses the shared oracle with a separate source graph and output directory.
+Storage retains its own oracle. The aggregate CSV has no data rows.
+Check all ten ledgers against GROUPS.tsv with the default root check.
+Run `python3 -B oracle/review.py` to recheck saved source and ledger
+hashes and list the linked calls still missing by group. Keep the
+dependent failure visible in both commands.
+
+## Shared ownership by waiting group
+
+[SEAMS.tsv](SEAMS.tsv) records the original waiting set and line count
+for each seam. Totals overlap. Published means that the sibling module
+and tests exist. Adopted means that a production consumer uses it.
+Only coverage.csv in a group records whether the whole file is complete.
+[NEEDS.md](NEEDS.md) lists external owners. [EXPORTS.md](EXPORTS.md)
+defines the stable contracts.
+
+### publish
+
+Import XtcFileLease, xtc_lease_new, xtc_lease_acquire, xtc_lease_find
+and xtc_lease_release from shared/lease.lsrk. The first adopter is
+toolchain/src/origin.rs (88 lines). In publish/stage.lsrk slot 1
+receives generation 1 on exclusive creation. The close completion
+releases that file. Successful close creates generation 2 for the name.
+Rename, sync and removal require that lease. The final unlink retires it.
+An abandoned stage uses the same release path. Rust lends one descriptor,
+a fixed name buffer and nine words. K selects the name, mode, public
+message and each effect. The isolated check substitutes the three K
+answers and skips each call separately. It compares original operation
+traces and live filesystem results. Apply the same four functions to
+the home, root and lock references in src/ledger.rs, src/publish.rs
+and src/trust_ledger.rs. Their head storage and signing are separate seams.
+
+### storage
+
+Import the four xtc_lease operations and XtcFileLease from
+shared/lease.lsrk. Replace the implicit lifetime of each descriptor
+in src/local.rs and src/cache.rs with a row. Acquire after open,
+find before stat or rename and release only after close. Do the same
+for the lock stream in src/cache_windows.rs and parent in
+src/local_windows.rs when the filesystem owner supplies NT completions.
+
+### transport
+
+Import XtcFileLease and the four xtc_lease operations from
+shared/lease.lsrk for src/fetch.rs, src/http.rs and src/release.rs.
+Use one row per held Directory, CA reader or temporary file. Check
+the generation before accepting worker completion. Keep the lease
+until the worker has released a timed-out handle.
+
+### signing
+
+In src/trust_publish.rs import XtcFileLease and the four xtc_lease
+operations from shared/lease.lsrk. Replace implicit directory lifetimes
+with a row per confined parent, acquired after open and checked before
+each read. Signing keys and trust verification have different owners.
+
+### client
+
+Import XtcFileLease and the four xtc_lease operations from
+shared/lease.lsrk for src/app_exchange.rs, src/cache_update.rs,
+src/update.rs, src/trust_bridge.rs and src/trust_state.rs. The lock,
+app directory, state reader and each stage have independent slots.
+Validate the generation before accepting exchange or rollback completion.
+Release the lock only after the final transaction completion.
+
+### catalog
+
+In src/catalog.rs use XtcFileLease and the four xtc_lease operations
+from shared/lease.lsrk for the origin directory and installer files.
+The lease controls a held slot. The page history still needs its own
+index, signature verification and retained parts.
+
+### origin
+
+In src/trust_publish_floor.rs, src/trust_publish_origin.rs and
+src/trust_publish_install.rs import XtcFileLease and the four xtc_lease
+operations from shared/lease.lsrk. Hold separate leases for the trust
+directory, scan and pending stages. Retire each on close or transfer.
+The visible checkpoint and post-rename sync result must remain distinct.
+
+## Unix path storage
+
+The following groups import XtcPathBuffer, xtc_path_new, xtc_path_append,
+xtc_path_push and xtc_path_equal from shared/paths/paths.lsrk. Use the
+raw append for suffixes and push for PathBuf::join. Keep the used length
+with the loan. The equality function compares raw spellings.
+
+### publish
+
+src/publish.rs now calls xtc_record_path for Signer::record_path.
+The wrapper takes the final K bytes and materializes an OsString. The
+same storage can hold src/backup.rs receipt names and src/qualification.rs
+extra record paths. The signer transaction, backup and qualification
+remain partial.
+
+### storage
+
+Use the row for the held path spellings and cache marker names in
+src/local.rs and src/cache.rs. Keep resolved identities separately.
+
+### transport
+
+Use it for the source and CA spellings in src/fetch.rs and src/http.rs
+and the commit and blob paths in src/release.rs. It preserves arbitrary
+Unix bytes, including non-UTF-8 parent paths.
+
+### archive
+
+Use it for archive, manifest and participant names in src/lib.rs and
+src/parts.rs. Retain the grants validation before installing entries.
+
+### client
+
+Use it for the pending and linked path lists in src/cache_update.rs
+and the application cache choice in src/update.rs. An absolute suffix
+replaces the root, so validate untrusted names before joining.
+
+## Origin checkpoint rows
+
+Import XtcCheckpoint directly from types.lsrk. The operations
+xtc_checkpoint_new, xtc_checkpoint_bind, xtc_checkpoint_sequence and
+xtc_checkpoint_digest live in shared/checkpoint/xtc_checkpoint.lsrk.
+
+### signing
+
+After the existing checkpoint decoder in src/trust_publish.rs accepts
+a row, bind the four parsed values and digest loan. Keep the domain and
+channel IDs with the same backing strings. This replaces the retained
+Rust OriginCheckpoint projection. It does not sign a message.
+
+### origin
+
+Use the sequence and digest accessors in src/trust_publish_floor.rs
+and src/trust_publish_origin.rs when comparing an authenticated
+checkpoint with signer and timestamp floors. Preserve the existing
+failure order and the independent caller-owned digest blocks.
+
+### publish
+
+src/trust_ledger.rs uses the typed row through xtc_publish_floor for
+monotonicity and equal-version conflicts. Apply the same operations
+to the checkpoint retained across src/publish.rs retries. Durable
+append and signature production are still separate operations.
+
+## Prepared trust publication
+
+Import XtcPrepared from types.lsrk and xtc_prepared_open,
+xtc_prepared_take, xtc_prepared_held and xtc_prepared_discard from
+shared/prepared/xtc_prepared.lsrk. Use one set of backing blocks and
+name slots per job.
+
+### origin
+
+In src/trust_publish_install.rs the stage and Drop drivers now
+use the typed operations for ownership transfer and ordered cleanup.
+Keep acquired names after a failed sync. In src/trust_publish_origin.rs
+initialize the lease fields before populating metadata and keep the
+root and timestamp presence flags with the job. The immutable root,
+witness and authenticated chain still require their own transitions.
+
+### signing
+
+Use the held mask in src/trust_publish.rs to transfer the pending
+stages to installation. Keep the source byte loans until installation
+or recovery has consumed them. Signatures are still separate work.
+
+### publish
+
+Use the same row in src/publish.rs across the ledger append and
+installation. Only discard stages after ownership returns to the
+publisher. Preserve the forward recovery handoff on failure.
+
+## Commit records
+
+Import XtcCommit from types.lsrk and xtc_commit_new, xtc_commit_bind,
+xtc_commit_span and xtc_commit_part from shared/commit/xtc_commit.lsrk.
+Keep the string bytes and the 70-word parsed table together. A zero
+length can be a present value.
+
+### transport
+
+src/release.rs now binds the parsed table before matching the commit,
+target, version and archive pins. Part selection uses the shared
+lookup after duplicate keys have been resolved. Retain this row for
+the subsequent archive reads to replace the Rust reconstruction.
+
+### catalog
+
+In src/catalog.rs keep the parsed table with the signed record.
+The component lookup replaces the second Rust parts map when deriving
+pins. Keep the digest check before parsing the bytes.
+
+### publish
+
+Use the same view for src/publish.rs when checking saved record
+bytes against the candidate and when retrying a release. A failed
+bind must not replace the last good view.
+
+### client
+
+In src/update.rs borrow the accepted record across component
+installation. Keep the receipt and trust outcome separate from
+the archive indices. The outer transaction still needs a durable job.
+
+## Origin sync callback
+
+### origin
+
+Import XtcSync, xtc_sync_open and xtc_sync_complete from
+shared/sync/xtc_sync.lsrk. In src/trust_publish_install.rs, finish.lsrk
+now chooses the stage and origin sync operations and selects either
+the next observer or normal cleanup. Rust still calls the filesystem
+and test hooks. Use site 3 in src/trust_publish_floor.rs, only after
+setting the witness replacement bit. Use site 4 in
+src/trust_publish_origin.rs after the immutable root has been exposed
+or the existing file synced. A failed sync never reverses either
+publication. Preserve the original failure for forward recovery.
+
+## Shared monotonic deadline
+
+Import XtcDeadline, xtc_deadline_new, xtc_deadline_set and
+xtc_deadline_remaining from shared/deadline/xtc_deadline.lsrk.
+
+### transport
+
+The remaining-time calculation in src/fetch.rs now uses the K row
+for every local worker and remote download sample. src/http.rs can
+borrow the same cutoff for CA reads and HTTP attempts. Reuse the
+same epoch and preserve a zero-duration success.
+
+### catalog
+
+In src/catalog.rs carry the original deadline through each page
+fetch. Do not reset the budget when expanding the history.
+
+### archive
+
+Use the same cutoff in src/lib.rs when a fetch crosses a local read
+and unpack. The system clock remains a host input.
+
+### client
+
+In src/update.rs lend the same deadline through all release requests.
+Use the remaining pair for the next host timeout and check again
+after delivery, before publishing the result.
+
+## Directory and URL origins
+
+Use XtcOrigin from types.lsrk and xtc_origin_new, xtc_origin_bind,
+xtc_origin_route_op and xtc_origin_release from shared/origin/xtc_origin.lsrk.
+
+### transport
+
+The src/fetch.rs request driver now binds the directory or URL loan,
+selects the required or optional operation in K and checks the origin
+kind, object, limit and exactness on completion. A request holds a
+single location and deadline. The Rust handle still retains the actual
+directory or URL and download policy.
+
+### catalog
+
+Use object 4 for the optional page lookup in src/catalog.rs. Preserve
+the digest check before issuing the operation.
+
+### archive
+
+Use objects 0, 5 and 6 for the head, record and blob reads in src/lib.rs.
+Release the loans after callbacks have returned.
+
+### client
+
+Use object 3 for src/trust_bridge.rs metadata. Carry the same binding
+through src/update.rs. Confirmed absence is special only on optional
+requests. Keep the trust and receipt state outside the origin row.
+
+## Archive pins
+
+Import XtcArchive from types.lsrk and xtc_archive_new, xtc_archive_bind,
+xtc_archive_matches, xtc_archive_attach and xtc_archive_release from
+shared/archive/xtc_archive.lsrk.
+
+### transport
+
+In src/release.rs the record decoder uses the pin for each effective
+archive after resolving duplicate names. It checks the byte range
+and size before reading the digest. Keep the bound pin and its
+backing bytes with the archive job across the fetch and unpack.
+
+### catalog
+
+Use xtc_archive_matches to check each part in src/catalog.rs against
+the size and digest in the authenticated record. Preserve the record
+until the last part has been compared.
+
+### publish
+
+Use the same pin for the staged blob and release record in
+src/publish.rs. Keep the backed-up record and its digest alive
+across the ledger append. A failed attachment transfers nothing.

@@ -12,30 +12,56 @@ shipping Rust. The assigned eight rows cover 3,160 Rust lines.
 | 2 | Replayed Rust tests | 3 | 691 |
 | 3–4 | None | 0 | 0 |
 
-## Checks on 9d7587d8 and Rust 1.100.1
+## Checks on 335a4d45 and Rust 1.100.1
 
-* The stock overlay ran 21 library and eight integration tests, including
-  all 17 assigned cases. It recorded 23,339 calls and 3,272 distinct
-  vectors. Additional standalone Rust probes brought this to 4,044.
-* All 4,179 checks passed on native O3, ASan/UBSan and Pilot with zero
-  fuel exhaustion. Wasm passed 4,044 vectors plus 130 boundary checks.
-  Lean approved 1,192/1,823 sites on both targets. The other 631
-  retain runtime checks.
-* The seeded reference comparison ran 1,000,000 inputs per entry for
-  Markdown, HTML, keyed HTML, links, rows, data, hook replacement,
-  UTF-8, row projection, scheme admission and activation. It matched
-  743,092 invalid byte slices. The three dependency probes passed
-  all K modes and the pinned Rust URL control distinguished the hosts.
-* Both K early returns and native bridge bypasses lost expected bytes
-  for every one of the 47 operations. The joined build passed 4,044
-  Wasm vectors, 90 chunk checks and 906 style results over 302 IDs.
-  Bypassing either the style or URL dependency failed the comparison.
-* The fresh full Cargo and mutation runs are in progress. No integrated
-  pass is claimed. See evidence.json for completed stages only.
-* The aggregate npm gate timed out at 60 seconds during reference
-  checking. Its four checks passed separately, including seven budget
-  categories, 22 cap tests, issue formatting and 299 LLP documents
-  with 1,980 references, zero errors and zero unchecked.
+The Rust capture passed 21 library cases including generated probes
+and eight markup cases. The 23,536 logged calls produced 3,433 distinct
+rows before adding the standalone edge fixtures. The 4,307 Rust vectors
+match the committed bytes. Each of the 4,449 K checks passed on native
+O3, ASan/UBSan and Pilot, including a replay with no Rust source
+environment. Wasm matched all vectors. Both targets have 1,324 of
+1,915 CheckIr sites approved by Lean, leaving 591 residual checks.
+
+An empty bridge and an early return at each of 51 K operations were
+detected. The three previously surviving factory edits failed at their
+respective outputs. The joined unit replayed all 4,307 vectors and
+checked 90 ratchets, 302 style IDs and 906 printer outcomes. The URL
+and style bypasses were detected. The million-input run included
+743,092 invalid UTF-8 slices. All three dependency probes passed.
+
+All 17 assigned linked cases passed with 3,962 traced calls. The
+original-body control passed Cargo and was rejected for zero K calls.
+The web library passed 455 tests, with 117 ignored, and exercised every
+operation in both complete files. The mutation audit accounted for 630 edits over
+sixteen files. Replay rejected 595 and supplemental tests rejected
+15. Twenty edits preserve the result. Eight files retain samples
+from 91ed8193 under the updated compiler guidance.
+
+## Integration
+
+| Suite | Passed | Failed | Ignored | Failures reproduced on stock |
+|---|---:|---:|---:|---:|
+| exact-static-web | 1,041 | 43 | 250 | 43 |
+| exact-web-routes-check | 86 | 5 | 21 | 5 |
+
+Every assigned case passed in the unfiltered web run. Each failed
+test matched stock by name, panic location and first diagnostic line.
+The failures include missing playwright-core, publication and script
+byte checks, bundle budgets, style syntax and route fixtures. Rung 3
+requires both suites to pass. The reference and its fixtures are intact.
+
+The complete check ran on the integration base b6a8643bd with K
+335a4d45. The coordinator revised the sampling rule mid-run. I stopped
+the old all-file mutation driver and ran the changed files separately.
+That left a nonzero exit in the original check. The separate audit
+passed. The final gate verified the assigned cases, all eleven linked
+operations, stock-body control and mutation results, then exited 1 on
+integration. See AUDIT-RESPONSE.md and oracle/failures/driver-335a4d45.txt.
+
+The repository gate timed out at 60 seconds during the caps tests.
+Each component passed separately, with seven budget categories,
+22 cap tests, issue formatting, 328 LLP documents and 2,169 references,
+zero errors and zero unchecked. See oracle/failures/*335a4d45.txt.
 
 ## Remaining ownership
 
@@ -47,13 +73,13 @@ file stay Rust.
 
 * shapes.rs still needs a plan-owned site projection including binding
   IDs and update indices. Mixed ranges cover 181/634 lines. Rust owns
-  serde_json::Value conversion, plan traversal and publication maps.
+  serde_json::Value conversion, plan traversal and publication. K now builds the sorted site map.
 * markup-row.rs needs the source-mapped authored reader. Mixed ranges
   cover 250/589 lines. Rust retains the parsed syntax, answer values,
-  key serialization and caches.
+  key serialization and parsed documents. K chooses cache hits and insertion points.
 * markup.rs needs URL resolution at lines 232–233. Including binding
   and lowering requests, 57/297 lines are affected. K owns scheme
-  admission. The pinned URL join still runs in Rust.
+  admission and unambiguous relative links. General URL resolution still runs in Rust.
 
 See BLOCKERS.md for line ranges and runnable probes, README.md for the
 ABI and scaffolding, NOTES.md for lead requests and coverage.csv for
@@ -61,11 +87,23 @@ individual statuses.
 
 ## Performance
 
-Median paired K/Rust times over nine alternating pairs were 1.83
-[0.31, 4.41] for declarations, 0.89 [0.76, 0.92] for view arms and 1.85
-[1.04, 3.06] for factories. Median peak RSS in bytes for K and Rust was
-3,031,040 / 2,883,584, 3,538,944 / 3,637,248 and 3,096,576 / 2,949,120
-respectively. The last two fixtures supply controlled plan and callback
-facts. Shared-host variation and missing integrated timings preclude an
-adoption claim. See research.md and the raw JSON pairs. The brief
-excluded reviewers, installs, pushes and changes to the Rust reference.
+The median paired time ratios for K divided by Rust were 1.533 for
+declarations, 0.793 for view arms and 1.325 for factories. The second
+through eighth order statistics were 1.208–2.073, 0.575–1.641 and
+1.151–4.894. The matching RSS medians and raw pairs are in research.md,
+baseline.json, arms400.json and factory400.json. Arm parity remains
+unresolved and the declaration and factory intervals are above one.
+
+For the nine library cases in one process, the median paired K/Rust
+time ratio was 1.143 with a central range of 0.357–1.276. Peak RSS
+medians were 109,182,976 bytes for K and 110,051,328 bytes for Rust.
+See pages.json for the executable hashes and all nine pairs. The spread
+does not establish parity. The brief excludes reviewers, installs,
+pushes and changes to the Rust reference.
+
+## Next work
+
+Connect the plan and source-map owners requested in NOTES.md. Resolve
+remaining URLs in K against the pinned Rust behavior. The web lead needs
+a passing stock fixture environment before a new integration decision.
+Keep Rust in production until the integrated comparison is resolved.

@@ -1,13 +1,23 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_binary_commit": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "complete": false,
   "rungs": {
     "1": {
       "commands": [
+        {
+          "command": "rustc --edition 2021 $PORT/oracle/debug_table.rs -o $BUILD/debug_table",
+          "status": 0
+        },
+        {
+          "command": "$BUILD/debug_table",
+          "status": 0
+        },
         {
           "command": "$LASER verify vl.lsrk --lean --target=native64",
           "status": 0
@@ -25,14 +35,30 @@
           "status": 0
         }
       ],
-      "source_sha256": "eac76214badbb523d585ebfb551e860f4168f192f9db3a1208eb903cfc6031cb",
+      "vendored": {
+        "base/006/fields.lsrk": "snapshot 003,004,005,006",
+        "base/006/number.lsrk": "snapshot 006",
+        "base/006/radix.lsrk": "snapshot 006",
+        "base/006/text.lsrk": "snapshot 005,006",
+        "plan/bytecode.lsrk": "plan/code/bytecode.lsrk",
+        "plan/layout.lsrk": "plan/code/layout.lsrk",
+        "plan/reader.lsrk": "plan/reader.lsrk",
+        "plan/types.lsrk": "plan/types.lsrk",
+        "syntax/debug_ranges.lsrk": "contract/syntax/lex/debug_ranges.lsrk",
+        "syntax/lib.lsrk": "contract/syntax/lex/lib.lsrk",
+        "syntax/shared.lsrk": "contract/syntax/shared.lsrk",
+        "syntax/text.lsrk": "contract/syntax/lex/text.lsrk",
+        "syntax/type_display.lsrk": "contract/syntax/lex/type_display.lsrk"
+      },
+      "debug_escape_table": "equal to this rustc for every scalar value",
+      "source_sha256": "f46ac095b9d3dd313e81663742325d8a2ef1e7f22b4ccc9de17d02e74604e551",
       "native64": {
-        "approved": 999,
-        "residual": 981
+        "approved": 1135,
+        "residual": 1107
       },
       "wasm32": {
-        "approved": 999,
-        "residual": 981
+        "approved": 1135,
+        "residual": 1107
       }
     },
     "2": {
@@ -42,7 +68,7 @@
           "status": 0
         },
         {
-          "command": "cargo build --offline --locked -p contract-validate --example harvest",
+          "command": "cargo build --offline --locked -p contract-validate --example harvest --example fuzz",
           "status": 0
         },
         {
@@ -64,6 +90,10 @@
         {
           "command": "python3 $PORT/oracle/replay.py vl $PORT/oracle/seeds.json",
           "status": 0
+        },
+        {
+          "command": "clang -O2 -ffp-contract=off -shared -fPIC vl.c -o fuzz.so",
+          "status": 0
         }
       ],
       "reference": {
@@ -72,50 +102,79 @@
         "ignored": 0,
         "failures": []
       },
-      "vectors_sha256": "319e1d326844498c28cf02bf33615ba55d51426cea865344ead3c4173068502e",
-      "wasm": 174,
-      "three_arm_vectors": 174,
-      "tests": "3-arm parity test vectors.lsrk: 190/190 passed (Native -O3 == ASan/UBSan == Pilot) in 56372.41 ms",
-      "native": 174,
-      "workspace_probes": 1740,
+      "vectors_sha256": "1ae64802e000b6b1a5c09755efdb89678e5886813ac34987df74155fe6e2bc97",
+      "wasm": 389,
+      "three_arm_vectors": 389,
+      "tests": "3-arm parity test vectors.lsrk: 409/409 passed (Native -O3 == ASan/UBSan == Pilot) in 17633.61 ms",
+      "native": 389,
+      "workspace_probes": 3890,
+      "workspace_minima": 389,
       "mutations": [
-        "reject undeclared store refused at 75 status 0",
-        "guarded join refused at 73 status 0",
-        "forward reference refused at 73 status 0",
-        "weight cap refused at 74 status 0",
-        "total cap refused at 74 status 0",
-        "intern refused at 0 status 0",
-        "unshared weight refused at 74 status 0",
-        "negation refused at 73 status 0",
-        "selection refused at 77 status 0",
-        "instructions refused at 0 status 0",
-        "AST slot refused at 163 status 0",
-        "AST symbol refused at 164 status 0",
-        "AST mutation refused at 169 status 0",
-        "AST resource refused at 164 status 0",
-        "AST activity refused at 70 status 0",
-        "AST match refused at 172 status 0",
-        "AST pagination refused at 170 status 0",
-        "bad local refused at 94 status 0",
-        "bad jump refused at 97 status 0",
-        "back edge refused at 96 status 0",
-        "bad jif refused at 100 status 0",
-        "bad join refused at 102 status 0",
-        "branch bounds refused at 81 status 0",
-        "join bounds refused at 103 status 0",
-        "branch stack refused at 101 status 0",
-        "drop local refused at 95 status 0",
-        "outside opcode refused at 115 status 0",
-        "underflow refused at 93 status 0",
-        "unknown opcode refused at 90 status 0",
-        "truncated refused at 86 status 0",
-        "stdlib refused at 92 status 0",
-        "effect order refused at 63 status 0",
-        "slot declaration refused at 73 status 0",
-        "AST arithmetic refused at 79 status 0",
-        "mismatch refused at 0 status 0",
-        "write map refused at 73 status 0"
-      ]
+        "reject undeclared store refused at 170 status 0",
+        "guarded join refused at 15 status 0",
+        "forward reference refused at 0 status 0",
+        "weight cap refused at 284 status 0",
+        "total cap refused at 131 status 0",
+        "intern refused at 23 status 0",
+        "unshared weight refused at 100 status 0",
+        "negation refused at 33 status 0",
+        "selection refused at 287 status 0",
+        "instructions refused at 200 status 0",
+        "AST slot refused at 373 status 0",
+        "AST symbol refused at 374 status 0",
+        "AST mutation refused at 379 status 0",
+        "AST resource refused at 374 status 0",
+        "AST activity refused at 280 status 0",
+        "AST match refused at 382 status 0",
+        "AST pagination refused at 380 status 0",
+        "bad local refused at 304 status 0",
+        "bad jump refused at 307 status 0",
+        "back edge refused at 306 status 0",
+        "bad jif refused at 310 status 0",
+        "bad join refused at 312 status 0",
+        "branch bounds refused at 291 status 0",
+        "join bounds refused at 313 status 0",
+        "branch stack refused at 311 status 0",
+        "drop local refused at 305 status 0",
+        "outside opcode refused at 325 status 0",
+        "underflow refused at 303 status 0",
+        "unknown opcode refused at 148 status 0",
+        "truncated refused at 296 status 0",
+        "stdlib refused at 302 status 0",
+        "effect order refused at 0 status 0",
+        "slot declaration refused at 283 status 0",
+        "AST arithmetic refused at 202 status 0",
+        "mismatch refused at 136 status 0",
+        "write map refused at 0 status 0"
+      ],
+      "fuzz": {
+        "command": "$BUILD/differential $BUILD/fuzz.so 250000 SEED",
+        "shards": [
+          {
+            "seed": 6840123409045651456,
+            "status": 0,
+            "summary": "validate fuzz: 250112 plans from 1954 compiled programs (3859 rejected by the compiler), 99356 Rust panics, verdicts validated/mismatch/unknown 98617/258535/99250, 150756 report selections, 0 differences"
+          },
+          {
+            "seed": 6840123409045651457,
+            "status": 0,
+            "summary": "validate fuzz: 250112 plans from 1954 compiled programs (4079 rejected by the compiler), 99188 Rust panics, verdicts validated/mismatch/unknown 100998/261920/101390, 150924 report selections, 0 differences"
+          },
+          {
+            "seed": 6840123409045651458,
+            "status": 0,
+            "summary": "validate fuzz: 250112 plans from 1954 compiled programs (4153 rejected by the compiler), 100456 Rust panics, verdicts validated/mismatch/unknown 100461/263615/101392, 149656 report selections, 0 differences"
+          },
+          {
+            "seed": 6840123409045651459,
+            "status": 0,
+            "summary": "validate fuzz: 250112 plans from 1954 compiled programs (4015 rejected by the compiler), 100266 Rust panics, verdicts validated/mismatch/unknown 100157/257683/98690, 149846 report selections, 0 differences"
+          }
+        ],
+        "inputs_per_entry": {
+          "plans": 1000448
+        }
+      }
     },
     "3": {
       "commands": [
@@ -126,6 +185,14 @@
         {
           "command": "python3 $PORT/oracle/adapter/run.py stock",
           "status": 1
+        },
+        {
+          "command": "python3 $PORT/oracle/adapter/run.py poison",
+          "status": 0
+        },
+        {
+          "command": "python3 $PORT/oracle/adapter/run.py prepare",
+          "status": 0
         }
       ],
       "crate": {
@@ -134,14 +201,14 @@
         "ignored": 0,
         "failures": []
       },
-      "public_vectors": 174,
+      "public_vectors": 389,
       "adapter": {
         "passed": 114,
         "failed": 6,
         "ignored": 16,
         "failures": [
-          "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs",
           "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+          "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs",
           "closed_statics_and_thread_local_inventory_covers_five_crates",
           "q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier",
           "notes_dropped_save_guards_are_caught",
@@ -149,17 +216,18 @@
         ],
         "cargo_commands": [
           "cargo test --no-fail-fast -p contract-validate --offline --locked",
+          "cargo build --offline --locked -p contract-validate --example forward_validate",
           "cargo run --offline --locked -p contract-validate --example forward_validate",
           "cargo build --profile test -p exact-cli --bins --offline --locked",
           "cargo test --no-fail-fast -p exact-session-verify --offline --locked"
         ],
         "diagnostics": [
-          "thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (1749232) panicked at session/verify/tests/cli.rs:189:60:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (1749167) panicked at session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {\n  \"artifacts\": [],\n  \"envelope\": 1,\n  \"exit_code\": 1,\n  \"findings\": [\n    {\n      \"actual\": \"termination: app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n      \"class\": \"finding\",\n      \"consequences\": [],\n      \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n      \"expected\": null,\n      \"fixes\": [\n        {\n          \"action\": {\n            \"argv\": [\n              \"exact\",\n              \"explain\",\n              \"verify.incomplete\"\n            ],\n            \"kind\": \"command\"\n          },\n          \"applicability\": \"none\",\n ",
-          "thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (1777192) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (1781323) panicked at session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'notes_dropped_save_guards_are_caught' (1782335) panicked at session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'notes_reaches_each_route_and_names_each_control' (1787988) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+          "thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (2418585) panicked at session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {\n  \"artifacts\": [],\n  \"envelope\": 1,\n  \"exit_code\": 1,\n  \"findings\": [\n    {\n      \"actual\": \"termination: app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n      \"class\": \"finding\",\n      \"consequences\": [],\n      \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n      \"expected\": null,\n      \"fixes\": [\n        {\n          \"action\": {\n            \"argv\": [\n              \"exact\",\n              \"explain\",\n              \"verify.incomplete\"\n            ],\n            \"kind\": \"command\"\n          },\n          \"applicability\": \"none\",\n ",
+          "thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (2418672) panicked at session/verify/tests/cli.rs:189:60:\ncalled `Option::unwrap()` on a `None` value",
+          "thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (2424023) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (2425433) panicked at session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'notes_dropped_save_guards_are_caught' (2425561) panicked at session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'notes_reaches_each_route_and_names_each_control' (2427230) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
         ]
       },
       "stock": {
@@ -180,15 +248,46 @@
           "cargo test --no-fail-fast -p exact-session-verify --offline --locked"
         ],
         "diagnostics": [
-          "thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (2534229) panicked at session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {\n  \"artifacts\": [],\n  \"envelope\": 1,\n  \"exit_code\": 1,\n  \"findings\": [\n    {\n      \"actual\": \"termination: app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n      \"class\": \"finding\",\n      \"consequences\": [],\n      \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n      \"expected\": null,\n      \"fixes\": [\n        {\n          \"action\": {\n            \"argv\": [\n              \"exact\",\n              \"explain\",\n              \"verify.incomplete\"\n            ],\n            \"kind\": \"command\"\n          },\n          \"applicability\": \"none\",\n ",
-          "thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (2534266) panicked at session/verify/tests/cli.rs:189:60:\ncalled `Option::unwrap()` on a `None` value",
-          "thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (2556322) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (2561787) panicked at session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'notes_dropped_save_guards_are_caught' (2562460) panicked at session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-          "thread 'notes_reaches_each_route_and_names_each_control' (2566151) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+          "thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (2578788) panicked at session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {\n  \"artifacts\": [],\n  \"envelope\": 1,\n  \"exit_code\": 1,\n  \"findings\": [\n    {\n      \"actual\": \"termination: app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n      \"class\": \"finding\",\n      \"consequences\": [],\n      \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n      \"expected\": null,\n      \"fixes\": [\n        {\n          \"action\": {\n            \"argv\": [\n              \"exact\",\n              \"explain\",\n              \"verify.incomplete\"\n            ],\n            \"kind\": \"command\"\n          },\n          \"applicability\": \"none\",\n ",
+          "thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (2578800) panicked at session/verify/tests/cli.rs:189:60:\ncalled `Option::unwrap()` on a `None` value",
+          "thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (2584114) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (2586196) panicked at session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'notes_dropped_save_guards_are_caught' (2586370) panicked at session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "thread 'notes_reaches_each_route_and_names_each_control' (2587188) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
         ]
       },
-      "passed_all": false
+      "passed_all": false,
+      "k_skipped": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "empty_write_allowlist_refuses_store_slot_in_actions_and_derives"
+        ],
+        "status": 0,
+        "public_vectors_differing": [
+          [
+            "0",
+            "253",
+            "253"
+          ],
+          [
+            "1",
+            "1",
+            "1"
+          ],
+          [
+            "2",
+            "1",
+            "1"
+          ],
+          [
+            "3",
+            "134",
+            "134"
+          ]
+        ]
+      }
     }
   }
 }

@@ -29,7 +29,11 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
         stats={k:sum(map(int,v)) for k,v in zip(('passed','failed','ignored'),zip(*summary))}
         stats['exit']=code
         stage[name]=dict(stats,command=shlex.join(cmd).replace(str(work),'$TMPDIR'))
-        calls=Counter(line.split('\t')[-1] for line in trace.read_text().splitlines())
+        rows=[line.rsplit('\t',1) for line in trace.read_text().splitlines()]
+        calls=Counter(row[-1] for row in rows)
+        if name in ('web','published','keyed'):
+            stage[name]['by_case']={case:dict(Counter(row[-1] for row in rows if row[0]==case))
+                for case in sorted(set(row[0] for row in rows))}
         stage[name]['observed']=dict(calls)
         print(name,stats,flush=True)
         if code:
@@ -48,6 +52,13 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
         (work/'integration.json').write_text(json.dumps(stage,indent=2)+'\n')
         return
     test('web',['--lib','--test','events','--test','grouped_list','--test','height_drag','--test','keyed-stack','--','list_window::','reach::','height_drag','overdamped_height','grouped_list','visible_display','list_free_release'])
+    from drag_publish import publish
+    products,calls=publish(work,tree,env,runner,True)
+    expected=json.loads(Path('oracle/drag_products.json').read_text())
+    differences=sorted(k for k in set(products)|set(expected) if products.get(k)!=expected.get(k))
+    stage['drag']=dict(matching_files=len(expected.keys()&products.keys())-sum(
+        products[k]!=expected[k] for k in expected.keys()&products.keys()),
+        differences=differences,observed=calls,exit=int(bool(differences)))
     test('published',['--test','grouped_list','--','--ignored'])
     if stage['published']['exit']==0:
         products={str(f.relative_to(grouped)):hashlib.sha256(f.read_bytes()).hexdigest() for f in grouped.rglob('*') if f.is_file()}
@@ -61,7 +72,8 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
         from batches import execute
         execute(work,tree,env,runner,stage)
     observed=stage['web']['observed']
-    stage['missing_dispatch']=sorted(set(['pitch','classify','window','height','sheet','runs','reach','walk','parse','validate','neutral','bodies'])-set(observed))
+    stage['missing_dispatch']=sorted(set(['pitch','classify','window','height','sheet','runs','reach','walk','publish_window','parse','validate','neutral','bodies','compact','media'])-set(observed))
+    stage['missing_dispatch']+=sorted({'target','choice','height_style','height_script'}-set(stage['drag']['observed']))
     stage['status']='partial'
     (work/'integration.json').write_text(json.dumps(stage,indent=2)+'\n')
 

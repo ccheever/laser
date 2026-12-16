@@ -136,12 +136,13 @@ selects its reachable K modules. A directory selects Beam roots by default.
 Use `--k-modules` on `check` or `build` for all K roots in a directory.
 Directory JSON lists selected and omitted files. Put imports before declarations.
 Use simple module identifiers and unique exported function names across the
-graph. Imported functions must be `pub` and currently accept scalar and slice
-parameters with scalar results. The launcher requires Lean and retains runtime
+graph. Imported functions must be `pub`. Scalar results with scalar and
+slice parameters are supported. Shared record signatures have the extra
+restrictions below. The launcher requires Lean and retains runtime
 checks. It needs neither a TypeScript toolchain nor Ibex. Use separate closed
 K modules for script imports.
 
-[observed] Two native K files can [share a plain record](llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
+[observed] Native K files can [share Copy records](llp/0043.017-record-graphs.rfc.md#nominal-closure).
 Put the declaration in a sibling file, even one with no functions.
 
 ```text
@@ -161,11 +162,111 @@ pub fn value() -> u32:
 ```
 
 Running `laser run app.lsrk --entry value` prints `1`.
-Fields are public, independently constructible, fixed-width integers
-(`u8`, `u32`, `u64`, `i32` or `i64`). Import the type directly in each
-consumer. Keep one declaration of that name in the graph. Keep record
-arguments and results local to the file that implements the call.
-Use private records when values require a checked constructor.
+Fields may be `u8`, `u32`, `u64`, `i32`, `i64`, `f32`, `f64`, `bool` or other
+public records. Keep a single defining module for each type. Import each
+type directly from its defining module, including all nested types.
+For example, add two more siblings next to `fields.lsrk`.
+
+```text
+// selection.lsrk
+from "fields.lsrk" import Pair
+
+pub record Selection:
+	span: Pair
+	active: bool
+
+pub fn choose(s: Selection) -> u32:
+	if s.active: return s.span.right
+	return s.span.left
+```
+
+```text
+// selected.lsrk
+from "selection.lsrk" import Selection, choose
+from "fields.lsrk" import Pair
+
+pub fn test_choice() -> bool:
+	let p=Pair(left: 1, right: 2)
+	return choose(Selection(span: p, active: true))==2
+```
+
+Run `laser test selected.lsrk`. To include another file's tests,
+name both files, for example `laser test selected.lsrk geometry.lsrk --json`.
+Each file runs its own `test_` functions, including private ones. An import
+makes a function callable. Only an explicit file argument selects its tests.
+A test takes no arguments and passes by returning true or an integer zero.
+Rename parameterized helpers that start with `test_`. A file with no tests
+now fails, and a failing entry does not stop the remaining files.
+
+In [test report version 2](llp/0043.026.000-test-selection.rfc.md#final-contract),
+check `ok` and the process exit status. The `entries` list gives each path,
+the tests found and their outcomes. A missing file or an incomplete
+native run can leave `failed` at zero with `entry_errors` positive.
+Pilot gets five million steps per test by default. The native executable
+for each file and optimization mode has a five-minute limit.
+Use `--pilot-fuel 8000000` or `--native-timeout-ms 600000` to raise them.
+
+Ordinary K files can also share
+[functions that edit their arguments](llp/0043.019-cross-file-edits.rfc.md#edited-arguments).
+For example, add this function to selection.lsrk.
+
+```text
+pub fn mark(edit s: Selection, edit dst: Slice[u32]) -> bool:
+	requires dst.len>0
+	dst[0]=s.span.right
+	s.active=true
+	return true
+```
+
+Add `mark` to the import from selection.lsrk. With a mutable
+`Selection` named `s` and a mutable fixed array named `buffer`, call
+`mark(edit s:, edit dst: buffer.as_mut_slice())`. A false return can still
+leave edits in place. A failed precondition stops the call before edits.
+
+These cross-file signatures can borrow an arena of scalar or shared
+Copy values, take scalar slices and return a scalar or shared Copy value.
+Use `requires` with u32 or bool parameters, fields, lengths, comparisons,
+logic and checked u32 addition, subtraction or multiplication.
+Keep postconditions, projected parameters and transfers of ownership
+outside this subset. Use private records for checked constructors.
+Foreign callers must supply valid, initialized fields, including
+[boolean values](llp/0043.018-boolean-fields.rfc.md#revised-foreign-contract).
+
+A sibling can [borrow rows](llp/0043.025.003-row-calls.rfc.md#across-a-call)
+of a shared record when every field, including each nested field, is a
+fixed-width number. For example, add two files beside `fields.lsrk`.
+
+```text
+// pairs.lsrk
+from "fields.lsrk" import Pair
+
+pub fn swap_first(src: Slice[Pair], edit dst: Slice[Pair]) -> bool:
+	if src.len==0 or dst.len==0: return false
+	let p=src[0]
+	dst[0]=Pair(left: p.right, right: p.left)
+	return true
+```
+
+```text
+// client.lsrk
+from "fields.lsrk" import Pair
+from "pairs.lsrk" import swap_first
+
+pub fn copy_pair(src: Slice[Pair], edit dst: Slice[Pair]) -> bool:
+	return swap_first(src:, edit dst:)
+```
+
+Run `laser check client.lsrk`. The caller supplies separate initialized
+arrays. A successful call replaces only the first destination pair.
+`Selection` above contains a Boolean, so pass it individually. Local
+fixed arrays of records still require a flat, locally declared row.
+
+[Borrowed arenas](llp/0043.021-borrowed-arenas.rfc.md#internal-calls-and-host-names)
+stay within a Wasm invocation. Create the arena in the root or a private
+helper. A sibling can take `edit gaps: Arena[u32]` and update the
+caller's storage. Such functions are internal to the linked module.
+Graphs using these loans exclude custom C shims and linker arguments.
+Explicit exports must be host-callable functions.
 
 [observed] For large native projects, try [batched proof replay](llp/0034.004-k-frontend-and-incrementality.rfc.md#parallel-source-processing).
 `--batch-lean` allows up to eight simultaneous Lean processes.
@@ -208,6 +309,49 @@ on a named slice. Both ranges and `fill` exclude the upper endpoint.
 elements. Use valid ranges. These expand to ordinary Beam reads and writes
 with their usual checks. A failed check does not roll back preceding writes.
 See the [execution tests](crates/laser-cli/src/compact_tests.rs).
+
+[observed] Slice lengths are `u32` on native and Wasm. For a `u64`
+index, check the full value against the widened length before converting.
+The same rule applies to `bytes.tail(as_u32(n))`, where an empty tail
+at `n == bytes.len` is valid. A guard alone does not change the type.
+A single byte slice cannot describe 4 GiB.
+
+```text
+fn lookup(bytes: Slice[u8], index: u64) -> u8:
+  if index>=as_u64(bytes.len): return 0
+  return bytes[as_u32(index)]
+```
+
+[observed] A private K function can take one
+[named operation](llp/0043.025.006-named-operations.rfc.md#static-selection).
+The caller selects an ordinary function in the same module. For example,
+the loop below can stop as soon as its predicate accepts an ID.
+
+```text
+fn contains(ids: Slice[u32], accept: fn(u32) -> bool) -> bool:
+  facets fuel
+  for i in 0..<ids.len:
+    if accept(ids[i]): return true
+  return false
+
+fn is_even(n: u32) -> bool:
+  return (n&1)==0
+
+pub fn has_even(ids: Slice[u32]) -> bool:
+  facets fuel
+  return contains(ids, is_even)
+```
+
+[observed] The compiler checks one body per selected target. Supply a
+concrete caller. Use a public wrapper like `has_even` for other modules.
+Operation inputs can be fixed-width scalars or scalar slices. Return a
+scalar. Anonymous inputs take positional arguments. To edit a slice, or
+when ordinary calls require names, name every input and match the target's
+labels. For `op: fn(i: u32, edit log: Slice[u32]) -> bool`, call
+`op(i:, edit log:)`. Keep each edit visible through the enclosing call too.
+See the [visitor tests](crates/laser-cli/tests/outcomes/operations.rs).
+Operations cannot capture, escape, be stored or be passed on to another
+function parameter. Recursion through such a function is rejected.
 
 [observed] In the [fixed queue](examples/fixed_queue.lsrk), the caller
 provides an initialized writable u32 slice. A fixed arena starts empty.
@@ -286,8 +430,10 @@ Beam are trusted. This experiment adds no general privacy rule to Beam.
 
 ### Host calls and batches
 
-[observed] The experimental native `--owner` build takes a single K module
-and the name of one owner. It generates the [Rust host API](crates/laser-emit-c/src/owner.rs.in)
+[observed] The experimental native `--owner` build selects one owner in
+the entry file. Its [sibling dependencies](llp/0043.016-owner-imports.rfc.md#one-checked-entry)
+may contain public records and imports only. Keep executable code in the
+entry. The paged variant still requires one file. The compiler generates the [Rust host API](crates/laser-emit-c/src/owner.rs.in)
 and a private adapter in the generated C file. The [example](examples/host_turns/lib.rs)
 uses no handwritten C, unsafe Rust, native layout or copies of the initializers.
 

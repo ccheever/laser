@@ -1,25 +1,25 @@
 file	line	class	was	became	result	seconds	source
 overflow.lsrk	38	1	p[v]==key	false	refused	7	if p[v]==key:
-overflow.lsrk	51	1	cp_sites_has(p:,n:,key:CP_SITES_DIR)	true	refused	8	if cp_sites_has(p:,n:,key:CP_SITES_DIR):
+overflow.lsrk	51	1	cp_sites_has(p:,n:,key:CP_SITES_DIR)	true	refused	7	if cp_sites_has(p:,n:,key:CP_SITES_DIR):
 overflow.lsrk	79	1	k<CP_SITES_STYLE	true	refused	7	if k<CP_SITES_STYLE:
 overflow.lsrk	79	1	<	<=	refused	8	if k<CP_SITES_STYLE:
-overflow.lsrk	81	1	k==21 and p[v+1]==0	true	refused	8	if k==21 and p[v+1]==0:
-overflow.lsrk	81	1	==	!=	refused	8	if k==21 and p[v+1]==0:
+overflow.lsrk	81	1	k==21 and p[v+1]==0	true	refused	7	if k==21 and p[v+1]==0:
+overflow.lsrk	81	1	==	!=	refused	7	if k==21 and p[v+1]==0:
 overflow.lsrk	99	1	==	!=	refused	7	if s==0 or s==2 or s==4 or s==47 or s==75 or s==48: continue
-overflow.lsrk	101	1	s==146 or s==42 or s==31 or s==14 or s==16 or s==29 or s==33 or s==34	true	refused	9	if s==146 or s==42 or s==31 or s==14 or s==16 or s==29 or s==33 or s==34: continue
-overflow.lsrk	101	1	==	!=	refused	8	if s==146 or s==42 or s==31 or s==14 or s==16 or s==29 or s==33 or s==34: continue
-overflow.lsrk	115	1	false	true	refused	8	if width>code.len-i: return false
-overflow.lsrk	115	1	width>code.len-i	false	refused	9	if width>code.len-i: return false
+overflow.lsrk	101	1	s==146 or s==42 or s==31 or s==14 or s==16 or s==29 or s==33 or s==34	true	refused	7	if s==146 or s==42 or s==31 or s==14 or s==16 or s==29 or s==33 or s==34: continue
+overflow.lsrk	101	1	==	!=	refused	7	if s==146 or s==42 or s==31 or s==14 or s==16 or s==29 or s==33 or s==34: continue
+overflow.lsrk	115	1	false	true	refused	7	if width>code.len-i: return false
+overflow.lsrk	115	1	width>code.len-i	false	refused	7	if width>code.len-i: return false
 overflow.lsrk	115	1	width>code.len-i	true	refused	8	if width>code.len-i: return false
 overflow.lsrk	120	1	true	false	refused	7	return true
 overflow.lsrk	127	1	<	<=	refused	0	for j in 0..<nb:
-overflow.lsrk	129	1	!=	==	refused	8	if p[v]==65552 and (p[v+3]<38 or p[v+3]>40 or p[v+4]!=0): return false
+overflow.lsrk	129	1	!=	==	refused	7	if p[v]==65552 and (p[v+3]<38 or p[v+3]>40 or p[v+4]!=0): return false
 overflow.lsrk	130	1	not	(removed)	refused	8	if p[v]==37 and (not list or p[v+5]!=3): return false
-overflow.lsrk	130	1	false	true	refused	8	if p[v]==37 and (not list or p[v+5]!=3): return false
+overflow.lsrk	130	1	false	true	refused	7	if p[v]==37 and (not list or p[v+5]!=3): return false
 overflow.lsrk	130	1	==	!=	refused	7	if p[v]==37 and (not list or p[v+5]!=3): return false
-overflow.lsrk	132	1	or	and	refused	8	if x==CP_SITES_NONE or not cp_bound_overflow(key:p[x],scan:p[x+5]): return false
-overflow.lsrk	132	1	false	true	refused	9	if x==CP_SITES_NONE or not cp_bound_overflow(key:p[x],scan:p[x+5]): return false
-overflow.lsrk	135	1	not	(removed)	refused	9	if not cp_sites_scrolls_right(p:,start:n): return false
+overflow.lsrk	132	1	or	and	refused	7	if x==CP_SITES_NONE or not cp_bound_overflow(key:p[x],scan:p[x+5]): return false
+overflow.lsrk	132	1	false	true	refused	7	if x==CP_SITES_NONE or not cp_bound_overflow(key:p[x],scan:p[x+5]): return false
+overflow.lsrk	135	1	not	(removed)	refused	7	if not cp_sites_scrolls_right(p:,start:n): return false
 overflow.lsrk	160	1	<	<=	refused	0	for i in 0..<nn:
-overflow.lsrk	177	1	and	or	refused	8	if ty<38 and (sc_node(ty)&64)!=0: y=3
+overflow.lsrk	177	1	and	or	refused	7	if ty<38 and (sc_node(ty)&64)!=0: y=3
 overflow.lsrk	177	1	!=	==	refused	7	if ty<38 and (sc_node(ty)&64)!=0: y=3

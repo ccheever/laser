@@ -7,7 +7,7 @@ work = Path(os.environ['CARGO_TARGET_DIR']).resolve().parent / 'emit'
 work.mkdir(exist_ok=True)
 laser = os.environ['LASER']
 from join import assemble
-from vectors import diagnostics, tests, read, invalid
+from vectors import diagnostics, replay_tests, read
 from native import compare
 from integration import stock, suites, counts, diff
 from capture import harvest
@@ -83,17 +83,7 @@ def replay(code):
     report['direct_cases']={group:sorted({label.split('::',1)[1] for label,*_ in cases if label.startswith(group+'::')})
                             for group in ('rust_shapes','typescript')}
     report['vector_sha256']=hashlib.sha256(data).hexdigest()
-    code+=Path('oracle/protocol.lsrk').read_text()
-    code+=''.join(tests(cases))+''.join(invalid(cases))
-    for i,row in enumerate(Path('oracle/fields.tsv').read_text().splitlines()):
-        s,want=row.split('\t')
-        code+=f'''
-pub fn test_cli_emit_field_{i}() -> bool:
-	facets fuel
-	var dst: FixedArray[u8,64]=fixed_new()
-	if cli_emit_name(s: b"{s}", field: true, edit dst: dst.as_mut_slice())!={len(want)}: return false
-	return dst.as_slice().eq_at(0,b"{want}")
-'''
+    code+=replay_tests(cases)
     (work/'replay.lsrk').write_text(code)
     s=run(2,[laser,'test','replay.lsrk','--json','--pilot-fuel','20000000'])
     arm=json.loads(s)
@@ -119,11 +109,13 @@ def audit_results():
     for f in Path('order').read_text().split():
         if f in ('escapes.lsrk','declarations.lsrk'): continue
         entries=list(csv.DictReader((work/(f+'.tsv')).open(),delimiter='\t'))
-        assert len(entries)==2 and all(r['file']==f for r in entries)
+        assert len(entries)==10 and all(r['file']==f for r in entries)
         jobs.extend(entries)
+    stalls=[json.loads(line) for f in Path('order').read_text().split()
+            if (work/(f+'.stalls')).exists() for line in (work/(f+'.stalls')).read_text().splitlines()]
     known={tuple(row[:4]) for row in list(csv.reader(Path('mutation-survivors.tsv').open(),delimiter='\t'))[1:] if row[4]}
     equivalent=[r for r in jobs if r['result']=='SURVIVED' and tuple(r[k] for k in ('file','line','was','became')) in known]
-    report['audit']=dict(equivalent=equivalent,command='python3 oracle/audit.py',attempted=len(jobs),
+    report['audit']=dict(equivalent=equivalent,execution_timeouts=stalls,command='python3 oracle/audit.py',attempted=len(jobs),
                          refused=sum(r['result']=='refused' for r in jobs),
                          survivors=[r for r in jobs if r['result']!='refused' and r not in equivalent])
     with Path('mutation-results.tsv').open('w') as out:
@@ -142,8 +134,10 @@ def record_integration():
         if results[name]['exit'] or results[name]['missing'] or not results[name]['dependent']:
             report['failed_steps'].append(name)
 
+    if results['only_adapter']:
+        report['failed_steps'].append('adapter-only failures')
     for name in ('stock_runtime','adapter_runtime'):
-        if results[name]['exit'] or not results[name]['answers']:
+        if results[name]['exit'] or not results[name]['answers'] or results[name]['generated_per_client']<1000000:
             report['failed_steps'].append(name)
     if results['stock_runtime']['answers']!=results['adapter_runtime']['answers']:
         report['failed_steps'].append('runtime count')

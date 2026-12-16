@@ -1,0 +1,105 @@
+from "mutation_rows.lsrk" import WebMutationWrite, WebMutationBucket
+
+// JavaScript slot names follow the projection order. The optional resumed
+// initializer reads its prior slot only when that slot exists on the page.
+@export_abi
+pub fn web_mutation_declare(index: u32, init: Slice[u8], resumed: u8, edit dst: Slice[u8]) -> i64:
+	if resumed>1: return -3
+	if not web_mutation_valid(init): return -2
+	var n=web_mutation_put(edit dst:, pos: 0, text: b"let s")
+	n=web_mutation_decimal(edit dst:, pos: n, index:)
+	n=web_mutation_put(edit dst:, pos: n, text: b"=")
+	if resumed==1:
+		n=web_mutation_put(edit dst:, pos: n, text: b"Object.hasOwn(regionState.slots,")
+		n=web_mutation_decimal(edit dst:, pos: n, index:)
+		n=web_mutation_put(edit dst:, pos: n, text: b")?regionState.slots[")
+		n=web_mutation_decimal(edit dst:, pos: n, index:)
+		n=web_mutation_put(edit dst:, pos: n, text: b"]:")
+	n=web_mutation_put(edit dst:, pos: n, text: init)
+	return web_mutation_put(edit dst:, pos: n, text: b";")
+
+fn web_mutation_values(count: u32, pos: i64, edit dst: Slice[u8]) -> i64:
+	var n=pos
+	for i in 0..<count:
+		if n<0: return n
+		if i>0: n=web_mutation_put(edit dst:, pos: n, text: b",")
+		n=web_mutation_put(edit dst:, pos: n, text: b"s")
+		n=web_mutation_decimal(edit dst:, pos: n, index: i)
+	return n
+
+@export_abi
+pub fn web_mutation_slots(reached: Slice[u32], slots: Slice[WebMutationWrite], count: u32, edit dst: Slice[u8]) -> i64:
+	var n=web_mutation_put(edit dst:, pos: 0, text: b"const read=()=>[")
+	n=web_mutation_values(count: reached.len, pos: n, edit dst:)
+	n=web_mutation_put(edit dst:, pos: n, text: b"],restore=v=>{[")
+	n=web_mutation_values(count: reached.len, pos: n, edit dst:)
+	n=web_mutation_put(edit dst:, pos: n, text: b"]=v}")
+	if count>slots.len: return -3
+	if count!=0:
+		var buckets: Arena[WebMutationBucket]=arena_new(0)
+		if not web_mutation_write_index(writes: slots, count:, edit buckets:): return -1
+		n=web_mutation_put(edit dst:, pos: n, text: b",writes=[")
+		for i in 0..<reached.len:
+			if n<0: return n
+			if i!=0: n=web_mutation_put(edit dst:, pos: n, text: b",")
+			let position=web_mutation_write_position(buckets:, key: reached[i])
+			if position==0: n=web_mutation_put(edit dst:, pos: n, text: b"-1")
+			else: n=web_mutation_decimal(edit dst:, pos: n, index: position-1)
+		n=web_mutation_put(edit dst:, pos: n, text: b"]")
+	return web_mutation_put(edit dst:, pos: n, text: b";")
+
+// visit_writes supplies sorted projection indices. Slot ids themselves
+// need not be ordered and repeated ids retain their projection order.
+fn web_mutation_excluded(excluded: Slice[u32], index: u32) -> bool:
+	var low: u32=0
+	var high=excluded.len
+	while low<high:
+		let mid=low+(high-low)/2
+		if excluded[mid]<index: low=mid+1
+		else: high=mid
+	return low<excluded.len and excluded[low]==index
+
+@export_abi
+pub fn web_mutation_restore(reached, excluded: Slice[u32], edit restored: Slice[u32]) -> i64:
+	if restored.len<reached.len: return -1
+	var n: u32=0
+	for i in 0..<reached.len:
+		if not web_mutation_excluded(excluded:, index: i):
+			restored[n]=reached[i]
+			n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_mutation_label(slot: u32, edit dst: Slice[u8]) -> i64:
+	let n=web_mutation_put(edit dst:, pos: 0, text: b"slot ")
+	return web_mutation_decimal(edit dst:, pos: n, index: slot)
+
+// The ordinary declaration and its optional replacement are one draft.
+// Only commit the boundary after both writers have succeeded.
+@export_abi
+pub fn web_mutation_slot_edit(index: u32, init: Slice[u8], split: u8, excluded: Slice[u32], edit boundary: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if split>1 or boundary.len==0: return -3
+	let n=web_mutation_declare(index:, init:, resumed: 0, edit dst:)
+	if n<0: return n
+	var extra: i64=0
+	if split==1 and not web_mutation_excluded(excluded:, index:):
+		extra=web_mutation_declare(index:, init:, resumed: 1, edit dst: dst.tail_mut(as_u32(n)))
+		if extra<0: return extra
+	boundary[0]=as_u32(n)
+	return n+extra
+
+@export_abi
+pub fn web_mutation_schedule(read_only, development, routed, declared: u8, writes: Slice[WebMutationWrite], edit dst: Slice[u8]) -> i64:
+	if read_only>1 or development>1 or routed>1 or declared>1: return -3
+	var scheduled=development|routed|declared
+	for i in 0..<writes.len:
+		if writes[i].queued>1 or writes[i].follows>1: return -3
+		scheduled=scheduled|writes[i].queued|writes[i].follows
+	return web_mutation_runtime(writes: 1-read_only, scheduled:, edit dst:)
+
+@export_abi
+pub fn web_mutation_layout(reached, continuation: Slice[u32]) -> i64:
+	if reached.len!=continuation.len: return -35
+	for i in 0..<reached.len:
+		if reached[i]!=continuation[i]: return -35
+	return 0

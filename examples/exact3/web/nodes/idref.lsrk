@@ -33,3 +33,571 @@ pub fn web_nodes_edges(name, prefix, suffix: Slice[u8], keyed: bool) -> bool:
 	if name.len<prefix.len or name.len<suffix.len: return false
 	if keyed and name.len-prefix.len<suffix.len: return false
 	return name.eq_at(0,prefix) and name.eq_at(name.len-suffix.len,suffix)
+
+// Site rows are indexed by plan site. Columns are route owner + 1,
+// source-map origin + 1, first arm, arm count, conditional, repeated.
+// An unowned route or absent origin is zero. Arms run outermost first.
+fn web_nodes_prefix(arms: Slice[u32], a, n, b, m: u32) -> bool:
+	if n>m: return false
+	for i in 0..<n:
+		if arms[a+i]!=arms[b+i]: return false
+	return true
+
+fn web_nodes_bounds(start, size, limit: u32) -> bool:
+	return start<=limit and size<=limit-start
+
+fn web_nodes_sites(sites, arms: Slice[u32]) -> bool:
+	if sites.len%6!=0: return false
+	for s in 0..<sites.len/6:
+		let j=s*6
+		if sites[j]>sites.len/6 or sites[j+4]>1 or sites[j+5]>1: return false
+		if not web_nodes_bounds(start: sites[j+2], size: sites[j+3], limit: arms.len): return false
+	return true
+
+// Six words per declaration: site, proof tag, prefix span, suffix span.
+// Proof 0 constant, 1 open edges, 2 injective key, 3 finite alternative.
+// Alternatives are contiguous by site. Mode 0 existing, 1 target_site,
+// 2 unique_constant. Source is site+1 or zero. Return high status word
+// (0 success, 2 malformed, 5 missing, 6 conditional, 7 duplicate,
+// 8 repeated origin, 9 open collision), low word first site.
+@export_abi
+pub fn web_idref_read(name: Slice[u8], source, mode: u32, sites, arms, decls: Slice[u32], text: Slice[u8]) -> u64:
+	let bad=as_u64(2)<<32
+	if mode>2 or not web_nodes_valid(name) or not web_nodes_sites(sites:, arms:): return bad
+	if source>sites.len/6 or decls.len%6!=0: return bad
+	var count: u32=0
+	var first: u32=0
+	var last: u32=0
+	var constants: u32=0
+	var constant: u32=0
+	var same=true
+	var same_const=true
+	var conditional=false
+	var open=false
+	var previous: u32=0
+	for row in 0..<decls.len/6:
+		let d=row*6
+		let site=decls[d]
+		let kind=decls[d+1]
+		if site>=sites.len/6 or site<previous or kind>3: return bad
+		previous=site
+		let at=site*6
+		let a=decls[d+2]
+		let n=decls[d+3]
+		let b=decls[d+4]
+		let m=decls[d+5]
+		if not web_nodes_bounds(start: a, size: n, limit: text.len) or not web_nodes_bounds(start: b, size: m, limit: text.len): return bad
+		let prefix=text.tail(a).take(n)
+		let suffix=text.tail(b).take(m)
+		if not web_nodes_valid(prefix) or not web_nodes_valid(suffix): return bad
+		if kind==1 or kind==2:
+			if web_nodes_edges(name:, prefix:, suffix:, keyed: false): open=true
+			if kind==1 or not web_nodes_edges(name:, prefix:, suffix:, keyed: true): continue
+		else:
+			if not web_nodes_eq(a: name, b: prefix): continue
+		if kind==0:
+			if constants==0:
+				constant=site
+			else if sites[at+1]==0 or sites[at+1]!=sites[constant*6+1]:
+				same_const=false
+			constants+=1
+		if sites[at+4]!=0: conditional=true
+		if source>0:
+			let src=(source-1)*6
+			if sites[at]!=0 and sites[src]!=sites[at]: continue
+			if kind!=2 and not web_nodes_prefix(arms:, a: sites[at+2], n: sites[at+3], b: sites[src+2], m: sites[src+3]): continue
+		else if kind!=2 and sites[at+3]!=0:
+			continue
+		if count!=0 and last==site: continue
+		last=site
+		if count==0:
+			first=site
+		else if sites[at+1]==0 or sites[at+1]!=sites[first*6+1]:
+			same=false
+		count+=1
+	if mode==2 or (mode==1 and count!=1 and source==0 and constants!=0):
+		if constants==0: return as_u64(5)<<32
+		if constants>1:
+			if same_const: return (as_u64(8)<<32)|as_u64(constant)
+			return (as_u64(7)<<32)|as_u64(constant)
+		if open: return (as_u64(9)<<32)|as_u64(constant)
+		if mode==1 and sites[constant*6+4]!=0: return as_u64(6)<<32
+		return as_u64(constant)
+	if count==1: return as_u64(first)
+	if count==0:
+		if conditional: return as_u64(6)<<32
+		return as_u64(5)<<32
+	if same: return (as_u64(8)<<32)|as_u64(first)
+	return (as_u64(7)<<32)|as_u64(first)
+
+// View triples contain site, first path step, step count. Return the
+// mounted view index when exactly one path is a prefix of the caller's.
+@export_abi
+pub fn web_nodes_mounted(site: u32, path, steps, views: Slice[u32]) -> i64:
+	if views.len%3!=0: return -3
+	var found: i64=-1
+	for i in 0..<views.len/3:
+		let v=i*3
+		let start=views[v+1]
+		let count=views[v+2]
+		if not web_nodes_bounds(start:, size: count, limit: steps.len): return -3
+		if views[v]!=site or count>path.len: continue
+		var same=true
+		for j in 0..<count:
+			if path[j]!=steps[start+j]: same=false
+		if not same: continue
+		if found!=-1: return -2
+		found=as_i64(i)
+	return found
+
+// Walk parent nodes before region edges. Node and region pairs contain
+// parent+1 and arm+1. The arm table maps each arm to a region index.
+// A cycle has to revisit a node or an arm, so bound both independently.
+@export_abi
+pub fn web_nodes_arms(site: u32, nodes, regions, arms: Slice[u32], edit dst: Slice[u32]) -> i64:
+	if nodes.len%2!=0 or regions.len%2!=0 or site>=nodes.len/2: return -3
+	var node=site+1
+	var arm: u32=0
+	var len: u32=0
+	var fuel=nodes.len/2
+	while node!=0 or arm!=0:
+		if node!=0:
+			if fuel==0 or node>nodes.len/2: return -3
+			fuel-=1
+			let at=(node-1)*2
+			node=nodes[at]
+			arm=nodes[at+1]
+		else:
+			if arm>arms.len or len>=arms.len: return -3
+			let region=arms[arm-1]
+			if region>=regions.len/2: return -3
+			if len>=dst.len: return -1
+			dst[len]=arm-1
+			len+=1
+			node=regions[region*2]
+			arm=regions[region*2+1]
+	for i in 0..<len/2:
+		let other=len-1-i
+		let saved=dst[other]
+		dst[other]=dst[i]
+		dst[i]=saved
+	return as_i64(len)
+
+// IdText tags are 0 constant, 1 edges, 2 unproved. The result contains
+// prefix followed by suffix. Detail stores the tag and split offset.
+@export_abi
+pub fn web_nodes_concat(left, right: u32, prefix, suffix: Slice[u8], edit detail: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if left>2 or right>2: return -3
+	if detail.len<2: return -1
+	if not web_nodes_valid(prefix) or not web_nodes_valid(suffix): return -2
+	var p: i64=0
+	if left!=2: p=web_nodes_put(edit dst:, pos: p, data: prefix)
+	let split=p
+	if right!=2: p=web_nodes_put(edit dst:, pos: p, data: suffix)
+	if p<0: return p
+	if left==0 and right==0:
+		detail[0]=0
+		detail[1]=as_u32(p)
+	else:
+		detail[0]=1
+		detail[1]=as_u32(split)
+	return p
+
+fn web_nodes_same_copy(sites, arms: Slice[u32], source, target: u32) -> bool:
+	let a=source*6
+	let b=target*6
+	return sites[a+3]==sites[b+3] and web_nodes_prefix(arms:, a: sites[a+2], n: sites[a+3], b: sites[b+2], m: sites[b+3])
+
+// Command metadata has two words per site: mapped component copy + 1
+// (0 for absent), and whether the element matches the requested tag.
+// Status 1 is a scoped success. 10 wrong tag, 11 outside, 12 duplicate
+// in this copy, 13 shared copy, 14 missing declaration.
+@export_abi
+pub fn web_nodes_command(name: Slice[u8], source: u32, mapped: bool, sites, arms, decls: Slice[u32], text: Slice[u8], meta: Slice[u32]) -> u64:
+	let bad=as_u64(2)<<32
+	if meta.len!=sites.len/6*2 or source>sites.len/6: return bad
+	for i in 0..<meta.len/2:
+		if meta[i*2+1]>1: return bad
+	if source==0 or not mapped:
+		let result_site=web_idref_read(name:, source: 0, mode: 1, sites:, arms:, decls:, text:)
+		if (result_site>>32)!=0: return result_site
+		let t=as_u32(result_site)
+		if meta[t*2+1]==0: return as_u64(10)<<32
+		if sites[t*6+3]!=0: return as_u64(11)<<32
+		return result_site
+	let existing=web_idref_read(name:, source: 0, mode: 0, sites:, arms:, decls:, text:)
+	if existing==bad: return bad
+	let owner=meta[(source-1)*2]
+	var constants: u32=0
+	var dialogs: u32=0
+	var local: u32=0
+	var chosen: u32=0
+	for i in 0..<decls.len/6:
+		let at=i*6
+		if decls[at+1]!=0 or decls[at+3]!=name.len or not text.eq_at(decls[at+2],name): continue
+		constants+=1
+		let site=decls[at]
+		if meta[site*2+1]==0: continue
+		dialogs+=1
+		if owner!=0 and meta[site*2]==owner:
+			local+=1
+			chosen=site
+	if (existing>>32)==0:
+		let site=as_u32(existing)
+		if owner!=0 and meta[site*2]==owner and meta[site*2+1]!=0 and sites[site*6+3]==0:
+			if constants!=0:
+				let proof=web_idref_read(name:, source: 0, mode: 2, sites:, arms:, decls:, text:)
+				if (proof>>32)!=0: return proof
+			return existing
+	if local>1: return as_u64(12)<<32
+	if local==1:
+		if sites[chosen*6+3]==0:
+			let proof=web_idref_read(name:, source: 0, mode: 1, sites:, arms:, decls:, text:)
+			if (proof>>32)!=0: return proof
+			return as_u64(chosen)
+		if not web_nodes_same_copy(sites:, arms:, source: source-1, target: chosen): return as_u64(11)<<32
+		if sites[chosen*6+5]==0:
+			if dialogs>1: return as_u64(13)<<32
+			let proof=web_idref_read(name:, source: 0, mode: 2, sites:, arms:, decls:, text:)
+			if (proof>>32)!=0: return proof
+		return (as_u64(1)<<32)|as_u64(chosen)
+	if dialogs>0: return as_u64(11)<<32
+	if constants>0: return as_u64(10)<<32
+	return as_u64(14)<<32
+
+// The binding owner lends the two structural facts about the router
+// stack and navigation key. The nearest dialog is optional site+1.
+@export_abi
+pub fn web_nodes_native_dialog(source, target, nearest: u32, sites, arms: Slice[u32], stack, visit: bool) -> u32:
+	if not web_nodes_sites(sites:, arms:) or source>=sites.len/6 or target>=sites.len/6 or nearest>sites.len/6: return 2
+	if not web_nodes_same_copy(sites:, arms:, source:, target:): return 6
+	if not stack or not visit:
+		if sites[target*6+4]!=0: return 6
+		if sites[target*6+5]!=0: return 8
+	if nearest!=target+1: return 11
+	return 0
+
+// The lowering owner lends the candidate JS, the lowered each key
+// and a list of script-quoted string constants. Empty edges are
+// tried after the explicit literals. Output is the two edge indices.
+fn web_nodes_match_part(value: Slice[u8], pos: i64, part: Slice[u8]) -> i64:
+	if pos<0 or pos+as_i64(part.len)>as_i64(value.len): return -1
+	if not value.eq_at(as_u32(pos),part): return -1
+	return pos+as_i64(part.len)
+
+@export_abi
+pub fn web_nodes_keyed(value, key, literals: Slice[u8], ends: Slice[u32], edit edges: Slice[u32]) -> i64:
+	if not web_nodes_valid(value) or not web_nodes_valid(key) or not web_nodes_valid(literals): return -2
+	if edges.len<2: return -1
+	var start: u32=0
+	for i in 0..<ends.len:
+		if ends[i]>literals.len or ends[i]<=start or ends[i]-start<2: return -3
+		if literals[start]!=34 or literals[ends[i]-1]!=34: return -3
+		start=ends[i]
+	if start!=literals.len or ends.len==4294967295: return -3
+	let count=ends.len+1
+	for cast in 0..<2:
+		var a: u32=0
+		for i in 0..<count:
+			var n: u32=0
+			if i<ends.len: n=ends[i]-a
+			var b: u32=0
+			for j in 0..<count:
+				var m: u32=0
+				if j<ends.len: m=ends[j]-b
+				var p: i64=0
+				if m>2: p=web_nodes_match_part(value:, pos: p, part: b"(")
+				if n>2:
+					p=web_nodes_match_part(value:, pos: p, part: b"(")
+					p=web_nodes_match_part(value:, pos: p, part: literals.tail(a).take(n))
+					p=web_nodes_match_part(value:, pos: p, part: b"+")
+				if cast==1: p=web_nodes_match_part(value:, pos: p, part: b"String(")
+				p=web_nodes_match_part(value:, pos: p, part: key)
+				if cast==1: p=web_nodes_match_part(value:, pos: p, part: b")")
+				if n>2: p=web_nodes_match_part(value:, pos: p, part: b")")
+				if m>2:
+					p=web_nodes_match_part(value:, pos: p, part: b"+")
+					p=web_nodes_match_part(value:, pos: p, part: literals.tail(b).take(m))
+					p=web_nodes_match_part(value:, pos: p, part: b")")
+				if p==as_i64(value.len):
+					edges[0]=i
+					edges[1]=j
+					return 1
+				b+=m
+			a+=n
+	return 0
+
+// A reference expression is a sequence of individually resolved
+// JS values. The caller passes the original property spelling.
+@export_abi
+pub fn web_nodes_reference_expr(name, values: Slice[u8], ends: Slice[u32], single: bool, edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(name): return -2
+	if single and ends.len>1: return -3
+	var p=web_nodes_member(name:, edit dst:)
+	var start: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<=start or ends[i]>values.len: return -3
+		let token=values.tail(start).take(ends[i]-start)
+		if not web_nodes_valid(token): return -2
+		if i!=0: p=web_nodes_put(edit dst:, pos: p, data: b"+' '+")
+		p=web_nodes_put(edit dst:, pos: p, data: token)
+		start=ends[i]
+	if start!=values.len: return -3
+	if ends.len==0: p=web_nodes_put(edit dst:, pos: p, data: b"\x22\x22")
+	return p
+
+// Mode 0 absent, 1 literal, 2 proven constant, 3 dynamic.
+// For a nonliteral proof return the uniqueness error before repetition.
+@export_abi
+pub fn web_nodes_alert(site, mode, proof: u32, repeated: bool, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if mode>3 or proof>9: return -3
+	if not web_nodes_valid(name): return -2
+	if mode==0:
+		let p=web_nodes_put(edit dst:, pos: 0, data: b"_exact_alert_")
+		return web_nodes_decimal(edit dst:, pos: p, value: site)
+	if mode==3: return -4
+	if mode==2:
+		if proof!=0: return 0-as_i64(proof)-10
+		if repeated: return -18
+	return web_nodes_put(edit dst:, pos: 0, data: name)
+
+// Parent + 1 and part (0 other, 1 title, 2 message), in site order.
+// Write site + 1 or zero. Duplicate title takes priority over message.
+@export_abi
+pub fn web_nodes_alert_targets(site: u32, rows: Slice[u32], edit dst: Slice[u32]) -> u32:
+	if rows.len%2!=0 or site>=rows.len/2: return 2
+	if dst.len<2: return 1
+	var title: u32=0
+	var message: u32=0
+	var duplicate=false
+	for i in 0..<rows.len/2:
+		let owner=rows[i*2]
+		let part=rows[i*2+1]
+		if owner>rows.len/2 or part>2: return 2
+		if owner!=site+1: continue
+		if part==1:
+			if title!=0: return 5
+			title=i+1
+		if part==2:
+			if message!=0: duplicate=true
+			message=i+1
+	if duplicate: return 6
+	dst[0]=title
+	dst[1]=message
+	return 0
+
+// Parse the authored node map once. The canonical JSON representation
+// makes object key order and alternate string escapes immaterial. Keep
+// component and chain spans in the private arena. Commit only the dense
+// equivalence classes, so the caller can release the map immediately.
+fn web_nodes_copy_id(rows: Arena[WebNodesPair], candidate: WebNodesPair, text: Slice[u8]) -> u32:
+	let component=text.tail(candidate.key).take(candidate.length)
+	let chain=text.tail(candidate.value).take(candidate.count)
+	for i in 0..<rows.len:
+		let prior=rows.at(i)
+		if prior.length!=candidate.length or prior.count!=candidate.count: continue
+		if text.eq_at(prior.key,component) and text.eq_at(prior.value,chain): return i+1
+	return rows.len+1
+
+fn web_nodes_copy_map(text: Slice[u8], edit dst: Slice[u32]) -> i64:
+	var state: FixedArray[u32,135]=fixed_new()
+	var rows: Arena[WebNodesPair]=arena_new(0)
+	if base_pull(s: text, edit state: state.as_mut_slice())!=3: return -3
+	var key: u32=0
+	var active=false
+	var found=false
+	var chain=false
+	var start: u32=0
+	var length: u32=0
+	var path: u32=0
+	var count: u32=0
+	var total: u32=0
+	while true:
+		let tag=base_pull(s: text, edit state: state.as_mut_slice())
+		if tag>=16: return -3
+		if tag==0: break
+		let depth=state[1]
+		let at=state[3]
+		let size=state[4]-at
+		if not active:
+			if key==1:
+				if tag!=1 or depth!=2 or found: return -3
+				found=true
+				active=true
+				key=0
+			else if depth==1 and tag==5 and size==7 and text.eq_at(at,b"\x22nodes\x22"):
+				key=1
+			continue
+		if chain:
+			if tag==2 and depth==3:
+				count=state[4]-path
+				chain=false
+			continue
+		if key==2:
+			if tag!=6 or length!=0: return -3
+			start=at
+			length=size
+			key=0
+			continue
+		if key==3:
+			if tag!=1 or count!=0: return -3
+			path=at
+			chain=true
+			key=0
+			continue
+		if depth==1 and tag==2:
+			active=false
+		else if depth==2 and tag==4:
+			if length==0 or count==0: return -3
+			let pair=WebNodesPair(key: start, length:, value: path, count:)
+			let owner=web_nodes_copy_id(rows:, candidate: pair, text:)
+			if owner>rows.len and not rows.push(pair): return -1
+			if total>=dst.len: return -1
+			dst[total]=owner
+			total+=1
+		else if depth==2 or (depth==3 and tag==1): return -3
+		else if depth==3 and tag==3:
+			length=0
+			count=0
+		else if depth==3 and tag==5:
+			if size==11 and text.eq_at(at,b"\x22component\x22"): key=2
+			if size==7 and text.eq_at(at,b"\x22chain\x22"): key=3
+	if not found or active: return -3
+	return as_i64(total)
+
+@export_abi
+pub fn web_nodes_copies(source: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u32]) -> i64:
+	if not web_nodes_valid(source): return -2
+	if source.len==0: return -3
+	if tape.len<source.len: return -1
+	var bytes: Arena[u8]=arena_new(source.len)
+	var limit=source.len
+	while true:
+		while bytes.len<limit:
+			if not bytes.push(0): return -1
+		let n=base_json(s: source, edit tape:, edit dst: bytes.as_mut_slice())
+		if n>=0: return web_nodes_copy_map(text: bytes.as_slice().take(as_u32(n)), edit dst:)
+		if n!=-1: return -3
+		if limit>2147483647: return -1
+		limit=limit*2
+	return -1
+
+// Row handles are stored plus one. For lexical lowering a directly
+// attached arm takes precedence over the enclosing parent's arm.
+@export_abi
+pub fn web_nodes_scope(parent, arm: u32, nodes: Slice[u32], arm_count: u32) -> i64:
+	if nodes.len%2!=0 or parent>nodes.len/2: return -3
+	var cursor=parent
+	var context=arm
+	var fuel=nodes.len/2
+	while context==0 and cursor!=0:
+		if fuel==0 or cursor>nodes.len/2: return -3
+		fuel-=1
+		let i=2*(cursor-1)
+		cursor=nodes[i]
+		context=nodes[i+1]
+	if context>arm_count: return -3
+	return as_i64(context)
+
+// Assemble the six-column site facts consumed by web_idref_read.
+// Each node supplies its parent and arm. Region pairs use the same
+// representation. The caller supplies source-map origin handles,
+// navigation-key literal facts and each-region flags. Paths are
+// interned by site in the output store. Return used arm words.
+@export_abi
+pub fn web_nodes_sites_build(nodes, regions, arms, loops, navigation, origins: Slice[u32], edit sites: Slice[u32], edit paths: Slice[u32]) -> i64:
+	if nodes.len%2!=0 or regions.len%2!=0: return -3
+	let count=nodes.len/2
+	if navigation.len!=count or origins.len!=count or loops.len!=regions.len/2: return -3
+	if sites.len/6<count: return -1
+	for r in 0..<loops.len:
+		if loops[r]>1: return -3
+	var used: u32=0
+	for i in 0..<count:
+		let at=6*i
+		let n=web_nodes_arms(site: i, nodes:, regions:, arms:, edit dst: paths.tail_mut(used))
+		if n<0: return n
+		let depth=as_u32(n)
+		var conditional: u32=0
+		var repeated: u32=0
+		for k in 0..<depth:
+			let region=arms[paths[used+k]]
+			if loops[region]!=0: repeated=1
+			else: conditional=1
+		var cursor=i+1
+		var owner: u32=0
+		var fuel=as_u64(count)+as_u64(arms.len)
+		var arm: u32=0
+		while cursor!=0 or arm!=0:
+			if fuel==0: return -3
+			fuel-=1
+			if cursor!=0:
+				if cursor>count or navigation[cursor-1]>1: return -3
+				if navigation[cursor-1]!=0:
+					owner=cursor
+					break
+				let b=(cursor-1)*2
+				cursor=nodes[b]
+				arm=nodes[b+1]
+			else:
+				if arm>arms.len or arms[arm-1]>=loops.len: return -3
+				let b=arms[arm-1]*2
+				cursor=regions[b]
+				arm=regions[b+1]
+		sites[at]=owner
+		sites[at+1]=origins[i]
+		sites[at+2]=used
+		sites[at+3]=depth
+		sites[at+4]=conditional
+		sites[at+5]=repeated
+		used+=depth
+	return as_i64(used)
+
+// The declaration store is built from plan-order unselected proof
+// rows, not from the currently mounted view. Rows contain site, tag,
+// prefix span and suffix span. 4 means an unknown expansion, 5 means
+// no binding. Repeated finite alternatives are harmless to the resolver.
+@export_abi
+pub fn web_nodes_declarations(count: u32, facts: Slice[u32], text: Slice[u8], edit decls: Slice[u32]) -> i64:
+	if facts.len%6!=0: return -3
+	var prev: u32=0
+	var used: u32=0
+	for i in 0..<facts.len/6:
+		let k=6*i
+		let site=facts[k]
+		let kind=facts[k+1]
+		if site>=count or site<prev or kind>5: return -3
+		prev=site
+		if kind==5: continue
+		if decls.len-used<6: return -1
+		decls[used]=site
+		decls[used+1]=kind
+		if kind==4:
+			decls[used+1]=1
+			for j in 2..<6: decls[used+j]=0
+		else:
+			for j in 0..<2:
+				let p=2+j*2
+				let start=facts[k+p]
+				let size=facts[k+p+1]
+				if not web_nodes_bounds(start:, size:, limit: text.len): return -3
+				if not web_nodes_valid(text.tail(start).take(size)): return -2
+				decls[used+p]=start
+				decls[used+p+1]=size
+		used+=6
+	return as_i64(used)
+
+// Resolve native commands differently from ordinary, same-scope
+// references only for a folded, nonliteral commandfor binding.
+@export_abi
+pub fn web_nodes_reference(source, id: u32, literal, binding, constant: bool, name: Slice[u8], sites, arms, decls: Slice[u32], text: Slice[u8], nearest: u32, stack, visit: bool) -> u64:
+	if source>=sites.len/6 or not web_nodes_known(id): return as_u64(2)<<32
+	if id==WEB_NODES_P_COMMAND_FOR and not literal:
+		if not binding: return as_u64(15)<<32
+		if constant:
+			let answer=web_idref_read(name:, source: 0, mode: 2, sites:, arms:, decls:, text:)
+			if (answer>>32)!=0: return answer
+			let status=web_nodes_native_dialog(source:, target: as_u32(answer), nearest:, sites:, arms:, stack:, visit:)
+			if status!=0: return as_u64(status)<<32
+			return answer
+	return web_idref_read(name:, source: source+1, mode: 0, sites:, arms:, decls:, text:)

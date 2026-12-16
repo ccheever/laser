@@ -205,6 +205,37 @@ pub fn diagnostics() {
         }
         emit("spans", w);
     }
+    // A failed field followed by one that fails differently: the first
+    // refusal must stand. Truncated count, bad presence byte, unknown
+    // variant.
+    let one = Shape::Enum(exact_game_data::Enum {
+        id: 43,
+        name: "",
+        variants: vec![Variant {
+            tag: 1,
+            name: "",
+            fields: vec![],
+            retired: Retired::default(),
+            planned: Planned(true),
+        }],
+    });
+    for (first, data) in [
+        (Shape::Seq(Box::new(Shape::U8), Cap::NONE), &[5u8][..]),
+        (Shape::Option(Box::new(Shape::U8)), &[2, 5][..]),
+        (one, &[9, 0, 0, 0, 5][..]),
+    ] {
+        let s = rec(&[(1, first), (2, Shape::Bool)]);
+        let Shape::Record(r) = &s else { unreachable!() };
+        let mut w = Writer::new();
+        w.bytes(&shape_bytes(&s));
+        w.bytes(data);
+        let fields = LoadReport::field_bytes(r, data);
+        outcome(&mut w, fields.as_ref().err().cloned(), 0);
+        for f in fields.unwrap_or_default() {
+            w.bytes(&f);
+        }
+        emit("spans", w);
+    }
 }
 
 fn conversion(
@@ -217,8 +248,36 @@ fn conversion(
     fault: CodecFault,
 ) {
     let mut w = Writer::new();
-    w.bytes(&shape_bytes(a));
-    w.bytes(&shape_bytes(b));
+    conversion_into(&mut w, (a, b), a, b, src, holes, mode, cap, fault);
+    emit("convert", w)
+}
+// A declaration held in memory may repeat a tag, which no saved schema
+// can carry. Its bytes are written with placeholder tags and a list of
+// (node, tag) patches that the replay applies after decoding.
+fn dup_conversion(enc: &Shape, s: &Shape, patches: &[(u32, u32)], src: &[u8], holes: &[Hole], mode: u32) {
+    let mut w = Writer::new();
+    w.len(patches.len());
+    for (node, tag) in patches {
+        w.u32(*node);
+        w.u32(*tag);
+    }
+    conversion_into(&mut w, (enc, enc), s, s, src, holes, mode, u32::MAX, CodecFault::None);
+    emit("dupconvert", w)
+}
+#[allow(clippy::too_many_arguments)]
+fn conversion_into(
+    w: &mut Writer,
+    enc: (&Shape, &Shape),
+    a: &Shape,
+    b: &Shape,
+    src: &[u8],
+    holes: &[Hole],
+    mode: u32,
+    cap: u32,
+    fault: CodecFault,
+) {
+    w.bytes(&shape_bytes(enc.0));
+    w.bytes(&shape_bytes(enc.1));
     w.bytes(src);
     w.section(|w| defaults(w, b, None));
     w.u32(mode);
@@ -232,6 +291,15 @@ fn conversion(
             w.u32(*step);
         }
     }
+    // Retired tags of the current shape, keyed by current node as the
+    // overlay passes them.
+    let mut pairs = Vec::new();
+    retired_pairs(b, &mut pairs, &mut 0);
+    w.u32(pairs.len() as u32);
+    for (node, tag) in pairs {
+        w.u64(node);
+        w.u32(tag);
+    }
     let mut r = Reader::new(src);
     r.set_fault(fault);
     let mut placed = Vec::new();
@@ -241,7 +309,7 @@ fn conversion(
     } else {
         a.locate(&mut r, holes, mode == 2, &mut placed)
     };
-    outcome(&mut w, v.err(), r.position());
+    outcome(w, v.err(), r.position());
     w.u64(r.steps());
     w.bytes(out.as_bytes());
     w.len(placed.len());
@@ -252,7 +320,6 @@ fn conversion(
         w.len(p.end);
         w.bytes(&shape_bytes(p.shape));
     }
-    emit("convert", w)
 }
 pub fn conversions() {
     use CodecFault::None as good;
@@ -294,6 +361,95 @@ pub fn conversions() {
             conversion(&z, &z, &count.to_le_bytes(), &[], 0, cap, good);
         }
     }
+    // Retired saved fields are skipped by their saved shape, in order and
+    // reordered; a dropped field that is not retired is refused; a tag
+    // retired on another declaration of the same id does not count.
+    let retire = |s: &Shape, tags: &[u32]| {
+        let mut s = s.clone();
+        if let Record(r) = &mut s {
+            r.retired = Retired(tags.to_vec());
+        }
+        s
+    };
+    let kept = rec(&[(7, U16), (3, Bool)]);
+    for tags in [&[4u32][..], &[], &[5]] {
+        conversion(&a, &retire(&kept, tags), &[3, 5, 6, 1], &[], 0, u32::MAX, good);
+        conversion(&a, &retire(&kept, tags), &[3, 5, 6, 1], &[(&[3], 9)], 0, u32::MAX, good);
+    }
+    // Classification refuses a dropped field before any field is read,
+    // so truncated input after it still reports the dropped tag.
+    conversion(&a, &retire(&kept, &[]), &[3, 5], &[], 0, u32::MAX, good);
+    // Duplicate tags in a declaration held in memory, in every mode, and
+    // a refusal after them.
+    let dup = rec(&[(3, U8), (3, U8), (4, Bool)]);
+    let placeholder = rec(&[(3, U8), (9, U8), (4, Bool)]);
+    for mode in [0, 1, 2] {
+        for data in [&[1u8, 2, 1][..], &[1, 2, 7]] {
+            for holes in [&[(&[3][..], 5)][..], &[]] {
+                dup_conversion(&placeholder, &dup, &[(2, 3)], data, holes, mode);
+            }
+        }
+    }
+    // Reordered with an added field that has no default: the parts
+    // written before the refusal stay written.
+    let added = rec(&[(3, Bool), (0, U8), (7, U16), (4, U8)]);
+    conversion(&a, &added, &[3, 5, 6, 1], &[(&[3], 8)], 0, u32::MAX, good);
+    let turned = rec(&[(3, Bool), (7, U16)]);
+    conversion(&a, &retire(&turned, &[4]), &[3, 5, 6, 1], &[(&[7], 5)], 0, u32::MAX, good);
+    let nested = rec(&[(1, a.clone()), (2, retire(&kept, &[4]))]);
+    let other = rec(&[(1, retire(&kept, &[4])), (2, a.clone())]);
+    let now = rec(&[(1, kept.clone()), (2, retire(&kept, &[4]))]);
+    for old in [&nested, &other] {
+        conversion(old, &now, &[3, 5, 6, 1, 4, 0, 1], &[], 0, u32::MAX, good);
+    }
+    // Enums: a known variant, an unknown one, and a variant whose current
+    // declaration reorders its payload.
+    let en = |fields: &[(u32, Shape)]| {
+        Enum(exact_game_data::Enum {
+            id: 41,
+            name: "",
+            variants: vec![
+                Variant { tag: 1, name: "", fields: vec![], retired: Retired::default(), planned: Planned(true) },
+                Variant {
+                    tag: 2,
+                    name: "",
+                    fields: fields
+                        .iter()
+                        .map(|(tag, s)| Field { tag: *tag, name: "", shape: s.clone(), default: None })
+                        .collect(),
+                    retired: Retired::default(),
+                    planned: Planned(true),
+                },
+            ],
+        })
+    };
+    let e1 = en(&[(4, U8), (6, U16)]);
+    let e2 = en(&[(6, U16), (4, U8)]);
+    for src in [&[1u8, 0, 0, 0][..], &[2, 0, 0, 0, 9, 1, 2], &[9, 0, 0, 0], &[2, 0, 0]] {
+        conversion(&e1, &e1, src, &[], 0, u32::MAX, good);
+        conversion(&e1, &e2, src, &[], 0, u32::MAX, good);
+        conversion(&e1, &e1, src, &[(&[2, 6], 3)], 1, u32::MAX, good);
+    }
+    // A saved variant the current enum dropped is refused by the
+    // current declaration; the variant it kept converts.
+    let mut kept = e1.clone();
+    if let Enum(e) = &mut kept {
+        e.variants.remove(0);
+    }
+    for src in [&[1u8, 0, 0, 0][..], &[2, 0, 0, 0, 9, 1, 2]] {
+        conversion(&e1, &kept, src, &[], 0, u32::MAX, good);
+    }
+    // Holes under zero-width items take the counted fast path.
+    let z = Seq(Box::new(rec(&[])), Cap::NONE);
+    for mode in [0, 1, 2] {
+        conversion(&z, &z, &[5, 0, 0, 0], &[(&[3], 7)], mode, u32::MAX, good);
+        conversion(&z, &z, &[5, 0, 0, 0], &[(&[1], 6), (&[4], 7)], mode, u32::MAX, good);
+        conversion(&z, &z, &[2, 0, 0, 0], &[(&[3], 7)], mode, u32::MAX, good);
+    }
+    // More holes than a sequence holds: a hole at a place the value lacks.
+    let s = Seq(Box::new(U8), Cap::NONE);
+    conversion(&s, &s, &[1, 0, 0, 0, 9], &[(&[0], 1), (&[1], 2)], 0, u32::MAX, good);
+    conversion(&s, &s, &[2, 0, 0, 0, 9, 8], &[(&[0], 1), (&[1], 2)], 0, u32::MAX, good);
 }
 
 fn describe(s: &Shape, w: &mut Writer, name: &str) {
@@ -317,6 +473,11 @@ fn describe(s: &Shape, w: &mut Writer, name: &str) {
     }
 }
 fn view(s: &Shape, a: &[u8], b: &[u8]) {
+    view_in("view", s, a, b)
+}
+// Float diagnostics form their own family, so the control selection
+// does not shift when cases are added to views().
+fn view_in(family: &str, s: &Shape, a: &[u8], b: &[u8]) {
     let mut w = Writer::new();
     w.bytes(&shape_bytes(s));
     w.section(|w| describe(s, w, ""));
@@ -342,7 +503,7 @@ fn view(s: &Shape, a: &[u8], b: &[u8]) {
         w.str(&a);
         w.str(&b);
     }
-    emit("view", w)
+    emit(family, w)
 }
 pub fn views() {
     for s in [
@@ -422,6 +583,81 @@ pub fn views() {
         view(&en, &[2, 0, 0, 0, 3, 5], &b)
     }
     view(&Shape::Array(Box::new(rec(&[])), 100), &[], &[]);
+    // A failed leaf followed by a field that fails differently: the
+    // first refusal and its position must stand.
+    for (first, a) in [
+        (Shape::Str(Cap::NONE), &[1u8, 0, 0, 0, 255, 5][..]),
+        (Shape::U32, &[5][..]),
+    ] {
+        view(&rec(&[(1, first), (2, Shape::Bool)]), a, &[0, 0, 0, 0, 0]);
+    }
+    // The hollow budget is the input length, charged across containers:
+    // at it and just past it, alone and summed over two lists.
+    let empty = Shape::Seq(Box::new(rec(&[])), Cap::NONE);
+    for count in [4u32, 5] {
+        view(&empty, &count.to_le_bytes(), &count.to_le_bytes());
+    }
+    let two = rec(&[(1, empty.clone()), (2, empty.clone())]);
+    for (x, y) in [(4u32, 4u32), (5, 3), (5, 4)] {
+        let mut a = x.to_le_bytes().to_vec();
+        a.extend(y.to_le_bytes());
+        view(&two, &a, &a);
+    }
+    // A Seq count is checked against the bytes first, so arrays meet
+    // the budget: at it, past it, and summed over two arrays.
+    let none = rec(&[]);
+    for n in [4u32, 5] {
+        view(&Shape::Array(Box::new(none.clone()), n), &[9; 4], &[9; 4]);
+    }
+    let pair = rec(&[
+        (1, Shape::Array(Box::new(none.clone()), 3)),
+        (2, Shape::Array(Box::new(none), 3)),
+    ]);
+    for len in [4usize, 6] {
+        view(&pair, &vec![9; len], &vec![9; len]);
+    }
+    // Caller-supplied paths may step past a leaf or into repeated items.
+    let named = |fields: &[(u32, &'static str, Shape)]| {
+        let mut s = rec(&fields.iter().map(|(t, _, s)| (*t, s.clone())).collect::<Vec<_>>());
+        if let Shape::Record(r) = &mut s {
+            for (f, (_, n, _)) in r.fields.iter_mut().zip(fields) {
+                f.name = n;
+            }
+        }
+        s
+    };
+    let inner = named(&[(5, "b", Shape::Bool)]);
+    let tree = named(&[
+        (1, "a", Shape::U8),
+        (2, "c", inner.clone()),
+        (3, "s", Shape::Seq(Box::new(inner.clone()), Cap::NONE)),
+        (4, "o", Shape::Option(Box::new(Shape::Array(Box::new(inner), 2)))),
+        (6, "", Shape::Str(Cap::NONE)),
+    ]);
+    for path in [
+        &[][..],
+        &[1],
+        &[1, 5],
+        &[1, 5, 5],
+        &[2, 5],
+        &[2, 5, 5],
+        &[3, 0, 5],
+        &[3, 5],
+        &[4, 1, 5],
+        &[6, 5],
+        &[6],
+        &[9, 5],
+    ] {
+        let mut w = Writer::new();
+        w.bytes(&shape_bytes(&tree));
+        w.section(|w| describe(&tree, w, ""));
+        w.len(path.len());
+        for t in path {
+            w.u32(*t);
+        }
+        w.str(&tree.path_names(path));
+        emit("pathname", w);
+    }
 }
 
 pub fn migrations() {
@@ -621,7 +857,8 @@ pub fn debug_cases() {
         "\u{10ffff}",
         "\\\"'\t\r\n\0",
     ] {
-        view(
+        view_in(
+            "debugview",
             &Str(Cap::NONE),
             &encode(&a.to_owned()),
             &encode(&"hello".to_owned()),
@@ -642,7 +879,7 @@ pub fn debug_cases() {
         1e16f32.to_bits(),
         1.25f32.to_bits(),
     ] {
-        view(&F32, &bits.to_le_bytes(), &1f32.to_le_bytes());
+        view_in("debugview", &F32, &bits.to_le_bytes(), &1f32.to_le_bytes());
     }
     for bits in [
         0,
@@ -659,7 +896,7 @@ pub fn debug_cases() {
         1e16f64.to_bits(),
         (-0.125f64).to_bits(),
     ] {
-        view(&F64, &bits.to_le_bytes(), &1f64.to_le_bytes());
+        view_in("debugview", &F64, &bits.to_le_bytes(), &1f64.to_le_bytes());
     }
 }
 
@@ -801,16 +1038,28 @@ pub fn messages() {
     use refusal::*;
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
-    for id in [10, 11, 1201, 1202, 1203, 1204, 1205] {
+    // (id, min bits, max bits): the clamp messages print both bounds.
+    let cases: [(u32, u64, u64); 9] = [
+        (10, 1f32.to_bits() as u64, (-1f32).to_bits() as u64),
+        (11, f64::NAN.to_bits(), 1f64.to_bits()),
+        (1201, 42, 0),
+        (1202, 42, 0),
+        (1203, 0, 0),
+        (1204, 0, 0),
+        (1205, 0, 0),
+        (10, 2.5f32.to_bits() as u64, 1.5f32.to_bits() as u64),
+        (11, 1e-7f64.to_bits(), (-2.5e20f64).to_bits()),
+    ];
+    for (id, a, b) in cases {
         let err = std::panic::catch_unwind(|| match id {
             10 => {
-                clamp_f32(0., 1., -1.);
+                clamp_f32(0., f32::from_bits(a as u32), f32::from_bits(b as u32));
             }
             11 => {
-                clamp_f64(0., f64::NAN, 1.);
+                clamp_f64(0., f64::from_bits(a), f64::from_bits(b));
             }
-            1201 => column_mismatch(42),
-            1202 => column_missing(42),
+            1201 => column_mismatch(a as u32),
+            1202 => column_missing(a as u32),
             1203 => fallback_captured("é"),
             1204 => fallback_populated("é"),
             _ => mixed_page(),
@@ -823,8 +1072,315 @@ pub fn messages() {
             .unwrap();
         let mut w = Writer::new();
         w.u32(id);
+        w.u64(a);
+        w.u64(b);
         w.str(msg);
         emit("messages", w)
     }
     std::panic::set_hook(hook);
+}
+
+// Generated schema evolution: a random saved shape and a current shape
+// derived from it by retiring, dropping, adding, reordering, renaming and
+// reshaping. Retired tags travel beside the shapes, in the overlay's
+// preorder, because shape bytes do not hold them. For a successful
+// evolution each saved record or variant lists the plan Rust kept.
+struct Gen(u64);
+impl Gen {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn below(&mut self, n: u64) -> u64 {
+        self.next() % n
+    }
+    fn fields(&mut self, depth: u32) -> Vec<Field> {
+        let mut tags = vec![1u32, 2, 3, 4, 5];
+        let n = self.below(4) as usize;
+        (0..n)
+            .map(|_| {
+                let tag = tags.remove(self.below(tags.len() as u64) as usize);
+                Field { tag, name: "", shape: self.shape(depth + 1), default: None }
+            })
+            .collect()
+    }
+    fn shape(&mut self, depth: u32) -> Shape {
+        let pick = if depth >= 3 { self.below(3) } else { self.below(9) };
+        match pick {
+            0 => Shape::U8,
+            1 => Shape::U16,
+            2 => Shape::Str(Cap::NONE),
+            3 => Shape::Option(Box::new(self.shape(depth + 1))),
+            4 => Shape::Seq(Box::new(self.shape(depth + 1)), Cap::NONE),
+            5 => Shape::Array(Box::new(self.shape(depth + 1)), 1 + self.below(2) as u32),
+            6 | 7 => Shape::Record(Record {
+                id: 1 + self.below(3),
+                name: "",
+                fields: self.fields(depth),
+                retired: Retired::default(),
+            }),
+            _ => Shape::Enum(Enum {
+                id: 8 + self.below(2),
+                name: "",
+                variants: {
+                    let mut tags = vec![1u32, 2, 3];
+                    let n = 1 + self.below(2) as usize;
+                    (0..n)
+                        .map(|_| {
+                            let tag = tags.remove(self.below(tags.len() as u64) as usize);
+                            Variant {
+                                tag,
+                                name: "",
+                                fields: self.fields(depth),
+                                retired: Retired::default(),
+                                planned: Planned(self.below(2) == 0),
+                            }
+                        })
+                        .collect()
+                },
+            }),
+        }
+    }
+    fn evolve_fields(&mut self, fields: &[Field], depth: u32) -> (Vec<Field>, Vec<u32>) {
+        let mut now = Vec::new();
+        let mut retired = Vec::new();
+        for f in fields {
+            match self.below(8) {
+                0 => retired.push(f.tag),
+                1 => {}
+                _ => now.push(Field { shape: self.evolve(&f.shape, depth + 1), ..f.clone() }),
+            }
+        }
+        if self.below(4) == 0 && now.len() > 1 {
+            now.swap(0, 1);
+        }
+        if self.below(4) == 0 {
+            let tag = 1 + self.below(6) as u32;
+            if !now.iter().any(|f| f.tag == tag) {
+                now.push(Field { tag, name: "", shape: Shape::U8, default: None });
+            }
+        }
+        if self.below(4) == 0 {
+            retired.push(1 + self.below(6) as u32);
+        }
+        (now, retired)
+    }
+    fn evolve(&mut self, s: &Shape, depth: u32) -> Shape {
+        if self.below(16) == 0 {
+            return self.shape(depth);
+        }
+        match s {
+            Shape::Option(x) => Shape::Option(Box::new(self.evolve(x, depth + 1))),
+            Shape::Seq(x, c) => Shape::Seq(Box::new(self.evolve(x, depth + 1)), *c),
+            Shape::Array(x, n) => {
+                let n = if self.below(8) == 0 { n + 1 } else { *n };
+                Shape::Array(Box::new(self.evolve(x, depth + 1)), n)
+            }
+            Shape::Record(r) => {
+                let (fields, retired) = self.evolve_fields(&r.fields, depth);
+                let id = if self.below(16) == 0 { r.id + 1 } else { r.id };
+                Shape::Record(Record { id, name: "", fields, retired: Retired(retired) })
+            }
+            Shape::Enum(e) => {
+                let mut variants = Vec::new();
+                for v in &e.variants {
+                    if self.below(10) == 0 {
+                        continue;
+                    }
+                    let (fields, retired) = self.evolve_fields(&v.fields, depth);
+                    variants.push(Variant {
+                        tag: v.tag,
+                        name: "",
+                        fields,
+                        retired: Retired(retired),
+                        planned: Planned(self.below(3) != 0),
+                    });
+                }
+                if self.below(6) == 0 && !variants.iter().any(|v| v.tag == 7) {
+                    variants.push(Variant {
+                        tag: 7,
+                        name: "",
+                        fields: vec![],
+                        retired: Retired::default(),
+                        planned: Planned(true),
+                    });
+                }
+                Shape::Enum(Enum { id: e.id, name: "", variants })
+            }
+            other => other.clone(),
+        }
+    }
+}
+
+// The overlay's node layout: eight words per node in preorder, a variant
+// node before its fields. Retired tags are keyed by their current node.
+fn retired_pairs(s: &Shape, out: &mut Vec<(u64, u32)>, next: &mut u64) {
+    let at = 8 * *next;
+    *next += 1;
+    match s {
+        Shape::Option(x) | Shape::Seq(x, _) | Shape::Array(x, _) => retired_pairs(x, out, next),
+        Shape::Record(r) => {
+            out.extend(r.retired.0.iter().map(|&t| (at, t)));
+            for f in &r.fields {
+                retired_pairs(&f.shape, out, next);
+            }
+        }
+        Shape::Enum(e) => {
+            for v in &e.variants {
+                let at = 8 * *next;
+                *next += 1;
+                out.extend(v.retired.0.iter().map(|&t| (at, t)));
+                for f in &v.fields {
+                    retired_pairs(&f.shape, out, next);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn planned_flags(s: &Shape, out: &mut Vec<u8>) {
+    match s {
+        Shape::Option(x) | Shape::Seq(x, _) | Shape::Array(x, _) => planned_flags(x, out),
+        Shape::Record(r) => {
+            for f in &r.fields {
+                planned_flags(&f.shape, out);
+            }
+        }
+        Shape::Enum(e) => {
+            for v in &e.variants {
+                out.push(v.planned.0 as u8);
+                for f in &v.fields {
+                    planned_flags(&f.shape, out);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn saved_plans(s: &Shape, wire: &Wire, w: &mut Writer) {
+    let plan = |ty: u64, w: &mut Writer| {
+        w.u64(ty);
+        match Reader::evolving(&[], wire).saved_fields(ty) {
+            None => w.bool(false),
+            Some(fields) => {
+                w.bool(true);
+                w.u32(fields.len() as u32);
+                for f in fields.iter() {
+                    w.u32(f.tag);
+                    w.bool(f.skip.is_some());
+                }
+            }
+        }
+    };
+    match s {
+        Shape::Option(x) | Shape::Seq(x, _) | Shape::Array(x, _) => saved_plans(x, wire, w),
+        Shape::Record(r) => {
+            plan(r.id, w);
+            for f in &r.fields {
+                saved_plans(&f.shape, wire, w);
+            }
+        }
+        Shape::Enum(e) => {
+            for v in &e.variants {
+                plan(variant_id(e.id, v.tag), w);
+                for f in &v.fields {
+                    saved_plans(&f.shape, wire, w);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn count_plans(s: &Shape) -> u32 {
+    match s {
+        Shape::Option(x) | Shape::Seq(x, _) | Shape::Array(x, _) => count_plans(x),
+        Shape::Record(r) => 1 + r.fields.iter().map(|f| count_plans(&f.shape)).sum::<u32>(),
+        Shape::Enum(e) => e
+            .variants
+            .iter()
+            .map(|v| 1 + v.fields.iter().map(|f| count_plans(&f.shape)).sum::<u32>())
+            .sum(),
+        _ => 0,
+    }
+}
+
+pub fn generated_evolution() {
+    let mut g = Gen(0x5eed_e701_7e00_0001);
+    let mut emitted = 0;
+    while emitted < 512 {
+        let mut old = g.shape(0);
+        if g.below(2) == 0 {
+            old = Shape::Record(Record {
+                id: 1,
+                name: "",
+                fields: g.fields(0),
+                retired: Retired::default(),
+            });
+        }
+        let now = g.evolve(&old, 0);
+        let (a, b) = (shape_bytes(&old), shape_bytes(&now));
+        if a.len() > 400 || b.len() > 400 {
+            continue;
+        }
+        let mut pairs = Vec::new();
+        retired_pairs(&now, &mut pairs, &mut 0);
+        let mut planned = Vec::new();
+        planned_flags(&now, &mut planned);
+        let mut wire = Wire::default();
+        let ty = g.below(3);
+        let result = old.evolved(&now, ty, &mut wire);
+        let mut w = Writer::new();
+        w.bytes(&a);
+        w.bytes(&b);
+        w.u64(ty);
+        w.u32(pairs.len() as u32);
+        for (owner, tag) in pairs {
+            w.u64(owner);
+            w.u32(tag);
+        }
+        w.bytes(&planned);
+        let ok = result.is_ok();
+        outcome(&mut w, result.err(), 0);
+        if ok {
+            w.u32(count_plans(&old));
+            saved_plans(&old, &wire, &mut w);
+        }
+        emit("evolution", w);
+        emitted += 1;
+    }
+}
+
+// Word, length-prefixed and string writes through both Sip widths, with
+// the stream held at every offset 0..8 before the word.
+pub fn sip_words() {
+    let noise = hash::noise(64);
+    for n in 0..64usize {
+        let lo = 0x2545f4914f6cdd1du64.wrapping_mul(n as u64 + 1);
+        let hi = lo.rotate_left(29) ^ n as u64;
+        let lead = &noise[..n % 9];
+        let body = &noise[n % 9..n % 9 + n % 17];
+        let mut wide = Sip::<2, 4>::keyed(lo, hi);
+        wide.raw(lead);
+        wide.u64(lo);
+        wide.bytes(body);
+        wide.u64(hi);
+        let mut narrow = Hasher::new();
+        narrow.raw(lead);
+        narrow.u64(hi);
+        narrow.str(std::str::from_utf8(&body.iter().map(|b| b & 0x7f).collect::<Vec<_>>()).unwrap());
+        narrow.u64(lo);
+        let mut w = Writer::new();
+        w.u64(lo);
+        w.u64(hi);
+        w.bytes(lead);
+        w.bytes(body);
+        w.u64(wide.finish());
+        w.u64(narrow.finish());
+        emit("sipword", w);
+    }
 }

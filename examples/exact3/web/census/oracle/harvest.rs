@@ -402,6 +402,7 @@ fn generated_names() {
     ];
     let mut dst = [0u8; 256];
     let chars = b"abcdefghijklmnopqrstuvwxyz-0123456789A_\n\0";
+    let mut generated = 0;
     for i in 0..1_000_000u32 {
         let mut word = String::from(prefixes[i as usize % 10]);
         if i % 3 != 0 {
@@ -430,12 +431,20 @@ fn generated_names() {
             mask,
             "{i}: {word:?}"
         );
+        generated_input(i,state,&word);
+        generated_live(i,&word,mask,&mut c);
+        generated += 1;
         if i % 256 == 0 {
             let mut bytes = word.into_bytes();
             bytes.push(255);
             assert_eq!(native::web_census_record(&bytes).unwrap(), 0);
             assert_eq!(native::web_census_data(&bytes, &mut dst).unwrap(), -2);
         }
+    }
+    let path = std::path::PathBuf::from(std::env::var_os("WEB_VECTORS").unwrap());
+    std::fs::write(path.with_extension("live"),generated.to_string()).unwrap();
+    for entry in ["data","record","site","line","source_index","compile_refusal","warning"] {
+        println!("census_generated {entry} {generated}");
     }
 }
 
@@ -522,4 +531,90 @@ fn entries(file: &mut std::fs::File) {
             writeln!(file, "entries\t{}\t{dest}\t{}", hex(&bytes), ids.join(",")).unwrap();
         }
     }
+}
+
+fn generated_input(i:u32, state:u32, word:&str) {
+    use crate::census_native as k;
+    let kind = ["node","binding","handler","mutation","slot","other"][i as usize%6];
+    let text = match (state >> 12)%9 {
+        0 => format!("{kind}:+{state}:suffix"),
+        1 => format!("{kind}:18446744073709551616"),
+        2 => format!("{kind}:18446744073709551615"),
+        3 => format!("{kind}:000{state}"),
+        4 => format!("{kind}:{word}"),
+        5 => format!("{kind}:-{state}"),
+        6 => format!("{kind}:"),
+        7 => format!("{kind}:{state}:{word}"),
+        _ => word.into(),
+    };
+    let mut index = [0u64];
+    let code = k::web_census_site(text.as_bytes(),&mut index).unwrap();
+    let mut parts = text.split(':');
+    let tag = match parts.next().unwrap() {
+        "node"=>1,"binding"=>2,"handler"=>3,"mutation"=>4,"slot"=>5,_=>0
+    };
+    let want = parts.next().and_then(|s| s.parse::<usize>().ok()).filter(|_|tag!=0);
+    assert_eq!(code,want.map_or(0, |_|tag),"{i} {text:?}");
+    if let Some(id) = want { assert_eq!(index[0],id as u64,"{i} {text:?}"); }
+    let line = state%8;
+    let start:usize = word.split_inclusive('\n').take(line.saturating_sub(1) as usize).map(str::len).sum();
+    assert_eq!(k::web_census_line(word.as_bytes(),line).unwrap(),start as i64,"{i} {word:?}");
+    let warning = if i%5==0 { crate::app_data::types::SKIPPED.name } else { word };
+    assert_eq!(k::web_census_warning(warning.as_bytes()).unwrap(),warning==crate::app_data::types::SKIPPED.name,"{i} {warning:?}");
+    let key = format!("app/./{word}");
+    let name = if i%2==0 { format!("app//{word}/") } else { format!("a/{word}") };
+    let same = std::path::Path::new(&name)==std::path::Path::new(&key);
+    assert_eq!(k::web_census_source_index(name.as_bytes(),key.as_bytes(),&[key.len() as u32]).unwrap(),
+        if same {0} else {-1},"{i} {name:?} {key:?}");
+    let message = match state%4 {
+        0 => format!("{word}. {}",contract::WEB_FIX),
+        1 => format!("{word}. {}",contract::WEB_PATHS),
+        2 => format!("{word}. {}!",contract::WEB_PATHS),
+        _ => word.to_owned(),
+    };
+    let err = contract::CompileError { pass:"target", id:"target-account-unsupported".into(),message:message.clone(),
+        span:Default::default(),file:None,related:Default::default() };
+    let root = std::path::Path::new(".");
+    let d = crate::admission::compile_refusal(err,root,root);
+    let actual = k::web_census_compile_refusal(b"target-account-unsupported",message.as_bytes(),
+        contract::WEB_FIX.as_bytes(),contract::WEB_PATHS.as_bytes()).unwrap();
+    assert_eq!(actual>>32,if d.fixes[0].title==contract::WEB_PATHS {2} else {1},"{i} {message:?}");
+    assert_eq!(message.get(..actual as u32 as usize),Some(d.message.as_str()),"{i} {message:?}");
+}
+
+// Exercise the actual publication and document sets with a duplicate,
+// a reset and a stale cache replay, retaining the source ordinal as well.
+fn generated_live(i:u32, word:&str, mask:u32, original:&mut Census) {
+    use crate::census_native as k;
+    let n=word.len() as u32;
+    let mut store=word.as_bytes().to_vec();
+    store.extend_from_slice(b"script");
+    let mut wire=vec![0;store.len()+9];
+    let row=k::WebCensusEmission { key:0,class_name:1,document:1,destinations:mask as u8 };
+    let current=if i%5==0 {2} else {1};
+    let len=k::web_census_delta(row,current,&[0,n,n,6],&store,&mut wire).unwrap();
+    let mut expected=Vec::new();
+    event(&mut expected,if mask==3 && current==1 {1} else {5},word,"script");
+    assert_eq!(len,expected.len() as i64,"{i}: {word:?}");
+    assert_eq!(wire,expected,"{i}: {word:?}");
+    wire.extend_from_slice(&expected);
+    original.record(word.to_owned(),"script");
+    if current!=1 || i%3==0 {
+        original.document_handlers.clear();
+        if i%3==0 { event(&mut wire,4,"",""); }
+    }
+    let dest=1+i%2;
+    let map=if dest==1 { &original.emitted } else { &original.document_handlers };
+    expected.clear();
+    for (key,classes) in map {
+        for class in classes { event(&mut expected,1,key,class); }
+    }
+    let mut ids=[u32::MAX];
+    let retained=k::web_census_entries(&wire,dest,&mut ids).unwrap();
+    assert_eq!(retained,map.len() as i64,"{i}: {word:?}");
+    if retained!=0 { assert_eq!(ids[0],0,"{i}: {word:?}"); }
+    let mut out=vec![0;expected.len()];
+    let len=k::web_census_events(&wire,dest,&mut out).unwrap();
+    assert_eq!(len,expected.len() as i64,"{i}: {word:?}");
+    assert_eq!(out,expected,"{i}: {word:?}");
 }

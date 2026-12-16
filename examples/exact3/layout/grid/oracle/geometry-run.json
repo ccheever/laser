@@ -1,0 +1,442 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "$LASER build $WORK/geo.lsrk --lean --release --static-lib $WORK/abi/libgeo.a --emit-abi $WORK/abi --json",
+    "rustc --version",
+    "printenv K_PIN",
+    "printenv EXACT3_PIN",
+    "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/00b39817dfb3a2c5/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/115308595002353a/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6c8d7bdcde6aa710/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/41cd1c7c884bc4bd/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/00b39817dfb3a2c5/out/libexact_layout-00b39817dfb3a2c5.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "$WORK/harvest",
+    "rustc --edition=2021 -O -Cpanic=abort --crate-type=rlib --crate-name=gd_native $WORK/abi/entry.rs -Lnative=$WORK/abi -lstatic=geo -o $WORK/libgd_native.rlib",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/00b39817dfb3a2c5/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/115308595002353a/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6c8d7bdcde6aa710/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/41cd1c7c884bc4bd/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/00b39817dfb3a2c5/out/libexact_layout-00b39817dfb3a2c5.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_native=$WORK/libgd_native.rlib -Ldependency=$WORK -o $WORK/forwarded",
+    "$WORK/forwarded",
+    "$LASER test $WORK/cases.lsrk --json",
+    "$LASER build $WORK/geo.lsrk --target=wasm32 --release --lean -o $WORK/geo.wasm",
+    "node geometry/oracle/wasm.js $WORK/geo.wasm",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json"
+  ],
+  "rung3": {
+    "grid": {
+      "passed": 65,
+      "failed": 0,
+      "ignored": 0
+    },
+    "block": {
+      "passed": 192,
+      "failed": 0,
+      "ignored": 21
+    },
+    "bypassed": [
+      "layout/grid/src/style.rs",
+      "layout/grid/src/geometry.rs"
+    ]
+  },
+  "rung1": {
+    "approved": 1203,
+    "residual": 514,
+    "source_sha256": "ad99fc4e598ecd32654bf5b4ea7810f3e37cc66579bf027b70214468b6a96aa2"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "adapter_rows": 3058,
+  "rung2": {
+    "vectors": 10384,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "tests": 23,
+    "wasm": 10384,
+    "rejected": [
+      "as_self\tvalue==LA_ALIGN_ITEMS_FLEX_START\tvalue==LA_ALIGN_ITEMS_FLEX_END",
+      "justify_content\tvalue==LA_JUSTIFY_CONTENT_FLEX_END\tvalue==LA_JUSTIFY_CONTENT_CENTER",
+      "align_content\tvalue==LA_ALIGN_CONTENT_LAST_BASELINE\tvalue==LA_ALIGN_CONTENT_CENTER",
+      "alignment\tvalue: fallback, safe: false\tvalue: LA_ALIGN_SELF_NORMAL, safe: false",
+      "alignment\tSELF_END)!=reversed\tSELF_END)==reversed",
+      "alignment\tat_end=axis==0\tat_end=axis==1",
+      "alignment\tvalue: value.align_self, safe: true\tvalue: value.align_self, safe: false",
+      "edges_bits\tif rtl!=(mode==LA_WRITING_MODE_SIDEWAYS_LR)\tif rtl==(mode==LA_WRITING_MODE_SIDEWAYS_LR)",
+      "size_bits\treturn LaUnitPair(first: size.height, second: size.width)\treturn LaUnitPair(first: size.width, second: size.height)",
+      "size_bits\treturn LaLayoutSize(width: size.second, height: size.first)\treturn LaLayoutSize(width: size.first, height: size.second)",
+      "point_bits\twriting.mode==LA_WRITING_MODE_VERTICAL_RL: b=\twriting.mode==LA_WRITING_MODE_VERTICAL_LR: b=",
+      "rect_bits\tif not la_has_scrollable_area(b): return a\tif b.width<0 or b.height<=0: return a",
+      "rect_bits\tx: 0, y: 0, width: size.width\tx: 1, y: 0, width: size.width",
+      "offset_bits\tif margins==0: return start\tif margins==1: return start",
+      "offset_bits\tand free<0: return start\tand free>0: return start",
+      "baseline_bits\tif last!=reversed: return value\tif last==reversed: return value",
+      "item_bits\tif gd_auto_alignment(own): own=inherited\tif not gd_auto_alignment(own): own=inherited",
+      "keywords_bits\tif not ignore_bounds:\tif ignore_bounds:",
+      "overflow_bits\toverflow.first>LA_OVERFLOW_CLIP\toverflow.first>=LA_OVERFLOW_CLIP",
+      "row_bits\tleaf!=LA_LEAF_SIZING_REPLACED\tleaf==LA_LEAF_SIZING_REPLACED",
+      "cyclic_bits\tif line.present: return false\tif not line.present: return false",
+      "box_bits\ta: extent, b: p.first), b: p.second)\ta: extent, b: p.first), b: p.first)",
+      "fit_bits\tlet padding_border=lu_sub(a: edges, b: gutter)\tlet padding_border=edges",
+      "fit_bits\tvalue: size, low: low.value.raw, high: high.value.raw\tvalue: size, low: 0, high: high.value.raw",
+      "container_bits\tlet width=(to_axis==0)==\tlet width=(to_axis==1)==",
+      "container_bits\tif bound_keyword and not fixed_inline:\tif not bound_keyword and not fixed_inline:",
+      "container_bits\tspace.ignore_own_size=LaAxes(x: true\tspace.ignore_own_size=LaAxes(x: false",
+      "container_bits\tif code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_SATURATED\tif code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR",
+      "container_bits\tdraft.start_inline=i.first\tdraft.start_inline=i.second",
+      "container_bits\tif sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: return edges\tif sizing==LA_BOX_SIZING_CONTENT_BOX and not content_box: return edges",
+      "container_bits\tlet result=la_resolve_length(value:, basis:, table: LaCalcTable(count: 0\tlet result=la_resolve_length(value:, basis: LaOptionalUnit(present: basis.present, raw: 0), table: LaCalcTable(count: 0",
+      "child_bits\tif orthogonal: return LaBasis(first: b\tif not orthogonal: return LaBasis(first: b",
+      "child_bits\t(not replaced or measured)\t(not replaced and measured)",
+      "child_bits\tif measure: count=1\tif not measure: count=1",
+      "child_bits\tfixed_block=LaFixed(present: false, raw: 0, definite: false)\tfixed_block=LaFixed(present: true, raw: 0, definite: false)",
+      "child_bits\tspace.fixed_inline.present or space.available.second.tag\tspace.fixed_block.present or space.available.second.tag",
+      "child_bits\tresult=gd_smaller(a: result, b: gd_transfer_to_inline\tresult=gd_larger(a: result, b: gd_transfer_to_inline",
+      "child_bits\tif reply.value.present: return 1\tif not reply.value.present: return 1",
+      "natural\tif tag==LA_GRID_TRACK_SIZE_FR: return false\tif tag==LA_GRID_TRACK_SIZE_FR: return true",
+      "natural\tif children>left: return left<<1\tif children>=left: return left<<1",
+      "natural\tif level==0 or (display!=LA_DISPLAY_BLOCK\tif level==1 or (display!=LA_DISPLAY_BLOCK",
+      "natural\tif (parent&2)==0 or not independent\tif (parent&2)!=0 or not independent",
+      "natural\tif final_leaf: return (left<<1)|1\tif not final_leaf: return (left<<1)|1",
+      "natural\tif column and nodes[base+28]\tif not column and nodes[base+28]",
+      "stretch_bits\tif mode==LA_WRITING_MODE_SIDEWAYS_LR: mode=LA_WRITING_MODE_VERTICAL_LR\tif false: mode=LA_WRITING_MODE_VERTICAL_LR"
+    ],
+    "vector_sha256": "0f5ceb130327098e4eb0b202b455e4590ceb54d128377fd15b351adde774a489"
+  },
+  "full": {
+    "host": "macOS-27.2.1-arm64-arm-64bit",
+    "commands": [
+      "printenv K_PIN",
+      "printenv EXACT3_PIN",
+      "(cd $RUST_TREE && rustc --version)",
+      "$LASER build $WORK/geometry.lsrk --target=native64 --release --lean --emit-abi $WORK --static-lib $WORK/libgd.a --json",
+      "$LASER build $WORK/geometry.lsrk --target=wasm32 --release --lean -o $WORK/geometry.wasm --json",
+      "(cd $RUST_TREE && cargo test --offline --locked --target-dir $WORK/reference-target -p exact-layout-grid -- --test-threads=1 --include-ignored)",
+      "(cd $WORK/capture && cargo test --offline --locked --target-dir $WORK/capture-target -p exact-layout-grid -- --test-threads=1 --include-ignored)",
+      "$LASER test $WORK/replay.lsrk --json",
+      "node oracle/full/wasm.mjs $WORK/geometry.wasm $WORK/vectors.bin",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 16",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 17",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 19",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 20",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 23",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 23",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 23",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 24",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 25",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 25",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 25",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 26",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 26",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 26",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 27",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 27",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 25",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 10",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 10",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 10",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 10",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 10",
+      "$LASER build $WORK/mutant.lsrk --target=wasm32 --lean --release -o $WORK/mutant.wasm",
+      "node oracle/full/wasm.mjs $WORK/mutant.wasm $WORK/vectors.bin 10",
+      "(cd $WORK/overlay && cargo test --offline --locked --target-dir $WORK/integrated-target -p exact-layout-grid -- --test-threads=1 --include-ignored)",
+      "(cd $WORK/overlay && cargo test --offline --locked --target-dir $WORK/integrated-target -p exact-layout-block -- --test-threads=1)",
+      "(cd $WORK/overlay && cargo test --offline --locked --target-dir $WORK/integrated-target -p exact-layout-grid --lib --no-run --message-format=json)",
+      "(cd $WORK/overlay && GD_SKIP=0 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=1 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=2 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=3 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=4 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=5 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=6 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=7 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=8 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=9 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=10 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=11 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=12 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=13 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=14 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=15 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=16 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=17 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=18 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=19 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=20 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=21 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=22 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=23 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=24 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=25 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=26 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=27 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)"
+    ],
+    "passed": true,
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "rung1": {
+      "sha256": "69620a2c1ab8569d88d48aad1f9f277c27ca28a30a674b1e1536218b7477cfd6",
+      "native64": {
+        "approved": 1185,
+        "residual": 508
+      },
+      "wasm32": {
+        "approved": 1185,
+        "residual": 508
+      }
+    },
+    "reference": {
+      "passed": 65,
+      "failed": 0,
+      "ignored": 0
+    },
+    "capture": {
+      "passed": 79,
+      "failed": 0,
+      "ignored": 0
+    },
+    "rung2": {
+      "tests": 2337,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "vectors": 46454,
+      "wasm": 46454,
+      "guard_tests": 1,
+      "by_operation": {
+        "1": 9,
+        "2": 642,
+        "3": 10,
+        "4": 12,
+        "5": 7,
+        "6": 15,
+        "7": 10,
+        "8": 101,
+        "9": 90,
+        "10": 6332,
+        "11": 8767,
+        "12": 118,
+        "13": 399,
+        "14": 10740,
+        "15": 8760,
+        "16": 271,
+        "17": 225,
+        "18": 203,
+        "19": 233,
+        "20": 228,
+        "21": 214,
+        "22": 227,
+        "23": 584,
+        "24": 668,
+        "25": 6993,
+        "26": 212,
+        "27": 384
+      },
+      "sha256": "a8047f954288839648e01d23cd2e039b30907735c218b4ab0c405abdcae400c9",
+      "refused": [
+        {
+          "seed": "16\tif padding.diagnostic!=0: return gd_geo_error\tif padding.diagnostic==0: return gd_geo_error",
+          "vector": 36012
+        },
+        {
+          "seed": "17\toffer:, sizes:)\toffer: 0, sizes:)",
+          "vector": 36303
+        },
+        {
+          "seed": "19\tif axis==1: edges=pair.second\tif axis==0: edges=pair.second",
+          "vector": 36743
+        },
+        {
+          "seed": "20\tif la_writing_mode_is_vertical(mode):\\n\\t\\taxis=0\tif not la_writing_mode_is_vertical(mode):\\n\\t\\taxis=0",
+          "vector": 36961
+        },
+        {
+          "seed": "23\tif kind.intrinsic:\tif not kind.intrinsic:",
+          "vector": 37616
+        },
+        {
+          "seed": "23\tif not margin_status.ok: return margin_status\tif margin_status.ok: return margin_status",
+          "vector": 37700
+        },
+        {
+          "seed": "23\tdraft.ratio_edges_block=gd_ratio_edges\tdraft.ratio_edges_inline=gd_ratio_edges",
+          "vector": 37841
+        },
+        {
+          "seed": "24\tgeom.ignore_own_size)>>to_axis\tgeom.ignore_own_size)>>(1-to_axis)",
+          "vector": 38235
+        },
+        {
+          "seed": "25\tmeasure:, inline_size: inline.size\tmeasure:, inline_size: block.size",
+          "vector": 45502
+        },
+        {
+          "seed": "25\tif not margins.ok: return margins\tif margins.ok: return margins",
+          "vector": 38865
+        },
+        {
+          "seed": "25\tif bb.low.value.present:\tif not bb.low.value.present:",
+          "vector": 43083
+        },
+        {
+          "seed": "26\tif visit==node_count:\tif visit+1==node_count:",
+          "vector": 45858
+        },
+        {
+          "seed": "26\t(visit<<8)|(children-1-i)\t(visit<<8)|i",
+          "vector": 45858
+        },
+        {
+          "seed": "26\tif tag==LA_GRID_TRACK_SIZE_MIN_LENGTH and (x&768)!=0:\tif tag==LA_GRID_TRACK_SIZE_MIN_LENGTH and (x&256)!=0:",
+          "vector": 45932
+        },
+        {
+          "seed": "27\tif space.fixed_block.present: return gd_some\tif not space.fixed_block.present: return gd_some",
+          "vector": 46070
+        },
+        {
+          "seed": "27\tclamp_edges: pair.second\tclamp_edges: pair.first",
+          "vector": 46092
+        },
+        {
+          "seed": "25\tif not clamped.ok: return clamped\tif false: return clamped",
+          "vector": 38889
+        },
+        {
+          "seed": "10\tif src[2]==LA_DIRECTION_RTL and gd_geo_sub_overflows\tif false and gd_geo_sub_overflows",
+          "vector": 896
+        },
+        {
+          "seed": "10\tif src[1]==LA_WRITING_MODE_VERTICAL_RL and gd_geo_sub_overflows\tif false and gd_geo_sub_overflows",
+          "vector": 897
+        },
+        {
+          "seed": "10\tas_i64(parent.first)-%i-%as_i64(child.first)\tas_i64(parent.first)-i-%as_i64(child.first)",
+          "vector": 7156
+        },
+        {
+          "seed": "10\tas_i64(parent.first)-%i-%as_i64(child.first)\tas_i64(parent.first)-%i-as_i64(child.first)",
+          "vector": 7159
+        },
+        {
+          "seed": "10\tas_i64(parent.second)-%b-%as_i64(child.second)\tas_i64(parent.second)-b-%as_i64(child.second)",
+          "vector": 7168
+        },
+        {
+          "seed": "10\tas_i64(parent.second)-%b-%as_i64(child.second)\tas_i64(parent.second)-%b-as_i64(child.second)",
+          "vector": 7174
+        }
+      ]
+    },
+    "rung3": {
+      "grid": {
+        "passed": 65,
+        "failed": 0,
+        "ignored": 0
+      },
+      "block": {
+        "passed": 192,
+        "failed": 0,
+        "ignored": 21
+      }
+    },
+    "bypassed": [
+      "layout/grid/src/style.rs",
+      "layout/grid/src/geometry.rs"
+    ],
+    "skipped_calls_refused": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27
+    ]
+  }
+}

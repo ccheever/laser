@@ -30,7 +30,7 @@ def clean(s):
             s=s.replace(str(path),'$'+name)
     return s
 
-def run(rung, name, args, cwd=w, refuse=False, bypass=False):
+def run(rung, name, args, cwd=w, refuse=False, bypass=False, substitute=False, discard=False):
     print(name,flush=True)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (w/(name+'.log')).write_bytes(p.stdout)
@@ -43,12 +43,17 @@ def run(rung, name, args, cwd=w, refuse=False, bypass=False):
         item.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     if m:=re.search(r'(\d+)/(\d+) passed \(Native',s):
         item.update(passed=int(m[1]),tests=int(m[2]))
+    if substitute or discard:
+        reason='discarded K answer for op 3' if discard else 'no K call for op 3'
+        item['refused']=bool(p.returncode and reason in s)
+        if name.endswith('_verified'):
+            item['matching_rows']=sum(line.count('\t')==5 for line in s.splitlines())
     if bypass:
         item["refused"]=bool(p.returncode and "assertion `left == right` failed" in s and "4294967295" in s)
     if refuse:
         item['failed_tests']=re.findall(r'FAIL (test_cli_\w+)',s)
         item['refused']=bool(p.returncode and 'FAIL test_cli_' in s)
-    if not (item['refused'] if (refuse or bypass) else p.returncode==0):
+    if not (item['refused'] if (refuse or bypass or substitute or discard) else p.returncode==0):
         item['error']=clean(s[-1600:])
         print(s[-2500:])
         raise RuntimeError(name)
@@ -101,7 +106,7 @@ def stage():
     cases=list(csv.reader((oracle/'vectors.tsv').open(),delimiter='\t'))
     evidence['vectors']=len(cases)
     for i,(name,a,c,data,text,expected) in enumerate(cases):
-        op=['same','written','schema','reason','expand','bind','outer','missing_scope'].index(name)
+        op=['same','written','schema','reason','expand','bind','outer','missing_scope','invalid_sub'].index(name)
         replay+=f'\npub fn test_cli_modules_{name}_{i}() -> bool:\n\treturn cli_m_replay(op: {op}, a: {a}, c: {c}, data: {lit(data)}, text: {lit(text)}, expected: {lit(expected)})\n'
     joined=code+'\n'+replay
     names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',joined,re.M)
@@ -135,14 +140,22 @@ def faults(code,replay):
         (w/'fault.lsrk').write_text(code.replace(before,after)+'\n'+replay)
         run(2,'fault_'+name,[laser,'test','fault.lsrk'],refuse=True)
 
-def mutations(code,replay):
+def mutations(code,replay,slots):
     from audit import audit
     results=[]
-    for record in audit(w,code,replay):
+    def key(r):
+        return tuple(r[k] for k in ('file','line','was','became'))
+    known={key(r):r['reason'] for r in csv.DictReader(Path('mutation-survivors.tsv').open(),delimiter='\t')}
+    for record in audit(w,code,replay,slots):
         results.append(record)
         print(record['name'], [r['result'] for r in record['results']],flush=True)
-        if not record['results'] or any(r['result']!='refused' for r in record['results']):
-            evidence['failed_steps'].append(record['name'])
+        for r in record['results']:
+            if r['result']=='SURVIVED' and key(r) in known:
+                r['equivalent']=known[key(r)]
+            elif r['result']!='refused':
+                evidence['failed_steps'].append(record['name'])
+        if not any('test' in r['replay'] for r in record['results']):
+            evidence['failed_steps'].append(record['name']+' no failing test')
     evidence['rungs']['2'].extend(results)
 
 def main(mode):
@@ -167,16 +180,27 @@ def main(mode):
         return
     checked=native.adapter_vectors(w,oracle,run)
     evidence['rungs']['2'][-1]['cases']=checked
+    wide=run(2,'wide',['./verified','wide'])
+    timings=[dict(zip(('keys','rust_ns','k_ns'),map(int,line.split()))) for line in wide.splitlines() if line[:1].isdigit()]
+    assert [t['keys'] for t in timings]==[10000,20000,40000]
+    evidence['rungs']['2'][-1]['timings']=timings
     native.bypass(w,oracle,run)
     cycles=run(2,'cycles',['./native','cycles'])
     assert cycles==(oracle/'cycles.tsv').read_text()
     evidence['rungs']['2'][-1]['cases']=len(cycles.splitlines())
+    from threading import Semaphore
+    slots=Semaphore(1)
+    def integrate():
+        try:
+            return suites.integrate(w,oracle,target,evidence,clean)
+        finally:
+            slots.release(2)
     with ThreadPoolExecutor(max_workers=2) as pool:
         # Cargo has two jobs. Run at most two separate K processes alongside it.
-        integrated=pool.submit(suites.integrate,w,oracle,target,evidence,clean)
+        integrated=pool.submit(integrate)
         run(2,'replay',[laser,'test','tests.lsrk'])
         assert evidence['rungs']['2'][-1]['passed']==replay.count('pub fn test_cli_')
-        audit=pool.submit(mutations,code,replay)
+        audit=pool.submit(mutations,code,replay,slots)
         n=native.wasm(w,oracle,laser,run)
         evidence['rungs']['2'][-1]['passed']=n
         counts=native.generated(w,oracle,laser,run)
@@ -184,6 +208,7 @@ def main(mode):
         assert set(evidence['generated'])=={'debug','color','utf8','json'}
         evidence['json']=evidence['generated']['json']
         faults(code,replay)
+        slots.release()
         if not integrated.result():
             evidence['failed_steps'].append('integration')
         audit.result()

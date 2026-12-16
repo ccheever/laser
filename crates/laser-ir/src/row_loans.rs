@@ -23,8 +23,6 @@ fn shapes(m: &IrModule) -> Vec<Shape> {
         let row = m.record(id);
         result[id.0 as usize] = if row.layout_kind == LayoutKind::SlabIbslV1 {
             Shape::Invalid("a nested field cannot use slab layout")
-        } else if row.defining_mod.is_some() {
-            Shape::Invalid("a row declaration must be local to this module")
         } else if row.fields.is_empty() {
             Shape::Invalid("an ordinary row needs at least one field")
         } else if let Some(index) = row.fields.iter().position(|f| match f.ty {
@@ -52,6 +50,18 @@ fn shapes(m: &IrModule) -> Vec<Shape> {
     result
 }
 
+// @ref LLP 0043.025.002#local-storage-and-validation — the native
+// interface also needs the numeric verdict, but most modules have no rows.
+pub(super) fn eligible(m: &IrModule) -> impl Fn(RecordId) -> bool + '_ {
+    let checked = std::cell::OnceCell::new();
+    move |id| {
+        matches!(
+            checked.get_or_init(|| shapes(m)).get(id.0 as usize),
+            Some(Shape::Valid)
+        )
+    }
+}
+
 fn invalid_path(m: &IrModule, shapes: &[Shape], mut id: RecordId) -> Option<String> {
     if matches!(shapes[id.0 as usize], Shape::Valid) {
         return None;
@@ -77,25 +87,46 @@ fn invalid_path(m: &IrModule, shapes: &[Shape], mut id: RecordId) -> Option<Stri
     }
 }
 
+// @ref LLP 0043.025.010#construction — stride cannot bound the depth
+// or number of records Pilot constructs. Count every child occurrence,
+// sharing only the calculation. Missing and cyclic nodes stay over budget.
+fn construction(m: &IrModule) -> Vec<(u32, u32)> {
+    let mut costs = vec![(u32::MAX, u32::MAX); m.records.len()];
+    for node in &m.aggregate_order {
+        let Aggregate::Record(id) = *node else {
+            continue;
+        };
+        let (mut depth, mut nodes) = (1u32, 1u32);
+        for field in &m.record(id).fields {
+            let (child_depth, child_nodes) = match field.ty {
+                Ty::Record(child) => costs[child.0 as usize],
+                _ => (0, 1),
+            };
+            depth = depth.max(child_depth.saturating_add(1));
+            nodes = nodes.saturating_add(child_nodes);
+        }
+        costs[id.0 as usize] = (depth, nodes);
+    }
+    costs
+}
+
 pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
     let mut checked = None;
+    let mut costs = None;
     for f in &m.functions {
         // @ref LLP 0040.002.001#revised-trial — charge the padded storage
         // across all declarations, before either backend constructs values.
         let mut remaining = 4096u64;
+        let mut available = 8192u64;
         for l in &f.locals {
             let Ty::FixedRows { row, len } = l.ty else {
                 continue;
             };
             let r = m.record(row);
             let size = u64::from(r.size) * u64::from(len);
-            let reason = if r
-                .fields
-                .iter()
-                .any(|field| !matches!(field.ty, Ty::Scalar(_)))
-            {
-                Some("local record arrays require flat numeric fields".to_owned())
-            } else if let Some(reason) =
+            let (depth, nodes) = costs.get_or_insert_with(|| construction(m))[row.0 as usize];
+            let count = u64::from(nodes) * u64::from(len);
+            let reason = if let Some(reason) =
                 invalid_path(m, checked.get_or_insert_with(|| shapes(m)), row)
             {
                 Some(reason)
@@ -103,8 +134,15 @@ pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
                 Some(format!(
                     "local record arrays exceed 4096 bytes in this function ({size} requested, {remaining} left)"
                 ))
+            } else if depth > 8 {
+                Some("local record arrays allow at most 8 levels of records".to_owned())
+            } else if count > available {
+                Some(format!(
+                    "local record arrays exceed 8192 values in this function ({count} requested, {available} left)"
+                ))
             } else {
                 remaining -= size;
+                available -= count;
                 None
             };
             if let Some(message) = reason {

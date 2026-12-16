@@ -1,0 +1,8 @@
+file	line	was	became	reason
+reach.lsrk	90	p[at]!=1 or h[h[8*i+7]+2*j]!=0	false	Redundant lookups only. A known name with eight reachable uses has already returned via many. Missing names with eight uses are each visited anyway. The inner scan still counts only Use nodes.
+closed.lsrk	47	not changed	false	After a round assigns no depths, further rounds cannot make any unresolved successor ready. The extra rounds stop at sixteen with the same assignments.
+uses.lsrk	51	result==0xffffffffffffffff	false	The only fallback is a bitwise OR with the component ID. OR with the all-ones retry value returns that same retry value.
+state.lsrk	38	>	>=	At equality the subtraction writes zero, which is already the initial count.
+state.lsrk	39	>	>=	At equality the subtraction writes zero, which is already the initial arity.
+state.lsrk	50	>	>=	Assigning params to an equal count leaves the count unchanged.
+handlers.lsrk	85	>	>=	At equality assigning params back to n preserves the payload length.

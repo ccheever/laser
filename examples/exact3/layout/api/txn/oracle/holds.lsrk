@@ -223,3 +223,23 @@ pub fn test_la_txn_popped_insert() -> bool:
 	t.undo=1
 	if la_txn_saved(t:, log: log.as_slice(), tag: LA_TXN_INSERT, key: la_tree_pack(LaNodeKey(index: 1, generation: 0))): return false
 	return la_txn_saved(t:, log: log.as_slice(), tag: LA_TXN_INSERT, key: 0)
+
+pub fn test_la_txn_chain_batch() -> bool:
+	if la_txn_chain_batch(0)!=0x100000000 or la_txn_chain_batch(1)!=0x100000001: return false
+	if la_txn_chain_batch(63)!=0x10000003f or la_txn_chain_batch(64)!=0x100000040: return false
+	if la_txn_chain_batch(65)!=64 or la_txn_chain_batch(0x100000000)!=64: return false
+	if la_txn_chain_batch(0xffffffffffffffff)!=64: return false
+	return la_txn_chain_debit(1)==0 and la_txn_chain_debit(2)==1 and la_txn_chain_debit(0xffffffff)==0xfffffffe
+
+pub fn test_la_txn_hold_phase() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 2]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	let key=LaNodeKey(index: 0, generation: 1)
+	for flags in 0..<4:
+		t.active=(flags&1)!=0
+		t.ending=(flags&2)!=0
+		if la_txn_should_save(t:, log: log.as_slice(), tag: LA_TXN_HEADER, key:)!=(flags==1): return false
+		if la_txn_should_save(t:, log: log.as_slice(), tag: LA_TXN_ROOT, key:)!=(flags==1): return false
+	return true

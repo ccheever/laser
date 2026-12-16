@@ -1,0 +1,112 @@
+// A quoted word is text, even when the quote never closes.
+fn forma_lword(s: Slice[u8],at: u32) -> u64:
+	facets no_gc, fuel
+	var quote: u8=0
+	var i=at
+	while i<s.len:
+		let c=s[i]
+		if quote!=0:
+			if quote==c: quote=0
+		else if c==34 or c==39: quote=c
+		else if forma_xword(c): return forma_xnext(s:,at: i)
+		i+=1
+	return 0
+
+// Record reverse edges in declaration order so the LIFO refusal walk
+// chooses the same reason when a reference has multiple bad sources.
+fn forma_lreverse(s: Slice[u8],i,field: u32,edit tab: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let h=tab[1]
+	let start=tab[h]
+	let back=tab[h+1]
+	let count=2*tab[3]+1
+	let text=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+	var at: u32=0
+	// Every match consumes at least one byte. The final separator
+	// or unmatched quote yields the end marker.
+	for step in 0..<text.len:
+		let span=forma_lword(s: text,at:)
+		if span==0: break
+		tab[h+19]+=1
+		let a=as_u32(span)
+		at=as_u32(span>>32)
+		let id=forma_xlookup(s:,key: text.tail(a).take(at-a),tab:,start:,count:)
+		if id==0: continue
+		let edge=tab[h+5]
+		if tab.len-edge<2: return false
+		let first=back+2*(id-1)
+		let prev=tab[first+1]
+		if prev==0: tab[first]=edge
+		else: tab[prev+1]=edge
+		tab[first+1]=edge
+		tab[edge]=i
+		tab[edge+1]=0
+		tab[h+5]+=2
+	return true
+
+@export_abi
+pub fn forma_import_reverse(s: Slice[u8],edit tab: Slice[u32],edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=tab[3]
+	let h=tab[1]
+	tab[h+5]=tab[h+4]
+	tab[h+19]=0
+	let back=tab[h+1]
+	for i in 0..<2*n: tab[back+i]=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 48,i:)
+		let m=forma_count(s:,field: row+28)
+		for j in 0..<m+1:
+			let field=forma_xvalue(s:,row:,i: j)
+			if not forma_lreverse(s:,i:,field:,edit tab:): return FORMA_SHORT
+	return forma_spend(edit state: work,amount: as_u64(tab[h+19]))
+
+fn forma_lqueue(edit tab: Slice[u32],stack: u32) -> u32:
+	facets no_gc, fuel
+	let n=tab[3]
+	var size: u32=0
+	for i in 0..<n:
+		if tab[8+8*i]!=0:
+			tab[stack+size]=i
+			size+=1
+	return size
+
+fn forma_lspread(s: Slice[u8],edit tab: Slice[u32],edit work: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let h=tab[1]
+	let stack=tab[h+2]
+	let back=tab[h+1]
+	var size=forma_lqueue(edit tab:,stack:)
+	while size!=0:
+		size-=1
+		let j=tab[stack+size]
+		let row=forma_entry(s:,field: 48,i: j)
+		var e=tab[back+2*j]
+		while e!=0:
+			if forma_spend(edit state: work,amount: 1)!=0: return false
+			let i=tab[e]
+			if forma_lreason(edit tab:,i:,tag: 8,field: row,arg: 0):
+				tab[stack+size]=i
+				size+=1
+			e=tab[e+1]
+	return true
+
+@export_abi
+pub fn forma_import_charge(tab: Slice[u32],edit work: Slice[u64]) -> u32:
+	return forma_spend(edit state: work,amount: as_u64(tab[tab[1]+6]))
+
+// Zero finishes, one requests a normal fold and two reports exhaustion.
+@export_abi
+pub fn forma_import_round(s: Slice[u8],edit tab: Slice[u32],edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let h=tab[1]
+	let n=tab[3]
+	if tab[h+7]>=n+2: return 0
+	tab[h+7]+=1
+	if forma_spend(edit state: work,amount: 1)!=0: return 2
+	if not forma_lspread(s:,edit tab:,edit work:): return 2
+	for i in 0..<n: tab[8+8*i+1]=tab[8+8*i]
+	tab[h+9]=0
+	tab[h+10]=0
+	if forma_import_charge(tab:,edit work:)!=0: return 2
+	return 1

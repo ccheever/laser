@@ -39,6 +39,7 @@ def install(dest,d):
     match k::ffi::lo_process_identity(&out.stdout,token.as_bytes(),lstart.as_bytes()).unwrap() {
         0=>None,1=>Some(false),2=>Some(true),_=>unreachable!(),
     }""")
+    body=replace(body,'cargo_configuration',Path('oracle/adapter/home.rs').read_text())
     body=replace(body,'configuration_digest',Path('oracle/adapter/configuration.rs').read_text())
     first=body.index('fn configuration_file(')
     end=body.index('\n}',first)+2
@@ -54,4 +55,12 @@ def install(dest,d):
     left=body.index('#[cfg(unix)]\nimpl Drop for Watch')
     right=body.index('\n}',left)+2
     body=body[:left]+body[right:]
+    body+="""
+pub(crate) fn lo_failure(code:u64) -> String {
+    let mut bytes=[0;128];
+    let n=k::ffi::lo_process_failure_text(code,&mut bytes).unwrap() as usize;
+    assert!(n>0);
+    std::str::from_utf8(&bytes[..n]).unwrap().to_owned()
+}
+"""
     p.write_text(body)

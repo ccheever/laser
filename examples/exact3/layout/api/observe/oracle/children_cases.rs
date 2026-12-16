@@ -78,3 +78,22 @@ fn wide_bookmark_vectors() {
     jobs.clear(j.arena());
     assert!(jobs.is_empty());
 }
+
+#[test]
+fn retirement_vectors() {
+    let j=LayoutJob::new(1,1,SimpleTree::default(),SolverRegistry::new(|_,_|unreachable!()));
+    let arena=j.arena();
+    let mut queue=arena.release_queue();
+    let node=NodeKey::default();
+    for n in [0,1,8,9,33] {
+        for replace in [false,true] {
+            let mut jobs=Bookmarks::default();
+            jobs.keep(arena,node,FragmentId(0),1);
+            for k in 0..n {jobs.overlay(&node,k);}
+            if replace {jobs.keep(arena,node,FragmentId(1),2);} else {jobs.remove(arena,&node);}
+            assert_eq!(queue.is_empty(),n<=8);
+            assert_eq!(queue.drain(100),if n<=8 {0} else {n+1});
+            assert!(queue.is_empty());
+        }
+    }
+}

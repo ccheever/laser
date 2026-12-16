@@ -623,3 +623,146 @@ integration revision accepts the complete Looks ledger, including
 the two partial files and the seven replayed test files. The earlier
 Delivery pin failure is resolved. No file outside Looks was changed
 by this group in the repository.
+
+## Update 6 at b6a8643bd
+
+The unchanged baseline on compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+is in commit 09fce6f742. Its 3,146 approvals out of 5,948 sites on
+each target include dependencies. It passed the 138 main and 77
+fixture replays, 13 million generated comparisons, twelve panic
+comparisons, 82 targeted controls and twenty binding bypasses. The
+original suites passed 887 Core tests with 19 ignored and 261 Session
+tests with none ignored. The check now ties the shared executable to
+compiler-pin and fingerprints the Lean checker too. K_PIN=stale
+failed before compilation with "stale compiler revision for shared
+installation". A separate compiler installation can use its own pin.
+
+### Live rows
+
+In [lifecycle.lsrk](lifecycle.lsrk), the K row contains the birth,
+last change and scope. The emitted bindings replace those fields in
+the integrated Row. A Deref in the scratch adapter lets the original
+fault injection mutate the same changed field. One K operation stamps
+claims and another reads them by epoch. The right adjacent owner has
+priority even with an empty scope. K chooses the buffer operation
+and commits the next metadata with an exchange request. All 32 buffer
+and 128 commit flag combinations have K assertions. An additional
+unoptimized local run passed all 186 Core unit tests after this change.
+The named operation feature cannot store a different game implementation
+in each erased row. The open type remains a real boundary, illustrated
+by [the rejected field](repro/looks-value.lsrk). A per-game producer
+would also have to handle clone and release side effects and unwind
+ordering. The integrated Indexed store remains Rust work.
+
+The main production build uses PLAN's common join. A separate two-module
+test imports all three public records directly, including the nested
+scope. An editable local record array and views of a record arena gave
+LSR0107. The test edits a record before storing it in a fixed array.
+The ABI also supports read-only record slices from the caller. The
+adapter still supplies capacity. Its source grew to include explicit
+payload moves and the Python routing needed to keep every test intact.
+
+### Publication
+
+[declaration.lsrk](declaration.lsrk) compares preorder nodes, tags,
+IDs and the exact field and type name bytes. Serializing only a wire
+shape loses names. The comparison ignores capacities, retired tags,
+the planned bit and the default encoder as Rust does. The same row
+loan builds the field path. The path builder retains the dot before a
+nested empty field. Pending sets and withdrawals now use K descriptors,
+a retained-name counter and a u64 consumption cursor with bounded
+read windows. Action 3 invalidates the batch. The Rust bridge retains
+the static names and Rc values and executes the typed transfers.
+
+The reader comparison uses the unmodified Hud game and a custom
+decoder that needs 17 bytes for a 16-byte publication. One in four
+inputs deliberately matches its declaration. Other inputs draw from
+the generated schema stream. The comparison checks all error bytes
+against the original read_publication. The error wrapper comes from K,
+while the type's Debug and decoder's Display still come from Rust.
+The arbitrary return type in [the decoder](repro/publish-data.lsrk)
+is still unsupported. This keeps publish.rs partial. No test establishes
+support for an individual declaration larger than u32 slice extents.
+
+### Mutations and misses
+
+The per-file audit in [mutation-scan.json](mutation-scan.json) carries
+forward 427 refusals and 13 equivalent edits for eleven unchanged files
+from 9d7587d8. The collector compared the hashes of all eleven sources,
+their actual test joins and the primary vectors. It checks survivor
+identities against the TSV. The three changed files ran on 335a4d45.
+The first declaration pass missed the root member flag. A nonempty
+root name now exposes that fault. The first publication pass missed
+the priority of invalid state over a full log and a forced move from
+an unused descriptor after an absent withdrawal. Both are now checked
+in the K replay. The final counts were 40/40 refused for lifecycle,
+39/40 for declaration and 39/40 for publish. The two remaining edits
+are equivalent, as explained in [the TSV](mutation-survivors.tsv).
+No sample timed out. The mixed-pin total is 545 refused and 15
+equivalent out of 560.
+
+### Observer baseline
+
+Eight optimized alternating pairs each performed 50,000 restores.
+Both paths produced 1,250,025,000. Measured sizes were 112 bytes of
+Rust state and 16 bytes for the observer, and 128 bytes in K. The
+paired median K minus Rust time was 239,274 ns. This measures the
+observer calls only. It excludes allocation overhead, the integrated
+frame and the publication buffers. The measurement ran on a shared
+machine and makes no claim about whole-game performance.
+
+```csv
+pair,rust_ns,k_ns
+0,1415215,1735636
+1,1560272,1785060
+2,1427353,1681064
+3,1423236,1748544
+4,1508966,1650709
+5,1448144,1679862
+6,1448054,1653792
+7,1427343,1674173
+```
+
+### Final check and limitations
+
+The [group evidence](evidence.json) is from the Core archive at
+cc4317946b with LANE, LANE_ROOT, KPORT and EXACT3_BASE unset. The
+first post-change process at e23f915aa1 was stopped after its
+17 million comparisons when the independent sweep exposed two
+projection gaps. The rerun includes both new vectors and a further
+million reader diagnostics. All 18 million generated comparisons,
+twelve refusal comparisons and the wide native case agreed. The
+primary vectors and generated test bodies were byte-identical to
+those used to collect the mutation samples. The native and Wasm
+production builds approved 3,176 of 5,996 sites apiece. The build
+without the Rust tree had the same static archive, Wasm and K bytes.
+
+The separate module test passed on three arms. The main 138 cases
+and 87 fixture cases passed on all three arms and Wasm. The generated
+tests are native comparisons with Rust. Only the replay cases run on
+Wasm. The two profiles cover different inputs and are counted separately.
+
+The unmodified parent build failed on its GcProgress probe before
+compilation. The isolated declaration referenced an unknown GcStatus
+and the probe expected the old diagnostic. The lead has the request
+in NOTES.md. Direct Lean verification and release builds of the
+unchanged 202-source production join passed on both targets with
+6,845 of 12,458 sites approved and 5,613 retained. The Wasm module
+was 815,776 bytes. The parent command remains a failed check.
+
+The unoptimized bypass run rejected all ten new omissions. A separate
+offline, locked cargo check in release mode passed for Core and
+Session with the generated adapter. It checks release-only branches
+for compilation. All full suite counts below use the optimized
+development profile with debug assertions.
+
+Core passed 887 tests with 19 ignored. Session passed 261 with none
+ignored. The driver rejected 28 Core and two Session bypasses. The
+82 main and twelve fixture-stage negative controls all failed their
+target, including two ProbeScene test switches. The private oracle
+produced 18 records from 20 tests. The main and Held streams supplied
+810 and 84 records. File hashes for the extracted Core archive were
+unchanged after the check. The lead's individual aggregate ledger
+accepted all eleven rows with the newline convention. The two
+production rows remain partial at rung 2 because arbitrary typed
+operations and storage still run in Rust.

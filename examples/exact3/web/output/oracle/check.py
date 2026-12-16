@@ -1,71 +1,83 @@
-import json, os, platform, shutil, subprocess, sys, re
+import json, os, platform, subprocess, sys, re
 from pathlib import Path as P
-env = os.environ
-work = P(env["TMPDIR"])
-laser = env['LASER']
-mode = sys.argv[1]
-rust = P(env.get('RUST_TREE', ''))/'web/src'
-report = dict(host=platform.platform(),compiler=env['K_PIN'],reference=env['EXACT3_PIN'],commands=[])
-def run(*cmd):
-    report['commands'].append(' '.join(map(str,cmd)).replace(str(work),'$TMPDIR').replace(laser,'$LASER'))
-    r=subprocess.run(cmd,text=True,stdout=subprocess.PIPE)
+from stage import stage
+from replay import tests
+from reference import harvest
+from adapter.tree import prepare
+from adapter.install import install
+from adapter import contract,bootstrap
+env=os.environ
+work=P(env['TMPDIR'])
+laser=env['LASER']
+mode=sys.argv[1]
+parent=P(env.get('WEB_OUTPUT_PARENT','..'))
+report=dict(host=platform.platform(),compiler=env['K_PIN'],reference=env['EXACT3_PIN'],commands=[])
+def run(*cmd,cwd=None):
+    line=' '.join(map(str,cmd)).replace(str(work),'$TMPDIR').replace(laser,'$LASER')
+    report['commands'].append(line)
+    print(line,flush=True)
+    r=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE)
     if r.returncode:
         print(r.stdout[-2000:])
         r.check_returncode()
     return r.stdout
-
-def harvest():
-    # The crate-private writer has no external dependencies. Compile its
-    # verbatim source with the same include_str input as the pinned crate.
-    ref=(rust/'delivery.rs').read_text()
-    start=ref.index('fn relative_prefix')
-    (work/'attach.rs').write_text(next(l for l in ref.splitlines() if l.startswith('const DELIVERY_JS'))+'\n'+ref[start:])
-    shutil.copy(rust/'delivery.js',work)
-    shutil.copy('oracle/harvest.rs',work)
-    report['rustc']=run('rustc','--version').strip()
-    run('rustc','--edition=2021','-O',work/'harvest.rs','-o',work/'harvest')
-    data=run(work/'harvest')
-    if mode=='record':
-        P('oracle/vectors').write_text(data)
-    assert data==P('oracle/vectors').read_text(), 'Rust vectors differ'
-
-def literal(x):
-    return 'b"'+''.join('\\x'+x[i:i+2] for i in range(0,len(x),2))+'"'
-
-def tests():
-    rows=P('oracle/vectors').read_text().splitlines()
-    report['vectors']=len(rows)
-    for i,line in enumerate(rows):
-        kind,*args=line.split(' ')
-        a,b,c=map(literal,args)
-        yield f'''pub fn test_web_output_{i}() -> bool:
-\tvar dst: FixedArray[u8,256]=fixed_new()
-\tlet n=web_delivery_attach_prepared(name: {a}, data: {b}, edit dst: dst.as_mut_slice())
-\treturn n=={len(args[-1])//2} and dst.as_slice().eq_at(0,{c})
-'''
-
-def stage():
-    for p in P('vendor/base').glob('*.lsrk'):
-        if mode!='replay':
-            assert p.read_bytes()==(P('../../base/snapshot/006')/p.name).read_bytes()
-            print(p.name,'006')
-        shutil.copy(p,work)
-    if mode!='replay': shutil.copy('../types.lsrk',work)
-    src='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk')))
-    (work/'output.lsrk').write_text(src)
-    (work/'replay.lsrk').write_text(src+'\n'+'\n'.join(tests()))
-
-if mode!='replay': harvest()
-stage()
+report['rustc']=run('rustc','--version').strip()
+if mode in ('record','check','bench'):
+    tree=prepare(P(env['RUST_TREE']),work)
+    harvest(run,work,P(env['RUST_TREE'])/'web/src',mode=='record')
+    report['unicode']='all scalar mappings compared'
+src=stage(work,parent)
+(work/'replay.lsrk').write_text(src+'\n'+'\n'.join(tests(report)))
 r=json.loads(run(laser,'test',work/'replay.lsrk','--json'))
-print(str(r)[:450])
-assert r['ok']
+print(str(r)[:650],flush=True)
+assert r['ok'] and r['passed']>=report['vectors'] and not r['fuel_exhausted']
 report['test']=r
-if mode!='replay':
-    for target in ['native64','wasm32']:
-        args=['--static-lib',work/'liboutput.a','--emit-abi',work] if target=='native64' else ['--target=wasm32','-o',work/'output.wasm']
-        log=run(laser,'build',work/'output.lsrk','--lean','--release',*args)
-        print(log[-400:])
-        a,t=map(int,re.search(r'(?:LEAN |^  )(\d+)/(\d+)(?: CheckIr sites approved by Lean|\)|,)',log,re.M).groups())
-        report[target]=dict(approved=a,residual=t-a)
-    P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+if mode=='replay':sys.exit()
+for target in ['native64','wasm32']:
+    args=['--static-lib',work/'liboutput.a','--emit-abi',work] if target=='native64' else ['--target=wasm32','-o',work/'output.wasm']
+    log=run(laser,'build',work/'output.lsrk','--lean','--release',*args)
+    print(log[:230])
+    a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    report[target]=dict(approved=a,residual=t-a)
+wasm=(work/'replay.lsrk').read_text().replace('pub fn test_web_', '@export_abi\npub fn test_web_')
+(work/'webtests.lsrk').write_text(wasm)
+run(laser,'build',work/'webtests.lsrk','--lean','--release','--target=wasm32','-o',work/'webtests.wasm')
+report['wasm_passed']=int(run('node','oracle/wasm.cjs',work/'webtests.wasm'))
+assert report['wasm_passed']==r['passed']
+from supplement import native,prior,verify_trace
+if mode in ('check','record'):
+    native(work,report)
+    from skip import bypass
+    report["refused_bypasses"]=bypass(work)
+    report["commands"].append("python3 -B oracle/skip.py")
+if mode=='bench':
+    from bench import benchmark
+    benchmark(run,work,report)
+    sys.exit(0)
+elif mode=='check':
+    (work/'standalone.json').write_text(json.dumps(report,indent=2)+'\n')
+    from integration import integrate
+    contract.build(work)
+    bootstrap.build(work)
+    install(tree,P(env['RUST_TREE']),work)
+    contract.install_cli(tree,P(env['RUST_TREE']),work)
+    bootstrap.install_bootstrap(tree,P(env['RUST_TREE']),work)
+    report['dependencies']=['contract/cli agent', 'delivery startup', 'trust']
+    report['commands'].append('python3 -B oracle/adapter/contract.py && python3 -B oracle/adapter/bootstrap.py')
+    from concurrent.futures import ThreadPoolExecutor
+    import sweep,join_check
+    report['joined']=join_check.verify(work)
+    report['commands'].append('python3 -B oracle/join_check.py')
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        mutations=pool.submit(sweep.run,work,sweep.files)
+        integrate(tree,work,report)
+        report['mutations']=mutations.result()
+    prior(report)
+    passed=verify_trace(report)
+    report["rung3"]=passed
+    report['commands'].append('python3 -B oracle/sweep.py')
+destination=P('evidence.json') if mode=='check' else work/'standalone.json'
+destination.write_text(json.dumps(report,indent=2)+'\n')
+
+if mode=='check':
+    assert passed and not report['mutations']['unexplained'], 'see evidence.json and captured failures'

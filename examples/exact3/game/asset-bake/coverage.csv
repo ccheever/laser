@@ -1,47 +1,47 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/asset-bake/examples/asset_bake_wasm.rs,48,example,partial,0,asset_bake_wasm.lsrk,Digest written. Verification pending.
-game/asset-bake/examples/model_digest.rs,8,example,untouched,0,,
-game/asset-bake/src/aseprite.rs,271,src,partial,0,aseprite.lsrk,Frame and tag parsing. Rust joins layers and drafts clips.
-game/asset-bake/src/aseprite/timing.rs,210,src,partial,0,timing.lsrk,Tick boundaries and frame binding. Rust assembles drafts.
+game/asset-bake/examples/asset_bake_wasm.rs,48,example,partial,2,asset_bake_wasm.lsrk model_digest.lsrk,Output hashing and Z1. Rust still drives the example bake.
+game/asset-bake/examples/model_digest.rs,8,example,partial,2,model_digest.lsrk,Palette and world samples from the arm record. Oracle supplies the record and verdict stream.
+game/asset-bake/src/aseprite.rs,271,src,partial,2,aseprite.lsrk sprite_text.lsrk,Frame and tag parsing and errors. Rust projects sheets.
+game/asset-bake/src/aseprite/timing.rs,210,src,partial,2,timing.lsrk layers.lsrk clip_write.lsrk timing_text.lsrk,K binds timelines and writes tag clips and errors. Rust iterates the selected tags.
 game/asset-bake/src/astc.rs,273,src,complete,2,astc.lsrk,Integer endpoints and weights and block/image codec.
-game/asset-bake/src/bake.rs,1261,src,partial,0,bake.lsrk,Memo decisions and texture keys. Rust orchestrates and supplies shape.
-game/asset-bake/src/compress.rs,924,src,partial,0,blocks.lsrk compress.lsrk,Block fitting and KTX2 written. Verification pending.
-game/asset-bake/src/disk.rs,266,src,partial,0,disk.lsrk walk.lsrk,Publication and memo and walk. Host retains iterator and paths. Focused replay only.
-game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk model_facts.lsrk,WAV statistics. Model checks passed focused replay. Rust formats errors.
-game/asset-bake/src/gltf.rs,578,src,partial,0,gltf.lsrk hierarchy.lsrk geometry.lsrk,Model route and static geometry replayed. Some glue and formatting still Rust.
-game/asset-bake/src/gltf_accessor.rs,249,src,partial,2,gltf_accessor.lsrk,GLB chunk admission. Validation and reads in accessor.lsrk await full evidence.
-game/asset-bake/src/gltf_animation.rs,443,src,partial,0,gltf_animation.lsrk,Time quantization and curve keys and root extraction. Rust walks channels and assembles clips.
-game/asset-bake/src/gltf_animation_budget.rs,90,src,partial,0,gltf_animation_budget.lsrk,Preflight and location on the JSON tape. Focused replay passed.
+game/asset-bake/src/bake.rs,1261,src,partial,2,bake.lsrk admission.lsrk catalogue.lsrk ledger.lsrk output.lsrk transaction.lsrk variants.lsrk sources.lsrk make.lsrk shape.lsrk escape.lsrk simulation.lsrk dispatch.lsrk,K drives the source and variant queues. Rust holds settings and drives other sections.
+game/asset-bake/src/compress.rs,924,src,partial,2,blocks.lsrk compress.lsrk texture_text.lsrk,"Block encoders, KTX2 reader and refusal messages. New message replay separate."
+game/asset-bake/src/disk.rs,266,src,partial,2,disk.lsrk walk.lsrk simulation.lsrk,"Walk, memo restore, publication and clip encoding. K schedules preparation and publication. Host holds paths and maps results."
+game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk model_facts.lsrk fit_text.lsrk fact_errors.lsrk,Fit/normalization and decode errors in K. Rust maps optional fields and enumerates failed contracts.
+game/asset-bake/src/gltf.rs,578,src,partial,2,gltf.lsrk hierarchy.lsrk geometry.lsrk model_build.lsrk,"Materials, nodes and static geometry. Rust marshals results and diagnostics."
+game/asset-bake/src/gltf_accessor.rs,249,src,complete,2,gltf_accessor.lsrk accessor.lsrk,"GLB ranges, accessor checks and sparse and dense component reads. Rust projects descriptors."
+game/asset-bake/src/gltf_animation.rs,443,src,partial,2,gltf_animation.lsrk channels.lsrk animation_read.lsrk clip_write.lsrk animation_text.lsrk,"Samplers and channels, marker order and root extraction. Rust projects Clip and errors."
+game/asset-bake/src/gltf_animation_budget.rs,90,src,partial,2,gltf_animation_budget.lsrk animation_text.lsrk,K controls preflight and the debug meter. Rust supplies physical capacities and projects the fault.
 game/asset-bake/src/gltf_document.rs,62,src,complete,2,gltf_document.lsrk,Embedded URI decode and borrowed binary ranges. Rust lends storage.
-game/asset-bake/src/gltf_json.rs,300,src,partial,2,gltf_json.lsrk,JSON parser and preorder tree. Rust still projects Json and handles some getters.
-game/asset-bake/src/gltf_motion.rs,445,src,partial,0,gltf_motion.lsrk,Motion preflight. Bind and rig remain in Rust.
+game/asset-bake/src/gltf_json.rs,300,src,complete,2,gltf_json.lsrk,Tape and tree access in K. Rust holds output storage and maps diagnostic codes.
+game/asset-bake/src/gltf_motion.rs,445,src,partial,2,gltf_motion.lsrk skin.lsrk pose.lsrk mesh_skin.lsrk,Palette and weights and pose decomposition and part binding. Rust projects loans and locations.
 game/asset-bake/src/inflate.rs,252,src,complete,2,inflate.lsrk deflate.lsrk types.lsrk,Stored fixed and dynamic DEFLATE plus Adler-32. Rust supplies requested output.
-game/asset-bake/src/layout.rs,405,src,partial,2,layout.lsrk sheet.lsrk,Layer placement. Planning and pixel processing passed focused replay. Rust maps diagnostics and supplies storage.
+game/asset-bake/src/layout.rs,405,src,partial,2,layout.lsrk sheet.lsrk layout_text.lsrk,"Placement, planning, borders and diagnostics. Rust projects Plan and Laid."
 game/asset-bake/src/lib.rs,222,src,partial,2,lib.lsrk,Nearest name. Formatting and seed checks passed focused tests. Rust exposes types.
-game/asset-bake/src/model_picture.rs,282,src,partial,0,model_picture.lsrk,Conversion and resampling written. Bundles still Rust.
+game/asset-bake/src/model_picture.rs,282,src,partial,2,model_picture.lsrk bundle.lsrk picture_bake.lsrk texture_text.lsrk bundle_text.lsrk,K requests PNG and mip buffers and prepares both families. Host projects records.
 game/asset-bake/src/png.rs,296,src,partial,2,png.lsrk,Decode and size and checksums. Rust supplies loans and handles OOM.
-game/asset-bake/src/settings.rs,385,src,partial,2,settings.lsrk,Resolved picture encodings. Parser written. New evidence pending.
+game/asset-bake/src/settings.rs,385,src,partial,2,settings.lsrk,K scans settings and emits diagnostics. Rust projects Settings and Manifest.
 game/asset-bake/src/wav.rs,103,src,complete,2,wav.lsrk types.lsrk message.lsrk,Chunk order and diagnostics and sign-extended PCM. Adapter supplies requested storage.
-game/asset-bake/tests/aseprite.rs,182,test,untouched,0,,
-game/asset-bake/tests/astc_z1.rs,115,test,untouched,0,,
-game/asset-bake/tests/common/encode.rs,461,test,untouched,0,,
-game/asset-bake/tests/common/game.rs,90,test,untouched,0,,
-game/asset-bake/tests/common/mod.rs,2,test,untouched,0,,
-game/asset-bake/tests/common/motion_limits.rs,69,test,untouched,0,,
-game/asset-bake/tests/compatibility.rs,32,test,untouched,0,,
-game/asset-bake/tests/gltf.rs,395,test,untouched,0,gltf.lsrk hierarchy.lsrk geometry.lsrk,Model route and static geometry replayed. Some glue and formatting still Rust.
-game/asset-bake/tests/laws.rs,449,test,untouched,0,,
-game/asset-bake/tests/layout.rs,625,test,untouched,0,,
-game/asset-bake/tests/limits.rs,117,test,untouched,0,,
-game/asset-bake/tests/linked.rs,51,test,untouched,0,,
-game/asset-bake/tests/model_pictures.rs,606,test,untouched,0,,
-game/asset-bake/tests/models/mod.rs,199,test,untouched,0,,
-game/asset-bake/tests/models/packing.rs,244,test,untouched,0,,
-game/asset-bake/tests/models/skin.rs,166,test,untouched,0,,
-game/asset-bake/tests/motion_admission.rs,327,test,untouched,0,,
-game/asset-bake/tests/names.rs,325,test,untouched,0,,
-game/asset-bake/tests/png.rs,320,test,untouched,0,,
-game/asset-bake/tests/shared_skin.rs,117,test,untouched,0,,
-game/asset-bake/tests/skinning.rs,382,test,untouched,0,,
-game/asset-bake/tests/transport.rs,244,test,untouched,0,,
+game/asset-bake/tests/aseprite.rs,182,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/astc_z1.rs,115,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/common/encode.rs,461,test,untouched,0,oracle/adapter/overlay.py,Fixture module used by unmodified integrated tests.
+game/asset-bake/tests/common/game.rs,90,test,untouched,0,oracle/adapter/overlay.py,Fixture module used by unmodified integrated tests.
+game/asset-bake/tests/common/mod.rs,2,test,untouched,0,oracle/adapter/overlay.py,Fixture module used by unmodified integrated tests.
+game/asset-bake/tests/common/motion_limits.rs,69,test,untouched,0,oracle/adapter/overlay.py,Fixture module used by unmodified integrated tests.
+game/asset-bake/tests/compatibility.rs,32,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/gltf.rs,395,test,untouched,0,oracle/adapter/overlay.py,Active cases only. No external model corpus.
+game/asset-bake/tests/laws.rs,449,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/layout.rs,625,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/limits.rs,117,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/linked.rs,51,test,untouched,0,oracle/adapter/overlay.py,Cargo graph tests. No runtime K call.
+game/asset-bake/tests/model_pictures.rs,606,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/models/mod.rs,199,test,untouched,0,oracle/adapter/overlay.py,Fixture module used by unmodified integrated tests.
+game/asset-bake/tests/models/packing.rs,244,test,untouched,0,oracle/adapter/overlay.py,Fixture module used by unmodified integrated tests.
+game/asset-bake/tests/models/skin.rs,166,test,untouched,0,oracle/adapter/overlay.py,Fixture module used by unmodified integrated tests.
+game/asset-bake/tests/motion_admission.rs,327,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/names.rs,325,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/png.rs,320,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/shared_skin.rs,117,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/skinning.rs,382,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
+game/asset-bake/tests/transport.rs,244,test,untouched,0,oracle/adapter/overlay.py,Active cases only. Two ignored cases require brotli.
 game/asset-bake/tests/wav.rs,122,test,replayed,2,oracle/wav.rs oracle/replay.lsrk,Both test functions through recording forwarder.

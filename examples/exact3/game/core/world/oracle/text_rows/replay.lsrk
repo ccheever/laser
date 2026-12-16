@@ -1,0 +1,72 @@
+fn gc_strings_requests(input, widths: Slice[u8], saved: Slice[u64], edit store, edit cells: Slice[u32], edit heap, edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=107
+	for i in 0..<input.read_u32_le(103):
+		if input.len-p<16: return 4
+		let id=input.read_u64_le(p)
+		let k=input.read_u32_le(p+8)
+		let n=as_u32(input[p+14])
+		let msg=as_u32(input[p+15])
+		if input.len-p-16<n+msg: return 5
+		let issue=gc_strings_stage(edit store:, edit cells:, edit heap:, saved:, widths:, column: id, k:, bytes: input.tail(p+16).take(n))
+		if issue.column!=id or issue.status!=as_u32(input[p+12]) or issue.at!=as_u32(input[p+13]): return 6
+		if gc_world_len(store:)!=0: return 7
+		p+=16+n
+		text[0]=255
+		if gc_strings_reason(issue:, edit text: text.take_mut(63))!=0 or text[0]!=255: return 8
+		if gc_strings_reason(issue:, edit text:)!=msg or not gd_match(src: input, pat: text.take(msg), at: p): return 9
+		p+=msg
+	return p
+
+fn gc_strings_publish(input, heap: Slice[u8], store, cells: Slice[u32], start: u32, edit text: Slice[u8], edit pair: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var p=start
+	for k in 0..<4:
+		if p>=input.len: return 11
+		let entity=gc_world_break(store:, i: k)
+		let expected=as_u32(input[p])
+		p+=1
+		text[0]=255
+		let count=gc_strings_get(store:, cells:, heap:, slots: 7, slot: 5, entity:, edit dst: text)
+		if expected==255:
+			if count!=GD_NONE or text[0]!=255: return 12
+		else:
+			if count!=expected or not gd_match(src: input, pat: text.take(count), at: p): return 13
+			p+=count
+		if input.len-p<4: return 14
+		let number=input.read_u32_le(p)
+		let width=gc_fixed_get(store:, cells:, slots: 7, slot: 6, entity:, edit dst: pair)
+		if number==0:
+			if width!=0: return 15
+		else if width!=4 or pair[0]!=number: return 16
+		p+=4
+	if p!=input.len: return 17
+	return 0
+
+@export_abi
+pub fn gc_strings_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len<107: return 1
+	var storage: FixedArray[u32, 142]=fixed_new()
+	var values: FixedArray[u32, 173]=fixed_new()
+	var data: FixedArray[u8, 24]=fixed_new()
+	var copy: FixedArray[u8, 24]=fixed_new()
+	var result: FixedArray[u8, 64]=fixed_new()
+	var words: FixedArray[u32, 2]=fixed_new()
+	var ids: FixedArray[u64, 12]=fixed_new()
+	let store=storage.as_mut_slice()
+	let cells=values.as_mut_slice()
+	let heap=data.as_mut_slice()
+	let scratch=copy.as_mut_slice()
+	let text=result.as_mut_slice()
+	let pair=words.as_mut_slice()
+	let saved=ids.as_mut_slice()
+	for i in 0..<12:
+		saved[i]=input.read_u64_le(i*8)
+	let widths=input.tail(96).take(7)
+	if not gc_world_new(edit store:): return 2
+	if not gc_strings_open(edit store:, edit cells:, edit heap:, edit scratch:, slots: 7, n: 4): return 3
+	let p=gc_strings_requests(input:, widths:, saved:, edit store:, edit cells:, edit heap:, edit text:)
+	if p<107: return p
+	if not gc_fixed_commit(edit store:, edit cells:, slots: 7): return 10
+	return gc_strings_publish(input:, heap:, store:, cells:, start: p, edit text:, edit pair:)

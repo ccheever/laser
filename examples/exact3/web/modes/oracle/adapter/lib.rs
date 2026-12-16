@@ -307,10 +307,16 @@ pub(crate) mod mode {
             .unwrap(),
         )
     }
+    // The upper word is the kernel helper's overflow flag, never a length.
+    fn tuple_count(data: &[u8]) -> usize {
+        u32::try_from(k::kh_tuples(data).unwrap()).expect("validated tuple count") as usize
+    }
     pub(crate) fn control_tuples(p: &Plan, id: NodesId) -> Tuples {
         let data = axes(p);
-        let mut v = vec![0; k::kh_tuples(&data).unwrap() as usize];
-        let n = k::web_modes_control(&data, folded(p, id).unwrap_or(u32::MAX), &mut v).unwrap();
+        let fixed = folded(p, id);
+        let count = fixed.map_or_else(|| tuple_count(&data), |_| 1);
+        let mut v = vec![0; count];
+        let n = k::web_modes_control(&data, fixed.unwrap_or(u32::MAX), &mut v).unwrap();
         v[..n as usize].iter().copied().collect()
     }
     pub(crate) fn attached(p: &Plan, id: NodesId) -> bool {
@@ -382,7 +388,7 @@ pub(crate) mod mode {
         let mut values = Vec::new();
         let mut pool = Vec::new();
         let plan = axes(p);
-        let n = k::kh_tuples(&plan).unwrap() as usize;
+        let n = tuple_count(&plan);
         let mut digits = vec![0; 2 * p.axes.len()];
         let mut supplied = 0;
         let mut error = None;
@@ -686,8 +692,21 @@ pub(crate) mod mode {
     ) -> Result<(Declaration, bool), String> {
         let mut it = tuples.iter();
         let t = *it.next().expect("a style has a tuple");
-        let (first, reads) = read(p, b, v, t)?;
         let id = StyleId::from_bit(b.id.into()).expect("validated style");
+        let failure = |prior, name: &str, error: String| {
+            text(|dst| {
+                k::web_modes_leaf_error(
+                    prior,
+                    id.name().as_bytes(),
+                    name.as_bytes(),
+                    error.as_bytes(),
+                    dst,
+                )
+            })
+        };
+        let insets =
+            |previous| k::web_modes_leaf_insets(previous, p.facts.local_insets.get()).unwrap();
+        let (first, reads) = read(p, b, v, t).map_err(|e| failure(0, "", e))?;
         let mut arms = Vec::new();
         let shape = |s: &StyleProps| {
             let flags = styles::root_value(s) as u32
@@ -715,25 +734,25 @@ pub(crate) mod mode {
             blob(&mut arms, &styles::declaration(s, id, p)?);
             Ok(())
         };
-        push(t, &first, initial, shadows)?;
-        c.local_insets |= p.facts.local_insets.get();
         let name = reads.first().map_or("", |s| s.as_ref());
+        push(t, &first, initial, shadows).map_err(|e| failure(0, name, e))?;
+        c.local_insets = insets(c.local_insets);
         let refusal = || message(id.name(), name, "", true);
         let mut seen = 1;
         let mut request = step(seen, initial, shadows);
         while request == 2 {
             let t = *it.next().expect("requested tuple");
-            let (other, _) = read(p, b, v, t).map_err(|_| refusal())?;
+            let (other, _) = read(p, b, v, t).map_err(|e| failure(seen, name, e))?;
             let (flags, count) = shape(&other);
             seen += 1;
             request = step(seen, flags, count);
             if request == 3 {
                 return Err(refusal());
             }
-            push(t, &other, flags, count).map_err(|_| refusal())?;
+            push(t, &other, flags, count).map_err(|e| failure(seen - 1, name, e))?;
         }
         assert!(request <= 1);
-        c.local_insets |= p.facts.local_insets.get();
+        c.local_insets = insets(c.local_insets);
         let token = k::web_modes_token(&names(p), name.as_bytes()).unwrap();
         let mut values = Vec::new();
         if let Some(row) = p.theme.get(token as usize) {

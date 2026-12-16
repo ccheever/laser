@@ -7,10 +7,10 @@ bounds. The pinned implementation uses probabilistic retirement filters.
 | Rust interface | K counterpart | State and lifetime |
 |---|---|---|
 | RAM_CAP, DISK_CAP_BYTES | SES_ARCHIVE_RAM, SES_ARCHIVE_DISK | K defaults of 1024 records and 16 MiB |
-| Abandoned { capability, why }, Clone | SesAbandoned with SesCapability and Requested pool references | The resident lends input values for one call. K retains them in indexed block chains and releases them on replacement, eviction or close. |
+| Abandoned { capability, why }, Clone | SesAbandoned with SesCapability and Requested pool references | The resident lends input values for one call. K manages the indexed block chains. An oversized value stays in a typed Rust slot selected by K. |
 | AbandonedLookup, Eq, PartialEq, Debug | SesResult with tags Found 0, Expired 1, SpillUnreadable 2, NotFound 3 | K publishes a payload reference or the expiry certainty, query and cap. The consumer copies a found value before releasing scratch. Rust derives belong to the test interface. |
 | AbandonedStore, Default, new | ses_archive_begin, ses_archive_new | One exclusive store per session. K initializes and partitions caller storage, clamps capacities and owns all indices. |
-| insert | ses_archive_retain, ses_archive_put | K orders by insertion, retires the oldest pair, retains holder evidence and starts a spill. |
+| insert | ses_archive_route, ses_archive_receive, ses_archive_retain, ses_archive_put | K orders by insertion, retires the oldest pair, retains holder evidence and starts a spill. |
 | has_ram_ticket, get_ram | ses_archive_has_ram_ticket, ses_archive_get_ram, ses_archive_extent, ses_archive_project | Project the chosen slot. Only get_ram caches a Rust reference until its next exclusive replacement. |
 | is_evicted_holder, test is_abandoned_holder | ses_archive_is_evicted_holder, ses_archive_is_abandoned_holder | K tests the full key with no disk access. |
 | lookup_why, has_reference | ses_archive_find, ses_archive_has_reference | K selects RAM first, scans complete segments in age order, separates exact proof from uncertain expiry and I/O loss. |
@@ -27,18 +27,35 @@ count was written. It accepts a read only after validating the whole file.
 See [NOTES.md](NOTES.md) for the call sequence and [PLAN.md](../PLAN.md)
 for the shared types.
 
-K stores the authoritative payload in 64-word blocks, links the free
+For ordinary records K stores the payload in 64-word blocks, links the free
 list and requests additional backing space. A failed capacity check
 publishes no new record. The resident preserves both loans when growing.
 Rust provides the raw buffer allocations, mutex, file handles and OS
 calls. It projects engine and session types into a positional tape.
-Only get_ram needs a stable Rust reference. Its lazy cache is invalidated
-on reassignment and never supplies a spill or lookup_why. No serde
+The get_ram projection lasts until K reassigns that slot. For tapes
+outside the slice or pool range, K assigns the same slot to a typed Rust
+value. This exceptional value supplies RAM references and the selected
+spill projection. The u32 row and file limits are detailed in
+[the audit response](AUDIT-RESPONSE.md). No serde
 implementation is used in the adapter. The adapter replaces the body
 in a scratch copy and retains the original test module byte for byte.
 The control builds that copy before substitution. The coverage row is
 partial at rung 2. See [research.md](research.md) for limits and the
 unfiltered failure comparison.
+
+## Verification
+
+Compiler `91ed8193` and `rustc 1.100.1 (20ddd0171 2026-11-25)` produced
+[the recorded evidence](evidence.json). Lean approved 1,203 sites
+and retained 824 checks. All 122 tests passed on optimized native,
+ASan/UBSan, Pilot and Wasm, including 93 Rust-derived cases.
+All 39 directed changes failed execution and the suite detected
+all 24 binding bypasses.
+
+Stock and adapter reported identical outcomes. Both session runs had
+432 passes, 11 failures and 73 ignored tests. All 6 archive cases
+and 14 dependent cases passed in both. The comparison passed.
+The strict gate exited 1 because both session runs failed.
 
 ## Reproduction
 
@@ -53,10 +70,11 @@ Unix socket fixtures. The commands below run from the group directory.
 | `./check.sh replay` | Replay the committed vectors and private checks on all three Laser arms. |
 | `./check.sh differential` | Rebuild, regenerate and compare vectors, run the generated codec corpus, three-arm replay, directed mutations and Wasm replay. |
 | `./check.sh` | Also exercise a million pool inserts and run the unfiltered stock and adapter suites, then skip each binding. Write evidence.json and exit nonzero if either suite fails. |
+| `./check.sh compare` | Run the same full comparison. Require identical target, test name and outcome inventories, successful archive tests and all skip controls. Exit 2 on differences. Matching stock failures stay in the evidence and prevent rung 3. |
 | `./check.sh bench` | Print nine alternating pairs of optimized six-probe samples. Write raw results under CARGO_TARGET_DIR/archive/bench.json. |
 
 For a fresh seeded scan substitute each implementation filename for
-`ring.lsrk` in the following command. The mutation driver runs the
+`ring.lsrk` in the following command. The audit follow-up used `--max 12 --seed 20261215`. The mutation driver runs the
 committed corpus on Wasm. The full gate also requires actual test failures
 for its fixed mutations, so a compiler error alone cannot pass that check.
 
@@ -65,9 +83,9 @@ export SES_TYPES="$(realpath ../types.lsrk)"
 kmutate ring.lsrk --root . --max 40 --run 'python3 -B oracle/seed.py' --out "$CARGO_TARGET_DIR/ring.tsv"
 ```
 
-Scaffolding outside the coverage count includes 745 lines of Rust harvest,
-generation, stress and benchmark code, 556 lines of Rust adapter including typed
-projections, 319 Python lines and 14 JavaScript lines. The committed
-vectors occupy 1,116 K lines. The K file double and codec replay helper
-occupy 96 lines. Private and pool tests occupy another 418 K lines.
+Scaffolding outside the coverage count includes 830 lines of Rust harvest,
+generation, stress and benchmark code, 609 lines of Rust adapter including
+typed projections, 398 Python lines and 14 JavaScript lines. The committed
+vectors occupy 1,224 K lines. The K file double and codec replay helper
+occupy 106 lines. Private and pool tests occupy another 568 K lines.
 The emitted bindings stay in the build directory.

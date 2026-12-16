@@ -53,6 +53,8 @@ pub fn test_cp_bytecode_press_edges() -> bool:
 	p[71]=1
 	if cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE): return false
 	p[35]=1
+	if cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE): return false
+	p[41]=31
 	return cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE)
 
 @export_abi
@@ -151,3 +153,18 @@ pub fn test_cp_bytecode_plain_writer() -> bool:
 	p[80]=1
 	dst[0]=0
 	return cp_bytecode_slot(p: p.as_slice(), text: b"", pool: code, slot: 0, strict: false, toggle: false, edit dst: dst.as_mut_slice())
+
+// Empty routes and routes without a hold precede the first real hold.
+@export_abi
+pub fn test_cp_bytecode_first_hold() -> bool:
+	var p: FixedArray[u32, 67]=fixed_new()
+	p[23]=64
+	p[24]=64
+	if cp_bytecode_hold(p.as_slice())!=CP_BC_NONE: return false
+	p[64]=CP_BC_NONE
+	p[65]=0
+	p[66]=1
+	p[24]=65
+	if cp_bytecode_hold(p.as_slice())!=CP_BC_NONE: return false
+	p[24]=67
+	return cp_bytecode_hold(p.as_slice())==0

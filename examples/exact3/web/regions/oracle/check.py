@@ -3,10 +3,15 @@ import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 
 env=os.environ
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
-if mode not in {"check","harvest","verify","replay","bench","boundaries","paths"}:
-    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench|boundaries|paths]")
+if mode not in {"check","strict","harvest","verify","replay","bench","boundaries","paths","session","bypass"}:
+    raise SystemExit("usage: ./check.sh [check|strict|harvest|verify|replay|bench|boundaries|paths|session|bypass]")
 if mode not in ("replay","boundaries") and not env.get("RUST_TREE"):
     raise SystemExit("Set RUST_TREE to the pinned Exact3 workspace")
+strict=mode=="strict"
+if strict: mode="check"
+if mode in ("check","bypass","session"):
+    import integrate
+    integrate.check_bindings(integrate.source_bindings())
 laser=env["LASER"]
 root=Path(env.get("RUST_TREE",".")).resolve()
 web=root/"web/src"
@@ -53,12 +58,13 @@ def tests():
 """
     for n,line in enumerate(vectors.read_text().splitlines()):
         kind,src,data,hints,row,present,redirects,detail,text=line.split("\t")
+        kernel="K" if kind=="overlap" else "/kernel.js"
         size=len(text)//2
         expect=size if detail=="0" else -3
         yield f'''pub fn test_web_regions_{kind}_{n}() -> bool:
 	var dst: FixedArray[u8,512]=fixed_new()
 	var info: FixedArray[u32,1]=fixed_new()
-	let rc=web_regions_loader_from(src: {literal(src)}, kernel: b"/kernel.js", data: {literal(data)}, hints: {literal(hints)}, row: {literal(row)}, present: {present}, redirects: {redirects}, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())
+	let rc=web_regions_loader_from(src: {literal(src)}, kernel: b"{kernel}", data: {literal(data)}, hints: {literal(hints)}, row: {literal(row)}, present: {present}, redirects: {redirects}, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())
 	return rc=={expect} and info[0]=={detail} and dst.as_slice().eq_at(0,{literal(text)})
 '''
 
@@ -129,11 +135,30 @@ def main(d):
             return
         assert json.loads(file.read_text())==rows
     ev=dict(compiler=env["K_PIN"],exact3=env["EXACT3_PIN"],rustc=run("rustc","--version").strip(),host=platform.platform())
+    if mode=="check":
+        ev["stock"]=integrate.stock()
+        (work/"stock.json").write_text(json.dumps(ev,indent=2)+"\n")
     if mode in ("check","verify","paths"):
         import paths
         paths.compare(d,web,src,build,run,ev)
         if mode=="paths": return
     ev["rung1"]=build(d,src)
+    if mode=="bypass":
+        import bypass
+        ev["skip_probe"]=bypass.run(d)
+        Path("bypass.json").write_text(json.dumps(ev,indent=2)+"\n")
+        if set(ev["skip_probe"]["early_return"].values()) & {"unchanged","not_reached"}:
+            raise SystemExit("Skipped K entry undetected or unexercised. See bypass.json")
+        return
+    if mode=="session":
+        import integrate
+        args=integrate.install(d)
+        result=integrate.suite("session-retry",["-p","exact-session-web"],**args)
+        ev["rung3"]={"exact-session-web":result}
+        ev["temporary_path_bytes"]=len(os.fsencode(Path(env["REGIONS_TEST_TMP"]).resolve()))
+        Path("session.json").write_text(json.dumps(ev,indent=2)+"\n")
+        if result["code"] or not result["passed"]: raise SystemExit(1)
+        return
     if mode=="bench":
         (d/"bench.rs").write_text(reference()+Path("oracle/bench.rs").read_text())
         run("rustc","--edition=2021","-O",d/"bench.rs","-L",d,"-lstatic=regions","-o",d/"bench")
@@ -148,9 +173,10 @@ def main(d):
         program+=original(filename,"pub(super) fn "+name+"(")
     (d/"generate.rs").write_text(program+Path("oracle/generate.rs").read_text())
     run("rustc","-O","--edition=2021",d/"generate.rs","-L",d,"-lstatic=regions","-o",d/"generate")
-    generated=int(run(d/"generate"))
+    generated,overlapping=map(int,run(d/"generate").split())
     assert generated>=1000000
     result=replay(d,src,True)
+    result["shared_slash_inputs"]=overlapping
     result["generated_per_entry"]=generated
     result["generated_entries"]=["sri","overlap","template","loader_from","loader_template"]
     import mutations
@@ -160,18 +186,27 @@ def main(d):
     result.update(command="rustc -O oracle.rs && oracle + laser test replay.lsrk --json + node oracle/wasm.mjs tests.wasm",vectors=len(vectors.read_text().splitlines()))
     ev["rung2"]=result
     if mode=="check":
-        Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+        (work/"verified.json").write_text(json.dumps(ev,indent=2)+"\n")
         ev["rung3"]=integrate.integrated(d)
+        ev["regressions"]=integrate.differences(ev["stock"],ev["rung3"])
+        ev["rung3_passed"]=all(not r["code"] and r["passed"] for r in ev["rung3"].values())
+        (work/"comparison.json").write_text(json.dumps(ev,indent=2)+"\n")
         ev["runtime_seed"]=integrate.runtime_seed(d)
         import bypass
         ev["skip_probe"]=bypass.run(d)
+        Path("bypass.json").write_text(json.dumps({key:ev[key] for key in ("compiler","exact3","rustc","host","rung1","skip_probe")},indent=2)+"\n")
     print(json.dumps(ev,indent=2))
-    Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+    report="evidence.json" if mode=="check" else "verify.json"
+    (work/report).write_text(json.dumps(ev,indent=2)+"\n")
+    Path(report).write_text(json.dumps(ev,indent=2)+"\n")
 
     if set(ev.get("skip_probe",{}).get("early_return",{}).values()) & {"unchanged","not_reached"}:
         raise SystemExit("Skipped K entry undetected or unexercised. See evidence.json")
-    if any(r["code"] or not r["passed"] for r in ev.get("rung3",{}).values()):
-        raise SystemExit(1)
+    if ev.get("regressions"):
+        raise SystemExit("Rust comparison failed: "+str(ev["regressions"]))
+    if ev.get("rung3_passed") is False:
+        print("Same suite counts and failing names as stock Rust. Rung 3 FAILED.",flush=True)
+        if strict: raise SystemExit(1)
 
 with tempfile.TemporaryDirectory(dir=work) as temp:
     main(Path(temp))

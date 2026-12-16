@@ -4,8 +4,17 @@ cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 export BUN_CONFIG_NO_INSTALL=1 CARGO_NET_OFFLINE=true
-export TMPDIR="$CARGO_TARGET_DIR/regions-tmp"
-mkdir -p "$TMPDIR"
+# The session owner appends a socket name plus pid and a clock reading.
+# Keep that path independent of the nested integration workspace.
+export REGIONS_TEST_TMP="${REGIONS_TEST_TMP:-$CARGO_TARGET_DIR}"
+mkdir -p "$CARGO_TARGET_DIR"
+TMPDIR=$(mktemp -d "$CARGO_TARGET_DIR/regions.XXXXXXXX")
+export TMPDIR
+# Keep each run's reference, Cargo lock, build products and logs private.
+# Leave the captured logs for failing suites under the caller's target.
+export CARGO_TARGET_DIR="$TMPDIR/build"
+mkdir -p "$CARGO_TARGET_DIR"
+echo "Region check workspace $TMPDIR" >&2
 if [[ ${1:-} == combined ]]; then
     cd ..
     PYTHONPATH=oracle exec python3 -B - <<'PYJOIN'

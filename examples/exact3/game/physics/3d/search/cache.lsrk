@@ -1,0 +1,40 @@
+// The first 64 words are nonzero sixteen-bit flight versions. The
+// next 128 hold paired versions for sweeps certified clear.
+@export_abi
+fn p3_clear_init(edit state: Slice[u32]) -> bool:
+	facets fuel
+	if state.len<192: return false
+	for i in 0..<64: state[i]=1
+	for i in 64..<192: state[i]=0
+	return true
+
+@export_abi
+fn p3_clear_tag(state: Slice[u32], sweep, a, b: u64, carried_a, carried_b: bool) -> u32:
+	if sweep>=128 or a>=64 or b>=64 or carried_a or carried_b: return 0
+	return (state[as_u32(a)]<<16)|state[as_u32(b)]
+
+@export_abi
+fn p3_is_clear(state: Slice[u32], sweep: u64, tag: u32) -> bool:
+	return tag!=0 and state[64+as_u32(sweep)]==tag
+
+@export_abi
+fn p3_mark_clear(edit state: Slice[u32], sweep: u64, tag: u32) -> bool:
+	if tag==0: return false
+	state[64+as_u32(sweep)]=tag
+	return true
+
+@export_abi
+fn p3_clear_touch(edit state: Slice[u32], index: u64) -> u32:
+	if index>=64: return 0
+	let i=as_u32(index)
+	var next=(state[i]+1)&65535
+	if next==0: next=1
+	state[i]=next
+	return next
+
+@export_abi
+fn p3_clear_invalidate(edit state: Slice[u32]) -> bool:
+	facets fuel
+	if state.len<192: return false
+	for i in 64..<192: state[i]=0
+	return true

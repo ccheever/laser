@@ -1,0 +1,122 @@
+// One-based name handles are ordered by UTF-8 bytes within the plan.
+// Edges are (drawer, resource). A zero resource preserves a seen drawer
+// with an empty intersection, so a later row cannot reintroduce a read.
+@export_abi
+fn ce_drawing_reads(edit edges: Slice[u32], drawer: u32, names: Slice[u32]) -> u32:
+	facets fuel
+	if drawer==0: return 2
+	if edges.len==0: return 1
+	let count=edges[0]
+	let capacity=(edges.len-1)/2
+	if count>capacity: return 2
+	var seen=false
+	for i in 0..<count:
+		if edges[1+i*2]==drawer: seen=true
+	if not seen:
+		var need=names.len
+		if need==0: need=1
+		if need>capacity-count: return 1
+		for i in 0..<need:
+			let at=1+(count+i)*2
+			edges[at]=drawer
+			edges[at+1]=0
+			if i<names.len: edges[at+1]=names[i]
+		edges[0]=count+need
+		return 0
+	for i in 0..<count:
+		let at=1+i*2
+		if edges[at]!=drawer: continue
+		var keep=false
+		for j in 0..<names.len:
+			if edges[at+1]==names[j]: keep=true
+		if not keep: edges[at+1]=0
+	return 0
+
+// Ledger word 0 is the issue clock. Each resource has pending count,
+// last stamp and ready flag. Ticket slots hold ticket and nonzero name.
+// Reserve first, including on an intercepted duplicate ticket, so the
+// caller can grow a loan and retry without incrementing twice.
+@export_abi
+fn ce_draw_issue(edges: Slice[u32], edit book: Slice[u64], edit tickets: Slice[u64], ticket: u64, name: u32) -> u32:
+	facets fuel
+	if edges.len==0 or edges[0]>(edges.len-1)/2: return 2
+	if name==0: return 0
+	var tracked=false
+	let count=edges[0]
+	for i in 0..<count:
+		if edges[i*2+2]==name: tracked=true
+	if not tracked: return 0
+	if book.len==0 or name>(book.len-1)/3: return 1
+	let at=1+(name-1)*3
+	if book[0]==0xffffffffffffffff: return 5
+	var slot=tickets.len
+	for i in 0..<tickets.len/2:
+		let pos=i*2
+		if tickets[pos+1]==0:
+			if slot==tickets.len: slot=pos
+		else:
+			if tickets[pos]==ticket:
+				slot=pos
+				break
+	if slot==tickets.len: return 1
+	book[0]+=1
+	book[at]+=1
+	book[at+1]=book[0]
+	tickets[slot]=ticket
+	tickets[slot+1]=as_u64(name)
+	return 0
+
+@export_abi
+fn ce_draw_settle(edit book: Slice[u64], edit tickets: Slice[u64], ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<tickets.len/2:
+		let pos=i*2
+		let name=tickets[pos+1]
+		if name==0 or tickets[pos]!=ticket: continue
+		if book.len==0 or name>as_u64((book.len-1)/3): return 2
+		let at=1+(as_u32(name)-1)*3
+		tickets[pos+1]=0
+		if book[at]>0: book[at]-=1
+		if book[at]==0: book[at+2]=1
+		break
+	return 0
+
+// Scan every retained edge even after finding a blocker. A later
+// resource may carry the most recent stamp.
+@export_abi
+fn ce_drawing_status(edges: Slice[u32], book: Slice[u64], drawer: u32, edit result: Slice[u64]) -> u32:
+	facets fuel
+	if result.len<3: return 1
+	if edges.len==0 or edges[0]>(edges.len-1)/2: return 2
+	var stamp: u64=0
+	var block: u32=0
+	var reads: u64=0
+	let n=edges[0]
+	for i in 0..<n:
+		let p=1+i*2
+		let name=edges[p+1]
+		if edges[p]!=drawer or name==0: continue
+		if book.len==0 or name>(book.len-1)/3: return 2
+		let at=1+(name-1)*3
+		reads+=1
+		if stamp<book[at+1]: stamp=book[at+1]
+		if book[at]!=0 and (block==0 or name<block): block=name
+	result[0]=stamp
+	result[1]=as_u64(block)
+	result[2]=reads
+	return 0
+
+@export_abi
+fn ce_drawing_wakes(edit book: Slice[u64], edit names: Slice[u32]) -> u32:
+	facets fuel
+	if book.len==0: return 0
+	let n=(book.len-1)/3
+	var used: u32=0
+	for i in 0..<n:
+		if book[3+i*3]==0: continue
+		if used>=names.len: return 4294967295
+		names[used]=i+1
+		used+=1
+	for i in 0..<used:
+		book[names[i]*3]=0
+	return used

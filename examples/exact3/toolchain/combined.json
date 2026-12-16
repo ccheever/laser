@@ -1,5 +1,5 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "types_sha256": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
   "base": {
@@ -53,7 +53,41 @@
     "vendor/base/radix.lsrk": [
       "006"
     ],
+    "vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
     "vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "vendor/filesystem/vendor/base/codec.lsrk": [
+      "006"
+    ],
+    "vendor/filesystem/vendor/base/digest.lsrk": [
+      "006"
+    ],
+    "vendor/filesystem/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/filesystem/vendor/base/json.lsrk": [
+      "006"
+    ],
+    "vendor/filesystem/vendor/base/number.lsrk": [
+      "006"
+    ],
+    "vendor/filesystem/vendor/base/pull.lsrk": [
+      "006"
+    ],
+    "vendor/filesystem/vendor/base/radix.lsrk": [
+      "006"
+    ],
+    "vendor/filesystem/vendor/base/text.lsrk": [
       "005",
       "006"
     ],
@@ -144,35 +178,94 @@
       "sources": {
         "archive/parts.lsrk": "93dc3393fa1b437ee62192035f5a7a7777fc98427c4268582525052f4cbd7d8b",
         "archive/layout.lsrk": "e7238086484e29b1bdcc8daa2166a436b908364cad7af21d20ee68f4f360a653",
-        "archive/size.lsrk": "9c0ca5eb05012d528e949b77ffdfc1fc7df1080b10cf75433a354e7eb9b3ae64"
+        "archive/size.lsrk": "9c0ca5eb05012d528e949b77ffdfc1fc7df1080b10cf75433a354e7eb9b3ae64",
+        "archive/windows.lsrk": "5b67cec1d0467658385c228c4f33f161a13a59d60e7cf82e8f5d655666efb8d7",
+        "archive/manifest.lsrk": "d5193d0951d866fd29829f2a4988e8d6cac832441a89d15db4f94222d88bb60f",
+        "archive/participant.lsrk": "2f3fd14294e686f4d422ff94776c98a1f27640a6ba0fa784e5eb5267629cdcb6",
+        "archive/bootstrap.lsrk": "db8da60beb7b70b07bae3320f07010340d8173d09d3ec627a1c09e13be408c21",
+        "archive/pin.lsrk": "360083b3d412733d17d8240dbd2e0e7da8a097942418c0e9270806009c180f18",
+        "archive/unpack.lsrk": "b2f34018fa7177becccca5c1d36712eff67cf14b6434fa8e87028c831f25a82f",
+        "archive/ustar.lsrk": "a3d815536765dca3052a1f7dd7266879ac065fe6b15279625727ccb6e1b51848",
+        "archive/wire.lsrk": "3444830908e863880b879c6e1d60c2bf39d09d3a04251e6f1557473cd2f051ec",
+        "archive/retention.lsrk": "c80ad74aad10cb6de83a470f70b6d97c366bb6668511fe4663c6110b41c8c567",
+        "archive/gzip.lsrk": "52171b78b5571467d9de4f525177202062d7f5ce3b8b28c190201fbfb44645db"
       },
       "command": "./check.sh",
       "exit": 0
     },
     "client": {
-      "state": "open",
-      "landed": false
+      "state": "lead",
+      "landed": true,
+      "sources": {
+        "client/update.lsrk": "bf2bedf88c730472147365e6c5a901469296e59fe4cb0eb991a3037c81da1114",
+        "client/bridge.lsrk": "1f08c16c5557da242152e9e33f92dc3ac11283d184a4cd7de0a31a6539d773bf",
+        "client/cache.lsrk": "3b447b61e12813f82f309c25bd0472632726272d6fa2abc148bfe279c66e224a",
+        "client/state.lsrk": "952e526b04e6585108694eb033700060e1e51fb42f49a1aed108e0a05de1c6f6",
+        "client/writer.lsrk": "886275f11c1677d71cd0f67600012e44e99c84d935159433cab17f1ed909f495",
+        "client/exchange.lsrk": "a2c35a7dc0987d10a96ad3acfd8d629c1c5e6b536ae31ad39fa514efcfcba920",
+        "client/load.lsrk": "a21754065a3b5365b3f5572ea611c77374fd6bb60652b00681a392e4d2244f08"
+      },
+      "command": "./check.sh",
+      "exit": 0
     },
     "catalog": {
-      "state": "open",
-      "landed": false
+      "state": "lead",
+      "landed": true,
+      "sources": {
+        "catalog/history.lsrk": "d729802c9c2b02d3942ebf1254e46a8e1ee12cd04615f12f624272268f2053d1",
+        "catalog/rows.lsrk": "6ba7156531937069fc885ceaa4be5208afe1ce933255fa238eafbe8169a7cc48",
+        "catalog/text.lsrk": "d3d7882a1c29d383d8b6e784a7dc5426d8ab46f38dcc41a0e4ef77b5cde8db48",
+        "catalog/anchor.lsrk": "5814b5ebfc167cbb3e49ddd23ab9dacdb93a5f40a1a26606491b9f538ac3ad07",
+        "catalog/derive.lsrk": "d2de6c2fb3bb7a01b9a88135d78bb808cfa7a16a51e972bd0a906cfd4f67e8e8"
+      },
+      "command": "./check.sh",
+      "exit": 0
     },
     "origin": {
-      "state": "open",
-      "landed": false
+      "state": "lead",
+      "landed": true,
+      "sources": {
+        "origin/floor.lsrk": "a000731b93288cc3110a7065f60ff13b6501d9eb1e28b4918269760e08cbf67a",
+        "origin/labels.lsrk": "2ed4d6184cdcdeb9c56a80e8753e2bc41d67e9f828e13d223cc501ba1e923bea",
+        "origin/stage.lsrk": "8e53f0fa68596d3ddecfb8194383bb39ded21375e69f4fc371543c48bf2fdbd9",
+        "origin/scan.lsrk": "22081dc23b6a81449d92b5260ba26623aa4651b89dcdbb6906c8228e75349d02",
+        "origin/guard.lsrk": "bb91d2174f80b6ee07f8e7c24ea0f4539f1b4745e6be4612076dc7aad47623a9",
+        "origin/finish.lsrk": "22b99a84f2998879b554d24998e3b663f22543453873eee5e42e75f281509297"
+      },
+      "command": "./check.sh",
+      "exit": 0
     },
     "rotation": {
-      "state": "open",
-      "landed": false
+      "state": "done",
+      "landed": true,
+      "sources": {},
+      "command": "./check.sh",
+      "exit": 0
     },
     "publish": {
-      "state": "open",
-      "landed": false
+      "state": "lead",
+      "landed": true,
+      "sources": {
+        "publish/ledger.lsrk": "547592761ce5f2862110c6229187e33bed872df31c76549ae49d2c6c1a21fcef",
+        "publish/floor.lsrk": "4088db198c4109ca9ac2b5aaee143d5d2699f90c9bdb04ceca3c63b5f273e710",
+        "publish/policy.lsrk": "a1745d412b999e664b2722cfb2ad8ca3b8795ab9e40f09108c5bfeedcad1cd8f",
+        "publish/dispatch.lsrk": "29b0cfe589f3e53c408fa709e92b30f3a60cc5b3e9274231bf952768dc4d1245",
+        "publish/receipts.lsrk": "2cbe68cf5f91d02526fff2c4a3d55a60697e37f6dad9b41111d0f643fe61fe57",
+        "publish/stage.lsrk": "cc00634777ca6fbd8071e17dd7b86c7cbeb558b7a2f08f300ab3c26a19e8c962",
+        "publish/backup.lsrk": "af28073910fc76ef2122f508a7850f2135c0fb12bf1631af2ddf4279ea794b4e",
+        "publish/legs.lsrk": "be8a9561cca32f7cc1fd8131fb1d0948b1b4045846481d5eefd4a959baecd664"
+      },
+      "command": "./check.sh",
+      "exit": 0
     }
   },
   "failures": [
     "joined"
   ],
+  "tools_sha256": {
+    "LASER": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+    "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+  },
   "records": {
     "records": 26,
     "fields": 145,
@@ -211,6 +304,22 @@
         "exit": 0
       },
       {
+        "command": "$LASER check tables.lsrk",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build tables.lsrk --release --lean --emit-abi . --static-lib libtables.a",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 loans.rs -L . -l static=tables -o loans",
+        "exit": 0
+      },
+      {
+        "command": "./loans",
+        "exit": 0
+      },
+      {
         "command": "$LASER build consumer.lsrk --release --lean --static-lib records.a",
         "exit": 0
       },
@@ -224,14 +333,18 @@
       }
     ],
     "three_arm": true,
+    "edited": 26,
+    "row_signatures_checked": 26,
+    "native_row_copies": 26,
+    "empty_row_refusals": 52,
     "wasm32": true
   },
   "joint": {
     "command": "python3 -B oracle/check.py full",
     "exit": 1,
-    "tail": "Lean 4578 2254 residual\n519 native adapter comparisons and 6 live host pairs\n11000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 205, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 202, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 109, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
-    "source_sha256": "10463eaef4671f6cc9e49b72d995461456f973b4934ea4846b89abb35006ee4f",
-    "evidence_sha256": "5c5f0ede04e01a6e4bdb3fe94b3b087743e8af5fb301a81d848fb99c2f2ac731"
+    "tail": "Lean 6210 2969 residual\n519 native adapter comparisons and 6 live host pairs\n11000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 208, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 205, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 112, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
+    "source_sha256": "e5bbf4099831a98e2b98efa3e8f9c37a59ecfde976ef6c95692ab0e12dd59ee2",
+    "evidence_sha256": "5fc8e355bdf2aac6aaebce5649f2d74916f25439aa9bcb11fa8df6b679211b3b"
   },
   "passed": false
 }

@@ -468,3 +468,113 @@ Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (funct
 On the new compiler and checker a clean cache built the extended unit
 graph unchanged in both native and Wasm form. The new whole check uses
 the updated pin. No vendored code has changed for this issue.
+
+## Full Linux run with compiler 91ed8193
+
+The combined check at 0b75b3ad1 passed. All 322 inputs matched the
+staged revision. Scheduling passed 78 batches per mode with 775
+distinct observations and 1,954 Wasm calls. Units passed 1,391 batches
+per mode and a million native comparisons per operation. Process passed
+49 batches per mode, 17 targeted mutations, 22 bypasses and the 13
+stock and adapter cases on Linux. The recorded Darwin failure stands.
+
+The joint archive passed 17 originals and two contracts. It recorded
+506 scheduler selections and 45 dependency lookups. Each of the two
+bypasses failed its selected case. All 89 shared records and 503 fields
+still worked across modules. The service link passed the five include
+traversals and four channel fixtures.
+
+On this graph the compiler moved seven sites from residual to approved
+on each target compared with the earlier build probe. Both now show
+1,834 approved and 1,625 residual. The unit library alone reports 773
+and 750. The scheduler alone reports 77 and 40. These figures overlap.
+The numeric checks left at run time are still enabled.
+
+## Repeat on 0a045889d
+
+The next Linux run passed on 91ed8193. The 322 inputs matched the
+revision before the path index landed. The scheduler captured 773
+distinct observations and matched 1,955 Wasm calls. The number of
+live calls can vary with worker scheduling. The 78 scheduler, 49
+process and 1,391 unit replay batches passed in each mode. The joined
+adapter passed the same 17 originals and two contracts, with 506
+selection and 45 dependency calls. Both bypasses failed as expected.
+The build totals were unchanged. The five includes and four channel
+probes passed again. The 17:57 UTC merge of 513a16a27 now includes
+the compiler pin and brought no additional Loop or vendor changes.
+
+## Joining catalog workspace discovery to process
+
+The workspace fragment now imports lo_process_reason from the
+production process module. No shared layout changed. With the new
+copy pricing, diagnostic ordering and timing file scanner, the
+combined library built on 91ed8193 for both targets. Each reported
+2,094 approved and 1,998 residual sites. All 89 records and 503
+fields passed. The nested service link passed five include traversals
+and four channel cases. The new Wasm entries agreed on 574 timing
+checks, 324 workspace transcripts, 132 sorts and 216 copy walks.
+
+That probe skipped the separate group checks and the combined Rust
+adapter. The larger unit run is in progress. Both evidence files
+retain the previous run's input digests. Reader and census coverage
+await the live replay. See units/research.md for the standalone
+comparisons, the missed cases and the four separate timeout retries.
+
+## Price events in the combined library
+
+The full Linux check on 111bd8f6a passed with compiler 91ed8193.
+The evidence copy matched 344 tracked files by Git object ID before
+publication. Native and Wasm each had 1,914 approved and 1,778 residual
+sites. Each K mode passed 78 scheduler, 49 process and 1,449 unit
+batches. There were 777 distinct scheduler inputs and 1,954 Wasm calls.
+The common module replayed 256 path index cases and 193 event traces.
+All 89 records and 503 fields passed. A joint adapter passed 17 original
+cases and two contracts. It made 507 selection calls and 45 dependency
+queries. Both bypasses failed their controls. The five process service
+walks included a chain of 1,100 aliases.
+
+This checkpoint predates workspace discovery and copied declarations.
+The first standalone replay of those changes reached the Wasm lookup
+timeout recorded in units/research.md. The compact lookup trial passed
+on its own. Coverage remains unchanged until the expanded group passes.
+
+## Vendored TOML reader
+
+vendor/toml holds reader, position, diagnostic, render, projection and
+map from examples/exact3/base/toml at c0653f73d unchanged (see
+vendor/toml/SOURCE). units/decode.lsrk uses schema 4 for Unit. These
+are not part of snapshot 006, whose 13-word reader under
+vendor/base/toml stays with the process services archive. The two
+layouts never share a module. Replace with the snapshot that
+publishes the 16-word reader when it lands.
+
+## Unit declarations, validation and selection in K
+
+On compiler 335a4d45 the units group moved the remaining Rust bodies of
+unit loading into K, apart from file IO. lo_units_decode replaces
+parse_unit through the vendored TOML reader and projection. Unit
+validation, settings, pooled limits, the budget path projection,
+undeclared-path classification and selection each have their own K
+entry and LOOP_UNIT_BYPASS control. The Rust adapter now only lists and
+reads table files, interns the catalog and computes artifact keys. See
+units/README.md for the interfaces and units/research.md for the
+evidence.
+
+Two kinds of evidence changed the code this session:
+
+* Mutation ledgers. Retesting each survivor against the harness showed
+  four gaps: unknown message codes, subjects that are not UTF-8, a
+  dotted timing path, and an owner-less match on an empty package. New
+  Rust rows and replay checks close them. The decode sweep showed that
+  a generous dst precheck hid every capacity guard. The replay now
+  searches the least loan of each kind for every row.
+* A native differential test of one million mutated declarations. It
+  found that the vendored projection accepted `platform.linux = "p"`
+  and located an unknown variant given as a table at its value.
+  decode.lsrk now matches serde on both. It also found that the
+  vendored reader converts numbers while reading, while toml 1.x
+  converts them lazily. That is reported against base/toml in
+  BLOCKERS.md, and its 172 refusals are counted apart from passes.
+
+All 107 pinned files now have a coverage row. The lead's ledger holds
+untouched rows for the 89 files of groups that have not started.

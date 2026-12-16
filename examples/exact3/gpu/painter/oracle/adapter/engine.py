@@ -11,8 +11,15 @@ def splice(file,start,end,body):
 def install(src,replace):
     file=src/"gpu.rs"
     with file.open('a') as f:
-        for name in ['state','flight']:
+        for name in ['state','flight','inbox']:
             f.write('\n'+(here/(name+'.rs')).read_text())
+    splice(file,'/// Optional subsystems allocated','/// Share one painter','')
+    splice(file,'    fn id(&mut self)', '    pub fn observe_replies(', '')
+    file.write_text(file.read_text().replace('making: Vec<(SubmissionId, Created)>,','flight: Vec<u64>,')
+                    .replace('making: vec![],','flight: vec![0; 18],')
+                    .replace('other: Vec<Reply>,','other: Inbox,')
+                    .replace('other: vec![],','other: Inbox::default(),'))
+    replace(file,'pub fn take_other_replies(', 'self.other.drain()')
     replace(file,'fn fits(', 'gp_engine::gp_fits(instances,atlas).unwrap()')
     replace(file,'fn atlas_capacity(', 'gp_engine::gp_capacity(used).unwrap()')
     replace(file,'pub fn charged_bytes(', 'gp_engine::gp_charged(self.resources.is_some()).unwrap()')
@@ -21,14 +28,14 @@ def install(src,replace):
         self.fault.clone().map_or(Ok(()),Err)''')
     replace(file,'pub fn observe_embedded_replies(', '''for reply in replies {self.forward_reply(reply.clone(),true);}
         self.fault.clone().map_or(Ok(()),Err)''')
-    replace(file,'pub fn reset_for_generation(','''let mut s=self.state_words();
+    replace(file,'pub fn reset_for_generation(','''let mut s=self.edit_flight();
         assert!(gp_engine::gp_reset(&mut s,false).unwrap());
-        self.apply_words(&s);
+        self.apply_words(s);
         self.glyph_cache.clear();
         self.other.clear();''')
-    splice(file,'        if self.creating == Some(old_id)', '        self.glyph_cache.rebind_submission', '''        let mut s=self.state_words();
+    splice(file,'        if self.creating == Some(old_id)', '        self.glyph_cache.rebind_submission', '''        let mut s=self.edit_flight();
         assert!(gp_engine::gp_rebind(&mut s,old_id.0,new_id.0).unwrap());
-        self.apply_words(&s);''')
+        self.apply_words(s);''')
     splice(file,'        if self.trimming || self.creating.is_some()', '        let in_flight:', '''        let slot=match gp_engine::gp_begin(&self.state_words(),replay.batches.is_empty(),
             replay.last.is_some(),replay.last.map_or(0,|v|v.0),replay.view.generation!=generation).unwrap(){
             i@0..=1=>i as usize,
@@ -38,15 +45,15 @@ def install(src,replace):
             5=>return Err("painter handle range exhausted".into()),
             _=>unreachable!(),
         };''')
-    splice(file,'        let id = self.id();','        // A one-texel readback', '''        let mut s=self.state_words();
+    splice(file,'        let id = self.id();','        // A one-texel readback', '''        let mut s=self.edit_flight();
         let flags=packed_flags(scratch,glyph_ready,blur_ready);
         assert!(gp_engine::gp_commit(&mut s,slot as u32,pipelines,flags).unwrap(),"submission ID exhausted");
         self.resources=Some(r);
-        self.apply_words(&s);
+        self.apply_words(s);
         let id=next_id;''')
-    splice(file,'        if self.fatal\n','        let destroy = r.destroy(','''        let mut s=self.state_words();
+    splice(file,'        if self.fatal\n','        let destroy = r.destroy(','''        let mut s=self.edit_flight();
         let code=gp_engine::gp_trim(&mut s).unwrap();
-        self.apply_words(&s);
+        self.apply_words(s);
         match code {
             0=>{},
             2=>return Ok((Progress::Pending,None)),
@@ -55,7 +62,7 @@ def install(src,replace):
             6=>return Err(self.fault.clone().unwrap()),
             _=>unreachable!()
         }
-        let id=SubmissionId(s[12]);
+        let id=self.retiring.unwrap();
         let r=self.resources.unwrap();''')
     file=src/'resources.rs'
     replace(file,'pub fn h<K>(', '''let index=gp_engine::gp_handle(self.base,offset).unwrap();
@@ -77,19 +84,21 @@ def install(src,replace):
             offset:p[1] as u64,location:p[2]}).collect()}''')
     file=src/'glyph.rs'
     splice(file,'struct Shelf {','/// Dual-atlas shelf-packing',(here/'atlas.rs').read_text())
-    replace(file,'pub fn cached_count(', '(self.alpha.words[4]+self.color.words[4]) as usize')
+    replace(file,'pub fn cached_count(', 'gp_engine::gp_cache_count(&self.alpha.words,&self.color.words).unwrap() as usize')
+    replace(file,'pub(crate) fn place(', 'self.insert_k(key,bitmap,submission,in_flight)')
+    replace(file,'pub(crate) fn planned_upload_bytes(', 'u32::try_from(gp_engine::gp_cache_budget(&self.alpha.words,&self.color.words,&glyph_input(key,bitmap)).unwrap()).unwrap()')
     replace(file,'pub(crate) fn glyph_upload_staging_bytes(', '''u32::try_from(gp_engine::gp_staging(bitmap.width,bitmap.height,
         bitmap.format==GlyphFormat::Rgba8).unwrap()).unwrap()''')
     color_body='''let mut dst=[0;4];
-        assert!(gp_engine::gp_ink(u32::from_be_bytes([c.r,c.g,c.b,c.a]),1.,false,&mut dst).unwrap());
+        assert!(gp_engine::gp_ink(u32::from_be_bytes([c.r,c.g,c.b,c.a]),1f32.to_bits(),false,&mut dst).unwrap());
         dst.map(f32::from_bits)'''
     replace(src/'gpu_blur.rs','pub(crate) fn premul_color(',color_body)
     replace(src/'glyph.rs','pub(crate) fn run_premul_color(','''let c=default_color;
         let mut dst=[0;4];
         let rgba=if color_rgba==0 {u32::from_be_bytes([c.r,c.g,c.b,c.a])}else{color_rgba};
-        assert!(gp_engine::gp_ink(rgba,1.,false,&mut dst).unwrap());
+        assert!(gp_engine::gp_ink(rgba,1f32.to_bits(),false,&mut dst).unwrap());
         dst.map(f32::from_bits)''')
-    replace(src/'gpu.rs','fn solid(', 'let c=color; Self::Solid({'+color_body.replace(',1.,false',',alpha,false')+'})')
+    replace(src/'gpu.rs','fn solid(', 'let c=color; Self::Solid({'+color_body.replace(',1f32.to_bits(),false',',alpha.to_bits(),false')+'})')
     file=src/'destination.rs'
     replace(file,'pub(crate) fn entry(', '''let e=gp_copy::gp_entry(self as u32).unwrap();
         (e!=u32::MAX).then_some(e as usize)''')
@@ -133,7 +142,7 @@ def install(src,replace):
            '                _ if route&8!=0 => push(shape,ink,op as u32),')
     splice(file,'                    match blur_samples(path, *sigma, width, height)', '                    let blurred =', '''                    let n=blur_samples(path,*sigma,width,height).unwrap_or(u64::MAX);
                     if gp_engine::gp_admit(4,0,OVERLAY,false,false,sigma.to_bits(),n,&mut blur_left).unwrap()!=0{
-                        refused=Some(format!("a list's shadow blurs exceed the painter's {BLUR_SAMPLES} samples; draw smaller blurs"));
+                        refused=Some(crate::destination::refusal(3,0));
                         break;
                     }''')
     file.write_text(file.read_text().replace('if !sigma.is_finite() || *sigma < 0.0 {',
@@ -148,7 +157,7 @@ def install(src,replace):
     replace(file,'pub fn destroy(', 'self.releases(pipelines,scratch as u32|((glyph as u32)<<1)|((blur as u32)<<2))')
     file=src/'encode.rs'
     with file.open('a') as f:
-        f.write((here/'steps.rs').read_text()+(here/'passes.rs').read_text())
+        f.write((here/'passes.rs').read_text())
     file=src/'glyph.rs'
     with file.open('a') as f:
         f.write((here/'positions.rs').read_text())

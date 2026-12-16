@@ -1,18 +1,65 @@
 """Seed K faults in isolated copies using the committed Rust answers."""
-import os,sys,subprocess,shutil
+import hashlib,json,os,sys,subprocess,shutil
 from pathlib import Path
-root=Path.cwd()
 d=Path(os.environ["TMPDIR"])
-def audit():
+names=('bridge','queues','snapshot','reorder','payload','store')
+limit=12
+seed=19
+inputs=['join',*Path('join').read_text().splitlines(),'oracle/fault.py','oracle/wasm.py',
+        'oracle/wasm.mjs','oracle/test.py','oracle/replay.py','oracle/vectors.txt',
+        'oracle/queue.lsrk','oracle/boundary.lsrk']
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def fingerprint(name):
+    # A vector, driver, schema, import or test change invalidates all files.
+    # A local implementation edit invalidates its own sweep. The joined
+    # baseline still runs on all backends on every invocation of check.sh.
+    shared=[p for p in inputs if p not in {n+'.lsrk' for n in names}]
+    hashes={p:digest(Path(p).read_bytes()) for p in shared+[name+'.lsrk','../types.lsrk']}
+    return digest(json.dumps([hashes,seed,limit],sort_keys=True).encode())
+
+def audit(files=names,force=False):
     audit=d/'faults'
     audit.mkdir(exist_ok=True)
     (audit/'vendor/motion/vendor/num').mkdir(exist_ok=True,parents=True)
     (audit/'oracle').mkdir(exist_ok=True)
-    for f in ['join',*Path('join').read_text().splitlines(),'oracle/wasm.py','oracle/wasm.mjs','oracle/test.py','oracle/replay.py','oracle/vectors.txt','oracle/queue.lsrk','oracle/boundary.lsrk']:
+    for f in inputs:
         shutil.copyfile(f,audit/f)
-    for name in ['bridge','queues','snapshot','reorder']:
-        cmd=['kmutate',name+'.lsrk','--root','.', '--max','3','--seed','19','--timeout','900','--out',str(d/(name+'.tsv')),'--run','python3 -B oracle/wasm.py']
+    # Only reuse a local sweep. A clean checkout has no such build output.
+    cache=d.parent/'sweeps'
+    cache.mkdir(exist_ok=True)
+    metadata={}
+    for name in files:
+        key=fingerprint(name)
+        prior=cache/(key+'.json')
+        output=d/(name+'.tsv')
+        if not force and prior.exists():
+            saved=json.loads(prior.read_text())
+            raw=saved.pop('tsv').encode()
+            assert saved['inputs']==key and saved['result']==digest(raw)
+            print("Matching sweep",name,saved['pin'],flush=True)
+            output.write_bytes(raw)
+            metadata[name]=saved
+            continue
+        cmd=['kmutate',name+'.lsrk','--root','.', '--max',str(limit),'--seed',str(seed),
+             '--jobs',os.environ.get('GESTURE_MUTATION_JOBS','3'),'--timeout','3600',
+             '--out',str(output),'--run','python3 -B oracle/fault.py']
         print(cmd,flush=True)
+        output.unlink(missing_ok=True)
         result=subprocess.run(cmd,cwd=audit,env=dict(os.environ,GESTURE_OUT=str(d)))
-        if not (d/(name+'.tsv')).exists(): raise RuntimeError(result)
-if __name__=='__main__': audit()
+        if not output.exists(): raise RuntimeError(result)
+        metadata[name]=save(name,output,prior,key)
+    (d/'sweep.json').write_text(json.dumps(metadata,indent=2)+'\n')
+
+def save(name,output,prior,key):
+    raw=output.read_bytes()
+    lines=raw.decode().splitlines()[1:]
+    meta=dict(inputs=key,result=digest(raw),pin=os.environ["K_PIN"],seed=seed,limit=limit)
+    if len(lines)==limit and all(row.split('\t')[0]==name+'.lsrk' and
+                                row.split('\t')[5]=='refused' for row in lines):
+        prior.write_text(json.dumps(dict(meta,tsv=raw.decode())))
+    return meta
+
+if __name__=='__main__': audit(sys.argv[1:] or names,force=bool(sys.argv[1:]))

@@ -1,4 +1,6 @@
 """Rebuild from the pin. A failed dependent run remains a failed check."""
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 import json
 import os
 from pathlib import Path
@@ -14,16 +16,23 @@ pin = pins["K_PIN"]
 evidence = dict(compiler_pin=pin, exact3_pin=pins["EXACT3_PIN"], rustc=subprocess.check_output(["rustc", "--version"], text=True).strip(),
                 host=platform.platform(), rungs={str(i): [] for i in [1, 2, 3]})
 failed = []
+output_lock = Lock()
+pin_path = Path(pins["KPORT"]) / "compiler-pin" if "KPORT" in pins else None
+if pin_path and pin_path.exists() and pin != pin_path.read_text().strip():
+    raise SystemExit("source the current environment before checking")
 
 
 def save():
-    Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    with output_lock:
+        Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
 
 
 def run(rung, name, args, cwd=Path(".")):
     entry = dict(name=name, cwd=str(cwd), command=shlex.join(str(a) for a in args))
+    for k in ("cwd", "command"):
+        entry[k] = entry[k].replace(str(s), "$TMPDIR").replace(laser, "$LASER").replace(pins["FS_FIXTURES"], "$FS_FIXTURES")
     path = s / f"check-{name}.log"
-    print("running", name, flush=True)
+    print(f"running {name}", flush=True)
     with path.open("w") as log:
         proc = subprocess.run(args, cwd=cwd, stdout=log, stderr=subprocess.STDOUT)
     entry.update(exit=proc.returncode, log=path.name)
@@ -33,7 +42,23 @@ def run(rung, name, args, cwd=Path(".")):
         counts = map(sum, zip(*(map(int, row) for row in matches)))
         entry["passed"], entry["failed"], entry["ignored"] = counts
     for key, pattern in [
+        ("inputs_per_entry", r"(\d+) generated inputs per entry"),
+        ("entries_observed", r"(\d+) K entries observed"),
+        ("bypasses_rejected", r"(\d+) adapter bypasses rejected"),
+        ("scale_cases", r"(\d+) scale comparisons matched"),
+        ("process_cases", r"(\d+) CLI status and stream comparisons matched"),
+        ("wasm_tests", r"(\d+) wasm tests passed"),
+        ("wasm_receipts", r"(\d+) wasm receipts passed"),
+        ("wasm_approved", r"LEAN (\d+)/"),
+        ("wasm_sites", r"LEAN \d+/(\d+)"),
+        ("seeded", r"(\d+) kmutate faults,"),
+        ("refused", r"kmutate faults, (\d+) refused"),
+        ("survived", r"refused, (\d+) survived"),
+        ("extra_equivalences", r"(\d+) additional equivalent edits rechecked"),
+        ("vendor_files", r"(\d+) files match \d+"),
+        ("snapshot", r"files match (\d+)"),
         ("vectors", r"(\d+) native vectors matched"),
+        ("stable_race_inputs", r"(\d+) distinct race inputs verified on stable fixtures"),
         ("tests", r"(\d+)/\d+ passed \(Native"),
         ("mutations_refused", r"(\d+) mutations rejected"),
         ("guard", r"(\d+) matched put decisions"),
@@ -44,6 +69,22 @@ def run(rung, name, args, cwd=Path(".")):
         match = re.search(pattern, text)
         if match:
             entry[key] = int(match[1])
+    if name == "build" and not proc.returncode:
+        header = (s / "build/fs.h").read_text()
+        entry["compiler_git"] = re.search(r"laserc \(git ([0-9a-f]+)\)", header)[1]
+        entry["lsri_hash"] = re.search(r"lsri_hash=([0-9a-f]+)", header)[1]
+        if not pin.startswith(entry["compiler_git"]):
+            failed.append("generated compiler identity differs from pin")
+    if name == "scale":
+        entry["samples"] = [dict(op=op, size=int(size), rust_s=float(rust), k_s=float(k))
+                            for op, size, rust, k in re.findall(
+            r"^(\w+) (\d+) Rust and K seconds (\S+) (\S+)$", text, re.M)]
+    if name=="decoder":
+        by_type = re.search(r"refusals (\[.*\])", text)
+        if by_type:
+            entry["refusals"] = dict(zip(("json", "index", "base64"), json.loads(by_type[1])))
+    if name=="kmutate":
+        entry["files"] = re.findall(r"^kmutate: .* seeded, .*", text, re.M)
     if proc.returncode:
         failed.append(name)
         entry["failures"] = sorted(re.findall(r"^test (.*?) \.\.\. FAILED$", text, re.M))
@@ -59,36 +100,53 @@ def stage(rung, name):
     return run(rung, name, ["bash", f"oracle/{name}.sh"])
 
 
+run(1, "snapshot", ["python3", "../base/refresh.py", "vendor/base"])
 reference = stage(2, "reference")
 harvest = stage(2, "harvest")
 if harvest["exit"] == 0:
     rows = [json.loads(row) for row in (s / "answers.jsonl").read_text().splitlines()]
-    harvest.update(race_observations=sum(1 for r in rows if r.get("race")),
-                   snapshots=sum(1 for r in rows if not r.get("race")),
+    harvest.update(snapshots=sum(1 for r in rows if not r.get("race")),
                    direct_observations=len(json.loads((s / "stock-api.json").read_text())))
 stage(2, "slice")
 build = stage(1, "build")
 verify = run(1, "lean", [laser, "verify", s / "fs.lsrk", "--target=native64", "--lean"])
+if not build["exit"]:
+    stage(1, "wasm")
+    stage(2, "decoder")
+    run(2, "process", ["python3", "oracle/process.py"])
 if not build["exit"] and not harvest["exit"]:
+    run(2, "scale", ["python3", "oracle/scale.py"])
     vectors = run(2, "vectors", ["python3", "oracle/vectors.py"])
+    # The two mutation workers use their own copies, never the Cargo overlay.
+    pool = ThreadPoolExecutor(max_workers=1)
+    faults = pool.submit(run, 2, "kmutate", ["python3", "-u", "oracle/km.py"])
     if not vectors["exit"]:
         tests = run(2, "replay", [laser, "test", s / "vectors.lsrk"])
         vectors["fatal_cases"] = len(Path("oracle/fatal.jsonl").read_text().splitlines())
-        if tests.get("tests") != harvest["snapshots"] + vectors["fatal_cases"] + 5:
+        local_tests = len(re.findall(r"^pub fn test_", (s/"fs.lsrk").read_text(), re.M))
+        if tests.get("tests") != harvest["snapshots"] + vectors["fatal_cases"] + local_tests:
             failed.append("incomplete replay")
         run(2, "mutations", ["python3", "oracle/mutate.py"])
     adapter = stage(3, "integrate")
-    if not adapter["exit"]:
-        adapter.update(original_tests=18, extra_api_tests=1,
+    if not adapter["exit"] and reference.get("passed") and adapter.get("passed"):
+        adapter.update(original_tests=reference.get("passed"),
+                       extra_api_tests=adapter["passed"] - reference["passed"],
                        matched_direct_observations=harvest["direct_observations"])
-        dep = run(3, "contract", ["cargo", "test", "--offline", "--locked", "-p", "contract",
+        if adapter["passed"] <= reference["passed"]:
+            failed.append("incomplete integration")
+        run(3, "bypass", ["python3", "-u", "oracle/bypass.py"])
+        dep = run(3, "contract", ["env", "TMPDIR=" + pins["FS_FIXTURES"], "cargo", "test", "--offline", "--locked", "-p", "contract",
                                   "--no-fail-fast", "--", "--test-threads=2"], s / "overlay")
         if dep["exit"]:
             stock = stage(3, "stock")
             new = set(dep.get("failures", [])) - set(stock.get("failures", []))
             evidence["dependent_delta"] = dict(only_in_adapter=sorted(new),
                 only_in_stock=sorted(set(stock.get("failures", [])) - set(dep.get("failures", []))))
-if pin != pins["K_PIN"]:
+    elif not adapter["exit"]:
+        failed.append("incomplete integration")
+    faults.result()
+    pool.shutdown()
+if pin_path and pin_path.exists() and pin != pin_path.read_text().strip():
     failed.append("compiler pin changed during check")
 evidence["failed_steps"] = failed
 evidence["passed"] = not failed

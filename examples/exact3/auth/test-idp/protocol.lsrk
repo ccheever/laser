@@ -73,7 +73,7 @@ fn id_grant(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], cfg, 
 	m[16]=2
 	return p
 
-fn id_authorize(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], cfg, buf: Slice[u8], ix: Slice[u32], random: Slice[u8], flags: u32, now: u64) -> u32:
+fn id_authorize(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], cfg, buf: Slice[u8], ix: Arena[u32], random: Slice[u8], flags: u32, now: u64) -> u32:
 	facets no_gc, fuel
 	if not id_is(buf:, ix:, key: b"response_type", want: b"code") or not id_is(buf:, ix:, key: b"code_challenge_method", want: b"S256"): return id_error(edit m:, edit outbuf:, code: 1)
 	let uri_ix=id_lookup(buf:, ix:, key: b"redirect_uri")
@@ -86,6 +86,9 @@ fn id_authorize(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], c
 	let challenge=buf.tail(ix[challenge_ix]).take(ix[challenge_ix+1]-ix[challenge_ix])
 	if client.len==0 or state.len==0 or not id_valid_challenge(challenge): return id_error(edit m:, edit outbuf:, code: 1)
 	let start=id_redirect(uri:, cfg:, edit dst: outbuf)
+	if start==id_nomem:
+		m[16]=6
+		return 0
 	if start==0: return id_error(edit m:, edit outbuf:, code: 1)
 	let account_ix=id_lookup(buf:, ix:, key: b"account")
 	let account=buf.tail(ix[account_ix]).take(ix[account_ix+1]-ix[account_ix])
@@ -102,7 +105,7 @@ fn id_same(d: Slice[u8], row, i: u32, s: Slice[u8]) -> bool:
 	let p=id_field(d:, row:, i:)
 	return d.read_u32_le(p)==s.len and id_equal(s: d.tail(p+4).take(s.len), value: s)
 
-fn id_redeem(d: Slice[u8], client, buf: Slice[u8], ix: Slice[u32]) -> bool:
+fn id_redeem(d: Slice[u8], client, buf: Slice[u8], ix: Arena[u32]) -> bool:
 	facets no_gc, fuel
 	let uri_ix=id_lookup(buf:, ix:, key: b"redirect_uri")
 	let uri=buf.tail(ix[uri_ix]).take(ix[uri_ix+1]-ix[uri_ix])
@@ -159,7 +162,7 @@ pub fn id_status(status: Slice[u8]) -> u32:
 		result=result*10+as_u32(status[i])-48
 	return result
 
-fn id_token(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], edit saved: Slice[u8], cfg, buf: Slice[u8], ix: Slice[u32], random, status, body: Slice[u8], flags: u32, now: u64) -> u32:
+fn id_token(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], edit saved: Slice[u8], cfg, buf: Slice[u8], ix: Arena[u32], random, status, body: Slice[u8], flags: u32, now: u64) -> u32:
 	facets no_gc, fuel
 	let rotate=id_is(buf:, ix:, key: b"grant_type", want: b"refresh_token")
 	if rotate:
@@ -224,17 +227,34 @@ fn id_route(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], edit 
 		p=id_quote(edit d: outbuf, p:, s: d.tail(a+4).take(d.read_u32_le(a)))
 		outbuf[p]=125
 		return p+1
-	var buf: FixedArray[u8, 49152]=fixed_new()
-	var ix: FixedArray[u32, 24580]=fixed_new()
-	if get and id_equal(s: path, value: b"/oauth/authorize"):
+	let get_authorize=get and id_equal(s: path, value: b"/oauth/authorize")
+	if get_authorize:
 		m[0]+=1
-		if id_fields(s: query, edit buf: buf.as_mut_slice(), edit ix: ix.as_mut_slice())==0: return id_error(edit m:, edit outbuf:, code: 1)
-		return id_authorize(edit m:, edit d:, edit outbuf:, cfg:, buf: buf.as_slice(), ix: ix.as_slice(), random:, flags:, now:)
+		return id_parsed(edit m:, edit d:, edit outbuf:, edit saved:, cfg:, source: query, random:, status:, body:, flags:, now:, authorize: true)
 	if id_equal(s: method, value: b"POST") and id_equal(s: path, value: b"/oauth/token"):
 		m[1]+=1
-		if (flags&256)==0 or id_fields(s: form, edit buf: buf.as_mut_slice(), edit ix: ix.as_mut_slice())==0: return id_error(edit m:, edit outbuf:, code: 1)
-		return id_token(edit m:, edit d:, edit outbuf:, edit saved:, cfg:, buf: buf.as_slice(), ix: ix.as_slice(), random:, status:, body:, flags:, now:)
+		if (flags&256)==0: return id_error(edit m:, edit outbuf:, code: 1)
+		return id_parsed(edit m:, edit d:, edit outbuf:, edit saved:, cfg:, source: form, random:, status:, body:, flags:, now:, authorize: false)
 	return id_error(edit m:, edit outbuf:, code: 8)
+
+// Decoded fields take at most three bytes per input byte. The workspace
+// is sized by the input, which Rust does not bound on a direct call.
+fn id_parsed(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], edit saved: Slice[u8], cfg, source, random, status, body: Slice[u8], flags: u32, now: u64, authorize: bool) -> u32:
+	facets no_gc, fuel
+	var buf: Arena[u8]=arena_new(0)
+	var ix: Arena[u32]=arena_new(0)
+	let size=source.len*3
+	for i in 0..<size:
+		if not buf.push(0):
+			m[16]=6
+			return 0
+	let fields=id_fields(s: source, edit buf: buf.as_mut_slice(), edit ix: ix)
+	if fields==id_nomem:
+		m[16]=6
+		return 0
+	if fields==0: return id_error(edit m:, edit outbuf:, code: 1)
+	if authorize: return id_authorize(edit m:, edit d:, edit outbuf:, cfg:, buf: buf.as_slice(), ix: ix, random:, flags:, now:)
+	return id_token(edit m:, edit d:, edit outbuf:, edit saved:, cfg:, buf: buf.as_slice(), ix: ix, random:, status:, body:, flags:, now:)
 
 // Refuse short loans before pruning or spending. m[17] bounds any
 // previously saved client and subject. m[18] tracks the number of rows served.
@@ -246,7 +266,8 @@ pub fn id_space(m: Slice[u64], cfg, method, target, form, body: Slice[u8], which
 
 pub fn id_respond(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], edit saved: Slice[u8], cfg, method, target, bearer, form, random, status, body: Slice[u8], flags: u32, now: u64) -> i64:
 	facets no_gc, fuel
-	if m.len<20 or cfg.len<5 or target.len>id_max or form.len>id_max: return -2
+	// Field workspaces take three bytes per input byte and index with u32.
+	if m.len<20 or cfg.len<5 or target.len>id_span or form.len>id_span: return -2
 	if base_validate(method)!=as_u64(method.len) or base_validate(target)!=as_u64(target.len): return -2
 	if base_validate(status)!=as_u64(status.len) or base_validate(body)!=as_u64(body.len): return -2
 	if as_u64(d.len)<id_space(m:, cfg:, method:, target:, form:, body:, which: 0): return -1
@@ -266,6 +287,7 @@ pub fn id_respond(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8],
 	let count=id_route(edit m:, edit d:, edit outbuf:, edit saved:, cfg:, method:, path:, query: target.tail(start), bearer:, form:, random:, status:, body:, flags:, now:)
 	if m[16]==4: return -3
 	if m[16]==5: return -4
+	if m[16]==6: return -5
 	let longest=as_u64(cfg.len)+as_u64(target.len)*3+256
 	if longest>m[17]: m[17]=longest
 	if not direct:

@@ -27,49 +27,136 @@ fn fs_leaf(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsN
 	let bytes=fs_read(edit io:, log:, edit b:, dir:, leaf:, maximum: FS_MAX)
 	if io.err!=0: return left
 	let n=as_u64(fs_len(b:, p: bytes))
-	if mode==2:
-		let hash=fs_sha(edit io:, edit b:, p: bytes)
-		let entry=fs_put(edit io:, b:, edit js:, parent: obj, key: path, node: fs_node(tag: 3, val: 0))
-		let count=fs_member(edit io:, edit b:, edit js:, obj: entry, key: b"bytes", node: fs_num(n))
-		let sha=fs_member(edit io:, edit b:, edit js:, obj: entry, key: b"sha256", node: fs_node(tag: 1, val: hash))
-		return left
 	let encoded=fs_encode(edit io:, edit b:, p: bytes)
 	let added=fs_put(edit io:, b:, edit js:, parent: obj, key: path, node: fs_node(tag: 1, val: encoded))
 	return fs_page(left:, size: n)
 
-// A directory remains open until its last child has completed. Quota
-// traversal counts Finder metadata as well as ordinary files.
+// The session owns one suspended walk. Immutable frame headers contain
+// parent, return index, descriptor, prefix, count, then sorted offsets.
+// Only the current leaf is retried when the next effect completes.
+fn fs_idle() -> FsWalk:
+	return FsWalk(hash_pos: 0, hashed: 0, top: 0, pos: 0, err: 0, frame: 0, at: 0, first: 0, last: 0, total: 0, left: 0)
+
+fn fs_store(edit b: Slice[u8], at, value: u32) -> bool:
+	b[at]=as_u8(value)
+	b[at+1]=as_u8(value>>8)
+	b[at+2]=as_u8(value>>16)
+	b[at+3]=as_u8(value>>24)
+	return true
+
+fn fs_enter(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], parent, back, child, prefix: u32) -> u32:
+	facets no_gc, fuel
+	if io.err!=0: return 0
+	let frame=fs_alloc(edit io:, cap: b.len, n: 24)
+	var names: Arena[u32]=arena_new(0)
+	if frame!=0:
+		let more=fs_names(edit io:, log:, edit b:, edit names:, dir: child, limit: FS_NONE)
+	if io.err==0:
+		let f0=fs_store(edit b:, at: frame, value: parent)
+		let f1=fs_store(edit b:, at: frame+4, value: back)
+		let f2=fs_store(edit b:, at: frame+8, value: child)
+		let f3=fs_store(edit b:, at: frame+12, value: prefix)
+		let f4=fs_store(edit b:, at: frame+16, value: names.len)
+		let table=io.top
+		let f5=fs_store(edit b:, at: frame+20, value: table)
+		for i in 0..<names.len:
+			let p=fs_alloc(edit io:, cap: b.len, n: 4)
+			if p==0: break
+			let saved=fs_store(edit b:, at: p, value: names.at(i))
+		if io.err==0: return frame
+	if parent!=0:
+		let closed=fs_close(edit io:, log:, fd: child)
+	return 0
+
+// Each result is linked after its last effect. The JSON arena is local
+// to the final invocation and never has to survive a host call.
+fn fs_capture(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit w: FsWalk, mode, dir, leaf, path: u32) -> bool:
+	facets no_gc, fuel
+	let r=fs_alloc(edit io:, cap: b.len, n: 20)
+	if r==0: return false
+	var body: u32=0
+	var n: u64=0
+	if mode==2:
+		body=fs_inventory(edit io:, log:, edit b:, dir:, leaf:)
+		if io.err!=0: return false
+		let complete=io.walk
+		n=complete.hashed
+		w.hash_pos=0
+		w.hashed=0
+	else:
+		if mode!=0 and w.left!=0:
+			let bytes=fs_read(edit io:, log:, edit b:, dir:, leaf:, maximum: FS_MAX)
+			if io.err!=0: return false
+			n=as_u64(fs_len(b:, p: bytes))
+			body=fs_encode(edit io:, edit b:, p: bytes)
+			w.left=fs_page(left: w.left, size: n)
+	let end=fs_store(edit b:, at: r, value: 0)
+	let key=fs_store(edit b:, at: r+4, value: path)
+	let data=fs_store(edit b:, at: r+8, value: body)
+	let low=fs_store(edit b:, at: r+12, value: as_u32(n))
+	let high=fs_store(edit b:, at: r+16, value: as_u32(n>>as_u64(32)))
+	if w.last==0:
+		w.first=r
+	else:
+		let linked=fs_store(edit b:, at: w.last, value: r)
+	w.last=r
+	return true
+
+fn fs_walk_result(edit io: FsIo, edit b: Slice[u8], edit js: Arena[FsNode], obj, mode, first: u32) -> bool:
+	facets no_gc, fuel
+	var r=first
+	while r!=0 and io.err==0:
+		let path=b.read_u32_le(r+4)
+		let body=b.read_u32_le(r+8)
+		if mode==2:
+			let n=b.read_u64_le(r+12)
+			let entry=fs_put(edit io:, b:, edit js:, parent: obj, key: path, node: fs_node(tag: 3, val: 0))
+			let count=fs_member(edit io:, edit b:, edit js:, obj: entry, key: b"bytes", node: fs_num(n))
+			let sha=fs_member(edit io:, edit b:, edit js:, obj: entry, key: b"sha256", node: fs_node(tag: 1, val: body))
+		else:
+			let added=fs_put(edit io:, b:, edit js:, parent: obj, key: path, node: fs_node(tag: as_u32(body!=0), val: body))
+		r=b.read_u32_le(r)
+	return io.err==0
+
 fn fs_visit(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], root, prefix, obj, mode: u32, limit: u64) -> u64:
 	facets no_gc, fuel
-	var names: Arena[u32]=arena_new(0)
-	var stack: Arena[FsFrame]=arena_new(0)
-	var total: u64=0
-	var left=limit
-	let listed=fs_names(edit io:, log:, edit b:, edit names:, dir: root, limit: FS_NONE)
-	if not stack.push(FsFrame(dir: root, prefix:, at: 0, end: names.len)): io.err=FS_FULL
-	while stack.len!=0:
-		let top=stack.len-1
-		var frame=stack.at(top)
-		if io.err!=0 or frame.at==frame.end:
-			if top!=0:
-				let closed=fs_close(edit io:, log:, fd: frame.dir)
-			stack.pop()
+	var w=io.walk
+	if w.top==0:
+		w.left=limit
+		w.frame=fs_enter(edit io:, log:, edit b:, parent: 0, back: 0, child: root, prefix:)
+	else:
+		io.pos=w.pos
+		io.top=w.top
+		io.err=w.err
+	while io.err!=FS_MORE:
+		w.top=io.top
+		w.pos=io.pos
+		w.err=io.err
+		io.walk=w
+		let frame=w.frame
+		if frame==0: break
+		let parent=b.read_u32_le(frame)
+		let dir=b.read_u32_le(frame+8)
+		let count=b.read_u32_le(frame+16)
+		if io.err!=0 or w.at==count:
+			if parent!=0:
+				let closed=fs_close(edit io:, log:, fd: dir)
+			w.at=b.read_u32_le(frame+4)
+			w.frame=parent
 			continue
-		let leaf=names.at(frame.at)
-		frame.at=frame.at+1
-		stack[top]=frame
-		let info=fs_stat(edit io:, log:, b:, fd: frame.dir, leaf:)
+		let index=b.read_u32_le(frame+12)
+		let leaf=b.read_u32_le(b.read_u32_le(frame+20)+w.at*4)
+		w.at=w.at+1
+		let info=fs_stat(edit io:, log:, b:, fd: dir, leaf:)
 		if io.err!=0: continue
-		let path=fs_join(edit io:, edit b:, left: frame.prefix, sep: b"", right: leaf)
+		let path=fs_join(edit io:, edit b:, left: index, sep: b"", right: leaf)
 		if info.directory:
 			let sub=fs_join(edit io:, edit b:, left: path, sep: b"/", right: 0)
-			let child=fs_child(edit io:, log:, b:, fd: frame.dir, leaf:, create: false, ancestor: false)
-			if io.err!=0: continue
-			let start=names.len
-			let more=fs_names(edit io:, log:, edit b:, edit names:, dir: child, limit: FS_NONE)
-			if not stack.push(FsFrame(dir: child, prefix: sub, at: start, end: names.len)):
-				if io.err==0: io.err=FS_FULL
-				let closed=fs_close(edit io:, log:, fd: child)
+			let child=fs_child(edit io:, log:, b:, fd: dir, leaf:, create: false, ancestor: false)
+			let entered=fs_enter(edit io:, log:, edit b:, parent: frame, back: w.at, child:, prefix: sub)
+			if entered!=0:
+				w.frame=entered
+				w.at=0
 			continue
 		if io.err!=0: continue
 		if not info.regular:
@@ -77,17 +164,18 @@ fn fs_visit(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[Fs
 			if mode==3: io.err=10029
 			continue
 		if mode==3:
-			if info.len>FS_MAX-total:
+			if info.len>FS_MAX-w.total:
 				io.err=10030
 				continue
-			total+=info.len
+			w.total=w.total+info.len
 			continue
 		if fs_eq(b:, p: leaf, s: b".DS_Store"): continue
 		if mode==4:
-			let visited=fs_call(edit io:, log:, op: 19, fd: frame.dir, a: path, b: leaf, c: 0, d: 0)
+			let visited=fs_call(edit io:, log:, op: 19, fd: dir, a: path, b: leaf, c: 0, d: 0)
 			continue
-		left=fs_leaf(edit io:, log:, edit b:, edit js:, obj:, mode:, dir: frame.dir, leaf:, path:, left:)
-	return total
+		let captured=fs_capture(edit io:, log:, edit b:, edit w:, mode:, dir:, leaf:, path:)
+	let done=fs_walk_result(edit io:, edit b:, edit js:, obj:, mode:, first: w.first)
+	return w.total
 
 fn fs_tree(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], root, input, mode: u32, copy: bool) -> u32:
 	facets no_gc, fuel
@@ -111,7 +199,7 @@ fn fs_tree(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsN
 	// Snapshot all bodies before opening the destination, which may be
 	// inside the source.
 	let target=fs_field(edit io:, b:, js:, obj: input, key: b"target", missing: 10047)
-	let dst=fs_root(edit io:, log:, edit b:, path: target, create: true, mac: false)
+	let dst=fs_root(edit io:, log:, edit b:, path: target, create: true)
 	let entries=js.at(obj)
 	var j=entries.first
 	while j!=0 and io.err==0:
@@ -119,9 +207,12 @@ fn fs_tree(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsN
 		let parent=fs_parent(edit io:, log:, edit b:, root: dst, path: item.key, create: true)
 		let body=fs_decode(edit io:, edit b:, p: item.val)
 		let token=fs_field(edit io:, b:, js:, obj: input, key: b"token", missing: 10045)
-		let plan=FsCommit(root: dst, path: item.key, mode: 0, digest: 0, immutable: false, sync: true)
+		let plan=fs_copy_plan(root: dst, path: item.key)
 		let written=fs_write(edit io:, log:, edit b:, lock: fs_unheld(), plan:, dir: parent.fd, leaf: parent.leaf, body:, token:)
 		let closed=fs_close(edit io:, log:, fd: parent.fd)
 		j=item.next
 	let released=fs_close(edit io:, log:, fd: dst)
 	return fs_result(edit io:, edit js:, node: fs_node(tag: 5, val: 0))
+
+fn fs_copy_plan(root, path: u32) -> FsCommit:
+	return FsCommit(root:, path:, mode: 0, digest: 0, immutable: false, sync: true)

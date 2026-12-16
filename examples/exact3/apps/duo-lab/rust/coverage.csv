@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apps/duo-lab/rust/src/lib.rs,193,src,partial,2,lib.lsrk corpus.lsrk,All six query bodies in K. K ABI owner integrated. Host projects values and lends output storage.
-apps/duo-lab/rust/src/tests.rs,278,test,replayed,2,lib.lsrk,Five tests via adapter and 36 replays
+apps/duo-lab/rust/src/lib.rs,193,src,complete,2,lib.lsrk corpus.lsrk,K owns queries and response loans. Rust projects foreign values and pointers. No dependent.
+apps/duo-lab/rust/src/tests.rs,278,test,replayed,2,lib.lsrk,Five tests via adapter plus K replay for tag capacity and refusal precedence

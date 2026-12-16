@@ -1,0 +1,63 @@
+// Check malformed private cursors before touching the caller's state.
+@export_abi
+pub fn test_ibx_wire_windows() -> bool:
+	facets no_gc, fuel
+	var bad: FixedArray[u64, 2]=fixed_new()
+	var small: FixedArray[u8, 19]=fixed_new()
+	if ibx_index(index: 10, edit buf: small.as_mut_slice())!=20 or small[18]!=0: return false
+	if ibx_args(edit cursor: bad.as_mut_slice(), count: 2, arity: 0, shaped: false, done: 0, ok: true)!=0: return false
+	if ibx_charge(edit state: bad.as_mut_slice(), units: 1, deadline: false, flush: false): return false
+	if ibx_room(used: 6, cap: 9, limit: 5, extra: 0)!=0: return false
+	if ibx_room(used: 5, cap: 9, limit: 5, extra: 0)!=9: return false
+	if ibx_room(used: 5, cap: 8, limit: 20, extra: 3)!=8: return false
+	if ibx_room(used: 6, cap: 8, limit: 20, extra: 3)!=16: return false
+	if ibx_room(used: 0, cap: 8, limit: 20, extra: 20)!=20: return false
+	if ibx_collection(used: 5, limit: 4, count: 0, stride: 0): return false
+	if ibx_collection(used: 0, limit: 4, count: 0, stride: 0): return false
+	if not ibx_collection(used: 0, limit: 5, count: 67108864, stride: 0): return false
+	if ibx_collection(used: 0, limit: 5, count: 67108865, stride: 0): return false
+	if not ibx_collection(used: 3, limit: 14, count: 3, stride: 2): return false
+	return not ibx_collection(used: 3, limit: 13, count: 3, stride: 2)
+
+@export_abi
+pub fn test_ibx_wire_precedence() -> bool:
+	facets no_gc, fuel
+	if ibx_list(b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")!=1: return false
+	if ibx_list(b"\x06\x01\x00\x00\x00\x01")!=1: return false
+	if ibx_list(b"\x06\x01\x00\x00\x00\x02\x01\x00\x00\x00\xff\xff")!=6: return false
+	if ibx_list(b"\x06\x01\x00\x00\x00\x07\x00\x00\x00\x00")!=0: return false
+	if ibx_list(b"\x06\x01\x00\x00\x00\x08")!=ibx_arg_error(kind: 4,detail: 8): return false
+	return ibx_list(b"\x06\x01\x00\x00\x00\x02\x00\x00\x00\x00")==0
+
+// The empty list at the last permitted depth has no child to push.
+@export_abi
+pub fn test_ibx_empty_at_depth_limit() -> bool:
+	facets no_gc, fuel
+	var frame: FixedArray[u8, 73]=fixed_new()
+	frame[0]=6
+	frame[1]=1
+	for i in 5..<68:
+		frame[i]=5
+	frame[68]=6
+	if ibx_list(frame.as_slice())!=0: return false
+	if ibx_add(a: 18446744073709551614, b: 1)!=18446744073709551615: return false
+	return ibx_add(a: 18446744073709551614, b: 2)==18446744073709551615
+
+@export_abi
+pub fn test_ibx_guest_reader() -> bool:
+	if not ibx_count_ok(67108864,67108864) or ibx_count_ok(67108865,67108865): return false
+	if ibx_count_ok(1,0) or not ibx_count_ok(0,0): return false
+	if not ibx_count_ok(7,4294967296): return false
+	if not ibx_number_ok(0x7fefffffffffffff) or not ibx_number_ok(0x8000000000000000): return false
+	return not ibx_number_ok(0x7ff0000000000000) and not ibx_number_ok(0xfff8000000000001)
+
+@export_abi
+pub fn test_ibx_wire_caps_and_prefix() -> bool:
+	facets no_gc, fuel
+	var exact: FixedArray[u8,20]=fixed_new()
+	if ibx_list(b"")!=1 or ibx_list(b"\x03")!=2: return false
+	if ibx_room(used: 4,cap: 4,limit: 8,extra: 1)!=8: return false
+	if ibx_room(used: 4,cap: 4,limit: 9,extra: 1)!=8: return false
+	if ibx_room(used: 4,cap: 4,limit: 7,extra: 1)!=7: return false
+	if ibx_index(index: 18446744073709551615,edit buf: exact.as_mut_slice())!=0: return false
+	return exact.as_slice().eq_at(0,b"18446744073709551615")

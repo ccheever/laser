@@ -47,6 +47,7 @@ fn invoke_bytes() {
                 })
             }
             7 => return Err(fault.unwrap()),
+            8 => panic!("attempt to add with overflow"),
             _ => unreachable!(),
         }
     }

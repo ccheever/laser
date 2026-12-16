@@ -23,17 +23,39 @@ and which results to publish. Unpublished scratch storage dies with the invocati
 Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`
 to the compiler, checker and writable build locations. For full runs set
 `RUST_TREE` to the pinned Exact3 tree. Use `CARGO_HOME` for the populated
-offline registry if it is outside the default location. Keep llvm-ar, Node
-and Python 3 on PATH. The compiler pin defaults to dc92ac9b. Supply
-`LASER_PIN` for a different compiler. Evidence includes the binary digest.
+offline registry if it is outside the default location. Keep Cargo, rustc,
+Node and Python 3 on PATH. Set `K_PIN` or `LASER_PIN` to the compiler commit.
+The check records the binary digest and calls `rustc --version` in the Rust
+tree. It uses Cargo's artifact list, with release LTO disabled when the
+standalone oracle links those libraries. Use separate target directories
+for concurrent workspaces. They can otherwise invalidate each other's
+artifacts while a test runs.
 
 Run `./check.sh` to regenerate Rust results, compare the committed snapshot,
 verify K with Lean, run all three test arms, reject mutations, run wasm32
-and exercise the scratch adapters. The script writes evidence.json and
-returns nonzero if a dependent fails. `./check.sh record` updates the snapshot.
+and exercise the scratch adapters. The script writes
+`$CARGO_TARGET_DIR/k/explore/evidence.json` and returns nonzero if a dependent
+fails. The checkout stays unchanged. `./check.sh record` writes a candidate
+vectors.txt beside the generated evidence and tests that candidate. Review
+and copy a changed snapshot to oracle/vectors.txt before the normal run.
+Publish the normal run's evidence.json in this directory after review.
 `./check.sh k-only` uses the committed vectors with no Rust tree, verifies
 the library and runs all three arms and wasm32. `./check.sh bench` reports
 alternating timings plus combined and separate peak RSS.
+
+The generated comparison installs the adapter in scratch and compares
+it with stock Rust. For each generated binding, a second run makes that
+binding return zero early. Every such run must fail. The main comparison
+then checks one million seeded examples per input format. See research.md
+for the domains and limits.
+
+For the separate mutation sweep run `python3 oracle/audit_mutations.py`
+from this directory with `kmutate` on PATH. It compiles a small driver
+against this checkout's compiler crates, so the checkout must match the
+compiler pin. The driver reads oracle/order and oracle/vectors.txt from
+each disposable copy and evaluates every test with the checked Pilot.
+The sweep uses seed 1 and at most 40 faults per implementation file.
+It compares the results with oracle/kmutate.tsv.
 
 The search adapter calls `explore_detail` to resolve an error. The diagnostic
 table lives in errors.lsrk. The Rust oracle reads its own strings to produce
@@ -71,7 +93,8 @@ The model test build links those bindings as a separate rlib and keeps its lint.
 ## Size
 
 The six K sources total 1,421 lines. Excluding snapshots and order files,
-the adapter is 616 lines, local oracle, replay and benchmark are 530 lines,
+the adapter is 616 lines, local oracle, replay, probes and benchmark are 1,185 lines,
 and model and CLI integration helpers are 109 lines. check.sh has 4 lines.
-Shared by both ports, run.py, portable.py, integrate.py and wasm.js total 261 lines.
+The shared check drivers run.py, portable.py, integrate.py, probes.py and
+wasm.js total 334 lines. The mutation audit adds 58 Python and 29 Rust lines.
 None of that scaffolding, generated bindings or vendor code counts as ported.

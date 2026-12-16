@@ -1,4 +1,4 @@
-pub(crate) fn border(name: &str, text: &str, span: Span) -> Result<[String; 3], crate::LowerError> {
+pub(crate) fn border_part(name: &str, text: &str, span: Span, slot: u32) -> Result<Expr, crate::LowerError> {
     use exact_kernel_style::{
         StyleId, StyleProps, StyleValue,
         style::{scale, theme},
@@ -23,15 +23,22 @@ pub(crate) fn border(name: &str, text: &str, span: Span) -> Result<[String; 3], 
         let word = || &text[offsets[2 * p] as usize..offsets[2 * p + 1] as usize];
         match code >> 32 {
             0 => {
-                let mut bytes = &dst[..p];
-                let result = std::array::from_fn(|_| {
-                    let n = u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
-                    let field = std::str::from_utf8(&bytes[4..4 + n]).unwrap().to_string();
-                    bytes = &bytes[4 + n..];
-                    field
+                let mut word = [0];
+                let kind = cl_ffi::cl_styles_border_part(&dst[..p], slot, &mut word).unwrap();
+                record("border_part");
+                return Ok(match kind {
+                    0 => {
+                        let start = word[0] as u32 as usize;
+                        let size = (word[0] >> 32) as usize;
+                        let part = std::str::from_utf8(&dst[..p][start..][..size]).unwrap();
+                        Expr::Str(part.to_owned(), span)
+                    }
+                    1 => {
+                        record("component_width");
+                        Expr::Number(f64::from_bits(word[0]), span)
+                    }
+                    _ => panic!("invalid border component"),
                 });
-                assert!(bytes.is_empty());
-                return Ok(result);
             }
             1 => {
                 let (id, detail) = std::str::from_utf8(&dst[..p])
@@ -56,16 +63,20 @@ pub(crate) fn border(name: &str, text: &str, span: Span) -> Result<[String; 3], 
             }
             3 => {
                 let start = u32::from_le_bytes(dst[..4].try_into().unwrap()) as usize;
-                replies[p] = match crate::edits::role_hint(word(), true) {
-                    Some(edit) => {
-                        lead = edit.shifted(start).lead(name, text);
-                        if dst.len() < lead.len() + 24 {
-                            dst.resize(lead.len() + 24, 0);
-                        }
-                        3
-                    }
-                    None => 4,
-                }
+                let mut bytes = vec![0; dst.len()];
+                let len = cl_ffi::cl_styles_border_hint(
+                    name.as_bytes(),
+                    text.as_bytes(),
+                    word().as_bytes(),
+                    u32::try_from(start).unwrap(),
+                    &mut bytes,
+                )
+                .unwrap();
+                record("border_hint");
+                assert_ne!(len, u32::MAX);
+                bytes.truncate(len as usize);
+                lead = String::from_utf8(bytes).unwrap();
+                replies[p] = if len == 0 { 4 } else { 3 };
             }
             4 => {
                 let w = word();

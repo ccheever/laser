@@ -53,7 +53,48 @@ fn wide_header() {
     assert_eq!(k[0].0, name);
     assert_eq!(k[0].1.len(), len);
     assert!(k[0].1.bytes().all(|b| b == byte.as_bytes()[0]));
-    println!("{len}");
+    // Reuse the literal as an account subject. Compare the typed field,
+    // never the plan's u32 wire encoding. Drop each result before the next.
+    let mut builder = PlanBuilder::new(0, 0);
+    let string = builder.primitive(TypeKind::String);
+    let record = builder.record("wide", &[("subject", string), ("state", string)]);
+    let mut snapshot = AccountSnapshot {
+        state: AccountState::SignedIn,
+        issuer: String::new(),
+        account_key: String::new(),
+        subject: k.into_iter().next().unwrap().1,
+        error: String::new(),
+        generation: 1,
+    };
+    let mut measured = 0;
+    for signed_in in [true, false] {
+        snapshot.state = if signed_in {
+            AccountState::SignedIn
+        } else {
+            AccountState::SignedOut
+        };
+        for linked in [false, true] {
+            let record = if linked {
+                account::account_value(builder.plan(), record, &snapshot)
+            } else {
+                exact_auth_door::account_value(builder.plan(), record, &snapshot)
+            }
+            .unwrap();
+            let exact_plan::Value::Record(fields) = record else {
+                panic!("record required")
+            };
+            assert_eq!(fields.len(), 2);
+            let subject = fields[0].as_str().unwrap();
+            assert_eq!(subject.len(), if signed_in { len } else { 0 });
+            assert!(subject.bytes().all(|b| b == byte.as_bytes()[0]));
+            assert_eq!(
+                fields[1].text(),
+                if signed_in { "signed-in" } else { "signed-out" }
+            );
+            measured = measured.max(subject.len());
+        }
+    }
+    println!("[{len},{measured}]");
 }
 
 // Full packets on either side of the first nonzero fourth length byte.
@@ -98,7 +139,51 @@ fn wide_packets() {
     println!("{compared}");
 }
 
+// Build each input independently and drop the result before the next
+// implementation runs. Both outputs must equal the same complete byte run.
+fn handle_expansion(size: usize) {
+    let handle = "\x01Sx\x01";
+    let replacement = "value";
+    for linked in [false, true] {
+        let mut value = String::with_capacity(size);
+        value.push_str(handle);
+        value.extend(std::iter::repeat_n('v', size - handle.len()));
+        let input = vec![("A".to_owned(), value)];
+        let order = std::cell::Cell::new(0);
+        let grant = |name: &str| {
+            assert_eq!(name, "x");
+            assert_eq!(order.replace(1), 0);
+            true
+        };
+        let read = |name: &str| {
+            assert_eq!(name, "x");
+            assert_eq!(order.replace(2), 1);
+            Ok(Some(replacement.to_owned()))
+        };
+        let output = if linked {
+            headers::fill(input, "S", grant, read)
+        } else {
+            exact_auth_door::fill(input, "S", grant, read)
+        }
+        .unwrap();
+        assert_eq!(order.get(), 2);
+        assert_eq!(output.len(), 1);
+        let (header, text) = &output[0];
+        assert_eq!(header, "A");
+        assert_eq!(text.len(), size + 1);
+        assert!(text.starts_with(replacement));
+        assert!(text.as_bytes()[replacement.len()..]
+            .iter()
+            .all(|&b| b == b'v'));
+        eprintln!("linked={linked} expanded {size} into {} bytes", text.len());
+    }
+    println!("{}", size + 1);
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("handle-expansion") {
+        return handle_expansion(std::env::args().nth(2).unwrap().parse().unwrap());
+    }
     if std::env::args().nth(1).as_deref() == Some("wide-packets") {
         return wide_packets();
     }

@@ -1,5 +1,16 @@
 // Preserve byte ordering in both directions. The output is borrowed
 // storage and must not be read when the K call refuses publication.
+// wire.lsrk 44: a window that runs out before a later atom asks for
+// growth; it never traps on the overrun start.
+fn at_wire_short(text: Slice[u8], rows: Slice[u64], size: u32) -> bool:
+	facets fuel
+	var stack: FixedArray[u32,27]=fixed_new()
+	var d: FixedArray[u8,1600]=fixed_new()
+	if size==0: return true
+	if at_diagnostics_encode(text:, rows:, edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice().take_mut(0))!=OP_BAD: return false
+	if at_diagnostics_encode(text:, rows:, edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice().take_mut(size/2))!=OP_BAD: return false
+	return at_diagnostics_encode(text:, rows:, edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice().take_mut(size-1))==OP_BAD
+
 fn at_diagnostics_roundtrip(s: Slice[u8]) -> bool:
 	facets fuel
 	var b: FixedArray[u8,1600]=fixed_new()
@@ -13,8 +24,22 @@ fn at_diagnostics_roundtrip(s: Slice[u8]) -> bool:
 	var size: u32=0
 	for i in 0..<n/2:
 		if rows[2*i]==5: size=as_u32(rows[2*i+1])
+	if not at_wire_short(text: text.as_slice().take(size), rows: rows.as_slice().take(n), size: s.len): return false
 	let p=at_diagnostics_encode(text: text.as_slice().take(size), rows: rows.as_slice().take(n), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice().take_mut(s.len))
-	return p==s.len and d.as_slice().eq_at(0,s)
+	return p==s.len and base_compare(a: d.as_slice().take(s.len), b: s)==0
+
+// wire.lsrk 121: invalid input and a row window short of the tokens are
+// refused with zero; the exact window is accepted.
+pub fn test_at_wire_unpack_refusals() -> bool:
+	facets fuel
+	var b: FixedArray[u8,32]=fixed_new()
+	var t: FixedArray[u32,64]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	var rows: FixedArray[u64,16]=fixed_new()
+	if at_diagnostics_unpack(s: b"[1,", edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=0: return false
+	let s=b"[1,\"a\",null]"
+	if at_diagnostics_unpack(s:, edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(7))!=0: return false
+	return at_diagnostics_unpack(s:, edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(8))==8
 
 pub fn test_at_wire_loans() -> bool:
 	facets fuel

@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -36,7 +36,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_catalog --wasm-export laser_xcli_files_probe --wasm-export laser_xcli_flags_probe --wasm-export laser_xcli_lossy_probe --wasm-export laser_xcli_version --wasm-export laser_xcli_line --wasm-export laser_xcli_help --wasm-export laser_xcli_input --wasm-export laser_xcli_output --wasm-export laser_xcli_quote_probe --wasm-export laser_xcli_row --wasm-export laser_xcli_operations --wasm-export laser_xcli_field_probe --wasm-export laser_xcli_explain --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_catalog --wasm-export laser_xcli_metadata --wasm-export laser_xcli_list_probe --wasm-export laser_xcli_files_probe --wasm-export laser_xcli_flags_probe --wasm-export laser_xcli_lossy_probe --wasm-export laser_xcli_version --wasm-export laser_xcli_line --wasm-export laser_xcli_help --wasm-export laser_xcli_input --wasm-export laser_xcli_output --wasm-export laser_xcli_quote_probe --wasm-export laser_xcli_row --wasm-export laser_xcli_operations --wasm-export laser_xcli_field_probe --wasm-export laser_xcli_explain --json",
       "exit": 0
     },
     {
@@ -178,13 +178,26 @@
     {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "metadata_vectors": 5,
   "builder_vectors": 30,
   "tests": {
     "ok": true,
-    "passed": 326,
+    "passed": 331,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -194,19 +207,20 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 43895.068
+    "elapsed_ms": 39654.391
   },
   "lean": {
-    "approved": 3273,
-    "residual": 1841,
+    "approved": 3444,
+    "residual": 1995,
     "modules": 10
   },
   "wasm32": {
-    "approved": 3285,
-    "residual": 1843,
-    "calls": 1439
+    "approved": 3460,
+    "residual": 1997,
+    "calls": 1478
   },
   "adapter_calls": 192,
+  "builder_adapter": 30,
   "row_calls": 52,
   "schema_calls": 104,
   "mutations": [
@@ -241,6 +255,9 @@
     "schema object",
     "non unix",
     "side effect",
-    "argument bounds"
+    "argument bounds",
+    "windows stack",
+    "source revision",
+    "branch watch"
   ]
 }

@@ -1,0 +1,35 @@
+// A lease names one caller-owned descriptor slot. Zero denotes no live
+// resource. Reusing the slot consumes a fresh generation, never wrapping.
+pub record XtcFileLease:
+	slot: u32
+	generation: u32
+	role: u32
+
+pub fn xtc_lease_new(slot: u32) -> XtcFileLease:
+	requires slot>0
+	facets no_gc, fuel
+	return XtcFileLease(slot:, generation: 0, role: 0)
+
+pub fn xtc_lease_acquire(edit lease: XtcFileLease, role: u32) -> u32:
+	requires lease.slot>0 and role>0
+	facets no_gc, fuel
+	if lease.role!=0 or lease.generation==0xffffffff: return 0
+	lease.generation+=1
+	lease.role=role
+	return lease.generation
+
+fn xtc_matches(lease: XtcFileLease, slot, generation, role: u32) -> bool:
+	facets no_gc, fuel
+	return lease.slot==slot and lease.role==role and generation!=0 and lease.generation==generation
+
+pub fn xtc_lease_find(lease: XtcFileLease, slot, generation, role: u32) -> bool:
+	requires lease.slot>0 and role>0
+	facets no_gc, fuel
+	return xtc_matches(lease:, slot:, generation:, role:)
+
+pub fn xtc_lease_release(edit lease: XtcFileLease, slot, generation, role: u32) -> bool:
+	requires lease.slot>0 and role>0
+	facets no_gc, fuel
+	if not xtc_matches(lease:, slot:, generation:, role:): return false
+	lease.role=0
+	return true

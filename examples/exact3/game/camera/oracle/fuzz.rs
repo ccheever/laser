@@ -13,6 +13,14 @@ mod script;
 use script::*;
 
 thread_local!(static DESC: std::cell::RefCell<String> = Default::default());
+// A second target that scenarios may despawn, so rigs see absent targets.
+thread_local!(static BUDDY: std::cell::Cell<Option<Entity>> = Default::default());
+fn target(g: &mut Rng, hero: Entity) -> Entity {
+    match BUDDY.with(|b| b.get()) {
+        Some(b) if g.chance(25) => b,
+        _ => hero,
+    }
+}
 fn note(text: &str) {
     DESC.with(|d| d.borrow_mut().push_str(text));
 }
@@ -97,6 +105,7 @@ fn duration(g: &mut Rng) -> u32 {
 fn follow(g: &mut Rng, hero: Entity) -> Follow {
     note(" follow(");
     let l = lens(g);
+    let hero = target(g, hero);
     let mut f = Follow::new(hero, l);
     if g.chance(50) {
         f = f.offset(g.v3(12.));
@@ -126,11 +135,25 @@ fn follow(g: &mut Rng, hero: Entity) -> Follow {
     note(")");
     f
 }
+// A clearance with state: shared between copies only under
+// CloneSharesClearance, so sharing changes later answers.
+struct Counting(std::cell::Cell<u32>);
+impl Clearance for Counting {
+    fn clear(&self, _: &Read, _: Vec3, _: Vec3) -> f32 {
+        let n = self.0.get();
+        self.0.set(n + 1);
+        [1., 0.5, 0.8, 0.2][(n % 4) as usize]
+    }
+    fn clone_clearance(&self) -> Box<dyn Clearance> {
+        Box::new(Counting(std::cell::Cell::new(self.0.get())))
+    }
+}
 fn wall(w: &Read, _: Vec3, _: Vec3) -> f32 {
     w.resource::<Wall>().fraction
 }
 fn orbit(g: &mut Rng, hero: Entity) -> Orbit {
     note(" orbit(");
+    let hero = target(g, hero);
     let mut o = Orbit::new::<Aim>(hero, lens(g), |a| (a.yaw, a.pitch));
     if g.chance(50) {
         o = o.pivot_offset(g.v3(2.));
@@ -145,17 +168,34 @@ fn orbit(g: &mut Rng, hero: Entity) -> Orbit {
         let lo = g.f(-1.5, 0.);
         o = o.pitch_limits(lo, g.f(lo, 1.5));
     }
+    // A fault may be seeded before or after the clearance is set.
+    let early = g.chance(30);
+    if early {
+        if let Some(x) = fault(g) {
+            o = o.seeded(x);
+        }
+    }
     if g.chance(40) {
         o = o.clearance(wall);
     } else if g.chance(20) {
         o = o.clearance(|_: &Read, _: Vec3, _: Vec3| 0.25);
+    } else if g.chance(30) {
+        o = o.clearance(Counting(std::cell::Cell::new(0)));
+    } else if g.chance(30) {
+        // Depends on the swept segment, so two sweeps can disagree.
+        o = o.clearance(|_: &Read, from: Vec3, to: Vec3| {
+            let d = to - from;
+            (6. / d.dot(d).sqrt()).min(1.)
+        });
     }
     if g.chance(40) {
         let s = g.pick(&[0., 1., 3.]);
         o = o.distance_half_lives(s, s + g.pick(&[0., 2., 10.]));
     }
-    if let Some(x) = fault(g) {
-        o = o.seeded(x);
+    if !early {
+        if let Some(x) = fault(g) {
+            o = o.seeded(x);
+        }
     }
     note(")");
     o
@@ -191,6 +231,7 @@ fn leaf(g: &mut Rng, hero: Entity) -> Box<dyn Rig> {
 }
 fn shake(g: &mut Rng, hero: Entity, inner: Box<dyn Rig>) -> Shake<Box<dyn Rig>> {
     note(" shake(");
+    let hero = target(g, hero);
     let mut s = if g.chance(70) {
         Shake::new::<Trauma>(inner, hero, |t| t.0, u64::from(g.next()) << g.below(33))
     } else {
@@ -262,6 +303,8 @@ enum Top {
     Director(Director),
     Frame(Frame),
     Shake(Shake<Box<dyn Rig>>),
+    Follow(Follow),
+    Orbit(Orbit),
 }
 impl Top {
     fn rig(&mut self) -> &mut dyn Rig {
@@ -271,6 +314,8 @@ impl Top {
             Top::Director(r) => r,
             Top::Frame(r) => r,
             Top::Shake(r) => r,
+            Top::Follow(r) => r,
+            Top::Orbit(r) => r,
         }
     }
     fn copy(&self) -> Top {
@@ -280,6 +325,8 @@ impl Top {
             Top::Director(r) => Top::Director(r.clone()),
             Top::Frame(r) => Top::Frame(r.clone()),
             Top::Shake(r) => Top::Shake(r.clone()),
+            Top::Follow(r) => Top::Follow(r.clone()),
+            Top::Orbit(r) => Top::Orbit(r.clone()),
         }
     }
 }
@@ -340,9 +387,20 @@ fn tick(g: &mut Rng, t: u64) -> RigTick {
 
 fn scenario(seed: u64, out: &mut String) {
     let mut g = Rng(seed);
-    let mut sim = Sim::new::<Stage>(StageArgs { scripted: true }, 7, Identity::default()).unwrap();
+    // The unscripted stage has one focus point, which the scenario moves.
+    let scripted = g.chance(75);
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted }, 7, Identity::default()).unwrap();
     let hero = hero_of(&sim.world());
-    let made = catch_unwind(AssertUnwindSafe(|| match g.below(6) {
+    let pose = Pose {
+        translation: g.v3(10.),
+        ..Pose::IDENTITY
+    };
+    let buddy = sim.edit(|w| w.spawn((Focus, Transform(pose), Aim::default(), Trauma(0.5))));
+    BUDDY.with(|b| b.set(Some(buddy)));
+    let (mut hero_alive, mut buddy_alive) = (true, true);
+    let made = catch_unwind(AssertUnwindSafe(|| match g.below(8) {
+        6 => Top::Follow(follow(&mut g, hero)),
+        7 => Top::Orbit(orbit(&mut g, hero)),
         0 => Top::Blend(blend(&mut g, hero, 2)),
         1 => Top::Director(director(&mut g, hero, 2)),
         2 => Top::Frame(frame(&mut g)),
@@ -369,13 +427,39 @@ fn scenario(seed: u64, out: &mut String) {
             sim.step(1);
             t += 1;
         }
+        if hero_alive && !scripted && g.chance(60) {
+            let r = g.pick(&[1., 10., 100.]);
+            let at = g.v3(r);
+            sim.edit(|w| w.require_mut::<Transform>(hero).0.translation = at);
+        }
         let mode = g.below(4) as u8;
-        if g.chance(30) {
+        if hero_alive && g.chance(30) {
             sim.edit(|w| w.require_mut::<Mode>(hero).0 = mode);
         }
-        if g.chance(10) {
-            let trauma = g.pick(&[0., 0.3, 1., 2.]);
+        if hero_alive && g.chance(10) {
+            let trauma = g.pick(&[0., 0.3, 1., 2., f32::INFINITY, -1.]);
             sim.edit(|w| w.require_mut::<Trauma>(hero).0 = trauma);
+        }
+        if hero_alive && !scripted && g.chance(30) {
+            let aim = Aim {
+                yaw: g.f(-4., 4.),
+                pitch: g.f(-1.5, 1.5),
+            };
+            sim.edit(|w| *w.require_mut::<Aim>(hero) = aim);
+        }
+        if g.chance(15) {
+            let fraction = g.pick(&[1., 0.4, 0., 0.25, 0.9]);
+            sim.edit(|w| w.resource_mut::<Wall>().fraction = fraction);
+        }
+        if buddy_alive && g.chance(5) {
+            sim.edit(|w| w.despawn(buddy));
+            buddy_alive = false;
+            writeln!(out, "despawn buddy").unwrap();
+        }
+        if hero_alive && !scripted && g.chance(2) {
+            sim.edit(|w| w.despawn(hero));
+            hero_alive = false;
+            writeln!(out, "despawn hero").unwrap();
         }
         if action == 15 {
             copy = Some(top.copy());
@@ -401,9 +485,16 @@ fn scenario(seed: u64, out: &mut String) {
                     None => line.push_str(" none"),
                 },
                 13 => {
-                    if let Some(p) = previous {
-                        shot(&mut line, &target.rig().reframe_shot(&w, &at, p));
+                    // Callers may pass any shot as the previous one.
+                    let mut p = previous;
+                    if p.is_none() || g.chance(50) {
+                        let pose = Pose {
+                            translation: g.v3(20.),
+                            ..Pose::IDENTITY
+                        };
+                        p = Some(Shot::new(Camera::new(pose, lens(&mut g)), g.chance(50), g.chance(50)));
                     }
+                    shot(&mut line, &target.rig().reframe_shot(&w, &at, p.unwrap()));
                 }
                 14 => target.rig().cut(),
                 _ => match target {
@@ -421,15 +512,41 @@ fn scenario(seed: u64, out: &mut String) {
                         } else if let Some(r) = d.rig_mut(n as usize % 4) {
                             r.cut();
                         }
-                        write!(line, " {:?} {}", d.live(), d.is_blending() as u8).unwrap();
+                        write!(line, " {:?} {} {}", d.live(), d.is_blending() as u8, d.blend_nodes()).unwrap();
                     }
                     Top::Frame(f) => {
                         write!(line, " {} {}", f.outside_count(), f.targets_read()).unwrap();
-                        if n % 2 == 0 {
-                            f.reset_work();
+                        let x = f.clone();
+                        match n % 5 {
+                            0 => f.reset_work(),
+                            1 => *f = x.margin(g.pick(&[0., 0.1, 0.3])),
+                            2 => *f = x.limits(g.pick(&[0.5, 5.]), g.pick(&[5., 60.])),
+                            3 => *f = x.half_life(g.pick(&[0., 3.])),
+                            _ => {}
                         }
                     }
                     Top::Shake(s) => s.inner_mut().cut(),
+                    // Builders also apply to a rig that has already stepped.
+                    Top::Follow(f) => {
+                        let x = f.clone();
+                        *f = match n % 5 {
+                            0 => x.offset(g.v3(8.)),
+                            1 => x.half_life(g.pick(&[0., 2., 70.])),
+                            2 => x.look_ahead(g.pick(&[0., 4.]), g.pick(&[0., 3., f32::MAX])),
+                            3 => x.dead_zone(Vec2::new(g.pick(&[0., 0.3]), g.pick(&[0., 0.5]))),
+                            _ => x.rotation(Quat::from_axis_angle(Vec3::Z, g.f(-1., 1.))),
+                        };
+                    }
+                    Top::Orbit(o) => {
+                        let x = o.clone();
+                        *o = match n % 5 {
+                            0 => x.distance(g.pick(&[0.5, 3., 20.])),
+                            1 => x.aim_half_life(g.pick(&[0., 2., 200.])),
+                            2 => x.pitch_limits(g.f(-1.5, -0.5), g.f(0.2, 1.5)),
+                            3 => x.distance_half_lives(g.pick(&[0., 2.]), g.pick(&[2., 9.])),
+                            _ => x.pivot_offset(g.v3(2.)),
+                        };
+                    }
                     Top::Any(_) => {}
                 },
             }

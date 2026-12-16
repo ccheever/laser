@@ -36,6 +36,7 @@ fi
 source "$GC_ROOT/oracle/compiler.sh"
 cd "$out"
 record_compiler
+python3 "$GC_ROOT/oracle/providers.py"
 if [[ -n ${KPORT:-} && -f $KPORT/exact3-pin ]]; then
     cat "$KPORT/exact3-pin" > exact3-pin
 else
@@ -57,6 +58,7 @@ while IFS= read -r group; do
     echo "Checking $group"
     touch "$group.started"
     if (cd "$GC_ROOT/$group" && bash check.sh) > "$group-check.log" 2>&1 &&
+       verify_compiler >> "$group-check.log" 2>&1 &&
        python3 "$GC_ROOT/oracle/base/receipts.py" "$group" >> "$group-check.log" 2>&1; then
         tail -10 "$group-check.log"
         echo "Passed $group"

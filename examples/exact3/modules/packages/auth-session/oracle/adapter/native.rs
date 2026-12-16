@@ -61,6 +61,70 @@ pub(super) fn tag(e: &AuthSessionError) -> u32 {
         Loopback(_) => 10,
     }
 }
+pub(super) fn message(e: &AuthSessionError) -> String {
+    use exact_pkg_local_server::LocalServerError as L;
+    use AuthSessionError::*;
+    let (kind, a, b): (u32, &str, &str) = match e {
+        GrantDenied(a) | InvalidUrl(a) | Unavailable(a) => (0, a, ""),
+        StateMismatch { expected, actual } | CallbackMismatch { expected, actual } => {
+            (0, expected, actual)
+        }
+        Loopback(l) => match l {
+            L::NonLoopbackRefused(a) => (1, a, ""),
+            L::InvalidPipeName(a) => (2, a, ""),
+            L::InvalidSocketPath(a) => (3, a, ""),
+            L::Destroyed => (4, "", ""),
+            L::InvalidArgument(a) => (5, a, ""),
+            L::Io(a) => (6, a, ""),
+        },
+        _ => (0, "", ""),
+    };
+    let mut dst =
+        vec![0; super::abi_size(&[a.len(), b.len()], 6, 96).expect("message exceeds K capacity")];
+    let n = k::au_message(tag(e), kind, a.as_bytes(), b.as_bytes(), &mut dst).unwrap();
+    assert!(n > 0);
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
+}
+
+// Reify the ranges selected by K for the borrowed Rust accessor.
+pub(super) fn project(r: &AuthSessionResult) -> AuthSessionResult {
+    let code = r.code.as_deref().unwrap_or_default();
+    let error = r.error.as_deref().unwrap_or_default();
+    let mut bytes = vec![
+        0;
+        super::abi_size(
+            &[r.callback_url.len(), r.state.len(), code.len(), error.len()],
+            1,
+            0
+        )
+        .expect("result exceeds K capacity")
+    ];
+    let mut ends = [0; 6];
+    assert!(k::au_publish(
+        r.callback_url.as_bytes(),
+        r.state.as_bytes(),
+        code.as_bytes(),
+        error.as_bytes(),
+        r.code.is_some(),
+        r.error.is_some(),
+        &mut bytes,
+        &mut ends
+    )
+    .unwrap());
+    let at = |i: usize| {
+        String::from_utf8(
+            bytes[if i == 0 { 0 } else { ends[i - 1] as usize }..ends[i] as usize].to_vec(),
+        )
+        .unwrap()
+    };
+    AuthSessionResult {
+        callback_url: at(0),
+        state: at(1),
+        code: (ends[4] != 0).then(|| at(2)),
+        error: (ends[5] != 0).then(|| at(3)),
+    }
+}
 pub struct AuthSessionNativeHost<E: AuthSessionEdge> {
     edge: E,
     grants: BTreeSet<String>,
@@ -87,34 +151,6 @@ impl<E: AuthSessionEdge> AuthSessionNativeHost<E> {
             None
         } else {
             self.last.as_ref()
-        }
-    }
-    fn resume<T>(
-        &mut self,
-        d: &mut ModuleDoor,
-        c: &mut HostCoordinatorRegistry,
-        id: u64,
-        phase: u32,
-        outcome: Result<T, AuthSessionError>,
-    ) -> Result<T, DoorError> {
-        let action = k::au_native(
-            &mut self.words,
-            phase,
-            id,
-            false,
-            outcome.as_ref().err().map_or(0, tag),
-        )
-        .unwrap();
-        match action {
-            42..=44 => Ok(outcome.ok().unwrap()),
-            n => {
-                let code = text(k::au_error(n).unwrap());
-                let _ = d.deliver_reply(c, id, &Err(code.clone()));
-                Err(DoorError::Custom {
-                    code,
-                    message: format!("{:?}", outcome.err().unwrap()),
-                })
-            }
         }
     }
     pub fn open_auth_session(
@@ -150,32 +186,60 @@ impl<E: AuthSessionEdge> AuthSessionNativeHost<E> {
             None,
         )?;
         let id = ctx.request_id;
-        if k::au_native(
+        let mut action = k::au_native(
             &mut self.words,
             0,
             id,
             matches!(ad, Admission::Queued(_)),
             0,
         )
-        .unwrap()
-            == 40
-        {
-            d.cancel_call(c, id);
-            return Err(DoorError::Busy { resource: text(22) });
+        .unwrap();
+        let mut launched = String::new();
+        let mut verified = None;
+        let mut failure = None;
+        loop {
+            let (phase, completion) = match action {
+                40 => {
+                    d.cancel_call(c, id);
+                    return Err(DoorError::Busy { resource: text(22) });
+                }
+                41 => (1, validate_request(req, &self.grants, &ctx)),
+                42 => (
+                    2,
+                    self.edge
+                        .launch_sheet(id, req, &ctx)
+                        .map(|url| launched = url),
+                ),
+                43 => (
+                    3,
+                    verify_callback_redirect(&req.callback_url, &req.state, &launched)
+                        .map(|r| verified = Some(r)),
+                ),
+                44 => {
+                    self.last = Some(project(verified.as_ref().unwrap()));
+                    let reply = result(&launched, req.ephemeral);
+                    d.deliver_reply(c, id, &Ok(reply.clone()))?;
+                    return Ok(reply);
+                }
+                n => {
+                    let code = text(k::au_error(n).unwrap());
+                    let _ = d.deliver_reply(c, id, &Err(code.clone()));
+                    return Err(DoorError::Custom {
+                        code,
+                        message: message(failure.as_ref().unwrap()),
+                    });
+                }
+            };
+            failure = completion.err();
+            action = k::au_native(
+                &mut self.words,
+                phase,
+                id,
+                false,
+                failure.as_ref().map_or(0, tag),
+            )
+            .unwrap();
         }
-        self.resume(d, c, id, 1, validate_request(req, &self.grants, &ctx))?;
-        let launched = self.edge.launch_sheet(id, req, &ctx);
-        let cb = self.resume(d, c, id, 2, launched)?;
-        self.last = Some(self.resume(
-            d,
-            c,
-            id,
-            3,
-            verify_callback_redirect(&req.callback_url, &req.state, &cb),
-        )?);
-        let reply = result(&cb, req.ephemeral);
-        d.deliver_reply(c, id, &Ok(reply.clone()))?;
-        Ok(reply)
     }
     pub fn destroy(&mut self, d: &mut ModuleDoor, c: &mut HostCoordinatorRegistry) {
         if k::au_native(&mut self.words, 4, 0, false, 0).unwrap() == 45 {

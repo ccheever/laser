@@ -39,10 +39,12 @@ loop {
 }
 // @parse_fixture_rows
 use exact_loader::faults::{Action, Row};
-let mut rows = vec![0u32; text.len()+6];
+let size = u32::try_from(text.len()).map_err(|_|"fixture too large")?;
+let mut rows = vec![0u32; usize::try_from(size.saturating_add(6)).unwrap()];
 let mut bytes = vec![0; text.len()];
 let count = crate::json_k::ai_fixture(text.as_bytes(), &mut rows, &mut bytes).unwrap();
 match count {
+    -1 => return Err("fixture too large".into()),
     -3 => return Err("fixture needs prefix".into()),
     -4 => return Err("fixture needs method".into()),
     -5 => return Err("fixture needs body".into()),
@@ -50,10 +52,10 @@ match count {
     _ => {}
 }
 let field = |p: &[u32]| {
-    let start = p[0] as usize;
-    bytes[start..start+p[1] as usize].to_vec()
+    let start = usize::try_from(p[0]).unwrap();
+    bytes[start..start+usize::try_from(p[1]).unwrap()].to_vec()
 };
-Ok(rows[..count as usize*6].chunks_exact(6).map(|r| Row {
+Ok(rows[..usize::try_from(count).unwrap()*6].chunks_exact(6).map(|r| Row {
     prefix: String::from_utf8(field(r)).unwrap(),
     method: Some(String::from_utf8(field(&r[2..])).unwrap()),
     action: Action::Answer(Reply::Response {
@@ -82,7 +84,9 @@ loop {
     let size = crate::json_k::ai_debug(info.ticket, info.session, info.generation, info.owner,
                                       tag, w.forced, &bytes, &ends, &w.body, &mut result).unwrap();
     if size == -1 {
-        result.resize(result.len()*2, 0);
+        let capacity=u32::try_from(result.len()).unwrap();
+        assert_ne!(capacity,u32::MAX,"debug output too large");
+        result.resize(usize::try_from(capacity.saturating_mul(2)).unwrap(), 0);
         continue;
     }
     result.truncate(usize::try_from(size).unwrap());
@@ -108,3 +112,36 @@ if crate::k::ai_kept(!kept.is_null(), kept_len as u64).unwrap() {
     *s.pending_kept_seed.lock().unwrap()=Some(slice::from_raw_parts(kept,kept_len).to_vec());
 }
 exact_worker_open(raw,url,url_len)
+// @exact_worker_carrier_deliver
+let s=&mut *raw.cast::<WorkerSession>();
+let reply=*Box::from_raw(reply.cast::<Reply>());
+let req=&*request.cast::<Work<WorkerCapability>>();
+s.output=match crate::k::ai_delivery(s.worker.is_some(),false,false).unwrap() {
+    0=>"Ended".into(),
+    1=>{
+        s.pending_replies.push_back((req.capability.clone(),reply));
+        let result=s.worker.as_ref().unwrap().deliver_pending(&mut s.pending_replies);
+        match crate::k::ai_delivery(true,true,result.is_ok()).unwrap() {
+            2=>"Accepted".into(),
+            3=>{s.pending_replies.pop_back();format!("{:?}",result.unwrap_err())}
+            _=>unreachable!()
+        }
+    }
+    _=>unreachable!(),
+};
+*len=s.output.len();
+s.output.as_ptr()
+// @exact_worker_deadline
+let s=&*raw.cast::<WorkerSession>();
+let m=s.meta.0.lock().unwrap();
+let op=crate::k::ai_issue(m.armed_deadline.is_some(),!when.is_null(),!leeway.is_null(),!out_arm.is_null()).unwrap();
+if op==0 {return false}
+let arm=m.armed_deadline.unwrap();
+let clock=s.clock.lock().unwrap();
+let (at,tol)=crate::entries::arm(Some(arm.time),clock.to_engine_ms(now)).unwrap();
+let host_at=clock.to_host_ms(at);
+drop(clock);
+if op&1!=0 {*when=host_at}
+if op&2!=0 {*leeway=tol}
+if op&4!=0 {*out_arm=Box::into_raw(Box::new(arm))}
+true

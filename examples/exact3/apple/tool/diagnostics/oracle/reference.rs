@@ -8,6 +8,15 @@ fn main() {
     outcome_vectors();
     command_vectors();
     process_vectors();
+    artifact_paths();
+    warning_envelope();
+    for n in [65535, 65536] {
+        let path = exact_apple_tool::root().join("target/diagnostic-artifact");
+        std::fs::write(&path, vec![b'a'; n]).unwrap();
+        let a = exact_apple_tool::artifact(&path).unwrap();
+        std::fs::remove_file(path).unwrap();
+        println!("{}", json!(["artifact_repeat", n, a]));
+    }
     request_vectors();
     let error = contract::compile("not a component").unwrap_err();
     for (tag, failure) in [
@@ -143,6 +152,7 @@ fn outcome_vectors() {
         json!({"cases":[null,{"pass":1},{"pass":false},{"pass":true},{"pass":false,"name":0,"error":"x\t🍏"}],"unqualified":[1,2,3]}),
         json!({"unqualified":[0,1,2,3,4,5,6,7,8,9,10],"cases":"bad"}),
         json!({"cases":[],"unqualified":false}),
+        json!({"unqualified":{"a":1,"b":2},"cases":[{"name":"n","pass":false,"error":5},{"name":["x"],"pass":false,"error":"e"}]}),
         json!(null),
     ] {
         let artifact = Artifact {
@@ -177,6 +187,35 @@ fn outcome_vectors() {
             &e,
         );
     }
+}
+
+// A warning alone leaves the exit code at zero: envelopes are not strict.
+fn warning_envelope() {
+    use exact_apple_tool::envelope_of;
+    use std::time::Instant;
+    let mut warning = exact_apple_tool::failure::check_failed("soft limit", &["run"]);
+    warning.severity = exact_diag::Severity::Warning;
+    let mut o = exact_op::Outcome::new(json!({"ok":true}), "warned");
+    o.findings = vec![warning];
+    let argv = vec!["tool".to_owned(), "test".to_owned()];
+    let input = serde_json::to_value((&o.result, &o.text)).unwrap();
+    let f = o.findings.clone();
+    let mut e = envelope_of("test", argv.clone(), Instant::now(), Ok(o));
+    e.receipt.elapsed_ms = 7;
+    assert_eq!(e.exit_code, 0);
+    vector(
+        22,
+        (
+            "test",
+            &input[0],
+            &input[1],
+            f,
+            Vec::<exact_op::Next>::new(),
+            Vec::<exact_op::Artifact>::new(),
+            (argv, &e.receipt.version, e.receipt.elapsed_ms),
+        ),
+        &e,
+    );
 }
 
 #[allow(dead_code)]
@@ -365,7 +404,54 @@ fn process_vectors() {
         std::fs::write(&path, &data).unwrap();
         let a = artifact(&path).unwrap();
         println!("{}", json!(["artifact", data, a]));
+        let base = root();
+        let alternate = base
+            .parent()
+            .unwrap()
+            .join(".")
+            .join(base.file_name().unwrap())
+            .join("target/diagnostic-artifact");
+        assert_eq!(artifact(&alternate).unwrap(), a);
         std::fs::remove_file(path).unwrap();
+    }
+}
+
+fn artifact_paths() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::Path};
+    let cases: &[(&[u8], &[u8])] = &[
+        (b"/a/b", b"/a//b/xy"),
+        (b"/a/b", b"/./a/./b//a/./b/./"),
+        (b"/a/b", b"/a/b2/x"),
+        (b"/a/b", b"/a/c/x"),
+        (b"/a/b", b"/a"),
+        (b"/a", b"/a/.//a/./b/"),
+        (b"/a", b"/a/b/../c/."),
+        (b"/", b"///./a/"),
+        (b"", b"./a///"),
+        (b"", b"//a///"),
+        (b"", b"././"),
+        (b"", b"/./"),
+        (b".", b"a"),
+        (b".", b"./a///"),
+        (b"a/", b"a"),
+        (b"a", b"a/.hidden"),
+        (b"/a", b"/b/./"),
+        (b"", b"a///.//"),
+        (b"", b"//"),
+        (b"", b"././a/./"),
+        (b"/a", b"/a/../x"),
+        (b"/a//b/.", b"/a/b/./xyz"),
+        (b"/a", b"/a/\xff/a\xfe"),
+        (b"/\xff", b"/\xff/\xc3\xa9"),
+        (b"/\xff", b"/\xfe/\xc3\xa9"),
+        (b"abc", b""),
+        (b"", b""),
+    ];
+    for &(root, path) in cases {
+        let p = Path::new(OsStr::from_bytes(path));
+        let r = Path::new(OsStr::from_bytes(root));
+        let expected = p.strip_prefix(r).unwrap_or(p).display().to_string();
+        println!("{}", json!(["artifact_path", root, path, expected]));
     }
 }
 
@@ -464,7 +550,7 @@ fn typed_vectors() {
     let mut rows = vec![e.clone()];
     e.pass = "warning";
     e.id = "typed·refusal".into();
-    e.message = "quoted \"\t\0\\\n\u{301}\u{7f}終".into();
+    e.message = "quoted \"\t\0\\\n\r\u{301}\u{7f}終".into();
     e.span.line = 0;
     e.span.col = u32::MAX;
     e.file =
@@ -483,6 +569,11 @@ fn typed_vectors() {
     ]
     .into_boxed_slice();
     rows.push(e);
+    // An empty id and message: both span guards at their equal ends.
+    let mut blank = rows[0].clone();
+    blank.id = "".into();
+    blank.message = "".into();
+    rows.push(blank);
     let argv = vec![String::from("run")];
     let emit = |tag: u32, id: &str, rank: u32, level: u32, m: &str, d: Diagnostic, title: &str| {
         println!(

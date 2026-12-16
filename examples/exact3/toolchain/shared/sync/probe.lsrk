@@ -1,0 +1,45 @@
+from "xtc_sync.lsrk" import XtcSync, xtc_sync_open, xtc_sync_complete
+
+pub fn test_sync_routes() -> bool:
+	facets no_gc, fuel
+	for site in 0..<5:
+		var code: u32=4
+		if site==2: code=6
+		if site==3: code=13
+		if site==4: code=15
+		for mask in 0..<4:
+			let observe=(mask&1)!=0
+			let ok=(mask&2)!=0
+			var row=xtc_sync_open(site:,ticket: 0x100000001,observed: observe)
+			if row.pending!=code or row.failed!=0 or row.site!=site or row.observed!=observe: return false
+			if xtc_sync_complete(edit row:,op: code,ticket: 1,ok:)!=255: return false
+			if xtc_sync_complete(edit row:,op: code+1,ticket: 0x100000001,ok:)!=255: return false
+			if row.pending!=code or row.failed!=0: return false
+			let next=xtc_sync_complete(edit row:,op: code,ticket: 0x100000001,ok:)
+			if row.pending!=0: return false
+			if ok:
+				if row.failed!=0: return false
+				if observe:
+					if next!=code+1: return false
+				else if site==2:
+					if next!=8: return false
+				else if next!=0: return false
+			else if next!=0 or row.failed!=code: return false
+			if xtc_sync_complete(edit row:,op: 0,ticket: 0x100000001,ok:)!=255: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_sync_routes(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_sync_contract(op,site: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let pending=xtc_sync_open(site:,ticket: 1,observed: false)
+		return pending.pending
+	var row=xtc_sync_open(site: 1,ticket: 1,observed: true)
+	row.site=site
+	return xtc_sync_complete(edit row:,op: 4,ticket: 1,ok: true)

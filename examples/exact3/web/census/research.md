@@ -19,27 +19,33 @@ one destination, empty and non-ASCII keys and repeated classes. The
 fixture includes class sets larger than the two-class mixed exception.
 Index outputs retain the first occurrence in bytewise key and class order.
 
-[Observed] With 29 additional private-state and malformed-input cases
-and one cross-group plan fixture, all 267 passed on native-o3, ASan/UBSan, Pilot and Wasm. The separate
-native Rust run also compared one million generated dataset names with
-projection::props::data_name and one million destination masks with
-Census::record. Every 256th iteration also rejected invalid UTF-8.
-These runs exercise classification. They give no distributional
-evidence about complete app publications, timeouts, retries or caches.
-The ownership and hatch placement helpers in sites.lsrk have K boundary
-tests only.
+[Observed] With 35 boundary cases and one facts fixture, the initial 273 passed
+on native-o3, ASan/UBSan, Pilot and Wasm. The linked Rust harness ran
+one million inputs per entry for dataset names, record destinations,
+site kind and index, line offset, source index, account compiler fix and
+warning ID. Three more million-input comparisons exercise delta encoding,
+the ordered class index and the live record stream against both original
+Rust maps, including duplicates, stale cache rows and resets. It regenerates the expected byte strings, offset and tag
+choices from the Rust code and standard library on every run. It tests
+malformed UTF-8 for the first two every 256th iteration. This generator
+does not cover full publication, arbitrary malformed event streams or all OS paths.
 
-[Observed] The final Lean runs approved 262 of 392 sites on each target.
-The remaining 130 sites retain checks, including offsets derived from
-row lengths, indexes into caller slices and arithmetic in the ordered
-tables. The full index added 29 approved and 25 residual sites to
-the 198/97 accounting and admission build. The site and replacement
-helpers added another 23 approved and five residual sites. The claims consumer and its path import added
-12 approved and three residual sites. The actual
-Wasm tests ran under Node. The local clang first failed with
-`posix_spawn failed: No such file or directory` because wasm-ld was
-absent. Exposing the active toolchain's rust-lld as wasm-ld in scratch
-fixed linking. The compiler itself stayed unchanged.
+[Observed] Under the environment pin recorded by the check, both targets
+received 322 approvals out of 475. The 153 residual sites keep runtime
+checks on row extents, caller slices and arithmetic in the private
+tables. The session graph before the new live reader had 317 of 461.
+On this host clang needed the toolchain's rust-lld exposed as wasm-ld
+in scratch. The compiler itself stayed unchanged.
+
+[Observed] The silent-result audit found five dynamic needles in the
+group. Equal lengths bound byte equality and previous keys, the word
+prefix checks its minimum size and both fix suffixes check the remaining
+length after the delimiter. A new replay covers different bytes at equal
+length, short needles and haystacks, exact matches, duplicate keys and
+prefix boundaries. The production join compiled with no unresolved or
+duplicate declaration. The only production FixedArray is the ten-byte
+decimal buffer. All internal arenas use the zero budget form. There is
+no f32 arithmetic, Slice[i64] or NaN comparison in these sources.
 
 ## State and dependencies
 
@@ -54,7 +60,7 @@ two path functions and their PLAN_NONE definition. The combined web
 module already contains those declarations. Census consumes the immutable
 node, region and arm rows and marks visibility and dead-length claims.
 A cross-group test uses the facts Rust fixture in both dead-length
-extremes. The earlier linked adapter used Rust for these facts. Route
+extremes. The refreshed adapter passes this same plan layout to K. Route
 inclusion and active expression dependencies still come from Rust.
 
 [Observed] The local data.lsrk implements the portion of contract/lower
@@ -72,21 +78,38 @@ first-wins insertion, with distinct keys for command sites. A caller
 can discard a failed call and retry from immutable bytes. Inserting a
 reverse-ordered key moves a suffix, so this approach takes quadratic
 time in the worst case. Rebuilding tables also repeats work the Rust
-publisher does once. Cross-document execution still uses Rust maps.
-Projection directly clears handlers. Activation cache and region
-transactions mutate the maps. Other groups must emit deltas before K
-can be the sole publication owner.
+publisher does once. The lead accepted WebCensusEmission at the integration merge d4768576f.
+The K consumer validates both byte spans and the destination mask before
+serializing an event. A cache entry from another document can still
+contribute a publication class. The new adapter intercepts projection resets,
+activation cache extensions and region transactions. Its two byte logs
+retain static class references for Rust snapshot compatibility. K
+indexes them in a private arena and emits the actual stream that feeds
+handler counting and settlement. The remaining Rust maps are boundary
+snapshots for the cache, serialization and direct iteration. Rust also
+owns lifetime and allocation of the backing transport buffers. The
+groups sharing compilation and publication must supply the rest of the
+attempt context before Census can be independently K-owned.
 
 ## Audit and limitations
 
+[Observed] In the new adapter, expected keys are appended in input
+order. K deduplicates during settlement. Diagnostic inserts use the K
+refusal index, then retain the Rust payloads at the returned ordinals.
+This rebuilds the table on each insert, which may be costly in a
+refusal-heavy publication. Editor state uses the lead's WebRequest,
+WebCompletion and WebProgress. The state machine accepts synchronous replies for the current session handle. A failed root
+canonicalization requests the original app path. A compiler refusal
+never requests preparation. The two [reproductions](repro) distinguish
+the missing external effects and the required outputs.
+
 [Observed] The explicit mutation gate first builds and runs an unchanged
-Wasm control, then requires an assertion failure on each of 35 changed
+Wasm control, then requires an assertion failure on each of 38 changed
 programs. The larger kmutate audit exercised all candidates on common
 and census, and sampled the other files. The audit uses the actual
 private functions and a reduced import closure to keep each link small.
 The three-arm differential and released Wasm runs use the full imports.
-The first sweep used the smaller accounting corpus. Later sweeps used
-the expanded corpus available at the time. Initial survivors included
+The refreshed sweep uses the full replay corpus. Initial survivors included
 propagation of short writes, the exact handler prefix, the wrong mixed
 pair in either order, malformed UTF-8, a hint at offset zero and a
 zero command distinct from absent. The boundary tests and targeted
@@ -98,16 +121,110 @@ misses.
 one_handler calls per process, including construction of the owned error
 on both sides. The unchanged Rust method was compiled with rustc -O.
 The other arm used the generated binding and a release K archive.
-Median elapsed time was 6.20 ms for Rust and 15.91 ms for K. Both
-median process peaks were 2,164 KiB. Startup is excluded from elapsed
+Median elapsed time was 5.43 ms for Rust and 15.12 ms for K. Median
+process peaks were 2,300 and 2,312 KiB respectively. K samples ranged
+from 15.11 to 24.76 ms on the shared machine. These samples do not
+establish a speed advantage. Startup is excluded from elapsed
 time and included in RSS. The ABI, allocation and shared host load
 matter at this scale. This result measures only one small method.
 
-[Observed] The nine implementation sweeps attempted 449 of 1,553
-possible faults in the inspected source snapshots. They refused 423
-initially. Seventeen of the 26 survivors required new tests. Twenty
-targeted changes, including alternate positions for repeated operators,
-then failed their comparisons. The last two exposed the importance of
-a duplicate binding whose first owner is node zero, and a malformed
-intermediate offset even when the last offset consumes the entire table.
-The other nine edits are equivalent under the documented output contract.
+[Observed] On 335a4d45 the 11 kmutate sweeps attempted 481 of
+1,989 possible changes. All 317 census and 20 common edits ran,
+plus 16 sampled edits for each of nine other files. The first run
+rejected 470. Ten survivors are equivalent, including a less-than
+comparison reached only after an equality return. One fault escaped. A changed return value reported success when the
+private arena rejected an insertion. The
+[recheck](oracle/entry-recheck.json) uses a one-byte arena, an exact
+16-byte arena and a duplicate that must fit at capacity. All 274
+cases passed on all four targets. The unchanged set of 16 entries
+mutations went from 14 refusals to 15. The resulting 471 rejected
+changes and ten documented equivalents cover this sample. The full
+driver's original mutation failure remains in the evidence.
+
+[Observed] Twenty targeted rechecks cover old misses and alternate
+operator positions. The generated ABI control ran all 42 entries and
+returned early at each one in turn. All 42 omissions failed the
+post-call count. These are call-presence tests with default arguments,
+separate from comparisons of returned values on the real inputs.
+
+[Observed] The original 91ed8193 run was superseded during the
+mechanism matrix test by compiler 335a4d45. The completed library and
+Duo Lab outputs remain in [superseded.txt](oracle/failures/superseded.txt).
+The new graph uses the records module after its path-end addition,
+the same facts path query and the new K live reader. All fresh runs
+started with the compiler and Lean checker named by the environment.
+
+## Integrated experiment
+
+[Observed] With the 335a4d45 archive, the scratch overlay ran the original
+library, all 86 Cargo integration targets and documentation. The library
+and three assigned targets ran together, then the dependent, then the
+remaining 83 package targets in seven batches of at most 12, then the
+doc test. Separating the links limited disk use. The package passed
+1,032, failed 52 and ignored 250. The [package log](oracle/failures/exact-static-web.txt)
+includes nested test output. Totals count each enclosing Cargo target
+once. The [dependent](oracle/failures/exact-web-routes-check.txt)
+passed 85, failed six and ignored 21. An earlier [run](oracle/failures/routes-before-output-directory.txt)
+also failed two file writes. Creating the scratch workspace target
+directory fixed those two cases. The lead's Linux runner denied Internet
+sockets, including loopback. Four library cases lacked bin/esbuild.
+Other failures include versioned output names and byte limits.
+
+[Observed] All 50 package failures in the [lead's stock results](../stock.json)
+matched by name and panic site. All six dependent failures matched by
+name and five by site. The [local controls](oracle/local-controls.json)
+reran the three differences on both the original and the adapter under
+the same settings. Both builds passed the drawing regression that had
+taken 1.111 seconds against a one-second limit. Both failed the browser
+fixture parser and declared split byte record at the same locations with
+missing rolldown/parseAst. This leaves the full runs failing. Matching
+a panic site cannot establish that all earlier values were identical.
+
+[Observed] Trace records after the binding returned successfully show 35
+distinct K calls in the package and 20 in the dependent. All required
+names were present. Each test thread records a name once. This measures
+presence only. Some assigned tests have no direct calls on their own
+threads. For example, the transitive resource test still exercises Rust
+traversal. In the editor probe, passing a double reference to the Rust
+overlay setter initially prevented compilation. Destructuring the extra
+reference fixed the probe. All 12 observations then matched on the two
+trees, with the path prefix normalized. The six buffers cover the saved
+feed, a valid edit, missing name, unclosed string, empty source and a
+return to the saved feed. Each used both a fresh and a reused session.
+This checks real diagnostics, including error ranges, on those paths.
+The state machine is also tested with synthetic cancelled and stale
+replies. The Rust probe does not force those replies.
+
+[Observed] The assigned files account for 26 ordinary passes, one failure
+and six opt-in cases. All ten matrix tests passed, including the 2,701
+publications. Both package cases, four author cases and five ordinary
+census cases passed. Five Duo Lab cases passed and the development
+popover reached 36,009 raw and 10,228 Brotli bytes against limits of
+35,717 and 10,086. The lead's [stock output](../oracle/failures/stock-exact-static-web.txt)
+shows the identical overrun. All three extra census cases passed separately.
+The first Duo Lab preparation wrote two censuses, but the
+[census](oracle/failures/extra-duo_lab_census_matches_its_awaited_refusals.txt)
+and [publication](oracle/failures/extra-duo_lab_publication_matches_its_awaited_refusals.txt)
+checks both reported a missing exact-web-bake. Building that workspace
+package offline and passing the Cargo artifact via EXACT_WEB_BAKE
+allows the same staged executable to use the pinned evaluator.
+
+[Observed] A second attempt inherited CARGO_PROFILE_RELEASE_LTO=false
+from the harness. The [census](oracle/failures/bake-no-lto-duo_lab_census_matches_its_awaited_refusals.txt)
+and [publication](oracle/failures/bake-no-lto-duo_lab_publication_matches_its_awaited_refusals.txt)
+reported exhausted WebAssembly fuel at the document source. Removing
+that override for the Duo Lab processes restored the evaluator's own
+fat LTO setting. All three cases then passed with the original fuel and
+byte limits. Preparation and live publication each reached 18 bindings
+including settlement. The saved census comparison reads the resulting
+JSON in Rust. The [reruns](evidence.json) preserve both attempts. Across
+the assigned ordinary and opt-in cases the final count is 32 passes
+and one failure. Full K ownership of the providers is still missing.
+Both source rows remain partial at rung 2 and all test rows at rung 0.
+
+[Observed] The [first repository check](oracle/failures/repository.txt)
+exceeded the 60-second wall budget. All [four parts](oracle/failures/repository-parts.txt)
+passed separately. The [repeat](oracle/failures/repository-repeat.txt)
+passed the budget checks, 22 caps tests and issue formatting before
+timing out during reference validation. Running the latter on its own
+checked 2,169 references across 49,102 files with zero errors.

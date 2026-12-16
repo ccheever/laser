@@ -150,7 +150,7 @@ fn gc_view_tick_safe_area(view: GcView) -> GcInsets:
 record GcViewsIssuer:
 	last: u64
 
-// A table row owns the name range and the four unmodified f32 words.
+// A table row owns the name range and the four f32 words (NaNs canonicalize).
 @export_abi
 pub fn gc_views_anchor_store(edit table: Slice[u32], edit names: Slice[u8], count, used: u32, name: Slice[u8], x, y, width, height: f32) -> u32:
 	facets fuel

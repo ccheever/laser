@@ -89,6 +89,18 @@ fn harvest() {
         let plan=contract::compile(&src).unwrap_or_else(|e|panic!("{src}: {e:?}"));
         plan_vectors(&mut out,&Plan::new(&plan),false);
     }
+    // Equal length and a shared prefix do not make two hooks interchangeable.
+    // Include exact-fit, truncated and adjacent hooks at UTF-8 boundaries.
+    let raw=contract::compile("component App:\n  view:\n    text \"empty\"\n").unwrap();
+    let blank=Plan::new(&raw);
+    for src in ["/*clock.entrX*/", "/*clock.entry*", "!/*clock.entry*/",
+                "🌙/*clock.entrX*//*clock.entry*//*clock.entry*/🌙",
+                "/*clock.preparE*//*clock.prepare*//*clock.releasE*//*clock.release*/",
+                "/*clock.samplE*//*clock.sample*//*clock.retirE*//*clock.retire*/",
+                "!/*clock./*clock.entry*/prepare*/"] {
+        let (data,text)=inputs::wire(&blank,src.to_owned(),false,false,false,false,reads).unwrap();
+        save(&mut out,"clock",0,&data,&text,clock::wire(&blank,src.to_owned(),false,false));
+    }
     for ids in [vec![],vec![0],vec![3,1,0,u32::MAX]] {
         save(&mut out,"handoff",0,&ids,"",Ok(clock::handoff(&ids.iter().map(|&x|x as usize).collect::<Vec<_>>())));
     }

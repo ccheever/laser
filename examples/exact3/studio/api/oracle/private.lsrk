@@ -65,14 +65,12 @@ pub fn test_st_invalid_ordinal() -> bool:
 	if st_transform(root: 34, mode: 1, s: b"{}", edit dst: d.as_mut_slice())!= -2: return false
 	return st_transform(root: 34, mode: 1, s: b"[6]", edit dst: d.as_mut_slice())==6 and d.as_slice().eq_at(0,b"\x22read\x22")
 
-pub fn test_st_deep_prefix() -> bool:
-	// The prefix owner must not read a token after the supplied end.
-	let s=b"[\x22{\x22,{}]"
-	if st_parent(s:, end: 5, level: 2)!=0: return false
-	if st_parent(s:, end: 6, level: 2)!=123: return false
-	let q=b"[\x22[\x22,{}]"
-	if st_parent(s: q, end: 6, level: 2)!=123: return false
-	return not st_valid(b"\xff") and not st_valid(b"{\x22x\x22:\x22\xfe\x22}")
+pub fn test_st_delimiters() -> bool:
+	if not st_valid(b"[\x22{\x22,{},[[]]]"): return false
+	if st_valid(b"[{}]x") or st_valid(b"[[}]"): return false
+	if st_valid(b"\xff") or st_valid(b"{\x22x\x22:\x22\xfe\x22]"): return false
+	if not st_valid(b"{\x22x\x22:\x22\xfe\x22}"): return false
+	return not st_identifier(s: b"\x22\xfe\x22", start: 0)
 
 pub fn test_st_missing_optional() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
@@ -83,3 +81,118 @@ pub fn test_st_missing_optional() -> bool:
 	for i in 0..<end:
 		if st_codec(root: 10, s:, edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
 	return true
+
+pub fn test_st_ignored_octet() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	let input=b"{\x22live\x22:4,\x22refreshes\x22:2,\x22x\x22:\x22\xff\x22}"
+	let output=b"{\x22live\x22:4,\x22refreshes\x22:2}"
+	if st_transform(root: 14, mode: 3, s: output, edit dst: d.as_mut_slice())!= -2: return false
+	let n=st_codec(root: 14, s: input, edit dst: d.as_mut_slice())
+	return n==as_i64(output.len) and d.as_slice().eq_at(0,output)
+
+// Serialization events carry counts, lengths and decoded strings.
+pub fn test_st_events_layout() -> bool:
+	var d: FixedArray[u8, 256]=fixed_new()
+	let s=b"{\x22live\x22:4,\x22a\x22:[true,null,\x22x\\n\x22],\x22b\x22:{}}"
+	let n=st_events(s:, edit dst: d.as_mut_slice())
+	let want=b"\x01\x03\x00\x00\x00\x39\x00\x00\x00\x03\x04\x00\x00\x00live\x04\x04\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00a\x02\x03\x00\x00\x00\x09\x00\x00\x00\x05\x07\x03\x02\x00\x00\x00x\x0a\x03\x01\x00\x00\x00b\x01\x00\x00\x00\x00\x00\x00\x00\x00"
+	return n==as_i64(want.len) and d.as_slice().eq_at(0,want)
+
+pub fn test_st_events_scalars() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	let s=b"[false,18446744073709551615,0,4294967296]"
+	let want=b"\x02\x04\x00\x00\x00\x1c\x00\x00\x00\x06\x04\xff\xff\xff\xff\xff\xff\xff\xff\x04\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x01\x00\x00\x00"
+	let n=st_events(s:, edit dst: d.as_mut_slice())
+	return n==as_i64(want.len) and d.as_slice().eq_at(0,want)
+
+pub fn test_st_events_capacity() -> bool:
+	var d: FixedArray[u8, 128]=fixed_new()
+	let s=b"[\x22ab\x22,[7],{\x22k\x22:true},12,\x22\x22]"
+	let full=st_events(s:, edit dst: d.as_mut_slice())
+	if full!=64: return false
+	let end=as_u32(full)
+	if st_events(s:, edit dst: d.as_mut_slice().take_mut(end))!=full: return false
+	for i in 0..<end:
+		if st_events(s:, edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
+	return true
+
+// Lengths above one and two bytes, so every byte of a word is written.
+pub fn test_st_events_wide() -> bool:
+	var s: Arena[u8]=arena_new(0)
+	var d: Arena[u8]=arena_new(0)
+	if not s.push(91) or not s.push(34): return false
+	for i in 0..<66051:
+		if not s.push(97): return false
+	if not s.push(34) or not s.push(93): return false
+	for i in 0..<66070:
+		if not d.push(0): return false
+	let n=st_events(s: s.as_slice(), edit dst: d.as_mut_slice())
+	if n!=66065: return false
+	let e=d.as_slice()
+	if e[0]!=2 or e[1]!=1 or e[2]!=0 or e[5]!=8 or e[6]!=2 or e[7]!=1 or e[8]!=0: return false
+	return e[9]==3 and e[10]==3 and e[11]==2 and e[12]==1 and e[13]==0 and e[14]==97
+
+pub fn test_st_events_spacing() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	let want=b"\x02\x02\x00\x00\x00\x0a\x00\x00\x00\x04\x01\x00\x00\x00\x00\x00\x00\x00\x05"
+	if st_events(s: b" [ 1 ,\x0atrue\x09] ", edit dst: d.as_mut_slice())!=19: return false
+	if not d.as_slice().eq_at(0,want): return false
+	if st_events(s: b"true", edit dst: d.as_mut_slice())!=1 or d[0]!=5: return false
+	if st_events(s: b"false", edit dst: d.as_mut_slice())!=1 or d[0]!=6: return false
+	return st_events(s: b"\x22\x22", edit dst: d.as_mut_slice())==5 and d[0]==3 and d[1]==0
+
+pub fn test_st_events_refused() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	if st_events(s: b"[1", edit dst: d.as_mut_slice())!= -2: return false
+	if st_events(s: b"-1", edit dst: d.as_mut_slice())!= -2: return false
+	if st_events(s: b"1.5", edit dst: d.as_mut_slice())!= -2: return false
+	if st_events(s: b"18446744073709551616", edit dst: d.as_mut_slice())!= -2: return false
+	if st_events(s: b"\x22\\ud800\x22", edit dst: d.as_mut_slice())!= -2: return false
+	return st_events(s: b"null", edit dst: d.as_mut_slice())==1 and d[0]==7
+
+// A positional ordinal one past the last variant is refused.
+pub fn test_st_ordinal_past_end() -> bool:
+	var d: FixedArray[u8, 128]=fixed_new()
+	if st_transform(root: 32, mode: 1, s: b"[1,[\x22t\x22,\x22p\x22]]", edit dst: d.as_mut_slice())<=0: return false
+	if st_transform(root: 32, mode: 1, s: b"[2,[\x22t\x22,\x22p\x22]]", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 35, mode: 1, s: b"[2,[[],[],0]]", edit dst: d.as_mut_slice())<=0: return false
+	if st_transform(root: 35, mode: 1, s: b"[3,[[],[],0]]", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 35, mode: 1, s: b"[1,[\x22d\x22,[[\x22a\x22,[2]]]]]", edit dst: d.as_mut_slice())<=0: return false
+	return st_transform(root: 35, mode: 1, s: b"[1,[\x22d\x22,[[\x22a\x22,[3]]]]]", edit dst: d.as_mut_slice())== -2
+
+// Each refusal and acceptance of the ignored-value syntax pass, with a
+// neighbour on the other side (kmutate survivors).
+pub fn test_st_skip_strings() -> bool:
+	if st_valid(b"\x22ab") or st_valid(b"[\x22ab"): return false
+	if st_valid(b"\x22\\x\x22") or not st_valid(b"\x22\\\x22\x22"): return false
+	if not st_valid(b"[\x22\\/\\b\\f\\n\\r\\t\\\\\x22]"): return false
+	return not st_valid(b"{\x22a\\x\x22:1}") and not st_valid(b"{\x22a\x22x1}")
+
+pub fn test_st_skip_numbers() -> bool:
+	if st_valid(b".5") or st_valid(b"E5") or st_valid(b"[-]"): return false
+	if not st_valid(b"[1.5]") or not st_valid(b"[1e5]") or not st_valid(b"[1e+5]"): return false
+	if not st_valid(b"[1E-5,-0.0e0]") or st_valid(b"[1e]") or st_valid(b"[1.]"): return false
+	return not st_valid(b"[1 22]") and not st_valid(b"[1;2]")
+
+pub fn test_st_skip_members() -> bool:
+	if st_valid(b"[1,") or st_valid(b"[1, ") or st_valid(b"{1:2}"): return false
+	if st_valid(b"{\x22a\x22:1,") or not st_valid(b"{\x22a\x22 : [ ] , \x22b\x22:{}}"): return false
+	var d: FixedArray[u8, 64]=fixed_new()
+	let n=st_codec(root: 14, s: b"{\x22livex\x22:1,\x22live\x22:4,\x22refreshes\x22:2}", edit dst: d.as_mut_slice())
+	return n==24 and d.as_slice().eq_at(0,b"{\x22live\x22:4,\x22refreshes\x22:2}")
+
+pub fn test_st_sum_shapes() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	if st_transform(root: 32, mode: 1, s: b"10", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 32, mode: 0, s: b"{}", edit dst: d.as_mut_slice())!= -2: return false
+	return st_transform(root: 32, mode: 0, s: b"{\x22texts\x22:\x22a\x22}", edit dst: d.as_mut_slice())==13
+
+// Exact-size loans where a container or a number is the last event.
+pub fn test_st_events_tail() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	if st_events(s: b"[1,[]]", edit dst: d.as_mut_slice().take_mut(27))!=27: return false
+	if st_events(s: b"[1,[]]", edit dst: d.as_mut_slice().take_mut(26))!= -1: return false
+	if st_events(s: b"[[],1]", edit dst: d.as_mut_slice().take_mut(27))!=27: return false
+	if st_events(s: b"[[],1]", edit dst: d.as_mut_slice().take_mut(26))!= -1: return false
+	if st_events(s: b"[1,{}]", edit dst: d.as_mut_slice().take_mut(27))!=27: return false
+	return st_events(s: b"7", edit dst: d.as_mut_slice().take_mut(9))==9

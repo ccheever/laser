@@ -32,6 +32,63 @@ fn g3_witness(entry: &'static str) {
                 .unwrap();
         }
     }
+    if entry.starts_with("g3_socket_") || entry.starts_with("g3_at_joint_") {
+        if let Some(path) = std::env::var_os("G3_SOCKET_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
+    if entry.starts_with("g3_model_draw") || entry.starts_with("g3_map_") {
+        if let Some(path) = std::env::var_os("G3_MAPS_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
+    if entry.starts_with("g3_solids_") {
+        if let Some(path) = std::env::var_os("G3_PRODUCER_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
+    if entry.starts_with("g3_atlas_") || entry.starts_with("g3_local_shadow") {
+        if let Some(path) = std::env::var_os("G3_ATLAS_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
+    if entry.starts_with("g3_bounce_") || entry.starts_with("g3_cloud_") || entry=="g3_shadow_receiver_wgsl" || entry.starts_with("g3_ibl_") || entry.starts_with("g3_lighting_")
+        || entry=="g3_environment_map_from_bytes" || entry.starts_with("g3_model_draw_")
+        || entry.starts_with("g3_effects_") || entry.starts_with("g3_shape_") {
+        if let Some(path) = std::env::var_os("G3_SKY_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
     if entry.starts_with("g3_model") {
         if let Some(path) = std::env::var_os("G3_MODELS_ENTRIES") {
             std::fs::OpenOptions::new()

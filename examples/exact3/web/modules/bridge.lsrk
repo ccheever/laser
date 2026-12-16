@@ -1,0 +1,168 @@
+from "ignore.lsrk" import base_skip_field
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_json, base_unquote
+from "types.lsrk" import WebRequest, WebCompletion, WebProgress
+
+// Read the bridge struct in source order. Duplicate known fields are
+// errors even when the later value would overwrite the earlier one in a map.
+// Return file count. meta holds the lengths of the name store and topic map.
+@export_abi
+pub fn web_world_bridge(manifest: Slice[u8], edit tape, edit ends, edit meta: Slice[u32], edit names, edit topics: Slice[u8]) -> i64:
+	facets fuel
+	if meta.len<2: return -1
+	var state: FixedArray[u32, 135]=fixed_new()
+	var next: FixedArray[u32, 1]=fixed_new()
+	var key: FixedArray[u8, 12]=fixed_new()
+	var files=false
+	var messages=false
+	var embed=false
+	var wanted: u32=0
+	var count: u32=0
+	var pos: u32=0
+	var size: u32=0
+	var topic_start: u32=0
+	let form=base_pull(s: manifest, edit state: state.as_mut_slice())
+	if form!=1 and form!=3: return -5
+	while true:
+		let old=state[1]
+		let tag=base_pull(s: manifest, edit state: state.as_mut_slice())
+		if tag>=16: return -5
+		if tag==0: break
+		if tag==5 and old==1:
+			wanted=0
+			let length=base_unquote(s: manifest, start: state[3], edit next: next.as_mut_slice(), edit dst: key.as_mut_slice())
+			if length==5 and key.as_slice().eq_at(0,b"files"):
+				if files: return -6
+				wanted=1
+			if length==10 and key.as_slice().eq_at(0,b"messagesIn"):
+				if messages: return -7
+				wanted=2
+			if wanted==0:
+				// Reuse the unfilled part of the name store. The caller lends
+				// one byte per manifest byte, including unused container depth.
+				let ignored=base_skip_field(s: manifest, edit state: state.as_mut_slice(), edit stack: names.tail_mut(pos))
+				if ignored== -1: return -1
+				if ignored<0: return -5
+			continue
+		if old==1 and form==1:
+			if tag==2: continue
+			if messages: return -5
+			wanted=1
+			if files: wanted=2
+		if old==1 and tag!=4:
+			if wanted==1:
+				if tag!=1: return -8
+				files=true
+			if wanted==2:
+				if tag!=3: return -9
+				messages=true
+				topic_start=state[3]
+		else if old==2 and wanted==1 and tag!=2:
+			if tag!=6: return -8
+			if count>=ends.len: return -1
+			let n=base_unquote(s: manifest, start: state[3], edit next: next.as_mut_slice(), edit dst: names.tail_mut(pos))
+			if n<0: return n
+			if n==9 and names.eq_at(pos,b"embed.mjs"): embed=true
+			pos+=as_u32(n)
+			ends[count]=pos
+			count+=1
+		else if old==2 and wanted==2 and tag==4:
+			let raw=manifest.tail(topic_start).take(state[4]-topic_start)
+			let n=base_json(s: raw, edit tape:, edit dst: topics)
+			if n<0: return n
+			size=as_u32(n)
+	if not files: return -8
+	if not embed: return -10
+	if not messages and not web_modules_put(edit dst: topics, edit pos: size, s: b"{}"): return -1
+	meta[0]=pos
+	meta[1]=size
+	return as_i64(count)
+
+// The descriptor owner lends one open bundle directory. Paths cannot
+// ascend, contain empty components or ask the host for alternate separators.
+fn web_modules_relative(name: Slice[u8]) -> bool:
+	facets fuel
+	var first: u32=0
+	while first<name.len:
+		var end=first
+		while end<name.len and name[end]!=47:
+			if name[end]==92 or name[end]==0: return false
+			end+=1
+		if first==end: return false
+		if end-first==1 and name[first]==46: return false
+		if end-first==2 and name.eq_at(first,b".."): return false
+		if end==name.len: return true
+		first=end+1
+	return false
+
+// The caller retains the immutable bridge and one WebRequest between turns.
+// payload zero is the manifest. A listed bridge.json reuses that completion.
+// Only status 3 issues a request. Other statuses leave request untouched.
+pub fn web_world_request(epoch, serial: u64, handle, index, capacity, credit: u32, names: Slice[u8], ends: Slice[u32], edit request: WebRequest) -> WebProgress:
+	facets fuel
+	var result=WebProgress(status: 2, attempted: 0, published: 0, remaining: credit, detail: index)
+	if request.serial!=0 or handle==0 or epoch==0 or serial==0 or index>ends.len: return result
+	if not web_modules_table(data: names, ends:): return result
+	if credit==0:
+		result.status=1
+		return result
+	result.attempted=1
+	result.remaining=credit-1
+	if index!=0:
+		let span=web_modules_span(ends:, index: index-1)
+		let name=names.tail(span.start).take(span.count)
+		if web_modules_has(data: names, ends: ends.take(index-1), name:):
+			result.status=5
+			result.detail=0
+			return result
+		if not web_modules_relative(name):
+			result.status=5
+			return result
+		if web_modules_eq(x: name, y: b"bridge.json"):
+			result.status=0
+			result.published=1
+			return result
+	request=WebRequest(serial:, epoch:, operation: 1, handle:, payload: index, capacity:)
+	result.status=3
+	return result
+
+// Mismatches do not clear the outstanding serial. Consume a valid completion
+// once, including a late NotFound. Status 4 invalidates the epoch.
+pub fn web_world_complete(edit request: WebRequest, reply: WebCompletion, cancel, late: bool, remaining: u32) -> WebProgress:
+	var result=WebProgress(status: 2, attempted: 0, published: 0, remaining:, detail: request.payload)
+	if request.serial==0 or request.epoch==0 or request.operation!=1: return result
+	if cancel:
+		request.epoch=0
+		request.serial=0
+		result.status=4
+		return result
+	if request.serial!=reply.serial or request.epoch!=reply.epoch or request.handle!=reply.handle or request.payload!=reply.payload: return result
+	if reply.bytes!=as_u64(reply.count) or reply.count>request.capacity: return result
+	if reply.status!=0 and reply.count!=0: return result
+	request.serial=0
+	result.status=5
+	if reply.status==0 or (late and reply.status==1 and request.payload!=0):
+		result.published=1
+		result.status=0
+	return result
+
+// Bundle publication already produced a compact, checked JSON object per
+// delivery. Keep those bytes across the ABI. Only surface names need quoting.
+@export_abi
+pub fn web_world_declarations(names: Slice[u8], ends: Slice[u32], topics: Slice[u8], offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len!=offsets.len or not web_modules_table(data: names, ends:): return -2
+	if not web_modules_table(data: topics, ends: offsets): return -2
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b"{"): return -1
+	for i in 0..<ends.len:
+		let name=web_modules_span(ends:, index: i)
+		let entry=web_modules_span(ends: offsets, index: i)
+		let doc=topics.tail(entry.start).take(entry.count)
+		if doc.len<2 or doc[0]!=123 or doc[doc.len-1]!=125: return -2
+		if i!=0 and not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+		if not web_modules_json(edit dst:, edit pos:, s: names.tail(name.start).take(name.count)): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b":"): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: doc): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"}"): return -1
+	return as_i64(pos)

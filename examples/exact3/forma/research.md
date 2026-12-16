@@ -668,3 +668,184 @@ The ordinary group runner checks the saved sample against each
 source line and all equivalence explanations, and records its
 digest in the evidence. The full replay still reruns the targeted
 changes on the three builds.
+
+## Exchange reader checkpoint
+
+CSS comments leave spaces. The reader stores the original line at
+every replacement boundary. A linked opening stack in the mark
+index pairs braces in one pass. Unclosed braces remain distinct
+from literal unmarked bytes. Each block keeps its declarations until
+the next nested rule or closing boundary. Copy cost is charged at
+publication. Refusals link to their source offsets so a late refusal
+about an earlier enclosing rule retains source order.
+
+The shared base 006 JSON, pull and radix files are copied unchanged.
+The selector now excludes the base_digits already present in core.
+The K reader follows the shared object index, preserves number bits
+and emits a tape of decoded entries and subtree end offsets. The
+Rust API materializes caller-owned Values from that tape. The Rust
+adapter does no source parsing. A typed tree loan goes in breadth
+first and K selects strings in depth-first order. The first two
+million-case runs compared original CSS declarations and reports
+and JSON values and error wording independently.
+
+The selector expander carries one sorted, deduplicated level at a
+time. K chooses the first name for each declaration, indexes sparse
+theme sides and sorts the winners by target then variable. One memo
+per variable is sufficient because that traversal finishes a target
+before advancing. The explicit path holds 257 declarations including
+the final literal. A longer walk saves only the start as refused.
+The engine then finds cyclic components with an iterative Tarjan walk.
+Failures spread backwards in waves. For competing failures on one
+wave K retains the earliest target. Rust services requests for source
+names and literals, then decodes the outputs.
+
+The role traversal uses two indices and one reversed edge list.
+Exact names take precedence over the editor's shared role spelling.
+One mapped token determines a pair of source and design definitions.
+Without a mapped token, alternate spellings share a design definition.
+The query retains alternate spellings actually mentioned. Holding
+predicates are asked once per pair in first-use order. The split test
+propagates two independent bits for an affected value and a branch.
+The dial search compares token identity, including equal but distinct
+tokens, and marks both selected and other readers.
+
+The joint kind probe keeps an insertion-ordered queue of referenced
+colours and a line interval for each included token. It sends only
+used axes to the checker. K matches refusals to the intervals, removes
+failed colours and retries remaining typed tokens. A changed untyped
+declaration is checked without a kind annotation. K compares its
+inferred kind on success. The oracle logs each request and complete
+reply as well as the final reasons. No generated text is parsed in
+the Rust shim.
+
+The landing pass compares errors by id, line and message, leaving
+the column out exactly as the original does. Name lookup for laid
+values and for applying changes uses different duplicate policies.
+The former uses the first occurrence and the latter the last. The
+reverse index for carrying a refusal also uses the last imported
+occurrence of a name. Its edge list preserves source order as the
+refusal queue is a stack. Quoted strings are text for this pass,
+whereas role reachability scans words even inside strings.
+
+A checker request borrows one of four layouts. The first projects
+the axes, the second lays all active proposals, the third leaves
+out one candidate and the fourth keeps it while omitting its peers.
+The next action depends on whether the same error id and line
+remain. On a scratch retry the read stack starts over before K
+commits any work charge. A normal checker request spends its
+charge before the adapter constructs the new design. Source groups
+are linked backwards by name so settlement emits entries in the
+original order without a scan per token. Derived sources are reported
+and excluded from the count.
+
+## Compiler update 6
+
+The identifier benchmark under 335a4d45 checks 1,466,368 names in
+each process. Across nine paired rounds the medians were 14.699 ms
+in K, 24.657 ms in stock Rust and 23.093 ms in the Rust control.
+The median of the paired ratios to stock was 0.551 in K and 0.968
+in the control. All three had median peak resident size 2,162,688
+bytes and checksum 3011914679949512704. The core benchmark library
+has 517 approved sites and 422 residual checks in 86 functions.
+These are shared-machine samples of one predicate.
+
+The root record check already constructs every published record and
+passes each by value to a reader in another file. The byte and word
+arrays at the host boundary encode variable-length data and offsets
+within borrowed packets. A host-callable export still uses those
+loans. The private K call graph owns the table contents and the
+decisions about their publication. The const constructor issue in
+tokens.rs concerns Rust constant evaluation across the ABI.
+
+## Exchange integration
+
+The exchange gate bypasses 38 production files including the five
+shared importer modules. Both Rust library combinations passed 279
+Forma tests and 205 contract-lower tests. The three ignored operand
+tests also passed in separate runs. All 65 calls in the 13 import_kinds
+cases matched on input, vocabulary and result. Skipping each of 47
+exchange bindings changed 35 answers and caused 12 assertions to fail.
+The CSS comparison used seed 9143 and the JSON comparison used seed
+7241, with one million documents per reader.
+
+Native and Wasm verification each approved 7,493 sites and retained
+7,587 checks in 1,066 functions on compiler 335a4d45. The Wasm
+library used 687,190 bytes. With replay it used 1,333,493 bytes.
+The 91 tests used 947 Rust rows and additional private-state cases.
+All passed on the three native arms and under Node. The gate detected
+136 targeted changes. The independent sample detected 950 out of
+960 changes. The ten equivalent changes are explained in
+[the exchange ledger](exchange/mutation-survivors.tsv). The independent
+sample finished while the gate was running and is recorded separately
+in the exchange oracle.
+
+## Theme importers
+
+Tailwind has two independent orders. An override keeps the first
+insertion slot, while a declaration after a reset receives a fresh
+slot. The order of removal also affects the reports. The K input
+index reserves a queue only for each distinct namespace actually
+reset. Each new slot joins the queues for its matching prefixes.
+Removing a single key clears the slot. A later wildcard then skips
+that slot and can still remove a newer declaration of the same key.
+
+Comparing final reports missed a mutation that reserved the same
+queue twice. That had no visible effect on a roomy table. The
+private checks now inspect the namespace count, the slot chosen by
+a repeated reset, and the exact size of the last two-word link. They
+also lend a buffer one word short to the public slot builder. The
+same distinction matters for type parts. The same suffix can request
+a separate fold for a type and cause a refusal for another kind.
+
+On a chain of references a cached expansion at one depth can exceed
+the limit at another depth. K indexes each result by both the key
+and the caller depth. It charges every substitution, including reuse.
+The length cap on one output is checked after substitution errors.
+Truncating storage after the first excess byte still lets a later
+missing variable determine the reason. A direct test sets the spent
+counter just below 16 MiB to check the last byte, the first excess
+byte and a subsequent empty substitution.
+
+The extra call comparison captures input, design, vocabulary when
+present, and the complete public return in the same order in both
+processes. Both sets of unmodified tests also run. Only the extra
+transcript fixes the number of repetitions of each scale input.
+That makes the comparison independent of the time taken by either
+implementation.
+
+## Crossing the theme and exchange boundary
+
+The source history crossed this boundary twice. Each theme importer
+produced named groups with the original block, variable, spelling,
+token and reason. The adapter reconstructed nested Rust vectors,
+joined the groups, and sent just the names and blocks back to K.
+For a refusal it used the indices from K to copy a report and replace
+its token and reason. This left an intermediate object whose lifetime
+extended across a checker callback.
+
+The shared directory in [origins.lsrk](shared/origins.lsrk) now owns
+the publication cursor and the index. Its record fits in four words
+and the groups occupy a variable-sized loan. A failed append cannot
+change the visible count, end or earlier directory entries. That lets
+the caller retry even after an incomplete token or an exhausted buffer.
+The same K module works when imported from a sibling and in the full
+ABI assembly. The binding lends two lists and a checker reply. The
+existing exchange name lookup sees the same first field for each
+source. K computes the final report text from the complete record.
+
+A missing test for ordering came to light when changing the two output
+passes had no effect. All retained indices happened to precede all
+refusals in the first vectors. Running the same Rust calls with a
+refusal first killed both substitutions. The integration control also
+returns an incorrect order after an otherwise valid K call and checks
+for a difference in the public answer.
+
+The 40-change sample on the sibling rejected 36 changes. All four
+survivors are explained in its ledger. The one-word-short directory
+case is distinct from a successful directory followed by insufficient
+room for the reply count. At exactly 100 bytes the latter test must
+return short even with no groups. The first theme-wide sample after
+adoption rejected 1,345 changes with 38 explained equivalents. Both
+samples used compiler 335a4d45. The root base comparison found all
+vendored inputs byte-identical to snapshot 007.

@@ -1,0 +1,21 @@
+// Look up a component's fill arm. A nearer use with no fill shadows
+// any older binding. Return the caller's prefix length and arm ID.
+@export_abi
+pub fn cli_tree_slot(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<4 or (s.len-4)%12!=0: return -2
+	let key=s.read_u32_le(0)
+	let n=(s.len-4)/12
+	var limit=PA_FULL
+	var arm=PA_FULL
+	for i in 0..<n:
+		let row=4+i*12
+		let tag=s.read_u32_le(row)
+		if tag>1: return -2
+		if tag==1 and s.read_u32_le(row+4)==key:
+			limit=i
+			arm=s.read_u32_le(row+8)
+	if limit==PA_FULL: return 0
+	if d.len<8: return -1
+	let p=pa_word(edit d:, p: 0, v: limit)
+	return as_i64(pa_word(edit d:, p:, v: arm))

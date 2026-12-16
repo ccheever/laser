@@ -3,6 +3,13 @@ import re
 import json
 
 WRITERS = {
+    "catalog":"bake_catalog",
+    "fragments":"layout_fragments",
+    "members":"tree_members",
+    "memo":"bake_memo",
+    "text_leaf":"layout_text",
+    "leaf":"layout_leaf",
+    "slot":"tree_slot",
     'resource':'bake_read',
     'frames': 'tree_frames', 'scope':'bake_scope', 'dimension':'layout_dimension',
     'preorder':'bake_preorder_ids','request':'lint_request','finite':'bake_check_finite_args',

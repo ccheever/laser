@@ -6,3 +6,95 @@ pub fn test_cli_profiles_widths() -> bool:
 	let bit=b"\x11\x00\x00\x00\x00\x00\x00\x00\x1d\x04\x00\x00\x00\x01\x00\x00\x00"
 	if not cli_pr_valid(number) or not cli_pr_valid(bit): return false
 	return cli_pr_bit(s: number, i: 0)==CLI_PR_FULL
+
+// Equal lengths alone never identify a tag. Include embedded NULs and
+// an overlong key so the caller must check the window before eq_at.
+pub fn test_cli_profiles_dynamic_key() -> bool:
+	facets no_gc, fuel
+	let row=b"\x10\x00\x00\x00\x00\x00\x00\x00\x01\x03\x00\x00\x00a\x00z"
+	let same=b"+a\x00z"
+	let other=b"+a\x00x"
+	if not cli_pr_is(s: row, i: 0, key: same.tail(1)): return false
+	if cli_pr_is(s: row, i: 0, key: other.tail(1)): return false
+	if cli_pr_is(s: row, i: 0, key: same): return false
+	return not cli_pr_is(s: row, i: row.len, key: b"")
+
+pub fn test_cli_profiles_row_limits() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8,26]=fixed_new()
+	data[0]=13
+	for k in 0..<256:
+		data[8]=as_u8(k)
+		let ok=k>=1 and k<=39 and k!=11 and k!=29
+		if cli_pr_valid(data.as_slice().take(13))!=ok: return false
+	data[8]=1
+	if cli_pr_valid(data.as_slice().take(12)): return false
+	data[0]=12
+	if cli_pr_valid(data.as_slice().take(13)): return false
+	data[0]=14
+	if cli_pr_valid(data.as_slice().take(13)): return false
+	if cli_pr_valid(data.as_slice().take(14)): return false
+	data[9]=1
+	if not cli_pr_valid(data.as_slice().take(14)): return false
+	data[13]=255
+	if cli_pr_valid(data.as_slice().take(14)): return false
+	data[9]=2
+	if cli_pr_valid(data.as_slice().take(14)): return false
+	data[0]=26
+	data[9]=0
+	data[13]=26
+	data[21]=39
+	if not cli_pr_valid(data.as_slice()): return false
+	data[13]=27
+	if cli_pr_valid(data.as_slice()): return false
+	data[13]=12
+	if cli_pr_valid(data.as_slice()): return false
+	data[13]=25
+	return not cli_pr_valid(data.as_slice())
+
+pub fn test_cli_profiles_row_buffers() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,20]=fixed_new()
+	if cli_pr_put(edit dst: dst.as_mut_slice(), p: 20, text: b"")!=20: return false
+	if cli_pr_put(edit dst: dst.as_mut_slice(), p: 21, text: b"")!=CLI_PR_FULL: return false
+	if cli_pr_put(edit dst: dst.as_mut_slice(), p: 20, text: b"x")!=CLI_PR_FULL: return false
+	if cli_pr_word(edit dst: dst.as_mut_slice(), p: 16, word: 0x01234567)!=20: return false
+	if not dst.as_slice().eq_at(16,b"\x67\x45\x23\x01"): return false
+	if cli_pr_word(edit dst: dst.as_mut_slice(), p: 17, word: 0)!=CLI_PR_FULL: return false
+	if cli_pr_word(edit dst: dst.as_mut_slice(), p: 21, word: 0)!=CLI_PR_FULL: return false
+	if cli_pr_start(edit dst: dst.as_mut_slice(), p: CLI_PR_FULL, span: 0, id: b"")!=CLI_PR_FULL: return false
+	if cli_pr_start(edit dst: dst.as_mut_slice(), p: 21, span: 0, id: b"")!=CLI_PR_FULL: return false
+	if cli_pr_start(edit dst: dst.as_mut_slice(), p: 13, span: 0, id: b"")!=CLI_PR_FULL: return false
+	if cli_pr_start(edit dst: dst.as_mut_slice(), p: 12, span: 0, id: b"")!=CLI_PR_FULL: return false
+	if cli_pr_start(edit dst: dst.as_mut_slice(), p: 11, span: 0, id: b"")!=20: return false
+	// Reuse a backing buffer that already contains a ten-byte record.
+	// At p=0 that record is outside the published prefix.
+	dst[0]=10
+	let a=cli_pr_start(edit dst: dst.as_mut_slice(), p: 0, span: 2, id: b"x")
+	if cli_pr_finish(edit dst: dst.as_mut_slice(), p: 0, end: a, unique: true)!=10: return false
+	let b=cli_pr_start(edit dst: dst.as_mut_slice(), p: a, span: 2, id: b"x")
+	if cli_pr_finish(edit dst: dst.as_mut_slice(), p: a, end: b, unique: true)!=10: return false
+	if cli_pr_finish(edit dst: dst.as_mut_slice(), p: a, end: b, unique: false)!=20: return false
+	dst[18]=121
+	if cli_pr_finish(edit dst: dst.as_mut_slice(), p: a, end: b, unique: true)!=20: return false
+	if cli_pr_finish(edit dst: dst.as_mut_slice(), p: a, end: CLI_PR_FULL, unique: true)!=CLI_PR_FULL: return false
+	if dst[a]==255: return false
+	let leaf=b"\x0d\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00"
+	if cli_pr_forward(s: leaf, i: 0, edit dst: dst.as_mut_slice(), p: 0)!=CLI_PR_FULL: return false
+	if cli_pr_child(s: leaf, i: leaf.len)!=leaf.len: return false
+	if cli_pr_result(CLI_PR_FULL)!=-1: return false
+	return cli_pr_result(CLI_PR_FULL-1)==4294967294
+
+pub fn test_cli_profiles_subtree_limits() -> bool:
+	facets no_gc, fuel
+	// The first row's end splits the second row. Both headers alone
+	// describe valid byte ranges but their nesting is inconsistent.
+	let split=b"\x1a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x1b\x00\x00\x00\x00\x00\x00\x00\x27\x01\x00\x00\x00a"
+	if cli_pr_valid(split): return false
+	let siblings=b"\x0d\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x1a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00"
+	if cli_pr_child(s: siblings, i: 0)!=siblings.len: return false
+	let nested=b"\x1a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x1a\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x27\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00"
+	if not cli_pr_valid(nested): return false
+	if cli_pr_get(s: nested, parent: 0, kind: 1, key: b"")!=nested.len: return false
+	let bit=b"\x1e\x00\x00\x00\x00\x00\x00\x00\x22\x00\x00\x00\x00\x1e\x00\x00\x00\x00\x00\x00\x00\x1d\x04\x00\x00\x00\x12\x34\x00\x00"
+	return cli_pr_valid(bit) and cli_pr_bit(s: bit, i: 0)==0x3412

@@ -1,0 +1,53 @@
+"""Compare recorded errors without converting any failed suite into a pass."""
+import hashlib,json,os,re
+from pathlib import Path
+
+def load(name):
+    return json.loads(Path(name).read_text())
+
+def panics(data):
+    text=Path(data['output']).read_text()
+    # Logs use tokens for workspaces. Normalize just the temporary root
+    # before a random .tmp component. Keep the relative path and message.
+    text=re.sub(r'\$(?:CARGO_TARGET_DIR|LANE_ROOT/scratch/[^"\s]+)/viewport/(?=\.tmp[a-zA-Z0-9]+/)', '$WORK/', text)
+    entries=re.findall(r'(?ms)^---- (.+?) stdout ----\n(.*?)(?=^---- |^failures:|\Z)',text)
+    result={}
+    for name,entry in entries:
+        match=re.search(r'panicked at ([^\n]+)\n([^\n]+)',entry)
+        assert match and name not in result,name
+        result[name]=[re.sub(r'\.tmp[a-zA-Z0-9]+/', '.tmp/', line) for line in match.groups()]
+    assert len(result)==data['failed'] and sorted(result)==sorted(data['failed_tests'])
+    return result
+
+def main():
+    evidence=load('evidence.json')
+    audit=load('oracle/audit.json')
+    stock=load('oracle/stock-failures.json')
+    body='\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
+    sha=hashlib.sha256(body.encode()).hexdigest()
+    assert sha==evidence['rung1']['sha256']==audit['sha256']==load('oracle/refusal-faults.json')['sha256']
+    assert evidence['compiler_pin']==audit['compiler']==os.environ['K_PIN']
+    assert evidence['rust_pin']==os.environ['EXACT3_PIN']
+    assert stock['all_ran'] and stock['cases']==stock['failed']
+    report=dict(sha256=sha,compiler=audit['compiler'],rust=evidence['rust_pin'])
+    for suite,reference in [('exact-web-routes-check',evidence['rung2']['stock']['routes']),
+                            ('exact-static-web',stock)]:
+        actual=panics(evidence['rung3'][suite])
+        expected=panics(reference)
+        report[suite]=dict(stock=len(expected),linked=len(actual),different=[
+            k for k in sorted(set(actual)|set(expected)) if actual.get(k)!=expected.get(k)])
+    from samples import samples
+    report['default']=samples()
+    sample=evidence['rung2']['mutations']
+    report['sample']=dict(seed=1879,total=len(sample),refused=sum(r['result']=='refused' for r in sample))
+    from recheck import table,key
+    equivalent={key(r) for r in table(Path('mutation-survivors.tsv')) if r['reason'].strip()}
+    report['sample']['survived']=[key(r) for r in sample if r['result']=='SURVIVED']
+    assert len(sample)==27 and all(r['result']=='refused' or
+        (r['result']=='SURVIVED' and key(r) in equivalent) for r in sample)
+    assert all(t[-1] in ('refused','equivalent') for t in audit['retested'])
+    assert len(audit['review'])==10 and all(r[-1]=='refused' for r in audit['review'])
+    Path('oracle/comparison.json').write_text(json.dumps(report,indent=2)+'\n')
+    assert not any(report[k]['different'] for k in report if k.startswith('exact-')),report
+
+if __name__=='__main__': main()

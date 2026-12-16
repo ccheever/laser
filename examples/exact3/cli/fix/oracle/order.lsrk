@@ -1,0 +1,21 @@
+fn xcli_f_order_test(s, expected, g, batches: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 8192]=fixed_new()
+	var tape: FixedArray[u32, 32772]=fixed_new()
+	var order: FixedArray[u32, 256]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let n=xcli_fix_schedule(s:, edit buf: buf.as_mut_slice(), edit tape: tape.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	let m=xcli_fix_groups(g:, edit w: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return m==as_i64(batches.len) and dst.as_slice().eq_at(0,batches)
+
+fn xcli_f_path_test(cwd, written, path, missing: Slice[u8]) -> bool:
+	facets fuel
+	var joined: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=xcli_fix_identity(cwd:, written:, resolved: b"", reply: 0, edit joined: joined.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(path.len) or not dst.as_slice().eq_at(0,path): return false
+	let m=xcli_fix_identity(cwd:, written:, resolved: b"", reply: 2, edit joined: joined.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if m!=as_i64(missing.len) or not dst.as_slice().eq_at(0,missing): return false
+	let k=xcli_fix_identity(cwd:, written:, resolved: b"/a\xff", reply: 1, edit joined: joined.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return k==3 and dst.as_slice().eq_at(0,b"/a\xff")

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-markup.lsrk	10	1	>=	>	refused	1	let dash=i>=2 and s[i-1]==45 and s[i-2]==45
-markup.lsrk	10	1	==	!=	refused	1	let dash=i>=2 and s[i-1]==45 and s[i-2]==45
-markup.lsrk	11	1	and	or	refused	2	let sep=s.len-i>=3 and c==226 and s[i+1]==128 and (s[i+2]==168 or s[i+2]==169)
-markup.lsrk	12	1	and	or	refused	2	let special=c==60 or (html and (c==38 or c==62 or c==34 or c==39)) or (not html and (sep or (dash and c==62) or (quoted and (c<32 or c==34 or c==92))))
-markup.lsrk	13	1	not special	false	refused	2	if not special:
-markup.lsrk	24	1	==	!=	refused	1	if c==34:
-markup.lsrk	43	1	c==10	false	refused	1	else if c==10:
-markup.lsrk	47	1	c==13	false	refused	5	else if c==13:
-markup.lsrk	59	1	mode<2	true	refused	3	if mode<2:
-markup.lsrk	59	1	<	<=	refused	1	if mode<2:
-markup.lsrk	69	1	comma	true	refused	2	if comma:
-markup.lsrk	86	1	false	true	refused	1	if (s[0]|32)!=104 or (s[1]|32)!=116 or (s[2]|32)!=116 or (s[3]|32)!=112: return false
-markup.lsrk	87	1	and	or	refused	2	return s[4]==58 or (s.len>=6 and (s[4]|32)==115 and s[5]==58)
-markup.lsrk	87	1	or	and	refused	1	return s[4]==58 or (s.len>=6 and (s[4]|32)==115 and s[5]==58)
-markup.lsrk	93	1	styled	false	refused	3	if styled:
-markup.lsrk	104	1	!=	==	refused	1	if weight!=0:
-markup.lsrk	110	1	!=	==	refused	2	if (flags&2)!=0:
-markup.lsrk	112	1	!=	==	refused	1	if (flags&4)!=0:
-markup.lsrk	114	1	(flags&16)!=0	true	refused	2	if (flags&16)!=0:
-markup.lsrk	114	1	(flags&16)!=0	false	refused	1	if (flags&16)!=0:
-markup.lsrk	119	1	external	true	refused	1	if external:
-markup.lsrk	120	1	html	false	refused	3	if html:
-markup.lsrk	128	1	html	true	refused	1	if html:
-markup.lsrk	135	1	!=	==	refused	2	if newline and line.len!=0:
-markup.lsrk	142	1	newline	true	refused	1	if newline:
-markup.lsrk	143	1	line.len!=0	true	refused	3	if line.len!=0:
-markup.lsrk	143	1	line.len!=0	false	refused	1	if line.len!=0:
-markup.lsrk	144	1	html	false	refused	2	if html:
-markup.lsrk	149	1	html	false	refused	1	if html:
-markup.lsrk	153	1	not	(removed)	refused	1	else if not html:
-markup.lsrk	156	1	link	false	refused	2	if link:
-markup.lsrk	163	1	>	>=	refused	2	if a.len<2 or a.len%2!=0 or a[0]>4 or as_u64(e.len)!=1+2*as_u64(a.len-2): return -3
-markup.lsrk	163	1	<	<=	refused	1	if a.len<2 or a.len%2!=0 or a[0]>4 or as_u64(e.len)!=1+2*as_u64(a.len-2): return -3
-markup.lsrk	169	1	false	true	refused	3	var paragraph=false
-markup.lsrk	172	1	not html and mode!=4	true	refused	2	if not html and mode!=4:
-markup.lsrk	185	1	and	or	refused	2	while end<s.len and s[end]!=10: end+=1
-markup.lsrk	210	1	false	true	refused	2	comma=false
-markup.lsrk	211	1	link	true	refused	2	if link:
-markup.lsrk	219	1	external	true	refused	2	if external:
-markup.lsrk	219	1	external	false	refused	2	if external:
+markup.lsrk	14	1	==	!=	refused	4	let dash=i>=2 and s[i-1]==45 and s[i-2]==45
+markup.lsrk	15	1	and	or	refused	7	let sep=s.len-i>=3 and c==226 and s[i+1]==128 and (s[i+2]==168 or s[i+2]==169)
+markup.lsrk	17	1	not special	false	refused	8	if not special:
+markup.lsrk	17	1	not	(removed)	refused	4	if not special:
+markup.lsrk	17	1	not special	true	refused	4	if not special:
+markup.lsrk	28	1	==	!=	refused	3	if c==34:
+markup.lsrk	33	1	sep	false	refused	5	if sep:
+markup.lsrk	43	1	c==8	false	refused	3	else if c==8:
+markup.lsrk	51	1	c==13	true	refused	3	else if c==13:
+markup.lsrk	63	1	mode<2	true	refused	3	if mode<2:
+markup.lsrk	82	1	==	!=	refused	4	if mode==2:
+markup.lsrk	89	1	false	true	refused	7	if s.len<5: return false
+markup.lsrk	90	1	(s[0]|32)!=104 or (s[1]|32)!=116 or (s[2]|32)!=116 or (s[3]|32)!=112	true	refused	7	if (s[0]|32)!=104 or (s[1]|32)!=116 or (s[2]|32)!=116 or (s[3]|32)!=112: return false
+markup.lsrk	90	1	false	true	refused	4	if (s[0]|32)!=104 or (s[1]|32)!=116 or (s[2]|32)!=116 or (s[3]|32)!=112: return false
+markup.lsrk	90	1	or	and	SURVIVED	4	if (s[0]|32)!=104 or (s[1]|32)!=116 or (s[2]|32)!=116 or (s[3]|32)!=112: return false
+markup.lsrk	97	1	styled	true	refused	3	if styled:
+markup.lsrk	104	1	e[scale]!=e[scale+1]	false	refused	6	if e[scale]!=e[scale+1]:
+markup.lsrk	108	1	!=	==	refused	3	if weight!=0:
+markup.lsrk	114	1	!=	==	refused	5	if (flags&2)!=0:
+markup.lsrk	116	1	!=	==	refused	4	if (flags&4)!=0:
+markup.lsrk	118	1	(flags&16)!=0	false	refused	3	if (flags&16)!=0:
+markup.lsrk	131	1	<	<=	refused	7	let html=mode<2
+markup.lsrk	132	1	html	false	refused	5	if html:
+markup.lsrk	139	1	!=	==	refused	4	if newline and line.len!=0:
+markup.lsrk	141	1	html	true	refused	5	if html:
+markup.lsrk	157	1	not html	true	refused	5	else if not html:
+markup.lsrk	160	1	link	false	refused	4	if link:
+markup.lsrk	167	1	>	>=	refused	5	if a.len<2 or a.len%2!=0 or a[0]>4 or as_u64(e.len)!=1+2*as_u64(a.len-2): return -3
+markup.lsrk	175	1	false	true	refused	4	var comma=false
+markup.lsrk	176	1	not	(removed)	refused	3	if not html and mode!=4:
+markup.lsrk	184	1	and	or	SURVIVED	5	let link=(flags&8)!=0 and href.len!=0
+markup.lsrk	185	1	and	or	refused	4	let external=link and web_shapes_external(href)
+markup.lsrk	187	1	at<s.len	false	refused	5	while at<s.len:
+markup.lsrk	189	1	end<s.len and s[end]!=10	false	refused	4	while end<s.len and s[end]!=10: end+=1
+markup.lsrk	190	1	<	<=	refused	4	let newline=end<s.len
+markup.lsrk	234	1	paragraph and newline	false	refused	5	if paragraph and newline:
+markup.lsrk	242	1	paragraph	true	refused	8	if paragraph:
+markup.lsrk	243	1	html	false	refused	3	if html:
+markup.lsrk	255	1	!=	==	refused	3	if e.len!=3: return -3
+markup.lsrk	257	1	false	true	refused	3	web_shapes_escape_from(offset: e[1], edit p:, edit d:, s: t, html: false, quoted: true)

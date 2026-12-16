@@ -1,5 +1,9 @@
+import exports
+import site_cases
+import traces
+import motion
 import sheet
-import json, os, platform, re, shlex, shutil, subprocess, sys
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path as P
 
 env = os.environ
@@ -19,7 +23,7 @@ def run(*args, reject=False, **kw):
     stage["commands"].append(label)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
     if bool(p.returncode) != reject:
-        print(p.stdout[-4000:], flush=True)
+        print(p.stdout[:2000], p.stdout[-4000:], flush=True)
         raise RuntimeError(label)
     return p.stdout
 
@@ -28,6 +32,8 @@ def source():
     print(run("python3", "../../base/refresh.py", "vendor/base"))
     for f in list(P("vendor/base").glob("*.lsrk"))+[P("../types.lsrk")]:
         shutil.copyfile(f, work/f.name)
+    import providers
+    providers.stage(work)
     imports, body = {}, []
     for path in sorted(P(".").glob("*.lsrk")):
         for line in path.read_text().splitlines():
@@ -56,8 +62,12 @@ def harvest():
     rust = P(env["RUST_TREE"])/"web/src"
     css = (rust/"css_sheet.rs").read_text()
     if mode != "bench":
-        sheet.normal(css, work, run, vectors, mode=="check")
-        if mode=="check": stage["generated_normalizations"]=1000000
+        stage["generated_sheet"]=traces.harvest(P(env["RUST_TREE"]),work,run,vectors,mode in ("check","differential","scoped"))
+        site_cases.harvest(css,work,run,vectors)
+        exports.harvest(P(env["RUST_TREE"]),work,run,vectors)
+        motion.harvest(P(env["RUST_TREE"]),work,run,vectors)
+        sheet.normal(css, work, run, vectors, mode in ("check","differential","scoped"))
+        if mode in ("check","differential","scoped"): stage["generated_normalizations"]=1000000
     num = re.search(r"pub\(crate\) fn fmt_css_num.*?\n}", css, re.S)[0]
     inputs = re.findall(r'assert_eq!\(fmt_css_num\((.*?)\), "', css)
     assert inputs
@@ -72,14 +82,20 @@ def vectors(name, data):
     if mode == "harvest":
         dest.write_text(data)
     assert dest.read_text() == data, name
-    stage[name] = len(data.splitlines())
+    stage[name] = len(data.split("\n")[:-1])
 
 
 def replay():
     lines = [P("oracle/replay.lsrk").read_text()]
-    for i, row in enumerate(P("oracle/numbers.txt").read_text().splitlines()):
+    for i, row in enumerate(P("oracle/numbers.txt").read_text().split("\n")[:-1]):
         bits, want = row.split()
         lines.append(f'pub fn test_web_css_num_{i}() -> bool:\n\tfacets fuel\n\treturn web_css_test_number(bits: {bits}, want: b"{want}")')
+    lines.append(P("oracle/motion.lsrk").read_text())
+    lines.append(P("oracle/traces.lsrk").read_text())
+    traces.tests(lines)
+    site_cases.tests(lines)
+    exports.tests(lines)
+    motion.tests(lines)
     sheet.tests(lines)
     return "\n".join(lines)+"\n"
 
@@ -95,15 +111,16 @@ def test(src, reject=False):
         assert t["ok"] and t["passed"] == tests.count("pub fn test_web_")
         assert t["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
         stage.update(passed=t["passed"], arms=t["arms"])
-        print(t, flush=True)
+        print(t["passed"],t["arms"],flush=True)
 
 
+assert mode in ("check", "differential", "scoped", "k", "harvest", "audit", "bench")
 evidence["rustc"] = run("rustc", "--version").strip()
 src = source()
-if mode not in ("k", "harvest"):
+if mode not in ("k", "harvest", "audit"):
     verify(src)
 stage = evidence["rung2"] = dict(commands=[])
-if mode != "k":
+if mode not in ("k", "audit"):
     harvest()
 if mode == "bench":
     from bench import compare
@@ -111,12 +128,28 @@ if mode == "bench":
     sys.exit()
 if mode == "harvest":
     sys.exit()
-test(src)
+if mode != "audit":
+    test(src)
 if mode == "k":
     sys.exit()
-stage["refused"] = []
-for old, new in [("f32_to_f64(f)==x", "f32_to_f64(f)!=x"), ("dst[0]=48", "dst[0]=49")]:
-    assert src.count(old) == 1
-    test(src.replace(old, new), reject=True)
-    stage["refused"].append(old)
-P("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+evidence["source_sha256"]=hashlib.sha256(src.encode()).hexdigest()
+if mode!="audit":
+    stage["wasm"]=json.loads(run("node","oracle/wasm.mjs",work/"webcss.wasm"))
+    (work/"comparisons.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+import audit
+if mode=="audit":
+    stage=dict(commands=[])
+findings=audit.audit(stage,work,replay())
+assert not [row for rows in findings.values() for row in rows if row["result"]=="SURVIVED"]
+if mode=="audit":
+    sys.exit()
+out=P("evidence.json")
+out.write_text(json.dumps(evidence,indent=2)+"\n")
+if mode in ("check","scoped"):
+    from integrate import exercise, stock
+    stage=evidence["rung3"]=dict(commands=[])
+    stock(work,stage)
+    ok=exercise(work,stage,run,mode=="check")
+    out.write_text(json.dumps(evidence,indent=2)+"\n")
+    sys.exit(0 if ok else 1)

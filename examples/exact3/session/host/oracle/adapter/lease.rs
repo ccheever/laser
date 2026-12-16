@@ -162,3 +162,34 @@ impl Registry {
         }
     }
 }
+
+fn decode(path: &Path, bytes: &[u8]) -> Result<Stored, String> {
+    let mut text = vec![0; bytes.len()];
+    let mut slots = [0; 10];
+    if k::host_load(bytes, &mut text, &mut slots).unwrap() < 0 {
+        // Only the diagnostic for the flattened serde visitor remains Rust.
+        // A Rust success here is a decoder discrepancy and must fail the run.
+        let e = serde_json::from_slice::<Stored>(bytes).unwrap_err();
+        return Err(format!("{}: {e}; repair this lease", path.display()));
+    }
+    let field = |i: usize| {
+        let at = (slots[i] >> 32) as usize;
+        let n = slots[i] as u32 as usize;
+        String::from_utf8(text[at..at + n].to_vec()).unwrap()
+    };
+    Ok(Stored {
+        token: field(1),
+        lease: Lease {
+            resource: field(0),
+            holder: Holder {
+                session: field(2),
+                app: field(3),
+                process: field(4),
+                pid: slots[5] as u32,
+            },
+            taken_at_ms: slots[6],
+            expires_at_ms: (slots[9] != 0).then_some(slots[7]),
+            alive: slots[8] != 0,
+        },
+    })
+}

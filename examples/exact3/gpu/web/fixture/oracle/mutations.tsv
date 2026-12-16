@@ -13,3 +13,4 @@ usage=18	usage=19
 let vertices=vs+4	let vertices=vs+3
 let half_extent: f64=128.0	let half_extent: f64=127.0
 if checked and slot>42949672	if checked or slot>42949672
+if need>as_u64(dst.len):	if need>as_u64(dst.len)+1:

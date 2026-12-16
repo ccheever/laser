@@ -92,11 +92,13 @@ impl Shelf {
         let s = self.0.borrow();
         let mut words = [0; 17];
         let mut rect = [0; 8];
-        k::ga_find(
-            &s.cat, &s.state, picture, frame, array, &mut words, &mut rect,
-        )
-        .unwrap()
-        .then(|| {
+        let code = k::ga_find(&s.cat, &s.state, picture, frame, array, &mut words, &mut rect).unwrap();
+        match code {
+            3 => panic!("attempt to multiply with overflow"),
+            4 => panic!("attempt to add with overflow"),
+            _ => (),
+        }
+        (code == 1).then(|| {
             let e = catalogue::value(words);
             Found {
                 place: e.place,
@@ -202,14 +204,15 @@ impl Arrival {
     }
     #[cfg(debug_assertions)]
     pub fn seed(&mut self, seed: ReadSeed) {
-        self.change(self.s[4] as _, seed as u32 + 1)
+        let staging = if seed == ReadSeed::WrittenWhole { 1 } else { 2 };
+        self.change(self.s[4] as _, seed as u32 + 1, staging)
     }
     pub fn bound(&mut self, bytes: u32) {
-        self.change(bytes, self.s[8] as _)
+        self.change(bytes, self.s[8] as _, 0)
     }
-    fn change(&mut self, bound: u32, seed: u32) {
+    fn change(&mut self, bound: u32, seed: u32, staging: u32) {
         self.staging
-            .resize(k::ga_bound(&mut self.s, bound, seed).unwrap() as _, 0)
+            .resize(k::ga_bound(&mut self.s, bound, seed, staging).unwrap() as _, 0)
     }
     fn waiting(&self) -> impl Iterator<Item = [u64; 2]> + '_ {
         let mut cursor = 0;

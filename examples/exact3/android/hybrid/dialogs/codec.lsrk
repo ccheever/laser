@@ -1,0 +1,75 @@
+from "text.lsrk" import base_validate
+
+const AH_DIALOG_TAIL_MAGIC: u32=0x45584447
+const AH_DG_SHORT: u32=0xffffffff
+
+fn ah_dg_strings(s: Slice[u8],start: u32,edit dst: Slice[u32],at: u32) -> u32:
+	facets fuel
+	var p=start
+	for j in 0..<2:
+		if s.len-p<4: return 0
+		let n=s.read_u32_le(p)
+		p+=4
+		if n>s.len-p or base_validate(s:s.tail(p).take(n))!=as_u64(n): return 0
+		dst[at+2*j]=p
+		dst[at+2*j+1]=n
+		p+=n
+	return p
+
+@export_abi
+pub fn ah_dialogs_decode_dialog_tail_prefix(s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if s.len<8 or s.read_u32_le(0)!=AH_DIALOG_TAIL_MAGIC: return 0
+	let n=s.read_u32_le(4)
+	if n>(s.len-8)/12: return 0
+	if dst.len<2: return AH_DG_SHORT
+	dst[1]=n
+	var i: u32=2
+	var p: u32=8
+	for row in 0..<n:
+		if s.len-p<12: return 0
+		if dst.len-i<11: return AH_DG_SHORT
+		dst[i]=s.read_u32_le(p)
+		dst[i+1]=s.read_u32_le(p+4)
+		dst[i+2]=as_u32(s[p+8])
+		dst[i+3]=0
+		if s[p+9]!=0: dst[i+3]=1
+		dst[i+4]=as_u32(s[p+10])
+		dst[i+5]=0
+		if s[p+11]!=0: dst[i+5]=1
+		p=ah_dg_strings(s:,start:p+12,edit dst:,at:i+6)
+		if p==0 or s.len-p<4: return 0
+		let actions=s.read_u32_le(p)
+		p+=4
+		if actions>(s.len-p)/10: return 0
+		dst[i+10]=actions
+		i+=11
+		for action in 0..<actions:
+			if s.len-p<10: return 0
+			if dst.len-i<8: return AH_DG_SHORT
+			dst[i]=s.read_u32_le(p)
+			dst[i+1]=s.read_u32_le(p+4)
+			dst[i+2]=as_u32(s[p+8])
+			dst[i+3]=0
+			if s[p+9]!=0: dst[i+3]=1
+			p=ah_dg_strings(s:,start:p+10,edit dst:,at:i+4)
+			if p==0: return 0
+			i+=8
+	if s.len-p<4: return 0
+	let count=s.read_u32_le(p)
+	p+=4
+	if count>(s.len-p)/4: return 0
+	if dst.len-i<=count: return AH_DG_SHORT
+	dst[i]=count
+	for j in 0..<count:
+		dst[i+1+j]=s.read_u32_le(p+j*4)
+	dst[0]=p+count*4
+	return i+1+count
+
+@export_abi
+pub fn ah_dialogs_decode_dialog_tail(s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=ah_dialogs_decode_dialog_tail_prefix(s:,edit dst:)
+	if n==0 or n==AH_DG_SHORT: return n
+	if dst[0]!=s.len: return 0
+	return n

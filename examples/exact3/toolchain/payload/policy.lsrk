@@ -37,3 +37,10 @@ pub fn xtc_component_id(s: Slice[u8]) -> u32:
 	for i in 0..<s.len:
 		row[i+5]=as_u32(s[i])
 	return tc_Component_id(s: row.as_slice(),a: 0)
+
+// The serialized enum uses the API's kebab-case spelling.
+pub fn xtc_component_wire(component: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	if not tc_Component(edit d: dst, edit w:, i: component): return 0
+	return as_u32(w.n)

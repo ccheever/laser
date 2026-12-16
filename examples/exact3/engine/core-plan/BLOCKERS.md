@@ -416,3 +416,125 @@ if op==53:
 I wanted to keep all comparisons inline. Passing the old comparison
 loops to cp_trace_compare and returning the next position proved
 the decoder with this branch in place. All fields are still checked.
+
+### Compiler transition during the clocks run
+
+The joined CpSession owner failed with "Lean cutpoint check failed.
+Function not proved" at joined_1.base_scale10 (function 201). The
+body is the unchanged vendor/base/number.lsrk lines 22–34. The
+failure overlapped a toolchain change and has no isolated reproducer.
+A new joined build after Update 5 passed all ten steps including the
+same loop. I left the shared source and both compiler caches intact.
+
+### Joining providers with different indentation
+
+On 91ed8193 the first route join reported "native K build: K line
+1716: mixed indentation. Use one tab or two spaces per level
+throughout the file". The core plan uses tabs and core route and
+location use spaces. A small input with the same mix follows.
+
+```
+fn first() -> u32:
+	return 1
+
+pub fn second() -> u32:
+  return first()
+```
+
+I wanted to import the unmodified declarations directly into the
+owner. The join now converts each pair of leading spaces to a tab
+in memory. Vendor files remain unchanged. The native owner compiled
+and all 301 cases, including the location test, passed on both targets.
+
+### Argument validation and evaluation loops
+
+On 335a4d45 the new action path failed a native owner build with
+`session.cp_session_evaluate (function 533): Lean cutpoint check failed. Function not proved.`
+The dependent cp_session_values failed as well. A small isolated
+two-loop scan passed, including a version with two continue edges.
+The smallest change I reproduced in the joined owner is to replace
+the call to cp_session_arguments in session/actions.lsrk with
+
+```
+	var numbers=count
+	if values: numbers=0
+	for i in 0..<numbers:
+		if not cp_session_finite(args[i]):
+			msg[0]=as_u64(i)
+			return 10
+```
+
+Generate the session owner with oracle/source.py and owner.lsrk
+and build with `--release --lean --owner CpSession`. Moving the
+store byte copy alone left the error in place. Keeping the argument
+loop in a helper too let the owner build. I wanted the short
+validation loop beside the count checks, with the remaining runtime
+bounds checks retained. This matches workaround 49.
+
+### Compiler 335a4d45 and shared storage
+
+The nested-record and mutable arena import restrictions above are
+resolved for ordinary modules. The loan probe in oracle/schema.py
+passes on native and wasm32 with a shared CpMeasurementToken arena
+and an edited nested record. For --owner a sibling containing only
+records and imports is now valid. Importing all 90 names at once
+failed LSR0202 for unused imports. Selecting only the referenced
+records built both owners. I still need executable siblings here.
+
+```
+// public.lsrk
+pub fn candidate(id: u32) -> u32:
+	return id
+```
+
+```
+// main.lsrk
+from "public.lsrk" import candidate
+
+owner Selection:
+	chosen: u32=0
+
+	fn pick(id: u32) -> u32:
+		chosen=candidate(id:)
+		return chosen
+```
+
+`laser build main.lsrk --release --lean --owner Selection --emit-abi abi --static-lib abi/libselection.a`
+reported "owner dependencies must contain only public records and imports".
+The standalone CpStore example above still fails with --target=wasm32.
+
+The argument-loop issue above was on 335a4d45. The compiler switched
+at 19:45 UTC before the first value action build. The initial test
+driver on the same pin failed with "trace.cp_session_abi_trace
+(function 571), declared on K line 9006: Lean cutpoint check failed.
+Function not proved. See loops on K lines 9026, 9042, 9045, 9060,
+9065, 9072." The failing driver is in 920e1cf613. Moving only the
+value and region traces into helpers preserved every comparison
+and certified 4,838 of 7,777 sites.
+
+### Nested records in an owner on 335a4d45
+
+A nested record works in a function, but a persistent owner field
+containing it failed. I wanted to keep the callback cursor inside
+the session metadata. A separate field on the same owner works.
+This reproduces the failure with no other modules.
+
+```lsrk
+pub record Cursor:
+	slot: u32
+	waiting: bool
+
+record Metadata:
+	active: bool
+	cursor: Cursor
+
+owner Small:
+	meta: Metadata=Metadata(active: false, cursor: Cursor(slot: 0, waiting: false))
+
+	fn get() -> u32:
+		return meta.cursor.slot
+```
+
+`laser build nested.lsrk --release --lean --owner Small --emit-abi mini --static-lib mini/libmini.a`
+reported `native K build: unsupported persistent local __ko5_Small_state_meta`.
+The original session diagnostic ended in `__ko9_CpSession_state_s`.

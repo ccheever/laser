@@ -1,0 +1,98 @@
+// Replay small committed Rust vectors through the wide protocol. A single
+// bucket forces collisions, including different names of the same length.
+fn aim_check_wide(input: Slice[u8], error: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var norm: FixedArray[u64,3]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	var plain: FixedArray[u8,256]=fixed_new()
+	var at: u32=0
+	var len: u64=0
+	while at<input.len:
+		let left=input.len-at
+		var n=left
+		if n>31: n=31
+		if not aim_normalize(edit state: norm.as_mut_slice(),src: input.tail(at).take(n),more: n<left,edit dst: buf.as_mut_slice()): return false
+		if norm[0]==0: return false
+		at+=as_u32(norm[0])
+		len=aim_emit(edit dst: plain.as_mut_slice(),pos: len,bytes: buf.as_slice().take(as_u32(norm[1])))
+	let text=plain.as_slice().take(as_u32(len))
+	var s: FixedArray[u64,16]=fixed_new()
+	var heads: FixedArray[u64,1]=fixed_new()
+	var row: FixedArray[u64,3]=fixed_new()
+	var label: FixedArray[u8,96]=fixed_new()
+	var output: FixedArray[u8,256]=fixed_new()
+	var pos: u64=0
+	for r in 0..<32:
+		let first=as_u32(s[0])
+		let left=text.len-first
+		var n=left
+		if n>31: n=31
+		var op=aim_scan(edit s: s.as_mut_slice(),text: text.tail(first).take(n),more: n<left,heads: heads.as_slice())
+		if op==0: continue
+		if op==1:
+			let a=text.tail(as_u32(s[3])).take(as_u32(s[4]-s[3]))
+			let b=text.tail(as_u32(row[0])).take(as_u32(row[1]-row[0]))
+			op=aim_candidate(edit s: s.as_mut_slice(),row: row.as_slice(),a:,b:)
+		let tag=aim_finish_export(edit s: s.as_mut_slice(),op:,id: 1,edit heads: heads.as_mut_slice(),edit dst: label.as_mut_slice())
+		if tag==6:
+			pos=0
+		else:
+			if tag!=7 and tag!=8: return false
+			pos=aim_emit(edit dst: output.as_mut_slice(),pos:,bytes: text.tail(as_u32(s[10])).take(as_u32(s[11]-s[10])))
+		if tag!=8:
+			pos=aim_emit(edit dst: output.as_mut_slice(),pos:,bytes: label.as_slice().take(as_u32(s[12])))
+			pos=aim_emit(edit dst: output.as_mut_slice(),pos:,bytes: text.tail(as_u32(s[13])).take(as_u32(s[14]-s[13])))
+			pos=aim_emit(edit dst: output.as_mut_slice(),pos:,bytes: label.as_slice().tail(as_u32(s[12])).take(as_u32(s[15]-s[12])))
+		if tag!=7: return (tag==6)==error and pos==as_u64(expected.len) and output.as_slice().eq_at(0,expected)
+		row[0]=s[9]
+		row[1]=s[14]
+		row[2]=s[8]
+	return false
+
+pub fn test_aim_wide_boundaries() -> bool:
+	var s: FixedArray[u64,16]=fixed_new()
+	var h: FixedArray[u64,1]=fixed_new()
+	var r: FixedArray[u64,3]=fixed_new()
+	var d: FixedArray[u8,96]=fixed_new()
+	if aim_normalize(edit state: s.as_mut_slice(),src: b"",more: false,edit dst: d.as_mut_slice()): return false
+	if aim_normalize(edit state: r.as_mut_slice(),src: b"xy",more: true,edit dst: d.as_mut_slice()): return false
+	if aim_normalize(edit state: r.as_mut_slice(),src: b"xyz",more: true,edit dst: d.as_mut_slice().take_mut(3)): return false
+	if not aim_normalize(edit state: r.as_mut_slice(),src: b"//!",more: true,edit dst: d.as_mut_slice().take_mut(4)): return false
+	if r[0]!=3 or r[1]!=2 or r[2]!=1: return false
+	if aim_scan(edit s: s.as_mut_slice(),text: b"",more: false,heads: h.as_slice().take(0))!=4: return false
+	if aim_scan(edit s: s.as_mut_slice().take_mut(15),text: b"",more: false,heads: h.as_slice())!=4: return false
+	if aim_scan(edit s: s.as_mut_slice(),text: b"123456789012345678901234567890",more: true,heads: h.as_slice())!=4: return false
+	s[0]=4294967295
+	s[1]=4294967295
+	h[0]=7
+	if aim_scan(edit s: s.as_mut_slice(),text: b"#[no_mangle]\npub unsafe extern \"C\" fn exact_hello()\n",more: false,heads: h.as_slice())!=1: return false
+	if s[8]!=7 or s[2]!=4294967296 or s[3]!=4294967333 or s[4]!=4294967344: return false
+	if s[6]!=as_u64(aim_hash(b"exact_hello")): return false
+	r[0]=9
+	r[1]=20
+	r[2]=6
+	if aim_candidate(edit s: s.as_mut_slice(),row: r.as_slice(),a: b"exact",b: b"exact")!=1 or s[9]!=5: return false
+	if aim_candidate(edit s: s.as_mut_slice(),row: r.as_slice(),a: b"_hello",b: b"_hellp")!=1 or s[9]!=0 or s[8]!=6: return false
+	if aim_candidate(edit s: s.as_mut_slice(),row: r.as_slice(),a: b"exact_hello",b: b"exact_hello")!=5: return false
+	if aim_finish_export(edit s: s.as_mut_slice(),op: 1,id: 8,edit heads: h.as_mut_slice(),edit dst: d.as_mut_slice())!=4: return false
+	if aim_finish_export(edit s: s.as_mut_slice(),op: 2,id: 8,edit heads: h.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(95))!=4: return false
+	if aim_finish_export(edit s: s.as_mut_slice(),op: 2,id: 8,edit heads: h.as_mut_slice(),edit dst: d.as_mut_slice())!=7: return false
+	if h[0]!=8 or s[8]!=7 or s[11]!=4294967295 or s[13]!=4294967339 or s[14]!=4294967344: return false
+	if aim_wide_slots(127)!=1 or aim_wide_slots(128)!=2: return false
+	if aim_wide_slots(549755813760)!=4294967295 or aim_wide_slots(549755813759)!=4294967295: return false
+	return aim_wide_slots(549755813888)==4294967295
+
+pub fn test_aim_wide_partial_prefix() -> bool:
+	var r: FixedArray[u64,3]=fixed_new()
+	var d: FixedArray[u8,4]=fixed_new()
+	if not aim_normalize(edit state: r.as_mut_slice(),src: b"x//",more: true,edit dst: d.as_mut_slice()): return false
+	if r[0]!=1 or r[1]!=1 or d[0]!=120: return false
+	if not aim_normalize(edit state: r.as_mut_slice(),src: b"//!",more: false,edit dst: d.as_mut_slice()): return false
+	if r[0]!=3 or r[1]!=3 or not d.as_slice().eq_at(0,b"//\n"): return false
+	var s: FixedArray[u64,16]=fixed_new()
+	var h: FixedArray[u64,1]=fixed_new()
+	if aim_candidate(edit s: s.as_mut_slice(),row: r.as_slice().take(2),a: b"",b: b"")!=4: return false
+	if aim_candidate(edit s: s.as_mut_slice().take_mut(15),row: r.as_slice(),a: b"",b: b"")!=4: return false
+	let decl=b"pub unsafe extern \"C\" fn "
+	if aim_scan(edit s: s.as_mut_slice(),text: decl,more: false,heads: h.as_slice())!=3: return false
+	return s[3]==as_u64(decl.len) and s[4]==0

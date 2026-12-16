@@ -15,7 +15,7 @@ record, including optional fields and ordered string lists.
 | admit::MacosAdmissionRefusal, admit_collection, admit_plan, check_macos_plan | MacRefusal, mac_collection, mac_admit, mac_check | K owns refusal order, keys, sites, messages and guidance. Caller holds immutable plan and directory |
 | admit::format_refusal_guidance | apple tool guidance | Apple tool owns the shared diagnostic mapping. Root re-exports this, MacosAdmissionRefusal and admit_plan |
 | calls::watch_inputs, compile | mac_watch, mac_calls | K owns provider assignment, probes and request order. JS builder supplies bytecode |
-| select::SelectedPlan, segmented_controls, select_for_plan | MacSelection, mac_segments, mac_select | K owns feature bits, weights, captured inputs, launch list and archive selection |
+| select::SelectedPlan, segmented_controls, select_for_plan | MacSelection, mac_segments, mac_node_features, mac_has_prop, mac_select | K owns feature bits, weights, captured inputs, launch list and archive selection |
 | select::macos_target_triple, swift_target_triple | mac_target, mac_swift_target | K selects target bytes from host architecture and minimum OS |
 | links::emit_links | mac_links | K chooses and appends header and Swift fragments in order, including optional, desktop, update and module hooks |
 | plist::render_info_plist, render_info_plist_with_fonts | mac_plist | K validates config, escapes fields and emits the complete document into a byte loan |
@@ -53,8 +53,13 @@ Rust responsibilities. The table above describes the intended port.
   and performs the requested operations.
 * K indexes app.json, reads typed fields and string lists, checks workspace
   roles, chooses providers and controls admission order. It computes the
-  Swift cache hash and pack recipe bytes. It selects menu, window, segment,
-  worker and editor features and sequences disk image and ticket commands.
+  Swift cache hash and pack recipe bytes. A K controller drives pack
+  export and import. The Record decoder checks sequences, maps, duplicate
+  fields and digest equality. Rust still builds the archive recipe and
+  formats malformed Record diagnostics with serde.
+  K traverses plan rows to select menu, window, segment, editor and
+  form-control features. K also selects worker features and sequences
+  disk image and ticket commands.
 * Rust provides serde traits and error details, Unicode normalization,
   resource descriptors, Contract, TypeScript and archive build services,
   substantial feature and plan projections, staging and tool invocation.
@@ -76,11 +81,12 @@ driver uses the installed macOS 26 Command Line Tools SDK if available.
 | --- | --- |
 | `./check.sh build` | Release static library, bindings, IR hash and Lean counts |
 | `./check.sh replay` | Committed vectors and protocol tests on native optimized, sanitizer and Pilot builds |
-| `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and two deliberate faults |
+| `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and six deliberate faults |
 | `./check.sh wasm` | Execute the exported K cases in Node on wasm32 |
-| `./check.sh generated` | Run both seeded million-input loops against pinned Rust |
-| `./check.sh native` | Compare emitters, web and publication operations and worker plans |
+| `./check.sh generated` | Run seeded million-input loops and exhaustive short launch lists against pinned Rust |
+| `./check.sh native` | Compare emitters, web, publication, host packs and worker plans |
 | `./check.sh host` | Compare launch directories with the stock source walker and streaming digests with hashlib in host-evidence.json |
+| `./check.sh probe` | Compare the supplemental Rust answers and require each listed individual bypass to break an assertion |
 | `./check.sh bench` | Six alternating process pairs measuring executable names in bench.json |
 | `./check.sh integrate` | Both unmodified suites in a disposable Rust copy. Refreshes integration evidence only for matching IR, pins, host and toolchain |
 | `./check.sh sweeps` | Resample each local K implementation in scratch. Equivalent survivors also cause nonzero exit |
@@ -97,8 +103,19 @@ The 200 dedicated tests include one Linux-only case. Six more cases
 live in implementation files. Cargo runs or ignores 205 cases on macOS.
 
 The fault check skips each observed ABI entry in a separate process and
-reruns a passing libtest case. It records assertion failures separately
-from missing checked returns. See integration.json for the cases.
+reruns a passing libtest case. If the original tests still pass, an
+independent comparison against stock Rust must fail on that bypass.
+A missing completion alone fails the gate. The additional comparisons
+never contribute to the original test counts or case coverage.
+See [the audit response](AUDIT-RESPONSE.md) for the measured scope.
+
+Two link plans replay in full bytes. All 257 plans also replay both
+outputs by length and FNV-1a digest on each K arm and wasm32. The
+native harvest checks the bytes before accepting the recorded digest.
+The host check also substitutes a Rust-only sort and requires the missing
+K return to fail. A checkout with that bypass exits 2, before the dependent.
+The launch probe times 1,000, 10,000 and 50,000 names and paths against
+Rust, including duplicate rejection and exact PathBuf order.
 Run `python3 -B oracle/ledger.py` to verify the source inventory, coverage,
 observed completions, pins, sweep rows and survivor notes. After collecting
 new separate samples, `--refresh-sweeps` updates only that evidence field.
@@ -107,10 +124,10 @@ The nine small examples under [repro](repro) exercise remaining provider
 boundaries. After sourcing oracle/sdk.sh, run `python3 -B repro/check.py`.
 The examples are separate from the port result.
 
-There are 3,700 local implementation lines in 27 K files. Scaffolding
-has 1,064 Rust adapter lines, 216 lines in the shared table projector,
-909 Rust harness lines, 1,281 Python lines including repro/check.py,
-67 shell lines, 17 JavaScript lines, 637 K protocol test lines, 54 K
-mutation regression lines and 77 K reproducer lines. These counts exclude
+There are 3,934 local implementation lines in 28 K files. Scaffolding
+has 1,110 Rust adapter lines, 216 lines in the shared table projector,
+1,290 Rust harness lines, 1,603 Python lines including repro/check.py,
+84 shell lines, 17 JavaScript lines, 724 K protocol test lines, 84 K
+mutation regression lines and 78 K reproducer lines. These counts exclude
 generated ABI files and fixtures. WebAssembly tests the K implementation.
 Native integration was measured on macOS arm64.

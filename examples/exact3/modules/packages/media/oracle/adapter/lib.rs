@@ -87,7 +87,7 @@ impl L1Reducer for MediaReducer {
             [&state.session, &state.durable, &payload].map(|v| serde_json::to_vec(v).unwrap());
         let mut dst = vec![0; 1024 + 4 * (session.len() + durable.len() + data.len())];
         loop {
-            let n = med_step(
+            let n = med_profile_step(
                 tag,
                 name.as_bytes(),
                 id,
@@ -96,6 +96,7 @@ impl L1Reducer for MediaReducer {
                 &session,
                 &durable,
                 &data,
+                cfg!(debug_assertions),
                 &mut dst,
             )
             .unwrap();
@@ -103,7 +104,23 @@ impl L1Reducer for MediaReducer {
                 dst.resize(dst.len() * 2, 0);
                 continue;
             }
-            let (session, effects) = serde_json::from_slice(&dst[..n as usize]).unwrap();
+            match u32::MAX - n {
+                2 => index_panic(&state.session, "recording"),
+                3 => panic!("attempt to add with overflow"),
+                4 => panic!("attempt to subtract with overflow"),
+                5 => index_panic(&state.session["pendingGap"], "last"),
+                6 => index_panic(&state.session, "recordedBoxes"),
+                7 => index_panic(&state.session, "pcmCapacity"),
+                8 => index_panic(&state.session, "nextProducerSeq"),
+                9 => index_panic(&state.session, "pcmRing"),
+                _ => {}
+            }
+            // This is the typed projection of K output. A resumed Value can
+            // legitimately be nested more deeply than the text parser default.
+            let mut decoder = serde_json::Deserializer::from_slice(&dst[..n as usize]);
+            decoder.disable_recursion_limit();
+            let (session, effects) = Deserialize::deserialize(&mut decoder).unwrap();
+            decoder.end().unwrap();
             return (
                 ReducerState {
                     session,
@@ -113,6 +130,16 @@ impl L1Reducer for MediaReducer {
             );
         }
     }
+}
+fn index_panic(value: &Json, key: &str) -> ! {
+    let kind = match value {
+        Json::Array(_) => "array",
+        Json::String(_) => "string",
+        Json::Bool(_) => "boolean",
+        Json::Number(_) => "number",
+        _ => unreachable!(),
+    };
+    panic!("cannot access key {key:?} in JSON {kind}")
 }
 pub struct CaptureSession(Vec<u64>);
 fn meta(code: u32) -> String {
@@ -191,10 +218,10 @@ impl CaptureSession {
                         producer_seq: v[2],
                         value: PcmChunk {
                             seq: v[3],
-                            sample_rate_hz: v[4] as u32,
-                            channels: v[5] as u8,
-                            duration_ms: v[6] as u32,
-                            peak_permille: v[7] as u16,
+                            sample_rate_hz: u32::try_from(v[4]).unwrap(),
+                            channels: u8::try_from(v[5]).unwrap(),
+                            duration_ms: u32::try_from(v[6]).unwrap(),
+                            peak_permille: u16::try_from(v[7]).unwrap(),
                         },
                     }
                 }

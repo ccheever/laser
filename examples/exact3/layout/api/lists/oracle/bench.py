@@ -19,6 +19,8 @@ def sample(folder, key):
         return f'{ns},{kib}'
 
 
+OP_ENTRIES=['la_lists_child_call','la_lists_children_view','la_lists_chunk']
+
 def binding(command,folder,rust,entries=None):
     src=folder/'lists.rs'
     if entries is not None:
@@ -36,7 +38,33 @@ def binding(command,folder,rust,entries=None):
     }}
 """
         code=re.sub(r'pub fn (la_lists_\w+)\(.*?LaserError> \{',inject,src.read_text())
+        # Several methods share an entry through an op code. LISTS_OP_SKIP
+        # names one entry and op whose call returns at once without K.
+        for name in OP_ENTRIES:
+            head=re.search(r'pub fn '+name+r'\(.*?LaserError> \{\n',code)
+            code=code[:head.end()]+f"""
+    static OP_SKIP: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
+    let skip = OP_SKIP.get_or_init(|| std::env::var("LISTS_OP_SKIP").ok()
+        .and_then(|v| v.strip_prefix("{name}:")?.parse().ok()));
+    if *skip == Some(op) {{
+        return Ok(Default::default());
+    }}
+"""+code[head.end():]
         assert entries and len(entries)==code.count('pub fn la_lists_')
+        # Index shares this entry with bulk reads. Fault only the point
+        # lookup, after K returns, leaving the other view operations intact.
+        view=code.index('pub fn la_lists_children_view(')
+        end=code.index('    Ok(out_ret)',view)
+        code=code[:end]+"""
+    if op == 8 {
+        static FAULT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        match FAULT.get_or_init(|| std::env::var("LISTS_POINT_FAULT").unwrap_or_default()).as_str() {
+            "status" => out_ret ^= 1,
+            "offset" if out_ret != 0 => dst[0] ^= 1,
+            _ => {}
+        }
+    }
+"""+code[end:]
         src=folder/'instrumented.rs'
         src.write_text(code)
     lib=folder/'liblists_k.rlib'
@@ -46,7 +74,7 @@ def binding(command,folder,rust,entries=None):
 
 def bench(command,core,folder,rust):
     (folder/'cases').write_bytes(lzma.decompress(Path('oracle/vectors.xz').read_bytes()))
-    command('rustc',*core.rust(),'-Cembed-bitcode=yes','-Clto=thin',binding(command,folder,rust),Path('oracle/bench.rs').resolve(),'-o',folder/'bench',cwd=rust)
+    command('rustc',*core.rust(),binding(command,folder,rust),Path('oracle/bench.rs').resolve(),'-o',folder/'bench',cwd=rust)
     os.chdir(folder)
     print('normalize_512_sweeps,pair,rust_ns,rust_kib,k_ns,k_kib,control_ns,control_kib')
     for i in range(7):

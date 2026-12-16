@@ -6,8 +6,12 @@ fn main() {
         r#"{"live":4,"refreshes":2}"#,
         "K document projection"
     );
+    println!("document passed");
+    assert_eq!(serde_json::to_string_pretty(&Bounds::DECLARED).unwrap(), "{\n  \"live\": 4,\n  \"refreshes\": 2\n}", "pretty projection");
+    println!("document passed");
     let bounds: Bounds = serde_json::from_str(r#"{"refreshes":2,"extra":false,"live":4}"#).unwrap();
     assert_eq!(bounds, Bounds::DECLARED);
+    println!("document passed");
     let request = session::Request {
         seq: 1,
         op: session::Op::Studio {
@@ -27,6 +31,7 @@ fn main() {
         session::receive::<session::Request>(&mut &data[..]).unwrap(),
         Some(request)
     );
+    println!("roundtrip passed");
     let err = Refused::new(Code::NoHost, "no host", "add host");
     let response = session::Answer::Studio(Err(err.clone()));
     data.clear();
@@ -34,8 +39,10 @@ fn main() {
     assert!(
         matches!(session::receive::<session::Answer>(&mut &data[..]).unwrap(),Some(session::Answer::Studio(Err(e))) if e==err)
     );
+    println!("roundtrip passed");
     assert_eq!(
         session::Input::Studio(Op::Read).to_string(),
         "studio \"read\""
     );
+    println!("roundtrip passed");
 }

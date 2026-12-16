@@ -1,7 +1,8 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "invocation": "./check.sh",
@@ -20,8 +21,8 @@
     },
     "joined_plan": {
       "command": "laser build plan_join.lsrk --release --lean",
-      "approved": 950,
-      "residual": 59
+      "approved": 951,
+      "residual": 60
     },
     "wasm_with_assertions": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
@@ -30,8 +31,8 @@
     },
     "plan_wasm": {
       "command": "laser build plan_portable.lsrk --release --lean --target=wasm32 -o plan_portable.wasm",
-      "approved": 1082,
-      "residual": 59
+      "approved": 1083,
+      "residual": 60
     }
   },
   "rung2": {
@@ -129,6 +130,72 @@
         "measured": 0,
         "filtered": 0
       }
+    ]
+  },
+  "app_inputs": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "scope": "Three added app inputs and complete native and Wasm controls replays only. Earlier mutation and linked results retain their own input counts.",
+    "commands": [
+      "cargo run --offline --locked -p exact-apple-tool --example at_reference",
+      "python3 -B oracle/check.py build"
+    ],
+    "input_sha256": "59c822d6279ba25be3ae8ac18de4b7a57bd272ba48fe5b093c5200fc1c3ba770",
+    "added": [
+      {
+        "case": "date-plain",
+        "commit": false,
+        "events": []
+      },
+      {
+        "case": "date-control",
+        "commit": false,
+        "events": [
+          37,
+          1
+        ]
+      },
+      {
+        "case": "apple-gestures",
+        "commit": true,
+        "events": [
+          0,
+          0,
+          11,
+          82,
+          82,
+          16,
+          10,
+          86,
+          39,
+          14,
+          0,
+          0,
+          0,
+          85,
+          0,
+          17,
+          17,
+          17
+        ]
+      }
+    ],
+    "native": 243,
+    "wasm": 243,
+    "plans_native": 130,
+    "plans_wasm": 130,
+    "build_log": [
+      "apple_tool.lsrk 30 approved, 14 residual",
+      "plan_join.lsrk 951 approved, 60 residual",
+      "3-arm parity test replay.lsrk: 243/243 passed (Native -O3 == ASan/UBSan == Pilot) in 1526.01 ms",
+      "3-arm parity test plan_replay.lsrk: 130/130 passed (Native -O3 == ASan/UBSan == Pilot) in 2120.89 ms",
+      "plan_portable.lsrk 1086 approved, 60 residual",
+      "130 Wasm replays",
+      "",
+      "portable.lsrk 504 approved, 14 residual",
+      "243 Wasm replays",
+      ""
     ]
   }
 }

@@ -62,7 +62,7 @@ exact comparison of the panic messages at the Rust boundary.
 
 ## Complete handler and schema calls
 
-[observed] The [second run](oracle/bench.json) includes the complete
+[observed] The [second run](oracle/pin4.json) includes the complete
 operation list, every selected row and seven unknown targets. The
 operations workload repeats those 60 requests twice. Input and output
 each build and drop all 52 schemas ten times. Each result is consumed

@@ -1,7 +1,5 @@
 file	line	was	became	reason
 names/query.lsrk	2	>	>=	At 2147483647 the else branch converts that exact value to u32. Both arms return 2147483647 and neither has effects.
-sizing/flex.lsrk	14	<	<=	The changed comparison was d.lo<GD_ONE_FR. Equality matters only when d.hi is zero. The clamped LuWide then has the same high and low limbs as d and both fractions carry the same numerator.
-sizing/spread.lsrk	103	>	>=	When inc equals entry.room the extra assignment copies that same i64 into inc. No other value or side effect changes.
 lanes/intrinsic.lsrk	84	>	>=	The extra assignment runs only when start equals last. It copies last into start without changing the eligibility range or any other state.
 lane_updates/finish.lsrk	13	<	<=	The extra assignment runs only at equality, writing the identical i32 minimum back to the local stack size. No other state changes.
 patch/rows.lsrk	145	>	>=	At equality the extra branch copies the same signed height back to the maximum. The next scan index and child loans are unchanged.
@@ -14,12 +12,20 @@ geometry/box.lsrk	25	false	true	This seed changes the initial basis.present. Eve
 geometry/limits.lsrk	8	>	>=	At equality the two i32 operands of gd_larger are identical. Both branches return that value.
 geometry/limits.lsrk	46	false	true	The LaScrollStyle is used only for gutter extent. This reads overflow, writing mode and gutters. It never uses content_ratio.
 geometry/live.lsrk	77	result.diagnostic!=LU_NAN_INPUT	false	Removing this fast path rechecks the same sides in TRBL order. A missing index as the first failure always produced LU_NAN_INPUT in the API. Otherwise a successful scan or an earlier different failure returns the unchanged result.
+place/lines.lsrk	76	>	>=	The changed span>0 guard admits zero. No start can exceed i64::MAX minus zero.
+place/lines.lsrk	77	<	<=	The changed span<0 guard admits zero. No start can be below i64::MIN minus zero.
 place/lines.lsrk	79	>	>=	When end equals high the extra assignment writes the same value.
 place/lines.lsrk	82	<	<=	At low zero the added comparison requires high above i64::MAX. No i64 can satisfy it.
 place/lines.lsrk	82	>	>=	The extra refusal is at high minus low equal to i64::MAX. The following comparison already rejects it for every u32 maximum.
-place/lines.lsrk	83	low>0 and high<GD_COORD_MIN+low	false	After the checked sum high is at least start plus span and low is at most start. Their mathematical difference is at least span, hence at least i64::MIN.
 place/order.lsrk	148	<	<=	When the first inline line equals the stored minimum the added assignment leaves it unchanged.
 place/order.lsrk	149	>	>=	Writing a span equal to the current maximum leaves that maximum unchanged.
 place/cursors.lsrk	82	>	>=	A lock with equal minor coordinate rewrites the identical value.
 place/repeat.lsrk	40	>	>=	At fixed 4096 the preceding guard has excluded zero tracks. Every positive track count exceeds the remaining room of zero and returns the same limit.
 place/repeat.lsrk	72	<	<=	At gap zero the new assignment writes zero again.
+shared/lookup.lsrk	8	0	1	The second literal is the unused value argument on a miss. gd_coverage_reply writes zero whenever found is false. Changing the comparison instead fails the lookup test.
+shared/baseline.lsrk	17	>	>=	The two comparisons differ only at equal distances. Replacing a present cell with the same distance and presence bit does not change any result or the arena length.
+sizing/flex.lsrk	14	<	<=	When the low limb equals GD_ONE_FR and the high limb is zero, the replacement denominator has exactly these two limbs.
+sizing/flex.lsrk	34	<	<=	Only x equal to zero could change the sign test. Its product is zero and the preceding check for a high limb of 2^63 cannot pass.
+sizing/groups.lsrk	148	>	>=	A nonflexible one-track span can reach the search only with an empty single slot. Earlier spans of length one then have different starts. Both paths append the same item.
+sizing/groups.lsrk	154	and	or	Every item on this nonflexible list has length span.end minus span.start. At a fixed length, either equal endpoint implies the other endpoint is equal.
+sizing/spread.lsrk	103	>	>=	At equality the extra assignment writes the existing increment and leaves all fields unchanged.

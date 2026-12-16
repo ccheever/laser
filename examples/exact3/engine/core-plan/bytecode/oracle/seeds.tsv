@@ -1,6 +1,6 @@
 sid=as_u32(a[2])	sid=as_u32(a[1])
 n==2 and ins.op	n==3 and ins.op
-op==38 and ins.operand>=	op==38 and ins.operand>
+op==38 and args[1]>=	op==38 and args[1]>
 if f==22:	if f==21:
 if w[action]!=0: continue	if w[action]==0: continue
 b"@exact/clipboard"	b"@exact/clipboards"
@@ -24,3 +24,6 @@ ins.op==43 or ins.op==53	ins.op==43 or ins.op==52
 if replies[i]==1	if replies[i]==0
 needed<=as_u64(capacity)	needed<as_u64(capacity)
 mode!=0 or (flags&524288)!=0	mode==0 or (flags&524288)!=0
+depth+=2	depth+=1
+let f=as_u8(function)	if function>255: return false\n\tlet f=as_u8(function)
+if p[row]!=p[b] or p[row+1]!=p[b+1]: continue	if false: continue

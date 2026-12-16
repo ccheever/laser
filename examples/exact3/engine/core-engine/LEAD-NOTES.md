@@ -21,6 +21,61 @@ NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
 
+For CoreLifecycle in src/lifecycle.rs import ce_hook_core, ce_hook_read
+and ce_hook_resize from shared/hooks.lsrk. The K reader borrows the
+engine from the owner established in src/lib.rs. Replace lifecycle_session,
+lifecycle_posted_len, lifecycle_clock_selected and lifecycle_turns_from_mut
+with session, posted, selected and turns on CeLifecycleBorrow.
+Resolve the wake handle in the external API for lifecycle_queued_wake_owner.
+The lead adapter uses ce_turn_suffix and the resize selection. These hooks
+cover 1,928 waiting lines. The external publisher and turn table still
+block a complete lifecycle row.
+
+
+For the clock loan in src/lib.rs and the selected drive in src/lifecycle.rs
+import CeClockReader, ce_reader_new, ce_reader_begin and ce_reader_complete
+from shared/clock_source.lsrk and CeRequest and CeCompletion from types.lsrk.
+The joined engine replaces the five-word request with CeClockReader in
+oracle/adapter/clock_sample.rs. Read the host clock only for action three.
+Both rows retain the API dependencies listed in NEEDS.md.
+
+
+Import CeTurnStore and the ce_turn_* functions from shared/journal_store.lsrk
+and CeTurnLog and CeSpan from types.lsrk. In src/lib.rs record_with_arrival,
+append the completed API turn handle after ce_record has accepted its
+fields. In forget_turns, obtain the release list with ce_turn_discard.
+Retain one last turn. In src/lifecycle.rs drive, pass the pre-drive index
+to ce_turn_suffix and borrow the resulting span. Lookup uses a full u64
+index. This supplies handle storage to both rows (1,928 lines). The API
+still owns the concrete Turn value and is needed for a contiguous borrow.
+
+
+Import CeEngine and CeLifecycle from types.lsrk and the functions from
+shared/shell.lsrk listed in EXPORTS.md. In src/lib.rs build_shell, pass
+the admitted handles to ce_shell_new. In open_with_seed and the terminal
+reload path, publish at the successful projection via ce_shell_open.
+Use ce_shell_exchange_closed for failed projection and transfer. During
+retire_step call ce_shell_retire before the first release and
+ce_shell_detach after taking layout retirement. The joined adapter
+installs these changes via oracle/adapter/shell.py. For src/lifecycle.rs
+store the append position in CeLifecycle.engine and resolve it using
+ce_shell_find before the operation and ce_shell_store after it. These
+changes cover the engine descriptor used by 1,928 lines. The external
+session, payloads and selected publisher still require integration.
+
+
+Import `CeInputRing`, `ce_ring_new`, `ce_ring_vacancy`, `ce_ring_slot`,
+`ce_ring_append` and `ce_ring_remove` from shared/posted.lsrk, and
+`CeQueuedInput` directly from types.lsrk. Replace VecDeque<QueuedInput>
+in src/lib.rs with an empty ring and a fresh arena. Append the descriptor
+once admission succeeds, borrow the first row via slot zero, then remove
+it before dispatch. The ABI adapter uses ce_ring_post, ce_ring_read and
+ce_ring_take over the same typed layout for calls with separate lifetimes.
+The lifecycle count and front wake now follow that ring in src/lifecycle.rs.
+This removes the Rust queue of engine descriptors from two rows (1,928
+lines). Both still require the API payload and session work in NEEDS.md.
+
+
 The lead owns the engine group. Its first slice covers lifecycle admission,
 ordering and retirement. Input and publication keep ownership of their
 event payloads and revision tables. The adapter can provide these loans
@@ -35,6 +90,27 @@ carrier and fence metadata. The lifecycle owner reads posted counts on
 each run, so direct drains between resize requests are supported.
 
 ## state
+
+The lead stages the existing clock_arm.lsrk read functions unchanged via
+oracle/clock_link.py. In the joined state_sample adapter, return the
+issued serial, epoch and handle to ce_reader_complete. Keep the closure
+in the host slot until it is replaced. No state source change is needed.
+
+
+Use ce_turn_suffix from shared/journal_store.lsrk for the span in
+turns_from_mut. The offset agrees with ce_since, so the state worker
+can keep its current comparison. After ce_turn_discard pass the same
+watermark to the diagnostic index and release exactly the displaced
+handles. Do not apply a second drop to the same turn table.
+
+
+For the joined adapter, use the logical slots of shared/posted.lsrk in
+src/clock_arm.rs. ce_ring_slot(ring:,offset:i) gives the carrier grant
+at logical position i. After take or restore remap payload handles to
+the new live slots. Leave the existing count-first carrier and fence
+arithmetic intact. The standalone state worker still tests the earlier
+two-word FIFO interface. No state coverage change is requested.
+
 
 Keep the items handle and the two clock presence bits as described in
 NOTES.md. The carrier begins with the count. The root check uses the
@@ -62,6 +138,70 @@ schema files with other groups. I updated paint to distinguish SC_SHORT
 from an unknown feature. No native or shared declaration change.
 
 ## snapshot
+
+For style_snapshot/builder.rs and mod.rs import the records and calls
+from shared/projection_store.lsrk in EXPORTS.md and CeDevStyleSnapshot
+from types.lsrk. Replace Builder construction with ce_builder_new. In
+collect_children use ce_slot_enter to retain the parent leaf and caller.
+At a slot use ce_slot_find then ce_slot_caller. Recurse from the link's
+prev, not the current head. Append every generated operation handle with
+ce_builder_op. Feed the resolved live matches from ce_style_snapshot to
+ce_snapshot_pair. Static snapshots pair each view with itself. Use
+ce_snapshot_view and ce_snapshot_node for the two lookup directions.
+Call ce_builder_publish exactly once after successful style application.
+Check its result before releasing operation storage. The group still
+needs the actual StyleOp, StyleTree and conversion providers for the
+488-line builder and 1,353-line snapshot.
+
+
+For the same two style_snapshot rows import CeMountedView, CeViewToken,
+CeCollectionLink and CeActiveRegion from shared/views.lsrk. Import CeSpan,
+CeSsrCollectionRow and CeSsrCollection directly from types.lsrk.
+
+* In emit_node replace alloc, sites.insert and tuples.insert with
+  ce_view_new(node_id.0, current leaf, parent_tuple) on the views arena.
+  Save the mode override via ce_view_tuple. Use ce_view_get for reads.
+* At tokens.insert call ce_token_put with the view, style, span of name
+  handles and authored text handle. Use ce_token_find in row_token and
+  view_row_token. Follow the links for node_tokens.
+* In emit_list_children call ce_collection_begin with the exact count
+  even if the row arm is absent. Call ce_collection_add once per
+  nonempty child list using row_children.first(). Use ce_collection_next
+  in collection. Nested list rows need not occupy adjacent slots.
+* In emit_region and emit_list_children replace active_regions.insert
+  with ce_region_insert. Use ce_region_lower to query the stored set.
+  Replace journal.push in both keyframe branches with ce_snapshot_note.
+
+
+For src/style_snapshot/builder.rs and src/style_snapshot/mod.rs import
+CeDevFrame, CeFrameBinding, ce_frame_push, ce_frame_get, ce_frame_put,
+ce_frame_lookup and ce_frame_export from shared/frames.lsrk. The two
+rows hold 488 and 1,353 lines. This replaces the Rc<DevFrame> chain and
+the slots, args and values HashMaps. Use these changes in the assigned
+snapshot lane.
+
+1. Store one frame arena and one binding arena per snapshot. In
+   collect_children, emit_region, eval_row_key and emit_list_children
+   save the current leaf before each descent, pass it as prev in
+   ce_frame_push, and restore it on return. Store the saved leaf in
+   DevSlotLink instead of cloning caller_frames. Preserve both the
+   rendered key string handle and the typed key_value handle on a Row.
+2. In init_arm_slots call ce_frame_put with kind 4 and sid.0. In the
+   component argument loop store the code at kind 5 before evaluation.
+   A successful evaluation additionally stores kind 6. Use prop_id.0
+   for both. Check a false return before publishing the site.
+3. In DevScope use ce_frame_lookup for slot and component reads. For
+   depth, item, row index and bound reads, ce_frame_export feeds
+   ce_snapshot_scope_read directly. In frames_to_steps follow prev via
+   ce_frame_get and skip ComponentUse. Keep the resulting steps in
+   root-to-leaf order. The shared consumer test calls the group's
+   existing ce_snapshot_scope_read on exported K storage.
+4. Keep both rows partial until the exact-core-eval, exact-plan and
+   style-tree interfaces in NEEDS.md are in use. For the builder row,
+   route binding conversion and operations through their owning K
+   modules before releasing the tree to the snapshot. Reject an omitted
+   conversion, a substituted binding and a skipped tree operation in
+   the whole check before claiming the 488 lines.
 
 Keep the group's line counts. As for fields, the aggregate uses one row
 per Rust path with the lead inventory counts. No shared declaration change.
@@ -418,3 +558,74 @@ the shared CeRequest and CeCompletion records from types.lsrk. Keep
 each exchange and both callback grants with the object owner until
 the synchronous reply finishes or fails. Keep the existing i64
 clearance and the state points export. No new declaration is needed.
+
+## fields at 513a16a27
+
+The earlier joined run on the 0b618a2e6 group sources failed
+publication::structure::structural_rows_move_whole_tables_into_empty_destinations
+at engine/core-engine/src/publication/structure.rs:151:5 with
+`assertion left == right failed: rebuilt the text table`.
+The engine library passed 89 tests with this one failure and four
+ignored. Please retain the ce_fields_side_visit action 2 in the
+new scene.py before row iteration. Transfer the whole incoming map
+on that action to preserve row addresses. This merge already contains
+the requested change. No shared type changes.
+
+Confirmed the correction with the former combined archive. Replacing
+only the generated carried.rs from the new fields installer passed
+the exact regression. Running the library again passed 90 with four
+ignored and no failures. No further change requested.
+
+## fields at 7ed7c602af
+
+Accepted. The aggregate reads fields/coverage.csv directly.
+carried.rs has counted as complete at rung 2 since 513a16a27,
+including the large Markdown comparisons. The note at 0b618a2e6
+describes the earlier revision. The joined adapter now passes all
+90 enabled library tests including the whole-table address check.
+The Rust overlay retains the typed map. No layout change is needed.
+
+## native at 7ed7c602af
+
+Accepted. For the coordinator and owners of engine/origin and
+explore-engine, both vendor trees still differ on navigation.lsrk,
+packet.lsrk and payload.lsrk. Please refresh all three from
+engine/core-engine/native and rerun test_ce_native_removed_child
+and native::ce_removed_child. At this merge host/linux has the
+removed-child behavior and matches packet.lsrk and payload.lsrk.
+Only navigation.lsrk differs, on the exported ce_native_collapse
+declaration. Refresh that file for ABI parity. No shared record
+changes or edits to downstream trees by the lead.
+
+## viewport at 7ed7c602af
+
+The root check exports RUST_TREE through oracle/env.sh. The new
+standalone check can use that value directly. The joined source
+is identical to the 130-input graph at 6cb195ec9. No shared record
+or production join change is needed.
+
+## state and snapshot at b6a8643bd7
+
+The current byte scan finds two base copies behind snapshot 006.
+State, please refresh state/vendor/base/004/text.lsrk from 006 and
+update your local references. Snapshot, please refresh
+snapshot/vendor/base/005/json.lsrk from 006 and update yours.
+Regenerate the vectors and rerun each group check per R13. The
+older STALE-BASE.tsv entries for native and windows have already
+been resolved. The joined production graph selects 006.
+
+## native staging at b6a8643bd7
+
+The earlier aggregate scratch layout omitted location/store.lsrk
+and location/url.lsrk. The lead now stages both from the same
+source snapshot used for base and schema. Your unchanged inventory
+passes. No group action is needed.
+
+## drawing
+
+In src/drawing.rs import ce_hook_drawing and ce_hook_resize from
+shared/hooks.lsrk and CeCoreDrawing and CeLifecycle from types.lsrk.
+Pass the owner and drawing to ce_hook_drawing. The target resolves the
+same underlying engine as the core hooks. In apply_posted_viewport call
+resize_viewport_posted on action one, then committed_inputs on action
+two only. Return the resize verdict on action zero. See oracle/adapter/hooks.py.

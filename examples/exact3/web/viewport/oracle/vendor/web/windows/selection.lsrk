@@ -1,0 +1,123 @@
+from "types.lsrk" import WebWindow, WebWindowSelection
+
+// One word holds the selection booleans in declaration order, skipping
+// option fields. Bits 23 and 24 encode page option presence and value.
+// Single windows use the same bit positions for positive facts.
+pub fn web_window_flags(row: WebWindow) -> u32:
+	return row.document|(row.measured<<3)|(row.pins<<6)|(row.first_row<<11)|(row.last_row<<12)|(row.scroll<<13)|(row.fragments<<14)|(row.edge_margin<<18)|(row.lazy<<20)|(row.recycle<<21)
+
+pub fn web_window_selection(mask: u32) -> WebWindowSelection:
+	return WebWindowSelection(document: mask&1, element: (mask>>1)&1, measured_document: (mask>>4)&1, measured_element: (mask>>5)&1, pins: (mask>>6)&1, reach: (mask>>8)&1, fragments: (mask>>14)&1, lazy: (mask>>20)&1, recycle: (mask>>21)&1)
+
+@export_abi
+pub fn web_window_estimated(mask: u32) -> bool:
+	return (mask&8)!=0
+
+@export_abi
+pub fn web_window_selection_enabled(mask: u32) -> bool:
+	return (mask&12)!=0
+
+@export_abi
+pub fn web_window_include_lazy(mask, window: u32) -> u32:
+	return mask|(window&0x300000)
+
+// State layout is mask, margin tag, before bits, after bits.
+// Merge keeps the first present options. Include instead checks
+// equality of every reporting window's lengths and units.
+@export_abi
+pub fn web_window_merge(edit state: Slice[u64], mask, tag: u32, before, after: u64) -> bool:
+	if state.len<4: return false
+	var add=mask
+	if (state[0]&0x800000)!=0: add=mask&0x7fffff
+	state[0]=state[0]|as_u64(add)
+	if state[1]==0:
+		state[1]=as_u64(tag)
+		state[2]=before
+		state[3]=after
+	return true
+
+@export_abi
+pub fn web_list_window_select(edit state: Slice[u64], window, tag: u32, before, after: u64) -> bool:
+	if state.len<4: return false
+	let previous=as_u32(state[0])
+	var mask=previous|(window&0x7f849)
+	if (window&1)==0: mask=mask|2
+	if (window&8)==0:
+		mask=mask|4
+	else:
+		if (window&1)!=0: mask=mask|16
+		else: mask=mask|32
+	if (window&64)==0: mask=mask|128
+	if (window&0x1800)!=0:
+		var next=tag
+		let old=web_margin_uniform(as_u32(state[1]))
+		if (previous&256)!=0 and (old!=tag or (tag!=0 and (f64_from_bits(state[2])!=f64_from_bits(before) or f64_from_bits(state[3])!=f64_from_bits(after)))):
+			next=0
+		if next!=0:
+			state[2]=before
+			state[3]=after
+		else:
+			state[2]=0
+			state[3]=0
+		if (mask&4096)==0: next=web_margin_start_only(next)
+		state[1]=as_u64(next)
+		mask=mask|256
+		if (window&8)!=0:
+			mask=mask|512
+			if (window&4096)!=0: mask=mask|1024
+	if (window&32768)==0: mask=mask|65536
+	if (window&262144)==0: mask=mask|524288
+	if (window&2097152)==0: mask=mask|4194304
+	state[0]=as_u64(mask)
+	return true
+
+// Mixed means at least one window in the same plan lacks the property.
+@export_abi
+pub fn web_window_row_fields(window, mixed: u32, pitch: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p=web_windows_put(edit dst:, p: 0, s: b",windowPitch:")
+	p=web_windows_number(edit dst:, p:, bits: pitch)
+	let show=window&(mixed|0x6000)
+	if (show&1)!=0: p=web_windows_put(edit dst:, p:, s: b",windowDocument:true")
+	if (show&8)!=0: p=web_windows_put(edit dst:, p:, s: b",windowEstimate:true")
+	if (show&64)!=0: p=web_windows_put(edit dst:, p:, s: b",windowPins:true")
+	if (show&8192)!=0: p=web_windows_put(edit dst:, p:, s: b",windowScroll:true")
+	if (show&16384)!=0: p=web_windows_put(edit dst:, p:, s: b",windowFragment:true")
+	if (show&32768)!=0: p=web_windows_put(edit dst:, p:, s: b",windowPatch:true")
+	if (show&262144)!=0: p=web_windows_put(edit dst:, p:, s: b",windowMargin:true")
+	if (show&2097152)!=0: p=web_windows_put(edit dst:, p:, s: b",windowRecycle:true")
+	return p
+
+// Retention flags mark measured, document, pruned, dead, shell and
+// repeating ancestry. -1 disables retained heights for the whole plan.
+@export_abi
+pub fn web_window_kept_ports(rows: Slice[u8], qualified: bool) -> i32:
+	var ports: i32=0
+	for i in 0..<rows.len:
+		let f=rows[i]
+		if (f&29)!=1: continue
+		if not qualified and (f&32)!=0: return -1
+		ports=ports|1
+		if (f&2)!=0: ports=ports|2
+	return ports
+
+// Ancestry is nearest first. Bit 8 identifies an admitted list.
+// Policy 0 is node containment, 1 intersection and 2 region containment.
+@export_abi
+pub fn web_window_contains(ancestry: Slice[u32], policy: u32) -> bool:
+	for i in 0..<ancestry.len:
+		let row=ancestry[i]
+		if row==260: return true
+		if row==4 and policy>=1: return false
+		if row==3 and policy==2: return false
+	return false
+
+// Each site supplies membership, virtualized prop and reach-end handler.
+@export_abi
+pub fn web_window_summary(sites: Slice[u8]) -> u32:
+	var flags: u32=0
+	for i in 0..<sites.len:
+		let row=as_u32(sites[i])
+		if (row&1)!=0: flags=flags|1
+		else: flags=flags|(row&6)
+	return flags

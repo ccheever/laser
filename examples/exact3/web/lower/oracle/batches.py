@@ -26,5 +26,4 @@ def batches(tree):
         yield 'web'+str(i//4),['-p','exact-static-web']+args,batch
     yield 'docs',['-p','exact-static-web','--doc'],[]
     yield 'dependent',['-p','exact-web-routes-check'],[]
-    yield "session",["-p","exact-session-web"],[]
     yield 'hourly',['-p','exact-static-web','--test','finite_values','--','--ignored'],['finite_values']

@@ -1,43 +1,533 @@
 file	line	class	was	became	result	seconds	source
-activation.lsrk	16	1	==	!=	refused	19	if ty==KH_NodeType_Canvas or ty==KH_NodeType_NativeView or ty==KH_NodeType_WebView: return true
-activation.lsrk	19	1	kh_binding(p:,node:i,kind:0,id:KH_PropId_Src)!=KH_NO	true	refused	14	if kh_binding(p:,node:i,kind:0,id:KH_PropId_Src)!=KH_NO: return true
-bridge.lsrk	77	1	not	(removed)	refused	6	if not kh_is(p:,a:kh_str(p:,id:kh_get(p:,t:14,i:i*2)),text:axis): continue
-bridge.lsrk	103	1	<	<=	refused	18	while pos<pins.len:
-capabilities.lsrk	60	1	<	<=	refused	1	for i in start..<37:
-capabilities.lsrk	84	1	used>0	false	refused	15	if used>0: used=gr_put(edit dst:,p:used,s:b", ")
-debug.lsrk	11	1	KH_ESCAPES.read_u32_le(mid*4)<=cp	false	refused	15	if KH_ESCAPES.read_u32_le(mid*4)<=cp: lo=mid+1
-debug.lsrk	24	1	==	!=	refused	9	if cp==92 or cp==34:
-decorations.lsrk	135	1	j[group]!=2	true	refused	27	if j[group]!=2: return 2
-decorations.lsrk	166	1	==	!=	refused	22	if s[at]==91:
-design.lsrk	81	1	b	false	refused	20	if b: return gr_put(edit dst:,p:pos,s:b"true ")
-design.lsrk	245	1	batch	true	refused	16	if batch:
-fonts.lsrk	64	1	==	!=	refused	17	return s.len>=2 and (s[0]==34 or s[0]==39) and s[0]==s[s.len-1]
-fonts.lsrk	155	1	or	and	refused	21	return gr_ci(a:s,b:b"system-ui") or gr_ci(a:s,b:b"ui-sans-serif") or gr_ci(a:s,b:b"sans-serif") or gr_ci(a:s,b:b"ui-serif") or gr_ci(a:s,b:b"serif") or gr_ci(a:s,b:b"ui-monospace") or gr_ci(a:s,b:b"monospace") or gr_ci(a:s,b:b"ui-rounded")
-head.lsrk	199	1	!=	==	refused	11	return block!=0 and p.read_u32_le(block+16)!=0
-head.lsrk	261	1	value!=0 and depth>=depths[i]	false	refused	12	if value!=0 and depth>=depths[i]:
-keyframes.lsrk	23	1	state[i]!=2 and kh_is(p:rules,a:,text:name)	false	refused	23	if state[i]!=2 and kh_is(p:rules,a:,text:name):
-keyframes.lsrk	26	1	gr_put(edit dst:,p:0,s:rules.tail(css+4).take(n))==KH_NO	true	refused	40	if gr_put(edit dst:,p:0,s:rules.tail(css+4).take(n))==KH_NO: return 0xffffffffffffffff
-lib.lsrk	15	1	kh_binding(p:,node:,kind:0,id:prop)!=KH_NO	true	refused	9	if kh_binding(p:,node:,kind:0,id:prop)!=KH_NO: return true
-lib.lsrk	30	1	==	!=	refused	8	if arm==KH_NO: break
-paint.lsrk	19	1	p.read_u32_le(row+12)!=0	false	refused	39	if p.read_u32_le(row+12)!=0: continue
-paint.lsrk	70	1	==	!=	refused	37	if tag==4:
-props.lsrk	95	1	end>as_u64(dst.len)	true	refused	22	if end>as_u64(dst.len): return KH_NO
-props.lsrk	149	1	and	or	refused	30	if (kind!=3 and kind!=4) or tag!=2: return bad
-roles.lsrk	113	1	body[i]==41	false	refused	40	if body[i]==41: depth-=1
-roles.lsrk	114	1	==	!=	refused	40	if body[i]==44 and depth==0: start=i+1
-schema.lsrk	43	3	141	142	refused	17	const KH_StyleId_BackgroundImage: u32=141
-schema.lsrk	93	3	86	87	refused	23	const KH_EventKind_Longpress: u32=86
-structure.lsrk	168	1	op==2 or op==35 or op==41	false	refused	20	if op==2 or op==35 or op==41:
-structure.lsrk	168	1	op==2 or op==35 or op==41	true	refused	19	if op==2 or op==35 or op==41:
-styles.lsrk	58	1	kind==2	true	refused	15	if kind==2: return kh_style_number(id:,bits:p.read_u64_le(4),stacks:,edit payload:)
-styles.lsrk	81	1	true	false	refused	15	if base_find(s:,needle:b"-exact-platform-color(",start:0)<0: return true
-theme.lsrk	131	1	n!=0	false	refused	35	if n!=0:
-theme.lsrk	131	1	n!=0	true	refused	30	if n!=0:
-types.lsrk	15	1	id>=kh_count(p:,t:0)	false	refused	40	if id>=kh_count(p:,t:0): return KH_NO
-types.lsrk	34	1	p.read_u32_le(next+8)==0	false	refused	25	if p.read_u32_le(next+8)==0: break
-uses.lsrk	85	1	==	!=	refused	16	if id==KH_PropId_Tip and (v==KH_NO or p.read_u32_le(v)!=0): return KH_Tips
-uses.lsrk	235	1	p.read_u32_le(at)==0	true	refused	20	if p.read_u32_le(at)==0:
-wake.lsrk	7	1	n==PA_FULL	true	refused	27	if n==PA_FULL: return KH_NO
-wake.lsrk	8	1	true	false	refused	21	return pa_media(s:reads.take(n),id:0,all:true,query:true,edit d:dst)
-writer.lsrk	30	1	exponent>=1055	false	refused	32	if exponent>=1055: return KH_NO
-writer.lsrk	39	1	value.status!=0	true	refused	33	if value.status!=0: return 0x7ff0000000000000
+activation.lsrk	9	1	<	<=	refused	1	for i in 0..<resources:
+activation.lsrk	12	1	and	or	refused	32	if gr_starts(s:source,p:b"exact") and not gr_contains_op(ops:KH_WAITS,op:source): return true
+activation.lsrk	12	1	not	(removed)	refused	47	if gr_starts(s:source,p:b"exact") and not gr_contains_op(ops:KH_WAITS,op:source): return true
+activation.lsrk	12	1	true	false	refused	46	if gr_starts(s:source,p:b"exact") and not gr_contains_op(ops:KH_WAITS,op:source): return true
+activation.lsrk	16	1	ty==KH_NodeType_Canvas or ty==KH_NodeType_NativeView or ty==KH_NodeType_WebView	false	refused	39	if ty==KH_NodeType_Canvas or ty==KH_NodeType_NativeView or ty==KH_NodeType_WebView: return true
+activation.lsrk	16	1	==	!=	refused	32	if ty==KH_NodeType_Canvas or ty==KH_NodeType_NativeView or ty==KH_NodeType_WebView: return true
+activation.lsrk	16	1	or	and	refused	50	if ty==KH_NodeType_Canvas or ty==KH_NodeType_NativeView or ty==KH_NodeType_WebView: return true
+activation.lsrk	16	1	==	!=	refused	37	if ty==KH_NodeType_Canvas or ty==KH_NodeType_NativeView or ty==KH_NodeType_WebView: return true
+activation.lsrk	17	1	kh_binding(p:,node:i,kind:0,id:KH_PropId_Virtualized)!=KH_NO	false	refused	42	if kh_binding(p:,node:i,kind:0,id:KH_PropId_Virtualized)!=KH_NO: return true
+activation.lsrk	19	1	true	false	refused	28	if kh_binding(p:,node:i,kind:0,id:KH_PropId_Src)!=KH_NO: return true
+activation.lsrk	19	1	kh_binding(p:,node:i,kind:0,id:KH_PropId_Src)!=KH_NO	false	refused	33	if kh_binding(p:,node:i,kind:0,id:KH_PropId_Src)!=KH_NO: return true
+activation.lsrk	20	1	kh_binding(p:,node:i,kind:0,id:KH_PropId_Datetime)!=KH_NO	true	refused	29	if kh_binding(p:,node:i,kind:0,id:KH_PropId_Datetime)!=KH_NO: return true
+activation.lsrk	20	1	true	false	refused	52	if kh_binding(p:,node:i,kind:0,id:KH_PropId_Datetime)!=KH_NO: return true
+activation.lsrk	21	1	!=	==	refused	42	return (kh_units(p:,t:12)&KH_LOCALE)!=0
+activation.lsrk	27	1	<	<=	refused	1	for i in 0..<n:
+activation.lsrk	30	1	>	>=	refused	33	if s.len>d.len or s.len+2>j.len/12: return KH_NO
+activation.lsrk	31	1	not base_accept(s)	false	SURVIVED	41	if not base_accept(s): continue
+activation.lsrk	31	1	not base_accept(s)	true	refused	45	if not base_accept(s): continue
+activation.lsrk	34	1	or	and	refused	28	if root==0 or j[root]!=1: continue
+activation.lsrk	34	1	root==0 or j[root]!=1	true	refused	33	if root==0 or j[root]!=1: continue
+activation.lsrk	36	1	!=	==	refused	31	if j[doors]!=2: return 1
+activation.lsrk	36	1	j[doors]!=2	false	refused	45	if j[doors]!=2: return 1
+activation.lsrk	38	1	!=	==	timeout	600	while door!=0:
+activation.lsrk	38	1	door!=0	false	refused	38	while door!=0:
+activation.lsrk	39	1	gr_value_eq(j:,d:,i:door,s:b"web")	true	refused	48	if gr_value_eq(j:,d:,i:door,s:b"web"): return 1
+bridge.lsrk	11	1	not gr_utf8(text)	false	SURVIVED	42	if not gr_utf8(text): return KH_NO
+bridge.lsrk	11	1	not gr_utf8(text)	true	refused	43	if not gr_utf8(text): return KH_NO
+bridge.lsrk	11	1	not	(removed)	refused	38	if not gr_utf8(text): return KH_NO
+bridge.lsrk	12	1	==	!=	refused	34	if id==KH_PropId_ImageSource and gr_starts(s:text,p:b"symbol:"):
+bridge.lsrk	19	1	symbol	true	refused	41	if symbol:
+bridge.lsrk	19	1	symbol	false	refused	52	if symbol:
+bridge.lsrk	20	1	name.len==3 or not kh_is(p:,a:sf,text:name.tail(3))	true	refused	35	if name.len==3 or not kh_is(p:,a:sf,text:name.tail(3)): continue
+bridge.lsrk	20	1	name.len==3 or not kh_is(p:,a:sf,text:name.tail(3))	false	refused	45	if name.len==3 or not kh_is(p:,a:sf,text:name.tail(3)): continue
+bridge.lsrk	20	1	==	!=	refused	35	if name.len==3 or not kh_is(p:,a:sf,text:name.tail(3)): continue
+bridge.lsrk	28	1	==	!=	refused	50	if rule==0: break
+bridge.lsrk	67	1	pos<=s.len	false	refused	43	while pos<=s.len:
+bridge.lsrk	81	1	false	true	refused	42	if (narrow and i>=64) or digits[i*2+1]!=0: return false
+bridge.lsrk	83	1	false	true	refused	28	if digit==KH_NO: return false
+bridge.lsrk	98	1	<	<=	refused	2	for k in 0..<n:
+bridge.lsrk	106	1	pairs	false	refused	32	if pairs:
+bridge.lsrk	107	1	pos<pins.len	false	refused	59	while pos<pins.len:
+bridge.lsrk	113	1	not	(removed)	refused	35	if not gr_utf8(key) or not gr_utf8(value): return 0
+bridge.lsrk	119	1	pins[pos]==32 or pins[pos]==44	false	refused	40	if pins[pos]==32 or pins[pos]==44:
+bridge.lsrk	123	1	pos<pins.len and pins[pos]!=32 and pins[pos]!=44	false	refused	42	while pos<pins.len and pins[pos]!=32 and pins[pos]!=44: pos+=1
+bridge.lsrk	123	1	<	<=	refused	36	while pos<pins.len and pins[pos]!=32 and pins[pos]!=44: pos+=1
+bridge.lsrk	123	1	!=	==	refused	37	while pos<pins.len and pins[pos]!=32 and pins[pos]!=44: pos+=1
+bridge.lsrk	127	1	not kh_pin(p:,axis:pin.take(eq),value:pin.tail(eq+1),narrow:true,edit digits:)	true	refused	37	if not kh_pin(p:,axis:pin.take(eq),value:pin.tail(eq+1),narrow:true,edit digits:): return 0
+bridge.lsrk	129	1	not seen	true	refused	53	if not seen: return 0
+bridge.lsrk	132	1	<	<=	refused	1	for i in 0..<n:
+bridge.lsrk	134	1	next>4294967295	false	refused	40	if next>4294967295: status=0x200000000
+capabilities.lsrk	42	1	cap>=37	false	SURVIVED	40	if cap>=37: return bits
+capabilities.lsrk	42	1	>=	>	SURVIVED	34	if cap>=37: return bits
+capabilities.lsrk	42	1	cap>=37	true	refused	40	if cap>=37: return bits
+capabilities.lsrk	43	2	|	&	refused	33	return bits|(as_u64(1)<<cap)
+capabilities.lsrk	43	2	<<	>>	refused	35	return bits|(as_u64(1)<<cap)
+capabilities.lsrk	47	1	and	or	refused	41	return cap<37 and (bits&(as_u64(1)<<cap))!=0
+capabilities.lsrk	47	1	!=	==	refused	33	return cap<37 and (bits&(as_u64(1)<<cap))!=0
+capabilities.lsrk	47	1	<	<=	SURVIVED	43	return cap<37 and (bits&(as_u64(1)<<cap))!=0
+capabilities.lsrk	55	1	==	!=	refused	44	return bits==0
+capabilities.lsrk	60	1	<	<=	refused	2	for i in start..<37:
+capabilities.lsrk	61	1	kh_has(bits:,cap:i)	false	refused	38	if kh_has(bits:,cap:i): return i
+capabilities.lsrk	61	1	kh_has(bits:,cap:i)	true	refused	43	if kh_has(bits:,cap:i): return i
+capabilities.lsrk	68	1	<	<=	refused	3	for i in 0..<37:
+capabilities.lsrk	71	1	gr_eq(a:rest.take(n),b:s)	false	refused	64	if gr_eq(a:rest.take(n),b:s): return i
+capabilities.lsrk	71	1	gr_eq(a:rest.take(n),b:s)	true	refused	47	if gr_eq(a:rest.take(n),b:s): return i
+capabilities.lsrk	80	1	<	<=	refused	3	for i in 0..<37:
+capabilities.lsrk	83	1	kh_has(bits:,cap:i)	false	refused	38	if kh_has(bits:,cap:i):
+capabilities.lsrk	83	1	kh_has(bits:,cap:i)	true	refused	41	if kh_has(bits:,cap:i):
+capabilities.lsrk	84	1	used>0	false	refused	50	if used>0: used=gr_put(edit dst:,p:used,s:b", ")
+capabilities.lsrk	84	1	used>0	true	refused	52	if used>0: used=gr_put(edit dst:,p:used,s:b", ")
+capabilities.lsrk	84	1	>	>=	refused	33	if used>0: used=gr_put(edit dst:,p:used,s:b", ")
+capabilities.lsrk	86	2	+	-	refused	34	pos+=n+1
+capabilities.lsrk	92	1	cap>=37	true	refused	59	if cap>=37: return KH_NO
+capabilities.lsrk	92	1	cap>=37	false	refused	52	if cap>=37: return KH_NO
+capabilities.lsrk	92	1	>=	>	refused	40	if cap>=37: return KH_NO
+debug.lsrk	6	1	cp<127	false	refused	54	if cp<127: return cp<32
+debug.lsrk	6	1	<	<=	refused	43	if cp<127: return cp<32
+debug.lsrk	6	1	cp<127	true	refused	53	if cp<127: return cp<32
+debug.lsrk	9	1	lo<hi	false	refused	43	while lo<hi:
+debug.lsrk	9	1	<	<=	timeout	600	while lo<hi:
+debug.lsrk	11	1	<=	<	SURVIVED	37	if KH_ESCAPES.read_u32_le(mid*4)<=cp: lo=mid+1
+debug.lsrk	11	1	KH_ESCAPES.read_u32_le(mid*4)<=cp	false	refused	33	if KH_ESCAPES.read_u32_le(mid*4)<=cp: lo=mid+1
+debug.lsrk	13	1	!=	==	refused	47	return (lo&1)!=0
+debug.lsrk	19	1	<	<=	refused	40	while i<s.len:
+debug.lsrk	19	1	i<s.len	false	refused	35	while i<s.len:
+debug.lsrk	22	1	cp==KH_NO	false	SURVIVED	44	if cp==KH_NO: return KH_NO
+debug.lsrk	22	1	==	!=	refused	46	if cp==KH_NO: return KH_NO
+debug.lsrk	24	1	cp==92 or cp==34	false	SURVIVED	42	if cp==92 or cp==34:
+debug.lsrk	24	1	or	and	SURVIVED	37	if cp==92 or cp==34:
+debug.lsrk	24	1	cp==92 or cp==34	true	refused	38	if cp==92 or cp==34:
+debug.lsrk	27	1	cp==0	true	refused	47	else if cp==0: n=gr_put(edit dst:,p:n,s:b"\\0")
+debug.lsrk	28	1	==	!=	refused	41	else if cp==9: n=gr_put(edit dst:,p:n,s:b"\\t")
+debug.lsrk	28	1	cp==9	false	SURVIVED	37	else if cp==9: n=gr_put(edit dst:,p:n,s:b"\\t")
+debug.lsrk	29	1	==	!=	refused	42	else if cp==10: n=gr_put(edit dst:,p:n,s:b"\\n")
+debug.lsrk	29	1	cp==10	true	refused	44	else if cp==10: n=gr_put(edit dst:,p:n,s:b"\\n")
+debug.lsrk	29	1	cp==10	false	refused	33	else if cp==10: n=gr_put(edit dst:,p:n,s:b"\\n")
+debug.lsrk	30	1	cp==13	true	refused	42	else if cp==13: n=gr_put(edit dst:,p:n,s:b"\\r")
+debug.lsrk	30	1	cp==13	false	SURVIVED	48	else if cp==13: n=gr_put(edit dst:,p:n,s:b"\\r")
+debug.lsrk	30	1	==	!=	refused	35	else if cp==13: n=gr_put(edit dst:,p:n,s:b"\\r")
+debug.lsrk	31	1	kh_escaped(cp)	true	refused	37	else if kh_escaped(cp):
+decorations.lsrk	7	1	not	(removed)	refused	36	if not base_accept(s): return 0x100000000
+decorations.lsrk	7	1	not base_accept(s)	false	SURVIVED	34	if not base_accept(s): return 0x100000000
+decorations.lsrk	14	1	j[spans]!=2	true	refused	31	if j[spans]!=2: return 0x300000000
+decorations.lsrk	52	1	a<p.len	false	refused	30	while a<p.len:
+decorations.lsrk	62	1	==	!=	refused	33	return p.read_u32_le(a)==4 and p.read_u32_le(a+4)==n
+decorations.lsrk	74	1	<	<=	refused	1	for i in 0..<count:
+decorations.lsrk	81	1	!=	==	refused	38	if p.read_u32_le(x)!=2 or p.read_u32_le(y)!=2: return 0x400000000
+decorations.lsrk	84	1	kh_bad_float(start) or kh_bad_float(end)	true	refused	36	if kh_bad_float(start) or kh_bad_float(end): return 0x400000000
+decorations.lsrk	95	1	!=	==	refused	29	if p.read_u32_le(a)!=3: return 0x200000000
+decorations.lsrk	98	1	<	<=	refused	1	for i in 0..<n:
+decorations.lsrk	107	1	p.read_u32_le(el)!=1	true	refused	31	if p.read_u32_le(el)!=1: return 0x300000000
+decorations.lsrk	108	1	k!=0	true	refused	31	if k!=0: pos=gr_put(edit dst:,p:pos,s:b",")
+decorations.lsrk	122	1	==	!=	refused	32	if reply==0:
+decorations.lsrk	123	1	not base_accept(s)	true	refused	31	if not base_accept(s): return 1
+decorations.lsrk	126	1	root==0 or j[root]!=1	true	refused	32	if root==0 or j[root]!=1: return 1
+decorations.lsrk	137	1	row!=0	true	refused	32	if row!=0:
+decorations.lsrk	140	1	!=	==	refused	36	if j[row]!=2 or id==0 or value==0 or j[value+3]!=0: return 3
+decorations.lsrk	140	1	or	and	SURVIVED	30	if j[row]!=2 or id==0 or value==0 or j[value+3]!=0: return 3
+decorations.lsrk	140	1	==	!=	refused	31	if j[row]!=2 or id==0 or value==0 or j[value+3]!=0: return 3
+decorations.lsrk	146	1	kh_bad_float(bits)	false	SURVIVED	32	if kh_bad_float(bits): return 5
+decorations.lsrk	150	1	!=	==	refused	30	if j[value]!=3: return 6
+decorations.lsrk	178	1	s[at]==116	true	refused	29	else if s[at]==116: end=at+4
+decorations.lsrk	179	1	s[at]==102	false	refused	31	else if s[at]==102: end=at+5
+decorations.lsrk	183	1	i==0	false	refused	32	if i==0: return kh_syntax(s:,edit j:,edit d:,edit dst:)
+decorations.lsrk	189	1	==	!=	refused	37	if base_integer(s:raw,is_signed:raw[0]==45,edit dst: num.as_mut_slice())==0 and not gr_eq(a:raw,b:b"-0"):
+design.lsrk	11	1	<	<=	refused	1	for i in 0..<n:
+design.lsrk	40	1	base_sha256(s:,edit dst:hash.as_mut_slice())!=32 or dst.len<64	false	refused	50	if base_sha256(s:,edit dst:hash.as_mut_slice())!=32 or dst.len<64: return KH_NO
+design.lsrk	68	1	size.len>=7 and gr_ci(a:size.take(7),b:b"-exact-")	false	SURVIVED	42	if size.len>=7 and gr_ci(a:size.take(7),b:b"-exact-"): return true
+design.lsrk	69	1	and	or	refused	47	if size.len>=14 and gr_ci(a:size.take(14),b:b"-apple-system-"): return true
+design.lsrk	75	1	false	true	refused	46	if not gr_ci(a:size.tail(end),b:b"px") and not gr_ci(a:size.tail(end),b:b"em"): return false
+design.lsrk	75	1	and	or	refused	46	if not gr_ci(a:size.tail(end),b:b"px") and not gr_ci(a:size.tail(end),b:b"em"): return false
+design.lsrk	75	1	not	(removed)	refused	50	if not gr_ci(a:size.tail(end),b:b"px") and not gr_ci(a:size.tail(end),b:b"em"): return false
+design.lsrk	98	1	!=	==	refused	48	n=kh_bool(edit dst:,pos:n,b:gr_find(s:word,c:47)!=word.len)
+design.lsrk	112	1	>	>=	SURVIVED	41	if weight or base_integer(s:word,is_signed:false,edit dst:num.as_mut_slice())!=0 or num[0]>65535: break
+design.lsrk	134	1	==	!=	refused	45	if kind==5 or kind==6:
+design.lsrk	142	1	==	!=	refused	50	if kind==5:
+design.lsrk	152	1	pos==KH_NO	true	refused	44	if pos==KH_NO: return pos
+design.lsrk	169	1	p.read_u32_le(last)!=KH_NO	true	refused	49	if p.read_u32_le(last)!=KH_NO:
+design.lsrk	170	1	kh_same_blob(p:,a:run,q:p,b:last) and p.read_u64_le(0)<=p.read_u64_le(8)	true	refused	42	if kh_same_blob(p:,a:run,q:p,b:last) and p.read_u64_le(0)<=p.read_u64_le(8): return true
+design.lsrk	184	1	mode == 2	true	refused	42	if mode == 2:
+design.lsrk	191	1	old.read_u32_le(0)!=rows	false	refused	45	if old.read_u32_le(0)!=rows: return 0
+design.lsrk	198	1	==	!=	refused	43	if n==KH_NO or kh_digest(p:fresh,edit tmp:,edit dst:dst.tail_mut(n))!=64: return KH_NO
+design.lsrk	267	1	!=	==	refused	44	if p.read_u32_le(rev+8)!=KH_NO:
+design.lsrk	267	1	p.read_u32_le(rev+8)!=KH_NO	true	refused	48	if p.read_u32_le(rev+8)!=KH_NO:
+design.lsrk	297	1	<	<=	SURVIVED	47	if d.len<s.len or j.len/12<s.len+2: return KH_NO
+design.lsrk	304	1	not batch and not gr_value_eq(j:,d:,i:kind,s:b"forma-snapshot")	false	SURVIVED	42	if not batch and not gr_value_eq(j:,d:,i:kind,s:b"forma-snapshot"): return 0
+design.lsrk	309	1	or	and	SURVIVED	46	if j[shape]!=3 or j[design]!=3 or j[tokens]!=2 or (batch and j[base]!=3): return 0
+design.lsrk	325	1	el!=0	false	refused	47	while el!=0:
+design.lsrk	326	1	!=	==	refused	47	if j[el]!=3: return 0
+design.lsrk	335	1	and	or	refused	41	if j[id]==3 and gr_unsigned(j:,d:,i:rev,edit v:revision):
+fonts.lsrk	4	1	==	!=	refused	37	return c==32 or c==9 or c==10 or c==12 or c==13
+fonts.lsrk	4	1	or	and	refused	38	return c==32 or c==9 or c==10 or c==12 or c==13
+fonts.lsrk	10	1	false	true	refused	39	if s[i]!=92: return false
+fonts.lsrk	11	1	i+1==s.len	false	refused	41	if i+1==s.len: return true
+fonts.lsrk	22	1	==	!=	refused	37	if i==s.len or (s[i]!=45 and not kh_initial(s[i]) and not kh_escape(s:,i:)): return false
+fonts.lsrk	22	1	i==s.len or (s[i]!=45 and not kh_initial(s[i]) and not kh_escape(s:,i:))	false	refused	40	if i==s.len or (s[i]!=45 and not kh_initial(s[i]) and not kh_escape(s:,i:)): return false
+fonts.lsrk	24	1	not	(removed)	refused	41	if not kh_initial(s[i]) and not kh_escape(s:,i:): return false
+fonts.lsrk	30	1	i<s.len and (base==i or kh_space(s[i]))	true	refused	41	if i<s.len and (base==i or kh_space(s[i])): i+=1
+fonts.lsrk	33	1	not kh_initial(s[i]) and not gr_digit(s[i]) and s[i]!=45	false	refused	37	if not kh_initial(s[i]) and not gr_digit(s[i]) and s[i]!=45: return false
+fonts.lsrk	39	1	or	and	refused	36	return not (gr_ci(a:s,b:b"inherit") or gr_ci(a:s,b:b"initial") or gr_ci(a:s,b:b"unset") or gr_ci(a:s,b:b"revert") or gr_ci(a:s,b:b"revert-layer") or gr_ci(a:s,b:b"default"))
+fonts.lsrk	41	1	or	and	SURVIVED	40	return not (gr_ci(a:,b:b"serif") or gr_ci(a:,b:b"sans-serif") or gr_ci(a:,b:b"cursive") or gr_ci(a:,b:b"fantasy") or gr_ci(a:,b:b"monospace") or gr_ci(a:,b:b"system-ui") or gr_ci(a:,b:b"math"))
+fonts.lsrk	41	1	or	and	SURVIVED	38	return not (gr_ci(a:,b:b"serif") or gr_ci(a:,b:b"sans-serif") or gr_ci(a:,b:b"cursive") or gr_ci(a:,b:b"fantasy") or gr_ci(a:,b:b"monospace") or gr_ci(a:,b:b"system-ui") or gr_ci(a:,b:b"math"))
+fonts.lsrk	49	1	escaped	true	refused	37	if escaped:
+fonts.lsrk	101	1	<	<=	refused	1	for i in 0..<n:
+fonts.lsrk	111	1	kh_runtime_family_members(s:,edit dst:tmp.as_mut_slice())==0	false	refused	38	if kh_runtime_family_members(s:,edit dst:tmp.as_mut_slice())==0: return KH_NO
+fonts.lsrk	126	1	==	!=	refused	38	if live==0: return 0
+fonts.lsrk	134	1	b!=0	true	refused	40	if b!=0: j=rows[2*b-1]
+fonts.lsrk	173	1	<	<=	refused	1	for id in 0..<n:
+fonts.lsrk	183	1	(i+1==m)!=(start+end==family.len)	true	refused	37	if (i+1==m)!=(start+end==family.len): ok=false
+fonts.lsrk	186	1	ok	true	refused	36	if ok: return id&65535
+fonts.lsrk	196	1	<	<=	refused	1	for i in 0..<n:
+fonts.lsrk	220	1	<=	<	refused	41	if kind!=1 or not ((id>=64 and id<=67) or id==69): return false
+fonts.lsrk	220	1	!=	==	refused	40	if kind!=1 or not ((id>=64 and id<=67) or id==69): return false
+fonts.lsrk	220	1	false	true	refused	37	if kind!=1 or not ((id>=64 and id<=67) or id==69): return false
+fonts.lsrk	227	1	==	!=	SURVIVED	40	if kh_get(p:,t:5,i:i*2)==node: return true
+head.lsrk	12	1	or	and	refused	23	if p.read_u32_le(a)!=kind or p.read_u32_le(a+4)!=id:
+head.lsrk	12	1	p.read_u32_le(a)!=kind or p.read_u32_le(a+4)!=id	true	refused	22	if p.read_u32_le(a)!=kind or p.read_u32_le(a+4)!=id:
+head.lsrk	16	1	p.read_u32_le(a+12)==0	false	refused	22	if p.read_u32_le(a+12)==0: return 0
+head.lsrk	46	1	==	!=	refused	21	if col==0: q[width+start+i]=depth
+head.lsrk	46	1	col==0	false	refused	23	if col==0: q[width+start+i]=depth
+head.lsrk	59	1	a==0	true	refused	20	if a==0: continue
+head.lsrk	67	1	kh_role_is(p:,a:,text:b"tablist")	true	refused	24	if kh_role_is(p:,a:,text:b"tablist"):
+head.lsrk	73	1	p.read_u32_le(a+56)==0	true	refused	22	if p.read_u32_le(a+56)==0: top=kh_push_kids(p:,at:a+76,edit w:,edit q:,start:top,col:3,depth:0)
+head.lsrk	81	1	w.need!=0	false	SURVIVED	21	if w.need!=0: return 0
+head.lsrk	93	1	>	>=	SURVIVED	20	if used>0: return used
+head.lsrk	112	1	<	<=	refused	1	for i in 0..<stacks:
+head.lsrk	121	1	name!=0	false	refused	22	if name!=0:
+head.lsrk	135	1	w.need!=0	false	SURVIVED	22	if w.need!=0: return start
+head.lsrk	136	1	kh_match(p:,a:name,b:key)	true	refused	20	if kh_match(p:,a:name,b:key):
+head.lsrk	136	1	kh_match(p:,a:name,b:key)	false	refused	22	if kh_match(p:,a:name,b:key):
+head.lsrk	214	1	parent==0	false	refused	21	if parent==0: return false
+head.lsrk	217	1	==	!=	refused	21	if a==0: continue
+head.lsrk	223	1	<	<=	refused	1	for j in 0..<len:
+head.lsrk	224	1	q[j]==route	false	refused	21	if q[j]==route:
+head.lsrk	224	1	q[j]==route	true	refused	22	if q[j]==route:
+head.lsrk	229	1	q[2*width+k]==route	true	refused	22	if q[2*width+k]==route: shown=true
+head.lsrk	254	1	q[2*width+j]==id	true	refused	22	if q[2*width+j]==id: skip=true
+head.lsrk	254	1	true	false	refused	22	if q[2*width+j]==id: skip=true
+head.lsrk	289	1	==	!=	refused	22	if mode==1 or mode==3:
+head.lsrk	298	1	!=	==	refused	23	if w.pos!=p.len: return 0x400000000
+json.lsrk	19	1	!=	==	timeout	600	while x!=0:
+json.lsrk	40	1	!=	==	refused	44	while k<width and j[end+3]!=0:
+json.lsrk	49	1	or	and	timeout	600	if r==0 or (l!=0 and kh_key_cmp(j:,d:,a:l,b:r)!=2):
+json.lsrk	49	1	!=	==	refused	42	if r==0 or (l!=0 and kh_key_cmp(j:,d:,a:l,b:r)!=2):
+json.lsrk	54	1	==	!=	refused	43	if last==0: first=take
+json.lsrk	66	1	==	!=	refused	38	if before==0: j[parent+2]=next
+json.lsrk	66	1	before==0	true	refused	40	if before==0: j[parent+2]=next
+json.lsrk	87	1	and	or	refused	38	if (j[parent]==1 and c==125) or (j[parent]==2 and c==93):
+json.lsrk	87	1	and	or	refused	39	if (j[parent]==1 and c==125) or (j[parent]==2 and c==93):
+json.lsrk	87	1	==	!=	refused	41	if (j[parent]==1 and c==125) or (j[parent]==2 and c==93):
+json.lsrk	95	1	true	false	refused	41	after=true
+json.lsrk	100	1	!=	==	refused	38	if c!=44: return gr_syntax(s:,at: p,code: 8,edit doc:)
+json.lsrk	107	1	node>j.len or j.len-node<12	false	SURVIVED	36	if node>j.len or j.len-node<12: return 0
+json.lsrk	117	1	code!=0	true	refused	38	if code!=0:
+json.lsrk	117	1	code!=0	false	SURVIVED	38	if code!=0:
+json.lsrk	119	1	at>0 and code!=1	false	SURVIVED	38	if at>0 and code!=1: at-=1
+json.lsrk	123	1	>=	>	SURVIVED	37	if p>=s.len: return gr_syntax(s:,at: p,code: 2,edit doc:)
+json.lsrk	128	1	j[parent+2]==0	false	refused	41	if j[parent+2]==0: j[parent+2]=node
+json.lsrk	136	1	ch==91	false	refused	42	if ch==91: j[node]=2
+json.lsrk	141	1	ch==34	false	refused	41	if ch==34:
+json.lsrk	144	1	code==gr_NONE	true	refused	41	if code==gr_NONE: return 0
+json.lsrk	145	1	!=	==	refused	46	if code!=0:
+json.lsrk	151	1	==	!=	refused	42	if ch==116:
+json.lsrk	154	1	ch==102	true	refused	39	if ch==102:
+json.lsrk	168	1	overflow!=0	true	refused	36	if overflow!=0: return gr_syntax(s:,at: start+overflow-1,code: 18,edit doc:)
+keyframes.lsrk	8	1	<	<=	refused	1	for i in 0..<n:
+keyframes.lsrk	16	1	done!=KH_NO	true	refused	30	if done!=KH_NO:
+keyframes.lsrk	16	1	done!=KH_NO	false	refused	31	if done!=KH_NO:
+keyframes.lsrk	16	1	!=	==	refused	30	if done!=KH_NO:
+keyframes.lsrk	17	1	!=	==	refused	30	if done>=state.len or state[done]!=0 or (parsed!=1 and parsed!=2): return 0xffffffffffffffff
+keyframes.lsrk	17	1	>=	>	refused	29	if done>=state.len or state[done]!=0 or (parsed!=1 and parsed!=2): return 0xffffffffffffffff
+keyframes.lsrk	17	1	done>=state.len or state[done]!=0 or (parsed!=1 and parsed!=2)	false	refused	29	if done>=state.len or state[done]!=0 or (parsed!=1 and parsed!=2): return 0xffffffffffffffff
+keyframes.lsrk	17	1	or	and	SURVIVED	29	if done>=state.len or state[done]!=0 or (parsed!=1 and parsed!=2): return 0xffffffffffffffff
+keyframes.lsrk	17	1	done>=state.len or state[done]!=0 or (parsed!=1 and parsed!=2)	true	refused	28	if done>=state.len or state[done]!=0 or (parsed!=1 and parsed!=2): return 0xffffffffffffffff
+keyframes.lsrk	17	1	!=	==	refused	31	if done>=state.len or state[done]!=0 or (parsed!=1 and parsed!=2): return 0xffffffffffffffff
+keyframes.lsrk	19	1	not	(removed)	refused	29	if not gr_utf8(name): return 0xffffffffffffffff
+keyframes.lsrk	19	1	not gr_utf8(name)	false	SURVIVED	29	if not gr_utf8(name): return 0xffffffffffffffff
+keyframes.lsrk	19	1	not gr_utf8(name)	true	refused	30	if not gr_utf8(name): return 0xffffffffffffffff
+keyframes.lsrk	21	1	<	<=	refused	1	for i in 0..<state.len:
+keyframes.lsrk	23	1	state[i]!=2 and kh_is(p:rules,a:,text:name)	true	refused	29	if state[i]!=2 and kh_is(p:rules,a:,text:name):
+keyframes.lsrk	23	1	!=	==	refused	29	if state[i]!=2 and kh_is(p:rules,a:,text:name):
+keyframes.lsrk	23	1	state[i]!=2 and kh_is(p:rules,a:,text:name)	false	refused	29	if state[i]!=2 and kh_is(p:rules,a:,text:name):
+keyframes.lsrk	23	1	and	or	refused	29	if state[i]!=2 and kh_is(p:rules,a:,text:name):
+keyframes.lsrk	24	1	state[i]==1	true	refused	31	if state[i]==1: return 0x100000000|as_u64(i)
+keyframes.lsrk	24	1	state[i]==1	false	refused	29	if state[i]==1: return 0x100000000|as_u64(i)
+keyframes.lsrk	24	1	==	!=	refused	30	if state[i]==1: return 0x100000000|as_u64(i)
+keyframes.lsrk	26	1	gr_put(edit dst:,p:0,s:rules.tail(css+4).take(n))==KH_NO	true	refused	29	if gr_put(edit dst:,p:0,s:rules.tail(css+4).take(n))==KH_NO: return 0xffffffffffffffff
+keyframes.lsrk	26	1	gr_put(edit dst:,p:0,s:rules.tail(css+4).take(n))==KH_NO	false	refused	30	if gr_put(edit dst:,p:0,s:rules.tail(css+4).take(n))==KH_NO: return 0xffffffffffffffff
+keyframes.lsrk	26	1	==	!=	refused	29	if gr_put(edit dst:,p:0,s:rules.tail(css+4).take(n))==KH_NO: return 0xffffffffffffffff
+keyframes.lsrk	39	1	true	false	refused	30	return motion_keyframes_parse(s:,linked:true,links:,edit frames:,edit values:,edit curves:,edit meta:)
+lib.lsrk	5	1	<	<=	refused	1	for k in 0..<n:
+lib.lsrk	7	1	and	or	refused	24	if p.read_u32_le(at)==kind and p.read_u32_le(at+4)==id: return at+8
+lib.lsrk	7	1	==	!=	refused	23	if p.read_u32_le(at)==kind and p.read_u32_le(at+4)==id: return at+8
+lib.lsrk	7	1	p.read_u32_le(at)==kind and p.read_u32_le(at+4)==id	false	refused	26	if p.read_u32_le(at)==kind and p.read_u32_le(at+4)==id: return at+8
+lib.lsrk	7	1	==	!=	refused	25	if p.read_u32_le(at)==kind and p.read_u32_le(at+4)==id: return at+8
+lib.lsrk	14	1	<	<=	refused	1	for node in 0..<n:
+lib.lsrk	15	1	true	false	refused	23	if kh_binding(p:,node:,kind:0,id:prop)!=KH_NO: return true
+lib.lsrk	15	1	kh_binding(p:,node:,kind:0,id:prop)!=KH_NO	false	refused	22	if kh_binding(p:,node:,kind:0,id:prop)!=KH_NO: return true
+lib.lsrk	26	1	parent!=KH_NO	false	refused	24	if parent!=KH_NO: return parent
+lib.lsrk	33	1	!=	==	refused	24	if outer!=KH_NO: return outer
+lib.lsrk	40	1	false	true	refused	23	if role==KH_NO or not kh_is(p:,a:kh_literal(p:,at:role),text:b"tabpanel"): return false
+lib.lsrk	40	1	not	(removed)	refused	24	if role==KH_NO or not kh_is(p:,a:kh_literal(p:,at:role),text:b"tabpanel"): return false
+lib.lsrk	40	1	or	and	refused	24	if role==KH_NO or not kh_is(p:,a:kh_literal(p:,at:role),text:b"tabpanel"): return false
+lib.lsrk	43	1	<	<=	refused	1	for i in 0..<limit:
+lib.lsrk	45	1	at==KH_NO	true	refused	24	if at==KH_NO: break
+lib.lsrk	45	1	at==KH_NO	false	refused	24	if at==KH_NO: break
+lib.lsrk	46	1	kh_binding(p:,node:at,kind:0,id:KH_PropId_NavigationKey)!=KH_NO	false	refused	24	if kh_binding(p:,node:at,kind:0,id:KH_PropId_NavigationKey)!=KH_NO:
+lib.lsrk	46	1	kh_binding(p:,node:at,kind:0,id:KH_PropId_NavigationKey)!=KH_NO	true	refused	24	if kh_binding(p:,node:at,kind:0,id:KH_PropId_NavigationKey)!=KH_NO:
+lib.lsrk	47	1	!=	==	refused	24	return kh_binding(p:,node:at,kind:0,id:KH_PropId_NavigationBack)!=KH_NO
+lib.lsrk	48	1	false	true	refused	25	return false
+lib.lsrk	55	1	<	<=	refused	1	for node in 0..<n:
+lib.lsrk	56	1	kh_panel(p:,node:)	false	refused	25	if kh_panel(p:,node:):
+lib.lsrk	57	1	==	!=	refused	25	if count==dst.len: return KH_NO
+lib.lsrk	57	1	count==dst.len	true	refused	25	if count==dst.len: return KH_NO
+lib.lsrk	57	1	count==dst.len	false	SURVIVED	24	if count==dst.len: return KH_NO
+paint.lsrk	5	1	pos>dst.len or dst.len-pos<9	false	SURVIVED	28	if pos>dst.len or dst.len-pos<9: return KH_NO
+paint.lsrk	19	1	!=	==	refused	25	if p.read_u32_le(row+12)!=0: continue
+paint.lsrk	21	1	not	(removed)	refused	28	if not kh_is(p:,a:kh_str(p:,id:p.read_u32_le(row)),text:):
+paint.lsrk	22	1	or	and	refused	27	if text.len==0 or not gr_ci(a:p.tail(role+4).take(p.read_u32_le(role)),b:text): continue
+paint.lsrk	24	1	==	!=	refused	27	if as_u32(result)==KH_NO: return KH_NO
+paint.lsrk	32	1	color[0]==KH_NO	true	refused	27	if color[0]==KH_NO: return KH_NO
+paint.lsrk	42	1	tag==1	false	refused	24	if tag==1: return kh_hex_color(c:color[0],edit dst:d,pos:)
+paint.lsrk	43	1	==	!=	refused	27	if tag==2:
+paint.lsrk	52	1	(KH_FLAGS[color[0]]&1)!=0	false	refused	28	if (KH_FLAGS[color[0]]&1)!=0: return gr_put(edit dst:d,p:pos,s:name)
+paint.lsrk	67	1	==	!=	refused	26	if tag==1: return gr_put(edit dst:,p:pos,s:b"{")
+paint.lsrk	67	1	tag==1	true	refused	26	if tag==1: return gr_put(edit dst:,p:pos,s:b"{")
+paint.lsrk	77	1	size<0	true	refused	25	if size<0: return KH_NO
+paint.lsrk	77	1	<	<=	SURVIVED	27	if size<0: return KH_NO
+paint.lsrk	79	1	tag==5	false	refused	28	if tag==5: return gr_put(edit dst:,p:pos,s:b"true")
+paint.lsrk	80	1	tag==6	false	refused	25	if tag==6: return gr_put(edit dst:,p:pos,s:b"false")
+paint.lsrk	87	1	!=	==	refused	24	while i!=0:
+paint.lsrk	89	1	parent!=0 and j[parent+2]!=i	false	refused	26	if parent!=0 and j[parent+2]!=i: pos=gr_put(edit dst:,p:pos,s:b",")
+paint.lsrk	128	1	j[face]==1 and j[3]<2	false	refused	24	while j[face]==1 and j[3]<2:
+paint.lsrk	131	1	==	!=	refused	25	if j[entry]==3:
+paint.lsrk	139	1	false	true	refused	33	resumed=false
+paint.lsrk	149	1	tag==KH_NO or color[0]==KH_NO and tag>=4	true	refused	26	if tag==KH_NO or color[0]==KH_NO and tag>=4: return 0xffffffffffffffff
+paint.lsrk	153	1	and	or	refused	25	if refused and gr_skip(s:d.tail(start).take(len),i:0)<len:
+paint.lsrk	155	1	end==KH_NO or errors==KH_NO	true	refused	23	if end==KH_NO or errors==KH_NO: return 0xffffffffffffffff
+paint.lsrk	155	1	or	and	refused	24	if end==KH_NO or errors==KH_NO: return 0xffffffffffffffff
+paint.lsrk	171	1	!=	==	refused	30	if root!=0 or doc.syntax==0: return 0
+props.lsrk	16	1	or	and	refused	27	if not (gr_ci(a:,b:b"px") or gr_ci(a:,b:b"in") or gr_ci(a:,b:b"cm") or gr_ci(a:,b:b"mm") or gr_ci(a:,b:b"pt") or gr_ci(a:,b:b"pc")): return false
+props.lsrk	24	1	==	!=	refused	32	if spec==2 or spec==4:
+props.lsrk	29	1	gr_eq(a:s.tail(span.a).take(span.b-span.a),b:buf.as_slice().take(n))	true	refused	28	if gr_eq(a:s.tail(span.a).take(span.b-span.a),b:buf.as_slice().take(n)): return true
+props.lsrk	34	1	s[i]!=44 and not kh_space(s[i])	true	refused	27	if s[i]!=44 and not kh_space(s[i]): continue
+props.lsrk	36	1	not	(removed)	refused	28	if not kh_length(s.tail(start).take(i-start)): return false
+props.lsrk	44	1	or	and	refused	27	return gr_eq(a:,b:b"portrait") or gr_eq(a:,b:b"landscape") or gr_eq(a:,b:b"portrait-primary") or gr_eq(a:,b:b"portrait-secondary") or gr_eq(a:,b:b"landscape-primary") or gr_eq(a:,b:b"landscape-secondary") or gr_eq(a:,b:b"natural") or gr_eq(a:,b:b"any") or gr_eq(a:,b:b"current") or gr_eq(a:,b:b"none")
+props.lsrk	53	1	and	or	refused	28	if c>=32 and c!=34 and c!=92: continue
+props.lsrk	63	1	at>dst.len or dst.len-at<2	true	refused	30	if at>dst.len or dst.len-at<2: return KH_NO
+props.lsrk	72	1	p.read_u32_le(a)!=3	true	refused	28	if p.read_u32_le(a)!=3: return KH_NO
+props.lsrk	85	1	kind==1	true	refused	30	if kind==1:
+props.lsrk	87	1	kind==5	false	refused	28	else if kind==5:
+props.lsrk	88	1	p.read_u32_le(at+4)==0	false	refused	29	if p.read_u32_le(at+4)==0: pos=gr_put(edit dst:,p:pos,s:b"false")
+props.lsrk	92	1	kh_bad_float(bits)	false	refused	27	if kh_bad_float(bits): return KH_NO
+props.lsrk	95	1	>	>=	SURVIVED	28	if end>as_u64(dst.len): return KH_NO
+props.lsrk	103	1	not gr_utf8(s) or not kh_length_ok(id:,s:)	false	refused	29	if not gr_utf8(s) or not kh_length_ok(id:,s:): return 2
+props.lsrk	103	1	or	and	refused	27	if not gr_utf8(s) or not kh_length_ok(id:,s:): return 2
+props.lsrk	105	1	or	and	refused	29	if id==KH_PropId_Wakelock and not (gr_eq(a:s,b:b"screen") or gr_eq(a:s,b:b"none")): return 2
+props.lsrk	105	1	and	or	refused	29	if id==KH_PropId_Wakelock and not (gr_eq(a:s,b:b"screen") or gr_eq(a:s,b:b"none")): return 2
+props.lsrk	118	1	p.read_u32_le(a+4)==0	false	refused	30	if p.read_u32_le(a+4)==0: return 0x300000000
+props.lsrk	125	1	id==KH_PropId_Decorations	true	refused	29	if id==KH_PropId_Decorations: r=kh_from_value(p:,a:,edit dst:)
+props.lsrk	127	1	r>=0xffffffff	true	refused	32	if r>=0xffffffff: return bad
+props.lsrk	139	1	gr_put(edit dst:,p:0,s:)==KH_NO	true	refused	30	if gr_put(edit dst:,p:0,s:)==KH_NO: return 0x800000000
+props.lsrk	145	1	kh_prop_text(id:,s:)!=4	false	refused	28	if kh_prop_text(id:,s:)!=4: return bad
+props.lsrk	151	1	==	!=	refused	28	if kind==3:
+props.lsrk	154	1	or	and	refused	30	if kh_bad_float(bits) or x>=9223372036854775808.0 or i64_to_f64(integer)!=x: return bad
+roles.lsrk	21	1	exact	false	refused	60	if exact: lo=7
+roles.lsrk	25	1	==	!=	refused	39	if lo==hi: return KH_NO
+roles.lsrk	42	1	css or exact	true	refused	42	if css or exact:
+roles.lsrk	42	1	css or exact	false	refused	61	if css or exact:
+roles.lsrk	43	1	and	or	SURVIVED	58	if (not system or (css and web)) and gr_ci(a:r.take(n),b:name): return i
+roles.lsrk	43	1	or	and	refused	50	if (not system or (css and web)) and gr_ci(a:r.take(n),b:name): return i
+roles.lsrk	45	1	system and gr_ci(a:r.take(n),b:s)	false	refused	40	if system and gr_ci(a:r.take(n),b:s): return i
+roles.lsrk	51	1	and	or	refused	48	if s.len>=20 and gr_ci(a:s.take(19),b:b"var(--exact-accent,") and s[s.len-1]==41:
+roles.lsrk	51	1	==	!=	refused	52	if s.len>=20 and gr_ci(a:s.take(19),b:b"var(--exact-accent,") and s[s.len-1]==41:
+roles.lsrk	56	1	<	<=	SURVIVED	49	while i<s.len:
+roles.lsrk	59	1	==	!=	refused	34	if pos==target.len or gr_lower(s[i])!=target[pos]: return kh_role_flat(raw:s,accent:false)
+roles.lsrk	59	1	false	true	refused	58	if pos==target.len or gr_lower(s[i])!=target[pos]: return kh_role_flat(raw:s,accent:false)
+roles.lsrk	72	1	!=	==	refused	80	if s[0]!=35:
+roles.lsrk	75	1	and	or	refused	68	if s.len>=23 and s.eq_at(0,b"-exact-platform-color(") and s[s.len-1]==41:
+roles.lsrk	75	1	>=	>	SURVIVED	66	if s.len>=23 and s.eq_at(0,b"-exact-platform-color(") and s[s.len-1]==41:
+roles.lsrk	80	1	role!=KH_NO	false	refused	57	if role!=KH_NO:
+roles.lsrk	83	1	and	or	refused	88	if s.len>=12 and s.eq_at(0,b"light-dark(") and s[s.len-1]==41:
+roles.lsrk	83	1	and	or	refused	47	if s.len>=12 and s.eq_at(0,b"light-dark(") and s[s.len-1]==41:
+roles.lsrk	89	1	a==0 or b==0	true	refused	37	if a==0 or b==0:
+roles.lsrk	100	1	==	!=	refused	72	if parsed.tag==2: return 4
+roles.lsrk	111	1	<	<=	refused	1	for i in 0..<body.len:
+roles.lsrk	113	1	==	!=	refused	40	if body[i]==41: depth-=1
+roles.lsrk	114	1	body[i]==44 and depth==0	false	refused	52	if body[i]==44 and depth==0: start=i+1
+roles.lsrk	118	1	not	(removed)	refused	44	if s.len<12 or not s.eq_at(0,b"light-dark(") or s[s.len-1]!=41: return svg_parse_srgb(s)!=0
+roles.lsrk	121	1	<	<=	SURVIVED	56	return comma<pair.len and svg_parse_srgb(pair.take(comma))!=0 and svg_parse_srgb(pair.tail(comma+1))!=0
+schema.lsrk	2	3	209	208	refused	39	const KH_PropId_Accept: u32=209
+schema.lsrk	3	3	221	220	refused	45	const KH_PropId_AccessibilityControls: u32=221
+schema.lsrk	5	3	288	289	refused	38	const KH_PropId_AtomFaces: u32=288
+schema.lsrk	12	3	75	76	refused	40	const KH_PropId_HeightDragFor: u32=75
+schema.lsrk	16	3	111	110	refused	44	const KH_PropId_Markup: u32=111
+schema.lsrk	18	3	51	50	refused	44	const KH_PropId_NavigationKey: u32=51
+schema.lsrk	23	3	42	43	refused	39	const KH_PropId_Src: u32=42
+schema.lsrk	35	3	153	154	refused	42	const KH_StyleId_CornerShape: u32=153
+schema.lsrk	36	3	147	146	SURVIVED	46	const KH_StyleId_DragTimeline: u32=147
+schema.lsrk	38	3	133	134	refused	45	const KH_StyleId_Filter: u32=133
+schema.lsrk	45	3	62	63	refused	45	const KH_StyleId_Rotate: u32=62
+schema.lsrk	47	3	236	235	SURVIVED	42	const KH_StyleId_ScrollTimelineName: u32=236
+schema.lsrk	51	3	155	156	refused	40	const KH_StyleId_TextStrokeColor: u32=155
+schema.lsrk	52	3	154	155	refused	43	const KH_StyleId_TextStrokeWidth: u32=154
+schema.lsrk	62	3	33	34	refused	39	const KH_NodeType_SvgMask: u32=33
+schema.lsrk	63	3	11	12	refused	38	const KH_NodeType_WebView: u32=11
+schema.lsrk	68	3	14	15	refused	42	const KH_EventKind_Heightrelease: u32=14
+schema.lsrk	72	3	39	40	refused	47	const KH_EventKind_Panrelease: u32=39
+schema.lsrk	77	3	82	83	refused	40	const KH_EventKind_Swipeleft: u32=82
+schema.lsrk	82	3	51	50	refused	46	const KH_Stdlib_FormatDay: u32=51
+schema.lsrk	82	3	51	52	refused	38	const KH_Stdlib_FormatDay: u32=51
+schema.lsrk	83	3	50	49	refused	43	const KH_Stdlib_FormatDecimal: u32=50
+schema.lsrk	86	3	31	30	refused	43	const KH_Stdlib_Frame: u32=31
+schema.lsrk	89	3	59	58	refused	42	const KH_Stdlib_RangeFrame: u32=59
+schema.lsrk	90	3	49	50	refused	41	const KH_Stdlib_ToFixed: u32=49
+structure.lsrk	9	1	<	<=	refused	3	for i in 0..<6:
+structure.lsrk	11	1	==	!=	SURVIVED	37	if i==3 or i==4: at=kh_after(p:,a:at)
+structure.lsrk	13	1	(flags&64)!=0	false	SURVIVED	69	if (flags&64)!=0: at+=17+9*as_u32(p[at+16])
+structure.lsrk	40	1	tag==3	false	refused	57	if tag==3:
+structure.lsrk	41	1	!=	==	refused	77	if code!=0 and p.read_u32_le(a+4)!=0 and (id>=code or q[4*n+id]==0): whole=false
+structure.lsrk	41	1	and	or	refused	56	if code!=0 and p.read_u32_le(a+4)!=0 and (id>=code or q[4*n+id]==0): whole=false
+structure.lsrk	41	1	==	!=	refused	64	if code!=0 and p.read_u32_le(a+4)!=0 and (id>=code or q[4*n+id]==0): whole=false
+structure.lsrk	41	1	code!=0 and p.read_u32_le(a+4)!=0 and (id>=code or q[4*n+id]==0)	true	refused	35	if code!=0 and p.read_u32_le(a+4)!=0 and (id>=code or q[4*n+id]==0): whole=false
+structure.lsrk	42	1	or	and	refused	71	else if tag==1 or kh_contains_profile(p:,a:q[id]):
+structure.lsrk	45	1	q[n+id]==0	false	refused	71	if q[n+id]==0: q[n+id]=1
+structure.lsrk	68	1	tag==3	false	refused	75	if tag==3: continue
+structure.lsrk	85	1	<	<=	refused	3	for i in 0..<n:
+structure.lsrk	86	1	whole and q[n+i]==1	true	refused	56	if whole and q[n+i]==1: continue
+structure.lsrk	110	1	op==2 or op==35 or op==41	false	refused	75	if op==2 or op==35 or op==41:
+structure.lsrk	110	1	op==2 or op==35 or op==41	true	refused	66	if op==2 or op==35 or op==41:
+structure.lsrk	110	1	or	and	refused	48	if op==2 or op==35 or op==41:
+structure.lsrk	133	1	<	<=	refused	3	for i in 0..<n:
+structure.lsrk	145	1	(mask&4)!=0	false	SURVIVED	58	if (mask&4)!=0: at=kh_after(p:,a:at)
+structure.lsrk	163	1	pos==KH_NO	true	refused	58	if pos==KH_NO: return KH_NO
+structure.lsrk	164	1	and	or	timeout	807	if whole and code!=0:
+structure.lsrk	164	1	whole and code!=0	false	refused	51	if whole and code!=0:
+structure.lsrk	166	1	pc<code	false	refused	70	while pc<code:
+structure.lsrk	168	1	==	!=	refused	62	if op==2 or op==35 or op==41:
+structure.lsrk	170	1	==	!=	refused	67	if op==41: arg+=4
+structure.lsrk	175	1	used==KH_NO	false	SURVIVED	60	if used==KH_NO: return KH_NO
+styles.lsrk	5	1	>=	>	SURVIVED	43	if not gr_utf8(text) or column>=6: return false
+styles.lsrk	9	1	==	!=	refused	39	if m.tag==1:
+styles.lsrk	16	1	not	(removed)	refused	41	if sc_style(id)==SC_NONE or not gr_utf8(text) or not gr_utf8(metric): return false
+styles.lsrk	16	1	sc_style(id)==SC_NONE or not gr_utf8(text) or not gr_utf8(metric)	false	SURVIVED	48	if sc_style(id)==SC_NONE or not gr_utf8(text) or not gr_utf8(metric): return false
+styles.lsrk	16	1	sc_style(id)==SC_NONE or not gr_utf8(text) or not gr_utf8(metric)	true	refused	52	if sc_style(id)==SC_NONE or not gr_utf8(text) or not gr_utf8(metric): return false
+styles.lsrk	21	1	true	false	refused	39	if (flags&4096)!=0 and gr_ci(a:,b:b"inherit"): return true
+styles.lsrk	22	1	id==KH_StyleId_TextColor and gr_ci(a:,b:b"currentcolor")	true	refused	50	if id==KH_StyleId_TextColor and gr_ci(a:,b:b"currentcolor"): return true
+styles.lsrk	23	1	==	!=	refused	50	if (id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis) and gr_ci(a:,b:b"none"): return true
+styles.lsrk	34	1	and	or	refused	33	while a<b and kh_space(s[a]): a+=1
+styles.lsrk	35	1	and	or	refused	53	while b>a and kh_space(s[b-1]): b-=1
+styles.lsrk	35	1	b>a and kh_space(s[b-1])	false	refused	43	while b>a and kh_space(s[b-1]): b-=1
+styles.lsrk	41	1	<	<=	refused	48	if kh_bad_float(bits) or x<0.0: return 1
+styles.lsrk	59	1	kind!=1	true	refused	40	if kind!=1: return 1
+styles.lsrk	65	1	gr_ci(a:s.tail(t.a).take(t.b-t.a),b:b"initial")	true	refused	49	if gr_ci(a:s.tail(t.a).take(t.b-t.a),b:b"initial"):
+styles.lsrk	67	1	not named	true	SURVIVED	55	if not named: return 1
+styles.lsrk	73	1	==	!=	refused	52	if num.status==0:
+styles.lsrk	96	1	value.read_u32_le(0)!=1	true	refused	50	if value.read_u32_le(0)!=1:
+styles.lsrk	101	1	and	or	refused	42	if written and sc_named(s)!=SC_NONE: return 9
+styles.lsrk	101	1	written and sc_named(s)!=SC_NONE	false	SURVIVED	46	if written and sc_named(s)!=SC_NONE: return 9
+styles.lsrk	101	1	!=	==	refused	49	if written and sc_named(s)!=SC_NONE: return 9
+styles.lsrk	102	1	<	<=	refused	2	for i in 0..<s.len:
+styles.lsrk	104	1	id==KH_StyleId_Mode	true	SURVIVED	38	if id==KH_StyleId_Mode:
+styles.lsrk	104	1	id==KH_StyleId_Mode	false	refused	40	if id==KH_StyleId_Mode:
+styles.lsrk	106	1	==	!=	refused	39	if result==0: return 9
+styles.lsrk	115	1	written	false	refused	46	if written: return bits|mask
+theme.lsrk	4	1	and	or	SURVIVED	56	return saved.read_u64_le(pos)==key.read_u64_le(0) and saved.read_u64_le(pos+8)==key.read_u64_le(8) and saved.read_u64_le(pos+16)==key.read_u64_le(16)
+theme.lsrk	4	1	==	!=	refused	50	return saved.read_u64_le(pos)==key.read_u64_le(0) and saved.read_u64_le(pos+8)==key.read_u64_le(8) and saved.read_u64_le(pos+16)==key.read_u64_le(16)
+theme.lsrk	13	1	false	true	SURVIVED	57	if not kh_same_blob(p:,a:kh_str(p:,id:p.read_u32_le(row+8)),q:token,b:v): return false
+theme.lsrk	20	1	false	true	SURVIVED	63	if not kh_same_blob(p:,a:kh_str(p:,id:),q:token,b:): return false
+theme.lsrk	28	1	==	!=	refused	37	let boot=token.len==0
+theme.lsrk	33	1	<	<=	refused	63	while a<saved.len:
+theme.lsrk	35	1	kh_owner(saved:,pos:a,key:) and (boot or kh_same_blob(p:saved,a:a+24,q:token,b:0))	true	refused	37	if kh_owner(saved:,pos:a,key:) and (boot or kh_same_blob(p:saved,a:a+24,q:token,b:0)):
+theme.lsrk	35	1	or	and	refused	45	if kh_owner(saved:,pos:a,key:) and (boot or kh_same_blob(p:saved,a:a+24,q:token,b:0)):
+theme.lsrk	36	1	true	false	refused	69	found=true
+theme.lsrk	41	1	not boot	false	refused	50	if not boot:
+theme.lsrk	41	1	not boot	true	refused	68	if not boot:
+theme.lsrk	42	1	not	(removed)	refused	50	if not found: same=kh_original(p:,token:)
+theme.lsrk	46	1	same or boot	true	refused	37	if same or boot: return as_u64(pos)
+theme.lsrk	53	1	owner.len!=24 or not kh_owner(saved:owner,pos:0,key:)	true	refused	35	if owner.len!=24 or not kh_owner(saved:owner,pos:0,key:): return 0
+theme.lsrk	67	1	kh_size_word(word)	true	refused	38	if kh_size_word(word): return a
+theme.lsrk	72	1	or	and	SURVIVED	71	if weight or base_integer(s:word,is_signed:false,edit dst:num.as_mut_slice())!=0 or num[0]>65535: return KH_NO
+theme.lsrk	78	1	kind==5 or kind==6	false	refused	38	if kind==5 or kind==6:
+theme.lsrk	78	1	kind==5 or kind==6	true	SURVIVED	35	if kind==5 or kind==6:
+theme.lsrk	87	1	!=	==	refused	49	if stack!=KH_NO:
+theme.lsrk	108	1	kind>6	false	SURVIVED	68	if kind>6: return 0
+theme.lsrk	115	1	!=	==	refused	53	if kind==0 and s.len!=0: flags=3
+theme.lsrk	119	1	kh_owner(saved:,pos:a,key:) and kh_same_blob(p:saved,a:a+24,q:p,b:name)	false	refused	39	if kh_owner(saved:,pos:a,key:) and kh_same_blob(p:saved,a:a+24,q:p,b:name):
+theme.lsrk	124	1	tuple<n	false	refused	37	if tuple<n:
+theme.lsrk	124	1	tuple<n	true	refused	44	if tuple<n:
+theme.lsrk	147	1	not gr_utf8(s)	false	SURVIVED	53	if not gr_utf8(s): return KH_NO
+types.lsrk	15	1	>=	>	refused	86	if id>=kh_count(p:,t:0): return KH_NO
+types.lsrk	15	1	id>=kh_count(p:,t:0)	true	refused	115	if id>=kh_count(p:,t:0): return KH_NO
+types.lsrk	15	1	id>=kh_count(p:,t:0)	false	refused	166	if id>=kh_count(p:,t:0): return KH_NO
+types.lsrk	20	1	==	!=	refused	103	if a==KH_NO: return false
+types.lsrk	20	1	false	true	refused	91	if a==KH_NO: return false
+types.lsrk	20	1	a==KH_NO	false	refused	289	if a==KH_NO: return false
+types.lsrk	20	1	a==KH_NO	true	refused	251	if a==KH_NO: return false
+types.lsrk	28	1	p.read_u32_le(row+4)!=6	true	refused	107	if p.read_u32_le(row+4)!=6: break
+types.lsrk	28	1	!=	==	refused	153	if p.read_u32_le(row+4)!=6: break
+types.lsrk	30	1	p[b]!=7 or p[b+5]!=40	true	refused	94	if p[b]!=7 or p[b+5]!=40: break
+types.lsrk	30	1	p[b]!=7 or p[b+5]!=40	false	refused	93	if p[b]!=7 or p[b+5]!=40: break
+types.lsrk	30	1	or	and	refused	283	if p[b]!=7 or p[b+5]!=40: break
+types.lsrk	30	1	!=	==	refused	220	if p[b]!=7 or p[b+5]!=40: break
+types.lsrk	32	1	index>=kh_count(p:,t:6)	true	refused	91	if index>=kh_count(p:,t:6): break
+types.lsrk	32	1	>=	>	SURVIVED	95	if index>=kh_count(p:,t:6): break
+types.lsrk	32	1	index>=kh_count(p:,t:6)	false	SURVIVED	145	if index>=kh_count(p:,t:6): break
+types.lsrk	34	1	p.read_u32_le(next+8)==0	false	refused	102	if p.read_u32_le(next+8)==0: break
+types.lsrk	34	1	p.read_u32_le(next+8)==0	true	refused	95	if p.read_u32_le(next+8)==0: break
+types.lsrk	34	1	==	!=	refused	145	if p.read_u32_le(next+8)==0: break
+types.lsrk	42	1	(code>>32)!=6 or p[b]!=2 or p[b+5]!=40	false	refused	102	if (code>>32)!=6 or p[b]!=2 or p[b+5]!=40: return KH_NO
+types.lsrk	42	1	!=	==	refused	99	if (code>>32)!=6 or p[b]!=2 or p[b+5]!=40: return KH_NO
+types.lsrk	42	1	!=	==	refused	84	if (code>>32)!=6 or p[b]!=2 or p[b+5]!=40: return KH_NO
+types.lsrk	42	1	(code>>32)!=6 or p[b]!=2 or p[b+5]!=40	true	refused	89	if (code>>32)!=6 or p[b]!=2 or p[b+5]!=40: return KH_NO
+types.lsrk	42	1	or	and	refused	87	if (code>>32)!=6 or p[b]!=2 or p[b+5]!=40: return KH_NO
+types.lsrk	42	1	!=	==	refused	169	if (code>>32)!=6 or p[b]!=2 or p[b+5]!=40: return KH_NO
+uses.lsrk	10	1	pos<s.len	false	refused	83	while pos<s.len:
+uses.lsrk	39	1	==	!=	refused	77	if id==KH_StyleId_BoxShadow or id==KH_StyleId_TextShadow: return KH_Shadows
+uses.lsrk	44	1	==	!=	refused	96	if id==KH_StyleId_SymbolPalette: return KH_SymbolPalette
+uses.lsrk	52	1	root==0 or j[root]!=1	true	refused	71	if root==0 or j[root]!=1: return 0
+uses.lsrk	68	1	or	and	refused	75	if id==KH_PropId_HeightDragFor or id==KH_PropId_TransformDragFor or id==KH_PropId_ReorderFor: return KH_Motion|KH_Drag
+uses.lsrk	69	1	==	!=	refused	108	if id==KH_PropId_SharedElement: return KH_Transitions
+uses.lsrk	96	1	id==KH_StyleId_ContentTransition	false	refused	82	if id==KH_StyleId_ContentTransition: return KH_Numerals
+uses.lsrk	98	1	id==KH_StyleId_Animation or id==KH_StyleId_ExitAnimation	true	refused	65	if id==KH_StyleId_Animation or id==KH_StyleId_ExitAnimation: return KH_Animations
+uses.lsrk	109	1	and	or	refused	89	if n!=0 and not gr_eq(a:trimmed.take(n),b:b"none"): return KH_Transitions
+uses.lsrk	115	1	==	!=	refused	55	if e==KH_EventKind_Drop or e==KH_EventKind_Dragenter or e==KH_EventKind_Dragleave or e==KH_EventKind_Paste: return KH_Documents
+uses.lsrk	131	1	or	and	refused	88	if f==KH_Stdlib_FormatDate or f==KH_Stdlib_FormatNumber or f==KH_Stdlib_ToFixed or f==KH_Stdlib_FormatDecimal or f==KH_Stdlib_FormatDay or (f==KH_Stdlib_FormatTime and locale): return KH_Format
+uses.lsrk	132	1	or	and	refused	88	if f==KH_Stdlib_Frame or f==KH_Stdlib_RangeFrame or f==KH_Stdlib_Measure or f==KH_Stdlib_ElementFromPoint or f==KH_Stdlib_ElementsFromPoint or f==KH_Stdlib_QuerySelectorAll: return KH_Geometry
+uses.lsrk	132	1	f==KH_Stdlib_Frame or f==KH_Stdlib_RangeFrame or f==KH_Stdlib_Measure or f==KH_Stdlib_ElementFromPoint or f==KH_Stdlib_ElementsFromPoint or f==KH_Stdlib_QuerySelectorAll	false	refused	94	if f==KH_Stdlib_Frame or f==KH_Stdlib_RangeFrame or f==KH_Stdlib_Measure or f==KH_Stdlib_ElementFromPoint or f==KH_Stdlib_ElementsFromPoint or f==KH_Stdlib_QuerySelectorAll: return KH_Geometry
+uses.lsrk	132	1	or	and	refused	102	if f==KH_Stdlib_Frame or f==KH_Stdlib_RangeFrame or f==KH_Stdlib_Measure or f==KH_Stdlib_ElementFromPoint or f==KH_Stdlib_ElementsFromPoint or f==KH_Stdlib_QuerySelectorAll: return KH_Geometry
+uses.lsrk	140	1	op==0	true	refused	54	if op==0: return 9
+uses.lsrk	142	1	(op>=9 and op<=12) or op==38 or op==47	false	SURVIVED	46	if (op>=9 and op<=12) or op==38 or op==47: return 3
+uses.lsrk	145	1	and	or	refused	59	if op==2 or (op>=6 and op<=8) or op==13 or op==14 or (op>=29 and op<=31) or op==34 or op>=42: return 5
+uses.lsrk	162	1	op==35	true	SURVIVED	113	if op==35:
+uses.lsrk	172	1	<	<=	timeout	600	while at<s.len:
+uses.lsrk	179	1	not gr_ci(a:name.take(6),b:b"image/") and not gr_ci(a:name.take(6),b:b"video/")	true	refused	72	if not gr_ci(a:name.take(6),b:b"image/") and not gr_ci(a:name.take(6),b:b"video/"): return false
+uses.lsrk	179	1	not gr_ci(a:name.take(6),b:b"image/") and not gr_ci(a:name.take(6),b:b"video/")	false	refused	57	if not gr_ci(a:name.take(6),b:b"image/") and not gr_ci(a:name.take(6),b:b"video/"): return false
+uses.lsrk	190	1	v!=KH_NO and not kh_is(p:,a:v,text:b"file")	true	refused	68	if v!=KH_NO and not kh_is(p:,a:v,text:b"file"): return false
+uses.lsrk	219	1	!=	==	refused	56	if kh_get(p:,t:11,i:3)!=0: bits=bits|KH_Surfaces
+uses.lsrk	220	1	kh_get(p:,t:11,i:4)!=0	false	refused	93	if kh_get(p:,t:11,i:4)!=0: bits=bits|KH_SOUND
+uses.lsrk	236	1	id==KH_PropId_DecorationStyles	false	SURVIVED	101	if id==KH_PropId_DecorationStyles:
+wake.lsrk	6	3	0	1	refused	41	let n=pa_reads(op:0,s:p,edit d:reads,edit w:q)
+wake.lsrk	7	1	n==PA_FULL	false	refused	38	if n==PA_FULL: return KH_NO
+wake.lsrk	7	1	==	!=	refused	41	if n==PA_FULL: return KH_NO
+wake.lsrk	7	1	n==PA_FULL	true	refused	49	if n==PA_FULL: return KH_NO
+wake.lsrk	8	1	true	false	refused	43	return pa_media(s:reads.take(n),id:0,all:true,query:true,edit d:dst)
+wake.lsrk	8	1	true	false	refused	30	return pa_media(s:reads.take(n),id:0,all:true,query:true,edit d:dst)
+wake.lsrk	8	3	0	1	SURVIVED	36	return pa_media(s:reads.take(n),id:0,all:true,query:true,edit d:dst)
+writer.lsrk	3	1	or	and	refused	69	if pos>dst.len or dst.len-pos<4: return KH_NO
+writer.lsrk	3	1	pos>dst.len or dst.len-pos<4	false	refused	80	if pos>dst.len or dst.len-pos<4: return KH_NO
+writer.lsrk	3	1	pos>dst.len or dst.len-pos<4	true	refused	65	if pos>dst.len or dst.len-pos<4: return KH_NO
+writer.lsrk	4	1	<	<=	refused	1	for i in 0..<4:
+writer.lsrk	15	1	pos>dst.len	true	refused	70	if pos>dst.len: return KH_NO
+writer.lsrk	15	1	>	>=	SURVIVED	76	if pos>dst.len: return KH_NO
+writer.lsrk	17	1	n<0	true	refused	66	if n<0: return KH_NO
+writer.lsrk	17	1	<	<=	SURVIVED	70	if n<0: return KH_NO
+writer.lsrk	17	1	n<0	false	SURVIVED	73	if n<0: return KH_NO
+writer.lsrk	29	1	<	<=	refused	71	if (bits>>63)!=0 or exponent<1023: return 0
+writer.lsrk	29	1	(bits>>63)!=0 or exponent<1023	false	refused	68	if (bits>>63)!=0 or exponent<1023: return 0
+writer.lsrk	30	1	>=	>	refused	69	if exponent>=1055: return KH_NO
+writer.lsrk	30	1	exponent>=1055	false	refused	67	if exponent>=1055: return KH_NO
+writer.lsrk	39	1	!=	==	refused	76	if j[i]!=4: return 0x7ff0000000000000
+writer.lsrk	39	1	j[i]!=4	false	SURVIVED	76	if j[i]!=4: return 0x7ff0000000000000
+writer.lsrk	39	1	j[i]!=4	true	refused	72	if j[i]!=4: return 0x7ff0000000000000
+writer.lsrk	43	1	state[4]!=s.len	false	SURVIVED	71	if state[4]!=s.len: return 0x7ff0000000000000
+writer.lsrk	45	1	==	!=	refused	74	if tag==11: return bits
+writer.lsrk	45	1	tag==11	true	refused	73	if tag==11: return bits
+writer.lsrk	45	1	tag==11	false	refused	68	if tag==11: return bits
+writer.lsrk	46	1	tag==10	false	SURVIVED	74	if tag==10: return f64_to_bits(i64_to_f64(as_i64(bits)))
+writer.lsrk	47	1	!=	==	refused	69	if tag!=9: return 0x7ff0000000000000
+writer.lsrk	47	1	tag!=9	false	SURVIVED	67	if tag!=9: return 0x7ff0000000000000
+writer.lsrk	48	1	(bits>>63)==0	false	refused	73	if (bits>>63)==0: return f64_to_bits(i64_to_f64(as_i64(bits)))
+writer.lsrk	48	1	(bits>>63)==0	true	SURVIVED	76	if (bits>>63)==0: return f64_to_bits(i64_to_f64(as_i64(bits)))

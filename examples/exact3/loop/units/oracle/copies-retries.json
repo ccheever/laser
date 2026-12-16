@@ -1,0 +1,22 @@
+[
+  {
+    "file": "copies.lsrk",
+    "line": "13",
+    "was": "1",
+    "became": "2",
+    "sha256": "47692412a0347ac34e0728bd7f65e126b6abcdbf0dce4b6a94d09fc5225af673",
+    "seconds": 8.61,
+    "diagnostic": "AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n0 !== 3",
+    "result": "refused"
+  },
+  {
+    "file": "copies.lsrk",
+    "line": "49",
+    "was": "0",
+    "became": "1",
+    "sha256": "90fd5fa9aff279be18d5a30c8adb7d3ab5edc16e2fbb315f6dd5b0e0f2ee6241",
+    "seconds": 20.11,
+    "diagnostic": "AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n4n !== 6n",
+    "result": "refused"
+  }
+]

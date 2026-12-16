@@ -1,41 +1,413 @@
 file	line	class	was	became	result	seconds	source
-field.lsrk	3	1	nx==0 or nz==0	false	refused	2	if nx==0 or nz==0: return 1
-field.lsrk	4	1	as_u64(nx)*%as_u64(nz)>65536	false	refused	2	if as_u64(nx)*%as_u64(nz)>65536: return 2
-field.lsrk	4	1	>	>=	refused	2	if as_u64(nx)*%as_u64(nz)>65536: return 2
-field.lsrk	5	1	!=	==	refused	2	if as_u64((nx+1)*(nz+1))!=samples: return 3
-field.lsrk	10	1	rolling	false	refused	2	if rolling: return 2
-field.lsrk	10	1	rolling	true	refused	2	if rolling: return 2
-field.lsrk	15	1	v==zero	true	refused	2	if v==zero: return zero
-field.lsrk	34	1	>=	>	refused	2	return x>=-limit and x<=limit
-field.lsrk	45	1	or	and	refused	2	if not hf_local(ox) or not hf_local(oz): return 4
-field.lsrk	45	1	not	(removed)	refused	2	if not hf_local(ox) or not hf_local(oz): return 4
-field.lsrk	46	1	or	and	refused	3	if not hf_positive(sx) or not hf_positive(sz): return 5
-field.lsrk	48	1	not hf_local(h[i])	false	refused	2	if not hf_local(h[i]): return 6
-field.lsrk	58	1	k==1	false	refused	2	if k==1: return a+nx+1
-field.lsrk	58	1	k==1	true	refused	2	if k==1: return a+nx+1
-field.lsrk	67	1	!=	==	refused	2	if err!=0: return err
+field.lsrk	3	1	nx==0 or nz==0	false	refused	4	if nx==0 or nz==0: return 1
+field.lsrk	3	1	==	!=	refused	3	if nx==0 or nz==0: return 1
+field.lsrk	3	1	or	and	refused	7	if nx==0 or nz==0: return 1
+field.lsrk	3	1	==	!=	refused	7	if nx==0 or nz==0: return 1
+field.lsrk	3	1	nx==0 or nz==0	true	refused	7	if nx==0 or nz==0: return 1
+field.lsrk	3	3	1	0	refused	8	if nx==0 or nz==0: return 1
+field.lsrk	3	3	0	1	refused	8	if nx==0 or nz==0: return 1
+field.lsrk	3	3	0	1	refused	7	if nx==0 or nz==0: return 1
+field.lsrk	3	3	1	2	refused	5	if nx==0 or nz==0: return 1
+field.lsrk	4	1	as_u64(nx)*%as_u64(nz)>65536	false	refused	5	if as_u64(nx)*%as_u64(nz)>65536: return 2
+field.lsrk	4	1	>	>=	refused	4	if as_u64(nx)*%as_u64(nz)>65536: return 2
+field.lsrk	4	1	as_u64(nx)*%as_u64(nz)>65536	true	refused	7	if as_u64(nx)*%as_u64(nz)>65536: return 2
+field.lsrk	4	3	2	3	refused	9	if as_u64(nx)*%as_u64(nz)>65536: return 2
+field.lsrk	4	3	2	1	refused	8	if as_u64(nx)*%as_u64(nz)>65536: return 2
+field.lsrk	4	3	65536	65535	refused	8	if as_u64(nx)*%as_u64(nz)>65536: return 2
+field.lsrk	4	3	65536	65537	refused	6	if as_u64(nx)*%as_u64(nz)>65536: return 2
+field.lsrk	5	1	!=	==	refused	4	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	5	1	as_u64((nx+1)*(nz+1))!=samples	false	refused	3	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	5	1	as_u64((nx+1)*(nz+1))!=samples	true	refused	4	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	5	2	+	-	refused	7	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	5	2	+	-	refused	9	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	5	3	1	2	refused	9	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	5	3	1	0	refused	6	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	5	3	3	2	refused	7	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	5	3	1	2	refused	6	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	5	3	1	0	refused	4	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	5	3	3	4	refused	3	if as_u64((nx+1)*(nz+1))!=samples: return 3
+field.lsrk	6	3	0	1	refused	7	return 0
+field.lsrk	10	1	rolling	false	refused	4	if rolling: return 2
+field.lsrk	10	1	rolling	true	refused	4	if rolling: return 2
+field.lsrk	10	3	2	1	refused	5	if rolling: return 2
+field.lsrk	10	3	2	3	refused	3	if rolling: return 2
+field.lsrk	11	3	1	2	refused	6	return 1
+field.lsrk	11	3	1	0	refused	4	return 1
+field.lsrk	15	1	v==zero	true	refused	3	if v==zero: return zero
+field.lsrk	15	1	v==zero	false	refused	9	if v==zero: return zero
+field.lsrk	15	1	==	!=	refused	7	if v==zero: return zero
+field.lsrk	19	2	+	-	refused	7	return hf_zero(f64_to_f32(f32_to_f64(start)+f32_to_f64(step)*u32_to_f64(i)))
+field.lsrk	23	2	+	-	refused	8	let last=f32_to_f64(start)+f32_to_f64(step)*u32_to_f64(n)
+field.lsrk	24	1	or	and	refused	4	if last>1048576.0 or last< -1048576.0: return 7
+field.lsrk	24	1	last>1048576.0 or last< -1048576.0	true	refused	3	if last>1048576.0 or last< -1048576.0: return 7
+field.lsrk	24	1	<	<=	SURVIVED	5	if last>1048576.0 or last< -1048576.0: return 7
+field.lsrk	24	1	last>1048576.0 or last< -1048576.0	false	refused	9	if last>1048576.0 or last< -1048576.0: return 7
+field.lsrk	24	1	>	>=	refused	8	if last>1048576.0 or last< -1048576.0: return 7
+field.lsrk	24	3	7	6	refused	6	if last>1048576.0 or last< -1048576.0: return 7
+field.lsrk	24	3	7	8	refused	5	if last>1048576.0 or last< -1048576.0: return 7
+field.lsrk	26	1	<	<=	refused	0	for i in 0..<n:
+field.lsrk	27	2	+	-	refused	6	let p=hf_point(start:, step:, i: i+1)
+field.lsrk	27	3	1	0	refused	7	let p=hf_point(start:, step:, i: i+1)
+field.lsrk	27	3	1	2	refused	6	let p=hf_point(start:, step:, i: i+1)
+field.lsrk	28	1	p<=prev	true	refused	3	if p<=prev: return 8
+field.lsrk	28	1	<=	<	refused	9	if p<=prev: return 8
+field.lsrk	28	1	p<=prev	false	refused	8	if p<=prev: return 8
+field.lsrk	28	3	8	9	refused	9	if p<=prev: return 8
+field.lsrk	28	3	8	7	refused	7	if p<=prev: return 8
+field.lsrk	30	3	0	1	refused	6	return 0
+field.lsrk	34	1	>=	>	refused	4	return x>=-limit and x<=limit
+field.lsrk	34	1	<=	<	refused	5	return x>=-limit and x<=limit
+field.lsrk	34	1	and	or	refused	9	return x>=-limit and x<=limit
+field.lsrk	38	1	and	or	refused	4	return x>zero and (f32_to_bits(x)&0x7f800000)!=0x7f800000
+field.lsrk	38	1	!=	==	refused	4	return x>zero and (f32_to_bits(x)&0x7f800000)!=0x7f800000
+field.lsrk	38	1	>	>=	refused	9	return x>zero and (f32_to_bits(x)&0x7f800000)!=0x7f800000
+field.lsrk	38	2	&	|	refused	9	return x>zero and (f32_to_bits(x)&0x7f800000)!=0x7f800000
+field.lsrk	38	3	0x7f800000	0x7f7fffff	refused	9	return x>zero and (f32_to_bits(x)&0x7f800000)!=0x7f800000
+field.lsrk	38	3	0x7f800000	0x7f800001	refused	7	return x>zero and (f32_to_bits(x)&0x7f800000)!=0x7f800000
+field.lsrk	38	3	0x7f800000	0x7f7fffff	refused	8	return x>zero and (f32_to_bits(x)&0x7f800000)!=0x7f800000
+field.lsrk	38	3	0x7f800000	0x7f800001	SURVIVED	6	return x>zero and (f32_to_bits(x)&0x7f800000)!=0x7f800000
+field.lsrk	44	1	!=	==	refused	4	if count!=0: return count
+field.lsrk	44	1	count!=0	true	refused	6	if count!=0: return count
+field.lsrk	44	1	count!=0	false	refused	8	if count!=0: return count
+field.lsrk	44	3	0	1	refused	6	if count!=0: return count
+field.lsrk	45	1	or	and	refused	4	if not hf_local(ox) or not hf_local(oz): return 4
+field.lsrk	45	1	not	(removed)	refused	4	if not hf_local(ox) or not hf_local(oz): return 4
+field.lsrk	45	1	not hf_local(ox) or not hf_local(oz)	true	refused	4	if not hf_local(ox) or not hf_local(oz): return 4
+field.lsrk	45	1	not	(removed)	refused	6	if not hf_local(ox) or not hf_local(oz): return 4
+field.lsrk	45	1	not hf_local(ox) or not hf_local(oz)	false	refused	8	if not hf_local(ox) or not hf_local(oz): return 4
+field.lsrk	45	3	4	5	refused	8	if not hf_local(ox) or not hf_local(oz): return 4
+field.lsrk	45	3	4	3	refused	3	if not hf_local(ox) or not hf_local(oz): return 4
+field.lsrk	46	1	or	and	refused	4	if not hf_positive(sx) or not hf_positive(sz): return 5
+field.lsrk	46	1	not hf_positive(sx) or not hf_positive(sz)	false	refused	5	if not hf_positive(sx) or not hf_positive(sz): return 5
+field.lsrk	46	1	not	(removed)	refused	8	if not hf_positive(sx) or not hf_positive(sz): return 5
+field.lsrk	46	1	not	(removed)	refused	10	if not hf_positive(sx) or not hf_positive(sz): return 5
+field.lsrk	46	1	not hf_positive(sx) or not hf_positive(sz)	true	refused	8	if not hf_positive(sx) or not hf_positive(sz): return 5
+field.lsrk	46	3	5	4	refused	6	if not hf_positive(sx) or not hf_positive(sz): return 5
+field.lsrk	46	3	5	6	refused	5	if not hf_positive(sx) or not hf_positive(sz): return 5
+field.lsrk	47	1	<	<=	refused	0	for i in 0..<h.len:
+field.lsrk	48	1	not hf_local(h[i])	false	refused	3	if not hf_local(h[i]): return 6
+field.lsrk	48	1	not	(removed)	refused	4	if not hf_local(h[i]): return 6
+field.lsrk	48	1	not hf_local(h[i])	true	refused	9	if not hf_local(h[i]): return 6
+field.lsrk	48	3	6	5	refused	9	if not hf_local(h[i]): return 6
+field.lsrk	48	3	6	7	refused	7	if not hf_local(h[i]): return 6
+field.lsrk	50	1	!=	==	refused	3	if x!=0: return x
+field.lsrk	50	1	x!=0	true	refused	11	if x!=0: return x
+field.lsrk	50	1	x!=0	false	refused	9	if x!=0: return x
+field.lsrk	50	3	0	1	refused	7	if x!=0: return x
+field.lsrk	55	3	6	7	refused	8	let cell=i/6
+field.lsrk	55	3	6	5	refused	7	let cell=i/6
+field.lsrk	56	2	+	-	refused	9	let a=cell+cell/nx
+field.lsrk	57	3	6	5	refused	6	let k=i%6
+field.lsrk	57	3	6	7	refused	4	let k=i%6
+field.lsrk	58	1	k==1	false	refused	4	if k==1: return a+nx+1
+field.lsrk	58	1	k==1	true	refused	3	if k==1: return a+nx+1
+field.lsrk	58	1	==	!=	refused	3	if k==1: return a+nx+1
+field.lsrk	58	2	+	-	refused	8	if k==1: return a+nx+1
+field.lsrk	58	2	+	-	refused	7	if k==1: return a+nx+1
+field.lsrk	58	3	1	2	refused	8	if k==1: return a+nx+1
+field.lsrk	58	3	1	0	refused	5	if k==1: return a+nx+1
+field.lsrk	58	3	1	2	refused	6	if k==1: return a+nx+1
+field.lsrk	58	3	1	0	refused	5	if k==1: return a+nx+1
+field.lsrk	59	1	k==2 or k==4	true	refused	3	if k==2 or k==4: return a+nx+2
+field.lsrk	59	1	==	!=	refused	4	if k==2 or k==4: return a+nx+2
+field.lsrk	59	1	or	and	refused	8	if k==2 or k==4: return a+nx+2
+field.lsrk	59	1	==	!=	refused	7	if k==2 or k==4: return a+nx+2
+field.lsrk	59	1	k==2 or k==4	false	refused	5	if k==2 or k==4: return a+nx+2
+field.lsrk	59	2	+	-	refused	8	if k==2 or k==4: return a+nx+2
+field.lsrk	59	2	+	-	refused	8	if k==2 or k==4: return a+nx+2
+field.lsrk	59	3	2	3	refused	6	if k==2 or k==4: return a+nx+2
+field.lsrk	59	3	2	3	refused	6	if k==2 or k==4: return a+nx+2
+field.lsrk	59	3	4	5	refused	6	if k==2 or k==4: return a+nx+2
+field.lsrk	59	3	2	1	refused	6	if k==2 or k==4: return a+nx+2
+field.lsrk	59	3	4	3	refused	6	if k==2 or k==4: return a+nx+2
+field.lsrk	59	3	2	1	refused	5	if k==2 or k==4: return a+nx+2
+field.lsrk	60	1	k==5	true	refused	5	if k==5: return a+1
+field.lsrk	60	1	==	!=	refused	5	if k==5: return a+1
+field.lsrk	60	1	k==5	false	refused	8	if k==5: return a+1
+field.lsrk	60	2	+	-	refused	7	if k==5: return a+1
+field.lsrk	60	3	5	4	refused	6	if k==5: return a+1
+field.lsrk	60	3	5	6	refused	5	if k==5: return a+1
+field.lsrk	60	3	1	0	refused	5	if k==5: return a+1
+field.lsrk	60	3	1	2	refused	3	if k==5: return a+1
+field.lsrk	67	1	!=	==	refused	4	if err!=0: return err
+field.lsrk	67	1	err!=0	false	refused	5	if err!=0: return err
+field.lsrk	67	1	err!=0	true	refused	12	if err!=0: return err
+field.lsrk	67	3	0	1	refused	7	if err!=0: return err
+field.lsrk	68	2	+	-	refused	4	let stride=nx+1
+field.lsrk	68	3	1	2	refused	8	let stride=nx+1
+field.lsrk	68	3	1	0	refused	8	let stride=nx+1
+field.lsrk	69	3	6	7	refused	7	let indices=nx*nz*6
+field.lsrk	69	3	6	5	refused	5	let indices=nx*nz*6
+field.lsrk	70	1	<	<=	refused	4	if xyz.len<h.len*3 or tri.len<indices: return 9
+field.lsrk	70	1	xyz.len<h.len*3 or tri.len<indices	true	refused	3	if xyz.len<h.len*3 or tri.len<indices: return 9
+field.lsrk	70	1	xyz.len<h.len*3 or tri.len<indices	false	refused	13	if xyz.len<h.len*3 or tri.len<indices: return 9
+field.lsrk	70	1	or	and	refused	12	if xyz.len<h.len*3 or tri.len<indices: return 9
+field.lsrk	70	1	<	<=	refused	8	if xyz.len<h.len*3 or tri.len<indices: return 9
+field.lsrk	70	3	3	4	refused	7	if xyz.len<h.len*3 or tri.len<indices: return 9
+field.lsrk	70	3	9	10	refused	8	if xyz.len<h.len*3 or tri.len<indices: return 9
+field.lsrk	70	3	3	2	refused	7	if xyz.len<h.len*3 or tri.len<indices: return 9
+field.lsrk	70	3	9	8	refused	5	if xyz.len<h.len*3 or tri.len<indices: return 9
+field.lsrk	71	1	<	<=	refused	1	for i in 0..<h.len:
+field.lsrk	72	3	3	2	refused	8	xyz[3*i]=hf_point(start: ox, step: sx, i: i%stride)
+field.lsrk	72	3	3	4	refused	8	xyz[3*i]=hf_point(start: ox, step: sx, i: i%stride)
+field.lsrk	73	2	+	-	refused	7	xyz[3*i+1]=hf_zero(h[i])
+field.lsrk	73	3	1	2	refused	7	xyz[3*i+1]=hf_zero(h[i])
+field.lsrk	73	3	3	4	refused	7	xyz[3*i+1]=hf_zero(h[i])
+field.lsrk	73	3	1	0	refused	6	xyz[3*i+1]=hf_zero(h[i])
+field.lsrk	73	3	3	2	refused	5	xyz[3*i+1]=hf_zero(h[i])
+field.lsrk	74	2	+	-	refused	9	xyz[3*i+2]=hf_point(start: oz, step: sz, i: i/stride)
+field.lsrk	74	3	3	4	refused	6	xyz[3*i+2]=hf_point(start: oz, step: sz, i: i/stride)
+field.lsrk	74	3	2	3	refused	9	xyz[3*i+2]=hf_point(start: oz, step: sz, i: i/stride)
+field.lsrk	74	3	2	1	refused	8	xyz[3*i+2]=hf_point(start: oz, step: sz, i: i/stride)
+field.lsrk	74	3	3	2	refused	6	xyz[3*i+2]=hf_point(start: oz, step: sz, i: i/stride)
 field.lsrk	75	1	<	<=	refused	0	for j in 0..<indices:
-field.lsrk	90	1	<	<=	refused	2	if stride<2 or n%stride!=0: return 0
-field.lsrk	94	1	!=	==	refused	2	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	77	3	0	1	refused	6	return 0
+field.lsrk	83	1	or	and	SURVIVED	4	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	83	1	xyz.len<12 or xyz.len%3!=0	false	SURVIVED	3	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	83	1	xyz.len<12 or xyz.len%3!=0	true	refused	5	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	83	1	<	<=	SURVIVED	10	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	83	1	!=	==	refused	10	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	83	3	0	1	refused	7	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	83	3	0	1	refused	7	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	83	3	12	11	SURVIVED	8	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	83	3	3	2	SURVIVED	5	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	83	3	3	4	refused	3	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	83	3	12	13	SURVIVED	3	if xyz.len<12 or xyz.len%3!=0: return 0
+field.lsrk	84	3	3	2	refused	6	let n=xyz.len/3
+field.lsrk	84	3	3	4	refused	2	let n=xyz.len/3
+field.lsrk	85	3	0	1	SURVIVED	8	var stride: u32=0
+field.lsrk	86	1	<	<=	refused	0	for i in 0..<n:
+field.lsrk	87	1	xyz[i*3+2]!=xyz[2]	false	refused	3	if xyz[i*3+2]!=xyz[2]:
+field.lsrk	87	1	xyz[i*3+2]!=xyz[2]	true	refused	9	if xyz[i*3+2]!=xyz[2]:
+field.lsrk	87	1	!=	==	refused	8	if xyz[i*3+2]!=xyz[2]:
+field.lsrk	87	2	+	-	refused	4	if xyz[i*3+2]!=xyz[2]:
+field.lsrk	87	3	2	3	refused	7	if xyz[i*3+2]!=xyz[2]:
+field.lsrk	87	3	2	1	SURVIVED	7	if xyz[i*3+2]!=xyz[2]:
+field.lsrk	87	3	3	4	refused	6	if xyz[i*3+2]!=xyz[2]:
+field.lsrk	87	3	2	3	refused	6	if xyz[i*3+2]!=xyz[2]:
+field.lsrk	87	3	3	2	refused	5	if xyz[i*3+2]!=xyz[2]:
+field.lsrk	87	3	2	1	refused	5	if xyz[i*3+2]!=xyz[2]:
+field.lsrk	90	1	<	<=	refused	4	if stride<2 or n%stride!=0: return 0
+field.lsrk	90	1	stride<2 or n%stride!=0	false	refused	4	if stride<2 or n%stride!=0: return 0
+field.lsrk	90	1	or	and	refused	4	if stride<2 or n%stride!=0: return 0
+field.lsrk	90	1	!=	==	refused	4	if stride<2 or n%stride!=0: return 0
+field.lsrk	90	1	stride<2 or n%stride!=0	true	refused	6	if stride<2 or n%stride!=0: return 0
+field.lsrk	90	3	0	1	refused	7	if stride<2 or n%stride!=0: return 0
+field.lsrk	90	3	0	1	refused	6	if stride<2 or n%stride!=0: return 0
+field.lsrk	90	3	2	1	SURVIVED	8	if stride<2 or n%stride!=0: return 0
+field.lsrk	90	3	2	3	refused	7	if stride<2 or n%stride!=0: return 0
+field.lsrk	92	2	-	+	refused	8	let nx=stride-1
+field.lsrk	92	3	1	2	refused	6	let nx=stride-1
+field.lsrk	92	3	1	0	refused	5	let nx=stride-1
+field.lsrk	93	2	-	+	refused	8	let cells=nx*(rows-1)
+field.lsrk	93	3	1	0	refused	7	let cells=nx*(rows-1)
+field.lsrk	93	3	1	2	refused	6	let cells=nx*(rows-1)
+field.lsrk	94	1	!=	==	refused	3	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	94	1	or	and	refused	4	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	94	1	>	>=	refused	3	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	94	1	cells>65536 or tri.len!=cells*6	true	refused	8	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	94	1	cells>65536 or tri.len!=cells*6	false	refused	7	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	94	3	65536	65535	refused	8	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	94	3	0	1	refused	8	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	94	3	6	5	refused	5	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	94	3	65536	65537	refused	7	if cells>65536 or tri.len!=cells*6: return 0
+field.lsrk	94	3	6	7	refused	2	if cells>65536 or tri.len!=cells*6: return 0
 field.lsrk	95	1	<	<=	refused	0	for j in 0..<n:
-field.lsrk	100	1	or	and	refused	2	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
-field.lsrk	100	1	!=	==	refused	2	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
-field.lsrk	101	1	col>0 and not (xyz[j*3-3]<x)	false	refused	2	if col>0 and not (xyz[j*3-3]<x): return 0
-field.lsrk	101	1	and	or	refused	2	if col>0 and not (xyz[j*3-3]<x): return 0
-field.lsrk	102	1	<	<=	refused	2	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
-field.lsrk	102	1	row>0 and not (xyz[(j-stride)*3+2]<z)	false	refused	2	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
-field.lsrk	104	1	tri[k]!=hf_corner(nx:, i: k)	false	refused	2	if tri[k]!=hf_corner(nx:, i: k): return 0
-field.lsrk	110	1	x.len<2 or z.len<2 or xyz.len%3!=0	false	refused	2	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
-field.lsrk	110	1	x.len<2 or z.len<2 or xyz.len%3!=0	true	refused	2	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
-field.lsrk	110	1	or	and	refused	2	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	97	2	-	+	refused	8	let row=j-col
+field.lsrk	98	3	3	2	refused	7	let x=xyz[j*3]
+field.lsrk	98	3	3	4	refused	8	let x=xyz[j*3]
+field.lsrk	99	2	+	-	refused	6	let z=xyz[j*3+2]
+field.lsrk	99	3	2	3	refused	6	let z=xyz[j*3+2]
+field.lsrk	99	3	3	2	refused	7	let z=xyz[j*3+2]
+field.lsrk	99	3	3	4	refused	4	let z=xyz[j*3+2]
+field.lsrk	99	3	2	1	refused	3	let z=xyz[j*3+2]
+field.lsrk	100	1	or	and	refused	4	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	1	!=	==	refused	3	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	1	x!=xyz[col*3] or z!=xyz[row*3+2]	true	refused	3	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	1	!=	==	refused	3	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	1	x!=xyz[col*3] or z!=xyz[row*3+2]	false	refused	10	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	2	+	-	refused	8	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	3	2	1	refused	6	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	3	3	2	refused	6	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	3	3	4	refused	7	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	3	3	2	refused	6	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	3	2	3	refused	6	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	3	0	1	refused	7	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	100	3	3	4	refused	5	if x!=xyz[col*3] or z!=xyz[row*3+2]: return 0
+field.lsrk	101	1	col>0 and not (xyz[j*3-3]<x)	false	refused	5	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	1	and	or	refused	3	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	1	col>0 and not (xyz[j*3-3]<x)	true	refused	4	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	1	>	>=	refused	4	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	1	not	(removed)	refused	9	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	1	<	<=	refused	12	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	2	-	+	refused	6	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	3	3	4	refused	5	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	3	3	2	refused	7	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	3	3	4	refused	5	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	3	0	1	refused	9	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	3	3	2	refused	8	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	101	3	0	1	refused	5	if col>0 and not (xyz[j*3-3]<x): return 0
+field.lsrk	102	1	<	<=	refused	5	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	1	row>0 and not (xyz[(j-stride)*3+2]<z)	false	refused	3	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	1	>	>=	refused	3	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	1	row>0 and not (xyz[(j-stride)*3+2]<z)	true	refused	9	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	1	not	(removed)	refused	11	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	1	and	or	refused	7	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	2	-	+	refused	10	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	2	+	-	refused	4	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	3	3	2	refused	7	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	3	0	1	SURVIVED	9	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	3	0	1	refused	7	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	3	3	4	refused	5	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	3	2	1	refused	6	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	102	3	2	3	refused	5	if row>0 and not (xyz[(j-stride)*3+2]<z): return 0
+field.lsrk	103	1	<	<=	refused	0	for k in 0..<tri.len:
+field.lsrk	104	1	tri[k]!=hf_corner(nx:, i: k)	false	refused	3	if tri[k]!=hf_corner(nx:, i: k): return 0
+field.lsrk	104	1	!=	==	refused	5	if tri[k]!=hf_corner(nx:, i: k): return 0
+field.lsrk	104	1	tri[k]!=hf_corner(nx:, i: k)	true	refused	8	if tri[k]!=hf_corner(nx:, i: k): return 0
+field.lsrk	104	3	0	1	refused	8	if tri[k]!=hf_corner(nx:, i: k): return 0
+field.lsrk	110	1	x.len<2 or z.len<2 or xyz.len%3!=0	false	refused	5	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	1	x.len<2 or z.len<2 or xyz.len%3!=0	true	refused	4	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	1	or	and	refused	4	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	1	<	<=	SURVIVED	4	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	1	<	<=	SURVIVED	5	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	1	!=	==	refused	5	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	1	or	and	refused	9	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	3	3	4	SURVIVED	9	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	3	2	3	SURVIVED	6	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	3	0	1	refused	6	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	3	2	1	refused	7	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	3	2	1	refused	7	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	3	3	2	SURVIVED	5	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	3	0	1	refused	7	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	110	3	2	3	SURVIVED	6	if x.len<2 or z.len<2 or xyz.len%3!=0: return 0
+field.lsrk	111	1	!=	==	refused	4	if as_u64(x.len)*%as_u64(z.len)!=as_u64(xyz.len/3): return 0
+field.lsrk	111	1	as_u64(x.len)*%as_u64(z.len)!=as_u64(xyz.len/3)	true	refused	8	if as_u64(x.len)*%as_u64(z.len)!=as_u64(xyz.len/3): return 0
+field.lsrk	111	1	as_u64(x.len)*%as_u64(z.len)!=as_u64(xyz.len/3)	false	refused	7	if as_u64(x.len)*%as_u64(z.len)!=as_u64(xyz.len/3): return 0
+field.lsrk	111	3	0	1	refused	5	if as_u64(x.len)*%as_u64(z.len)!=as_u64(xyz.len/3): return 0
+field.lsrk	111	3	3	4	refused	8	if as_u64(x.len)*%as_u64(z.len)!=as_u64(xyz.len/3): return 0
+field.lsrk	111	3	3	2	refused	8	if as_u64(x.len)*%as_u64(z.len)!=as_u64(xyz.len/3): return 0
+field.lsrk	112	1	<	<=	refused	1	for i in 0..<x.len: x[i]=xyz[i*3]
+field.lsrk	112	3	3	2	refused	8	for i in 0..<x.len: x[i]=xyz[i*3]
+field.lsrk	112	3	3	4	refused	7	for i in 0..<x.len: x[i]=xyz[i*3]
+field.lsrk	113	1	<	<=	refused	0	for j in 0..<z.len: z[j]=xyz[j*x.len*3+2]
+field.lsrk	113	2	+	-	refused	10	for j in 0..<z.len: z[j]=xyz[j*x.len*3+2]
+field.lsrk	113	3	2	1	refused	6	for j in 0..<z.len: z[j]=xyz[j*x.len*3+2]
+field.lsrk	113	3	2	3	refused	5	for j in 0..<z.len: z[j]=xyz[j*x.len*3+2]
+field.lsrk	113	3	3	4	refused	4	for j in 0..<z.len: z[j]=xyz[j*x.len*3+2]
+field.lsrk	113	3	3	2	SURVIVED	5	for j in 0..<z.len: z[j]=xyz[j*x.len*3+2]
 field.lsrk	114	1	<	<=	refused	0	for k in 0..<ids.len:
-field.lsrk	115	1	ids[k]!=0	false	refused	2	if ids[k]!=0: return 1
-field.lsrk	122	1	lo<hi	false	refused	2	while lo<hi:
-field.lsrk	125	1	and	or	refused	2	if a<q or (upper and a==q): lo=mid+1
-field.lsrk	128	1	lo==axis.len	true	refused	2	if lo==axis.len: return lo-1
-field.lsrk	137	1	or	and	refused	2	if x.len<2 or z.len<2: return 0
-field.lsrk	143	1	false	true	refused	2	let c=hf_edge(axis: z, q: near_z, upper: false)
-field.lsrk	144	1	true	false	refused	2	let d=hf_edge(axis: z, q: far_z, upper: true)
-field.lsrk	147	1	==	!=	refused	2	if dst.len==0: return 0x80000001
-field.lsrk	147	1	dst.len==0	false	refused	2	if dst.len==0: return 0x80000001
-field.lsrk	151	1	dst.len<required	false	refused	2	if dst.len<required: return 0x80000000|required
+field.lsrk	115	1	ids[k]!=0	false	refused	3	if ids[k]!=0: return 1
+field.lsrk	115	1	ids[k]!=0	true	refused	9	if ids[k]!=0: return 1
+field.lsrk	115	1	!=	==	refused	8	if ids[k]!=0: return 1
+field.lsrk	115	3	1	2	refused	7	if ids[k]!=0: return 1
+field.lsrk	115	3	1	0	refused	5	if ids[k]!=0: return 1
+field.lsrk	115	3	0	1	refused	3	if ids[k]!=0: return 1
+field.lsrk	116	3	2	3	refused	6	return 2
+field.lsrk	116	3	2	1	refused	5	return 2
+field.lsrk	120	3	0	1	refused	8	var lo: u32=0
+field.lsrk	122	1	lo<hi	false	refused	3	while lo<hi:
+field.lsrk	122	1	<	<=	timeout	180	while lo<hi:
+field.lsrk	123	2	+	-	refused	9	let mid=lo+(hi-lo)/2
+field.lsrk	123	2	-	+	timeout	180	let mid=lo+(hi-lo)/2
+field.lsrk	123	3	2	1	refused	6	let mid=lo+(hi-lo)/2
+field.lsrk	123	3	2	3	SURVIVED	7	let mid=lo+(hi-lo)/2
+field.lsrk	125	1	and	or	refused	4	if a<q or (upper and a==q): lo=mid+1
+field.lsrk	125	1	or	and	refused	4	if a<q or (upper and a==q): lo=mid+1
+field.lsrk	125	1	a<q or (upper and a==q)	true	refused	4	if a<q or (upper and a==q): lo=mid+1
+field.lsrk	125	1	<	<=	refused	8	if a<q or (upper and a==q): lo=mid+1
+field.lsrk	125	1	a<q or (upper and a==q)	false	refused	7	if a<q or (upper and a==q): lo=mid+1
+field.lsrk	125	1	==	!=	refused	8	if a<q or (upper and a==q): lo=mid+1
+field.lsrk	125	2	+	-	timeout	180	if a<q or (upper and a==q): lo=mid+1
+field.lsrk	125	3	1	2	refused	8	if a<q or (upper and a==q): lo=mid+1
+field.lsrk	125	3	1	0	timeout	180	if a<q or (upper and a==q): lo=mid+1
+field.lsrk	127	1	upper	false	refused	3	if upper:
+field.lsrk	127	1	upper	true	refused	12	if upper:
+field.lsrk	128	1	lo==axis.len	true	refused	5	if lo==axis.len: return lo-1
+field.lsrk	128	1	==	!=	refused	4	if lo==axis.len: return lo-1
+field.lsrk	128	1	lo==axis.len	false	refused	5	if lo==axis.len: return lo-1
+field.lsrk	128	2	-	+	refused	9	if lo==axis.len: return lo-1
+field.lsrk	128	3	1	0	refused	8	if lo==axis.len: return lo-1
+field.lsrk	128	3	1	2	refused	7	if lo==axis.len: return lo-1
+field.lsrk	130	1	lo>0	true	refused	4	if lo>0: return lo-1
+field.lsrk	130	1	>	>=	refused	13	if lo>0: return lo-1
+field.lsrk	130	1	lo>0	false	refused	9	if lo>0: return lo-1
+field.lsrk	130	2	-	+	refused	9	if lo>0: return lo-1
+field.lsrk	130	3	1	2	refused	7	if lo>0: return lo-1
+field.lsrk	130	3	0	1	SURVIVED	6	if lo>0: return lo-1
+field.lsrk	130	3	1	0	refused	3	if lo>0: return lo-1
+field.lsrk	131	3	0	1	refused	7	return 0
+field.lsrk	137	1	or	and	refused	4	if x.len<2 or z.len<2: return 0
+field.lsrk	137	1	<	<=	SURVIVED	4	if x.len<2 or z.len<2: return 0
+field.lsrk	137	1	x.len<2 or z.len<2	true	refused	3	if x.len<2 or z.len<2: return 0
+field.lsrk	137	1	x.len<2 or z.len<2	false	refused	10	if x.len<2 or z.len<2: return 0
+field.lsrk	137	1	<	<=	refused	6	if x.len<2 or z.len<2: return 0
+field.lsrk	137	3	2	1	SURVIVED	10	if x.len<2 or z.len<2: return 0
+field.lsrk	137	3	0	1	refused	8	if x.len<2 or z.len<2: return 0
+field.lsrk	137	3	2	1	refused	8	if x.len<2 or z.len<2: return 0
+field.lsrk	137	3	2	3	refused	8	if x.len<2 or z.len<2: return 0
+field.lsrk	137	3	2	3	SURVIVED	6	if x.len<2 or z.len<2: return 0
+field.lsrk	138	2	-	+	refused	13	let nx=x.len-1
+field.lsrk	138	3	1	0	refused	7	let nx=x.len-1
+field.lsrk	138	3	1	2	refused	3	let nx=x.len-1
+field.lsrk	139	2	-	+	refused	7	let cells=as_u64(nx)*%as_u64(z.len-1)
+field.lsrk	139	3	1	0	refused	7	let cells=as_u64(nx)*%as_u64(z.len-1)
+field.lsrk	139	3	1	2	refused	8	let cells=as_u64(nx)*%as_u64(z.len-1)
+field.lsrk	140	1	or	and	refused	4	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	140	1	cells>65536 or as_u64(ids.len)!=cells*%2	true	refused	4	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	140	1	>	>=	refused	11	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	140	1	!=	==	refused	10	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	140	1	cells>65536 or as_u64(ids.len)!=cells*%2	false	refused	8	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	140	3	2	3	refused	6	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	140	3	4294967295	4294967296	refused	1	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	140	3	2	1	refused	6	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	140	3	4294967295	4294967294	refused	7	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	140	3	65536	65535	refused	6	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	140	3	65536	65537	refused	3	if cells>65536 or as_u64(ids.len)!=cells*%2: return 4294967295
+field.lsrk	141	1	false	true	refused	11	let a=hf_edge(axis: x, q: left, upper: false)
+field.lsrk	142	1	true	false	refused	4	let b=hf_edge(axis: x, q: right, upper: true)
+field.lsrk	143	1	false	true	refused	4	let c=hf_edge(axis: z, q: near_z, upper: false)
+field.lsrk	144	1	true	false	refused	4	let d=hf_edge(axis: z, q: far_z, upper: true)
+field.lsrk	145	1	>=	>	refused	3	if a>=b or c>=d: return 0
+field.lsrk	145	1	a>=b or c>=d	false	refused	6	if a>=b or c>=d: return 0
+field.lsrk	145	1	or	and	refused	11	if a>=b or c>=d: return 0
+field.lsrk	145	1	a>=b or c>=d	true	refused	12	if a>=b or c>=d: return 0
+field.lsrk	145	1	>=	>	refused	9	if a>=b or c>=d: return 0
+field.lsrk	145	3	0	1	refused	7	if a>=b or c>=d: return 0
+field.lsrk	146	1	flat	false	refused	4	if flat:
+field.lsrk	146	1	flat	true	refused	9	if flat:
+field.lsrk	147	1	==	!=	refused	4	if dst.len==0: return 0x80000001
+field.lsrk	147	1	dst.len==0	false	refused	4	if dst.len==0: return 0x80000001
+field.lsrk	147	1	dst.len==0	true	refused	4	if dst.len==0: return 0x80000001
+field.lsrk	147	3	0	1	refused	8	if dst.len==0: return 0x80000001
+field.lsrk	147	3	0x80000001	0x80000000	refused	7	if dst.len==0: return 0x80000001
+field.lsrk	147	3	0x80000001	0x80000002	refused	5	if dst.len==0: return 0x80000001
+field.lsrk	148	3	0	1	SURVIVED	14	dst[0]=0
+field.lsrk	148	3	0	1	refused	8	dst[0]=0
+field.lsrk	149	3	1	0	refused	8	return 1
+field.lsrk	149	3	1	2	refused	7	return 1
+field.lsrk	150	2	-	+	refused	5	let required=(b-a)*(d-c)*2
+field.lsrk	150	2	-	+	SURVIVED	9	let required=(b-a)*(d-c)*2
+field.lsrk	150	3	2	3	refused	7	let required=(b-a)*(d-c)*2
+field.lsrk	150	3	2	1	refused	5	let required=(b-a)*(d-c)*2
+field.lsrk	151	1	dst.len<required	false	refused	3	if dst.len<required: return 0x80000000|required
+field.lsrk	151	1	dst.len<required	true	refused	3	if dst.len<required: return 0x80000000|required
+field.lsrk	151	1	<	<=	refused	13	if dst.len<required: return 0x80000000|required
+field.lsrk	151	2	|	&	refused	4	if dst.len<required: return 0x80000000|required
+field.lsrk	151	3	0x80000000	0x7fffffff	refused	5	if dst.len<required: return 0x80000000|required
+field.lsrk	151	3	0x80000000	0x80000001	refused	3	if dst.len<required: return 0x80000000|required
+field.lsrk	152	3	0	1	refused	6	var n: u32=0
+field.lsrk	153	1	<	<=	refused	0	for j in c..<d:
+field.lsrk	154	1	<	<=	refused	1	for i in a..<b:
+field.lsrk	155	2	+	-	refused	4	let at=2*(j*nx+i)
+field.lsrk	155	3	2	3	refused	8	let at=2*(j*nx+i)
+field.lsrk	155	3	2	1	refused	5	let at=2*(j*nx+i)
+field.lsrk	157	2	+	-	refused	9	dst[n+1]=ids[at+1]
+field.lsrk	157	2	+	-	refused	9	dst[n+1]=ids[at+1]
+field.lsrk	157	3	1	2	refused	7	dst[n+1]=ids[at+1]
+field.lsrk	157	3	1	2	refused	7	dst[n+1]=ids[at+1]
+field.lsrk	157	3	1	0	refused	7	dst[n+1]=ids[at+1]
+field.lsrk	157	3	1	0	refused	5	dst[n+1]=ids[at+1]
+field.lsrk	158	2	+	-	refused	10	n=n+2
+field.lsrk	158	3	2	1	refused	8	n=n+2
+field.lsrk	158	3	2	3	refused	6	n=n+2

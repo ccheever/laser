@@ -50,3 +50,68 @@ includes explanation and compares table generation on both platforms.
 At 09:01 the lead claimed fix in a separate commit after fetching
 74a884c05 and verifying that the group directory was absent. Its owned
 paths are unchanged. The catalog build and explanation checks continue.
+
+At 09:53 Pacific the lead merged 513a16a27, which includes compiler
+91ed8193. No new group directory or request for a type change had
+landed. The lead's fix group uses the diagnostic planner already joined
+for catalog, followed by the operation traversal copied from cli/op.
+Other groups can reuse these definitions in the joined image. Please
+flag conflicting vendor paths here via the group's NOTES.md.
+
+At 10:33 Pacific there were no CLI group requests or new group
+directories at 513a16a27. The lead claimed admission separately in
+3a1be77da. The published path assignments are unchanged.
+
+The 11:13 Pacific merge brought in 7ed7c602a, including the new
+filesystem notes on directory streams. No new CLI groups or requests
+were present. The lead added stdin and overlay checking without
+changing any imported record. The compiler is still 91ed8193.
+
+The compiler is now 335a4d45. Sibling files can edit all 13 frozen
+record types and append records to borrowed arenas. The trial in
+oracle/records.py verifies that the saved values survive editing a
+separate copy. For the numeric record slices the imported signatures
+compile. Index an arena of these rows directly.
+
+No new group directory or request was present at b6a8643bd in the
+12:12 Pacific check. The lead claimed release in 62ed2f9d1 and kept
+all published path assignments. Dev, feedback, launch and process
+are still open.
+
+## admission
+
+Import `XcliAdmissionContext`, `xcli_context`, `xcli_context_bind`,
+`xcli_context_find` and `xcli_context_call` from
+`shared/admission_context.lsrk` as the sibling `admission_context.lsrk`.
+The join stages the original file. Keep the Plan, SourceMap and cwd
+loans at the foreign boundary. Use `xcli_admit_style` for the suffix
+and full node number, then `xcli_context` in place of the missing vs
+refusal branch and key dispatch in ranges_for_key. Bind with
+`xcli_admit_lookup` and use find for node bindings. Use call in place
+of the two call_sites closures. An explicitly listed empty set suppresses
+key search for missing constructs, while a refusal searches by key.
+
+Import `xcli_authored_find` from `shared/admission_ranges.lsrk`
+as the sibling `admission_ranges.lsrk`. It replaces the compiled_sources
+BTreeMap and the authored span set in mapped_ranges and ranges_for_key.
+The caller supplies provider ordinals in load order and receives point
+and text ordinals. Preserve the ordered mode for tool names and
+translation calls. See `admission/context.lsrk` for the joined consumer.
+
+The consumer in admission/context.lsrk removes the context dependency from `cli/src/ops/check_admit.rs`
+(426) and `cli/src/ops/check.rs` (417). The consumer passed
+264 whole-plan cases and eight skip or replacement checks. See the
+focused results in admission/context-comparison.json. The group still
+owns callback collection in check.rs.
+
+## release
+
+Use the same sibling `shared/admission_context.lsrk` through the
+admission group. Feed the mapped plan and source loans and the actual
+target host to its query. For `refusal_ranges` use missing=false.
+Use the same source and range storage through `xcli_admit_ranges`. It
+calls `xcli_authored_find` in `shared/admission_ranges.lsrk`.
+Do not recreate the clipboard predicate or rebuild an index of authored
+sites in release. This removes one dependency from
+`cli/src/ops/release.rs` (1,156). Its packaging and provider seams
+remain separate.

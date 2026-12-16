@@ -1,0 +1,31 @@
+from "staging_belt.lsrk" import GvStagingChunk, gv_staging_belt_find, gv_staging_belt_store, gv_staging_belt_return
+
+@export_abi
+pub fn test_gv_staging_belt_table() -> bool:
+	facets fuel
+	var rows: Arena[GvStagingChunk]=arena_new(0)
+	var item=GvStagingChunk(buffer: 4294967400, capacity: 4294967401, used: 4294967402, prepared: 18, recycled: 19, idle: 1)
+	if not gv_staging_belt_store(edit rows:, item:): return false
+	let alt0=GvStagingChunk(buffer: 1, capacity: 4294967401, used: 4294967402, prepared: 18, recycled: 19, idle: 1)
+	if not gv_staging_belt_store(edit rows:, item: alt0): return false
+	if gv_staging_belt_find(rows:, buffer: alt0.buffer)!=1: return false
+	item.idle=0
+	if not gv_staging_belt_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_staging_belt_find(rows:, buffer: item.buffer)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.idle!=0 or other.idle!=1: return false
+	item.recycled=0
+	if gv_staging_belt_return(edit row: item, accepted: false) or item.used!=4294967402: return false
+	if not gv_staging_belt_return(edit row: item, accepted: true) or item.used!=0 or item.prepared!=0 or item.idle!=1: return false
+	if gv_staging_belt_return(edit row: item, accepted: true): return false
+	item.idle=0
+	item.recycled=1
+	return gv_staging_belt_return(edit row: item, accepted: false)
+
+@export_abi
+pub fn reject_2_staging_belt(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvStagingChunk]=arena_new(0)
+	let item=GvStagingChunk(buffer: 4294967400, capacity: 4294967401, used: 4294967402, prepared: 18, recycled: 19, idle: n)
+	return gv_staging_belt_store(edit rows:, item:)

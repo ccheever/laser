@@ -86,4 +86,12 @@ fn main() {
         f.expires(&d, exact_gpu_device::SubmissionId(1), 9)
     );
     println!("{:?} {:?}", f.attach(&mut d, &(), [1, 1]), f.detach(&mut d));
+    f.updates(true).unwrap();
+    f.visible(&mut d, false).unwrap();
+    f.envelope(b"payload", None).unwrap();
+    f.output(exact_game_mount::Output::FreshPresses);
+    let ended = f.end_generation(&mut d);
+    let retained = f.close_retained_generation();
+    let _next = f.recover(Some(d), 43).unwrap();
+    println!("forecast {:?} {} {}", f.saved, ended.len(), retained.len());
 }

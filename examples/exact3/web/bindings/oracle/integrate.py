@@ -4,7 +4,7 @@ import os,re,json,shlex,shutil,subprocess,sys
 from stage import rust,tree,work
 from adapter.install import install
 
-from control import environment,diagnostics,clean,save
+from control import environment,diagnostics,clean,save,matrix_pair
 import hashlib
 
 def build_adapter(stage):
@@ -48,9 +48,10 @@ def integration(stage,focused=False):
             print(stage[package],flush=True)
             if code or not counts[0]:
                 stage[package]['output']=save(('focused-' if focused else '')+package,detail)
+        if not focused: stage['isolated_pair']=matrix_pair(env,runner)
     finally:
         for file in saved: shutil.copyfile(rust/'web'/file,tree/'web'/file)
-    stage['complete']=not focused and all(stage[p]['exit']==0 and stage[p]['passed'] for p in ['exact-static-web','exact-web-routes-check'])
+    stage['complete']=not focused and stage['isolated_pair']['passed']==100 and stage['isolated_pair']['exit']==0 and all(stage[p]['exit']==0 and stage[p]['passed'] for p in ['exact-static-web','exact-web-routes-check'])
     return stage['complete']
 
 if __name__=='__main__':

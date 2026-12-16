@@ -69,13 +69,17 @@ def main():
         print(counts)
         assert set(counts)=={'refused'}
         return
+    snap=sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
+    for path in Path('vendor').glob('**/base/**/*.lsrk'):
+        rel=path.parts[path.parts.index('base')+1:]
+        assert path.read_bytes()==snap.joinpath(*rel).read_bytes(),path
     for path in Path('vendor/base').glob('*.lsrk'):
-        snap=sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
-        assert path.read_bytes()==(snap/path.name).read_bytes()
         print(path.name,snap.name)
         shutil.copy(path,work)
-    for path in list(Path('vendor/contract').glob('*.lsrk'))+[Path('../sanitize/sanitize.lsrk'),Path('../types.lsrk')]:
+    for path in list(Path('vendor/contract').glob('*.lsrk'))+[Path('oracle/vendor/web/sanitize/sanitize.lsrk'),Path('../types.lsrk')]:
         shutil.copy(path,work)
+    from stage import stage as stage_number
+    stage['number']=stage_number(work)
     src=work/'viewport.lsrk'
     paths=Path('order').read_text().splitlines()
     assert sorted(paths)==sorted(p.name for p in Path('.').glob('*.lsrk'))
@@ -113,7 +117,7 @@ def main():
         if result['failed_tests']!=['viewport_bytes_and_seeded_growth'] and result['failed']: raise RuntimeError(result)
         Path('oracle/vectors.jsonl').write_text(select(work/'capture.jsonl'))
         return
-    rows=[json.loads(x) for name in ('vectors','boundaries','color') for x in Path('oracle/'+name+'.jsonl').read_text().splitlines()]
+    rows=[json.loads(x) for name in ('vectors','boundaries','color','guards','comparisons') for x in Path('oracle/'+name+'.jsonl').read_text().splitlines()]
     stage['vectors']=len(rows)
     stage['refusals']=sum('Err' in r[-1] for r in rows)
     private=Path('oracle/private.lsrk').read_text()
@@ -143,6 +147,7 @@ def main():
     else:
         stage['fixture']=fixture
         report['failures'].append('repeated capture')
+    print('repeated fixture',stage['fixture'],flush=True)
     for key in ['routes','viewport']:
         if stage['stock'][key]['exit']: report['failures'].append('stock '+key)
     if stage['capture']['exit']: report['failures'].append('capture')
@@ -152,12 +157,22 @@ def main():
     if set(counts)!={'refused'}: report['failures'].append('surviving mutation or timeout')
     from refusals import sweep as tag_sweep
     stage['tag_changes_refused']=tag_sweep(work,body)
+    from recheck import replay as audit_replay
+    stage['audit']=audit_replay(work/'recheck',[])
     stage=report['rung3']=integrated(work)
     stage['control']=ignored(work)
     stage['repeated']=repeated(work)
     for key,v in stage.items():
         if v.get('exit') or (key!='observed' and not v.get('passed')): report['failures'].append(key)
-    if not stage['observed']: report['failures'].append('no K calls')
+    required={str(i) for i in [0,1,2,3,4,5,14,15,16,17,18,19,20,21]}
+    def missing(counts):
+        return sorted(op for op in required if counts.get(op,0)<1)
+    calls=stage['observed']
+    if missing(calls): report['failures'].append('missing K calls '+str(missing(calls)))
+    else:
+        for op in required:
+            assert missing({**calls,op:0})==[op]
+        stage['required_operations']=sorted(map(int,required))
     if report['failures']: raise RuntimeError(', '.join(report['failures']))
 
 try:

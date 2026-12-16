@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/resolved_use.rs,273,src,partial,1,resolved_use.lsrk alias.lsrk,Plan view and scope queries awaiting differential
-contract/cli/src/resolved_use/evaluator.rs,247,src,partial,1,evaluator.lsrk,Constant scope and bytecode execution awaiting differential
-contract/cli/src/tests_json.rs,736,src,partial,1,quote.lsrk layouts.lsrk tests_json.lsrk,Awaiting declaration replay and Expr debug
-contract/cli/tests/it/tests_decl.rs,1220,test,untouched,0,,projection
+contract/cli/src/resolved_use.rs,272,src,complete,2,resolved_use.lsrk alias.lsrk,Mounted views and binding queries. Site ID selects the upstream map loan. Unfiltered suite blocked
+contract/cli/src/resolved_use/evaluator.rs,246,src,complete,2,evaluator.lsrk vendor/core_eval,Constant scope and value publication. Compiled and synthetic code. Unfiltered suite blocked
+contract/cli/src/tests_json.rs,735,src,complete,2,quote.lsrk layouts.lsrk tests_json.lsrk debug.lsrk debug_layouts.lsrk,Both writers and expression Debug. Unfiltered suite blocked
+contract/cli/tests/it/tests_decl.rs,1219,test,replayed,2,oracle/replay.lsrk vendor/syntax/oracle/replay.lsrk,All 173 sources through K lexer and stock parser including 114 refusals. Both K writers on all 59 successes

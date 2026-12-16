@@ -3,7 +3,7 @@ from "text.lsrk" import base_compare
 from "json.lsrk" import base_quote
 from "number.lsrk" import base_digits
 from "sanitize.lsrk" import web_escape_inline_script, web_href_runtime_js
-from "codec.lsrk" import base_hex
+from "codec.lsrk" import base_hex, base_unhex, base_encode64
 from "digest.lsrk" import base_sha256
 
 fn web_modules_eq(x, y: Slice[u8]) -> bool:

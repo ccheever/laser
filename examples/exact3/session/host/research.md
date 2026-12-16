@@ -1,5 +1,7 @@
 # Session host study
 
+## Earlier checkpoints
+
 [observed] The prefix rollback seed survived the first 25 vectors.
 Adding aé to aê distinguishes the byte boundary after the shared a from
 byte zero. The expanded corpus rejects it. The splice and SHA-256
@@ -177,3 +179,75 @@ overlay produced all 253 answers. A detached native and Wasm build
 with the Rust tree absent had the same source hash. The compiler
 team's updated findings list no real silent defect here. Its nested
 host-engine entry covers a separate crate.
+
+## Update 5
+
+[observed] The earlier checkpoints describe the code at those pins.
+The current join takes the published 006 files unchanged, drops their
+sibling imports and lowers public record declarations for the single
+compilation unit. The build compares all copies with the published
+snapshot. Rust 1.100.1 changed the Debug escape intervals. The new oracle
+regenerates them over every Unicode scalar before accepting a run.
+
+[observed] Stage now reads a typed stream. Unknown values borrow the
+unused output tail as their discard stack. The previous lone surrogate
+and depth failures have regression inputs. Generated tuples exposed two
+column and message differences after the last element. The K visitor
+now reports the first extra element. Launch walks the full manifest with
+Value semantics and keeps the last forma assignment. K reads and writes
+flattened lease records and directs lock acquisition and rename. It
+clears timing columns without sending the BuildRecord through serde.
+Selection tags and source lookup requests are explicit K results.
+
+[limit] Rust still renders the malformed lease diagnostic after a K
+refusal. A Rust success there fails the adapter. The lease generator
+compares accepted fields and refusals. The stage generator compares
+the actual diagnostic string. This does not prove equivalence for every
+malformed ignored value. The public generic serde interfaces, carrier
+callbacks, erased plans and storage of permanent refusal fixes remain
+Rust. Tests use local files and process identities. They do not establish
+race freedom for arbitrary concurrent processes. There is no iOS result.
+Non-finite JSON numbers are transported as serde_json::Value::Null.
+Exact output bytes, including signed zeros, are compared for finite inputs.
+
+## Standalone audit
+
+[observed] A clean git archive ran the driver on macOS arm64.
+SHA-256 checks before and after found no changed file in the crate.
+Linux x86-64 was not available for this run. An additional check
+instrumented the entry of each function in a disposable unoptimized
+Wasm build with a fresh hit flag. The replay executed all 99
+functions defined in the local implementation files. This establishes
+entry coverage only. The ordinary replay used the uninstrumented build.
+
+[observed] Removing the malformed-field exit at selection.lsrk line 58
+stopped the cursor advancing. The first mutation run was stopped on
+that input after more than a minute. The saved module timed out again
+in test_host_mount_limits. The fast runner now limits Node to 60 seconds.
+The launch syntax-error loop and the Stage skip fallback each had a
+similar nonterminating mutation. The follow-up probes capped a changed
+case at five seconds after its unchanged control passed.
+
+[observed] A four-gigabyte whitespace line is unnecessary for testing
+the last representable one-based column. host_column_number takes
+the byte count, while host_line_after takes the delimiter and end offsets.
+The caller uses both helpers. Direct tests cover 2^32 minus two and
+2^32 minus one. The hand-selected fault set also removes each guard.
+The final lib.lsrk run supersedes two exploratory runs before extraction.
+The changed guards from those runs were also replayed on the helpers.
+
+[observed] Lean left 988 runtime checks on each target, one more than
+the earlier run. The count and EOF helpers preserve checked additions.
+The caller passes the delimiter at or before the input end. Runtime
+checks remain enabled. The extra tests reached the exact u32 limit
+without constructing a multi-gigabyte fixture.
+
+## Recorded measurements
+
+[observed] Lean approved 932 sites on native64 with
+988 residual and 932 on wasm32 with
+988 residual. The generated comparisons in the README use
+the same static library as the overlay. Baseline median paired time was
+714,416 ns in Rust and 20,929,708 ns in K. The separate single-sided
+processes peaked at 2,015,232 and 2,015,232 bytes of RSS
+respectively. These microbenchmarks use prepacked inputs on a shared host.

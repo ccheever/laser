@@ -1,4 +1,5 @@
 use contract_syntax::{Attr, Expr};
+use std::collections::BTreeMap;
 pub(crate) struct Stream<'a> {
     pub text: Vec<u8>,
     pub rows: Vec<u32>,
@@ -13,6 +14,16 @@ impl<'a> Stream<'a> {
         [a, u32::try_from(self.text.len()).unwrap()]
     }
 
+    // One range per distinct spelling once the pool grows beyond 64 KiB.
+    // Keep the fixed prefix (including y) contiguous and preserve the
+    // occurrence stream even when two occurrences borrow the same bytes.
+    fn intern(&mut self, s: &'a str, pool: &mut BTreeMap<&'a str, [u32; 2]>) -> [u32; 2] {
+        if self.text.len() < 65536 && s.len() < 65536 {
+            return self.string(s);
+        }
+        *pool.entry(s).or_insert_with(|| self.string(s))
+    }
+
     pub fn new(attrs: impl IntoIterator<Item = &'a Attr>, y: &'a str) -> Self {
         let mut result = Self {
             text: vec![],
@@ -23,9 +34,10 @@ impl<'a> Stream<'a> {
         for word in ["visible", "auto", "hidden", y] {
             result.string(word);
         }
-        result.end = result.text.len() as u32;
+        result.end = u32::try_from(result.text.len()).expect("projection exceeds the K u32 limit");
+        let mut pool = BTreeMap::new();
         for a in attrs {
-            let range = result.string(&a.name);
+            let range = result.intern(&a.name, &mut pool);
             result.rows.extend(range);
             let pos = result.rows.len();
             result.rows.push(0);
@@ -33,7 +45,7 @@ impl<'a> Stream<'a> {
             while let Some(e) = stack.pop() {
                 let (kind, [start, end]) = match e {
                     Expr::None(_) => (0, [0, 0]),
-                    Expr::Str(s, _) => (1, result.string(s)),
+                    Expr::Str(s, _) => (1, result.intern(s, &mut pool)),
                     Expr::Ternary(_, a, b, _) => {
                         stack.extend([b.as_ref(), a.as_ref()]);
                         (4, [0, 0])
@@ -49,7 +61,9 @@ impl<'a> Stream<'a> {
                     _ => (6, [0, 0]),
                 };
                 result.rows.extend([kind, start, end]);
-                result.rows[pos] += 1;
+                result.rows[pos] = result.rows[pos]
+                    .checked_add(1)
+                    .expect("too many expression nodes");
             }
         }
         result

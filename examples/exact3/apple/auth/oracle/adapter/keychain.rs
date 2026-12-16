@@ -28,17 +28,30 @@ pub trait SecOps: Send + Sync {
     fn delete(&self, item: Item) -> Result<(), i32>;
 }
 
+fn room(a: usize, b: usize, c: usize) -> Option<usize> {
+    let n = k::aa_text_room(a.try_into().ok()?, b.try_into().ok()?, c.try_into().ok()?).unwrap();
+    usize::try_from(n).ok().filter(|&size| size != 0)
+}
+fn check_record_room(name: &str) -> Result<(), SecretError> {
+    room(name.len(), 0, 0)
+        .map(drop)
+        .ok_or_else(|| SecretError::InvalidName("record name exceeds the K slice ABI".into()))
+}
 fn render(kind: u32, a: &str, b: &str, c: &str, status: i32) -> String {
-    let mut v = vec![0; a.len() + b.len() + c.len() + 128];
-    let n = k::aa_text(
-        kind,
-        a.as_bytes(),
-        b.as_bytes(),
-        c.as_bytes(),
-        status,
-        &mut v,
+    let capacity = room(a.len(), b.len(), c.len()).expect("text exceeds the K slice ABI");
+    let mut v = vec![0; capacity];
+    let n = usize::try_from(
+        k::aa_text(
+            kind,
+            a.as_bytes(),
+            b.as_bytes(),
+            c.as_bytes(),
+            status,
+            &mut v,
+        )
+        .unwrap(),
     )
-    .unwrap() as usize;
+    .unwrap();
     assert!(n <= v.len());
     v.truncate(n);
     String::from_utf8(v).unwrap()
@@ -72,6 +85,13 @@ pub fn read_answer(
     copied: Result<Vec<u8>, i32>,
     name: &str,
 ) -> Result<Option<String>, SecretError> {
+    if let Ok(bytes) = &copied {
+        if u32::try_from(bytes.len()).is_err() {
+            return Err(SecretError::InvalidData(
+                "record exceeds the K slice ABI".into(),
+            ));
+        }
+    }
     let status = copied.as_ref().err().copied().unwrap_or_default();
     match k::aa_read(
         copied.is_ok(),
@@ -135,6 +155,7 @@ fn id(meta: io::Result<fs::Metadata>) -> (bool, u64, u64) {
 }
 impl<S: SecOps> KeychainBackend<S> {
     pub fn for_app(ops: S, app_id: &str, service: &str) -> Result<Self, SecretError> {
+        Self::check_room(app_id, service)?;
         let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
         Self::open(
             ops,
@@ -152,6 +173,12 @@ impl<S: SecOps> KeychainBackend<S> {
     ) -> Result<Self, SecretError> {
         Self::open(ops, app_id, service, directory, true)
     }
+    fn check_room(app: &str, service: &str) -> Result<(), SecretError> {
+        // The longest projection also fits the 64-byte flight name.
+        room(app.len(), service.len(), 64)
+            .map(drop)
+            .ok_or_else(|| SecretError::InvalidName("namespace exceeds the K slice ABI".into()))
+    }
     fn open(
         ops: S,
         app: &str,
@@ -159,6 +186,7 @@ impl<S: SecOps> KeychainBackend<S> {
         root: &Path,
         home: bool,
     ) -> Result<Self, SecretError> {
+        Self::check_room(app, service)?;
         match k::aa_namespace(app.as_bytes(), service.as_bytes(), home).unwrap() {
             20 => Ok(Self {
                 ops,
@@ -193,6 +221,7 @@ impl<S: SecOps> KeychainBackend<S> {
         identity: Option<(u64, u64)>,
         mut permit: Option<&mut dyn FnMut() -> bool>,
     ) -> Result<(Option<String>, bool), SecretError> {
+        check_record_room(name)?;
         let item = Item {
             service: if identity.is_some() {
                 &self.credentials

@@ -1,0 +1,2 @@
+file	line	change	reason
+lib.lsrk	88	> to >=	At equality there is no room even for a single decimal digit. base_digits fails and the following guard returns the same -1.

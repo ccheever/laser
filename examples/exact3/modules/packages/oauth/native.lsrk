@@ -106,3 +106,112 @@ pub fn oa_login(edit state: Slice[u64], completed: u32, failed: bool, received, 
   if completed==6:
     if not oa_publish(edit state:, op: 1, rotation: 0): return 9
   return completed+1
+
+// Requests for the canonical scenario, teardown and provider entropy.
+// Completion 0 starts a command. Failure terminates the chain. The host
+// holds the live edge, file and door throughout one request sequence.
+@export_abi
+pub fn oa_host(edit state: Slice[u64], op, completed: u32, failed: bool) -> u32:
+  if failed: return 9
+  if op==1:
+    if completed==0: return 1
+    if completed==1: return 2
+    if completed==2: return 3
+  if op==2:
+    if completed==0:
+      if not oa_publish(edit state:, op: 4, rotation: 0): return 9
+      return 4
+    if completed==4: return 5
+    if completed==5: return 6
+  if op==3:
+    if completed==0: return 7
+    if completed==7: return 8
+  return 10
+
+// No secret payload crosses this boundary. Stale and callback errors
+// share the same public redaction and door reply.
+sum OaFailure:
+  Statemismatch
+  Issuermismatch
+  Tokenexpired
+  Norefreshtoken
+  Authepochstale
+  Session_changed
+  Signed_out
+  Unavailable
+  Ungrantedorigin
+  Invalidpkce
+  Missingcode
+  Invalididtoken
+  Revocationrequiredbeforelogout
+  Revocationfailed
+  Unknown
+
+fn oa_failure(tag: u32) -> OaFailure:
+  if tag==1: return OaFailure.Statemismatch
+  if tag==2: return OaFailure.Issuermismatch
+  if tag==3: return OaFailure.Tokenexpired
+  if tag==4: return OaFailure.Norefreshtoken
+  if tag==5: return OaFailure.Authepochstale
+  if tag==6: return OaFailure.Session_changed
+  if tag==7: return OaFailure.Signed_out
+  if tag==8: return OaFailure.Unavailable
+  if tag==9: return OaFailure.Ungrantedorigin
+  if tag==10: return OaFailure.Invalidpkce
+  if tag==11: return OaFailure.Missingcode
+  if tag==12: return OaFailure.Invalididtoken
+  if tag==13: return OaFailure.Revocationrequiredbeforelogout
+  if tag==14: return OaFailure.Revocationfailed
+  return OaFailure.Unknown
+
+fn oa_code(tag: OaFailure, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  match tag:
+    OaFailure.Statemismatch: return oa_text(s: b"StateMismatch", edit dst:)
+    OaFailure.Issuermismatch: return oa_text(s: b"IssuerMismatch", edit dst:)
+    OaFailure.Tokenexpired: return oa_text(s: b"TokenExpired", edit dst:)
+    OaFailure.Norefreshtoken: return oa_text(s: b"NoRefreshToken", edit dst:)
+    OaFailure.Authepochstale: return oa_text(s: b"AuthEpochStale", edit dst:)
+    OaFailure.Session_changed: return oa_text(s: b"session_changed", edit dst:)
+    OaFailure.Signed_out: return oa_text(s: b"signed_out", edit dst:)
+    OaFailure.Unavailable: return oa_text(s: b"Unavailable", edit dst:)
+    OaFailure.Ungrantedorigin: return oa_text(s: b"UngrantedOrigin", edit dst:)
+    OaFailure.Invalidpkce: return oa_text(s: b"InvalidPkce", edit dst:)
+    OaFailure.Missingcode: return oa_text(s: b"MissingCode", edit dst:)
+    OaFailure.Invalididtoken: return oa_text(s: b"InvalidIdToken", edit dst:)
+    OaFailure.Revocationrequiredbeforelogout: return oa_text(s: b"RevocationRequiredBeforeLogout", edit dst:)
+    OaFailure.Revocationfailed: return oa_text(s: b"RevocationFailed", edit dst:)
+    OaFailure.Unknown: return -2
+
+@export_abi
+pub fn oa_redact(tag: u32, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  var code: FixedArray[u8, 32]=fixed_new()
+  let n=oa_code(tag: oa_failure(tag), edit dst: code.as_mut_slice())
+  if n<0: return n
+  let value=code.as_slice().take(as_u32(n))
+  let p=oa_put(edit dst:, p: 0, value:)
+  let prefix=oa_append(edit dst:, p: oa_begin(p), value: b"OAuth operation failed with ")
+  let end=oa_append(edit dst:, p: prefix, value:)
+  return oa_size(oa_end(edit dst:, mark: p, p: end))
+
+// The caller carries an opaque copy until finish. The live copy stays in
+// the host image, so a foreign finish can return the original ticket intact.
+record OaFlight:
+  session: u64
+  generation: u64
+  request: u64
+  serial: u64
+  epoch: u64
+
+@export_abi
+pub fn oa_issue_refresh(edit state: Slice[u64], session, generation, request: u64, edit ticket: Slice[u64]) -> bool:
+  if state.len<13 or ticket.len!=5: return false
+  let serial=oa_begin_refresh(edit state:, session:, generation:, request:)
+  let issued=OaFlight(session:, generation:, request:, serial:, epoch: state[0])
+  ticket[0]=issued.session
+  ticket[1]=issued.generation
+  ticket[2]=issued.request
+  ticket[3]=issued.serial
+  ticket[4]=issued.epoch
+  return true

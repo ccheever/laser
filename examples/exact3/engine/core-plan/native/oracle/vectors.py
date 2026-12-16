@@ -42,7 +42,9 @@ def fixtures(literal,suite):
 
 def readers(literal,suite):
     tests=[]
-    trace='\n@export_abi\npub fn test_cp_native_map_trace() -> bool:\n\tvar rows: FixedArray[u32,10]=fixed_new()\n\tvar pool: FixedArray[u8,4]=fixed_new()\n'
+    trace=Path('oracle/targets.lsrk').read_text()+'\n@export_abi\npub fn test_cp_native_map_trace() -> bool:\n\tvar rows: FixedArray[u64,65]=fixed_new()\n\trows[0]=1\n'
+    pool=''
+    steps=''
     rows=Path('oracle/readers.tsv').read_text().splitlines()
     for row in rows:
         kind,data,*v=row.split('\t')
@@ -50,6 +52,10 @@ def readers(literal,suite):
             tests.append(f'cp_native_autocomplete({literal(data)})=={v[0]}')
         else:
             assert kind=='target'
-            trace+=f'\tif cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:{literal(data)},node:{v[0]})!=0: return false\n'
-            trace+=f'\tif cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:{literal(data)})!={v[1]}: return false\n'
+            a=len(pool)//2
+            pool+=data
+            call=f'cp_native_trace(edit rows:rows.as_mut_slice(),pool:,start:{a},end:{len(pool)//2},node:{v[0]}'
+            steps+=f'\tif not {call},insert:true,want:0): return false\n'
+            steps+=f'\tif not {call},insert:false,want:{v[1]}): return false\n'
+    trace+=f'\tlet pool={literal(pool)}\n'+steps
     return suite('readers',tests)[0]+trace+'\treturn true\n',len(rows)

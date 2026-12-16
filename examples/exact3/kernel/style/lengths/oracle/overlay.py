@@ -1,0 +1,132 @@
+"""Install only in the temporary integrated workspace."""
+from pathlib import Path
+here=Path(__file__).parent
+def body(text,name,content,indent=''):
+    start=text.index('fn '+name)
+    i=text.index('{',start)+1
+    j=text.index('\n'+indent+'}',i)
+    return text[:i]+'\n'+indent+'    '+content+text[j:]
+
+def apply(dest):
+    src=dest/'kernel/style/src'
+    home=src/'style'
+    with (src/'lib.rs').open('a') as f:f.write('\nmod ln;\n')
+    (src/'ln.rs').write_text((here/'bridge.inc').read_text().replace('exact_kernel_style::','crate::')+'\n'+(here/'map.inc').read_text())
+    p=home/'metrics.rs'
+    s=p.read_text().replace('length_in, named, number_in, value, Column','value, Column')
+    s=body(s,'column()', '''let i=laser_style::ks_len_column(COLUMN.load(Ordering::Acquire) as u32,roles::column()==roles::Column::Neutral).unwrap();
+    crate::ln::COLS[i as usize]''')
+    s=body(s,'as_written(', 'crate::ln::written(id,value)')
+    a=s.index('    if column == Column::Mac {')
+    b=s.index('        if let Some(role)',a)
+    s=s[:a]+'''    {
+        let role=match laser_style::ks_len_override(column as u32,metric.name.as_bytes()).unwrap(){
+            1=>Some("-exact-secondary-grouped-background"),
+            2=>Some("-exact-separator"),_=>None
+        };
+'''+s[b:]
+    p.write_text(s+'\n'+(here/'metrics.inc').read_text())
+    p=home/'theme/typeface.rs'
+    s=p.read_text()
+    for name,forward in [
+        ('parts(', 'crate::ln::parts(text)'),
+        ('admits_type(', 'laser_style::ks_len_admits(5,id.bit()).unwrap()'),
+        ('family(','''let v=laser_style::ks_len_family(value.as_bytes()).unwrap();
+    (v!=u32::MAX).then_some(super::super::StyleValue::Number(v as f64))'''),
+        ('family_members(','crate::ln::members(text)'),
+        ('family_key<', 'members.into_iter().enumerate().map(|(i,(f,s))|crate::ln::key(f,i!=0,s)).collect()')
+    ]:s=body(s,name,forward)
+    p.write_text(s)
+    p=home/'scale.rs'
+    s=p.read_text()
+    for name,forward in [
+        ('row(', 'SCALE.get(laser_style::ks_len_row(name.as_bytes()).unwrap() as usize)'),
+        ('cell(','''match laser_style::ks_len_cell(column as u32).unwrap(){
+        1=>row.ios,2=>row.macos,3=>row.neutral,4=>row.material,5=>row.terminal,_=>unreachable!()
+    }'''),
+        ('css(','''let (t,n)=match value{ScaleValue::Px(v)=>(0,v),ScaleValue::Cells(v)=>(1,v),ScaleValue::Full=>(2,0.)};
+    crate::ln::output(|b|laser_style::ks_len_css(t,n,b).unwrap())'''),
+        ('named_in(', 'crate::ln::names(expr)'),
+        ('substitute_with(', 'crate::ln::rewrite(expr,false,base)'),
+        ('is_length_item(', 'laser_style::ks_len_item(item.as_bytes(),false).unwrap()'),
+        ('fold_lengths(', 'crate::ln::fold(text,base)'),
+        ('column_for(','''let i=laser_style::ks_len_target(target.as_bytes()).unwrap();
+    i.checked_sub(1).map(|i|COLUMNS[i as usize].0)''')
+    ]:s=body(s,name,forward)
+    p.write_text(s)
+    p=home/'theme.rs'
+    s=body(p.read_text(),'of(code:', '''use Kind::*;
+        [Color,Length,Number,BoxShadow,TextShadow,Type,Family].get(laser_style::ks_len_kind(code as u32).unwrap() as usize).copied()''','    ')
+    s=body(s,'name_bit(', 'laser_style::ks_len_bit(name.as_bytes()).unwrap()')
+    s=body(s,'math_with(', 'crate::ln::rewrite(text,true,token)')
+    s=body(s,'admits(', 'laser_style::ks_len_admits(kind as u32,id.bit()).unwrap()')
+    s=s.replace('*e.name == *text || e.role && e.name.eq_ignore_ascii_case(text)','laser_style::ks_len_match(0,e.kind as u32,e.role,false,e.name.as_bytes(),text.as_bytes()).unwrap()')
+    s=s.replace('.find(|e| *e.name == *text.trim())','.find(|e|laser_style::ks_len_match(1,e.kind as u32,e.role,false,e.name.as_bytes(),text.trim().as_bytes()).unwrap())')
+    a=s.index('    if INSIDE.with',s.index('pub fn resolved<T>'))
+    b=s.index('    note(name);',a)
+    s=s[:a]+'''    let inside=INSIDE.with(|i|i.get());
+    let table=ENTRIES.with(|e|e.borrow().clone())?;
+    let Entry{name,value,..}=table.iter().find(|e|laser_style::ks_len_match(2,e.kind as u32,e.role,inside,e.name.as_bytes(),text.as_bytes()).unwrap())?;
+'''+s[b:]
+    s=s.replace('e.kind != Kind::Color && *e.name == *text && takes(e.kind, e.varies)','laser_style::ks_len_match(3,e.kind as u32,e.role,false,e.name.as_bytes(),text.as_bytes()).unwrap() && takes(e.kind,e.varies)')
+    a=s.index('        if kind == Kind::Length && super::scale::is_base(alias)')
+    b=s.index('            let length = |k:',a)
+    s=s[:a]+'''        let action=laser_style::ks_len_action(kind as u32,depth as u32,name.as_bytes(),alias.as_bytes()).unwrap();
+        if action==1{return Some((Kind::Length,super::scale::text(alias)?.into()))}
+        if action==2{return measure_at(alias,takes,depth+1)}
+        if action==3{
+            let text=super::scale::substitute_with(alias, |base|measure_at(base,takes,depth+1).map(|(_,t)|t.into()))?;
+            let n=super::scale::fold(&text)?;
+            return Some((Kind::Length,crate::ln::output(|b|laser_style::ks_len_css(3,n as f64,b).unwrap()).into()))
+        }
+        if action==4{
+'''+s[b:]
+    s=s.replace('defined || !super::scale::is_base(text) || !takes','!laser_style::ks_len_fallback(defined,text.as_bytes()).unwrap() || !takes')
+    p.write_text(s)
+    # The semantic digest names both original paths. Keep them intact.
+    mod=src/'style.rs'
+    mod.write_text(mod.read_text().replace('pub mod relative;', '#[path="style/k_relative.rs"] pub mod relative;'))
+    s=(home/'relative.rs').read_text().replace('pub mod wire;', '#[path="relative/k_wire.rs"] pub mod wire;')
+    for name,forward in [
+        ('get(', 'crate::ln::lookup(&self.0,id)'),
+        ('put(', 'crate::ln::update(&mut self.0,id,value)'),
+        ('basis(','''let (tag,i)=crate::ln::components(self);
+        let sample=match self{
+            Unit::Viewport(v)=>v.basis(env),
+            Unit::FontMath(expr)=>{
+                let mut adjusted;
+                let e=if env.root_font_size==root{env}else{adjusted=env.clone();adjusted.root_font_size=root;&adjusted};
+                expr.value(e,Some(reference)).unwrap_or_default()
+            },_=>0.
+        };
+        laser_style::ks_len_basis(tag,i,root,reference,device,sample).unwrap()'''),
+        ('px(', 'laser_style::ks_len_px(crate::ln::components(self).0,self.basis(root,reference,device,env),n).unwrap()'),
+        ('capped_css(','''let base=self.basis(MEDIUM,MEDIUM,1.,&crate::Env::default());
+        crate::ln::output(|b|laser_style::ks_len_capped(base,n,b).unwrap())'''),
+        ('encode(','''for (row,unit,n) in &self.0{
+            let (t,i)=crate::ln::components(unit);
+            out.extend(crate::ln::prefix(row.bit(),t,i,*n));
+            if let Unit::FontMath(expr)=unit{
+                let mut w=crate::wire::codec::Writer::new();expr.encode(&mut w);out.extend_from_slice(w.as_slice());
+            }
+        }''')
+    ]:s=body(s,name,forward,'    ')
+    for name,forward in [
+        ('device_pixel(', 'laser_style::ks_len_pixel(scale).unwrap()'),
+        ('named_length(', 'crate::ln::parse(name,2).map(|p|p.0)'),
+        ('text_style(', 'crate::ln::parse(name,1).map(|p|crate::ln::components(&p.0).1 as u8)'),
+        ('text_style_leading(','''let mut v=[0.];
+    if laser_style::ks_len_leading(id as u32,column as u32,root,&mut v).unwrap(){crate::LineHeight::Number(v[0])}else{crate::LineHeight::Normal}'''),
+        ('parse(', 'crate::ln::parse(text,0)'),
+        ('admits_relative(', 'laser_style::ks_len_policy(id.bit()).unwrap()&1!=0'),
+        ('pixels_only(', 'laser_style::ks_len_policy(id.bit()).unwrap()&2!=0'),
+        ('of(', 'if let StyleValue::Text(t)=value{crate::ln::relative(id,t)}else{Ok(None)}'),
+        ('pixels_text(', 'if let StyleValue::Text(t)=value{crate::ln::plain(id,t,false)}else{Ok(None)}'),
+        ('unitless_zero(', 'if let StyleValue::Text(t)=value{crate::ln::plain(id,t,true).unwrap()}else{None}'),
+        ('prepare(', (here/'prepare.inc').read_text().strip())
+    ]:s=body(s,name,forward)
+    (home/'k_relative.rs').write_text(s)
+    s=(home/'relative/wire.rs').read_text()
+    s=s.replace('w.u16(relative.0.len() as u16);','w.bytes(&crate::ln::prefix(u32::MAX,relative.0.len() as u32,0,0.));')
+    s=body(s,'decode(', (here/'decode.inc').read_text().strip())
+    (home/'relative/k_wire.rs').write_text(s)

@@ -6,11 +6,14 @@ use crate::parse::Reader;
 // into that slice and never receives a native pointer.
 fn project(items: &[Item], records: &[&Diagnostic], dry: bool, query: u32) -> Vec<u8> {
     let input = loan::Data::items(items, records).0;
-    let mut work = vec![0; 5 + items.len() * 4];
+    invoke(&input, items.len(), dry, query)
+}
+fn invoke(input: &[u8], count: usize, dry: bool, query: u32) -> Vec<u8> {
+    let mut work = vec![0; 5 + count * 4];
     let mut out = vec![0; 128 + 2 * input.len()];
     loop {
         let n =
-            crate::bridge::library::xcli_fix_rows(&input, dry, query, &mut work, &mut out).unwrap();
+            crate::bridge::library::xcli_fix_rows(input, dry, query, &mut work, &mut out).unwrap();
         if n == -1 {
             out.resize(out.len().checked_mul(2).unwrap(), 0);
             continue;
@@ -79,4 +82,121 @@ pub fn text(items: &[Item]) -> String {
     let value = r.text();
     assert!(r.0.is_empty());
     value
+}
+
+fn block(bytes: &[u8]) -> Reader<'_> {
+    let mut r = Reader(bytes);
+    assert_eq!(r.num(), r.0.len());
+    r
+}
+
+pub fn without_edits<'r>(items: &[Item], records: &[&'r Diagnostic]) -> Vec<&'r Diagnostic> {
+    let data = project(items, records, false, 5);
+    let mut r = block(&data);
+    let v = (0..r.num()).map(|_| records[r.num()]).collect();
+    assert!(r.0.is_empty());
+    v
+}
+
+fn command(r: &mut Reader) -> (String, Applicability, Vec<String>) {
+    let title = r.text();
+    let level = match r.num() {
+        0 => Applicability::MachineApplicable,
+        1 => Applicability::PossiblyWrong,
+        2 => Applicability::None,
+        _ => unreachable!(),
+    };
+    (title, level, (0..r.num()).map(|_| r.text()).collect())
+}
+
+pub fn next(records: &[&Diagnostic]) -> Vec<Next> {
+    let data = project(&[], records, false, 6);
+    let mut r = block(&data);
+    let v = (0..r.num())
+        .map(|_| {
+            let (why, applicability, argv) = command(&mut r);
+            Next {
+                argv,
+                why,
+                applicability,
+            }
+        })
+        .collect();
+    assert!(r.0.is_empty());
+    v
+}
+
+pub fn findings(
+    items: &[Item],
+    records: &[&Diagnostic],
+    producer: &Option<Vec<String>>,
+) -> Vec<Diagnostic> {
+    let mut loan = loan::Data::items(items, records);
+    loan.producer(producer);
+    let data = invoke(&loan.0, items.len(), false, 7);
+    let mut r = block(&data);
+    let v = (0..r.num())
+        .map(|_| {
+            let tag = r.num();
+            let i = r.num();
+            let (id, range) = match tag {
+                0 => (items[i].outcome.reason().unwrap().id, None),
+                1 => (ids::FIX_UNREPAIRED, records[i].range.clone()),
+                _ => unreachable!(),
+            };
+            let mut d = Diagnostic::new(id, r.text())
+                .lost(r.text())
+                .expected(r.text())
+                .actual(r.text());
+            d.range = range;
+            d.fixes = (0..r.num())
+                .map(|_| match r.num() {
+                    0 => items[r.num()].fix.clone(),
+                    1 => {
+                        let (title, level, argv) = command(&mut r);
+                        Fix::command(title, level, argv)
+                    }
+                    2 => records[i].fixes[r.num()].clone(),
+                    _ => unreachable!(),
+                })
+                .collect();
+            d
+        })
+        .collect();
+    assert!(r.0.is_empty());
+    v
+}
+
+impl Outcome {
+    fn class(&self, bytes: &mut [u8]) -> u64 {
+        let tag = match self {
+            Self::Applied(_) => 0,
+            Self::WouldApply(_) => 1,
+            Self::Skipped(_) => 2,
+            Self::Failed(_) => 3,
+        };
+        crate::bridge::library::xcli_fix_class(tag, bytes)
+            .unwrap()
+            .try_into()
+            .unwrap()
+    }
+
+    pub fn word(&self) -> &'static str {
+        let mut buf = [0; 16];
+        let n = self.class(&mut buf) as u32 as usize;
+        ["applied", "would-apply", "skipped", "failed"]
+            .into_iter()
+            .find(|s| s.as_bytes() == &buf[..n])
+            .unwrap()
+    }
+
+    pub fn reason(&self) -> Option<&Reason> {
+        if self.class(&mut [0; 16]) >> 32 == 0 {
+            return None;
+        }
+        match self {
+            Self::Skipped(r) | Self::Failed(r) => Some(r),
+            _ => unreachable!(),
+        }
+    }
 }

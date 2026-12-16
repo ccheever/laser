@@ -1,0 +1,255 @@
+// Walk exact-plan type rows iteratively. The same traversal emits either
+// an event schema, an initial surface value, or a decoder with defaults.
+const WEB_MODULES_SHAPE: u32=0
+const WEB_MODULES_ZERO: u32=1
+const WEB_MODULES_DECODE: u32=2
+
+record WebModulesType:
+	ty: u32
+	mode: u32
+	field: u32
+	next: u32
+	path: u32
+
+fn web_modules_type(ty, mode, field, path: u32) -> WebModulesType:
+	return WebModulesType(ty:, mode:, field:, next: 0, path:)
+
+fn web_modules_default(first, count: u32, names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if count==0: return web_modules_put(edit dst:, edit pos:, s: b"\"\"")
+	let span=web_modules_span(ends:, index: first)
+	return web_modules_quote(edit dst:, edit pos:, s: names.tail(span.start).take(span.count))
+
+fn web_modules_value(field: u32, names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if field==0: return web_modules_put(edit dst:, edit pos:, s: b"v")
+	let span=web_modules_span(ends:, index: field-1)
+	let name=names.tail(span.start).take(span.count)
+	if not web_modules_put(edit dst:, edit pos:, s: b"(Object.hasOwn(o,"): return false
+	if not web_modules_quote(edit dst:, edit pos:, s: name): return false
+	if not web_modules_put(edit dst:, edit pos:, s: b")?o["): return false
+	if not web_modules_quote(edit dst:, edit pos:, s: name): return false
+	return web_modules_put(edit dst:, edit pos:, s: b"]:undefined)")
+
+fn web_modules_simple(kind, first, count: u32, names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if kind==0: return web_modules_put(edit dst:, edit pos:, s: b"0")
+	if kind==1: return web_modules_put(edit dst:, edit pos:, s: b"false")
+	if kind==2: return web_modules_default(first:, count:, names:, ends:, edit dst:, edit pos:)
+	if kind==5: return web_modules_put(edit dst:, edit pos:, s: b"[]")
+	return web_modules_put(edit dst:, edit pos:, s: b"null")
+
+fn web_modules_event_leaf(kind, first, count: u32, names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if kind==0: return web_modules_put(edit dst:, edit pos:, s: b"\"number\"")
+	if kind==1: return web_modules_put(edit dst:, edit pos:, s: b"\"boolean\"")
+	if kind==3: return web_modules_put(edit dst:, edit pos:, s: b"null")
+	if count==0: return web_modules_put(edit dst:, edit pos:, s: b"\"string\"")
+	if not web_modules_put(edit dst:, edit pos:, s: b"[\"enum\",["): return false
+	for i in 0..<count:
+		if i!=0 and not web_modules_put(edit dst:, edit pos:, s: b","): return false
+		let span=web_modules_span(ends:, index: first+i)
+		if not web_modules_json(edit dst:, edit pos:, s: names.tail(span.start).take(span.count)): return false
+	return web_modules_put(edit dst:, edit pos:, s: b"]]")
+
+fn web_modules_decode_leaf(kind, first, count, field: u32, names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if kind>=3:
+		if not web_modules_put(edit dst:, edit pos:, s: b"||"): return false
+		if not web_modules_value(field:, names:, ends:, edit dst:, edit pos:): return false
+		if not web_modules_put(edit dst:, edit pos:, s: b"===null?null:"): return false
+		if kind==4: return true
+		return web_modules_put(edit dst:, edit pos:, s: b"(()=>{throw Error('expected unit')})())")
+	if not web_modules_put(edit dst:, edit pos:, s: b"?"): return false
+	if not web_modules_simple(kind:, first:, count:, names:, ends:, edit dst:, edit pos:): return false
+	if not web_modules_put(edit dst:, edit pos:, s: b":typeof "): return false
+	if not web_modules_value(field:, names:, ends:, edit dst:, edit pos:): return false
+	if kind==0:
+		if not web_modules_put(edit dst:, edit pos:, s: b"==='number'&&Number.isFinite("): return false
+		if not web_modules_value(field:, names:, ends:, edit dst:, edit pos:): return false
+		if not web_modules_put(edit dst:, edit pos:, s: b")?"): return false
+	else if kind==1:
+		if not web_modules_put(edit dst:, edit pos:, s: b"==='boolean'?"): return false
+	else:
+		if not web_modules_put(edit dst:, edit pos:, s: b"==='string'?"): return false
+	if not web_modules_value(field:, names:, ends:, edit dst:, edit pos:): return false
+	if kind==0: return web_modules_put(edit dst:, edit pos:, s: b":(()=>{throw Error('expected number')})())")
+	if kind==1: return web_modules_put(edit dst:, edit pos:, s: b":(()=>{throw Error('expected bool')})())")
+	return web_modules_put(edit dst:, edit pos:, s: b":(()=>{throw Error('expected string')})())")
+
+fn web_modules_decode_list(field, maximum: u32, path, names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if not web_modules_put(edit dst:, edit pos:, s: b"?[]:"): return false
+	if maximum!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b"$max("): return false
+	if not web_modules_put(edit dst:, edit pos:, s: b"(Array.isArray("): return false
+	if not web_modules_value(field:, names:, ends:, edit dst:, edit pos:): return false
+	if not web_modules_put(edit dst:, edit pos:, s: b")?"): return false
+	if not web_modules_value(field:, names:, ends:, edit dst:, edit pos:): return false
+	if not web_modules_put(edit dst:, edit pos:, s: b":(()=>{throw Error('expected list')})())"): return false
+	if maximum!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b","): return false
+		if not web_modules_digits(edit dst:, edit pos:, s: maximum): return false
+		if not web_modules_put(edit dst:, edit pos:, s: b","): return false
+		if not web_modules_quote(edit dst:, edit pos:, s: path): return false
+		if not web_modules_put(edit dst:, edit pos:, s: b")"): return false
+	return web_modules_put(edit dst:, edit pos:, s: b".map(v=>")
+
+fn web_modules_walk(root, mode: u32, types, fields: Slice[u32], names: Slice[u8], ends: Slice[u32], start: u32, edit path: Slice[u8], edit dst: Slice[u8], edit pos: u32, edit bounded: bool) -> i64:
+	facets fuel
+	let initial=web_modules_type(ty: root, mode:, field: 0, path: start)
+	var stack: Arena[WebModulesType]=arena_new(0)
+	for i in 0..<66:
+		if not stack.push(initial): return -1
+	var depth: u32=0
+	while true:
+		if depth>64: return -5
+		var frame=stack[depth]
+		var length=frame.path
+		let schema=frame.mode==WEB_MODULES_SHAPE
+		let decode=frame.mode==WEB_MODULES_DECODE
+		if not schema and depth>32 and not (mode==WEB_MODULES_DECODE and not decode and depth==33): return -5
+		if frame.ty>=types.len/5: return -3
+		let row=frame.ty*5
+		let kind=types[row]
+		let elem=types[row+1]
+		let first=types[row+2]
+		let count=types[row+3]
+		let maximum=types[row+4]
+		if kind>6 or first>fields.len or count>fields.len-first: return -3
+		if kind==6:
+			if frame.next==0:
+				if decode:
+					if not web_modules_put(edit dst:, edit pos:, s: b"(o=>{if(o===undefined)return "): return -1
+					// The default has the same semantic depth as the record.
+					frame.next=1
+					stack[depth]=frame
+					depth+=1
+					stack[depth]=web_modules_type(ty: frame.ty, mode: WEB_MODULES_ZERO, field: 0, path: length)
+					continue
+				if schema and not web_modules_put(edit dst:, edit pos:, s: b"[\"record\","): return -1
+				if not web_modules_put(edit dst:, edit pos:, s: b"["): return -1
+				frame.next=1
+			else if frame.next==1 and decode:
+				if not web_modules_put(edit dst:, edit pos:, s: b";if(!o||typeof o!=='object'||Array.isArray(o))throw Error('expected object');return ["): return -1
+			if frame.next>1 and schema:
+				if not web_modules_put(edit dst:, edit pos:, s: b"]"): return -1
+			if frame.next<=count:
+				if frame.next!=1 and not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+				let id=first+(frame.next-1)
+				let span=web_modules_span(ends:, index: id)
+				let name=names.tail(span.start).take(span.count)
+				if schema:
+					if not web_modules_put(edit dst:, edit pos:, s: b"["): return -1
+					if not web_modules_json(edit dst:, edit pos:, s: name): return -1
+					if not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+				if decode:
+					if not web_modules_put(edit dst: path, edit pos: length, s: b"."): return -1
+					if not web_modules_put(edit dst: path, edit pos: length, s: name): return -1
+				frame.next+=1
+				stack[depth]=frame
+				depth+=1
+				stack[depth]=web_modules_type(ty: fields[id], mode: frame.mode, field: id+1, path: length)
+				continue
+			if not web_modules_put(edit dst:, edit pos:, s: b"]"): return -1
+			if schema and not web_modules_put(edit dst:, edit pos:, s: b"]"): return -1
+			if decode:
+				if not web_modules_put(edit dst:, edit pos:, s: b"})("): return -1
+				if not web_modules_value(field: frame.field, names:, ends:, edit dst:, edit pos:): return -1
+				if not web_modules_put(edit dst:, edit pos:, s: b")"): return -1
+		else if not schema and not decode:
+			if not web_modules_simple(kind:, first:, count:, names:, ends:, edit dst:, edit pos:): return -1
+		else if frame.next!=0:
+			if schema:
+				if kind==5:
+					if not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+					if maximum==0:
+						if not web_modules_put(edit dst:, edit pos:, s: b"null"): return -1
+					else if not web_modules_digits(edit dst:, edit pos:, s: maximum): return -1
+				if not web_modules_put(edit dst:, edit pos:, s: b"]"): return -1
+			else:
+				if kind==5 and not web_modules_put(edit dst:, edit pos:, s: b")"): return -1
+				if not web_modules_put(edit dst:, edit pos:, s: b")"): return -1
+		else:
+			var arg=frame.field
+			if schema:
+				if kind==4:
+					if not web_modules_put(edit dst:, edit pos:, s: b"[\"option\","): return -1
+				else if kind==5:
+					if not web_modules_put(edit dst:, edit pos:, s: b"[\"list\","): return -1
+				else if not web_modules_event_leaf(kind:, first:, count:, names:, ends:, edit dst:, edit pos:): return -1
+			else:
+				if not web_modules_put(edit dst:, edit pos:, s: b"("): return -1
+				if not web_modules_value(field: frame.field, names:, ends:, edit dst:, edit pos:): return -1
+				if not web_modules_put(edit dst:, edit pos:, s: b"===undefined"): return -1
+				if kind==5:
+					if maximum!=0: bounded=true
+					if not web_modules_decode_list(field: frame.field, maximum:, path: path.take(length), names:, ends:, edit dst:, edit pos:): return -1
+					if not web_modules_put(edit dst: path, edit pos: length, s: b"[]"): return -1
+					arg=0
+				else if not web_modules_decode_leaf(kind:, first:, count:, field: frame.field, names:, ends:, edit dst:, edit pos:): return -1
+			if kind==4 or kind==5:
+				if elem==0xffffffff:
+					if kind==4: return -6
+					return -7
+				frame.next=1
+				stack[depth]=frame
+				depth+=1
+				stack[depth]=web_modules_type(ty: elem, mode: frame.mode, field: arg, path: length)
+				continue
+		if depth==0: return 0
+		depth-=1
+	return -3
+
+@export_abi
+pub fn web_modules_local_schema(params, types, fields: Slice[u32], names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if fields.len!=ends.len or types.len%5!=0: return -3
+	if not web_modules_table(data: names, ends:): return -2
+	var path: FixedArray[u8, 1]=fixed_new()
+	var bounded=false
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b"["): return -1
+	for i in 0..<params.len:
+		if i!=0 and not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+		let rc=web_modules_walk(root: params[i], mode: WEB_MODULES_SHAPE, types:, fields:, names:, ends:, start: 0, edit path: path.as_mut_slice(), edit dst:, edit pos:, edit bounded:)
+		if rc<0: return rc
+	if not web_modules_put(edit dst:, edit pos:, s: b"]"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_world_resource_row(named, present, metrics, valid: u8, name, resource: Slice[u8], root: u32, types, fields: Slice[u32], names: Slice[u8], ends: Slice[u32], edit path, edit flags, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if named==0: return -8
+	if present==0: return -9
+	if fields.len!=ends.len or types.len%5!=0 or root>=types.len/5: return -3
+	if types[root*5]!=6: return -10
+	if metrics!=0 and valid==0: return -11
+	if not web_modules_valid(name) or not web_modules_valid(resource) or not web_modules_table(data: names, ends:): return -2
+	if flags.len==0: return -1
+	var start: u32=0
+	if not web_modules_put(edit dst: path, edit pos: start, s: resource): return -1
+	var bounded=false
+	var pos: u32=0
+	if metrics!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b"{worldSize:"): return -1
+	else:
+		if not web_modules_put(edit dst:, edit pos:, s: b"{world:"): return -1
+	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",value:"): return -1
+	let first=pos
+	let zero=web_modules_walk(root:, mode: WEB_MODULES_ZERO, types:, fields:, names:, ends:, start:, edit path:, edit dst:, edit pos:, edit bounded:)
+	if zero<0: return zero
+	let count=pos-first
+	if not web_modules_put(edit dst:, edit pos:, s: b",zero:()=>"): return -1
+	if count>dst.len-pos: return -1
+	for i in 0..<count:
+		dst[pos+i]=dst[first+i]
+	pos+=count
+	if not web_modules_put(edit dst:, edit pos:, s: b",decode:v=>"): return -1
+	let decoded=web_modules_walk(root:, mode: WEB_MODULES_DECODE, types:, fields:, names:, ends:, start:, edit path:, edit dst:, edit pos:, edit bounded:)
+	if decoded<0: return decoded
+	if not web_modules_put(edit dst:, edit pos:, s: b",pending:false,failed:false,failure:null,active:null,gate:()=>false}"): return -1
+	flags[0]=0
+	if bounded: flags[0]=1
+	return as_i64(pos)

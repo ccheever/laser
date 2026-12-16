@@ -1,25 +1,25 @@
 file	line	class	was	became	result	seconds	source
-tags.lsrk	9	1	p[n+2]!=0 or p[n+7]==0	true	refused	8	if p[n+2]!=0 or p[n+7]==0: continue
-tags.lsrk	13	1	p[v]==CP_SITES_TAG and cp_sites_description(p[v+3])	true	refused	8	if p[v]==CP_SITES_TAG and cp_sites_description(p[v+3]): return true
-tags.lsrk	18	1	p[v+5]>=2	true	refused	8	if p[v+5]>=2: return p[v+4]==0
-tags.lsrk	18	1	>=	>	refused	9	if p[v+5]>=2: return p[v+4]==0
-tags.lsrk	19	1	and	or	refused	8	return p[v+13]==0 and p[v+12]==1
+tags.lsrk	9	1	p[n+2]!=0 or p[n+7]==0	true	refused	6	if p[n+2]!=0 or p[n+7]==0: continue
+tags.lsrk	13	1	p[v]==CP_SITES_TAG and cp_sites_description(p[v+3])	true	refused	6	if p[v]==CP_SITES_TAG and cp_sites_description(p[v+3]): return true
+tags.lsrk	18	1	p[v+5]>=2	true	refused	7	if p[v+5]>=2: return p[v+4]==0
+tags.lsrk	18	1	>=	>	refused	7	if p[v+5]>=2: return p[v+4]==0
+tags.lsrk	19	1	and	or	refused	7	return p[v+13]==0 and p[v+12]==1
 tags.lsrk	28	1	regional and (p[v+4]!=0 or cp_sites_unique(p:,n:,key:CP_SITES_DIR)==CP_SITES_NONE)	false	refused	8	if regional and (p[v+4]!=0 or cp_sites_unique(p:,n:,key:CP_SITES_DIR)==CP_SITES_NONE): return 0
-tags.lsrk	30	1	==	!=	refused	8	if p[v+3]==33: return 50
+tags.lsrk	30	1	==	!=	refused	7	if p[v+3]==33: return 50
 tags.lsrk	34	1	==	!=	refused	8	if parent==CP_SITES_NONE: return 52
-tags.lsrk	40	1	true	false	refused	8	if w==44 and cp_sites_inline_start(p:,start:n,regional:true)==0: return false
-tags.lsrk	52	1	==	!=	refused	8	if arm==CP_SITES_NONE: break
-tags.lsrk	52	1	arm==CP_SITES_NONE	false	refused	8	if arm==CP_SITES_NONE: break
-tags.lsrk	54	1	==	!=	refused	8	if i==0 and p[r+2]!=0: return false
-tags.lsrk	74	1	==	!=	refused	8	if id>=start and p[cp_sites_binding(p:,id:)]==CP_SITES_TAG: return id
-tags.lsrk	83	1	!=	==	refused	8	if p[n+2]!=0: return 0
+tags.lsrk	40	1	true	false	refused	7	if w==44 and cp_sites_inline_start(p:,start:n,regional:true)==0: return false
+tags.lsrk	52	1	==	!=	refused	6	if arm==CP_SITES_NONE: break
+tags.lsrk	52	1	arm==CP_SITES_NONE	false	refused	7	if arm==CP_SITES_NONE: break
+tags.lsrk	54	1	==	!=	refused	7	if i==0 and p[r+2]!=0: return false
+tags.lsrk	74	1	==	!=	refused	7	if id>=start and p[cp_sites_binding(p:,id:)]==CP_SITES_TAG: return id
+tags.lsrk	83	1	!=	==	refused	7	if p[n+2]!=0: return 0
 tags.lsrk	85	1	not	(removed)	refused	8	if w>=14 and w<=21 and not fixed: return 8
-tags.lsrk	87	1	(flags&2)==0	false	refused	10	if (flags&2)==0: return 1
-tags.lsrk	88	1	(flags&4)!=0	false	refused	8	if (flags&4)!=0:
-tags.lsrk	101	1	!=	==	refused	8	if p[n+2]!=0: return 0
-tags.lsrk	104	1	==	!=	refused	8	if order==CP_SITES_NONE: return 1
-tags.lsrk	116	1	!=	==	refused	8	if side!=0:
-tags.lsrk	116	1	side!=0	true	refused	8	if side!=0:
-tags.lsrk	129	1	id==CP_SITES_NONE	false	refused	8	if id==CP_SITES_NONE: return 1
-tags.lsrk	130	1	ty==0	false	refused	8	if ty==0: return 2
-tags.lsrk	130	1	ty==0	true	refused	8	if ty==0: return 2
+tags.lsrk	87	1	(flags&2)==0	false	refused	7	if (flags&2)==0: return 1
+tags.lsrk	88	1	(flags&4)!=0	false	refused	7	if (flags&4)!=0:
+tags.lsrk	101	1	!=	==	refused	7	if p[n+2]!=0: return 0
+tags.lsrk	104	1	==	!=	refused	7	if order==CP_SITES_NONE: return 1
+tags.lsrk	116	1	!=	==	refused	6	if side!=0:
+tags.lsrk	116	1	side!=0	true	refused	6	if side!=0:
+tags.lsrk	129	1	id==CP_SITES_NONE	false	refused	6	if id==CP_SITES_NONE: return 1
+tags.lsrk	130	1	ty==0	false	refused	7	if ty==0: return 2
+tags.lsrk	130	1	ty==0	true	refused	7	if ty==0: return 2

@@ -77,7 +77,13 @@ fn public_fields() {
     let coded = record::write_picture([2, 2], Sampling::Nearest, 0, Cut::Grid { cols: 1, rows: 1 }, &many);
     let few: Vec<u8> = [1u8, 2, 3, 4, 5, 6, 7, 8].repeat(2);
     let palette = record::write_picture([2, 2], Sampling::Nearest, 0, Cut::Grid { cols: 1, rows: 1 }, &few);
-    for wire in [flat, coded, palette] {
+    // Past 256 colours a picture's rows are differences, not a palette.
+    let rich: Vec<u8> = (0u32..17 * 16).flat_map(|i| i.wrapping_mul(2654435761).to_le_bytes()).collect();
+    let rows = record::write_picture([17, 16], Sampling::Nearest, 0, Cut::Grid { cols: 1, rows: 1 }, &rich);
+    let mut all = vec![0; 17 * 16 * 4];
+    record::picture(&rows).unwrap().pixels_into(&mut all).unwrap();
+    assert!(all == rich && rows.len() == 28 + all.len());
+    for wire in [flat, coded, palette, rows] {
         for (w, h) in [(2, 2), (1, 2), (2, 1), (1, 1), (0, 2), (2, 0), (3, 1), (1, 4)] {
             let mut p = record::picture(&wire).unwrap();
             p.width = w;
@@ -106,6 +112,8 @@ fn main() {
     regressions::run(|name,row| println!("{name} {row:02x?}"));
     public_fields();
     accessors();
+    staging_after_bound();
+    frame_unchecked();
     declarations::compare();
     let path = std::hint::black_box("tiles/é#oak#north");
     let rect = Rectangle::named(path);
@@ -243,4 +251,113 @@ fn accessors() {
         record::sound(&pcm).unwrap().is_empty(),
         Facts::default().rows().len()
     );
+}
+
+// Seeding WrittenWhole sizes the staging for the largest picture; a bound
+// given after it sizes the staging to the bound again, and a step then
+// indexes past it. Both crates must agree on each step and on the panic.
+fn staging_after_bound() {
+    use asset::{
+        catalogue, record::{self, Cut, ReadSeed, Sampling}, Arrival, Cells, Entry, Place, Shelf, START,
+    };
+    let px: Vec<u8> = (0..16 * 16 * 4).map(|i| (i * 7) as u8).collect();
+    let rec = record::write_picture([16, 16], Sampling::Nearest, 0, Cut::Grid { cols: 1, rows: 1 }, &px);
+    let mut h = exact_game_core::data::Hasher::new();
+    h.bytes(&rec);
+    let entry = Entry {
+        handle: 9,
+        digest: h.finish(),
+        group: START,
+        bytes: rec.len() as u32,
+        kind: asset::Kind::Picture,
+        place: Place::Nearest,
+        sampling: Sampling::Nearest,
+        border: 0,
+        layer: 0,
+        origin: [0, 0],
+        size: [16, 16],
+        cells: Cells::Grid([1, 1]),
+        keepers: 0,
+    };
+    let cat = catalogue::write(16, [1, 0], &[entry], &[]);
+    for (seed, bound) in [
+        (ReadSeed::WrittenWhole, Some(64)),
+        (ReadSeed::WrittenWhole, None),
+        (ReadSeed::DigestUnchecked, Some(64)),
+    ] {
+        let r = std::panic::catch_unwind(|| {
+            let shelf = Shelf::default();
+            let mut a = Arrival::begin(&shelf, cat.clone(), 128).unwrap();
+            let mut out = format!("{:?}", a.record(entry.digest, rec.clone()));
+            a.seed(seed);
+            if let Some(b) = bound {
+                a.bound(b);
+            }
+            for _ in 0..8 {
+                let mut rows = 0;
+                let r = a.step(&mut |_, rect: [u32; 4], _: &[u8]| rows += rect[3]);
+                out += &format!(" {r:?}/{rows}");
+                if r != Ok(false) {
+                    break;
+                }
+            }
+            out
+        });
+        println!("staging {seed:?} {bound:?} {}", r.unwrap_or_else(|_| "panic".into()));
+    }
+}
+
+// FrameUnchecked changes only a shelf's find: a catalogue read with that
+// seed still bounds a grid's frames, and the shelf's tall sheet can
+// overflow u32 on either of two operations.
+fn frame_unchecked() {
+    for (cols, rows) in [(2, 2), (1, 2)] {
+        frame_unchecked_grid(cols, rows);
+    }
+}
+fn frame_unchecked_grid(cols: u32, rows: u32) {
+    use asset::{
+        catalogue, record::{self, Cut, ReadSeed, Sampling}, Arrival, Catalogue, Cells, Entry, Place, Shelf, NAMED, START,
+    };
+    let px: Vec<u8> = (0..16 * 16 * 4).map(|i| (i * 5) as u8).collect();
+    let rec = record::write_picture([16, 16], Sampling::Nearest, 0, Cut::Grid { cols, rows }, &px);
+    let mut h = exact_game_core::data::Hasher::new();
+    h.bytes(&rec);
+    let entry = Entry {
+        handle: 9,
+        digest: h.finish(),
+        group: START,
+        bytes: rec.len() as u32,
+        kind: asset::Kind::Picture,
+        place: Place::Nearest,
+        sampling: Sampling::Nearest,
+        border: 0,
+        layer: 0,
+        origin: [0, 0],
+        size: [16, 16],
+        cells: Cells::Grid([cols, rows]),
+        keepers: 0,
+    };
+    let cat = catalogue::write(16, [1, 0], &[entry], &[]);
+    let frames = [0, 3, 4, 5, 7, 1 << 28, (1 << 29) - 1, 1 << 29, u32::MAX - 1, u32::MAX, NAMED | 1];
+    let c = Catalogue::read_seeded(&cat, ReadSeed::FrameUnchecked).unwrap();
+    for f in frames {
+        println!("unchecked catalogue {cols} {f} {:?} {:?}", c.rect(&entry, f), c.frame(&entry, f));
+    }
+    for seed in [None, Some(ReadSeed::FrameUnchecked), Some(ReadSeed::RectsUnchecked), Some(ReadSeed::OwnAsArray)] {
+        let shelf = Shelf::default();
+        if let Some(s) = seed {
+            shelf.seed(s);
+        }
+        let mut a = Arrival::begin(&shelf, cat.clone(), u32::MAX).unwrap();
+        a.record(entry.digest, rec.clone()).unwrap();
+        while a.step(&mut |_, _, _| ()) == Ok(false) {}
+        for f in frames {
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                format!("{:?} {:?}", shelf.find(9, f), shelf.placed(9, f))
+            }));
+            let text = r.unwrap_or_else(|p| format!("panic {:?}", p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned())));
+            println!("unchecked shelf {cols} {seed:?} {f} {text}");
+        }
+    }
 }

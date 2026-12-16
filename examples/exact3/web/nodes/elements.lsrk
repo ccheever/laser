@@ -105,3 +105,94 @@ pub fn web_nodes_element(kind, control: u32, editable, href, symbol, semantic: b
 		n=web_nodes_emit(kind:, field: 0, edit dst:)
 	if n>=0: ns[0]=space
 	return n
+
+// Synchronous selection from immutable lowering facts. Control kind is
+// the schema ordinal. A failed finite image expression is signalled
+// separately from a finite set containing no symbols.
+@export_abi
+pub fn web_nodes_plan_element(kind, control: u32, editable, href, symbolic, other_sources, finite, scoped, dynamic_type, router, tint, preview, custom, surface, semantic: bool, tag, custom_tag: Slice[u8], edit ns: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(tag) or not web_nodes_valid(custom_tag): return -2
+	if kind>=WEB_NODES_NODE.len/15 or (kind==8 and editable): return -3
+	if scoped and symbolic and (other_sources or not finite): return -3
+	if dynamic_type and (kind!=5 or not router): return -3
+	if kind==2 and not symbolic and tint: return -3
+	if ns.len==0: return -1
+	if preview or custom:
+		var n: i64=0
+		if preview:
+			n=web_nodes_put(edit dst:, pos: 0, data: b"exact-preview")
+		else:
+			n=web_nodes_put(edit dst:, pos: 0, data: custom_tag)
+		if n>=0: ns[0]=0
+		return n
+	var selected=kind
+	if surface: selected=0
+	return web_nodes_element(kind: selected, control:, editable:, href:, symbol: symbolic, semantic:, tag:, edit ns:, edit dst:)
+
+// A packed sequence of UTF-8 key NUL value NUL pairs for the
+// projection consumer. Drag and haptic policy stay with their owners.
+@export_abi
+pub fn web_nodes_input(kind: u32, tag, drag, haptic: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(tag) or not web_nodes_valid(drag) or not web_nodes_valid(haptic): return -2
+	if kind>=WEB_NODES_NODE.len/15: return -3
+	var pos: i64=0
+	if web_nodes_eq(a: tag, b: b"iframe"):
+		pos=web_nodes_put(edit dst:, pos:, data: b"referrerpolicy\x00no-referrer\x00")
+	else if kind==11 and web_nodes_eq(a: tag, b: b"exact-preview"):
+		pos=web_nodes_put(edit dst:, pos:, data: b"data-exact-preview\x00\x00")
+	var key=true
+	var first: u32=0
+	for i in 0..<drag.len:
+		if drag[i]==0:
+			if key and first==i: return -3
+			key=not key
+			first=i+1
+	if first!=drag.len or not key: return -3
+	pos=web_nodes_put(edit dst:, pos:, data: drag)
+	if haptic.len!=0:
+		for i in 0..<haptic.len:
+			if haptic[i]==0: return -3
+		pos=web_nodes_put(edit dst:, pos:, data: haptic)
+		pos=web_nodes_put(edit dst:, pos:, data: b"\x00\x00")
+	return pos
+
+@export_abi
+pub fn web_nodes_extra(parent, chosen: bool, selected, view: u64, edit dst: Slice[u8]) -> i64:
+	if parent and chosen and selected==view: return web_nodes_put(edit dst:, pos: 0, data: b" selected")
+	return 0
+
+// Select a projection from the plan's actual typed fields. Detail 0
+// is HTML, 1 SVG, 2 a domain error. Detail 1 holds the control ordinal.
+// Detail 2 requests validation of the plan-specific symbol override.
+@export_abi
+pub fn web_nodes_select(kind: u32, control_type, role, source, tag: Slice[u8], has_value, editable, href, semantic: bool, edit detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if detail.len<3: return -1
+	if kind>=WEB_NODES_NODE.len/15: return -3
+	if not web_nodes_valid(control_type) or not web_nodes_valid(role) or not web_nodes_valid(source) or not web_nodes_valid(tag): return -2
+	var control: u32=0
+	if kind==8: control=sc_control(node: kind, kind: control_type, role:, has_value:)
+	if control>=WEB_NODES_CONTROL.len/15: return -3
+	let symbol=kind==2 and source.len>=7 and source.eq_at(0,b"symbol:")
+	let n=web_nodes_element(kind:, control:, editable:, href:, symbol:, semantic:, tag:, edit ns: detail.take_mut(1), edit dst:)
+	if n==-1 or n==-2: return n
+	detail[1]=as_u8(control)
+	detail[2]=0
+	if n>=0:
+		if symbol: detail[2]=1
+		return n
+	detail[0]=2
+	if kind==8 and editable: return web_nodes_editor(control: true, editable:, edit dst:)
+	var p: i64=0
+	if kind==8:
+		p=web_nodes_put(edit dst:, pos: p, data: b"control ")
+		p=web_nodes_copy(span: web_nodes_field(table: WEB_NODES_CONTROL, index: control, field: 2), edit dst:, pos: p)
+		p=web_nodes_put(edit dst:, pos: p, data: b" projection: ")
+		return web_nodes_copy(span: web_nodes_field(table: WEB_NODES_CONTROL, index: control, field: 0), edit dst:, pos: p)
+	if WEB_NODES_NODE[kind*15]>1:
+		p=web_nodes_copy(span: web_nodes_field(table: WEB_NODES_NODE, index: kind, field: 2), edit dst:, pos: p)
+		p=web_nodes_put(edit dst:, pos: p, data: b" projection: ")
+		return web_nodes_copy(span: web_nodes_field(table: WEB_NODES_NODE, index: kind, field: 0), edit dst:, pos: p)
+	if web_nodes_eq(a: tag, b: b"time"): return web_nodes_put(edit dst:, pos: p, data: WEB_NODES_TIME)
+	p=web_nodes_put(edit dst:, pos: p, data: b"semantic element ")
+	p=web_nodes_put(edit dst:, pos: p, data: tag)
+	return web_nodes_put(edit dst:, pos: p, data: b" needs its web cases")

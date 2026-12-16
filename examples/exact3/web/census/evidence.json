@@ -1,7 +1,12 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-  "failures": [],
+  "failures": [
+    "RuntimeError('/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test census_editor_conformance\\n   Compiling exact-svg-parse v0.1.0 ($WORK/oracle-tree/svg-parse)\\n   Compiling contract-lower v0.1.0 ($WORK/oracle-tree/contract/lower)\\n   Compiling exact-diag v0.1.0 ($WORK/oracle-tree/diag)\\n   Compiling exact-kernel-style v0.1.0 ($WORK/oracle-tree/kernel/style)\\n   Compiling exact-session-host v0.1.0 ($WORK/oracle-tree/session/host)\\n   Compiling exact-op v0.1.0 ($WORK/oracle-tree/cli/op)\\n   Compiling exact-svg-file v0.1.0 ($WORK/oracle-tree/host/svg-file)\\n   Compiling exact-plan-kernel-helpers v0.1.0 ($WORK/oracle-tree/plan/kernel-helpers)\\n   Compiling exact-core-link v0.1.0 ($WORK/oracle-tree/engine/core-link)\\n   Compiling contract v0.1.0 ($WORK/oracle-tree/contract/cli)\\n   Compiling exact-core-engine v0.1.0 ($WORK/oracle-tree/engine/core-engine)\\n   Compiling exact-style v0.1.0 ($WORK/oracle-tree/engine/style)\\n   Compiling exact-static-web v0.1.0 ($WORK/oracle-tree/web)\\nerror[E0277]: the trait bound `Arc<str>: From<&&str>` is not satisfied\\n  --> web/tests/census_editor_conformance.rs:20:45\\n   |\\n20 |         session.set_contract_overlay(&entry,source);\\n   |                 --------------------        ^^^^^^ the trait `From<&&str>` is not implemented for `Arc<str>`\\n   |                 |\\n   |                 required by a bound introduced by this call\\n   |\\n   = help: consider casting the `&&str` value to `&str`\\n   = note: required for `&&str` to implement `Into<Arc<str>>`\\nnote: required by a bound in `CompileSession::set_contract_overlay`\\n  --> contract/cli/src/session.rs:88:81\\n   |\\n38 | impl CompileSession {\\n...\\n88 |     pub fn set_contract_overlay(&mut self, path: impl Into<PathBuf>, text: impl Into<Arc<str>>) {\\n   |                                                                                 ^^^^^^^^^^^^^^ required by this bound in `CompileSession::set_contract_overlay`\\nhelp: consider dereferencing here\\n   |\\n20 |         session.set_contract_overlay(&entry,*source);\\n   |                                             +\\n\\nFor more information about this error, try `rustc --explain E0277`.\\nerror: could not compile `exact-static-web` (test \"census_editor_conformance\") due to 1 previous error\\n')",
+    "ORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/data.lsrk.tsv\ndata.lsrk Counter({'refused': 16})\nkmutate $WORK/audit/inputs/diagnostics.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/diagnostics.lsrk.tsv\ndiagnostics.lsrk Counter({'refused': 16})\nkmutate $WORK/audit/inputs/refusals.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/refusals.lsrk.tsv\nrefusals.lsrk Counter({'refused': 16})\nkmutate $WORK/audit/inputs/entries.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/entries.lsrk.tsv\nentries.lsrk Counter({'refused': 14, 'SURVIVED': 2})\nkmutate $WORK/audit/inputs/sites.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/sites.lsrk.tsv\nsites.lsrk Counter({'refused': 16})\nkmutate $WORK/audit/inputs/claims.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/claims.lsrk.tsv\nclaims.lsrk Counter({'refused': 16})\nkmutate $WORK/audit/inputs/deltas.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/deltas.lsrk.tsv\ndeltas.lsrk Counter({'refused': 16})\nkmutate $WORK/audit/inputs/session.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/session.lsrk.tsv\nsession.lsrk Counter({'refused': 16})\nTraceback (most recent call last):\n  File \"$WEB/census/oracle/audit.py\", line 57, in <module>\n    raise RuntimeError(f'Unexpected mutation survivors: {observed-allowed}')\nRuntimeError: Unexpected mutation survivors: Counter({('entries.lsrk', '29', '1', 'false', 'true'): 1})\n",
+    "RuntimeError('Mutation audit failed')",
+    "Integration failed for exact-static-web, exact-web-routes-check, duo_lab_census_matches_its_awaited_refusals, duo_lab_publication_matches_its_awaited_refusals"
+  ],
   "rung1": {
     "commands": [
       "$LASER verify $WORK/webcensus.lsrk --target=native64 --lean --json",
@@ -14,108 +19,169 @@
       "text.lsrk": "006",
       "fields.lsrk": "006"
     },
-    "sha256": "4fbcbb850773bafbf051a4140e01f90b067aeed7c33598da4ad67972f5015b4c",
+    "sha256": "c2dcaad1a36f84b8a9b76c774ed7cb64c1af386a76b2bc3b7e430e185aab8070",
     "native64": {
-      "approved": 262,
-      "residual": 130
+      "approved": 322,
+      "residual": 153
     },
     "wasm32": {
-      "approved": 262,
-      "residual": 130
+      "approved": 322,
+      "residual": 153
     }
   },
   "rung2": {
     "commands": [
       "rustc --version",
       "rustc --edition=2021 -O --crate-type=rlib --crate-name census_native -L native=$WORK -l static=webcensus $WORK/webcensus.rs -o $WORK/libcensus_native.rlib",
-      "cargo test --offline --locked -p exact-static-web --lib census::census_oracle::harvest_web_census -- --exact",
+      "cargo test --offline --locked -p exact-static-web --lib census::census_oracle::harvest_web_census -- --exact --nocapture",
       "$LASER test $WORK/replay.lsrk --json",
       "$LASER build $WORK/replay.lsrk --target=wasm32 --release --lean -o $WORK/replay.wasm",
-      "node oracle/wasm.mjs $WORK/replay.wasm 267",
+      "node oracle/wasm.mjs $WORK/replay.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 267",
-      "python3 -B oracle/recheck.py"
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
+      "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
+      "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
+      "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 273",
+      "rustc --edition=2021 $WORK/bypass.rs -L $WORK -lstatic=webcensus -o $WORK/bypass",
+      "$WORK/bypass",
+      "$WORK/bypass web_census_one_handler",
+      "$WORK/bypass web_census_record",
+      "$WORK/bypass web_census_plan",
+      "$WORK/bypass web_census_drops",
+      "$WORK/bypass web_census_dead",
+      "$WORK/bypass web_census_finish",
+      "$WORK/bypass web_census_handler_count",
+      "$WORK/bypass web_census_repeated",
+      "$WORK/bypass web_census_binding",
+      "$WORK/bypass web_census_static",
+      "$WORK/bypass web_census_surface",
+      "$WORK/bypass web_census_resource",
+      "$WORK/bypass web_census_admit",
+      "$WORK/bypass web_census_requirement",
+      "$WORK/bypass web_census_reject",
+      "$WORK/bypass web_census_hatch",
+      "$WORK/bypass web_census_account",
+      "$WORK/bypass web_census_compile_refusal",
+      "$WORK/bypass web_census_line",
+      "$WORK/bypass web_check_source",
+      "$WORK/bypass web_check_session",
+      "$WORK/bypass web_census_warning",
+      "$WORK/bypass web_census_snapshot",
+      "$WORK/bypass web_census_data",
+      "$WORK/bypass web_census_omitted",
+      "$WORK/bypass web_census_diagnostics",
+      "$WORK/bypass web_census_hint",
+      "$WORK/bypass web_census_label",
+      "$WORK/bypass web_census_expression",
+      "$WORK/bypass web_census_take",
+      "$WORK/bypass web_census_work",
+      "$WORK/bypass web_census_refuse",
+      "$WORK/bypass web_census_entries",
+      "$WORK/bypass web_census_events",
+      "$WORK/bypass web_census_site",
+      "$WORK/bypass web_census_owner",
+      "$WORK/bypass web_census_replacements",
+      "$WORK/bypass web_census_claims",
+      "$WORK/bypass web_census_delta",
+      "$WORK/bypass web_census_begin",
+      "$WORK/bypass web_census_complete",
+      "$WORK/bypass web_census_source_index",
+      "/usr/bin/python3 -B oracle/recheck.py"
     ],
-    "passed": 267,
+    "oracle_tests": 1,
+    "generated": {
+      "data": 1000000,
+      "record": 1000000,
+      "site": 1000000,
+      "line": 1000000,
+      "source_index": 1000000,
+      "compile_refusal": 1000000,
+      "warning": 1000000
+    },
+    "passed": 273,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 237,
+    "facts_view_fixtures": 1,
     "wasm": {
-      "passed": 267,
-      "bytes": 267542
+      "passed": 273,
+      "bytes": 282259
     },
     "refused": [
       "count<=1",
@@ -152,67 +218,55 @@
       "if hatch==end and kind>0",
       "if present and hatch<end",
       "if baked: mask=1",
-      "dead_length: dead[i]==1"
+      "dead_length: dead[i]==1",
+      "if row.document==current",
+      "(mask&allowed)!=mask",
+      "if mask==3: tag=1"
     ],
-    "oracle_tests": 1,
-    "generated_per_entry": 1000000,
-    "native_generation": "The native generator compared record and data before adding sites.lsrk and claims.lsrk. The public implementations are unchanged.",
-    "kmutate": {
-      "admission.lsrk": {
-        "refused": 15,
-        "SURVIVED": 1,
-        "possible": 471,
-        "command": "kmutate $WORK/audit/inputs/admission.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/admission.lsrk.tsv"
-      },
-      "data.lsrk": {
-        "refused": 15,
-        "SURVIVED": 1,
-        "possible": 92,
-        "command": "kmutate $WORK/audit/inputs/data.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/data.lsrk.tsv"
-      },
-      "diagnostics.lsrk": {
-        "refused": 15,
-        "SURVIVED": 1,
-        "possible": 93,
-        "command": "kmutate $WORK/audit/inputs/diagnostics.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/diagnostics.lsrk.tsv"
-      },
-      "refusals.lsrk": {
-        "refused": 15,
-        "SURVIVED": 1,
-        "possible": 173,
-        "command": "kmutate $WORK/audit/inputs/refusals.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/refusals.lsrk.tsv"
-      },
-      "entries.lsrk": {
-        "refused": 16,
-        "possible": 192,
-        "command": "kmutate $WORK/audit/inputs/entries.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/entries.lsrk.tsv"
-      },
-      "sites.lsrk": {
-        "refused": 14,
-        "SURVIVED": 2,
-        "possible": 141,
-        "command": "kmutate $WORK/audit/inputs/sites.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/sites.lsrk.tsv"
-      },
-      "claims.lsrk": {
-        "refused": 16,
-        "possible": 54,
-        "command": "kmutate $WORK/audit/inputs/claims.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/claims.lsrk.tsv"
-      },
-      "common.lsrk": {
-        "possible": 20,
-        "refused": 17,
-        "SURVIVED": 3,
-        "command": "kmutate $km/common.lsrk --root $km --run '. \"$LANE_ROOT/lane-env.sh\"; python3 -B \"$WEB_MUTATE\"' --max 1000 --jobs 1 --seed 41 --out \"$TMPDIR/common.tsv\""
-      },
-      "census.lsrk": {
-        "possible": 317,
-        "refused": 300,
-        "SURVIVED": 17,
-        "command": "kmutate $km/census.lsrk --root $km --run '. \"$LANE_ROOT/lane-env.sh\"; python3 -B \"$WEB_MUTATE\"' --max 1000 --jobs 1 --seed 41 --out \"$TMPDIR/census.tsv\""
-      }
-    },
-    "sweep_scope": "Initial sweeps used the vectors at each development stage. Rechecks cover changed behavior and alternate operator positions. See mutation-survivors.tsv for the nine equivalent edits.",
-    "facts_view_fixtures": 1,
+    "bypass": [
+      "web_census_one_handler",
+      "web_census_record",
+      "web_census_plan",
+      "web_census_drops",
+      "web_census_dead",
+      "web_census_finish",
+      "web_census_handler_count",
+      "web_census_repeated",
+      "web_census_binding",
+      "web_census_static",
+      "web_census_surface",
+      "web_census_resource",
+      "web_census_admit",
+      "web_census_requirement",
+      "web_census_reject",
+      "web_census_hatch",
+      "web_census_account",
+      "web_census_compile_refusal",
+      "web_census_line",
+      "web_check_source",
+      "web_check_session",
+      "web_census_warning",
+      "web_census_snapshot",
+      "web_census_data",
+      "web_census_omitted",
+      "web_census_diagnostics",
+      "web_census_hint",
+      "web_census_label",
+      "web_census_expression",
+      "web_census_take",
+      "web_census_work",
+      "web_census_refuse",
+      "web_census_entries",
+      "web_census_events",
+      "web_census_site",
+      "web_census_owner",
+      "web_census_replacements",
+      "web_census_claims",
+      "web_census_delta",
+      "web_census_begin",
+      "web_census_complete",
+      "web_census_source_index"
+    ],
     "rechecked": [
       [
         "end<start or end>ids.len",
@@ -294,8 +348,1241 @@
         "(bits&4)==0",
         "(bits&4)!=0"
       ]
-    ]
+    ],
+    "kmutate": {
+      "common.lsrk": {
+        "refused": 18,
+        "SURVIVED": 2,
+        "possible": 20,
+        "command": "kmutate $WORK/audit/inputs/common.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 1000 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/common.lsrk.tsv"
+      },
+      "census.lsrk": {
+        "refused": 310,
+        "SURVIVED": 7,
+        "possible": 317,
+        "command": "kmutate $WORK/audit/inputs/census.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 1000 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/census.lsrk.tsv"
+      },
+      "admission.lsrk": {
+        "refused": 16,
+        "possible": 471,
+        "command": "kmutate $WORK/audit/inputs/admission.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/admission.lsrk.tsv"
+      },
+      "data.lsrk": {
+        "refused": 16,
+        "possible": 92,
+        "command": "kmutate $WORK/audit/inputs/data.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/data.lsrk.tsv"
+      },
+      "diagnostics.lsrk": {
+        "refused": 16,
+        "possible": 93,
+        "command": "kmutate $WORK/audit/inputs/diagnostics.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/diagnostics.lsrk.tsv"
+      },
+      "refusals.lsrk": {
+        "refused": 16,
+        "possible": 173,
+        "command": "kmutate $WORK/audit/inputs/refusals.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/refusals.lsrk.tsv"
+      },
+      "entries.lsrk": {
+        "refused": 14,
+        "SURVIVED": 2,
+        "possible": 226,
+        "command": "kmutate $WORK/audit/inputs/entries.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/entries.lsrk.tsv"
+      },
+      "sites.lsrk": {
+        "refused": 16,
+        "possible": 141,
+        "command": "kmutate $WORK/audit/inputs/sites.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/sites.lsrk.tsv"
+      },
+      "claims.lsrk": {
+        "refused": 16,
+        "possible": 54,
+        "command": "kmutate $WORK/audit/inputs/claims.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/claims.lsrk.tsv"
+      },
+      "deltas.lsrk": {
+        "refused": 16,
+        "possible": 147,
+        "command": "kmutate $WORK/audit/inputs/deltas.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/deltas.lsrk.tsv"
+      },
+      "session.lsrk": {
+        "refused": 16,
+        "possible": 255,
+        "command": "kmutate $WORK/audit/inputs/session.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 2 --seed 41 --timeout 300 --out $WORK/audit/session.lsrk.tsv"
+      }
+    }
   },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name web_census_adapter -L native=$WORK -l static=webcensus $WORK/observed.rs -o $WORK/libweb_census_adapter.rlib",
+      "cargo metadata --offline --locked --no-deps --format-version 1",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test package_admission --test mechanism_matrix --test duo_lab_publication",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture --test caltrain-home --test clock --test cold-entries --test collection --test commit-window-drawing --test control_differential",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands --test dimensions --test draft --test dynamic_controls --test events --test feed --test finite_values --test form",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test grouped_list --test headings --test height_drag --test inherited_dials --test keyed-stack --test list_decl --test llp1184_regressions --test llp1184_web_p1 --test llp1184_web_p2 --test modal_derive --test mode_pins --test multi_window_1212",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test native_control_repairs --test native_controls --test no_evaluation --test nodes --test omitted --test pages --test paint_edits --test pinned_modules --test products --test refusals --test reply_mount --test request_retirement_1247",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test resource_reuse --test root --test root-assets --test root-full --test root-markup --test root-multi --test root-repeat --test root-route --test root-static --test root-submit --test root_height --test route_conformance",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test route_requests --test routed_items --test routed_turn_differential --test row-markup --test saves --test scope_publications --test shadow --test source_state --test sources --test sources-requests --test sources-status --test state_inputs",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test static_data_pages --test token_edits --test token_shape --test turn --test turn-correctness --test turn-journey --test tx_split_adoption --test value_projections --test viewport --test viewport_copies --test wprops",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --doc",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/exact_static_web-90e2c429f6c41fe9 --ignored census_tests::",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored prepare_duo_lab_census --exact",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_census_matches_its_awaited_refusals --exact",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_publication_matches_its_awaited_refusals --exact",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test census_editor_conformance"
+    ],
+    "native_live_comparisons": {
+      "delta": 1000000,
+      "entries": 1000000,
+      "events": 1000000
+    },
+    "missing_inputs": {
+      "ok": true,
+      "passed": 2,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 33082.88
+    },
+    "exact-static-web": {
+      "passed": 1032,
+      "failed": 52,
+      "ignored": 250,
+      "targets": {
+        "Running unittests src/lib.rs": [
+          451,
+          4,
+          117
+        ],
+        "Running tests/duo_lab_publication.rs": [
+          5,
+          1,
+          3
+        ],
+        "Running tests/mechanism_matrix.rs": [
+          10,
+          0,
+          0
+        ],
+        "Running tests/package_admission.rs": [
+          2,
+          0,
+          0
+        ],
+        "Running tests/account_admission.rs": [
+          12,
+          0,
+          0
+        ],
+        "Running tests/authored_data.rs": [
+          12,
+          2,
+          1
+        ],
+        "Running tests/back_hint.rs": [
+          3,
+          0,
+          0
+        ],
+        "Running tests/baked_arrangement.rs": [
+          0,
+          0,
+          2
+        ],
+        "Running tests/bar.rs": [
+          3,
+          0,
+          0
+        ],
+        "Running tests/browser_fixture.rs": [
+          5,
+          5,
+          1
+        ],
+        "Running tests/caltrain-home.rs": [
+          34,
+          1,
+          17
+        ],
+        "Running tests/clock.rs": [
+          10,
+          0,
+          0
+        ],
+        "Running tests/cold-entries.rs": [
+          0,
+          2,
+          1
+        ],
+        "Running tests/collection.rs": [
+          1,
+          0,
+          0
+        ],
+        "Running tests/commit-window-drawing.rs": [
+          1,
+          0,
+          1
+        ],
+        "Running tests/control_differential.rs": [
+          0,
+          0,
+          1
+        ],
+        "Running tests/control_slice.rs": [
+          24,
+          0,
+          0
+        ],
+        "Running tests/declarative_routing_1209.rs": [
+          3,
+          0,
+          0
+        ],
+        "Running tests/delivery.rs": [
+          3,
+          1,
+          2
+        ],
+        "Running tests/delivery-cold-scroll.rs": [
+          0,
+          1,
+          0
+        ],
+        "Running tests/dialog_commands.rs": [
+          1,
+          0,
+          1
+        ],
+        "Running tests/dimensions.rs": [
+          18,
+          2,
+          0
+        ],
+        "Running tests/draft.rs": [
+          2,
+          1,
+          0
+        ],
+        "Running tests/dynamic_controls.rs": [
+          1,
+          0,
+          1
+        ],
+        "Running tests/events.rs": [
+          26,
+          1,
+          2
+        ],
+        "Running tests/feed.rs": [
+          9,
+          2,
+          1
+        ],
+        "Running tests/finite_values.rs": [
+          0,
+          0,
+          1
+        ],
+        "Running tests/form.rs": [
+          3,
+          1,
+          4
+        ],
+        "Running tests/grouped_list.rs": [
+          5,
+          0,
+          1
+        ],
+        "Running tests/headings.rs": [
+          3,
+          0,
+          0
+        ],
+        "Running tests/height_drag.rs": [
+          2,
+          0,
+          0
+        ],
+        "Running tests/inherited_dials.rs": [
+          2,
+          0,
+          0
+        ],
+        "Running tests/keyed-stack.rs": [
+          0,
+          0,
+          1
+        ],
+        "Running tests/list_decl.rs": [
+          7,
+          3,
+          1
+        ],
+        "Running tests/llp1184_regressions.rs": [
+          15,
+          1,
+          0
+        ],
+        "Running tests/llp1184_web_p1.rs": [
+          7,
+          0,
+          0
+        ],
+        "Running tests/llp1184_web_p2.rs": [
+          9,
+          0,
+          0
+        ],
+        "Running tests/modal_derive.rs": [
+          1,
+          0,
+          1
+        ],
+        "Running tests/mode_pins.rs": [
+          2,
+          7,
+          32
+        ],
+        "Running tests/multi_window_1212.rs": [
+          7,
+          0,
+          0
+        ],
+        "Running tests/native_control_repairs.rs": [
+          17,
+          0,
+          0
+        ],
+        "Running tests/native_controls.rs": [
+          49,
+          0,
+          0
+        ],
+        "Running tests/no_evaluation.rs": [
+          3,
+          0,
+          0
+        ],
+        "Running tests/nodes.rs": [
+          2,
+          0,
+          0
+        ],
+        "Running tests/omitted.rs": [
+          19,
+          2,
+          0
+        ],
+        "Running tests/pages.rs": [
+          4,
+          0,
+          1
+        ],
+        "Running tests/paint_edits.rs": [
+          13,
+          1,
+          0
+        ],
+        "Running tests/pinned_modules.rs": [
+          2,
+          0,
+          0
+        ],
+        "Running tests/products.rs": [
+          8,
+          2,
+          0
+        ],
+        "Running tests/refusals.rs": [
+          7,
+          5,
+          2
+        ],
+        "Running tests/reply_mount.rs": [
+          1,
+          0,
+          1
+        ],
+        "Running tests/request_retirement_1247.rs": [
+          1,
+          0,
+          0
+        ],
+        "Running tests/resource_reuse.rs": [
+          3,
+          0,
+          2
+        ],
+        "Running tests/root.rs": [
+          9,
+          0,
+          0
+        ],
+        "Running tests/root-assets.rs": [
+          5,
+          0,
+          0
+        ],
+        "Running tests/root-full.rs": [
+          2,
+          0,
+          0
+        ],
+        "Running tests/root-markup.rs": [
+          4,
+          0,
+          0
+        ],
+        "Running tests/root-multi.rs": [
+          1,
+          0,
+          0
+        ],
+        "Running tests/root-repeat.rs": [
+          1,
+          0,
+          0
+        ],
+        "Running tests/root-route.rs": [
+          1,
+          0,
+          0
+        ],
+        "Running tests/root-static.rs": [
+          8,
+          1,
+          0
+        ],
+        "Running tests/root-submit.rs": [
+          1,
+          0,
+          0
+        ],
+        "Running tests/root_height.rs": [
+          4,
+          0,
+          1
+        ],
+        "Running tests/route_conformance.rs": [
+          1,
+          0,
+          0
+        ],
+        "Running tests/route_requests.rs": [
+          4,
+          1,
+          0
+        ],
+        "Running tests/support/routed_items-test.rs": [
+          0,
+          0,
+          3
+        ],
+        "Running tests/routed_turn_differential.rs": [
+          0,
+          0,
+          1
+        ],
+        "Running tests/row-markup.rs": [
+          4,
+          0,
+          0
+        ],
+        "Running tests/saves.rs": [
+          15,
+          0,
+          2
+        ],
+        "Running tests/scope_publications.rs": [
+          12,
+          2,
+          6
+        ],
+        "Running tests/shadow.rs": [
+          19,
+          0,
+          0
+        ],
+        "Running tests/support/source_state-test.rs": [
+          9,
+          0,
+          8
+        ],
+        "Running tests/sources.rs": [
+          5,
+          0,
+          8
+        ],
+        "Running tests/support/sources-requests-test.rs": [
+          17,
+          0,
+          13
+        ],
+        "Running tests/sources-status.rs": [
+          0,
+          0,
+          1
+        ],
+        "Running tests/support/state_inputs-test.rs": [
+          1,
+          0,
+          1
+        ],
+        "Running tests/static_data_pages.rs": [
+          13,
+          0,
+          0
+        ],
+        "Running tests/token_edits.rs": [
+          1,
+          1,
+          0
+        ],
+        "Running tests/token_shape.rs": [
+          3,
+          0,
+          0
+        ],
+        "Running tests/turn.rs": [
+          3,
+          0,
+          1
+        ],
+        "Running tests/turn-correctness.rs": [
+          18,
+          1,
+          1
+        ],
+        "Running tests/turn-journey.rs": [
+          9,
+          0,
+          0
+        ],
+        "Running tests/tx_split_adoption.rs": [
+          2,
+          0,
+          0
+        ],
+        "Running tests/value_projections.rs": [
+          3,
+          0,
+          0
+        ],
+        "Running tests/viewport.rs": [
+          11,
+          1,
+          1
+        ],
+        "Running tests/viewport_copies.rs": [
+          1,
+          0,
+          0
+        ],
+        "Running tests/support/wprops-test.rs": [
+          16,
+          0,
+          5
+        ],
+        "Doc-tests exact_static_web": [
+          1,
+          0,
+          0
+        ]
+      },
+      "observed": {
+        "web_census_account": 2,
+        "web_census_admit": 697,
+        "web_census_binding": 275,
+        "web_census_claims": 696,
+        "web_census_compile_refusal": 39,
+        "web_census_data": 14,
+        "web_census_delta": 692,
+        "web_census_diagnostics": 71,
+        "web_census_drops": 691,
+        "web_census_entries": 691,
+        "web_census_events": 677,
+        "web_census_expression": 12,
+        "web_census_finish": 649,
+        "web_census_handler_count": 575,
+        "web_census_hatch": 7,
+        "web_census_hint": 38,
+        "web_census_label": 38,
+        "web_census_line": 2,
+        "web_census_omitted": 325,
+        "web_census_one_handler": 241,
+        "web_census_owner": 45,
+        "web_census_plan": 696,
+        "web_census_record": 692,
+        "web_census_refuse": 77,
+        "web_census_reject": 9,
+        "web_census_repeated": 643,
+        "web_census_replacements": 712,
+        "web_census_requirement": 4,
+        "web_census_resource": 234,
+        "web_census_site": 71,
+        "web_census_snapshot": 3,
+        "web_census_static": 275,
+        "web_census_surface": 697,
+        "web_census_take": 583,
+        "web_census_work": 63
+      },
+      "exits": {
+        "assigned": 101,
+        "web-00": 101,
+        "web-12": 101,
+        "web-24": 101,
+        "web-36": 101,
+        "web-48": 101,
+        "web-60": 101,
+        "web-72": 101,
+        "docs": 0
+      },
+      "failure_output": "oracle/failures/exact-static-web.txt",
+      "bindings_seen": 35,
+      "missing_bindings": []
+    },
+    "assigned": {
+      "census_tests": {
+        "census_tests::every_admitted_plan_accounts_for_every_item": {
+          "result": "ignored",
+          "bindings": []
+        },
+        "census_tests::publication_reports_the_selected_site_closure": {
+          "result": "ignored",
+          "bindings": []
+        },
+        "census_tests::resource_multiple_handlers_require_live_projection": {
+          "result": "ignored",
+          "bindings": []
+        },
+        "census_tests::resource_reads_follow_transitive_resource_and_derive_inputs": {
+          "result": "ok",
+          "bindings": []
+        },
+        "census_tests::seeded_early_expression_return_loses_a_refusal": {
+          "result": "ok",
+          "bindings": [
+            "web_census_admit",
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_diagnostics",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_expression",
+            "web_census_handler_count",
+            "web_census_hint",
+            "web_census_label",
+            "web_census_omitted",
+            "web_census_owner",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_refuse",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_resource",
+            "web_census_site",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        },
+        "census_tests::seeded_record_two_emit_one_fails_the_handler_census": {
+          "result": "ok",
+          "bindings": [
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_events",
+            "web_census_handler_count",
+            "web_census_plan",
+            "web_census_record"
+          ]
+        },
+        "census_tests::static_required_binding_names_authored_style_and_hints_resource_move": {
+          "result": "ok",
+          "bindings": [
+            "web_census_admit",
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_diagnostics",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_handler_count",
+            "web_census_hint",
+            "web_census_label",
+            "web_census_owner",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_refuse",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_resource",
+            "web_census_site",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        },
+        "census_tests::seeded_emitter_omissions_fail_the_same_census": {
+          "result": "ok",
+          "bindings": [
+            "web_census_admit",
+            "web_census_binding",
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_one_handler",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_resource",
+            "web_census_static",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        }
+      },
+      "support/author": {
+        "projection::nodes_tests::author::author_admission_is_current": {
+          "result": "ok",
+          "bindings": []
+        },
+        "projection::nodes_tests::author::author_fixture_links_publish": {
+          "result": "ok",
+          "bindings": [
+            "web_census_admit",
+            "web_census_binding",
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_omitted",
+            "web_census_one_handler",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_resource",
+            "web_census_static",
+            "web_census_surface",
+            "web_census_take",
+            "web_census_work"
+          ]
+        },
+        "projection::nodes_tests::author::seeded_author_example_refuses_an_unknown_tag": {
+          "result": "ok",
+          "bindings": [
+            "web_census_compile_refusal"
+          ]
+        },
+        "projection::nodes_tests::author::author_examples_publish": {
+          "result": "ok",
+          "bindings": [
+            "web_census_admit",
+            "web_census_binding",
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_omitted",
+            "web_census_one_handler",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_resource",
+            "web_census_static",
+            "web_census_surface",
+            "web_census_take",
+            "web_census_work"
+          ]
+        }
+      },
+      "duo_lab_publication": {
+        "a_nested_error_adds_another_refusal_site": {
+          "result": "ok",
+          "bindings": []
+        },
+        "a_word_in_the_fix_is_not_the_subject": {
+          "result": "ok",
+          "bindings": []
+        },
+        "duo_lab_census_matches_its_awaited_refusals": {
+          "result": "ignored",
+          "bindings": []
+        },
+        "duo_lab_publication_matches_its_awaited_refusals": {
+          "result": "ignored",
+          "bindings": []
+        },
+        "fixed_viewport_messages_name_distinct_subjects": {
+          "result": "ok",
+          "bindings": []
+        },
+        "prepare_duo_lab_census": {
+          "result": "ignored",
+          "bindings": []
+        },
+        "release_can_publish_while_development_refuses": {
+          "result": "ok",
+          "bindings": []
+        },
+        "a_literal_popover_fits_its_byte_ceiling": {
+          "result": "FAILED",
+          "bindings": [
+            "web_census_admit",
+            "web_census_binding",
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_omitted",
+            "web_census_one_handler",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_static",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        },
+        "removed_entry_and_wrong_count_are_refused_even_without_live_rows": {
+          "result": "ok",
+          "bindings": []
+        }
+      },
+      "mechanism_matrix": {
+        "an_inert_key_or_holder_does_not_count_as_a_declaration": {
+          "result": "ok",
+          "bindings": []
+        },
+        "repaired_scalar_visit_handlers_match_the_copied_runner": {
+          "result": "ok",
+          "bindings": []
+        },
+        "seeded_an_empty_publication_names_its_case": {
+          "result": "ok",
+          "bindings": []
+        },
+        "seeded_matrix_coverage_refuses_a_missing_pair_and_repeated_publication": {
+          "result": "ok",
+          "bindings": []
+        },
+        "seeded_matrix_refuses_a_missing_half_and_internal_seam_failure": {
+          "result": "ok",
+          "bindings": [
+            "web_census_admit",
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        },
+        "seeded_short_repeat_after_an_apostrophe_in_a_comment_is_refused": {
+          "result": "ok",
+          "bindings": []
+        },
+        "seeded_short_repeat_after_the_url_encoder_is_refused": {
+          "result": "ok",
+          "bindings": []
+        },
+        "seeded_short_repeat_in_a_deferred_view_is_refused": {
+          "result": "ok",
+          "bindings": []
+        },
+        "seeded_short_repeat_in_a_holder_document_is_refused": {
+          "result": "ok",
+          "bindings": [
+            "web_census_admit",
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        },
+        "every_mechanism_and_pair_publishes": {
+          "result": "ok",
+          "bindings": [
+            "web_census_admit",
+            "web_census_binding",
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_one_handler",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_refuse",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_resource",
+            "web_census_static",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        }
+      },
+      "package_admission": {
+        "static_publication_preserves_manifest_admission_issues": {
+          "result": "ok",
+          "bindings": [
+            "web_census_compile_refusal"
+          ]
+        },
+        "a_rostered_clipboard_writer_ships_only_when_the_page_can_call_it": {
+          "result": "ok",
+          "bindings": [
+            "web_census_admit",
+            "web_census_binding",
+            "web_census_claims",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_one_handler",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_static",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        }
+      }
+    },
+    "exact-web-routes-check": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "targets": {
+        "Running check.rs": [
+          85,
+          6,
+          21
+        ]
+      },
+      "observed": {
+        "web_census_admit": 48,
+        "web_census_binding": 1,
+        "web_census_claims": 48,
+        "web_census_compile_refusal": 2,
+        "web_census_delta": 46,
+        "web_census_drops": 46,
+        "web_census_entries": 46,
+        "web_census_events": 46,
+        "web_census_finish": 46,
+        "web_census_handler_count": 44,
+        "web_census_omitted": 35,
+        "web_census_one_handler": 2,
+        "web_census_plan": 48,
+        "web_census_record": 46,
+        "web_census_repeated": 43,
+        "web_census_replacements": 48,
+        "web_census_resource": 19,
+        "web_census_static": 1,
+        "web_census_surface": 48,
+        "web_census_take": 45
+      },
+      "exits": {
+        "dependent": 101
+      },
+      "failure_output": "oracle/failures/exact-web-routes-check.txt",
+      "bindings_seen": 20,
+      "missing_bindings": []
+    },
+    "opt_in": {
+      "census_tests::": {
+        "exit": 0,
+        "summary": [
+          3,
+          0,
+          0
+        ],
+        "bindings": [
+          "web_census_admit",
+          "web_census_binding",
+          "web_census_claims",
+          "web_census_compile_refusal",
+          "web_census_data",
+          "web_census_delta",
+          "web_census_diagnostics",
+          "web_census_drops",
+          "web_census_entries",
+          "web_census_events",
+          "web_census_expression",
+          "web_census_finish",
+          "web_census_handler_count",
+          "web_census_hatch",
+          "web_census_hint",
+          "web_census_label",
+          "web_census_one_handler",
+          "web_census_owner",
+          "web_census_plan",
+          "web_census_record",
+          "web_census_refuse",
+          "web_census_reject",
+          "web_census_repeated",
+          "web_census_replacements",
+          "web_census_requirement",
+          "web_census_resource",
+          "web_census_site",
+          "web_census_static",
+          "web_census_surface",
+          "web_census_take",
+          "web_census_work"
+        ]
+      },
+      "prepare_duo_lab_census": {
+        "exit": 0,
+        "summary": [
+          1,
+          0,
+          0
+        ],
+        "bindings": [
+          "web_census_data",
+          "web_census_hatch",
+          "web_census_replacements"
+        ]
+      },
+      "duo_lab_census_matches_its_awaited_refusals": {
+        "exit": 101,
+        "summary": [
+          0,
+          1,
+          0
+        ],
+        "bindings": [],
+        "failure_output": "oracle/failures/extra-duo_lab_census_matches_its_awaited_refusals.txt"
+      },
+      "duo_lab_publication_matches_its_awaited_refusals": {
+        "exit": 101,
+        "summary": [
+          0,
+          1,
+          0
+        ],
+        "bindings": [
+          "web_census_data",
+          "web_census_hatch",
+          "web_census_replacements"
+        ],
+        "failure_output": "oracle/failures/extra-duo_lab_publication_matches_its_awaited_refusals.txt"
+      }
+    }
+  },
+  "reruns": {
+    "editor": {
+      "commands": [
+        "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test census_editor_conformance",
+        "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test census_editor_conformance"
+      ],
+      "editor": {
+        "observations": 12,
+        "observed": [
+          "web_census_admit",
+          "web_census_begin",
+          "web_census_binding",
+          "web_census_claims",
+          "web_census_compile_refusal",
+          "web_census_complete",
+          "web_census_delta",
+          "web_census_drops",
+          "web_census_entries",
+          "web_census_events",
+          "web_census_finish",
+          "web_census_handler_count",
+          "web_census_one_handler",
+          "web_census_plan",
+          "web_census_record",
+          "web_census_repeated",
+          "web_census_replacements",
+          "web_census_resource",
+          "web_census_static",
+          "web_census_surface",
+          "web_census_take",
+          "web_check_source"
+        ],
+        "sha256": "b2c562c1f2a84a7bc52f1e4e4479c394ab906892024635fdd43030271247e74f"
+      }
+    },
+    "local_controls": "oracle/local-controls.json",
+    "capacity": {
+      "report": "oracle/entry-recheck.json",
+      "passed": 274,
+      "refused": 15,
+      "equivalent": 1,
+      "attempted": 16,
+      "file": "entries.lsrk"
+    },
+    "bake-no-lto": {
+      "commands": [
+        "/usr/bin/python3 -B $WEB/oracle/offline.py cargo build --locked --offline -p exact-web-bake --message-format=json",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored prepare_duo_lab_census --exact",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_census_matches_its_awaited_refusals --exact",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_publication_matches_its_awaited_refusals --exact"
+      ],
+      "opt_in": {
+        "prepare_duo_lab_census": {
+          "exit": 0,
+          "summary": [
+            1,
+            0,
+            0
+          ],
+          "bindings": [
+            "web_census_data",
+            "web_census_hatch",
+            "web_census_replacements"
+          ]
+        },
+        "duo_lab_census_matches_its_awaited_refusals": {
+          "exit": 101,
+          "summary": [
+            0,
+            1,
+            0
+          ],
+          "bindings": [],
+          "failure_output": "oracle/failures/bake-no-lto-duo_lab_census_matches_its_awaited_refusals.txt"
+        },
+        "duo_lab_publication_matches_its_awaited_refusals": {
+          "exit": 101,
+          "summary": [
+            0,
+            1,
+            0
+          ],
+          "bindings": [
+            "web_census_data",
+            "web_census_hatch",
+            "web_census_replacements"
+          ],
+          "failure_output": "oracle/failures/bake-no-lto-duo_lab_publication_matches_its_awaited_refusals.txt"
+        }
+      },
+      "CARGO_PROFILE_RELEASE_LTO": "false"
+    },
+    "bake": {
+      "commands": [
+        "/usr/bin/python3 -B $WEB/oracle/offline.py cargo build --locked --offline -p exact-web-bake --message-format=json",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake env -u CARGO_PROFILE_RELEASE_LTO /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored prepare_duo_lab_census --exact",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake env -u CARGO_PROFILE_RELEASE_LTO /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_census_matches_its_awaited_refusals --exact",
+        "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake env -u CARGO_PROFILE_RELEASE_LTO /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_publication_matches_its_awaited_refusals --exact"
+      ],
+      "opt_in": {
+        "prepare_duo_lab_census": {
+          "exit": 0,
+          "summary": [
+            1,
+            0,
+            0
+          ],
+          "bindings": [
+            "web_census_admit",
+            "web_census_claims",
+            "web_census_data",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_hatch",
+            "web_census_omitted",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_resource",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        },
+        "duo_lab_census_matches_its_awaited_refusals": {
+          "exit": 0,
+          "summary": [
+            1,
+            0,
+            0
+          ],
+          "bindings": []
+        },
+        "duo_lab_publication_matches_its_awaited_refusals": {
+          "exit": 0,
+          "summary": [
+            1,
+            0,
+            0
+          ],
+          "bindings": [
+            "web_census_admit",
+            "web_census_claims",
+            "web_census_data",
+            "web_census_delta",
+            "web_census_drops",
+            "web_census_entries",
+            "web_census_events",
+            "web_census_finish",
+            "web_census_handler_count",
+            "web_census_hatch",
+            "web_census_omitted",
+            "web_census_plan",
+            "web_census_record",
+            "web_census_repeated",
+            "web_census_replacements",
+            "web_census_resource",
+            "web_census_surface",
+            "web_census_take"
+          ]
+        }
+      }
+    }
+  }
 }

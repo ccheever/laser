@@ -101,6 +101,26 @@ fn axes_cases() {
             println!("point_bits\t{mode}\t{dir}\t231\t67\t44\t89\t{i}\t{b}\t{}",pack(p.x,p.y));
         }
     }
+    // Release subtraction wraps before narrowing. Exercise the first and
+    // second subtraction separately, with an adjacent non-overflowing input.
+    for (mode, pi, pb, ci, cb, i, b) in [
+        (WritingMode::HorizontalTb, i32::MAX, 0, i32::MIN, 0, i64::MIN, 0),
+        (WritingMode::VerticalLr, i32::MIN, 0, i32::MAX, 0, i64::MAX, i64::MIN),
+        (WritingMode::HorizontalTb, -1, 0, 0, 0, i64::MIN, 0),
+        (WritingMode::HorizontalTb, -1, 0, -1, 0, i64::MIN, 0),
+        (WritingMode::HorizontalTb, -1, 0, 0, 0, i64::MAX, 0),
+        (WritingMode::HorizontalTb, -1, 0, 1, 0, i64::MAX, 0),
+        (WritingMode::VerticalRl, 0, 0, 0, 0, 0, i64::MIN),
+        (WritingMode::VerticalRl, 0, -2, 0, 0, 0, i64::MAX),
+        (WritingMode::VerticalRl, 0, -1, 0, 0, 0, i64::MIN),
+        (WritingMode::VerticalRl, 0, -1, 0, -1, 0, i64::MIN),
+        (WritingMode::VerticalRl, 0, -1, 0, 0, 0, i64::MAX),
+        (WritingMode::VerticalRl, 0, -1, 0, 1, 0, i64::MAX),
+    ] {
+        let w=Writing{mode,direction:Direction::Rtl};
+        let p=physical_offset(w,[u(pi),u(pb)],[u(ci),u(cb)],[i,b]);
+        println!("point_bits\t{}\t{}\t{pi}\t{pb}\t{ci}\t{cb}\t{i}\t{b}\t{}",mode as u32,w.direction as u32,pack(p.x,p.y));
+    }
     for [ax,ay,aw,ah,bx,by,bw,bh,dx,dy] in [
         [3,7,40,50,-2,10,60,20,-20,25],
         [-5,16,49,37,22,-6,38,51,40,-26],

@@ -1,0 +1,1013 @@
+// Function bodies. One pass runs wasmparser 0.228's operator validator
+// and wasmi 2.0.5's translation model over each body: which code is
+// reachable, which operands are known constants, and where wasmi puts
+// its fuel operators and how much each one charges. The result is a
+// stack-machine translation in the program index that exec.lsrk runs.
+// Constants only decide reachability; every value is still computed at
+// run time by the same num.lsrk functions wasmi folds with.
+// @ref LLP 0041#parallel-handoff — K owns validation and translation.
+
+// Translator frame kinds; WK_DEAD is wasmi's unreachable frame.
+const WK_BLOCK: u32=0
+const WK_LOOP: u32=1
+const WK_IF: u32=2
+const WK_ELSE: u32=3
+const WK_DEAD: u32=4
+
+// If reachability.
+const WR_BOTH: u32=0
+const WR_THEN: u32=1
+const WR_ELSE: u32=2
+
+// Operators of the translation beyond wasm's own opcodes.
+const IR_TRAP: u32=0x2000
+const IR_BR: u32=0x2001
+const IR_BRNZ: u32=0x2002
+const IR_JZ: u32=0x2003
+const IR_BRTABLE: u32=0x2004
+const IR_FUEL: u32=0x2005
+const IR_JUMP: u32=0x2006
+const IR_RET: u32=0x0f
+const IR_CONST: u32=0x41
+
+// Code header: parameters, results, locals, frame cells, body offset,
+// body length and type index, then the operators.
+const WB_CODE_HDR: u32=7
+const WB_C_NP: u32=0
+const WB_C_NR: u32=1
+const WB_C_NLOCALS: u32=2
+const WB_C_FRAME: u32=3
+const WB_C_START: u32=4
+const WB_C_LEN: u32=5
+const WB_C_TYPE: u32=6
+
+// One operand: validator type (0 is the bottom type of unreachable
+// code), whether wasmi knows it as an immediate, and its bits.
+record WbOpd:
+	ty: u32
+	imm: bool
+	v: u64
+
+// One control frame: the validator's view (kind 0 block, 1 loop, 2 if,
+// 3 else; block type; height; unreachable) and the translator's (frame
+// kind, whether a branch targets it, its fuel operator, its pending
+// forward branches, loop start, if reachability and else bookkeeping).
+record WbCtl:
+	kind: u32
+	tk: u32
+	bt: u32
+	tp: u32
+	height: u32
+	unreach: bool
+	branched: bool
+	fuel: u32
+	patch: u32
+	start: u32
+	reach: u32
+	jz: u32
+	then_end: bool
+	saved: u32
+
+// Translator state: wasmi's reachable flag, its cached fuel operator,
+// the next index word, and the function's shape.
+record WbTx:
+	live: bool
+	fuel: u32
+	pc: u32
+	maxh: u32
+	nlocals: u32
+	np: u32
+	nr: u32
+	ftype: u32
+	fp: u32
+	emptied: u32
+	done: bool
+
+fn wb_opd(ty: u32, imm: bool, v: u64) -> WbOpd:
+	return WbOpd(ty:, imm:, v:)
+
+fn wb_opd0() -> WbOpd:
+	return WbOpd(ty: 0, imm: false, v: 0)
+
+fn wb_ctl0() -> WbCtl:
+	return WbCtl(kind: 0, tk: WK_DEAD, bt: 0, tp: 0, height: 0, unreach: false, branched: false, fuel: 0, patch: 0, start: 0, reach: 0, jz: 0, then_end: false, saved: 0)
+
+// Block type shape. bt is 0, 0x100+type or 0x200000+index; tp is the
+// type record of an index.
+fn wb_bt_np(idx: Slice[u32], bt, tp: u32) -> u32:
+	if bt<0x200000: return 0
+	return idx[tp]
+
+fn wb_bt_nr(idx: Slice[u32], bt, tp: u32) -> u32:
+	if bt==0: return 0
+	if bt<0x200000: return 1
+	return idx[tp+1]
+
+fn wb_bt_param(idx: Slice[u32], tp, k: u32) -> u32:
+	return idx[tp+3+k]
+
+fn wb_bt_result(idx: Slice[u32], bt, tp, k: u32) -> u32:
+	if bt<0x200000: return bt-0x100
+	return idx[tp+3+idx[tp]+k]
+
+// Branch arity and types: a loop's label takes its parameters.
+fn wb_label_n(idx: Slice[u32], c: WbCtl) -> u32:
+	if c.kind==1: return wb_bt_np(idx:, bt: c.bt, tp: c.tp)
+	return wb_bt_nr(idx:, bt: c.bt, tp: c.tp)
+
+fn wb_label_t(idx: Slice[u32], c: WbCtl, k: u32) -> u32:
+	if c.kind==1: return wb_bt_param(idx:, tp: c.tp, k:)
+	return wb_bt_result(idx:, bt: c.bt, tp: c.tp, k:)
+
+// check_block_type; returns the type record of an index or 0.
+fn wb_check_bt(idx: Slice[u32], cx: WbCx, bt, at: u32, edit r: WbRd) -> u32:
+	if bt==0: return 0
+	if bt<0x200000:
+		let _=wb_check_type(edit r:, t: bt-0x100, at:)
+		return 0
+	let t=bt-0x200000
+	if t>=cx.ntypes:
+		let _=wb_fail(edit r:, code: WE_TYPE_OP, at:, x: 0, y: 0)
+		return 0
+	return wb_type_at(idx:, t:)
+
+// pop_operand. expected 0 accepts any type. Returns the operand, the
+// bottom operand when the frame is unreachable and empty.
+fn wb_vpop(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], expected, at: u32, edit r: WbRd) -> WbOpd:
+	if r.code!=0: return wb_opd0()
+	if ctl.len==0:
+		let _=wb_fail(edit r:, code: WE_BEYOND, at:, x: 0, y: 0)
+		return wb_opd0()
+	let top=ctl[ctl.len-1]
+	if opds.len<=top.height:
+		if top.unreach: return wb_opd0()
+		let _=wb_fail(edit r:, code: WE_NOTHING, at:, x: as_u64(expected), y: 0)
+		return wb_opd0()
+	let o=opds[opds.len-1]
+	let _=opds.pop()
+	if expected!=0 and o.ty!=0 and o.ty!=expected and not (o.ty==8 and expected==WB_T_FUNC):
+		let _=wb_fail(edit r:, code: WE_MISMATCH, at:, x: as_u64(expected), y: as_u64(o.ty))
+	return o
+
+fn wb_vpush(edit opds: Arena[WbOpd], edit tx: WbTx, o: WbOpd, edit r: WbRd) -> bool:
+	if r.code!=0: return false
+	if not opds.push(o): return wb_oom(edit r:)
+	// wasmi allocates slots only while translating reachable code.
+	if tx.live and opds.len>tx.maxh: tx.maxh=opds.len
+	return true
+
+// Pops n operands of a frame's label (or parameter or result) types
+// into tmp, tmp[k] holding the operand of type k. which: 0 parameters,
+// 1 results, 2 label types.
+fn wb_vpop_n(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], idx: Slice[u32], c: WbCtl, which, at: u32, edit tmp: Arena[WbOpd], edit r: WbRd) -> bool:
+	facets fuel
+	var n=wb_bt_np(idx:, bt: c.bt, tp: c.tp)
+	if which==1: n=wb_bt_nr(idx:, bt: c.bt, tp: c.tp)
+	if which==2: n=wb_label_n(idx:, c:)
+	tmp.clear()
+	for k in 0..<n:
+		if not tmp.push(wb_opd0()): return wb_oom(edit r:)
+	for j in 0..<n:
+		let k=n-1-j
+		var t=wb_bt_param(idx:, tp: c.tp, k:)
+		if which==1: t=wb_bt_result(idx:, bt: c.bt, tp: c.tp, k:)
+		if which==2: t=wb_label_t(idx:, c:, k:)
+		tmp[k]=wb_vpop(edit opds:, ctl:, expected: t, at:, edit r:)
+		if r.code!=0: return false
+	return true
+
+// Pushes n operands of the frame's types. flags: 0 none (temporaries),
+// 1 from tmp, 2 from saved starting at base.
+fn wb_vpush_n(edit opds: Arena[WbOpd], edit tx: WbTx, idx: Slice[u32], c: WbCtl, which, flags: u32, tmp: Arena[WbOpd], saved: Arena[WbOpd], base: u32, edit r: WbRd) -> bool:
+	facets fuel
+	var n=wb_bt_np(idx:, bt: c.bt, tp: c.tp)
+	if which==1: n=wb_bt_nr(idx:, bt: c.bt, tp: c.tp)
+	for k in 0..<n:
+		var t=wb_bt_param(idx:, tp: c.tp, k:)
+		if which==1: t=wb_bt_result(idx:, bt: c.bt, tp: c.tp, k:)
+		var o=wb_opd(ty: t, imm: false, v: 0)
+		if flags==1 and k<tmp.len:
+			o.imm=tmp[k].imm
+			o.v=tmp[k].v
+		if flags==2 and base+k<saved.len:
+			o.imm=saved[base+k].imm
+			o.v=saved[base+k].v
+		if not tx.live: o.imm=false
+		if not wb_vpush(edit opds:, edit tx:, o:, edit r:): return false
+	return true
+
+// The validator's unreachable(): marks the frame and drops its operands.
+fn wb_vdead(edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], at: u32, edit r: WbRd) -> bool:
+	facets fuel
+	if r.code!=0: return false
+	if ctl.len==0: return wb_fail(edit r:, code: WE_BEYOND, at:, x: 0, y: 0)
+	let i=ctl.len-1
+	ctl[i].unreach=true
+	let h=ctl[i].height
+	while opds.len>h:
+		let _=opds.pop()
+	return true
+
+// jump(): the frame index of a label depth, failing like wasmparser.
+fn wb_jump(ctl: Arena[WbCtl], depth, at: u32, edit r: WbRd) -> u32:
+	if r.code!=0: return 0
+	if ctl.len==0:
+		let _=wb_fail(edit r:, code: WE_BEYOND, at:, x: 0, y: 0)
+		return 0
+	if depth>=ctl.len:
+		let _=wb_fail(edit r:, code: WE_LABEL, at:, x: 0, y: 0)
+		return 0
+	return ctl.len-1-depth
+
+// Index words.
+fn wb_ir(edit idx: Slice[u32], edit tx: WbTx, w: u32, edit r: WbRd) -> bool:
+	if r.code!=0: return false
+	if tx.pc>=idx.len: return wb_oom(edit r:)
+	idx[tx.pc]=w
+	tx.pc+=1
+	return true
+
+fn wb_ir2(edit idx: Slice[u32], edit tx: WbTx, a, b: u32, edit r: WbRd) -> bool:
+	if not wb_ir(edit idx:, edit tx:, w: a, edit r:): return false
+	return wb_ir(edit idx:, edit tx:, w: b, edit r:)
+
+// A ConsumeFuel operator charging 1; returns its position.
+fn wb_fuel_op(edit idx: Slice[u32], edit tx: WbTx, edit r: WbRd) -> u32:
+	let at=tx.pc
+	let _=wb_ir2(edit idx:, edit tx:, a: IR_FUEL, b: 1, edit r:)
+	return at
+
+// The target word of a branch to frame i: a loop's start, else a link in
+// the frame's list of forward branches (0 ends it).
+fn wb_target(edit idx: Slice[u32], edit tx: WbTx, edit ctl: Arena[WbCtl], i: u32, edit r: WbRd) -> bool:
+	if ctl[i].tk==WK_LOOP: return wb_ir(edit idx:, edit tx:, w: ctl[i].start, edit r:)
+	let link=ctl[i].patch
+	if not wb_ir(edit idx:, edit tx:, w: link, edit r:): return false
+	let p=tx.pc-1
+	ctl[i].patch=p
+	return true
+
+// Points every forward branch of a list at pc.
+fn wb_pin(edit idx: Slice[u32], head, pc: u32) -> bool:
+	facets fuel
+	var p=head
+	while p!=0:
+		let next=idx[p]
+		idx[p]=pc
+		p=next
+	return true
+
+// A branch to frame i that wasmi encodes as `br` (or a return for the
+// function's own frame).
+fn wb_br(edit idx: Slice[u32], edit tx: WbTx, edit ctl: Arena[WbCtl], i: u32, edit r: WbRd) -> bool:
+	if i==0: return wb_ir(edit idx:, edit tx:, w: IR_RET, edit r:)
+	ctl[i].branched=true
+	if not wb_ir(edit idx:, edit tx:, w: IR_BR, edit r:): return false
+	if not wb_target(edit idx:, edit tx:, edit ctl:, i:, edit r:): return false
+	let c=ctl[i]
+	return wb_ir2(edit idx:, edit tx:, a: wb_label_n(idx:, c:), b: tx.nlocals+c.height, edit r:)
+
+// Natural alignment (log2) of a load or store.
+fn wb_mem_align(op: u32) -> u32:
+	if op==0x29 or op==0x2b or op==0x37 or op==0x39: return 3
+	if op==0x28 or op==0x2a or op==0x34 or op==0x35 or op==0x36 or op==0x38 or op==0x3e: return 2
+	if op==0x2e or op==0x2f or op==0x32 or op==0x33 or op==0x3b or op==0x3d: return 1
+	return 0
+
+// The value type a load produces or a store consumes.
+fn wb_mem_type(op: u32) -> u32:
+	if op==0x2a or op==0x38: return WB_T_F32
+	if op==0x2b or op==0x39: return WB_T_F64
+	if op==0x29 or (op>=0x30 and op<=0x35) or op==0x37 or (op>=0x3c and op<=0x3e): return WB_T_I64
+	return WB_T_I32
+
+// Operand and result types of a numeric operator: kind 1 unary, 2
+// binary; in and outt are the types.
+fn wb_num_in(op: u32) -> u32:
+	if op==0x45 or (op>=0x46 and op<=0x4f) or (op>=0x67 and op<=0x78): return WB_T_I32
+	if op==0x50 or (op>=0x51 and op<=0x5a) or (op>=0x79 and op<=0x8a): return WB_T_I64
+	if (op>=0x5b and op<=0x60) or (op>=0x8b and op<=0x98): return WB_T_F32
+	if (op>=0x61 and op<=0x66) or (op>=0x99 and op<=0xa6): return WB_T_F64
+	if op==0xa7: return WB_T_I64
+	if op==0xa8 or op==0xa9 or op==0xae or op==0xaf or op==0xbb or op==0xbc: return WB_T_F32
+	if op==0xaa or op==0xab or op==0xb0 or op==0xb1 or op==0xb6 or op==0xbd: return WB_T_F64
+	if op==0xac or op==0xad or op==0xb2 or op==0xb3 or op==0xb7 or op==0xb8 or op==0xbe: return WB_T_I32
+	if op==0xb4 or op==0xb5 or op==0xb9 or op==0xba or op==0xbf: return WB_T_I64
+	if op>=0xc0 and op<=0xc1: return WB_T_I32
+	if op>=0xc2 and op<=0xc4: return WB_T_I64
+	let k=op-0x1100
+	if k==0 or k==1 or k==4 or k==5: return WB_T_F32
+	return WB_T_F64
+
+fn wb_num_out(op: u32) -> u32:
+	if op<=0x66: return WB_T_I32
+	if op>=0x67 and op<=0x78: return WB_T_I32
+	if op>=0x79 and op<=0x8a: return WB_T_I64
+	if op>=0x8b and op<=0x98: return WB_T_F32
+	if op>=0x99 and op<=0xa6: return WB_T_F64
+	if op>=0xa7 and op<=0xab: return WB_T_I32
+	if op>=0xac and op<=0xb1: return WB_T_I64
+	if op>=0xb2 and op<=0xb6: return WB_T_F32
+	if op>=0xb7 and op<=0xbb: return WB_T_F64
+	if op==0xbc: return WB_T_I32
+	if op==0xbd: return WB_T_I64
+	if op==0xbe: return WB_T_F32
+	if op==0xbf: return WB_T_F64
+	if op>=0xc0 and op<=0xc1: return WB_T_I32
+	if op>=0xc2 and op<=0xc4: return WB_T_I64
+	let k=op-0x1100
+	if k<=3: return WB_T_I32
+	return WB_T_I64
+
+fn wb_num_binary(op: u32) -> bool:
+	if op==0x45 or op==0x50: return false
+	if op>=0x46 and op<=0x66: return true
+	if op>=0x6a and op<=0x78: return true
+	if op>=0x7c and op<=0x8a: return true
+	if op>=0x92 and op<=0x98: return true
+	if op>=0xa0 and op<=0xa6: return true
+	return false
+
+fn wb_is_num(op: u32) -> bool:
+	return (op>=0x45 and op<=0xc4) or (op>=0x1100 and op<=0x1107)
+
+fn wb_float_arith(op: u32) -> bool:
+	return (op>=0x92 and op<=0x97) or (op>=0xa0 and op<=0xa5)
+
+fn wb_is_divrem(op: u32) -> bool:
+	return (op>=0x6d and op<=0x70) or (op>=0x7f and op<=0x82)
+
+// Numeric operators: validate, track immediates, emit.
+fn wb_v_num(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], edit tx: WbTx, op, at: u32, edit r: WbRd) -> bool:
+	let tin=wb_num_in(op:)
+	let tout=wb_num_out(op:)
+	var res=wb_opd(ty: tout, imm: false, v: 0)
+	var trap: u32=0
+	var form: u32=0
+	if wb_num_binary(op:):
+		let b=wb_vpop(edit opds:, ctl:, expected: tin, at:, edit r:)
+		let a=wb_vpop(edit opds:, ctl:, expected: tin, at:, edit r:)
+		if r.code!=0: return false
+		if tx.live:
+			if wb_is_divrem(op:) and b.imm:
+				var zero=b.v==0
+				if op<=0x70: zero=(b.v&0xffffffff)==0
+				if zero: trap=WT_DIV_ZERO
+			if trap==0 and a.imm and b.imm:
+				let v=wb_binary(code: op|0x10000, a: a.v, b: b.v, edit trap:)
+				if trap==0:
+					res.imm=true
+					res.v=v
+			// The wasmi instruction form decides which NaN wins when both
+			// operands are NaN. The IR recomputes folded values at run
+			// time, so a fold keeps its form too.
+			if wb_float_arith(op:):
+				if a.imm and b.imm: form=1
+				if a.imm and not b.imm: form=2
+				if b.imm and not a.imm: form=3
+	else:
+		let a=wb_vpop(edit opds:, ctl:, expected: tin, at:, edit r:)
+		if r.code!=0: return false
+		if tx.live and a.imm:
+			let v=wb_unary(op:, a: a.v, edit trap:)
+			if trap==0:
+				res.imm=true
+				res.v=v
+	if not wb_vpush(edit opds:, edit tx:, o: res, edit r:): return false
+	if not tx.live: return true
+	if not wb_ir(edit idx:, edit tx:, w: op|(form<<16), edit r:): return false
+	if trap!=0: tx.live=false
+	return true
+
+// Loads, stores, memory.size and memory.grow.
+fn wb_v_mem(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], cx: WbCx, edit tx: WbTx, ins: WbIns, edit r: WbRd) -> bool:
+	let op=ins.op
+	let at=ins.pos
+	if op==0x3f or op==0x40:
+		if ins.a>=as_u64(cx.nmems): return wb_fail(edit r:, code: WE_MEMORY_OP, at:, x: ins.a, y: 0)
+		if op==0x40: let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+		if not wb_vpush(edit opds:, edit tx:, o: wb_opd(ty: WB_T_I32, imm: false, v: 0), edit r:): return false
+		if tx.live: return wb_ir(edit idx:, edit tx:, w: op, edit r:)
+		return true
+	if ins.c>=as_u64(cx.nmems): return wb_fail(edit r:, code: WE_MEMORY_OP, at:, x: ins.c, y: 0)
+	if ins.a>as_u64(wb_mem_align(op:)): return wb_fail(edit r:, code: WE_ALIGN_NATURAL, at:, x: 0, y: 0)
+	let vt=wb_mem_type(op:)
+	var ptr=wb_opd0()
+	if op>=0x36:
+		let v=wb_vpop(edit opds:, ctl:, expected: vt, at:, edit r:)
+		ptr=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+	else:
+		ptr=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+		let _=wb_vpush(edit opds:, edit tx:, o: wb_opd(ty: vt, imm: false, v: 0), edit r:)
+	if r.code!=0: return false
+	if not tx.live: return true
+	if not wb_ir2(edit idx:, edit tx:, a: op, b: as_u32(ins.b&0xffffffff), edit r:): return false
+	// A known address past the declared maximum traps at translation.
+	if ptr.imm:
+		let address=(ptr.v&0xffffffff)+ins.b
+		let max=as_u64(idx[WB_H_MEM_MAX])*65536
+		if address>max or address>=0x100000000: tx.live=false
+	return true
+
+// Constants and reference operators.
+fn wb_v_const(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], cx: WbCx, refs: Arena[u8], edit tx: WbTx, ins: WbIns, edit r: WbRd) -> bool:
+	let op=ins.op
+	let at=ins.pos
+	var o=wb_opd(ty: WB_T_I32, imm: true, v: ins.a&0xffffffff)
+	if op==0x42: o=wb_opd(ty: WB_T_I64, imm: true, v: ins.a)
+	if op==0x43: o=wb_opd(ty: WB_T_F32, imm: true, v: ins.a&0xffffffff)
+	if op==0x44: o=wb_opd(ty: WB_T_F64, imm: true, v: ins.a)
+	if op==0xd0:
+		let t=as_u32(ins.a)
+		if not wb_check_type(edit r:, t:, at:): return false
+		o=wb_opd(ty: t, imm: true, v: 0)
+	if op==0xd1:
+		let x=wb_vpop(edit opds:, ctl:, expected: 0, at:, edit r:)
+		if r.code!=0: return false
+		if x.ty>=1 and x.ty<=4: return wb_fail(edit r:, code: WE_REF_EXPECTED, at:, x: as_u64(x.ty), y: 0)
+		o=wb_opd(ty: WB_T_I32, imm: x.imm, v: wb_b(x.v==0))
+		if not wb_vpush(edit opds:, edit tx:, o:, edit r:): return false
+		if tx.live: return wb_ir(edit idx:, edit tx:, w: 0x50, edit r:)
+		return true
+	if op==0xd2:
+		let f=ins.a
+		if f>=as_u64(cx.nfuncs): return wb_fail(edit r:, code: WE_FUNC_OP, at:, x: f, y: 0)
+		if refs[as_u32(f)]==0: return wb_fail(edit r:, code: WE_UNDECLARED, at:, x: 0, y: 0)
+		o=wb_opd(ty: 8, imm: false, v: f+1)
+	if not tx.live: o.imm=false
+	if not wb_vpush(edit opds:, edit tx:, o:, edit r:): return false
+	if not tx.live: return true
+	if not wb_ir(edit idx:, edit tx:, w: IR_CONST, edit r:): return false
+	return wb_ir2(edit idx:, edit tx:, a: as_u32(o.v&0xffffffff), b: as_u32(o.v>>32), edit r:)
+
+// Locals and globals.
+fn wb_v_var(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], cx: WbCx, locals: Arena[u32], edit tx: WbTx, ins: WbIns, edit r: WbRd) -> bool:
+	let op=ins.op
+	let at=ins.pos
+	let i=ins.a
+	if op<=0x22:
+		if i>=as_u64(locals.len): return wb_fail(edit r:, code: WE_LOCAL, at:, x: i, y: 0)
+		let t=locals[as_u32(i)]
+		if op==0x20:
+			if not wb_vpush(edit opds:, edit tx:, o: wb_opd(ty: t, imm: false, v: 0), edit r:): return false
+		else:
+			let x=wb_vpop(edit opds:, ctl:, expected: t, at:, edit r:)
+			if op==0x22:
+				var o=wb_opd(ty: t, imm: x.imm and tx.live, v: x.v)
+				if not wb_vpush(edit opds:, edit tx:, o:, edit r:): return false
+	else:
+		if i>=as_u64(cx.nglobals): return wb_fail(edit r:, code: WE_GLOBAL_OP, at:, x: 0, y: 0)
+		let g=idx[WB_H_GLOBALS]+as_u32(i)*WB_GL
+		let t=idx[g]
+		if op==0x23:
+			var o=wb_opd(ty: t, imm: false, v: 0)
+			if idx[g+1]==0 and idx[g+4]==1 and tx.live:
+				o.imm=true
+				o.v=as_u64(idx[g+2])|(as_u64(idx[g+3])<<32)
+			if not wb_vpush(edit opds:, edit tx:, o:, edit r:): return false
+		else:
+			if idx[g+1]==0: return wb_fail(edit r:, code: WE_IMMUTABLE, at:, x: 0, y: 0)
+			let _=wb_vpop(edit opds:, ctl:, expected: t, at:, edit r:)
+	if r.code!=0: return false
+	if tx.live: return wb_ir2(edit idx:, edit tx:, a: op, b: as_u32(i), edit r:)
+	return true
+
+// The data count check of memory.init and data.drop.
+fn wb_data_seg(idx: Slice[u32], seg: u64, at: u32, edit r: WbRd) -> bool:
+	let count=idx[WB_H_DATACOUNT]
+	if count==0: return wb_fail(edit r:, code: WE_DATA_COUNT_REQ, at:, x: 0, y: 0)
+	if seg>=as_u64(count-1): return wb_fail(edit r:, code: WE_DATA_OP, at:, x: seg, y: 0)
+	return true
+
+// table_type_at: the element type of a table, failing like wasmparser.
+fn wb_table_ty(idx: Slice[u32], cx: WbCx, t: u64, at: u32, edit r: WbRd) -> u32:
+	if r.code!=0: return 0
+	if t>=as_u64(cx.ntables):
+		let _=wb_fail(edit r:, code: WE_TABLE_M, at:, x: t, y: 0)
+		return 0
+	return idx[idx[WB_H_TABLES]+as_u32(t)*WB_TB]
+
+// element_type_at.
+fn wb_elem_ty(idx: Slice[u32], cx: WbCx, e: u64, at: u32, edit r: WbRd) -> u32:
+	if r.code!=0: return 0
+	if e>=as_u64(cx.nelems):
+		let _=wb_fail(edit r:, code: WE_ELEM_OP, at:, x: e, y: 0)
+		return 0
+	return idx[idx[WB_H_ELEMS]+as_u32(e)*WB_EL+5]
+
+// Tables and bulk memory.
+fn wb_v_bulk(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], cx: WbCx, edit tx: WbTx, ins: WbIns, edit r: WbRd) -> bool:
+	facets fuel
+	let op=ins.op
+	let at=ins.pos
+	var pops: u32=0
+	var push: u32=0
+	var et: u32=0
+	var words: u32=1
+	if op==0x25 or op==0x26 or op==0x110f or op==0x1110 or op==0x1111:
+		et=wb_table_ty(idx:, cx:, t: ins.a, at:, edit r:)
+		if r.code!=0: return false
+		words=2
+		if op==0x25:
+			let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+			push=et
+		if op==0x26:
+			let _=wb_vpop(edit opds:, ctl:, expected: et, at:, edit r:)
+			let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+		if op==0x110f:
+			let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+			let _=wb_vpop(edit opds:, ctl:, expected: et, at:, edit r:)
+			push=WB_T_I32
+		if op==0x1110: push=WB_T_I32
+		if op==0x1111:
+			let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+			let _=wb_vpop(edit opds:, ctl:, expected: et, at:, edit r:)
+			let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+	if op==0x1108:
+		if ins.b>=as_u64(cx.nmems): return wb_fail(edit r:, code: WE_MEMORY_OP, at:, x: ins.b, y: 0)
+		if not wb_data_seg(idx:, seg: ins.a, at:, edit r:): return false
+		pops=3
+		words=2
+	if op==0x1109:
+		if not wb_data_seg(idx:, seg: ins.a, at:, edit r:): return false
+		words=2
+	if op==0x110a:
+		if ins.a>=as_u64(cx.nmems): return wb_fail(edit r:, code: WE_MEMORY_OP, at:, x: ins.a, y: 0)
+		if ins.b>=as_u64(cx.nmems): return wb_fail(edit r:, code: WE_MEMORY_OP, at:, x: ins.b, y: 0)
+		pops=3
+	if op==0x110b:
+		if ins.a>=as_u64(cx.nmems): return wb_fail(edit r:, code: WE_MEMORY_OP, at:, x: ins.a, y: 0)
+		pops=3
+	if op==0x110c:
+		let tt=wb_table_ty(idx:, cx:, t: ins.b, at:, edit r:)
+		let st=wb_elem_ty(idx:, cx:, e: ins.a, at:, edit r:)
+		if r.code!=0: return false
+		if st!=tt: return wb_fail(edit r:, code: WE_TYPE_MISMATCH, at:, x: 0, y: 0)
+		pops=3
+		words=3
+	if op==0x110d:
+		let _=wb_elem_ty(idx:, cx:, e: ins.a, at:, edit r:)
+		words=2
+	if op==0x110e:
+		let src=wb_table_ty(idx:, cx:, t: ins.b, at:, edit r:)
+		let dst=wb_table_ty(idx:, cx:, t: ins.a, at:, edit r:)
+		if r.code!=0: return false
+		if src!=dst: return wb_fail(edit r:, code: WE_TYPE_MISMATCH, at:, x: 0, y: 0)
+		pops=3
+		words=3
+	for k in 0..<pops:
+		let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+	if push!=0: let _=wb_vpush(edit opds:, edit tx:, o: wb_opd(ty: push, imm: false, v: 0), edit r:)
+	if r.code!=0: return false
+	if not tx.live: return true
+	if not wb_ir(edit idx:, edit tx:, w: op, edit r:): return false
+	if words>=2: let _=wb_ir(edit idx:, edit tx:, w: as_u32(ins.a), edit r:)
+	if words==3: let _=wb_ir(edit idx:, edit tx:, w: as_u32(ins.b), edit r:)
+	return r.code==0
+
+// Pops a function type's parameters and pushes its results.
+fn wb_call_ty(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], idx: Slice[u32], edit tx: WbTx, p, at: u32, edit r: WbRd) -> bool:
+	facets fuel
+	let np=idx[p]
+	let nr=idx[p+1]
+	for j in 0..<np:
+		let k=np-1-j
+		let _=wb_vpop(edit opds:, ctl:, expected: idx[p+3+k], at:, edit r:)
+	for k in 0..<nr:
+		let _=wb_vpush(edit opds:, edit tx:, o: wb_opd(ty: idx[p+3+np+k], imm: false, v: 0), edit r:)
+	return r.code==0
+
+// check_func_type_same_results for return_call.
+fn wb_same_results(idx: Slice[u32], tx: WbTx, callee, at: u32, edit r: WbRd) -> bool:
+	facets fuel
+	let p=tx.fp
+	let q=wb_type_at(idx:, t: callee)
+	var same=idx[p+1]==idx[q+1]
+	if same:
+		let n=idx[p+1]
+		for k in 0..<n:
+			if idx[p+3+idx[p]+k]!=idx[q+3+idx[q]+k]: same=false
+	if not same: return wb_fail(edit r:, code: WE_RETURN_CALL, at:, x: as_u64(tx.ftype), y: as_u64(callee))
+	return true
+
+// check_return: pops the function's results and ends the frame.
+fn wb_check_return(edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], idx: Slice[u32], at: u32, edit tmp: Arena[WbOpd], edit r: WbRd) -> bool:
+	if r.code!=0: return false
+	if ctl.len==0: return wb_fail(edit r:, code: WE_BEYOND, at:, x: 0, y: 0)
+	let f=ctl[0]
+	if not wb_vpop_n(edit opds:, ctl:, idx:, c: f, which: 1, at:, edit tmp:, edit r:): return false
+	return wb_vdead(edit opds:, edit ctl:, at:, edit r:)
+
+// Calls.
+fn wb_v_call(edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], edit idx: Slice[u32], cx: WbCx, edit tx: WbTx, ins: WbIns, edit tmp: Arena[WbOpd], edit r: WbRd) -> bool:
+	let op=ins.op
+	let at=ins.pos
+	var t: u32=0
+	if op==0x10 or op==0x12:
+		if ins.a>=as_u64(cx.nfuncs): return wb_fail(edit r:, code: WE_FUNC_OP, at:, x: ins.a, y: 0)
+		t=idx[idx[WB_H_FUNCS]+as_u32(ins.a)*WB_FN]
+	else:
+		let et=wb_table_ty(idx:, cx:, t: ins.b, at:, edit r:)
+		if r.code!=0: return false
+		if et!=WB_T_FUNC: return wb_fail(edit r:, code: WE_INDIRECT_TABLE, at:, x: 0, y: 0)
+		let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+		if r.code!=0: return false
+		if ins.a>=as_u64(cx.ntypes): return wb_fail(edit r:, code: WE_TYPE_OP, at:, x: 0, y: 0)
+		t=as_u32(ins.a)
+	let p=wb_type_at(idx:, t:)
+	let tail=op==0x12 or op==0x13
+	if tail and not wb_same_results(idx:, tx:, callee: t, at:, edit r:): return false
+	if not wb_call_ty(edit opds:, ctl:, idx:, edit tx:, p:, at:, edit r:): return false
+	if tail and not wb_check_return(edit opds:, edit ctl:, idx:, at:, edit tmp:, edit r:): return false
+	if not tx.live: return true
+	if op==0x10 or op==0x12:
+		if not wb_ir2(edit idx:, edit tx:, a: op, b: as_u32(ins.a), edit r:): return false
+	else:
+		if not wb_ir(edit idx:, edit tx:, w: op, edit r:): return false
+		if not wb_ir2(edit idx:, edit tx:, a: t, b: as_u32(ins.b), edit r:): return false
+	if tail: tx.live=false
+	return true
+
+// drop, select and typed select.
+fn wb_v_param(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], edit tx: WbTx, ins: WbIns, edit r: WbRd) -> bool:
+	let op=ins.op
+	let at=ins.pos
+	if op==0x1a:
+		let _=wb_vpop(edit opds:, ctl:, expected: 0, at:, edit r:)
+		if r.code!=0: return false
+		if tx.live: return wb_ir(edit idx:, edit tx:, w: op, edit r:)
+		return true
+	var t: u32=0
+	var x=wb_opd0()
+	var y=wb_opd0()
+	if op==0x1c:
+		t=as_u32(ins.a)
+		if not wb_check_type(edit r:, t:, at:): return false
+		let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+		x=wb_vpop(edit opds:, ctl:, expected: t, at:, edit r:)
+		y=wb_vpop(edit opds:, ctl:, expected: t, at:, edit r:)
+		if r.code!=0: return false
+	else:
+		let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+		x=wb_vpop(edit opds:, ctl:, expected: 0, at:, edit r:)
+		y=wb_vpop(edit opds:, ctl:, expected: 0, at:, edit r:)
+		if r.code!=0: return false
+		if x.ty>=6 or y.ty>=6: return wb_fail(edit r:, code: WE_SELECT_REF, at:, x: 0, y: 0)
+		t=x.ty
+		if x.ty==0: t=y.ty
+		if x.ty!=0 and y.ty!=0 and x.ty!=y.ty: return wb_fail(edit r:, code: WE_SELECT_TYPES, at:, x: 0, y: 0)
+	// Equal immediates select the same value whatever the condition.
+	var o=wb_opd(ty: t, imm: false, v: 0)
+	if tx.live and x.imm and y.imm and x.ty==y.ty and x.v==y.v:
+		o.imm=true
+		o.v=x.v
+	if not wb_vpush(edit opds:, edit tx:, o:, edit r:): return false
+	if tx.live: return wb_ir(edit idx:, edit tx:, w: 0x1b, edit r:)
+	return true
+
+// Drops saved operands above n.
+fn wb_trunc_saved(edit saved: Arena[WbOpd], n: u32) -> bool:
+	facets fuel
+	while saved.len>n:
+		let _=saved.pop()
+	return true
+
+// block, loop and if.
+fn wb_v_block(edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], edit idx: Slice[u32], cx: WbCx, edit tx: WbTx, ins: WbIns, edit tmp: Arena[WbOpd], edit saved: Arena[WbOpd], edit r: WbRd) -> bool:
+	facets fuel
+	let op=ins.op
+	let at=ins.pos
+	let bt=as_u32(ins.a)
+	let tp=wb_check_bt(idx:, cx:, bt:, at:, edit r:)
+	if r.code!=0: return false
+	var c=wb_ctl0()
+	c.kind=op-2
+	c.bt=bt
+	c.tp=tp
+	var cond=wb_opd0()
+	if op==4: cond=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+	if not wb_vpop_n(edit opds:, ctl:, idx:, c:, which: 0, at:, edit tmp:, edit r:): return false
+	c.height=opds.len
+	c.saved=saved.len
+	if tx.live:
+		c.tk=op-2
+		c.fuel=tx.fuel
+		if op==3:
+			// The continue label sits on the loop's own fuel operator.
+			c.start=wb_fuel_op(edit idx:, edit tx:, edit r:)
+			c.fuel=c.start
+			tx.fuel=c.start
+		if op==4:
+			for k in 0..<tmp.len:
+				if not saved.push(tmp[k]): return wb_oom(edit r:)
+			if cond.imm:
+				if not wb_ir(edit idx:, edit tx:, w: 0x1a, edit r:): return false
+				if (cond.v&0xffffffff)==0:
+					c.reach=WR_ELSE
+					tx.live=false
+				else:
+					c.reach=WR_THEN
+			else:
+				if not wb_ir2(edit idx:, edit tx:, a: IR_JZ, b: 0, edit r:): return false
+				c.jz=tx.pc-1
+				c.fuel=wb_fuel_op(edit idx:, edit tx:, edit r:)
+				tx.fuel=c.fuel
+				c.reach=WR_BOTH
+	else:
+		c.tk=WK_DEAD
+	if not ctl.push(c): return wb_oom(edit r:)
+	var flags: u32=1
+	if op==3: flags=0
+	return wb_vpush_n(edit opds:, edit tx:, idx:, c:, which: 0, flags:, tmp:, saved:, base: 0, edit r:)
+
+// else.
+fn wb_v_else(edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], edit idx: Slice[u32], edit tx: WbTx, ins: WbIns, edit tmp: Arena[WbOpd], edit saved: Arena[WbOpd], edit r: WbRd) -> bool:
+	facets fuel
+	let at=ins.pos
+	if ctl.len==0: return wb_fail(edit r:, code: WE_BEYOND, at:, x: 0, y: 0)
+	let f=ctl[ctl.len-1]
+	if not wb_vpop_n(edit opds:, ctl:, idx:, c: f, which: 1, at:, edit tmp:, edit r:): return false
+	if opds.len!=f.height: return wb_fail(edit r:, code: WE_REMAINING, at:, x: 0, y: 0)
+	let _=ctl.pop()
+	if f.kind!=2: return wb_fail(edit r:, code: WE_ELSE, at:, x: 0, y: 0)
+	var c=f
+	c.kind=3
+	c.unreach=false
+	c.height=opds.len
+	var flags: u32=0
+	if f.tk==WK_IF:
+		let then_end=tx.live
+		if f.reach==WR_BOTH:
+			if then_end:
+				c.branched=true
+				if not wb_ir2(edit idx:, edit tx:, a: IR_JUMP, b: c.patch, edit r:): return false
+				c.patch=tx.pc-1
+			idx[f.jz]=tx.pc
+		c.fuel=wb_fuel_op(edit idx:, edit tx:, edit r:)
+		tx.fuel=c.fuel
+		c.tk=WK_ELSE
+		c.then_end=then_end
+		tx.live=f.reach!=WR_THEN
+		if tx.live: flags=2
+		if f.reach==WR_THEN and then_end:
+			// Keep the then results for the end of the frame.
+			let _=wb_trunc_saved(edit saved:, n: f.saved)
+			for k in 0..<tmp.len:
+				if not saved.push(tmp[k]): return wb_oom(edit r:)
+	if not ctl.push(c): return wb_oom(edit r:)
+	return wb_vpush_n(edit opds:, edit tx:, idx:, c:, which: 0, flags:, tmp:, saved:, base: f.saved, edit r:)
+
+// end.
+fn wb_v_end(edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], edit idx: Slice[u32], edit tx: WbTx, ins: WbIns, edit tmp: Arena[WbOpd], edit tmp2: Arena[WbOpd], edit saved: Arena[WbOpd], edit r: WbRd) -> bool:
+	facets fuel
+	let at=ins.pos
+	if ctl.len==0: return wb_fail(edit r:, code: WE_BEYOND, at:, x: 0, y: 0)
+	var f=ctl[ctl.len-1]
+	if not wb_vpop_n(edit opds:, ctl:, idx:, c: f, which: 1, at:, edit tmp:, edit r:): return false
+	if opds.len!=f.height: return wb_fail(edit r:, code: WE_REMAINING, at:, x: 0, y: 0)
+	let _=ctl.pop()
+	if f.kind==2:
+		// An if without else: its parameters must be its results.
+		var e=f
+		e.kind=3
+		e.unreach=false
+		e.height=opds.len
+		if not ctl.push(e): return wb_oom(edit r:)
+		if not wb_vpush_n(edit opds:, edit tx:, idx:, c: e, which: 0, flags: 0, tmp:, saved:, base: 0, edit r:): return false
+		if not wb_vpop_n(edit opds:, ctl:, idx:, c: e, which: 1, at:, edit tmp: tmp2, edit r:): return false
+		if opds.len!=e.height: return wb_fail(edit r:, code: WE_REMAINING, at:, x: 0, y: 0)
+		let _=ctl.pop()
+	// wasmi's end of frame. src says where the results' immediates come
+	// from: 0 temporaries, 1 the operands left at the end, 2 saved.
+	var src: u32=1
+	let nr=wb_bt_nr(idx:, bt: f.bt, tp: f.tp)
+	if f.tk==WK_BLOCK:
+		if f.branched: src=0
+		let _=wb_pin(edit idx:, head: f.patch, pc: tx.pc)
+		tx.live=tx.live or f.branched
+		if tx.live and ctl.len==0:
+			if not wb_ir(edit idx:, edit tx:, w: IR_RET, edit r:): return false
+	if f.tk==WK_IF:
+		if f.reach==WR_BOTH:
+			if tx.live and nr>=1:
+				if not wb_ir2(edit idx:, edit tx:, a: IR_JUMP, b: f.patch, edit r:): return false
+				f.patch=tx.pc-1
+			idx[f.jz]=tx.pc
+			// The else path copies the parameters in a block of its own.
+			if nr>=1: let _=wb_fuel_op(edit idx:, edit tx:, edit r:)
+			src=0
+			let _=wb_pin(edit idx:, head: f.patch, pc: tx.pc)
+			tx.live=true
+		else:
+			var endr=true
+			if f.reach==WR_THEN: endr=tx.live
+			if f.branched: src=0
+			else:
+				if f.reach==WR_ELSE: src=2
+			let _=wb_pin(edit idx:, head: f.patch, pc: tx.pc)
+			tx.live=endr or f.branched
+	if f.tk==WK_ELSE:
+		if f.reach==WR_BOTH:
+			let either=f.then_end or tx.live
+			src=0
+			let _=wb_pin(edit idx:, head: f.patch, pc: tx.pc)
+			tx.live=either or f.branched
+		else:
+			var endr=tx.live
+			if f.reach==WR_THEN: endr=f.then_end
+			if f.branched: src=0
+			else:
+				if f.reach==WR_THEN: src=2
+			let _=wb_pin(edit idx:, head: f.patch, pc: tx.pc)
+			tx.live=endr or f.branched
+	if r.code!=0: return false
+	if not wb_vpush_n(edit opds:, edit tx:, idx:, c: f, which: 1, flags: src, tmp:, saved:, base: f.saved, edit r:): return false
+	let _=wb_trunc_saved(edit saved:, n: f.saved)
+	if f.tk!=WK_BLOCK and f.tk!=WK_DEAD and ctl.len>0: tx.fuel=ctl[ctl.len-1].fuel
+	if ctl.len==0 and not tx.done:
+		tx.done=true
+		tx.emptied=at
+		tx.live=false
+	return true
+
+// unreachable, br, br_if, br_table and return.
+fn wb_v_branch(s: Slice[u8], edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], edit idx: Slice[u32], edit tx: WbTx, ins: WbIns, edit tmp: Arena[WbOpd], edit r: WbRd) -> bool:
+	facets fuel
+	let op=ins.op
+	let at=ins.pos
+	if op==0x00:
+		if not wb_vdead(edit opds:, edit ctl:, at:, edit r:): return false
+		if not tx.live: return true
+		tx.live=false
+		return wb_ir2(edit idx:, edit tx:, a: IR_TRAP, b: WT_UNREACHABLE, edit r:)
+	if op==0x0f:
+		if not wb_check_return(edit opds:, edit ctl:, idx:, at:, edit tmp:, edit r:): return false
+		if not tx.live: return true
+		tx.live=false
+		return wb_ir(edit idx:, edit tx:, w: IR_RET, edit r:)
+	if op==0x0c:
+		let i=wb_jump(ctl:, depth: as_u32(ins.a), at:, edit r:)
+		if r.code!=0: return false
+		if not wb_vpop_n(edit opds:, ctl:, idx:, c: ctl[i], which: 2, at:, edit tmp:, edit r:): return false
+		if tx.live:
+			if not wb_br(edit idx:, edit tx:, edit ctl:, i:, edit r:): return false
+			tx.live=false
+		return wb_vdead(edit opds:, edit ctl:, at:, edit r:)
+	if op==0x0d:
+		let cond=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+		let i=wb_jump(ctl:, depth: as_u32(ins.a), at:, edit r:)
+		if r.code!=0: return false
+		let c=ctl[i]
+		if not wb_vpop_n(edit opds:, ctl:, idx:, c:, which: 2, at:, edit tmp:, edit r:): return false
+		var which: u32=1
+		if c.kind==1: which=0
+		if not wb_vpush_n(edit opds:, edit tx:, idx:, c:, which:, flags: 1, tmp:, saved: tmp, base: 0, edit r:): return false
+		if not tx.live: return true
+		if cond.imm:
+			if not wb_ir(edit idx:, edit tx:, w: 0x1a, edit r:): return false
+			if (cond.v&0xffffffff)!=0:
+				if not wb_br(edit idx:, edit tx:, edit ctl:, i:, edit r:): return false
+				tx.live=false
+			return true
+		ctl[i].branched=true
+		if not wb_ir(edit idx:, edit tx:, w: IR_BRNZ, edit r:): return false
+		if not wb_target(edit idx:, edit tx:, edit ctl:, i:, edit r:): return false
+		return wb_ir2(edit idx:, edit tx:, a: wb_label_n(idx:, c:), b: tx.nlocals+c.height, edit r:)
+	// br_table: count in a, targets at b, default in c.
+	let index=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
+	let n=as_u32(ins.a)
+	let di=wb_jump(ctl:, depth: as_u32(ins.c), at:, edit r:)
+	if r.code!=0: return false
+	let dn=wb_label_n(idx:, c: ctl[di])
+	var tr=wb_rd(start: as_u32(ins.b), end: r.end)
+	var same=true
+	for k in 0..<n:
+		let depth=wb_u32(s:, edit r: tr)
+		if depth!=as_u32(ins.c): same=false
+		let ti=wb_jump(ctl:, depth:, at:, edit r:)
+		if r.code!=0: return false
+		let tc=ctl[ti]
+		if wb_label_n(idx:, c: tc)!=dn: return wb_fail(edit r:, code: WE_BR_TABLE, at:, x: 0, y: 0)
+		if not wb_vpop_n(edit opds:, ctl:, idx:, c: tc, which: 2, at:, edit tmp:, edit r:): return false
+		for j in 0..<tmp.len:
+			if not wb_vpush(edit opds:, edit tx:, o: tmp[j], edit r:): return false
+	if not wb_vpop_n(edit opds:, ctl:, idx:, c: ctl[di], which: 2, at:, edit tmp:, edit r:): return false
+	if tx.live:
+		var chosen=WB_BAD
+		if n==0 or same: chosen=as_u32(ins.c)
+		if chosen==WB_BAD and index.imm:
+			let v=as_u32(index.v&0xffffffff)
+			chosen=as_u32(ins.c)
+			if v<n:
+				var pick=wb_rd(start: as_u32(ins.b), end: r.end)
+				for k in 0..<v:
+					let _=wb_u32(s:, edit r: pick)
+				chosen=wb_u32(s:, edit r: pick)
+		if chosen!=WB_BAD:
+			if not wb_ir(edit idx:, edit tx:, w: 0x1a, edit r:): return false
+			if not wb_br(edit idx:, edit tx:, edit ctl:, i: ctl.len-1-chosen, edit r:): return false
+		else:
+			if not wb_ir(edit idx:, edit tx:, w: IR_BRTABLE, edit r:): return false
+			if not wb_ir2(edit idx:, edit tx:, a: n, b: dn, edit r:): return false
+			var walk=wb_rd(start: as_u32(ins.b), end: r.end)
+			let total=n+1
+			for k in 0..<total:
+				var depth=as_u32(ins.c)
+				if k<n: depth=wb_u32(s:, edit r: walk)
+				let ti=ctl.len-1-depth
+				ctl[ti].branched=true
+				if not wb_target(edit idx:, edit tx:, edit ctl:, i: ti, edit r:): return false
+				if not wb_ir(edit idx:, edit tx:, w: tx.nlocals+ctl[ti].height, edit r:): return false
+		tx.live=false
+	return wb_vdead(edit opds:, edit ctl:, at:, edit r:)
+
+// One validated operator.
+fn wb_visit(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], refs: Arena[u8], cx: WbCx, edit tx: WbTx, edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], edit tmp: Arena[WbOpd], edit tmp2: Arena[WbOpd], edit saved: Arena[WbOpd], locals: Arena[u32], ins: WbIns) -> bool:
+	let op=ins.op
+	let k=wb_proposal(op:)
+	if k!=0: return wb_fail(edit r:, code: WE_PROPOSAL, at: ins.pos, x: as_u64(k), y: 0)
+	// wasmi charges each operator to the cached fuel operator before
+	// translating it, reachable or not.
+	if ctl.len>0 and not tx.done and tx.fuel!=0:
+		var cost: u32=1
+		if op==0x00 or op==0x01 or op==0x02 or op==0x03 or op==0x05 or op==0x0b or op==0x0f or op==0x1a: cost=0
+		idx[tx.fuel+1]+=cost
+	if op==0x01: return true
+	if op==0x00 or op==0x0c or op==0x0d or op==0x0e or op==0x0f: return wb_v_branch(s:, edit opds:, edit ctl:, edit idx:, edit tx:, ins:, edit tmp:, edit r:)
+	if op==0x02 or op==0x03 or op==0x04: return wb_v_block(edit opds:, edit ctl:, edit idx:, cx:, edit tx:, ins:, edit tmp:, edit saved:, edit r:)
+	if op==0x05: return wb_v_else(edit opds:, edit ctl:, edit idx:, edit tx:, ins:, edit tmp:, edit saved:, edit r:)
+	if op==0x0b: return wb_v_end(edit opds:, edit ctl:, edit idx:, edit tx:, ins:, edit tmp:, edit tmp2:, edit saved:, edit r:)
+	if op>=0x10 and op<=0x13: return wb_v_call(edit opds:, edit ctl:, edit idx:, cx:, edit tx:, ins:, edit tmp:, edit r:)
+	if op==0x1a or op==0x1b or op==0x1c: return wb_v_param(edit opds:, ctl:, edit idx:, edit tx:, ins:, edit r:)
+	if op>=0x20 and op<=0x24: return wb_v_var(edit opds:, ctl:, edit idx:, cx:, locals:, edit tx:, ins:, edit r:)
+	if op==0x25 or op==0x26 or (op>=0x1108 and op<=0x1111): return wb_v_bulk(edit opds:, ctl:, edit idx:, cx:, edit tx:, ins:, edit r:)
+	if op>=0x28 and op<=0x40: return wb_v_mem(edit opds:, ctl:, edit idx:, cx:, edit tx:, ins:, edit r:)
+	if (op>=0x41 and op<=0x44) or (op>=0xd0 and op<=0xd2): return wb_v_const(edit opds:, ctl:, edit idx:, cx:, refs:, edit tx:, ins:, edit r:)
+	if wb_is_num(op:): return wb_v_num(edit opds:, ctl:, edit idx:, edit tx:, op:, at: ins.pos, edit r:)
+	// Every decoded operator is handled above or refused by its proposal.
+	return wb_fail(edit r:, code: WE_STORAGE, at: ins.pos, x: 0, y: 0)
+
+// Validates and translates the body of function func, read from r.
+fn wb_body(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit refs: Arena[u8], edit cx: WbCx, func: u32) -> bool:
+	facets fuel
+	let start=r.pos
+	let len=r.end-r.pos
+	let ftype=idx[idx[WB_H_FUNCS]+func*WB_FN]
+	let fp=wb_type_at(idx:, t: ftype)
+	let np=idx[fp]
+	let nr=idx[fp+1]
+	var locals: Arena[u32]=arena_new(0)
+	for i in 0..<np:
+		if not locals.push(idx[fp+3+i]): return wb_oom(edit r:)
+	let groups=wb_u32(s:, edit r:)
+	if r.code!=0: return false
+	var total=as_u64(np)
+	for g in 0..<groups:
+		let at=r.pos
+		let n=wb_u32(s:, edit r:)
+		let t=wb_valtype(s:, edit r:)
+		if r.code!=0: return false
+		if not wb_check_type(edit r:, t:, at:): return false
+		if n>0:
+			if total+as_u64(n)>50000: return wb_fail(edit r:, code: WE_LOCALS, at:, x: 0, y: 0)
+			total+=as_u64(n)
+			for k in 0..<n:
+				if not locals.push(t): return wb_oom(edit r:)
+	let hdr=idx[WB_H_HEAP]
+	var tx=WbTx(live: true, fuel: 0, pc: hdr, maxh: 0, nlocals: locals.len, np:, nr:, ftype:, fp:, emptied: 0, done: false)
+	let _=wb_ir2(edit idx:, edit tx:, a: np, b: nr, edit r:)
+	let _=wb_ir2(edit idx:, edit tx:, a: locals.len, b: 0, edit r:)
+	let _=wb_ir2(edit idx:, edit tx:, a: start, b: len, edit r:)
+	let _=wb_ir(edit idx:, edit tx:, w: ftype, edit r:)
+	if r.code!=0: return false
+	idx[idx[WB_H_FUNCS]+func*WB_FN+WB_FN_PC]=hdr
+	// The function's fuel operator also pays for zeroing its locals.
+	let f0=wb_fuel_op(edit idx:, edit tx:, edit r:)
+	if r.code!=0: return false
+	tx.fuel=f0
+	idx[f0+1]+=(locals.len-np+7)/8
+	var ctl: Arena[WbCtl]=arena_new(0)
+	var c=wb_ctl0()
+	c.tk=WK_BLOCK
+	c.bt=0x200000+ftype
+	c.tp=fp
+	c.fuel=f0
+	if not ctl.push(c): return wb_oom(edit r:)
+	var opds: Arena[WbOpd]=arena_new(0)
+	var tmp: Arena[WbOpd]=arena_new(0)
+	var tmp2: Arena[WbOpd]=arena_new(0)
+	var saved: Arena[WbOpd]=arena_new(0)
+	var ins=wb_ins0()
+	while r.pos<r.end:
+		if not wb_op(s:, edit r:, edit ins:): return false
+		if not wb_visit(s:, edit r:, edit idx:, refs:, cx:, edit tx:, edit opds:, edit ctl:, edit tmp:, edit tmp2:, edit saved:, locals:, ins:): return false
+	let end=r.end
+	if ctl.len>0: return wb_fail(edit r:, code: WE_FRAMES, at: end, x: 0, y: 0)
+	if end!=tx.emptied+1: return wb_fail(edit r:, code: WE_BEYOND, at: end, x: 0, y: 0)
+	// wasmi's len_stack_slots: max_offset (local slots plus the highest
+	// operand) plus the number of locals again.
+	let frame=2*tx.nlocals+tx.maxh
+	idx[hdr+WB_C_FRAME]=frame
+	if frame>idx[WB_H_MAXFRAME]: idx[WB_H_MAXFRAME]=frame
+	idx[WB_H_HEAP]=tx.pc
+	return true

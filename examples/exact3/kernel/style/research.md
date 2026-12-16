@@ -1116,3 +1116,134 @@ panic checks and the treatment of text runs. The generated
 oracle uses two streams, advancing the map once per grammar
 iteration. The integration copy keeps the original inputs to
 the schema digest unchanged.
+
+## Compiler 91ed8193
+
+[observed] The combined run through properties and text began
+on 9d7587d8. It exited successfully with 707 changes refused,
+210 binding skips detected, 153 style tests and 30 SVG tests.
+The validation of the pin after the run failed. The installed
+compiler had changed while the suite ran. Its binary digest
+no longer matched the one in the report. The run is excluded
+from published evidence. The new check includes lengths.
+The first fetch at 0b618a2e6 had the new compiler commit on
+the compiler branch only. The test reads the commit by pin
+and uses the installed tools. No local compiler was built.
+
+### Lengths, scales and themes
+
+The [group findings](lengths/research.md) cover scale fallback
+after a missed theme lookup, CSS and Unicode whitespace, and
+comparison requests in relative rows. The integration build
+selects sibling modules for relative units and the wire reader
+to preserve the input to the schema digest.
+
+[observed] The benchmark on 91ed8193 matched all position-try
+outputs. Across nine pairs of 140,000 calls after 7,000 warmups,
+the median paired time change was -16.39%. Median peak resident
+bytes were 2,326,528 for stock and 2,211,840 for integrated.
+Other jobs were active on the shared machine and individual
+samples varied widely. See [the raw values](baseline.json).
+
+## Compiler 335a4d45
+
+[observed] The joined check through lengths passed on 91ed8193
+with 809 fault rejections. The installation changed after the
+last Wasm build and before the end of the Rust tests. The
+new binary was available locally after merging b6a8643bd.
+The published evidence comes from a full rerun. The unchanged
+repository gate also passed on retry in 19.93 seconds with
+22 cap tests and 2,169 references.
+
+[design] The newer shared record and arena support can pass
+formatted numeric rows across modules. It still does not
+make an arbitrary closure with captured state, an Arc with
+a Rust destructor or a reference to a Rust enum into a Copy
+row. These boundaries remain explicit in group ledgers.
+
+[observed] The combined root check on 335a4d45 compared
+30,619 fixed records and 120,000,000 generated inputs across entries.
+All 1293 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 809 seeded changes
+and distinguished all 244 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,439 approved and 2,445 residual
+sites. Wasm had 5,439 approved and 2,445 residual sites.
+
+### Wire and row JSON
+
+[observed] The benchmark including wire on compiler 335a4d45
+matched all position-try outputs. The median paired time
+change over nine pairs of 140,000 calls was -26.15%. Median
+peak resident bytes were 2,342,912 for stock and 2,277,376
+for the integrated build. Concurrent work on the shared
+host limits the interpretation of these timings.
+
+See [the findings](wire/research.md) for the difference between
+structural acceptance and evaluator validation, the new
+intrinsic size and keyframe probes and the treatment of floating
+point numbers in row JSON. The unchanged codec path remains
+available to the schema digest in the private workspace.
+
+[observed] The combined root check on 335a4d45 compared
+38,111 fixed records and 135,000,000 generated inputs across entries.
+All 1609 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 883 seeded changes
+and distinguished all 251 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,666 approved and 2,538 residual
+sites. Wasm had 5,666 approved and 2,538 residual sites.
+
+### Rows and shorthands
+
+[observed] K scans shorthand values and top-level slashes across
+arbitrary byte boundaries. Tests include UTF-8, nested expressions
+and a cursor crossing 2^32. The [group findings](rows/research.md)
+cover CSS integer projection, signed zero in pointer extents,
+NaN comparison and the bounded schema iterator. The original mask
+sequence also runs directly against K in the generated comparison.
+
+## Shared comparison pool
+
+[observed] Compiler 335a4d45 checked shared/records.lsrk and
+shared/comparison.lsrk through a separate consumer. Both tests
+passed on optimized native, ASan with UBSan, Pilot and Node Wasm.
+Wasm approved 27 sites and retained 30. These probes use a full
+u64 identity, immutable pairs and a movable live prefix. The
+shared/ comparison sweep refused 39 of 40 seeds with one equivalent
+minimum-length guard. The record declarations had no eligible fault.
+The first joined production build without Rust also passed.
+
+[limitation] The pool is local to a resolved environment. It
+cannot replace the weak process-wide interner or store a text
+fallback before substitution. See [the contracts](EXPORTS.md)
+and [provider requests](NEEDS.md). Publication alone does not
+change coverage.
+
+### Style tree
+
+[observed] The [tree results](tree/research.md) cover the generated
+graph comparison, typed query examples and refusal cases. In
+particular a failed batch keeps earlier edits and skips relative
+resolution. The graph owner returns growth requests before applying
+the next edit. Its node and child storage has u32 slice limits.
+The initial joined check through rows and the first isolated tree
+run were interrupted before publication. The last complete joined
+result at the interruption was through wire. The standalone rows
+comparison had also completed.
+
+### Snapshot 007
+
+[observed] All vendored K files matched snapshot 007 byte for byte.
+Only the copied index changed. This crate has no TOML dependency.
+The build checks all published hashes and the latest snapshot
+directory. The combined check also recomputes each waiting total
+from the group ledgers and requires every partial row to appear.
+
+[observed] A new steering request interrupted the combined check
+during properties_text. It also interrupted the separate color
+run during calc. The completed standalone tree comparison used
+base 006. It passed 1,714 replay tests, 101 seeded changes and 287
+skipped binding checks. Neither interrupted run is joined evidence.
+The color publication and probes are in gradients/research.md.
+The stale outline coverage path now refers to base 007.

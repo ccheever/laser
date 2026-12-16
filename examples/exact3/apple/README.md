@@ -5,8 +5,38 @@ the lifetime of every shared store. [GROUPS.tsv](GROUPS.tsv) assigns the
 47 files. Root [coverage.csv](coverage.csv) covers the seven lead files.
 The lead also covers snapshot, text, calls, contracts, canvas, window and
 session. The gestures directory belongs to the separate lane that landed
-in 49a000de2. Each group keeps its own coverage rows. Shipping Rust
+in 49a000de2 and supplied the gesture and motion archives by 7ed7c602a.
+Each group keeps its own coverage rows. Shipping Rust
 stays in place. The interface below includes planned work.
+
+## Shared Apple state
+
+[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Two have a
+checked consumer and 32 are published for adoption. The [path map](shared/waiting.tsv)
+has 33 distinct waiting paths and 12,945 Rust lines. A file can need several
+interfaces. These numbers include work outside the shared modules.
+
+[EXPORTS.md](EXPORTS.md) lists 33 frozen records, 12 additional records and
+76 public functions across 17 modules. [LEAD-NOTES.md](LEAD-NOTES.md) gives
+the replacements by group. [NEEDS.md](NEEDS.md) identifies provider-owned
+types with exact waiting paths and file lengths. Use the staging recipe in
+[PLAN.md](PLAN.md) and keep each row arena and its data slab together.
+
+The [controller](window/README.md) now delegates both public entry points
+to the shared session request. The caller lends the engine payload for one
+dispatch. The check compares all fields and both status paths, then requires
+both a skipped call and a replaced answer to change the observations. The
+engine and resize recorder retain their own separate responsibilities.
+
+Run `python3 -B oracle/seams.py` with the lane environment for just the
+shared clients. Each runs in native O3, ASan/UBSan, Pilot and Wasm.
+The root build tests them individually and with all 17 modules imported
+together. The full check also compares the turn, intent and wake traces
+with Rust. After editing a shared K module
+run `python3 -B oracle/seams.py mutate windows`, substituting its stem.
+The check verifies saved sample inputs by SHA-256. Unchanged gesture
+samples retain their original compiler pin. All other gesture checks
+run from the group's isolated copy as before.
 
 ## Interface
 
@@ -99,7 +129,7 @@ the same entries. The Rust tests retain their original symbols.
 | `src/window` — `exact_app_scheme`, `deliver_host_commands`, `exact_session_take_host_commands`, `exact_session_acknowledge_host_commands` | `apple_app_scheme`, `apple_window_deliver_host_commands`, `apple_session_take_host_commands`, `apple_session_acknowledge_host_commands` | Window or app hold |
 | `src/window` — `exact_session_app_scheme`, `exact_session_create_in_app`, `exact_session_create_styled_in_app`, `exact_session_set_surface_record` | `apple_session_app_scheme`, `apple_session_create_in_app`, `apple_session_create_styled_in_app`, `apple_session_set_surface_record` | Window or app hold |
 | `src/window` — `exact_session_take_surface_message`, `host_command_wire` | `apple_session_take_surface_message`, `apple_host_command_wire` | Window or app hold |
-| `src/window/controller` — `exact_session_update_controller`, `exact_session_update_controller_regions` | `apple_session_update_controller`, `apple_session_update_controller_regions` | Window or app hold |
+| `src/window/controller` — `exact_session_update_controller`, `exact_session_update_controller_regions` | `apple_control_update`, `apple_shared_session_controller` | K chooses the controller operation and marshals the optional layout. The session executes the engine request. |
 | `src/window/launch` — `retain_app`, `styled_window`, `exact_app_for_window` | `apple_launch_retain_app`, `apple_launch_styled_window`, `apple_app_for_window` | Window or app hold |
 | `src/viewport` — `record_resize_with_insets`, `exact_session_resize_with_insets`, `exact_session_resize_with_sample`, `exact_session_resize_placed` | `apple_viewport_record_resize_with_insets`, `apple_session_resize_with_insets`, `apple_session_resize_with_sample`, `apple_session_resize_placed` | Session viewport |
 | `src/viewport` — `exact_session_keyboard_settled`, `exact_session_column_rects`, `exact_session_viewport_cover`, `exact_session_viewport_layout_pass` | `apple_session_keyboard_settled`, `apple_session_column_rects`, `apple_session_viewport_cover`, `apple_session_viewport_layout_pass` | Session viewport |
@@ -127,6 +157,7 @@ the same entries. The Rust tests retain their original symbols.
 | `src/native` — `native_input`, `exact_session_native`, `exact_session_native_decision`, `exact_session_webview_policy` | `apple_native_native_input`, `apple_session_native`, `apple_session_native_decision`, `apple_session_webview_policy` | Session loader |
 | `src/native` — `exact_session_webview_sizes` | `apple_session_webview_sizes` | Session loader |
 | `src/mac_markdown` — `exact_mac_markdown`, `exact_mac_markdown_free` | `apple_mac_markdown`, `apple_mac_markdown_free` | Session loader |
+| `src/no_std_rt` — `System::{alloc, alloc_zeroed, dealloc, realloc}` | `apple_session_allocator` | K selects each request and release order. The host owns the pointers. |
 | `src/no_std_rt` — `rust_eh_personality` | `apple_no_std_rt_rust_eh_personality` | Platform runtime |
 
 ## Implemented lead boundary
@@ -163,7 +194,9 @@ reference. No installed Rust file is edited.
   with Lean, calls landed groups in dependency order and force-loads the
   archives into one smoke executable. The lead-owned libraries need no
   Rust source to build. All 33 shared records cross a module boundary in
-  both directions during the check.
+  both directions during the check. The relay checks edited records and
+  caller-owned arenas as well. A native driver exercises read-only and
+  edited slices of each shared record, including a guard row.
 * `./check.sh differential` regenerates and compares the Rust answers,
   runs three-arm replay, exercises the persistent native owner, runs
   all 322 lead Wasm tests in Node, seeds source faults, compares a
@@ -176,6 +209,14 @@ reference. No installed Rust file is edited.
   [evidence.json](evidence.json) and exits nonzero on failure. At the
   pin, two Swift source-contract tests fail in both trees. The full log
   files are stock.log and adapted.log under CARGO_TARGET_DIR/apple-check.
+* The same command runs the native gesture profile with all nine groups
+  staged together. The full session and images test build fails in the
+  original image tests on six type mismatches and one borrow conflict.
+  The session library tests, native event tests and image ABI target
+  run independently. The visitor check skips each of its two K calls
+  in turn and requires the live session case to fail. The catalogue
+  check compares both scene schemas with their Rust providers. Logs
+  for these commands are in CARGO_TARGET_DIR/apple-joined/native.
 * `./check.sh mutate` reruns the slower kmutate sample, seed 1, at most
   40 faults per implementation. Add a file stem to select just one.
   The sample and its resolutions are in [mutations.tsv](oracle/mutations.tsv)
@@ -184,11 +225,14 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 1,226 Python lines, 306 Rust vector lines,
+The root harness comprises 1,815 Python lines, 306 Rust vector lines,
+30 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 251 Rust adapter and projection lines, 93 private K test lines,
-11 Node lines and nine shell lines. Each added group lists its own oracle
-and adapter counts. Generated bindings and scratch code earn no credit.
+631 shared K test lines and 46 K storage comparison lines,
+11 Node lines and nine shell lines. The session provider clients add 17 Rust and 32 K test lines.
+The window suite has 325 Python, 71 Rust driver, 61 Rust adapter and 26 K
+test lines. Other groups list their own scaffolding counts. Generated bindings and scratch code earn no credit.
 
 ## Additional groups
 
@@ -204,10 +248,17 @@ interpreter arms and the separate Wasm run use the same fixed inputs.
 | [Contracts](contracts/README.md) | Ordered Swift filename exclusions | 126 | 3 | 1 |
 | [Canvas](canvas/README.md) | Command validity, backing policy, segment boundaries, input | 332 | 7 | 5 |
 | [Window](window/README.md) | Share word stream, UTF-8 admission, resize outcomes | 217 | 8 | 6 |
-| [Session](session/README.md) | URL conversion, keys, dispatch and verdict policy | 375 | 12 | 13 |
+| [Session](session/README.md) | URLs, keys, dispatch, verdicts and allocator requests | 621 | 15 | 14 |
+
+The Window row above counts the original wire suite. Its separate
+controller client adds 65 tests per backend, 128 Rust traces and four
+negative controls. The [session provider clients](session/README.md)
+add seven tests on each backend. [Shared check history](shared/checks.tsv)
+records the no-reference build after each change.
 
 Run python3 -B oracle/features.py calls or python3 -B oracle/features.py
 canvas here for the opt-in Cargo comparisons. The platform configuration
-and release archives are independent of the default Cargo run. A group
-with only an inventory cannot supply an archive. The root check reports
-that absence as a failure and continues with the remaining groups.
+and release archives are independent of the default Cargo run. The [gestures group](gestures/README.md) also
+runs 200 tests on four backends and compares 184 adapted observations.
+The combined check copies all independently maintained sources to
+scratch before running them and preserves each writer's ledger.

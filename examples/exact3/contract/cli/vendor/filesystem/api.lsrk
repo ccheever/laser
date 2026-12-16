@@ -12,9 +12,12 @@ fn fs_api_error(edit io: FsIo, edit b: Slice[u8]) -> bool:
 	io.detail=message
 	return true
 
-pub fn fs_api(edit session: FsSession, op, fd, arg: u32, limit: u64, name, aux, data, token: Slice[u8], log: Slice[u64], edit b: Slice[u8], pid: u32) -> FsIo:
+pub fn fs_api(edit session: FsSession, op, fd, arg: u32, limit: u64, name, aux, data, token: Slice[u8], log: Slice[u64], edit b: Slice[u8], pid: u32, mac: bool) -> FsIo:
 	facets no_gc, fuel
 	var io=fs_init(pid)
+	io.mac=mac
+	io.walk=session.walk
+	session.walk=fs_idle()
 	var lock=fs_unheld()
 	if session.base!=0:
 		io.top=session.base
@@ -23,7 +26,7 @@ pub fn fs_api(edit session: FsSession, op, fd, arg: u32, limit: u64, name, aux, 
 	let p=fs_text(edit io:, edit b:, s: name)
 	if io.err!=0: return io
 	if op==1:
-		let result=fs_root(edit io:, log:, edit b:, path: p, create: arg!=0, mac: false)
+		let result=fs_root(edit io:, log:, edit b:, path: p, create: arg!=0)
 		if io.err==0: io.fd=result
 	if op==2:
 		let result=fs_child(edit io:, log:, b:, fd:, leaf: p, create: arg!=0, ancestor: false)
@@ -105,4 +108,5 @@ pub fn fs_api(edit session: FsSession, op, fd, arg: u32, limit: u64, name, aux, 
 				io.b=io.top-at
 	if op==20: io.a=p
 	let failed=fs_api_error(edit io:, edit b:)
+	if io.err==FS_MORE: session.walk=io.walk
 	return io

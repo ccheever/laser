@@ -1,8 +1,8 @@
 use chunks::*;
 use std::collections::BTreeMap;
 
-fn render(mut f: impl FnMut(&mut [u8]) -> i64) -> Result<String, CspError> {
-    let mut buf = vec![0; 256];
+fn render(capacity: usize, mut f: impl FnMut(&mut [u8]) -> i64) -> Result<String, CspError> {
+    let mut buf = vec![0; capacity];
     loop {
         match f(&mut buf) {
             -1 => buf.resize(buf.len() * 2, 0),
@@ -17,18 +17,25 @@ fn render(mut f: impl FnMut(&mut [u8]) -> i64) -> Result<String, CspError> {
 }
 
 pub fn digest(bytes: &[u8]) -> String {
-    render(|d| web_digest(bytes, d).unwrap()).unwrap()
+    render(256, |d| web_digest(bytes, d).unwrap()).unwrap()
 }
 pub fn inline_digest(bytes: &[u8]) -> String {
-    render(|d| web_inline_digest(bytes, d).unwrap()).unwrap()
+    render(256, |d| web_inline_digest(bytes, d).unwrap()).unwrap()
 }
 
 fn diagnostic(rc: i64, file: &str, info: [u32; 3]) -> String {
-    render(|d| web_chunks_message(rc, file.as_bytes(), info[1], info[2], d).unwrap()).unwrap()
+    render(256, |d| {
+        web_chunks_message(rc, file.as_bytes(), info[1], info[2], d).unwrap()
+    })
+    .unwrap()
 }
 pub(super) fn inline_scripts(html: &str) -> Result<Vec<&str>, String> {
-    let mut spans = vec![0; html.len()];
-    let n = web_inline_scripts(html.as_bytes(), &mut spans).unwrap();
+    let mut spans = vec![0; 32];
+    let mut n = web_inline_scripts(html.as_bytes(), &mut spans).map_err(|e| format!("{e:?}"))?;
+    if n == -1 && spans[0] != 0 {
+        spans.resize(2 * spans[0] as usize, 0);
+        n = web_inline_scripts(html.as_bytes(), &mut spans).map_err(|e| format!("{e:?}"))?;
+    }
     if n < 0 {
         return Err(diagnostic(n, "", [0; 3]));
     }
@@ -64,7 +71,7 @@ impl Table {
 
 pub fn build_document_csp(h: &[&str], c: ChunkCapabilities) -> Result<String, CspError> {
     let t = Table::words(&[h]);
-    render(|d| {
+    render(256 + t.bytes.len() + 6 * t.rows.len(), |d| {
         web_build_document_csp(
             &t.bytes,
             &t.rows,
@@ -81,7 +88,7 @@ pub fn build_document_csp_with_connect(
     origins: &[&str],
 ) -> Result<String, CspError> {
     let t = Table::words(&[h, origins]);
-    render(|d| {
+    render(256 + t.bytes.len() + 6 * t.rows.len(), |d| {
         web_build_document_csp_with_connect(
             &t.bytes,
             &t.rows,
@@ -99,7 +106,7 @@ pub fn build_document_csp_v2(p: &DocumentCspPolicy) -> Result<String, CspError> 
         p.inline_style_digests,
         p.frame_origins,
     ]);
-    render(|d| {
+    render(256 + t.bytes.len() + 6 * t.rows.len(), |d| {
         web_build_document_csp_v2(
             &t.bytes,
             &t.rows,
@@ -120,24 +127,59 @@ pub(crate) fn policies(
     verified: bool,
     wasm: bool,
 ) -> Result<serde_json::Value, String> {
+    let mut result = serde_json::Map::new();
     let mut t = Table::default();
-    for file in documents {
+    let mut first = 0;
+    for (i, file) in documents.iter().enumerate() {
+        let html = files.get(file);
+        let mapping = map.get(file);
+        let bytes = file
+            .len()
+            .saturating_add(html.map_or(0, Vec::len))
+            .saturating_add(mapping.map_or(0, |(_, digest)| digest.len()));
+        // Flush in input order before narrowing offsets. One large row can
+        // occupy its own page. Empty names still consume descriptor space.
+        if i > first && (t.bytes.len().saturating_add(bytes) > PAGE_BYTES || i - first >= PAGE_ROWS)
+        {
+            publish(&t, &documents[first..i], verified, wasm, &mut result)?;
+            t = Table::default();
+            first = i;
+        }
+        if bytes > u32::MAX as usize {
+            return Err("single document exceeds the web span ABI".into());
+        }
         t.push(file.as_bytes());
-        let Some(html) = files.get(file) else {
-            // K decides whether an earlier document has already failed.
+        let Some(html) = html else {
             t.rows.extend([0, 0, 3, 0, 0, 0, 0]);
             continue;
         };
         t.push(html);
-        if let Some((r, digest)) = map.get(file) {
-            t.rows
-                .extend([1, r.start.try_into().unwrap_or(u32::MAX), r.end.try_into().unwrap_or(u32::MAX)]);
+        if let Some((r, digest)) = mapping {
+            t.rows.extend([
+                1,
+                r.start.try_into().unwrap_or(u32::MAX),
+                r.end.try_into().unwrap_or(u32::MAX),
+            ]);
             t.push(digest.as_bytes());
         } else {
             t.rows.extend([0, 0, 0, 0, 0]);
         }
     }
-    let mut dst = vec![0; 256];
+    publish(&t, &documents[first..], verified, wasm, &mut result)?;
+    Ok(result.into())
+}
+
+const PAGE_BYTES: usize = 16 * 1024 * 1024;
+const PAGE_ROWS: usize = 65536;
+
+fn publish(
+    t: &Table,
+    documents: &[String],
+    verified: bool,
+    wasm: bool,
+    result: &mut serde_json::Map<String, serde_json::Value>,
+) -> Result<(), String> {
+    let mut dst = vec![0; 256 * documents.len().max(1)];
     let mut index = vec![0; 3 * documents.len()];
     let mut info = [0; 3];
     loop {
@@ -164,7 +206,6 @@ pub(crate) fn policies(
         if n < 0 {
             return Err(diagnostic(n, &documents[info[0] as usize], info));
         }
-        let mut result = serde_json::Map::new();
         for entry in index[..3 * n as usize].chunks_exact(3) {
             let text = &dst[entry[1] as usize..][..entry[2] as usize];
             result.insert(
@@ -172,6 +213,6 @@ pub(crate) fn policies(
                 std::str::from_utf8(text).unwrap().into(),
             );
         }
-        return Ok(result.into());
+        return Ok(());
     }
 }

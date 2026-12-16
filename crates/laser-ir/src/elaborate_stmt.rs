@@ -22,6 +22,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
         mode: ParamMode,
         span: Span,
     ) -> LocalId {
+        self.check_operation_shadow(&name, span);
         let id = LocalId(self.locals.len() as u32);
         self.locals.push(LocalDecl {
             id,
@@ -319,6 +320,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 let pexpr =
                     if self.elab.k_imports && !is_mut && ty.is_none() && Self::direct_call(value) {
                         let Some(result) = self.call_result(value, out) else {
+                            self.check_operation_shadow(name, *span);
                             self.scopes.last_mut().unwrap().insert(name.clone(), None);
                             return;
                         };
@@ -1141,7 +1143,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
         requires_named_args: bool,
         args: &[CallArg],
         span: Span,
-    ) {
+    ) -> bool {
+        let mut valid = true;
         if args.len() != params.len() {
             let sig_str = params
                 .iter()
@@ -1156,6 +1159,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 })
                 .collect::<Vec<_>>()
                 .join(", ");
+            valid = false;
             self.elab.err(
                 "LSR0106",
                 span,
@@ -1173,6 +1177,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             };
             // Check parameter mode compatibility (`inout`/`out`/`move` must match!).
             if *emode == ParamMode::Move && a.mode.is_none() {
+                valid = false;
                 self.elab.err(
                     "LSR0107",
                     a.span,
@@ -1194,6 +1199,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     } else {
                         format!("Pass parameter `{en}` using `{emode:?}` mode.")
                     };
+                    valid = false;
                     self.elab.err(
                         "LSR0107",
                         a.span,
@@ -1206,6 +1212,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
             match &a.label {
                 None if requires_named_args => {
+                    valid = false;
                     self.elab.err(
                         "LSR0108",
                         a.span,
@@ -1216,6 +1223,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     );
                 }
                 Some(got) if got != en => {
+                    valid = false;
                     self.elab.err(
                         "LSR0109",
                         a.span,
@@ -1228,6 +1236,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 _ => {}
             }
         }
+        valid
     }
 
     pub(crate) fn check_named_arg_rule(&mut self, callee: &str, cid: FnId, args: &[CallArg], span: Span) {

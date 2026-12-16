@@ -14,9 +14,9 @@ startup costs and cannot attribute allocations by implementation.
 K validates UTF-8 before scanning every byte for the hook and has a
 separate output reservation. These costs warrant profiling. Keep Rust.
 
-The final archive, including the landed lower definitions, measured
-15.091 ms in K and 0.792 ms in Rust per 500 rewrites by median, a factor
-of 19.0. The Rust control was 0.796 ms. Combined peak RSS was 12,132 KiB.
+The archive with shared frames and input traversal measured 11.896 ms
+in K and 0.622 ms in Rust per 500 rewrites by median, a factor of 19.1.
+The Rust control was 0.618 ms. Combined peak RSS was 12,296 KiB.
 baseline.json contains all seven raw triples. The shared machine and
 isolated helper make the comparison unsuitable as a whole-page estimate.
 
@@ -55,7 +55,8 @@ resource shapes. These are provider facts. A pre-lowered derive body is
 weak evidence for the caller and earns no coverage for its computation.
 The lexical writer separately handles named and routed frames, shifts,
 component slots and outer-read edges. The integrated web build still
-uses Rust to traverse arms and associate owners with frames.
+uses Rust to traverse arms. The shared WebExprFrame and WebExprScope
+rows now support K owner lookup and region queries.
 
 The private test harvest covers primitive and function programs, then
 compiles the original expression fixture and inspects its bindings.
@@ -71,7 +72,13 @@ separately in wasm. It has no full comparison against a census.
 A second table drives the original refusal, option, string join and page
 budget code over each opcode and each function, with fixed refusal input
 from calls. The predicate for runtime access is extracted verbatim from
-the active walk. The walk itself belongs to another group. The temporary
+the active walk. The plan traversal belongs to active. Its K worklist had not landed
+at this merge. The local walk in walk.lsrk deduplicates body indices
+and follows resource argument and derive edges. In the test overlay
+the active owner still supplies initial seeds, action and binding roots,
+resource inputs and router exclusions. The K worklist follows reached
+slot initializers. This is a temporary dependency implementation.
+No ownership of the active.rs coverage row is claimed. The temporary
 harness at oracle/quick.py can relink the pinned Cargo test dependencies
 with the injected test modules when a longer Cargo test holds the shared
 build directory. The default check regenerates with Cargo instead.
@@ -104,7 +111,7 @@ file in the same directory keeps just SIGN, INF and stdlib_parse_number
 from the unchanged source. oracle/join.py checks the selection before
 building. The isolated replay joins the same required definitions and
 imports WebSpan from the shared file. The lead assembly also joins the
-full text and JSON dependencies and the facts and lower groups.
+full text and JSON dependencies and the sanitize, facts, edits and lower groups.
 
 The later merge supplied web_function_helper, web_lower_with,
 web_call_can_refuse and web_lower_definitions. The reader, policy
@@ -114,54 +121,180 @@ return the missing-hook diagnostic even with zero output space, so it
 retains the earlier ordered hook check. The same checker formats guard
 errors. No Rust implementation runs behind a K entry point.
 
-The stack group writer uses key entries and bytecode locations to recover
-the half-open value ranges. It emits live and native groups from packed
-triples. The scope and page tables now cover handler argument nesting,
-finite guards, stepped calls, both simple status-text cases and the failure
-option match. Six compiled handlers exercise zero, single and multiple
-authored parameters. The page status guard also refuses a changed branch
-offset in wasm. An ABI test checks that a range call clears the scalar bit.
+## Shared expression state
 
-Evidence covers 1,127 Rust vectors and two private tests. The 254 reader
-cases do not exhaust arbitrary bytecode. The three complete source rows
-are small writers. The three partial rows have differential evidence
-only for the behavior listed here. The two replayed test files remain at
-rung 1 because the full Rust test bodies ran on the native adapter only.
-The expression fixture file has 18 tests. Twelve called the K binding in
-the trace. The unclosed refresh, eager derive identity, lexical concat,
-helper reachability, slot initializer and HTML transfer tests ran on Rust.
+The merged types file supplied WebExprFrame, WebExprScope, WebExprFact
+and WebCollectedError unchanged. The standalone build imports these and
+WebSpan. The K frame queries apply a visible prefix and an owner shift
+without storing a borrowed slice in a record. The error writer checks
+each program counter and pairs a message handle with the command
+location. Lower confirmed the table and publication conventions. It
+requires a single immutable generation per attempt, nested errors at
+the referring instruction and no publication on a capacity retry.
+The Rust emitter still creates errors during the general operation loop.
 
-kmutate used seed 1212, all 68 available faults in number_rows and five
-per other implementation file. This is a sample. Each unchanged control
-must pass. The node probe checks exact bytes, short capacities, malformed
-inputs and selected metadata on release wasm. Refusal can include a build
-failure. The two equivalent changes have explanations in the survivor
-table. Earlier survivors motivated negative UTF-8 tests, opcode coverage,
-outer-read checks, helper and scalar metadata checks and branch offsets.
+The original merge_entries compares binding names in preference to JS.
+When they agree the result keeps its old fields except for projection
+requirements. Otherwise K emits a conditional or an assignment into
+each staged arm and returns offsets for the three results. Literal
+printing now uses plan number syntax and base escaping, including NUL.
+Dataset text has different semantics and rejects NUL. The scheduler
+uses actual call refusal masks and explicit numeric and derive facts.
+The final writer refuses an open branch before it can publish a refresh.
+Neither replaces the body of an arbitrary effectful expression.
 
-The integrated suite replaces the small writers, disposition table,
-primitive, conditional, page and substitution functions and dataset
-definitions. The printed script obtains helper definitions from K.
-It uses the original lower_checked and plan plumbing. The broader
-integration attempt predates that last dependency update. Its first
-command was interrupted under disk pressure. Batching bounded the
-number of test executables. The stale run was stopped during the
-mechanism matrix to relink after the lower merge. No whole-crate pass
-is claimed. The lead's stock failure logs contain all 18 failing test
-names from the completed library, dependent and first two web batches.
-Matching names alone cannot establish equivalent behavior.
+## Verification at the updated compiler pin
 
-## Final verification
+The original 21 cases were run including both ignored hourly cases.
+The first adapter missed six expression cases entirely. The current
+adapter adds frame selection, source and mask calls from lower, branch
+merging, literal printing, ordering, final result admission, status
+checks, plan walks and color ranges. Test calls are counted at the
+generated Rust binding, including capacity retries. They demonstrate
+that inputs cross this boundary. The whole Rust lowering algorithm
+has not been replaced. The original test files remain byte-identical.
 
-The linked run after lower landed used the new native archive and the
-original Rust tests. The separately traced adapter observed 47,289
-entries from 14 named tests. The count includes retries with larger
-destination buffers. The release facts, lower and expressions join
-builds on native64 and wasm32. Its 393,331-byte wasm module passes the
-same 2,282 calls as the standalone 154,751-byte module. The difference
-includes other groups' exports and their full dependency closure.
+The Cargo control harness compiles separate unmodified Rust bodies as
+the oracle, with a private test module and static K ABI library. In the
+control build individual bindings can return immediately, leaving the
+buffer untouched. Each seeded skip has to reach that return and fail an
+assertion. This found an instrumentation namespace error in the first
+probe and a stale binary during a later concurrent build. Probes now
+come from the source installed in the actual reference copy.
 
-The repository gate exceeded the time limit twice. The second run's
-four separate commands passed all seven budget categories, 22 budget
-tests, issue format and 1,978 references with zero unchecked. See
-oracle/check-parts.txt and the timeout transcripts under oracle/failures.
+The generated comparison uses a deterministic xorshift stream. Cases
+cover nested brace candidates, signed and overflowing indices, NUL,
+invalid UTF-8, escaped surrogate pairs, malformed maps, duplicate names,
+every first byte in the plan reader, instruction chains, status tests,
+PC-aligned fact rows and CSS value slices. The one-million-per-entry
+counts overlap in the same loop. The generator targets implemented
+subsets, especially parameter arithmetic in web_expr_read. Success
+there does not cover arbitrary programs. The native text comparisons
+preserve signed-zero input bits. NaNs produce the same output class.
+
+A second generator composes resource runtime scripts from four hook
+families with prefixes, omissions, duplicates and reordered occurrences.
+The unmodified Rust turn guard receives the same injected recovery facts.
+The comparison checks prepared JS and either patched runtime bytes or
+the complete first-hook diagnostic. Both entry points receive one million
+inputs. Of those, 152,335 runtimes succeeded and 847,665 were refused.
+
+The three complete-file sweeps seeded every kmutate fault with seed
+1212. Of 173, 171 were refused. One changed an initializer always
+overwritten on the only path reading it. The other changed a fractional
+precision argument that JavaScript formatting never reads. Remaining
+implementation files receive five sampled faults each. A compilation
+refusal also counts as a rejected mutant. The TSVs retain the outcomes
+and rationale.
+
+Three small tests under the lane's repro directory still fail on all
+three K arms. They demonstrate the missing transaction owner for a
+Refresh, evaluator handles for a folded text length and the admission
+of an attribute whose scalar value depends on evaluator results. Shared record
+imports fixed a representation issue. They cannot substitute for those
+providers. Rust remains required for these three partial files.
+
+
+## Paint rules from the edits provider
+
+The combined build now has the edits provider for all 13 paint parts.
+web_dataset_collect checks fields in source order, calls web_part_rule
+for every ordinal and interns matching CSS by byte comparison. Earlier
+rules remain visible on a later refusal. An invalid slider thumb width
+reports the provider's exact error. The caller supplies the kernel
+registry bit for dynamic shadow colors. The 92 Rust cases cover all 13
+parts, duplicate rules, reserved keys, runtime and omitted fields, and
+failures after a valid part. The oracle clears the plan set before
+each example, runs the original lower function, then captures its JS
+or diagnostic and the complete ordered BTreeSet. K replays those on
+all three arms and Wasm. The corpus contains 95 rule strings. It
+does not claim registry lookups for arbitrary dynamic color tokens.
+
+A second path takes NativeProps bytecode. The shared reader emits the
+terminal stack as triples into scratch. web_dataset_program admits those
+through the same collector. The Rust reference assembles each of the
+92 cases with plan::asm and calls lower_checked on the compiled plan.
+The 184 fixed cases check diagnostics, JS and 190 CSS strings including
+duplicates across cases. The native generator uses a single literal pair
+with a fixed two-string program and a changing string table. One million
+values go through the original lower, web_dataset_collect and
+web_dataset_program. The comparison includes NUL, CSS escapes and
+refusals and compares every emitted rule. This generator does not cover
+arbitrary programs. Constant plan evaluation, full layout lowering and
+snapshot publication remain open. The expression adapter does not link
+the paint consumer into the original crate. The combined comparisons
+call its bindings directly.
+
+## Audit reruns
+
+The full sweeps on the three complete files and the five samples on
+each other implementation file covered 248 mutations. Final counts
+were 242 refusals and six equivalent changes. The sampled mutations
+exposed missing checks for the pending and failed mutation fields,
+page failure flags, the first invalid literal tag, simple scheduling
+of a string and valid walks with empty tables and empty resource inputs.
+The corrected Wasm probes also check the three merger metadata words.
+The unchanged isolated dataset-format compilation initially failed on
+unused frame imports after the shared record change. Its dependency
+selection now omits the frame import. The sweep restarted with that
+file and the four affected samples were repeated after probe changes.
+The final results cover all 18 implementation files.
+
+The first harvest and full Cargo run used the standalone library from
+before packed field delivery. The private joined control build used
+the Cargo dependencies directly while the long tests were running.
+All 27 binding skips caused a failed Rust comparison, including the
+program and field collectors and the two error writers. The focused
+relink of the final standalone library recorded the same 57,523 calls
+for all 21 original cases. The adapter does not call the new packed
+delivery path. Rung 3 remains unearned.
+
+## Direct inclusion in authored_data
+
+The authored_data integration target compiles dataset-format.rs by path
+as a module of its own crate. The original adapter's crate-root lookup
+therefore failed before it could call K. That build diagnostic is in
+oracle/failures/authored_data-before.txt. The module now imports expr_k
+itself, so both contexts link through the same runtime binding. The
+original test and the Rust checkout are untouched.
+
+The first full run at 91ed8193 reached the authored_data build failure.
+Its 2,701 mechanism publication cases passed. I stopped that run after
+the compiler update to repeat every stage with the corrected adapter.
+The new check runs the publication matrix separately alongside batches
+of up to four test targets. Cargo still uses two build jobs. The matrix
+has one test thread. The mutation sweep has one worker.
+
+
+## Compiler update 6
+
+The new compiler built the same K. The original test harness now also
+compiles the generated comparisons through Cargo against the complete
+five-group library. It reproduced every committed corpus and all 17
+million generated comparisons. The controls caught all 27 skipped
+bindings. No local copy of a shared web record was needed. Owner
+algorithms and the mapping from the compiled plan to value handles
+are still missing. A new function parameter cannot capture or retain
+the plan and the action draft. The K layer already keeps its local
+state in value records, private arenas and indexed scratch.
+
+## Completed integration run
+
+The complete check at 335a4d45 returned 1. All 21 focused tests ran with
+K, including both ignored hourly cases. The library reported 451 passes,
+four failures and 117 ignored tests. All 86 integration targets ran once.
+They reported 581 passes, 47 failures and 133 ignored tests. This count
+includes ten successful mechanism tests and takes the last libtest
+summary per target because two fixtures also start nested test runs.
+The doc test passed. The routes dependent reported 85 passes, six
+failures and 21 ignored tests. The focused run overlaps the library.
+
+The [lead library and integration control](../oracle/failures/stock-exact-static-web.txt)
+and [routes control](../oracle/failures/stock-exact-web-routes-check.txt)
+contain every failing name except the authored_data browser fixture.
+The [separate stock run](../timers/oracle/failures/stock-browser.txt)
+matches that missing rolldown/parseAst diagnostic at authored_data.rs
+line 663. Name matches alone cannot rule out a different cause. The
+failed exits and output excerpts remain in evidence.json and
+oracle/failures. The default check remains red. The repository gate
+timed out at 60 seconds. Its four checks passed individually.

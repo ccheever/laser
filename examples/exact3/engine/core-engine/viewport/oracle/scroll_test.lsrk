@@ -101,6 +101,12 @@ pub fn test_ce_viewport_overflow() -> bool:
 
 @export_abi
 pub fn test_ce_viewport_gap() -> bool:
+	// Rust i64 as f32 either side of a midpoint where binary64 spacing is 1024.
+	if f32_to_bits(ce_viewport_gap(4611686293305293824))!=0x5e800000: return false
+	if f32_to_bits(ce_viewport_gap(4611686293305294848))!=0x5e800000: return false
+	if f32_to_bits(ce_viewport_gap(4611686293305295872))!=0x5e800001: return false
+	if f32_to_bits(ce_viewport_gap(4611686293305296896))!=0x5e800001: return false
+	if f32_to_bits(ce_viewport_gap(-4611686293305295872))!=0xde800001: return false
 	if f32_to_bits(ce_viewport_gap(9007199791611903))!=0x5a000000: return false
 	if f32_to_bits(ce_viewport_gap(9007199791611904))!=0x5a000000: return false
 	if f32_to_bits(ce_viewport_gap(9007199791611905))!=0x5a000001: return false

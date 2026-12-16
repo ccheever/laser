@@ -43,3 +43,14 @@ missing.lsrk
 require.lsrk
 page_reason.lsrk
 fixed_rows.lsrk
+pending_breaks.lsrk
+text_rows.lsrk
+ordinals.lsrk
+string_resources.lsrk
+propagation.lsrk
+staging_keys.lsrk
+epochs.lsrk
+clone_failure.lsrk
+cells.lsrk
+seals.lsrk
+break_pages.lsrk

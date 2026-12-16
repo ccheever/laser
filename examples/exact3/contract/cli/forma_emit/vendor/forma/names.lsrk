@@ -1,0 +1,188 @@
+// Registry header: bucket count, dial and token starts, used words,
+// whether any dial inherits. Every key names one spelling, and can
+// carry both a token and a dial with the refusal bit independent.
+// Name mode 0 is exact, 1 ASCII-lowercase, 2 prefixed and lowercase.
+const FORMA_INDEX_START: u32=32
+const FORMA_BINDING: u32=7
+const FORMA_DIAL_WORDS: u32=10
+const FORMA_TOKEN_WORDS: u32=12
+const FORMA_MOTION_AXIS: Slice[u8]=b"a duration or an easing is written into its `transition` or `animation` at build, so it has one value: no `when` (vary the row instead)"
+const FORMA_UNDER_KIND: Slice[u8]=b"only a colour may vary by an axis `under scheme=dark`: the kernel picks a length's slice without knowing the scheme"
+
+fn forma_key_size(key: Slice[u8],mode: u32) -> u32:
+	if mode==2: return key.len+7
+	return key.len
+
+fn forma_key_byte(key: Slice[u8],mode,i: u32) -> u8:
+	if mode==0: return key[i]
+	if mode==1: return forma_vlower(key[i])
+	let prefix=b"-exact-"
+	if i<7: return prefix[i]
+	return forma_vlower(key[i-7])
+
+fn forma_key_eq(a,b: Slice[u8],left,right: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_key_size(key: a,mode: left)
+	if n!=forma_key_size(key: b,mode: right): return false
+	for i in 0..<n:
+		if forma_key_byte(key: a,mode: left,i:)!=forma_key_byte(key: b,mode: right,i:): return false
+	return true
+
+fn forma_binding(s,key: Slice[u8],tab: Slice[u32],mode: u32) -> u32:
+	facets no_gc, fuel
+	let n=forma_key_size(key:,mode:)
+	var h: u32=2166136261
+	for i in 0..<n:
+		h=as_u32(as_u64(h^as_u32(forma_key_byte(key:,mode:,i:)))*16777619)
+	let count=tab[0]
+	var j=h%count
+	for i in 0..<count:
+		let p=FORMA_INDEX_START+j*FORMA_BINDING
+		let field=tab[p]
+		if field==0 or forma_key_eq(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: key,left: tab[p+1],right: mode): return p
+		j+=1
+		if j==count: j=0
+	return FORMA_SHORT
+
+fn forma_bind(s: Slice[u8],field,mode: u32,edit tab: Slice[u32]) -> u32:
+	let k=forma_binding(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:,mode:)
+	tab[k]=field
+	tab[k+1]=mode
+	return k
+
+fn forma_role_mode(s: Slice[u8],role: u32) -> u32:
+	if s.read_u32_le(role+4)==0: return 2
+	return 1
+
+fn forma_role_id(s,key: Slice[u8],bare: bool) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 32)
+	var i=n
+	var fallback: u32=0
+	while i>0:
+		i-=1
+		let r=forma_entry(s:,field: 32,i:)
+		let name=s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r))
+		let mode=forma_role_mode(s:,role: r)
+		if forma_key_eq(a: name,b: key,left: mode,right: 1): return r
+		if bare and fallback==0 and forma_key_eq(a: name,b: key,left: mode,right: 2): fallback=r
+	if fallback!=0 and not forma_role_spelling(key): return fallback
+	return 0
+
+fn forma_role_row(s: Slice[u8],r: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	var p=pos
+	if s.read_u32_le(r+4)==0: p=forma_add(edit dst:,pos:,s: b"-exact-")
+	return forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r)))
+
+fn forma_reserved(name: Slice[u8]) -> bool:
+	let words=b"none from in alpha transparent currentcolor inherit initial unset revert revert-layer"
+	if plan_semantics_words(s: name,words:,fold: true)<11: return true
+	return color_parse(name).tag!=0
+
+fn forma_token_at(tab: Slice[u32],i: u32) -> u32:
+	return tab[2]+i*FORMA_TOKEN_WORDS
+
+fn forma_dial_at(tab: Slice[u32],i: u32) -> u32:
+	return tab[1]+i*FORMA_DIAL_WORDS
+
+@export_abi
+pub fn forma_check_registry(s: Slice[u8],edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let tokens=forma_count(s:,field: 12)
+	let dials=forma_count(s:,field: 8)
+	let icons=forma_count(s:,field: 16)
+	let cells=2*(tokens*3+dials+icons)+1
+	let dial=FORMA_INDEX_START+cells*FORMA_BINDING
+	let token=dial+dials*FORMA_DIAL_WORDS
+	let end=token+tokens*FORMA_TOKEN_WORDS
+	if tab.len<end: return FORMA_SHORT
+	for i in 0..<end:
+		tab[i]=0
+	tab[0]=cells
+	tab[1]=dial
+	tab[2]=token
+	tab[3]=end
+	// A written declaration shadows an unset named length even if
+	// its kind is later refused or its key normalizes to a role.
+	for i in 0..<tokens:
+		let idx=forma_bind(s:,field: forma_entry(s:,field: 12,i:),mode: 0,edit tab:)
+		tab[idx+6]=1
+	for i in 0..<icons:
+		let idx=forma_bind(s:,field: forma_entry(s:,field: 16,i:),mode: 0,edit tab:)
+		tab[idx+5]=1
+	return end
+
+fn forma_role_error(s: Slice[u8],row: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	return forma_diag(s:,loc: row+4,edit dst:,pos:,id: b"forma-kind",a: b"`",b: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),c: b"` overrides a colour role, so it is a colour",d: b"",e: b"")
+
+fn forma_dup_token(s: Slice[u8],row,prior: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let prev=forma_entry(s:,field: 12,i: prior)
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=as_u32(base_digits(bits: as_u64(s.read_u32_le(prev+4)),is_signed: false,edit dst: digits.as_mut_slice()))
+	return forma_diag(s:,loc: row+4,edit dst:,pos:,id: b"forma-duplicate",a: b"`",b: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),c: b"` is declared twice (line ",d: digits.as_slice().take(n),e: b")")
+
+fn forma_has_under(s: Slice[u8],row: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: row+28)
+	for j in 0..<n:
+		if forma_when_under(s:,w: forma_entry(s:,field: row+28,i: j)): return true
+	return false
+
+fn forma_declaration(s: Slice[u8],i: u32,edit tab: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let row=forma_entry(s:,field: 12,i:)
+	let loc=row+4
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	let t=forma_token_at(tab:,i:)
+	let r=forma_role_id(s:,key: name,bare: true)
+	tab[t+1]=1
+	tab[t+2]=r
+	var p=pos
+	var first: u32=0
+	var second: u32=0
+	if r!=0:
+		first=forma_bind(s:,field: r,mode: forma_role_mode(s:,role: r),edit tab:)
+		second=forma_bind(s:,field: r,mode: 1,edit tab:)
+		tab[second+4]=1
+	else:
+		first=forma_bind(s:,field: row,mode: 0,edit tab:)
+	tab[first+4]=1
+	if r==0 and forma_role_spelling(name):
+		return forma_diag(s:,loc:,edit dst:,pos:,id: b"forma-unknown-role",a: b"`",b: name,c: b"` names no role",d: b"",e: b"")
+	if r==0 and forma_reserved(name):
+		return forma_diag(s:,loc:,edit dst:,pos:,id: b"forma-name-reserved",a: b"`",b: name,c: b"` is a CSS word; name the token otherwise",d: b"",e: b"")
+	let binding=forma_binding(s:,key: name,tab:,mode: 0)
+	if tab[binding+3]!=0:
+		return forma_diag(s:,loc:,edit dst:,pos:,id: b"forma-duplicate",a: b"`",b: name,c: b"` is a dial's name",d: b"",e: b"")
+	if s.read_u32_le(row+24)!=0:
+		let text=s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24))
+		let k=forma_kind_parse(text)
+		if k==9:
+			if forma_equal(a: text,b: b"icon"): return p
+			return forma_diag(s:,loc:,edit dst:,pos:,id: b"forma-syntax",a: b"`",b: text,c: b"` is not a kind",d: b"",e: b"")
+		if k>0:
+			if k<=4 and r!=0: return forma_role_error(s:,row:,edit dst:,pos:)
+			if (k==5 or k==6) and forma_count(s:,field: row+28)!=0:
+				return forma_diag(s:,loc:,edit dst:,pos:,id: b"forma-motion-axis",a: FORMA_MOTION_AXIS,b: b"",c: b"",d: b"",e: b"")
+			if forma_has_under(s:,row:):
+				return forma_diag(s:,loc:,edit dst:,pos:,id: b"forma-under-kind",a: FORMA_UNDER_KIND,b: b"",c: b"",d: b"",e: b"")
+	tab[t+1]=0
+	for j in 0..<2:
+		var idx=first
+		if j==1: idx=second
+		if idx==0: break
+		tab[idx+4]=0
+		if tab[idx+2]==0: tab[idx+2]=i+1
+		else if tab[idx+2]!=i+1:
+			tab[t+1]=1
+			p=forma_dup_token(s:,row:,prior: tab[idx+2]-1,edit dst:,pos: p)
+	return p
+
+@export_abi
+pub fn forma_declare(s: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 12)
+	var p: u32=0
+	for i in 0..<n:
+		p=forma_declaration(s:,i:,edit tab:,edit dst:,pos: p)
+	return p

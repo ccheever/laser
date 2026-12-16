@@ -6,12 +6,13 @@ fn budget_vectors() {
     let mut f = std::fs::File::create(std::env::var("IBX_CAPSEC").unwrap()).unwrap();
     harvest_epochs(&mut f);
     for (i, max) in [0, 1, 4, 8, 12, 100, u64::MAX].into_iter().enumerate() {
+        let concurrent = if max == u64::MAX { u32::MAX } else { u32::try_from(max).unwrap() };
         let spec = CarrierBudgetSpec {
             max_calls: Some(max),
             max_request_bytes: Some(max),
             max_response_bytes: Some(max),
             max_bytes_out: Some(max),
-            max_concurrent: Some(max as u32),
+            max_concurrent: Some(concurrent),
         };
         let mut u = BudgetUsage::default();
         writeln!(
@@ -25,7 +26,7 @@ pub fn test_ibx_budget_{i}() -> bool:
 	for j in 0..<4:
 		limits[j]={max}
 	limits[4]={}",
-            max as u32
+            concurrent
         )
         .unwrap();
         for (idx, (calls, request_bytes, response_bytes, bytes_out, hold_concurrency)) in [

@@ -1,0 +1,74 @@
+// Errors are sampled in the same order as plane_time. A proposed
+// interval that fails the far-end check gets one half-length retry.
+record P3PlaneTime:
+	action: u32
+	h: f32
+	speed: f32
+	fixed: f32
+	room: f32
+	t: f32
+
+@export_abi
+fn p3_plane_begin(closing, elapsed: f32) -> P3PlaneTime:
+	return P3PlaneTime(action: 1, h: elapsed, speed: gm_max(a: closing, b: 0.0), fixed: 0.0, room: 0.0, t: 0.0)
+
+@export_abi
+fn p3_plane_answer(state: P3PlaneTime, gap, elapsed, left, error: f32) -> P3PlaneTime:
+	var r=state
+	r.action=0
+	if state.action==1:
+		r.fixed=error
+		r.room=gap-error
+		if not (r.room>0.0) or left<=0.0: return r
+		r.action=2
+		r.h=elapsed+left
+		return r
+	if state.action==2:
+		if gap>error+state.speed*left:
+			r.t=f32_from_bits(0x7f800000)
+			return r
+		let rate=gm_max(a: (error-state.fixed)/left, b: 0.0)
+		r.t=gm_min(a: state.room/(state.speed+rate), b: left)
+		r.h=elapsed+r.t
+		r.action=3
+		return r
+	if gap>=error+state.speed*state.t: return r
+	if state.action==3:
+		r.t=state.t*0.5
+		r.h=elapsed+r.t
+		r.action=4
+		return r
+	r.t=0.0
+	return r
+
+record P3PlaneMotion:
+	origin: GMV3
+	centre: GMV3
+	offset: GMV3
+	linear: GMV3
+	rate: f32
+	reach: f32
+	swept: bool
+
+fn p3_plane_error(m: P3PlaneMotion, normal: GMV3, h: f32) -> f32:
+	return pc_drift_error(origin: m.origin, centre: m.centre, offset: m.offset, linear: m.linear, normal:, swept: m.swept, rate: m.rate, reach: m.reach, h:)
+
+@export_abi
+fn p3_plane_time(gap, closing, elapsed, left, snap: f32, normal: GMV3, a, b: P3PlaneMotion) -> f32:
+	facets fuel
+	var state=p3_plane_begin(closing:, elapsed:)
+	for j in 0..<4:
+		if state.action==0: break
+		let error=snap+p3_plane_error(m: a, normal:, h: state.h)+p3_plane_error(m: b, normal:, h: state.h)
+		state=p3_plane_answer(state:, gap:, elapsed:, left:, error:)
+	return state.t
+
+record P3Approach:
+	present: bool
+	side: GMV3
+
+@export_abi
+fn p3_approach_side(a, b: P3ConvexFrame, sa, sb: Slice[u32], mesh_a, mesh_b: bool) -> P3Approach:
+	if mesh_a==mesh_b: return P3Approach(present: false, side: gm_v3_zero())
+	if mesh_a: return P3Approach(present: true, side: p3_geo_interior(g: p3_geometry(b), s: sb))
+	return P3Approach(present: true, side: p3_geo_interior(g: p3_geometry(a), s: sa))

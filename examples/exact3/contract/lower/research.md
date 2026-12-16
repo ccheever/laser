@@ -914,3 +914,529 @@ records checker_sha256 and verifies both binaries and the pin before
 publishing results. The 17:21 UTC merge check still found 0b618a2e6.
 Nested record imports remain unsupported according to the new notes.
 The public shared record declarations are unchanged.
+
+## Compiler change during the group replays
+
+The 74a884c05 snapshot stopped after locales when the pin changed.
+On 91ed8193 the 244-file library verified with 13,226 of 21,645
+sites certified. The record test checked all 143 records and 647
+fields on native, sanitizer, Pilot and Wasm. Its source hashes match
+the earlier import experiment. The first 244-file dependent build
+failed on the shared scratch volume with OS error 28 before the
+origin tests could run.
+
+## 277-file library on 91ed8193
+
+The combined library at f456d45e3 built with 14,825 approved sites
+of 23,982. Its imports and the fresh foundation checks are in
+join_0b6. The latter passed 111 native and 111 portable cases,
+1,109 Rust vectors, 58 mutations and 19 bypasses, one million generated
+samples and 499,968 ill-formed byte cases. The foundation library
+approved 305 of 458 sites. Its Wasm suite approved 1,630 of 1,791.
+The repository gate passed 299 LLP documents and 2,028 references
+in 45,964 files. The staged combined run also includes a new family
+order regression in styles, added before the driver started.
+
+The disk retry of the 244-file adapter passed both stock suites,
+three widths, two sessions and the style-values probe itself. The
+trace assertion then failed. Literal padding reaches sides_literal.
+The supplemental test now also projects a ternary over two different
+padding literals and requires both K paths. It checks each resulting
+row, condition, branch value and span. The two remaining probes
+passed separately on the same binary. A full rerun follows.
+
+## Joining the values adapter
+
+The combined harness now runs the values group's installer in an
+isolated Python namespace, after the tag and style projections.
+It reads the same seven two-row families from CL_VALUES_PAIRS
+for the static borrow in shorthands. A source scan found 138 distinct
+K calls in the resulting Rust modules, all present in the 277-file
+binding output. The driver requires a separate values trace for the
+lower and origin tests. Standalone group test counts remain separate.
+
+## Shared role and class adapter
+
+The 277-file library at 4c62020ef approved 14,815 of 23,973 sites.
+The adapter passed 205 lower and 177 origin cases, three width tests,
+two sessions with seed 1245 and all nine separate probes. Both sides
+paths ran. The class probe reached projection, pairing, merging,
+covering and the four-sided predicate. The stock run reached keyframe
+substitution and the limit probe checked function lookup, folding and
+the diagnostic. These two source rows remain partial at rung 3.
+They depend on Rust expression storage and style services. The
+root evidence now points to this run and the 91ed8193 foundation
+and record import checks. The group run remains separate.
+
+The separate run at c6718e522 used the same K binary with the values
+installer enabled. The 205 lower tests reached arms, box_transform,
+metric, overflow, positioned, prop, role_hint, syntax and value_edit.
+The 177 origin tests reached all of those except role_hint and
+value_edit. The three width cases, both seeded sessions and all
+nine supplemental probes also passed. See join_values for the
+per-suite calls. The values group's ledger remains authoritative
+for which portions of each file those calls cover.
+
+## Joining the name index
+
+The 278-file library at 710998f59 added the K index for function bodies.
+It verified and built with 14,843 of 24,010 sites approved. The standalone
+native run passed 2,317 cases. The new merge at 513a16a27 brings code
+from expressions, params and values. The published design, anatomy
+and warning visitor interfaces and the frozen records permit borrowed
+fixtures for design_rows, controls and diagnostics. See LEAD-NOTES.md.
+
+The run against the 278-file library passed 205 lower tests, 177 origin
+tests, three ignored widths, both seeded sessions and all nine probes.
+The last probe reached fold_link, fold_grow and fold_reuse. It checked
+a first definition in the presence of a duplicate, a missing function
+twice, six calls across five distinct names and a cycle. The trace
+and the callback counts both matched the single lookup per name rule.
+The inventory includes the newer 513a16a27 ledgers, whose groups keep
+their own results and pins.
+
+## Installing locale and expression adapters
+
+The combined driver installs expression projections first, including
+the collection width check in contract-types and the Plan interning
+boundary. Foundation then installs the error module with its original
+tests and the same K local counter. The locale installer uses the same
+media constants as the values projections. A dry installation over a
+copy of the pinned tree referenced 233 distinct exported functions.
+The new trace inserts one observation after successful status conversion
+in each generated lower binding and the collection shape binding. The
+test counts are pinned to 205, 177, three and two. The probes run after
+these stock tests. The standalone group replays remain mandatory.
+
+## 513a16a27 and the class registry
+
+The first join after the merge used 284 files with 15,391 of 24,692
+check sites approved. The version with the registry used 285 with
+15,424 of 24,778 approved. Both libraries were built against the same
+shared records on 91ed8193. The native registry suite passed 2,325
+tests. The offline repository check passed 310 LLP documents and
+2,089 references in 47,010 files. Group checks are still separate.
+
+## Style syntax after the values update
+
+The 285-file stock run passed all 205 lower tests, then stopped at
+`integrated did not reach values calls ['syntax']`. The updated
+cl_values_check_style_value calls cl_values_row_syntax inside K.
+The Rust forwarding function no longer needed the separate query.
+The combined adapter now checks both syntax-bearing responses, 10
+and 11, against the standalone API on the same rows. It retains
+the syntax requirement and adds both property and style validation
+markers. This additional observation is part of the oracle only.
+
+## Media payloads in the joined adapter
+
+The first wider overlay could not compile. Seven E0599 errors arose
+when the values adapter attempted to construct the pinned media enum
+after the locale adapter had installed a packed Literal. The parent
+now asks cl_media_literal for that name and checks the packed result
+against the values response. A separate probe covers all eleven known
+names and an unknown name. Neither group's files changed.
+
+## Selection and the class registry
+
+The sites projection previously looked up the ordinal of a name in
+Rust map order. In the combined adapter K returns the stable handle
+from cl_styles_class_read. The projection iterates the borrowed rows
+in the same handle order. Inserting a name before another name in
+UTF-8 order leaves the earlier handle valid. A dry installation reached
+259 distinct binding references, all present in the joined source.
+
+## Joining sources and termination
+
+The standalone drivers construct their own crates. The parent installs
+their forwarding files into the existing scratch workspace instead.
+It retains declaration types from fetches and surface_signatures,
+both termination test files and the test input helper. Termination
+uses the parent bindings in place of its standalone term_abi crate.
+A dry installation found 292 direct cl_ffi references across lower,
+types and Plan and another 16 termination calls through its alias.
+All 16 were in the 285-file generated bindings. The adapters must
+also pass the stock suites and trace checks before claiming a run.
+
+## Provenance of long runs
+
+Foundation, tags and styles now take the same snapshot of the compiler,
+Lean checker and both source pins before running. The group drivers
+check again before publishing. The root also checks after each group
+and the joined build. An isolated control passed with equivalent
+copies of the pins. Changing either pin or either binary caused all
+four scratch checks to stop before publication.
+
+## Installing the remaining standalone projections
+
+The parent now stages the asset and SVG provider projections, the
+transform modules, layout warning calls, collections and parameter
+adapters. The combined library is the sole generated binding crate
+in these builds. Layout's vector test and the eight collection work
+copies plus four boundary tests enter only after the stock suites.
+The driver checks the eight original names from Cargo against the
+eight copied names from the test binary.
+
+The independent termination results for 49a000de2 recorded no pass
+in origin. Origin lowers plans, while the CLI exercises the termination
+analysis. Require completion in the 205 lower tests, 110 CLI library
+cases and 12 dedicated CLI cases. Keep the 177 origin checks and both
+seeded session cases. Require core evaluation to exercise parameter,
+asset and warning operations in its 25 cases.
+
+A dry installation on 8d67536ac found 369 distinct cl_ffi references.
+Seven are the error type, module and parameter helper names. The
+rest matched production exports. All 56 collection calls, including
+the ones via the k alias, were present. The standalone params installer
+and the parent produced byte-identical Rust for all five modules. The
+first comparison script omitted Path from its private execution
+namespace. Adding that import sufficed. The 51 parameter bindings and
+their call multiplicities match required.tsv. This comparison checks
+the installed sources only. It cannot establish runtime coverage.
+
+## Overlapping aggregate runs
+
+A group-specific lock in the Cargo target encloses the run and its
+evidence lookup. Several standalone scripts derive the same fixed
+output name from CARGO_TARGET_DIR for every run. The old parent
+already staged sources separately, but that did not separate the
+output directories. A nonblocking second lock on term failed, assets
+remained available, and a raised exception released the lock. The
+parent also records CL_FIXTURE_ROOT before assigning TMPDIR under
+target. The params gallery checks paths outside that component.
+
+## The 285-file adapter at dc2263c22
+
+The stock lower and origin suites passed 205 and 177 tests with
+148 and 84 distinct completed bindings. Three additional operand
+cases reached 62 bindings. Two origin sessions with seed 1245
+reached 63. The ten separate probes passed, including the first
+joined media probe and the tests of class handles and missing or
+recursive keyframe references. The join_wide3 entry retains the
+installed source hashes and call lists. The subsequent join_computed
+library approves 15,425 of 24,781 sites. It contains the second
+graph entry and the isolated class publication step. Its build
+and the earlier runtime results have distinct records.
+
+## Preserving original test inputs
+
+The staged workspace at 8d67536ac and the border component staging
+at e7fadb5df each preserved 105 original inline lower tests and 282
+external Rust files under the four packages' test directories. These
+are source counts. Several files provide helpers or fixtures. A control
+added a space to a test attribute in operand_limits.rs, then independently
+in keyframes.rs. Both comparisons failed. Restoring those files restored
+the counts. The parent now checks before the stock runs and separately
+hashes the modules used only after these runs.
+
+## The intersect trace after collection installation
+
+At 8d67536ac the 285-file adapter passed 205 lower and 177 origin
+tests, then stopped at `dependent did not reach locale modules
+['intersect']`. The two suites completed 333 and 182 bindings. The
+origin trace includes cl_col_reach. Before collection installation
+the Rust implementation of reach_margin called intersect::css_number
+through the public binding. The installed collection K calls
+cl_intersect_margin and its number parser internally. This removed
+the Rust-side trace at that boundary. In the combined adapter each
+accepted reach margin now also goes through the public K margin
+service. Require identical normalized bytes and check each number
+through the public K number entry. Require all three completed
+bindings in origin, alongside the previous locale trace requirement.
+
+The border slot change at e7fadb5df linked in the same 285-file
+order. Lean approved 15,431 of 24,793 sites in that library. The
+join_part entry covers verification and library generation only.
+It predates the class declaration cursor. The assets driver in the
+earlier 0b6 aggregate passed 250 native and 250 portable tests plus
+205 lower and 25 evaluation cases on compiler 91ed8193.
+
+The wide11 adapter added the public intersection cross-check to the
+8d67536ac overlay. All 205 lower, 177 origin, 25 evaluation, 110 CLI
+library and 12 CLI termination cases passed. The three width cases,
+two model sessions and 20 supplemental cases passed. The limits
+probe failed before the media and layout probes. It incorrectly
+unwrapped computed_list on a cycle. The pinned function returns
+lower-css-shorthand at the outer call when expanding another body
+would exceed depth eight. The captured padding vector for a
+self-recursive two-node graph matches the returned ID and every
+diagnostic byte. The new probe requires this error and its span and
+still checks all three lookup traces. See join_computed.wide11_partial.
+
+### 7ed7c602af
+
+This merge added graphics predicates and updated expressions, values,
+layout warnings and the termination audit. The 288-file build at
+0232a8c5e4 verified 15,684 of 25,119 sites and emitted the library.
+Its entry in evidence.json is join_7ed. The repository check covered
+310 LLPs and 2,120 references in 49,066 files. The parent inventory
+initially failed because the reopened termination rows still belonged
+to a done group. The open state now agrees with the reduced claims.
+
+The temporary expression evaluator also needs the shared class registry.
+The adapter initially failed the omitted_styles assertion on the new
+default initializer in asserts.rs. The installer now recognizes both
+pinned and generated constructors and retains the stale-field check.
+Preflight after installing all four graphics predicates found 105
+unchanged inline lower tests and 282 external test sources. The group
+supplies content and membership decisions. Rust renders the error
+text and span from the numeric content code. A scratch-only probe
+compares 440 tag inputs with the group's Rust capture and distinguishes
+an absent parent, an empty parent and an invalid placement.
+
+The earlier 0b6 aggregate reached params and failed snapshot preflight
+with FileNotFoundError for stage/num/records.lsrk. The stage carried
+the base snapshots and omitted the independent shared number files
+required by params/vendor.txt. The parent now copies each listed file
+from the repository's num directory. The staged audit passed and then
+rejected a one-byte change in its independent records.lsrk. No group
+file or comparison was changed.
+
+Compiler 335a4d45 passed the 143 record constructor and reader probes
+on three arms and Wasm. The 288-file assembly at d7cd6e005e certified
+15,699 of 25,145 sites. Foundation at 9feb704a47 passed 111 native
+tests, 111 Wasm tests and three ABI calls, with 1,109 harvested vectors,
+one million generated inputs per text entry and 499,968 malformed byte
+cases. All 19 bypasses and 58 mutations were detected. The previous
+compiler's 205-test lower replay was stopped during the dependent
+build to release disk and the Cargo target for the new compiler.
+See previous_91ed in evidence.json. Both the targeted adapter and
+combined group checks on the new pin are pending.
+
+The subsequent style revision moves the state shape rows, bindings,
+path and command allocation to K. At 18c8588d1c 207 focused tests
+passed and Lean certified 5,316 of 8,367 sites. The short output and
+full output cases use the same Rust oracle. The diagnostic projection
+is optional and the adapter passes no traversal work buffer.
+
+The aggregate run at 9feb704a47 completed the tags driver. Its 2,600
+Rust answers passed in 228 native and Wasm tests. Lean certified 882
+of 1,507 library sites. The generator detected all 22 bypasses and the
+test suite caught all 76 mutations. The staged report was copied to
+tags/evidence.json after comparing the complete staged group with the
+working tree, rebuilding the source digest and checking both tool
+digests and the pinned inputs.
+
+### Writing atom and decoration JSON into the result
+
+The style adapter previously allocated two byte buffers of the same
+size for each attempt. The only consumers of the second buffer were
+base_quote and base_display. K now checks the output cursor and lends
+each formatter the remaining suffix. The Rust output allocation becomes
+the returned string. For a capacity of C bytes this removes C bytes of
+requested scratch space per attempt. It does not measure process RSS.
+
+All 385 atom and 198 decoration JSON vectors now test every capacity
+below the expected length, a guard byte outside each loan and the exact
+fit. Four batches of 16 atom cases ran out of Pilot steps. Batches of
+four fit the same limit. With atom publication, decoration tables and
+private tests included, 233 native and 233 Wasm tests passed. A separate
+seeded comparison against serde_json matched a million inputs per entry
+and caught all 21 skipped bindings. See styles/evidence.json under
+direct. The runtime adapter and the stock suites still need a new run.
+
+### Packing atom declarations
+
+K counts each text reference in the packed record. This matters when
+one color serves four IDs. The three counted pieces consume 13, 26
+and 12 fixed bytes. Each paint state adds a five-byte header. The
+packer writes the rows into the remaining output, then closes the
+header with the tag and count. The adapter no longer supplies a
+second copy of the largest row stream or calculates the size.
+
+At 798adc6ec1 the 197 native and 197 Wasm tests passed, including
+the registry checks for exact fit and a single missing byte. With
+seed 0x11212032, the independent Rust encoder and K agreed on one
+million declaration sizes and byte streams. All 23 binding bypasses
+and 23 registry mutations were detected. The previous direct JSON
+writer also caught all 25 selected mutations. The adapter checks now
+require calls to both sizing and packing in the two atom probes.
+
+### Atom paint keys and declaration order
+
+The qualified paint keys live in a K byte arena. A second arena keeps
+packed key and row offsets in byte order. Binary search finds equal
+keys, including the collision between a literal name ending in :hover
+and a hover state, so the latest rows replace the earlier value.
+All 84 focused native tests, 84 Wasm tests and 11 paint mutations
+passed. The generated BTreeMap comparison used seed 0x11212033.
+
+cl_styles_atom_declare now owns form and role selection across the
+attribute list. The Rust adapter projects fields, calls the requested
+style service and supplies the span selected by K. It lends the output
+to the packer and applies the map reply after insertion. With the
+original Rust declare_atoms body and a recording style service, 730
+new vectors check requests in order, normalization, role replacement,
+missing forms, diagnostics and the failing ordinal. All 140 focused
+native and 140 Wasm tests passed, including the older 332 single-step
+form cases. With seed 0x11212034 the same Rust body matched a million
+generated K calls through the declaration protocol. The driver refused
+all 25 individual bypasses. This does not cover live color validation
+or prove that the entire file is integrated.
+
+The standalone mutation driver omitted fold_link and class_store from
+its file map. Both the main replay and the driver now check the same
+map. All 69 files and 88 fixture families are present. Removing one
+file or one family from that check was refused. This validates the
+selection of tests. Independent source mutation results are separate.
+
+### Paired parameter CLI on 335a4d45
+
+The combined run at 9feb704a47 failed the extra parameter CLI
+suite after 146 native and 146 Wasm tests, 51 mutation detections
+and the 205 lower and 25 eval cases passed. I used the group's
+control recipe with a byte-checked copy of the reference beside
+the adapter. The control had the same test profile, fixture root,
+Cargo flags and thread count. Its trace remained empty.
+
+The earlier comparison pattern dropped test names containing spaces,
+including a failing should-panic case. Capturing the whole name up to
+the result separator gave 2,395 distinct results per run, matching
+all 26 target summaries. Both processes exited 101 with 2,274 passed,
+117 failed and four ignored. They shared 116 failures. The reference
+alone failed the fourfold growth case at 4.7x against a 4.6x limit.
+The adapter alone exceeded 10 ms on the breaking write in the Forma
+budget check, taking 12.718733 ms. Running the two stock binaries with
+those tests selected individually passed growth but took 12.243499 ms
+on the breaking write. The original failures remain in params_cli_b6a
+in [evidence](evidence.json).
+
+## Checked shared services on 335a4d45
+
+The 143 frozen projections remain unchanged. The additional exported
+records and lifetimes are in [EXPORTS.md](EXPORTS.md). A direct import
+test borrows each arena across sibling calls. Flattening the functions
+verbatim made their loans public Wasm host entries and the compiler
+refused cl_occ_add. The join now keeps the shared helpers internal
+while the sibling checks compile their unmodified public definitions.
+
+The first cross-file occurrence replay passed four three-arm and four
+Wasm cases (14 of 28 Wasm sites approved). Keyframe scheduling uses
+the store in the joined lowering path. The 290-file library approved
+15,877 of 25,475 sites for both targets and the joined Wasm check
+requested a name, accepted the returned function body and folded the
+call to the expected bytes. The new typed-body replay imports the
+expressions group's actual assembler and uses named operations for
+whole bodies and single instructions. Four three-arm and four Wasm
+tests passed with 2,041 of 3,017 Wasm sites approved. A test with a
+short scratch buffer observed no published body or bytes.
+
+The initial kmutate sweeps of the shared files exposed under-tested
+preconditions and arena error returns. New probes call those entries
+with reserved handles and check Wasm status 4. In isolated copies
+[service_faults.py](oracle/service_faults.py) also substitutes the
+reported arena length or a failed push at a precise point. The tests
+inspect the production return value and the remaining stored rows
+and bytes. They do not allocate four billion entries or claim to
+exhaust native memory. These tests run inside the combined check.
+
+| Source | Tried | Refused by parity tests | Additional refusals from fault probes | Equivalent |
+|---|---:|---:|---:|---:|
+| shared/occurrences.lsrk | 134 | 120 | 12 | 2 |
+| shared/typed.lsrk | 40 | 33 | 4 | 3 |
+
+The probes replayed each surviving change to a precondition or
+capacity branch individually. The other typed survivor removes a
+second copy of an index bound already enforced by the caller.
+[The equivalence ledger](mutation-survivors.tsv) records those cases.
+
+### Function lookup on 335a4d45
+
+`Lowerer.fns` zips declarations with rewritten bodies and collects
+into a map. Direct file lookup stops at the first matching declaration.
+[The K index](shared/functions.lsrk) keeps both answers, including the
+case where a declaration has no partner. Each value carries the
+declaration whose parameters belong to that body. The job owns the
+rows and lends the original name pool to base's byte map.
+
+`./check.sh shared` passed 11 sibling and 143 schema cases on each
+target, 15 contract refusals, three capacity tests and the three joined
+Wasm calls. Both 292-file builds approved 16,038 out of 25,528 sites.
+Of 40 mutations 37 failed directly and the contract probes rejected
+two more. The redundant invalid-argument check is in the equivalence
+ledger. Four partial rows with 4,561 group lines need the index.
+
+### Ordered bindings on 335a4d45
+
+Plan exposes its real binding table in the private source join.
+[The lowerer cursor](shared/bindings.lsrk) uses the unchanged records,
+code range, descriptor validation and append operations. It keeps an
+accepted prefix across later refusals. The first sibling check used
+the flattening helper and lost the public functions. Staging the raw
+service with its private dependencies preserves them.
+
+The 296-file `./check.sh shared` run approved 16,982 of 26,517 sites
+on both targets, with 14 sibling tests and 143 frozen tests on each,
+18 guard refusals, four capacity checks and three joined Wasm calls.
+The three Wasm cases caught 39 of 40 mutations and an invalid-kind
+probe caught the weakened precondition. Attachment to the active
+builder remains an exact-plan request. Five rows (2,850 group lines)
+can use these staged cells.
+
+### Theme entries on 335a4d45
+
+[The shared store](shared/theme.lsrk) uses the frozen entry record
+and the vendored Forma kind. It keeps the base and ordered per-mode
+values in K, resolves names and aliases in declaration order, and
+maintains the maximum mode count for window margins. Three waiting
+rows have 2,724 group lines. The 297-file join approved 16,989 of
+26,529 sites on both targets and passed the three Wasm calls.
+All 16 sibling and 143 frozen tests passed per target, along with
+21 contract probes and five capacity tests. Of 40 mutations 36
+failed the Wasm tests and three more failed the contract probes.
+The last writes the existing maximum when the counts are equal.
+
+### Merged design inputs on 335a4d45
+
+[The token cache](shared/design.lsrk) uses the frozen source and
+tokens records, the Forma owner's designs and foldings and the params
+group's fold-selection function. The snapshot before the merge of
+549c1a092f passed the 298-file build on both targets with 16,990 of
+26,531 sites approved. Eighteen sibling and 143 schema cases passed
+on each target, with 24 guard and six capacity checks and the three
+joined Wasm calls. The Wasm replay caught 39 of 40 mutations using
+the exact fold selector from params/tokens.lsrk. The full params
+module passed both target checks and its guard probe caught the last
+mutation. Three rows with 2,562 group lines still need owner calls.
+
+### Style sources on 335a4d45
+
+[The style store](shared/classes.lsrk) retains raw and partitioned
+attribute lists behind the existing style index. Rebinding a duplicate
+keeps the original source available by span. The pre-549c1a092f
+299-file snapshot passed both targets with 17,011 of 26,556 sites
+approved, 20 sibling and 143 schema cases per target, 27 guard
+refusals, seven capacity checks and three joined Wasm calls.
+An invalid part initially slipped through for an empty omitted list.
+A nonempty omitted list exposed it. The rerun caught 38 of 40
+mutations and the guard probes rejected both remaining changes.
+The revised inventory lists six waiting rows with 4,945 group lines.
+
+### Coordinator merge 549c1a092f
+
+The new group manifests conflicted at the moved ColorTriple record,
+the color number conversion, motion math and a private design helper.
+The reviewed replacements in oracle/vendor-aliases.tsv use the owners'
+current K sources. All 17 original hashes and 16 replacement hashes
+were individually changed in memory and rejected. The joined source
+was identical before and after adding those digest guards.
+
+The 443-file join on 335a4d45 approved 26,034 of 40,686 sites. All
+20 shared and 143 frozen tests passed per target. The interrupted run
+had completed verification and native compilation. I repeated the
+portable build and Node probe on the identical source and got the same
+site counts and three successful calls. The earlier combined group
+driver stopped during params. No all-group pass is claimed.
+
+## Original sources after expansion
+
+A private index preserves the first location for each distinct owner
+and structural expression at one span. A separate index per purpose
+keeps one file's original style membership independent of its class
+ownership and of per-instance thunk reuse. Three native parity and
+three Wasm tests passed, including repeated and differing owners.
+The 40 sampled edits produced 37 ordinary refusals, two more on
+contract probes and a timeout on accepting a self-link. The timeout
+is separate from refusals. The 444-source assembly verified, then
+archive creation failed on a missing cache object during concurrent
+builds. Subsequent aggregate checks use an isolated scratch cache.

@@ -1,0 +1,125 @@
+// History compares the authored declaration, including the order of
+// metadata, even when a version cannot pass the design checker.
+@export_abi
+pub fn forma_history_what(tag: u32,edit dst: Slice[u8]) -> u32:
+	if tag==0: return forma_add(edit dst:,pos: 0,s: b"token")
+	if tag==1: return forma_add(edit dst:,pos: 0,s: b"param")
+	if tag==2: return forma_add(edit dst:,pos: 0,s: b"dial")
+	if tag==3: return forma_add(edit dst:,pos: 0,s: b"axis")
+	return forma_add(edit dst:,pos: 0,s: b"other")
+
+fn forma_hmeta(s: Slice[u8],row: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_add(edit dst:,pos:,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	p=forma_add(edit dst:,pos: p,s: b"=")
+	let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+	var quote=false
+	for i in 0..<value.len:
+		let c=value[i]
+		if not (forma_vdigit(c) or forma_valpha(c) or c==45 or c==95 or c==46 or c==37 or c==35): quote=true
+	if not quote: return forma_add(edit dst:,pos: p,s: value)
+	p=forma_add(edit dst:,pos: p,s: b"\"")
+	for i in 0..<value.len:
+		if value[i]==92 or value[i]==34: p=forma_add(edit dst:,pos: p,s: b"\\")
+		p=forma_add(edit dst:,pos: p,s: value.tail(i).take(1))
+	return forma_add(edit dst:,pos: p,s: b"\"")
+
+fn forma_hshape(s: Slice[u8],row: u32,token: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	if not token:
+		let range=s.read_u32_le(row+28)
+		if range!=0:
+			p=forma_add(edit dst:,pos: p,s: b"  in ")
+			p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(range)+4).take(forma_count(s:,field: range)))
+			p=forma_add(edit dst:,pos: p,s: b"..")
+			p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(range+4)+4).take(forma_count(s:,field: range+4)))
+	for j in 0..<forma_count(s:,field: row+32):
+		p=forma_add(edit dst:,pos: p,s: b"  ")
+		p=forma_hmeta(s:,row: forma_entry(s:,field: row+32,i: j),edit dst:,pos: p)
+	return p
+
+fn forma_hcomponent(s: Slice[u8],row: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_add(edit dst:,pos:,s: b"component ")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	p=forma_add(edit dst:,pos: p,s: b"\n  params")
+	for i in 0..<forma_count(s:,field: row+12):
+		let t=forma_entry(s:,field: row+12,i:)
+		p=forma_add(edit dst:,pos: p,s: b"\n    ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)))
+		p=forma_add(edit dst:,pos: p,s: b": ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(t+24)+4).take(forma_count(s:,field: t+24)))
+		p=forma_add(edit dst:,pos: p,s: b" = ")
+		let v=s.tail(s.read_u32_le(t+12)+4).take(forma_count(s:,field: t+12))
+		p=forma_fmt_trim(s: v,start: 0,end: v.len,edit dst:,pos: p)
+		p=forma_hshape(s:,row: t,token: false,edit dst:,pos: p)
+	return p
+
+fn forma_hjoin(s: Slice[u8],field: u32,axis: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	for i in 0..<forma_count(s:,field:):
+		if i!=0:
+			if axis: p=forma_add(edit dst:,pos: p,s: b" | ")
+			else: p=forma_add(edit dst:,pos: p,s: b" ")
+		var item=s.read_u32_le(field)+4+4*i
+		if not axis: item=s.read_u32_le(item)
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item)))
+	return p
+
+// The first four modes use the public What tags. 4 and 5 point at the
+// name and exports fields plus one. 6 through 9 carry declaration rows.
+fn forma_hbody(s: Slice[u8],mode,row: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	if mode==4:
+		let field=row-1
+		return forma_add(edit dst:,pos:,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))
+	if mode==5: return forma_hjoin(s:,field: row-1,axis: false,edit dst:,pos:)
+	if mode==3:
+		let p=forma_hjoin(s:,field: row+16,axis: true,edit dst:,pos:)
+		if s.read_u32_le(row+12)==0: return p
+		return forma_add(edit dst:,pos: p,s: b"  under scheme=dark")
+	if mode==7: return forma_hcomponent(s:,row:,edit dst:,pos:)
+	if mode==8:
+		var kind: FixedArray[u8,8]=fixed_new()
+		let size=forma_dial_kind_name(kind: s.read_u32_le(row+24),edit dst: kind.as_mut_slice())
+		let p=forma_add(edit dst:,pos:,s: kind.as_slice().take(size))
+		return forma_hshape(s:,row:,token: false,edit dst:,pos: p)
+	if mode==9:
+		let q=forma_add(edit dst:,pos:,s: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24)))
+		let end=forma_hshape(s:,row:,token: true,edit dst:,pos: q)
+		if end==FORMA_SHORT: return end
+		let start=forma_skip(s: dst,start: pos,stop: end)
+		let limit=forma_trim(s: dst,start:,end:)
+		if start!=pos:
+			for i in start..<limit:
+				dst[pos+(i-start)]=dst[i]
+		return pos+(limit-start)
+	let value=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	return forma_fmt_trim(s: value,start: 0,end: value.len,edit dst:,pos:)
+
+fn forma_htext(s: Slice[u8],mode,row: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if row==0: return forma_write(edit dst:,pos:,v: FORMA_SHORT)
+	let p=forma_write(edit dst:,pos:,v: 0)
+	if p==FORMA_SHORT: return p
+	let end=forma_hbody(s:,mode:,row:,edit dst:,pos: p)
+	return forma_diag_close(edit dst:,size: pos,pos: end)
+
+fn forma_hnext(s: Slice[u8],p: u32) -> u32:
+	let n=s.read_u32_le(p)
+	if n==FORMA_SHORT: return p+4
+	return p+4+n
+
+fn forma_hsame(s: Slice[u8],x,y: u32) -> bool:
+	let n=s.read_u32_le(x)
+	if n!=s.read_u32_le(y): return false
+	if n==FORMA_SHORT: return true
+	return s.eq_at(x+4,s.tail(y+4).take(n))
+
+fn forma_hversion(s: Slice[u8],base,mode: u32) -> u32:
+	if mode==4:
+		if forma_count(s:,field: base)==0: return 0
+		return base+1
+	if s.read_u32_le(base+28)==0: return 0
+	return base+29

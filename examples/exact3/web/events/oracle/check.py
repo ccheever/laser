@@ -10,12 +10,13 @@ mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 if mode in ('proof','bench','page'):
     work=work/(mode+"-work")
     work.mkdir(exist_ok=True)
-if mode not in ('prepare','test','proof','bench','page','harvest','check','quick','linked','integration','report','mutations','differential','controls','census','direct','repro'):
+if mode not in ('prepare','test','proof','bench','page','rung2','rung2-report','harvest','check','quick','linked','integration','report','mutations','differential','controls','census','direct','repro'):
     sys.exit('unknown check '+mode)
 
 def fingerprint():
     files=sorted([*P('.').glob('*.lsrk'),*P('vendor').rglob('*.lsrk'),P('../types.lsrk'),
-                  *P('oracle/adapter').glob('*.rs'),P('oracle/vectors.jsonl')])
+                  *P('oracle/adapter').glob('*.rs'),P('oracle/vectors.jsonl'),P('check.sh'),
+                  *[p for p in P('oracle').iterdir() if p.suffix in {'.py','.lsrk','.rs','.sh','.mjs'}]])
     return hashlib.sha256(b''.join(p.read_bytes() for p in files)).hexdigest()
 report['source_sha256']=fingerprint()
 
@@ -32,7 +33,7 @@ def run(*args, cwd=None, fail=False):
     p = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     if bool(p.returncode)!=fail:
         raise RuntimeError(clean((p.stdout+p.stderr)[-4000:]))
-    return p.stdout
+    return p.stdout+p.stderr if fail else p.stdout
 
 def harvest():
     root = P(env['RUST_TREE'])
@@ -128,6 +129,15 @@ def stage():
     lines='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk'))).splitlines()
     return '\n'.join(sorted(lines,key=lambda line:not line.startswith('from "')))+'\n'
 
+def checkpoint(name,keys,first,lean=False):
+    # Preserve the input pins and the individual commands from the full
+    # run so a later targeted replay can be checked against the same build.
+    part=dict(report,rung1=report['rung1'] if lean else {},rung3={},
+              rung2={key:report['rung2'][key] for key in keys},
+              commands=report['commands'][:1]+report['commands'][first:])
+    for key in ('controls','calls'):part.pop(key,None)
+    P(name+'.json').write_text(json.dumps(part,indent=2)+'\n')
+
 def check():
     report['rustc']=run('rustc','--version').strip()
     root=P(env['RUST_TREE']) if 'RUST_TREE' in env else None
@@ -138,6 +148,8 @@ def check():
     if mode=='direct':
         from direct import direct
         assert (work/'webevents.lsrk').read_text()==stage()
+        from integrate import build_bindings
+        build_bindings(work,run)
         report['rung2']['direct']=direct(root,work,run)
         return
     if mode in ('quick','integration','linked'):
@@ -148,8 +160,9 @@ def check():
     if mode=='controls':
         from integrate import compare_runs
         return compare_runs(work,root,report,clean)
-    if mode in ('report','differential'):
+    if mode in ('report','differential','rung2-report'):
         parts=['proof','harvest','census']
+        if mode=='rung2-report':parts.append('direct')
         if mode=='report':parts=['integration']+parts+['direct','repro']
         for name in parts:
             part=json.loads(P(name+'.json').read_text())
@@ -169,9 +182,9 @@ def check():
         report['rung2']['rust_reproduced']=True
         return
     if mode=='mutations':
-        run('oracle/audit.sh')
+        run('python3','-B','oracle/sweep.py')
         return conclude()
-    if mode in ('proof','check'):
+    if mode in ('proof','check','rung2'):
         run('rustc','--edition=2021','-O','oracle/debug_table.rs','-o',work/'debug_table')
         assert run(work/'debug_table').strip()==P('diagnostic.lsrk').read_text().splitlines()[0]
         report['rung1']['debug_table']='all Unicode scalars match rustc'
@@ -183,9 +196,11 @@ def check():
             orig=P('vendor/location/events_location_'+part+'.lsrk').read_bytes()
             assert orig in loc
     body=stage()
-    if mode in ('check','census'):
+    if mode in ('check','census','rung2'):
         from census import consumer
+        first=len(report['commands'])
         report['rung2']['census']=consumer(work,run,body)
+        if mode in ('check','rung2'):checkpoint('census',['census'],first)
         if mode=='census':return
     if mode in ('bench','page'):
         from bench import bench
@@ -231,42 +246,78 @@ def check():
     replay.write_text(body+tests)
     from probes import probes
     report['rung2']['binding_bypasses_refused']=probes(work,run)
-    if mode=='check':
+    if mode in ('check','rung2'):
+        first=len(report['commands'])
         harvest()
         assert (work/'actual.jsonl').read_bytes()==vectors.read_bytes()
         report['rung2']['rust_reproduced']=True
+        checkpoint('harvest',['rust_reproduced'],first)
     from generated import generated
     report['rung2']['generated']=generated(root,work,run)
-    if mode=='check':
+    from reviewer import reviewed
+    report['commands'].append('oracle/reviewer.py via oracle/mutate.py')
+    report['rung2']['reviewer_mutations']=reviewed(work,tests)
+    if mode in ('check','rung2'):
+        checkpoint('proof',sorted(set(report['rung2'])-{'census','rust_reproduced'}),1,lean=True)
         from integrate import integration
-        # One mutation build at a time alongside the two-job Cargo run.
+        # Two independent mutation builds alongside the two-job Cargo run.
         # The mutation copy lives in its own directory.
-        report['commands'].append('oracle/audit.sh')
-        audit=subprocess.Popen(['oracle/audit.sh'],stdout=(work/'audit.log').open('w'),stderr=subprocess.STDOUT)
+        report['commands'].append('python3 -B oracle/sweep.py')
+        audit=subprocess.Popen(['python3','-B','oracle/sweep.py'],stdout=(work/'audit.log').open('w'),stderr=subprocess.STDOUT)
         try:
-            integration(work,root,run,report,clean,mode)
+            if mode=='check':
+                integration(work,root,run,report,clean,mode,checkpoint)
+            else:
+                from integrate import build_bindings
+                from direct import direct
+                build_bindings(work,run)
+                first=len(report['commands'])
+                report['rung2']['direct']=direct(root,work,run)
+                checkpoint('direct',['direct'],first)
         finally:
             if audit.wait():raise RuntimeError(clean((work/'audit.log').read_text()[-2000:]))
-            conclude()
+        conclude()
+
+class IntegrationFailed(RuntimeError):
+    pass
 
 def conclude():
     from status import mutations,assigned_messages
     assigned_messages(report)
     summary=mutations()
     report['rung2']['mutations']=summary
-    report['rung2']['audit']='oracle/audit.sh'
+    report['rung2']['audit']='oracle/sweep.py via oracle/audit.sh'
     assert all(row['refused'] and not row['unresolved'] for row in summary.values())
     if mode=='mutations':return
     assert report['rung2']['rust_reproduced']
-    failed=[k for k,v in report['rung3'].items() if v['exit']]
-    if failed:raise RuntimeError('Integration failed '+str(failed))
+    if mode=='differential':return
+    r=report['rung2']
+    from reviewer import FAULTS
+    assert len(r['reviewer_mutations'])==len(FAULTS)
+    from direct import verify_calls
+    verify_calls(r['direct'])
+    assert r['ok'] and r['passed']==r['wasm'] and r['generated'] and r['binding_bypasses_refused']
+    assert r['census']['passed']==r['census']['wasm'] and r['census']['ok']
+    assert all(report['rung1'][t]['approved'] for t in ('native64','wasm32'))
+    report['gates']=dict(rung2='passed',rung3='not run')
+    print('Rung 2 passed',flush=True)
+    if mode in ('rung2','rung2-report'):return
+    assert set(report['rung3'])=={'dependent','web','assigned','hourly','dialogs','press'}
+    failed=[k for k,v in report['rung3'].items() if v['exit'] or not v['passed']]
+    report['gates']['rung3']='failed' if failed else 'passed'
+    if failed:raise IntegrationFailed('Integration failed '+str(failed))
 
 try:
     check()
+except IntegrationFailed as e:
+    report['error']=str(e)
+    print(e,file=sys.stderr)
+    sys.exit(3)
 except Exception as e:
     report['error']=clean(str(e) or repr(e))
     raise
 finally:
-    if mode in ('proof','harvest','report','check','differential','census','direct','repro'):
+    if mode in ('proof','harvest','report','check','differential','census','direct','repro','rung2','rung2-report'):
         out=mode if mode in ('proof','harvest','census','direct','repro') else 'evidence'
+        if mode in ('rung2','rung2-report'):out='rung2'
         P(out+'.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -16,7 +16,7 @@ def patch(dst):
             if !crate::k::ai_answer(&mut p.state,&mut p.live,id,finish,body.is_some(),&mut slot).unwrap(){
                 return false
             }
-            let stamp=&mut p.stamps[slot[0] as usize];
+            let stamp=&mut p.stamps[usize::try_from(slot[0]).unwrap()];
             if finish {stamp.take().unwrap()} else {stamp.as_ref().unwrap().clone()}
         };
 """+s[b:]
@@ -39,6 +39,13 @@ def patch(dst):
     p.write_text(s)
     p=dst/'worker.rs'
     s=p.read_text()
+    # Keep the sorted K prefix between revisions. No host set reconstruction.
+    assert s.count('BTreeSet<u32>')==2 and s.count('BTreeSet::new()')==1
+    s=s.replace('BTreeSet<u32>','Vec<u32>').replace('BTreeSet::new()','Vec::new()')
+    s=s.replace('BTreeMap, BTreeSet, VecDeque','BTreeMap, VecDeque')
+    release='if !self.ctx.is_null() {'
+    assert s.count(release)==1
+    s=s.replace(release,'if crate::k::ai_token(true,!self.ctx.is_null()).unwrap()==2 {')
     start=s.index('unsafe fn start_styled')
     plain=s.index('pub unsafe extern "C" fn exact_worker_create_inputs',start)
     guard='if bytes.is_null() || len == 0 {'
@@ -68,7 +75,7 @@ def patch(dst):
                 '''+s[b:]
     s=s.replace('match worker.post_reserving_slot(event) {','''let result=worker.post_reserving_slot(event);
         let count=crate::k::ai_signal((identities.len()-1) as u64,result.is_ok()).unwrap();
-        identities.truncate(count as usize);
+        identities.truncate(usize::try_from(count).unwrap());
         match result {''').replace('identities.pop_back();','')
     for old,new in [
         ('scroll_observation(', 'crate::session_k::scroll('),

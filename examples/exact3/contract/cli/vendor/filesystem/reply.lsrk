@@ -153,6 +153,8 @@ fn fs_emit(edit io: FsIo, edit b: Slice[u8], js: Arena[FsNode], root: u32) -> bo
 			let value=fs_digits(edit io:, edit b:, num: item.num)
 		if item.tag==5:
 			let value=fs_raw(edit io:, edit b:, s: b"true")
+		if item.tag==6:
+			let value=fs_raw(edit io:, edit b:, s: b"false")
 		if at==root: return io.err==0
 		closing=item.next==0
 		if closing:
@@ -165,6 +167,9 @@ fn fs_emit(edit io: FsIo, edit b: Slice[u8], js: Arena[FsNode], root: u32) -> bo
 fn fs_response(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], js: Arena[FsNode], value: u32, missing: bool) -> u32:
 	facets no_gc, fuel
 	if io.err==FS_MORE: return 0
+	if io.err==0 and value!=0:
+		let item=js.at(value)
+		if item.tag==7: return fs_get_reply(edit io:, edit b:, p: item.val)
 	let code=io.err
 	io.err=0
 	var message: u32=0

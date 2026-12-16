@@ -1,0 +1,155 @@
+# Release command ownership
+
+The group uses the frozen shared records and the manual's grammar.
+Its entry points borrow one validated request per call. The caller
+keeps the original session or build loan live until publication. A
+short buffer stays private. Retrying a pure conversion must never
+repeat an external effect.
+
+| Rust boundary | K entry points | Owner and transfer |
+|---|---|---|
+| verify::verify and wait | xcli_verify and xcli_wait | The session provider owns its result. K owns the replay list and publishes each counterexample only after validating all its inputs. |
+| build_why::revision and why | xcli_revision and xcli_why | K selects archive, source or executable digest and routes the subject. The host supplies environment, executable bytes and file tests. |
+| update::run | xcli_update and xcli_release_step | K validates flags and selects the anchor, catalog or update request, refusal and warning. Toolchain owns the actual update. |
+| release::setup and signing_unavailable | xcli_setup and xcli_signing_unavailable | K owns setup selection, repair text and the result. |
+| release::build and push | xcli_build and xcli_push | K owns platform and profile choice, staging order and cleanup. Platform providers retain the plan and file handles until completion. |
+| release::symbolicate and migrate | xcli_symbolicate and xcli_migrate | K selects the operation, coordinates foreign results and owns publication. |
+
+This table describes the planned interfaces. The root coverage ledger
+records which decisions have passed differential testing.
+
+## Replay interface
+
+The provider retains the session result. The adapter serializes the
+typed value once. K reads the compact JSON, visits claims before
+properties and accepts a counterexample only if every command can be
+issued. A packet is a sequence of length-prefixed explanations, each
+followed by a count and a list of argument vectors. Counts and byte
+lengths are little-endian u32. A negative length of −1 requests space.
+Zero means no commands. The caller drops all bytes on a short result.
+
+Run ./release/check.sh for both oracles and the K checks, with k to
+use committed inputs only and bench for paired samples. The full
+Cargo overlay preserves the original embedded tests and both session
+providers. See the [study](research.md) for the limits of this adapter.
+
+## Update interface
+
+The initial call accepts nine u32 words. The first six carry check,
+releases, all-pages, explicit root presence and the lengths of the
+environment root and origin. The last three carry completion, age
+warning and remedy presence. A completion is zero before the request,
+one on success or two for an error. The provider retains its result.
+K asks for a check or update with tags 5 and 6. Catalog tags 7 through
+9 select cwd, environment or explicit root. Tags 10 through 12 select
+the same anchors with all pages requested. Tag 0 carries a refusal,
+13 publishes the result and 14 adds an age finding. The host can
+grow the buffer on −1 without repeating an external operation.
+
+K scans the immutable diagnostic table. Toolchain API supplies the
+default remedy through unchanged sources in vendor/toolchain. The
+release and update providers still run in Rust. The comparison
+includes provider requests and the original local integration inputs.
+
+## Revision and build explanation
+
+On Unix, xcli_revision selects an installed path component before a
+compiled revision, then requests executable bytes if both are absent.
+A read completion carries bytes or the host error. K hashes bytes with
+the toolchain storage provider. xcli_why sends explicit paths without
+host or property to the build provider. All other queries go to the
+session provider. xcli_why_result publishes either the build text and
+structured result together or one diagnostic.
+
+The display is from the session API and host modules under
+vendor/providers. The build refusal is from web/records. These are
+unchanged source files. The isolated join selects their referenced
+declarations. Rust still resolves the receipt and supplies the typed
+record from the web library. Session routing outside the build path
+still calls the session library. The application retains provider
+ownership until the display and structured result have both succeeded.
+
+## Setup and signing
+
+xcli_setup_probe advances six u32 words. Two identify the outstanding
+operation and the selected developer root. Four return iOS, macOS,
+Android and remote availability. Tags 1 through 7 request an Xcode
+path check, remote variable presence, developer variable lookup,
+symlink check, primary or secondary SDK directory check and the
+Android SDK provider. Tag 8 completes the probe. The host holds any
+developer directory as an OS string. A short output loan returns −1
+and preserves the outstanding request and all four answers.
+
+xcli_setup calls the toolchain API planner for each target. It writes
+a length-prefixed UTF-8 result and then the display text. A short
+result or scratch loan stays private. xcli_signing_unavailable
+returns a length-prefixed message, loss, title and argument list.
+The adapter constructs the typed diagnostic with the original ID.
+
+## Push and receipt admission
+
+The adapter loans seven u32 words to xcli_push. The first four
+indicate an explicit profile, check mode and the two path arguments.
+Each of the next two is zero for unread, one for failure, two for a
+typed evolution manifest or three for a typed native release. The
+last word indicates that the requested pair has been packed.
+
+Requests 1 and 2 read recovery and candidate in order. The host
+retains both completions, including any error. Requests 3 and 4
+make private delivery and module schema loans respectively. The
+adapter decodes the original untagged Receipt enum, then transfers
+only the pair K requested. K validates the evolution extents and
+calls the unchanged del_evolution or ms_release_check. The module
+rows are private typed values, never arbitrary file bytes. Output 0
+is a diagnostic, 5 a successful local check and 6 a refusal carrying
+a structured result as well as a diagnostic. There is no upload
+operation. The adapter can retry a short output with identical loans
+without rereading files.
+
+The release-only check also uses the schema modules under
+admission/vendor/schema. The joined build selects those declarations
+once. The delivery source uses two spaces per level. The temporary
+join expands those levels with tabs. All copies under vendor remain
+byte-identical to their providers. The CLI supplies one private
+Unicode predicate for the pinned formatter as described in the study.
+
+## Offline symbols
+
+xcli_symbolicate accepts the fault path as typed, the resolved archive
+path and a file completion. Phase 0 starts the command, 1 reports a
+fault read failure, 2 reports a decoded fault and 3 reports an archive
+failure. Output 1 requests the fault and 2 requests the archive.
+The Rust host reads and deserializes each requested type. A failed
+read passes only its message. K chooses the diagnostic and path.
+
+xcli_symbols borrows the same decoded records until it returns a
+refusal (0) or JSON and display text (3). Its five control words
+are kind, module, rollback reason, exits and outstanding table.
+Only matching digests can request a site table. Requests 11 to 14
+select plan, bytecode, Rust or game sites through the Delivery
+adapter. Rollback needs no table. Each location is a framed filename,
+line, column, presence word and framed symbol. K validates both
+columns, checks site order through Delivery, renders frames and
+publishes once. A short loan returns −1 for a pure retry. Malformed
+typed extents return −2. Only Rust strings supply unframed text.
+
+## Migration checklist
+
+xcli_migrate uses eight private words for phase, checklist prefix
+length, next file index, file count, truncation, file byte limit,
+depth limit and final output length. Start at zero. Return 1 opens
+a Contract workspace, 2 requests authored manifest diagnostics,
+3 lists files, 4 reads the selected file and 5 migrates it through
+the same compile session. Return 0 publishes the packet once.
+The host supplies the resolved path, retains the policy, ordered
+filenames and session and drops them after completion. Its adapter
+never writes a migrated source. The typed provider is still Rust.
+
+Completion 0 supplies the requested value. Completion 1 supplies an
+I/O error and 2 supplies location diagnostics from migration. The
+manifest packet repeats two framed strings, pointer and remedy.
+A migration problem has line and column words and a framed message.
+A successful migration lends both byte strings to K for comparison.
+All unframed text is borrowed from Rust strings. Only committed
+checklist bytes survive a retry. Grow both output loans on −1 and
+repeat the same completion. Invalid states or packets return −2.

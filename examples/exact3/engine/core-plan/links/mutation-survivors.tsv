@@ -1,4 +1,3 @@
 file	line	was	became	reason
-catalogue.lsrk	33	<	<=	The only changed input length is 5. No carried name is empty so prop. cannot match in either program.
-columns.lsrk	269	==	!=	Changing step==4 in has_rule cannot change the answer. A positive reply makes has_rule true. A zero reply makes both carried and dynamic false.
-columns.lsrk	307	false	true	The role request always passes zero deferred panels. Setting authored selects that same zero in the low word and leaves the high word unchanged.
+catalogue.lsrk	34	<	<=	The only changed input length is 5. No carried name is empty so prop. cannot match in either program.
+columns.lsrk	172	<=	<	Audit M15 only changes equal finite endpoints. Clamping gives a zero numerator and denominator. The saturated conversion of the resulting NaN returns the same zero as the guard.

@@ -5,6 +5,9 @@ partitions every file once in integration order. Each writer owns the directory
 named by its group, including local coverage, tests, build order and evidence.
 The lead owns schedule/ and these top-level files. Keep the three scheduler rows in
 the top-level coverage.csv. The lead also owns units/ and its local rows. Each other group carries its own rows.
+Until a group lands its coverage.csv, the top-level file keeps an untouched
+rung 0 row for each of its paths. The combined check requires every pinned
+file in exactly one ledger.
 Use the pinned tree for the test oracle. Never edit a Rust test. The tests
 in a group can exercise several other owners. Their final integration needs
 all of them even when their first vectors can be harvested independently.
@@ -110,6 +113,13 @@ the command projection. An upstream group never drives its caller.
 | queue | submit, check, check admission | Single writer holds lease, merged tree and temporary worktree through verification. Publish ref only on successful submit. Preserve cleanup refusal. |
 | cli | parse, measure, selections, landing, execute | Invocation owns flags, sampling state and response bytes. Release after final output or diagnostic. |
 
+### Unit workspace imports
+
+Stage process before units. The workspace probe imports
+lo_process_reason from the same process.lsrk used in the combined
+graph. The standalone unit build stages only the policy fragment,
+omitting its unused text import. Keep one set of record declarations.
+
 ### Scheduler projection
 
 Pack spans in a u64 with start in the high half and count in the low half.
@@ -183,3 +193,22 @@ vendor/base/digest.lsrk from process separately for base_sha256. The
 root oracle/services.py links all three libraries to exercise the
 original configuration driver with the joined process step, nested
 includes at flag 83, digest at flag 89 and channel decoding.
+
+### Compiler update 5
+
+The 91ed8193 compiler and rebuilt Lean checker allow a private record
+with a bounded array inside a single graph. Keep the existing flat
+declarations for cross-module calls. No layout or group assignment
+changes. Use the current compiler for the full check. Keep earlier
+evidence separate when the compiler changes during a run.
+
+### Compiler update 6 and the joined base module
+
+335a4d45 lets a sibling take Slice[LoJob] from the host. A local array
+of an imported record still needs a local row, so the word projections
+stay the shared interface. The combined graph and the unit build stage
+one base.lsrk: vendor/base fields, number and text followed by the six
+vendor/toml modules, import lines dropped. Imports of any of those file
+names are rewritten to base.lsrk. Groups keep importing the original
+file names. The process services archive still uses the separate 006
+files and its 13-word reader with the nested_ prefix.

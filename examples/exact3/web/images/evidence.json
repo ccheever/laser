@@ -1,6 +1,6 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
@@ -10,6 +10,7 @@
       "$LASER build $TMPDIR/imageplan.lsrk --release --lean --target=wasm32 -o $TMPDIR/imageplan.wasm"
     ],
     "base_modules": {
+      "cursor.lsrk": "006",
       "digest.lsrk": "006",
       "fields.lsrk": "006",
       "json.lsrk": "006",
@@ -19,24 +20,24 @@
       "text.lsrk": "006"
     },
     "base": "006",
-    "unique_declarations": 118,
-    "sha256": "21d3fa1e90867272e4bcc33dddf6b6f6dc83ae80c6b4c164617c8c6095911b3d",
+    "unique_declarations": 120,
+    "sha256": "45f462edf7bb375b4c88c454fa05ff4051197d2503e4e6f3eeed010453f96dc1",
     "native": {
-      "approved": 1287,
-      "residual": 706
+      "approved": 1293,
+      "residual": 709
     },
     "wasm32": {
-      "approved": 1287,
-      "residual": 706
+      "approved": 1293,
+      "residual": 709
     },
     "plan": {
-      "approved": 509,
-      "residual": 183,
-      "sha256": "f3e3ae13477dc26c3ea63f7c63db7c09fd4ea10d4835cd435e9ca038120cf0bb"
+      "approved": 733,
+      "residual": 240,
+      "sha256": "1fffeddfda84e7ffafc39249c62967a4e9f31011fdf278a3c3636fc2e0964c4c"
     },
     "plan_wasm": {
-      "approved": 509,
-      "residual": 183
+      "approved": 733,
+      "residual": 240
     }
   },
   "rung2": {
@@ -45,10 +46,13 @@
       "python3 -B oracle/tree.py",
       "cargo test --offline --locked --no-run --message-format=json --manifest-path $TMPDIR/stock/Cargo.toml -p exact-static-web --lib",
       "rustc --edition=2021 -O $TMPDIR/generated.rs @$TMPDIR/deps.args -L $TMPDIR -lstatic=imageplan -lstatic=webimages -o $TMPDIR/generated",
-      "$TMPDIR/generated $TMPDIR/resources.tsv",
+      "$TMPDIR/generated $TMPDIR/resources.tsv $TMPDIR/stream.tsv",
       "rustc --edition=2021 -O $TMPDIR/headers.rs -o $TMPDIR/headers",
       "$TMPDIR/headers",
+      "$TMPDIR/headers '<svg x=\"1\" a\">\" width=\"2\" height=\"3\">'",
+      "$TMPDIR/headers '<svg b'\"'\"'c width=5>'\"'\"' height=3>'",
       "rustc --edition=2021 -O $TMPDIR/native.rs -L $TMPDIR -lstatic=webimages -o $TMPDIR/compare",
+      "$TMPDIR/compare wide",
       "$TMPDIR/compare generate",
       "node oracle/wasm.mjs $TMPDIR/webimages.wasm",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
@@ -58,12 +62,13 @@
     ],
     "stock_tests": 3,
     "fixtures": {
-      "vectors": 268,
-      "sha256": "bab4494c19ea8f44aa6f4ef772affac4211a5fab0703337d006c871ad91f5871"
+      "vectors": 1292,
+      "sha256": "eea18307695416af8182697cd2e4bfeda3c460885076f5d744888799ce355a69"
     },
     "generated_entries": {
       "cache_hits": 3431020,
       "collections": 1000000,
+      "hashed_bytes": 4294967353,
       "literal": {
         "accepted": 493769,
         "refused": 506231
@@ -79,31 +84,58 @@
       },
       "seed": 23569
     },
+    "stream": {
+      "vectors": 32,
+      "sha256": "ca66e9cd215d219e0a26afac386e945ef5f3f721cfb6767560994a0832c482db"
+    },
     "resources": {
       "vectors": 60,
       "sha256": "a17a4009b32d8531439e261c72605a478a0b27214ee11f9d5aba5fc2896d6046"
     },
     "flow": {
-      "vectors": 6,
-      "sha256": "21ffa8492f36839157182deb9eac76efa0d4671ba811064bd7c27afb52bc1acd"
+      "vectors": 71,
+      "sha256": "fe718ca32ee6157939b1e789b46b9e64d6afdfe38302333acb704088d2d237aa"
+    },
+    "depths": {
+      "vectors": 66,
+      "sha256": "e33f16cb0737b5be5511b451d6a8f1a6d9fc0a921ed107a67c29ef58fd7e945b"
     },
     "cache": {
       "vectors": 16,
       "sha256": "ccd7ab27c2d6dfb4d829d841fe78edb85fdbb7bf704ce867355b5e9a1de72be4"
     },
     "headers": {
-      "vectors": 1085,
-      "sha256": "91ae18d01dc90a78b683949ca202b526d160593c3395962b89485bb9e2b4432b"
+      "vectors": 1089,
+      "sha256": "df4454066dc7f71ded1e56fb2fad2e7872731f5331b2e9337172b5e56535f116"
     },
+    "svg_progress": [
+      {
+        "input": "<svg x=\"1\" a\">\" width=\"2\" height=\"3\">",
+        "rust_timeout_seconds": 2,
+        "k": [
+          2,
+          3
+        ]
+      },
+      {
+        "input": "<svg b'c width=5>' height=3>",
+        "rust_timeout_seconds": 2,
+        "k": [
+          0,
+          0
+        ]
+      }
+    ],
+    "wide_headers": 7,
     "generated": {
       "accepted": 176288,
       "absent": 823689,
       "panics": 23
     },
-    "wasm": 1085,
+    "wasm": 1089,
     "replay": {
       "ok": true,
-      "passed": 34,
+      "passed": 102,
       "failed": 0,
       "pilot_fuel": 50000000,
       "fuel_exhausted": 0,
@@ -113,11 +145,11 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 14940.674
+      "elapsed_ms": 15817.044
     },
     "resource_replay": {
       "ok": true,
-      "passed": 8,
+      "passed": 14,
       "failed": 0,
       "pilot_fuel": 50000000,
       "fuel_exhausted": 0,
@@ -127,9 +159,12 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 3975.373
+      "elapsed_ms": 5104.579
     },
     "refused": [
+      "aspect ratio M7",
+      "field depth M9",
+      "jpeg SOF M1",
       "installed refusal",
       "link length",
       "key order",
@@ -184,6 +219,12 @@
           "equivalent": 0,
           "rechecked": []
         },
+        "stream": {
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0,
+          "rechecked": []
+        },
         "bytes": {
           "seeded": 40,
           "refused": 38,
@@ -192,9 +233,20 @@
         },
         "img_dims": {
           "seeded": 40,
-          "refused": 38,
-          "equivalent": 2,
-          "rechecked": []
+          "refused": 39,
+          "equivalent": 1,
+          "rechecked": [
+            [
+              "152",
+              "t.len<2",
+              "false"
+            ],
+            [
+              "188",
+              "webp!=0",
+              "true"
+            ]
+          ]
         },
         "paths": {
           "seeded": 40,
@@ -218,7 +270,18 @@
           "seeded": 40,
           "refused": 40,
           "equivalent": 0,
-          "rechecked": []
+          "rechecked": [
+            [
+              "97",
+              "job.len!=12",
+              "false"
+            ],
+            [
+              "120",
+              "op==3",
+              "true"
+            ]
+          ]
         },
         "flow": {
           "seeded": 40,
@@ -234,8 +297,8 @@
         },
         "cache": {
           "seeded": 40,
-          "refused": 40,
-          "equivalent": 0,
+          "refused": 39,
+          "equivalent": 1,
           "rechecked": []
         }
       }
@@ -244,7 +307,20 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung3": {
     "commands": [
-      "rustc --crate-name image_k --edition=2021 --crate-type=rlib -O $TMPDIR/webimages_trace.rs -L native=$TMPDIR -lstatic=webimages -o $TMPDIR/libimage_k.rlib",
+      "nm -g $TMPDIR/libimageplan.a",
+      "nm -g $TMPDIR/libwebimages.a",
+      "ar t $TMPDIR/libwebimages.a",
+      "nm -g $TMPDIR/module.o",
+      "nm -g $TMPDIR/module.o",
+      "nm -g $TMPDIR/module.o",
+      "nm -g $TMPDIR/module.o",
+      "nm -g $TMPDIR/module.o",
+      "nm -g $TMPDIR/module.o",
+      "nm -g $TMPDIR/module.o",
+      "nm -g $TMPDIR/module.o",
+      "ar -ds $TMPDIR/libwebentries.a b7ac95b22ce826699a05ff7076f3ca4218635e91f2996cc0761a9993f6c4eec5 fda5f5d5de19f577c99dc5b5831e7c1c2f28ece83e7cd86d31909de1fe519f42",
+      "nm -g $TMPDIR/libwebentries.a",
+      "rustc --crate-name image_k --edition=2021 --crate-type=rlib -O $TMPDIR/webimages_trace.rs -L native=$TMPDIR -lstatic=webentries -o $TMPDIR/libimage_k.rlib",
       "rustc --crate-name image_plan --edition=2021 --crate-type=rlib -O $TMPDIR/imageplan_trace.rs -L native=$TMPDIR -lstatic=imageplan -o $TMPDIR/libimage_plan.rlib",
       "cargo metadata --offline --locked --no-deps --format-version 1 --manifest-path $TMPDIR/checkout/Cargo.toml",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --lib -- --include-ignored --skip export_site_for_browser_test img_dims:: media::tests:: image_hint_tests:: assets::conditional_photos",
@@ -366,7 +442,7 @@
       "exits": [
         0
       ],
-      "calls": 394,
+      "calls": 431,
       "observed": {
         "assets::conditional_photos_visit_each_instruction_once\twalk": 1,
         "img_dims::tests::seeded_tx_authoring_shorthands_compile\tcollect": 1,
@@ -401,6 +477,7 @@
         "media::tests::video_hashes_local_assets_and_wires_controlled_playback_runtime\turls": 1,
         "projection::props::image_hint_tests::authored_image_hints_and_defaults\tcollect": 14,
         "projection::props::image_hint_tests::authored_image_hints_and_defaults\tdims": 14,
+        "projection::props::image_hint_tests::authored_image_hints_and_defaults\thint": 24,
         "projection::props::image_hint_tests::authored_image_hints_and_defaults\tmedia": 14,
         "projection::props::image_hint_tests::authored_image_hints_and_defaults\tpolicy": 56,
         "projection::props::image_hint_tests::authored_image_hints_and_defaults\turl_for": 16,
@@ -408,6 +485,7 @@
         "projection::props::image_hint_tests::authored_image_hints_and_defaults\twalk": 7,
         "projection::props::image_hint_tests::image_decoding_and_native_edges_preserve_source_and_loading\tcollect": 3,
         "projection::props::image_hint_tests::image_decoding_and_native_edges_preserve_source_and_loading\tdims": 3,
+        "projection::props::image_hint_tests::image_decoding_and_native_edges_preserve_source_and_loading\thint": 3,
         "projection::props::image_hint_tests::image_decoding_and_native_edges_preserve_source_and_loading\tmedia": 3,
         "projection::props::image_hint_tests::image_decoding_and_native_edges_preserve_source_and_loading\tpolicy": 15,
         "projection::props::image_hint_tests::image_decoding_and_native_edges_preserve_source_and_loading\turl_for": 3,
@@ -415,12 +493,14 @@
         "projection::props::image_hint_tests::image_decoding_and_native_edges_preserve_source_and_loading\twalk": 3,
         "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused\tcollect": 7,
         "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused\tdims": 7,
+        "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused\thint": 7,
         "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused\tmedia": 7,
         "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused\tpolicy": 32,
         "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused\trow": 4,
         "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused\turl_for": 11,
         "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused\turls": 7,
-        "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused\twalk": 2
+        "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused\twalk": 2,
+        "projection::props::image_hint_tests::seeded_invalid_image_hint_does_not_compile\thint": 3
       }
     },
     "root-assets": {
@@ -558,6 +638,7 @@
         "web_media_wire"
       ],
       "projection::props::image_hint_tests::authored_image_hints_and_defaults": [
+        "cl_images_check_value",
         "plan_code_iter",
         "plan_is_literal",
         "web_assets_binding",
@@ -572,6 +653,7 @@
         "web_media_read"
       ],
       "projection::props::image_hint_tests::image_decoding_and_native_edges_preserve_source_and_loading": [
+        "cl_images_check_value",
         "plan_code_iter",
         "plan_is_literal",
         "web_assets_binding",
@@ -586,6 +668,7 @@
         "web_media_read"
       ],
       "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused": [
+        "cl_images_check_value",
         "plan_code_iter",
         "plan_is_literal",
         "web_assets_binding",
@@ -603,6 +686,9 @@
         "web_media_row",
         "web_media_runtime",
         "web_media_wire"
+      ],
+      "projection::props::image_hint_tests::seeded_invalid_image_hint_does_not_compile": [
+        "cl_images_check_value"
       ],
       "dynamic_asset_flow_preserves_local_fallbacks_suffixes_fields_and_components": [
         "plan_code_iter",
@@ -714,9 +800,18 @@
       ],
       "resource_rows": [
         "web_assets_resource"
+      ],
+      "wide_windows": [
+        "web_assets_chunk",
+        "web_assets_finish",
+        "web_img_dims_window"
       ]
     },
     "skipped_entries": {
+      "cl_images_check_value": {
+        "case": "projection::props::image_hint_tests::seeded_invalid_image_hint_does_not_compile",
+        "exit": 101
+      },
       "plan_code_iter": {
         "case": "assets::conditional_photos_visit_each_instruction_once",
         "exit": 101
@@ -737,6 +832,10 @@
         "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
         "exit": 0
       },
+      "web_assets_chunk": {
+        "case": "wide_windows",
+        "exit": 101
+      },
       "web_assets_collect": {
         "case": "img_dims::tests::seeded_tx_authoring_shorthands_compile",
         "exit": 0
@@ -756,6 +855,10 @@
       "web_assets_fingerprint": {
         "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
         "exit": 0
+      },
+      "web_assets_finish": {
+        "case": "wide_windows",
+        "exit": 101
       },
       "web_assets_hashed_path": {
         "case": "path_outputs",
@@ -821,6 +924,10 @@
         "case": "img_dims::tests::seeded_tx_img_dims_decoders",
         "exit": 101
       },
+      "web_img_dims_window": {
+        "case": "wide_windows",
+        "exit": 101
+      },
       "web_img_dims_write": {
         "case": "img_dims::tests::seeded_tx_img_geometry_preservation_and_cache",
         "exit": 101
@@ -874,8 +981,8 @@
       "output": "oracle/failures/exact-session-verify.txt"
     },
     "exact-static-web": {
-      "passed": 1028,
-      "failed": 56,
+      "passed": 1034,
+      "failed": 50,
       "ignored": 250,
       "summaries": 88,
       "exits": [
@@ -897,7 +1004,7 @@
         0,
         0
       ],
-      "calls": 930572,
+      "calls": 931035,
       "output": "oracle/failures/exact-static-web.txt"
     },
     "failed_suites": [
@@ -910,31 +1017,19 @@
       "web/src/image_hint_tests.rs": "806eeadcbb54ced2b6e3d406e70762fd578f878f568ef7130ae434eabf0d4536",
       "web/src/img_dims.rs": "a1579780d82fed11c499038d4e71f93f0d31a840d1fa4c9fbfcaa1afe65955f7",
       "web/src/media.rs": "13f24e2eddaae324afdaae3ff02ca6db6403e2c04ce4b0d7fe91f423ea5f9395",
-      "web/src/assets.rs": "a76263573ce0e2a21f916cb688940d8a3afbec2161e44ae6ce65072cc4a26c1d"
+      "web/src/assets.rs": "a76263573ce0e2a21f916cb688940d8a3afbec2161e44ae6ce65072cc4a26c1d",
+      "contract/lower/src/images.rs": "b24b11dfa308530f1c2a5de27eff849185817f19e5af887453a62c84fe00379a"
     },
-    "traced_unit_cases": 9,
+    "hint_cases": [
+      "projection::props::image_hint_tests::authored_image_hints_and_defaults",
+      "projection::props::image_hint_tests::image_decoding_and_native_edges_preserve_source_and_loading",
+      "projection::props::image_hint_tests::seeded_eager_hero_emitted_lazy_and_unsaid_priority_are_refused",
+      "projection::props::image_hint_tests::seeded_invalid_image_hint_does_not_compile"
+    ],
+    "traced_unit_cases": 10,
     "traced_root_cases": 5,
     "doc_retry": {},
-    "storage_retry": {
-      "caltrain-home": {
-        "command": "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test caltrain-home",
-        "exit": 0,
-        "output": "oracle/failures/retry-caltrain-home.txt",
-        "original": {
-          "passed": 29,
-          "failed": 6,
-          "ignored": 17,
-          "summaries": 1
-        },
-        "retry": {
-          "passed": 35,
-          "failed": 0,
-          "ignored": 17,
-          "summaries": 1
-        },
-        "calls": 861
-      }
-    }
+    "storage_retry": {}
   },
   "failure": "Integration failures ['exact-session-verify', 'exact-static-web']"
 }

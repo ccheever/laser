@@ -30,3 +30,230 @@ admission from refusal, but loses the denied scheme text. Local escaping
 and assets/ qualification mirror projection and images. The image group
 owns the full publication URL map. Rust still supplies canonical number
 spellings. No styles or hooks state is duplicated in this group.
+
+## Scope and runtime
+
+The control reduction uses event masks and binding pairs. The caller
+still obtains active/written code facts and supplies the plan selection.
+The ID resolver checks dimensions and borrows site, route and expression
+facts. The conditional and collision decisions are numeric. The Rust
+front end still produces the facts and renders detailed diagnostics.
+The runtime borrows helpers and transcript bytes and owns all edits in
+one arena. Later anchor checks see prior edits. Refusal drops the arena.
+The hooks group's control comment placeholder syntax differs from the
+literal JavaScript anchors used here. No control writer is copied.
+The first replay of these operations passed under all three arms and
+the link vectors ran in Node wasm32. The integrated adapter uses a
+scratch workspace and the generated ABI in a separate Rust rlib to
+preserve the crate's unsafe-code prohibition.
+
+## Data and live projection
+
+The full base 006 number graph initially failed its Lean cutpoint checks
+on the 91ed8193 compiler while the checker still had an earlier timestamp.
+The native and wasm builds succeeded after the checker changed. The
+intermediate test selected only the quote and script writer declarations.
+The standalone check now stages the original files in full. The dataset
+writer owns decoding, duplicate-key replacement, sort order and HTML
+escaping. The reserved words from contract/lower dataset.rs and
+part_colors.rs are copied as K data. Lower has no public dataset helper
+in the landed group sources. Paint validation still belongs to the owner
+of paint_parts.rs. The live writer uses the sanitize group's script
+escaper. Base JSON and number imports are unchanged.
+
+## Mutation finding
+
+The first element namespace mutation survived. The original negative
+case used div, which already failed the semantic-tag allowlist. The
+mutation run returned {"ok":true,"passed":10,"failed":0,"pilot_fuel":50000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[],"elapsed_ms":270724.800}.
+Added main in both HTML and SVG, plus a namespace-output sentinel and
+control refusal checks. Retain div as a distinct invalid semantic tag.
+The normal three-arm replay still runs in full. For individual mutations
+the optimized audit driver calls the same functions in a Lean-built K
+library, including one unchanged control run before fault injection.
+
+## URL expansion and interim mutation pass
+
+With the 91ed8193 compiler, the native and wasm builds each reported
+1,311 approvals and 732 residual sites. The 15 test functions passed on
+all three arms with 1,175 isolated rows, including 272 URL admissions.
+The Python driver rejected 11 of 11 hand-picked mutations and wrote the
+evidence. The surrounding shell then printed the following error because
+I edited check.sh while it was running.
+
+    ./check.sh: line 9: unexpected EOF while looking for matching `"'
+
+The updated wrapper passes bash -n. Recheck it without edits. A separate
+kmutate pass started with the 14-test replay, before the semantic case.
+It exposed gaps in editable state, input pairs, widget placement, URL
+printer selection and the loading constant. Keep the initial results
+and add tests before repeating these faults.
+
+## Site values, maps and wire scalars
+
+The typed scalar writer takes the original integer or binary64 bits.
+Base snapshot 006 supplies spelling and range parsing. Images supplies
+published URL rewriting. The site writer owns loading, decoding, symbol
+attributes, alt text, repeated names and alert references. The consumer
+still supplies paint decisions, dimension and marker bytes, grouped
+values and resolved target names. The ID reader normalizes JSON maps
+through base_json and base_pull, interns component and chain pairs in a
+private arena, and returns equivalence classes for immutable reuse.
+Duplicate struct fields on malformed maps are not independently checked
+after canonicalization. There is no integrated K source-map producer
+in this group. Unusual nonprinting Unicode in a denied URL can differ
+from Rust Debug. The vector checks now compare all refusal bytes.
+
+The schema symbol reader is private to kernel/schema. Use an unchanged
+copy of its dependency files and the original sc_suffix function from
+numbers.lsrk. The other functions in numbers need base_read_decimal,
+which is private and not used here. No port build reads the Rust
+schema. The projection owner supplies a plan icon override when needed.
+
+The first per-file mutation run sampled ten faults. Five were refused.
+The five below survived. Each now has a targeted test and is in the
+directed replay list. No equivalent-mutant exemption is claimed.
+    controls.lsrk	58	1	==	!=	SURVIVED	117	if (id==WEB_NODES_P_EDITABLE or id==WEB_NODES_P_RETAINFOCUS) and (reads&1)!=0: flags=flags|2
+    elements.lsrk	147	1	==	!=	SURVIVED	114	if key and first==i: return -3
+    metadata.lsrk	50	1	field==1 and (fragment or root!=site)	false	SURVIVED	105	if field==1 and (fragment or root!=site):
+    props.lsrk	107	1	printer>=8	true	SURVIVED	91	if printer>=8:
+    registry.lsrk	8	3	310	311	SURVIVED	89	const WEB_NODES_P_LOADING: u32=310
+
+## Integration and performance
+
+Five alternating, optimized 58,000-call link-normalization pairs on
+91ed8193 agreed on checksum 1035311387557243720. Median times were
+210,608,375 ns Rust and 262,457,916 ns K. Maximum process ru_maxrss
+was 2,211,840 bytes Rust and 1,998,848 bytes K on this Mac. This
+includes executable startup memory. The machine had many competing
+jobs. Do not infer a whole-application speed or memory ratio.
+
+The larger isolated test ran the typed scalar, full URL refusal,
+source map and schema reader graph. Both Lean builds reported 1,932
+approved and 931 residual sites. All 25 tests passed on all three
+arms. The next run with the activation and attribute-error paths
+passed 28 tests. The 39-group integration at 7ed7c602a identified
+nine conflicts from edits and styles. See NOTES.md. Removing CSS from
+that scratch assembly kept the held styles group out. This checks
+assembly only.
+
+The repository gate checked all seven budget categories then timed out.
+Its output included "caps tests: spawnSync ... ETIMEDOUT", "issues:
+spawnSync ... ETIMEDOUT", "LLP references and metadata: spawnSync
+python3 ETIMEDOUT" and "4 check(s) failed in 61.30s." All four
+components passed individually. The caps suite passed 22 of 22 checks.
+Issue format passed. ref-check reported 310 LLP docs and 2,091 refs
+in 47,036 files with zero errors and zero unchecked.
+
+## Additional mutation and benchmark results
+
+The second kmutate sample refused 9 of 11 changes with zero timeouts.
+The last two survived and the command exited with
+"Review ['props.lsrk', 'registry.lsrk']". props.lsrk line 335 changed
+an iframe condition from and to or. registry.lsrk line 19 changed
+SemanticTag from 33 to 32. Added separate non-frame and wrong-property
+refusals, a semantic binding lookup and three directed changes covering
+both conjunctions and the constant. The preceding directed run on
+91ed8193 had rejected 19 of 19 changes including all five initial misses.
+
+On 335a4d45 the same alternating benchmark produced median elapsed
+times of 218,209,333 ns Rust and 155,540,500 ns K. Peak ru_maxrss was
+2,244,608 bytes and 1,998,848 bytes respectively. The identical checksum
+in all ten runs and the timing variation between sessions are recorded
+here to distinguish correctness from performance.
+
+The first 335a4d45 replay passed 34 of 35. The site-index test
+reported "test_web_nodes_site_index 0 6" on both native arms and
+"Ok(6)" on Pilot. I had asserted an open collision at site zero.
+The only constant declaration in that fixture belongs to site one.
+The resolver returns that site in the low word on an open collision,
+as exercised independently by the direct resolver test. Corrected
+the new caller assertion to require both status 9 and site 1.
+
+## Scratch adapter
+
+The test-only Rust build finished in 282m 57s. I stopped the obsolete
+adapter controller and its Cargo process during dependency compilation.
+They used an earlier ABI, and no tests had run. The current run uses
+335a4d45 and the current scratch control, property and resolver bridges.
+While Cargo was rebuilding dependencies I tried to type-check against
+the first build's individual rlibs. rustc reported E0463 for
+exact_core_engine, contract, contract_lower and exact_plan_kernel_helpers.
+The first attempt also reported E0432 and E0433 for contract_lower.
+These manual metadata commands cannot substitute for the Cargo suite.
+
+The expression owner supplies finite alternatives and unselected proofs.
+The adapter calls K to build site and declaration spans and resolve
+visibility. It asks the same K reader for matching sites for diagnostics.
+The source map and Rust diagnostics still classify shared source origins.
+The controls adapter supplies handler masks, membership and lowering
+information. K computes the page and site flags. The caller continues
+to own the plan's OnceCell and to pair external effects with sites.
+
+The second gate failed in 61.53 seconds. Budgets, caps, issues and
+LLP checks all reported ETIMEDOUT. The individual rerun passed all
+seven budget categories, 22 of 22 caps checks and issue format.
+ref-check reported 328 LLP docs, 2,169 references in 49,105 files,
+zero errors and zero unchecked. The corrected 335a4d45 replay passed
+35 of 35 on all three arms. Native and wasm each reported 2,256
+approved and 1,038 residual sites.
+
+The additional Node wasm32 runner compares 1,059 TSV rows independently
+of the packed native fixture. It checks exact lengths, bytes and
+one-byte-short refusal on every nonempty writer result. Together with
+the link runner all 1,175 rows passed on 335a4d45.
+
+A manual metadata probe for the unmodified crate picked a different
+build of serde_json than Cargo chose. It emitted 56 E0308, three E0277
+and two E0631 type mismatches, starting with "expected
+serde_json::value::Value, found serde_json::Value" in auth.rs. The
+Cargo runs use the lockfile and choose dependencies themselves.
+
+## Linked group results and mutation audit
+
+All 22 directed mutations, including the earlier seven survivors and
+both iframe conjunctions, were refused. The first and second per-file
+sample drivers were built on ff39e6de and 6b47d69e respectively. The
+mutation command sources the lane environment again on each invocation.
+After the second sample the production changes were in elements, idref,
+metadata and props. Rerun those files plus registry with the current
+test corpus.
+
+The first linked group selected 78 cases, all passed with no ignores.
+The trace logged 38 node, 8 control and 326 property rows on first use
+and 93 runtime calls. This filter also selected acceptance submodules
+included by nodes_tests.rs. Only 14 cases are direct tests in that file.
+There are 21 wprops cases, 24 direct regressions, one property reservation
+test and 18 other included cases. A separate fresh-process rerun of all
+59 direct nodes, wprops and regression tests passed. The first trace
+counted only row lookup and activation. In particular, viewport metadata
+was still using Rust. Added the K viewport writer to the harness, plus
+detail markers and separate per-test execution to distinguish tests that
+stop before reaching the port.
+
+The test-only Rust probe completed with the original implementations.
+Both cmp calls matched exactly, 1,059 table, attribute, ID edge and
+URL rows and 116 link rows. These operations support partial rung 2
+credit. The other K operations have Lean and private-state evidence or
+native partial adapter results. The test-only attribute generator has
+two unused-variable warnings for name and text because the original
+printer determines its own name and escaped value.
+
+The 335a4d45 incremental kmutate sample refused 2 of 5 and timed out
+on none. "Review ['elements.lsrk', 'idref.lsrk', 'props.lsrk']".
+The first survivor changed or to and on the input UTF-8 guard at
+elements:136. The second replaced cast==1 with true for the closing
+parenthesis in idref:316. The third replaced printer==1 with false
+in the diagnostic writer at props:349. Added invalid UTF-8 in each
+argument, direct and wrapped key checks, integer and finite and
+nonfinite float checks and wrong-type diagnostics.
+
+Standalone Cargo tests passed 2 nodes and 21 wprops with zero ignores,
+including the support wrapper that includes wprops.rs. Fresh-process
+runs of those 23 tests each observed the bridge at least once, 345
+markers for nodes and 6,815 for wprops. These are trace markers,
+not a count of all ABI operations. The original grouped execution
+recorded 57 first-use or activation markers. Detailed execution sets
+NODES_DETAIL and records additional selectors. The full document
+assertions run on native Rust over the K archive. They do not establish
+three-arm differential equality for whole documents.

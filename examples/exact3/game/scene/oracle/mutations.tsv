@@ -24,3 +24,5 @@ used	if e.found: return GsConflict	if not e.found: return GsConflict
 callback	hole: holes[lo*3+2]	hole: holes[lo*3+2]+1
 sentence_hex	digits[17-j]=87+digit	digits[17-j]=86+digit
 sentence_order	writes column #1	writes column #0
+ceiling_strict	bytes<=as_u64(GD_CONTENT_BYTES)	bytes<as_u64(GD_CONTENT_BYTES)
+ceiling_drop	bytes<=as_u64(GD_CONTENT_BYTES)	true

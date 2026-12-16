@@ -23,6 +23,19 @@ import route
 import covered
 import chain
 import membership
+import index
+import endpoints
+import settings
+import projection
+import limits
+import definition
+import selection
+import declared
+import decode
+import timing
+import workspaces
+import warning_order
+import copies
 
 
 def driver(run,tree,work,path,mode):
@@ -43,6 +56,19 @@ def driver(run,tree,work,path,mode):
     covered.generator(tree,dest)
     chain.generator(tree,dest)
     membership.generator(tree,dest)
+    index.generator(dest)
+    endpoints.generator(dest)
+    settings.generator(dest)
+    projection.generator(dest)
+    limits.generator(dest)
+    definition.generator(tree,dest)
+    selection.generator(tree,dest)
+    declared.generator(dest)
+    decode.generator(dest)
+    timing.generator(dest)
+    workspaces.generator(tree,dest)
+    warning_order.generator(dest)
+    copies.generator(dest)
     cmd = ['cargo','build','--release','--offline','--locked','-p','exact-loop',
            '--example','compare_units','--message-format=json']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'release-target'))
@@ -58,9 +84,9 @@ def driver(run,tree,work,path,mode):
         Path('oracle/budget_bench.csv').write_text(prices)
         print(prices,end='')
         return
-    queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes,covered_paths,chain_count,members=map(int,output.split())
-    assert min(queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes,covered_paths,chain_count,members)>=1_000_000
-    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,flags=options,lookups=lookups,wide=costs,commands=commands,margins=margins,scope=scoped,reviews=reviews,routes=routes,covered=covered_paths,chain=chain_count,membership=members,
+    queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes,covered_paths,chain_count,members,ranges,points,obs_settings,obs_projection,obs_limits,obs_definition,obs_selection,obs_declared,obs_timing,obs_workspaces,obs_warning_order,copied,obs_decode,decode_deferred=map(int,output.split())
+    assert min(queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes,covered_paths,chain_count,members,ranges,points,obs_settings,obs_projection,obs_limits,obs_definition,obs_selection,obs_declared,obs_timing,obs_workspaces,obs_warning_order,copied,obs_decode)>=1_000_000
+    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,flags=options,lookups=lookups,wide=costs,commands=commands,margins=margins,scope=scoped,reviews=reviews,routes=routes,covered=covered_paths,chain=chain_count,membership=members,index=ranges,endpoints=points,settings=obs_settings,projection=obs_projection,limits=obs_limits,definition=obs_definition,selection=obs_selection,declared=obs_declared,timing=obs_timing,workspaces=obs_workspaces,warning_order=obs_warning_order,copies=copied,decode=obs_decode,decode_reader_refusals=decode_deferred,
                 entries=['gate','hourly_host','price','hard_over','file_unit','control',
                          'game_path','literal','read_only_prepare'])
 
@@ -83,22 +109,42 @@ def prepare_adapter(tree,dest):
     covered.adapter(dest)
     chain.adapter(dest)
     membership.adapter(dest)
+    index.adapter(dest)
+    endpoints.adapter(dest)
+    settings.adapter(dest)
+    projection.adapter(dest)
+    limits.adapter(dest)
+    definition.adapter(dest)
+    selection.adapter(dest)
+    declared.adapter(dest)
+    decode.adapter(dest)
+    timing.adapter(dest)
+    workspaces.adapter(dest)
+    warning_order.adapter(dest)
+    copies.adapter(dest)
 
 
 def adapter(run,tree,work,path,cargo,filters):
     dest = work/'adapter'
     prepare_adapter(tree,dest)
+    for file in ('reader_tests.rs','census_tests.rs','trigger_paths_tests.rs'):
+        source=Path('loop/src/units')/file
+        assert (dest/source).read_bytes()==(tree/source).read_bytes(),file
+    assert (dest/'loop/src/tests.rs').read_bytes()==(tree/'loop/src/tests.rs').read_bytes()
+    for file in ('tests/budgets.rs','hourly/pool_tests.rs','hourly/platform_tests.rs'):
+        source=Path('loop/src')/file
+        assert (dest/source).read_bytes()==(tree/source).read_bytes()
     fixture.link(dest,path)
     contract = 'units::lo_contract'
     cmd = cargo+filters+[contract,'--test-threads=1']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'adapter-target'),CARGO_PROFILE_TEST_DEBUG='0')
     log = run(cmd,cwd=dest,env=env)
-    names = re.findall(r'^test ((?:units|hourly)::\S+) \.\.\. ok$',log,re.M)
+    names = re.findall(r'^test ((?:units|hourly|tests)::\S+) \.\.\. ok$',log,re.M)
     assert all(any(name.startswith(f) for name in names) for f in filters)
     assert contract in names
     binary = dest/re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
     denied = []
-    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message','flags','flag_message','dirs','owner','reads_file','wide','wide_message','command_step','command_message','every','margin','game_step','violations','route','covered','chain','membership']:
+    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message','flags','flag_message','dirs','owner','reads_file','wide','wide_message','command_step','command_message','every','margin','game_step','violations','route','covered','chain','membership','ranges','endpoints','settings','projection','limits','definition','select','declared','decode','timing_inputs','workspace_step','warning_order','copies']:
         output = run([binary,'--exact',contract],cwd=dest,
                      env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
         assert f'test {contract} ... FAILED' in output
@@ -116,7 +162,30 @@ def adapter(run,tree,work,path,cargo,filters):
     assert f'test {scope_case} ... FAILED' in output
     output=run([binary,'--exact',scope_case],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS='membership'),reject=True)
     assert f'test {scope_case} ... FAILED' in output
-    return dict(membership_bypass=scope_case,scope_bypass=scope_case,policy_bypasses=blocked,command=' '.join(cmd),passed=len(names),cases=names,claimed=False,
+    output=run([binary,'--exact',scope_case],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS='workspace_step'),reject=True)
+    assert f'test {scope_case} ... FAILED' in output
+    extra=[]
+    for key,label in [('timing_inputs','timing_reader_must_name_each_file_exactly'),('hourly_host','census_accounts_for_every_baseline_blocker'),('gate','blocking_rows_retain_their_inputs_from_the_pooled_selection')]:
+        case,=[x for x in names if x.endswith('::'+label)]
+        output=run([binary,'--exact',case],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
+        assert f'test {case} ... FAILED' in output
+        extra.append([key,case])
+    choice='tests::an_hourly_path_selects_only_its_declaring_row'
+    assert choice in names
+    for key in ('declared','select','decode'):
+        output=run([binary,'--exact',choice],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
+        assert f'test {choice} ... FAILED' in output
+    failures=[]
+    for key,case in [('definition', 'tests::budgets::measurements_bound_selections_and_explicit_rows_refuse_missing_readings'), ('limits', 'hourly::pool_tests::pooled_limits_refuse_zero_and_default_to_their_settings')]:
+        output=run([binary,'--exact',case],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
+        assert f'test {case} ... FAILED' in output
+        failures.append([key,case])
+    policy=[]
+    for case in ['hourly::pool_tests::the_early_target_pool_name_is_reserved', 'hourly::platform_tests::a_hostless_row_runs_on_macos_and_linux_refuses_apple_rows_and_unbudgeted_timing', 'hourly::platform_tests::a_linux_row_needs_its_own_processor_budget']:
+        output=run([binary,'--exact',case],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS='settings'),reject=True)
+        assert f'test {case} ... FAILED' in output
+        policy.append(case)
+    return dict(settings_bypasses=policy,validation_bypasses=failures,selection_bypasses=['declared','select','decode'],selection_test=choice,reader_bypasses=extra,workspace_bypass=scope_case,membership_bypass=scope_case,scope_bypass=scope_case,policy_bypasses=blocked,command=' '.join(cmd),passed=len(names),cases=names,claimed=False,
                 registry=registry.compare(run,tree,dest,env),
                 bypass_command='LOOP_UNIT_BYPASS=$ENTRY exact_loop_tests --exact '+contract,
                 bypasses_rejected=denied,trigger_probe=trigger_refusals)

@@ -1,0 +1,20 @@
+from "types.lsrk" import AppleWake
+from "wakes.lsrk" import apple_shared_wake_open, apple_shared_wake_hold, apple_shared_wake_signal, apple_shared_wake_drop
+
+@export_abi
+pub fn test_apple_wakes() -> bool:
+	var w=apple_shared_wake_open(handle: 13, notify: true, release: true)
+	if w.holds!=1 or w.flags!=3 or w.handle!=13 or apple_shared_wake_signal(wake: w)!=700: return false
+	if not apple_shared_wake_hold(edit wake: w) or w.holds!=2: return false
+	if apple_shared_wake_drop(edit wake: w)!=0 or w.holds!=1 or w.handle!=13: return false
+	if apple_shared_wake_signal(wake: w)!=700 or apple_shared_wake_drop(edit wake: w)!=701: return false
+	if w.holds!=0 or w.handle!=0 or w.flags!=0 or apple_shared_wake_hold(edit wake: w): return false
+	if apple_shared_wake_drop(edit wake: w)!=0 or apple_shared_wake_signal(wake: w)!=0: return false
+	w=apple_shared_wake_open(handle: 0, notify: false, release: true)
+	if apple_shared_wake_signal(wake: w)!=0 or apple_shared_wake_drop(edit wake: w)!=701: return false
+	w=apple_shared_wake_open(handle: 8, notify: true, release: false)
+	if apple_shared_wake_signal(wake: w)!=700 or apple_shared_wake_drop(edit wake: w)!=0: return false
+	w.holds=4294967295
+	if apple_shared_wake_hold(edit wake: w): return false
+	w.holds=4294967294
+	return apple_shared_wake_hold(edit wake: w) and w.holds==4294967295

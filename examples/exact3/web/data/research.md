@@ -18,7 +18,8 @@ over seven pairs. The first median elapsed times were 14.63 ms Rust and
 Process peak includes launch overhead and is too coarse for heap claims.
 K validates UTF-8 and also counts visits. Rust borrows a str. This is a
 boundary baseline under shared load and establishes no replacement parity.
-See baseline.json. Keep shipping Rust.
+On the latest 91ed8193 run the medians were 14.31 ms for Rust and
+60.15 ms for K. Both peak RSS readings were 27,592 KiB. See baseline.json. Keep shipping Rust.
 
 ## Entry and fold
 
@@ -34,8 +35,10 @@ It selects known resources, checks refreshes and writes, tracks the first
 failure row and remaps retained positions and bytecode reads. It builds
 request keys, indexes the per-evaluation answer cache and visits each
 nested record type in field order. Rust still supplies PlanBuilder, calls
-contract::bake, owns the Value pool, checks conformance, formats mismatch
-errors and rebuilds page keys. These are partial rows.
+contract::bake, owns the Value pool, checks values outside
+wire limits, formats mismatch errors and rebuilds page keys. K uses the
+unchanged plan value readers and shape checks on canonical wire values.
+It checks literal admission and argument bounds before folding. These are partial rows.
 
 The appended private Rust oracle uses original methods in a disposable
 copy. Eleven compiled plans match on read order, PCs, opcodes, operands,
@@ -71,8 +74,20 @@ without launching a browser.
 K uses the base JSON string decoder on a successful reply, preserving
 the binary suffix. It checks the framing before the process status, then
 the write result, JSON, length and hex digits. Rust launches and waits
-for the child, parses refusal objects, decodes the plan and constructs
-the final diagnostic with its provenance. Type checking uses K to order
+for the child, decodes the plan and constructs
+the final diagnostic with its provenance. K parses ordinary Refusal
+objects into three spans. Rust still deserializes sequence forms, unknown
+fields and malformed inputs to preserve the exact serde_json results.
+The plan codec group has a complete Format-7 reader, but the data join
+does not have a live publication owner for those K rows.
+
+The three-word request state uses a generation, serial number and
+operation tag. Duplicate, stale and cancelled completions cannot advance
+a job. The evaluator waits even after a failed write. A module read
+requests 262,145 bytes to distinguish exact fits from oversize input,
+then closes on both success and failure. Rust keeps the OS handles.
+K selects imports, extensions, path acceptance, module mode, checker
+source rows and whether to use the widget plan. Type checking uses K to order
 outcomes, render messages, normalize paths and convert byte columns to
 source positions. The first implementation counted columns from the end
 of the input for a line beyond EOF. The new test requires column four
@@ -82,8 +97,10 @@ The correction rescans the clamped prefix.
 ## Evidence limits
 
 The reference helpers appended to scratch use the pinned crate's private
-methods verbatim. Only Count is also extracted verbatim for the direct
-native fuzz and timing probes. The three-arm replay checks committed
+methods verbatim. The native probes include the Count implementation,
+the original edit body, forbidden names and the Refusal definition. The
+other expectations use pinned library APIs or direct Rust expressions
+for individual predicates. No end-to-end equivalence follows from them. The three-arm replay checks committed
 bytes and status values. Entry vectors capture diagnostic objects and
 name sets but currently compare the status, selected rows and read tuples
 only. The adapter consumes precomputed facts and translates the selected
@@ -103,9 +120,9 @@ The explicit upper bound follows from two modes per input, slot or derive
 span. Mutating the duplicate check now terminates with a refusal on the
 cycle test instead of growing the work queue without limit.
 
-The final 197 tests comprise 176 Rust rows and 21 private tests. All
+The previous 197 tests comprise 176 Rust rows and 21 private tests. All
 passed under optimized native, ASan and UBSan, Pilot and Node wasm32.
-The Lean run approved 1,695 sites on each target and retained 923
+That Lean run approved 2,273 sites on each target and retained 1,240
 runtime checks, including shared dependencies. Of 96 sampled mutations,
 94 were rejected. The remaining comparisons have equivalence arguments
 in mutation-survivors.tsv. The four dedicated Count mutations also failed
@@ -152,3 +169,189 @@ original private without_carrier body with the adapter's K call. A
 matrix of six limits, six types, four paths and three reasons gives
 432 native comparisons. The original record field order matters for
 the first refusal. This probe is supplemental to the 197 portable tests.
+
+The lead added the script escaper to the facts dependencies. The next
+assembly included sanitize first, with a single copy of each imported
+base definition. With compiler 9d7587d8 that assembly had 1,956 approved
+sites. Compiler 91ed8193 approved one more on each target. The lane
+records the pin separately for each integration stage and mutation file.
+
+The initial adapter still chose the no-source return and the Rust
+evaluator path in Rust. The updated adapter delegates both decisions to
+web_data_specialize, passing the actual byte count once it reads a module.
+The publication trace is restricted to tests, and records only each test
+name and the K result category. It never substitutes for the publication
+assertions. A separate live-replies rejection in app_data_tests calls
+Replies::read directly before any data entry, so that file remains
+uncredited. The formatter and invalid-manifest cases in authored_data
+also fall outside the K entry points.
+
+## Wider crate run
+
+The original guard-only adapter ran the library, doc test, dependent
+and assigned integration cases. Eight additional batches completed
+on 9d7587d8. These 32 targets passed 205 tests, failed 22 and ignored
+41. Counts exclude authored_data. They include Caltrain home and must
+not be added to the filtered counts. The interrupted ninth batch
+passed the nine llp1184_web_p2 cases before starting the mechanism
+matrix. It was stopped during every_mechanism_and_pair_publishes after
+the compiler and the adapter changed. No total includes the unfinished
+batch. Of the 85 additional integration targets, 53 sit outside the
+eight complete batches. See oracle/failures/old-matrix-interrupted.txt.
+
+Batches 1, 3, 4, 5 and 7 report failures. The browser and delivery
+tests include denied sockets in the offline harness. Other failures
+include the cold-scroll source anchor, browser and JS runtime behavior
+(including missing structuredClone), drawing diagnostics, changed
+publication hashes, size caps, list declarations and a style script
+parse error. No reference parity is claimed for the wider set.
+The scope rerun checks the assigned cases, exports, dependent, web
+library and doc test. It keeps the crate result incomplete.
+
+The subsequent lead merge added facts/list_hint.lsrk to the join without
+changing the data group or its providers for guards and list diagnostics.
+The additional functions emit long-list publication metadata. The earlier
+K replay and native comparisons used that assembly with 2,273 approved
+and 1,240 residual sites per target. The older integrated tests and baseline
+used the preceding assembly with 1,957 approved and 1,030 residual sites
+per target. Both use 91ed8193, the same Rust pin and the same 197 cases.
+The new run uses the same archive for replay and integration.
+
+Running the benchmark originally removed the staged replay file because
+both modes used one assembly directory. The benchmark now stages its
+assembly under a separate subdirectory. The compiled archive matched
+the corresponding replay archive byte for byte.
+
+The adapter traced six ordinary publication tests, two browser exports
+and four Rust evaluator fixtures. Each of the 12 tests in the original
+publication file passed. Both controls with no source recorded the K
+no-source branch. The direct literal comparison recorded a Count parse.
+The 12 names and result counts are under the app-data, browser-fixtures
+and rust-fixtures entries of rung3. These establish replay only. The
+checks still use Rust for settlement and document publication.
+
+## Replay on 91ed8193
+
+The compiler pin is 91ed8193 and the pinned Rust toolchain is 1.100.1.
+The original 176 rows match. The join verifies 2,480 approved sites and
+1,328 residual sites per target. The replay adds private checks for
+dynamic needles, the literal query limits and mutation policy, cancelled
+and repeated completions, source selection, evaluator refusal fields,
+canonical wire conformance, import classification and module mode.
+The edit test now supplies a malformed byte in each input separately
+and splits valid two-byte scalars at both ends. The response tests
+distinguish an undersized digest destination from a wrong digest length,
+an empty string from a missing field and a second object from whitespace.
+
+The silent-result review found no undeclared calls, repeated declarations
+in the joined program, f32 arithmetic or Slice[i64]. Byte comparisons
+with run-time needles now have equal and unequal cases. The wasm32 run
+uses the same generated replay as the native and Pilot arms.
+
+The native generator runs a million iterations with seed 0x62af9c31b85ed121.
+Each calls 19 entries. The request and cache checks compare record
+bytes, lengths, truncation and name order. The bytecode probe checks the
+first bad PC. The conformance probe decodes the same value bytes before
+asking the original Plan about membership. Wire tests generate missing,
+unique and repeated hook sites and compare with the original private
+bodies. Argument tests use the real types and one fixed field name.
+Feature flags are independent inputs, so the tests say nothing about
+their derivation in the publisher. The generator compares ordinary
+Refusal objects and malformed object status, leaving compatibility
+diagnostics to Rust. Count has a separate million iterations per entry.
+These 21 million comparisons have overlapping inputs and cover only
+the selected interfaces. No floating-point output is compared.
+
+The omission probes exercise all 54 generated Rust binding names used
+by the adapter. A control checks one nondefault result, then a private
+binding returns the type's default before calling K. The same equality
+must fail for each such binding. These controls are separate from the
+Rust differential and the integration tests. They establish sensitivity
+to skipped calls at that boundary only.
+
+The first sample rejected 99 of 104 mutations. One was equivalent
+and four revealed omissions. See oracle/failures/audit-steer.txt.
+The new private cases rejected all 16 samples in esm.lsrk and
+protocol.lsrk on rerun, bringing the total to 103 rejected and one
+equivalent. The remaining change in runtime.lsrk adds an unreachable
+zero case after writing an opening quote. The older heap comparison
+in mutation-survivors.tsv was outside this sample.
+
+The unmodified Rust build repeated the same three failures on 1.100.1.
+The refreshed lead join at 7ed7c602af generated the identical 722,812
+bytes for sanitize, facts and data. The isolated replay and integrated
+build also agree on the native library hash saved in evidence.json.
+
+The 91ed8193 run reached eight four-target batches with 205 passes,
+22 failures and 41 ignored. That run stopped during the mechanism
+matrix after the 335a4d45 compiler update. Only completed batches
+count in its checkpoint.
+
+
+## Source and answer storage on 335a4d45
+
+The source registry stores sorted, unique byte spans with an optional
+type. Insertion uses a lower bound in a private arena. Only known rows
+enter the registry. A later source declaration replaces the earlier
+type, preserving the last insertion of the Rust BTreeMap. The frozen
+triples and the answer tape live in per-entry buffers supplied by the
+host. The adapter reconstructs the returned BTreeSet from selected
+loans because it is part of the Rust interface. It no longer constructs
+or looks up the source-to-type map.
+
+K decodes each checked answer with the plan reader before choosing its
+storage. Canonical values are stored as length and bytes. Values that
+cannot be decoded from the wire remain opaque to that reader. A zero
+length marks a host handle into a separate vector of those values.
+Rust materializes Value on a cache hit. This preserves the evaluator
+interface and still leaves the live callback, acceptance of non-wire
+values and settlement outside K. Nothing here implements a Contract
+engine.
+
+The generated comparison now includes the original set and map
+semantics, repeated source names and the distinction between canonical
+and non-wire answers. Each of the four added entries was compared a
+million times. The initial private registry test incorrectly described
+a span ending exactly at the input limit as invalid. The corrected
+input starts at seven with length two in eight bytes. The original
+failure is in oracle/failures/probe-registry.txt.
+
+On 335a4d45 the joined build verifies 2,546 sites and keeps 1,364
+runtime checks per target. The 209 cases include the 176 original
+rows and 33 private tests. The independent build with RUST_TREE unset
+passes the same replay, and all five repro files pass laser test. The
+58 binding probes include four new entries for source and answer data.
+The current seven-pair benchmark gave medians of 10.14 ms Rust and
+41.50 ms K. Both measured 29,024 KiB peak RSS. This remains a Count
+benchmark under shared load.
+
+The new registry sample changed a private comparison for equal names
+from zero to one. Its only use is a negative test inside the lower-bound
+search, and equality is decided at the returned position with a separate
+length and byte comparison. Hence no behavior changes.
+
+For the 335a4d45 run the phases in README.md ran separately. The
+reference used a separate Cargo target to avoid disturbing the linked
+build. The app-data and authored-data inputs failed the same way on
+stock Rust. The same 13 regular app-data cases passed. The three
+Caltrain home inputs, all eight requested optional fixtures and all
+seven dependent tests passed. No claim covers the remaining ignored
+tests. The npm gate exceeded 60 seconds twice. All four separate commands
+passed. See oracle/failures/gate-335a.txt, gate-335a-retry.txt and
+oracle/gate-parts.txt.
+
+The integration runner starts the four targets containing the mechanism
+matrix alongside the other batches. Each test executable uses one test
+thread. The two invocations have separate logs and serialize the stage
+report. Some browser and dimension tests start a second filtered runner.
+Only the outer final summary per executable counts. Each test filter,
+export and dependent result has its own row. Adding the filters to the
+library and target totals would count overlapping cases twice.
+
+
+The completed integration ran all 86 Cargo integration targets, the
+library and doc test. The mechanism matrix passed for 73 mechanisms
+and 2,628 pairs. Its batch failed seven other tests in mode_pins.
+The final counts in REPORT.md exclude duplicate filters, nested runners
+and separate exports. The 52 failures keep the integrated check red.
+The reference comparison is limited to the three failures in scope.

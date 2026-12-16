@@ -54,6 +54,8 @@ fn urls() {
         "x",
         "http:///bad",
         "ftp://any",
+        "httpp://any",
+        "http://localhosx",
         "HTTPS://idp.example/authorize",
         "http://localhost@evil.com/auth",
         "http://localhost:80@evil.com/auth",
@@ -104,6 +106,9 @@ fn urls() {
     }
     for (grant, cb) in [
         ("", ""),
+        ("http://[::1]", "http://[::1]:80/"),
+        ("http://[::1]", "http://[::1]:80/other"),
+        ("http://localhosx", "http://localhosx:80/"),
         ("exactapp://cb", "exactapp://cb"),
         ("exactapp://cb", "evil://cb"),
         ("http://localhost", "http://localhost:0/"),
@@ -162,6 +167,11 @@ fn urls() {
         ("cb", "s", "cb?state=x"),
         ("cb", "s", "cb?x=1&x=2&state=s&"),
         ("cb", "s", "cb?state=s&code=%00"),
+        ("cb", "", "wrong?state=x&state=y"),
+        ("cb", "", "cb?code&code&state=x&state=y"),
+        ("cb", "s", "cb?error&error&code&code"),
+        ("cb", "s", "cb?state=x&state=y&error&error"),
+        ("cb", "s", "cb?&&state=s&&#&state=x"),
     ] {
         redirect(cb, s, url)
     }
@@ -224,6 +234,42 @@ fn lifecycle() {
         state: "s".into(),
         ephemeral: true,
     };
+    // Several fields are invalid together. Pin the first refusal.
+    for (active, state, url) in [
+        (false, "", "bad"),
+        (true, "", "bad"),
+        (true, "s", "bad"),
+        (true, "s", "http:///x"),
+        (true, "s", "http://other"),
+        (true, "s", "ftp://x"),
+        (true, "s", "https://x"),
+    ] {
+        ctx.origin = CallOrigin::App;
+        ctx.user_activation = active;
+        let invalid = AuthSessionRequest {
+            auth_url: url.into(),
+            state: state.into(),
+            callback_url: "missing".into(),
+            ephemeral: false,
+        };
+        let status = match validate_request(&invalid, &grants, &ctx) {
+            Err(UserActivationRequired) => 5,
+            Err(GrantDenied(_)) => 16,
+            Err(InvalidUrl(msg)) if msg.starts_with("auth session requires") => 15,
+            Err(InvalidUrl(msg)) if msg.starts_with("auth URL must include") => 11,
+            Err(InvalidUrl(msg)) if msg.starts_with("auth URL authority") => 12,
+            Err(InvalidUrl(msg)) if msg.starts_with("non-loopback") => 13,
+            Err(InvalidUrl(_)) => 14,
+            other => panic!("{other:?}"),
+        };
+        println!(
+            "au_priority(active: {active},state: {},url: {})=={status}",
+            bytes(state),
+            bytes(url)
+        );
+    }
+    ctx.origin = CallOrigin::UserGesture;
+    ctx.user_activation = true;
     for state in [
         "".to_owned(),
         " ".to_owned(),
@@ -294,6 +340,20 @@ fn lifecycle() {
         binding: exact_module_door::Binding::Double,
     };
     let mut state = AuthSessionReducer.initial_state();
+    for name in ["", "openAuthSessioX", "openAuthSession2"] {
+        let input = ReducerInput::Call {
+            request_id: 2,
+            operation: name.into(),
+            args: Default::default(),
+        };
+        let (_, effects) = AuthSessionReducer.step(&state, &input, &env);
+        assert!(effects.is_empty());
+        println!(
+            "au_reduce(kind: 1,name: {},busy: false)=={}",
+            bytes(name),
+            effects.len()
+        );
+    }
     for busy in [false, true] {
         if busy {
             state.session["inFlight"] = 1.into()

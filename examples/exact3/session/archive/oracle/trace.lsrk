@@ -94,3 +94,13 @@ fn ses_archive_wire_test(w: Slice[u64], text, full, small: Slice[u8]) -> bool:
 	if rows[4]!=0: return false
 	if ses_archive_encode(words: w, text:, half: b, edit dst: dst.as_mut_slice())!=as_i64(b): return false
 	return ses_archive_encode(words: w, text:, half: b-1, edit dst: dst.as_mut_slice())==0
+
+fn ses_archive_wire_number(s, token: Slice[u8], t: u32, valid: bool) -> bool:
+	var words: FixedArray[u64,256]=fixed_new()
+	var raw: FixedArray[u8,2048]=fixed_new()
+	var scratch: FixedArray[u8,128]=fixed_new()
+	var value: FixedArray[u64,1]=fixed_new()
+	let n=ses_archive_decode(s:, edit words: words.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	let end=ses_archive_unsigned(s: token, p: 0, t:, edit number: value.as_mut_slice())
+	if valid: return n>0 and end==as_i64(token.len)
+	return n==-2 and end==-2

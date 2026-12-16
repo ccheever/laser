@@ -127,3 +127,44 @@ pub fn nt_validate_tap_url(raw, schemes, hosts: Slice[u8], edit dst: Slice[u8]) 
   let span=nt_trim(raw)
   let start=as_u32(span>>32)
   return nt_route(s: raw.tail(start).take(as_u32(span)-start), schemes:, hosts:, edit dst:)
+
+// First field is either a local schedule request or the refusal code.
+// Subsequent fields carry argument names and defaults or the public error.
+@export_abi
+pub fn nt_real(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  let action=nt_operation(name:, real: true, stimulus: false)
+  if action==1:
+    var n=nt_put(edit dst:, p: 0, value: b"schedule")
+    n=nt_put(edit dst:, p: n, value: b"id")
+    n=nt_put(edit dst:, p: n, value: b"title")
+    n=nt_put(edit dst:, p: n, value: b"default")
+    return nt_size(nt_put(edit dst:, p: n, value: b"InvalidTrigger"))
+  var p: u32=0
+  var q: u32=0
+  if action==5:
+    p=nt_put(edit dst:, p: 0, value: b"DeferredToGa")
+    q=nt_append(edit dst:, p: nt_begin(p), value: b"\x60")
+    q=nt_append(edit dst:, p: q, value: name)
+    q=nt_append(edit dst:, p: q, value: b"\x60 belongs to the notifications \x60push\x60 slice, deferred to 1.0 GA (LLP 1209.003 D1); the Beta Real host serves only the \x60local\x60 slice")
+  else:
+    p=nt_put(edit dst:, p: 0, value: b"UnknownOperation")
+    q=nt_append(edit dst:, p: nt_begin(p), value: b"unsupported notifications operation \x60")
+    q=nt_append(edit dst:, p: q, value: name)
+    q=nt_append(edit dst:, p: q, value: b"\x60")
+  return nt_size(nt_end(edit dst:, mark: p, p: q))
+
+// Drive one admission through its final wakeups. Only the host has access to
+// the shared door. It reports admission and settlement failures verbatim.
+// 1 admit, 2 invoke, 3 destroyed, 4 save waiter, 5 settle, 6 pump wakeups,
+// 7 publish, 8 forward error. A queued call never issues a reply here.
+@export_abi
+pub fn nt_dispatch(completed: u32, dead, queued, failed: bool) -> u32:
+  if failed: return 8
+  if completed==0:
+    if dead: return 3
+    return 1
+  if completed==1: return nt_door(op: 0, dead:, queued:, holds: false)
+  if completed==2: return 5
+  if completed==5: return 6
+  return 7

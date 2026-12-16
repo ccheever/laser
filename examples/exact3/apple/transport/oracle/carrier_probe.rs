@@ -16,6 +16,9 @@ fn check_bytes(buf:&[u8]) {
     assert_eq!(dst[written-1],0);
 }
 fn carrier_control(){
+    let long = "é@".repeat(22000);
+    assert_eq!(stock::carrier_bindings(&long),mixed::carrier_bindings(&long));
+    assert!(at_open_error(b"/",b"err",&mut []).unwrap()>0);
     check_bytes(b"GET");
     assert_eq!(at_transfer(0,3,false).unwrap(),5);
     assert_eq!(at_verdict(0,&mut []).unwrap(),8);

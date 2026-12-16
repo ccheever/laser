@@ -30,3 +30,78 @@ The host converts physical pointers, lends backing allocations, projects
 typed motion requests and invokes callbacks. No global session registry.
 Run `./check.sh` with the tool environment in PORTING.md and RUST_TREE
 pointing at the pinned workspace. Use `./check.sh bench` for paired samples.
+
+## Implementation boundary
+
+The six K files in join order own the lifecycle result, the engine
+observation and registration sequence, target comparison, held and height
+queries, sample defaults, FIFO reservation and publication, detach
+compaction, drain sizes, reorder row selection and order, UTF-8 and geometry
+checks, refresh decisions and output fields. The K join imports the lead's
+types. The provider lends the frozen row and string during the visitor.
+Motion is the vendored K dependency, built with a separate symbol prefix.
+
+The five header words are two owner-local slots and three published
+counts. Slot 1 names the engine and slot 2 the runtime of the containing
+session. Indices into payload vectors are private to that session. K
+reserves both queue sizes before either is published. A transfer word
+selects an old item or an event in the new batch. All six synchronous
+callback kinds use the same per-session cursor. The request identifies the
+operation, generation, ticket and loan. Native callbacks cannot suspend.
+
+The generated native session holds one AppleGestureStore. Its five
+K arenas retain haptic nodes and kinds, commit nodes, packed payload
+rows and variable-length bytes. Detach compacts those bytes in place.
+The store uses u32 counts. The generated native owner methods reject
+single slice arguments longer than i32::MAX. K packs nine commit
+wire variants into seven words per row and a byte pool. Optional keys
+distinguish absent and empty strings. The host projects typed commits
+on entry and drain. K validates each text range before publication.
+The motion cursor matches operation, session, generation and ticket.
+An idle style observation compares every component of the motion value,
+including its colour space.
+
+This is a partial port. The Rust adapter stores the typed engine, runtime
+and last event batch. It lends scratch space for column projections,
+constructs dependency descriptors, invokes motion operations and walks
+emitters. It checks foreign pointers and maps typed errors. The typed
+last batch must outlive the getter. See repro/event_loan.lsrk for the
+compiler rejection of a borrowed owner result. A numeric index names an
+event but cannot supply the Rust borrow by itself.
+
+## Checks
+
+Run with the workspace tool environment, including K_PIN, EXACT3_PIN,
+RUSTUP_TOOLCHAIN, CARGO_TARGET_DIR, LASER_CACHE_DIR, LASER and
+LASER_LEAN_CHECK. Keep the pinned Rust checkout at RUST_TREE. The commands
+use the same toolchain for the isolated cases and Cargo workspace.
+
+* `./check.sh build` verifies and builds the two native K archives without
+  reading Rust sources. APPLE_LIBRARIES optionally receives both paths.
+* `./check.sh record` regenerates the reference vectors. Review any diff.
+* `./check.sh` checks those answers, tests native and Wasm, seeds twelve
+  faults in each local implementation file, compares the adapted native
+  executable and runs the focused and full Cargo suites. It checks all
+  23 C entry points with injected skips and compares one million generated
+  registration inputs and text splits. See evidence.json
+  and suite.log in the pin-specific build directory. When the image suite
+  fails, the check also runs the Cargo gesture consumer by itself, the
+  full session and inputs suites, and the two Swift source checks on
+  stock. The original failure remains visible and the command exits 1.
+* `./check.sh differential` stops after the focused tests. It cannot
+  establish a full integration result.
+* `./check.sh bench` prints alternating pairs and writes baseline.json.
+  One warmup pair is excluded from the seven stored pairs.
+
+On clean build output the mutation sweep runs in full. A local matching
+sweep survives compiler updates. The check compares SHA-256 hashes of
+the K file, shared inputs, vectors, replay tests and TSV, and reports the
+original pin, seed and sample count. To force a file after a group build,
+set TMPDIR to the pin-specific output directory and run
+`python3 -B oracle/mutations.py store` (or another local file stem).
+
+The oracle directory is scaffolding. The adapter has 1,141 Rust lines.
+The rest has 484 Rust lines, 746 Python lines, 14 JavaScript lines and
+466 K test lines. The launcher has eight shell lines. There are 184
+recorded rows. The 656 local implementation lines exclude the unchanged
+vendor tree, the lead's shared types, the reproducer and generated bindings.

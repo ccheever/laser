@@ -56,7 +56,8 @@ pinned Exact3 checkout with its pinned Rust toolchain on PATH.
   all eight K files with 24 samples apiece and compares every harvested
   reply in native K. The check compares the vendored base text against
   the published snapshots and requires the newest match.
-  Cargo uses offline locked builds. A failing upstream test still makes
+  Cargo uses offline locked builds and omits test debug symbols
+  to limit disk use. Test assertions and overflow checks stay enabled. A failing upstream test still makes
   the command fail. Logs, candidate censuses and full traces stay in
   scratch. The main gate writes evidence.json even on failure. Set
   K_PIN or LASER_PIN to the compiler commit. EXACT3_PIN supplies the

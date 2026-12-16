@@ -736,6 +736,8 @@ pub fn test_web_events_policy_buffers() -> bool:
 	rows[6]=15
 	if web_events_table(data: b"", rows: rows.as_slice()): return false
 	rows[6]=10
+	if web_events_table(data: b"", rows: rows.as_slice()): return false
+	rows[5]=5
 	if not web_events_table(data: b"", rows: rows.as_slice()): return false
 	rows[5]=8
 	if web_events_table(data: b"", rows: rows.as_slice()): return false
@@ -765,10 +767,18 @@ pub fn test_web_events_chords() -> bool:
 	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
 	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice().take(7), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	if web_events_chords(data: b"", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
-	rows[10]=2
+	// Keep the transport valid while rejecting a non-string item
+	// and a state pointing to a non-list row.
+	rows[10]=0
+	rows[14]=0
 	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	state[0]=10
 	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	// An unaligned offset can point at a word equal to the list tag.
+	rows[9]=4
+	state[0]=9
+	if web_events_chords(data: b"aaaa", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	rows[9]=0
 	state[0]=15
 	return web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())==-3
 
@@ -885,3 +895,144 @@ pub fn test_web_events_policy_boolean_spelling() -> bool:
 	if web_events_policy_number(tag: 1, text: b"True")!=0: return false
 	if web_events_policy_number(tag: 1, text: b"tru")!=0: return false
 	return web_events_policy_number(tag: 1, text: b"true!") == 0
+
+pub fn test_web_events_target_boundaries() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 2]=fixed_new()
+	let arg=b"\x09\x0d \x0a\x22ab\x22\x0a \x0d\x09"
+	if web_commands_target(arg:, edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if web_commands_target(arg:, edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"ab"): return false
+	if web_commands_target(arg: b"\x0b\x22ab\x22", edit dst: dst.as_mut_slice())!=-2: return false
+	return web_commands_target(arg: b"\x22ab\x22\x0c", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_events_policy_raw_numbers() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 5]=fixed_new()
+	var state: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	row[0]=7
+	row[1]=5
+	row[4]=8
+	let negative_zero=b"\x00\x00\x00\x00\x00\x00\x00\x80"
+	let n=web_events_policy(tooltip: 1, data: negative_zero, rows: row.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let want=b"invalid type: floating point \x60-0.0\x60, expected struct Policy"
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,b"invalid type: floating point \x60-0.0\x60, expected struct Policy"): return false
+	row[4]=7
+	if web_events_table(data: negative_zero, rows: row.as_slice()): return false
+	row[4]=9
+	if web_events_table(data: b"123456789", rows: row.as_slice()): return false
+	row[4]=8
+	row[0]=2
+	if web_events_policy_number(tag: 2, text: b"\xff\xff\x00\x00\x00\x00\x00\x00")!=65535: return false
+	return web_events_policy_number(tag: 2, text: b"\x00\x00\x01\x00\x00\x00\x00\x00")==65536
+
+pub fn test_web_events_focus_stream() -> bool:
+	facets fuel
+	if web_focus_query(phase: 0, present: 0, name: b"", id: b"")!=1: return false
+	if web_focus_query(phase: 0, present: 1, name: b"x", id: b"x")!=2: return false
+	if web_focus_query(phase: 1, present: 1, name: b"x", id: b"x")!=2: return false
+	if web_focus_query(phase: 1, present: 1, name: b"y", id: b"x")!=0: return false
+	var path: FixedArray[u32,3]=fixed_new()
+	path[0]=91
+	path[1]=2
+	path[2]=3
+	let bad=web_focus_step(origin: path.as_slice().take(1), arms: path.as_slice(), state: 0)
+	if web_focus_result(bad)!=2: return false
+	let first=web_focus_step(origin: path.as_slice(), arms: path.as_slice(), state: 0)
+	if first!=22 or web_focus_result(first)!=0: return false
+	let second=web_focus_step(origin: path.as_slice(), arms: path.as_slice(), state: first)
+	if second!=26 or web_focus_result(second)!=1: return false
+	if web_focus_step(origin: path.as_slice(), arms: path.as_slice(), state: second)!=second: return false
+	if web_focus_step(origin: path.as_slice(), arms: path.as_slice().take(0), state: first)!=first: return false
+	return web_focus_result(3)==1 and web_focus_result(1)==0 and web_focus_result(0)==0
+
+pub fn test_web_events_overlay() -> bool:
+	facets fuel
+	var base: FixedArray[u32,8]=fixed_new()
+	base[1]=1
+	base[2]=1
+	base[3]=1
+	base[4]=3
+	base[5]=0
+	base[6]=0xffffffff
+	var dst: FixedArray[u32,10]=fixed_new()
+	if web_events_overlay(snapshot: base.as_slice().take(1), answers: b"", edit pairs: dst.as_mut_slice())!=-3: return false
+	if web_events_overlay(snapshot: base.as_slice().take(0), answers: b"", edit pairs: dst.as_mut_slice())!=0: return false
+	let answers=b"\x00\x02\x01\x03\x00"
+	if web_events_overlay(snapshot: base.as_slice(), answers:, edit pairs: dst.as_mut_slice().take_mut(9))!=-1: return false
+	if web_events_overlay(snapshot: base.as_slice(), answers:, edit pairs: dst.as_mut_slice())!=10: return false
+	if dst[0]!=0 or dst[1]!=1 or dst[2]!=1 or dst[3]!=0: return false
+	if dst[4]!=2 or dst[5]!=1 or dst[6]!=3 or dst[7]!=0: return false
+	if dst[8]!=0xffffffff or dst[9]!=0: return false
+	if web_events_overlay(snapshot: base.as_slice().take(0), answers: b"\x02", edit pairs: dst.as_mut_slice())!=2: return false
+	return dst[0]==0 and dst[1]==0
+
+pub fn test_web_events_arity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,73]=fixed_new()
+	if web_events_arity_error(edit dst: dst.as_mut_slice().take_mut(72))!=-1: return false
+	if web_events_arity_error(edit dst: dst.as_mut_slice())!=73: return false
+	return dst.as_slice().eq_at(0,b"event parameters need the carried value or record supported by their kind")
+
+pub fn test_web_events_pan_site() -> bool:
+	facets fuel
+	if web_events_pan_site(local: b"\x22", answer: 0)!=0: return false
+	if web_events_pan_site(local: b"\x27", answer: 0)!=2: return false
+	if web_events_pan_site(local: b"\x27", answer: 1)!=1: return false
+	return web_events_pan_site(local: b"\x27", answer: 2)==0
+
+pub fn test_web_events_command_queries() -> bool:
+	facets fuel
+	var tags: FixedArray[u32,3]=fixed_new()
+	tags[0]=7
+	tags[1]=6
+	tags[2]=13
+	if web_commands_wants(tags: tags.as_slice().take(0), key: 1): return false
+	if web_commands_wants(tags: tags.as_slice().take(1), key: 0): return false
+	if not web_commands_wants(tags: tags.as_slice().take(2), key: 0): return false
+	if web_commands_wants(tags: tags.as_slice().take(2), key: 1): return false
+	if not web_commands_wants(tags: tags.as_slice(), key: 1): return false
+	tags[2]=14
+	if not web_commands_wants(tags: tags.as_slice(), key: 1): return false
+	tags[2]=15
+	return not web_commands_wants(tags: tags.as_slice(), key: 1)
+
+pub fn test_web_events_ink_absence() -> bool:
+	facets fuel
+	if web_events_ink_step(ink: 0, answer: 0)!=0: return false
+	if web_events_ink_step(ink: 1, answer: 0)!=1: return false
+	if web_events_ink_step(ink: 0, answer: 1)!=2: return false
+	if web_events_ink_step(ink: 1, answer: 1)!=2: return false
+	var ids: FixedArray[u32,1]=fixed_new()
+	if web_events_ink_finish(answers: b"\x00", edit excluded: ids.as_mut_slice())!=0: return false
+	if web_events_ink_finish(answers: b"\x05\x00", edit excluded: ids.as_mut_slice())!=1: return false
+	return web_events_ink_finish(answers: b"\x00\x01", edit excluded: ids.as_mut_slice())==2 and ids[0]==1
+
+pub fn test_web_events_unknown_focus_count() -> bool:
+	facets fuel
+	var path: FixedArray[u32,3]=fixed_new()
+	path[0]=17
+	path[1]=2
+	path[2]=0xffffffff
+	var tally=WebEventsFocus(nearest: 0, local: 0, mounted: 0)
+	if not web_events_focus_add(origin: path.as_slice().take(0), arms: path.as_slice(), edit tally:): return false
+	if tally.mounted!=0 or web_focus_step(origin: path.as_slice().take(0), arms: path.as_slice(), state: 0)!=0: return false
+	path[2]=0
+	if web_events_focus_add(origin: path.as_slice().take(0), arms: path.as_slice(), edit tally:): return false
+	path[2]=0xfffffffe
+	return web_focus_step(origin: path.as_slice().take(0), arms: path.as_slice(), state: 0)==2
+
+pub fn test_web_events_numeric_key() -> bool:
+	facets fuel
+	var row: FixedArray[u32,5]=fixed_new()
+	row[0]=2
+	row[1]=5
+	row[3]=1
+	row[4]=9
+	if not web_events_table(data: b"x\xff\xff\xff\xff\xff\xff\xff\xff", rows: row.as_slice()): return false
+	if web_events_table(data: b"\xff12345678", rows: row.as_slice()): return false
+	row[2]=1
+	if not web_events_table(data: b"\xff12345678", rows: row.as_slice()): return false
+	row[2]=2
+	return not web_events_table(data: b"x12345678", rows: row.as_slice())

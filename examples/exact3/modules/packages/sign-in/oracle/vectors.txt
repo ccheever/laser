@@ -352,3 +352,215 @@ pub fn test_sheet_keys() -> bool:
 	if si_revocations(op: 0, users: b"", id: b"a", edit dst: buffer.as_mut_slice())!=0: return false
 	if si_label(code: 22, edit dst: buffer.as_mut_slice())!=6: return false
 	return base_compare(a: buffer.as_slice(), b: b"userId")==0
+
+pub fn test_depth() -> bool:
+	var nested: FixedArray[u8,513]=fixed_new()
+	for i in 0..<256:
+		nested[i]=91
+		nested[512-i]=93
+	nested[256]=48
+	if not si_valid(nested.as_slice()): return false
+	nested[512]=125
+	if si_valid(nested.as_slice()): return false
+	nested[512]=255
+	return not si_valid(nested.as_slice())
+
+pub fn test_compact() -> bool:
+	let s=b"{\"z\":[\"\\\"\",{},[3]],\"value\":42}"
+	let i=si_field(s:, start: 0, key: b"value")
+	if i>=s.len or s[i]!=52: return false
+	if si_field(s:, start: s.len, key: b"z")!=s.len: return false
+	if si_field(s:, start: 1, key: b"z")!=s.len: return false
+	if si_field(s:, start: 0, key: b"missing")!=s.len: return false
+	if si_field(s: b"{\"z\"", start: 0, key: b"z")!=4: return false
+	if si_field(s: b"{\"z\"x", start: 0, key: b"z")!=5: return false
+	if si_end(s: b"1,2", at: 0)!=1 or si_end(s: b"1]", at: 0)!=1: return false
+	if si_end(s: b"\"\\\"\"!", at: 0)!=4: return false
+	if si_end(s: b"[1,2]", at: 0)!=5: return false
+	if si_end(s: b"[]!", at: 0)!=2 or si_end(s: b"\"\"!", at: 0)!=2: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	if si_copy(edit dst: dst.as_mut_slice(), at: 0, s:, pos: s.len)!=4: return false
+	if not dst.as_slice().eq_at(0,b"null"): return false
+	if si_copy(edit dst: dst.as_mut_slice(), at: 0, s:, pos: i)!=2: return false
+	if dst[0]!=52 or dst[1]!=50: return false
+	if si_put(edit dst: dst.as_mut_slice(), at: 4, v: b"x")!=4294967295: return false
+	if si_num(edit dst: dst.as_mut_slice(), at: 0, x: 9999)!=4: return false
+	if si_num(edit dst: dst.as_mut_slice(), at: 0, x: 10000)!=4294967295: return false
+	if si_reply(edit dst: dst.as_mut_slice(), at: 0, id: 13, err: true)!=4294967295: return false
+	var msg: FixedArray[u8,64]=fixed_new()
+	let n=si_reply(edit dst: msg.as_mut_slice(), at: 0, id: 13, err: true)
+	return n<64 and msg.as_slice().eq_at(0,b"{\"Reply\":{\"request_id\":13,\"result\":{\"Err\":")
+
+pub fn test_host_protocol() -> bool:
+	var frame: FixedArray[u32,3]=fixed_new()
+	for op in 0..<5:
+		frame[0]=0
+		let begin=si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")
+		if op<3:
+			if begin!=1: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 1, error: 0, users: b"", arg: b"a")!=5: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=10: return false
+		else:
+			if begin!=5+2*op: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=begin+1: return false
+			if op==4 and si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=15: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=7: return false
+	for code in 0..<5:
+		frame[0]=2
+		if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 1, error: code, users: b"", arg: b"a")!=6: return false
+		if frame[2]!=10+code: return false
+		if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 2, error: 0, users: b"", arg: b"a")!=9: return false
+	frame[0]=1
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 2, error: 0, users: b"", arg: b"a")!=8: return false
+	frame[0]=1
+	frame[1]=2
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"", arg: b"a")!=3: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"", arg: b"a")!=4: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 2, error: 0, users: b"", arg: b"a")!=8: return false
+	frame[0]=1
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"\x01\x00\x00\x00a", arg: b"a")!=4: return false
+	return si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"", arg: b"a")==7
+
+pub fn test_assertion_quote() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=si_assertion(provider: 1, token: b"a\n", user: b"b\"", edit dst: dst.as_mut_slice())
+	if n>128: return false
+	let want=b"{\"identityToken\":\"a\\n\",\"provider\":\"google\",\"userId\":\"b\\\"\"}"
+	if n!=want.len or base_compare(a: dst.as_slice().take(n), b: want)!=0: return false
+	return si_assertion(provider: 0, token: b"", user: b"", edit dst: dst.as_mut_slice().tail_mut(122))==4294967295
+
+pub fn test_empty_field() -> bool:
+	return si_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
+pub fn test_sheet_steps() -> bool:
+	var params: FixedArray[u32,2]=fixed_new()
+	if si_scenario(step: 0, edit params: params.as_mut_slice())!=0 or params[1]!=15: return false
+	if si_scenario(step: 1, edit params: params.as_mut_slice())!=2 or params[1]!=17: return false
+	if si_scenario(step: 2, edit params: params.as_mut_slice())!=1 or params[1]!=16: return false
+	if si_scenario(step: 3, edit params: params.as_mut_slice())!=3: return false
+	for op in 0..<2:
+		if si_next(op:, completed: 0, failed: false)!=1: return false
+		if si_next(op:, completed: 1, failed: false)!=2+op: return false
+		if si_next(op:, completed: 2+op, failed: false)!=4: return false
+		if si_next(op:, completed: 4, failed: false)!=5: return false
+		if si_next(op:, completed: 5, failed: false)!=6: return false
+		for i in 0..<6:
+			if si_next(op:, completed: i, failed: true)!=9: return false
+	return true
+
+pub fn test_authorization_order() -> bool:
+	let grant=b"\x01\x00\x00\x00a"
+	let bad=b"0123456789abcde\xff"
+	var dst: FixedArray[u8,63]=fixed_new()
+	dst[0]=99
+	if si_authorize_request(provider: 0, target: 3, client: b"", raw: bad, grants: b"", edit dst: dst.as_mut_slice())!=1: return false
+	if si_authorize_request(provider: 0, target: 0, client: b"a", raw: bad, grants: b"\x01\x00", edit dst: dst.as_mut_slice())!=2: return false
+	if si_authorize_request(provider: 0, target: 0, client: b"a", raw: bad, grants: grant, edit dst: dst.as_mut_slice())!=3: return false
+	if si_authorize_request(provider: 0, target: 0, client: b"a", raw: b"0123456789abcdef", grants: grant, edit dst: dst.as_mut_slice())!=5: return false
+	if si_verify_assertion_nonce(raw: bad, expected: b"")!=3: return false
+	if si_assertion(provider: 0, token: b"\xff", user: b"", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if si_assertion(provider: 0, token: b"", user: b"\xff", edit dst: dst.as_mut_slice())!=4294967294: return false
+	return dst[0]==99
+
+pub fn test_revocation_bounds() -> bool:
+	let users=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	var dst: FixedArray[u8,10]=fixed_new()
+	if si_revocations(op: 3, users:, id: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
+	if si_revocations(op: 1, users:, id: b"\xff", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if si_revocations(op: 0, users:, id: b"b", edit dst: dst.as_mut_slice())!=1: return false
+	if si_revocations(op: 2, users:, id: b"c", edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,users): return false
+	if si_revocations(op: 2, users:, id: b"a", edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,users.tail(5)): return false
+	if si_revocations(op: 1, users:, id: b"c", edit dst: dst.as_mut_slice().tail_mut(1))!=4294967295: return false
+	if si_revocations(op: 1, users: b"", id: b"", edit dst: dst.as_mut_slice().tail_mut(7))!=4294967295: return false
+	return si_revocations(op: 1, users: b"", id: b"", edit dst: dst.as_mut_slice().tail_mut(6))==4
+
+pub fn test_sheet_boundaries() -> bool:
+	var frame: FixedArray[u32,3]=fixed_new()
+	var args: FixedArray[u32,5]=fixed_new()
+	var bridge: FixedArray[u8,1]=fixed_new()
+	if si_host(edit frame: frame.as_mut_slice().tail_mut(1), op: 0, completion: 0, error: 0, users: b"", arg: b"")!=0: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 5, completion: 0, error: 0, users: b"", arg: b"")!=0: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: b"", arg: b"")!=1: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: b"", arg: b"")!=2: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 1, error: 5, users: b"", arg: b"")!=0: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: b"", arg: b"")!=4: return false
+	if si_door(op: 3, active: true, foreground: true, edit args: args.as_mut_slice()): return false
+	if si_door(op: 0, active: true, foreground: true, edit args: args.as_mut_slice().tail_mut(1)): return false
+	if si_unbound(edit state: bridge.as_mut_slice(), op: 0)!=7: return false
+	if si_unbound(edit state: bridge.as_mut_slice(), op: 1)!=8: return false
+	return si_unbound(edit state: bridge.as_mut_slice(), op: 2)==2
+
+pub fn test_status_labels() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_label(code: 0, edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"authorized"): return false
+	if si_label(code: 1, edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"revoked"): return false
+	if si_label(code: 2, edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"not-found"): return false
+	if si_label(code: 3, edit dst: dst.as_mut_slice())!=11: return false
+	if not dst.as_slice().eq_at(0,b"transferred"): return false
+	if si_label(code: 4, edit dst: dst.as_mut_slice())!=23: return false
+	if not dst.as_slice().eq_at(0,b"getAppleCredentialState"): return false
+	if si_label(code: 5, edit dst: dst.as_mut_slice())!=11: return false
+	if not dst.as_slice().eq_at(0,b"apple-sheet"): return false
+	if si_label(code: 6, edit dst: dst.as_mut_slice())!=12: return false
+	if not dst.as_slice().eq_at(0,b"google-sheet"): return false
+	if si_label(code: 10, edit dst: dst.as_mut_slice())!=19: return false
+	if not dst.as_slice().eq_at(0,b"ClientIdGrantDenied"): return false
+	if si_label(code: 11, edit dst: dst.as_mut_slice())!=13: return false
+	if not dst.as_slice().eq_at(0,b"NonceMismatch"): return false
+	if si_label(code: 12, edit dst: dst.as_mut_slice())!=12: return false
+	if not dst.as_slice().eq_at(0,b"InvalidNonce"): return false
+	if si_label(code: 13, edit dst: dst.as_mut_slice())!=11: return false
+	if not dst.as_slice().eq_at(0,b"Unavailable"): return false
+	if si_label(code: 14, edit dst: dst.as_mut_slice())!=19: return false
+	if not dst.as_slice().eq_at(0,b"UnsupportedOnTarget"): return false
+	if si_label(code: 15, edit dst: dst.as_mut_slice())!=28: return false
+	if not dst.as_slice().eq_at(0,b"fresh-apple-nonce-0123456789"): return false
+	if si_label(code: 16, edit dst: dst.as_mut_slice())!=29: return false
+	if not dst.as_slice().eq_at(0,b"fresh-google-nonce-0123456789"): return false
+	if si_label(code: 17, edit dst: dst.as_mut_slice())!=14: return false
+	if not dst.as_slice().eq_at(0,b"apple-user-001"): return false
+	if si_label(code: 18, edit dst: dst.as_mut_slice())!=15: return false
+	if not dst.as_slice().eq_at(0,b"signInWithApple"): return false
+	if si_label(code: 19, edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"signInWithGoogle"): return false
+	if si_label(code: 20, edit dst: dst.as_mut_slice())!=23: return false
+	if not dst.as_slice().eq_at(0,b"getAppleCredentialState"): return false
+	if si_label(code: 21, edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"nonce"): return false
+	if si_label(code: 22, edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"userId"): return false
+	return true
+
+pub fn test_fragment_ends() -> bool:
+	let token=b"{X\"z\":12}"
+	if si_field(s: token, start: 0, key: b"\"z")!=token.len: return false
+	let separator=b"{\"x\":1]\"y\":2}"
+	if si_field(s: separator, start: 0, key: b"y")!=separator.len: return false
+	let end=b"{\"x\":1"
+	if si_field(s: end, start: 0, key: b"y")!=end.len: return false
+	return si_field(s: b"{", start: 0, key: b"")==1
+
+pub fn test_input_order() -> bool:
+	var dst: FixedArray[u8,7]=fixed_new()
+	dst[0]=42
+	if si_step(tag: 1, name: b"signInWithApple", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if si_step(tag: 1, name: b"signInWithApple", id: 0, now: 0, target: b"\xff", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=42: return false
+	if si_step(tag: 0, name: b"signInWithApple", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"[{},[]]"): return false
+	if si_step(tag: 1, name: b"signInWithApple", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967295: return false
+	return si_step(tag: 2, name: b"signInWithApple", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==7
+
+pub fn test_apple_projection() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	let want=b"{\"identityToken\":\"x\",\"provider\":\"apple\",\"userId\":\"a\"}"
+	let n=si_assertion(provider: 0, token: b"x", user: b"a", edit dst: dst.as_mut_slice())
+	if n!=want.len or not dst.as_slice().eq_at(0,want): return false
+	if si_quote(edit dst: dst.as_mut_slice(), at: 0, s: b"\xff")!=4294967295: return false
+	if si_quote(edit dst: dst.as_mut_slice(), at: 95, s: b"")!=4294967295: return false
+	return si_quote(edit dst: dst.as_mut_slice(), at: 94, s: b"")==96

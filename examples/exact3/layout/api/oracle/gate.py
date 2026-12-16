@@ -68,6 +68,21 @@ def main(e):
     trace=harvest()
     assert trace["passed"]==stock["passed"] and trace["ignored"]==stock["ignored"]==0
     wire=generate()
+    from storage.typed import check as typed_check
+    run("rustc",*rust(),API/"oracle/storage/tree.rs","-o",OUT/"tree_stock",cwd=RUST)
+    stock_keys=run(OUT/"tree_stock",capture=True)
+    assert stock_keys==Path("oracle/storage/tree.txt").read_text()
+    assert len(stock_keys.splitlines())==e["combined"]["shared"]["stock_tree"]
+    from storage.layout_cli import stock as cli_stock
+    frames=cli_stock()
+    assert frames==Path("oracle/storage/layout_cli.txt").read_text()
+    assert len(frames.splitlines())==e["combined"]["shared"]["stock_cli_frames"]
+    e["combined"]["commands"].append("python3 -B oracle/storage/layout_cli.py compared with layout_cli.txt")
+    e["typed_pages"]=typed_check()
+    assert e["typed_pages"]["sha256"]==e["combined"]["accepted_roots"]["sha256"]
+    e["combined"]["commands"].extend([
+        "rustc with the stock generator flags against oracle/storage/typed.rs -o typed_stock",
+        "compare ./typed_stock stdout with typed.bin and replay the control and each typed page seed in Wasm"])
     from storage.marks import tests as mark_tests
     run("rustc",*rust(),API/"oracle/storage/session.rs","-o",OUT/"session",cwd=RUST)
     run(OUT/"session",OUT)
@@ -99,7 +114,8 @@ def main(e):
     assert len(data)==516*total
     e["rung2"]={
         "commands":[
-            "cargo build --release --offline --locked -p exact-layout --message-format=json",
+            "CARGO_PROFILE_RELEASE_LTO=false cargo build --release --offline --locked -p exact-layout --message-format=json "
+            "--config 'target.\"cfg(all())\".rustflags=[\"-Cembed-bitcode=yes\"]'",
             "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/check.rs -o make",
             "LA_QUERIES=lookups.txt ./make cases.bin inputs.txt",
             "laser test replay.lsrk --target=native64 --json",

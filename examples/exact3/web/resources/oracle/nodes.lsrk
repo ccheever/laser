@@ -1,0 +1,54 @@
+pub fn test_web_resources_nodes() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let args=b"\x03\x00\x00\x00div\x00\x00\x00\x00\x01\x00\x00\x007\x00\x00\x00\x00\x0b\x00\x00\x00children:[]\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let expected=b"{tag:'div',control:2,key:'n7'+k,attrs:{},children:[]}"
+	if web_resource_node(svg: 0, control: 2, shaped: 0, split: 0, args:, edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if web_resource_node(svg: 0, control: 3, shaped: 0, split: 0, args:, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_resource_node_features(tag: b"button", control: 0, pressable: 1, input_event: 0, edits: 1, fragment: 0, appearance: 1, handlers: 2)!=14: return false
+	if web_resource_node_features(tag: b"input", control: 1, pressable: 0, input_event: 1, edits: 0, fragment: 0, appearance: 0, handlers: 1)!=1: return false
+	let handler=b"(($ids)=>e=>{return turn((m)=>{a();})})($ids.slice())"
+	if web_resource_handler(turns: 1, guarded: 0, handles_key: 1, control: 1, reach_or_hover: 0, captured: 1, body: b"a();", mode: b"m", edit dst: dst.as_mut_slice())!=as_i64(handler.len): return false
+	if not dst.as_slice().eq_at(0,handler): return false
+	let direct=b"e=>{e.stopPropagation();a();gates();render()}"
+	if web_resource_handler(turns: 0, guarded: 0, handles_key: 0, control: 0, reach_or_hover: 0, captured: 0, body: b"a();", mode: b"", edit dst: dst.as_mut_slice())!=as_i64(direct.len): return false
+	if not dst.as_slice().eq_at(0,direct): return false
+	if web_resource_interaction(handlers: 0, mounted: 0, press: b"null", action: b"", events: b"", edit dst: dst.as_mut_slice())!=0: return false
+	let events=b",events:[e1,e2]"
+	if web_resource_interaction(handlers: 2, mounted: 0, press: b"null", action: b"", events: b"e1,e2", edit dst: dst.as_mut_slice())!=as_i64(events.len): return false
+	return dst.as_slice().eq_at(0,events)
+
+pub fn test_web_resources_attribute_order() -> bool:
+	facets no_gc, fuel
+	let fields=b"\x07\x00\x00\x00value:x\x05\x00\x00\x00min:y\x05\x00\x00\x00max:x\x07\x00\x00\x00value:z"
+	var dst: FixedArray[u32,4]=fixed_new()
+	if web_resource_attribute_order(stepped: 1, range: 1, fields:, edit order: dst.as_mut_slice())!=4: return false
+	if dst[0]!=0 or dst[1]!=3 or dst[2]!=1 or dst[3]!=4: return false
+	if web_resource_attribute_order(stepped: 1, range: 0, fields:, edit order: dst.as_mut_slice().take_mut(3))!=-1: return false
+	if web_resource_attribute_order(stepped: 0, range: 1, fields: b"\x08", edit order: dst.as_mut_slice())!=-3: return false
+	if web_resource_attribute_order(stepped: 0, range: 0, fields: b"\x01\x00\x00\x00\xff", edit order: dst.as_mut_slice())!=-2: return false
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[0]=9
+	ids[1]=2
+	ids[2]=9
+	ids[3]=1
+	if web_resource_style_order(ids: ids.as_slice(), edit order: dst.as_mut_slice())!=4: return false
+	if dst[0]!=3 or dst[1]!=1 or dst[2]!=0 or dst[3]!=2: return false
+	if web_resource_frame(kind: 2, arm: 0, subject: b"r.failure")!=5: return false
+	if web_resource_frame(kind: 2, arm: 0, subject: b"r.failure!")!=1: return false
+	if web_resource_frame(kind: 2, arm: 1, subject: b"r.failure")!=0: return false
+	return web_resource_frame(kind: 1, arm: 1, subject: b"") == 3
+
+pub fn test_web_resources_return() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let body=b"x()"
+	let plain=b"e=>{turn(()=>{x()})}"
+	let result=b"e=>{return turn(()=>{x()})}"
+	if web_resource_handler(turns: 1, guarded: 0, handles_key: 1, control: 0, reach_or_hover: 0, captured: 0, body:, mode: b"", edit dst: dst.as_mut_slice())!=as_i64(plain.len): return false
+	if not dst.as_slice().eq_at(0,plain): return false
+	if web_resource_handler(turns: 1, guarded: 0, handles_key: 1, control: 0, reach_or_hover: 1, captured: 0, body:, mode: b"", edit dst: dst.as_mut_slice())!=as_i64(result.len): return false
+	if not dst.as_slice().eq_at(0,result): return false
+	if web_resource_handler(turns: 1, guarded: 0, handles_key: 1, control: 1, reach_or_hover: 0, captured: 0, body:, mode: b"", edit dst: dst.as_mut_slice())!=as_i64(result.len): return false
+	return dst.as_slice().eq_at(0,result)

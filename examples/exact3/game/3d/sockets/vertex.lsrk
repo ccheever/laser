@@ -1,0 +1,90 @@
+from "types.lsrk" import G3Progress
+
+// Return an offset and length into the unmodified assembly. Only the
+// animated entry is replaced in place. The other three are appended.
+fn g3_socket_span(src, name: Slice[u8]) -> G3Progress:
+	facets fuel
+	var pat: FixedArray[u8,64]=fixed_new()
+	let start=gd_copy(edit dst: pat.as_mut_slice(), at: 0, src: b"@vertex\nfn ")
+	let n=gd_copy(edit dst: pat.as_mut_slice(), at: start, src: name)
+	if n==GD_NONE: return g3_model_refuse(1)
+	let first=gd_find(src:, pat: pat.as_slice().take(n))
+	if first==GD_NONE: return g3_model_refuse(1)
+	let end=gd_find(src: src.tail(first), pat: b"\n}")
+	if end==GD_NONE: return g3_model_refuse(1)
+	return G3Progress(status: 0, detail: first, completed: as_u64(end)+2, remaining: 0)
+
+fn g3_socket_entry(src, name, replace: Slice[u8], kind: u32, edit a: Slice[u8], edit c: Slice[u8]) -> u32:
+	facets fuel
+	let first=gd_find(src:, pat: b"out.normal = ")
+	if first==GD_NONE: return GD_NONE
+	let expr=src.tail(first)
+	let end=gd_find(src: expr, pat: b";")
+	if end==GD_NONE or end<13: return GD_NONE
+	var normal: FixedArray[u8,2048]=fixed_new()
+	var pos=gd_copy(edit dst: normal.as_mut_slice(), at: 0, src: b"    out.normal = socket_normal(socket, ")
+	if kind==3: pos=gd_copy(edit dst: normal.as_mut_slice(), at: pos, src: b"deformation.normal, ")
+	else: pos=gd_copy(edit dst: normal.as_mut_slice(), at: pos, src: b"normal, ")
+	pos=gd_copy(edit dst: normal.as_mut_slice(), at: pos, src: expr.take(end).tail(13))
+	pos=gd_copy(edit dst: normal.as_mut_slice(), at: pos, src: b");")
+	if pos==GD_NONE: return GD_NONE
+	var n=gd_replace(edit dst: a, src:, pat: name, to: replace)
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"var out: LitOut;", to: b"    let socket = socket_row(record.payload, (record.word1 & 0x20000000u) != 0u);\n    var out: LitOut;")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: a, src: c.take(n), pat: b"exact_world(pose, at)", to: b"socket_point(socket, pose, at)")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"exact_world(pose, deformation.position)", to: b"socket_point(socket, pose, deformation.position)")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: a, src: c.take(n), pat: expr.take(end+1), to: normal.as_slice().take(pos))
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"return out;", to: b"    if (socket.flag.x < 0.0) { out.position = vec4f(0.0, 0.0, 2.0, 1.0); }\n    if (socket.flag.x > 0.0) { out.animated_mirror ^= u32(socket_mirrors(socket)) ^ u32(lit_mirrors(pose.scale)); }\n    return out;")
+	if n==GD_NONE: return GD_NONE
+	if kind==2: return gd_replace(edit dst: a, src: c.take(n), pat: b"socket_row(record.payload,", to: b"socket_row(record.word0,")
+	return gd_copy(edit dst: a, at: 0, src: c.take(n))
+
+fn g3_socket_add(src, name, replace: Slice[u8], kind, used: u32, edit dst: Slice[u8], edit a: Slice[u8], edit c: Slice[u8]) -> u32:
+	facets fuel
+	if used==GD_NONE: return GD_NONE
+	let span=g3_socket_span(src:, name:)
+	if span.status!=0: return GD_NONE
+	let part=src.tail(span.detail).take(as_u32(span.completed))
+	let n=g3_socket_entry(src: part, name:, replace:, kind:, edit a:, edit c:)
+	if n==GD_NONE: return GD_NONE
+	return gd_copy(edit dst:, at: used, src: a.take(n))
+
+@export_abi
+pub fn g3_socket_shader(src, library: Slice[u8], edit dst: Slice[u8], edit a: Slice[u8], edit c: Slice[u8]) -> u32:
+	facets fuel
+	let span=g3_socket_span(src:, name: b"animated_vertex")
+	if span.status!=0: return GD_NONE
+	var n=gd_copy(edit dst:, at: 0, src: src.take(span.detail))
+	n=g3_socket_add(src:, name: b"animated_vertex", replace: b"animated_vertex", kind: 3, used: n, edit dst:, edit a:, edit c:)
+	n=gd_copy(edit dst:, at: n, src: src.tail(span.detail+as_u32(span.completed)))
+	n=gd_copy(edit dst:, at: n, src: library)
+	n=g3_socket_add(src:, name: b"model_vertex", replace: b"socket_vertex", kind: 0, used: n, edit dst:, edit a:, edit c:)
+	n=g3_socket_add(src:, name: b"model_missing_vertex", replace: b"socket_missing_vertex", kind: 1, used: n, edit dst:, edit a:, edit c:)
+	return g3_socket_add(src:, name: b"lit_vertex", replace: b"socket_stand_vertex", kind: 2, used: n, edit dst:, edit a:, edit c:)
+
+// The carried lamp page uses the three frame phases from light_frames.
+// Recode every wire record with the same device owner as model pages.
+fn g3_socket_frame_size(a,b,c,space: u32) -> G3Progress:
+	let size=as_u64(a)+as_u64(b)+as_u64(c)+16
+	if size>4294967295: return g3_model_refuse(5)
+	if size>as_u64(space): return G3Progress(status: 10, detail: 0, completed: 0, remaining: size)
+	return G3Progress(status: 0, detail: as_u32(size), completed: 3, remaining: 0)
+
+@export_abi
+pub fn g3_socket_frames(first, second, third: Slice[u8], edit arena: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> G3Progress:
+	facets fuel
+	let capacity=g3_socket_frame_size(a: first.len, b: second.len, c: third.len, space: dst.len)
+	if capacity.status!=0: return capacity
+	let pair=g3_model_frames(first:, second:, edit arena:, edit buf:, edit dst:)
+	if pair.status!=0: return pair
+	let code=g3_model_recode(src: third, edit arena:, edit buf:)
+	if code!=0: return g3_model_refuse(code)
+	if arena[2]!=third.len: return g3_model_refuse(9)
+	let start=ga_put(edit b: dst, p: pair.detail, v: arena[2])
+	let end=ga_copy(edit dst:, p: start, src: buf.take(arena[2]))
+	let _=ga_put(edit b: dst, p: 0, v: end-4)
+	return G3Progress(status: 0, detail: end, completed: 3, remaining: 0)

@@ -6,7 +6,7 @@
   "passed": true,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "base_table": {
     "matches": [
       "003",
@@ -16,8 +16,8 @@
     ],
     "sha256": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
   },
-  "production_symbols": 811,
-  "production_sha256": "c5469742ec5baecb2408a4422c2040854b1825ae9944a0984648b67f44481915",
+  "production_symbols": 822,
+  "production_sha256": "5eae003bfbbfcb8d15e7bdc2726f197387c64ac4fab700d934fb945f608d3f87",
   "rung1": {
     "commands": [
       "laser verify lists.lsrk --target={native64,wasm32} --lean --json",
@@ -25,20 +25,20 @@
       "laser build lists.lsrk --release --lean --target=wasm32 -o lists.wasm"
     ],
     "native64": {
-      "approved": 1367,
-      "total": 2534,
-      "residual": 1167
+      "approved": 1422,
+      "total": 2732,
+      "residual": 1310
     },
     "wasm32": {
-      "approved": 1367,
-      "total": 2534,
-      "residual": 1167
+      "approved": 1422,
+      "total": 2732,
+      "residual": 1310
     }
   },
   "rung2": {
     "commands": [
-      "cargo build --offline --locked --release -p exact-layout --message-format=json",
-      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/make.rs --extern exact_layout=<rlib> -o make",
+      "CARGO_PROFILE_RELEASE_LTO=false cargo build --offline --locked --release -p exact-layout --message-format=json",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/make.rs --extern exact_layout=<rlib> -o make",
       "./make",
       "laser test replay.lsrk --json",
       "node oracle/check.mjs",
@@ -58,7 +58,7 @@
     },
     "tests": {
       "ok": true,
-      "passed": 129,
+      "passed": 130,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -68,10 +68,10 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 6690.714
+      "elapsed_ms": 7181.809
     },
     "wasm_normalization": 307,
-    "wasm_tests": 129,
+    "wasm_tests": 130,
     "traces": {
       "cases": {
         "count": 307,
@@ -103,6 +103,8 @@
       }
     },
     "rejected": {
+      "child index result": 1,
+      "child index refusal": 1,
       "child spare": 2,
       "child published": 1,
       "lane hex": 1,
@@ -129,17 +131,17 @@
       "ref overflow": 2,
       "lane index range": 1,
       "lane items": 1,
-      "child inline": 3,
+      "child inline": 2,
       "child handoff": 6,
-      "child length": 1,
+      "child length": 2,
       "child no-op": 6,
       "child replacement": 7,
       "child shift": 6,
-      "child prefix": 2,
+      "child prefix": 1,
       "child foreign": 4,
       "child equality": 8,
       "child shared": 1,
-      "child pointer": 3,
+      "child pointer": 4,
       "child tag": 2,
       "child hold": 1,
       "child arena": 2,
@@ -175,7 +177,7 @@
       "clearance": 5,
       "inline proof": 4
     },
-    "mutations_rejected": 71
+    "mutations_rejected": 73
   },
   "rung3": {
     "suites": [
@@ -198,6 +200,124 @@
         "ignored": 0
       }
     ],
+    "child_matrix": {
+      "release": {
+        "counts": {
+          "default": 131,
+          "len": 131,
+          "is_empty": 131,
+          "iter": 131,
+          "clone": 131,
+          "eq": 131,
+          "hash": 131,
+          "debug": 131,
+          "pretty": 131,
+          "from_vec": 131,
+          "collect": 131,
+          "extend": 131,
+          "push": 131,
+          "push_retained": 131,
+          "push_shared": 131,
+          "push_borrowed": 131,
+          "index": 13362,
+          "get": 13362,
+          "chunk_ptr_eq": 13362,
+          "with_hint": 13362,
+          "index_mut": 13362,
+          "index_mut_shared": 13362,
+          "replace": 13362,
+          "replace_unique": 13362,
+          "replace_equal": 13362,
+          "shift_y_from": 13362,
+          "shift_negative": 13362,
+          "shift_zero": 13362,
+          "clone_prefix": 13362,
+          "source_after_edits": 131,
+          "drain": 131,
+          "gap_state": 95,
+          "gap_eq": 95,
+          "gap_push": 95,
+          "gap_push_chunk": 95,
+          "gap_push_two": 95,
+          "gap_clone_push": 95,
+          "gap_get": 12763,
+          "gap_index": 12763,
+          "gap_chunk_ptr_eq": 12763,
+          "gap_index_mut": 12763,
+          "gap_replace": 12763,
+          "gap_replace_shared": 12763,
+          "gap_shift": 12763,
+          "gap_prefix": 12763,
+          "gap_drop": 95
+        },
+        "panics": 75019,
+        "sha256": "5a2d26de0da33ec78b7b5849c963e8ac0d317c8a6314788f8d50e0ca50cdeb27",
+        "total": 278833,
+        "mismatches": 0,
+        "point_faults": {
+          "status": 13362,
+          "offset": 8515
+        }
+      },
+      "debug": {
+        "counts": {
+          "default": 131,
+          "len": 131,
+          "is_empty": 131,
+          "iter": 131,
+          "clone": 131,
+          "eq": 131,
+          "hash": 131,
+          "debug": 131,
+          "pretty": 131,
+          "from_vec": 131,
+          "collect": 131,
+          "extend": 131,
+          "push": 131,
+          "push_retained": 131,
+          "push_shared": 131,
+          "push_borrowed": 131,
+          "index": 13362,
+          "get": 13362,
+          "chunk_ptr_eq": 13362,
+          "with_hint": 13362,
+          "index_mut": 13362,
+          "index_mut_shared": 13362,
+          "replace": 13362,
+          "replace_unique": 13362,
+          "replace_equal": 13362,
+          "shift_y_from": 13362,
+          "shift_negative": 13362,
+          "shift_zero": 13362,
+          "clone_prefix": 13362,
+          "source_after_edits": 131,
+          "drain": 131,
+          "gap_state": 95,
+          "gap_eq": 95,
+          "gap_push": 95,
+          "gap_push_chunk": 95,
+          "gap_push_two": 95,
+          "gap_clone_push": 95,
+          "gap_get": 12763,
+          "gap_index": 12763,
+          "gap_chunk_ptr_eq": 12763,
+          "gap_index_mut": 12763,
+          "gap_replace": 12763,
+          "gap_replace_shared": 12763,
+          "gap_shift": 12763,
+          "gap_prefix": 12763,
+          "gap_drop": 95
+        },
+        "panics": 75154,
+        "sha256": "23b7ea77918b60127f63d22e214e97ecbe4904e63d79e21d1e09afe364179bf2",
+        "total": 278833,
+        "mismatches": 0,
+        "point_faults": {
+          "status": 13362,
+          "offset": 8515
+        }
+      }
+    },
     "release_edges": {
       "churn_sha256": {
         "100000": "c0097e07a8af1fac204092dfeeecf1f134aa390da87f693ad6a54f9df40e18e7",
@@ -206,7 +326,7 @@
         "800000": "6f7c6066159e721af05ee91bffda7b2b8b2b81a8cbbc99bc5eab7c186154da1b",
         "1000000": "dcd5c6c8c9cbda791f910d2a27339a30fab2450070aa319530fc2ee9e8c4df8e"
       },
-      "flags_sha256": "37c8bf938de01ed192ebb4c7872676d26177e53858c549e3d32857a65196c75e",
+      "flags_sha256": "a26eb34cfdf6367ded308fe17a76420e209c3557390c26e0d48734ca0ab0fbfe",
       "churn_columns": [
         "items_per_kind",
         "live_refs",
@@ -220,36 +340,36 @@
             "100000",
             "37339",
             "ce541705ff5547e4",
-            "6270",
-            "17213"
+            "5467",
+            "14711"
           ],
           [
             "200000",
             "75083",
             "c15d0d738ea8924b",
-            "10656",
-            "36757"
+            "9380",
+            "32079"
           ],
           [
             "400000",
             "149940",
             "96f7764fc5a0db39",
-            "27492",
-            "95195"
+            "23312",
+            "82832"
           ],
           [
             "800000",
             "300028",
             "746e77ecc99f8dd0",
-            "62525",
-            "219386"
+            "52535",
+            "196496"
           ],
           [
             "1000000",
             "373955",
             "7c3bfcbc48411a38",
-            "84937",
-            "296467"
+            "69124",
+            "256276"
           ]
         ],
         "k": [
@@ -257,36 +377,36 @@
             "100000",
             "37339",
             "ce541705ff5547e4",
-            "27929",
-            "55923"
+            "24646",
+            "48817"
           ],
           [
             "200000",
             "75083",
             "c15d0d738ea8924b",
-            "57213",
-            "117483"
+            "53518",
+            "111393"
           ],
           [
             "400000",
             "149940",
             "96f7764fc5a0db39",
-            "153815",
-            "337413"
+            "135286",
+            "297406"
           ],
           [
             "800000",
             "300028",
             "746e77ecc99f8dd0",
-            "348053",
-            "770843"
+            "327506",
+            "709033"
           ],
           [
             "1000000",
             "373955",
             "7c3bfcbc48411a38",
-            "413051",
-            "900192"
+            "393998",
+            "852440"
           ]
         ]
       }
@@ -604,8 +724,10 @@
     "scope": "space.rs, lanes.rs, child_list.rs",
     "commands": [
       "rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 instrumented.rs -Lnative=. -lstatic=lists",
-      "CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --offline --locked --release -p exact-layout --message-format=json for both flags.rs arms",
-      "rustc --edition=2024 -Copt-level=3 -Cpanic=unwind -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/flags.rs --extern exact_layout=<rlib>",
+      "CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --offline --locked --release -p exact-layout --message-format=json for both flags.rs arms",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=unwind -Ccodegen-units=1 oracle/flags.rs --extern exact_layout=<rlib>",
+      "cargo build --offline --locked -p exact-layout --message-format=json for dev and --release with unwind, both arms",
+      "rustc --edition=2024 -Cpanic=unwind oracle/child_matrix.rs with matching debug assertions, compare full streams and inject LISTS_POINT_FAULT=status,offset",
       "cargo tree --offline --locked -p exact-layout-grid",
       "relink oracle/make.rs --cfg lists_adapter against adapted exact-layout, compare eight streams, rerun with LISTS_SKIP for each binding"
     ]

@@ -1,0 +1,143 @@
+from "types.lsrk" import WebEditScripts
+from "text.lsrk" import base_validate
+
+// A route owns offsets into one UTF-8 store. The six consecutive spans
+// cover the file and the five script parts. Policy is None, false, true.
+record WebDesignRoute:
+	start: u32
+	file: u32
+	a: u32
+	b: u32
+	c: u32
+	d: u32
+	e: u32
+	policy: u8
+	same: u8
+
+fn web_design_parts(r: WebDesignRoute) -> u64:
+	return as_u64(r.a)+as_u64(r.b)+as_u64(r.c)+as_u64(r.d)+as_u64(r.e)
+
+fn web_design_valid_route(text: Slice[u8], r: WebDesignRoute) -> bool:
+	facets fuel
+
+	if as_u64(r.start)+as_u64(r.file)+web_design_parts(r)>as_u64(text.len): return false
+	var pos=r.start
+	for i in 0..<6:
+		var size=r.file
+		if i==1: size=r.a
+		if i==2: size=r.b
+		if i==3: size=r.c
+		if i==4: size=r.d
+		if i==5: size=r.e
+		if base_validate(text.tail(pos).take(size))!=as_u64(size): return false
+		pos+=size
+	return true
+
+fn web_design_find(text: Slice[u8], rows: Arena[WebDesignRoute], item: WebDesignRoute) -> u32:
+	facets fuel
+	let name=text.tail(item.start).take(item.file)
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.file==name.len and text.eq_at(r.start,name): return i
+	return rows.len
+
+fn web_design_same_parts(text: Slice[u8], left, right: WebDesignRoute) -> bool:
+	if left.policy!=right.policy or left.a!=right.a or left.b!=right.b: return false
+	if left.c!=right.c or left.d!=right.d or left.e!=right.e: return false
+	let parts=text.tail(left.start+left.file).take(as_u32(web_design_parts(left)))
+	return text.eq_at(right.start+right.file,parts)
+
+// The owner retains the byte store until both tables retire. Compare
+// rows retain only names and verdicts. Repeated files replace the verdict
+// but all comparison work counts, including unsuccessful comparisons.
+fn web_design_route(text: Slice[u8], baseline: Arena[WebDesignRoute], edit rows: Arena[WebDesignRoute], edit scripts: WebEditScripts, item: WebDesignRoute) -> u32:
+	facets fuel
+	if not web_design_valid_route(text:, r: item): return 2
+	let slot=web_design_find(text:, rows:, item:)
+	var next=item
+	var bytes=scripts.bytes
+	if scripts.tag==1:
+		let found=web_design_find(text:, rows: baseline, item:)
+		next.same=0
+		if found<baseline.len and web_design_same_parts(text:, left: baseline.at(found), right: item): next.same=1
+		next.a=0
+		next.b=0
+		next.c=0
+		next.d=0
+		next.e=0
+	else:
+		if slot<rows.len: bytes-=web_design_parts(rows.at(slot))
+	let cost=web_design_parts(item)
+	if cost>0xffffffffffffffff-bytes: return 1
+	if slot==rows.len:
+		if not rows.push(next): return 1
+	else:
+		rows[slot]=next
+	scripts.bytes=bytes+cost
+	return 0
+
+fn web_design_matches(text: Slice[u8], installed, candidate: WebEditScripts, base, rows: Arena[WebDesignRoute]) -> bool:
+	facets fuel
+	if installed.tag!=0 or base.len!=rows.len: return false
+	if candidate.tag==1:
+		if installed.installed!=candidate.installed: return false
+		for i in 0..<rows.len:
+			if rows.at(i).same==0: return false
+		return true
+	for j in 0..<rows.len:
+		let item=rows.at(j)
+		let slot=web_design_find(text:, rows: base, item:)
+		if slot==base.len: return false
+		if not web_design_same_parts(text:, left: base.at(slot), right: item): return false
+	return true
+
+// Each call appends a route to one of two ordered logs. Replay folds
+// duplicates by file. The result includes both work counters and the
+// comparison verdict, so a caller cannot mistake zero stored bytes for
+// zero bytes compared.
+@export_abi
+pub fn web_design_scripts(text: Slice[u8], spans: Slice[u32], split: u32, compare, related: u8, edit work: Slice[u64]) -> u32:
+	facets fuel
+	if compare>1 or related>1: return 2
+	if spans.len%7!=0 or split>spans.len/7: return 2
+	if work.len<7: return 1
+	var empty: Arena[WebDesignRoute]=arena_new(0)
+	var base: Arena[WebDesignRoute]=arena_new(0)
+	var rows: Arena[WebDesignRoute]=arena_new(0)
+	var installed=WebEditScripts(tag: 0, installed: 1, seen: 0, bytes: 0)
+	var candidate=WebEditScripts(tag: as_u32(compare), installed: as_u32(related), seen: 0, bytes: 0)
+	var pos: u32=0
+	for i in 0..<spans.len/7:
+		let j=i*7
+		if spans[j+6]>2: return 2
+		let item=WebDesignRoute(start: pos, file: spans[j], a: spans[j+1], b: spans[j+2], c: spans[j+3], d: spans[j+4], e: spans[j+5], policy: as_u8(spans[j+6]), same: 0)
+		var status: u32=0
+		if i<split:
+			status=web_design_route(text:, baseline: empty, edit rows: base, edit scripts: installed, item:)
+		else:
+			status=web_design_route(text:, baseline: base, edit rows:, edit scripts: candidate, item:)
+		if status!=0: return status
+		pos+=item.file+as_u32(web_design_parts(item))
+	if pos!=text.len: return 2
+	work[0]=as_u64(base.len)
+	work[1]=installed.bytes
+	work[2]=installed.bytes
+	work[3]=as_u64(rows.len)
+	work[4]=candidate.bytes
+	work[5]=0
+	if compare==0: work[5]=candidate.bytes
+	if work.len>=8:
+		work[7]=0
+		if compare==1 and rows.len==1: work[7]=as_u64(rows.at(0).same)
+	work[6]=0
+	if web_design_matches(text:, installed:, candidate:, base:, rows:): work[6]=1
+	return 0
+
+// Streaming publication already owns a unique verdict per file.
+@export_abi
+pub fn web_design_agrees(related: bool, count: u32, seen: Slice[u8]) -> bool:
+	facets fuel
+	if not related or count!=seen.len: return false
+	for i in 0..<seen.len:
+		if seen[i]!=1: return false
+	return true

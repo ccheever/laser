@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/regions/data_arms.rs,358,src,untouched,0,,Interface
-web/src/regions/data_library.rs,539,src,untouched,0,,Interface
-web/src/regions/data_split.rs,370,src,partial,1,runtime.lsrk,Loader bytes only
-web/src/regions/data_split_tests.rs,1091,test,untouched,0,,Rust oracle
-web/tests/delivery-cold-scroll.rs,106,test,untouched,0,,Rust oracle
+web/src/regions/data_arms.rs,358,src,partial,2,selector.lsrk arms.lsrk,K checks the wrapper and moves views. Rust decodes plan operations and Oxc validates edited modules
+web/src/regions/data_library.rs,539,src,partial,2,library.lsrk initializer.lsrk,K classifies initializers and rewrites declarations. Rust supplies Oxc trees and scope facts and reparses
+web/src/regions/data_split.rs,370,src,partial,2,documents.lsrk publication.lsrk runtime.lsrk census.lsrk,K rewrites SDUI styles and emits census JSON. Rust supplies plan and header facts and converts to Value and commits files
+web/src/regions/data_split_tests.rs,1091,test,replayed,1,arms.lsrk census.lsrk documents.lsrk initializer.lsrk library.lsrk publication.lsrk runtime.lsrk selector.lsrk,16 unchanged tests reached K. Includes two through the regions admission provider
+web/tests/delivery-cold-scroll.rs,106,test,untouched,0,,Pinned startup fixture fails the original assertion at line 28 before build

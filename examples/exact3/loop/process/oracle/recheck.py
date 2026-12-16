@@ -1,5 +1,5 @@
 """Replay surviving kmutate edits against the expanded tests on a fresh copy."""
-import csv, json, os, re, shutil, subprocess, tempfile
+import csv, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 def read(path):
@@ -13,24 +13,34 @@ def replay(directory):
     return subprocess.run(['bash','check.sh','fault'],cwd=directory,
                           text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 
-root=Path('oracle/steer')
+if not __debug__ or sys.argv[1:] not in ([],['steer'],['audit'],['update6']):
+    raise RuntimeError('Usage: python3 oracle/recheck.py [steer|audit|update6]')
+root=Path('oracle')/(sys.argv[1] if len(sys.argv)>1 else 'audit')
+samples=sorted(root.glob('*.tsv'))
+assert samples
+
 known=[key(row) for row in read(Path('mutation-survivors.tsv'))]
 report=[]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
     copy=Path(tmp)/'process'
+    shutil.copy('../types.lsrk',tmp)
     shutil.copytree('.',copy)
     control=replay(copy)
     if control.returncode: raise RuntimeError(control.stdout)
-    for path in sorted(root.glob('*.tsv')):
+    for path in samples:
         for row in read(path):
             if row['result']!='SURVIVED': continue
             name,line,old,new=key(row)
             if key(row) in known:
                 report.append([name,line,old,new,'equivalent'])
                 continue
+            name=name.removeprefix('process/')
             data=Path(name).read_text()
             lines=data.splitlines(keepends=True)
             i=int(line)-1
+            if lines[i].strip()!=row['source']:
+                # Added holder path handling moved some previous samples.
+                i,=[j for j,text in enumerate(lines) if text.strip()==row['source']]
             original=lines[i]
             assert original.strip()==row['source'] and old in original, row
             # kmutate does not record which occurrence of a repeated
@@ -42,9 +52,13 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
                 changed=replay(copy)
                 (copy/name).write_text(data)
                 if not changed.returncode: raise RuntimeError('survived '+str(row))
-                if '"failed":' not in changed.stdout or '"ok":false' not in changed.stdout.replace(' ',''):
+                try:
+                    result,_=json.JSONDecoder().raw_decode(changed.stdout)
+                    assert not result['ok'] and result['failed']>0 and len(result['arms'])==3
+                except (ValueError,KeyError,AssertionError):
                     print(changed.stdout[-1400:],flush=True)
                     raise RuntimeError('inconclusive '+str(row))
-                report.append([name,line,old,new,'refused',match.start()+1])
+                report.append([name,line,old,new,'refused',match.start()+1,
+                               [f['test'] for f in result['failures']]])
                 print(report[-1],flush=True)
 (root/'recheck.json').write_text(json.dumps(dict(control=json.loads(control.stdout),survivors=report),indent=2)+'\n')

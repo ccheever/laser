@@ -1,0 +1,100 @@
+     Running tests/finite_values.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7fc22077ae52378f/out/finite_values-7fc22077ae52378f)
+
+running 1 test
+test finite_style_results_lower_without_a_runtime_helper ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.89s
+
+
+    Blocking waiting for file lock on package cache
+   Compiling exact-svg-parse v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/svg-parse)
+   Compiling contract-lower v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/contract/lower)
+   Compiling exact-diag v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/diag)
+   Compiling exact-kernel-style v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/kernel/style)
+   Compiling exact-svg-file v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/host/svg-file)
+   Compiling exact-plan-kernel-helpers v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/plan/kernel-helpers)
+   Compiling contract v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/contract/cli)
+   Compiling exact-core-link v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/engine/core-link)
+   Compiling exact-core-engine v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/engine/core-engine)
+   Compiling exact-session-host v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/session/host)
+   Compiling exact-style v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/engine/style)
+   Compiling exact-op v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/cli/op)
+   Compiling exact-static-web v0.1.0 ($CARGO_TARGET_DIR/weblower/finite/web)
+warning: unused imports: `stdlib_checks_string_extent` and `stdlib_list_stepped`
+ --> web/src/expr_calls.rs:4:28
+  |
+4 | use exact_plan::bytecode::{stdlib_checks_string_extent, stdlib_list_stepped};
+  |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `HashMap`
+  --> web/src/expr_finite.rs:11:34
+   |
+11 | use std::collections::{BTreeMap, HashMap};
+   |                                  ^^^^^^^
+
+warning: unused import: `Sha256`
+  --> web/src/witness.rs:10:20
+   |
+10 | use sha2::{Digest, Sha256};
+   |                    ^^^^^^
+
+warning: unused import: `Digest`
+  --> web/src/witness.rs:10:12
+   |
+10 | use sha2::{Digest, Sha256};
+   |            ^^^^^^
+
+warning: method `count` is never used
+  --> web/src/expr_alternatives.rs:17:8
+   |
+16 | impl Evidence {
+   | ------------- method in this implementation
+17 |     fn count(self) -> u8 {
+   |        ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `checked_number` is never used
+  --> web/src/expr_finite.rs:96:4
+   |
+96 | fn checked_number(js: &str, prop: &str, signed: bool) -> String {
+   |    ^^^^^^^^^^^^^^
+
+warning: function `numeric_css` is never used
+   --> web/src/expr_finite.rs:103:4
+    |
+103 | fn numeric_css(
+    |    ^^^^^^^^^^^
+
+warning: function `definitions` is never used
+   --> web/src/dataset.rs:121:15
+    |
+121 | pub(super) fn definitions() -> String {
+    |               ^^^^^^^^^^^
+
+warning: function `number` is never used
+  --> web/src/turn_work.rs:17:15
+   |
+17 | pub(crate) fn number(source: &str) -> Result<String, String> {
+   |               ^^^^^^
+
+warning: `exact-static-web` (lib) generated 9 warnings (run `cargo fix --lib -p exact-static-web` to apply 3 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 5m 54s
+     Running tests/finite_values.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7fc22077ae52378f/out/finite_values-7fc22077ae52378f)
+
+running 1 test
+test finite_style_results_lower_without_a_runtime_helper ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+
+Traceback (most recent call last):
+  File "$WEB/lower/oracle/fixture.py", line 61, in <module>
+    Path('oracle/fixture.json').write_text(json.dumps(record,indent=2)+'\n')
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$WEB/lower/oracle/fixture.py", line 51, in fixture
+    assert inputs and all(js.encode() in pages[0] for *_,js in inputs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

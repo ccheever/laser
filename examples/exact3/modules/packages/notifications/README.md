@@ -76,32 +76,42 @@ The host session owns URL policy, scheduled reminders, routes, queued calls and 
 
 ## Implemented interface
 
-The logical methods above share these entry points. The length-prefixed table holds session-owned bytes. Every update publishes a disjoint new image, with -1 for insufficient output, -2 for malformed input and -3 for a missing key.
+K manages indices, stream headers and request order. The host lends typed payloads and storage.
 
 | Entries | Implementation |
 |---|---|
 | schema and manifest | nt_schema |
 | channels, triggers, subscriptions and reminder checks | nt_check |
 | delivery, route selection, cancellation and destroy | nt_transition and nt_table |
-| map and queue storage, lossless push and drain | nt_table |
+| map and queue storage, lossless push and drain | nt_rank, nt_table, nt_batch, door_stream and nt_fifo |
 | action_stream_item and tap routing | nt_action and nt_validate_tap_url |
-| reducer | nt_operation and nt_reduce |
+| reducer | nt_operation, nt_payload, nt_layout and nt_reduce |
 | scoped_identifier | nt_scoped_identifier |
-| door admission, dispatch, cancellation and wake routing | nt_door, nt_operation and nt_table |
+| door admission, dispatch, cancellation and wake routing | nt_dispatch, nt_real, nt_door and nt_wake_queue |
 
-Rust still presents the borrowed route list, translates typed data including payload JSON, constructs public error variants, drives door requests and performs platform calls. It retains the public constant interfaces. See research.md for limits. Oracle Rust totals 608 lines including bench. Adapter Rust totals 795 lines including type declarations. The normal test suite ignores two Swift probes. Run `./check.sh swift` for the extended run, which currently fails on the reference Swift source.
+Rust presents borrowed data, dispatches the external module door, converts public JSON and schema values and formats errors. Two ignored Swift cases fail on the pinned upstream sources.
+
+See AUDIT-RESPONSE.md for the reviewed boundaries, mutation results and compiler identity check.
 
 ## Reproduction details
 
-Use the lane environment or supply the tool paths above, RUSTUP_TOOLCHAIN from the reference and KPORT pointing to the pin files. Outside that environment provide K_PIN and EXACT3_PIN. The harness records the actual Rust version and hashes the compiler executable. It builds a workspace in the parent of CARGO_TARGET_DIR, checks the resolved packages against the pinned lock and uses Cargo offline with the lock enforced. The setup requires Node for Wasm. On macOS a scratch clang launcher selects the Apple linker for the local SDK.
+The harness needs Rust 1.100.1, the pinned Laser and Lean tools, Node, RUST_TREE, K_PIN and EXACT3_PIN. It also accepts KPORT pointing at the pin files. The reference build resolves the registry closure offline, compares dependency versions and checksums with the pinned lockfile and builds with Cargo offline and locked. The macOS launcher selects the SDK linker. The base refresh check rejects stale or edited shared files.
 
-The harness also includes 297 Python lines, 11 JavaScript lines and a six-line shell launcher. The committed vector text and private K tests are test data. The file oracle/kmutate.tsv records the extra mutation sample separately from the directed edits in evidence.json. To repeat it after the default check, run the following in the sourced environment. Give TMPDIR and PATH the same scratch location and clang launcher as the runner.
+The release example compares the adapter with a second package containing the unchanged Rust source. The fault probe then runs a separate test binary once as a control and once per skipped entry. Supplemental boundary tests run only in that binary. The default crate and dependent suites retain the original tests. See evidence.json for the test inventories, comparisons, hashes, proof sites and directed mutations.
+
+### Standalone build
+
+Run `./check.sh k` without RUST_TREE or EXACT3_BASE to build the committed K for native64 and wasm32. The full check uses RUST_TREE, falling back to EXACT3_BASE. Use an absolute CARGO_TARGET_DIR for persistent outputs. With no target directory the runner creates a temporary one. The scratch linker, generated vectors and evidence go under `$CARGO_TARGET_DIR/exact3-modules/notifications/`. The benchmark writes baseline.json there too. The check requires generated vectors to match oracle/vectors.txt byte for byte. It leaves the checkout unchanged.
+
+Scaffolding comprises 830 Rust oracle lines including the benchmark, 983 adapter lines, 443 Python lines, 14 JavaScript lines and 14 shell lines. These counts exclude generated bindings and test data.
+
+The additional fault trials are in oracle/kmutate.tsv. Run these commands from this directory after the main check using the same target directory. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
 
 ```sh
-export TMPDIR="$(dirname "$CARGO_TARGET_DIR")"
+export TMPDIR="$CARGO_TARGET_DIR/exact3-modules/notifications"
 export PATH="$TMPDIR/bin:$PATH"
 for file in *.lsrk
 do
-  kmutate "$file" --max 4 --seed 1 --root . --run 'python3 -B oracle/replay.py' --out "$TMPDIR/$file.tsv"
+  kmutate "$file" --max 40 --seed 1 --timeout 28 --root . --run 'python3 -B oracle/replay.py --wasm' --out "$TMPDIR/$file.tsv"
 done
 ```

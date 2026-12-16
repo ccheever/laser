@@ -19,13 +19,14 @@ for the experiment and [handoff](NOTES.md) for dependencies.
 | Command | Scope |
 |---|---|
 | `./check.sh replay` | K alone on committed vectors, including optimized, ASan/UBSan and Pilot |
-| `./check.sh generate` | One million seeded documents, byte slices, instruction lists and activation programs against Rust |
+| `./check.sh generate` | One million seeded documents, byte slices, links, parameter names, instruction lists and activation programs against Rust |
 | `./repro/check.sh` | Three probes for unresolved dependencies and a Rust URL control |
 | `./check.sh differential` | Fresh Rust traces, exact vector comparison, Lean builds, Wasm, Rust and K bypass checks and joined checks |
+| `./check.sh dependencies` | Repeat the generated comparison, byte-for-byte vector harvest, joined checks and 17 assigned linked cases after a sibling change |
 | `./check.sh joined` | Assemble using the lead's joiner with chunks, bindings, sanitize and Markdown, then compare factory spans and numeric style selection |
 | `./check.sh bench` | Nine alternating pairs per workload for declarations, arms and factory definitions plus Rust/Rust controls |
 | `./check.sh pages` | Nine pairs of identical library test processes for linked and stock web, including page publication and startup |
-| `./oracle/audit.sh *.lsrk` | Seed 41, one job, up to 40 further faults per implementation file. Inspect survivors even on a nonzero exit |
+| `python3 -B oracle/audit.py` | Validate recorded samples, sweep changed files with seed 41 and two jobs, and test survivors |
 | `./check.sh capture` | Explicitly regenerate vectors from Rust and run the differential checks |
 
 ## Interface and ownership
@@ -42,7 +43,7 @@ owns accepted definitions, selectors and window deltas.
 
 | Rust item | K counterpart and current split |
 |---|---|
-| shapes::Site, level, Shapes, select, site, selected | web_shapes_candidate, web_shapes_property, web_shapes_leaf and web_shapes_effects check the plan projections. web_shapes_read groups siblings. Rust still traverses ancestry, resolves plan identities, stores maps and converts JSON values |
+| shapes::Site, level, Shapes, select, site, selected | web_shapes_candidate, web_shapes_property, web_shapes_leaf and web_shapes_effects check the plan projections. web_shapes_read groups siblings and builds the sorted site table in a borrowed arena. Rust traverses ancestry, resolves plan identities, publishes the table and converts JSON values |
 | Shapes::action, row, text | web_shapes_action, web_shapes_row and web_shapes_text write templates. web_shapes_intern assigns names from the lookup result. The published BTreeMap and outer text wrapper remain Rust |
 | Shapes::data, runtime | web_shapes_runtime writes runtime and data vectors. Rust retains the guarded HTML data sink and JSON storage |
 | ViewFunctions, constant, declare, declare_named | web_shapes_constant, web_shapes_declare and web_shapes_named write names, mirrored route constants and declarations. The host applies the requested appends |
@@ -55,9 +56,9 @@ owns accepted definitions, selectors and window deltas.
 | tests::collect_function_spans | Rust test helper using OXC. The joined probe separately checks web_check_chunk_ratchets with K declarations |
 | view-arms::emit | web_shapes_requests decides key, tab, gate and route requests. web_shapes_arms performs inherited-scope checks and writes framed declarations, route selectors, lazy deltas or the diagnostic. Rust forwards callbacks on the requested scope |
 | markup::row, Readers, inspect, deferred_refusal, check_baked, is_empty | web_shapes_path, web_shapes_frame, web_markup_row, web_shapes_authored, web_shapes_live, web_shapes_element and web_shapes_refusal select the reader or diagnostic. web_shapes_defer and web_shapes_bake order deferred and live changes. Rust still parses the authored tree, extracts plan facts and stores the maps |
-| Bake, prepare, deferred_refusal, content | web_shapes_entries emits key and child pairs and table arrays. Rust looks up exact_plan::Value answers, supplies JSON keys and retains the per-site cache |
+| Bake, prepare, deferred_refusal, content | web_shapes_entries emits key and child pairs and table arrays. web_shapes_content_index decides hits and insertion points. Rust looks up exact_plan::Value answers, supplies JSON keys and retains the parsed documents |
 | source_binding, children, subject, tables, finish | web_shapes_entries and web_shapes_tables write subject names, children and the ordered script. Rust supplies binding facts, selected IDs and activation references |
-| markup::Content, content, settled_content | web_shapes_binding and web_shapes_fixed select reader and text outcomes. K Markdown supplies pieces. web_shapes_link rejects atoms, trims references and chooses allowed schemes. ct_admit_url_scheme supplies K sanitizer policy. Rust supplies lowering and fixed values and performs URL resolution |
+| markup::Content, content, settled_content | web_shapes_binding and web_shapes_fixed select reader and text outcomes. K Markdown supplies pieces. web_shapes_link rejects atoms, trims references and chooses allowed schemes. ct_admit_url_scheme supplies K sanitizer policy. Rust supplies lowering and fixed values and resolves references outside the K relative path subset |
 | Content::links_allowed, html, rows | web_shapes_content and web_shapes_metrics format style values, visit links and emit keyed preorder HTML and JS. Rust applies link predicates and records accepted hrefs |
 
 ## Vector contract
@@ -87,18 +88,37 @@ distinct from the uninstrumented stock controls.
 | 50–52 | Runtime and hook pairs, candidate properties or group and body data to replacement, sibling runs or runtime |
 | 53–59 | Lexical, dependency, reader, action and selected-site facts to environment, input array, capture, declaration or expression |
 | 60–61 | Live row candidates and scoped activation programs to the selected node, replacement runtime or error |
+| 62 | Candidate properties and node triples to ordered groups and a sorted map of id, level, group and flags |
+| 63 | Query and sorted source fields to H for a hit or I for an insertion, followed by the zero-based index |
+| 64 | Trimmed reference to A for a plain relative URL or Q for general resolution |
+| 65 | Previous bytes and a name fragment to the escaped suffix with inline script protection |
+
+In 10 the bits above the release flag in word 22 extend word 14. In 23
+the bits above the flat flag in word 7 extend word 8. Both are declaration
+numbers. The optional third field in 26 is a handle to an escaped name.
+The native adapter expands it with 65 only if K requests it. This lets a
+single JS field exceed the length of a K slice. See [the audit response](AUDIT-RESPONSE.md).
 
 The handwritten Rust, Python staging and test harness are scaffolding.
 Only the production K files named in coverage.csv count toward the port.
 
-The 14 production K files total 1,731 lines, excluding vendors. Scaffolding
-includes 392 Rust lines under oracle/adapter, 2,055 more in oracle,
-1,416 Python lines including injected Rust, 46 Node lines, and 97 K
-fixture lines in oracle. The small dependency probes live under repro.
+The production files exclude vendors. Adapter code lives under
+oracle/adapter. The rest of oracle includes the reference probes, source
+staging, mutation tests, vector replay and benchmark drivers. The small dependency probes live under repro.
 Generated test functions and ABI bindings stay in scratch. The adapter
 still supplies substantive Rust for the three partial source rows.
 
 Use `./check.sh focused` for the 17 assigned linked cases after a
-differential build. The default check runs the full suites and the
-mutation sample. For the latter, `python3 -B oracle/audit.py` also
-compares every survivor to the explanations in mutation-survivors.tsv.
+differential build. After a full run, `python3 -B oracle/gates.py`
+checks the recorded outcomes against the current sample hashes and
+pins. The focused run requires all factory and arm operations exercised
+by those apps. The full web gate also requires numeric CSS output.
+The default check runs the full suites and verifies the
+mutation sample. Per-file compiler pins and digests for the source,
+operation vectors, test driver and raw sample live in oracle/kmutate/inputs.json.
+A changed input reruns kmutate on that file. The explicit command
+`./oracle/audit.sh FILE.lsrk` runs a fresh sample in scratch. For the latter, `python3 -B oracle/audit.py` also
+compares survivors to mutation-survivors.tsv. It then rebuilds the
+remaining edits against oracle/survivors.lsrk. When a line contains two
+identical tokens, both placements must fail. See research.md for the
+draft capacity and size arithmetic probes.

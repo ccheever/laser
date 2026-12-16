@@ -8,7 +8,7 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At 0b618a2e6 all 12 groups report coverage. Each writer records only
+At 7ed7c602af all 12 groups report coverage. Each writer records only
 its own paths. The joined build checks the assignments, rejects duplicate
 claims and reports all 61 paths in combined.reported_coverage. The
 inventory counts the final empty segment in each file. Some group ledgers
@@ -16,15 +16,16 @@ use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 38 | 7 | 9 | 0 |
-| 2 | 0 | 3 | 2 | 0 |
+| 3 | 36 | 7 | 8 | 0 |
+| 2 | 0 | 5 | 3 | 0 |
 | 1 | 0 | 0 | 0 | 0 |
 | 0 | 0 | 2 | 0 | 0 |
 
 These are the individual writers' claims. Core,
-[tree](tree/coverage.csv), [observe](observe/coverage.csv),
+[text](text/coverage.csv), [tree](tree/coverage.csv), [observe](observe/coverage.csv),
 [jobs](jobs/coverage.csv) and [txn](txn/coverage.csv) retain partial
-rows. [Lengths](lengths/coverage.csv), [text](text/coverage.csv),
+rows. Text has reopened wide inputs and bypass checks.
+[Lengths](lengths/coverage.csv),
 [lists](lists/coverage.csv), [graph](graph/coverage.csv), [scene](scene/coverage.csv),
 [views](views/coverage.csv) and [leaf](leaf/coverage.csv) report
 complete sources and any assigned tests as replayed. See LEAD-NOTES.md
@@ -45,10 +46,20 @@ tree and its grow, refusal and reclamation decisions. Callers provide word
 buffers and honor return codes as described in LEAD-NOTES.md. Pages uses a caller-owned index and a separate slot pool. K allocates
 page and radix entries, publishes handles only after successful reservation,
 tracks free lists, compacts the directory, and walks retirement from the
-last page. The Rust adapter supplies typed V storage and the arena queue.
+last page. The accepted root table uses a K slice of LaAcceptedRoot.
+For [patch counts](core/counters.lsrk) the slot contains the count
+itself. There is no separate token, value vector or free list for that
+payload. A count of one disappears on subtraction. Missing keys make
+subtraction a no-op. Growth and directory trims follow the same rules
+as the generic table. A saturated count refuses addition without an edit.
+For arbitrary V the adapter still supplies typed storage and the arena queue.
 A drain releases handle storage and retains at most one partial dense
 chunk of the pool. The K-backed map adapter covers operations used here
-and by block layout. Generic key hashing and equality are callbacks.
+and by block layout. The [fragment ownership comparison](core/owners.lsrk)
+stores FragmentId in each token's full hash word and its usize count
+in a separate numeric loan. K counts holds, takes reported entries
+and returns remaining pairs. The state writer still sorts the remaining
+pairs for display. Other key types still call Rust for hashing and equality.
 DefaultHasher uses K. Each map token needs four bucket words. The
 last growth step can request 1,073,741,823 tokens, subject to the
 host's available memory. Hashbrown's broader API and exact bucket order
@@ -125,7 +136,9 @@ At the top of the log, la_session_finish_save either restores the saved
 observation and its presence on rollback or releases its holds on commit.
 A header rollback restores the epoch and run. The session checks the
 key including generation and reserves space for the complete ordered
-release batch. On failure keep the loans and retry. The caller still
+release batch. The last physical fragment hold belongs to the queue.
+Reacquiring and giving back the same ID before draining needs only
+one queue entry. On failure keep the loans and retry. The caller still
 routes the appropriate undo action and supplies the current observation.
 
 After journaling, la_session_install can consume answers directly into
@@ -196,6 +209,35 @@ Rust provider still owns recursive solver calls, typed shaping data,
 the live directory and the loans that let one callback borrow the tree,
 graph, cache and journal together. No additional Rust row is claimed.
 
+## Draining cold solver records
+
+[cold.lsrk](cold.lsrk) drains one staged result from jobs. The provider
+keeps the active job and a single mutable cursor. Call
+la_session_cold_begin once per result and keep the original eight-word
+records and three-word bookmark rows intact through la_session_cold_end.
+When the last serial is zero, a layout result takes the next nonzero
+serial. Measurement keeps zero. Neither drains the staged vectors.
+
+| la_session_cold_poll | Caller action |
+|---|---|
+| 0 | Restore the correct job and complete loans. |
+| 1 | Pass the matching child, graph and node cache to la_session_cold_cache. |
+| 2 | Supply the normalized intrinsic input to la_session_cold_observe. |
+| 3 | Lend the interned measure offer to the same operation. Release the temporary hold after success. |
+| 4 | Record the layout with its original space and optional child run. |
+| 5 | Transfer the next bookmark through la_session_cold_mark. Retire a displaced index before reuse. |
+| 6 | Call la_session_cold_end and return the result serial. |
+
+Use the same session serial, transaction, graph, tree projection and
+observation directory throughout. The provider supplies the parent
+epoch, display, position, previous answers and measured leaf status.
+The session determines whether the journal needs a save. On refusal
+retry the same action. A completed save belongs to the transaction
+even when the subsequent graph reservation fails. The next attempt
+uses that entry. A failed reservation publishes no row or counters.
+The provider still owns recursive solver access and the normalized
+offers. The transaction remains responsible for commit or rollback.
+
 ## Tree field journal
 
 [journal.lsrk](journal.lsrk) ties a transaction field entry to a
@@ -231,11 +273,45 @@ owner word per journal entry. Retain the returned token with the job.
    loan before retrying. Continue the transaction scheduler for
    earlier entries, dirty keys, observations and final retirement.
 
+## Insertion and reparenting
+
+The same job can insert a child or change a node's parent while a
+field token is outstanding. Give each edit its own token. Use the same
+nonrecycled sequence and owner directory for every kind of edit.
+
+1. For la_session_tree_insert bind the parent key, or an empty key for
+   a root. Pass the original parent option and the new style. Success
+   replaces the key in this token with the inserted node and generation.
+   For la_session_tree_move bind the child and pass the new parent and
+   ordinal. The transaction records the former ordinal and epochs.
+2. Lend the actual tree slots, child vectors, heap, undo rows, dirty
+   set and crossed keys. Provide one owner word per undo row. A false
+   result publishes no token. Check capacity and tree identity before
+   retrying. Keep both the job and its frame slot alive.
+3. At commit or rollback process the top token with
+   la_session_tree_finish_edit. Retire cache and leaf state before
+   undoing insertion. Return 0 needs more budget, 2 keeps the token
+   live, and 1 releases the token. Reject LA_SESSION_TREE_BAD. Commit
+   keeps the topology. A rollback across parents first detaches the
+   child, finishes that ancestor walk, and then restores the original
+   ordinal. The last walk for an undone insert can outlive the slot.
+   The owner sequence protects the journal until that walk finishes.
+
 The Rust provider still owns simultaneous access to the live stores
 and the actual opaque leaf object. These tests exercise isolated K
 transfers. They add no coverage credit for the provider.
 
 ## Publishing a root
+
+The live adapter for job.rs:549 uses [the typed table](core/accepted.lsrk).
+Each row occupies 12 bytes. K reads and writes space, solver and fragment
+together. A miss is distinct from a triple of zeros. The Rust caller lends
+buffers, grows them to the requested lengths, translates solver tags and
+performs its existing retain and release calls. Reads return a copy.
+Replacement, removal and pop transfer the old value to the caller. A
+failed reservation leaves the incoming row intact for retry. The audit
+driver compares two fills and drains with stock Pages, including high
+generations, removal, replacement, restoration and node iteration.
 
 [roots.lsrk](roots.lsrk) installs one completed layout in the
 directory entry borrowed from the provider. LaSessionRoot owns the
@@ -1332,6 +1408,13 @@ values and 65,536 seeded operand pairs. Run from this directory.
 ./check.sh
 ```
 
+The aggregate writes shared public records to fields.lsrk and the
+private declarations and executable code to combined.lsrk. The
+consumer imports the records it uses, including nested fields. See
+[the module recipe](PLAN.md) for individual group builds. The core
+adapter and independent group checks can still use their own single
+source harnesses.
+
 Use `./check.sh build` for the joined build with no Rust tree.
 `./check.sh joined` also runs the all-group three-arm tests from the
 checked-in stock inputs. Its combined.json records groups_checked as
@@ -1353,7 +1436,12 @@ An audit build calls the same stock driver with one Rust binding
 returning zero before entering K. Each omitted call must change the
 result or trigger a Rust panic. The normal suites use unmodified
 generated bindings. A failed group check keeps its exit code
-and any fresh counts. The core run still executes after a successful joined
+and any fresh counts. The combined Wasm module runs the storage
+boundary checks and replays all 1,914 rows of oracle/storage/typed.xz.
+The first 1,620 use typed page and counter bindings. The last 294
+use the fragment ownership map. The full gate regenerates these
+rows from unmodified Rust Pages and HashMap and exercises
+each seeded fault in a fresh Wasm build. The core run still executes after a successful joined
 build. Check both `core_passed` and the overall `passed` result. The root
 checks K_PIN or LASER_PIN against the current compiler and recorded pin. Standalone checkouts use the recorded pin in oracle/compiler-pin.
 It inventories all 61 reference files, runs the stock suite, harvests fixture
@@ -1412,8 +1500,13 @@ long histories restart from all preceding edits in original order. Only
 prior immutable queries are omitted on restart. Evidence counts setup
 operations separately. Owners 12, 14, 17 and 95 also run in consecutive three-arm
 tests. Each verifies the entire directory and pool image used by the
-next test. directory_with_continuations counts the union of the
-tested operations and lists the remaining prefixes. Full directory coverage remains open. See research.md
+next test. directory_with_continuations counts the union of those
+tests and the bounded batches. directory_full adds a separate complete
+three-arm replay for each long owner from an empty directory. It counts
+a prefix once. Each such test has 200 million Pilot steps and requires
+zero fuel exhaustion. The sanitizer uses up to 64 MiB of stack for the
+largest fixed arrays. The harness raises the soft limit when possible
+and restores it after each long test. See research.md
 for the physical allocation and release differences.
 
 The adapter uses extra tags for single-step calls. oracle/replay.py groups
@@ -1442,20 +1535,25 @@ Set LA_FIXTURES to the directory containing the four streams from the
 full check if it differs from CARGO_TARGET_DIR/layout-api.
 
 Run `./check.sh bench` for the one optional host workload. It prints raw
-paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research](research.md).
+paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv.
+The Rust driver also exports its original inputs and results after the
+timed interval. The Wasm check reads the same record slice and compares
+each row and the complete batch. See [research](research.md).
 
 ### Scaffolding excluded from coverage
 
 | Files | Lines |
 |---|---:|
-| check.sh, oracle/wasm-cc.sh | 35 |
+| check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1624 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1892 |
-| oracle/adapter sources | 1305 |
-| oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| oracle/storage sources | 1596 |
-| core/tests.lsrk | 588 |
+| oracle/*.py excluding bench.py | 1983 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2584 |
+| oracle/adapter sources | 1775 |
+| oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
+| oracle/storage sources | 2701 |
+| oracle/seam-sweep.sh | 16 |
+| shared/*_tests.lsrk | 1287 |
+| core/tests.lsrk | 638 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The temporary

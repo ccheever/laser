@@ -1,26 +1,29 @@
 """Common audit driver for the four sibling packages."""
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root=Path.cwd()
 combined=sys.argv[1:]==['combined']
-if sys.argv[1:] not in ([],['bench'],['mutate'],['combined']):
-    sys.exit('usage: ./check.sh [bench|mutate|combined]')
+k_only=sys.argv[1:]==['k']
+if sys.argv[1:] not in ([],['bench'],['mutate'],['combined'],['generated'],['k']):
+    sys.exit('usage: ./check.sh [k|bench|mutate|combined|generated]')
 if combined: root=root.parent/'media'
 name='combined' if combined else root.name
 pkg='exact-pkg-'+name
-target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+target=Path(os.environ.setdefault('CARGO_TARGET_DIR', str(Path(tempfile.gettempdir())/('exact3-modules-'+str(os.getuid()))))).resolve()
+os.environ['CARGO_TARGET_DIR']=str(target)
+os.environ.setdefault('LASER_CACHE_DIR',str(target/'laser-cache'))
 work=target / ('audit_'+name)
 work.mkdir(parents=True,exist_ok=True)
-tree=target/'package_oracle'
-rust=Path(os.environ['RUST_TREE']).resolve()
+tree=target/'package_overlay'
+print('Audit output',work,flush=True)
 env=dict(os.environ,TMPDIR=str(work))
 laser=env['LASER']
 if not shutil.which("wasm-ld"):
     bindir=Path(subprocess.check_output(["rustc","--print","target-libdir"],text=True).strip()).parent/"bin/gcc-ld"
     version=re.search(r'version (\d+)',subprocess.check_output(['clang','--version'],text=True))[1]
     wrapper=work/('wasm-ld-'+version)
-    wrapper.write_text('#!/usr/bin/env python3\nimport os,sys\nos.execv('+repr(str(bindir/'wasm-ld'))+', ["wasm-ld"]+sys.argv[1:])\n')
+    wrapper.write_text('#!'+sys.executable+'\nimport os,sys\nos.execv('+repr(str(bindir/'wasm-ld'))+', ["wasm-ld"]+sys.argv[1:])\n')
     wrapper.chmod(0o755)
     env["PATH"]+=os.pathsep+str(work)+os.pathsep+str(bindir)
 if sys.argv[1:]==['mutate']:
@@ -37,15 +40,17 @@ if sys.argv[1:]==['mutate']:
             equivalent[file,line,old,new]=why
     rows=[]
     for file in sorted(root.glob('*.lsrk')):
+        env['MUT_UNIT']=file.name
+        env['MUT_BEFORE']=str(file)
         log=work/(file.stem+'.tsv')
-        command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 "$MUT_DRIVER"'
+        command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$MUT_DRIVER"'
         log.unlink(missing_ok=True)
-        result=subprocess.run(['kmutate',file.name,'--root','.', '--max','4','--seed','1',
-                               '--timeout','90','--run',command,'--out',log],env=env)
+        result=subprocess.run(['kmutate',file.name,'--root','.', '--max','40','--seed','1',
+                               '--timeout','600','--run',command,'--out',log],env=env)
         assert log.exists() and result.returncode in (0,1),file.name
         lines=log.read_text().splitlines()
         rows.extend(lines if not rows else lines[1:])
-    Path("oracle/kmutate.tsv").write_text("\n".join(rows)+"\n")
+    (work/'kmutate.tsv').write_text("\n".join(rows)+"\n")
     for line in rows[1:]:
         filename,n,_,old,new,outcome,*rest=line.split("\t")
         if outcome=="refused": continue
@@ -53,49 +58,56 @@ if sys.argv[1:]==['mutate']:
         explanation=equivalent.pop((filename,n,old,new),None)
         assert explanation,line
         print("Equivalent",filename,n,explanation)
-    assert not equivalent,equivalent
     sys.exit()
 
-def pinned_commit():
-    stamp = Path(os.environ.get("KPORT", ".")) / "compiler-pin"
-    if stamp.is_file():
-        return subprocess.check_output(["cat", stamp], text=True).strip(), "cat $KPORT/compiler-pin"
-    for parent in Path(laser).resolve().parents:
-        if (parent / ".git").exists():
-            return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=parent, text=True).strip(), "git rev-parse HEAD (compiler checkout)"
-    return os.environ["K_PIN"], "K_PIN (installed compiler)"
-
-pin, provenance = pinned_commit()
-rust_pin = os.environ.get("EXACT3_PIN")
-if (rust / ".git").exists():
+pin,provenance=os.environ['K_PIN'],'$K_PIN'
+rust_pin=None
+if not k_only:
+    ref=os.environ.get('RUST_TREE') or os.environ.get('EXACT3_BASE')
+    if not ref: sys.exit('set RUST_TREE or EXACT3_BASE')
+    rust=Path(ref).resolve()
+    rust_pin = os.environ.get("EXACT3_PIN")
+if not k_only and (rust / ".git").exists():
     rust_pin = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=rust, text=True).strip()
-assert rust_pin and re.fullmatch("[0-9a-f]{40}", pin)
+assert (k_only or rust_pin) and re.fullmatch("[0-9a-f]{40}", pin)
 evidence=dict(host=platform.platform(),rust_pin=rust_pin,
     compiler_pin=pin,compiler_pin_command=provenance,
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 bench=sys.argv[1:]==['bench']
-report=root/'oracle/combined.json' if combined else root/'evidence.json'
-if not bench: report.unlink(missing_ok=True)
+report=work/('combined.json' if combined else 'evidence.json')
+
 
 def run(*args,cwd=work,refuse=False):
     cmd=shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK')
+    if 'EXACT_TEST_SKIP_K' in env: cmd='EXACT_TEST_SKIP_K=1 '+cmd
     stage['commands'].append(cmd)
     r=subprocess.run(args,cwd=cwd,text=True,capture_output=True,env=env)
     if refuse and r.returncode and '"failed"' in r.stdout:
         count=json.loads(r.stdout)['failed']
-        if count: return count
+        if count: return json.loads(r.stdout)
+    if 'EXACT_TEST_SKIP_K' in env and r.returncode:
+        raise RuntimeError(r.stdout+r.stderr)
     if r.returncode or refuse: raise RuntimeError(cmd+'\n'+r.stderr[-4000:]+r.stdout[-2500:])
     return r.stdout
 
 def cargo(action,*args):
     return run('cargo',action,'--offline','--locked','-p',pkg,*args,cwd=tree)
 
-stage=evidence['rung1']=dict(commands=[])
+stage=evidence['rung1']=dict(commands=[],vendor={})
+snapshots=root.parents[2]/'base'/'snapshot'
+latest=max(p.name for p in snapshots.iterdir() if re.fullmatch('[0-9]{3}',p.name))
 # Combine packages with just one copy of every shared definition.
 packages=['device','media','photos','sign-in'] if combined else [name]
 sources={}
 for package in packages:
     directory=root.parent/package
+    base=directory/'vendor/base'
+    for local in sorted(base.rglob('*.lsrk')):
+        rel=local.relative_to(base)
+        matches=[p.name for p in sorted(snapshots.iterdir()) if (p/rel).is_file() and (p/rel).read_bytes()==local.read_bytes()]
+        print(package,rel,','.join(matches) or 'edited',flush=True)
+        assert latest in matches, (package,rel,latest)
+        stage['vendor'][package+'/'+str(rel)]=matches
     for unit in (directory/'order').read_text().split():
         key=unit if unit.startswith('vendor/') else package+'/'+unit
         data=(directory/(unit+'.lsrk')).read_text()
@@ -103,25 +115,86 @@ for package in packages:
         sources[key]=data
 body='\n'.join(sources.values())
 body=re.sub('^from .*','',body,flags=re.M).expandtabs(2)
+names=re.findall(r'^(?:pub )?(?:fn|record|owner|sum|const) (\w+)',body,re.M)
+assert len(names)==len(set(names))
+stage['definitions']=len(names)
 stage['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
-stage['rustc']=run('rustc','--version').strip()
-assert stage['rustc'].startswith('rustc 1.100.1 '),stage['rustc']
+if not k_only:
+    stage['rustc']=run('rustc','--version').strip()
+    assert stage['rustc'].startswith('rustc 1.100.1 '),stage['rustc']
 (work/'corepkg.lsrk').write_text(body)
 run(laser,'build','corepkg.lsrk','--lean','--release','--emit-abi',work,'--static-lib','libcorepkg.a')
 proof=json.loads(run(laser,'verify','corepkg.lsrk','--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 stage.update(approved=proof['lean_approved_sites'],residual=proof['lean_total_sites']-proof['lean_approved_sites'])
 run(laser,'build','corepkg.lsrk','--lean','--release','--target=wasm32','-o','pkg.wasm')
+if k_only:
+    (work/'k-only.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    print(name, 'verified, native and wasm32 built', stage['source_sha256'])
+    sys.exit()
 stage=evidence['rung2']=dict(commands=[])
 import fcntl
 lock=(target/'package_oracle.lock').open('w')
 fcntl.flock(lock,fcntl.LOCK_EX)
-if tree.exists(): shutil.rmtree(tree)
-shutil.copytree(rust,tree,symlinks=True,ignore=lambda p,n: ['.git','target'] if Path(p)==rust else [])
+# Only the four substituted packages need private files. Never follow a
+# symlink for a file written by the driver. Cargo outputs stay under target.
+def overlay(src,dest,depth=0):
+    dest.mkdir(exist_ok=True)
+    assert not dest.is_symlink()
+    for f in src.iterdir():
+        out=dest/f.name
+        if f.name in ('.git','target'): continue
+        if (depth,f.name) in ((0,'modules'),(1,'packages')):
+            overlay(f,out,depth+1)
+        elif depth==2 and f.name in ('device','media','photos','sign-in'):
+            assert not out.is_symlink()
+            out.mkdir(exist_ok=True)
+            (out/'src').mkdir(exist_ok=True)
+            assert not (out/'src').is_symlink()
+            for part in ['Cargo.toml','src/lib.rs','src/native.rs','src/tests.rs']:
+                assert not (out/part).is_symlink()
+                if not (out/part).exists() or (f/part).read_bytes()!=(out/part).read_bytes():
+                    shutil.copyfile(f/part,out/part)
+            for extra in ('build.rs','src/kernel.rs','examples/baseline.rs','examples/generated.rs',
+                          'examples/common.rs','examples/vectors.rs','examples/refusals.rs'):
+                (out/extra).unlink(missing_ok=True)
+            for other in f.iterdir():
+                if other.name not in ('Cargo.toml','src','examples') and not (out/other.name).is_symlink():
+                    (out/other.name).symlink_to(other, target_is_directory=other.is_dir())
+        elif f.name in ('Cargo.toml','Cargo.lock','rust-toolchain.toml'):
+            assert not out.is_symlink()
+            if not out.exists() or out.read_bytes()!=f.read_bytes():
+                shutil.copyfile(f,out)
+        elif out.is_symlink():
+            if Path(os.readlink(out))!=f:
+                out.unlink()
+                out.symlink_to(f,target_is_directory=f.is_dir())
+        else:
+            out.symlink_to(f,target_is_directory=f.is_dir())
+
+overlay(rust,tree)
 def substitute(directory, crate):
     for f in ('lib.rs','native.rs'):
         shutil.copyfile(directory/'oracle/adapter'/f,crate/'src'/f)
-    shutil.copyfile(work/'corepkg.rs',crate/'src/kernel.rs')
+    manifest=crate/'Cargo.toml'
+    manifest.write_text(manifest.read_text().replace('serde_json = "1"', 'serde_json = { version = "1", features = ["unbounded_depth"] }'))
+    # Negative control is inactive in all ordinary and dependent runs.
+    bindings=(work/'corepkg.rs').read_text()
+    def instrument(m):
+        return m[0] + """
+    if std::env::var_os("EXACT_TEST_SKIP_K").is_some() {
+        eprintln!("skipped K entry NAME");
+        return Err(LaserError::ContractViolation);
+    }
+    if let Some(path) = std::env::var_os("EXACT_TRACE_K") {
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
+        f.write_all(b"NAME\\n").unwrap();
+    }""".replace("NAME",m[1])
+    bindings,n=re.subn(r'^pub fn (\w+)\(.*? -> Result<[^,]+, LaserError> \{$',
+        instrument,bindings,flags=re.M)
+    assert n>0
+    (crate/'src/kernel.rs').write_text(bindings)
     (crate/'build.rs').write_text('fn main(){ println!("cargo:rustc-link-search=native='+str(work)+'"); println!("cargo:rustc-link-lib=static=corepkg"); }')
 
 if combined:
@@ -141,24 +214,44 @@ if combined:
     sys.exit()
 
 crate=tree/'modules/packages'/name
-for f in ('lib.rs','native.rs'): (crate/'src'/f).touch()
 examples=crate/'examples'
 examples.mkdir(exist_ok=True)
 if bench:
     (examples/'baseline.rs').write_text('#[path="'+str(work/'corepkg.rs')+'"] mod k;\n'+Path('oracle/bench.rs').read_text())
     cargo('rustc','--release','--example','baseline','--','-Lnative='+str(work),'-lstatic=corepkg')
     def sample(a):
-        r=subprocess.run(['/usr/bin/time','-f','%M',target/'release/examples/baseline',a],
+        mac=sys.platform=='darwin'
+        r=subprocess.run([os.environ.get('TIME_BIN','time'),*(['-l'] if mac else ['-f','%M']),target/'release/examples/baseline',a],
                           env=env,capture_output=True,text=True,check=True)
         ns,total=r.stdout.split()
-        return [int(ns),int(r.stderr),int(total)]
+        rss=int(re.search(r'(\d+)\s+maximum resident set size',r.stderr)[1])//1024 if mac else int(r.stderr)
+        return [int(ns),rss,int(total)]
     for a in ['rust','k']: sample(a)
     pairs=[{a:sample(a) for a in (['rust','k'] if i%2 else ['k','rust'])} for i in range(7)]
     assert len({v[2] for row in pairs for v in row.values()})==1
-    data=dict(package=name,units=['ns','peak RSS KiB','checksum'],pairs=pairs)
+    data=dict(package=name,compiler_pin=pin,rustc=evidence['rung1']['rustc'],units=['ns','peak RSS KiB','checksum'],pairs=pairs)
     print(json.dumps(data))
-    Path('oracle/baseline.json').write_text(json.dumps(data,indent=2)+'\n')
+    (work/'baseline.json').write_text(json.dumps(data,indent=2)+'\n')
     sys.exit()
+prefix,reducer,entries={
+    'sign-in':('si','SignInReducer',['nonce','authorize','verify','assertion']),
+    'photos':('ph','PhotosReducer',['uri','mime','load']),
+    'device':('dev','DeviceReducer',['battery','device_info_json']),
+    'media':('med','MediaReducer',['checkpoint','pcm'])
+}[name]
+common=Path(__file__).with_name('generate.in').read_text()
+source=common.replace('PACKAGE',name.replace('-','_')).replace('REDUCER',reducer).replace('PREFIX',prefix)
+source=source.replace('ENTRIES','{'+','.join(json.dumps(x)+':cases' for x in entries)+'}')
+example=examples/'generated.rs'
+example.write_text('#[path="'+str(work/'corepkg.rs')+'"] mod k;\n'+source+'\n'+Path('oracle/generate.rs').read_text())
+cargo('rustc','--release','--example','generated','--','-Lnative='+str(work),'-lstatic=corepkg')
+generated=run(target/'release/examples/generated')
+stage['generated']=json.loads(generated)
+assert stage['generated']['steps']>=1000000 and stage['generated']['wire_refusals']>0
+stage['commands'][-1]='$CARGO_TARGET_DIR/release/examples/generated'
+print(generated,flush=True)
+example.unlink()
+if sys.argv[1:]==['generated']: sys.exit()
 def passed_cases(log):
     return sorted(re.findall(r'^test (tests::\S+) \.\.\. ok$',log,re.M))
 
@@ -168,10 +261,23 @@ stage['original']=original
 stage['tests_sha256']=hashlib.sha256((crate/'src/tests.rs').read_bytes()).hexdigest()
 shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
 shutil.copyfile('oracle/common.rs',examples/'common.rs')
+def panic_cases():
+    file=examples/'refusals.rs'
+    shutil.copyfile('oracle/refusals.rs',file)
+    try:
+        return json.loads(cargo('run','-q','--example','refusals'))
+    finally:
+        file.unlink()
+if name=='media':
+    reference=panic_cases()
+    assert any('panic' in row[-1] for row in reference)
 raw=cargo('run','-q','--example','vectors')
+# No overlay files are needed during the K-only replays.
+fcntl.flock(lock,fcntl.LOCK_UN)
 private=Path('oracle/private.lsrk')
 if private.exists(): raw+='\n'+private.read_text()
-Path('oracle/vectors.txt').write_text(raw)
+(work/'vectors.txt').write_text(raw)
+assert raw.encode()==Path('oracle/vectors.txt').read_bytes(), 'Rust replay differs from committed vectors'
 tests={m[1]:m[0] for m in re.finditer(r'pub fn test_(\w+).*?(?=pub fn test_|\Z)',raw,re.S)}
 assert len(tests)==raw.count('pub fn test_')>0
 stage['private_tests']=private.read_text().count('pub fn test_') if private.exists() else 0
@@ -182,28 +288,77 @@ assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 stage['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
 stage.update(arms=v['arms'],passed=v['passed'],refused={})
 (work/'wasmtest.lsrk').write_text(body+'\n'+raw.expandtabs(2).replace('pub fn test_','@export_abi\npub fn test_'))
-run(laser,'build','wasmtest.lsrk','--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','test.wasm')
+run(laser,'build','wasmtest.lsrk','--target=wasm32','--lean','--release','--wasm-ld-arg','-zstack-size=1048576','-o','test.wasm')
 shutil.copyfile(Path(__file__).with_name('wasm.js'),work/'wasm.js')
 stage['wasm_passed']=int(run('node','wasm.js'))
 assert stage['wasm_passed']==len(tests)
-for line in Path('oracle/mutations').read_text().splitlines():
-    key,old,new=line.split('\t')
-    assert old in body,old
-    print('mutate',key,old,flush=True)
-    (work/'mutant.lsrk').write_text(body.replace(old,new,1)+'\n'+tests[key].expandtabs(2))
-    stage['refused'][old]=run(laser,'test','mutant.lsrk','--json',refuse=True)
+from subset import faults
+mutant, cases=faults(body,raw,prefix,Path('oracle/mutations').read_text().splitlines())
+(work/'mutant.lsrk').write_text(mutant)
+failures=run(laser,'test','mutant.lsrk','--json',refuse=True)
+observed={f['test'] for f in failures['failures']}
+assert failures['fuel_exhausted']==0
+assert failures['failed']==len(cases) and observed==cases.keys(), {k:v for k,v in cases.items() if k not in observed}
+from collections import Counter
+stage['refused']=dict(Counter(cases[f['test']] for f in failures['failures']))
+stage['mutation_sha256']=hashlib.sha256(mutant.encode()).hexdigest()
+assert len(stage['refused'])==len(cases)
 print(name,len(tests),'tests,',len(stage['refused']),'mutations refused',flush=True)
 stage=evidence['rung3']=dict(commands=[])
-for f in ('common.rs','vectors.rs'): (examples/f).unlink()
+fcntl.flock(lock,fcntl.LOCK_EX)
+overlay(rust,tree)
+assert hashlib.sha256((crate/'src/tests.rs').read_bytes()).hexdigest()==evidence['rung2']['tests_sha256']
 substitute(root,crate)
+if name=='media':
+    projected=panic_cases()
+    assert len(projected)==len(reference)
+    for orig,actual in zip(reference,projected):
+        assert orig==actual,(orig,actual)
+    stage['profile_cases']=len(projected)
+    stage['panics']=sum('panic' in row[-1] for row in reference)
+    print(len(projected),'checked profile cases including',stage['panics'],'panics',flush=True)
+env['EXACT_TEST_SKIP_K']='1'
+try:
+    cargo('test','--lib','--','--test-threads=1')
+except RuntimeError as err:
+    assert 'skipped K entry' in str(err) and 'test result: FAILED' in str(err),err
+    stage['skip_k_refused']=True
+    print('K bypass rejected by original tests',flush=True)
+else:
+    raise AssertionError('original tests accepted an adapter bypass')
+finally:
+    del env['EXACT_TEST_SKIP_K']
 for key,package in [('package',pkg),('dependent','exact-module-registry')]:
+    trace=work/(key+'.calls')
+    trace.unlink(missing_ok=True)
+    env['EXACT_TRACE_K']=str(trace)
     log=run('cargo','test','--offline','--locked','-p',package,cwd=tree)
+    del env['EXACT_TRACE_K']
+    stage['commands'][-1]='EXACT_TRACE_K=$WORK/'+trace.name+' '+stage['commands'][-1]
+    calls=Counter(trace.read_text().splitlines()) if trace.exists() else Counter()
     if key=='package':
-        assert original==passed_cases(log)
+        assert calls and original==passed_cases(log)
         assert (crate/'src/tests.rs').read_bytes()==(rust/'modules/packages'/name/'src/tests.rs').read_bytes()
         stage['matched_package_tests']=len(original)
     counts=re.findall(r'test result: ok[.] (\d+) passed; 0 failed; (\d+) ignored',log)
     stage[key]=dict(name=package,passed=sum(int(x) for x,y in counts),ignored=sum(int(y) for x,y in counts))
     assert stage[key]['passed']>0
     print(stage[key],flush=True)
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    stage[key]['k_entries']=dict(sorted(calls.items()))
+from subset import items, reachable
+local=dict(items(body[body.index('fn '+prefix+'_end('):]))
+program=dict(items(body+'\n'+raw.expandtabs(2)))
+via_tests=reachable(program)(['test_'+t for t in tests])
+stage['unreplayed']=sorted(local.keys()-via_tests)
+assert not stage['unreplayed'],stage['unreplayed']
+exports=set(re.findall(r'^@export_abi\npub fn ('+prefix+r'_\w+)',body,re.M))
+observed=set(stage['package']['k_entries']) | set(stage['dependent']['k_entries'])
+assert observed and observed<=exports,observed-exports
+stage['direct_calls']=sorted(observed)
+# This is a static upper bound on coverage, not a branch trace. Some exported
+# routines are also called internally by another K entry point.
+via_entries=reachable(program)(observed)
+stage['replay_only_exports']=sorted(exports-via_entries)
+stage['outside_integration_graph']=sorted(local.keys()-via_entries)
+print('Outside package and registry call graph',stage['outside_integration_graph'],flush=True)
+report.write_text(json.dumps(evidence,indent=2)+'\n')

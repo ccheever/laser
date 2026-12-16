@@ -4,9 +4,7 @@ arguments.lsrk	109	index==0 to true	Only index zero can reach this branch after 
 arguments.lsrk	123	index==1 to false	The following non-window scroll branch returns the same second field for index 1.
 edits.lsrk	16	>= to >	The second search starts at a positive end for every nonempty hook. The empty hook returned earlier.
 encoding.lsrk	8	> to >=	Every u32 has at most ten decimal digits. Division by ten reaches zero and breaks before another guard.
-shortcuts.lsrk	10	3 to 4	At index 3 editors is no greater than the cursor after list 2. The loop cannot append any byte.
 scheme.lsrk	19	i==first.len or i==next.len to false	After a matched terminal segment incrementing past the first length exits the loop. If only the second ends then the next inner guard returns the same shared length.
-destructive.lsrk	102	> to >=	The preceding branch handles value 2 and this else arm never sees it.
 diagnostic.lsrk	24	> to >=	The caller supplies a Unicode scalar at most 0x10ffff. Six hex digits consume it, so the zero test breaks before the guard reads i equal to zero.
 edits.lsrk	90	< to <=	The anchor writer returns a positive byte count for every one of the eleven nonempty markers or a negative error. No marker has length zero.
-focus.lsrk	109	mounted<2 to true	Only the comparison with one is observed. Each row adds at most its encoded word length (one for an empty path or at most two for four or more words), so the unsaturated sum cannot exceed the u32 slice length.
+destructive.lsrk	126	answer==0 to false	For zero the next expression web_events_when(0,0) returns 2 and the value>1 guard continues before any pair is touched.

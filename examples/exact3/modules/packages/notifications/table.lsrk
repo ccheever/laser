@@ -44,3 +44,100 @@ pub fn nt_table(op: u32, old, key, value: Slice[u8], edit dst: Slice[u8]) -> i64
     p=nt_put(edit dst:, p:, value: key)
     p=nt_put(edit dst:, p:, value:)
   return nt_size(p)
+
+// K orders the keys. Opaque Rust values use the same rank in a disjoint
+// loan. Positive results replace an existing value, negative insert.
+@export_abi
+pub fn nt_rank(old, key: Slice[u8]) -> i64:
+  facets fuel
+  var i: i64=1
+  var at: u32=0
+  while at<old.len:
+    let n=old.read_u32_le(at)
+    let cmp=base_compare(a: old.tail(at+4).take(n), b: key)
+    if cmp==0: return i
+    if cmp>0: return -i
+    i=i+1
+    at=nt_skip(s: old, at:, count: 2)
+  return -i
+
+// A lossless stream only accepts whole-batch drains. After each call the
+// queue is contiguous and its head is zero. The live tokens themselves are
+// opaque. Reconstitute the two door headers and occupied slots from the
+// count and terminal status, then run the shared door stream transition.
+@export_abi
+pub fn nt_batch(edit state: Slice[u64], op: u32) -> u64:
+  facets fuel
+  if state.len<2 or state[0]>128: return 0
+  var rows: Arena[DoorRow]=arena_new(0)
+  let response=door_put(edit r: rows, v: door_row(t: 0, a: 0, b: 0))
+  var stream=door_row(t: 30, a: 0, b: 128)
+  stream.g=state[1]
+  let header=door_put(edit r: rows, v: stream)
+  let queue=door_put(edit r: rows, v: door_row(t: 32, a: 0, b: state[0]))
+  let used=as_u32(state[0])
+  for i in 0..<used:
+    let item=door_put(edit r: rows, v: door_row(t: 31, a: as_u64(i)+1, b: 0))
+  var x: FixedArray[u64, 3]=fixed_new()
+  if op==34: x[0]=128
+  let status=door_stream(edit r: rows, op:, x: x.as_slice())
+  let s=rows.at(header)
+  let q=rows.at(queue)
+  state[0]=q.b
+  state[1]=s.g
+  if op==31:
+    if status!=0: return 0
+    return q.b
+  return status
+
+// Unbounded host records live in indexed payload loans. Push publishes
+// a one-based slot. Pop advances the head without copying the queue.
+@export_abi
+pub fn nt_fifo(edit state: Slice[u64], op: u32) -> u64:
+  if state.len<2: return 0
+  if op==1:
+    state[1]=state[1]+1
+    return state[1]
+  if op==2:
+    if state[0]>=state[1]: return 0
+    state[0]=state[0]+1
+    return state[0]
+  let count=state[1]-state[0]
+  if op==3:
+    state[0]=0
+    state[1]=0
+  return count
+
+// Door wakeups are concrete (request, lease) rows. K owns the two
+// cursors, the returned row and all queued pairs. A larger loan preserves
+// the existing prefix on retry. A complete drain reuses the same space.
+record NtWake:
+  request: u64
+  lease: u64
+
+fn nt_store_wake(edit words: Slice[u64], at: u32, wake: NtWake) -> bool:
+  words[at]=wake.request
+  words[at+1]=wake.lease
+  return true
+
+@export_abi
+pub fn nt_wake_queue(edit words: Slice[u64], push: bool, request,lease: u64) -> i64:
+  if words.len<4: return -1
+  let head=words[0]
+  let tail=words[1]
+  let capacity=as_u64((words.len-4)/2)
+  if head>tail or tail>capacity: return -2
+  if push:
+    if tail==capacity: return -1
+    let accepted=nt_store_wake(edit words:, at: 4+as_u32(tail)*2, wake: NtWake(request:, lease:))
+    words[1]=tail+1
+    return 1
+  if head==tail: return 0
+  let at=4+as_u32(head)*2
+  let wake=NtWake(request: words[at], lease: words[at+1])
+  let published=nt_store_wake(edit words:, at: 2, wake:)
+  words[0]=head+1
+  if head+1==tail:
+    words[0]=0
+    words[1]=0
+  return 1

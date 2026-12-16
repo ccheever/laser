@@ -1,0 +1,15 @@
+kmutate: world_table.lsrk: 267 possible faults, trying 267; unchanged copy passed in 1 s
+kmutate: world_table.lsrk: 267 seeded, 254 refused, 0 timed out, 13 SURVIVED
+  SURVIVED world_table.lsrk:40  `6` -> `7`   var text: FixedArray[u8,6]=fixed_new()
+  SURVIVED world_table.lsrk:41  `1` -> `2`   var next: FixedArray[u32,1]=fixed_new()
+  SURVIVED world_table.lsrk:51  `135` -> `136`   var st: FixedArray[u32,135]=fixed_new()
+  SURVIVED world_table.lsrk:54  `0` -> `1`   var first: u32=0
+  SURVIVED world_table.lsrk:55  `false` -> `true`   var multiple=false
+  SURVIVED world_table.lsrk:56  `false` -> `true`   var named=false
+  SURVIVED world_table.lsrk:57  `0` -> `1`   var value: u32=0
+  SURVIVED world_table.lsrk:59  `false` -> `true`   var need=false
+  SURVIVED world_table.lsrk:62  `>=` -> `>`   if tag>=16: return 9
+  SURVIVED world_table.lsrk:62  `16` -> `17`   if tag>=16: return 9
+  SURVIVED world_table.lsrk:62  `16` -> `15`   if tag>=16: return 9
+  SURVIVED world_table.lsrk:71  `false` -> `true`   named=false
+  SURVIVED world_table.lsrk:98  `1` -> `2`   var next: FixedArray[u32,1]=fixed_new()

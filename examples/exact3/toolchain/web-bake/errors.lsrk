@@ -18,14 +18,42 @@ pub fn wb_id(code: u32, edit dst: Slice[u8]) -> u32:
 	if code==5: return wb_put(edit dst:, at: 0, s: b"web.rust-bake-table")
 	if code<=6: return wb_put(edit dst:, at: 0, s: b"web.rust-bake-wasm")
 	if code==18: return wb_put(edit dst:, at: 0, s: b"web.rust-bake-history")
-	if code<=9 or code==16 or code==17 or code==99: return wb_put(edit dst:, at: 0, s: b"web.rust-bake-execution")
+	if code==7 or code==99: return wb_put(edit dst:, at: 0, s: b"web.rust-bake-execution")
 	return wb_put(edit dst:, at: 0, s: b"web.rust-bake-reply")
+
+// Execution failures: x is the kind (a trap code or a WX_ code of
+// interpreter.lsrk) and y its argument.
+fn wb_exec_error(x, y: u64, edit dst: Slice[u8]) -> u32:
+	var n=wb_put(edit dst:, at: 0, s: b"Bounded evaluation failed: ")
+	let kind=as_u32(x&255)
+	if kind==WT_TRANSLATE:
+		n=wb_put(edit dst:, at: n, s: b"ran out of fuel while calling a resumable function: required_fuel=")
+		return wb_decimal(edit dst:, at: n, x: y)
+	if kind==WT_ELEM_FIT:
+		n=wb_put(edit dst:, at: n, s: b"out of bounds table access: Table(Stored { store: StoreId(")
+		// wasmi prints a process-global store counter here; K cannot
+		// know it and writes "?" (BLOCKERS.md, StoreId).
+		n=wb_put(edit dst:, at: n, s: b"?), value: RawHandle { key: ")
+		n=wb_decimal(edit dst:, at: n, x: x>>8)
+		n=wb_put(edit dst:, at: n, s: b", marker: \"wasmi::table::Table\" } }) does not fit ")
+		n=wb_decimal(edit dst:, at: n, x: y>>32)
+		n=wb_put(edit dst:, at: n, s: b" elements starting from offset ")
+		return wb_decimal(edit dst:, at: n, x: y&0xffffffff)
+	if kind==WT_TOO_MANY_LOCALS: return wb_put(edit dst:, at: n, s: b"encountered function with too many function parameters")
+	if kind==WT_TOO_MANY_SLOTS: return wb_put(edit dst:, at: n, s: b"translation requires more registers for a function than available")
+	if kind==WT_LAZY_FAILED: return wb_put(edit dst:, at: n, s: b"lazy function compilation encountered a Wasm validation or translation error")
+	if kind==WX_NO_MEMORY: return wb_put(edit dst:, at: n, s: b"missing memory export")
+	if kind==WX_NO_FUNC: return wb_put(edit dst:, at: n, s: b"could not find exported function")
+	if kind==WX_PARAM_LEN: return wb_put(edit dst:, at: n, s: b"encountered an incorrect number of parameters")
+	if kind==WX_PARAM_TYPE: return wb_put(edit dst:, at: n, s: b"encountered incorrect function parameter type")
+	if kind==WX_RESULT_LEN: return wb_put(edit dst:, at: n, s: b"encountered an incorrect number of results")
+	if kind==WX_RESULT_TYPE: return wb_put(edit dst:, at: n, s: b"encountered incorrect function result type")
+	return wb_trap_text(code: kind, edit dst:, at: n)
 
 @export_abi
 pub fn wb_error(code: u32, x, y: u64, edit dst: Slice[u8]) -> u32:
 	facets fuel
-	if code==1: return wb_put(edit dst:, at: 0, s: b"Invalid bake WebAssembly: malformed or unsupported module")
-	if code==2:
+	if code==1 or code==2:
 		if dst.len<4: return 0xffffffff
 		let len=dst.read_u32_le(dst.len-4)
 		if len>dst.len-4: return 0xffffffff
@@ -34,11 +62,7 @@ pub fn wb_error(code: u32, x, y: u64, edit dst: Slice[u8]) -> u32:
 	if code==4: return wb_put(edit dst:, at: 0, s: b"Expected one private 32-bit memory with a declared maximum of at most 64 MiB")
 	if code==5: return wb_put(edit dst:, at: 0, s: b"Tables need a declared maximum each, totalling at most 1,048,576 elements")
 	if code==6: return wb_put(edit dst:, at: 0, s: b"Invalid bake WebAssembly: artifact exceeds 16 MiB")
-	if code==7: return wb_put(edit dst:, at: 0, s: b"Bounded evaluation failed: all fuel consumed by WebAssembly")
-	if code==8: return wb_put(edit dst:, at: 0, s: b"Bounded evaluation failed: wasm `unreachable` instruction executed")
-	if code==9: return wb_put(edit dst:, at: 0, s: b"Bounded evaluation failed: could not find exported function")
-	if code==16: return wb_put(edit dst:, at: 0, s: b"Bounded evaluation failed: missing memory export")
-	if code==17: return wb_put(edit dst:, at: 0, s: b"Bounded evaluation failed: out of bounds memory access")
+	if code==7: return wb_exec_error(x:, y:, edit dst:)
 	if code==18: return wb_put(edit dst:, at: 0, s: b"Fresh and retained instance replies differ")
 	if code==99: return wb_put(edit dst:, at: 0, s: b"Bounded evaluation failed: insufficient storage")
 	var n=wb_put(edit dst:, at: 0, s: b"Expected exactly one plan value: ")

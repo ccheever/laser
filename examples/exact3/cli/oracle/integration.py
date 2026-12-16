@@ -1,10 +1,22 @@
 """Put only the runtime adapter and generated ABI into an isolated Cargo tree."""
 import csv
+import sys
 import os
 import re
 import shutil
 from pathlib import Path
 import subprocess
+
+
+def refresh_stock(tree,dest):
+    # copytree preserves the pin's older mtimes. Cargo can then reuse the
+    # previous adapter's newer build script from a shared target directory.
+    # Refresh only the scratch entry points, keeping every byte identical.
+    for rel in ('cli/build.rs','cli/src/lib.rs','cli/src/main.rs'):
+        p=dest/rel
+        assert not p.is_symlink() and not p.samefile(tree/rel)
+        assert p.read_bytes()==(tree/rel).read_bytes()
+        p.touch()
 
 
 def builder(oracle,work,module="joined"):
@@ -14,6 +26,44 @@ def builder(oracle,work,module="joined"):
                     oracle.parent/'catalog/oracle/adapter/build.rs','-L',work,
                     '-lstatic=manual','-o',binary],env=env,check=True)
     return binary
+
+
+def install_model(fix,target):
+    original=target.read_text()
+    # Keep the Rust types and original test declaration. K assigns all item fields.
+    body=original[:original.index('impl Outcome {')]
+    body+=original[original.index('/// An edit of a record'):original.index("impl<'a> Item<'a> {")]
+    body+=original[original.index('/// The items of one file'):original.index('/// The items grouped')]
+    body+=original[original.index('/// How many items'):original.index('pub fn counts(')]
+    tests=original[original.index('#[cfg(test)]'):]
+    shutil.copy(fix/'loan.rs',target.parent)
+    target.write_text(body+(fix/'model.rs').read_text()+'\n'+tests)
+    assert target.read_text().endswith(tests)
+
+
+def install_fix(oracle,src):
+    install_model(oracle.parent/'fix/oracle/adapter',src/'ops/fix/model.rs')
+    for part in ['file.rs','edit.rs']:
+        shutil.copy(oracle.parent/'fix/oracle/adapter'/part,src/'ops/fix')
+    controller=src/'ops/fix.rs'
+    original=controller.read_text()
+    prefix=original[:original.index('fn malformed(')]
+    prefix=prefix.replace('struct Records {','mod decode;\nstruct Records {\n    selected: Vec<u8>,')
+    shutil.copy(oracle.parent/'fix/oracle/adapter/decode.rs',src/'ops/fix')
+    prefix+=(oracle.parent/'fix/oracle/adapter/input.rs').read_text()+'\n'
+    suffix=original[original.index('pub fn run('):]
+    suffix=suffix.replace('Records { records, producer }','Records { records, producer, selected }')
+    start=suffix.index('    let records: Vec<&Diagnostic>')
+    end=suffix.index('    Envelope {',start)
+    suffix=suffix[:start]+"""    let (records, asked, loan) = schedule_bytes(&records, &request.cwd, &selected);
+    let items = decide(asked, &loan, dry_run);
+"""+suffix[end:]
+    controller.write_text(prefix+(oracle.parent/'fix/oracle/adapter/schedule.rs').read_text()+'\n'+suffix)
+    replacement=src/'ops/fix/replace.rs'
+    original=replacement.read_text()
+    tests=original[original.index('#[cfg(test)]'):]
+    replacement.write_text((oracle.parent/'fix/oracle/adapter/replace.rs').read_text()+'\n'+tests)
+    assert replacement.read_text().endswith(tests)
 
 
 def install(oracle, work, dest):
@@ -55,18 +105,36 @@ def install(oracle, work, dest):
     for name in ['version','help','explain']:
         (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
-    fix=oracle.parent/'fix/oracle/adapter'
-    target=src/'ops/fix/model.rs'
-    model=target.read_text()
-    for start,stop in [('/// The items grouped','/// How many items'),
-                       ('pub fn counts(', '/// The error records'),
-                       ('/// One file per applied', 'fn help_step('),
-                       ('/// The result, as', '#[cfg(test)]')]:
-        a=model.index(start)
-        model=model[:a]+model[model.index(stop,a):]
-    shutil.copy(fix/'loan.rs',target.parent)
-    end=model.index('#[cfg(test)]')
-    target.write_text(model[:end]+(fix/'model.rs').read_text()+'\n'+model[end:])
+    install_fix(oracle,src)
+    admission=oracle.parent/'admission/oracle'
+    sys.path.insert(0,str(admission))
+    try:
+        from install_check import install as install_check
+        install_check(admission,src/'ops/check.rs',with_sites=True)
+        from install_module import install as install_module
+        install_module(admission,src/'ops/module.rs')
+    finally:
+        sys.path.pop(0)
+    release=oracle.parent/'release/oracle'
+    shutil.copy(release/'adapter/why.rs',src/'build_why.rs')
+    shutil.copy(release/'adapter/update.rs',src/'ops/update.rs')
+    sys.path.insert(0,str(release))
+    try:
+        from setups import install as install_setup
+        install_setup(release,src/'ops/release.rs')
+        from pushes import install as install_push
+        install_push(release,src/'ops/release.rs')
+        from symbols import install as install_symbols
+        install_symbols(release,src/'ops/release.rs')
+        from migrations import install as install_migrate
+        install_migrate(release,src/'ops/release.rs')
+        from verify import install as install_verify
+        install_verify(release,src/'ops/verify.rs')
+    finally:
+        sys.path.pop(0)
+    fmt=src/'ops/fmt.rs'
+    original=fmt.read_text()
+    fmt.write_text((oracle.parent/'admission/oracle/adapter/fmt.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
     builder(oracle,work)
     (dest/'cli/build.rs').write_text("""fn main() {
     let root=std::path::PathBuf::from(std::env::var_os("XCLI_BUILD").unwrap());
@@ -98,7 +166,7 @@ def run_suite(dest, package, label, target):
         result['output'] = [line.strip() for line in text.splitlines() if
                             'candidate failed the ' in line or 'incomplete (hostless):' in line
                             and ('left:' in line or 'right:' in line)
-                            or 'called `Option::unwrap()`' in line]
+                            or 'called `Option::unwrap()`' in line or 'was still running after' in line]
     print(label, result, flush=True)
     if p.returncode:
         print(text[-1600:])
@@ -106,6 +174,18 @@ def run_suite(dest, package, label, target):
 
 
 def integration(oracle, work, tree):
+    # Checks may overlap when a full Rust suite takes longer than one
+    # integration interval. Cargo releases its own lock between commands.
+    # Protect the binary, copied tree and result logs across all four.
+    import fcntl
+    gate = Path(os.environ['CARGO_TARGET_DIR'])/'xcli'/'integration.lock'
+    gate.parent.mkdir(parents=True,exist_ok=True)
+    with gate.open('a') as handle:
+        fcntl.flock(handle,fcntl.LOCK_EX)
+        return compare_suites(oracle, work, tree)
+
+
+def compare_suites(oracle, work, tree):
     target = Path(os.environ['CARGO_TARGET_DIR'])
     dest = target/'xcli'/'workspace'
     if dest.exists():
@@ -115,17 +195,20 @@ def integration(oracle, work, tree):
         return {'.git','target'} if Path(folder) == tree else set()
     shutil.copytree(tree, dest, symlinks=True, ignore=ignore)
     (dest/'.xcli-overlay').touch()
+    refresh_stock(tree,dest)
     # The session derives its Unix socket name from the temporary directory.
     # Keep the test roots short even when the Cargo workspace is nested.
     temp = Path(os.environ.get('XCLI_TEST_TMPDIR',target/'t'))
     temp.mkdir(parents=True,exist_ok=True)
     os.environ.update(TMPDIR=str(temp), EXACT3_FEEDBACK_CONFIG_DIR=str(work/'config'), CARGO_PROFILE_DEV_DEBUG='0',
                       EXACT_SESSION_TEST_PREBUILT='1', RUST_TEST_THREADS='2',
-                      EXACT_VERIFY_TEST_BINARY=str(target/'debug'/'exact'), XCLI_BUILD=str(work))
+                      EXACT_VERIFY_TEST_BINARY=str(target/'debug'/'exact'))
+    os.environ.pop('XCLI_BUILD',None)
     os.environ.pop('EXACT_BLESS', None)
     runs = {}
     for label in ['stock', 'adapter']:
         if label == 'adapter':
+            os.environ['XCLI_BUILD']=str(work)
             install(oracle, work, dest)
         runs[label] = {package: run_suite(dest, package, label, target)
                        for package in ('exact-cli', 'exact-session-verify')}
@@ -135,11 +218,24 @@ def integration(oracle, work, tree):
         paths = [p for r in csv.DictReader(f, delimiter='\t') for p in r['paths'].split(',')]
     original=(tree/'cli/src/parse.rs').read_text()
     assert (dest/'cli/src/parse.rs').read_text().endswith(original[original.index('#[cfg(test)]'):])
+    fmt=(tree/'cli/src/ops/fmt.rs').read_text()
+    assert (dest/'cli/src/ops/fmt.rs').read_text().endswith(fmt[fmt.index('#[cfg(test)]'):])
+    check=(tree/'cli/src/ops/check.rs').read_text()
+    assert (dest/'cli/src/ops/check.rs').read_text().endswith(check[check.index('#[cfg(test)]'):])
+    release=(tree/'cli/src/ops/release.rs').read_text()
+    assert (dest/'cli/src/ops/release.rs').read_text().endswith(release[release.index('#[cfg(test)]'):])
+    verify=(tree/'cli/src/ops/verify.rs').read_text()
+    assert (dest/'cli/src/ops/verify.rs').read_text().endswith(verify[verify.index('#[cfg(test)]'):])
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
-    assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
-                               'cli/src/ops/explain.rs', 'cli/src/ops/fix/model.rs', 'cli/src/ops/help.rs', 'cli/src/ops/mod.rs',
-                               'cli/src/ops/operations.rs', 'cli/src/ops/version.rs',
+    assert sorted(changed) == ['cli/build.rs', 'cli/src/build_why.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
+                               'cli/src/ops/check.rs', 'cli/src/ops/check_admit.rs',
+                               'cli/src/ops/check_overlays.rs',
+                               'cli/src/ops/explain.rs', 'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
+                               'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs', 'cli/src/ops/fmt.rs',
+                               'cli/src/ops/help.rs', 'cli/src/ops/mod.rs', 'cli/src/ops/module.rs',
+                               'cli/src/ops/operations.rs', 'cli/src/ops/release.rs', 'cli/src/ops/update.rs',
+                               'cli/src/ops/verify.rs', 'cli/src/ops/version.rs',
                                'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/schema.rs', 'cli/src/spec.rs'], changed
     # Compare the exceptions as well as the successful case names.
     for package in runs['stock']:

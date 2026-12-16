@@ -1,4 +1,4 @@
-import json, os, platform, re, shlex, shutil, subprocess, sys
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from replay import cases
 import results
@@ -30,10 +30,14 @@ def run(*args, reject=False, **kwargs):
 
 
 def join():
-    run('python3','../../base/refresh.py','vendor/base')
+    stage['vendor']=clean(run('python3','../../base/refresh.py','vendor/base')).splitlines()
+    print(*stage['vendor'],sep='\n',flush=True)
     global src
     import assemble
     src=assemble.stage(work,stage)
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src.read_text())
+    assert len(set(names))==len(names),[n for n in names if names.count(n)>1]
+    stage['unique_declarations']=len(names)
 
 
 def build():
@@ -109,7 +113,9 @@ def replay():
 def harvest():
     run('python3','-B','oracle/harvest.py')
     results.vectors(work,stage,mode=='harvest')
-    stage['list_diagnostics']=int(run('python3','-B','oracle/limits.py'))
+    run('python3','-B','oracle/limits.py')
+    run('python3','-B','oracle/bypass.py')
+    results.native(work,stage)
 
 
 def audit():
@@ -124,7 +130,7 @@ def main():
     if mode!='k':
         assert report['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     build()
-    stage=report['rung2']=dict(commands=[])
+    stage=report['rung2']=dict(commands=[],archive_sha256=hashlib.sha256((work/'libwebdata.a').read_bytes()).hexdigest())
     if mode!='k': count()
     if mode in ['harvest','check']: harvest()
     if mode!='bench': replay()
@@ -134,7 +140,7 @@ def main():
         stage=report['rung3']=dict(commands=[])
         if not suite.suite(work,rust,run,clean,stage):
             report['failures'].append('Integrated suite failed. See rung3 for the affected commands.')
-        if stage.get('authored-data',{}).get('failed'):
+        if any(stage.get(k,{}).get('failed') for k in ('authored-data','app-data')):
             from reference import run_reference
             report['reference']=run_reference(work,rust)
         if report['failures']: raise SystemExit(1)

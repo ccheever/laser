@@ -183,10 +183,15 @@ mode for its production. Child calls have separate checks. The audit
 also substitutes the Rust let header with its K expression child and
 requires both direct and nested probes to detect the substitution.
 
-The audit driver also runs 56 regression inputs, including public
+The audit driver also runs 82 regression inputs, including public
 parse calls, followed by 1.2 million generated cases combining
 ternaries, nullish coalescing, logical operators, percentages, failed
 interpolations, calls, shorthand attributes and view headers. Run `./audit` in scratch to replay them.
+
+The main check seeds 33 faults in two batches. Its boundary tests
+include the retired boolean operator inside a nullish expression,
+indented ternaries, trailing dollars, percent followers and duplicate
+names. Each seeded fault must fail its designated replay case.
 
 Run `./check.sh mutate` for the separate per-file kmutate sweep with
 seed 20261215. EX_FILES selects files and EX_MAX changes the sample count
@@ -195,7 +200,7 @@ the sweep and only for an identical SHA-256 digest of the joined test
 program.
 
 Scaffolding is excluded from coverage. The capture and test harness
-has 948 Rust, 262 Python, 78 shell, 181 JavaScript and 532 K lines.
+has 958 Rust, 278 Python, 78 shell, 181 JavaScript and 532 K lines.
 The adapter has 431 Rust, 160 Python and 12 shell lines. The group
 launcher adds 46 shell lines. Generated bindings, derived codecs,
 fixtures and logs are excluded from those counts.

@@ -5,6 +5,8 @@ la_txn_ask_immediate
 la_txn_calc_px
 la_txn_candidate
 la_txn_capture
+la_txn_chain_batch
+la_txn_chain_debit
 la_txn_changed
 la_txn_changed_range
 la_txn_chunk
@@ -17,6 +19,7 @@ la_txn_escalate
 la_txn_evict_program
 la_txn_factory
 la_txn_find_calc
+la_txn_find_root
 la_txn_finish_frame
 la_txn_fixed_frame
 la_txn_frame_handoff

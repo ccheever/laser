@@ -171,7 +171,14 @@ pub(crate) fn build(
     } else {
         std::env::consts::ARCH
     };
-    let (beam, schema, variants, map) = if let Some(name) = owner {
+    let mut selected = None;
+    let (beam, schema, variants, map) = if let Some(name) = owner
+        && laser_syntax::compact::has_native_import(&src)
+    {
+        let (m, beam, schema, map) = laser_ir::load_k_owner(Path::new(path), &src, name)?;
+        selected = Some(m);
+        (beam, Some(schema), vec![], Some(map))
+    } else if let Some(name) = owner {
         let (beam, schema) = laser_syntax::compact::host_owner(&src, name)?;
         (beam, Some(schema), vec![], None)
     } else {
@@ -201,7 +208,7 @@ pub(crate) fn build(
             "K: building portable bodies only. Select --asm or --check-asm for native alternatives."
         );
     }
-    let mut m = elaborate_k(module, &beam, &[], None).0;
+    let mut m = selected.unwrap_or_else(|| elaborate_k(module, &beam, &[], None).0);
     if m.has_errors() {
         return Err(m
             .diagnostics

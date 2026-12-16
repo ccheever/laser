@@ -3,6 +3,7 @@ import os, shutil, re, subprocess
 from pathlib import Path
 from collections import Counter
 from results import environment,runner,totals,clean
+from live import instrument,observed,restore_bodies
 
 def install(src, capture):
     path=src/'shapes.rs'
@@ -43,7 +44,7 @@ def prepare(work, capture, run, generated=False):
     else:
         joined=work/'together'
         bridge=joined/'adapter.rs'
-        bridge.write_text(Path('oracle/adapter/bridge.rs').read_text()+Path('oracle/adapter/style.rs').read_text()+Path('oracle/adapter/url.rs').read_text())
+        bridge.write_text(instrument(Path('oracle/adapter/bridge.rs').read_text())+Path('oracle/adapter/style.rs').read_text()+Path('oracle/adapter/url.rs').read_text())
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
             '-L','native='+str(joined),'-l','static=together',bridge,'-o',
             work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(joined/'webjoined.rs')))
@@ -65,10 +66,20 @@ pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
         from markdown import library
         library(work,run)
         lib.write_text(lib.read_text()+'\n#[cfg(test)] extern crate shapes_bridge; #[cfg(test)] extern crate shapes_markdown;\n')
-    build=web/'build.rs'
+    # A stock control and the adapter can reuse one Cargo target. Give
+    # their build scripts different paths so a cached stock script cannot
+    # omit the adapter's link search path in another workspace.
+    shutil.copyfile(rust/'web/build.rs',web/'build.rs')
+    manifest=(rust/'web/Cargo.toml').read_text()
+    assert manifest.count('[package]')==1
+    (web/'Cargo.toml').write_text(manifest.replace('[package]','[package]\nbuild = "build-shapes.rs"',1))
+    build=web/'build-shapes.rs'
     build.write_text((rust/'web/build.rs').read_text().replace('fn main() {','''fn main() {
-    println!("cargo:rustc-link-search={}",env!("TMPDIR"));
-    println!("cargo:rerun-if-changed={}/libshapes_bridge.rlib",env!("TMPDIR"));'''))
+    println!("cargo:rerun-if-env-changed=TMPDIR");
+    let dir=std::env::var("TMPDIR").unwrap();
+    println!("cargo:rustc-link-search={}",dir);
+    println!("cargo:rerun-if-changed={}/libshapes_bridge.rlib",dir);
+    println!("cargo:rerun-if-changed={}/libshapes_markdown.rlib",dir);'''))
     install(web/'src',capture)
     arms(web/"src",capture)
     from patch import factories,markup,rows,shapes,views,bindings
@@ -98,10 +109,14 @@ pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
     path.write_text(path.read_text().replace("    bodies: Vec<String>,","    pub(crate) bodies: Vec<String>,"))
     return tree
 
-def suites(work, capture, run, full=False,generated=False):
+def suites(work, capture, run, full=False,generated=False, fault=False):
     tree=prepare(work,capture,run,generated)
     env=environment()
     name='stock' if capture else ('adapter' if full else 'focused')
+    if fault:
+        assert not (capture or full)
+        name='bypass'
+        restore_bodies(tree)
     if capture:
         trace=work/'trace.tsv'
         trace.write_text('')
@@ -114,12 +129,18 @@ def suites(work, capture, run, full=False,generated=False):
     for i,job in enumerate(jobs):
         args=runner()+(cmd[:-2] if full and i else cmd)+job
         log=work/f'{name}{i}.log'
+        if not capture:
+            calls=work/f'{name}{i}.calls'
+            calls.write_bytes(b'')
+            env['WEB_SHAPES_COMPLETED']=str(calls)
         print(' '.join(args),flush=True)
         with log.open('w') as f:
             rc=subprocess.run(args,env=env,stdout=f,stderr=subprocess.STDOUT).returncode
         data=log.read_text()
         counts=totals(data)
         results[str(i)]=dict(counts,exit=rc,cmd=clean(' '.join(args)))
+        if not capture:
+            results[str(i)]['runtime']=observed(calls)
         print(results[str(i)],flush=True)
         if rc or not counts.get('passed'):
             print(data[-2200:],flush=True)
@@ -193,9 +214,9 @@ def arms(src,capture):
             _=>unreachable!()
         }
         for _ in 0..data.as_bytes()[1]-b'0' {
-            let len=rest[..10].parse::<usize>().unwrap();
-            census.view_functions.bodies.push(rest[10..10+len].to_owned());
-            rest=&rest[10+len..];
+            let (body,next)=crate::shapes_bridge::frame(rest);
+            census.view_functions.bodies.push(body.to_owned());
+            rest=next;
         }
         Ok(rest.into())"""
     path.write_text(prefix+'\n'+sig+'\n'+body.replace('// OBSERVE',call).replace('// KEY',keycase).replace('// RESULT',end)+'}\n')
@@ -206,6 +227,15 @@ def edges(work,run):
         shutil.copy(Path('oracle')/file,work)
     shutil.copy(rust/'view-arms.rs',work)
     arms(work,True)
+    # Simulate an existing declaration prefix without allocating four
+    # billion strings. Rust still formats every declaration and selector.
+    view=work/'view.rs'
+    view.write_text(view.read_text().replace('    retained: bool,','    retained: bool, base: usize,')
+                    .replace('self.bodies.len()', 'self.base+self.bodies.len()'))
+    edge=work/'view-arms.rs'
+    edge.write_text(edge.read_text().replace('let start=census.view_functions.bodies.len();',
+        'let base=census.view_functions.base; let start=base+census.view_functions.bodies.len();')
+        .replace('bodies[start..]', 'bodies[start-base..]'))
     code=(rust/'component_factories.rs').read_text()
     body=code[code.index('match printer {'):code.index(';\n    Ok(Some(expr))')]
     (work/'style.rs').write_text(body)
@@ -246,6 +276,8 @@ def edges(work,run):
     curry=code[code.index('let remaining ='):code.index('let mut curried_vals')]
     curry+=code[code.index('let mut inner ='):code.index('\n}',code.index('let mut inner ='))]
     (work/'curry.rs').write_text('{'+curry+'}')
+    passed=code[code.index('let mut passed ='):code.index('        } else {',code.index('let mut passed ='))]
+    (work/'forward.rs').write_text('{'+curry.replace('let mut inner = call_body;', 'let mut inner = {'+passed+'};')+'}')
     run('rustc','--edition=2021','-O',work/'edges.rs','-o',work/'edges')
     trace=work/'extra.tsv'
     trace.write_text('')

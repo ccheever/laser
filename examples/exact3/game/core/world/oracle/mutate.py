@@ -216,6 +216,12 @@ if sys.argv[1:] == ['difference']:
 if sys.argv[1:] == ['capabilities']:
     suite = 'capabilities_test'
     edits = {
+        'label': ('b"the capability `"', 'b"the resource `"'),
+        'reason': ('is not registered;', 'is unregistered;'),
+        'hint': ("game's registration", "game's setup"),
+        'empty_room': ('dst.len<70', 'dst.len<=70'),
+        'name_room': ('name.len>dst.len-70', 'name.len>=dst.len-70'),
+        'name': ('at: first, src: name)', 'at: first, src: name.take(0))'),
         'empty': ('if count!=0: action=1', 'if count==0: action=1'),
         'first': ('slot: 0, action:', 'slot: 1, action:'),
         'mode': ('search.write=true', 'search.write=false'),
@@ -320,6 +326,14 @@ if sys.argv[1:] == ['resource_text']:
         'frozen': ('world is read-only', 'world is frozen'),
         'content': ('is immutable', 'is constant'),
         'split': ('let split=p', 'let split=p-1'),
+        'unlisted': ('a list this game does not register', 'an unregistered list'),
+        'fixed': ('if text.len<fixed:', 'if text.len<=fixed:'),
+        'exact': ('name.len>text.len-fixed', 'name.len>=text.len-fixed'),
+        'delivery': ('if not delivery and name.len', 'if name.len'),
+        'open': ('text[0]=96', 'text[0]=39'),
+        'offset': ('var at: u32=1', 'var at: u32=0'),
+        'omit': ('if not delivery:', 'if delivery:'),
+        'append': ('at:, src: suffix)', 'at: 0, src: suffix)'),
     }
 if sys.argv[1:] == ['emission']:
     suite = 'emission_tests'

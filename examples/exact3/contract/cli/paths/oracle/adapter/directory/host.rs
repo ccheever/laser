@@ -9,7 +9,12 @@ use std::io::{self, Write};
 
 pub type Callback<'a> = dyn FnMut(FsIo, &[u8]) -> io::Result<()> + 'a;
 
-fn effect(q: FsIo, bytes: &mut [u8], callback: &mut Callback<'_>) -> [u64; 6] {
+fn effect(
+    stream: &mut *mut libc::DIR,
+    q: FsIo,
+    bytes: &mut [u8],
+    callback: &mut Callback<'_>,
+) -> [u64; 6] {
     let (fd, a, b, c) = (q.fd as i32, q.a as usize, q.b as usize, q.c as usize);
     let mut row = [0; 6];
     let path = |i| CStr::from_bytes_until_nul(&bytes[i..]).unwrap().as_ptr();
@@ -30,19 +35,51 @@ fn effect(q: FsIo, bytes: &mut [u8], callback: &mut Callback<'_>) -> [u64; 6] {
                     row[2..].copy_from_slice(&[
                         s.st_mode as u64,
                         s.st_size as u64,
-                        s.st_dev,
+                        s.st_dev as u64,
                         s.st_ino,
                     ]);
                 }
                 r as i64
             }
-            6 => libc::mkdirat(fd, path(a), q.b) as i64,
+            6 => libc::mkdirat(fd, path(a), q.b as libc::mode_t) as i64,
             7 => libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 0) as i64,
             8 => libc::read(fd, bytes[a..a + b].as_mut_ptr().cast(), b) as i64,
             9 => libc::unlinkat(fd, path(a), b as i32) as i64,
             10 => libc::renameat(fd, path(a), b as i32, path(c)) as i64,
             11 => libc::linkat(fd, path(a), b as i32, path(c), q.d as i32) as i64,
-            12 => libc::syscall(libc::SYS_getdents64, fd, bytes[a..a + b].as_mut_ptr(), b),
+            21 => {
+                assert!(stream.is_null());
+                *stream = libc::fdopendir(fd);
+                if stream.is_null() {
+                    -1
+                } else {
+                    0
+                }
+            }
+            12 => {
+                assert!(!stream.is_null());
+                #[cfg(target_os = "linux")]
+                let errno = libc::__errno_location();
+                #[cfg(target_os = "macos")]
+                let errno = libc::__error();
+                *errno = 0;
+                let entry = libc::readdir(*stream);
+                if entry.is_null() {
+                    if *errno != 0 {
+                        -1
+                    } else {
+                        0
+                    }
+                } else {
+                    let name = CStr::from_ptr((*entry).d_name.as_ptr()).to_bytes();
+                    bytes[a..a + b][..name.len()].copy_from_slice(name);
+                    name.len() as i64
+                }
+            }
+            22 => {
+                assert!(!stream.is_null());
+                libc::closedir(std::mem::replace(stream, std::ptr::null_mut())) as i64
+            }
             13 => libc::write(fd, bytes[a..a + b].as_ptr().cast(), b) as i64,
             14 => libc::flock(fd, a as i32) as i64,
             15 => libc::lseek(fd, a as i64, libc::SEEK_SET),
@@ -83,10 +120,15 @@ pub fn run(
             .open(name)
             .unwrap()
     });
+    let mut stream: *mut libc::DIR = std::ptr::null_mut();
+    let mut pending = None;
     loop {
-        let q = step(&log, bytes).expect("K trap, discard session");
+        let q = pending
+            .take()
+            .unwrap_or_else(|| step(&log, bytes).expect("K trap, discard session"));
         assert_eq!(q.pos as usize, log.len(), "unconsumed effect");
         if q.op == 0 {
+            assert!(stream.is_null());
             if let Some(t) = trace.as_mut() {
                 t.write_all(&[0]).unwrap();
             }
@@ -95,17 +137,15 @@ pub fn run(
         assert_eq!(q.err, 10000);
         if q.op == 1 {
             assert!(q.a as usize > bytes.len());
-            bytes.resize(
-                (q.a as usize)
-                    .max(bytes.len().saturating_mul(2))
-                    .min(u32::MAX as usize),
-                0,
-            );
+            let capacity = ffi::fs_capacity(bytes.len() as u32, q.a).expect("K capacity");
+            bytes.resize(capacity as usize, 0);
             continue;
         }
-        let row = effect(q, bytes, callback);
+        let row = effect(&mut stream, q, bytes, callback);
         if let Some(t) = trace.as_mut() {
-            t.write_all(&[q.op as u8]).unwrap();
+            // Mark reads into the reusable inventory window for replay.
+            let tag = if q.op == 8 && q.c == 1 { 24 } else { q.op as u8 };
+            t.write_all(&[tag]).unwrap();
             for x in row {
                 t.write_all(&x.to_le_bytes()).unwrap();
             }
@@ -116,8 +156,33 @@ pub fn run(
             }
         }
         log.extend_from_slice(&row);
+        if matches!(q.op, 8 | 12) {
+            let next = ffi::fs_pump(&q, row[0] as u32, row[1] as u32, bytes).expect("K pump");
+            if next.op != 0 {
+                pending = Some(next);
+            }
+        }
     }
 }
+
+// Render the standard io::Error envelope. K chooses the label, error
+// category, line and column. No Rust JSON reader is linked here.
+struct JsonError(String, u32, u32);
+impl std::fmt::Debug for JsonError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Error({:?}, line: {}, column: {})",
+            self.0, self.1, self.2
+        )
+    }
+}
+impl std::fmt::Display for JsonError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} at line {} column {}", self.0, self.1, self.2)
+    }
+}
+impl std::error::Error for JsonError {}
 
 #[derive(Default)]
 pub struct Session {
@@ -137,13 +202,23 @@ impl Session {
                     std::process::id(),
                     reads,
                     eof,
+                    cfg!(target_os = "macos"),
                 )
             },
             &mut |_, _| unreachable!(),
         );
         if q.err != 0 && q.b != 0 {
             let msg = &self.buf[q.a as usize..][..q.b as usize];
-            return Err(io::Error::other(String::from_utf8_lossy(msg).into_owned()));
+            let text = std::str::from_utf8(msg).unwrap().to_owned();
+            if q.err == 10002 {
+                let kind = if q.detail <= 19 {
+                    io::ErrorKind::UnexpectedEof
+                } else {
+                    io::ErrorKind::InvalidData
+                };
+                return Err(io::Error::new(kind, JsonError(text, q.c, q.d)));
+            }
+            return Err(io::Error::other(text));
         }
         if q.err != 0 {
             return Err(io::Error::other(format!("invalid request ({})", q.err)));

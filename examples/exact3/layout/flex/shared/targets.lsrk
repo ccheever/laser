@@ -1,0 +1,51 @@
+from "shared.lsrk" import FxTarget
+
+// The table survives a pause. The caller supplies the requested backing
+// span, preserving its live prefix. No row pointer survives a call.
+pub record FxTargetTable:
+	used: u32
+
+@export_abi
+pub fn fx_targets_new() -> FxTargetTable:
+	facets no_gc
+	return FxTargetTable(used: 0)
+
+@export_abi
+pub fn fx_targets_need(table: FxTargetTable, capacity, extra: u32) -> u32:
+	facets no_gc
+	requires table.used<=capacity and extra<=4294967295-table.used
+	let need=table.used+extra
+	if need<=capacity: return capacity
+	if need<4: return 4
+	if capacity<=2147483647 and need<capacity*2: return capacity*2
+	return need
+
+@export_abi
+pub fn fx_targets_append(edit table: FxTargetTable, edit rows: Slice[FxTarget], base, low, high: i32, grow, shrink: u32, through: u64) -> void:
+	facets no_gc
+	requires table.used<rows.len
+	rows[table.used]=FxTarget(through:, sign: 0, base:, low:, high:, grow:, shrink:, size: base, frozen: 0)
+	table.used=table.used+1
+
+@export_abi
+pub fn fx_targets_at(rows: Slice[FxTarget], index: u32) -> FxTarget:
+	facets no_gc
+	requires index<rows.len
+	return rows[index]
+
+@export_abi
+pub fn fx_targets_min(edit rows: Slice[FxTarget], index: u32, low: i32) -> void:
+	facets no_gc
+	requires index<rows.len
+	var t=rows[index]
+	t.low=low
+	rows[index]=t
+
+@export_abi
+pub fn fx_targets_finish(edit rows: Slice[FxTarget], index: u32, size: i32) -> bool:
+	facets no_gc
+	requires index<rows.len
+	var t=rows[index]
+	t.size=size
+	rows[index]=t
+	return index==0

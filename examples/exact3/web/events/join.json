@@ -3,6 +3,8 @@
     "groups": [
       "events"
     ],
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "identical_vendor_declarations": 0,
     "sources": [
       "events/arguments.lsrk",
       "events/bytes.lsrk",
@@ -30,28 +32,34 @@
       "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
       "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-      "webjoined.lsrk": "a1ce3695bc85806229905428c59e73d6907432a09d7448d80314a980ba070e53"
+      "webjoined.lsrk": "459498bdeddd0869d736bcfd38a755344b18f4f6da233b9c0a7b6f5b02773fbd"
     },
     "native64": {
-      "approved": 943,
-      "residual": 321
+      "approved": 1059,
+      "residual": 247
     },
     "wasm32": {
-      "approved": 943,
-      "residual": 321
+      "approved": 1059,
+      "residual": 247
     }
   },
   "lead": {
     "groups": [
       "embed",
+      "sanitize",
       "facts",
       "events"
     ],
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "identical_vendor_declarations": 0,
     "sources": [
+      "sanitize/vendor/contract/shared.lsrk",
+      "sanitize/vendor/contract/url.lsrk",
       "embed/route_embed.lsrk",
       "embed/windows.lsrk",
+      "sanitize/sanitize.lsrk",
       "facts/vendor/base/006/text.lsrk",
       "facts/vendor/plan/types.lsrk",
       "facts/vendor/plan/entry.lsrk",
@@ -69,6 +77,7 @@
       "facts/vendor/base/006/pull.lsrk",
       "facts/vendor/base/006/json.lsrk",
       "facts/list_maximum.lsrk",
+      "facts/list_hint.lsrk",
       "events/arguments.lsrk",
       "events/bytes.lsrk",
       "events/commands.lsrk",
@@ -89,22 +98,83 @@
       "events/tooltip.lsrk"
     ],
     "sha256": {
+      "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
       "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-      "webjoined.lsrk": "fec3a9ac10674b759fc2dda5a27a9eb283655244387f37439bdb9e2bbdd8fb5e"
+      "webjoined.lsrk": "61284078fa94c7762f1ade10285989bcb47c300df9058905a935e7675508e0fd"
     },
     "native64": {
-      "approved": 2020,
-      "residual": 868
+      "approved": 2705,
+      "residual": 1069
     },
     "wasm32": {
-      "approved": 2020,
-      "residual": 868
+      "approved": 2705,
+      "residual": 1069
     }
+  },
+  "ready": {
+    "groups": [
+      "embed",
+      "chunks",
+      "sanitize",
+      "facts",
+      "images",
+      "draw",
+      "records",
+      "modes",
+      "edits",
+      "timers",
+      "data",
+      "census",
+      "lower",
+      "expressions",
+      "derives",
+      "routespec",
+      "history",
+      "routing",
+      "pages",
+      "events",
+      "controls",
+      "hooks",
+      "viewport",
+      "bindings",
+      "shapes",
+      "css",
+      "nodes",
+      "active",
+      "resources",
+      "sources",
+      "surfaces",
+      "mutation",
+      "regions",
+      "split",
+      "transaction",
+      "projection",
+      "output",
+      "publication",
+      "design"
+    ],
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "peer_groups": [
+      "styles"
+    ],
+    "identical_vendor_declarations": 66,
+    "conflicts": [
+      "styles/support/printer.lsrk: motion_easing_validate differs from edits/vendor/motion/linked.lsrk",
+      "styles/support/printer.lsrk: motion_word_is_number differs from edits/vendor/motion/linked.lsrk",
+      "styles/support/printer.lsrk: motion_word_number differs from edits/vendor/motion/linked.lsrk",
+      "styles/support/printer.lsrk: motion_word_strip_unit differs from edits/vendor/motion/linked.lsrk",
+      "styles/support/printer.lsrk: motion_word_time differs from edits/vendor/motion/linked.lsrk",
+      "styles/support/printer.lsrk: motion_word_time_like differs from edits/vendor/motion/linked.lsrk",
+      "styles/support/printer.lsrk: motion_word_easing_call differs from edits/vendor/motion/linked.lsrk",
+      "styles/support/printer.lsrk: motion_spring_config_default differs from edits/vendor/motion/linked.lsrk",
+      "styles/support/printer.lsrk: motion_parse_easing differs from edits/vendor/motion/linked.lsrk"
+    ],
+    "error": "9 conflicting declarations, first: styles/support/printer.lsrk: motion_easing_validate differs from edits/vendor/motion/linked.lsrk"
   },
   "all": {
     "groups": [
@@ -146,10 +216,50 @@
       "regions",
       "split",
       "transaction",
+      "projection",
       "output",
-      "publication"
+      "publication",
+      "design"
     ],
-    "error": "records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk"
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "identical_vendor_declarations": 209,
+    "conflicts": [
+      "edits/vendor/motion/linked.lsrk: motion_word_is_number differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_word_number differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_word_strip_unit differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_word_time differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_word_time_like differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_word_easing_call differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_easing_validate differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_spring_config_default differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_parse_easing differs from styles/support/printer.lsrk",
+      "windows/vendor/num/utf8.lsrk: num_utf8 differs from edits/vendor/num/utf8.lsrk",
+      "windows/vendor/color/common.lsrk: color_magnitude differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/common.lsrk: color_signed_value differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/common.lsrk: color_smaller differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/common.lsrk: color_larger differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/common.lsrk: color_rem differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/common.lsrk: color_hsl_channel differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/parse.lsrk: color_new differs from edits/vendor/color/parse.lsrk",
+      "windows/vendor/color/parse.lsrk: color_amount differs from edits/vendor/color/parse.lsrk",
+      "windows/vendor/color/parse.lsrk: color_parse differs from edits/vendor/color/parse.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_is_number differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_number differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_strip_unit differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_time differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_time_like differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_easing_call differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_is_easing differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/easing.lsrk: motion_easing_validate differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/springs/spring.lsrk: motion_spring_config_default differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/paint/property.lsrk: motion_property_is_color differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/paint/property.lsrk: motion_property_components differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/paint/property.lsrk: motion_value_axis_tag differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/paint/property.lsrk: motion_value_is_finite differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/paint/property.lsrk: motion_value_fits differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/transitions/parse.lsrk: motion_parse_easing differs from styles/support/printer.lsrk"
+    ],
+    "error": "34 conflicting declarations, first: edits/vendor/motion/linked.lsrk: motion_word_is_number differs from styles/support/printer.lsrk"
   },
   "without_events": {
     "groups": [
@@ -190,9 +300,49 @@
       "regions",
       "split",
       "transaction",
+      "projection",
       "output",
-      "publication"
+      "publication",
+      "design"
     ],
-    "error": "records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk"
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "identical_vendor_declarations": 209,
+    "conflicts": [
+      "edits/vendor/motion/linked.lsrk: motion_word_is_number differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_word_number differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_word_strip_unit differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_word_time differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_word_time_like differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_word_easing_call differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_easing_validate differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_spring_config_default differs from styles/support/printer.lsrk",
+      "edits/vendor/motion/linked.lsrk: motion_parse_easing differs from styles/support/printer.lsrk",
+      "windows/vendor/num/utf8.lsrk: num_utf8 differs from edits/vendor/num/utf8.lsrk",
+      "windows/vendor/color/common.lsrk: color_magnitude differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/common.lsrk: color_signed_value differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/common.lsrk: color_smaller differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/common.lsrk: color_larger differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/common.lsrk: color_rem differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/common.lsrk: color_hsl_channel differs from edits/vendor/color/common.lsrk",
+      "windows/vendor/color/parse.lsrk: color_new differs from edits/vendor/color/parse.lsrk",
+      "windows/vendor/color/parse.lsrk: color_amount differs from edits/vendor/color/parse.lsrk",
+      "windows/vendor/color/parse.lsrk: color_parse differs from edits/vendor/color/parse.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_is_number differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_number differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_strip_unit differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_time differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_time_like differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_easing_call differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/word.lsrk: motion_word_is_easing differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/foundation/easing.lsrk: motion_easing_validate differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/springs/spring.lsrk: motion_spring_config_default differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/paint/property.lsrk: motion_property_is_color differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/paint/property.lsrk: motion_property_components differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/paint/property.lsrk: motion_value_axis_tag differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/paint/property.lsrk: motion_value_is_finite differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/paint/property.lsrk: motion_value_fits differs from styles/support/printer.lsrk",
+      "windows/vendor/motion/transitions/parse.lsrk: motion_parse_easing differs from styles/support/printer.lsrk"
+    ],
+    "error": "34 conflicting declarations, first: edits/vendor/motion/linked.lsrk: motion_word_is_number differs from styles/support/printer.lsrk"
   }
 }

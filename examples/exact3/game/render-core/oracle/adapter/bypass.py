@@ -4,21 +4,35 @@ import os
 import re
 import subprocess
 
+# Leave the status successful and substitute a valid but wrong result.
+# The original positive test must notice the effect, including stale state.
+replacements = {
+    'rc_registration_set': 'if field==0 { row.flags=0; }',
+    'rc_registration_has': 'if field==0 { out_ret=false; }',
+    'rc_uniform_publish': 'state.mode=0; out_ret=base;',
+    'rc_displayed_tick': 'dst[base.len()..].fill(0);',
+    'rc_splice_time': 'dst[..src.len()].copy_from_slice(src); out_ret=src.len() as u64;',
+}
+
+
 def instrument(work,binding):
     # Only the test rlib is instrumented. The K archive, benchmarks and
     # delivery rlib remain byte-identical to the compiler's output.
     def hooks(m):
         name=m[2]
+        replace=''
+        if name in replacements:
+            replace='    if mode==3 { eprintln!("REPLACED '+name+'"); '+replacements[name]+' }\n'
         return m[1]+'''
     static MODE:std::sync::OnceLock<u8>=std::sync::OnceLock::new();
     let mode=*MODE.get_or_init(||match std::env::var("RC_CHECK_CALL").as_deref(){
-        Ok("trace")=>1,Ok("NAME")=>2,_=>0
+        Ok("trace")=>1,Ok("NAME")=>2,Ok("replace_NAME")=>3,_=>0
     });
     if mode==2 {
         eprintln!("BYPASSED NAME");
         return Err(LaserError::Fail(0x5243));
     }
-'''.replace('NAME',name)+m[3]+'''
+'''.replace('NAME',name)+m[3]+replace+'''
     if mode==1 {
         std::thread_local!(static SEEN:std::cell::Cell<bool>=const{std::cell::Cell::new(false)});
         if !SEEN.replace(true){eprintln!("ENTERED NAME");}
@@ -49,6 +63,12 @@ def check(work,overlay,log):
         traces.append(trace)
         (work/'witness.log').write_text('\n'.join(traces))
         assert rc==0,trace[-1400:]
+        if exe.name.startswith('suite-'):
+            case='displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild'
+            for name in replacements:
+                rc,fault=probe('replace_'+name,'--exact',case)
+                (work/('replace-'+name+'.log')).write_text(fault)
+                assert rc and 'REPLACED '+name in fault and 'test result: FAILED' in fault,name
         passed=set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
         cases={}
         for case,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)',trace,re.M|re.S):
@@ -71,6 +91,7 @@ def check(work,overlay,log):
     if expected.exists():
         required={line.split()[0] for line in expected.read_text().splitlines()}
         assert not required-witnesses.keys(),sorted(required-witnesses.keys())
+    assert replacements.keys() <= witnesses.keys()
     assert observed and not observed-witnesses.keys(),sorted(observed-witnesses.keys())
     (work/'witness.tsv').write_text(''.join(f'{name}\t{case}\n' for name,case in sorted(witnesses.items())))
     print('Rejected early returns through',len(witnesses),'K entries',flush=True)

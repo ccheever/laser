@@ -1,0 +1,61 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rung1": {},
+  "rung2": {
+    "provider_examples": {
+      "trace": {
+        "dialog_commands": {
+          "cases": 2,
+          "missing": []
+        },
+        "draft": {
+          "cases": 3,
+          "missing": [
+            "draft_engine_steps",
+            "seeded_draft_byte_growth"
+          ]
+        },
+        "dynamic_controls": {
+          "cases": 2,
+          "missing": []
+        },
+        "events": {
+          "cases": 29,
+          "missing": [
+            "browser_test_servers_use_matching_loopback_addresses",
+            "events_public_scroll_input_dispatches_the_plan_handler_once",
+            "reach::seeded_reach_byte_growth_fails_and_shrinkage_passes"
+          ]
+        }
+      },
+      "arms": {
+        "ok": true,
+        "passed": 8,
+        "failed": 0,
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": [],
+        "elapsed_ms": 12907.644
+      },
+      "wasm": 8,
+      "windows_sha256": "05688d26beb99280d3dd860d66c6f942d06116274543ab337c9e9f80d718ac7e",
+      "regions_sha256": "64beefef5527f1485141aa287efe42956e7bc56da8085ac2735200e3142ef641"
+    }
+  },
+  "rung3": {},
+  "commands": [
+    "rustc --version",
+    "$LASER test $TMPDIR/provider_examples.lsrk --json --pilot-fuel 200000000",
+    "$LASER build $TMPDIR/provider_examples.lsrk --target=wasm32 --release --lean -o $TMPDIR/provider_examples.wasm",
+    "node oracle/wasm.mjs $TMPDIR/provider_examples.wasm"
+  ],
+  "source_sha256": "952e24c631a3575ab9f36af52a1c2550411055d8a0ec9418a3e3f4438de33e58",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

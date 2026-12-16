@@ -1,24 +1,34 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-engine-slice",
-  "sha256": "effb7a2172e924093861b86c860a4f53a9b9922a1b618eea2380fa7f8fe7e5e2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "setup": {
+    "commands": [
+      "python3 $EXACT3/base/refresh.py vendor/base/006"
+    ]
+  },
+  "base": "5 files match 006, copied 0",
+  "sha256": "a50383c014920cc6e0fe75b3520ae8617e6ff8c8864ed0b506ea075b8ed67590",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=native64 --json",
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=wasm32 --json",
-      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/slice --static-lib $CARGO_TARGET_DIR/exact3-proofs/slice/libslice.a"
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/slice --static-lib $CARGO_TARGET_DIR/exact3-proofs/slice/libslice.a",
+      "rustc --edition=2021 -O oracle/unicode.rs -o $CARGO_TARGET_DIR/exact3-proofs/slice/unicode",
+      "$CARGO_TARGET_DIR/exact3-proofs/slice/unicode"
     ],
     "native64": {
-      "approved": 452,
-      "residual": 345
+      "approved": 844,
+      "residual": 607
     },
     "wasm32": {
-      "approved": 452,
-      "residual": 345
+      "approved": 844,
+      "residual": 607
     }
   },
+  "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
   "rung2": {
     "commands": [
       "cargo run --offline --locked -q --release -p exact-engine-slice --example lane_slice",
@@ -63,7 +73,7 @@
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut_37.lsrk --json"
     ],
     "vectors": 286,
-    "private": 5,
+    "private": 18,
     "vectors_sha256": "4abaefb93151808bca2a32c9f0cd178f047ee320205bc511e0d4d6779ccb54c9",
     "arms": [
       "native-o3",
@@ -96,16 +106,16 @@
         "code=114"
       ],
       [
-        "if phase==0 and c==91:",
-        "if phase==0 and c==90:"
+        "e[step]>4",
+        "e[step]>=1"
       ],
       [
-        "if c==123:",
-        "if c==120:"
+        "if e[at]<=4: tag=3",
+        "if e[at]<=4: tag=2"
       ],
       [
-        "if c==34 or c==39:",
-        "if c==35 or c==39:"
+        "if kind==14:",
+        "if kind==13:"
       ],
       [
         "as_u8(16+field)",
@@ -176,28 +186,28 @@
         "if not slice_escaped(cp):"
       ],
       [
-        "if c==85: width=8",
-        "if c==85: width=4"
+        "data: tail.take(e[at+7])",
+        "data: tail.take(0)"
       ],
       [
-        "cp>=55296 and cp<=57343",
-        "cp>55296 and cp<=57343"
+        "x: 116",
+        "x: 102"
       ],
       [
-        "if atom[1]==111: radix=8",
-        "if atom[1]==111: radix=9"
+        "x: 102",
+        "x: 116"
       ],
       [
-        "if atom[1]==98: radix=2",
-        "if atom[1]==98: radix=3"
+        "x: 8)",
+        "x: 7)"
       ],
       [
-        "if d>=radix",
-        "if d>radix"
+        "if n<0: return -2",
+        "if n<0: return -1"
       ],
       [
-        "if j!=0 or c!=43:",
-        "if j!=0 or c==43:"
+        "if parent==step:",
+        "if parent!=step:"
       ],
       [
         "if failed: return 65536",
@@ -227,19 +237,38 @@
   },
   "wasm": {
     "commands": [
-      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/slice/suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $CARGO_TARGET_DIR/exact3-proofs/slice/suite.wasm",
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/slice/suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/exact3-proofs/slice/suite.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact3-proofs/slice/suite.wasm"
     ],
-    "passed": 291
+    "passed": 304
+  },
+  "generated_inputs": {
+    "commands": [
+      "cargo rustc --offline --locked --release -p exact-engine-slice --example lane_generated_slice -- -Lnative=$CARGO_TARGET_DIR/exact3-proofs/slice -lstatic=slice",
+      "$CARGO_TARGET_DIR/release/examples/lane_generated_slice"
+    ],
+    "generated": {
+      "slice_document": 1000007
+    }
   },
   "integration": {
     "commands": [
       "cargo test --offline --locked -p exact-engine-slice --no-fail-fast",
       "cargo test --offline --locked -p exact-engine-worker --no-fail-fast",
+      "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice",
+      "cargo test --offline --locked -p exact-engine-worker --lib -- slice::",
+      "cargo test --offline --locked -p exact-engine-worker --lib -- slice::",
+      "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice",
       "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice"
     ],
     "exact-engine-slice": 5,
     "exact-engine-worker": 41,
-    "overlay_vectors": 286
+    "overlay_vectors": 286,
+    "skipped_k": {
+      "run_delivered": "assertion or unwrap failed",
+      "run_presented": "assertion or unwrap failed",
+      "wrong": "differs from stock trace",
+      "failures": "differs from stock trace"
+    }
   }
 }
