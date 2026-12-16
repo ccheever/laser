@@ -12,8 +12,7 @@ fn xtc_cache_walk_failed(edit j: Slice[u64], tag: u64) -> u32:
 // Op 1 open directory, 2 next entry, 3 symlink metadata, 4 transfer
 // stamp, 5 close, 6 observe modification age, 7 remove stale stage.
 // The result of next is provisional until K requests op 4.
-@export_abi
-pub fn xtc_cache_walk(action: u32, sweep: bool, relative: Slice[u8], edit j: Slice[u64], reply: Slice[u64]) -> u32:
+fn xtc_walk_next(action: u32, sweep: bool, relative: Slice[u8], edit j: Slice[u64], reply: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if j.len<16: return 255
 	if action==0:
@@ -76,3 +75,30 @@ pub fn xtc_marker_read(action: u32, edit j: Slice[u64], reply: Slice[u64]) -> u3
 	if j[0]!=3: return 255
 	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 2)
 	return xtc_resolve_finish(edit j:, status: 0)
+
+// Transfer a stamp only on the matching ticket after the host has
+// grown all three loans. Keep source order until the last iterator
+// closes. Word 6 is the key cursor, word 7 the published row count.
+@export_abi
+pub fn xtc_cache_walk(action: u32, sweep: bool, relative: Slice[u8], edit j: Slice[u64], reply: Slice[u64], edit keys: Slice[u8],edit rows: Slice[u64],edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if j.len<16 or j[5]>as_u64(order.len) or j[5]>as_u64(rows.len/10) or j[6]>as_u64(keys.len): return 255
+	if action==1 and j[0]==4:
+		if reply.len!=11 or reply[0]!=j[1]: return 255
+		if reply[1]==0:
+			let n=as_u32(j[5])
+			if n>=order.len or n>=rows.len/10: return 255
+			var path=xtc_path_new()
+			path.used=as_u32(j[6])
+			let end=xtc_path_append(edit path:,edit bytes: keys,part: relative)
+			if end>as_u64(keys.len): return 255
+			rows[n*10]=j[6]
+			rows[n*10+1]=as_u64(relative.len)
+			for i in 0..<8: rows[n*10+2+i]=j[8+i]
+			j[6]=end
+	let op=xtc_walk_next(action:,sweep:,relative:,edit j:,reply:)
+	if op==0:
+		let used=xtc_marker_order(buf: keys,rows:,edit order:,count: as_u32(j[5]))
+		if used==0xffffffff: return 255
+		j[7]=as_u64(used)
+	return op

@@ -143,3 +143,35 @@ pub fn ses_inspect_describe(tag, reason, node: u32, has_id: bool, label, file: S
 	let j=host_write(edit w:, edit dst:, s: b", presented ")
 	let k=host_dec(edit w:, edit dst:, x: presented)
 	return host_result(w)
+
+// A mounted subject keeps the host's site and revision, plus two strings
+// in one loan. The split point distinguishes an empty test ID from None.
+@export_abi
+pub fn ses_inspect_present(node: u32, has_node, has_keys, has_id: bool, label: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let reason=host_presented(has_node:, has_keys:)
+	if reason!=0: return -1-as_i64(reason)
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"node ")
+	let b=host_dec(edit w:, edit dst:, x: as_u64(node))
+	let split=w.at
+	if has_id:
+		let c=host_write(edit w:, edit dst:, s: label)
+	else:
+		let c=host_write(edit w:, edit dst:, s: b"node ")
+		let d=host_dec(edit w:, edit dst:, x: as_u64(node))
+	if w.failed: return -1
+	return (as_i64(split)<<32)|as_i64(w.at)
+
+@export_abi
+pub fn ses_inspect_present_error(code: i64, edit dst: Slice[u8]) -> i64:
+	if code==0: return host_copy(s: b"give a test id on ios", edit dst:)
+	if code==-2 or code==-3: return host_no_identity(reason: as_u32(-1-code), reading: false, edit dst:)
+	return -2
+
+@export_abi
+pub fn ses_inspect_line_text(value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if dst.len<=value.len: return -1
+	let n=host_copy(s: value, edit dst:)
+	if n<0: return n
+	dst[value.len]=10
+	return n+1

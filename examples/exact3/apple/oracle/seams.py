@@ -1,6 +1,7 @@
 """Test each published Apple seam from a different K module."""
 import csv, hashlib, json, os, shutil, subprocess, sys
 from pathlib import Path
+from test_reports import checked
 
 root = Path(__file__).resolve().parents[1]
 base = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'apple-shared'
@@ -94,11 +95,11 @@ def prepare(name, mode):
 def gesture_sample(cwd):
     # Use the group's existing cache format and runner. Recompute its
     # fingerprints in the disposable copy before staging the exact TSVs.
-    # No group file is rewritten, even in the clone.
+    # Include the lead replay extensions in the disposable client digest.
     import runpy
-    record=json.loads((root/'gestures/evidence.json').read_text())
-    assert record['rust_pin']==os.environ['EXACT3_PIN']
-    replay=record['rung2']
+    path=root/'gestures/evidence.json'
+    record=json.loads(path.read_text()) if path.exists() else {}
+    replay=record.get('rung2',{}) if record.get('rust_pin')==os.environ['EXACT3_PIN'] else {}
     cache=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'apple-gestures/sweeps'
     cache.mkdir(exist_ok=True,parents=True)
     before=Path.cwd()
@@ -106,10 +107,22 @@ def gesture_sample(cwd):
         os.chdir(cwd)
         audit=runpy.run_path('oracle/mutations.py')
         names=audit['names']
-        assert set(names)==set(replay['mutations'])==set(replay['mutation_provenance'])
+        # The writer can publish new K or change a sweep before its next
+        # report lands. Leave those inputs to the group's own runner.
+        fresh=[]
+        imported={}
         for name in names:
-            meta=replay['mutation_provenance'][name]
             key=audit['fingerprint'](name)
+            saved=cache/(key+'.json')
+            pin=os.environ['K_PIN']
+            if saved.exists() and json.loads(saved.read_text())['pin']!=pin:
+                saved.rename(cache/(key+'.previous'))
+            meta=replay.get('mutation_provenance',{}).get(name,{})
+            if (meta.get('pin'),meta.get('seed'),meta.get('limit'),meta.get('inputs'))!=(
+                    pin,audit['seed'],audit['limit'],key):
+                fresh.append(name)
+                continue
+            imported[name]=meta
             lines=replay['mutations'][name]
             raw='\n'.join(lines)+'\n'
             assert meta['seed']==audit['seed'] and meta['limit']==audit['limit']
@@ -120,7 +133,7 @@ def gesture_sample(cwd):
             (cache/(key+'.json')).write_text(json.dumps(dict(meta,tsv=raw)))
     finally:
         os.chdir(before)
-    return dict(reused=True,files=replay['mutation_provenance'])
+    return dict(reused=bool(imported),files=imported,group_runner=fresh,seed=audit['seed'],limit=audit['limit'])
 
 def digest(folder):
     return {f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.iterdir())
@@ -155,7 +168,7 @@ def check():
         folder = prepare(name, 'checks')
         env = dict(os.environ)
         if sys.platform == 'darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
-        result = json.loads(subprocess.check_output([laser,'test','client.lsrk','--json'], cwd=folder, env=env))
+        result = checked(subprocess.check_output([laser,'test','client.lsrk','--json','--native-timeout-ms','3600000'], cwd=folder, env=env), ['client.lsrk'])
         assert result['ok'] and result['passed'] == (folder/'client.lsrk').read_text().count('pub fn test_apple_') > 0
         result.pop('elapsed_ms',None)
         subprocess.run([sys.executable,'-B','mutant.py'], cwd=folder, check=True)

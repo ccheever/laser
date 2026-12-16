@@ -71,8 +71,10 @@ fn lcm_repeat(body: Slice[u8], whole: Slice[u8], edit dst: Slice[u8], edit pos: 
 	let tracks=body.tail(i+2)
 	let space=as_u64(dst.len-pos[0])
 	if count>(space+1)/(as_u64(tracks.len)+1): return -1
-	for j in 0..<as_u32(count):
-		if j!=0 and not base_append(s: b" ", edit dst:, edit state: pos): return -1
+	// With empty tracks, 2^32 repetitions fit in exactly 2^32-1 bytes.
+	if not base_append(s: tracks, edit dst:, edit state: pos): return -1
+	for j in 0..<as_u32(count-1):
+		if not base_append(s: b" ", edit dst:, edit state: pos): return -1
 		if not base_append(s: tracks, edit dst:, edit state: pos): return -1
 	return 0
 
@@ -104,13 +106,13 @@ pub fn lc_computed_expand_repeats(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 
 @export_abi
 pub fn lc_computed_border_index(index: u32) -> u32:
-	if index>=22 and index<=25: return index+50
-	return 0xffffffff
+	return lc_read_style(index)
 
 @export_abi
 pub fn lc_computed_browser(index: u32, defined: bool, raw, style: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if index>=72: return -6
+	if base_validate(raw)!=as_u64(raw.len) or base_validate(style)!=as_u64(style.len): return -5
 	if lc_computed_border_index(index)!=0xffffffff and base_compare(a: style, b: b"none")==0:
 		return lcm_copy(s: b"0px", edit dst:)
 	if not defined: return lcm_copy(s: b"-", edit dst:)

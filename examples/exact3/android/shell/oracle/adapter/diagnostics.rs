@@ -63,12 +63,19 @@ fn pin_pipe(
             3 => fcntl_getpipe_size(sink).map(|_| ()),
             4 => duplicate.take().unwrap()(sink).map(|fd| pin = Some(fd)),
             5 => fcntl_getpipe_size(pin.as_ref().unwrap()).map(|_| ()),
-            6 => {
-                fcntl_getfl(pin.as_ref().unwrap()).and_then(|flags| match flags & OFlags::ACCMODE {
-                    OFlags::WRONLY | OFlags::RDWR => Ok(()),
-                    _ => Err(rustix::io::Errno::BADF),
-                })
-            }
+            6 => fcntl_getfl(pin.as_ref().unwrap()).and_then(|flags| {
+                if ash::ash_pipe_access(
+                    (flags & OFlags::ACCMODE).bits(),
+                    OFlags::WRONLY.bits(),
+                    OFlags::RDWR.bits(),
+                )
+                .unwrap()
+                {
+                    Ok(())
+                } else {
+                    Err(rustix::io::Errno::BADF)
+                }
+            }),
             _ => unreachable!(),
         };
         op = ash::ash_diagnostic(&mut state, result.is_ok()).unwrap();

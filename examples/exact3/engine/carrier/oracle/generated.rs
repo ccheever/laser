@@ -232,8 +232,8 @@ fn toml_value(x: &mut u32, depth: u32) -> String {
 }
 
 // A crates.io patch table with values, entry tables, sub-tables and
-// arrays of tables, compared through patches() with retry on short output.
-fn documents(seed: u32) -> bool {
+// arrays of tables.
+fn document(seed: u32) -> String {
     let mut x = seed ^ 0x5bd1_e995;
     let mut doc = String::from("[patch.crates-io]\n");
     for i in 0..step(&mut x) % 4 {
@@ -263,25 +263,63 @@ fn documents(seed: u32) -> bool {
             _ => doc += &format!("[patch.crates-io.t{t}.a.b]\n"),
         }
     }
-    let root = if seed & 2 == 0 { "/t" } else { "/t/" };
-    let expected = exact_engine_carrier::patches(&doc, Path::new(root));
-    let mut events = vec![0; 13 * (doc.len() + 2)];
-    let mut decoded = vec![0; doc.len() + root.len() + 2];
-    let mut dst = vec![0; 8 * (doc.len() + root.len()) + 1024];
-    let mut scratch = vec![0; dst.len()];
-    let actual = loop {
-        let n = ffi::ec_cargo(doc.as_bytes(), root.as_bytes(), 2, &mut events, &mut decoded, &mut dst, &mut scratch)
-            .unwrap();
-        match n {
-            4294967292 => dst.resize(dst.len() * 2, 0),
-            4294967293 => break Err("Cargo requires a table for crates.io patches".to_string()),
-            4294967294 => break Err("Cargo patch paths must be strings".to_string()),
-            n if (n as usize) <= dst.len() => break Ok(std::str::from_utf8(&dst[..n as usize]).unwrap().to_string()),
-            _ => panic!("input {doc:?} gave status {n}"),
-        }
+    doc
+}
+
+// Rust's patches() against the adapter's manifest_part over linked K,
+// refusal texts included. Some roots are not UTF-8.
+fn compare_patches(doc: &str, seed: u32) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    let root: &[u8] = match seed % 7 {
+        0 => b"/t\xffq",
+        1 | 3 => b"/t/",
+        _ => b"/t",
     };
-    assert_eq!(expected, actual, "input {doc:?}");
+    let root = Path::new(std::ffi::OsStr::from_bytes(root));
+    let expected = exact_engine_carrier::patches(doc, root);
+    let actual = linked::manifest_part(doc, root, 2);
+    assert_eq!(expected, actual, "input {doc:?} root {root:?}");
     actual.is_ok()
+}
+
+fn documents(seed: u32) -> bool {
+    compare_patches(&document(seed), seed)
+}
+
+// A generated document with one to three edits that often break it, so
+// toml's refusal text is compared: patches() and manifest_path_deps().
+fn broken(seed: u32) -> bool {
+    const EDITS: [&str; 24] = [
+        "\"", "'", "=", "[", "]", "{", "}", ",", "\n", ".", "#", "\\", " ", "x", "1",
+        "\"\"\"", "\r", "\t", "\u{0}", "é", "]]", "==", "1979-13-01", "\\u12",
+    ];
+    let mut x = seed ^ 0x2f6b_1c35;
+    let mut doc = document(seed);
+    for _ in 0..1 + step(&mut x) % 3 {
+        let mut at = step(&mut x) as usize % (doc.len() + 1);
+        while !doc.is_char_boundary(at) {
+            at -= 1;
+        }
+        match step(&mut x) % 3 {
+            0 if at < doc.len() => {
+                let c = doc[at..].chars().next().unwrap();
+                doc.replace_range(at..at + c.len_utf8(), "");
+            }
+            1 => {
+                let line = doc[..at].rfind('\n').map_or(0, |i| i + 1);
+                let end = doc[at..].find('\n').map_or(doc.len(), |i| at + i + 1);
+                let copy = doc[line..end].to_string();
+                doc.insert_str(end, &copy);
+            }
+            _ => doc.insert_str(at, EDITS[step(&mut x) as usize % EDITS.len()]),
+        }
+    }
+    let ok = compare_patches(&doc, seed);
+    let expected = manifest_path_deps(&doc);
+    let actual = linked::manifest_part(&doc, Path::new(""), 1)
+        .map(|s| s.split_terminator('\0').map(PathBuf::from).collect::<Vec<_>>());
+    assert_eq!(expected, actual, "input {doc:?}");
+    ok
 }
 
 fn projections(seed: u32) {
@@ -429,6 +467,15 @@ fn main() {
         written += usize::from(documents(seed));
         counts[5] += 1;
     }
+    // A million edited documents, most of them refused with toml's text.
+    let mut broken_count = 0usize;
+    let mut broken_written = 0usize;
+    let mut edit = 0x1b87_3593u32;
+    while broken_count < 1_000_000 {
+        edit = edit.wrapping_mul(1664525).wrapping_add(1013904223);
+        broken_written += usize::from(broken(edit));
+        broken_count += 1;
+    }
     // Keep generating documents until a million of them were written,
     // not refused, so the writer itself is compared a million times.
     let mut more = 0x2545_f491u32;
@@ -439,6 +486,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"listing":counts[0],"call":counts[1],"answer":counts[2],"manifest_name":counts[3],"paths":counts[4],"patches":counts[4],"patch_documents":counts[5],"patch_documents_written":written})
+        json!({"listing":counts[0],"call":counts[1],"answer":counts[2],"manifest_name":counts[3],"paths":counts[4],"patches":counts[4],"patch_documents":counts[5],"patch_documents_written":written,"edited_documents":broken_count,"edited_documents_written":broken_written})
     );
 }

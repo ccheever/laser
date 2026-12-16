@@ -67,7 +67,25 @@ Rust responsibilities. The table above describes the intended port.
   numeric choices and application sources. The native tables provider
   supplies AppKit window and shortcut predicates.
 * K uses local files plus byte-verified copies under vendor, including
-  base 006. Rust sources supply the oracle and the integration copy.
+  base 007. Rust sources supply the oracle and the integration copy.
+
+### Changes under compiler 3214567e
+
+| Source | Decisions and data moved to K | Remaining boundary |
+| --- | --- | --- |
+| build.rs | Work directory requests, UTF-8 and I/O errors, cache header order | Contract compiler callback, generation and staging |
+| select.rs | Archive piece, catalogue and all no_std conditions | Apple captured-input and other capability queries |
+| resources.rs | Original and ICU-folded ancestor traversal, including unequal byte lengths | ICU, Mapping serde and descriptor operations |
+| lib.rs | Shared window and app defaults, version and identifier fields | Public serde traits and diagnostics, file reads |
+| package.rs | Submission and child-process errors, Unicode stderr trimming, timeout text | Submission visitor, signing, staging and Command |
+| calls.rs | Filtered source payload in manifest order and provider errors | Contract declarations, TypeScript resolution and Ibex |
+| admit.rs | Refusal order, motion tags, messages and guidance | Guarded styles, site projection and linking |
+| prebuilt.rs | Recipe, store and digest request order, successful field assembly without a Rust Record | Archive recipe and serde rejection diagnostics |
+| workspace.rs | Duplicate precedence, missing-node and role selection in one traversal | WorkspaceConfig visitor, debug formatting and node projection |
+
+The [pre-change run](oracle/update7-baseline.json) records the compiler
+comparison and paired navigation repetitions. The remaining source rows
+retain their partial status. No platform tests were changed or unignored.
 
 ## Running the checks
 
@@ -92,6 +110,9 @@ driver uses the installed macOS 26 Command Line Tools SDK if available.
 | `./check.sh sweeps` | Resample each local K implementation in scratch. Equivalent survivors also cause nonzero exit |
 | `./check.sh` | Native host probes, differential, two reference failure probes and both integrated suites. Writes evidence.json and integration.json and fails if either integrated suite fails |
 
+[Per-file sweep records](oracle/mutation-runs.json) identify the original
+compiler and fingerprint the implementation, its selected K tests, fixtures,
+production vendors and results. The Contract and JS mirrors are used only by repro.
 The normal command reports the recorded mutation sample separately from
 the deliberate faults it reruns. [Mutation notes](mutation-survivors.tsv)
 explain equivalent survivors. [Case traces](oracle/cases.tsv) count
@@ -103,7 +124,9 @@ The 200 dedicated tests include one Linux-only case. Six more cases
 live in implementation files. Cargo runs or ignores 205 cases on macOS.
 
 The fault check skips each observed ABI entry in a separate process and
-reruns a passing libtest case. If the original tests still pass, an
+reruns a passing libtest case. A second run executes K, records its
+completion, clears its edited buffers and substitutes the default return.
+An adapter that ignores K must fail this control. If the original tests still pass, an
 independent comparison against stock Rust must fail on that bypass.
 A missing completion alone fails the gate. The additional comparisons
 never contribute to the original test counts or case coverage.
@@ -124,10 +147,10 @@ The nine small examples under [repro](repro) exercise remaining provider
 boundaries. After sourcing oracle/sdk.sh, run `python3 -B repro/check.py`.
 The examples are separate from the port result.
 
-There are 3,934 local implementation lines in 28 K files. Scaffolding
-has 1,110 Rust adapter lines, 216 lines in the shared table projector,
-1,290 Rust harness lines, 1,603 Python lines including repro/check.py,
-84 shell lines, 17 JavaScript lines, 724 K protocol test lines, 84 K
-mutation regression lines and 78 K reproducer lines. These counts exclude
+There are 4,165 local implementation lines in 28 K files. Scaffolding
+has 1,227 Rust adapter lines, 216 lines in the shared table projector,
+1,363 Rust harness lines, 1,724 Python lines including repro/check.py,
+84 shell lines, 17 JavaScript lines, 926 K protocol test lines, 84 K
+mutation regression lines and 87 K reproducer lines. These counts exclude
 generated ABI files and fixtures. WebAssembly tests the K implementation.
 Native integration was measured on macOS arm64.

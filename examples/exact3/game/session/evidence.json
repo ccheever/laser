@@ -1,26 +1,28 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     "$LASER verify $WORK/session.lsrk --lean --json",
-    "$LASER build $WORK/session.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/libsession.a --json",
+    "$LASER build $WORK/session.lsrk --release --lean --emit-abi $WORK/abi --symbol-prefix session_ --static-lib $WORK/libsession.a --json",
     "$LASER build $WORK/session.lsrk --release --lean --target=wasm32 -o $WORK/session.wasm",
     "$LASER build $WORK/provider/input.lsrk --release --lean --emit-abi $WORK/provider/abi --static-lib $WORK/libinput.a --json",
-    "cd $RUST_TREE/game && rustc --edition=2021 --crate-name session_k --crate-type rlib $WORK/abi/session.rs -L $WORK -lstatic=session -o $WORK/libsession_k.rlib",
-    "cd $RUST_TREE/game && cargo build --offline --locked -p exact-game-session",
-    "cd $RUST_TREE/game && rustc --edition=2021 --test $WORK/clock.rs -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/54752aca558579cd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/9057129ce6c33370/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-camera/54077e06021e0a3d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/e4819318b6c9b6ed/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/a595ec8dc1e8ee85/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/3f805aecd5a64742/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-drift/7b36ea9feb48d5df/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/9f3816bf47b7bd48/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/c17600efe863c80a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/4230a6cb6d84076d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-hosted/c49e60618937ff27/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/9ce2c8c921f164f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/715f61418251685e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/3d936ae09adb08cb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-post/7a4a91d091d83f39/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/b9d3d0e3b7a919e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-replay/6025cb594c849771/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/f858ec4bb39820c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/36ebe8db2f385523/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/68ba007c77edf853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/849d0e612b2dfb65/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/690b99b22f63080d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e228671a4d44c070/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/81a17c6799385deb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/52f009ba568319db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/31cec5ea5b1375aa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/5ebd46a11a6c74dc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/31360146db986a4d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/df4f6bc8da00ee5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/afc80865ee5c7db4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/4861d27b87896be3/out -Ldependency=$CARGO_TARGET_DIR/debug/deps --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib -o $WORK/clock",
+    "cd $RUST_TREE/game && rustc --edition=2021 --crate-name session_k --crate-type rlib $WORK/traced.rs -L $WORK -lstatic=session -o $WORK/libsession_k.rlib",
+    "$LASER build slots.lsrk --owner GsViewSlots --release --lean --emit-abi $WORK/slots/abi --static-lib $WORK/slots/libslots.a --json",
+    "cd $RUST_TREE/game && rustc --edition=2021 --crate-name slots_k --crate-type rlib $WORK/slots/abi/slots.rs -L $WORK/slots -lstatic=slots -o $WORK/libslots_k.rlib",
+    "cd $RUST_TREE/game && cargo build --offline --locked --message-format=json -p exact-game-session",
+    "cd $RUST_TREE/game && rustc --edition=2021 --test --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib $WORK/clock.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/9057129ce6c33370/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/e4819318b6c9b6ed/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/a595ec8dc1e8ee85/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/3f805aecd5a64742/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/9f3816bf47b7bd48/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/9ce2c8c921f164f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/715f61418251685e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/b9d3d0e3b7a919e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/f858ec4bb39820c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/36ebe8db2f385523/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/68ba007c77edf853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/849d0e612b2dfb65/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e228671a4d44c070/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/52f009ba568319db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/31cec5ea5b1375aa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/df4f6bc8da00ee5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/afc80865ee5c7db4/out -o $WORK/clock",
     "cd $RUST_TREE/game && $WORK/clock --test-threads=1",
     "node oracle/wasm.js $WORK/session.wasm $WORK/clock.csv",
-    "cd $RUST_TREE/game && cargo build --offline --locked -p exact-game-session",
-    "cd $RUST_TREE/game && cargo build --offline --locked -p exact-game-core",
-    "cd $RUST_TREE/game && cargo build --offline --locked -p exact-gpu-device",
-    "cd $RUST_TREE/game && cargo build --offline --locked -p exact-game-input",
-    "cd $RUST_TREE/game && rustc --edition=2021 --test --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_input=$CARGO_TARGET_DIR/debug/libexact_game_input.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib $WORK/inputs.rs -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/54752aca558579cd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/9057129ce6c33370/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-camera/54077e06021e0a3d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/e4819318b6c9b6ed/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/a595ec8dc1e8ee85/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/3f805aecd5a64742/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-drift/7b36ea9feb48d5df/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/9f3816bf47b7bd48/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/c17600efe863c80a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/4230a6cb6d84076d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-hosted/c49e60618937ff27/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/9ce2c8c921f164f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/715f61418251685e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/3d936ae09adb08cb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-post/7a4a91d091d83f39/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/b9d3d0e3b7a919e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-replay/6025cb594c849771/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/f858ec4bb39820c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/36ebe8db2f385523/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/68ba007c77edf853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/849d0e612b2dfb65/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/690b99b22f63080d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e228671a4d44c070/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/81a17c6799385deb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/52f009ba568319db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/31cec5ea5b1375aa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/5ebd46a11a6c74dc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/31360146db986a4d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/df4f6bc8da00ee5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/afc80865ee5c7db4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/4861d27b87896be3/out -Ldependency=$CARGO_TARGET_DIR/debug/deps --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib -o $WORK/inputs",
+    "cd $RUST_TREE/game && cargo build --offline --locked --message-format=json -p exact-game-session -p exact-game-core -p exact-gpu-device -p exact-game-input",
+    "cd $RUST_TREE/game && rustc --edition=2021 --test --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_game_input=$CARGO_TARGET_DIR/debug/libexact_game_input.rlib $WORK/inputs.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/9057129ce6c33370/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/e4819318b6c9b6ed/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/a595ec8dc1e8ee85/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/3f805aecd5a64742/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/9f3816bf47b7bd48/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/9ce2c8c921f164f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/715f61418251685e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/b9d3d0e3b7a919e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/f858ec4bb39820c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/36ebe8db2f385523/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/68ba007c77edf853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/849d0e612b2dfb65/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e228671a4d44c070/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/52f009ba568319db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/31cec5ea5b1375aa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/df4f6bc8da00ee5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/afc80865ee5c7db4/out -o $WORK/inputs",
     "cd $RUST_TREE/game && $WORK/inputs",
-    "cd $RUST_TREE/game && rustc -V",
+    "cd $RUST_TREE/game && rustc --version",
     "$LASER test $WORK/replay.lsrk",
+    "cd $RUST_TREE/game && cargo build --offline --locked --message-format=json -p exact-game-session -p exact-game-core -p exact-gpu-device -p exact-game-input --release",
+    "cd $RUST_TREE/game && rustc --edition=2021 -O -Coverflow-checks=yes --extern session_k=$WORK/libsession_k.rlib --extern exact_game_session=$CARGO_TARGET_DIR/release/libexact_game_session.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib --extern exact_game_input=$CARGO_TARGET_DIR/release/libexact_game_input.rlib oracle/fuzz.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/e81af43201c92389/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-input/9923b50afe26e730/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/8c456e2fdc15f0cb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-session/d0910219d2dc7c4a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/683b2c0c37897384/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/422a437f46c5f69a/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out -o $WORK/fuzz",
+    "cd $RUST_TREE/game && $WORK/fuzz",
     "python3 vendor/game/input/oracle/adapter/prepare.py",
     "$LASER test $WORK/fault-colour-count/mutant.lsrk",
     "$LASER test $WORK/fault-colour-sort/mutant.lsrk",
@@ -28,15 +30,16 @@
     "$LASER test $WORK/fault-colour-moves/mutant.lsrk",
     "$LASER test $WORK/fault-debug-exponent/mutant.lsrk",
     "$LASER test $WORK/fault-report-endian/mutant.lsrk",
-    "python3 oracle/adapter/prepare.py $RUST_TREE $WORK/overlay",
-    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-session",
     "$LASER test $WORK/fault-binary-header/mutant.lsrk",
     "$LASER test $WORK/fault-cap/mutant.lsrk",
     "$LASER test $WORK/fault-backward/mutant.lsrk",
     "$LASER test $WORK/fault-suspend/mutant.lsrk",
     "$LASER test $WORK/fault-stop/mutant.lsrk",
+    "python3 oracle/adapter/prepare.py $RUST_TREE $WORK/overlay",
     "$LASER test $WORK/fault-rest/mutant.lsrk",
+    "cd $RUST_TREE/game && cargo test --offline --locked -p exact-game-session",
     "$LASER test $WORK/fault-settled/mutant.lsrk",
+    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-session",
     "$LASER test $WORK/fault-rate/mutant.lsrk",
     "$LASER test $WORK/fault-period/mutant.lsrk",
     "$LASER test $WORK/fault-ceil/mutant.lsrk",
@@ -81,8 +84,8 @@
     "$LASER test $WORK/fault-withdraw/mutant.lsrk",
     "$LASER test $WORK/fault-nudged/mutant.lsrk",
     "$LASER test $WORK/fault-split/mutant.lsrk",
-    "$LASER test $WORK/fault-away/mutant.lsrk",
     "$LASER test $WORK/fault-vertical/mutant.lsrk",
+    "$LASER test $WORK/fault-away/mutant.lsrk",
     "$LASER test $WORK/fault-floor/mutant.lsrk",
     "$LASER test $WORK/fault-binding/mutant.lsrk",
     "$LASER test $WORK/fault-double-pad/mutant.lsrk",
@@ -94,18 +97,15 @@
     "$LASER test $WORK/fault-pad-synthetic/mutant.lsrk",
     "$LASER test $WORK/fault-pad-repeat/mutant.lsrk",
     "$LASER test $WORK/fault-travel-limit/mutant.lsrk",
-    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-hosted",
     "$LASER test $WORK/fault-sum-low/mutant.lsrk",
     "$LASER test $WORK/fault-compensated/mutant.lsrk",
     "$LASER test $WORK/fault-line/mutant.lsrk",
+    "cd $RUST_TREE/game && cargo test --offline --locked -p exact-game-hosted",
     "$LASER test $WORK/fault-line-tail/mutant.lsrk",
+    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-hosted",
     "$LASER test $WORK/fault-grid-low/mutant.lsrk",
     "$LASER test $WORK/fault-modulo/mutant.lsrk",
     "$LASER test $WORK/fault-inset/mutant.lsrk",
-    "$LASER test $WORK/fault-dirty-drop/mutant.lsrk",
-    "$LASER test $WORK/fault-dirty-fill/mutant.lsrk",
-    "$LASER test $WORK/fault-dirty-rename/mutant.lsrk",
-    "$LASER test $WORK/fault-dirty-visits/mutant.lsrk",
     "$LASER test $WORK/fault-split-length/mutant.lsrk",
     "$LASER test $WORK/fault-prefix/mutant.lsrk",
     "$LASER test $WORK/fault-rgba/mutant.lsrk",
@@ -183,33 +183,48 @@
     "$LASER test $WORK/fault-detach-poison/mutant.lsrk",
     "$LASER test $WORK/fault-invalid-phase/mutant.lsrk",
     "$LASER test $WORK/fault-frame-gate/mutant.lsrk",
+    "$LASER test $WORK/fault-elapsed-underflow/mutant.lsrk",
+    "$LASER test $WORK/fault-elapsed-overflow/mutant.lsrk",
+    "$LASER test $WORK/fault-level-overflow/mutant.lsrk",
+    "$LASER test $WORK/fault-level-clamp/mutant.lsrk",
+    "$LASER test $WORK/fault-invalid-elapsed/mutant.lsrk",
+    "$LASER test $WORK/fault-parse-before-count/mutant.lsrk",
+    "$LASER test $WORK/fault-report-edge-f32/mutant.lsrk",
+    "$LASER test $WORK/fault-clock-carry-wrap/mutant.lsrk",
+    "$LASER test $WORK/fault-clock-carry-check/mutant.lsrk",
     "cd $RUST_TREE/game && cargo test --offline --locked -p exact-game-session --lib report::tests -- --nocapture --test-threads=1",
     "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-session --lib report::tests -- --nocapture --test-threads=1",
     "cd $RUST_TREE/game && cargo run --offline --locked -p exact-game-session --example elapsed_level",
     "cd $WORK/overlay/game && cargo run --offline --locked -p exact-game-session --example elapsed_level",
-    "cd $RUST_TREE/game && cargo build --offline --locked -p exact-game-session",
-    "cd $RUST_TREE/game && cargo build --offline --locked -p exact-game-core",
-    "cd $RUST_TREE/game && CARGO_PKG_NAME=exact-game-session rustc --edition=2021 --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib $WORK/scene.rs -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/54752aca558579cd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/9057129ce6c33370/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-camera/54077e06021e0a3d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/e4819318b6c9b6ed/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/a595ec8dc1e8ee85/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/3f805aecd5a64742/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-drift/7b36ea9feb48d5df/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/9f3816bf47b7bd48/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/c17600efe863c80a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/4230a6cb6d84076d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-hosted/c49e60618937ff27/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/9ce2c8c921f164f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/715f61418251685e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/3d936ae09adb08cb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-post/7a4a91d091d83f39/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/b9d3d0e3b7a919e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-replay/6025cb594c849771/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/f858ec4bb39820c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/36ebe8db2f385523/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/68ba007c77edf853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/849d0e612b2dfb65/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/690b99b22f63080d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e228671a4d44c070/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/81a17c6799385deb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/52f009ba568319db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/31cec5ea5b1375aa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/5ebd46a11a6c74dc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/31360146db986a4d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/df4f6bc8da00ee5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/afc80865ee5c7db4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/4861d27b87896be3/out -Ldependency=$CARGO_TARGET_DIR/debug/deps --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib -o $WORK/scene",
+    "cd $RUST_TREE/game && cargo build --offline --locked --message-format=json -p exact-game-session -p exact-game-core",
+    "cd $RUST_TREE/game && CARGO_PKG_NAME=exact-game-session rustc --edition=2021 --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib $WORK/scene.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/9057129ce6c33370/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/e4819318b6c9b6ed/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/a595ec8dc1e8ee85/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/3f805aecd5a64742/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/9f3816bf47b7bd48/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/9ce2c8c921f164f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/715f61418251685e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/b9d3d0e3b7a919e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/f858ec4bb39820c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/36ebe8db2f385523/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/68ba007c77edf853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/849d0e612b2dfb65/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e228671a4d44c070/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/52f009ba568319db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/31cec5ea5b1375aa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/df4f6bc8da00ee5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/afc80865ee5c7db4/out -o $WORK/scene",
     "cd $RUST_TREE/game && $WORK/scene",
-    "cd $WORK/overlay/game && cargo run --offline --locked -p exact-game-session --example scene"
+    "cd $WORK/overlay/game && cargo run --offline --locked -p exact-game-session --example scene",
+    "cd $WORK/stock/game && cargo test --offline --locked -p exact-game-session --lib session_audit_probe -- --nocapture --test-threads=1",
+    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-session --lib session_audit_probe -- --nocapture --test-threads=1"
   ],
   "rung1": {
-    "functions": 256,
-    "approved": 754,
-    "residual": 670,
-    "ir": "ba01267f234fb7a0b10bd38873c23ac5a09aefcb03e0fd22803e18bf2b282cd9",
-    "source_sha256": "047f5278a8d03dea4a2c77a559e5a75740fdf50b65ee5ab73d9adcde42e19564"
+    "functions": 264,
+    "approved": 779,
+    "residual": 672,
+    "ir": "e1d6ae3836ac1c3ce1f6ada92bf02fd9d76a8f2356992941e5435e020a51ab65",
+    "source_sha256": "c61827a795079fd11f1b8ad5160c87e3c4b5299e195c0fa1f33faf3bd67d34f1"
   },
   "provider": {
     "path": "game/input",
-    "ir": "ac07272e22d274b3c27bbe6a2da0985da51e70fa24bd594ed52e1375c836ed74",
-    "approved": 961,
-    "residual": 1062
+    "ir": "99ba584a9bbf57140646bc56723a20ec5b43c44b3325370bfcbf5424a29b4dd9",
+    "approved": 983,
+    "residual": 1065
+  },
+  "slots": {
+    "approved": 65,
+    "residual": 34,
+    "replay": "slots: 236089 steps agree; most comparisons 7; worst/mean by views 8:3/1.38 64:3/1.11 1024:5/1.19 4096:6/1.16"
   },
   "rung2": {
     "clock_harness": 10,
-    "clock_rows": 4437,
-    "clock_wasm": 4437,
+    "clock_rows": 4443,
+    "clock_wasm": 4443,
     "mutations": [
       "colour-sort",
       "colour-count",
@@ -288,10 +303,6 @@
       "grid-low",
       "modulo",
       "inset",
-      "dirty-drop",
-      "dirty-fill",
-      "dirty-rename",
-      "dirty-visits",
       "split-length",
       "prefix",
       "rgba",
@@ -368,14 +379,24 @@
       "tape-clears",
       "detach-poison",
       "invalid-phase",
-      "frame-gate"
+      "frame-gate",
+      "elapsed-underflow",
+      "elapsed-overflow",
+      "level-overflow",
+      "level-clamp",
+      "invalid-elapsed",
+      "parse-before-count",
+      "report-edge-f32",
+      "clock-carry-wrap",
+      "clock-carry-check"
     ],
-    "inputs": 1933,
+    "inputs": 1965,
     "operations": {
       "hold": 47,
       "take": 19,
       "volume": 18,
-      "settings": 82,
+      "binding_failure": 6,
+      "settings": 86,
       "restore": 16,
       "delivery": 36,
       "queue": 55,
@@ -404,7 +425,6 @@
       "clock_can_live": 5,
       "seeded": 164,
       "safe": 28,
-      "dirty": 28,
       "splitblob": 6,
       "encodings": 6,
       "supported": 4,
@@ -421,185 +441,237 @@
       "reconcile": 15,
       "refusal": 2,
       "paint": 4,
+      "edge": 15,
       "walk": 12,
       "key": 4,
-      "pending": 4,
+      "pending": 24,
+      "level_limit": 15,
       "level": 21,
       "pixels": 168
     },
-    "policy_rows": 585,
-    "three_arm": 1952,
+    "policy_rows": 581,
+    "three_arm": 1986,
+    "generated": {
+      "seed": 6797357538151899174,
+      "settings_decode": {
+        "total": 1000000,
+        "ok": 16642,
+        "err": 983358
+      },
+      "origin_decode": {
+        "total": 1000000,
+        "ok": 451988,
+        "err": 548012
+      },
+      "report_bytes": {
+        "total": 1000000,
+        "json": 900000,
+        "binary": 100000
+      },
+      "report_paint": {
+        "total": 10001,
+        "width_2pow24_plus_1": true
+      },
+      "refusal_format": {
+        "total": 1000000,
+        "valid": 105921,
+        "invalid": 894079
+      },
+      "clock_differential": {
+        "traces": 100000,
+        "steps": 549666,
+        "carry_witness": true
+      }
+    },
     "witnesses": {
-      "colour-sort": "test_gs_policy_colours_846",
-      "colour-count": "test_gs_policy_colours_846",
-      "colour-perimeter": "test_gs_policy_colours_846",
-      "colour-moves": "test_gs_policy_colours_848",
-      "debug-exponent": "test_gs_policy_colours_847",
-      "report-endian": "test_gs_policy_colours_846",
-      "binary-header": "test_gs_policy_colours_845",
+      "colour-sort": "test_gs_policy_colours_856",
+      "colour-count": "test_gs_policy_colours_856",
+      "colour-perimeter": "test_gs_policy_colours_856",
+      "colour-moves": "test_gs_policy_colours_858",
+      "debug-exponent": "test_gs_policy_colours_857",
+      "report-endian": "test_gs_policy_colours_856",
+      "binary-header": "test_gs_policy_colours_855",
       "cap": "test_gs_trace_1",
       "backward": "test_gs_trace_0",
       "suspend": "test_gs_trace_0",
       "stop": "test_gs_trace_4",
-      "rest": "test_gs_trace_24",
+      "rest": "test_gs_trace_26",
       "settled": "test_gs_settled",
       "rate": "test_gs_settled",
       "period": "test_gs_trace_1",
       "ceil": "test_gs_trace_0",
       "round": "test_gs_trace_0",
-      "overflow": "test_gs_trace_25",
+      "overflow": "test_gs_trace_27",
       "farther": "test_gs_hold_42",
       "carry": "test_gs_hold_40",
       "take-pair": "test_gs_take_32",
       "anchor": "test_gs_hold_31",
       "latest": "test_gs_hold_31",
-      "resize": "test_gs_pixels_1816",
-      "limit": "test_gs_pixels_1867",
+      "resize": "test_gs_pixels_1848",
+      "limit": "test_gs_pixels_1899",
       "level": "test_gs_no_capacity",
       "order": "test_gs_no_capacity",
       "volume-replace": "test_gs_no_capacity",
       "volume-full": "test_gs_no_capacity",
-      "magic": "test_gs_settings_85",
-      "flag": "test_gs_settings_143",
-      "utf8": "test_gs_settings_164",
-      "absent": "test_gs_settings_165",
-      "count": "test_gs_settings_124",
-      "trailing": "test_gs_settings_162",
-      "invalid-volume": "test_gs_settings_161",
-      "encode": "test_gs_settings_92",
+      "magic": "test_gs_binding_failure_84",
+      "flag": "test_gs_settings_149",
+      "utf8": "test_gs_settings_170",
+      "absent": "test_gs_settings_171",
+      "count": "test_gs_binding_failure_88",
+      "trailing": "test_gs_binding_failure_89",
+      "invalid-volume": "test_gs_settings_167",
+      "encode": "test_gs_settings_98",
       "short-write": "test_gs_no_capacity",
-      "retention": "test_gs_queue_220",
-      "reader-cut": "test_gs_queue_219",
-      "reader-owner": "test_gs_queue_218",
-      "lost": "test_gs_queue_221",
-      "ack": "test_gs_delivery_182",
+      "retention": "test_gs_queue_230",
+      "reader-cut": "test_gs_queue_229",
+      "reader-owner": "test_gs_queue_228",
+      "lost": "test_gs_queue_231",
+      "ack": "test_gs_delivery_192",
       "reset": "test_gs_work",
       "count-shifts": "test_gs_work",
       "lookups": "test_gs_work",
       "callbacks": "test_gs_work",
       "visual": "test_gs_work",
-      "staged": "test_gs_advance_236",
-      "arrival": "test_gs_advance_237",
-      "timed": "test_gs_advance_301",
-      "failed": "test_gs_advance_279",
-      "zero-turn": "test_gs_advance_235",
-      "taped": "test_gs_advance_329",
-      "withdraw": "test_gs_advance_235",
-      "nudged": "test_gs_advance_245",
+      "staged": "test_gs_advance_246",
+      "arrival": "test_gs_advance_247",
+      "timed": "test_gs_advance_311",
+      "failed": "test_gs_advance_289",
+      "zero-turn": "test_gs_advance_245",
+      "taped": "test_gs_advance_339",
+      "withdraw": "test_gs_advance_245",
+      "nudged": "test_gs_advance_255",
       "split": "test_gs_split_due",
-      "vertical": "test_gs_axis_751",
-      "away": "test_gs_units_800",
-      "floor": "test_gs_units_796",
-      "binding": "test_gs_resume_786",
-      "double-pad": "test_gs_resume_775",
-      "unjoined": "test_gs_resume_776",
-      "repeat-axis": "test_gs_resume_777",
-      "finite": "test_gs_resume_779",
-      "zero-axis": "test_gs_resume_780",
-      "two-contacts": "test_gs_resume_782",
-      "pad-synthetic": "test_gs_hostpad_791",
-      "pad-repeat": "test_gs_hostpad_789",
-      "travel-limit": "test_gs_units_806",
-      "sum-low": "test_gs_blend_732",
-      "compensated": "test_gs_blend_732",
-      "line": "test_gs_travel_812",
-      "line-tail": "test_gs_travel_813",
-      "grid-low": "test_gs_travel_814",
-      "modulo": "test_gs_travel_819",
-      "inset": "test_gs_policy_safe_1528",
-      "dirty-drop": "test_gs_policy_dirty_1560",
-      "dirty-fill": "test_gs_policy_dirty_1569",
-      "dirty-rename": "test_gs_policy_dirty_1569",
-      "dirty-visits": "test_gs_policy_dirty_1569",
-      "split-length": "test_gs_policy_splitblob_1588",
-      "prefix": "test_gs_policy_splitblob_1587",
-      "rgba": "test_gs_policy_encodings_1590",
-      "astc": "test_gs_policy_encodings_1591",
-      "bc": "test_gs_policy_encodings_1592",
-      "waiting": "test_gs_policy_open_1659",
-      "arrival-gate": "test_gs_policy_open_1610",
-      "bound": "test_gs_policy_bound_1650",
-      "format": "test_gs_policy_supported_1597",
-      "generation": "test_gs_policy_rebuild_trace_1311",
-      "early": "test_gs_policy_rebuild_trace_1326",
-      "reopen": "test_gs_policy_rebuild_trace_1347",
-      "record": "test_gs_policy_key_request_830",
-      "history": "test_gs_policy_history_1628",
-      "history-wrap": "test_gs_policy_history_1628",
-      "dedupe": "test_gs_policy_changed_1645",
-      "bytes": "test_gs_policy_changed_1645",
-      "coalesce": "test_gs_policy_queue_1681",
-      "supplied": "test_gs_policy_queue_1680",
-      "flush": "test_gs_policy_queue_1616",
-      "retry": "test_gs_policy_retry_1656",
-      "paused": "test_gs_policy_commit_1608",
-      "player": "test_gs_policy_kept_1698",
-      "release": "test_gs_policy_reconcile_1699",
-      "axis-cancel": "test_gs_policy_reconcile_1700",
-      "contact-cancel": "test_gs_policy_reconcile_1701",
-      "separator": "test_gs_policy_refusal_1718",
-      "sentence": "test_gs_policy_refusal_1718",
-      "seed": "test_gs_policy_seeded_1364",
-      "perimeter": "test_gs_policy_paint_1720",
-      "centres": "test_gs_policy_paint_1720",
-      "depth": "test_gs_policy_paint_1721",
-      "tint": "test_gs_policy_paint_1720",
-      "walk": "test_gs_policy_walk_1724",
-      "score": "test_gs_policy_walk_1729",
-      "app-key": "test_gs_policy_key_1738",
-      "app-space": "test_gs_policy_key_1737",
-      "elapsed": "test_gs_policy_pending_1741",
-      "pickup": "test_gs_policy_level_1745",
-      "gate": "test_gs_policy_level_1750",
-      "split-time": "test_gs_policy_level_1747",
-      "next-level": "test_gs_policy_level_1750",
-      "restart": "test_gs_policy_level_1749",
+      "vertical": "test_gs_axis_761",
+      "away": "test_gs_units_810",
+      "floor": "test_gs_units_806",
+      "binding": "test_gs_resume_796",
+      "double-pad": "test_gs_resume_785",
+      "unjoined": "test_gs_resume_786",
+      "repeat-axis": "test_gs_resume_787",
+      "finite": "test_gs_resume_789",
+      "zero-axis": "test_gs_resume_790",
+      "two-contacts": "test_gs_resume_792",
+      "pad-synthetic": "test_gs_hostpad_801",
+      "pad-repeat": "test_gs_hostpad_799",
+      "travel-limit": "test_gs_units_816",
+      "sum-low": "test_gs_blend_742",
+      "compensated": "test_gs_blend_742",
+      "line": "test_gs_travel_822",
+      "line-tail": "test_gs_travel_823",
+      "grid-low": "test_gs_travel_824",
+      "modulo": "test_gs_travel_829",
+      "inset": "test_gs_policy_safe_1538",
+      "split-length": "test_gs_policy_splitblob_1570",
+      "prefix": "test_gs_policy_splitblob_1569",
+      "rgba": "test_gs_policy_encodings_1572",
+      "astc": "test_gs_policy_encodings_1573",
+      "bc": "test_gs_policy_encodings_1574",
+      "waiting": "test_gs_policy_open_1641",
+      "arrival-gate": "test_gs_policy_open_1592",
+      "bound": "test_gs_policy_bound_1632",
+      "format": "test_gs_policy_supported_1579",
+      "generation": "test_gs_policy_rebuild_trace_1321",
+      "early": "test_gs_policy_rebuild_trace_1336",
+      "reopen": "test_gs_policy_rebuild_trace_1357",
+      "record": "test_gs_policy_key_request_840",
+      "history": "test_gs_policy_history_1610",
+      "history-wrap": "test_gs_policy_history_1610",
+      "dedupe": "test_gs_policy_changed_1627",
+      "bytes": "test_gs_policy_changed_1627",
+      "coalesce": "test_gs_policy_queue_1663",
+      "supplied": "test_gs_policy_queue_1662",
+      "flush": "test_gs_policy_queue_1598",
+      "retry": "test_gs_policy_retry_1638",
+      "paused": "test_gs_policy_commit_1590",
+      "player": "test_gs_policy_kept_1680",
+      "release": "test_gs_policy_reconcile_1681",
+      "axis-cancel": "test_gs_policy_reconcile_1682",
+      "contact-cancel": "test_gs_policy_reconcile_1683",
+      "separator": "test_gs_policy_refusal_1700",
+      "sentence": "test_gs_policy_refusal_1700",
+      "seed": "test_gs_policy_seeded_1374",
+      "perimeter": "test_gs_policy_paint_1702",
+      "centres": "test_gs_policy_paint_1702",
+      "depth": "test_gs_policy_paint_1703",
+      "tint": "test_gs_policy_paint_1702",
+      "walk": "test_gs_policy_walk_1721",
+      "score": "test_gs_policy_walk_1726",
+      "app-key": "test_gs_policy_key_1735",
+      "app-space": "test_gs_policy_key_1734",
+      "elapsed": "test_gs_policy_pending_1743",
+      "pickup": "test_gs_policy_level_1777",
+      "gate": "test_gs_policy_level_1782",
+      "split-time": "test_gs_policy_level_1779",
+      "next-level": "test_gs_policy_level_1782",
+      "restart": "test_gs_policy_level_1781",
       "live-rate": "test_gs_settled",
-      "live-cap": "test_gs_policy_clock_can_live_1360",
+      "live-cap": "test_gs_policy_clock_can_live_1370",
       "release-order": "test_gs_take_32",
       "incoming-order": "test_gs_hold_1",
-      "rebind-installed": "test_gs_restore_169",
-      "restore-atomic": "test_gs_restore_175",
-      "commit-keys": "test_gs_policy_key_request_840",
-      "keys-origin": "test_gs_policy_key_request_837",
-      "record-state": "test_gs_policy_key_request_830",
-      "rebuild-failure": "test_gs_policy_rebuild_trace_1325",
-      "rebuild-target": "test_gs_policy_rebuild_trace_1323",
-      "page-driver": "test_gs_policy_rebuild_trace_1323",
-      "binding-normalization": "test_gs_binding_702",
-      "binding-count": "test_gs_binding_697",
-      "binding-player": "test_gs_binding_697",
-      "contact-replay": "test_gs_control_479",
-      "axis-identity": "test_gs_same_456",
-      "pad-id": "test_gs_raw_643",
-      "wheel-rescale": "test_gs_wheel_713",
-      "wheel-settle": "test_gs_wheel_709",
-      "merge-roundoff": "test_gs_blend_734",
-      "source-match": "test_gs_source_730",
-      "history-replaced": "test_gs_delivery_206",
-      "delivery-serial": "test_gs_delivery_182",
-      "early-cue": "test_gs_delivery_184",
-      "publication-drop": "test_gs_policy_publication_1263",
-      "publication-overwrite": "test_gs_policy_publication_1265",
-      "content-length": "test_gs_policy_content_1188",
-      "content-code": "test_gs_policy_content_1185",
-      "tape-restore": "test_gs_policy_attach_1015",
-      "tape-clears": "test_gs_policy_attach_1017",
-      "detach-poison": "test_gs_policy_detach_1010",
-      "invalid-phase": "test_gs_policy_draw_request_849",
-      "frame-gate": "test_gs_policy_draw_request_851"
+      "rebind-installed": "test_gs_restore_179",
+      "restore-atomic": "test_gs_restore_185",
+      "commit-keys": "test_gs_policy_key_request_850",
+      "keys-origin": "test_gs_policy_key_request_847",
+      "record-state": "test_gs_policy_key_request_840",
+      "rebuild-failure": "test_gs_policy_rebuild_trace_1335",
+      "rebuild-target": "test_gs_policy_rebuild_trace_1333",
+      "page-driver": "test_gs_policy_rebuild_trace_1333",
+      "binding-normalization": "test_gs_binding_712",
+      "binding-count": "test_gs_binding_707",
+      "binding-player": "test_gs_binding_707",
+      "contact-replay": "test_gs_control_489",
+      "axis-identity": "test_gs_same_466",
+      "pad-id": "test_gs_raw_653",
+      "wheel-rescale": "test_gs_wheel_723",
+      "wheel-settle": "test_gs_wheel_719",
+      "merge-roundoff": "test_gs_blend_744",
+      "source-match": "test_gs_source_740",
+      "history-replaced": "test_gs_delivery_216",
+      "delivery-serial": "test_gs_delivery_192",
+      "early-cue": "test_gs_delivery_194",
+      "publication-drop": "test_gs_policy_publication_1273",
+      "publication-overwrite": "test_gs_policy_publication_1275",
+      "content-length": "test_gs_policy_content_1198",
+      "content-code": "test_gs_policy_content_1195",
+      "tape-restore": "test_gs_policy_attach_1025",
+      "tape-clears": "test_gs_policy_attach_1027",
+      "detach-poison": "test_gs_policy_detach_1020",
+      "invalid-phase": "test_gs_policy_draw_request_859",
+      "frame-gate": "test_gs_policy_draw_request_861",
+      "elapsed-underflow": "test_gs_policy_pending_1757",
+      "elapsed-overflow": "test_gs_policy_pending_1759",
+      "level-overflow": "test_gs_policy_level_limit_1761",
+      "level-clamp": "test_gs_policy_level_limit_1764",
+      "invalid-elapsed": "test_gs_policy_level_limit_1763",
+      "parse-before-count": "test_gs_binding_failure_84",
+      "report-edge-f32": "test_gs_policy_edge_1712",
+      "clock-carry-wrap": "test_gs_trace_7",
+      "clock-carry-check": "test_gs_trace_7"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "integration_environment": {
-    "RUSTFLAGS": "-Lnative=$WORK -Ldependency=$WORK --extern=session_k=$WORK/libsession_k.rlib",
-    "RUSTDOCFLAGS": "-Lnative=$WORK -Ldependency=$WORK --extern=session_k=$WORK/libsession_k.rlib",
+    "RUSTFLAGS": "-Lnative=$WORK -Lnative=$WORK/slots -Ldependency=$WORK --extern=session_k=$WORK/libsession_k.rlib --extern=slots_k=$WORK/libslots_k.rlib",
+    "RUSTDOCFLAGS": "-Lnative=$WORK -Lnative=$WORK/slots -Ldependency=$WORK --extern=session_k=$WORK/libsession_k.rlib --extern=slots_k=$WORK/libslots_k.rlib",
     "CARGO_TARGET_DIR": "$WORK/integrated",
     "W": "$WORK/provider",
     "R": "$RUST_TREE/game",
     "OVERLAY": "$WORK/overlay"
   },
+  "stock_probe_environment": {
+    "CARGO_TARGET_DIR": "$WORK/stock-build"
+  },
   "rung3": {
+    "stock": {
+      "exact-game-session": {
+        "passed": 261,
+        "ignored": 0
+      },
+      "exact-game-hosted": {
+        "passed": 37,
+        "ignored": 0
+      }
+    },
     "exact-game-session": {
       "passed": 261,
       "ignored": 0
@@ -645,10 +717,448 @@
       }
     },
     "elapsed_level": "Splits in milliseconds: [781, 10]",
-    "appkit_trace": "scene [(0, 0, 22, 0), (1, 1, 23, 1), (1, 2, 23, 1), (1, 3, 23, 1)], controller and invalid-size checks passed"
+    "appkit_trace": "scene [(0, 0, 22, 0), (1, 1, 23, 1), (1, 2, 23, 1), (1, 3, 23, 1)], controller and invalid-size checks passed",
+    "suite_calls": [
+      "gs_ack",
+      "gs_advance",
+      "gs_after_advance",
+      "gs_attach",
+      "gs_binding_control",
+      "gs_binding_digest",
+      "gs_binding_result",
+      "gs_binding_row",
+      "gs_binding_shape",
+      "gs_binding_start",
+      "gs_binding_visits",
+      "gs_bound",
+      "gs_changed",
+      "gs_checkpoint",
+      "gs_clock_due",
+      "gs_clock_live",
+      "gs_clock_period",
+      "gs_clock_phase",
+      "gs_clock_rated",
+      "gs_clock_rest",
+      "gs_clock_resting",
+      "gs_clock_stop",
+      "gs_clock_suspend",
+      "gs_clock_until_next",
+      "gs_colours",
+      "gs_commit",
+      "gs_complete",
+      "gs_contact_match",
+      "gs_content_row",
+      "gs_control",
+      "gs_decode_volumes",
+      "gs_delivery",
+      "gs_delivery_entry",
+      "gs_detach",
+      "gs_device_advancing",
+      "gs_device_epoch",
+      "gs_draw_request",
+      "gs_drawn",
+      "gs_encode_settings",
+      "gs_encodings",
+      "gs_first",
+      "gs_grid",
+      "gs_host_pad",
+      "gs_kept",
+      "gs_key",
+      "gs_key_message",
+      "gs_key_request",
+      "gs_live_due",
+      "gs_live_release",
+      "gs_live_resume",
+      "gs_moving",
+      "gs_open",
+      "gs_origin_request",
+      "gs_pad_standard_axis",
+      "gs_partition",
+      "gs_paused_withdraw",
+      "gs_pending",
+      "gs_publication_close",
+      "gs_publication_edit",
+      "gs_publication_open",
+      "gs_publication_reader_work",
+      "gs_publication_scan",
+      "gs_query_result",
+      "gs_queue",
+      "gs_read_control",
+      "gs_reader_request",
+      "gs_rebuild_done",
+      "gs_rebuild_start",
+      "gs_reconcile",
+      "gs_refusal",
+      "gs_release_after",
+      "gs_release_move",
+      "gs_reset_travel",
+      "gs_restore",
+      "gs_resume_check",
+      "gs_retained",
+      "gs_retry",
+      "gs_safe",
+      "gs_same_control",
+      "gs_seeded",
+      "gs_set_volume",
+      "gs_settings_capacity",
+      "gs_settings_header",
+      "gs_side",
+      "gs_size",
+      "gs_split_blob",
+      "gs_store_move",
+      "gs_subscribe",
+      "gs_sum_add",
+      "gs_supported",
+      "gs_suspend",
+      "gs_tape_delivery",
+      "gs_tape_done",
+      "gs_tape_phase",
+      "gs_tape_run",
+      "gs_tick",
+      "gs_travel_events",
+      "gs_travel_valid",
+      "gs_turn",
+      "gs_units",
+      "gs_unread",
+      "gs_volume_snapshot",
+      "gs_walk",
+      "gs_within",
+      "gs_work"
+    ],
+    "private_probe": {
+      "values": [
+        "delivery 3 [(0, 1), (0, 1), (0, 1), (1, 1)]",
+        "clock 60 0.25 (0.375, 0.0)",
+        "wants false false",
+        "axes [1072693248, 3196059648]",
+        "steps [1, 1]"
+      ],
+      "report_sha256": "dba7627efe0a7c1a56535bf7b603694940a43104453aa50667ae05f70fe394b6"
+    },
+    "abi": {
+      "advance.lsrk": {
+        "observed": [
+          "gs_advance",
+          "gs_after_advance",
+          "gs_complete",
+          "gs_live_due"
+        ],
+        "unobserved": []
+      },
+      "arrive.lsrk": {
+        "observed": [
+          "gs_bound",
+          "gs_encodings",
+          "gs_open"
+        ],
+        "unobserved": []
+      },
+      "clock.lsrk": {
+        "observed": [
+          "gs_clock_due",
+          "gs_clock_hz",
+          "gs_clock_live",
+          "gs_clock_period",
+          "gs_clock_phase",
+          "gs_clock_present",
+          "gs_clock_rated",
+          "gs_clock_rest",
+          "gs_clock_resting",
+          "gs_clock_stop",
+          "gs_clock_suspend",
+          "gs_clock_until_next"
+        ],
+        "unobserved": [
+          "gs_clock_can_live",
+          "gs_clock_unsettled"
+        ]
+      },
+      "colours.lsrk": {
+        "observed": [
+          "gs_colours",
+          "gs_report_bytes"
+        ],
+        "unobserved": []
+      },
+      "data.lsrk": {
+        "observed": [
+          "gs_binding_control",
+          "gs_binding_digest",
+          "gs_binding_row",
+          "gs_binding_shape",
+          "gs_binding_start",
+          "gs_binding_visits",
+          "gs_control",
+          "gs_pad_standard_axis",
+          "gs_query_result",
+          "gs_read_control",
+          "gs_resume_check",
+          "gs_same_control"
+        ],
+        "unobserved": []
+      },
+      "deliver.lsrk": {
+        "observed": [
+          "gs_ack",
+          "gs_checkpoint",
+          "gs_confirm_before",
+          "gs_cue_eligible",
+          "gs_delivery",
+          "gs_delivery_entry",
+          "gs_entry_history",
+          "gs_first",
+          "gs_partition",
+          "gs_reader_request",
+          "gs_subscribe",
+          "gs_unread"
+        ],
+        "unobserved": []
+      },
+      "devices.lsrk": {
+        "observed": [
+          "gs_host_pad",
+          "gs_units"
+        ],
+        "unobserved": []
+      },
+      "examples.lsrk": {
+        "observed": [
+          "gs_key",
+          "gs_pending",
+          "gs_tick",
+          "gs_walk"
+        ],
+        "unobserved": []
+      },
+      "held.lsrk": {
+        "observed": [
+          "gs_release_move",
+          "gs_store_move"
+        ],
+        "unobserved": [
+          "gs_hold",
+          "gs_take_moves"
+        ]
+      },
+      "hosted.lsrk": {
+        "observed": [
+          "gs_rebuild_done",
+          "gs_rebuild_start",
+          "gs_supported"
+        ],
+        "unobserved": [
+          "gs_rebuild",
+          "gs_reopen"
+        ]
+      },
+      "keys.lsrk": {
+        "observed": [
+          "gs_key_message",
+          "gs_key_request"
+        ],
+        "unobserved": [
+          "gs_keys"
+        ]
+      },
+      "lib.lsrk": {
+        "observed": [
+          "gs_side",
+          "gs_size",
+          "gs_within"
+        ],
+        "unobserved": [
+          "gs_pixels"
+        ]
+      },
+      "live.lsrk": {
+        "observed": [
+          "gs_draw_request",
+          "gs_drawn",
+          "gs_live_release",
+          "gs_live_resume",
+          "gs_moving",
+          "gs_turn",
+          "gs_wall_phase"
+        ],
+        "unobserved": []
+      },
+      "origin.lsrk": {
+        "observed": [
+          "gs_content_row",
+          "gs_origin_request",
+          "gs_split_blob"
+        ],
+        "unobserved": [
+          "gs_split_blob_tail"
+        ]
+      },
+      "publications.lsrk": {
+        "observed": [
+          "gs_changed",
+          "gs_publication_close",
+          "gs_publication_edit",
+          "gs_publication_open",
+          "gs_publication_scan",
+          "gs_retained"
+        ],
+        "unobserved": [
+          "gs_history"
+        ]
+      },
+      "refusal.lsrk": {
+        "observed": [
+          "gs_refusal"
+        ],
+        "unobserved": []
+      },
+      "reload.lsrk": {
+        "observed": [
+          "gs_kept",
+          "gs_reconcile"
+        ],
+        "unobserved": []
+      },
+      "report.lsrk": {
+        "observed": [],
+        "unobserved": [
+          "gs_paint",
+          "gs_perimeter"
+        ]
+      },
+      "seed.lsrk": {
+        "observed": [
+          "gs_seeded"
+        ],
+        "unobserved": []
+      },
+      "settings.lsrk": {
+        "observed": [
+          "gs_binding_result",
+          "gs_decode_volumes",
+          "gs_encode_settings",
+          "gs_restore",
+          "gs_set_volume",
+          "gs_settings_capacity",
+          "gs_settings_header",
+          "gs_volume_snapshot"
+        ],
+        "unobserved": [
+          "gs_decode_volume_chunk",
+          "gs_encode_prefix",
+          "gs_encode_volumes_chunk",
+          "gs_settings_prefix",
+          "gs_settings_size",
+          "gs_settings_text",
+          "gs_volume_header"
+        ]
+      },
+      "tape.lsrk": {
+        "observed": [
+          "gs_attach",
+          "gs_commit",
+          "gs_contact_match",
+          "gs_detach",
+          "gs_queue",
+          "gs_release_after",
+          "gs_retry",
+          "gs_suspend",
+          "gs_tape_delivery",
+          "gs_tape_done",
+          "gs_tape_phase",
+          "gs_tape_run"
+        ],
+        "unobserved": []
+      },
+      "travel.lsrk": {
+        "observed": [
+          "gs_admit_wheel",
+          "gs_device_advancing",
+          "gs_device_epoch",
+          "gs_device_playing",
+          "gs_grid",
+          "gs_merge_source",
+          "gs_paused_withdraw",
+          "gs_product",
+          "gs_reset_travel",
+          "gs_source",
+          "gs_step",
+          "gs_sum_add",
+          "gs_sum_part",
+          "gs_travel_events",
+          "gs_travel_valid",
+          "gs_wants_device",
+          "gs_wheel_add",
+          "gs_wheel_axis",
+          "gs_wheel_events",
+          "gs_wheel_flow",
+          "gs_wheel_next"
+        ],
+        "unobserved": []
+      },
+      "views.lsrk": {
+        "observed": [
+          "gs_safe"
+        ],
+        "unobserved": []
+      },
+      "work.lsrk": {
+        "observed": [
+          "gs_publication_reader_work",
+          "gs_work"
+        ],
+        "unobserved": []
+      }
+    },
+    "reachability": {
+      "local_bodies": 164,
+      "direct_abi": 125,
+      "nested_candidates": [
+        "gs_abs_f32",
+        "gs_clock_can_live",
+        "gs_clock_unsettled",
+        "gs_colour_slot",
+        "gs_decode_volume_chunk",
+        "gs_delta",
+        "gs_edge",
+        "gs_emit_word",
+        "gs_encode_prefix",
+        "gs_encode_volumes_chunk",
+        "gs_farther",
+        "gs_finish_step",
+        "gs_float",
+        "gs_history",
+        "gs_hold",
+        "gs_inset",
+        "gs_key_text",
+        "gs_keys",
+        "gs_leading",
+        "gs_line",
+        "gs_number",
+        "gs_paint",
+        "gs_pair",
+        "gs_perimeter",
+        "gs_positive",
+        "gs_put",
+        "gs_rebuild",
+        "gs_rem",
+        "gs_reopen",
+        "gs_settings_prefix",
+        "gs_settings_size",
+        "gs_settings_text",
+        "gs_slow_colour",
+        "gs_split_blob_tail",
+        "gs_square_delta",
+        "gs_take_moves",
+        "gs_tie",
+        "gs_volume_header"
+      ],
+      "replay_only": [
+        "gs_pixels"
+      ]
+    }
   },
   "guards": {
-    "source_sha256": "047f5278a8d03dea4a2c77a559e5a75740fdf50b65ee5ab73d9adcde42e19564",
+    "source_sha256": "c61827a795079fd11f1b8ad5160c87e3c4b5299e195c0fa1f33faf3bd67d34f1",
     "command": "$LASER test $WORK/guards.lsrk",
     "mutations": {
       "sparse": "test_gs_sparse",
@@ -670,9 +1180,11 @@
       "refusal-code": "test_gs_error_utf",
       "refusal-sentence": "test_gs_error_utf",
       "colour-capacity": "test_gs_colour_guards",
-      "binary-fit": "test_gs_colour_guards"
+      "binary-fit": "test_gs_colour_guards",
+      "settings-bytes": "test_gs_settings_limits",
+      "settings-count": "test_gs_settings_limits"
     },
-    "three_arm": 31
+    "three_arm": 40
   },
   "coverage": {
     "status": {
@@ -691,120 +1203,245 @@
       "test": 27
     }
   },
+  "base_snapshots": {
+    "vendor/base/libm/remainder.lsrk": {
+      "snapshots": [
+        "005",
+        "006",
+        "007"
+      ],
+      "latest": "007",
+      "sha256": "ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f"
+    },
+    "vendor/base/snapshot/006/fields.lsrk": {
+      "snapshots": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "latest": "007",
+      "sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
+    },
+    "vendor/base/snapshot/006/number.lsrk": {
+      "snapshots": [
+        "006",
+        "007"
+      ],
+      "latest": "007",
+      "sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee"
+    },
+    "vendor/game/input/vendor/base/fields.lsrk": {
+      "snapshots": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "latest": "007",
+      "sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
+    },
+    "vendor/game/input/vendor/base/number.lsrk": {
+      "snapshots": [
+        "006",
+        "007"
+      ],
+      "latest": "007",
+      "sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee"
+    },
+    "vendor/game/input/vendor/base/text.lsrk": {
+      "snapshots": [
+        "005",
+        "006",
+        "007"
+      ],
+      "latest": "007",
+      "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    }
+  },
   "kmutate": {
     "command": "./check.sh kmutate MODULE",
     "samples": {
       "advance.lsrk": {
         "table": "oracle/kmutate/advance.tsv",
+        "possible": 89,
         "sha256": "8237433091826621c3237635671919a99b6eea0f3beae5c8b7a974dcb969c34e",
         "refused": 40,
         "equivalent": 0
       },
+      "arrive.lsrk": {
+        "table": "oracle/kmutate/arrive.tsv",
+        "possible": 29,
+        "sha256": "5e13c57a1f3c2a9cfbc9b211b9549aa5d86218aa9f7f90e6360e345e1b2f0d1a",
+        "refused": 27,
+        "equivalent": 2
+      },
       "clock.lsrk": {
         "table": "oracle/kmutate/clock.tsv",
+        "possible": 186,
         "sha256": "89a4595eca9e30c695df36a0aea2ca6934981b8a226c09ff9fe3750d9d115bec",
         "refused": 35,
         "equivalent": 5
       },
       "colours.lsrk": {
         "table": "oracle/kmutate/colours.tsv",
+        "possible": 400,
         "sha256": "55dfe622983c0a8b53ab93f673ce48396f4befa1787878c1240fba031fa1c77f",
         "refused": 39,
         "equivalent": 1
       },
       "data.lsrk": {
         "table": "oracle/kmutate/data.tsv",
+        "possible": 326,
         "sha256": "1bd44732637c95125787eeebf7eb93b34d8d08f6016a3965e229d2e9c6538b2a",
         "refused": 40,
         "equivalent": 0
       },
       "deliver.lsrk": {
         "table": "oracle/kmutate/deliver.tsv",
+        "possible": 171,
         "sha256": "201570e3d87976f63bcada52a514dc9dad1d476f93ac476202eb79cd3cced812",
         "refused": 38,
         "equivalent": 2
       },
       "devices.lsrk": {
         "table": "oracle/kmutate/devices.tsv",
+        "possible": 62,
         "sha256": "50e9de860a38f0ff11a9ed42a9a81105a681c8110c510188c5f320ab0fb61776",
         "refused": 36,
         "equivalent": 4
       },
+      "examples.lsrk": {
+        "table": "oracle/kmutate/examples.tsv",
+        "possible": 173,
+        "sha256": "bfcdf8174c2b7dbea9f92c331560c86a26aeeed49578061fea46dc1e8d6cad44",
+        "refused": 40,
+        "equivalent": 0
+      },
       "held.lsrk": {
         "table": "oracle/kmutate/held.tsv",
+        "possible": 152,
         "sha256": "1a5badb195143bb0f4fb70d35d235e9ca14d1bf77fc6c35fa70581e7c990f1d9",
         "refused": 38,
         "equivalent": 2
       },
       "hosted.lsrk": {
         "table": "oracle/kmutate/hosted.tsv",
+        "possible": 112,
         "sha256": "7e5d1de6761718926c45be06c78a48f7b72fe14ab4e4402f1f88677624b18067",
         "refused": 40,
         "equivalent": 0
       },
       "keys.lsrk": {
         "table": "oracle/kmutate/keys.tsv",
+        "possible": 79,
         "sha256": "bd75b9e714ac1c9ec26ff3bed180eeb5aaca29d3e5b4906aa7e8eea382fcd430",
         "refused": 40,
         "equivalent": 0
       },
+      "lib.lsrk": {
+        "table": "oracle/kmutate/lib.tsv",
+        "possible": 44,
+        "sha256": "c01a85f7fb16a5ba6e11471ba39fdfd952ea502f488b3e9d472edd9a82ab5ed3",
+        "refused": 39,
+        "equivalent": 1
+      },
       "live.lsrk": {
         "table": "oracle/kmutate/live.tsv",
+        "possible": 104,
         "sha256": "617ae545726c2744b15f15b9d457b7bf3464e5b33ec0adcda87c2d7d154bc3f8",
         "refused": 40,
         "equivalent": 0
       },
       "origin.lsrk": {
         "table": "oracle/kmutate/origin.tsv",
-        "sha256": "02ca51f17334ecdccd3e8beefce1bf0f73103f234b90b0465762e7883404094d",
+        "possible": 185,
+        "sha256": "be90657428ad6ba3c49cc3eadaedc5c6784eaa47e6c68d8af02413e8d6236be3",
         "refused": 39,
         "equivalent": 1
       },
       "publications.lsrk": {
         "table": "oracle/kmutate/publications.tsv",
+        "possible": 105,
         "sha256": "d2066fe84da41ba34c75e6607e8a5e3ae276c1b2b27ced31b6e3547c86ef1263",
         "refused": 40,
         "equivalent": 0
       },
+      "refusal.lsrk": {
+        "table": "oracle/kmutate/refusal.tsv",
+        "possible": 31,
+        "sha256": "15504a6ab481ca1f684f7d6159a4b7ba717e039aab5f7002f2462283e86b89f6",
+        "refused": 31,
+        "equivalent": 0
+      },
+      "reload.lsrk": {
+        "table": "oracle/kmutate/reload.tsv",
+        "possible": 30,
+        "sha256": "517971d9d90c407bc6786fd90ec62c3a29a691f42ad033dd9c91f7c212156766",
+        "refused": 30,
+        "equivalent": 0
+      },
       "report.lsrk": {
         "table": "oracle/kmutate/report.tsv",
-        "sha256": "3ddb19dddbce7da5a2f5af13c31cfd8afe1af6ef9a93c45a3871dee3c03d7d3c",
-        "refused": 34,
-        "equivalent": 6
+        "possible": 53,
+        "sha256": "59c1c1c87771a5ace94f98ab911fbe2e8ec0044a5344cb7e3accaef54ec81abc",
+        "refused": 35,
+        "equivalent": 5
       },
       "seed.lsrk": {
         "table": "oracle/kmutate/seed.tsv",
+        "possible": 167,
         "sha256": "ffdf849d757666ee6494da8cc81a7907fd348d32671afeddc2fd24f25944a80d",
         "refused": 40,
         "equivalent": 0
       },
       "settings.lsrk": {
         "table": "oracle/kmutate/settings.tsv",
-        "sha256": "e444266754efdc41a717819b98df486ac91a0e0c62060dea089be845eaaeead5",
+        "possible": 453,
+        "sha256": "5988ed0f987515e4345b9c16f2c818e7ea0802d179e2c6f9cf136e258634419f",
         "refused": 40,
         "equivalent": 0
       },
+      "slots.lsrk": {
+        "table": "oracle/kmutate/slots.tsv",
+        "possible": 379,
+        "sha256": "980888706270a3f23667c29d1399fb1ef947519eedc428baff6a0cc944fbd55e",
+        "refused": 36,
+        "equivalent": 4
+      },
       "tape.lsrk": {
         "table": "oracle/kmutate/tape.tsv",
+        "possible": 215,
         "sha256": "e801f556de3501c0d78b2a40fc69e6078c306b177cbcb0bd6001d1a001d2ec6b",
         "refused": 40,
         "equivalent": 0
       },
       "travel.lsrk": {
         "table": "oracle/kmutate/travel.tsv",
+        "possible": 461,
         "sha256": "27145be63f806ed076a57f78b5017e8605e8c8d836f3816dc902e27a5ea99c6b",
         "refused": 40,
         "equivalent": 0
       },
+      "views.lsrk": {
+        "table": "oracle/kmutate/views.tsv",
+        "possible": 5,
+        "sha256": "da4825da86aa04f4bb827101ccc05f042ce69faadc0af88eb564ff7ce1eeec81",
+        "refused": 5,
+        "equivalent": 0
+      },
       "work.lsrk": {
         "table": "oracle/kmutate/work.tsv",
+        "possible": 74,
         "sha256": "1967eae32163691db049575f754569ba9721d569ccc50250da6ea32456cfe440",
         "refused": 40,
         "equivalent": 0
       }
     },
     "explanations": "mutation-survivors.tsv",
-    "refused": 699,
-    "equivalent": 21
+    "refused": 908,
+    "equivalent": 27
   }
 }

@@ -5,8 +5,8 @@
   },
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "55650d3a792c01fcaa0b6524b57f0ee203d57d3d2d447c74f8dc8678e39e19b3",
-  "suite_sha256": "dbc4618e89089e7066bd20dc1a2e46b674429d4ddf5121c9436a14e572197ee1",
+  "k_sha256": "88320b2fa7a70804853f08e1eebb1c41560732b7188091f93f7f8d9866a33293",
+  "suite_sha256": "4f96092291fe86f75dc2c92c1df7b2ac3e4d030c66a412d02eabc1c7535e7801",
   "vectors_sha256": "9c41afd3bfc703e5c8c538ac0bd289268dcb7710b6c615808b43ada92d6840f3",
   "commands": [
     {
@@ -339,6 +339,20 @@
         "--target=wasm32",
         "--release",
         "--lean",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_family",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_stacks",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_retained",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_sound",
+        "--wasm-export",
+        "laser_test_cl_assets_sound_owner",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_profile",
+        "--wasm-export",
+        "laser_test_cl_assets_profile_handle_only",
         "--wasm-export",
         "laser_test_cl_assets_doc_files",
         "--wasm-export",
@@ -916,7 +930,7 @@
       "argv": [
         "node",
         "$ORACLE/wasm.js",
-        "284"
+        "291"
       ],
       "exit": 0
     },
@@ -1458,6 +1472,46 @@
         "./adapted"
       ],
       "exit": 0,
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_profile",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_profile",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_sound",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_sound",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_family",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_family",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_stack",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_stack",
       "ASSET_TRACE": "$WORK/trace/supplement"
     },
     {
@@ -2008,6 +2062,42 @@
       "ASSET_SKIP": "cl_assets_home_action"
     },
     {
+      "log": "skip_cl_assets_plan_family",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_family"
+    },
+    {
+      "log": "skip_cl_assets_plan_profile",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_profile"
+    },
+    {
+      "log": "skip_cl_assets_plan_sound",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_sound"
+    },
+    {
+      "log": "skip_cl_assets_plan_stack",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_stack"
+    },
+    {
       "log": "skip_cl_assets_request",
       "cwd": "$WORK",
       "argv": [
@@ -2281,8 +2371,8 @@
     "contract/lower/src/sounds.rs": 228
   },
   "rung1": {
-    "approved": 3313,
-    "residual": 2014
+    "approved": 3600,
+    "residual": 2138
   },
   "rung3": {
     "contract-lower": {
@@ -2302,6 +2392,8 @@
         "cl_assets_image_page",
         "cl_assets_manifest",
         "cl_assets_measure",
+        "cl_assets_plan_family",
+        "cl_assets_plan_stack",
         "cl_assets_request",
         "cl_assets_root",
         "cl_assets_sound_step",
@@ -2364,6 +2456,10 @@
         "cl_assets_manifest",
         "cl_assets_measure",
         "cl_assets_origin",
+        "cl_assets_plan_family",
+        "cl_assets_plan_profile",
+        "cl_assets_plan_sound",
+        "cl_assets_plan_stack",
         "cl_assets_request",
         "cl_assets_root",
         "cl_assets_sound_step",
@@ -2464,6 +2560,10 @@
       "cl_assets_measure",
       "cl_assets_missing",
       "cl_assets_origin",
+      "cl_assets_plan_family",
+      "cl_assets_plan_profile",
+      "cl_assets_plan_sound",
+      "cl_assets_plan_stack",
       "cl_assets_request",
       "cl_assets_resolve",
       "cl_assets_root",
@@ -2524,6 +2624,10 @@
       "cl_assets_font_walk",
       "cl_assets_image_page",
       "cl_assets_measure",
+      "cl_assets_plan_family",
+      "cl_assets_plan_profile",
+      "cl_assets_plan_sound",
+      "cl_assets_plan_stack",
       "cl_assets_sources",
       "cl_assets_syntax_attrs",
       "cl_declare_color_profiles",
@@ -2577,8 +2681,8 @@
       "confined": 5
     },
     "total": 1115,
-    "three_arm": 284,
-    "wasm": 284,
+    "three_arm": 291,
+    "wasm": 291,
     "refused": [
       [
         "font_axes",
@@ -2704,7 +2808,7 @@
         "fonts",
         "if overlaps: continue",
         "if not overlaps: continue",
-        "test_cl_assets_skipped_face_fault_20"
+        "test_cl_assets_plan_family_fault_20"
       ],
       [
         "families",

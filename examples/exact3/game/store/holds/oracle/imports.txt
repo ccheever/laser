@@ -1,0 +1,5 @@
+shared/loan.lsrk
+vendor/base/006/text.lsrk
+vendor/base/006/number.lsrk
+vendor/data/text.lsrk
+shared/slot.lsrk

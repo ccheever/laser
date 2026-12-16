@@ -1,0 +1,196 @@
+from "bound_types.lsrk" import CpStyleCall
+from "bound.lsrk" import cp_style_start, cp_style_answer, cp_style_publish
+
+// CSS numbers are finite. A NaN bit pattern represents absence.
+const CP_STYLES_NO_NUMBER:u64=0x7ff8000000000000
+
+@export_abi
+pub fn cp_math_px(value, prefix, suffix:Slice[u8], subtract:bool) -> u64:
+	if prefix.len>value.len or suffix.len>value.len-prefix.len: return CP_STYLES_NO_NUMBER
+	let end=value.len-suffix.len
+	if not value.eq_at(0,prefix) or not value.eq_at(end,suffix): return CP_STYLES_NO_NUMBER
+	if base_validate(value)!=as_u64(value.len): return CP_STYLES_NO_NUMBER
+	let head=value.take(end)
+	let parsed=num_css_f64(head.tail(prefix.len))
+	if parsed.status!=0: return CP_STYLES_NO_NUMBER
+	let n=f64_from_bits(parsed.bits)
+	if subtract: return f64_to_bits(0.0-n)
+	return f64_to_bits(n+0.0)
+
+@export_abi
+pub fn cp_bind_selected_style(binding,kind:u32, enabled,literal,linked,prepared:bool) -> u32:
+	if kind>2: return 8
+	var call=cp_style_start(binding:,kind:,enabled:,literal:,linked:)
+	let request=call.request
+	if request==1 or request==2:
+		if not cp_style_answer(edit call:,request:,prepared:): return 9
+	return call.request
+
+@export_abi
+pub fn cp_bound_style_publish(mounted,kind,request,binding:u32, enabled,present:bool) -> u32:
+	if kind>2: return 10
+	let call=CpStyleCall(binding:mounted,kind:,request:)
+	return cp_style_publish(call:,binding:,enabled:,present:)
+
+// For a given key the last successful parse replaces the older choice.
+// A key is (class, identity), with raw bits for numbers and interned UTF-8
+// ids for strings. The declaration id is kept distinct from the key.
+@export_abi
+pub fn cp_styles_choice(choices:Slice[u64], kind:u32, key:u64) -> u64:
+	if choices.len%3!=0 or kind>2: return 0xffffffffffffffff
+	var pos=choices.len
+	for i in 0..<choices.len/3:
+		pos-=3
+		if choices[pos]==as_u64(kind) and (kind==2 or choices[pos+1]==key): return choices[pos+2]
+	return 0xffffffffffffffff
+
+@export_abi
+pub fn cp_styles_environment(inset,math,font,has_insets,has_font:bool) -> u32:
+	if inset and not has_insets: return 1
+	if math and font and (not has_font or not has_insets): return 2
+	return 0
+
+// The numeric domain here is core's StylePropId, not the plan StyleId.
+@export_abi
+pub fn cp_open_style_supported(id:u32) -> bool:
+	if id>=1 and id<=5: return true
+	if id==7 or id==8: return true
+	if id>=12 and id<=17: return true
+	if id>=19 and id<=44: return true
+	if id>=47 and id<=56: return true
+	if id>=58 and id<=71: return true
+	return id>=75 and id<=86
+
+// A display catalogue hit, even a non-style hit, shadows the terminal
+// fallback. The paint provider applies the same open-value gate.
+@export_abi
+pub fn cp_bind_scalar_style(found,primary,fallback:u32, choices,guarded:bool) -> u32:
+	if choices: return 1
+	let id=cp_style_operand(found:,primary:,fallback:)
+	return cp_paint_bind_dynamic(choices:,guarded:,paint:cp_open_style_supported(id))
+
+@export_abi
+pub fn cp_bind_painted_style(id:u32, dataset,choices,guarded:bool) -> u32:
+	if id==0: return 0
+	let strategy=cp_paint_bind_dynamic(choices:,guarded:,paint:cp_open_style_supported(id))
+	if strategy==0: return 0
+	if id>=36 and id<=43: return strategy|4
+	if id==2 and dataset: return strategy|8
+	return strategy
+
+@export_abi
+pub fn cp_guard_calls(style,closed,guarded:Slice[u8], flag:u32) -> u32:
+	if style.len!=closed.len or style.len!=guarded.len: return 0
+	for i in 0..<style.len:
+		if style[i]==1 and closed[i]==0 and guarded[i]==1: return flag
+	return 0
+
+// Form keys are numbers ordered by raw bits, strings ordered by the
+// UTF-8 pool's lexical rank, then option none. Input records hold key
+// class, key, declaration id and tag. A duplicate replaces its first row.
+@export_abi
+pub fn cp_guarded_forms(input:Slice[u64], regions:bool, edit table:Slice[u64]) -> u64:
+	if input.len%4!=0: return 0x100000000
+	var n:u32=0
+	for i in 0..<input.len/4:
+		let j=i*4
+		let kind=input[j]
+		var key=input[j+1]
+		if kind==2: key=0
+		if kind>2 or input[j+3]>10 or (regions and input[j+3]==10): return 0x100000000
+		var pos:u32=0
+		while pos<n:
+			if table[pos]>kind or (table[pos]==kind and table[pos+1]>=key): break
+			pos+=3
+		if pos==n or table[pos]!=kind or table[pos+1]!=key:
+			if table.len-n<3: return 0x200000000
+			var at=n
+			while at>pos:
+				at-=1
+				table[at+3]=table[at]
+			n+=3
+		table[pos]=kind
+		table[pos+1]=key
+		table[pos+2]=input[j+2]
+	return as_u64(n/3)
+
+@export_abi
+pub fn cp_forms(input:Slice[u64], regions:bool, edit table:Slice[u64]) -> u64:
+	return cp_guarded_forms(input:,regions:,edit table:)
+
+// Display words are projected per binding by display after it checks the
+// node and scope. An open or unrepresentable alternative needs both solvers.
+@export_abi
+pub fn cp_styles_display_word(word:Slice[u8]) -> u32:
+	if cp_styles_exact(s:word,word:b"grid"): return 2
+	if cp_styles_exact(s:word,word:b"block") or cp_styles_exact(s:word,word:b"none"): return 0
+	return 1
+
+@export_abi
+pub fn cp_solvers(words:Slice[u32],table,window:bool) -> u32:
+	var flags:u32=0
+	if window: flags=1
+	if table: flags=flags|2
+	for i in 0..<words.len:
+		if words[i]>2: return 3
+		flags=flags|words[i]
+	return flags
+
+@export_abi
+pub fn cp_flex_columns(window:bool, non_row,displays:Slice[u8]) -> bool:
+	if window: return true
+	if displays.len!=non_row.len: return false
+	for i in 0..<displays.len:
+		if non_row[i]==1 and (displays[i]&1)!=0: return true
+	return false
+
+fn cp_styles_css_space(c:u8) -> bool:
+	return c==9 or c==10 or c==12 or c==13 or c==32
+
+fn cp_styles_axis(s:Slice[u8], z:bool) -> u64:
+	if s.len==0: return CP_STYLES_NO_NUMBER
+	let pct=not z and s[s.len-1]==37
+	let px=s.len>=2 and cp_styles_eq_ascii(a:s.tail(s.len-2),b:b"px")
+	var n=s.len
+	if pct: n-=1
+	if px: n-=2
+	let word=s.take(n)
+	let val=num_css_f64(word)
+	if val.status!=0: return CP_STYLES_NO_NUMBER
+	let x=f64_from_bits(val.bits)
+	let limit=f32_to_f64(f32_from_bits(0x7f7fffff))
+	if x>limit or x<0.0-limit: return CP_STYLES_NO_NUMBER
+	if not pct and not px:
+		for j in 0..<n:
+			let c=word[j]
+			if c==69 or c==101: break
+			if c>=49 and c<=57: return CP_STYLES_NO_NUMBER
+	let bits=as_u64(f32_to_bits(f64_to_f32(x)))
+	if pct: return bits|0x100000000
+	return bits
+
+@export_abi
+pub fn cp_styles_translate_parts(text:Slice[u8], edit dst:Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len<5: return false
+	var parts:FixedArray[u32,5]=fixed_new()
+	var i:u32=0
+	var count:u32=0
+	while i<text.len:
+		if cp_styles_css_space(text[i]):
+			i+=1
+			continue
+		if count==3: return false
+		let start=i
+		while i<text.len and not cp_styles_css_space(text[i]): i+=1
+		let head=text.take(i)
+		let value=cp_styles_axis(s:head.tail(start),z:count==2)
+		if value==CP_STYLES_NO_NUMBER: return false
+		if count==2: parts[4]=as_u32(value)
+		else if value>0xffffffff: parts[count+2]=as_u32(value)
+		else: parts[count]=as_u32(value)
+		count+=1
+	if count==0: return false
+	for j in 0..<5:
+		dst[j]=parts[j]
+	return true

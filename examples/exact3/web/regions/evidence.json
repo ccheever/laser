@@ -187,16 +187,15 @@
       ]
     }
   },
-  "launch_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rung1": {
     "command": "laser build regions.lsrk --release --lean --static-lib libregions.a --emit-abi abi + --target=wasm32",
-    "approved": 2239,
-    "residual": 1052,
-    "wasm_bytes": 303087
+    "approved": 4589,
+    "residual": 1779,
+    "wasm_bytes": 487511
   },
   "rung2": {
     "ok": true,
-    "passed": 747,
+    "passed": 761,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -206,7 +205,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 30945.193,
+    "elapsed_ms": 30686.144,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -2767,6 +2766,62 @@
             "status": "passed"
           },
           {
+            "name": "test_web_regions_plan_events",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_publication",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_pattern_image",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_path_documents",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_query_documents",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_settled_json",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_literal_plan_access",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_resource_walk",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_quiet_children",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_manifest_paths",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_short_field",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_publish_fallback",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_second_path_pair",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_regions_bad_metric_count",
+            "status": "passed"
+          },
+          {
             "name": "test_web_regions_loader_misuse",
             "status": "passed"
           },
@@ -3208,7 +3263,7 @@
         "error": null
       }
     ],
-    "wasm_passed": 747,
+    "wasm_passed": 761,
     "shared_slash_inputs": 200000,
     "generated_per_entry": 1000000,
     "generated_entries": [
@@ -3703,6 +3758,31 @@
         "site": "\t\tif op==9 or op==10 or op==11 or op==47: return 0",
         "mutation": "\t\tif op==9 or op==10 or op==11 and op==47: return 0",
         "witness": "test_web_regions_scalar_restricted_ops"
+      },
+      {
+        "site": "\tif n<0: return false",
+        "mutation": "\tif false: return false",
+        "witness": "test_web_regions_short_field"
+      },
+      {
+        "site": "\t\t\tif not web_regions_put(edit dst:, edit pos:, s: b\",\\\"notfound\\\":true\"): return -1",
+        "mutation": "\t\t\tif  web_regions_put(edit dst:, edit pos:, s: b\",\\\"notfound\\\":true\"): return -1",
+        "witness": "test_web_regions_publish_fallback"
+      },
+      {
+        "site": "\t\t\tif not web_regions_put(edit dst:, edit pos:, s: b\",\\\"notfound\\\":true\"): return -1",
+        "mutation": "\t\t\tif not web_regions_put(edit dst:, edit pos:, s: b\",\\\"found\\\":true\"): return -1",
+        "witness": "test_web_regions_publish_fallback"
+      },
+      {
+        "site": "\t\tif i!=0 and not web_regions_put(edit dst:, edit pos:, s: b\",\"): return false",
+        "mutation": "\t\tif i!=0 and  web_regions_put(edit dst:, edit pos:, s: b\",\"): return false",
+        "witness": "test_web_regions_second_path_pair"
+      },
+      {
+        "site": "\tif metrics.len!=0 and metrics.len!=5: return -3",
+        "mutation": "\tif false: return -3",
+        "witness": "test_web_regions_bad_metric_count"
       }
     ],
     "rust_oracle_rows": 565,
@@ -3779,8 +3859,8 @@
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
       "code": 101,
       "suites": 88,
-      "passed": 1040,
-      "failed": 44,
+      "passed": 1041,
+      "failed": 43,
       "ignored": 250,
       "failed_tests": [
         "a_literal_popover_fits_its_byte_ceiling",
@@ -3795,7 +3875,6 @@
         "covered_members_fixture_publishes",
         "draft_is_emitted_before_publication",
         "events_unchanged_pages_keep_all_main_artifacts",
-        "every_mechanism_and_pair_publishes",
         "feed_closure_and_handwritten_bytes",
         "inherited_rows_awaiting_live_pin_projection_are_named",
         "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
@@ -3913,11 +3992,7 @@
       ]
     }
   },
-  "regressions": [
-    "exact-static-web differs in passed",
-    "exact-static-web differs in failed",
-    "exact-static-web differs in failed_tests"
-  ],
+  "regressions": [],
   "rung3_passed": false,
   "runtime_seed": {
     "site": "if i<as_i64(at): return -3",
@@ -3954,7 +4029,8 @@
       "entries": [
         "quote_rows",
         "continuation_declaration",
-        "loader"
+        "loader",
+        "region_settled"
       ],
       "compared_per_entry": 1000000
     },
@@ -3966,7 +4042,7 @@
       "failed": 0,
       "ignored": 0
     },
-    "extra_matched": 10,
+    "extra_matched": 20,
     "scope": [
       "regions::",
       "--skip",
@@ -3983,6 +4059,9 @@
         "regions::web_regions_extra"
       ],
       "web_region_draft": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_action_view": [
         "regions::web_regions_extra"
       ],
       "web_regions_addressed": [
@@ -4005,6 +4084,9 @@
       "web_regions_cover": [
         "regions::web_regions_extra"
       ],
+      "web_regions_files": [
+        "regions::web_regions_extra"
+      ],
       "web_regions_fragment": [
         "regions::web_regions_extra"
       ],
@@ -4014,10 +4096,10 @@
       "web_regions_install": [
         "regions::web_regions_extra"
       ],
-      "web_regions_literal": [
+      "web_regions_link_view": [
         "regions::web_regions_extra"
       ],
-      "web_regions_literal_action": [
+      "web_regions_literal": [
         "regions::web_regions_extra"
       ],
       "web_regions_literal_arm": [
@@ -4032,6 +4114,9 @@
       "web_regions_literal_route": [
         "regions::web_regions_extra"
       ],
+      "web_regions_manifest": [
+        "regions::web_regions_extra"
+      ],
       "web_regions_needs": [
         "regions::shared_document_tests::a_shell_the_split_keeps_whole_keeps_every_route_view"
       ],
@@ -4041,10 +4126,22 @@
       "web_regions_opening": [
         "regions::web_regions_extra"
       ],
+      "web_regions_paths": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_pattern": [
+        "regions::web_regions_extra"
+      ],
       "web_regions_preflight": [
         "regions::web_regions_extra"
       ],
       "web_regions_press_targets": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_query": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_quiet": [
         "regions::web_regions_extra"
       ],
       "web_regions_route_lookup": [
@@ -4059,6 +4156,9 @@
       "web_regions_samples": [
         "regions::web_regions_extra"
       ],
+      "web_regions_settled": [
+        "regions::web_regions_extra"
+      ],
       "web_regions_timers": [
         "regions::web_regions_extra"
       ]
@@ -4066,10 +4166,12 @@
     "early_return": {
       "web_region_cold_emit": "failed_test",
       "web_region_draft": "changed",
+      "web_regions_action_view": "changed",
       "web_regions_addressed": "failed_test",
       "web_regions_admit_stack": "changed",
       "web_regions_alias": "changed",
       "web_regions_alternatives": "changed",
+      "web_regions_ancestry": "panic",
       "web_regions_attach_stack": "changed",
       "web_regions_can_defer": "changed",
       "web_regions_capture": "changed",
@@ -4078,16 +4180,19 @@
       "web_regions_continuation": "changed",
       "web_regions_cover": "changed",
       "web_regions_declaration": "changed",
-      "web_regions_direct": "panic",
+      "web_regions_direct_code": "panic",
+      "web_regions_events": "changed",
+      "web_regions_files": "failed_test",
       "web_regions_fragment": "changed",
       "web_regions_frames": "changed",
       "web_regions_guard_step": "changed",
       "web_regions_guard_test": "changed",
       "web_regions_guards": "changed",
       "web_regions_handlers": "changed",
+      "web_regions_included": "changed",
       "web_regions_install": "failed_test",
+      "web_regions_link_view": "failed_test",
       "web_regions_literal": "changed",
-      "web_regions_literal_action": "changed",
       "web_regions_literal_arm": "changed",
       "web_regions_literal_binding": "changed",
       "web_regions_literal_plan": "changed",
@@ -4095,6 +4200,7 @@
       "web_regions_loader": "changed",
       "web_regions_loader_error": "changed",
       "web_regions_loader_from": "panic",
+      "web_regions_manifest": "changed",
       "web_regions_map": "changed",
       "web_regions_module": "changed",
       "web_regions_name_guard": "changed",
@@ -4104,8 +4210,12 @@
       "web_regions_overlap": "changed",
       "web_regions_own": "changed",
       "web_regions_pairs": "changed",
+      "web_regions_paths": "changed",
+      "web_regions_pattern": "failed_test",
       "web_regions_preflight": "changed",
       "web_regions_press_targets": "changed",
+      "web_regions_query": "changed",
+      "web_regions_quiet": "changed",
       "web_regions_quote_rows": "changed",
       "web_regions_read": "changed",
       "web_regions_requests": "changed",
@@ -4116,6 +4226,7 @@
       "web_regions_samples": "failed_test",
       "web_regions_scalar": "changed",
       "web_regions_scalar_admit": "changed",
+      "web_regions_settled": "changed",
       "web_regions_share_url": "changed",
       "web_regions_site": "changed",
       "web_regions_sri": "changed",
@@ -4126,7 +4237,8 @@
       "web_regions_view": "changed",
       "web_regions_views": "panic",
       "web_regions_visit": "changed",
-      "web_regions_visit_request": "changed"
+      "web_regions_visit_request": "changed",
+      "web_regions_walk": "changed"
     }
   }
 }

@@ -15,3 +15,11 @@ mesh/region.lsrk	34	>	>=	clamp exact one	The new branch only replaces a positive
 mesh/codec.lsrk	66	list==1	false	read only kind 9	The gd_read implementation consumes four identical raw bytes for kinds 3 and 9. Canonicalization happens in the writer.
 mesh/codec.lsrk	66	==	!=	exchange kinds 9 and 3	The two kinds have the same width and return identical low bits. The only value check in gd_read applies to kind 0.
 mesh/codec.lsrk	66	list==1	true	read only kind 3	The gd_read implementation consumes four identical raw bytes for kinds 3 and 9. Canonicalization happens in the writer.
+mesh/exchange/placed.lsrk	11	0	1	rename geometry key	The one-row arena is searched by row.key in the same call. The key is never returned.
+mesh/exchange/placed.lsrk	15	0	1	change failed placement tag	The only possible refusal on a valid frame is failing the first push. The caller rejects every tag other than 4 before publication.
+mesh/exchange/placed.lsrk	25	4	5	relax patch precondition	The first call is p3_patch_capture with its own p.count<=4 precondition. No fifth witness can be captured.
+mesh/exchange/placed.lsrk	30	0xffffffff	0xfffffffe	change failed patch count	The first push can only fail on allocation. Both counts exceed four and are rejected before any witness is read.
+mesh/exchange/regions.lsrk	8	0	1	initial witness count	p3_scan_hits overwrites count before return. It reads the gap and direction of best and never observes its count.
+mesh/exchange/directory.lsrk	25	0	1	missing loan length	p3_mesh_open rejects both a zero length and a single word before reading the header. Both return the same zero-length view. The other two zero literals are checked separately.
+mesh/exchange/directory.lsrk	31	<	<=	short header	A three-word directory cannot contain a mesh. With zero counts lookup fails. Any positive count gets a zero size from p3_shapes_item on the empty tail.
+mesh/exchange/directory.lsrk	31	3	4	short header	A three-word directory contains no shape payload. The subsequent scan and lookup always return missing for this length.

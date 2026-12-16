@@ -1,0 +1,67 @@
+impl ffi::Context { fn admission_physical(&self)->u64{19} }
+
+fn main(){
+    let cx=ffi::Context{accept:true,flags:u32::MAX,max_buffer_size:1024,..Default::default()};
+    let raw=limits::formats(&cx);
+    let trace=cx.probes.take();
+    let adapter=mirror::formats(&cx);
+    assert_eq!(trace,cx.probes.take());
+    for (&f,v) in &raw.features {
+        assert_eq!(adapter.optimal(f),v.optimal_tiling_features);
+    }
+    for (&(f,u),p) in &raw.images {
+        let q=adapter.query(f,u).unwrap();
+        assert_eq!(&q[5..],&[p.sample_counts.as_raw() as u64,p.max_extent.width as u64,
+            p.max_extent.height as u64,p.max_array_layers as u64,p.max_mip_levels as u64,p.max_resource_size,1]);
+    }
+    assert_eq!(mirror::buffer(&cx,false,1023),Some(1024));
+    assert_eq!(mirror::buffer(&cx,true,1025),None);
+    let l=vk::PhysicalDeviceLimits{max_compute_work_group_size:[16;3],max_compute_work_group_invocations:128,
+        max_bound_descriptor_sets:2,max_uniform_buffer_range:256,..Default::default()};
+    for xyz in [[2,8,2],[0,2,1],[9,9,9]]{
+        assert_eq!(limits::check_compute_workgroup_size(xyz,&l),mirror::check_compute_workgroup_size(xyz,&l));
+    }
+    for offset in [0,255]{
+        let k=BindingKind::Uniform;
+        assert_eq!(limits::binding(k,offset,128,&l),mirror::binding(k,offset,128,&l));
+    }
+    let size=Size{width:128,height:4};
+    let f=Format::Rgba8Unorm;
+    for max in [2047,2048]{
+        assert_eq!(limits::footprint(size,f,max),mirror::footprint(size,f,max));
+    }
+    let desc=TextureDesc{size,format:f,samples:SampleCount::One,usage:TextureUsage(24),layers:0};
+    for heap in [true,false]{
+        assert_eq!(limits::check_transient_texture(&desc,1,heap),mirror::check_transient_texture(&desc,1,heap));
+    }
+    let sets:[&[BindingLayout];3]=[&[],&[],&[]];
+    for n in 0..=3 {
+        assert_eq!(limits::layout_totals(&sets[..n],&l),mirror::layout_totals(&sets[..n],&l));
+    }
+    for fmt in [VertexFormat::Float32x2,VertexFormat::Unorm8x4]{
+        assert_eq!(limits::vertex_width(fmt),mirror::vertex_width(fmt));
+        assert_eq!(limits::vertex_alignment(fmt),mirror::vertex_alignment(fmt));
+    }
+    let mut a=f16_artifact();
+    for caps in [Capabilities::default(),Capabilities::SHADER_F16]{
+        assert_eq!(limits::check_shader_capabilities(&a,caps),mirror::check_shader_capabilities(&a,caps));
+    }
+    let e=&mut a.reflection.entries[0];
+    for (binding,n) in [(1,3),(0,128),(1,4),(1,0)]{
+        e.bindings.push(ShaderBindingReflection{group:0,binding,visibility:Stages::Vertex,
+            kind:BindingKind::Uniform,min_binding_size:n});
+    }
+    let expected=limits::minimums(&[e]);
+    let got=mirror::minimums(&[e]);
+    assert!(expected.iter().eq((&got).into_iter()));
+    let mut cx=cx;
+    cx.properties.limits=l;
+    cx.properties.limits.max_color_attachments=4;
+    cx.properties.limits.framebuffer_color_sample_counts=vk::SampleCountFlags::TYPE_1;
+    let original=stock::run(&cx);
+    for (result,prefix) in original[6..9].iter().zip(["Vulkan framebuffer sample","unknown Vulkan shader","Vulkan independent"]) {
+        assert!(result.as_ref().unwrap_err().starts_with(prefix));
+        println!("reason {}",result.as_ref().unwrap_err());
+    }
+    assert_eq!(original,active::run(&cx));
+}

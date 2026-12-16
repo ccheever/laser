@@ -70,3 +70,19 @@ for (const n of [max-35, max-34, max-33]) {
   assert.equal(words[8],n>max-34 ? 7 : 9);
   assert.equal(size(),n+(n>max-34 ? 34 : 89));
 }
+
+// Test requires at the exported boundary. Invalid loans must be rejected
+// before the ring touches either the backing slot or the result record.
+const ring=pack(0,pixels,1);
+for (const [head,count,capacity] of [[0,0,0n],[1,0,1n],[0,2,2n]]) {
+  words.fill(0x55,8,11);
+  mem.fill(0x33,pixels,pixels+8);
+  assert.equal(w.laser_fs_ring_write(ring,head,count,capacity,47n,reply),4);
+  assert.deepEqual([...words.slice(8,11)],[0x55,0x55,0x55]);
+  assert.ok(mem.slice(pixels,pixels+8).every(x=>x===0x33));
+}
+assert.equal(w.laser_fs_ring_write(ring,0,0,1n,47n,reply),0);
+assert.deepEqual([...words.slice(8,11)],[0,0,1]);
+assert.equal(w.laser_fs_ring_find(ring,2,47n,reply),4);
+assert.equal(w.laser_fs_ring_find(ring,0,47n,reply),0);
+assert.deepEqual([...words.slice(8,10)],[3,0]);

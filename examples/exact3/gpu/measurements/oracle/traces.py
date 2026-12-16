@@ -26,7 +26,7 @@ def vectors():
         scripts[name]=[commit(1),pixels(1,1)]
     source=Path("oracle/scripted.lsrk").read_text()
     for i,row in enumerate(Path("oracle/device.tsv").read_text().splitlines()):
-        name,success,submits,polls,_hash=row.rsplit(" ",4)
+        name,success,submits,polls,_hash=row.partition("\t")[0].rsplit(" ",4)
         assert name==list(scripts)[i]
         batches=scripts[name]+[b""]
         source+=f'pub fn test_script_{i}() -> bool:\n\treturn gm_script(i: {i}, first: {literal(batches[0])}, last: {literal(batches[1])}, success: {success}, submits: {submits}, polls: {polls})\n'

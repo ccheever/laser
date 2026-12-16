@@ -28,22 +28,41 @@ or establish performance for large stores.
 
 ## Checks
 
-[observed] [Evidence](evidence.json) records 11 K tests with
+[observed] [Evidence](evidence.json) records 14 K tests with
 2,146 commands in the frozen Rust trace. Optimized native,
 ASan/UBSan with forced checks and Pilot agreed. The separate native
 and Wasm runs each matched 2,146 debug and
-2,146 release commands. Tests rejected 21 source mutations.
+2,146 release commands. Tests rejected 25 source mutations.
 The Rust adapter runs passed 7 tests with 0 ignored.
 These counts include dependent tests.
 
-On compiler 378c10b8 Lean approved 168/323 sites on
-each target, leaving 155 checked. The joined module includes the
+On compiler 3214567e Lean approved 169/327 sites on
+each target, leaving 158 checked. The joined module includes the
 trace entry and adapter ABI. Lean does not establish output equality.
-Update 1 supports public integer record declarations. The functions
-here exchange records by value and some records have boolean fields.
-The update removes no join or duplicated type. See the LSR0203 probe
-in lane BLOCKERS.md. Shared declarations live in store.lsrk. The base
-directory at the merge had no numbered snapshot for vendoring.
+The integrated build joins its private types with the ABI. No base
+snapshot is vendored in this crate.
+
+## Shared refusal v1
+
+[observed] Three of the 14 tests also ran as an isolated sibling
+import. Optimized native, ASan/UBSan, Pilot and Wasm passed all three.
+Lean approved both sites in [shared/refusal.lsrk](shared/refusal.lsrk)
+on native64 and wasm32. The portable refusal carries the same 13
+status tags as SapiResult. It has no imports. See [EXPORTS.md](EXPORTS.md)
+for reason ownership and numeric payloads.
+
+A temporary consumer imported this module alongside the existing
+sw_file_error from store/web/A/format.lsrk and its vendored constants.
+The five file statuses mapped to kinds 13, 13, 6, 7 and 8. The test
+checked the code and the resolved recovery and I/O messages on the
+three K arms and Wasm. No web files or coverage rows changed.
+
+## Third audit
+
+[observed] The [audit response](AUDIT-RESPONSE.md) describes the
+runtime call probes and seeded comparisons recorded under
+`rungs.3.adapter` in the evidence. Earlier timing results below predate
+these probes. The timing binary runs without instrumentation.
 
 ## One bench run before round 2
 

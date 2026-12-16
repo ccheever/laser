@@ -1,0 +1,20 @@
+
+	// Oracle only. Check all fields before the first call, including the
+	// placeholders for the externally owned device and instance.
+	fn initial() -> bool:
+		if m.next!=0 or m.asked!=0 or m.batch!=0 or m.first!=0 or m.uncached!=0: return false
+		if m.meet!=0 or m.wait_ms!=0 or m.frame_ns!=0: return false
+		if lease.generation!=1 or lease.instance!=0 or lease.physical!=0: return false
+		if lease.device!=0 or lease.queue!=0 or lease.family!=0 or lease.profile!=0: return false
+		if lease.properties!=0 or lease.compiler!=0 or lease.memory!=0: return false
+		return lease.idle==0 and lease.lost==0
+
+	fn exhaust() -> bool:
+		m.next=0xffffffffffffffff
+		return true
+
+	fn balanced(n: u32) -> bool:
+		return jobs.len==n and products.len==n and (log.len==0 or log.len==n)
+
+	fn reservations() -> u32:
+		return log.len

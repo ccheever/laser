@@ -1,144 +1,149 @@
-# Archive audit response on compiler 91ed8193
+# Session archive audit, round 2
 
-This records the update 5 audit. The current storage model, counts and
-remaining limits are in README.md and research.md.
+The independent review of 03cc742837 confirmed one partial source at
+rung 2 and found no wrong result. Its 368 decoder inputs and 17,992
+store queries are review results. The counts below come from this
+lane. The earlier response is preserved at bd55940b57.
 
-One file is assigned here, `session/src/abandoned.rs`. Its 980 lines
-remain partial at rung 2. The independent audit found no incorrect
-output in the cases it ran. The changes below cover the missing
-regression checks, isolate integration failures and extend the range
-of values accepted by the adapter.
+## 1. Unfiltered comparison
 
-## 1. Decoder boundaries and the encoder
+Run `./check.sh compare` for the whole gate. Both builds run the
+original archive tests and the dependent exact-session-host-engine.
+The comparator requires identical test names, targets, outcomes,
+failure sets, statuses and counts. Two negative controls change a
+failure name and an inventory digest. The stock failure set and the
+adapter failure set stay visible in evidence.json. A matched failure
+set does not earn rung 3. The strict mode still requires green suites.
 
-The Rust harvest in `oracle/codec.rs` serializes a Studio Declare
-record and varies Response.status through 0, 65534, 65535, 65536 and
-65537. It asks serde_json to decode the entire SpillRecord. For
-session it checks 0, 00, 02, 2, 20, u64::MAX and its successor.
-`test_ses_archive_wire_status` and `test_ses_archive_wire_zero`
-compare the committed answers against the decoder and its unsigned
-number reader. The reader needs its own check because the outer field
-scan can already reject bad digits. The status case also passes the
-changed value directly to the tape writer, including the two values
-a Rust u16 cannot hold. The mutation gate changes both u16 bounds
-and removes the leading-zero refusal (m7, m11 and m13).
+## 2. Adapter queries and answer use
 
-## 2. Segment retirement and loss order
+The differential gate builds the ordinary adapter and a second copy
+with the pool overflow route forced at admission. oracle/queries.rs
+uses the actual Rust store to compare has_ram_ticket, get_ram,
+is_evicted_holder, has_reference and lookup_why on both. It checks
+the returned projections, qualified and newest lookup, holder identity
+and both forms of expiry. All five result categories must occur.
 
-`test_ses_archive_unlink_bitmap` preloads distinct values in all
-512 words. It completes UNLINK for both indices with success,
-already absent and failure. It checks every word of both segments
-and the next action. A 255-word clear (m4) leaves a detectable value.
-`test_ses_archive_saturated` uses Rust's actual lookup after a spill
-and a recorded loss. It checks the two orders around u64::MAX and
-equality at saturation. This catches m2 even when the ordinary
-workload cannot reach the end of the sequence space.
+For each query and route, oracle/probes.py skips the binding, changes
+the result after a successful call, then checks the sensitivity of the
+comparison by substituting the original Rust answer after K runs.
+This last substitution masks the discrepancy. The gate rejects that
+missing signal. The integrated gate separately enumerates every
+binding in the adapter and checks its inventory against bindings.txt.
+It skips each binding and substitutes a wrong successful answer
+in a separate invocation of the selected unmodified test. A marker
+confirms the substitution actually changed the value. Failure to close
+can leave a directory even when the test returns success.
 
-## 3. Integration signal
+The authorization fixture still returns StaleGeneration if the held
+generation is stale and get_ram is forced to miss. This masked result
+is reported separately. Both direct Rust comparisons must detect it.
+No other integration replacement is allowed to pass without a leak.
 
-`./check.sh compare` runs the full pipeline. It compares test targets,
-names, outcomes, totals, exit status, failure sets and archive passes.
-The report has separate comparison and rung 3 results. A different
-inventory or failure set returns 2. The checked-in binding list must agree with the adapter calls and
-the successful runtime hits. A missing binding hit or a bypass
-that leaves tests passing and no leak fails the run. The comparator
-also receives a changed failure name and a changed digest as negative
-controls. Both builds use the session lead's offline browser helper.
+## 3. Independent page expectations
 
-The default `./check.sh` additionally requires successful stock and
-integrated suites. It returns 1 for matching nonzero suites and
-preserves the captured diagnostics from both. The adapter replaces
-only the implementation in scratch. The original archive tests and
-the dependent run against both builds.
+oracle/resident.rs adds three portable Rust vectors. Every edit in
+oracle/resident-mutants.tsv must fail a Rust-derived test by name.
+The original private tests remain.
 
-## 4. Oversized loans
+| Review edits | Rust source for the expectation | Required test |
+|---|---|---|
+| M1, M2, M4, M6 | The minimum positional header, two real tape sizes, slice chunks and a truncated page table accessed with get | rust_chunks |
+| M3 | A Durable entry evicted by the original store, then read back as a tombstone with the actual spill sequence | rust_compact |
+| M5 | Stock get_ram before and after the second insertion displaces the first | rust_displaced |
 
-The adapter counts fields and string bytes in u64 without allocating
-a tape. K checks these counts and available blocks before a slice is
-lent. An ordinary value lives in K's pool. On pool overflow K assigns
-a typed Rust slot, retains the capability in its row and requests
-the full projection on eviction. An individual tape beyond the ABI
-range stays in a typed slot too. Its compact spill fits the usual
-budget when the full tape cannot. K owns lookup, replacement, order,
-retirement and the wire codec in both cases.
+The stock store has no page directory. The chunk expectations verify
+the K representation against independent Rust slice operations. The
+additional native comparison covers actual values on either side of
+page boundaries and one million logical addresses.
 
-`test_ses_archive_loan_boundary` checks sizes on each side of the
-slice and pool limits using logical counts. `test_ses_archive_typed_slot`
-checks transitions through both routes and back to the pool. The
-adapter probe changes only the measured lengths passed to K in the
-original oversized generation test. It checks both returned route
-IDs and the original assertions. No multi-gigabyte fixture was allocated.
+## 4. Surviving edits
 
-Two physical limits remain. A single row loan holds 429,495,033
-records. A larger live store can fail on growth. A custom segment
-budget above u32::MAX may compact a representable Rust record too
-early or exceed the read ABI. The coverage row explicitly retains
-these limits and Rust's typed overflow storage. The update 5
-reproducer guards its u64 index before conversion to u32. It builds,
-and the emitted Rust binding still checks the slice length.
+M8 has a reachable counterexample in private state. serial_wrap starts
+one below u64::MAX and checks issuance, idle, wrap and the next request.
+Checked addition fails this test. M11 is equivalent. The active read
+sets ERROR first, and decide maps missing with ERROR to the same
+unreadable result. active_read checks clean and failed reads, a
+qualified miss and hit in the active filter, and an unqualified
+lookup. Removing the refusal now fails. See mutation-survivors.tsv
+for the exact equivalence and the other unchanged outcomes.
 
-## 5. Rust expectations for m5 and m9
+## 5. Limits and storage
 
-`test_ses_archive_clamps` uses both private capacities from
-AbandonedStore::new at 0, 1, 2 and 3. `test_ses_archive_newest`
-inserts 1,025 descending generations into 513 ticket buckets.
-Rust checks every newest generation through both get_ram and
-lookup_why, then emits their ordered digest. K traverses the rebuilt
-index to reproduce it. The original private slot and capacity
-checks remain. Both audited edits are in `oracle/mutants.tsv`.
+K now calculates the page count directly, avoiding allocation of an
+arena proportional to the number of pages at admission. The last
+legal ID and first excess byte are tested. Actual page lookup uses
+the published K helpers on a single row.
 
-## Additional mutation sample
+windows.lsrk selects complete lines and rebases offsets in u64.
+The adapter retries partial lines and clips doubling at u32::MAX.
+The final and non-final windows are each compared with Rust on a
+million generated inputs. Tests include a malformed last line,
+short metadata and scratch, offsets over 4 GiB and u64 overflow.
+A multi-gigabyte file was not allocated.
 
-I ran kmutate on the seven implementation files at d17d7ef11 using
-seed 20261215 and 12 edits per file. Each clean control and each
-mutated copy joined its own implementation, vendor sources and
-committed corpus through `oracle/seed.py`. The table counts the
-initial results before adding checks. No sampled process timed out.
+The single resident row loan, individual wire records and per-segment
+metadata table remain bounded. Rust provides raw storage, typed
+projections and the stable get_ram borrow, directory entropy, mutex and
+OS calls. The exact outstanding API request is in NOTES.md. These
+limits keep the only row partial. All seven base files match 007
+and the Studio table matches its provider byte for byte.
 
-| Source | Refused | Needed checks | Equivalent |
+## 6. Failure diagnostics
+
+A failed laser test now reports every failing name and entry error
+from the version 2 JSON and the full log path. Running the review's
+M13 in a scratch copy printed trace_1, trace_10 and trace_11.
+A rejected or invalidated test file cannot satisfy a mutation check.
+
+## Mutation samples
+
+The compiler for the second review is 3214567e. The 80 samples used
+seed 20261217. No sample timed out. [The raw log](oracle/sweeps.tsv)
+includes the full compiler pin and the input hash for each edit.
+oracle/identity.py hashes the compiler pin, K files, vendor files,
+shared providers, source order, vectors, tests and mutation driver.
+The first two runs used the same corpus. The window run added
+windows.lsrk and its private tests. The last run includes the revised
+page planner and the additional boundary cases.
+
+| File and stage | Refused | Follow-up test | Equivalent |
 |---|---:|---:|---:|
-| filters | 12 | 0 | 0 |
-| ring | 12 | 0 | 0 |
-| spill | 9 | 3 | 0 |
-| pool | 5 | 5 | 2 |
-| schema | 11 | 1 | 0 |
-| encode | 7 | 2 | 3 |
-| decode | 12 | 0 | 0 |
-| Total | 68 | 11 | 5 |
+| resident before direct count | 18 | 2 | 0 |
+| spill | 15 | 4 | 1 |
+| windows | 19 | 0 | 1 |
+| resident after direct count | 20 | 0 | 0 |
 
-The spill cases cover an older read failure before scanning the active
-segment, a high payload bit in an acknowledgement and both view
-preconditions. The pool cases cover metadata-only and suspended
-residents, a six-word input, the non-power-of-two growth cap and both
-edits that rebuild buckets with unchanged capacity. A canary in an
-unrelated bucket detects the extra writes. The schema check looks up
-the last valid settlement tag and the next tag. Two truncated tapes
-stop just before an option marker and a Studio list count. A third
-changes that count from u32::MAX to its successor.
+The two resident checks cover an uninitialized generation with old
+backing and the final page ID. The four spill checks cover an empty
+active segment, cancellation with a pending entry, a six-word
+acknowledgment and a 47-byte directory loan. The active-read AND
+change and the zero-length window comparison are equivalent as
+explained in mutation-survivors.tsv. M11 is separate from the sample.
+The audit's other 13 edits already failed the portable replay.
+The earlier audit of filters, ring, pool, schema, encode and decode
+used 91ed8193, seed 20261215 and 12 samples per file at d17d7ef11.
+Those historical results are not used in the current gate.
 
-The five equivalent positions are the initial loan check, clamping
-at equality, decimal letter case, the negative padded-number result
-and the positive tuple size. See `mutation-survivors.tsv` for the
-reason at each location, including the earlier samples. Line numbers
-refer to the current source. The directed set includes the other 11
-edits and records the rejecting test names in `evidence.json`.
+## Full run on 3214567e
 
-## Current run
+`./check.sh compare` exited 0. [The evidence](evidence.json) records
+the commands and both suites. The two session builds each passed
+432 cases, failed the same 11 and ignored 73. Both passed all six
+archive cases and all 14 dependent tests. Both Cargo session runs
+exited 101, so the strict requirement for rung 3 remains unmet.
 
-Compiler `91ed8193` and `rustc 1.100.1 (20ddd0171 2026-11-25)` produced
-[the recorded evidence](evidence.json). Lean approved 1,203 sites
-and retained 824 checks. All 122 tests passed on optimized native,
-ASan/UBSan, Pilot and Wasm, including 93 Rust-derived cases.
-All 39 directed changes failed execution and the suite detected
-all 24 binding bypasses.
+Each adapter matched 28,800 Rust answers. All 30 query controls
+detected their intended faults across the two routes. Integration
+detected all 33 skipped calls, including a leaked directory on close,
+and 32 of 33 changed answers. Section 2 describes the masked getter.
 
-Stock and adapter reported identical outcomes. Both session runs had
-432 passes, 11 failures and 73 ignored tests. All 6 archive cases
-and 14 dependent cases passed in both. The comparison passed.
-The strict gate exited 1 because both session runs failed.
+All 137 cases passed on optimized native, ASan/UBSan, Pilot and Wasm.
+Of these, 96 came from Rust. All 65 directed edits caused test
+failures. Lean approved 1,248 sites and retained 849 checks.
 
-The generated comparison checked a million inputs at each codec
-entry point. The separate pool stress test compared a million
-insertions. The clean K-only build also passed with RUST_TREE unset.
-The session build used the cached browser package from the local Bun
-cache. No package was fetched.
+The million generated lines yielded 502,818 valid decodes and 497,182
+refusals. The run also checked one million logical page addresses and
+one million pool insertions, with 406,199 replacements, 593,764 spills
+and 37 remaining entries. The wide-loan reproducer still emits a
+checked u32 conversion for the length of every byte loan.

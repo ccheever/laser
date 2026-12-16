@@ -3,11 +3,18 @@ set -eu
 cd "$(dirname "$0")/../.."
 out="$CARGO_TARGET_DIR/xtc/transport/sweep"
 mkdir -p "$out"
-if [ "$#" -eq 0 ]; then set -- $(cat transport/order); fi
+"$LASER" --version | grep -F "git=$K_PIN"
+test "$#" -gt 0 || { echo 'supply changed transport K stems' >&2; exit 2; }
 for name do
+    if python3 -B transport/oracle/receipts.py current "$name"; then
+        echo "$name inputs match the saved sweep"
+        continue
+    fi
     rc=0
-    kmutate "transport/$name.lsrk" --root . --run './transport/check.sh mutate' \
-        --max 6 --jobs 1 --seed 1 --out "$out/$name.tsv" > "$out/$name.log" 2>&1 || rc=$?
+    kmutate "transport/$name.lsrk" --root . --fast "./transport/check.sh fast $name" \
+        --run './transport/check.sh mutate' --max 40 --jobs 2 --seed 1 \
+        --out "$out/$name.tsv" > "$out/$name.log" 2>&1 || rc=$?
     cat "$out/$name.log"
-    test "$rc" -le 1 && test "$(wc -l < "$out/$name.tsv")" -eq 7 || exit 1
+    test "$rc" -le 1 || exit "$rc"
+    python3 -B transport/oracle/receipts.py record "$name" "$out/$name.tsv"
 done

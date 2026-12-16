@@ -34,11 +34,7 @@
         let mut rows=[0;35];
         let count=cl_ffi::cl_attrs_bind_transfer(&queue,&schema,&codes,a.written,&mut rows).unwrap();
         assert_eq!(count as usize,codes.len()/2);
-        for row in rows[..count as usize*5].chunks_exact(5) {
-            assert_eq!(row[0],0);
-            bindings.push(BindingsRow{kind:exact_plan::BindingKind::Prop,id:u16::try_from(row[1]).unwrap(),
-                expr:Code{offset:row[2],len:row[3]},written:row[4]!=0});
-        }
+        admit_rows(&self.b.plan().code,bindings,&mut rows[..count as usize*5]);
         compiled?;
         if r==0 {return Ok(())}
         let span=if queue[1]==u32::MAX {a.span}else{fields[queue[1] as usize].span()};

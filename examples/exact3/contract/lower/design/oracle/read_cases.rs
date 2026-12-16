@@ -70,3 +70,14 @@ fn design_reads() {
         );
     }
 }
+
+#[test]
+fn design_first_literal_owners() {
+    let file = contract_syntax::parse(
+        "component App\n  view\n    column\n      text \"a\" color=\"ink\"\n      text \"b\" color=\"ink\"\n"
+    ).unwrap();
+    let read = Read::of_lite(&file, &file.components[0]);
+    let ink: Vec<_> = read.literals.iter().filter(|r| r.0 == "ink")
+        .map(|r| (r.1.line, r.2)).collect();
+    assert_eq!(ink, [(4, true), (4, false)]);
+}

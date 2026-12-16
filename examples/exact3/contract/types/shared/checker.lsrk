@@ -1,0 +1,60 @@
+// A single file owns this three-word continuation until a terminal
+// answer. The host runs the requested service and supplies only its
+// result count or presence bit. Replies cannot skip a pending service.
+// API: 0 ordinary, 1 forced expansion, 2 verification.
+// State: pending operation, expansion policy, retain source sites.
+@export_abi
+pub fn ct_checker_begin(edit state: Slice[u32], api, mapped, components: u32) -> u32:
+	requires state.len>=3
+	if api>2 or mapped>1: return 0
+	state[1]=api
+	state[2]=mapped
+	if api==2: state[2]=1
+	state[0]=1
+	if components==0: state[0]=26
+	return state[0]
+
+fn ct_checker_expansion(api, mapped: u32) -> u32:
+	if api==2: return 10
+	if mapped==1: return 9
+	return 8
+
+// 1 declarations, 2 account, 3 root and ambiguous calls, 4 posts,
+// 5 same-component calls, 6 children, 7 classify closed children,
+// 8 plain, 9 mapped, 10 verification, 11 selective expansion.
+// 12 placement owners, 13 collection placements, 14 surface capture,
+// 15 tasks, 16 comparison origins, 17 root, 18 retain surface rows,
+// 19 authored enums, 20 persistence, 21 file checks, 22 hygiene,
+// 23 prefer call sites, 24 nominal advice.
+// Terminal codes: 25 success, 26 no component, 27 preflight refusal,
+// 28 placement refusal, 29 ordered diagnostics. Zero is invalid.
+@export_abi
+pub fn ct_checker_next(edit state: Slice[u32], operation, reply: u32) -> u32:
+	requires state.len>=3
+	if operation==0 or operation>=25 or operation!=state[0]: return 0
+	let api=state[1]
+	let mapped=state[2]
+	if api>2 or mapped>1 or (api==2 and mapped==0): return 0
+	var next=operation+1
+	if operation==1 or operation==2:
+		if reply!=0: next=27
+	else if operation==6:
+		// Never use selective expansion after an earlier refusal.
+		if api!=0 or reply!=0: next=ct_checker_expansion(api:, mapped:)
+	else if operation==7:
+		if reply==0: next=ct_checker_expansion(api:, mapped:)
+		else: next=11
+	else if operation>=8 and operation<=11:
+		next=12
+	else if operation==12:
+		if reply==0: next=15-mapped
+	else if operation==13:
+		if reply!=0: next=28
+		else: next=15-mapped
+	else if operation==15:
+		if reply<=1: next=17
+	else if operation==22:
+		if reply==0: next=25
+	else if operation==24: next=29
+	state[0]=next
+	return next

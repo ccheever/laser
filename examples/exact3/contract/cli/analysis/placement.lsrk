@@ -1,0 +1,66 @@
+// Entry capture is independent of the main plan's lazy map request.
+// Low byte: capture. Bit 8: render bindings.
+@export_abi
+pub fn cli_check_app_termination() -> u32:
+	return 260
+
+@export_abi
+pub fn cli_check_app_termination_omitting_bindings() -> u32:
+	return 4
+
+@export_abi
+pub fn cli_check_app_termination_without_entry_maps() -> u32:
+	return 256
+
+// 0 publish without a lookup, 1 refuse changed plan, 4 require a map,
+// 5 place on the verified map. Never publish a mismatched placement.
+@export_abi
+pub fn cli_check_termination(warnings, mapped: bool, expected, actual: Slice[u8]) -> u32:
+	if not warnings: return 0
+	if not mapped: return 4
+	if expected.len!=actual.len or not actual.eq_at(0,expected): return 1
+	return 5
+
+// The ID comes from the diagnostic store as validated UTF-8.
+@export_abi
+pub fn cli_termination_warning(id: Slice[u8], root: bool) -> u8:
+	let target=b"lower-termination-bound"
+	if id.len!=target.len or not id.eq_at(0,target): return 0
+	if root: return 3
+	return 1
+
+// Inspect only the new suffix. A refused retry leaves both the original
+// program and the complete original warning vector in force.
+@export_abi
+pub fn cli_compile_file_warned(mapped, success: bool, first: u32, tags: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if first>tags.len: return 3
+	if mapped or not success: return 0
+	for i in first..<tags.len:
+		if tags[i]==3: return 4
+	return 0
+
+// Keep the offset domain testable even when neither host can allocate
+// the two largest loans at once.
+pub fn cli_termination_extent(original, added: u32) -> bool:
+	return original<=4294967295-added
+
+// Stable gather from two disjoint stores. An ordinary capacity refusal
+// leaves a private scratch prefix and publishes no indices.
+@export_abi
+pub fn cli_termination_gather(first: u32, old, retry: Slice[u8], edit ids: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if first>old.len: return -2
+	if not cli_termination_extent(original: old.len,added: retry.len): return -3
+	var n: u32=0
+	for i in 0..<old.len:
+		if i<first or old[i]==0:
+			if n>=ids.len: return -1
+			ids[n]=i
+			n+=1
+	for i in 0..<retry.len:
+		if retry[i]!=0:
+			if n>=ids.len: return -1
+			ids[n]=old.len+i
+			n+=1
+	return as_i64(n)

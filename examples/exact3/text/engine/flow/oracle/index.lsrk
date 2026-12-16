@@ -58,3 +58,24 @@ fn test_te_index_edges() -> bool:
 	if te_flow_finish_indices(text: b"abc", count: 1025, edit dst: buf.as_mut_slice())!=-2: return false
 	if te_flow_finish_indices(text: b"\xff", count: 1025, edit dst: buf.as_mut_slice())!=-1: return false
 	return te_flow_finish_indices(text: b"ab", count: 1025, edit dst: buf.as_mut_slice())==-1
+
+@export_abi
+fn test_te_index_admission() -> bool:
+	facets no_gc, fuel
+	if te_flow_clean(text: b"a", kind: 1, style: 0, start: 0, end: 1, source_start: 0, source_end: 1): return false
+	if te_flow_clean(text: b"a", kind: 0, style: 0, start: 1, end: 1, source_start: 0, source_end: 1): return false
+	if te_flow_clean(text: b"a", kind: 0, style: 0, start: 0, end: 1, source_start: 0, source_end: 0): return false
+	if te_flow_clean(text: b"a", kind: 0, style: 0, start: 0, end: 0, source_start: 0, source_end: 0): return false
+	if te_flow_clean(text: b"\r", kind: 0, style: 0, start: 0, end: 1, source_start: 0, source_end: 1): return false
+	if te_flow_clean(text: b"\n", kind: 0, style: 0, start: 0, end: 1, source_start: 0, source_end: 1): return false
+	var small: FixedArray[u32, 1]=fixed_new()
+	if te_flow_plain_page(text: b"a", start: 0, edit dst: small.as_mut_slice())!=-2: return false
+	if te_flow_plain_page(text: b"a", start: 1, edit dst: small.as_mut_slice())!=1: return false
+	var text: FixedArray[u8, 1026]=fixed_new()
+	var map: FixedArray[u32, 1026]=fixed_new()
+	text[0]=0xc2
+	text[1]=0x80
+	text[1025]=0xff
+	map[1025]=45
+	if te_flow_finish_indices(text: text.as_slice(), count: 1025, edit dst: map.as_mut_slice())!=-1: return false
+	return map[1025]==45

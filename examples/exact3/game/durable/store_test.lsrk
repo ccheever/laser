@@ -156,6 +156,10 @@ pub fn test_gdur_adapter() -> bool:
 	if meta.at(4)!=1 or meta.at(0)!=0: return false
 	if gdur_action(edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), op: 2, step: 0, index: 0, name: b"Z", value: b"x")!=0: return false
 	if meta.at(0)!=8 or meta.at(4)!=2: return false
+	var fields: FixedArray[u32, 3]=fixed_new()
+	if not gdur_inspect(data: data.as_slice().take(8), pos: 0, edit fields: fields.as_mut_slice()): return false
+	if fields.at(0)!=6 or fields.at(1)!=7 or fields.at(2)!=8: return false
+	if gdur_inspect(data: data.as_slice().take(8), pos: 8, edit fields: fields.as_mut_slice()): return false
 	if gdur_action(edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), op: 6, step: 1, index: 0, name: b"", value: b"")!=0: return false
 	if meta.at(5)!=1: return false
 	if not gdur_check_copy(meta: meta.as_slice(), data: data.as_slice(), reopen: true): return false

@@ -1,2 +1,9 @@
 file	line	change	reason
 topology.lsrk	62	< becomes <=	Only cap equal to need can enter the extra branch. Assigning need leaves cap unchanged, including the value packed into the return word.
+selection.lsrk	5	12 becomes 13	The longest template has twelve entries. Position twelve always has tag zero.
+selection.lsrk	6	false becomes true	An explicit leading changes tag 7 to 8 but leaves the line height row present at exactly the same ID.
+selection.lsrk	6	weight 0 becomes 1	Weight changes the bits of row 65 only. Membership reads the tag and ID.
+selection.lsrk	6	leading 0 becomes 1	Absent leading ignores the numeric bits. Membership reads the tag and ID.
+selection.lsrk	18	5 becomes 6	Five starts exhaust every possible state. The sixth call returns zero.
+selection.lsrk	20	slot==0 becomes false	Slot zero has no entries. Resuming at zero repeats previously exhausted candidates for the remaining iterations. The bounded loop still returns zero.
+cache.lsrk	10	shift 31 becomes 30	Only slots with bit 30 set and bit 31 clear can switch tables. Their positions are at least 2^30, above both the 256 and 1024 cell limits, so both paths return the same refusal.

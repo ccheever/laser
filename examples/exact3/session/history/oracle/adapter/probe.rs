@@ -20,11 +20,34 @@ mod probe {
             state
         };
         let mut state = open(include_str!("../tests/scroll/app.contract"));
+        let entry = crate::state::Between::Call {
+            op: Op::TakeRevision,
+            edit: Some("".into()),
+            source: None,
+        };
+        assert_eq!(entry.call(), Some(&Op::TakeRevision));
+        assert_eq!(entry.edit(), Some(""));
+        assert!(state
+            .abandoned_requests(&state.books, 0, &[], "")
+            .is_empty());
         assert_eq!(
             state
                 .layout(&[("products".into(), "width".into())])
                 .unwrap(),
             [640.]
+        );
+        assert_eq!(state.layout(&[]).unwrap(), Vec::<f64>::new());
+        assert_eq!(
+            state
+                .layout(&[("products".into(), "other".into())])
+                .unwrap_err(),
+            "unknown layout measurement \"other\""
+        );
+        assert_eq!(
+            state
+                .layout(&[("missing".into(), "width".into())])
+                .unwrap_err(),
+            "no node has test ID \"missing\""
         );
         assert!(state.why("nothing-at-all").is_err());
         let source = include_str!("state_tests/reader_tests.rs")

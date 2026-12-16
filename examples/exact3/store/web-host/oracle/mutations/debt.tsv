@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+debt.lsrk	15	1	==	!=	refused	41	if bound==0: return product
+debt.lsrk	59	1	>	>=	refused	28	let small=bytes>0 and bytes<=4096 and seed!=27
+debt.lsrk	69	1	d[1]==0	false	refused	22	if d[1]==0: d[1]=wh_sub(a: d[0], b: d[9])
+debt.lsrk	82	1	step!=0 and seed!=17	true	refused	29	if step!=0 and seed!=17: d[7]=0
+debt.lsrk	140	1	op==3	true	refused	32	if op==3: return wh_less(a: d[0], b: d[9])
+debt.lsrk	145	1	and	or	refused	21	let light=bytes>0 and bytes<=4096 and (6*d[13]<=327680 or seed==26)

@@ -124,3 +124,11 @@ pub fn test_gd_handle_text() -> bool:
 	if gd_handle_text(edit dst: short.as_mut_slice(),code: 41,h:,generation: 0,later: true)!=56: return false
 	if short[0]!=100 or short[3]!=108: return false
 	return gd_handle_text(edit dst: short.as_mut_slice(),code: 1,h:,generation: 0,later: false)==0
+
+pub fn test_gd_handle_text_short() -> bool:
+	facets fuel
+	// The digits that do not fit are counted, not written.
+	var dst: FixedArray[u8, 35]=fixed_new()
+	let h=gd_handle_new(kind: 5,index: 4294967295,generation: 0)
+	if gd_handle_text(edit dst: dst.as_mut_slice(),code: 39,h:,generation: 0,later: false)!=68: return false
+	return dst[30]==32 and dst[31]==52 and dst[34]==52

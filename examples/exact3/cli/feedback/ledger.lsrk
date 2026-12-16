@@ -1,0 +1,136 @@
+fn xf_number(x: u64,width: u32,edit p: u32,edit d: Slice[u8]) -> bool:
+	let n=base_padded(x:,hex: false,upper: false,width:,at: p,edit dst: d)
+	if n<0: return false
+	p=as_u32(n)
+	return true
+
+@export_abi
+pub fn xcli_utc(epoch: u64,edit d: Slice[u8]) -> i64:
+	facets fuel
+	let z=epoch/86400+719468
+	let era=z/146097
+	let day=z%146097
+	let y=(day-day/1460+day/36524-day/146096)/365
+	let doy=day-(365*y+y/4-y/100)
+	let mp=(5*doy+2)/153
+	let dom=doy-(153*mp+2)/5+1
+	var m=mp+3
+	var year=y+era*400
+	if mp>=10:
+		m=mp-9
+		year+=1
+	var p: u32=0
+	if not xf_number(x: year,width: 4,edit p:,edit d:): return -1
+	if not xf_put(edit d:,edit p:,s: b"-"): return -1
+	if not xf_number(x: m,width: 2,edit p:,edit d:): return -1
+	if not xf_put(edit d:,edit p:,s: b"-"): return -1
+	if not xf_number(x: dom,width: 2,edit p:,edit d:): return -1
+	if not xf_put(edit d:,edit p:,s: b"T"): return -1
+	if not xf_number(x: epoch/3600%24,width: 2,edit p:,edit d:): return -1
+	if not xf_put(edit d:,edit p:,s: b":"): return -1
+	if not xf_number(x: epoch/60%60,width: 2,edit p:,edit d:): return -1
+	if not xf_put(edit d:,edit p:,s: b":"): return -1
+	if not xf_number(x: epoch%60,width: 2,edit p:,edit d:): return -1
+	if not xf_put(edit d:,edit p:,s: b"Z"): return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_sid(s: Slice[u8]) -> bool:
+	if s.len==0 or s.len>64: return false
+	for i in 0..<s.len:
+		if not xf_ident(c: s[i]): return false
+	return true
+
+@export_abi
+pub fn xcli_seq(s: Slice[u8],mode: u32) -> u64:
+	facets fuel
+	var a: u32=0
+	var b=s.len
+	if mode==0:
+		if base_validate(s:)!=as_u64(s.len): return 0
+		let span=xf_trim(s:)
+		a=as_u32(span)
+		b=as_u32(span>>32)
+	else:
+		if s.len<3: return 0
+		if mode==1 and not s.eq_at(0,b"r-"): return 0
+		if mode==2 and not s.eq_at(0,b"n-"): return 0
+		if mode>2: return 0
+		a=2
+	if a<b and s[a]==43: a+=1
+	var x: u64=0
+	for i in a..<b:
+		if s[i]<48 or s[i]>57: return 0
+		let digit=as_u64(s[i]-48)
+		if x>(0xffffffffffffffff-digit)/10: return 0
+		x=x*10+digit
+	return x
+
+// Input has an id for each existing record. Success flags and removal
+// bits include the incoming command. Notes have no eviction pass.
+@export_abi
+pub fn xcli_ledger(note: bool,stored: u64,ids: Slice[u64],success: Slice[u8],edit remove: Slice[u8],edit seq: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	var top=as_u64(ids.len)
+	if not note and stored>top: top=stored
+	for i in 0..<ids.len:
+		if ids[i]>top: top=ids[i]
+	if not note:
+		if success.len==0 or success.len-1!=ids.len or remove.len<success.len: return -2
+		var left=success.len
+		// The oldest successes go first. Once exhausted, drop the
+		// oldest remaining failures. Preserve relative order.
+		for i in 0..<success.len:
+			remove[i]=0
+			if left>500 and success[i]!=0:
+				remove[i]=1
+				left-=1
+		for i in 0..<success.len:
+			if left<=500: break
+			if remove[i]==0:
+				remove[i]=1
+				left-=1
+	var p: u32=0
+	if note:
+		if not xf_put(edit d:,edit p:,s: b"n-"): return -1
+	else if not xf_put(edit d:,edit p:,s: b"r-"): return -1
+	if not xf_number(x: top+%1,width: 3,edit p:,edit d:): return -1
+	var written: u32=0
+	if not note and not xf_number(x: top+%1,width: 0,edit p: written,edit d: seq): return -1
+	return as_i64(p)+as_i64(written)*256
+
+// Explicit sessions ignore the gap. A zero timestamp behind a pointer
+// can be read without updating the file. State is pending op and source.
+@export_abi
+pub fn xcli_resume(op: u32,ok,sealed: bool,now,last: u64,s: Slice[u8],edit state: Slice[u32],edit name: Slice[u8]) -> u32:
+	facets fuel
+	if state.len<3 or state[0]!=op or op>4: return 0
+	if op==0:
+		state[0]=1
+		state[1]=0
+		state[2]=0
+	else if op==1 or op==2:
+		state[0]=5
+		if op==1: state[0]=2
+		if ok and base_validate(s:)==as_u64(s.len):
+			var a: u32=0
+			var b=s.len
+			if op==2:
+				let span=xf_trim(s:)
+				a=as_u32(span)
+				b=as_u32(span>>32)
+			let id=s.tail(a).take(b-a)
+			if xcli_sid(s: id):
+				var p: u32=0
+				if not xf_put(edit d: name,edit p:,s: id): return 0
+				state[0]=3
+				state[1]=op
+				state[2]=p
+	else if op==3:
+		state[0]=5
+		if ok and not sealed:
+			if state[1]==1: state[0]=4
+			else if last==0: state[0]=6
+			else if now<=last or now-last<=14400: state[0]=4
+	else: state[0]=6
+	return state[0]

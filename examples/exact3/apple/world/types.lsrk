@@ -113,3 +113,46 @@ record AwFixture:
 	taps: u32
 	messages: u32
 	haptic: u32
+
+pub record AwWakeRequest:
+	context: u64
+	slot: u32
+
+pub record AwResize:
+	width: u32
+	height: u32
+	scale: f32
+	stage: u32
+
+pub record AwScreen:
+	x: f32
+	y: f32
+
+pub record AwAnchorRow:
+	id: u32
+	screen: AwScreen
+	depth: f32
+	visible: u8
+
+pub record AwHistory:
+	count: u32
+
+pub record AwTouch:
+	x: f64
+	y: f64
+	down: bool
+	focused: bool
+
+pub record AwLoan:
+	at: u64
+	n: u32
+
+pub record AwKeyRow:
+	size: u64
+
+pub record AwKeys:
+	count: u64
+
+pub record AwKeyCursor:
+	at: u64
+	op: u32

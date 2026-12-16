@@ -1,0 +1,131 @@
+// Word indices follow the shader slots. Lanes 11 and 15 are padding.
+fn sky_max(a,b:f32) -> f32:
+	if a>=b: return a
+	return b
+
+fn sky_unit(x:f32) -> f32:
+	if x>1.0: return 1.0
+	return sky_max(a:x,b:0.0)
+
+@export_abi
+pub fn sky_light(edit s:Slice[f32]) -> bool:
+	if s.len!=37: return false
+	let dir=gm_v3_unit(GMV3(x:-s[0],y:-s[1],z:-s[2]))
+	s[0]=dir.x
+	s[1]=dir.y
+	s[2]=dir.z
+	s[16]=1400.0
+	s[17]=1550.0
+	s[18]=2100.0
+	s[19]=1.15
+	s[20]=24000.0
+	s[21]=15500.0
+	s[22]=6800.0
+	s[23]=1.0
+	s[28]=sky_max(a:s[28],b:0.55)
+	s[35]=sky_max(a:s[33]+380.0,b:460.0)
+	s[33]=sky_max(a:s[33],b:90.0)
+	s[34]=sky_max(a:s[34],b:1.0)
+	s[36]=1.6
+	return true
+
+@export_abi
+pub fn sky_validate(s:Slice[f32]) -> u32:
+	if s.len!=37: return 8
+	for i in 0..<6:
+		let k=i*4
+		if not gm_finite(s[k]) or not gm_finite(s[k+1]) or not gm_finite(s[k+2]): return 1
+	for i in 24..<28:
+		if not gm_finite(s[i]): return 2
+	for i in 0..<6:
+		if i!=2 and i!=3 and not gm_finite(s[i*4+3]): return 3
+	for i in 28..<37:
+		if not gm_finite(s[i]): return 3
+	if s[33]<=0.0 or s[35]<=s[33]: return 4
+	if s[19]<0.0: return 5
+	if s[29]<=0.0: return 6
+	if s[34]<=0.0: return 7
+	return 0
+
+@export_abi
+pub fn sky_encode(s:Slice[f32],edit payload:Slice[u8]) -> u32:
+	let status=sky_validate(s)
+	if status!=0: return status
+	if payload.len<256: return 9
+	var a:FixedArray[f32,64]=fixed_new()
+	for i in 0..<37: a[i]=s[i]
+	a[11]=0.0
+	a[15]=0.0
+	let axis=f32_sqrt(s[26]*s[26]+s[27]*s[27])
+	if axis>0.00001:
+		a[26]=s[26]/axis
+		a[27]=s[27]/axis
+	else:
+		a[26]=1.0
+		a[27]=0.0
+	let sun=f32_sqrt(s[0]*s[0]+s[1]*s[1]+s[2]*s[2])
+	if sun>0.00001:
+		for i in 0..<3: a[i]=s[i]/sun
+	else:
+		a[0]=-0.8
+		a[1]=0.25
+		a[2]=-0.55
+	a[3]=sky_max(a:s[3],b:0.0)
+	a[7]=sky_max(a:s[7],b:0.0)
+	a[19]=sky_max(a:s[19],b:0.0)
+	a[23]=sky_max(a:s[23],b:0.0)
+	a[28]=sky_unit(s[28])
+	a[29]=sky_max(a:s[29],b:0.00001)
+	a[31]=sky_unit(s[31])
+	a[32]=sky_unit(s[32])
+	a[33]=sky_max(a:s[33],b:10.0)
+	a[34]=sky_max(a:s[34],b:1.0)
+	a[35]=sky_max(a:s[35],b:s[33]+20.0)
+	a[36]=sky_max(a:s[36],b:0.0)
+	for i in 0..<64:
+		let bits=f32_to_bits(a[i])
+		for j in 0..<4: payload[i*4+j]=as_u8(bits>>(j*8))
+	return 0
+
+// State bits: allocated payload, held look, continuous animation.
+// Result above bit 7: create, update, remove previous, set, remove current.
+@export_abi
+pub fn sky_sync(state:u32,view,added,same:bool,speed,density:f32) -> u32:
+	if view: return state
+	if not added:
+		if same and (state&2)!=0: return (state&1)|4096
+		return state
+	var result:u32=3|2048
+	if (state&1)==0:
+		result=result|256
+	else:
+		result=result|512
+	if (state&2)!=0 and not same: result=result|1024
+	if gm_abs(speed)>0.0001 and density>0.0001: result=result|4
+	return result
+
+@export_abi
+pub fn sky_until(state:u32) -> u64:
+	if (state&4)!=0: return 18446744073709551615
+	return 0
+
+@export_abi
+pub fn sky_draw(colour,linear,pipeline,triangle:bool) -> bool:
+	return colour and linear and pipeline and triangle
+
+@export_abi
+pub fn sky_register(edit vertices:Slice[f32]) -> u32:
+	if vertices.len!=6: return 0
+	for i in 0..<6: vertices[i]=-1.0
+	vertices[2]=3.0
+	vertices[5]=3.0
+	return 0xfa6dffd4
+
+@export_abi
+pub fn sky_shader(cloud,sky:Slice[u8],edit dst:Slice[u8]) -> bool:
+	if cloud.len>=dst.len or dst.len-cloud.len-1!=sky.len: return false
+	for i in 0..<cloud.len: dst[i]=cloud[i]
+	dst[cloud.len]=10
+	let start=cloud.len+1
+	for i in 0..<sky.len: dst[start+i]=sky[i]
+	return true

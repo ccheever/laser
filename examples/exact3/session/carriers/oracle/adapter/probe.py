@@ -19,32 +19,40 @@ fn cap(ticket:u64)->CapabilityInfo {
     pre+='use std::path::Path;\ntype Carrying=Arc<dyn Fn(&Path)->Result<Starts,String>+Send+Sync>;\n'
     pre+='mod exact_engine_carrier {pub fn built(app:&std::path::Path)->Result<std::path::PathBuf,String>{Ok(app.to_owned())}}\n'
     body+=s[s.index("pub fn built()"):s.index("/// The app-source carriers")]
-    scenario=Path("oracle/factory.rs").read_text()
+    pre+='type Hostless=Carried<(u64,Ticket)>;\ntype ModuleFactory=Box<dyn FnOnce(&Path,Vec<u8>,ModuleNotice)->Result<ModuleAsk,String>+Send>;\n'
+    def module(src):
+        return src[src.index("const COLLECTION_LINK:"):src.index("pub(crate) fn arm_session(")]
+    body+=module(s)
+    scenarios = ("factory", "module", "startup")
+    scenario = "\n".join(Path("oracle", name+".rs").read_text() for name in scenarios)
     reference=stock[stock.index("/// Development observation"):stock.index("    /// Open a hostless")]+"}\n"
     reference+=stock[stock.index("pub fn built()"):stock.index("/// The app-source carriers")]
     reference+="fn registered(f:Carrying)->Carrying {f}\n"
-    (d/"baseline.rs").write_text(pre+reference+scenario+"fn main(){factory_trace()}\n")
+    (d/"baseline.rs").write_text(pre+reference+module(stock)+scenario+"fn main(){factory_trace();module_trace();startup_trace()}\n")
     run("rustc","--edition=2021","-Awarnings","baseline.rs",cwd=d)
     expected=run("./baseline",cwd=d)
-    assert expected and expected==Path("oracle/factory.txt").read_text()
+    assert expected and expected=="".join(Path("oracle", name+".txt").read_text() for name in scenarios)
     names=[]
     def inject(match):
         name=match[1]
-        value={"u32":"0","u64":"0","bool":"false","SesCarrying":"Default::default()","SesLaunch":"Default::default()","SesRequest":"Default::default()"}[match[2]]
         names.append(name)
-        return match[0]+f'''
-        if std::env::var("OMIT").as_deref()==Ok("{name}") {{
-            eprintln!("skipped {name}");
-            return Ok({value});
+        def fault(mode):
+            return f'''
+        if std::env::var("{mode}").as_deref()==Ok("{name}") {{
+            eprintln!("{{}} {name}", "{mode}");
+            return Ok(Default::default());
         }}
 '''
+        return match[0].replace("    let mut out_ret",fault("OMIT")+"    let mut out_ret").replace("    Ok(out_ret)",fault("REPLACE")+"    Ok(out_ret)")
     source=(d/"channel.rs").read_text()
-    skipped=re.sub(r"pub fn (ses_carrier_\w+)\([^\n]*?\) -> Result<(bool|u32|u64|SesCarrying|SesLaunch|SesRequest), LaserError> \{",inject,source)
+    skipped=re.sub(r"(?ms)^pub fn (ses_carrier_\w+)\(.*?^}",inject,source)
     assert names and set(names)==set(re.findall(r"pub fn (ses_carrier_\w+)\(",source))
     (d/"faults.rs").write_text(skipped)
     (d/"smoke.rs").write_text(pre+'mod ses_bindings {include!("faults.rs");}\n'+body+scenario+'''
 fn main(){
     factory_trace();
+    module_trace();
+    startup_trace();
     let app=Path::new("exe");
     let factory=built()(app).unwrap();
     assert_eq!(factory().get_program(),app.as_os_str());
@@ -70,7 +78,10 @@ fn main(){
         assert!(c.carried.ask(key,cap(key),format!("s{key}"),vec![]).is_empty());
     }
     assert!(c.is_pending());
+    c.carried.inbox.put(1,Heard::Answered(Answer{key:1,reply:Reply::Called(Ok(vec![4]))}));
     c.cancel(1);
+    assert!(c.carried.inbox.lock().payloads.iter().all(Option::is_none));
+    assert_eq!(c.carried.inbox.lock().h[3],127);
     let inbox=c.carried.inbox.clone();
     inbox.put(1,Heard::Answered(Answer{key:2,reply:Reply::Called(Ok(vec![7]))}));
     inbox.put(1,Heard::WriteFailed("bad".into()));
@@ -82,6 +93,7 @@ fn main(){
     let Reply::Called(Err(f))=&replies[0].1 else {panic!()};
     assert_eq!(f.message,"s0: the carrier ended (bad; exit status: 17); the next call starts another");
     c.carried.ask(0,cap(0),"s0".into(),vec![]);
+    assert_eq!(ses_carrier_retire(&mut c.carried.inbox.lock().h).unwrap(),1);
     c.retire();
     assert!(!c.is_pending());
     assert!(c.session_owned());
@@ -90,13 +102,19 @@ fn main(){
     assert_eq!(ses_carrier_finish(&mut state,1,2,1,true,false).unwrap(),11);
     assert_eq!(ses_carrier_links(true,true).unwrap(),31);
     assert_eq!(ses_carrier_select(0,true).unwrap(),1);
-    assert_eq!(ses_carrier_start(true,false,false).unwrap(),3);
+    let mut row=ses_carrier_choice(4,1,7).unwrap();
+    assert_eq!(ses_carrier_start(&mut row,false,0).unwrap(),2);
+    assert_eq!((row.verifier,row.operation,row.consumed),(7,1,1));
     assert_eq!(ses_carrier_engine(true).unwrap(),1);
 }
 ''')
     run("rustc","--edition=2021","-Awarnings","smoke.rs","-L.","-lstatic=carrier",cwd=d)
     assert run("./smoke",cwd=d)==expected
-    for name in names:
-        result=subprocess.run(["./smoke"],cwd=d,capture_output=True,text=True,env=dict(os.environ,OMIT=name))
-        assert (result.returncode or result.stdout!=expected) and "skipped "+name in result.stderr, (name,result)
-    return names
+    refused={"OMIT":[],"REPLACE":[]}
+    for mode in refused:
+        for name in names:
+            result=subprocess.run(["./smoke"],cwd=d,capture_output=True,text=True,
+                                  env={**os.environ,mode:name},timeout=30)
+            assert (result.returncode or result.stdout!=expected) and mode+" "+name in result.stderr, (name,result)
+            refused[mode].append(name)
+    return refused["OMIT"],refused["REPLACE"],len(expected.splitlines())
