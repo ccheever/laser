@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,re,shutil,subprocess
+import json,re,shutil,subprocess,witness
 
 def original(text,name):
     return re.search(r'^( *)(?:pub(?:\([^)]*\))? )?fn '+name+r'(?:<[^>]*>)?\(.*?\n\1}',text,re.M|re.S)[0]
@@ -45,7 +45,11 @@ def prepare(src,work):
     (work/'batch_adapter.rs').write_text(adapter.replace('concat!(env!("OUT_DIR"),"/cohort.rs")','"abi/cohort.rs"'))
     shutil.copy('oracle/cohort_trace.rs',work)
     wrappers(work)
-    shutil.copy('oracle/trace.rs',work)
+    for file,native in [('rows',True),('patch',False)]:
+        methods=[v for v in witness.runs.values() if v.startswith('cp_rows_')==native]
+        (work/f'observed_{file}.rs').write_text(witness.binding((work/f'abi/{file}.rs').read_text(),methods))
+    src=Path('oracle/trace.rs').read_text().replace('include!("abi/rows.rs")','include!("observed_rows.rs")')
+    (work/'trace.rs').write_text(src+'\n'+witness.module())
 
 def harvest(src,work,run,mode,existing=None):
     prepare(src,work)
@@ -117,11 +121,11 @@ skips={
 def wrappers(work):
     shutil.copy('oracle/adapter/index.rs',work/'adapted_index.rs')
     s=Path('oracle/adapter/runs.rs').read_text()+Path('oracle/adapter/key.rs').read_text()
-    s=s.replace('concat!(env!("OUT_DIR"),"/patch.rs")','"abi/patch.rs"')
+    s=s.replace('concat!(env!("OUT_DIR"),"/patch.rs")','"observed_patch.rs"')
     for name,value in skips.items():
         m,=re.finditer(r'fn '+name+r"(?:<'a>)?\([^\n]*?\{",s)
         s=s[:m.end()]+'if std::env::var("CP_ROWS_METHOD").as_deref()==Ok("'+name+'"){return '+value+';}'+s[m.end():]
-    (work/'adapted_runs.rs').write_text(s)
+    (work/'adapted_runs.rs').write_text(witness.watch(s,witness.runs))
     shutil.copy('oracle/wrappers.rs',work)
 
 def refuse_skips(work):
@@ -131,4 +135,5 @@ def refuse_skips(work):
         r=subprocess.run(['./trace','transfers'],cwd=work,env=dict(os.environ,CP_ROWS_METHOD=name),stderr=subprocess.PIPE,timeout=25)
         assert r.returncode==101 and b'panicked' in r.stderr,name
         refused.append(name)
-    return dict(command='CP_ROWS_METHOD=$method ./trace transfers',exit=0,bypasses_refused=len(refused),methods=refused)
+    observed=witness.controls(work,['./trace','transfers'],witness.runs)
+    return dict(call_checks=observed,command='CP_ROWS_METHOD=$method ./trace transfers',exit=0,bypasses_refused=len(refused),methods=refused)
