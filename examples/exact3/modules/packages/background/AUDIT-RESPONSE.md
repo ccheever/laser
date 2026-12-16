@@ -67,6 +67,25 @@ fail its assigned witness. The ordinary replay includes wasm32.
   ignored tests in swift_tests.rs on Darwin. This Linux host lacks
   xcrun and Xcode. Those 541 lines remain untouched at rung 0.
 
+## Third review verification
+
+[The complete run](evidence.json) passed on Linux with compiler
+3214567e. Each of three arms passed 499 cases. All 189 targeted
+mutations were refused. The generated comparison matched 15,568,896
+results. The unmodified suites passed 9 package and 41 registry tests.
+There were 23 registry ignores. The two macOS probes were unavailable.
+The traced adapter matched 178 vectors and reached 74 K bodies and
+13 direct bindings. All individual skips were detected.
+
+[The fresh sample](oracle/audit3-automatic.tsv) refused 118 of 120 edits
+immediately. The surviving scheme deletion had left short invalid URLs
+invalid. A new witness compares abcd://X with http://X using a matching
+HTTP grant. It refused the changed program in Wasm and the targeted run.
+At native line 204 changing the second strict comparison to inclusive
+only assigns count to itself on equality. This survivor is recorded
+in [the equivalence list](mutation-survivors.tsv). See [the study](research.md#latest-checks)
+for the separate repository checks and wrapper timeout.
+
 # Second audit response
 
 The second review verified all five earlier fixes. It found no output

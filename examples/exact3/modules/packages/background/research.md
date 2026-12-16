@@ -500,3 +500,102 @@ history publication and schedule rebuilding costs.
 
 The last gate retry also disabled Git fsync only for its temporary
 fixture repositories. The checks and time budget were unchanged.
+
+## Third review
+
+[observed] The reviewer found no output difference in 122 additional
+calls. A one-line change to make the last finite budget unlimited
+still passed the previous check. The new reference traces exercise
+three pending items at both limits, with two different costs.
+The last finite budget drains zero and two respectively. The unlimited
+one drains three in both cases. Empty diagnostic fields and combining
+acute accents now exercise the separate reply formatter directly.
+See the [response](AUDIT-RESPONSE.md) for the individual witnesses.
+
+[observed] The first borrow of a revision now builds the public typed
+wake history from the byte range K requests. The row range for each
+borrow still comes from K. Rust keeps the projected slice stable and
+drops it on a new revision. Reading after every update still incurs
+linear projection work per read. Append and registration still rewrite
+flat snapshots even when clients never read history.
+
+[observed] In the old redirect adapter a checked length addition could
+panic before K saw a URL. The packer now chooses the segmented path on
+overflow. Single-hop calls take that path too. K tracks the authority
+phase, host equality and port across byte windows. With widths 8 through
+23, the comparison checks both parsers against the same Rust decision,
+including exact hop and URL on error. A separate 131,072-byte authority
+crosses two 64 KiB boundaries. Registration tests place an ideographic
+space across a boundary and check both blank and nonblank tails. These
+are actual loans. Offsets near usize::MAX are arithmetic tests only.
+Nested JSON host and reducer inputs and outputs still use contiguous
+u32 loans with reserved reply codes. Behavior beyond those aggregate
+limits remains unverified.
+
+[observed] At 31a620780c all 113 dependency files matched the source
+copies. Four base files and grants/text are in the linked module. The
+other 108 are reference copies. The benchmark measures only validation
+of 500,000 registrations. Across [seven alternating pairs](oracle/audit3-baseline.json),
+median elapsed times were 46,724,130 ns for Rust and 32,420,424 ns for K.
+Median peak RSS was 2,488 and 2,504 KiB respectively. Both emitted
+18,100,000 message bytes per sample. These noisy shared-host measurements
+do not establish an advantage for either implementation.
+
+[observed] The [fresh sample](oracle/audit3-automatic.tsv) used 40 edits
+each for native, door and segments on 3214567e, two jobs and a scoped
+Wasm replay before the complete Wasm replay. Native refused 39 edits.
+The second comparison in the duration guard assigns the same count on
+equality. Door refused all 40. Segments refused 39. Omitting HTTP scheme
+validation still rejected short bad URLs because they lacked an authority.
+With a matching one-byte host, abcd://X must fail and http://X must
+pass. The additional test passed on the baseline and gave an assertion
+of 1 versus 0 on the exact changed Wasm program. The check also seeds
+this change on every run. The [manifest](oracle/sweep.json) includes
+the private test hashes before and after this regression. The 256 results
+kept from the prior ledger comprise 150 on 9d7587d8 and 106 on 3214567e.
+Across the 376 samples there are 359 initial refusals, three regression
+tests, thirteen equivalents and one earlier stalled cursor. The samples
+overlap targeted checks and are recorded separately.
+
+### Latest checks
+
+[observed] K compiled with the Rust tree environment variables unset.
+The release module has 139 functions. Lean approved 1,089 of 1,479 sites
+and 390 runtime checks remain. Native O3, native ASan/UBSan and pilot
+each passed 499 cases, comprising 178 Rust vectors, 33 private tests
+and 288 platform source checks. The Rust fixtures include 362 host
+commands. Wasm passed 178 vectors. The ten input entries matched Rust
+on 15,568,896 generated comparisons including 5,560,320 codec results.
+
+[observed] All 189 targeted tests failed on their changed programs.
+The three complete reports contain 64, 64 and 61 failures with zero
+entry errors and no exhausted fuel. All five adapter size tests passed.
+The adapter probe compared each of 34 operations against the original
+Rust module. It rejected every missing direct call and every scoped
+suppression of K answers, including both directions for each public
+codec type. Setup and result formatting run outside the measured call.
+
+[observed] The repository wrapper failed twice with ETIMEDOUT during
+caps tests. After 61.75 and 60.64 seconds the shared budget also
+expired for issues and LLP references. The four individual checks
+exited zero. Budgets passed all seven categories, caps passed 22/22,
+issue format passed and ref-check reported 337 LLP docs, 2,475 references,
+zero errors and zero unchecked. These were independent commands.
+
+[observed] The unmodified Linux suites passed 9 package and 41 registry
+tests with 23 registry ignores. The package Swift probes require macOS.
+The host growth run returned the same 1,500 active IDs. The trace
+counted 1,502 native calls including construction and final lookup,
+zero retries and zero history requests. This one diagnostic measured
+1,442,824 ns for Rust and 337,854,285 ns for the adapter during
+registration. Adapter tracing, JSON transport, allocation and snapshot
+scanning all contribute. The figures cannot isolate their individual
+costs. Neither the growth run nor the validator sample supports rung 4.
+
+[observed] The full check exited zero in 887 seconds on Linux. The
+adapter reproduced all 178 vectors, reached all 74 package functions
+and called each of 13 bindings directly. It rejected 13 skipped bodies,
+13 skipped bindings and 8 skipped codec shapes. Substituting the Rust
+validator preserved all answers but lost the required direct call.
+The input manifest passed. The [evidence](evidence.json) records the
+pins, actual binary hashes, counts and skipped platform probes.
