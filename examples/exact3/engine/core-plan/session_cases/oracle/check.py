@@ -221,7 +221,7 @@ def main():
     report['writes.tsv'].update(generated=generated, statuses=outcomes)
     print('Matched', generated, 'generated writes plus length boundaries', flush=True)
     for package in cases.PACKAGES:
-        cases.execute(WORK, RUST, 'stock', package, ['--', '--test-threads=2'], report['rungs']['3'], public)
+        cases.execute(WORK, RUST, 'stock', package, cases.package_args(package), report['rungs']['3'], public)
     native.build(WORK, run, LASER)
     cases.mounted(WORK, RUST, TARGET, report, public)
     return finish(WORK, WORK)

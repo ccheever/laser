@@ -64,6 +64,10 @@ def execute(work, dest, label, package, args, record, public, env=None):
     passed, failures, ignored = [sum(int(t[i]) for t in counts) for i in range(3)]
     info = dict(mode=label, command=public(shlex.join(cmd)), cwd=public(str(dest)), exit=res.returncode,
                 passed=passed, failed=failures, ignored=ignored, failures=failed)
+    if package == 'exact-core-cost':
+        held = re.search(r'HELD first revision: one row (\d+) bytes, 10,000 rows (\d+), (\d+) a row', stdout)
+        if held:
+            info['first_revision_bytes'] = dict(zip(['one', 'ten_thousand', 'per_row'], map(int, held.groups())))
     record.append(info)
     census = work / (label + ".tsv")
     if census.is_file() and package == 'exact-core-plan':
@@ -133,6 +137,9 @@ def mounted(work, rust, target, report, public):
             native.adapt(dest)
             env.update(abi)
             if mode == 'mounted':
+                import regions
+                regions.install(dest)
+                regions.configure(env, work/'regions_abi')
                 entries.install(base, work)
         if mode != 'integrated':
             observe.install(base, mode == 'mounted')
@@ -146,7 +153,7 @@ def mounted(work, rust, target, report, public):
                 entries.check(work, dest, data[mode], tests, report, public, env, execute)
             continue
         for package in PACKAGES:
-            execute(work, dest, mode, package, ['--', '--test-threads=2'], report['rungs']['3'], public, env)
+            execute(work, dest, mode, package, package_args(package), report['rungs']['3'], public, env)
         # Exercise the lead's existing bypass seeds in the unchanged unit fixtures.
         for key, seed, test in [
             ('CP_BOOT_FAULT', 'launch', 'state::budget_tests::an_outgoing_window_is_spent_before_its_replacement_charges'),
@@ -165,6 +172,14 @@ def mounted(work, rust, target, report, public):
 
 
 PACKAGES = ['exact-core-plan', 'exact-core-cost']
+
+
+def package_args(package):
+    # The cost harness uses a process-wide live-byte counter. Run the same
+    # tests serially on both sides so concurrent libtest workers do not move it.
+    if package == 'exact-core-cost':
+        return ['--', '--test-threads=1', '--show-output']
+    return ['--', '--test-threads=2']
 
 
 def compare(report, tests, stock, integrated):
@@ -191,6 +206,8 @@ def compare(report, tests, stock, integrated):
                                      item['failures'] != ['app_and_declared_fixture_plans'] or
                                      'census differs at line 1;' not in item.get('diagnostic', '')):
                 raise RuntimeError(f'Unexpected {mode} failures: {item}')
+            if package == 'exact-core-cost' and 'first_revision_bytes' not in item:
+                raise RuntimeError(f'Missing first revision heap reading in {mode}')
             return verdicts
 
         reference = results(stock, 'stock')

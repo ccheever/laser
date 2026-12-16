@@ -13,6 +13,15 @@ OWNERS = [('timer', 'CpTimerStore', 'cpt_'), ('live', 'CpLiveStore', 'cpl_'),
 
 
 def build(work, run, laser):
+    # The lead assembles the mounted-site table from core-regions. Its
+    # source paths and Rust wrapper are both relative to the crate root.
+    previous = Path.cwd()
+    try:
+        os.chdir(ROOT)
+        import regions
+        regions.build(work, run, laser)
+    finally:
+        os.chdir(previous)
     types = ROOT / 'types.lsrk'
     shutil.copyfile(types, work / types.name)
     session = imported_owner(implementation(), types) + (ROOT / 'session/owner.lsrk').read_text()
