@@ -814,8 +814,8 @@ even when their contents compare equal.
 
 The Contract CLI projection now supplies the component view resolver
 and binding queries. Each lookup borrows the same Plan used for the
-source map. A separate static-ID request still uses the original
-evaluator. The query fixture preserves the late and persistent variants
+source map. The static-ID request uses Contract's
+K projection over the engine's K value evaluator. The query fixture preserves the late and persistent variants
 and the case where a file is absent. Rust still owns the parsed source
 and the live map. The adapter copies the CLI projection fields without
 creating a second K schema.

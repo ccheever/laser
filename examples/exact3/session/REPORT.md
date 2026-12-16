@@ -31,7 +31,7 @@ It and Staged moved [edit_stage.rs](editing/coverage.csv) from partial
 to complete at rung 2. K chooses and checks both images, builds the
 lease names, uses the claim, verifies the preimage again at commit and
 orders cleanup. The host lends the storage and executes the requested
-I/O. The extended adapter detected all 35 skipped calls and all 35 result substitutions.
+I/O. The extended adapter detected all 52 skipped calls and all 52 result substitutions.
 Sources also adopted the ranked path index in authored.rs. Its external
 compiler and identity dependencies keep that row partial.
 
@@ -212,7 +212,17 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
-* Editing matched 499 stock cases through the adapter. The live comparison
+* Editing matched 692 stock cases through generated bindings.
+  All 745 K tests passed under native O3, ASan/UBSan, Pilot and wasm32.
+  The two additional syntax consumers passed three cases apiece and
+  rejected three bad loans. The adapter refused all 52 skipped calls
+  and all 52 replacements. The captures include 11 mounted component
+  programs, 22 argument edits, 129 typed inputs and 31 ordinary edits
+  in addition to the earlier 499 cases. These are standalone results.
+  The full seed and group checks for these additions are pending.
+* At 510 vectors, all 37 omitted calls and 37 replacements failed.
+  The original eight million generated comparisons agreed. At 499
+  vectors the adapter covered the earlier reader set. The live comparison
   rejected all 35 skipped calls and all 35 substituted answers. This
   includes the checked staging writer, header and instruction readers,
   test-ID selection, compiler failures, mapped nodes, state domains,
@@ -234,7 +244,7 @@ comparison completed. No file reached rung 3.
   changed_lines calls was 17.60 ms in Rust and 25.91 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 2,305 references with zero errors or unchecked items.
+  and 2,371 references with zero errors or unchecked items.
 
 ## Open integration gate
 

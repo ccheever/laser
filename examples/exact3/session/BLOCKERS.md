@@ -42,15 +42,15 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The coordinator staffs the 17 open groups in GROUPS.tsv. At 03cc742837
+The coordinator staffs the 17 open groups in GROUPS.tsv. At aa4e82d684
 archive retains public projections, file operations and buffer loans
 in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The isolated carriers answer timeout on both
 control and linked runs is in carriers/oracle/pipe-initial.txt. The case
-passed subsequently in both complete Linux session runs. The other
-10 group directories are absent. They cover selection,
-history, resident, host_edits, hosting, origin, launch, driver, inspect
-and commands. Their 74 files remain at rung 0. The launch group owns
+passed subsequently in both complete Linux session runs. The combined library also includes selection,
+history, resident, host_edits, hosting, origin, driver and inspect.
+Launch has published its inventory. The six command files have
+no published directory in this checkout. The launch group owns
 session/src/lib.rs, including digest. The sources group still uses
 ses_src_digest for that operation pending publication.
 Transport still needs a live caller for the shared paged client log and
@@ -94,9 +94,10 @@ host performs lease operations and supplies permissions and byte loans.
 The Contract lexer, Plan instruction reader, mapped node lookup,
 slot domains, test-ID disambiguation, compiler input repair, proof
 requests, public candidate coordinates, overlay ordering, mapped
-site exclusions and compiled literal admission now run in K. The adapter still relies on the parser, attribute removal and
-structural equality, style vocabulary, static test-ID evaluation, full
-compilation and live selection. Whole input replay for edit_tests.rs
+site exclusions, compiled literal admission, static test IDs, style
+lookup and ordinary property cuts now run in K. The adapter still
+relies on the parser, attribute removal and structural equality, CSS
+validation, component edit sequencing, compilation and live selection. Whole input replay for edit_tests.rs
 remains outstanding. The borrowed ABI limits a single image or
 projection to u32::MAX elements. The host cannot split a larger image
 across calls without retaining offsets and syntax leases across pages.
