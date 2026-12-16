@@ -1011,3 +1011,49 @@ and wasm32 builds with Lean passed in 16.35 seconds on the lane and
 17.46 seconds in the clean clone after applying 64126cc3b3. The source,
 native object and Wasm bytes matched. The guard allowed only verify
 and build for the joined program and denied Cargo and rustc.
+
+## Repository check after the glyph owner merge
+
+At 1074c4c89b the seven budget categories, 22 cap tests and issue
+format passed. The wrapper ended with this output.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+```
+
+The same reference check run separately took 82.72 seconds.
+
+```text
+ref-check: ok — 337 LLP docs, 2549 refs in 82983 files, 0 errors, 0 unchecked
+```
+
+## Integration at 6af607bf61
+
+The clean clone at 6af607bf61 still failed after 0.58 seconds.
+
+```text
+ValueError: production sources missing from joined program: ['itemize/buffer.lsrk']
+```
+
+That merge changed no engine files. The clone fast-forwarded to the
+lead merge db5f8a5bdb built both targets with Lean in 19.76 seconds.
+All three artifacts matched the earlier guarded build. The joined
+check on the lane matched them too.
+
+The first full run with the seventh owner passed all eight group
+checks and 99 Rust tests per implementation. After 1,078.58 seconds
+it stopped at the return audit.
+
+```text
+RuntimeError: missing native K return: te_parts_index, te_parts_last_index
+```
+
+The original suites no longer called both indexing methods after
+the Itemize changes. The [page test](oracle/call_probe.rs) checks
+an empty list, edits the final and preceding pages, empties the tail
+and then pops from the earlier page. A direct rerun on the stock and
+linked workspaces observed all 162 required entries, preserved all
+325 compared values and passed both additional Itemize tests.

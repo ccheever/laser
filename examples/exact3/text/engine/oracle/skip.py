@@ -21,6 +21,7 @@ for group in ["core", "flow", *groups.sections()]:
     manifest = here/group/"oracle/native.txt"
     if manifest.exists():
         required.update(manifest.read_text().split())
+required.update((here/"itemize/oracle/supplement.txt").read_text().split())
 assert required
 dest = stage("negative")
 binding = (scratch/"generated_abi/engine.rs").read_text()
@@ -108,7 +109,8 @@ binding = binding[:insert] + """
 run("rustc", "--crate-type=rlib", "--crate-name", "engine_k", "--edition=2021", "-O",
     "-L", "native=.", "-l", "static=generated", "faults/engine.rs", "-o", "faults/libengine_k.rlib")
 lib = dest/"text/engine/src/lib.rs"
-lib.write_bytes(lib.read_bytes()+(oracle/"call_probe.rs").read_bytes())
+lib.write_bytes(lib.read_bytes() + (oracle/"call_probe.rs").read_bytes()
+                + (here/"itemize/oracle/public.rs").read_bytes())
 linebreak = lib.with_name("linebreak.rs")
 linebreak.write_bytes(linebreak.read_bytes() + (oracle / "token_probe.rs").read_bytes())
 flags = flags_for(False)

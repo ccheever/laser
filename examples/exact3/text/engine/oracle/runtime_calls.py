@@ -37,6 +37,8 @@ def audit(groups):
         path = here/group/"oracle/native.txt"
         if path.is_file():
             expected.update(path.read_text().split())
+        if group == "itemize":
+            expected.update((here/group/"oracle/supplement.txt").read_text().split())
     observed = {p.name for p in (scratch/"called").iterdir()}
     assert expected
     verify(expected,observed)
@@ -71,6 +73,7 @@ def extra(run,stock,staged,only_engine):
                     "te_witness_native","--","--nocapture",cwd=root,env=env)
             match,=re.findall(r"TE_NATIVE (\[[^\n]+\])",log)
             assert "test linebreak::te_witness_native_tokens ... ok" in log
+            assert "test te_witness_native_parts ... ok" in log
             traces.append(match)
             if root == staged:
                 growth = log.count("TE_INLINE_GROW")
@@ -81,4 +84,11 @@ def extra(run,stock,staged,only_engine):
             lib.write_bytes(original)
             linebreak.write_bytes(body)
     assert traces[0]==traces[1]
-    return dict(values=len(json.loads(traces[0])),inline_extensions=growth,sha256=hashlib.sha256(traces[0].encode()).hexdigest())
+    out = dict(values=len(json.loads(traces[0])),inline_extensions=growth,sha256=hashlib.sha256(traces[0].encode()).hexdigest())
+    if not only_engine:
+        # The original suites do not exercise every public itemize path.
+        import runpy
+        supplement = runpy.run_path(str(here/"itemize/oracle/faults.py"))
+        from run import commands
+        out["itemize"] = supplement["check"](run, commands, staged, flags_for(False))
+    return out

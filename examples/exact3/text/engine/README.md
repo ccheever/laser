@@ -99,7 +99,11 @@ mutant, ordered positive suites, verifier, pins, host and vendored
 files. The flow check validates its own [directed tests](flow-directed.json)
 against joined code and recorded inputs in scratch. Bidi compiles
 each family of faults together with unchanged controls. The lead
-checks the resulting program and counts from that run. Every positive
+checks the resulting program and counts from that run. Itemize checks
+the original script, control and mutated source for each saved key.
+The parent verifies its sample, source and rejection hashes against
+the isolated run. The [frozen runners](oracle/group_fixtures/README.md)
+serve only the two groups that bound evidence to them. Every positive
 suite runs again. The [sample manifest](sample-inputs.json) keeps the
 original flow labels for the lead's inline and edge samples. The
 inline program dropped a prefix of unrelated flow declarations.
@@ -432,8 +436,8 @@ input digests, both pins and the tiny-arena probe in [evidence.json](evidence.js
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
 The oracle directories contain 1,964 lines of Rust under adapter/
-and 5,784 other Rust lines, including the timing harnesses. There
-are 6,403 Python lines including staging templates, plus 436 lines
+and 5,806 other Rust lines, including the timing harnesses. There
+are 6,404 Python lines including staging templates, plus 436 lines
 of [frozen group runners](oracle/group_fixtures/README.md). They also
 include 3,179 K replay and probe lines, 162 native export names,
 38 C header lines, 11 C lines and 34 JavaScript lines. The nine
