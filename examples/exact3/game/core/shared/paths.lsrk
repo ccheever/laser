@@ -19,7 +19,7 @@ pub record GcMigrationPath:
 	first: u32
 	count: u32
 
-pub record GcTransform:
+pub record GcMigrationOp:
 	source: u64
 	target: u64
 	op: u32
@@ -44,8 +44,8 @@ pub fn gc_paths_new(logic, content, named: u64) -> GcMigrations:
 // The game selects these operations before looking at a save. 0 and
 // 1 are drop and rename. 3 widens a u32, 4 filters a u64 through
 // u32::try_from and 5 is input_current's named Fields transform.
-pub fn gc_paths_add(edit m: GcMigrations, edit ops: Arena[GcTransform], op: u32, source, target: u64) -> bool:
-	var t=GcTransform(source:, target:, op:, input: 0, output: 0)
+pub fn gc_paths_add(edit m: GcMigrations, edit ops: Arena[GcMigrationOp], op: u32, source, target: u64) -> bool:
+	var t=GcMigrationOp(source:, target:, op:, input: 0, output: 0)
 	if op==3 or op==4:
 		if source!=0 or target!=0: return false
 		t.input=2
@@ -85,7 +85,7 @@ pub fn gc_paths_commit(edit m: GcMigrations, edit paths: Arena[GcMigrationPath],
 // Path is the one-based index returned by gc_load_select. Zero means
 // a reported load with no continued identity. chosen borrows the
 // caller's scratch until this plan's final row has been rewritten.
-pub fn gc_paths_plan(m: GcMigrations, edit paths: Arena[GcMigrationPath], edit ops: Arena[GcTransform], path: u32, id: u64, old: u32, content: bool, edit triples: Slice[u64], edit chosen: Slice[u32]) -> GcMigrationPlan:
+pub fn gc_paths_plan(m: GcMigrations, edit paths: Arena[GcMigrationPath], edit ops: Arena[GcMigrationOp], path: u32, id: u64, old: u32, content: bool, edit triples: Slice[u64], edit chosen: Slice[u32]) -> GcMigrationPlan:
 	var p=GcMigrationPlan(valid: false, origin: id, id:, old:, now: old, first: 0, count: 0, typed: false, removed: false)
 	if gc_load_check(hook: m.hook)!=0 or path>m.count or m.start!=m.used: return p
 	if path==0:

@@ -1,0 +1,106 @@
+from "data_codec.lsrk" import GDReader
+from "argwire.lsrk" import gc_wire_decode, gc_wire_encode
+from "loadhook.lsrk" import GcLoadHook, GcLoadStep, gc_load_select, gc_load_prepared
+from "paths.lsrk" import GcMigrations, GcMigrationPath, GcMigrationOp, GcMigrationPlan, gc_paths_plan, gc_paths_finish
+
+pub record GcPreparedValue:
+	code: u32
+	at: u32
+	length: u32
+	kept: bool
+	changed: bool
+
+pub record GcPrepare:
+	step: GcLoadStep
+	args: GcMigrationPlan
+	left: u64
+	migrated: u64
+	changed: u64
+
+fn gc_prepare_error(code, at: u32) -> GcPreparedValue:
+	return GcPreparedValue(code:, at:, length: 0, kept: false, changed: false)
+
+// Rewrite one exact canonical row. A typed step can filter out a row.
+// Arguments turn that case into Reshaped. The private destination becomes
+// observable only after both decoding and the last transform succeed.
+pub fn gc_prepare_row(p: GcMigrationPlan, edit ops: Arena[GcMigrationOp], chosen: Slice[u32], src: Slice[u8], edit dst: Slice[u8]) -> GcPreparedValue:
+	if not p.valid or p.count>chosen.len or p.old>6: return gc_prepare_error(code: 3, at: 0)
+	var bits: u64=0
+	if p.old==6:
+		if src.len<2: return gc_prepare_error(code: 1, at: src.len)
+		if src.len>2: return gc_prepare_error(code: 2, at: 2)
+		for i in 0..<2:
+			if src[i]>1: return gc_prepare_error(code: 2, at: i)
+		bits=as_u64(src[0])+256*as_u64(src[1])
+	else:
+		let decoded=gc_wire_decode(tag: p.old, src:)
+		if decoded.code!=0: return gc_prepare_error(code: decoded.code, at: decoded.at)
+		bits=decoded.ty
+	var tag=p.old
+	let drop=GcPreparedValue(code: 0, at: 0, length: 0, kept: false, changed: false)
+	for i in 0..<p.count:
+		if p.first>=ops.len or chosen[i]>=ops.len-p.first: return gc_prepare_error(code: 3, at: i)
+		let t=ops.at(p.first+chosen[i])
+		if t.op==0: return drop
+		if t.op==1: continue
+		if tag!=t.input: return gc_prepare_error(code: 3, at: i)
+		if t.op==4 and bits>4294967295: return drop
+		if t.op==5: bits=1
+		tag=t.output
+	if tag!=p.now: return gc_prepare_error(code: 3, at: 0)
+	var n: u32=2
+	if not p.typed:
+		if dst.len<src.len: return gc_prepare_error(code: 4, at: 0)
+		for i in 0..<src.len: dst[i]=src[i]
+		n=src.len
+	else if tag==6:
+		if dst.len<2: return gc_prepare_error(code: 4, at: 0)
+		dst[0]=as_u8(bits%256)
+		dst[1]=as_u8(bits/256)
+	else:
+		n=gc_wire_encode(tag:, bits:, edit dst:, at: 0)
+		if n==4294967295: return gc_prepare_error(code: 4, at: 0)
+	var changed=p.old!=p.now or n!=src.len or (p.old==6 and p.origin!=p.id)
+	if not changed:
+		for i in 0..<n:
+			if dst[i]!=src[i]: changed=true
+	return GcPreparedValue(code: 0, at: 0, length: n, kept: true, changed:)
+
+fn gc_prepare_end(edit a: GcPrepare, hook: GcLoadHook, code, at: u32) -> bool:
+	var step=a.step
+	let ok=gc_load_prepared(hook:, edit step:, code:, at:)
+	a.step=step
+	return ok
+
+pub fn gc_prepare_begin(m: GcMigrations, edit paths: Arena[GcMigrationPath], edit ops: Arena[GcMigrationOp], ids: Slice[u64], src: Slice[u8], mode: u32, id, target_id: u64, old, target, queued: u32, sealed: bool, edit triples: Slice[u64], edit chosen: Slice[u32]) -> GcPrepare:
+	let step=gc_load_select(hook: m.hook, paths: ids, src:, mode:)
+	let p=gc_paths_plan(m:, edit paths:, edit ops:, path: step.path, id:, old:, content: false, edit triples:, edit chosen:)
+	var a=GcPrepare(step:, args: p, left: 0, migrated: 0, changed: 0)
+	if step.stage!=1: return a
+	if not gc_paths_finish(p:, target:, id: target_id):
+		let _=gc_prepare_end(edit a:, hook: m.hook, code: 3, at: 0)
+		return a
+	a.left=1+as_u64(sealed)+as_u64(queued)
+	return a
+
+// Current Args, sealed setup when present, then each queued Arguments
+// event in order. Never give a dropped argument to the live Sim.
+pub fn gc_prepare_argument(edit a: GcPrepare, hook: GcLoadHook, edit ops: Arena[GcMigrationOp], chosen: Slice[u32], src: Slice[u8], edit dst: Slice[u8]) -> GcPreparedValue:
+	if a.step.stage!=1 or a.left==0: return gc_prepare_error(code: 3, at: 0)
+	var r=gc_prepare_row(p: a.args, edit ops:, chosen:, src:, edit dst:)
+	if not r.kept:
+		if r.code==0: r.code=3
+		let _=gc_prepare_end(edit a:, hook:, code: r.code, at: r.at)
+		return r
+	a.left-=1
+	if a.step.report:
+		if a.args.count!=0: a.migrated+=1
+		if r.changed: a.changed+=1
+	return r
+
+// The caller passes the first remaining section error, or zero once
+// columns, resources and all remaining sections have been staged.
+pub fn gc_prepare_ready(edit a: GcPrepare, hook: GcLoadHook, code, at: u32) -> bool:
+	if a.left!=0 and code==0: return false
+	if not gc_prepare_end(edit a:, hook:, code:, at:): return false
+	return a.step.stage==3

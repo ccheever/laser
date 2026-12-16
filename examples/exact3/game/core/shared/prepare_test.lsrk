@@ -1,0 +1,148 @@
+from "loadhook.lsrk" import GcLoadHook, GcLoadStep
+from "paths.lsrk" import GcMigrations, GcMigrationPath, GcMigrationOp, GcMigrationPlan, gc_paths_new, gc_paths_add, gc_paths_commit
+from "prepare.lsrk" import GcPreparedValue, GcPrepare, gc_prepare_begin, gc_prepare_row, gc_prepare_argument, gc_prepare_ready
+
+fn gc_prepare_test_case(src: Slice[u64], named: u64, edit dst: Slice[u64]) -> bool:
+	var m=gc_paths_new(logic: 12, content: 11, named:)
+	var paths: Arena[GcMigrationPath]=arena_new(0)
+	var ops: Arena[GcMigrationOp]=arena_new(0)
+	var ids: FixedArray[u64,2]=fixed_new()
+	var triples: FixedArray[u64,3]=fixed_new()
+	var chosen: FixedArray[u32,1]=fixed_new()
+	let op=as_u32(src[0])
+	var tag: u32=2
+	var now: u32=3
+	var id: u64=0
+	if op==4:
+		tag=3
+		now=2
+	if op==5:
+		tag=6
+		now=6
+		id=named
+	if not gc_paths_add(edit m:, edit ops:, op:, source: id, target: id): return false
+	if not gc_paths_commit(edit m:, edit paths:, edit ids: ids.as_mut_slice(), logic: 9, content: 7, current_logic: 12, current_content: 11): return false
+	var header: FixedArray[u8,28]=fixed_new()
+	for i in 0..<28: header[i]=as_u8(src[i+1])
+	for mode in 0..<2:
+		var a=gc_prepare_begin(m:, edit paths:, edit ops:, ids: ids.as_slice(), src: header.as_slice(), mode:, id:, target_id: id, old: tag, target: now, queued: 1, sealed: false, edit triples: triples.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+		let at=9*mode
+		for i in 0..<9: dst[at+i]=0
+		if a.step.stage!=1 or a.left!=2: return false
+		for j in 0..<2:
+			var bytes: FixedArray[u8,8]=fixed_new()
+			var encoded: FixedArray[u8,8]=fixed_new()
+			let n=as_u32(src[29+2*j])
+			var word=src[30+2*j]
+			for i in 0..<8:
+				bytes[i]=as_u8(word%256)
+				word=word/256
+			let r=gc_prepare_argument(edit a:, hook: m.hook, edit ops:, chosen: chosen.as_slice(), src: bytes.as_slice().take(n), edit dst: encoded.as_mut_slice())
+			if not r.kept:
+				if r.code!=3 or a.step.stage!=0: return false
+				break
+			if r.code!=0: return false
+			dst[at+3+2*j]=as_u64(r.length)
+			dst[at+4+2*j]=encoded.as_slice().read_u64_le(0)
+		if a.step.stage==0:
+			for i in 0..<9: dst[at+i]=0
+			continue
+		if not gc_prepare_ready(edit a:, hook: m.hook, code: 0, at: 0): return false
+		dst[at]=as_u64(a.step.stage==3)
+		dst[at+1]=a.step.logic
+		dst[at+2]=a.step.content
+		dst[at+7]=a.migrated
+		dst[at+8]=a.changed
+	return true
+
+@export_abi
+pub fn gc_prepare_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=232 or dst.len!=126: return false
+	for i in 0..<7:
+		if not gc_prepare_test_case(src: src.tail(1+33*i).take(33), named: src[0], edit dst: dst.tail_mut(18*i)): return false
+	return true
+
+@export_abi
+pub fn test_gc_prepare_staging() -> bool:
+	facets no_gc, fuel
+	var m=gc_paths_new(logic: 12, content: 11, named: 89)
+	var ops: Arena[GcMigrationOp]=arena_new(0)
+	var paths: Arena[GcMigrationPath]=arena_new(0)
+	var ids: FixedArray[u64,2]=fixed_new()
+	var scratch: FixedArray[u64,3]=fixed_new()
+	var chosen: FixedArray[u32,1]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	if not gc_paths_commit(edit m:, edit paths:, edit ids: ids.as_mut_slice(), logic: 0, content: 0, current_logic: 12, current_content: 11): return false
+	let header=b"EXACT3GS\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var a=gc_prepare_begin(m:, edit paths:, edit ops:, ids: ids.as_slice(), src: header, mode: 1, id: 89, target_id: 89, old: 6, target: 6, queued: 1, sealed: true, edit triples: scratch.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+	if a.left!=3 or a.step.stage!=1: return false
+	for i in 0..<3:
+		if gc_prepare_ready(edit a:, hook: m.hook, code: 0, at: 0): return false
+		let r=gc_prepare_argument(edit a:, hook: m.hook, edit ops:, chosen: chosen.as_slice(), src: b"\x00\x01", edit dst: bytes.as_mut_slice())
+		if r.code!=0 or not r.kept or r.changed or r.length!=2 or bytes[1]!=1 or bytes[0]!=0: return false
+	if a.migrated!=0 or a.changed!=0 or a.left!=0: return false
+	let excess=gc_prepare_argument(edit a:, hook: m.hook, edit ops:, chosen: chosen.as_slice(), src: b"", edit dst: bytes.as_mut_slice())
+	if excess.code!=3: return false
+	if gc_prepare_ready(edit a:, hook: m.hook, code: 17, at: 22): return false
+	if a.step.stage!=0 or a.step.code!=17 or a.step.at!=22: return false
+	if gc_prepare_ready(edit a:, hook: m.hook, code: 0, at: 0): return false
+	var invalid=gc_prepare_begin(m:, edit paths:, edit ops:, ids: ids.as_slice(), src: header, mode: 1, id: 89, target_id: 89, old: 6, target: 6, queued: 0, sealed: false, edit triples: scratch.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+	let failure=gc_prepare_argument(edit a: invalid, hook: m.hook, edit ops:, chosen: chosen.as_slice(), src: b"\x00\x02", edit dst: bytes.as_mut_slice())
+	if failure.code!=2 or invalid.step.code!=2 or invalid.step.at!=1 or invalid.step.stage!=0: return false
+	let bad=gc_prepare_begin(m:, edit paths:, edit ops:, ids: ids.as_slice(), src: header, mode: 1, id: 89, target_id: 89, old: 6, target: 2, queued: 0, sealed: false, edit triples: scratch.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+	return bad.step.stage==0 and bad.step.code==3
+
+@export_abi
+pub fn test_gc_prepare_refusals() -> bool:
+	facets no_gc, fuel
+	var ops: Arena[GcMigrationOp]=arena_new(0)
+	var chosen: FixedArray[u32,1]=fixed_new()
+	var bytes: FixedArray[u8,2]=fixed_new()
+	var p=GcMigrationPlan(valid: true, origin: 1, id: 1, old: 6, now: 6, first: 0, count: 0, typed: false, removed: false)
+	for i in 0..<5:
+		var src: FixedArray[u8,3]=fixed_new()
+		var n: u32=2
+		if i<2: src[i]=2
+		if i==2: n=1
+		if i==3: n=3
+		if i==4: p.old=2
+		let r=gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: src.as_slice().take(n), edit dst: bytes.as_mut_slice())
+		if r.kept or r.length!=0 or r.changed: return false
+		if i<2 and (r.code!=2 or r.at!=i): return false
+		if i==2 and (r.code!=1 or r.at!=1): return false
+		if i==3 and (r.code!=2 or r.at!=2): return false
+		if i==4 and (r.code!=1 or r.at!=2): return false
+	p.old=6
+	var small: FixedArray[u8,1]=fixed_new()
+	if gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: b"\x01\x00", edit dst: small.as_mut_slice()).code!=4: return false
+	p.valid=false
+	if gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: b"\x01\x00", edit dst: bytes.as_mut_slice()).code!=3: return false
+	p.valid=true
+	p.count=2
+	if gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: b"", edit dst: bytes.as_mut_slice()).code!=3: return false
+	p.count=0
+	p.old=7
+	if gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: b"", edit dst: bytes.as_mut_slice()).code!=3: return false
+	p.old=6
+	p.count=1
+	let none=gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: b"\x00\x01", edit dst: bytes.as_mut_slice())
+	if none.code!=3: return false
+	if not ops.push(GcMigrationOp(source: 1, target: 2, op: 1, input: 0, output: 0)): return false
+	p.id=2
+	let rename=gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: b"\x00\x01", edit dst: bytes.as_mut_slice())
+	if not rename.kept or rename.code!=0 or not rename.changed: return false
+	ops[0]=GcMigrationOp(source: 1, target: 0, op: 0, input: 0, output: 0)
+	let gone=gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: b"\x00\x01", edit dst: bytes.as_mut_slice())
+	if gone.kept or gone.code!=0 or gone.changed: return false
+	chosen[0]=1
+	if gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: b"\x01\x00", edit dst: bytes.as_mut_slice()).code!=3: return false
+	chosen[0]=0
+	p.typed=true
+	p.id=1
+	ops[0]=GcMigrationOp(source: 1, target: 1, op: 5, input: 6, output: 6)
+	if gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: b"\x00\x01", edit dst: small.as_mut_slice()).code!=4: return false
+	ops[0]=GcMigrationOp(source: 0, target: 0, op: 3, input: 2, output: 3)
+	p.old=2
+	p.now=3
+	return gc_prepare_row(p:, edit ops:, chosen: chosen.as_slice(), src: b"abcd", edit dst: bytes.as_mut_slice()).code==4

@@ -3228,3 +3228,34 @@ native arms and Wasm, with both skip and replacement checks refused.
 Lean approved 50 of 119 sites for each target. Checking the flags of
 a zero-step path caught the one survivor of the initial sample. All
 40 faults were refused with no timeout on the final pass.
+
+## Closed prepare callbacks
+
+GcPrepare drives the load hook across a fixed argument plan.
+The destination is a private loan. An invalid or dropped required
+argument consumes the request, and the final handoff refuses an
+unfinished sequence. The row alternative allows a removal. The
+closed transforms operate on canonical u32, u64 or two bool fields.
+This provider handles the typed boundary. Saves retains the parser,
+section reader, writer and field report.
+
+The public Rust client saves seven simulations with a queued change
+and loads each through both Sim::load and Sim::load_reported.
+It reads the resaved identity, current bytes via Sim::inspect,
+pending arguments via Sim::holding, and the migrated and changed
+record counts. It includes a current and a queued failure at
+narrowing, the exact u32 maximum, and a named argument already equal
+to the transformed value. The named step and Fields are extracted
+from tests/input_current.rs. The test game binds Fields directly.
+The separate Canonical custom decoder is outside this registration.
+
+The first joined scan reported a duplicate GcTransform under
+shared/paths.lsrk and types.lsrk. A diagnostic pipeline hid that exit
+status in the local trial. The migration record is now GcMigrationOp.
+The frozen pose record stays unchanged. The joined scan passed across
+298 sources. The two paths tests and two prepare tests passed on all
+three native arms and Wasm. They matched 378 and 126 Rust observations
+respectively and refused each skipped and replaced call. Lean approved
+50 of 119 and 237 of 353 sites per target. Fresh fixed-vector sweeps
+refused all 40 path faults and 39 of 40 prepare faults. See the width
+equivalence in shared/mutation-survivors.tsv.

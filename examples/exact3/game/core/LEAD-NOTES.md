@@ -3440,7 +3440,7 @@ provider boundaries.
 
 For save.rs and save/migration.rs use shared/paths.lsrk next to
 loadhook.lsrk. Replace the private lists of typed steps with one
-GcMigrations, its identity pairs, GcMigrationPath rows and GcTransform
+GcMigrations, its identity pairs, GcMigrationPath rows and GcMigrationOp
 rows per registration. Append steps and commit a path for every
 listed source. Retain the application's own target schema separately.
 The functions and projection recipe are in EXPORTS.md.
@@ -3453,3 +3453,21 @@ field reports and column handling. The current closed transforms
 cover the named two-bool Fields step and two numerical conversions.
 Other games need registered descriptors and implementations for
 their own shapes, defaults and transforms.
+
+## Typed prepare callbacks
+
+### Saves, Events and History
+
+Use shared/prepare.lsrk for the closed PrepareLoad and Prepare paths
+in save.rs and save/migration.rs. See EXPORTS.md for call order.
+gc_prepare_begin selects the registered path and checks that its
+output evolves to the registered game. gc_prepare_argument rewrites
+a current, setup or pending argument. Keep the output private until
+the remaining sections succeed. gc_prepare_row implements the same
+typed transforms for individual values with optional removal.
+
+Feed emitted lengths and byte differences into the existing Saves
+report and section machinery. Continue to retain the separate
+Game Data field report, custom type defaults, allocator validation
+and column run ordering. Use only a registered codec. A type with
+custom decoding still needs its own concrete game implementation.

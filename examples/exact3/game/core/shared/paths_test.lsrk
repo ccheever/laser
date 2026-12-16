@@ -1,5 +1,5 @@
 from "loadhook.lsrk" import GcLoadHook, gc_load_accepts, gc_load_check
-from "paths.lsrk" import GcMigrations, GcMigrationPath, GcTransform, GcMigrationPlan, gc_paths_new, gc_paths_commit, gc_paths_add, gc_paths_plan, gc_paths_finish
+from "paths.lsrk" import GcMigrations, GcMigrationPath, GcMigrationOp, GcMigrationPlan, gc_paths_new, gc_paths_commit, gc_paths_add, gc_paths_plan, gc_paths_finish
 
 @export_abi
 pub fn gc_paths_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
@@ -7,7 +7,7 @@ pub fn gc_paths_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
 	if src.len!=136 or dst.len!=378: return false
 	var m=gc_paths_new(logic: 9, content: 91, named: src[0])
 	var paths: Arena[GcMigrationPath]=arena_new(0)
-	var ops: Arena[GcTransform]=arena_new(0)
+	var ops: Arena[GcMigrationOp]=arena_new(0)
 	var ids: FixedArray[u64,12]=fixed_new()
 	var triples: FixedArray[u64,15]=fixed_new()
 	var chosen: FixedArray[u32,5]=fixed_new()
@@ -50,7 +50,7 @@ pub fn gc_paths_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
 pub fn test_gc_paths_refused() -> bool:
 	facets no_gc, fuel
 	var m=gc_paths_new(logic: 9, content: 10, named: 89)
-	var ops: Arena[GcTransform]=arena_new(0)
+	var ops: Arena[GcMigrationOp]=arena_new(0)
 	var paths: Arena[GcMigrationPath]=arena_new(0)
 	var ids: FixedArray[u64,6]=fixed_new()
 	if gc_paths_add(edit m:, edit ops:, op: 2, source: 0, target: 0): return false
@@ -71,7 +71,7 @@ pub fn test_gc_paths_refused() -> bool:
 pub fn test_gc_paths_detached() -> bool:
 	facets no_gc, fuel
 	var m=gc_paths_new(logic: 9, content: 10, named: 89)
-	var ops: Arena[GcTransform]=arena_new(0)
+	var ops: Arena[GcMigrationOp]=arena_new(0)
 	var paths: Arena[GcMigrationPath]=arena_new(0)
 	var ids: FixedArray[u64,4]=fixed_new()
 	var scratch: FixedArray[u64,6]=fixed_new()

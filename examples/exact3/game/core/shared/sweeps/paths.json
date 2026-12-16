@@ -1,5 +1,5 @@
 {
-  "audit_sha256": "572d9bfd14809e1423db40e96884a20b56a8479a042da11c655defb47b6cfe03",
+  "audit_sha256": "7c00742832bf20f2505a893125d61f69042a95e10703ac613e19dc1df7d0ce10",
   "inputs": {
     "compiler-pair": "aa670889ed5c1537e9b7026257288dc09285631134298f927757179009d5d761",
     "compiler-pin": "79cb85675eaf311757150a4067d3133c6e8841eb885127c5d04d2cbd7378486c",
@@ -8,8 +8,8 @@
     "shared/check.mjs": "fb84aa61e60c0f93cd904bef41a1a910cd11c6234667e13625af6d7ef6ff6d15",
     "shared/load_routes.lsrk": "197fae49bbe183ea78de6cadd63c2614b34e38b26935874b4a643e0305065dcd",
     "shared/loadhook.lsrk": "ec0f5dc2472f541efce0d06a3b62f0e79aaf5fa9f3cc688f02608d42d0cf1fd4",
-    "shared/paths.lsrk": "b69bd93f20ecb0a95c13044ff517fad75b1ae5aaadb5933557a2904d20efe77f",
-    "shared/paths_test.lsrk": "182347b17ff4fab313c0e2e544e037437fb8720b7c028097cc407d34913f5a66",
+    "shared/paths.lsrk": "5008ba38aa6de53155c8f25247e0ef249462b2245da442f5222608e7f27c4661",
+    "shared/paths_test.lsrk": "decb61e89f7e79ec768734505878186243cfca3d227b6a6f8be86a3a13e06674",
     "shared/plan_ops.lsrk": "2640d1490742c859421e059f8498c8b345cda34701a2db86e3c4595c1619390a"
   },
   "edits": [

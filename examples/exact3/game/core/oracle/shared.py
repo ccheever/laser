@@ -90,6 +90,8 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
     The root join reads the full manifest separately.
     """
     excluded = set()
+    if not loadhooks or not wire:
+        excluded.add("prepare.lsrk")
     if not history:
         excluded.add("roots.lsrk")
     if not views:

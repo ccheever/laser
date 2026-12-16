@@ -1069,7 +1069,7 @@ oracle/base/paths_provider.py. The joined form uses the same
 gc_saves_direct and gc_saves_plan as Saves.
 
 Start a GcMigrations with the active identity and the game's registered
-Fields record id. Keep a GcMigrationPath arena, a GcTransform arena and
+Fields record id. Keep a GcMigrationPath arena, a GcMigrationOp arena and
 a writable slice of saved (logic, content) pairs together. Use
 gc_paths_add in declaration order. Use gc_paths_commit even for a
 direct path with no steps. On capacity failure retry the same operation.
@@ -1091,3 +1091,28 @@ means the two bool fields in tests/input_current.rs. Tags 0 through
 3 widens u32 to u64, 4 filters u64 through u32::try_from and 5
 applies the named Fields step. The game binds all ids and transforms
 independently of the incoming save.
+
+## Prepare and PrepareLoad
+
+Use shared/prepare.lsrk with paths, loadhook, argwire and their
+generated siblings. In the single-module form enable loadhooks
+and wire. Borrow a validated save and the registration's exact id
+prefix. Use gc_prepare_begin with the saved shape, the registered
+target shape, the count of queued arguments and the sealed-content
+flag. A refused hook has stage 0. Stage 2 borrows the original save
+directly. Only stage 1 drives the prepare callback.
+
+Keep the chosen argument indices until after the final queued argument.
+For stage 1 call gc_prepare_argument for current Args, the setup value
+when there is sealed content, then each queued Arguments event. Write
+to a private output buffer. Only use length when kept and code is zero.
+An absent mandatory value aborts preparation. Codes 1 and 2 denote
+short or invalid input, 3 a rejected shape or required value, and 4
+short output. Retain the original bytes until the complete load succeeds.
+
+For scalar and named Fields rows use gc_prepare_row after selection.
+A successful removal from a column or resource sets kept to false.
+Finish the remaining sections with the Saves reader, rewriter and
+writer. Pass the first error or code zero to gc_prepare_ready. Only
+stage 3 authorizes load_ready on a migrated candidate. Forward
+continued, the resulting identity and any setup content loan.
