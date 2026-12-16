@@ -1,0 +1,102 @@
+from "types.lsrk" import LoSpan, LoTraceCapture
+
+// One session per capture. All identifiers, names and metadata survive
+// the command callback here. A failed allocation discards the session.
+pub record LoTraceStat:
+	name: LoSpan
+	seconds: u64
+	nanos: u64
+	size: u64
+
+owner TraceStore:
+	phase: u32=0
+	names: Arena[u8]=arena_new(0)
+	headers: Arena[LoSpan]=arena_new(0)
+	stats: Arena[LoTraceStat]=arena_new(0)
+	captures: Arena[LoTraceCapture]=arena_new(0)
+
+	committed:u32=0
+
+	fn append(bytes:Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if phase>2: return false
+		for i in 0..<bytes.len:
+			if not names.push(bytes[i]):
+				phase=4
+				return false
+		return true
+
+	fn begin(id,command:u32, some:bool) -> bool:
+		facets no_gc
+		if phase!=0 or id>names.len or command>names.len-id: return false
+		let at=id+command
+		if not some and at!=names.len: return false
+		phase=4
+		if not headers.push(LoSpan(start:0,count:id)): return false
+		if not headers.push(LoSpan(start:id,count:command)): return false
+		if some:
+			if not headers.push(LoSpan(start:at,count:names.len-at)): return false
+		else:
+			if not headers.push(LoSpan(start:0xffffffff,count:0xffffffff)): return false
+		committed=names.len
+		phase=1
+		return true
+
+	fn observe(seconds,nanos,size: u64) -> bool:
+		facets no_gc
+		if phase!=1 and phase!=2: return false
+		let span=LoSpan(start:committed,count:names.len-committed)
+		if not stats.push(LoTraceStat(name:span,seconds:,nanos:,size:)):
+			phase=4
+			return false
+		committed=names.len
+		return true
+
+	fn boundary() -> bool:
+		facets no_gc, fuel
+		if phase!=1 or committed!=names.len: return false
+		if not captures.push(LoTraceCapture(row:0,scratch:0,before:stats.len)): return false
+		phase=2
+		return true
+
+	fn size() -> u64:
+		facets no_gc
+		return (as_u64(stats.len)<<32)|as_u64(names.len)
+
+	fn id_size() -> u32:
+		facets no_gc
+		if phase!=2: return 0
+		let span=headers.at(0)
+		return span.count
+
+	fn finish(edit words: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if phase!=2 or words.len<4 or committed!=names.len: return false
+		let capture=captures.at(0)
+		for i in 0..<3:
+			let span=headers.at(capture.row+i)
+			words[i]=(as_u64(span.start)<<32)|as_u64(span.count)
+		words[3]=as_u64(capture.before)
+		phase=3
+		return true
+
+	fn read_stats(offset:u32,edit words:Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if phase!=3 or offset>stats.len or words.len%4!=0: return false
+		if words.len/4>stats.len-offset: return false
+		for i in 0..<words.len/4:
+			let row=stats.at(offset+i)
+			let p=i*4
+			words[p]=(as_u64(row.name.start)<<32)|as_u64(row.name.count)
+			words[p+1]=row.seconds
+			words[p+2]=row.nanos
+			words[p+3]=row.size
+		return true
+
+	fn read_text(offset:u32,edit text:Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if phase!=2 and phase!=3: return false
+		if offset>names.len or text.len>names.len-offset: return false
+		for i in 0..<text.len:
+			text[i]=names.at(offset+i)
+		return true

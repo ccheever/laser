@@ -1,10 +1,9 @@
-#[derive(Default)]
-struct Snapshot {
-    text: Vec<u8>,
-    files: Vec<u64>,
-}
-
-fn snapshot(root: &Path, scratch: &Path, id: &str, files: &mut Snapshot) -> Result<(), String> {
+fn snapshot(
+    root: &Path,
+    scratch: &Path,
+    id: &[u8],
+    store: &mut native::host::Session,
+) -> Result<(), String> {
     use std::os::unix::fs::MetadataExt;
     let mut dirs = vec![Some(root.join("target"))];
     let mut pending = vec![0; 16];
@@ -20,13 +19,8 @@ fn snapshot(root: &Path, scratch: &Path, id: &str, files: &mut Snapshot) -> Resu
                 .unwrap_or_else(|| path.strip_prefix(root).unwrap())
                 .to_string_lossy();
             let mut buf = vec![0; space(relative.len() + id.len() + 32)];
-            let n = k::lo_trace_snapshot(
-                inside.is_some(),
-                relative.as_bytes(),
-                id.as_bytes(),
-                &mut buf,
-            )
-            .unwrap();
+            let n =
+                k::lo_trace_snapshot(inside.is_some(), relative.as_bytes(), id, &mut buf).unwrap();
             if n == u32::MAX {
                 continue;
             }
@@ -45,13 +39,10 @@ fn snapshot(root: &Path, scratch: &Path, id: &str, files: &mut Snapshot) -> Resu
             } else {
                 assert_eq!(next, 3);
                 meta.modified().map_err(|e| e.to_string())?;
-                let name = put(&mut files.text, &sized(buf, n));
-                files.files.extend([
-                    name,
-                    meta.mtime() as u64,
-                    meta.mtime_nsec() as u64,
-                    meta.len(),
-                ]);
+                append(store, &buf[..n as usize]);
+                assert!(store
+                    .observe(0, meta.mtime() as u64, meta.mtime_nsec() as u64, meta.len())
+                    .unwrap());
             }
         }
         action = k::lo_trace_directory(1, 0, &mut pending).unwrap();
@@ -59,10 +50,23 @@ fn snapshot(root: &Path, scratch: &Path, id: &str, files: &mut Snapshot) -> Resu
     Ok(())
 }
 
+const PAGE: usize = 1 << 20;
+fn append(store: &mut native::host::Session, data: &[u8]) {
+    for chunk in data.chunks(PAGE) {
+        assert!(store.append(0, chunk).unwrap());
+    }
+}
+fn read_text(store: &mut native::host::Session, n: usize) -> Vec<u8> {
+    let mut bytes = vec![0; n];
+    for (i, chunk) in bytes.chunks_mut(PAGE).enumerate() {
+        assert!(store.read_text(0, (i * PAGE) as u32, chunk).unwrap());
+    }
+    bytes
+}
+
 pub(super) struct Capture {
-    row: Observation,
     scratch: PathBuf,
-    before: Snapshot,
+    store: native::host::Session,
 }
 
 impl Capture {
@@ -73,7 +77,19 @@ impl Capture {
         (command, build_prepare): (String, Option<&str>),
     ) -> Result<Self, String> {
         let scratch = guard.directory().to_path_buf();
-        let mut before = Snapshot::default();
+        let mut store = native::host::Session::new(1).unwrap();
+        store.create(0).unwrap();
+        append(&mut store, id.as_bytes());
+        append(&mut store, command.as_bytes());
+        append(&mut store, build_prepare.unwrap_or_default().as_bytes());
+        assert!(store
+            .begin(
+                0,
+                id.len().try_into().unwrap(),
+                command.len().try_into().unwrap(),
+                build_prepare.is_some()
+            )
+            .unwrap());
         step(3, &[], |phase| {
             match phase {
                 16 => {
@@ -81,28 +97,23 @@ impl Capture {
                     fs::File::create(&path).map_err(|e| e.to_string())?;
                     guard.simctl_trace = Some(path);
                 }
-                17 => snapshot(root, &scratch, &id, &mut before)?,
+                17 => snapshot(root, &scratch, id.as_bytes(), &mut store)?,
                 _ => unreachable!(),
             }
             Ok((0, 0))
         })?;
-        Ok(Self {
-            row: Observation {
-                id,
-                command,
-                build_prepare: build_prepare.map(str::to_owned),
-                ..Default::default()
-            },
-            scratch,
-            before,
-        })
+        assert!(store.boundary(0).unwrap());
+        Ok(Self { scratch, store })
     }
     pub fn finish(mut self, root: &Path, reserved: Option<usize>) -> Result<Observation, String> {
-        let before = self.before.files.len() / 4;
         let mut events = String::new();
         step(4, &[], |phase| {
             match phase {
-                18 => snapshot(root, &self.scratch, &self.row.id, &mut self.before)?,
+                18 => {
+                    let n = self.store.id_size(0).unwrap();
+                    let id = read_text(&mut self.store, n as usize);
+                    snapshot(root, &self.scratch, &id, &mut self.store)?
+                }
                 19 => {
                     events = fs::read_to_string(self.scratch.join("simctl-trace"))
                         .map_err(|e| e.to_string())?
@@ -111,49 +122,161 @@ impl Capture {
             }
             Ok((0, 0))
         })?;
-        let mut writes = vec![0; self.before.files.len() / 4];
-        let n = k::lo_trace_delta(
-            &self.before.text,
-            &self.before.files,
-            before as u32,
-            &mut writes,
-        )
-        .unwrap();
-        self.row.writes = writes[..n as usize]
-            .iter()
-            .map(|&s| get(&self.before.text, s))
-            .collect();
-        let mut result = vec![0; space(events.len() + 3)];
-        assert!(k::lo_trace_events(
-            events.as_bytes(),
+        let size = self.store.size(0).unwrap();
+        let mut meta = vec![0; 4 + 4 * (size >> 32) as usize];
+        assert!(self.store.finish(0, &mut meta[..4]).unwrap());
+        for (i, chunk) in meta[4..].chunks_mut(PAGE).enumerate() {
+            assert!(self
+                .store
+                .read_stats(0, (i * (PAGE / 4)) as u32, chunk)
+                .unwrap());
+        }
+        let mut text = read_text(&mut self.store, size as u32 as usize);
+        let offset = text.len() as u32;
+        text.extend(events.as_bytes());
+        let mut w = vec![0; space(19 + (size >> 32) as usize + events.len())];
+        let mut scratch = vec![0; space(128 + text.len() * 6 + w.len() * 3)];
+        let mut hash = [0; 64];
+        let n = k::lo_trace_seal(
+            &meta,
+            &text,
+            offset,
             reserved.is_some(),
             reserved.unwrap_or_default() as u64,
-            &mut result
+            &mut w,
+            &mut scratch,
+            &mut hash,
         )
-        .unwrap());
-        self.row.slots = (result[0] != 0).then_some(result[1] as usize);
-        self.row.simctl = (result[2] != 0).then(|| {
-            result[3..3 + result[2] as usize]
-                .iter()
-                .map(|&s| get(events.as_bytes(), s))
-                .collect()
-        });
-        self.row.recording = self.row.recording();
-        Ok(self.row)
+        .unwrap();
+        assert_ne!(n, 0);
+        text.extend(hash);
+        w.truncate(n as usize);
+        #[cfg(test)]
+        return Ok(Observation::unpack(&w, &text));
+        #[cfg(not(test))]
+        Ok(Observation(w, text))
     }
 }
 
+#[derive(Default)]
+struct Output {
+    text: Vec<u8>,
+    bytes: Vec<u8>,
+    result: Vec<u64>,
+}
+impl Output {
+    fn publish(&mut self, mut table: Table, commands: &[Command]) -> u64 {
+        let mut labels = vec![];
+        let mut dispatch = vec![];
+        for c in commands {
+            let names = span(labels.len(), c.units.len());
+            labels.extend(c.units.iter().map(|s| put(&mut table.text, s)));
+            let (first, base) = if let Some(obs) = &c.apple_trace {
+                let position = (table.words.len() as u64, table.text.len() as u64);
+                #[cfg(test)]
+                let (words, text) = obs.pack();
+                #[cfg(not(test))]
+                let (words, text) = (&obs.0, &obs.1);
+                table.words.extend(words);
+                table.text.extend(text);
+                position
+            } else {
+                (u64::MAX, 0)
+            };
+            dispatch.extend([
+                put(&mut table.text, &c.status),
+                put(&mut table.text, &c.command),
+                names,
+                c.apple_trace_request
+                    .as_deref()
+                    .map_or(u64::MAX, |v| put(&mut table.text, v)),
+                c.log_tail
+                    .as_deref()
+                    .map_or(u64::MAX, |v| put(&mut table.text, v)),
+                first,
+                base,
+                c.seconds.to_bits(),
+                c.build_seconds.to_bits(),
+                c.processor_seconds.to_bits(),
+            ]);
+        }
+        self.text = table.text;
+        let mut ids = vec![0; table.count as usize + commands.len()];
+        self.bytes.resize(
+            space(256 + self.text.len() * 6 + table.words.len() * 12 + 128 * commands.len()),
+            0,
+        );
+        self.result
+            .resize(space(32 + 48 * commands.len() + 2 * table.words.len()), 0);
+        assert!(k::lo_trace_publish_table(
+            &table.words,
+            table.count,
+            &dispatch,
+            &labels,
+            &self.text,
+            &mut ids,
+            &mut self.result,
+            &mut self.bytes
+        )
+        .unwrap());
+        self.result[0]
+    }
+    fn file(&self) -> &[u8] {
+        let span = self.result[1];
+        let start = (span >> 32) as usize;
+        &self.bytes[start..start + span as u32 as usize]
+    }
+    // Value constructors mirror K's tokens. The schema, key strings,
+    // null policy and array order are supplied by K.
+    fn value(&self, cursor: &mut usize, elapsed: f64) -> Value {
+        let tag = self.result[*cursor];
+        *cursor += 1;
+        let mut word = || {
+            let w = self.result[*cursor];
+            *cursor += 1;
+            w
+        };
+        match tag {
+            0 => Value::Null,
+            1 | 2 => Value::Bool(tag == 1),
+            3 => Value::from(word()),
+            4 => Value::from(f64::from_bits(word())),
+            5 => Value::String(get(&self.text, word())),
+            6 => Value::String(get(&self.bytes, word())),
+            7 => {
+                let mut map = serde_json::Map::new();
+                while self.result[*cursor] != 9 {
+                    let Value::String(key) = self.value(cursor, elapsed) else {
+                        unreachable!()
+                    };
+                    map.insert(key, self.value(cursor, elapsed));
+                }
+                *cursor += 1;
+                Value::Object(map)
+            }
+            8 => {
+                let mut list = vec![];
+                while self.result[*cursor] != 9 {
+                    list.push(self.value(cursor, elapsed))
+                }
+                *cursor += 1;
+                Value::Array(list)
+            }
+            10 => Value::from(elapsed),
+            _ => unreachable!(),
+        }
+    }
+}
 pub fn refresh_apple_trace(root: &Path, ids: &[String]) -> Result<Value, String> {
     let mut root = root.to_path_buf();
     let mut lock = None;
     let mut text = None;
-    let mut observations = Vec::new();
+    let mut observations = Table::default();
     let mut units = None;
     let mut commands = vec![];
     let mut timings = None;
     let mut start = None;
-    let mut failures = vec![];
-    let mut refreshed = vec![];
+    let mut report = Output::default();
     let mut file = None;
     let mut written = 0;
     let input = [
@@ -168,7 +291,7 @@ pub fn refresh_apple_trace(root: &Path, ids: &[String]) -> Result<Value, String>
             3 => {
                 text = crate::units::read(&root, FILE)?;
                 if let Some(t) = &text {
-                    observations = parse(t.as_bytes())?;
+                    observations = decode(t.as_bytes())?;
                 }
             }
             4 => {
@@ -220,41 +343,10 @@ pub fn refresh_apple_trace(root: &Path, ids: &[String]) -> Result<Value, String>
                 );
             }
             8 => {
-                for cmd in commands.drain(..) {
-                    let mut buf = vec![];
-                    let ids: Vec<_> = observations.iter().map(|r| put(&mut buf, &r.id)).collect();
-                    let id = cmd.apple_trace.as_ref().map_or(0, |r| put(&mut buf, &r.id));
-                    let mut action = [0; 2];
-                    let mut reason = vec![0; 128];
-                    let n = k::lo_trace_outcome(
-                        cmd.status.as_bytes(),
-                        cmd.apple_trace.is_some(),
-                        cmd.apple_trace_request.is_some(),
-                        cmd.log_tail.is_some(),
-                        &buf,
-                        &ids,
-                        id,
-                        &mut action,
-                        &mut reason,
-                    )
-                    .unwrap();
-                    match action[0] {
-                        0=>(),
-                        1|2=>{
-                            let why=if action[0]==1{cmd.status}else{cmd.log_tail.unwrap()};
-                            failures.push(json!({"unit":cmd.units.join(", "),"command":cmd.command,"reason":why}));
-                        }
-                        3=>{
-                            let row=cmd.apple_trace.unwrap();
-                            refreshed.push(json!({"id":row.id,"writes":row.writes.len(),"simctl":row.simctl,"slots":row.slots,"seconds":cmd.seconds,"build_seconds":cmd.build_seconds,"processor_seconds":cmd.processor_seconds}));
-                            let i=action[1] as usize;
-                            if i==observations.len(){observations.push(row)}else{observations[i]=row}
-                        }
-                        4=>failures.push(json!({"unit":cmd.apple_trace_request.unwrap(),"command":cmd.command,"reason":sized(reason,n)})),
-                        _=>unreachable!(),
-                    }
-                }
-                return Ok((failures.len() as u64, 0));
+                return Ok((
+                    report.publish(std::mem::take(&mut observations), &commands),
+                    0,
+                ))
             }
             9 => {
                 let fresh = crate::units::read(&root, FILE)?;
@@ -278,21 +370,12 @@ pub fn refresh_apple_trace(root: &Path, ids: &[String]) -> Result<Value, String>
                 )
             }
             11 => {
-                let file = file.as_mut().unwrap();
-                let mut write = |s: &[u8]| -> Result<(), String> {
-                    file.write_all(s).map_err(|e| e.to_string())?;
-                    written += s.len() as u64;
-                    Ok(())
-                };
-                let count = u32::try_from(observations.len()).unwrap();
-                let mut sep = [0; 3];
-                for i in 0..=count {
-                    let n = k::lo_trace_frame(i, count, &mut sep).unwrap();
-                    write(&sep[..n as usize])?;
-                    if let Some(row) = observations.get(i as usize) {
-                        write(&row.pretty())?;
-                    }
-                }
+                let bytes = report.file();
+                file.as_mut()
+                    .unwrap()
+                    .write_all(bytes)
+                    .map_err(|e| e.to_string())?;
+                written = bytes.len() as u64;
             }
             12 => {
                 file.take()
@@ -307,7 +390,8 @@ pub fn refresh_apple_trace(root: &Path, ids: &[String]) -> Result<Value, String>
         }
         Ok((0, 0))
     })?;
-    Ok(
-        json!({"schema":1,"passed":failures.is_empty(),"failures":failures,"seconds":start.unwrap().elapsed().as_secs_f64(),"observations":refreshed}),
-    )
+    let mut cursor = 3;
+    let value = report.value(&mut cursor, start.unwrap().elapsed().as_secs_f64());
+    assert_eq!(cursor, 3 + report.result[2] as usize);
+    Ok(value)
 }

@@ -1,5 +1,5 @@
 """Rebuild from pinned inputs and compare at the native and portable boundaries."""
-import json
+import json, shutil, focus
 import os
 from pathlib import Path
 import re
@@ -19,6 +19,16 @@ def main():
         data=harvest('bench')
         print(data,end='')
         return
+    shutil.copy('owner/trace_store.lsrk',work)
+    cmd=['build','trace_store.lsrk','--owner','TraceStore','--release','--lean','--static-lib','libstore.a','--emit-abi','abi','--json']
+    owner=json.loads(run([os.environ['LASER']]+cmd))
+    assert owner['verification_mode']=='lean4' and owner['owner']=='TraceStore'
+    evidence['rung1']['owner']=dict(command='laser '+' '.join(cmd),**owner['lean_ir'])
+    evidence['focused']={}
+    for name in ['trace_store','project','publish','codec']:
+        n=focus.check(name,'both')
+        evidence['focused'][name]=dict(command='python3 -B oracle/focus.py '+name+' both',three_arm=n,wasm=n)
+    print(evidence['focused'],flush=True)
     cmd=['cargo','metadata','--offline','--locked','--no-deps','--format-version','1']
     meta=json.loads(run(cmd,cwd=tree))
     dependents=[pkg['name'] for pkg in meta['packages']
@@ -26,6 +36,13 @@ def main():
     evidence['workspace']=dict(command=' '.join(cmd),dependents=dependents)
     data=harvest('vectors')
     assert data==Path('oracle/messages.jsonl').read_text()
+    dispatch=subprocess.run([work.parent/'release/examples/trace','dispatch'],text=True,capture_output=True)
+    if dispatch.returncode: print(dispatch.stderr)
+    dispatch.check_returncode()
+    assert dispatch.stdout==Path('oracle/dispatch.jsonl').read_text()
+    n=int(re.search(r'dispatch trials (\d+)',dispatch.stderr)[1])
+    assert n>=4096
+    evidence['dispatch']=dict(command='trace dispatch',generated=n,fixed=len(dispatch.stdout.splitlines()))
     parse=subprocess.run([work.parent/'release/examples/trace','parse'],text=True,capture_output=True)
     if parse.returncode: print(parse.stderr)
     parse.check_returncode()

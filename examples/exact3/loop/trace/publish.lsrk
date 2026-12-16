@@ -1,0 +1,193 @@
+// A report contains a flat stream of tokens for the host Value interface.
+// Objects and arrays end with 9. Strings index either source or output.
+// Numbers are transferred losslessly. The final clock sample is external.
+const LO_TRACE_ABSENT: u64=0xffffffffffffffff
+
+fn lo_trace_token(edit tape:Arena[u64], tag,arg:u64) -> bool:
+	facets no_gc
+	return tape.push(tag) and tape.push(arg)
+
+fn lo_trace_literal(edit tape:Arena[u64], edit dst:Slice[u8], edit p:u32, key:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=p
+	p=lo_trace_put(edit dst:,at:start,data:key)
+	if p==LO_TRACE_NONE: return false
+	return lo_trace_token(edit tape:,tag:6,arg:lo_trace_span(start:,count:key.len))
+
+fn lo_trace_time(edit tape:Arena[u64], bits:u64) -> bool:
+	facets no_gc
+	if ((bits>>52)&2047)==2047: return tape.push(0)
+	return lo_trace_token(edit tape:,tag:4,arg:bits)
+
+fn lo_trace_success(edit tape:Arena[u64],edit dst:Slice[u8],edit p:u32,command,w:Slice[u64],loan:LoTraceRow) -> bool:
+	facets no_gc, fuel
+	requires command.len==10
+	if not tape.push(7): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"id"): return false
+	let row=loan.row
+	let src=w.tail(loan.first)
+	if not lo_trace_token(edit tape:,tag:5,arg:lo_trace_based(word:src[row.id],origin:loan.origin)): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"writes"): return false
+	if not lo_trace_token(edit tape:,tag:3,arg:src[row.writes]&0xffffffff): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"simctl"): return false
+	if row.simctl==LO_TRACE_NONE:
+		if not tape.push(0): return false
+	else:
+		if not tape.push(8): return false
+		let list=lo_catalog_span(src[row.simctl])
+		for j in 0..<list.count:
+			if not lo_trace_token(edit tape:,tag:5,arg:lo_trace_based(word:src[list.start+j],origin:loan.origin)): return false
+		if not tape.push(9): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"slots"): return false
+	if row.slots==LO_TRACE_NONE:
+		if not tape.push(0): return false
+	else if not lo_trace_token(edit tape:,tag:3,arg:src[row.slots]): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"seconds"): return false
+	if not lo_trace_time(edit tape:,bits:command[7]): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"build_seconds"): return false
+	if not lo_trace_time(edit tape:,bits:command[8]): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"processor_seconds"): return false
+	return lo_trace_time(edit tape:,bits:command[9]) and tape.push(9)
+
+fn lo_trace_failure(edit tape:Arena[u64],edit dst:Slice[u8],edit p:u32,command,labels:Slice[u64],text,reason:Slice[u8],action:u32) -> bool:
+	facets no_gc, fuel
+	requires command.len==10
+	if not tape.push(7): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"unit"): return false
+	if action==4:
+		if not lo_trace_token(edit tape:,tag:5,arg:command[3]): return false
+	else:
+		let start=p
+		let group=lo_catalog_span(command[2])
+		if not lo_trace_fits(s:group,size:labels.len): return false
+		for j in 0..<group.count:
+			let label=lo_catalog_span(labels[group.start+j])
+			if j!=0: p=lo_trace_put(edit dst:,at:p,data:b", ")
+			p=lo_trace_put(edit dst:,at:p,data:text.tail(label.start).take(label.count))
+			if p==LO_TRACE_NONE: return false
+		if not lo_trace_token(edit tape:,tag:6,arg:lo_trace_span(start:,count:p-start)): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"command"): return false
+	if not lo_trace_token(edit tape:,tag:5,arg:command[1]): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"reason"): return false
+	if action==4:
+		if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:reason): return false
+	else:
+		var why=command[0]
+		if action==2: why=command[4]
+		if not lo_trace_token(edit tape:,tag:5,arg:why): return false
+	return tape.push(9)
+
+fn lo_trace_append(edit tape:Arena[u64],source:Arena[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<source.len:
+		if not tape.push(source.at(i)): return false
+	return true
+
+fn lo_trace_apply(w,cmd,labels:Slice[u64],text:Slice[u8],edit rows:Arena[LoTraceRow],edit slots:Arena[u32],edit names:Slice[u64],edit failures:Arena[u64],edit recorded:Arena[u64],edit errors:u64,edit p:u32,edit dst:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires cmd.len==10
+	var action:FixedArray[u32,2]=fixed_new()
+	var reason:FixedArray[u8,128]=fixed_new()
+	for j in 0..<5:
+		if j==2 or (j>=3 and cmd[j]==LO_TRACE_ABSENT): continue
+		if not lo_trace_fits(s:lo_catalog_span(cmd[j]),size:text.len): return false
+	let status=lo_catalog_span(cmd[0])
+	let captured=cmd[5]!=LO_TRACE_ABSENT
+	var id:u64=0
+	let index=rows.len
+	if captured:
+		if cmd[5]>0xffffffff or cmd[6]>0xffffffff: return false
+		let first=as_u32(cmd[5])
+		let origin=as_u32(cmd[6])
+		if not lo_trace_import(w:,text:,first:,origin:,edit rows:): return false
+		let loan=rows.at(index)
+		id=lo_trace_based(word:w[first+loan.row.id],origin:)
+	let n=lo_trace_outcome(status:text.tail(status.start).take(status.count),captured:,requested:cmd[3]!=LO_TRACE_ABSENT,has_tail:cmd[4]!=LO_TRACE_ABSENT,text:,ids:names.take(slots.len),id:,edit result:action.as_mut_slice(),edit message:reason.as_mut_slice())
+	if n==LO_TRACE_NONE: return false
+	if action[0]==3:
+		let dest=action[1]
+		if dest==slots.len:
+			if dest>=names.len or not slots.push(index): return false
+			names[dest]=id
+		else:
+			slots[dest]=index
+		if not lo_trace_success(edit tape:recorded,edit dst:,edit p:,command:cmd,w:,loan:rows.at(index)): return false
+	else if action[0]!=0:
+		errors+=1
+		if not lo_trace_failure(edit tape:failures,edit dst:,edit p:,command:cmd,labels:,text:,reason:reason.as_slice().take(n),action:action[0]): return false
+	return true
+
+// Ten words per dispatch result: status, command, units, request, log,
+// capture offset, capture text base, and three binary64 times. Captures
+// follow the original parsed rows. Replace in place, append new ids,
+// preserve dispatch order in the report, and suppress all writes on error.
+@export_abi
+pub fn lo_trace_publish_table(w:Slice[u64],count:u32,commands,labels:Slice[u64],text:Slice[u8],edit names:Slice[u64],edit result:Slice[u64],edit dst:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if result.len<3 or commands.len%10!=0: return false
+	if not lo_trace_valid_spans(text:,spans:labels): return false
+	var rows:Arena[LoTraceRow]=arena_new(0)
+	if count>names.len: return false
+	var slots:Arena[u32]=arena_new(0)
+	var at:u32=0
+	for i in 0..<count:
+		if not lo_trace_import(w:,text:,first:at,origin:0,edit rows:): return false
+		let row=rows.at(i)
+		names[i]=w[at+row.row.id]
+		if not slots.push(i): return false
+		at+=as_u32(w[at+8])
+	var failures:Arena[u64]=arena_new(0)
+	var recorded:Arena[u64]=arena_new(0)
+	var p:u32=0
+	var errors:u64=0
+	for i in 0..<commands.len/10:
+		let cmd=commands.tail(i*10).take(10)
+		if not lo_trace_apply(w:,cmd:,labels:,text:,edit rows:,edit slots:,edit names:,edit failures:,edit recorded:,edit errors:,edit p:,edit dst:): return false
+	return lo_trace_flush(w:,text:,rows:,slots:,failures:,recorded:,errors:,at:p,edit result:,edit dst:)
+
+fn lo_trace_file_bytes(w:Slice[u64],text:Slice[u8],rows:Arena[LoTraceRow],slots:Arena[u32],start:u32,edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=start
+	for j in 0..<slots.len:
+		let sep=lo_trace_frame(i:j,count:slots.len,edit dst:dst.tail_mut(p))
+		if sep==LO_TRACE_NONE: return LO_TRACE_NONE
+		p+=sep
+		let selected=rows.at(slots.at(j))
+		let size=as_u32(w[selected.first+8])
+		let n=lo_trace_pretty(w:w.tail(selected.first).take(size),text:text.tail(selected.origin),edit dst:dst.tail_mut(p))
+		if n==LO_TRACE_NONE: return LO_TRACE_NONE
+		p+=n
+	let end=lo_trace_frame(i:slots.len,count:slots.len,edit dst:dst.tail_mut(p))
+	if end==LO_TRACE_NONE: return LO_TRACE_NONE
+	p+=end
+	return p
+
+fn lo_trace_flush(w:Slice[u64],text:Slice[u8],rows:Arena[LoTraceRow],slots:Arena[u32],failures,recorded:Arena[u64],errors:u64,at:u32,edit result:Slice[u64],edit dst:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires result.len>=3
+	var p=at
+	var tape:Arena[u64]=arena_new(0)
+	if not tape.push(7): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"schema"): return false
+	if not lo_trace_token(edit tape:,tag:3,arg:1): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"passed"): return false
+	if errors==0:
+		if not tape.push(1): return false
+	else if not tape.push(2): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"failures"): return false
+	if not tape.push(8) or not lo_trace_append(edit tape:,source:failures) or not tape.push(9): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"observations"): return false
+	if not tape.push(8) or not lo_trace_append(edit tape:,source:recorded) or not tape.push(9): return false
+	if not lo_trace_literal(edit tape:,edit dst:,edit p:,key:b"seconds"): return false
+	if not tape.push(10) or not tape.push(9): return false
+	if tape.len>result.len-3: return false
+	let start=p
+	if errors==0:
+		p=lo_trace_file_bytes(w:,text:,rows:,slots:,start:,edit dst:)
+		if p==LO_TRACE_NONE: return false
+	for j in 0..<tape.len:
+		result[3+j]=tape.at(j)
+	result[0]=errors
+	result[1]=lo_trace_span(start:,count:p-start)
+	result[2]=as_u64(tape.len)
+	return true

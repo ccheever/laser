@@ -1,0 +1,8 @@
+from "row.lsrk" import lo_trace_field_size
+
+owner Capture:
+	names: Arena[u8]=arena_new(0)
+
+	fn size() -> u32:
+		facets no_gc
+		return lo_trace_field_size(names.as_slice())

@@ -1,0 +1,71 @@
+fn lo_trace_unpack(raw:Slice[u8],edit w:Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if raw.len/8>w.len: return false
+	for i in 0..<raw.len/8:
+		w[i]=raw.read_u64_le(8*i)
+	return true
+
+fn lo_trace_dispatch_case(raw:Slice[u8],count:u32,calls,units,text,want,file:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var w:FixedArray[u64,1024]=fixed_new()
+	var cmds:FixedArray[u64,64]=fixed_new()
+	var labels:FixedArray[u64,16]=fixed_new()
+	if not lo_trace_unpack(raw:,edit w:w.as_mut_slice()): return false
+	if not lo_trace_unpack(raw:calls,edit w:cmds.as_mut_slice()): return false
+	if not lo_trace_unpack(raw:units,edit w:labels.as_mut_slice()): return false
+	let rows=w.as_slice().take(raw.len/8)
+	let commands=cmds.as_slice().take(calls.len/8)
+	let list=labels.as_slice().take(units.len/8)
+	return lo_trace_dispatch_check(rows:,count:,commands:,list:,text:,want:,file:)
+
+fn lo_trace_dispatch_check(rows:Slice[u64],count:u32,commands,list:Slice[u64],text,want,file:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var names:FixedArray[u64,8]=fixed_new()
+	var result:FixedArray[u64,256]=fixed_new()
+	var dst:FixedArray[u8,1024]=fixed_new()
+	let n=want.len/8
+	if not lo_trace_publish_table(w:rows,count:,commands:,labels:list,text:,edit names:names.as_mut_slice(),edit result:result.as_mut_slice().take_mut(n),edit dst:dst.as_mut_slice().take_mut(file.len)): return false
+	for i in 0..<n:
+		if result[i]!=want.read_u64_le(8*i): return false
+	if not dst.as_slice().eq_at(0,file): return false
+	if lo_trace_publish_table(w:rows,count:,commands:,labels:list,text:,edit names:names.as_mut_slice(),edit result:result.as_mut_slice().take_mut(n-1),edit dst:dst.as_mut_slice()): return false
+	for i in 0..<file.len:
+		if lo_trace_publish_table(w:rows,count:,commands:,labels:list,text:,edit names:names.as_mut_slice(),edit result:result.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(i)): return false
+	return true
+
+pub fn test_lo_trace_publish_bounds() -> bool:
+	facets no_gc, fuel
+	var w:FixedArray[u64,16]=fixed_new()
+	var names:FixedArray[u64,1]=fixed_new()
+	var result:FixedArray[u64,64]=fixed_new()
+	var dst:FixedArray[u8,512]=fixed_new()
+	var zero:FixedArray[u64,1]=fixed_new()
+	let empty=zero.as_slice().take(0)
+	if lo_trace_publish_table(w:empty,count:1,commands:empty,labels:empty,text:b"",edit names:names.as_mut_slice(),edit result:result.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	if lo_trace_publish_table(w:empty,count:2,commands:empty,labels:empty,text:b"",edit names:names.as_mut_slice(),edit result:result.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	if lo_trace_publish_table(w:empty,count:0,commands:w.as_slice(),labels:empty,text:b"",edit names:names.as_mut_slice(),edit result:result.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	if lo_trace_publish_table(w:empty,count:0,commands:empty,labels:empty,text:b"",edit names:names.as_mut_slice(),edit result:result.as_mut_slice().take_mut(2),edit dst:dst.as_mut_slice()): return false
+	w[0]=1
+	if lo_trace_publish_table(w:empty,count:0,commands:empty,labels:w.as_slice(),text:b"",edit names:names.as_mut_slice(),edit result:result.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	for i in 0..<7:
+		w[0]=0
+		w[1]=0
+		w[2]=0
+		w[3]=0
+		w[4]=0
+		w[5]=0xffffffffffffffff
+		w[6]=0
+		w[i]=0x100000000
+		if i==6: w[5]=0
+		if lo_trace_publish_table(w:empty,count:0,commands:w.as_slice().take(10),labels:empty,text:b"",edit names:names.as_mut_slice(),edit result:result.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	return true
+
+pub fn test_lo_trace_publish_minimum() -> bool:
+	facets no_gc, fuel
+	var w:FixedArray[u64,10]=fixed_new()
+	var names:FixedArray[u64,1]=fixed_new()
+	var result:FixedArray[u64,3]=fixed_new()
+	var dst:FixedArray[u8,64]=fixed_new()
+	let empty=w.as_slice().take(0)
+	if lo_trace_publish_table(w:empty,count:0,commands:empty,labels:empty,text:b"",edit names:names.as_mut_slice(),edit result:result.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	return dst.as_slice().eq_at(0,b"schema") and lo_trace_truncated()

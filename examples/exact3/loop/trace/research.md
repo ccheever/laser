@@ -69,8 +69,8 @@ The adapter lends directory handles by index. The K traversal keeps a
 stack, decides retain versus descend, and asks the caller to grow before
 accepting another entry. The K delta combines ordered metadata indices
 and keeps the last metadata for a repeated lossy path. Trace writes are
-pretty rows interleaved with delimiters from lo_trace_frame. The host
-holds the OS handles and writes each chunk. The aggregate request for
+pretty rows interleaved with delimiters from lo_trace_frame. K assembles the file. The host
+holds the OS handles and writes the final byte slice. The aggregate request for
 a directory or file still covers multiple physical OS calls. A general
 operation-by-operation comparison of failure and cancellation is open.
 
@@ -142,11 +142,10 @@ vectors including a missing colon close that gap.
 The sweep command runs the same staged assertions in a Lean-checked
 Wasm development build with a per-test timeout. The unmutated suite
 also runs on the release Wasm artifact built with tests and on all
-three laser test arms. Each of the seven implementation files gets
-40 faults. The sweep saves the source and test input hashes, command,
+three laser test arms. The original sweep seeded 40 faults per file in the seven fragments. The sweep saves the source and test input hashes, command,
 pin and per-change result. A separate diff dump disambiguated the two
 false literals in the present-set insertion. The survivor changes the
-replace flag. The two equivalence arguments are in
+replace flag. The equivalence arguments are in
 mutation-survivors.tsv. This is a sample of mutations.
 
 ## Cost and scope
@@ -159,3 +158,46 @@ makes repeated-id detection quadratic in the number of unique rows.
 The original table checks exercise the checked-in file. There is no
 large synthetic scaling or multi-window claim. The benchmark cannot
 predict the cost of these operations.
+
+
+## Retained capture and publication
+
+The original branch passed the full check again at 3214567e before
+the owner changes. The new native session stores the command identity,
+before count, names, timestamps and lengths across dispatch. One store
+per capture prevents aliasing between concurrent commands. On error the
+session drops before publication. The owner binding constrains each
+slice to i32::MAX elements, so the host transfers pages. Whole-document
+coordinates are still u32. The native owner cannot import executable
+declarations from the module containing lo_trace_seal. Inlining the
+reader still reports `LSR1003 as_slice requires a local owner of type
+Arena[u8]` for the retained names. See repro/borrow.lsrk.
+
+The dispatch oracle injects the original outcome loop and report expression
+from the pinned source into a scratch sibling. Only the final clock read
+is replaced with the same supplied sample on both sides. Cases cover
+empty, replaced and appended rows, ignored and missing requests, failed
+commands with and without tails, and combinations of these. For all four
+time inputs the first samples include both zeros, both infinities, NaN,
+positive and negative subnormals, a fraction and the maximum finite
+value. Compare nonfinite report fields as null and every finite field
+by its binary64 bits. Twenty saved projections replay the checked token
+stream and output bytes. Generated trials compare decoded results against
+Rust directly. File output includes delimiters and the trailing newline.
+
+The first large publisher and two test helpers produced
+`failed Lean cutpoint check`. Smaller functions isolate loading, applying
+commands, copying bytes and flushing results. A reduced Cargo comparison
+linked the old archive and reported `_laser_lo_trace_publish_table`
+undefined. Using the same scratch archive location as the reference
+resolved it. The initial reduced binary test lacked the Xcode environment
+and failed to find simctl. It passed after matching the full driver.
+
+The four refreshed sweeps use the fast Wasm stage and at most two jobs.
+The six unchanged files retain their original pin, input digests and
+individual results. Their original joined codec and staging inputs
+predate the new modules. They are historical measurements. Focused tests
+now distinguish bad optional spans, failed arena pushes, empty terminal
+pages, short result headers and a masked failure in the reason writer.
+The first projection sweep also missed a changed boolean between two
+bounds checks. Short headers and an invalid capture origin cover it.

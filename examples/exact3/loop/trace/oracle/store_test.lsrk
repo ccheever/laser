@@ -1,0 +1,52 @@
+pub fn test_lo_trace_store() -> bool:
+	facets no_gc, fuel
+	var a:TraceStore=TraceStore()
+	var b:TraceStore=TraceStore()
+	var w:FixedArray[u64,8]=fixed_new()
+	var data:FixedArray[u8,11]=fixed_new()
+	if a.boundary() or a.id_size()!=0 or a.observe(seconds:0,nanos:0,size:0): return false
+	if a.finish(edit words:w.as_mut_slice()): return false
+	if a.read_stats(offset:0,edit words:w.as_mut_slice()): return false
+	if a.read_text(offset:0,edit text:data.as_mut_slice().take_mut(0)): return false
+	if not a.append(bytes:b"id") or not a.append(bytes:b"cmdprep"): return false
+	if a.begin(id:10,command:0,some:true) or a.begin(id:2,command:8,some:true): return false
+	if a.begin(id:2,command:3,some:false): return false
+	if not a.begin(id:2,command:3,some:true): return false
+	if a.begin(id:2,command:3,some:true) or a.id_size()!=0: return false
+	if not a.append(bytes:b"x") or a.boundary(): return false
+	if not a.observe(seconds:33,nanos:44,size:55): return false
+	if not a.boundary() or a.boundary() or a.id_size()!=2: return false
+	if not a.read_text(offset:0,edit text:data.as_mut_slice().take_mut(2)): return false
+	if not data.as_slice().eq_at(0,b"id"): return false
+	if not a.append(bytes:b"y") or a.finish(edit words:w.as_mut_slice()): return false
+	if not a.observe(seconds:99,nanos:88,size:77): return false
+	if a.size()!=8589934603 or b.size()!=0: return false
+	if a.finish(edit words:w.as_mut_slice().take_mut(3)): return false
+	if not a.finish(edit words:w.as_mut_slice().take_mut(4)): return false
+	if w[0]!=2 or w[1]!=8589934595 or w[2]!=21474836484 or w[3]!=1: return false
+	if a.finish(edit words:w.as_mut_slice()) or a.id_size()!=0: return false
+	if a.append(bytes:b"z") or a.observe(seconds:0,nanos:0,size:0): return false
+	if a.read_stats(offset:3,edit words:w.as_mut_slice().take_mut(0)): return false
+	if a.read_stats(offset:0,edit words:w.as_mut_slice().take_mut(5)): return false
+	if a.read_stats(offset:1,edit words:w.as_mut_slice()): return false
+	if not a.read_stats(offset:1,edit words:w.as_mut_slice().take_mut(4)): return false
+	if w[0]!=42949672961 or w[1]!=99 or w[2]!=88 or w[3]!=77: return false
+	if not a.read_stats(offset:0,edit words:w.as_mut_slice()): return false
+	if w[0]!=38654705665 or w[1]!=33 or w[2]!=44 or w[3]!=55 or w[7]!=77: return false
+	if not a.read_text(offset:11,edit text:data.as_mut_slice().take_mut(0)): return false
+	if a.read_text(offset:12,edit text:data.as_mut_slice().take_mut(0)): return false
+	if a.read_text(offset:1,edit text:data.as_mut_slice()): return false
+	if not a.read_text(offset:9,edit text:data.as_mut_slice().take_mut(2)): return false
+	if not data.as_slice().eq_at(0,b"xy"): return false
+	if not a.read_text(offset:0,edit text:data.as_mut_slice()): return false
+	if not data.as_slice().eq_at(0,b"idcmdprepxy"): return false
+	if not b.begin(id:0,command:0,some:false) or not b.boundary(): return false
+	if not b.finish(edit words:w.as_mut_slice()): return false
+	return w[0]==0 and w[1]==0 and w[2]==0xffffffffffffffff and w[3]==0
+
+pub fn test_lo_trace_store_exhaustion() -> bool:
+	facets no_gc, fuel
+	var a:FullStore=FullStore()
+	if a.append(bytes:b"x\xff"): return false
+	if a.append(bytes:b"z"): return false
+	return not a.begin(id:1,command:0,some:false)

@@ -6,6 +6,9 @@ mod k {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("dispatch") {
+        return exact_loop::hourly::trace_oracle::dispatch_trials(4096);
+    }
     if std::env::args().nth(1).as_deref() == Some("parse") {
         check_parse();
         return check_events();

@@ -1,6 +1,6 @@
 from "json.lsrk" import base_quote
 from "radix.lsrk" import base_hex_digit, base_padded
-from "digest.lsrk" import base_sha256
+from "tree_digest.lsrk" import lo_digest
 from "types.lsrk" import LoSpan, LoObservation
 from "unit_catalog.lsrk" import lo_catalog_span, lo_catalog_word
 
@@ -92,15 +92,12 @@ pub fn lo_trace_recording(w: Slice[u64], text: Slice[u8], edit scratch: Slice[u8
 	p=lo_trace_option(w:,text:,index: row.slots,kind: 7,edit dst: scratch,at: p)
 	p=lo_trace_byte(edit dst: scratch,at: p,c: 93)
 	if p==LO_TRACE_NONE: return 0
-	let n=as_u64(p-8)
-	for i in 0..<8:
-		scratch[i]=as_u8(n>>(8*i))
-	var hash: FixedArray[u8,32]=fixed_new()
-	if base_sha256(s: scratch.take(p), edit dst: hash.as_mut_slice())!=32: return 0
-	for i in 0..<32:
-		let b=as_u32(hash[i])
-		dst[2*i]=base_hex_digit(n: b>>4, upper: false)
-		dst[2*i+1]=base_hex_digit(n: b&15, upper: false)
+	var part:FixedArray[u64,1]=fixed_new()
+	part[0]=lo_trace_span(start:8,count:p-8)
+	var message:Arena[u8]=arena_new(0)
+	for i in 0..<p:
+		if not message.push(0): return 0
+	if lo_digest(parts:part.as_slice(),text:scratch.take(p),edit scratch:message.as_mut_slice(),edit hex:dst)!=as_u64(p): return 0
 	return 64
 
 @export_abi

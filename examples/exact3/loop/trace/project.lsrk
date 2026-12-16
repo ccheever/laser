@@ -1,0 +1,160 @@
+from "types.lsrk" import LoSpan, LoObservation
+from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage, LoCatalogCopy, lo_catalog_load, lo_catalog_gate, lo_catalog_hourly_host
+
+// A table can contain loans from several independently decoded documents.
+// row references words relative to first and names relative to origin.
+pub record LoTraceRow:
+	row: LoObservation
+	first: u32
+	origin: u32
+
+fn lo_trace_checked(w:Slice[u64], text:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w.len<9 or w[8]!=as_u64(w.len) or w[4]>1: return false
+	for i in 0..<8:
+		if i==4: continue
+		if (i==2 or i==6 or i==7) and w[i]==0xffffffff: continue
+		if w[i]>=as_u64(w.len): return false
+		let field=w[as_u32(w[i])]
+		if i<4 and not lo_trace_fits(s:lo_catalog_span(field),size:text.len): return false
+		if i==5 or i==6:
+			let list=lo_catalog_span(field)
+			if not lo_trace_fits(s:list,size:w.len): return false
+			for j in 0..<list.count:
+				if not lo_trace_fits(s:lo_catalog_span(w[list.start+j]),size:text.len): return false
+	return true
+
+fn lo_trace_import(w:Slice[u64],text:Slice[u8],first,origin:u32,edit rows:Arena[LoTraceRow]) -> bool:
+	facets no_gc, fuel
+	if first>w.len or w.len-first<9 or origin>text.len: return false
+	let n=w[first+8]
+	if n>as_u64(w.len-first): return false
+	let source=w.tail(first).take(as_u32(n))
+	if not lo_trace_checked(w:source,text:text.tail(origin)): return false
+	return rows.push(LoTraceRow(row:lo_trace_read(source),first:,origin:))
+
+fn lo_trace_based(word:u64, origin:u32) -> u64:
+	return word+(as_u64(origin)<<32)
+
+// Project decoded rows for the identity index without reconstructing any
+// Rust Observation. The relative text base also supports several documents.
+@export_abi
+pub fn lo_trace_project(w:Slice[u64],text:Slice[u8],count,origin:u32,current:bool,edit result:Slice[u64],edit scratch:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if count>result.len/4 or origin>text.len: return false
+	var at:u32=0
+	var rows:Arena[LoTraceRow]=arena_new(0)
+	for i in 0..<count:
+		if not lo_trace_import(w:,text:,first:at,origin:,edit rows:): return false
+		at+=as_u32(w[at+8])
+	for i in 0..<count:
+		let loan=rows.at(i)
+		let row=loan.row
+		let first=loan.first
+		let source=w.tail(first).take(as_u32(w[first+8]))
+		let cmd=source[row.command]
+		var prep:u64=0xffffffffffffffff
+		let j=4*i
+		result[j]=lo_trace_based(word:source[row.id],origin:)
+		result[j+1]=lo_trace_based(word:cmd,origin:)
+		result[j+2]=prep
+		if row.build_prepare!=LO_TRACE_NONE:
+			prep=source[row.build_prepare]
+			result[j+2]=lo_trace_based(word:prep,origin:)
+		result[j+3]=as_u64(row.provisional)
+		if current and row.provisional==0:
+			let data=text.tail(origin)
+			let valid=lo_trace_recorded_for(w:source,text:data,other:data,check:cmd,build:prep,edit scratch:)
+			if valid==2: return false
+			result[j+3]=as_u64(valid)*2
+	return true
+
+// Return Mac hourly indices in catalog order. The caller's include
+// predicate may have effects, so it sees precisely these indices.
+@export_abi
+pub fn lo_trace_members(w:Slice[u64], text:Slice[u8], edit indices:Slice[u32]) -> u32:
+	facets fuel
+	var units:Arena[LoCatalogUnit]=arena_new(0)
+	var packages:Arena[LoCatalogPackage]=arena_new(0)
+	var copies:Arena[LoCatalogCopy]=arena_new(0)
+	var labels:Arena[LoSpan]=arena_new(0)
+	var numbers:Arena[u64]=arena_new(0)
+	if lo_catalog_load(w:,text:,edit units:,edit packages:,edit copies:,edit labels:,edit numbers:)!=0: return LO_TRACE_NONE
+	var n:u32=0
+	for i in 0..<units.len:
+		let unit=units.at(i)
+		if lo_catalog_gate(unit) or lo_catalog_hourly_host(unit)!=1: continue
+		if n>=indices.len: return LO_TRACE_NONE
+		indices[n]=i
+		n+=1
+	return n
+
+// Build a full observation from the native session's snapshot and the
+// event log. The text loan consists of retained names followed by events.
+// The caller appends the resulting signature to that loan on success.
+@export_abi
+pub fn lo_trace_seal(meta:Slice[u64],text:Slice[u8],offset:u32,reserved:bool,slots:u64,edit w:Slice[u64],edit scratch:Slice[u8],edit hash:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if meta.len<4 or meta[3]>0xffffffff or w.len<16 or hash.len<64: return 0
+	if offset>text.len or text.len>0xffffffbf: return 0
+	let files=meta.tail(4)
+	let n=lo_trace_delta(text:text.take(offset),files:,before:as_u32(meta[3]),edit writes:w.tail_mut(16))
+	if n==LO_TRACE_NONE: return 0
+	let k=16+n
+	if not lo_trace_events(events:text.tail(offset),reserved:,slots:,edit result:w.tail_mut(k)): return 0
+	let verbs=as_u32(w[k+2])
+	let size=k+3+verbs
+	w[0]=9
+	w[1]=10
+	w[2]=11
+	if meta[2]==0xffffffffffffffff: w[2]=0xffffffff
+	w[3]=12
+	w[4]=0
+	w[5]=13
+	w[6]=14
+	if verbs==0: w[6]=0xffffffff
+	w[7]=15
+	if w[k]==0: w[7]=0xffffffff
+	w[8]=as_u64(size)
+	w[9]=meta[0]
+	w[10]=meta[1]
+	w[11]=meta[2]
+	w[12]=0
+	w[13]=lo_trace_span(start:16,count:n)
+	w[14]=lo_trace_span(start:k+3,count:verbs)
+	w[15]=w[k+1]
+	for i in k+3..<size:
+		w[i]=lo_trace_based(word:w[i],origin:offset)
+	if not lo_trace_checked(w:w.take(size),text:): return 0
+	if lo_trace_recording(w:w.take(size),text:,edit scratch:,edit dst:hash)!=64: return 0
+	w[12]=lo_trace_span(start:text.len,count:64)
+	return size
+
+// Query the projected identities in the order a BTreeMap collected
+// them. Inserting an equal key replaces its value.
+@export_abi
+pub fn lo_trace_lookup(text:Slice[u8], ids:Slice[u64], name:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not lo_trace_valid_spans(text:,spans:ids): return LO_TRACE_NONE
+	var index:Arena[u32]=arena_new(0)
+	for i in 0..<ids.len:
+		if not lo_trace_insert(w:ids,text:,edit index:,key:i,identity:false,replace:true): return LO_TRACE_NONE
+	var a:u32=0
+	var b=index.len
+	while a<b:
+		let mid=a+(b-a)/2
+		let i=index.at(mid)
+		let id=lo_catalog_span(ids[i])
+		if lo_catalog_equal(text:,s:id,word:name): return i
+		let key=text.tail(id.start).take(id.count)
+		var less=key.len<name.len
+		for j in 0..<key.len:
+			if j>=name.len: break
+			if key[j]!=name[j]:
+				less=key[j]<name[j]
+				break
+		if less:
+			a=mid+1
+		else:
+			b=mid
+	return LO_TRACE_NONE

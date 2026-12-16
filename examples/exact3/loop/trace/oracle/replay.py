@@ -33,6 +33,8 @@ def stage():
         print(f.name, snapshot.name)
         shutil.copy(f,work)
     shutil.copy(parent/'types.lsrk',work)
+    shutil.copy(parent/'shared/tree_digest.lsrk',work)
+    assert (parent/'process/vendor/base/digest.lsrk').read_bytes()==Path('vendor/base/digest.lsrk').read_bytes()
     shutil.copy(parent/'shared/unit_catalog.lsrk',work)
     shutil.copy(parent/'units/catalog.lsrk',work/'units.lsrk')
     paths = [Path(p) for p in Path('order').read_text().splitlines()]
@@ -68,6 +70,9 @@ def harvest(mode):
     (crate/'examples').mkdir(exist_ok=True)
     shutil.copy('oracle/compare.rs',crate/'examples/trace.rs')
     source=(tree/'loop/src/hourly/apple_trace.rs').read_text()
+    import dispatch
+    with (crate/'src/hourly/trace_oracle.rs').open('a') as f:
+        f.write(dispatch.source(source))
     start=source.index('        let mut verbs = BTreeSet::new();')
     end=source.index('        self.row.recording =', start)
     extra=Path('oracle/events.rs').read_text().replace('        // ORIGINAL_EVENT_LOOP',source[start:end])

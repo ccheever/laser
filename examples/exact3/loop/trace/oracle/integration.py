@@ -36,9 +36,9 @@ def test(tree,work,mode):
     assert len(ok)==sum(int(n) for n in re.findall(r'test result: \w+\. (\d+) passed',log)),(ok,log[-1500:])
     if mode=='adapter':
         names=sorted(f.name for f in witness.iterdir())
-        assert {'lo_trace_parse','lo_trace_audit_read','lo_trace_refusals','lo_trace_message','lo_trace_recording','lo_trace_recorded_for','lo_trace_identities','lo_trace_mac','lo_trace_request','lo_trace_coverage','lo_trace_step'}<=set(names),names
+        assert {'lo_trace_parse','lo_trace_audit_read','lo_trace_refusals','lo_trace_message','lo_trace_recording','lo_trace_recorded_for','lo_trace_identities','lo_trace_members','lo_trace_request','lo_trace_coverage','lo_trace_step'}<=set(names),names
         if sys.platform=='darwin':
-            entries=sorted(re.findall(r'^pub fn (lo_trace_\w+)\(',(work/'abi/trace.rs').read_text(),re.M))
+            entries=sorted(controls.actual(work))
             assert names==entries,(names,entries)
     skipped=[] if sys.platform=='darwin' else [
         'hourly::apple_trace_tests::real_simctl_guard_refuses_unreserved_creation_and_boot',
@@ -58,10 +58,13 @@ def install(tree,work,copy=True):
     target=src/'apple_trace.rs'
     target.write_text('\n'.join(Path('oracle/adapter',f+'.rs').read_text() for f in ['trace','host']))
     controls.instrument(work,src/'trace_bindings.rs')
+    shutil.copy('oracle/fixture.rs',src/'trace_fixture.rs')
     build=crate/'build.rs'
     build.write_text((tree/'loop/build.rs').read_text().replace('fn main() {',f'''fn main() {{
     println!("cargo:rustc-link-search=native={work}");
     println!("cargo:rustc-link-lib=static=trace");
+    println!("cargo:rustc-link-lib=static=store");
+    println!("cargo:rerun-if-changed={work}/libstore.a");
     println!("cargo:rerun-if-changed={work}/libtrace.a");'''))
 
 def capture(tree,work):

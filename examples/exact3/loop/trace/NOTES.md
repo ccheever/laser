@@ -1,6 +1,14 @@
 ## For the lead
 
-The frozen types need no changes. Remove the four assigned placeholders
+Keep the published shapes. Please expose the selected unit indices or
+the ran set, subset flag and tier from dispatch so its caller can
+replace the captured include closure in hourly.rs. A shared handle for
+completed observation payloads would let Command retain an index in
+place of the host's pair of backing vectors. The trace owner is built
+separately from order with `--owner TraceStore`. The combined host
+must link both libraries. See repro/capture.lsrk and repro/row.lsrk.
+
+Remove the four assigned placeholders
 from loop/coverage.csv on merge. The combined inventory currently rejects
 the duplicate rows.
 
@@ -15,8 +23,8 @@ probe, and changes only these imports in scratch.
    The process order already joins identical copies of all four modules.
    The standalone driver uses the trace copies and units/catalog.lsrk.
 3. Redirect the process import of BaseJsonStep from fields.lsrk to
-   base.lsrk. The existing rewrite only recognizes lower-case base_
-   exports. Importing both triggers a duplicate base_Decimal declaration.
+   base.lsrk. The lead now handles this rewrite. The local probe also
+   supports the earlier staging rule.
 
 This probe checks record transport in the joined native and Wasm graph.
 The full inventory, other groups' comparisons and the combined overlay
@@ -68,3 +76,21 @@ and requests growth before accepting a directory when the stack is full.
 The fixture host drops all live handles on an OS error. Each snapshot
 lends four words per file for name span, timestamp seconds, nanoseconds
 and byte length. The before and after image share a name arena.
+
+
+## Publication
+
+The owner receives paged bytes and records spans at begin and observe.
+Boundary freezes the before count. Finish publishes three header spans
+and that count, then the host reads complete four-word stat rows and
+names by page. The same checked row format accepts the parsed file and
+the captures. LoTraceRow pairs each LoObservation with the starting
+word and byte base of its original document.
+
+Dispatch supplies ten words per command in publish.lsrk. The first three
+result words give failure count, file span and token count. A failure
+leaves the file span empty. Report tokens distinguish null, booleans,
+unsigned words, floating bits, source and generated strings, object and
+array starts, end and the elapsed clock sample. The host constructs
+Value objects in order. It writes the returned file slice once after
+the stale check and before the atomic rename.
