@@ -20,7 +20,7 @@ def sha(data):
 
 def inputs(name):
     if name=='ink':
-        return '',(folder/'ink_test.lsrk').read_text()
+        return runpy.run_path(str(folder/'ink.py'))['prefix'](),(folder/'ink_test.lsrk').read_text()
     plan=runpy.run_path(str(folder/'stage.py'))
     section.folder=folder
     section.scratch=folder/'vectors'
@@ -30,7 +30,7 @@ def inputs(name):
     support=[here/p for p in plan['support']]
     prefix='\n'.join(fragment(p) for p in [*support,*paths[:pos]])
     suffix='\n'.join(fragment(p) for p in paths[pos+1:])
-    tags={'paint':'trace|visual|metrics|paint_cell_rules|paint_tail_rules|paint_excess_modes|paint_limits',
+    tags={'paint':'trace|visual|metrics|paint_cell_rules|paint_tail_rules|paint_excess_modes|paint_width_transitions|paint_float_edges|paint_limits',
           'fast':'glyphs|cached|paint_cache_refusals|paint_limits',
           'alignment':'align|groups_walk|paint_alignment_capacity|paint_limits',
           'pieces':'rectangles|pieces|paint_piece_retry|paint_limits',

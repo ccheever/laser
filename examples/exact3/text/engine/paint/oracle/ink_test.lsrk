@@ -53,3 +53,39 @@ fn test_te_ink_relink() -> bool:
 			if bank.pop(index: 0, edit dst: row.as_mut_slice())!=2 or row[0]!=2: return false
 	if bank.pop(index: 0, edit dst: row.as_mut_slice())!=1 or row[0]!=3: return false
 	return bank.pop(index: 0, edit dst: row.as_mut_slice())==2 and row[0]==4
+
+@export_abi
+fn test_te_ink_candidate() -> bool:
+	var b: TeInkBank=TeInkBank()
+	var dst: FixedArray[u32,6]=fixed_new()
+	if b.begin(first: 2, end: 1, byte: 1, kind: 0): return false
+	if not b.begin(first: 1, end: 3, byte: 8, kind: 0): return false
+	if b.begin(first: 1, end: 3, byte: 8, kind: 0): return false
+	if b.take(first: 1, end: 3, phase: 2, fit: 2, places: 1, hyphen: 2, edit dst: dst.as_mut_slice()): return false
+	if not b.take(first: 1, end: 3, phase: 3, fit: 2, places: 1, hyphen: 2, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=2 or dst[1]!=1 or dst[2]!=2: return false
+	if b.take(first: 1, end: 3, phase: 3, fit: 2, places: 1, hyphen: 2, edit dst: dst.as_mut_slice()): return false
+	if not b.project(byte: 0, limit: 2, packed: 0xad, start: 7, end: 9, style: 3, original: 2, resolved: 4, level: 1): return false
+	if not b.project(byte: 2, limit: 3, packed: 32, start: 9, end: 9, style: 1, original: 0, resolved: 0, level: 255): return false
+	if b.locate(byte: 1)!=1 or b.locate(byte: 2)!=1 or b.locate(byte: 3)!=2: return false
+	if not b.read(index: 0, base: 1, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0 or dst[1]!=0xad or dst[2]!=7 or dst[3]!=9 or dst[4]!=3 or dst[5]!=1: return false
+	if not b.read(index: 1, base: 0, edit dst: dst.as_mut_slice()) or dst[5]!=255: return false
+	if b.read(index: 2, base: 1, edit dst: dst.as_mut_slice()): return false
+	if b.shape(run: 2, ready: true) or not b.shape(run: 2, ready: false): return false
+	if b.shape(run: 3, ready: false) or b.shape(run: 3, ready: true): return false
+	if not b.shape(run: 2, ready: true) or b.shape(run: 2, ready: true): return false
+	if not b.hyphen(cell: 1, end: 3, width: 0, following: 3): return false
+	if b.choice(start: 0, end: 2, count: 3, cell: 1, byte: 8)!=0xffffffff: return false
+	if b.choice(start: 0, end: 3, count: 3, cell: 1, byte: 8)!=0: return false
+	if b.place(tag: 4, payload: 0, start: 1, end: 3, pen: 0, baseline: 0): return false
+	if not b.place(tag: 2, payload: 0, start: 1, end: 3, pen: 0, baseline: 0): return false
+	if b.seal()!=1 or b.seal()!=0xffffffff: return false
+	return b.close() and not b.close()
+
+@export_abi
+fn test_te_ink_cancel() -> bool:
+	var b: TeInkBank=TeInkBank()
+	if b.close() or not b.begin(first: 0, end: 0, byte: 0, kind: 3): return false
+	if b.seal()!=0 or not b.shape(run: 1, ready: false): return false
+	return b.close() and not b.shape(run: 1, ready: true)

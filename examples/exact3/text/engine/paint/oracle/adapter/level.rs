@@ -3,7 +3,7 @@
             self.fit_end as u32,self.ink_end as u32,self.first as u32,self.leading_end as u32,
             self.width.prefix_start,self.width.prefix_end,p.styles[p.flow.style(cell)].white_space as u32,
             self.b.kind as u32,self.order_levels[cell-self.start].map_or(256,u32::from),
-            p.bidi.level(cell).map_or(256,u32::from),owner_end>self.end && p.flow.same_text_item(cell,self.end),
+            match self.ink.row(cell-self.start)[5]{255=>256,n=>n},owner_end>self.end && p.flow.same_text_item(cell,self.end),
             p.settings.applies(PlaceRule::SpaceAfterPlace),p.settings.applies(PlaceRule::BreakSpacesLevel),
             self.content_fits,self.slots[owner_end.min(self.end)-1-self.start].fits_line,
             self.justification_edges.is_some(),self.selection_extension.is_some()).unwrap();

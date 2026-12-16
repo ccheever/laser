@@ -6,11 +6,18 @@ import re
 
 here=Path(__file__).resolve().parents[1]
 
+def prefix():
+    from groups import fragment
+    paths=[here.parent/'shared'/(mod+'.lsrk') for mod in ['flow', 'columns', 'levels', 'breaks', 'runs', 'safety', 'discretionary', 'prepared_refs', 'shape_wait', 'placements', 'paint_state', 'alignment_map', 'piece_map']]
+    paths.insert(-3,here/'ends.lsrk')
+    return '\n'.join(fragment(p).replace('@export_abi\n','') for p in paths)
+
 def build(engine):
+    from groups import fragment
     from run import run, scratch, laser
     owner='te_ink'
     path=scratch/(owner+'.lsrk')
-    path.write_bytes((here/'ink.lsrk').read_bytes())
+    path.write_text(prefix()+'\n'+fragment(here/'ink.lsrk'))
     data=json.loads(run(laser,'build',path.name,'--owner','TeInkBank','--lean','--release',
                         '--emit-abi',owner,'--static-lib','libte_ink.a','--json'))
     assert data['verification_mode']=='lean4'
@@ -36,4 +43,3 @@ def build(engine):
     buildfile=engine.parent/'build.rs'
     if not buildfile.exists():
         buildfile.write_text('fn main(){println!("cargo:rustc-link-search=crate={}",env!("TMPDIR"));}\n')
-

@@ -16,11 +16,11 @@ def stage(path):
     replace("pub(super) struct PaintJob {","""use engine_k as k;
 extern crate te_ink;
 pub(super) struct PaintJob {
-    ink:Option<te_ink::host::Session>,
+    ink:PaintBank,
     machine:k::TePaintJob,
     slot_state:k::TePaintSlots,""")
     replace("phase: Phase::Trim,", """phase: Phase::Trim,
-            ink:None,
+            ink:PaintBank::new(first,end,b),
             machine:k::te_paint_open(start as u32,end as u32,0).unwrap(),
             slot_state:k::TePaintSlots{context:u32::MAX,..Default::default()},""")
     splice("            run: p\n", "            run_start:", "            run: fast::lower(p,p.flow.byte(first)),\n")
@@ -67,4 +67,8 @@ pub(super) struct PaintJob {
     splice("            prefix_spaces: if", "            justification_edges:", "")
     replace("            fit_excess: 0.,\n","")
     s=s.replace("self.fit_excess","self.width.excess").replace("self.leading_end as u32","self.width.leading_end")
-    path.write_text(s)
+    s=s.replace("fn piece_level(&self,", "fn piece_level(&mut self,")
+    s=s.replace("        let empty_inline_line =", """        let count=self.ink.0.seal(0).unwrap();
+        assert_eq!(count as usize,self.glyphs.len()+self.atomics.len()+self.placed_pieces.len()+self.text_ranges.len());
+        let empty_inline_line =""")
+    path.write_text(s+'\n'+(folder/'bank.rs').read_text())

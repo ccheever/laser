@@ -1,3 +1,17 @@
+from "flow.lsrk" import TeFlowSlot, te_slot, te_slot_scalar, te_slot_place, te_slot_outside, te_slots_append, te_slots_at, te_slot_tag
+from "columns.lsrk" import TeCellColumn, te_column_push, te_column_find, te_column_change
+from "levels.lsrk" import TeLevelRow, te_level_add, te_level_resolve, te_level_get
+from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
+from "runs.lsrk" import TeRunRange, TeBoxRange, te_run_add, te_run_containing, te_box_enter, te_box_exit
+from "safety.lsrk" import TeRunSafety, TeSafetyWord, te_word_append, te_safety, te_safety_at
+from "discretionary.lsrk" import TeDiscretionary, te_hyphen_add, te_hyphen_find
+from "prepared_refs.lsrk" import TeCoreLease, te_core_publish, te_core_acquire, te_core_drop
+from "shape_wait.lsrk" import TeShapeWait, te_wait_new, te_wait_reply, te_wait_cancel
+from "placements.lsrk" import TePlacement, TePlacementSpan, te_placements_open, te_place, te_placements_seal, te_placement
+from "paint_state.lsrk" import TePaintTrim, te_paint_trim, te_paint_take, te_paint_cancel
+from "alignment_map.lsrk" import TeGroupEntry, te_group_root, te_group_for, te_group_open, te_group_shift
+from "piece_map.lsrk" import TePieceKey, te_piece_value, te_piece_insert
+from "ends.lsrk" import TeEndCursor, te_end_open
 // Each slow candidate owns one bank. Links are one-based. A cell can be
 // revisited by the shaper before visual order consumes it. Keep the font
 // of the final append, just as a Slot does. Float payloads stay raw.
@@ -23,6 +37,115 @@ fn te_paint_empty_chain() -> TePaintChain:
 owner TeInkBank:
 	cells: Arena[TePaintChain]=arena_new(0)
 	ink: Arena[TePaintInk]=arena_new(0)
+
+	flow: Arena[TeFlowSlot]=arena_new(0)
+	columns: Arena[TeCellColumn]=arena_new(0)
+	levels: Arena[TeLevelRow]=arena_new(0)
+	cores: Arena[TeCoreLease]=arena_new(0)
+	trims: Arena[TePaintTrim]=arena_new(0)
+	breaks: Arena[TeBreakEntry]=arena_new(0)
+	waits: Arena[TeShapeWait]=arena_new(0)
+	hyphens: Arena[TeDiscretionary]=arena_new(0)
+	output: Arena[TePlacement]=arena_new(0)
+	spans: Arena[TePlacementSpan]=arena_new(0)
+
+	fn begin(first, end, byte, kind: u32) -> bool:
+		if first>end or cores.len!=0 or kind>3: return false
+		if not te_core_publish(edit rows: cores, core: 0): return false
+		if te_core_acquire(edit rows: cores, slot: 0)!=0: return false
+		if not te_break_store(edit rows: breaks, byte: as_u64(byte), kind:, lookahead: 0, restart: 0): return false
+		if not trims.push(te_paint_trim(first:, end:)): return false
+		return spans.push(te_placements_open(output))
+
+	fn take(first, end, phase, fit, places, hyphen: u32, edit dst: Slice[u32]) -> bool:
+		if trims.len!=1 or first>fit or fit>end or dst.len<3: return false
+		var trim=trims.at(0)
+		var c=te_end_open(start: first, first:, fit:, end:, placed: false, positions: false, soft: false, paragraph: false)
+		c.phase=phase
+		c.places=places
+		c.hyphen=hyphen
+		if not te_paint_take(edit job: trim, cursor: c): return false
+		trims[0]=trim
+		dst[0]=trim.fit
+		dst[1]=trim.places
+		dst[2]=trim.hyphen
+		return true
+
+	fn close() -> bool:
+		if trims.len!=1 or cores.len!=1 or cores.at(0).closed!=0: return false
+		var trim=trims.at(0)
+		if trim.phase==0:
+			if not te_paint_cancel(edit job: trim): return false
+			trims[0]=trim
+		if waits.len!=0:
+			var w=waits.at(waits.len-1)
+			if w.phase==0:
+				if not te_wait_cancel(edit job: w): return false
+				waits[waits.len-1]=w
+		if te_core_drop(edit rows: cores, slot: 0, owner: false)!=1: return false
+		return te_core_drop(edit rows: cores, slot: 0, owner: true)==2
+
+	fn shape(run: u32, ready: bool) -> bool:
+		if run==0xffffffff: return false
+		if not ready:
+			if waits.len!=0 and waits.at(waits.len-1).phase==0: return false
+			return waits.push(te_wait_new(ticket: run, action: 1))
+		if waits.len==0: return false
+		var w=waits.at(waits.len-1)
+		if not te_wait_reply(edit job: w, ticket: run, reply: run): return false
+		waits[waits.len-1]=w
+		return w.phase==2
+
+	fn project(byte, limit, packed, start, end, style, original, resolved, level: u32) -> bool:
+		if byte>=limit or limit-byte>4 or start>end or original>=23 or resolved>=23: return false
+		if level>126 and level!=255: return false
+		if columns.len!=0 and columns.at(columns.len-1).limit!=byte: return false
+		if not te_slots_append(edit rows: flow, byte:, packed:): return false
+		if not te_column_push(edit rows: columns, byte:, limit:, source_start: start, source_end: end, style:): return false
+		if not te_level_add(edit rows: levels, original:, resolved: original, level: 255): return false
+		return te_level_resolve(edit rows: levels, index: flow.len-1, resolved:, level:)
+
+	fn locate(byte: u32) -> u32:
+		return te_column_find(rows: columns, byte: as_u64(byte))
+
+	fn read(index, base: u32, edit dst: Slice[u32]) -> bool:
+		if index>=columns.len or index>=flow.len or base>1 or dst.len<6: return false
+		let c=te_slots_at(rows: flow, index:)
+		let col=columns.at(index)
+		dst[0]=c.byte
+		dst[1]=c.packed
+		dst[2]=col.source_start
+		dst[3]=col.source_end
+		dst[4]=col.style
+		dst[5]=te_level_get(rows: levels, base:, index: as_u64(index))
+		return true
+
+	fn hyphen(cell, end: u32, width: u64, following: u32) -> bool:
+		if following>3: return false
+		return te_hyphen_add(edit rows: hyphens, cell:, end:, width: f64_from_bits(width), glyphs: hyphens.len, following:)
+
+	fn choice(start, end, count, cell, byte: u32) -> u32:
+		if start>end or end>count: return 0xffffffff
+		let b=te_break_lower(rows: breaks, byte: as_u64(byte))
+		if b>=breaks.len or breaks.at(b).kind!=0: return 0xffffffff
+		let i=te_hyphen_find(rows: hyphens, start:, end:, count:)
+		if i>=hyphens.len or hyphens.at(i).cell!=cell: return 0xffffffff
+		return hyphens.at(i).glyphs
+
+	fn place(tag, payload, start, end: u32, pen, baseline: i32) -> bool:
+		if tag>3 or spans.len==0: return false
+		var span=spans.at(0)
+		if not te_place(edit rows: output, edit span:, tag:, payload:, start:, end:, pen:, baseline:): return false
+		spans[0]=span
+		return true
+
+	fn seal() -> u32:
+		if spans.len==0: return 0xffffffff
+		var span=spans.at(0)
+		if not te_placements_seal(edit span:): return 0xffffffff
+		spans[0]=span
+		if span.count==0: return 0
+		return te_placement(rows: output, span:, index: as_u64(span.count-1))+1
 
 	fn open(index: u32) -> bool:
 		if index!=cells.len: return false
@@ -98,4 +221,3 @@ owner TeInkBank:
 		cells[index]=cell
 		if g.next==0: return 2
 		return 1
-

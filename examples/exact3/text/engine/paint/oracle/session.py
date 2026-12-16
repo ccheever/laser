@@ -12,7 +12,7 @@ from seams import verify
 
 def check():
     support=runpy.run_path(str(root/'oracle/stage.py'))['support']
-    seams=['prepared_refs','paint_state','shape_wait','placements']
+    seams=['prepared_refs','paint_state','shape_wait','placements','levels','columns','safety','runs','breaks','discretionary','piece_map','alignment_map']
     sources=[*(here/p for p in support),*(here/'shared'/(s+'.lsrk') for s in seams),*members('paint',native=True)]
     production='\n'.join(fragment(p) for p in sources)
     (scratch/'session.lsrk').write_text(production)

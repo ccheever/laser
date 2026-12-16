@@ -2,8 +2,8 @@
             hyphen::decoration_displaces(p,i,self.end,self.x-self.origin+slot.advance,self.available);
         if remove { self.hyphen_end=None; }
         let mut shown=None;
-        if cell.is_soft_hyphen() && self.b.kind==BreakKind::Soft {
-            if let Some(h)=p.spaced_hyphen(self.start,self.end).filter(|h|h.cell==i){
+        if cell.is_soft_hyphen() {
+            if let Some(h)=p.spaced_hyphens().get(self.ink.0.choice(0,self.start as u32,self.end as u32,p.flow.cells.len() as u32,i as u32,self.b.byte() as u32).unwrap() as usize){
                 if h.end==self.end {
                     self.selection_extension=h.selection_extension(p,slot.text_item,self.x-self.origin,self.available);
                 }
@@ -13,7 +13,7 @@
                 }
             }
         }
-        let bank=self.ink.as_mut().unwrap();
+        let bank=&mut self.ink.0;
         slot.advance=f64::from_bits(bank.decorate(0,self.cursor as u32,p.flow.source_end(i) as u32,
             remove,shown.is_some(),slot.advance.to_bits(),shown.as_ref().map_or(0,|h|h.width.to_bits())).unwrap());
         if let Some(h)=shown {

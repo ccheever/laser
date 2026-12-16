@@ -210,3 +210,16 @@ A typed TePaintPair replaces each pair of packed words, so the ABI can address o
 ## Alignment after Update 7
 
 The K request names the cell, ancestor or box and the exact backing required. This removes the Rust retry loop and stack indexing. The initial shared TeExtent alias failed with E0609 in walk.rs because its fields are bits. TePaintExtent supplies the numeric fields the unchanged walker consumes. All eight paint tests, 31 portable tests and 4,096 generated extent comparisons passed.
+
+## Published interfaces in the slow candidate
+
+The native owner receives the exact shared sources through the join. A
+PaintBank owns one projection per candidate. The shared core lease scopes
+that projection only. The external PreparedCore still belongs to the caller.
+Cell and column positions are relative to the line's first byte. The slot
+pass records levels and styles, and later polls look up cluster positions
+and metrics there. Trim publication consumes the completed walk once.
+Pending shapes and cancelled jobs now go through shared wait and lease
+operations. Shared placement spans track typed output IDs. Published
+payloads remain in their host lists. Four K bank tests, eight Rust paint
+tests and 4,096 generated slow cases passed.

@@ -18,10 +18,11 @@
             1=>{
                 let i=self.start+self.machine.cursor as usize;
                 if i==self.end {0} else {
+                    self.ink.project(p,self.start,i);
                     let item=k::te_paint_slot(&mut self.slot_state,p.flow.cells[i].end_slot(i as u32),
                         p.flow.style(i)as u32,p.itemization.context(i).map_or(u32::MAX,|n|n as u32),
                         has_text_range(&p.flow,i,p.settings)).unwrap();
-                    assert!(self.ink.as_mut().unwrap().open(0,self.slots.len().try_into().unwrap()).unwrap());
+                    assert!(self.ink.0.open(0,self.slots.len().try_into().unwrap()).unwrap());
                     self.slots.push(Slot{text_item:item as usize,..Default::default()});
                     1
                 }
@@ -33,7 +34,9 @@
             }
             3=>{
                 let Phase::Shape(shape)=&mut self.phase else{unreachable!()};
-                match shape.step(shaper,&p.flow.text,self.synchronous){
+                let reply=shape.step(shaper,&p.flow.text,self.synchronous);
+                if reply.0.is_ready(){assert!(self.ink.0.shape(0,self.run as u32,true).unwrap());}
+                match reply{
                     (Poll::Pending,yielded)=>yielded as u32,
                     (Poll::Ready(Ok(run)),_)=>{self.phase=Phase::Glyphs(Glyphs::Shaped(run),0);2}
                     (Poll::Ready(Err(e)),_)=>{self.shape_failure=Some(e);3}
@@ -43,8 +46,8 @@
                 let Phase::Glyphs(source,offset)=&mut self.phase else{unreachable!()};
                 let (font,glyphs)=source.parts(&p.runs[self.run]);
                 if let Some(g)=glyphs.get(*offset) {
-                    let i=p.flow.index(g.cluster as usize);
-                    assert!(self.ink.as_mut().unwrap().append(0,(i-self.start) as u32,
+                    let i=self.start+self.ink.0.locate(0,g.cluster-p.flow.byte(self.start)as u32).unwrap() as usize;
+                    assert!(self.ink.0.append(0,(i-self.start) as u32,
                         g.id,g.cluster,g.advance.to_bits(),g.x_offset.to_bits(),g.y_offset.to_bits(),
                         font.0,font.size().to_bits(),false).unwrap());
                     *offset+=1;
@@ -114,6 +117,7 @@
             }
             14=>{
                 if let Some(piece)=self.pieces.next(&p.itemization.boxes,&self.atomics){
+                    assert!(self.ink.0.place(0,2,self.placed_pieces.len() as u32,0,0,piece.inline.raw(),piece.baseline.raw()).unwrap());
                     self.placed_pieces.push(piece);1
                 }else{0}
             }
@@ -121,7 +125,7 @@
             16=>{
                 let Phase::EmitGlyphs{bank_index,source,baseline,inline,font,expansion,range_end}=&mut self.phase else{unreachable!()};
                 let mut raw=[0u32;5];
-                let code=self.ink.as_mut().unwrap().pop(0,*bank_index,&mut raw).unwrap();
+                let code=self.ink.0.pop(0,*bank_index,&mut raw).unwrap();
                 assert!(code<=2);
                 if code!=0 {
                     let mut glyph=Glyph{id:raw[0],advance:f32::from_bits(raw[1]),x_offset:f32::from_bits(raw[2]),
@@ -129,6 +133,7 @@
                     let v=k::te_paint_glyph(*inline,glyph.advance,*expansion,range_end.unwrap_or_default(),
                         range_end.is_some(),code==2).unwrap();
                     glyph.advance=v.advance;
+                    assert!(self.ink.0.place(0,0,self.glyphs.len() as u32,source.start as u32,source.end as u32,v.origin,baseline.raw()).unwrap());
                     self.glyphs.push(PlacedGlyph{glyph,source:source.clone(),font:*font,inline:LayoutUnit::from_raw(v.origin),baseline:*baseline});
                     *inline=v.next;
                     1
@@ -151,9 +156,9 @@
         if previous!=phase {
             match phase{
                 1=>{
-                    let mut ink=te_ink::host::Session::new(1).unwrap();
-                    ink.create(0).unwrap();
-                    self.ink=Some(ink);
+                    for h in p.spaced_hyphens(){
+                        assert!(self.ink.0.hyphen(0,h.cell as u32,h.end as u32,h.width.to_bits(),h.following as u32).unwrap());
+                    }
                     self.slots.reserve_exact(self.end-self.start);
                     self.glyphs.reserve(self.end-self.start);
                     self.phase=Phase::Slots;
@@ -194,19 +199,20 @@
         let r=&cache.run;
         let seg=k::te_paint_run(r.bytes.start as u32,r.bytes.end as u32,first as u32,last as u32).unwrap();
         if seg.valid==0{return 2}
-        self.run_start=p.flow.index(seg.start as usize);
-        self.cluster_end=p.flow.index(seg.end as usize);
+        let origin=p.flow.byte(self.start) as u32;
+        self.run_start=self.start+self.ink.0.locate(0,seg.start-origin).unwrap() as usize;
+        self.cluster_end=self.start+self.ink.0.locate(0,seg.end-origin).unwrap() as usize;
         let stop=k::te_paint_shape(p.flow.cells[self.run_start].end_slot(self.run_start as u32),
             self.cluster_end as u32,seg.start,seg.end,self.hyphen_end.unwrap_or_default()as u32).unwrap();
         if stop==0{return 3}
         let a=self.run_start;
-        let z=p.flow.index(stop as usize);
+        let z=self.start+self.ink.0.locate(0,stop-origin).unwrap() as usize;
         let flags=k::te_paint_edges(seg.start,stop,r.bytes.start as u32,r.bytes.end as u32,
             fast::cp(p,a.wrapping_sub(1)),fast::cp(p,a),fast::cp(p,z-1),fast::cp(p,z),
             shaping::joining_run(r),self.hyphen_end==Some(stop as usize)).unwrap();
         match cache.line_source(&p.styles[r.style],seg.start as usize..stop as usize,p.settings.joining,fast::edges(flags),shaper.capabilities()){
             LineSource::Cached(idx)=>{self.phase=Phase::Glyphs(Glyphs::Cached(idx),0);4}
-            LineSource::Shape(shape)=>{self.phase=Phase::Shape(shape);5}
+            LineSource::Shape(shape)=>{assert!(self.ink.0.shape(0,self.run as u32,false).unwrap());self.phase=Phase::Shape(shape);5}
         }
     }
 
@@ -216,8 +222,9 @@
         let slot=&mut self.slots[i-self.start];
         let mut metrics=[0u64;2];
         let end=self.cluster_end.checked_sub(1).map_or(0,|at|p.flow.source_end(at) as u32);
-        assert!(self.ink.as_mut().unwrap().measure(0,(i-self.start) as u32,end,&mut metrics).unwrap());
-        let style=&p.styles[p.flow.style(i)];
+        assert!(self.ink.0.measure(0,(i-self.start) as u32,end,&mut metrics).unwrap());
+        let row=self.ink.row(i-self.start);
+        let style=&p.styles[row[4] as usize];
         let font=p.run_metrics(self.run);
         let e=extents(font,style);
         let mut a=(0,0,0,style.vertical_align);
@@ -225,7 +232,7 @@
             let b=p.flow.atomic(i).unwrap();
             a=(b.width.raw(),b.height.raw(),b.baseline.raw(),b.vertical_align);
         }
-        let m=k::te_paint_measure(cfg!(target_arch="aarch64"), c.end_slot(i as u32),metrics[1]!=0,!p.flow.source(i).is_empty(),
+        let m=k::te_paint_measure(cfg!(target_arch="aarch64"), c.end_slot(i as u32),metrics[1]!=0,row[2]!=row[3],
             self.cluster_end as u32,f64::from_bits(metrics[0]),self.ascent,self.descent,e.above,e.below,style.letter_spacing.raw(),style.word_spacing.raw(),a.0,a.1,a.2).unwrap();
         self.cluster_end=m.cluster_end as usize;
         self.has_line_content|=m.content!=0;
