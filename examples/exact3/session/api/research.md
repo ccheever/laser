@@ -173,8 +173,8 @@ checkpoint pairs. The Rust comparator is the pinned function compiled at
 opt-level 3. The K arm includes the generated slice call, a 37-byte
 vector and UTF-8 conversion. Each of nine pairs checks the sum of all
 output bytes and alternates execution order. On compiler 3214567e the median took
-13.505 ms in Rust and 7.659 ms in K. The median paired change was
--40.8%, ranging from -45.9% to -27.7%.
+36.579 ms in Rust and 23.741 ms in K. The median paired change was
+-43.6%, ranging from -52.0% to +5.2%.
 Peak RSS was 1,536 KiB in Rust and 2,304 KiB in K. These process high-water marks
 include runtime and executable pages. See oracle/bench.csv for raw samples.
 Measurements on this shared machine varied across runs.
@@ -326,3 +326,11 @@ chose a different set of lines after the fix. The untouched checkpoint,
 frame, record and wire samples use seed 701 on the same compiler.
 Build, json and nested retain seed 593 on
 91ed8193ec878057442a32463ff2c33e4a7b57be.
+
+The final Lean verification approved 1,956 sites and retained 786
+checks. All 292 cases passed on the three test arms and Wasm.
+The 86 directed edits each produced a complete report with at least
+one failed test. The installed probes caught 15 skipped bindings,
+51 isolated early returns and all 20 successful-result changes. The
+four normalized reads and four writer byte comparisons also passed.
+Only deliberate corruption triggered the original-frame recovery marker.
