@@ -60,4 +60,13 @@ print("""		var dst: FixedArray[f32,3]=fixed_new()
 		for j in 0..<3:
 			if f32_to_bits(dst[j])!=data.read_u32_le(p+24+(j*4)): return i+1
 	return 0""")
+table('declarations',groups.pop('declarations'))
+print("""		let depth=data.read_u32_le(p+8)!=0
+		let depths=data.read_u32_le(p+4)
+		var code=gp_validate(reads: data.read_u32_le(p),depths:,depth:,filtered: data.read_u32_le(p+12)!=0)
+		if code==0:
+			let level=gp_minimum(previous: 256,level: data.read_u32_le(p+20),scratch: data.read_u32_le(p+16)!=0)
+			code=gp_finish(depth:,seen: depths>0,minimum: level)
+		if code!=data.read_u32_le(p+24): return i+1
+	return 0""")
 assert not groups

@@ -1,23 +1,23 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/post/examples/lit_wasm.rs,27,example,untouched,0,,
-game/post/src/aerial.rs,88,src,partial,1,values.lsrk shaders.lsrk,"K values and shader literals. Rust still exposes Effect constants, component list and parameter dispatch."
-game/post/src/agx.rs,152,src,partial,1,agx.lsrk values.lsrk shaders.lsrk,"K values and shader literals. Rust still exposes Effect constants, component list and parameter dispatch."
-game/post/src/ao.rs,127,src,partial,1,values.lsrk shaders.lsrk steps.lsrk,"K values and shader literals. Rust still exposes Effect constants, component list and parameter dispatch."
-game/post/src/bloom.rs,115,src,partial,1,values.lsrk shaders.lsrk steps.lsrk,"K values and shader literals. Rust still exposes Effect constants, component list and parameter dispatch."
-game/post/src/builtins.rs,241,src,partial,2,builtins.lsrk values.lsrk shaders.lsrk,"K values and shader literals. Rust still exposes Effect constants, component list and parameter dispatch."
-game/post/src/contact_shadows.rs,154,src,partial,1,values.lsrk shaders.lsrk steps.lsrk,"K values and shader literals. Rust still exposes Effect constants, component list and parameter dispatch."
-game/post/src/lib.rs,896,src,partial,1,payload.lsrk,"Parameter packing and transition updates. Rust holds registry, dispatch, view maps, registration and draw."
-game/post/src/presets.rs,269,src,partial,1,presets.lsrk values.lsrk,"K constructors, edits and application order. Rust bridges typed view calls."
+game/post/examples/lit_wasm.rs,27,example,partial,1,effects.lsrk,"Frame length framing only. Rust fixtures, frame device encoder and example lifetime remain."
+game/post/src/aerial.rs,88,src,partial,2,values.lsrk shaders.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/agx.rs,152,src,partial,2,agx.lsrk values.lsrk shaders.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/ao.rs,127,src,partial,2,values.lsrk shaders.lsrk steps.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/bloom.rs,115,src,partial,2,values.lsrk shaders.lsrk steps.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/builtins.rs,241,src,partial,2,builtins.lsrk values.lsrk shaders.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/contact_shadows.rs,154,src,partial,2,values.lsrk shaders.lsrk steps.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/lib.rs,896,src,partial,1,payload.lsrk types.lsrk owner.lsrk effects.lsrk,"K registry IDs, payloads, transitions and draw variants. Rust owner keys, renderer handles, dynamic type callbacks and object façade."
+game/post/src/presets.rs,269,src,partial,2,presets.lsrk values.lsrk,"K constructors, edits and application order. Rust bridges typed view calls."
 game/post/src/presets/tests.rs,79,test,untouched,0,,
-game/post/src/scale.rs,111,src,partial,1,scale.lsrk,"Scale validation and size. Rust registration, cache, sync and pass submission."
-game/post/src/schedule.rs,308,src,partial,1,schedule.lsrk,"Pass kinds, depth, targets, order, automatic tone and time policy. Rust materializes passes and holds views."
-game/post/src/steps.rs,267,src,partial,1,steps.lsrk,"Validation, level, variants and binding choice. Rust retains registration and expansion."
+game/post/src/scale.rs,111,src,partial,1,scale.lsrk types.lsrk owner.lsrk,"K owns native scale state, invalidation, cleanup and dimensions. Rust publishes passes and registers geometry."
+game/post/src/schedule.rs,308,src,partial,1,schedule.lsrk types.lsrk owner.lsrk,"Pass kinds, depth, targets, order, automatic tone and time policy. Rust materializes passes and holds views."
+game/post/src/steps.rs,267,src,partial,2,steps.lsrk effects.lsrk,"Declaration errors, fit, expansion and variants. Rust supplies names and renderer calls."
 game/post/src/tests.rs,240,test,untouched,0,,
 game/post/tests/bloom.rs,420,test,partial,1,values.lsrk shaders.lsrk steps.lsrk,"K values and shader literals. Rust still exposes Effect constants, component list and parameter dispatch."
 game/post/tests/bloom/live.rs,130,test,untouched,0,,
 game/post/tests/cinematic_post.rs,550,test,untouched,0,,
 game/post/tests/contact_shadows.rs,516,test,partial,1,values.lsrk shaders.lsrk steps.lsrk,"K values and shader literals. Rust still exposes Effect constants, component list and parameter dispatch."
-game/post/tests/declaration.rs,132,test,untouched,0,,
+game/post/tests/declaration.rs,132,test,replayed,2,steps.lsrk oracle/replay.py,Seven original declarations via include. Acceptance and first refusal code.
 game/post/tests/linear.rs,720,test,untouched,0,,
 game/post/tests/lit.rs,378,test,untouched,0,,
 game/post/tests/lit_cost.rs,97,test,untouched,0,,

@@ -1,19 +1,63 @@
-import json, os, pathlib, platform, subprocess, collections
-w=pathlib.Path(os.environ['W'])
+import collections
+import json
+import os
+import platform
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+work = Path(os.environ['W'])
+
 def load(name):
-    return json.loads((w/name).read_text())
+    return json.loads((work/name).read_text())
+
 def version(*args):
-    return subprocess.check_output(args,text=True).strip()
-lean,tests,bad=map(load,['lean','test','bad'])
+    return subprocess.check_output(args, text=True).strip()
+
+lean, tests, bad, wasm, owner = map(load, ['lean', 'test', 'bad', 'wasm.json', 'store.json'])
 assert lean['ok'] and lean['lean_certify_ok']
-assert tests['ok'] and tests['passed'] and all(e['status']=='complete' for e in tests['entries'])
-assert bad['failed']>0
-evidence=dict(host=platform.platform(), rust=version("rustc","--version"),
-              exact3=os.environ['EXACT3_PIN'],laser=version(os.environ['LASER'],"--version"),
-              rung1=dict(commands=['laser verify post.lsrk --lean --json','laser build post.lsrk --lean --release --emit-abi abi --static-lib libgp.a','laser build post.lsrk --lean --release --target=wasm32 -o post.wasm'],
-                         functions=lean['verified_fns'],approved=lean['lean_approved_sites'],
-                         residual=lean['lean_total_sites']-lean['lean_approved_sites']),
-              rung2=dict(commands=['cargo build -p exact-game-post --lib --offline --locked --release','laser test test.lsrk --json','laser test bad.lsrk --json'],
-                         cases=collections.Counter(line.split()[0] for line in open('oracle/vectors')),
-                         tests=tests['passed'],mutant_failures=bad['failed']))
-pathlib.Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+assert tests['ok'] and tests['passed'] and len(tests['entries']) == 1
+assert tests['entries'][0]['status'] == 'complete'
+assert bad['failed'] and not bad['ok'] and bad['entries'][0]['status'] == 'complete'
+refused = [f['test'] for f in bad['failures']]
+for group in wasm:
+    assert 'test_gp_'+group in refused, group
+rows = Path('oracle/vectors').read_text().splitlines()
+assert wasm == collections.Counter(line.split()[0] for line in rows)
+for path in ('linked','vectors'):
+    assert (work/path).read_text().splitlines() == rows
+skipped = (work/'skipped').read_text().splitlines()
+assert len(skipped) == len(rows)
+changes = sum(a != b for a,b in zip(rows,skipped))
+assert changes > 0
+compiler = version(os.environ['LASER'], '--version')
+assert os.environ['K_PIN'] in compiler
+evidence = dict(host=platform.platform(), rust=version('rustc','--version'),
+                exact3=os.environ['EXACT3_PIN'], laser=compiler,
+                rung1=dict(commands=[
+                    'laser verify post.lsrk --lean --json',
+                    'laser build post.lsrk --lean --release --emit-abi abi --static-lib libgp.a',
+                    'laser build post.lsrk --lean --release --target=wasm32 -o post.wasm',
+                    'bash oracle/store.sh'],
+                    functions=lean['total_fns'], approved=lean['lean_approved_sites'],
+                    residual=lean['lean_total_sites']-lean['lean_approved_sites'],
+                    native_owner=owner['lean_ir'], owner_residual=owner['checks_emitted'],
+                    scale_checks=int((work/'owner-count').read_text())),
+                rung2=dict(commands=[
+                    'cargo build -p exact-game-post --lib --offline --locked --release --message-format=json',
+                    'node oracle/wasm.mjs post.wasm', 'bash oracle/adapter/compare.sh',
+                    'bash oracle/adapter/skip.sh', 'laser test test.lsrk --json', 'laser test bad.lsrk --json'],
+                    cases=wasm, wasm_rows=len(rows), linked_rows=len(rows),
+                    bypass_differences=changes, tests=tests['passed'], arms=tests['arms'],
+                    combined_mutant_failed_tests=refused, platform=(work/'deltas').read_text().strip()))
+if len(sys.argv)>1:
+    log=(work/'integration.log').read_text()
+    results = re.findall(r'test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;', log)
+    status=int(sys.argv[1])
+    evidence['integration']=dict(command='cargo test --offline --locked -p exact-game-post -p exact-game-sky --no-fail-fast',
+                                 exit=status, results=results,
+                                 passed=sum(int(r[1]) for r in results), failed=sum(int(r[2]) for r in results))
+    if not status:
+        assert results and 'exact_game_sky' in log and 'exact_game_post' in log
+Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')

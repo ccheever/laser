@@ -32,3 +32,23 @@ little-endian RGBA). Static strings are borrowed UTF-8.
 The Rust component list and Data derives bridge game-core type registration.
 The game owns input values. No shader or parameter reference should outlive
 its owner. A forgotten post view drains payloads on its next sync.
+
+## Running
+
+Export LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
+LASER_CACHE_DIR and CARGO_TARGET_DIR. Run `./check.sh` for both builds,
+owner, replay, bridge comparison, mutations and Cargo integration with
+exact-game-sky. `./check.sh differential` runs up to the Cargo integration.
+`./check.sh build` needs no Exact3 checkout. `./check.sh bench` reports
+alternating paired Filmic samples. Run `bash oracle/mutations.sh` for the
+additional kmutate sample, with GP_MUTANTS controlling samples per file.
+The group mutation run deliberately damages several disjoint behaviors
+at once. The independent sweep changes one site per build.
+
+Compare non-NaN output bits exactly and NaNs by class. AgX follows Rust
+libm. The host comparison reports differences separately. The native
+GpStore owns scale rows, effect IDs, view schedule keys and payload
+indices. Its binding drops all arenas. Typed renderer tokens and Rust
+view and effect callbacks remain in the integration tree. See research.md
+and coverage.csv for the limits of each row. No whole-crate replacement
+claim follows from the kernel tests.

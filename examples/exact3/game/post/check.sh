@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR"
+export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
 export W=$(mktemp -d "$CARGO_TARGET_DIR/post.XXXXXX")
 export TMPDIR=$W PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_RELEASE_LTO=false
 echo "$W"
@@ -12,6 +13,7 @@ cat vendor/base/libm/*.lsrk $(cat modules) >"$W/post.lsrk"
 "$LASER" verify "$W/post.lsrk" --lean --json >"$W/lean"
 "$LASER" build "$W/post.lsrk" --release --lean --emit-abi "$W/abi" --static-lib "$W/libgp.a"
 "$LASER" build "$W/post.lsrk" --release --lean --target=wasm32 -o "$W/post.wasm"
+bash oracle/store.sh
 if [[ ${1:-} == build ]]; then exit; fi
 : "${RUST_TREE:?}" "${EXACT3_PIN:?}"
 (cd "$RUST_TREE/game"; cargo build -p exact-game-post --lib --offline --locked --release --message-format=json) | python3 oracle/deps.py >"$W/args"
@@ -21,14 +23,21 @@ if [[ ${1:-} == bench ]]; then
     if [[ $(uname) == Darwin ]]; then /usr/bin/time -l "$W/bench"; else /usr/bin/time -v "$W/bench"; fi
     exit
 fi
+export RUST_TREE=$(cd "$RUST_TREE" && pwd) CARGO_PKG_NAME=exact-game-post
 python3 oracle/canonical.py >"$W/canonical.rs"
 "${rust[@]}" oracle/reference.rs -o "$W/ref"
-"$W/ref" >"$W/vectors"
-if [[ ${1:-} == record ]]; then cp "$W/vectors" oracle/vectors; fi
+"$W/ref" >"$W/vectors" 2>"$W/deltas"
+cat "$W/deltas"
 cmp oracle/vectors "$W/vectors"
-python3 oracle/replay.py >"$W/replay"
-cat "$W/post.lsrk" oracle/private.lsrk "$W/replay" >"$W/test.lsrk"
-"$LASER" test "$W/test.lsrk" --json | tee "$W/test"
-sed 's/(2\.51\*x)/(2.61*x)/' "$W/test.lsrk" >"$W/bad.lsrk"
-if "$LASER" test "$W/bad.lsrk" --json >"$W/bad"; then exit 1; fi
+node oracle/wasm.mjs "$W/post.wasm" | tee "$W/wasm.json"
+bash oracle/adapter/constants.sh
+bash oracle/adapter/compare.sh
+bash oracle/adapter/skip.sh
+bash oracle/trials.sh
 python3 oracle/evidence.py
+if [[ ${1:-} != differential ]]; then
+    status=0
+    bash oracle/adapter/run.sh || status=$?
+    python3 oracle/evidence.py "$status"
+    exit "$status"
+fi

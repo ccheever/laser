@@ -196,3 +196,151 @@ replace('lib','                        let transitioning = bytes','             
 ''')
 replace('lib','                let flags = [','                out.update_payload(active.payload', '''                bindings::gp_transfers(order as u32,active_len as u32,state.linear,&mut active.bytes).unwrap();
 ''')
+
+# Owner storage lives in the generated session. The producer keeps renderer
+# objects, which cannot be reconstructed from their numeric handles.
+shutil.copy(work/'store/store.rs',src/'store.rs')
+build=post/'build.rs'
+build.write_text(build.read_text().replace('static=gp");','static=gp"); println!("cargo:rustc-link-lib=static=store");'))
+patch('lib','mod bindings;', '''mod bindings;
+#[allow(unsafe_code)] mod store;
+struct Native(store::host::Session);
+impl Default for Native {
+    fn default()->Self {
+        let mut session=store::host::Session::new(1).unwrap();
+        session.create(0).unwrap();
+        Self(session)
+    }
+}''')
+replace('scale','    scales: KeyMap','\n}', '    native: Native,')
+patch('scale','self.scales.set(view.0, percent);','assert!(self.native.0.set_scale(0,view.0,percent.into()).unwrap());')
+patch('scale','self.scales.remove(view.0);\n        self.scheduled.remove(view.0);','self.native.0.forget_scale(0,view.0).unwrap();')
+patch('scale','self.scales.remove(view.0);','assert!(self.native.0.set_scale(0,view.0,0).unwrap());')
+replace('scale','        let percent=self.scales','        let mut passes', '''        let size=match self.native.0.scale_pass(0,view.0,pixels[0],pixels[1],skipped,has_hud,&mut scaled).unwrap(){
+            0=>return None,1=>None,2=>Some(scaled),_=>panic!("scale storage"),
+        };
+''')
+patch('lib','pub struct Post {','pub struct Post {\n    native: Native,')
+patch('lib','            box_steps: None,','            native: Native::default(),\n            box_steps: None,')
+patch('lib','if !self.entries.iter().any(|entry| entry.id == ToneMap::ID) {','if self.native.0.declare(0,ToneMap::ID).unwrap()==0 {')
+patch('lib','!self.entries.iter().any(|entry| entry.id == E::ID),','self.native.0.declare(0,E::ID).unwrap()==0,')
+patch('lib','if self.views.get(view.0).is_some_and(|state| state.retiring) {','let event=self.native.0.begin(0,view.0,changes.tick().0).unwrap(); assert_ne!(event,3); if event==2 {')
+patch('lib','for active in state.active {','''for active in state.active {
+                self.release(view.0,&active);''')
+patch('lib','            return;\n        }\n        let invalidate', '            assert!(self.native.0.finish(0,view.0).unwrap());\n            return;\n        }\n        let invalidate')
+patch('lib','if state.tick != changes.tick() {','if event==1 {')
+patch('lib','let active = state.active.remove(at);','''let active = state.active.remove(at);
+                let ordinal=active.owner.ordered_ordinal("exact.post").expect("ordered post");
+                self.native.0.erase(0,view.0,ordinal,active.entry as u32,invalidate).unwrap();''')
+patch('lib','                state.scheduled = None;', '                self.native.0.invalidate(0,view.0).unwrap();\n                state.scheduled = None;')
+patch('lib','(hooks.sync)(state, &self.entries, out);','''let previous=state.active.iter().find(|a|a.owner.ordered_ordinal("exact.post")==Some(u32::MAX)).map(|a|a.entry);
+                (hooks.sync)(state, &self.entries, out);
+                if let Some(entry)=previous {
+                    self.native.0.erase(0,view.0,u32::MAX,entry as u32,invalidate).unwrap();
+                }''')
+replace('lib','            exact_game_core::data::shared_sort_by_key','            let active_len', '''            for a in &state.active {
+                let ord=a.owner.ordered_ordinal("exact.post").expect("post declarations use the ordered channel");
+                assert!(self.native.0.put(0,view.0,ord,a.entry as u32,a.payload.index(),a.transitioning,invalidate).unwrap());
+            }
+            for i in 0..state.active.len() {
+                let id=self.native.0.ordered(0,view.0,i as u32).unwrap();
+                let slot=state.active.iter().position(|a|u64::from(a.payload.index())+1==id).unwrap();
+                state.active.swap(i,slot);
+            }
+''')
+patch('lib','if state.scheduled == Some(next) {','if !self.native.0.schedule(0,view.0,next.0 as u32,pixels[0],pixels[1],reversed,skipped,has_hud).unwrap() {')
+patch('schedule','let state = post.state(view);','assert!(post.native.0.scene(0,view.0,linear).unwrap()); let state = post.state(view);')
+patch('schedule','state.retiring = true;','assert!(self.native.0.forget(0,view.0).unwrap()); state.retiring = true;')
+with (src/'lib.rs').open('a') as out:
+    print('''impl Post {
+        fn release(&mut self,view:u32,a:&Active) {
+            self.native.0.erase(0,view,a.owner.ordered_ordinal("exact.post").unwrap(),a.entry as u32,true).unwrap();
+        }
+    }''',file=out)
+
+# Build-time projection is confined to the Rust associated constants.
+import collections
+decl={}
+rows=collections.defaultdict(lambda:collections.defaultdict(list))
+for line in (work/'constants.txt').read_text().splitlines():
+    op, *args=line.split()
+    i,*v=map(int,args)
+    if op=='effect':
+        decl[i]=v
+    else:
+        rows[i][v[0]].append(v[2:])
+literals={}
+for line in Path('shaders.lsrk').read_text().splitlines():
+    if line.startswith('const '):
+        literals[line.split(':')[0].split()[1]]=line.split('=b',1)[1]
+textures='post.scene post.a post.b post.depth bloom.1 bloom.2 bloom.3 bloom.4 bloom.5 bloom.6 ao.raw ao.blur cs.raw'.split()
+fragments='bloom_extract bloom_reduce bloom_expand bloom_compose ao_trace ao_blur_h ao_composite cs_trace cs_composite'.split()
+for file,marker in [('bloom','const CHAIN:'),('ao','const AO_STEPS:'),('contact_shadows','const CS_STEPS:'),('agx','const AGX_WGSL:')]:
+    replace(file,marker,'impl Effect for ','')
+for i,(name,file,_,fields) in enumerate(schema):
+    code,*kinds=decl[i]
+    assert len(kinds)==len(fields)
+    head=f'impl Effect for {name} {{'
+    parts=[head,"const NAME: &'static str="+literals[f'GP_{i}_NAME']+';',
+           "const WGSL: &'static str="+literals[f'GP_{i}_SOURCE']+';',
+           f'const DEPTH: bool={str(bool(code&16)).lower()};',
+           f'const GLOBALS: bool={str(bool(code&32)).lower()};',
+           "const FIELDS: &'static [SnippetField]=&["]
+    for j,k in enumerate(kinds):
+        blend='Step' if k==3 else 'Blend'
+        parts.append('SnippetField{name:'+literals[f'GP_{i}_F{j}']+',blend:ParameterKind::'+blend+'},')
+    parts.append('];')
+    if code&64:
+        prefix={6:'ao',7:'bloom',8:'cs'}[i]
+        parts.append("const STEPS: Option<&'static EffectSteps>=Some(&EffectSteps{"+f'vertex:"{prefix}_vertex",single:"{prefix}_single",steps:&[')
+        for variants in rows[i].values():
+            level,target,shift,filt,blend,*_=variants[0]
+            reads=','.join('&'+json.dumps([textures[k] for k in row[6:6+row[5]]]) for row in variants)
+            dest=f'Some(("{textures[target]}",{shift}))' if target else 'None'
+            parts.append('EffectStep{fragment:"'+fragments[variants[0][9]]+'",reads:['+reads+'],target:'+dest+
+                         ',level:'+str(level)+',filtered:'+str(bool(filt)).lower()+',blend:Blend::'+('Alpha' if blend else 'Opaque')+'},')
+        parts.append(']});')
+    parts.append('''fn parameters(&self,out:&mut Parameters) {
+        let mut data=[0;32];
+        let n=crate::bindings::gp_encode(ID,&crate::wordsID(*self),&mut data).unwrap() as usize;
+        for slot in data[..n*4].chunks_exact(4) {
+            out.push(std::array::from_fn(|i|f32::from_bits(slot[i])));
+        }
+    }'''.replace('ID',str(i)))
+    p=src/(file+'.rs')
+    text=p.read_text()
+    start=text.index(head)
+    end=text.index('\n}',text.index('fn parameters(',start))
+    p.write_text(text[:start]+'\n'.join(parts)+text[end:])
+
+replace('lib','        r.name("post");','        #[cfg(not(exact_baked_shaders))]\n        let mut source', '''        let mut reg=[0;5];
+        bindings::gp_register(MULTI,LIT,self.time.is_some(),self.seeded_with(PostSeed::Unscoped),self.seeded_with(PostSeed::PayloadCopied),&mut reg).unwrap();
+        r.name("post");
+        match reg[0] {
+            0=>{r.post();},
+            1=>{r.passes(&["post"]);r.lit();},
+            _=>{r.passes(&["post"]);r.post_steps::<LIT>();},
+        }
+        if reg[1]!=0 {(self.time.unwrap().register)(r);}
+        r.payload(reg[2] as usize);
+        self.geometry=Some(r.geometry(&[VertexFormat::Float32],vec![0;reg[3] as usize],None));
+''')
+patch('lib','let seeds = u32::from(seed) | u32::from(copied) << 1;', 'let seeds=reg[4];')
+replace('lib','                let pipelines =\n                    if LIT', '\n            }\n        };', '''                let choice=bindings::gp_draw(source as u32,linear,LIT && state.linear,
+                    self.seeded_with(PostSeed::ProducerChoosesDepth),entry.scene_pipelines.is_some()).unwrap();
+                if choice>=6 {entry.scene_pipelines.unwrap()[choice as usize-6]}
+                else {entry.pipelines.unwrap()[choice as usize]}''')
+replace('steps','        let variant = 2 * source','            passes.push(draw);','''        for (step,ids) in steps.declaration.steps.iter().zip(&steps.pipelines) {
+            let mut plan=[0;3];
+            let action=crate::bindings::gp_expand(source as u32,size[0],size[1],step.level.into(),
+                step.target.map_or(0,|t|t.1.into()),matches!(pass.target,PassTarget::Linear(..)),step.target.is_some(),&mut plan).unwrap();
+            if action==0 {continue}
+            assert!(action<=2);
+            let mut draw=pass.reads(step.reads[source]).step(ids[plan[0] as usize]);
+            if action==2 {draw=draw.target(PassTarget::Linear(step.target.unwrap().0,[plan[1],plan[2]])).color_only();}
+''')
+patch('steps','        let mut color_slots = COLOR_BINDINGS.into_iter();','        let mut colors=0;')
+replace('steps','                let binding = color_slots','                p = p.samples(binding','''                let binding=crate::bindings::gp_binding(colors,false).unwrap();
+                colors+=1;
+''')
+patch('steps','    const COLOR_BINDINGS: [u32; 4] = [0, 2, 3, 4];','')

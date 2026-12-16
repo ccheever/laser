@@ -52,3 +52,41 @@ pub fn test_gp_lit() -> bool:
 		if i==3 and row[0]!=4: return false
 		if i==4 and row[0]!=5: return false
 	return false
+
+pub fn test_gp_capacity() -> bool:
+	var data: FixedArray[u32,25]=fixed_new()
+	let sizes: Slice[u8]=b"\x04\x05\x01\x03\x19\x03\x04\x03\x09"
+	for i in 0..<9:
+		let n=as_u32(sizes[i])
+		let short=gp_values(effect: i,preset: 0,exposure: 0,edit dst: data.as_mut_slice().take_mut(n-1))
+		if short!=0: return false
+		let exact=gp_values(effect: i,preset: 0,exposure: 0,edit dst: data.as_mut_slice().take_mut(n))
+		if exact!=n: return false
+	return true
+
+pub fn test_gp_encoding() -> bool:
+	var words: FixedArray[u32,25]=fixed_new()
+	var slots: FixedArray[u32,32]=fixed_new()
+	for id in 0..<9:
+		let n=gp_values(effect: id,preset: 0,exposure: 0,edit dst: words.as_mut_slice())
+		let count=gp_encode(id:,words: words.as_slice().take(n),edit slots: slots.as_mut_slice())
+		if count==0 or count!=(gp_effect(id)&15): return false
+		if id==0 and slots[15]!=1065353216: return false
+		if id==4 and slots[23]!=f32_to_bits(0.45): return false
+		if id==6 and slots[12]!=f32_to_bits(12.0): return false
+		if id==8 and slots[24]!=f32_to_bits(12.0): return false
+	if gp_draw(source: 2,target_linear: true,scene_linear: true,producer_depth: false,separate: true)!=11: return false
+	if gp_draw(source: 0,target_linear: false,scene_linear: false,producer_depth: true,separate: false)!=0: return false
+	if not gp_register(multi: true,lit: true,timed: true,seed: false,copied: true,edit r: slots.as_mut_slice()): return false
+	if slots[0]!=3 or slots[1]!=1 or slots[2]!=272 or slots[3]!=12 or slots[4]!=2: return false
+	if gp_expand(source: 1,width: 13,height: 16,level: 2,shift: 1,linear: true,scratch: true,edit plan: slots.as_mut_slice())!=2: return false
+	return slots[0]==3 and slots[1]==6 and slots[2]==8
+
+pub fn test_gp_frames() -> bool:
+	var lengths: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,15]=fixed_new()
+	lengths[0]=1
+	lengths[1]=2
+	if gp_frames(lengths: lengths.as_slice(),packets: b"ab",edit dst: dst.as_mut_slice())!=0: return false
+	if gp_frames(lengths: lengths.as_slice(),packets: b"abc",edit dst: dst.as_mut_slice())!=15: return false
+	return dst[0]==11 and dst[4]==1 and dst[8]==97 and dst[9]==2 and dst[13]==98 and dst[14]==99

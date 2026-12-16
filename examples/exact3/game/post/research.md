@@ -30,3 +30,30 @@ The shader declarations are committed K literals. Vendored base snapshot
 unchanged with their relevant codec and pass builders. The current ABI
 projects render passes to scalar words. Rust still materializes device
 objects, retains owner identities and implements registration callbacks.
+
+## Owner and expansion
+
+Native GpStore retains effect IDs, leases in declaration order, tick and
+schedule state, retirement and independent scale caches. Each method is
+exclusive. The host retains the owning renderer objects and the Rust
+ViewState needed for its typed callbacks and private unit assertions.
+Numeric payload indices are valid only in the producer's live renderer.
+The private owner probe checked two sessions, reverse insertion, a
+64-handle drain, recreation and 800 scale combinations. The pass row is
+a local projection and does not change the vendored RcScheduledPass.
+Native owners have no wasm binding. The portable Wasm module covers
+the kernels and uses caller storage.
+
+The adapter replaces constructors and methods in a fresh scratch tree.
+It projects K constants to associated constants, including all 51 step
+read variants. A separate Rust executable links the same oracle through
+the adapter. A scratch edit bypasses tone mapping and must differ.
+The declaration module supplies its seven types directly. Test-only
+validation with naga, Rust derive metadata and generic callback dispatch
+remain external. No GPU pixel claim follows from numeric replay.
+
+The first values mutation changed the one-word destination check from
+less than to less than or equal. It survived oversized destinations.
+The exact and short destination tests now reject it. One scale sweep
+started while oracle files were changing and reported "the command
+does not pass on the unchanged copy". It seeded nothing.
