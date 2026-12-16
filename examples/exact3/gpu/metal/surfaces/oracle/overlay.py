@@ -22,6 +22,13 @@ def overlay(tree):
     }
 }
 """+binding("surfaces"))
+    host=root/"host.rs"
+    replace(host,"if MainThreadMarker::new().is_none() {",
+            "if !gm_surfaces::gm_surfaces_release(MainThreadMarker::new().is_some()).unwrap() {")
+    for session,anchor,code in [("true","!self.thread.host",1),("false","self.adapter != host.adapter",2)]:
+        replace(host,"if "+anchor+" {",f"""if gm_surfaces::gm_surfaces_host({session}, self.thread.host,
+            self.adapter.backend, self.adapter.vendor, self.adapter.device,
+            host.adapter.backend, host.adapter.vendor, host.adapter.device).unwrap() == {code} {{""")
     p=root/"surface.rs"
     section(p,"    config: MetalSurfaceConfig,\n    mismatches: u8,", "    pub(super) window_size:",
             "    state: gm_surface::GmSurfaceState,\n    format: Format,")

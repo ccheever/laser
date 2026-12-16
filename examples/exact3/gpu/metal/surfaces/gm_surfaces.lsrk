@@ -44,3 +44,15 @@ pub fn gm_surfaces_claim(edit state: Slice[u64], host, main, release: bool) -> u
 	state[0]=state[0]+1
 	if host: state[1]=1
 	return 0
+
+@export_abi
+pub fn gm_surfaces_release(main: bool) -> bool:
+	return main
+
+// Validate before borrowing the view. A game window also uses attach_view
+// on a non-exclusive device, without the session check.
+@export_abi
+pub fn gm_surfaces_host(session, exclusive: bool, backend, vendor, device, other_backend, other_vendor, other_device: u32) -> u32:
+	if session and not exclusive: return 1
+	if backend!=other_backend or vendor!=other_vendor or device!=other_device: return 2
+	return 0

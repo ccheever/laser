@@ -1,3 +1,37 @@
+gm_surfaces_release(false)==false
+gm_surfaces_release(true)==true
+gm_surfaces_host(session: false, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967295, other_device: 0)==0
+gm_surfaces_host(session: true, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967295, other_device: 0)==1
+gm_surfaces_host(session: false, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967295, other_device: 0)==0
+gm_surfaces_host(session: true, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967295, other_device: 0)==0
+gm_surfaces_host(session: false, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967295, other_device: 0)==2
+gm_surfaces_host(session: true, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967295, other_device: 0)==1
+gm_surfaces_host(session: false, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967295, other_device: 0)==2
+gm_surfaces_host(session: true, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967295, other_device: 0)==2
+gm_surfaces_host(session: false, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967287, other_device: 0)==2
+gm_surfaces_host(session: true, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967287, other_device: 0)==1
+gm_surfaces_host(session: false, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967287, other_device: 0)==2
+gm_surfaces_host(session: true, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967287, other_device: 0)==2
+gm_surfaces_host(session: false, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967287, other_device: 0)==2
+gm_surfaces_host(session: true, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967287, other_device: 0)==1
+gm_surfaces_host(session: false, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967287, other_device: 0)==2
+gm_surfaces_host(session: true, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967287, other_device: 0)==2
+gm_surfaces_host(session: false, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967295, other_device: 16)==2
+gm_surfaces_host(session: true, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967295, other_device: 16)==1
+gm_surfaces_host(session: false, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967295, other_device: 16)==2
+gm_surfaces_host(session: true, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967295, other_device: 16)==2
+gm_surfaces_host(session: false, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967295, other_device: 16)==2
+gm_surfaces_host(session: true, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967295, other_device: 16)==1
+gm_surfaces_host(session: false, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967295, other_device: 16)==2
+gm_surfaces_host(session: true, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967295, other_device: 16)==2
+gm_surfaces_host(session: false, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967287, other_device: 16)==2
+gm_surfaces_host(session: true, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967287, other_device: 16)==1
+gm_surfaces_host(session: false, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967287, other_device: 16)==2
+gm_surfaces_host(session: true, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 7, other_vendor: 4294967287, other_device: 16)==2
+gm_surfaces_host(session: false, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967287, other_device: 16)==2
+gm_surfaces_host(session: true, exclusive: false, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967287, other_device: 16)==1
+gm_surfaces_host(session: false, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967287, other_device: 16)==2
+gm_surfaces_host(session: true, exclusive: true, backend: 7, vendor: 4294967295, device: 0, other_backend: 3, other_vendor: 4294967287, other_device: 16)==2
 gm_surfaces_unseen(present: false, console: false, asleep: false)==1
 gm_test_claim(count: 0, exclusive: false, host: false, main: false, code: 0, n: 1, e: false, left: 0, busy: false)
 gm_test_claim(count: 1, exclusive: false, host: false, main: false, code: 0, n: 2, e: false, left: 1, busy: false)

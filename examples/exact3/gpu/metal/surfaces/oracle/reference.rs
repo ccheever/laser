@@ -79,7 +79,61 @@ mod oracle {
         }
         fn submitted(&mut self) {}
     }
+    #[derive(Debug, PartialEq, Copy, Clone)]
+    struct Identity {
+        backend: u32,
+        vendor: u32,
+        device: u32,
+    }
+    struct HostLayer {
+        adapter: Identity,
+    }
+    struct Device {
+        adapter: Identity,
+        thread: DeviceThread,
+    }
+    type SurfaceId = u32;
     pub fn run() {
+        let adapter = Identity {
+            backend: 7,
+            vendor: u32::MAX,
+            device: 0,
+        };
+        for main in [false, true] {
+            MAIN.set(main);
+            let released = HostLayer { adapter }.release().is_ok();
+            println!("gm_surfaces_release({main})=={released}");
+        }
+        for mask in 0..32 {
+            let session = mask & 1 != 0;
+            let exclusive = mask & 2 != 0;
+            let other = Identity {
+                backend: 7 ^ (mask & 4),
+                vendor: u32::MAX ^ (mask & 8),
+                device: mask & 16,
+            };
+            let host = HostLayer { adapter: other };
+            DEVICES.set(1);
+            let mut d = Device {
+                adapter,
+                thread: DeviceThread { host: exclusive },
+            };
+            let result = if session {
+                d.attach_host_layer(1, &host, [8, 8], false)
+            } else {
+                d.attach_view(1, &host, [8, 8], false)
+            };
+            let code = match result {
+                Ok(()) => 0,
+                Err(e) if e.starts_with("host layer needs") => 1,
+                Err(e) if e.starts_with("host layer belongs") => 2,
+                _ => unreachable!(),
+            };
+            println!(
+                "gm_surfaces_host(session: {session}, exclusive: {exclusive}, backend: 7, vendor: 4294967295, device: 0, other_backend: {}, other_vendor: {}, other_device: {})=={code}",
+                other.backend, other.vendor, other.device
+            );
+        }
         for mask in 0..8 {
             let (present, on_console, asleep) = (mask & 1 != 0, mask & 2 != 0, mask & 4 != 0);
             let a = match (Session {

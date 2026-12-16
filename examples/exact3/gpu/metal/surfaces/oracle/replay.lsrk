@@ -1,3 +1,4 @@
+from "gm_surfaces.lsrk" import gm_surfaces_host, gm_surfaces_release
 from "gm_surfaces.lsrk" import gm_surfaces_present, gm_surfaces_acquire, gm_surfaces_claim, gm_surfaces_extent, gm_surfaces_visible, gm_surfaces_unseen
 fn gm_test_acquire(same, seeded, hosted: bool, w, h: u64, n, code, next: u32) -> bool:
 	var misses: FixedArray[u32, 1]=fixed_new()

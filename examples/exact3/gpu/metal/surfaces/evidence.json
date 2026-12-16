@@ -3,7 +3,7 @@
     "Darwin",
     "arm64"
   ],
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
@@ -52,6 +52,18 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -62,24 +74,27 @@
   },
   "rung2": {
     "vectors": {
-      "surfaces": 268
+      "surfaces": 302
     },
     "generated": {},
     "refused": {
       "width<=maximum -> width<maximum": 3,
       "enabled and w!=0 -> enabled or w!=0": 3,
-      "source==0 -> source==1": 6,
-      "misses[0]>4 -> misses[0]>=4": 2,
-      "if not console -> if console": 3,
+      "source==0 -> source==1": 4,
+      "misses[0]>4 -> misses[0]>=4": 1,
+      "if not console -> if console": 4,
       "host and main -> host or main": 2,
-      "if host: state[1]=1 -> if host: state[1]=2": 1
+      "if host: state[1]=1 -> if host: state[1]=2": 1,
+      "session and not exclusive -> session or not exclusive": 4,
+      "return main -> return not main": 1,
+      "device!=other_device -> device==other_device": 3
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 27,
+    "passed": 31,
     "failed": 0
   }
 }
