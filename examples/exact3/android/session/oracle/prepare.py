@@ -49,11 +49,14 @@ def generated(run,work,crate):
         run('rustc','--edition=2021','-C','opt-level=3','-C','panic=abort','--extern','libm='+libm,
             '-L',work,'-lstatic=android_session','oracle/floats.rs','-o',work/'floats')
         floats=json.loads(run(work/'floats'))
-        counts,wires,guards,control=json.loads(run(exe,cwd=work/'workspace'))
+        counts,wires,guards,control,adjacent,scrubs=json.loads(run(exe,cwd=work/'workspace'))
         assert sum(wires)==counts[1] and min(guards)>0
         assert min(counts)>=1000000
         results=dict(zip(['targets','vector','digest','input','extents'],counts))
         assert control>0
+        assert 0<adjacent<counts[0] and sum(scrubs)>=1000000 and min(scrubs)>0
+        results['adjacent_negative_targets']=adjacent
+        results['scrub_probes']=dict(partitioned=scrubs[0],unpartitioned=scrubs[1])
         results['streamed_controls']=control
         results['wire_outcomes']=wires
         results['wire_boundaries']=guards

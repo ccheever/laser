@@ -52,7 +52,7 @@ def cases(literal, short=False, views=False, access=False):
         p+=4+size
         count+=1
         if short and count == (24 if views else 135): break
-    assert (short or p==len(data)) and (count==(24 if short else 25) if views else count>=135)
+    assert (short or p==len(data)) and (count==(24 if short else 64) if views else count>=135)
     tests = (oracle / "paragraph.lsrk").read_text()
     if access:
         assert views
@@ -116,5 +116,34 @@ def publication(literal):
         tests+=(f"\npub fn test_te_publish_{count}() -> bool:\n\tfacets fuel\n"
                 f"\treturn te_flow_layout_case(text: {text}, expected: {expected}, hash: 0x{h:x})\n")
         count+=1
-    assert p==len(data) and count==6
+    assert p==len(data) and count==7
     return tests,count
+
+
+def audit(literal):
+    data=(scratch/"audit.bin").read_bytes()
+    tests=(oracle/"paragraph.lsrk").read_text()+"\n"+(oracle/"paragraph_bounds.lsrk").read_text()
+    p=count=0
+    while p<len(data):
+        size,=struct.unpack_from("<I",data,p)
+        end=p+4+size
+        tests+=(f"\npub fn test_te_audit_{count}() -> bool:\n\tfacets no_gc, fuel\n"
+                f"\treturn te_flow_cases({literal(data[p:end])})\n")
+        p=end
+        count+=1
+    assert p==len(data) and count==13
+    assert tests[tests.index("pub fn test_te_audit_"):] == (oracle/"audit_vectors.lsrk").read_text()
+    return tests,count
+
+
+def audit_mutations():
+    return [
+        ("audit_a5","for i in j.open_at..<n:", "for i in j.open_at+1..<n:"),
+        ("audit_a7","c.cp==10 and c.mode!=4", "c.cp==10 and c.mode!=3"),
+        ("audit_a8","cell.hi=meta[5]", "cell.hi=meta[4]"),
+        ("audit_a9","j.before=j.last","j.before=0xffffffff"),
+        ("audit_a10","if j.decorated!=0 and node==j.root:", "if false:"),
+        ("audit_a11","if kind==0 and text.len>0xffffffff-meta[4]: return -1","if false: return -1"),
+        ("audit_a12","j.written>0 and rows.at(j.written-1).cp!=32","j.written>1 and rows.at(j.written-1).cp!=32"),
+        ("audit_reversed","and c.lo<c.hi:", "and c.lo!=c.hi:"),
+    ]

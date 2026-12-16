@@ -1,0 +1,20 @@
+// A row contributes once, including when both failure lists are nonempty.
+pub fn test_ses_cli_driver_publication() -> bool:
+	let row=ses_driver_publish(assertions: 1,unmet: 1,errors: 2,hits: 1,refused: true,asks: 4)
+	return row.failures==4 and ses_cli_authored_test(failures: as_u64(row.failures),assertions: as_u64(row.assertions),failed: 5)==6
+
+// Pass the parsed revision, including its high bits, to the actual reader.
+pub fn test_ses_cli_wait_revision() -> bool:
+	let parsed=ses_cli_wait(target: b"4294967297",named: true,shows: false,settled: false,state: false,presented: true,hosted: true)
+	if parsed.tag!=1: return false
+	var text: FixedArray[u8,128]=fixed_new()
+	let before=ses_wait_revisions(engine: 4294967298,applied: 4294967297,presented: 4294967296,wanted: parsed.value,hostless: false,edit dst: text.as_mut_slice())
+	let after=ses_wait_revisions(engine: 4294967298,applied: 4294967297,presented: 4294967297,wanted: parsed.value,hostless: false,edit dst: text.as_mut_slice())
+	return (before>>32)==5 and (after>>32)==0
+
+// The dial belongs to the web family even for a named instance.
+pub fn test_ses_cli_inspect_family() -> bool:
+	let host=b"web#gallery"
+	let ios=b"ios#gallery"
+	if ses_inspect_family(host:)!=2 or ses_inspect_family(host: ios)!=1: return false
+	return ses_cli_set_token(step: true,bounds: true,hosted: true,host:)==1 and ses_cli_set_token(step: true,bounds: true,hosted: true,host: ios)==17

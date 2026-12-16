@@ -1,0 +1,65 @@
+// Body IDs are ordered by registered name. The arena index is always the
+// registration slot, including when both counters have the same type.
+fn gc_saves_make(edit rows: Arena[GcCapability], bodies: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bodies.len:
+		if gc_capability_make(edit rows:, body: bodies[i])!=i: return false
+	return true
+
+fn gc_saves_hook_frame(at: u32, edit dst: Slice[u8], src: Slice[u8]) -> u32:
+	if at>dst.len or src.len>dst.len-at: return 4294967295
+	for i in 0..<src.len: dst[at+i]=src[i]
+	return at+src.len
+
+fn gc_saves_prefix(body: u32, at: u32, edit dst: Slice[u8]) -> u32:
+	if body==1: return gc_saves_hook_frame(at:, edit dst:, src: b"\x01\x00\x00\x00a\x08\x00\x00\x00")
+	if body==2: return gc_saves_hook_frame(at:, edit dst:, src: b"\x01\x00\x00\x00b\x08\x00\x00\x00")
+	if body==5: return gc_saves_hook_frame(at:, edit dst:, src: b"\x06\x00\x00\x00double\x08\x00\x00\x00")
+	return gc_saves_hook_frame(at:, edit dst:, src: b"\x05\x00\x00\x00tally\x08\x00\x00\x00")
+
+@export_abi
+pub fn gc_saves_hooks(bodies: Slice[u32], words: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	if words.len!=bodies.len or not gc_saves_make(edit rows:, bodies:): return 4294967295
+	var at: u32=0
+	for body in 1..<7:
+		for i in 0..<bodies.len:
+			if bodies[i]!=body: continue
+			if gc_capability_cost(body:)!=0:
+				if not gc_capability_write(edit rows:, slot: i, word: words[i]): return 4294967295
+				at=gc_saves_prefix(body:, at:, edit dst:)
+			at=gc_capability_save(edit rows:, slot: i, edit dst:, at:)
+	return at
+
+pub record GcSavesHook:
+	status: u32
+	at: u32
+	word: u64
+
+// A section becomes publishable only after its bounded reader finishes.
+// Do not transport a trailing-byte write to the candidate registration.
+@export_abi
+pub fn gc_saves_loaded(bodies: Slice[u32], slot: u32, src: Slice[u8]) -> GcSavesHook:
+	facets no_gc, fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	var candidate: Arena[GcCapability]=arena_new(0)
+	let unknown=GcSavesHook(status: 3, at: 0, word: 0)
+	if not gc_saves_make(edit rows:, bodies:): return unknown
+	let result=gc_capability_load(edit rows:, slot:, src:)
+	if result.status!=0: return GcSavesHook(status: result.status, at: result.at, word: 0)
+	let saved=gc_capability_checkpoint(row: rows.at(slot))
+	if not gc_saves_make(edit rows: candidate, bodies:): return unknown
+	if gc_capability_restore(edit rows: candidate, slot:, saved:, interrupt: false)!=1: return unknown
+	return GcSavesHook(status: 0, at: result.pos, word: candidate.at(slot).value)
+
+@export_abi
+pub fn gc_saves_observe(bodies: Slice[u32], slot: u32, frozen: bool, tick: u64) -> GcSavesHook:
+	facets no_gc, fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	var ticks: Arena[u64]=arena_new(0)
+	var probe=gc_probe_new()
+	if not gc_saves_make(edit rows:, bodies:): return GcSavesHook(status: 3, at: 0, word: 0)
+	let status=gc_boundary_call(edit rows:, slot:, frozen:, tick:, edit probe:, edit ticks:)
+	if status!=0: return GcSavesHook(status:, at: 0, word: 0)
+	return GcSavesHook(status:, at: probe.count, word: ticks.at(0))

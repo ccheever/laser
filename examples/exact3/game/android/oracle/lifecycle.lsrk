@@ -1,0 +1,125 @@
+pub fn test_ga_batch_records() -> bool:
+	facets fuel
+	let d=ga_dispatch_data
+	var s=ga_start_carrier()
+	var box=ga_empty_box()
+	var pressure=GaPressure(memory: 0, thermal: 0, api: 33)
+	var pending=ga_input(1.0)
+	var rows: FixedArray[GaNotice,16]=fixed_new()
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	var pads: FixedArray[u64,130]=fixed_new()
+	for i in 0..<d.len/4:
+		if d[i*4]==0:
+			s=ga_start_carrier()
+			box=ga_empty_box()
+			pressure=ga_pressure(state: pressure, op: 0, value: 0)
+		let kind=as_u32(d[i*4+1])
+		var value: i32=1
+		if kind==3: value=5
+		let n=ga_batch(edit s:, edit box:, edit pressure:, edit pending:, edit q: q.as_mut_slice(), edit pads: pads.as_mut_slice(), edit rows: rows.as_mut_slice(), kind:, value:, wall: as_u64(d[i*4]))
+		if n!=0 or box.output.end!=as_u32(d[i*4+2]) or s.destroyed!=(d[i*4+3]!=0): return false
+	return true
+
+fn ga_batch_check(edit rows: Slice[GaNotice], kind: u32) -> bool:
+	facets fuel
+	var s=ga_start_carrier()
+	var box=ga_empty_box()
+	var pressure=GaPressure(memory: 2, thermal: 1, api: 33)
+	var pending=ga_input(1.0)
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	var pads: FixedArray[u64,130]=fixed_new()
+	pending.n=2
+	pending.waiting=true
+	pending.focused=false
+	pending.gain=74
+	pending.wall=75
+	q[0]=ga_message(op: 1, tag: 8, device: 0, value: 0).item
+	q[1]=ga_message(op: 1, tag: 5, device: 31, value: 7).item
+	box.output.end=1
+	box.output.first=1
+	let n=ga_batch(edit s:, edit box:, edit pressure:, edit pending:, edit q: q.as_mut_slice(), edit pads: pads.as_mut_slice(), edit rows:, kind:, value: 5, wall: 90)
+	var count: u32=0
+	if kind==0: count=5
+	if kind==1 or kind==4: count=4
+	if kind==2 or kind==3: count=1
+	if kind==8: count=3
+	if rows.len<count:
+		if n!=8 or box.output.first!=1 or box.output.end!=1 or s.saves!=0 or s.destroyed: return false
+		return pressure.memory==2 and pressure.thermal==1 and pending.n==2 and pending.waiting and q[0].value==0
+	if n!=0 or box.output.end-box.output.first!=count: return false
+	if s.destroyed!=(kind==4): return false
+	let at=box.output.first
+	if count<2:
+		if pending.n!=2 or not pending.waiting or s.saves!=0: return false
+		if count==0: return pressure.memory==2 and pressure.thermal==1
+		let r=rows[at]
+		if r.op!=5 or r.item.wall!=90 or r.item.tag!=0: return false
+		if kind==2: return r.item.index==2 and r.item.value==3 and pressure.thermal==3
+		return r.item.index==1 and r.item.value==1 and pressure.memory==1
+	if pending.n!=0 or pending.waiting or not pending.focused: return false
+	if rows[at].op!=1 or rows[at].item.tag!=8 or rows[at].item.value!=0: return false
+	if rows[at+1].op!=1 or rows[at+1].item.device!=31 or rows[at+1].item.value!=7: return false
+	let g=rows[at+2]
+	if g.op!=1 or g.item.tag!=8 or g.item.value!=1 or g.item.time!=74 or g.item.wall!=75: return false
+	if kind==8: return s.saves==1 and pressure.memory==2
+	let r=rows[at+3]
+	if r.item.time!=0 or r.item.wall!=90 or r.item.tag!=0 or r.item.value!=0: return false
+	if kind==1: return s.saves==2 and r.op==4 and pressure.memory==2
+	if kind==4: return s.saves==2 and r.op==6 and pressure.memory==2
+	let levels=rows[at+4]
+	if s.saves!=1 or r.op!=3 or pressure.memory!=0 or pressure.thermal!=1: return false
+	return levels.op==5 and levels.item.index==0 and levels.item.value==1 and levels.item.wall==90
+
+pub fn test_ga_batch_drain() -> bool:
+	facets fuel
+	var one: FixedArray[GaNotice,1]=fixed_new()
+	var two: FixedArray[GaNotice,2]=fixed_new()
+	var three: FixedArray[GaNotice,3]=fixed_new()
+	var four: FixedArray[GaNotice,4]=fixed_new()
+	var five: FixedArray[GaNotice,5]=fixed_new()
+	for kind in 0..<10:
+		if not ga_batch_check(edit rows: one.as_mut_slice(), kind:): return false
+		if not ga_batch_check(edit rows: two.as_mut_slice(), kind:): return false
+		if not ga_batch_check(edit rows: three.as_mut_slice(), kind:): return false
+		if not ga_batch_check(edit rows: four.as_mut_slice(), kind:): return false
+		if not ga_batch_check(edit rows: five.as_mut_slice(), kind:): return false
+	return true
+
+pub fn test_ga_batch_empty() -> bool:
+	facets fuel
+	var s=ga_start_carrier()
+	var box=ga_empty_box()
+	var pressure=GaPressure(memory: 1, thermal: 2, api: 34)
+	var pending=ga_input(1.0)
+	var rows: FixedArray[GaNotice,1]=fixed_new()
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	var pads: FixedArray[u64,130]=fixed_new()
+	for kind in 0..<10:
+		if kind==0: s.destroyed=false
+		if kind==1:
+			s.destroyed=true
+			pending.n=1
+		let n=ga_batch(edit s:, edit box:, edit pressure:, edit pending:, edit q: q.as_mut_slice(), edit pads: pads.as_mut_slice(), edit rows: rows.as_mut_slice(), kind:, value: 15, wall: 90)
+		if kind==0 and n!=8: return false
+		if kind!=0 and (n!=0 or pending.n!=1): return false
+		if box.output.end!=0 or s.saves!=0 or pressure.memory!=1 or pressure.thermal!=2: return false
+	return true
+
+// A focus loss can use the 65th event slot. Draining a full queue
+// needs more room, but an ordinary stop alone fits exactly one row.
+pub fn test_ga_batch_limits() -> bool:
+	facets fuel
+	var s=ga_start_carrier()
+	var box=ga_empty_box()
+	var pressure=GaPressure(memory: 0, thermal: 0, api: 33)
+	var pending=ga_input(1.0)
+	var rows: FixedArray[GaNotice,1]=fixed_new()
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	var pads: FixedArray[u64,130]=fixed_new()
+	pending.n=65
+	q[64]=ga_message(op: 1, tag: 8, device: 0, value: 0).item
+	let more=ga_batch(edit s:, edit box:, edit pressure:, edit pending:, edit q: q.as_mut_slice(), edit pads: pads.as_mut_slice(), edit rows: rows.as_mut_slice(), kind: 8, value: 0, wall: 0)
+	if more!=8 or pending.n!=65 or box.output.end!=0 or s.saves!=0: return false
+	pending.n=0
+	let n=ga_batch(edit s:, edit box:, edit pressure:, edit pending:, edit q: q.as_mut_slice(), edit pads: pads.as_mut_slice(), edit rows: rows.as_mut_slice(), kind: 1, value: 0, wall: 7)
+	return n==0 and box.output.end==1 and rows[0].op==4 and rows[0].item.wall==7 and s.saves==1

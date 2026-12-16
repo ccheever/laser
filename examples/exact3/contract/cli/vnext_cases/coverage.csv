@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/it/llp1259.rs,197,test,untouched,0,,vnext_cases
-contract/cli/tests/it/llp1261.rs,132,test,untouched,0,,vnext_cases
-contract/cli/tests/vnext/llp1223_001.rs,1102,test,untouched,0,,vnext_cases
-contract/cli/tests/vnext/llp1223_002.rs,823,test,untouched,0,,vnext_cases
-contract/cli/tests/vnext/llp1223_003.rs,892,test,untouched,0,,vnext_cases
-contract/cli/tests/vnext/main.rs,1003,test,untouched,0,,vnext_cases
+contract/cli/tests/it/llp1259.rs,196,test,partial,2,scan.lsrk window.lsrk,20 source scans plus compile dispatch and recorded parse results. Rust still produces types and plans and first errors.
+contract/cli/tests/it/llp1261.rs,131,test,partial,2,scan.lsrk window.lsrk,10 source scans and ordered diagnostic replay. Rust still decides warnings and shorthand semantics.
+contract/cli/tests/vnext/llp1223_001.rs,1101,test,partial,2,scan.lsrk window.lsrk fixture.lsrk,35 source observations and 33 runner projections. Rust still compiles and boots. Two stock style.transition refusals.
+contract/cli/tests/vnext/llp1223_002.rs,822,test,partial,2,scan.lsrk window.lsrk,50 source observations and dispatch with recorded results. Rust still owns interval refinement and assertion evaluation.
+contract/cli/tests/vnext/llp1223_003.rs,891,test,partial,2,scan.lsrk window.lsrk repairs.lsrk,43 source observations including eight single-file repair passes. Rust produces reports and transactions and preview results. Stock shop formatting fails.
+contract/cli/tests/vnext/main.rs,1002,test,partial,2,scan.lsrk window.lsrk fixture.lsrk vendor/contract/syntax/cursor/cst.lsrk,293 source observations including 259 tree queries plus 30 text reads. Rust supplies grammar trees and plans and runner. Stock computed binding boot fails.

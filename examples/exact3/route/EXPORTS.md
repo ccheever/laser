@@ -1,5 +1,17 @@
 # Shared K route interfaces
 
+## Consumer index
+
+Vendor the single `route.lsrk` produced by [shared/join.sh](shared/join.sh).
+It includes [shared/route_table.lsrk](shared/route_table.lsrk). The public
+record layouts and operation names below are fixed.
+
+| Consumer | Interface | Where to start |
+|---|---|---|
+| [web](../web/NEEDS.md) · `route-table` | `Table` and `PatternIndex` | [Publish once and match URLs](#table-and-patternindex-for-web) |
+| [engine/core-engine](../engine/core-engine/NEEDS.md) · `exact-core-plan` | Navigation, restore validation and route projection for the session owner | [Engine integration](#engine-integration) |
+| contract/types | Checked `RouteTable` and `RouteDeclaration` loans | [Typed builder and read operations](#checked-table-for-contracttypes) |
+
 ## Checked Table for contract/types
 
 Vendor [shared/route_table.lsrk](shared/route_table.lsrk) unchanged with the
@@ -72,7 +84,21 @@ Vendor the same joined `route.lsrk`. [api.lsrk](api.lsrk) exports
 once with `indexed=true` for a checked index or `pattern_index=true` for
 an unchecked one. Retain the successful prefix through `h[4]` exclusive.
 Lend a fresh writable copy with spare space to each `route_again` call.
-The published index is reused. `lookup` returns a row ID or null, excluding
+The published index is reused.
+
+| Web call | K entry | Request |
+|---|---|---|
+| `Table::param_names` | `route_again` | `{"op":"names"}` |
+| `Table::matches` | `route_again` | `{"op":"match","arg":"/p/7"}` |
+| `Table::matches_pattern` | `route_again` | `{"op":"pattern","arg":"/p/7"}` |
+| `PatternIndex::lookup` | `route_again` | `{"op":"lookup","arg":"/p/7"}` |
+| `canonical` | `route_run` with a separate workspace | `{"op":"canonical","arg":"/p/../p/7?x=1#part"}` |
+
+For a single call, `route_run` accepts
+`op="lookup"`, a table and a URL in `arg`. It builds the same pattern index
+even when the table has not been checked. For example, a second route
+with pattern `/x/../a` matches `/a` at row 1. A checked publication would
+reject this declaration. `lookup` returns a row ID or null, excluding
 fallback. `pattern` returns a name and decoded parameters or null. `match`
 includes fallback. `names` lists parameters, and `canonical` runs through
 `route_run`. The publication result is the fallback ID or null. See the
@@ -84,7 +110,18 @@ The [engine request](../engine/core-engine/NEEDS.md) names
 `exact-core-plan::Session`. Its action dispatch, journal, measurement,
 settlement and ordered reader rows belong to
 [core-plan](../engine/core-plan/EXPORTS.md). This crate supplies the route
-part through the same joined `route.lsrk`. Use `run`, `validate`, `project`
-and `layout` on the borrowed publication via `route_again`. The caller
-owns session commits, input and drawing. A route publication supplies
-neither a session nor a renderer.
+part through the same joined `route.lsrk`. Publish with `indexed=true`.
+Pass a fresh copy of the published prefix to `route_again` for each call.
+The prefix holds the table and index. Carry the router separately.
+
+1. Send `run` with `steps` and an optional starting `router`. Each step
+   returns a pair of router and optional refusal. The session owner
+   decides when to commit the returned router.
+2. Send `validate` with a restored `router`. A JSON null means success.
+3. Send `project` with that router, viewport and presentation inputs.
+   To reuse its visit rows, pass result element zero as `projected` in
+   a `layout` request. See [the tuple definitions](oracle/projection.rs).
+
+The engine and session owner supply data, input, publication and drawing.
+The separate `exact-core-route::Routes` boot and reply loans belong to
+[core-route](../engine/core-route/).

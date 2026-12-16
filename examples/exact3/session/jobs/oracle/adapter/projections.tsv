@@ -1,0 +1,41 @@
+ses_handle_valid	host==b"web"	std::path::Path::new("web").components().count()==1	false
+ses_handle_key	!verify	$open_len	0
+ses_handle_start	key.ends_with(b"/open-1")	$open_id	0
+ses_handle_blocked	host==b"web"	$open_id	0
+ses_handle_info	ordinal==1	(1u64<<32)|$verify_id	0
+ses_handle_finish	key.ends_with(b"/verify-2")	(1u64<<32)|$verify_id	0
+ses_handle_elapsed	start==0	now.saturating_sub(start)	0
+ses_handle_message	tag==1	$busy_len	0
+ses_handle_wait	seq==42	1	0
+ses_handle_deadline	waits.len()>=6	waits[5]	0
+ses_handle_wake	!closed && event[0]==42	2	0
+ses_jobs_open	written	SesOpenWorker{task:$open_id,host:$open_id,url:$open_id,directory:$open_id,state:2,outcome:0}	Default::default()
+ses_jobs_opened	true	SesOpenWorker{state:if panicked{4}else{3},outcome:1,..*worker}	Default::default()
+ses_jobs_verify	true	SesVerifyCall{verifier:1,app:1,flags:3,depth:0,states:3,merge:0,state:1,verdict:0}	Default::default()
+ses_jobs_verified	true	SesVerifyCall{state:2,verdict:1,..*worker}	Default::default()
+ses_jobs_bounds	true	$bounds_len	0
+ses_jobs_join	joined==0	1	0
+ses_jobs_admit	ticket==2	true	false
+ses_jobs_complete	ticket==2	1	0
+ses_jobs_result	ticket==2	$verify_id	0
+ses_jobs_sender	seq==42	SesWaitSender{seq:$reply_seq,sender:1,..Default::default()}	Default::default()
+ses_jobs_take	action==2	1	0
+ses_jobs_attach	ticket==2	true	false
+ses_jobs_store	ticket==2 && field==4	true	false
+ses_jobs_directory	ticket==2	format!("verify-{}",$verify_id).len() as i64	0
+ses_paint_offer	token && cached	2	0
+ses_paint_record	old_kind==3	$record_action	0
+ses_paint_barrier	true	true	false
+ses_jobs_permit	previous==0	SesPermit{generation:1,state:0,live:1}	SesPermit{generation:1,state:2,live:1}
+ses_jobs_claim	request==4	true	false
+ses_jobs_path	true	SesSourcePath{start:0,size:name.len() as u32}	Default::default()
+ses_jobs_design	true	SesDesign{path:SesSourcePath{start:0,size:path.len() as u32},names:1,host:1}	Default::default()
+ses_jobs_cache	offer==2	$reads	0
+ses_jobs_lines	true	std::str::from_utf8(src).unwrap().lines().filter(|s|!s.trim().is_empty()).count() as u64	u64::MAX
+ses_jobs_parse	true	(out_ret as u32) as u64	1u64<<32
+ses_jobs_index	true	1	u32::MAX
+ses_jobs_resolve	true	true	false
+ses_jobs_roles	true	$roles_len	0
+ses_jobs_manifest	true	"app.forma".len() as i64	-1
+ses_jobs_field	parent==0	1	9
+ses_jobs_edit	true	2	0

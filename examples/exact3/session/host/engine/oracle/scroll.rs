@@ -108,3 +108,32 @@ fn verify_reply_pool(journal: &mut Journal) {
     journal.clear();
     assert!(journal.get(0).is_none());
 }
+
+// Inspect the same live state used by send_journaled, candidate replay
+// and reopening. The public Answer carries the two presentation counters.
+pub fn verify_host_state(root: &Path) {
+    let source = root.join("state");
+    fs::create_dir_all(&source).unwrap();
+    fs::write(
+        source.join("app.contract"),
+        "routes nav:\n  home \"/\"\ncomponent App:\n  view:\n    text \"state\" testId=\"shown\"\n",
+    )
+    .unwrap();
+    let mut host = Interim::launch(&source, &root.join("live")).unwrap();
+    assert_eq!(host.state[4], 0);
+    let open = host.send(Record::Open("/".into()));
+    assert!(matches!(open.result, Ok(Answered::Opened(Ok(_)))));
+    assert_eq!(open.at.applied, open.at.presented);
+    assert_eq!(host.state[0], host.journal.len() as u64);
+    host.send(Record::SetStyle {
+        test_id: "shown".into(),
+        property: "opacity".into(),
+        value: "0.5".into(),
+    })
+    .result
+    .unwrap();
+    assert_eq!(host.state[4], 1);
+    host.reopen().unwrap();
+    assert_eq!(host.at().applied, 0);
+    host.send(Record::Close).result.unwrap();
+}

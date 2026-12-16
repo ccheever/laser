@@ -35,7 +35,9 @@ engine/core-plan/tests/census.rs in app_and_declared_fixture_plans.
     census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
 
 Both outputs hash to 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
-The reference tree and tests stay pinned.
+The reference tree and tests stay pinned. The differential command accepts
+matching outcomes only if both packages ran and census bytes match.
+A passing comparison leaves the stock test failure visible.
 
 The outstanding integration issue is a product interface. See the parent
 NEEDS.md requests for typed arbitrary Plan values, mutable evaluation Scope,
@@ -122,8 +124,19 @@ allow the caller to dispense with the runtime function field.
 The full joined build and coverage ledger failed outside the group.
 The diagnostic locations and requested fixes are in NOTES.md.
 
-    joined.lsrk: K line 24091: mixed indentation. Use one tab or two spaces per level throughout the file
+    joined.lsrk: K line 24143: mixed indentation. Use one tab or two spaces per level throughout the file
     AssertionError: (PosixPath('clocks/coverage.csv'), PosixPath('clocks/session/live_store.lsrk'))
 
 The first location is admission/direct.lsrk in the joined source.
-The same body occurs at line 23443 of the owner projections.
+The same body occurs at line 23495 of the owner projections.
+
+## Width and storage observations
+
+The width discrepancy was in our adapter and representation. All three
+reported inputs now use the full logical width. The owner binding for
+a single `Slice` still checks the physical element count against
+`i32::MAX`. This is visible in the generated CpRowsPatch seal method.
+No test allocates billions of rows or a multi-gigabyte key. The adapter
+uses the exact requested reader buffer length and traversal queue size.
+A new empty map still has the cost of a new Session. A shared session
+that can serve independently created empty maps would reduce that cost.

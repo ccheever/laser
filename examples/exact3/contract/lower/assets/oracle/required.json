@@ -7,7 +7,8 @@
       "cl_bundled_check",
       "cl_bundled_outside",
       "cl_bundled_raster",
-      "cl_image_svg_paths"
+      "cl_image_svg_paths",
+      "cl_assets_text_page"
     ],
     "color_profile.rs": [
       "cl_assets_plan_profile",
@@ -20,7 +21,9 @@
     "confined.rs": [
       "cl_assets_file_begin",
       "cl_assets_request",
-      "cl_icons_read_confined"
+      "cl_icons_read_confined",
+      "cl_assets_read_open",
+      "cl_assets_read_complete"
     ],
     "font_axes.rs": [
       "cl_font_axes_read"
@@ -47,10 +50,12 @@
       "cl_font_uses",
       "cl_literal_arms",
       "cl_literal_family_arms",
-      "cl_replace_family"
+      "cl_replace_family",
+      "cl_assets_sfnt_range"
     ],
     "icon_svg.rs": [
-      "cl_icon_svg_read"
+      "cl_icon_svg_read",
+      "cl_assets_text_page"
     ],
     "icons.rs": [
       "cl_assets_admitted",
@@ -98,7 +103,8 @@
       "cl_assets_plan_sound",
       "cl_assets_declarations",
       "cl_assets_sound_step",
-      "cl_sounds_parse"
+      "cl_sounds_parse",
+      "cl_assets_sound_key"
     ]
   },
   "entries": {
@@ -133,7 +139,8 @@
       "cl_literal_arms",
       "cl_literal_family_arms",
       "cl_replace_family",
-      "cl_sounds_parse"
+      "cl_sounds_parse",
+      "cl_assets_text_page"
     ],
     "exact-core-eval": [
       "cl_assets_default_intent",
@@ -194,7 +201,12 @@
       "cl_images_hint",
       "cl_literal_arms",
       "cl_literal_family_arms",
-      "cl_replace_family"
+      "cl_replace_family",
+      "cl_assets_text_page",
+      "cl_assets_read_open",
+      "cl_assets_read_complete",
+      "cl_assets_sfnt_range",
+      "cl_assets_sound_key"
     ],
     "private": [
       "cl_assets_admitted",

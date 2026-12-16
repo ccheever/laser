@@ -1,0 +1,125 @@
+// Select from the decoded simctl inventory without a Rust candidate Vec or sort.
+// Keep the first equal-ranked runtime and its first iPhone.
+fn at_edge_major(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u64=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if i==0 and c==43: continue
+		if c==45: break
+		if c<48 or c>57: return 0
+		n=n*10+as_u64(c)-48
+		if n>4294967295: return 0
+	return as_u32(n)
+
+fn at_edge_device(b: Slice[u8], t: Arena[AtDevicesToken], parent: u32) -> u32:
+	facets fuel
+	let list=at_devices_member(b:,t:,parent:,key: b"supportedDeviceTypes")
+	if t.at(list).tag!=1: return 0
+	var i=list+1
+	while i<t.at(list).end:
+		let device=at_devices_member(b:,t:,parent: i,key: b"identifier")
+		let d=t.at(device)
+		if d.tag==6 and base_find(s: b.take(d.hi).tail(d.lo),needle: b"iPhone",start: 0)>=0: return device
+		i=t.at(i).end
+	return 0
+
+// Return decoded spans over text. Negative codes represent the reference
+// assertion sites for JSON, runtimes, no available phone, and workspace.
+@export_abi
+pub fn at_windows_edge_runtime(s: Slice[u8], edit text: Slice[u8], edit dst: Slice[u32]) -> i32:
+	facets fuel
+	if text.len<s.len or dst.len<4: return -4
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	var cursor: u32=0
+	let code=at_devices_parse(s:,edit text:,edit t:,edit cursor:)
+	if code==36: return -4
+	if code!=0: return -1
+	let list=at_devices_member(b: text,t:,parent: 1,key: b"runtimes")
+	if t.at(list).tag!=1: return -2
+	var i=list+1
+	var best: u32=0
+	var phone: u32=0
+	var rank: u64=0
+	let prefix=b"com.apple.CoreSimulator.SimRuntime.iOS-"
+	while i<t.at(list).end:
+		let rt=i
+		i=t.at(i).end
+		let available=at_devices_member(b: text,t:,parent: rt,key: b"isAvailable")
+		if t.at(available).tag!=8: continue
+		let id=at_devices_member(b: text,t:,parent: rt,key: b"identifier")
+		let token=t.at(id)
+		let name=text.take(token.hi).tail(token.lo)
+		if token.tag!=6 or name.len<prefix.len or not name.eq_at(0,prefix): continue
+		let rest=name.tail(prefix.len)
+		let major=at_edge_major(s: rest)
+		if major<26: continue
+		let dash=base_find(s: rest, needle: b"-", start: 0)
+		var score=as_u64(major)
+		if dash>=0 and base_find(s: rest, needle: b"-", start: as_u32(dash)+1)<0: score+=4294967296
+		if score<=rank: continue
+		let device=at_edge_device(b: text,t:,parent: rt)
+		if device==0: continue
+		rank=score
+		best=id
+		phone=device
+	if best==0: return -3
+	dst[0]=t.at(best).lo
+	dst[1]=t.at(best).hi
+	dst[2]=t.at(phone).lo
+	dst[3]=t.at(phone).hi
+	return 0
+
+// Single replacements in App.swift and the row-removal negative control.
+@export_abi
+pub fn at_windows_edge_source(s: Slice[u8], broken: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if broken: return at_edge_replace(s:,key: b"      if active.remove(id) != nil {\x0a        Self.applyEffect(nil, to: scroll)\x0a      }",replacement: b"      active.remove(id)",broken:,edit dst:)
+	return at_edge_replace(s:,key: b"@main\x0a",replacement: b"",broken:,edit dst:)
+
+fn at_edge_replace(s,key,replacement: Slice[u8],broken: bool,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let pos=base_find(s:, needle: key, start: 0)
+	if pos<0 and broken: return -2
+	var start=s.len
+	var end=s.len
+	if pos>=0:
+		start=as_u32(pos)
+		end=start+key.len
+	let needed=start+replacement.len+(s.len-end)
+	if needed>dst.len: return -1
+	for i in 0..<start:
+		dst[i]=s[i]
+	for i in 0..<replacement.len:
+		dst[start+i]=replacement[i]
+	for i in 0..<(s.len-end):
+		dst[start+replacement.len+i]=s[end+i]
+	return as_i64(needed)
+
+@export_abi
+pub fn at_windows_edge_verdict(ok, broken_ok: bool, stdout, error: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return ok and not broken_ok and base_find(s: stdout, needle: b"IOS_SCROLL_EDGE_PASSED", start: 0)>=0 and base_find(s: error, needle: b"row-removal-reset", start: 0)>=0
+
+@export_abi
+pub fn at_windows_edge_symbols(enabled: bool, prestrip, final_symbols: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let host=base_find(s: prestrip, needle: b"ScrollEdgeHost", start: 0)>=0
+	let effect=base_find(s: final_symbols, needle: b"UIScrollEdgeEffect", start: 0)>=0
+	return host==enabled and effect==enabled
+
+
+// Completion protocol for the owned temporary device. Steps 1 through 7
+// request create, boot, wait, production spawn, negative spawn, shutdown,
+// and delete. A failed command before ownership has nothing to clean up.
+// During spawn, completed means the OS delivered a status, even a failure.
+@export_abi
+pub fn at_windows_edge_next(step: u32, completed, has_id: bool) -> u32:
+	if step==0: return 1
+	if step==1 and not completed: return 0
+	if step>=7: return 0
+	if step==6: return 7
+	if step==5 or not completed:
+		if has_id: return 6
+		return 0
+	return step+1

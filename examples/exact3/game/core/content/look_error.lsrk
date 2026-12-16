@@ -1,0 +1,56 @@
+// Preserve both the development message and the typed delivery receipt.
+fn gc_content_look_message(code: u32, first, second: Slice[u8], a, b: u64, edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if code==751:
+		p=gc_content_print(edit dst:, pos: p, text: b"look row `")
+		p=gc_content_print(edit dst:, pos: p, text: first)
+		p=gc_content_print(edit dst:, pos: p, text: b"` key `")
+		p=gc_content_print(edit dst:, pos: p, text: second)
+		p=gc_content_print(edit dst:, pos: p, text: b"` is unavailable or undeclared; add it to `looks: [")
+		p=gc_content_print(edit dst:, pos: p, text: first)
+		p=gc_content_print(edit dst:, pos: p, text: b" => KEYS]` and bake its `looks of ")
+		p=gc_content_print(edit dst:, pos: p, text: first)
+		p=gc_content_print(edit dst:, pos: p, text: b"` text")
+		return p
+	if code==752:
+		p=gc_content_print(edit dst:, pos: p, text: b"the look part names description ")
+		p=gc_content_digest_text(edit dst:, pos: p, digest: a)
+		p=gc_content_print(edit dst:, pos: p, text: b", and this build reads ")
+		p=gc_content_digest_text(edit dst:, pos: p, digest: b)
+		p=gc_content_print(edit dst:, pos: p, text: b"; bake the look rows with this build's description")
+		return p
+	if code==753:
+		p=gc_content_print(edit dst:, pos: p, text: b"look row ")
+		p=gc_content_digest_text(edit dst:, pos: p, digest: a)
+		p=gc_content_print(edit dst:, pos: p, text: b" at key ")
+		p=gc_content_digest_text(edit dst:, pos: p, digest: b)
+		p=gc_content_print(edit dst:, pos: p, text: b" is unlisted, out of order or not canonical; bake the look rows with this build's description")
+		return p
+	if code==754:
+		p=gc_content_print(edit dst:, pos: p, text: b"look types `")
+		p=gc_content_print(edit dst:, pos: p, text: first)
+		p=gc_content_print(edit dst:, pos: p, text: b"` and `")
+		p=gc_content_print(edit dst:, pos: p, text: second)
+		p=gc_content_print(edit dst:, pos: p, text: b"` have the same identity; give one #[data(name = \"unique_name\")]")
+		return p
+	return GC_CONTENT_NONE
+
+@export_abi
+pub fn gc_content_look_error(code: u32, first, second: Slice[u8], a, b: u64, edit dst, edit storage: Slice[u8]) -> u64:
+	facets fuel
+	let n=gc_content_look_message(code:, first:, second:, a:, b:, edit dst:)
+	if n==GC_CONTENT_NONE: return 0
+	var key: FixedArray[u8, 5]=fixed_new()
+	key[0]=69
+	key[1]=48
+	key[2]=55
+	key[3]=53
+	key[4]=as_u8(48+code-750)
+	var notes=gds_notes()
+	var f=gds_fragment_empty()
+	if gds_fragment_new(edit notes:, edit bytes: storage, edit f:, code: key.as_slice(), text: dst.take(n), site: 0)!=0: return 0
+	var tag: u32=1
+	if code==751 or code==754: tag=3
+	if gds_fragment_argument(edit notes:, edit bytes: storage, edit f:, tag:, bits: a, data: first)!=0: return 0
+	if gds_fragment_argument(edit notes:, edit bytes: storage, edit f:, tag:, bits: b, data: second)!=0: return 0
+	return (as_u64(f.receipt)<<32)|as_u64(f.receipt_len)

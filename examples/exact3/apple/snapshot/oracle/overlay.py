@@ -66,13 +66,13 @@ def install(root,tree,work):
     sub('r.header.base = (*raw.cast::<Held>()).scene.header.revision;',
         'r.header.base=k::apple_snapshot_base((*raw.cast::<Held>()).scene.header.revision,r.header.base,1).unwrap();')
     sub('r.header.base += 1;', include('adapter/wrong'))
-    sub('mask: u64,','tables: Vec<u32>,')
-    cut('            // \x60RowTemplate\x60','            if R::BY_NODE','')
-    sub('self.mask |= exact_scene::Header::table_bit(bit);','self.tables.push(bit);')
-    sub('        mask: 0,','        tables: vec![],')
-    sub('    m.mask\n','    k::apple_snapshot_mask(&m.tables,m.row_template.map_or(u32::MAX,|t| t as u32)).unwrap()\n')
+    body('exact_snapshot_node_table_mask','''let cat=&(*raw.cast::<Held>()).shot.catalogue;
+    let mut tables=vec![0;cat.cols.len()/4];
+    let count=k::apple_snapshot_tables(&cat.cols,&cat.keys,node,&mut tables).unwrap();
+    let template=exact_scene::Table::named("RowTemplate").map_or(u32::MAX,|t|t as u32);
+    k::apple_snapshot_mask(&tables[..usize::try_from(count).unwrap()],template).unwrap()''')
     cut('    for (row, text) in scene.rows::<exact_scene::Reorder>()', '\n}', include('adapter/visit'))
-    path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n#[path="{work}/branchesabi/branches.rs"] mod branches;\n'+include('projection')+include('adapter')+include('adapter/held'))
+    path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n#[path="{work}/branchesabi/branches.rs"] mod branches;\n'+include('projection')+include('adapter')+include('adapter/held')+include('adapter/catalogue'))
     path=tree/'apple/src/observation.rs'
     s=path.read_text()
     cut('    let offsets: Value', '\n}',include('observe_inputs')+include('adapter/document'))

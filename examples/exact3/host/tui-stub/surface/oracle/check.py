@@ -108,6 +108,9 @@ def challenge():
     faults = [f for f in FAULTS if f[0] in SURFACE] + [
         ("properties", "if exists: return", "if not exists: return"),
         ("properties", "0x7000a", "0x70009"),
+        ("args", "if tag==6: state[5]=as_u64(n)", "if tag==7: state[5]=as_u64(n)"),
+        ("args", "as_u8(size>>(i*8))", "as_u8(size>>(i*7))"),
+        ("frames", "if index<0.0: return 0", "if index<=0.0: return 0"),
         ("frames", "names[at+j]=id[j]", "names[at+j]=0"),
         ("frames", "selected[i]=descriptors[slot]", "selected[i]=descriptors[i]"),
         ("session", "prior==4 and result!=0", "prior==4 and result==0"),
@@ -143,6 +146,7 @@ def challenge():
         ("transport","frame.child=as_u32(words[at+4])","frame.child=0"),
         ("transport","rows[at+3]=row.data.ret_ty","rows[at+3]=0"),
         ("transport","strings.at(as_u32(item.payload)+i)","strings.at(i)"),
+        ("messages", 's: b"Option(Some("', 's: b"Option("'),
         ("messages", 'b"plan arg type mismatch: expected "', 'b"wrong type: "'),
     ]:
         folder = tmp/(key+"-tests")
@@ -171,15 +175,27 @@ def tests():
 def generated():
     env["TUI_MESSAGES"]=str(tmp/"messages.rs")
     path = sandbox.crate / "examples/generated.rs"
-    path.write_text('include!(env!("TUI_ABI"));\nmod messages { include!(env!("TUI_MESSAGES")); }\n' + read(oracle / "generated.rs", oracle / "args.rs",oracle/"message_inputs.rs")
-                    + '\nfn main(){println!("{} {} {}",surface_generated(),generated_arguments(check_message),float_inputs());}\n')
+    path.write_text('include!(env!("TUI_ABI"));\nmod messages { include!(env!("TUI_MESSAGES")); }\n' + read(oracle / "generated.rs", oracle / "args.rs",oracle/"message_inputs.rs",oracle/"adapter/pieces.rs",oracle/"piece_inputs.rs")
+                    + '\nfn main(){println!("{} {} {}",surface_generated(),generated_arguments(|i,r,a,s|{check_pieces(i,r,a,s);check_message(i,r,a,s)}),float_inputs());}\n')
     if mode == "quick":
         path.write_text(path.read_text().replace("1_000_000", "4096"))
     cargo("rustc", "--example", "generated", "--", "-Copt-level=3", "-L", tmp, "-lstatic=joined","-lstatic=messages")
     n, m, f = map(int, run(target / "debug/examples/generated").split())
     assert min(n, m, f) >= (4096 if mode == "quick" else 1_000_000)
     path.unlink()
-    return dict(signature=n, format=n, raster=n, fit=n, wire_string=n, listener_id=n, call_args=m, messages=m, mount=f, pixel_width=f, pixel_height=f, cell_cols=f, cell_rows=f, number_reply=f)
+    return dict(signature=n, format=n, raster=n, fit=n, wire_string=n, listener_id=n, call_args=m, argument_pieces=m, messages=m, mount=f, pixel_width=f, pixel_height=f, cell_cols=f, cell_rows=f, number_reply=f)
+
+
+def ledger(adapted):
+    path=sandbox.crate/"src/surface_js.rs"
+    counts="""ctx.pages.iter_mut().fold((0,0),|(rows,bytes),p|{
+                let s=p.snapshot();
+                (rows+s[5] as usize-usize::from(p.continues),bytes+s[6] as usize)
+            })""" if adapted else """(ctx.gen_entries.len(),ctx.gen_entries.iter()
+                .map(|r|r.2.as_ref().map_or(0,String::len)).sum())"""
+    original=path.read_text()
+    path.write_text(original+read(oracle/"ledger.rs").replace("COUNTS",counts))
+    return original
 
 
 def integrate():
@@ -218,6 +234,7 @@ fn main() {
     assert adapted == stock
     seen = audit.observe(tmp)
     audit.start(tmp)
+    ledger(True)
     answers = cargo("run", "--quiet", "--example", "harvest")
     assert answers == original, "adapted VM observations changed"
     if mode == "quick":
@@ -265,8 +282,7 @@ if mode == "replay":
     print(replay())
     sys.exit()
 if mode == "mutate":
-    from mutate import mutate
-    from mutations import report, storage_run
+    from mutations import mutate, report, storage_run
     names = sys.argv[2:] or [*SURFACE,"registry","transport","messages"]
     for name in ("transport","messages"):
         if name in names:
@@ -281,8 +297,19 @@ if mode == "mutate":
     report(names, tmp)
     sys.exit()
 
+if mode == "check":
+    from mutations import verify
+    data["sweep_inputs"] = verify()
+    from link import mach_probe
+    data["mach_probe"] = mach_probe(tmp)
+
 data["rustc"] = run("rustc", "--version").strip()
 assert data["rustc"].startswith("rustc 1.100.1 ")
+if mode=="check":
+    run("rustc","--edition=2021","../../plan/oracle/debug_table.rs","-o",tmp/"debug_table")
+    table=run(tmp/"debug_table")
+    assert table==read(here/"vendor/plan/debug.lsrk")
+    data["unicode_debug_sha256"]=hashlib.sha256(table.encode()).hexdigest()
 data["rung1"] = archive()
 for name in ("transport","messages"):
     data[name] = transport.build(tmp,name)
@@ -318,7 +345,9 @@ if mode == "bench":
 harvest = sandbox.crate / "examples/harvest.rs"
 harvest.write_text(harvest.read_text().replace("    rings();", "    live();\n    rings();")
                    + "\n" + read(oracle / "live.rs"))
+stock_source=ledger(False)
 original = cargo("run", "--quiet", "--example", "harvest")
+(sandbox.crate/"src/surface_js.rs").write_text(stock_source)
 assert original.startswith(vectors) and "callback " in original and "wire " in original
 info["live"] = [s for s in original.splitlines() if s.startswith(("callback ", "wire "))]
 info["generated"] = generated()

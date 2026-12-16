@@ -117,7 +117,54 @@ fn replay(p: &Plan, op: u32) {
     let bytes = literal(&p.data);
     println!("---\n{body}\tvar dst: FixedArray[u64,5]=fixed_new()\n\tlet tag=plan_semantics_call(data: {data}, text: {text}, bytes: {bytes}, code: {code}, derives: d.as_slice().take({n}), owners: o.as_slice().take({no}), resources: r.as_slice().take({nr}), args: a.as_slice().take({na}), op: {op}, id: 0, length: 0, edit dst: dst.as_mut_slice())\n\treturn tag=={tag} and dst[1]=={row} and dst[3]=={x} and dst[4]=={y}{detail}");
 }
+fn pagination_cases(page: &ResourcePagesRow) {
+    // The public lookup accepts unvalidated tables. Distinguish equal keys by row.
+    for keys in [
+        &[0, 0, 0, 9, 1][..], &[], &[1], &[0, 1], &[1, 1, 1],
+        &[0, 1, 1, 2], &[1, 0, 1, 9, 0, 1], &[0, 1, u32::MAX],
+    ] {
+        let mut p = PlanBuilder::new(0, 0).finish().unwrap();
+        for (i, &key) in keys.iter().enumerate() {
+            let mut row = page.clone();
+            row.resource = ResourcesId(key);
+            row.max_pages = 100 + i as u32;
+            p.resource_pages.push(row);
+        }
+        let data = literal(&sem_rows(&p));
+        for id in [1, 0, 2, 9, u32::MAX] {
+            let answer = p.pagination(ResourcesId(id)).map_or(u32::MAX, |r| r.max_pages - 100);
+            println!("---\n\tvar dst: FixedArray[u64,5]=fixed_new()\n\tvar empty: FixedArray[u32,1]=fixed_new()\n\tlet z=empty.as_slice().take(0)\n\treturn plan_semantics_call(data: {data}, text: b\"\", bytes: b\"\", code: b\"\", derives: z, owners: z, resources: z, args: z, op: 3, id: {id}, length: 0, edit dst: dst.as_mut_slice())=={answer}");
+        }
+    }
+}
+
+fn first_region_cycle() {
+    let mut p = PlanBuilder::new(0, 0).finish().unwrap();
+    p.arms.push(ArmsRow { region: RegionsId(0) });
+    p.regions.push(RegionsRow {
+        kind: RegionKind::Each,
+        parent: None,
+        arm: Some(ArmsId(0)),
+        order: 0,
+        subject: Code { offset: 0, len: 0 },
+        key: Code { offset: 0, len: 0 },
+        arms: ArmsRange { start: 0, len: 1 },
+    });
+    assert!(matches!(p.validate_semantics(), Err(PlanError::SiteTooDeep { table: "regions", row: 0 })));
+    vector(&p);
+    // Shift the same region past node zero and distinguish both arm errors.
+    let mut b = PlanBuilder::new(0, 0);
+    let root = b.node(0, None, None, 0, &[], &[], None);
+    p.nodes = b.plan().nodes.clone();
+    vector(&p);
+    p.regions[0].parent = Some(root);
+    vector(&p);
+    p.regions[0].arm = None;
+    vector(&p);
+}
+
 fn main() {
+    first_region_cycle();
     include!("settled_case.rs");
     include!("pages.rs");
     boundaries();

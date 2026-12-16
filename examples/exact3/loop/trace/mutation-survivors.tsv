@@ -1,0 +1,5 @@
+file	line	was	became	reason
+parse.lsrk	68	p>start+j	false	Only reached with too little space. Remaining input needs at least one byte per byte plus a closing quote. Even without the early return, checked writes fail and the whole diagnostic window is discarded.
+audit.lsrk	142	false	true	The changed literal is replace. The present index is a set queried only for id membership. Replacing an equal id leaves the same membership and order. Parsed rows also reject duplicate ids.
+project.lsrk	29	>	>=	The first comparison checks first against w.len. At equality the next check sees zero words remaining and rejects the row before reading its header.
+project.lsrk	98	>	>=	A before count of 0xffffffff cannot fit in a u32 length slice at four words per stat. lo_trace_delta refuses it before writing any output.

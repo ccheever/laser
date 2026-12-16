@@ -1,0 +1,120 @@
+from "../types.lsrk" import SesRequest, SesCompletion
+from "vendor/base/number.lsrk" import base_integer, base_float, base_digits
+from "vendor/base/text.lsrk" import base_validate, base_scalar, base_whitespace
+
+// Tags below 10 are choices local to a verb. Other tags select an error.
+// The payload is raw for pixels so -0 survives the projection.
+pub record SesCliArg:
+	tag: u32
+	value: u64
+
+fn ses_cli_tag(tag: u32) -> SesCliArg:
+	return SesCliArg(tag:, value: 0)
+
+@export_abi
+pub fn ses_cli_clock(word: Slice[u8]) -> SesCliArg:
+	if word.len==6 and word.eq_at(0,b"settle"): return ses_cli_tag(0)
+	if word.len==0 or word[0]!=43: return ses_cli_tag(10)
+	var parsed: FixedArray[u64,1]=fixed_new()
+	if base_integer(s: word.tail(1),is_signed: false,edit dst: parsed.as_mut_slice())!=0: return ses_cli_tag(10)
+	if parsed[0]>9007199254740991: return ses_cli_tag(10)
+	return SesCliArg(tag: 1,value: parsed[0])
+
+@export_abi
+pub fn ses_cli_scroll(to, by: bool, px: Slice[u8]) -> SesCliArg:
+	if to==by: return ses_cli_tag(11)
+	if to and px.len==5 and px.eq_at(0,b"start"): return ses_cli_tag(0)
+	if to and px.len==3 and px.eq_at(0,b"end"): return ses_cli_tag(1)
+	var bits: FixedArray[u64,1]=fixed_new()
+	let error=base_float(s: px,single: false,edit dst: bits.as_mut_slice())
+	if error!=0 or (bits[0]&0x7ff0000000000000)==0x7ff0000000000000:
+		if by: return ses_cli_tag(12)
+		return ses_cli_tag(11)
+	if by: return SesCliArg(tag: 2,value: bits[0])
+	return SesCliArg(tag: 3,value: bits[0])
+
+// State, Presented, Shows and Settled follow Until order. Handle is a
+// separate operation and must never intercept a named host's request.
+@export_abi
+pub fn ses_cli_wait(target: Slice[u8], named, shows, settled, state, presented, hosted: bool) -> SesCliArg:
+	if not shows and not settled:
+		if state and not named and not presented: return ses_cli_tag(0)
+		if presented and not state:
+			if not named: return ses_cli_tag(1)
+			var n: FixedArray[u64,1]=fixed_new()
+			if base_integer(s: target,is_signed: false,edit dst: n.as_mut_slice())!=0: return ses_cli_tag(13)
+			return SesCliArg(tag: 1,value: n[0])
+		if named and not state and not presented and not hosted: return ses_cli_tag(4)
+	if not presented and not state:
+		if named and shows and not settled: return ses_cli_tag(2)
+		if not named and not shows and settled: return ses_cli_tag(3)
+	return ses_cli_tag(14)
+
+@export_abi
+pub fn ses_cli_answer(body, failed, status: bool, code: i64) -> SesCliArg:
+	if body and not failed:
+		if status: return SesCliArg(tag: 0,value: as_u64(code)&65535)
+		return SesCliArg(tag: 0,value: 200)
+	if failed and not body and not status: return ses_cli_tag(1)
+	return ses_cli_tag(15)
+
+@export_abi
+pub fn ses_cli_ticket(word: Slice[u8]) -> SesCliArg:
+	var n: FixedArray[u64,1]=fixed_new()
+	if base_integer(s: word,is_signed: false,edit dst: n.as_mut_slice())!=0: return ses_cli_tag(1)
+	return SesCliArg(tag: 0,value: n[0])
+
+@export_abi
+pub fn ses_cli_set_token(step, bounds, hosted: bool, host: Slice[u8]) -> u32:
+	if not bounds:
+		if step: return 16
+		return 0
+	if not hosted or host.len<3 or not host.eq_at(0,b"web"): return 17
+	if host.len>3 and host[3]!=35: return 17
+	return 1
+
+@export_abi
+pub fn ses_cli_set_style(value, remove: bool) -> u32:
+	if value==remove: return 18
+	if remove: return 1
+	return 0
+
+@export_abi
+pub fn ses_cli_open(handle, hosted: bool) -> u32:
+	if hosted:
+		if handle: return 2
+		return 1
+	if handle: return 19
+	return 0
+
+@export_abi
+pub fn ses_cli_turns_recorded(named, since: bool) -> u32:
+	if since: return 2
+	if named: return 1
+	return 0
+
+@export_abi
+pub fn ses_cli_verify(handle: bool) -> u64:
+	if handle: return 0
+	return 5000
+
+// Child stdout is read once. On a refusal the caller reaps the child
+// before reporting the trimmed line. The payload packs start and length.
+@export_abi
+pub fn ses_cli_ready(line: Slice[u8]) -> SesCliArg:
+	var start=line.len
+	var end=line.len
+	var at: u32=0
+	while at<line.len:
+		let next=base_scalar(s: line,at:)
+		if as_u32(next)==0xffffffff: return ses_cli_tag(2)
+		let after=as_u32(next>>32)
+		if not base_whitespace(as_u32(next)):
+			if start==line.len: start=at
+			end=after
+		at=after
+	let size=end-start
+	let span=(as_u64(start)<<32)|as_u64(size)
+	if size==5 and line.eq_at(start,b"ready"): return SesCliArg(tag: 0,value: span)
+	if size==8 and line.eq_at(start,b"attached"): return SesCliArg(tag: 0,value: span)
+	return SesCliArg(tag: 1,value: span)

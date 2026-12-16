@@ -1,0 +1,58 @@
+fn at_measure_append_total(edit buf: Arena[u8], field: u32, bytes: u64) -> bool:
+	facets fuel
+	let step=at_measure_page(field:,bytes:)
+	let n=at_measure_round(bytes:,step:)
+	return at_symbols_number(edit buf:,n:,width: 0)
+
+// Borrow the link attribution once. The output uses the sorted component
+// map, including the merged Swift row. Drop the unpublished arena on error.
+@export_abi
+pub fn at_measure_row(app, ledger: Slice[u8], executable, bundle: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(app)!=as_u64(app.len): return -4294967296
+	var rows: Arena[AtSymbolsRow]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var totals=AtSymbolsTotals(executable: 0,bundle: 0)
+	if not at_symbols_components(s: ledger,edit rows:,edit keys:,edit totals:): return -4294967296
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(91) or not at_symbols_put(edit buf:,s: app): return -4294967296
+	if not at_symbols_put(edit buf:,s: b"]\nexecutable_bytes = "): return -4294967296
+	if not at_measure_append_total(edit buf:,field: 0,bytes: executable): return -4294967296
+	if not at_symbols_put(edit buf:,s: b"\nbundle_bytes = "): return -4294967296
+	if not at_measure_append_total(edit buf:,field: 1,bytes: bundle): return -4294967296
+	let data=keys.as_slice()
+	for i in 0..<rows.len:
+		let item=rows.at(i)
+		let name=data.tail(item.entry.name).take(item.length)
+		if not buf.push(10): return -4294967296
+		let at=buf.len
+		let size=bw_string(edit dst: dst.take_mut(0),at: 0,v: name,key: false)
+		for j in 0..<size:
+			if not buf.push(0): return -4294967296
+		let end=bw_string(edit dst: buf.as_mut_slice(),at:,v: name,key: false)
+		if end!=buf.len: return -4294967296
+		if not at_symbols_put(edit buf:,s: b" = "): return -4294967296
+		if not at_measure_append_total(edit buf:,field: 2,bytes: item.entry.bytes): return -4294967296
+	return at_symbols_publish(buf:,edit dst:)
+
+@export_abi
+pub fn at_measure_splice(s, row: Slice[u8], mode, start, end: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>2 or start>end or end>s.len: return -4294967296
+	if mode==2 and start!=end: return -4294967296
+	var buf: Arena[u8]=arena_new(0)
+	if mode==0:
+		if not at_symbols_put(edit buf:,s:): return -4294967296
+	else:
+		if not at_symbols_put(edit buf:,s: s.take(start)): return -4294967296
+		if mode==2 and not at_symbols_put(edit buf:,s: b"\n\n"): return -4294967296
+		if not at_symbols_put(edit buf:,s: row): return -4294967296
+		if not at_symbols_put(edit buf:,s: s.tail(end)): return -4294967296
+	return at_symbols_publish(buf:,edit dst:)
+
+// The file is already borrowed by the recording job. Never ask for a
+// write on validation failure or when the revision is byte-identical.
+@export_abi
+pub fn at_measure_write(valid: bool, old, revised: Slice[u8]) -> bool:
+	facets fuel
+	return valid and not at_measure_eq(s: old,word: revised)

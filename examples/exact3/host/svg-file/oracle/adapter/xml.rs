@@ -1,6 +1,12 @@
 use crate::ffi;
 
 fn scan(s: &str, mode: u32, limit: usize) -> Result<Tokens, Error> {
+    let mut pages = crate::Pages::with_page(
+        s.as_bytes(),
+        mode == 1,
+        if mode == 2 { usize::MAX } else { crate::PAGE },
+    )?;
+    let s = std::str::from_utf8(&pages.tape).unwrap();
     let mut dst = vec![0; crate::scan_capacity(s.len())?];
     let mut rows = vec![0; 96];
     let mut meta = [0; 5];
@@ -25,6 +31,8 @@ fn scan(s: &str, mode: u32, limit: usize) -> Result<Tokens, Error> {
             }
         }
     }
+    pages.relocate(&dst, &rows[..meta[0] as usize]);
+    let s = std::str::from_utf8(&pages.tape).unwrap();
     let raw = |a: u32, b: u32| s[a as usize..b as usize].to_owned();
     let value = |a: u32, b: u32| {
         std::str::from_utf8(&dst[a as usize..b as usize])
@@ -54,7 +62,7 @@ fn scan(s: &str, mode: u32, limit: usize) -> Result<Tokens, Error> {
                 };
                 attrs.push((raw(r[2], r[3]), value(r[4], r[5])));
             }
-            5 => events.push(Event::Text(value(r[2], r[3]))),
+            5 => events.push(Event::Text(pages.value(&dst, r[2], r[3]).into_owned())),
             _ => unreachable!(),
         }
     }
@@ -78,6 +86,32 @@ pub fn root_tag(text: &str) -> Option<(String, Vec<(String, String)>)> {
     }
 }
 pub fn decode(raw: &str, line: usize) -> Result<String, Error> {
+    let mut out = String::new();
+    let mut rest = raw;
+    while rest.len() > crate::PAGE {
+        let mut n = crate::PAGE;
+        let cut = loop {
+            if n == rest.len() {
+                break n;
+            }
+            let i = ffi::svg_decode_cut(&rest.as_bytes()[..n]).unwrap() as usize;
+            if i != 0 {
+                break i;
+            }
+            n = crate::next_capacity(n)?.min(rest.len());
+        };
+        out.push_str(&one_decode(&rest[..cut], line)?);
+        rest = &rest[cut..];
+    }
+    let tail = one_decode(rest, line)?;
+    if out.is_empty() {
+        return Ok(tail);
+    }
+    out.push_str(&tail);
+    Ok(out)
+}
+
+fn one_decode(raw: &str, line: usize) -> Result<String, Error> {
     let tokens = scan(raw, 2, 0).map_err(|mut e| {
         e.line = line;
         e

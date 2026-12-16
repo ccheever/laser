@@ -143,6 +143,37 @@ def skip_check(work, stock):
         result=subprocess.run([binary,'--entry-docs'],cwd=tree,env=dict(env,CA_REFERENCE=str(reference),**options),
                               text=True,capture_output=True)
         return result.returncode==0 and result.stdout==stock, result.stderr
+    # Record the actual adapter arguments just before analysis. Corrupt
+    # each projection at the generated ABI boundary, below any Rust caller.
+    # A discarded answer leaves these arguments unchanged and fails here.
+    generated=src/'generated.rs'
+    saved[generated]=generated.read_text()
+    implementation=saved[generated]
+    selectors=['0','1','2','3','4','span','scope']
+    for operation,selector,poison in [
+        ('cp_scope','"scope".to_owned()','out_ret=0;'),
+        ('cp_intern','"span".to_owned()','out_ret=0;'),
+        ('cp_project','mode.to_string()', 'dst[0]=63; out_ret=1;'),
+    ]:
+        start=implementation.index('pub fn '+operation+'(')
+        pos=implementation.index('    Ok(out_ret)',start)
+        implementation=implementation[:pos]+f"""
+    if let Ok(request)=std::env::var("CA_ALTER") {{
+        if request=={selector} && out_ret!=u32::MAX {{
+            eprintln!("ALTER {{request}}");
+            {poison}
+        }}
+    }}
+"""+implementation[pos:]
+    instrumented[generated]=implementation
+    instrumented[lib]=instrumented[lib].replace(header,header+"""
+    if let Some(path)=std::env::var_os("CA_DOCS") {
+        use std::io::Write;
+        let mut f=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+        f.write_all(&op.to_le_bytes()).unwrap();
+        f.write_all(&doc.data).unwrap();
+    }
+""")
     refused=[]
     rejected=[]
     assert names and not probe.exists()
@@ -151,7 +182,16 @@ def skip_check(work, stock):
         for path,source in instrumented.items(): path.write_text(source)
         binaries=build()
         binary=binaries['']
-        assert run(binary)[0]
+        clean=work/'projection-clean'
+        clean.unlink(missing_ok=True)
+        assert run(binary,CA_DOCS=str(clean))[0]
+        assert clean.stat().st_size>0
+        for selector in selectors:
+            altered=work/('projection-altered-'+selector)
+            altered.unlink(missing_ok=True)
+            matches,log=run(binary,CA_DOCS=str(altered),CA_ALTER=selector)
+            assert 'ALTER '+selector+'\n' in log,selector
+            assert not matches or altered.read_bytes()!=clean.read_bytes(),selector
         for op in sorted({int(line.split(':',1)[0]) for line in stock.splitlines()}):
             matches,log=run(binary,CA_BYPASS=str(op))
             assert f'SKIPPED K {op}\n' in log and not matches,op
@@ -172,4 +212,4 @@ def skip_check(work, stock):
     finally:
         for path,source in {**files,**saved}.items(): path.write_text(source)
         probe.unlink(missing_ok=True)
-    return refused,dict(entries=len(names), refused=len(rejected), names=rejected)
+    return refused,dict(projections=selectors,entries=len(names), refused=len(rejected), names=rejected)

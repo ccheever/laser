@@ -1,0 +1,10 @@
+// Exercise the address arithmetic without allocating billions of mutexes.
+pub fn test_wide_ring() -> bool:
+	let n:u64=4294967296
+	if ns_capacity(n-1)!=n-1 or ns_capacity(n)!=n or ns_capacity(n+1)!=n+1: return false
+	if ns_slot(cursor:n,cap:n+1)!=n or ns_slot(cursor:n+1,cap:n+1)!=0: return false
+	if ns_send(sent:n,taken:0,cap:n,waits:false,frees:false,alone:false)!=0: return false
+	var p=NsPublish(step:0,early:false,cursor:0,slot:0)
+	if ns_claim(edit p:,sent:n,taken:2,cap:n+1,waits:false,frees:false,alone:false)!=1 or p.slot!=n: return false
+	p.step=0
+	return ns_receive(edit p:,taken:n,sent:n+1,cap:n+1,waits:false,found:false,spins:0)==1 and p.slot==n

@@ -1,0 +1,5 @@
+// web expr_analysis constant(plan, code, scope): lend the source bytes and the code range as words.
+// The plan and scope stay host handles; the reply is presence of a constant.
+extern fn constant(plan: u32, source: Slice[u8], code: Slice[u32], scope: u32) -> bool
+pub fn known(plan, scope: u32, source: Slice[u8], code: Slice[u32]) -> bool:
+	return constant(plan:, source:, code:, scope:)

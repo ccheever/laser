@@ -47,6 +47,41 @@ fn sparse_path(index: u32) -> (usize, usize, usize, usize) {
             2 => at[0] as usize,
             _ => panic!("attempt to add with overflow"),
         }''')
+    # Preserve the original fields. The band tests directly observe epoch.
+    # Only the K operation changes the edit state between publications.
+    s = s.replace('    pub fn prepare(&mut self) {', '''
+    fn apply_edits(&mut self, action: u32, arrivals: usize) -> crate::k::GsProjection {
+        let mut batch = [self.epoch, self.added as u64, self.removed as u64, self.preparing as u64];
+        let result = crate::k::gs_index_edits(&mut batch, action, self.free.len() as u64,
+                                              arrivals as u64, usize::MAX as u64).unwrap();
+        self.epoch = batch[0];
+        self.added = batch[1] as usize;
+        self.removed = batch[2] as usize;
+        self.preparing = batch[3] != 0;
+        result
+    }
+    pub fn prepare(&mut self) {''')
+    s = body(s, 'prepare', '''
+        assert!(self.apply_edits(1, 0).present == 1, "attempt to add with overflow");''')
+    s = s.replace('self.added == 0 && self.removed == 0,', 'self.apply_edits(4, 0).present == 1,')
+    s = replace(s, '        self.added = added;', '    fn insertion_slot(', '''
+        let growth = self.apply_edits(5, added);
+        assert_eq!(growth.present, 1);
+        self.values.reserve(growth.value as usize);
+    }
+''')
+    s = body(s, 'reserve_slot', '''
+        let slot = Self::insertion_slot(self.values.len(), &self.free, self.added);
+        let growth = self.apply_edits(2, 0);
+        assert!(growth.present == 1, "attempt to add with overflow");
+        self.values.reserve(growth.value as usize);
+        slot''')
+    s = s.replace('        self.removed += 1;\n        self.free.reserve(self.removed);', '''
+        let growth = self.apply_edits(3, 0);
+        assert!(growth.present == 1, "attempt to add with overflow");
+        self.free.reserve(growth.value as usize);''')
+    s = s.replace('if !self.preparing {', 'if self.apply_edits(6, 0).present == 1 {')
+    s = s.replace('self.preparing = false;', 'assert_eq!(self.apply_edits(7, 0).present, 1);')
     (src/'indexed.rs').write_text(s)
     s = (stock/'indexed/bands.rs').read_text()
     s = s.replace('self.len = self.len - before + rows.len();', '''
@@ -82,8 +117,18 @@ fn sparse_path(index: u32) -> (usize, usize, usize, usize) {
     s = s.replace('self.rebuild = true;', 'crate::k::gs_prepared(&mut self.state, 7, 0).unwrap();')
     s = s.replace('self.peak = self.peak.max(self.next.len());',
                   'crate::k::gs_prepared(&mut self.state, 6, self.next.len() as u64).unwrap();')
-    s = s.replace('self.peak > 4 * held', 'self.state[3] as usize > 4 * held')
-    s = s.replace('self.peak = held;', 'self.state[3] = held as u64;')
+    s = body(s, 'contract', '''
+        let held = self.planned_len(epoch);
+        let plan = crate::k::gs_prepared_contract(self.state[3], held as u64,
+                                                   usize::MAX as u64, retain).unwrap();
+        match plan.present {
+            0 => {}
+            1 => {
+                self.compact(epoch);
+                self.state[3] = plan.value;
+            }
+            _ => panic!("attempt to multiply with overflow"),
+        }''')
     s = body(s, 'peak', '        self.state[3] as usize')
     for name, count, locating in [('dense','arrivals','false'),('dense_arrival','count','true')]:
         s = body(s, name, f'        crate::k::gs_prepared_dense(held as u64, {count} as u64, {locating}).unwrap()')

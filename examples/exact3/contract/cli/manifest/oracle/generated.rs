@@ -7,7 +7,11 @@ mod grant {
 }
 
 fn main() {
-    let n = 1_000_000;
+    let n: usize = std::env::args()
+        .nth(1)
+        .map(|s| s.parse().unwrap())
+        .unwrap_or(1_000_000);
+    let mut declarations = [0; 3];
     let mut state = 0x82213647u32;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures/account");
     let mut auth = Manifest::read(&root).unwrap().auth().unwrap().unwrap();
@@ -110,6 +114,65 @@ fn main() {
             "inspect case {i} {source:?}, Rust {reply}, K {count} {}",
             String::from_utf8_lossy(&result[..reply.len()])
         );
+        let label = format!("Train{state}");
+        let mut entry =
+            json!({"kind":label, "component":"View", "preview":{"data":[state, true, null]}});
+        match (state >> 8) % 9 {
+            0 => entry["kind"] = json!(""),
+            1 => entry["kind"] = json!(format!("A{}", char::from(tag))),
+            2 => entry["component"] = json!("_"),
+            3 => entry["preview"] = json!([tag]),
+            4 => entry["title"] = json!(format!(" x{} ", char::from(tag))),
+            5 => entry["extra"] = json!(state),
+            _ => {}
+        }
+        let mut widget = entry.clone();
+        widget["families"] = if i % 7 == 0 {
+            json!([])
+        } else {
+            json!(["systemSmall"])
+        };
+        widget["props"] = json!("P");
+        widget["refresh"] = json!("load");
+        entry["state"] = json!("State");
+        if i % 5 == 1 {
+            entry["push"] = json!(i % 3 == 0);
+        }
+        let watch = if i % 3 == 0 {
+            format!("{label}.contract")
+        } else {
+            format!("x{}{label}.contract", char::from(tag))
+        };
+        for (index, input) in [
+            json!({"widgets":[widget]}),
+            json!({"live_activities":[entry]}),
+            json!({"watch":{"source":watch,"component":"View"}}),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let op = index as u32 + 1;
+            let source = input.to_string();
+            let wanted =
+                answer(op, input, "", "").map_or_else(|e| format!("!{e}"), |v| v.to_string());
+            let actual = api::cli_manifest_query(
+                op,
+                source.as_bytes(),
+                b"",
+                b"",
+                b"",
+                false,
+                &mut scratch,
+                &mut result,
+            )
+            .unwrap();
+            assert!(
+                actual == wanted.len() as i64 && result[..actual as usize] == *wanted.as_bytes(),
+                "entry {op} at {i}: {source}, Rust {wanted}, K {actual} {}",
+                String::from_utf8_lossy(&result[..actual.clamp(0, 512) as usize])
+            );
+            declarations[index] += 1;
+        }
         let word = format!(
             "{}{state}{}",
             char::from(tag),
@@ -144,7 +207,8 @@ fn main() {
             e.message
         );
     }
+    assert_eq!(declarations, [n; 3]);
     println!(
-        "{n} JSON inputs ({rejected} errors), {n} inspections, {n} secret grants, {n} construct offsets"
+        "{n} JSON inputs ({rejected} errors), {n} inspections, {n} secret grants, {n} construct offsets, {n} widgets, {n} activities, {n} watches"
     );
 }

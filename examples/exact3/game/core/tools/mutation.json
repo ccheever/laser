@@ -1,0 +1,62 @@
+{
+  "clip": {
+    "inputs": "28935a2cb8fa6f9e48df0ae33c8cff296f300da2c47fb78caf08bcdf71b26e77",
+    "refused": 38,
+    "results": "92021db32b5e443999310d3d06807ef003fd1643baf6a45d0a345d4a62d1e301",
+    "tried": 40
+  },
+  "diff": {
+    "inputs": "2d57a1ad80fd3b26bd6438917bb147736bb045027191ce7ae5e8d32bbeab6cb4",
+    "refused": 6,
+    "results": "3a640e4dfa3d4262e13e8dc4d49675068a230a09bc3d3086630628021cc08997",
+    "tried": 10
+  },
+  "order": {
+    "inputs": "4d586b7430bb60e08dc2e82714b9a8cc18fbe3d65b9a0e4794c72ed006dc6ff1",
+    "refused": 40,
+    "results": "b4e3a863a537d0eb78acaac53d03517da4fc0a67480b54bb3b87e93ac1888e4e",
+    "tried": 40
+  },
+  "rows": {
+    "inputs": "192519c00a245750d455c4a137c67f95a6f542cbf4b0e5ec8439c7b60fd7fbba",
+    "refused": 10,
+    "results": "f0fb05459b20950401de84e2477380eb720886ca158f66cd87197ddfa43f37a8",
+    "tried": 10
+  },
+  "text": {
+    "inputs": "1802be0f1a1450eb3cbcae486bf686bb761e9d2fc83d3e7c110cd53e62076afa",
+    "refused": 10,
+    "results": "f6177951030b766b2d2d91e80b29ceb02ece480a1ffc41fd034d8231bdb5ec16",
+    "tried": 10
+  },
+  "value": {
+    "inputs": "d58fcc3a4af19cba583b14a981be3b712a38c7e8ad48a29490d910d3df82a3c5",
+    "refused": 10,
+    "results": "1b70afd6db38e2ebdb2e5665ba5194223ddb065ceda1ea023485fb342e480372",
+    "tried": 10
+  },
+  "view": {
+    "inputs": "01d46258014369a5e21e5314b7f07990bc3deedbb044eb268d7eca129284892e",
+    "refused": 10,
+    "results": "9dff99493ad08b89ac626b896708f24c924a4fd4b6c4dd4d05d69fb10a6173c9",
+    "tried": 10
+  },
+  "warn": {
+    "inputs": "45819090048eaccd28e249a02131a31465cc52ec98dcb2059d7f6dc00b587561",
+    "refused": 36,
+    "results": "3d4532157b4d7cf378428481ba390aee09566f2e7787510aab43f96541fd7c54",
+    "tried": 40
+  },
+  "watch": {
+    "inputs": "8ec733c74f1e2550a88c2b57f7c796613a420a931451dff6723a2c13cbe2f173",
+    "refused": 38,
+    "results": "6cd92823499e0b89fdc9d8e4e52a3c73666980579e78f2a3f90ae67713d361e7",
+    "tried": 40
+  },
+  "why": {
+    "inputs": "deb3c94356f96c8e8167db6de9e38c995a19248fd82a6dfc3fcd6296a8f85743",
+    "refused": 39,
+    "results": "7d13fe9a4b11959ca2e2a9eebb71efe6d407f1c5a03f4445181e7638f13e95f1",
+    "tried": 40
+  }
+}

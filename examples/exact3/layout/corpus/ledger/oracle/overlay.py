@@ -20,12 +20,16 @@ def install(src,original):
         'matched_seeds':'crate::lc_ledger::matched(corpus,set,ledger)',
         'ledger_difference':'crate::lc_ledger::difference(before,after)',
         'write_seed_runs':'output.push_str(&crate::lc_ledger::runs(seeds));',
-        'check_floor':'crate::lc_ledger::check_floor(set,recorded,current,refresh)',
+        'check_floor':'crate::lc_ledger::check_floor(set,&recorded.iter().copied().collect::<Vec<_>>(),&current.iter().copied().collect::<Vec<_>>(),refresh)',
         'strata':'crate::lc_ledger::strata(document)',
         'shape':'crate::lc_ledger::shape(node,kinds as u32,None)',
     }.items(): s=replace(s,name,call)
     s=s[:s.index('#[derive(Default)]\nstruct Summary')]+read('summary')+'\n'+s[s.index("/// A document's layout shape"):]
     s=s[:s.index('fn distinct(')]+s[s.index('fn path('):]
+    # The original private check_floor still accepts the sets constructed
+    # by its Rust test. Live comparisons borrow the two K-produced slices.
+    s=s.replace('matched: BTreeSet<u64>,','matched: Vec<u64>,')
+    s=s.replace('-> Result<BTreeSet<u64>, String> {','-> Result<Vec<u64>, String> {')
     i=s.index("fn run(corpus:")
     s=s[:i]+read('replay_set')+s[s.index('fn ledger_difference(',i):]
     s=s[:s.index('pub fn verify()')]+read('publication')+'\n'+s[s.index('#[cfg(test)]\nmod tests'):]

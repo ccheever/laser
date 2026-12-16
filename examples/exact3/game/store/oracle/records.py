@@ -13,13 +13,18 @@ TYPES = Path(__file__).resolve().parents[1] / 'types.lsrk'
 
 PUBLIC = TYPES.parent/'shared/groups/fields.lsrk'
 EXTRA = '// Additional owner records.'
-OPERATIONS = Path('shared/groups/operations.lsrk')
-OP_IMPORT = re.compile(r'^from "operations\.lsrk" import (\w+)[ \t]*(?://[^\n]*)?$', re.M)
+PROVIDERS = {
+    Path(f'shared/groups/{unit}.lsrk'): re.compile(
+        rf'^from "{unit}\.lsrk" import (\w+)[ \t]*(?://[^\n]*)?$', re.M)
+    for unit in ('operations', 'callbacks')
+}
 
 
 def with_operations(paths):
-    if any(OP_IMPORT.search(path.read_text()) for path in paths) and OPERATIONS not in paths:
-        return [*paths, OPERATIONS]
+    paths = list(paths)
+    for provider, pattern in PROVIDERS.items():
+        if provider not in paths and any(pattern.search(p.read_text()) for p in paths):
+            paths.append(provider)
     return paths
 
 
@@ -62,7 +67,7 @@ def joined_fragment(path):
         return text+'\n'+additions()
     if path.parent == Path('shared'):
         return re.sub(r'^pub (record |fn )', r'\1', text, flags=re.M)
-    if '"fields.lsrk"' not in text and not OP_IMPORT.search(text):
+    if '"fields.lsrk"' not in text and not any(pattern.search(text) for pattern in PROVIDERS.values()):
         return text
     records = declarations()
     imports = set()
@@ -77,14 +82,16 @@ def joined_fragment(path):
     # The join supplies types.lsrk once. stage() later imports the referenced
     # public declarations once on the root. Leave all other imports intact.
     body = re.sub(r'^from "fields\.lsrk" import (\w+)[ \t]*(?://[^\n]*)?$', local, text, flags=re.M)
-    if OP_IMPORT.search(body):
-        exported = set(re.findall(r'^pub fn (\w+)\(', OPERATIONS.read_text(), re.M))
-        for name in OP_IMPORT.findall(body):
+    for provider, pattern in PROVIDERS.items():
+        if not pattern.search(body):
+            continue
+        exported = set(re.findall(r'^pub fn (\w+)\(', provider.read_text(), re.M))
+        for name in pattern.findall(body):
             if name not in exported or name in imports:
                 raise ValueError(f'{path}: invalid shared operation import {name}')
             imports.add(name)
-        body = OP_IMPORT.sub('', body)
-    if path == OPERATIONS:
+        body = pattern.sub('', body)
+    if path in PROVIDERS:
         body = re.sub(r'^pub fn ', 'fn ', body, flags=re.M)
     used = set(re.findall(r'\b\w+\b', re.sub(r'//[^\n]*', '', body)))
     if imports - used:
@@ -114,8 +121,7 @@ def stage(directory, source=None):
     # Mutants are self-contained. The production and integration graphs
     # use each published module itself and edit its records across the call.
     providers = sorted(Path('shared').glob('*.lsrk'))
-    if joined_fragment(OPERATIONS) in body:
-        providers.append(OPERATIONS)
+    providers.extend(p for p in PROVIDERS if joined_fragment(p) in body)
     for shared in providers:
         if shared.name.endswith('_test.lsrk'):
             continue
@@ -142,15 +148,17 @@ def stage(directory, source=None):
 def check_operation_imports(folder, run):
     # A group can use the same imports in a direct client and in the
     # crate join. Check both the inline mutation copy and staged graph.
-    client = OPERATIONS.with_name('operations_test.lsrk')
     providers = sorted(p for p in Path('shared').glob('*.lsrk') if not p.name.endswith('_test.lsrk'))
-    roots = with_operations([Path('types.lsrk'), *providers, client])
-    assert roots.count(OPERATIONS) == 1
+    clients = [p.with_name(p.stem+'_test.lsrk') for p in PROVIDERS]
+    roots = with_operations([Path('types.lsrk'), *providers, *clients])
+    assert all(roots.count(p) == 1 for p in PROVIDERS)
     source = folder/'group.lsrk'
     source.write_text('\n'.join(joined_fragment(p) for p in roots))
     run(os.environ['LASER'], 'check', source)
     names = stage(folder/'staged', source)
-    assert set(OP_IMPORT.findall(client.read_text())) <= set(names)
+    for client, pattern in zip(clients, PROVIDERS.values()):
+        expected = set(pattern.findall(client.read_text()))
+        assert expected and expected <= set(names)
     run(os.environ['LASER'], 'check', folder/'staged'/source.name)
 
 

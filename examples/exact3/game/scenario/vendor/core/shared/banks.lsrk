@@ -1,0 +1,191 @@
+// A sortable projection of a core key. Use an empty byte tail for scalar
+// keys. Instance tails are immutable canonical bytes, never hash digests.
+pub record GsMapKey:
+	tag: u32
+	first: u64
+	second: u64
+	start: u32
+	length: u32
+	member: u64
+
+pub record GsMapValue:
+	slot: u64
+	version: u64
+
+pub record GsMapEdit:
+	key: GsMapKey
+	value: GsMapValue
+	remove: u32
+
+// Slots 3*i and 3*i+1 are the two banks. 3*i+2 is the replay journal.
+// Both banks retain their rows across publication. No operation retains a
+// view into a caller's storage. The caller pins the immutable key pool.
+pub record GsPreparedBanks:
+	active: u32
+	held: u32
+	staged: u32
+	logged: u32
+	rebuild: u32
+	editing: u32
+	epoch: u64
+	peak: u32
+	replayed: u64
+
+pub fn gs_banks_new() -> GsPreparedBanks:
+	return GsPreparedBanks(active: 0, held: 0, staged: 0, logged: 0, rebuild: 0, editing: 0, epoch: 0, peak: 0, replayed: 0)
+
+pub fn gs_banks_blank() -> GsMapEdit:
+	let key=GsMapKey(tag: 0, first: 0, second: 0, start: 0, length: 0, member: 0)
+	return GsMapEdit(key:, value: GsMapValue(slot: 0, version: 0), remove: 0)
+
+pub fn gs_banks_reserve(edit cells: Arena[GsMapEdit], count, limit: u32) -> bool:
+	if count>limit or count>1431655765: return false
+	let old=cells.len
+	if old%3!=0: return false
+	if old/3>=count: return true
+	let empty=gs_banks_blank()
+	for i in old..<count*3:
+		if not cells.push(empty):
+			for j in old..<i:
+				cells.pop()
+			return false
+	return true
+
+fn gs_banks_valid(key: GsMapKey, size: u32) -> bool:
+	return key.start<=size and key.length<=size-key.start
+
+fn gs_key_before(a, b: GsMapKey, pool: Slice[u8]) -> bool:
+	if a.tag!=b.tag: return a.tag<b.tag
+	if a.first!=b.first: return a.first<b.first
+	if a.second!=b.second: return a.second<b.second
+	var n=a.length
+	if n>b.length: n=b.length
+	for i in 0..<n:
+		let x=pool[a.start+i]
+		let y=pool[b.start+i]
+		if x!=y: return x<y
+	if a.length!=b.length: return a.length<b.length
+	return a.member<b.member
+
+fn gs_bank_lower(edit cells: Arena[GsMapEdit], pool: Slice[u8], key: GsMapKey, side, count: u32) -> u32:
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		let row=cells.at(3*m+side)
+		if gs_key_before(a: row.key, b: key, pool:): lo=m+1
+		else: hi=m
+	return lo
+
+// Return an arena offset, or u32 maximum for a miss.
+pub fn gs_banks_find(state: GsPreparedBanks, edit cells: Arena[GsMapEdit], pool: Slice[u8], key: GsMapKey, epoch: u64, planned: bool) -> u32:
+	requires state.active<=1
+	let none: u32=4294967295
+	if not gs_banks_valid(key:, size: pool.len): return none
+	var side=state.active
+	var count=state.held
+	if planned and state.editing!=0 and state.epoch==epoch:
+		side=1-side
+		count=state.staged
+	if count>cells.len/3: return none
+	let i=gs_bank_lower(edit cells:, pool:, key:, side:, count:)
+	if i==count: return none
+	let slot=3*i+side
+	let row=cells.at(slot)
+	if gs_key_before(a: key, b: row.key, pool:): return none
+	return slot
+
+fn gs_bank_apply(edit cells: Arena[GsMapEdit], pool: Slice[u8], op: GsMapEdit, side, count: u32) -> u32:
+	let i=gs_bank_lower(edit cells:, pool:, key: op.key, side:, count:)
+	var found=false
+	if i<count:
+		let row=cells.at(3*i+side)
+		found=not gs_key_before(a: op.key, b: row.key, pool:)
+	if op.remove==1:
+		if not found: return count
+		for j in i+1..<count:
+			let v=cells.at(3*j+side)
+			cells[3*(j-1)+side]=v
+		return count-1
+	if found:
+		cells[3*i+side]=op
+		return count
+	if count>=cells.len/3: return 4294967295
+	for j in 0..<count-i:
+		let v=cells.at(3*(count-j-1)+side)
+		cells[3*(count-j)+side]=v
+	cells[3*i+side]=op
+	return count+1
+
+pub fn gs_banks_settle(edit state: GsPreparedBanks, edit cells: Arena[GsMapEdit], pool: Slice[u8]) -> bool:
+	requires state.active<=1
+	if state.editing!=0: return false
+	let room=cells.len/3
+	if state.held>room or state.staged>room or state.logged>room: return false
+	let rebuild=state.rebuild
+	state.rebuild=1
+	let side=1-state.active
+	var work=state.logged
+	if rebuild!=0:
+		for i in 0..<state.held:
+			let v=cells.at(3*i+state.active)
+			cells[3*i+side]=v
+		state.staged=state.held
+		work=state.held
+	else:
+		for i in 0..<state.logged:
+			let op=cells.at(3*i+2)
+			let n=gs_bank_apply(edit cells:, pool:, op:, side:, count: state.staged)
+			if n>room: return false
+			state.staged=n
+	if state.staged!=state.held: return false
+	state.replayed+=as_u64(work)
+	state.logged=0
+	state.rebuild=0
+	return true
+
+pub fn gs_banks_abort(edit state: GsPreparedBanks, epoch: u64) -> bool:
+	if state.editing==0 or state.epoch!=epoch: return false
+	state.editing=0
+	state.rebuild=1
+	return true
+
+// Refused edits leave the active bank intact. A rejected batch makes the
+// entire editing epoch unavailable, including its previously accepted edits.
+pub fn gs_banks_batch(edit state: GsPreparedBanks, edit cells: Arena[GsMapEdit], pool: Slice[u8], epoch: u64, edit batch: Arena[GsMapEdit]) -> bool:
+	requires state.active<=1
+	if state.editing!=0 and state.epoch!=epoch:
+		state.editing=0
+		state.rebuild=1
+	if state.editing==0:
+		if not gs_banks_settle(edit state:, edit cells:, pool:): return false
+		state.epoch=epoch
+		state.editing=1
+	let side=1-state.active
+	let capacity=cells.len/3
+	for i in 0..<batch.len:
+		let op=batch.at(i)
+		if op.remove>1 or not gs_banks_valid(key: op.key, size: pool.len):
+			let cancelled=gs_banks_abort(edit state:, epoch:)
+			return false
+		let n=gs_bank_apply(edit cells:, pool:, op:, side:, count: state.staged)
+		if n>capacity:
+			let full=gs_banks_abort(edit state:, epoch:)
+			return false
+		state.staged=n
+		if n>state.peak: state.peak=n
+		if state.logged<capacity:
+			cells[3*state.logged+2]=op
+			state.logged+=1
+		else: state.rebuild=1
+	return true
+
+pub fn gs_banks_commit(edit state: GsPreparedBanks, epoch: u64) -> bool:
+	requires state.active<=1
+	if state.editing==0 or epoch!=state.epoch: return false
+	let n=state.held
+	state.held=state.staged
+	state.staged=n
+	state.active=1-state.active
+	state.editing=0
+	return true

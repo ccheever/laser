@@ -76,8 +76,8 @@ Path("traits.rs").write_text("&["+",".join("&"+json.dumps(words) for words in na
 # Compile vector_build.rs with the exact two helpers it calls from build.rs.
 build=(src/"build.rs").read_text()
 Path("vectors.rs").write_text('#[path="'+str(src/'vector_build.rs')+'"] mod vector_build;\n'+
-    build[build.index("fn omit(table"):build.index("fn with_typography(")]+
-    build[build.index("fn add_typography("):build.index("fn scene_colours(")])
+    build[build.index("pub(crate) struct Runtime"):build.index("#[cfg(test)]\npub(crate) fn selected_android")]+
+    build[build.index("fn omit_images("):build.index("fn scene_colours(")])
 
 # Compile the original private selection methods on a transparent local
 # wrapper. The underlying entry, its constructor and stack() are stock.
@@ -140,3 +140,18 @@ doc=(oracle/"exgl.rs").read_text()
 Path("pack.rs").write_text(doc[doc.index("fn document("):doc.index("fn decode_raw(")]+
                           wire[wire.index("fn layers("):wire.index("fn encode_bytes(")]+
                           wire[wire.index("fn easing("):wire.index("type Pair=")])
+
+# Compile the original snapshot methods against a carrier with only their
+# actual dependencies. Observe apply_inner at the pre-decode boundary.
+snapshot=(src/"src/snapshot.rs").read_text()
+def region(first,last):
+    a=snapshot.index(first)
+    return snapshot[a:snapshot.index(last,a)]
+prefix=region("        let (h, held, whole)", "        let (roots, items, rows)")
+draw=region("    pub fn advance_drawing(", "    /// Covered content roots")
+follow=region("fn check_header(", "#[cfg(test)]")
+Path("publication-ref.rs").write_text("""
+impl Probe {
+    fn before_decode(&mut self, r:&Revision, mask:&mut u64, empty:&mut bool)->Refusal {
+"""+prefix.replace("        if empty_delta {","        *mask=removal_mask;\n        *empty=empty_delta;\n        if empty_delta {")+
+    "        Ok(())\n    }\n"+draw+"}\n"+follow)

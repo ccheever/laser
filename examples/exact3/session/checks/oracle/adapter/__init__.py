@@ -41,9 +41,11 @@ def integrated(run,tree,dest,report,stock=False):
     os.environ["EXACT_SESSION_TEST_PREBUILT"]="1"
     os.environ.pop("EXACT_VERIFY_TEST_BINARY",None)
     counts={}
-    for package in ["exact-session","exact-session-verify"]:
-        p=run("cargo","test","--offline","--locked","--no-fail-fast","-p",package,cwd=tree,expect=False)
+    for package in ["exact-session","exact-session-verify","exact-session-host-engine"]:
+        p=run("cargo","test","--offline","--locked","--no-fail-fast","-p",package,"--","--test-threads=1",cwd=tree,expect=False)
         from counts import totals
+        log=tree.parent/(("stock_" if stock else "linked_")+package+".log")
+        log.write_text(p.stdout+"\n"+p.stderr)
         counts[package]=totals(p.stdout)
         counts[package]["exit"]=p.returncode
         counts[package]["fault_cases"]=re.findall(r"^test (.*test_faults.*) \.\.\. ok$",p.stdout,re.M)
@@ -60,7 +62,7 @@ def integrated(run,tree,dest,report,stock=False):
             counts[package]["output"]=detail.replace(str(tree),"$ORACLE").replace(str(dest),"$BUILD").replace(os.environ["TMPDIR"],"$TEMP").replace(str(tree.parent),"$TARGET")
         if "error[E" in p.stderr or "could not compile" in p.stderr:
             break
-    if os.environ.get("SES_JOINED") and len(counts)==2:
+    if os.environ.get("SES_JOINED") and len(counts)==3:
         p=run("cargo","test","--offline","--locked","-p","exact-session","--test",
               "handles_web","--","--ignored","--test-threads=1",cwd=tree,expect=False)
         web=totals(p.stdout)
@@ -73,4 +75,4 @@ def integrated(run,tree,dest,report,stock=False):
     report.update(counts)
     if "handles_web" in report and (web["exit"] or web["passed"]!=1):
         return False
-    return len(counts)==2 and all(r.get("passed") and not r["exit"] for r in counts.values())
+    return len(counts)==3 and all(r.get("passed") and not r["exit"] for r in counts.values())
