@@ -45,3 +45,11 @@ At 2eb275736a groups.joined raised
 Please add buffer.lsrk to itemize/native.txt. In this group's check only,
 the native file list also includes the existing itemize owner. The lead's
 inventory, name resolution and duplicate checks run on the enlarged list.
+
+### src/edit/source.rs
+
+Styled input uses the flow alignment codec from the merged collector.
+The K session owns raw tags, payloads and u64 style IDs. Only private
+AuthoredPercentage values need an opaque layout handle. The shared
+TeItem and TeSourcePiece store a local style ID. Zero remains the
+default for a replacement into empty text.

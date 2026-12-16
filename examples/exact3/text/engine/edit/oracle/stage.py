@@ -31,7 +31,8 @@ def stage(engine):
     build=engine.parent/"build.rs"
     if not build.exists():
         build.write_text('fn main(){println!("cargo:rustc-link-search=crate={}",env!("TMPDIR"));}\n')
-    p.write_text((folder/"adapter/source.rs").read_text())
+    codec=(folder.parents[1]/"flow/oracle/adapter/collector.rs").read_text()
+    p.write_text((folder/"adapter/source.rs").read_text()+"\n"+codec[codec.index("use exact_layout::{AuthoredPercentage"):])
     p=engine/"linebreak.rs"
     if "inner: k::TeBreakState" in p.read_text():
         pack="""pub(crate) fn te_edit_pack(s:BreakState)->[u32;3]{

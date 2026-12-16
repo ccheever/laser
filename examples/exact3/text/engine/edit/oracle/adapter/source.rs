@@ -6,20 +6,27 @@ use exact_layout::{Direction, LayoutUnit, NodeKey, VerticalAlign};
 
 pub(super) struct StyledSource {
     session: te_edit_source::host::Session,
-    alignments: Vec<VerticalAlign>,
+    authored: Vec<AuthoredPercentage>,
 }
 
 impl StyledSource {
     pub fn new(source: &str, items: &Items) -> Self {
         let mut session = te_edit_source::host::Session::new(1).unwrap();
         session.create(0).unwrap();
-        let mut alignments = Vec::new();
+        let mut authored = Vec::new();
         for item in items.iter() {
             let mut fields = [0; 8];
+            let mut tag = 0;
+            let mut word = 0;
             let mut align = |v| {
-                let id = alignments.len();
-                alignments.push(v);
-                u32::try_from(id).unwrap()
+                let (t, w, p) = encode_alignment(v);
+                tag = t;
+                word = w;
+                p.map_or(u32::MAX, |value| {
+                    let id = authored.len();
+                    authored.push(value);
+                    id.try_into().unwrap()
+                })
             };
             use ItemKind::*;
             let kind = match item.kind {
@@ -103,6 +110,8 @@ impl StyledSource {
                     item.style.try_into().unwrap(),
                     kind,
                     &fields,
+                    tag,
+                    word,
                 )
                 .unwrap();
             match code {
@@ -112,10 +121,7 @@ impl StyledSource {
                 _ => panic!("source storage refused"),
             }
         }
-        Self {
-            session,
-            alignments,
-        }
+        Self { session, authored }
     }
 
     pub fn apply(&mut self, e: &EditReceipt) {
@@ -137,7 +143,7 @@ impl StyledSource {
     pub fn window(&mut self, result: &mut Items, source: &str, range: Range<usize>) {
         let mut cursor = 0;
         loop {
-            let mut row = [0; 13];
+            let mut row = [0; 16];
             let next = self
                 .session
                 .window(
@@ -155,8 +161,14 @@ impl StyledSource {
             cursor = next.try_into().unwrap();
             let a = row[0] as usize;
             let b = row[1] as usize;
-            let style = row[2] as usize;
-            let [index, generation, x, y, z, align, flag, bits] = row[5..].try_into().unwrap();
+            let style = (u64::from(row[2]) | (u64::from(row[15]) << 32)) as usize;
+            let [index, generation, x, y, z, align, flag, bits] = row[5..13].try_into().unwrap();
+            let alignment = || {
+                let mut d = [0; 10];
+                d[8] = row[13];
+                d[9] = row[14];
+                decode_alignment(&d, self.authored.get(align as usize).copied())
+            };
             let node = NodeKey { index, generation };
             let unit = |v: u32| LayoutUnit::from_raw(v as i32);
             use ItemKind::*;
@@ -176,7 +188,7 @@ impl StyledSource {
                     padding_start: unit(x),
                     border_start: unit(y),
                     margin_start: unit(z),
-                    vertical_align: self.alignments[align as usize],
+                    vertical_align: alignment(),
                     paint_only: flag != 0,
                 },
                 2 => InlineBoxEnd {
@@ -190,7 +202,7 @@ impl StyledSource {
                     width: unit(x),
                     height: unit(y),
                     baseline: unit(z),
-                    vertical_align: self.alignments[align as usize],
+                    vertical_align: alignment(),
                     out_of_flow: flag != 0,
                 },
                 5 => ForcedBreak,
