@@ -40,3 +40,126 @@ in bench.csv. A second instrumented binary counts Rust allocator
 requests for the same Rust and native K calls. It does not measure
 the separate worker or channel allocation. The K predicate performs
 only scalar comparisons and has no runtime allocation path.
+
+## Reproduction and scope
+
+The current measurement uses compiler 3214567e and Rust 1.100.1.
+[Evidence](evidence.json) records both full pins from the lane environment
+and version commands. The nine-group build in [joined.json](oracle/joined.json)
+used the lead's combined.joined in a scratch copy of the session layout.
+The library verified with 3,591 approved and 2,348 residual sites on
+each target. The separate group library verified with 108 approved
+and 24 residual sites per target. The group also passed with RUST_TREE
+pointing to an absent directory.
+
+The linked experiment copies engine/origin-start's store, model,
+path, refused, account, launch and run modules plus its ABI shim.
+No local queue or accounting fork is used. Base snapshot 007 supplies
+fields, text, radix, number, pull, JSON and checksum. Directory root
+comparison comes from transport/directories and source selection
+from carriers/startup. The two sibling files in vendor/session are byte
+copies. The shared SesRequest and SesCompletion cross as typed imports.
+The lead join uses the actual siblings. The test scaffolding borrows the
+session harness's cached-tool detection and parent-only count parser.
+
+The new local helpers replace specific std and serde_json operations.
+The path scanner implements Unix components and parent lengths on
+absolute byte paths. The directory driver consumes metadata kinds
+and selects the next OS lookup, acceptance or refusal, checking a
+missing ancestor without creating through a dangling symlink.
+The caller retains the normalized path and tracks the current prefix.
+The diagnostic writer borrows path display text and builds UTF-8
+messages into measured loans. The JSON scanner decodes only the
+selected ID after the document finishes. The identity decision follows
+the final app object and final id within that object. Existing typed
+host JSON enters as key bytes and value kinds.
+
+Typed Contract compilation, engine, plans, store, posted capability
+values, OS resources, elapsed clock readings, host callback captures
+and Rust trait views remain outside the group K library. Rust still
+selects the initial path, converts errors and nested enum variants,
+executes the operations, holds the buffers and manages the lifetime
+of these objects. It also returns early on several failed host
+operations before the K launch protocol sees a completion. The K
+protocol tests cover rejected completions and serial exhaustion.
+The live caller uses one private request per inbox. This leaves an
+ownership gap on the failure path and across group handoff.
+
+## What the tests compare
+
+The 74 private vectors include 16 rendered messages, eight paths,
+18 operation tags, 14 actual host JSON values, 17 manifests and the
+fixed reason. Several rows compare std or serde_json directly.
+The linked harness exercises rendered and writes through the K bridge.
+It still uses std paths and serde_json for their oracle rows. The
+portable replay calls K on all rows. Four guard outcomes and 32
+observer outcomes come from verbatim source fragments. Tests for
+private state, short loans and invalid completions complete the 90
+zero-argument checks. Each passed optimized native, ASan/UBSan, Pilot
+and WebAssembly. The additional native seed-37 loop checked a million
+Unix paths and a million documents. It saw 346,330 invalid documents
+and 217,886 nonempty IDs. On invalid UTF-8 it checks rejection, and on
+other parse errors it compares the entire diagnostic including position.
+
+The first version projected a Rust opcode before testing the shape
+of the host record. Replay reported `"passed":79,"failed":5` when real
+array-shaped variants were included. The external struct variant
+requires an object. The nested range also accepts a two-element
+sequence. The final harness retains the JSON shapes. A parent-length
+fault also exposed an insufficient boundary check. Later kmutate
+reported `SURVIVED host.lsrk:27` for replacing the set_token name
+check with false. The added get_token case has the same length and
+valid fields and now refuses that change. All 22 named K mutations
+failed in the intended tests. The [sample](mutations.tsv) refused
+three of three faults on each of seven implementation files, with
+zero timeouts. This is a sample, so further faults could still survive.
+The native omission executable caught default returns for all 21
+generated bindings. The check also distinguishes an entry rejection
+or fuel exhaustion from a comparison failure.
+
+The full test programs execute natively. File hashes and actual
+case names in the comparison distinguish this evidence from the
+smaller all-build vector set. Some close tests intentionally run a
+failing libtest child and inspect its captured text. The separate
+child probe uses the same selector, environment variable and expected
+finding and requires a K call. The CLI sentence-only case constructs
+an Ended directly and calls cli::not_saved. It has no origin decision
+to replay. That routine belongs to the commands group.
+
+## Timing and memory
+
+The final [paired sample](bench.csv) has a median of 1,044,417 ns
+for Rust and 1,519,708 ns for K per million decisions. The previous
+sample in commit 9c59658fb5 had medians of 1,058,042 and 1,418,000 ns.
+Individual samples on the shared host exceeded 18 ms. Neither series
+establishes parity. The [allocation run](memory.csv) observed 937,500
+Rust allocation requests for 42,187,500 bytes and no requests from
+the K predicate. The counter makes the original dirty-result String
+construction observable. K returns a boolean and the live adapter
+constructs the error separately. This excludes K error rendering and
+all worker allocation. It cannot establish a whole-session memory
+saving, and it does not measure resident memory.
+
+## Native controls
+
+The stock and linked unfiltered exact-session targets each passed 248,
+failed 195 and ignored 76. Both passed the separate hourly case.
+The host-engine dependent passed 14 of 14 on both. JS carrier passed
+9 of 54 on both. The complete failure name multisets matched for all
+three suites. The session logs also contain ten failing filtered
+child results on both sides, excluded from the parent totals. Identical
+failure names cannot prove that an already failing path works.
+The full controlled runs used the functions in check.sh in stages,
+retaining the original stock results while rebuilding the linked
+workspace. Additional calls used the same private target and restored
+the original stock files before the observed-module reference run.
+The full gate must exit nonzero for these results.
+
+The live directory check exercises relative paths, regular files,
+FIFOs, both kinds of dangling link, symlinks to files and the
+manifest conflict before the carrier or socket can be claimed.
+Omitting the K operation causes the unmodified test to fail.
+The two observer runs check missing source, missing module,
+refused factory and a working registered module on an app with a
+collection. They see two publication attempts at clean close.
+The probe's injected in-process factory avoids the missing JS tools.

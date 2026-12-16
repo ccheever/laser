@@ -24,7 +24,7 @@ def portable():
     for i,row in enumerate(Path('oracle/guards.tsv').read_text().splitlines()):
         sources,registered,text=row.split('\t')
         body=[f'let result=ses_origin_observed(sources: {sources}, registered: {registered})']
-        if text:
+        if text!='-':
             body += ['var dst: FixedArray[u8,64]=fixed_new()', 'if result==0: return false',
                 f'if ses_origin_message(tag: 21+result, name: b"", path: b"", id: b"", detail: b"", file: b"", generated: b"", edit dst: dst.as_mut_slice())!={len(text)}: return false',
                 f'if not dst.as_slice().eq_at(0,{literal(text)}): return false']

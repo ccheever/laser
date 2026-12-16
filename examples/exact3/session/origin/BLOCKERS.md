@@ -106,3 +106,30 @@ The last error occurs at module_only.rs line 42 before the writer
 symbol check. Its assertion is still enabled. No new packages or
 runtimes were installed. The separate observer probe registers an
 in-process module. It does not establish JavaScript compatibility.
+
+## One test with no group call
+
+In origin_tests/closed.rs the case
+each_way_an_edit_went_unsaved_has_its_sentence creates synthetic Ended
+values and invokes cli::not_saved directly. Both Rust programs passed.
+No origin function ran. The commands group owns the CLI formatter and
+there was no commands provider in this checkout. The remaining 18
+cases in the file did reach the group, including its failing child.
+
+## Repository check under load
+
+The first npm run check passed the budget scan and timed out during
+the remaining checks. The relevant output was
+
+```text
+caps tests: spawnSync /opt/homebrew/Cellar/node/26.15.0/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node/26.15.0/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.09s.
+```
+
+All four parts subsequently passed separately. The full retry passed
+in 22.80 seconds. The integration diff
+also reports `vendor/session/startup.lsrk:137: new blank line at EOF.`
+The byte is present in the carrier provider, which must remain identical.

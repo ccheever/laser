@@ -8,7 +8,7 @@ fn main(){
     for sources in [false,true]{
         for module in [false,true]{
             let result=open(Prepared(sources),Carriers{module:module.then_some(1)});
-            println!("{sources}\t{module}\t{}",result.err().unwrap_or_default());
+            println!("{sources}\t{module}\t{}",result.err().unwrap_or_else(|| "-".into()));
         }
     }
 }

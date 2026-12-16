@@ -49,7 +49,9 @@ run fails. Its portable portion verifies both targets, compares the
 checked-in Rust vectors under the three laser test builds and runs the
 same exports in Wasm. A separate executable changes one generated
 binding at a time to return a default value. The unmodified smoke
-executable must pass first. The live observer also runs with manifest, source guard and callback take omitted in turn. The directory refusal test runs with its decision omitted. The additional mutation sample uses three
+executable must pass first. The live observer also runs with manifest,
+source guard and callback take omitted in turn. The directory refusal
+test runs with its decision omitted. The additional mutation sample uses three
 kmutate faults per source file. It does not exhaust the candidate set.
 
 ## Storage and failure
@@ -64,8 +66,32 @@ with zero outstanding work, zero unsaved edits, zero unstored replies
 and no store close failure. The observer takes its slot before reading.
 
 The manifest scanner reads UTF-8 and Unicode escapes using base 007.
-The final nonempty string at /app/id wins. Host edit detection uses the
+The final app and id keys win. Empty or non-string IDs count as absent. Host edit detection uses the
 existing JSON value's kind and projected fields. Path component walks
 preserve raw Unix bytes. Diagnostic display text must be valid UTF-8.
 Scratch buffers are caller loans. Discard them on failure or short
 capacity. Measure message output with a zero-length loan first.
+
+## Scope and evidence
+
+The seven implementation files have 398 lines of K. Neither source
+file is complete. The bridge uses the host's compiler, opaque engine,
+store and callback payloads. It also retains path allocation, some
+failure returns and Rust trait delegation. The launch, operation,
+diagnostic, manifest and observer decisions have portable evidence.
+The Rust suites and libtest child replays exercise the native ABI only.
+[Research](research.md) describes the remaining ownership boundaries
+and [blockers](BLOCKERS.md) preserves examples from the failing controls.
+
+| Scaffolding, excluded from the port | Physical lines |
+| --- | ---: |
+| check.sh and top-level oracle Rust, Python, K and JavaScript | 788 |
+| oracle/adapter Rust probes, ABI glue, instrumentation and Python harness | 924 |
+| Unchanged engine/origin-start Rust bridge in vendor/ost/adapter | 1,152 |
+
+These counts exclude the input vectors, generated bindings, logged
+output and dependency K sources. The Rust code stays in the oracle
+workspace. Only the group K files enter the joined session library.
+Use the lead's session check with the joined argument to reproduce the
+nine-group build. The group can run with only the shared types, base
+snapshot and its vendored providers staged alongside it.

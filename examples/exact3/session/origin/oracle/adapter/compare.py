@@ -63,6 +63,8 @@ def finish(tree,work,log):
     report['integrated'] &= report['observer'] and report['bypass'] and all(not r['exit'] for r in log['trace'].values())
     report['integrated'] &= all(r['matched'] for r in log['children'].values())
     report['integrated'] &= all(log['path_probe'][mode]['matched'] for mode in ['control','bypass'])
+    from .coverage import index
+    index(tree,log,report)
     log['comparison']=report
     snapshot(log)
     return report['integrated']
