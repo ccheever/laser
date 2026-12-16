@@ -79,3 +79,27 @@ cases, 9 driver-only visual cases and the multifile verified preview.
 The unmodified suite aborted in the stack-depth section before the
 visual module. Focused runs preserve those cases. The stock CLI does
 not provide a clean full-suite baseline on this machine.
+
+## Text and layout
+
+[observed] The literal and first-line writers matched the Rust functions
+on UTF-8 including C0 and C1 controls, empty strings and CRLF. The same
+seed drove one million strings and one million binary Git replies.
+The Git records include missing fields, incomplete tails and negated
+rules. The operation that launches Git is still in Rust.
+
+[observed] The inspector uses child counts to compute subtree ends in
+reverse preorder. A forward pass inherits visibility and scroll state.
+For labels, nested text runs concatenate, while ordinary descendants
+contribute trimmed parts separated by spaces. The input and output loans
+stay independent. K chooses which nodes publish labels, empty-label
+diagnostics and overflow rows. Rust still builds the JSON objects and
+message text. The [fixture driver](oracle/inspection.rs) supplies a
+StyleTree and frames to the original private inspection functions. It
+does not boot a real app. The multifile suite separately tests boot.
+Rounding uses the integral module from base libm.
+
+[observed] Before connecting the layout inspector the full stock and
+adapter runs each passed 1,794 Contract and 19 dependent tests. The
+same 82 named tests failed and one was ignored. Both hit the stack
+overflow and returned 101. No inference about unexecuted tests follows.

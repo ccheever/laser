@@ -36,7 +36,15 @@ fn compare(p:&PreviewDecl) {
     println!("{}\t{:?}",serde_json::Value::Array(inputs),state(&opts));
 }
 
+include!("measurement.in");
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("bench"){
+        let file=contract_syntax::parse(include_str!("preview.contract")).unwrap();
+        let p=&file.previews()[0];
+        return measure("preview options",5000,
+            &||{let (o,d)=parse_preview_options(p);(state(&o),d)},
+            &||{let (o,d)=adapted::options(p);(state(&o),d)});
+    }
     let src=include_str!("preview.contract");
     let file=contract_syntax::parse(src).unwrap();
     for p in file.previews(){compare(p);}

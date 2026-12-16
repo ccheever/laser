@@ -28,8 +28,10 @@ def stock():
 
 
 def suite(mode):
-    stock()
-    if mode!='stock':
+    reuse=len(sys.argv)>2 and sys.argv[2]=='reuse'
+    if not reuse:
+        stock()
+    if mode!='stock' and not reuse:
         from adapter.install import install
         install(source,work)
     env=dict(os.environ,TMPDIR=str(root),CARGO_TARGET_DIR=str(tree/'target'),

@@ -26,10 +26,45 @@ def install(src,work):
     options=(here/'preview_options.rs').read_text()
     body=replace(preview.read_text(),'parse_preview_options',options)
     body=body.replace('p.name.contains(f)','kpreview::cli_preview_match(p.name.as_bytes(),f.as_bytes()).unwrap()')
+    modules.append('inspection')
+    start=body.index('    let (a11y_tree, a11y_diags) = inspect_a11y')
+    end=body.index('    let status =',start)
+    body=body[:start]+"""    let (a11y_tree, a11y_diags, overflows) =
+        inspect_preview(&runner, &ids, p.span, opts.width);
+    diags.extend(a11y_diags);
+"""+body[end:]
+    body=body[:body.index('fn read_text_runs')]+'use cli_k::inspection as kview;\n'+(here/'inspection.rs').read_text()
+    body=body.replace('use exact_kernel_style::style_tree::{StyleNodeRef, StyleTree};','')
     preview.write_text(body+'\nuse cli_k::previews as kpreview;\n')
     shutil.copyfile(here/'inert.rs',src/'gallery/inert.rs')
     shutil.copyfile(here/'tree.rs',abi/'tree.rs')
     (abi/'mod.rs').write_text('pub use cli_k::{inert,actions,handler};\npub mod tree;\n')
+    for name in ('literal','unique','line_of'):
+        text=replace(text,name,'')
+    start=text.index('    let fields: Vec<&[u8]> = listed.stdout')
+    end=text.index('\n}',start)
+    text=text[:start]+'    Some(cli_k::gallery::cli_gallery_ignored(&listed.stdout).unwrap())'+text[end:]
+    text+='\n'+(here/'gallery.rs').read_text()
+    modules.extend(['gallery','generate'])
+    start=text.index('    for _ in 0..=cells.len() + 1 {')
+    end=text.index('\n}',start)
+    text=text[:start]+(here/'generate.in').read_text()+text[end:]
+    start=text.index('        if let Some((_, shape)) = s.uses')
+    end=text.index('            for c in cells',start)
+    text=text[:start]+'''        let uses:Vec<_>=s.uses.iter().map(|u|u.0).collect();
+        let ranges:Vec<_>=s.lines.iter().flat_map(|&(i,a,b)|[u32::try_from(i).unwrap(),a,b]).collect();
+        let target=cli_k::generate::cli_gallery_attribution(here,e.span.line,&uses,&ranges).unwrap();
+        let index=(target as u32) as usize;
+        if target>>32==1 {
+            let shape=&s.uses[index].1;
+'''+text[end:]
+    start=text.index('        match s\n            .lines')
+    end=text.index('                if c.refused',start)
+    text=text[:start]+'''        match target>>32 {
+            2 => {
+                let c = &mut cells[index];
+'''+text[end:]
+    text=text.replace('None => unplaced = true','_ => unplaced = true')
     gallery.write_text(text+'\n#[path="gallery_cells.rs"] mod gallery_cells;\n#[path="abi/mod.rs"] mod bridge;\n')
     bridge=work/'link.rs'
     bridge.write_text(''.join(f'#[path="abi/{m}.rs"] pub mod {m};\n' for m in modules))

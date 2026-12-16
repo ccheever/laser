@@ -137,3 +137,114 @@ def previews(rows):
               'if cli_preview_message(key: 0, name: b"", edit dst: dst.as_mut_slice())!=-2: return false',
               'if cli_preview_message(key: 8, name: b"", edit dst: dst.as_mut_slice())!=-2: return false']
     return program+test('preview_filter',lines+filters)
+
+
+def gallery(rows):
+    program='from "gallery.lsrk" import cli_gallery_literal, cli_gallery_line, cli_gallery_unique, cli_gallery_ignored\n'
+    for i,line in enumerate(rows.splitlines()):
+        k,*vals=line.split('\t')
+        s,*args=map(json.loads,vals)
+        raw=literal(s)
+        lines=[]
+        if k=='G':
+            lines.append(f'if cli_gallery_ignored({raw})!={vals[-1]}: return false')
+        else:
+            if k=='L':
+                want,n=args
+                lines+=[f'if cli_gallery_line({raw})!={n}: return false']
+                call=f'cli_gallery_literal(s: {raw}, '
+            if k=='U':
+                names,ends,want=args
+                lines+=words('ends',ends)
+                call=f'cli_gallery_unique(want: {raw}, names: {literal(names)}, ends: ends.as_slice().take({len(ends)}), '
+            n=len(want)
+            call+='edit dst: dst.as_mut_slice()'
+            lines+=[f'var dst: FixedArray[u8, {n}]=fixed_new()',
+                    f'if {call}.take_mut({n-1}))!=-1: return false',
+                    f'if {call})!={n}: return false',
+                    f'if not dst.as_slice().eq_at(0,{literal(want)}): return false']
+        program+=test('gallery_'+str(i),lines)
+    return program+test('gallery_malformed',[
+        'var ends: FixedArray[u32, 1]=fixed_new()',
+        'var dst: FixedArray[u8, 8]=fixed_new()',
+        'if cli_gallery_literal(s: b"", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false',
+        'if cli_gallery_unique(want: b"", names: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(0))!=0: return false',
+        'if cli_gallery_literal(s: b"\\xff", edit dst: dst.as_mut_slice())!=-2: return false',
+        'if cli_gallery_unique(want: b"\\xff", names: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false',
+        'if cli_gallery_unique(want: b"k", names: b"k", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false',
+        'ends[0]=1',
+        'if cli_gallery_unique(want: b"k", names: b"\\xff", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false',
+        'if cli_gallery_unique(want: b"k", names: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false'])
+
+
+def inspection(rows):
+    program='from "inspection.lsrk" import cli_preview_inspect, cli_preview_round\n'
+    numbers=[]
+    for i,line in enumerate(rows.splitlines()):
+        k,*items=line.split('\t')
+        if k=='N':
+            numbers.append(f'if cli_preview_round({items[0]})!={items[1]}: return false')
+            continue
+        data,text,width,state,dst=map(json.loads,items)
+        lines=words('data',data)
+        lines+=[f'var state: FixedArray[u32, {max(len(state),1)}]=fixed_new()',
+                f'var dst: FixedArray[u8, {len(text)+len(dst)+16}]=fixed_new()']
+        call=f'cli_preview_inspect(rows: data.as_slice().take({len(data)}), text: {literal(text)}, viewport: {width}, edit state: state.as_mut_slice()'
+        if state:
+            lines+=[f'if {call}.take_mut({len(state)-1}), edit dst: dst.as_mut_slice())!=-1: return false']
+        if dst:
+            lines+=[f'if {call}, edit dst: dst.as_mut_slice().take_mut({len(dst)-1}))!=-1: return false']
+        lines+=[f'if {call}, edit dst: dst.as_mut_slice())!={len(dst)}: return false']
+        lines+=[f'if state[{j}]!={v}: return false' for j,v in enumerate(state)]
+        if dst:
+            lines+=[f'if not dst.as_slice().eq_at(0,{literal(dst)}): return false']
+        program+=test('inspection_'+str(i),lines)
+    return program+test('round_frame',numbers)+'''
+pub fn test_cli_bad_tree() -> bool:
+	var data: FixedArray[u32, 21]=fixed_new()
+	var state: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if cli_preview_inspect(rows: data.as_slice().take(20), text: b"", viewport: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	data[0]=1
+	if cli_preview_inspect(rows: data.as_slice(), text: b"", viewport: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	data[0]=0
+	data[4]=1
+	if cli_preview_inspect(rows: data.as_slice(), text: b"", viewport: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_preview_inspect(rows: data.as_slice(), text: b"\\xff", viewport: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	data[3]=2
+	return cli_preview_inspect(rows: data.as_slice(), text: b"x", viewport: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+'''
+
+
+def generate(rows):
+    program='from "generate.lsrk" import cli_generate, cli_gallery_attribution, cli_gallery_first_error\n'
+    checks=words('uses',[3,8,10])+words('ranges',[1,8,12,4,14,16])
+    init='var state: FixedArray[u64, 4]=fixed_new()'
+    lines=[init]
+    for i,line in enumerate(rows.splitlines()):
+        k,*args=line.split('\t')
+        if k=='S':
+            bitmap,event,expected=args
+            result=int(expected)
+            op=result if result<10 else 2
+            call=f'cli_generate(refused: {literal(json.loads(bitmap))}, event: {event}, edit state: state.as_mut_slice())'
+            lines+=[f'if {call}!={op}: return false']
+            if op==2:
+                lines+=[f'if state[2]!={result-10}: return false']
+        if k=='E':
+            program+=test('generate_'+str(i),lines)
+            lines=[init]
+        if k=='A':
+            here,number,want=args
+            checks+=[f'if cli_gallery_attribution(here: {here}, line: {number}, uses: uses.as_slice(), ranges: ranges.as_slice())!={want}: return false']
+        if k=='W':
+            marks,want=args
+            checks+=[f'if cli_gallery_first_error({literal(json.loads(marks))})!={want}: return false']
+    guards=[init]
+    for j,event in [(0,1),(1,0),(1,6),(2,0),(2,3),(3,0),(4,1),(5,0)]:
+        guards+=[f'state[0]={j}',f'if cli_generate(refused: b"x", event: {event}, edit state: state.as_mut_slice())!=0: return false']
+    guards+=['state[0]=0','if cli_generate(refused: b"", event: 0, edit state: state.as_mut_slice().take_mut(3))!=0: return false',
+             'state[1]=3','if cli_generate(refused: b"", event: 0, edit state: state.as_mut_slice())!=0: return false',
+             'state[1]=0','state[2]=1','if cli_generate(refused: b"", event: 0, edit state: state.as_mut_slice())!=0: return false',
+             'state[0]=2','if cli_generate(refused: b"x", event: 1, edit state: state.as_mut_slice())!=0: return false']
+    return program+test('attribution',checks)+test('generation_state',guards)

@@ -72,6 +72,7 @@ def main():
     build('cells')
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract',
                    '--lib','--message-format=json'],cwd=rust)
+    shutil.copyfile(oracle/'measurement.in',work/'measurement.in')
     src=(rust/'contract/cli/src/gallery.rs').read_text()
     unit=src.split('let got = cells(&',1)[1].split(');',1)[0]
     (work/'unit.in').write_text('vec!'+unit)
@@ -79,12 +80,77 @@ def main():
     shutil.copyfile(oracle/'cells.rs', work/'cell_cases.rs')
     rustc('cell_cases','cell_cases','-Lnative=.','-lstatic=cells')
     if sys.argv[1:]==['bench']:
-        print(run(2,'bench',['./cell_cases','bench']))
+        import capture
+        capture.events(repo,work)
+        for m in ('inert','handler','actions','previews','inspection'):
+            build(m)
+        capture.prepare(rust,work,repo)
+        capture.preview(rust,work,repo)
+        capture.inspection(rust,work,repo)
+        rustc('inert_cases','inert_cases','-Lnative=.','-lstatic=handler','-lstatic=inert','-lstatic=actions',
+              deps=('contract_syntax','contract_types','exact_kernel_style','contract_lower'))
+        rustc('preview_cases','preview_cases','-Lnative=.','-lstatic=previews',deps=('contract_syntax','serde_json'))
+        rustc('view_cases','view_cases','-Lnative=.','-lstatic=inspection',deps=('contract_syntax','serde_json','exact_kernel_style'))
+        for section in ('cell','inert','preview','view'):
+            print(run(2,'bench_'+section,['./'+section+'_cases','bench']))
         return
     rows=run(2,'cells',['./cell_cases'])
     transcript('cells',rows)
     replay('cells',cell_tests(rows))
-    audit('cells')
+    import capture
+    import replay as vectors
+    from retained import checked_audit
+    from integration import suites
+    capture.events(repo,work)
+    for name in ('inert','handler','actions','previews'):
+        build(name)
+    capture.prepare(rust,work,repo)
+    rustc('inert_cases','inert_cases','-Lnative=.','-lstatic=handler','-lstatic=inert','-lstatic=actions',
+          deps=('contract_syntax','contract_types','exact_kernel_style','contract_lower'))
+    lines=run(2,'inert',['./inert_cases']).splitlines(keepends=True)
+    graph=''.join(s for s in lines if s[0].isdigit())
+    actions=''.join(s for s in lines if not s[0].isdigit())
+    transcript('inert/graph',graph)
+    assert actions==(oracle/'inert/actions.tsv').read_text()
+    evidence['rungs']['2'][-1]['role_and_action_cases']=len(actions.splitlines())
+    capture.preview(rust,work,repo)
+    rustc('preview_cases','preview_cases','-Lnative=.','-lstatic=previews',deps=('contract_syntax','serde_json'))
+    options=run(2,'previews',['./preview_cases'])
+    transcript('previews/options',options)
+    for name,program in [('inert',vectors.inert(graph,'inert')),('handler',vectors.inert(graph,'handler')),
+                         ('actions',vectors.actions(actions)),('previews',vectors.previews(options))]:
+        extra=oracle/(name+'_test.in')
+        replay(name,program+(extra.read_text() if extra.exists() else ''))
+    build('gallery')
+    capture.gallery(rust,work,repo)
+    rustc('gallery_cases','gallery_cases','-Lnative=.','-lstatic=gallery')
+    generated=run(2,'gallery',['./gallery_cases'])
+    rows,seed=generated.rsplit('seed ',1)
+    transcript('gallery/text',rows)
+    assert seed.split()[:2]==['217','pairs'] and int(seed.split()[2])>=1000000
+    evidence['rungs']['2'][-1]['seeded_pairs']=int(seed.split()[2])
+    replay('gallery',vectors.gallery(rows))
+    build('inspection')
+    capture.inspection(rust,work,repo)
+    rustc('view_cases','view_cases','-Lnative=.','-lstatic=inspection',deps=('contract_syntax','serde_json','exact_kernel_style'))
+    views=run(2,'inspection',['./view_cases'])
+    transcript('inspection/frames',views)
+    replay('inspection',vectors.inspection(views))
+    build('generate')
+    capture.generate(rust,work,repo)
+    rustc('generate_cases','generate_cases','-Lnative=.','-lstatic=generate')
+    traces=run(2,'generate',['./generate_cases'])
+    transcript('generate/traces',traces)
+    evidence['rungs']['2'][-1]['random']=int(re.search('random (\d+)',traces)[1])
+    replay('generate',vectors.generate(traces))
+    from negative import controls
+    controls()
+    for name in ('cells','inert','handler','actions','previews','gallery','inspection','generate'):
+        checked_audit(name)
+    if not sys.argv[1:]:
+        suites()
+    elif sys.argv[1:]!=['--group']:
+        raise ValueError('usage: ./check.sh [bench|--group]')
 
 
 if sys.argv[1:]==['bench']:

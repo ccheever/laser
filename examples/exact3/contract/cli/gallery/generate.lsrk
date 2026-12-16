@@ -1,0 +1,65 @@
+// Finish the gallery after the import probe. The driver provides one
+// compile completion at a time. A failed whole-file compile supplies
+// the placed and unplaced diagnostic flags and updated refusal bitmap.
+// State = pending request, attempts, probe cursor, any new refusal.
+// Results: 1 whole, 2 isolated cell, 3 publish, 4 no progress, 5 limit.
+@export_abi
+pub fn cli_generate(refused: Slice[u8], event: u32, edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<4: return 0
+	let pending=state[0]
+	if pending>2 or state[1]>as_u64(refused.len)+2 or state[2]>as_u64(refused.len): return 0
+	var isolate=false
+	if pending==0:
+		if event!=0: return 0
+	if pending==1:
+		if event==0 or event>5: return 0
+		if event==1:
+			state[0]=3
+			return 3
+		// 2 no attribution, 3 placed, 4 unplaced, 5 both.
+		state[2]=0
+		state[3]=as_u64(event&1)
+		isolate=event!=3
+	if pending==2:
+		if (event!=1 and event!=2) or state[2]>=as_u64(refused.len): return 0
+		if event==2: state[3]=1
+		state[2]=state[2]+1
+		isolate=true
+	if isolate:
+		var i=as_u32(state[2])
+		while i<refused.len:
+			if refused[i]==0:
+				state[0]=2
+				state[2]=as_u64(i)
+				return 2
+			i+=1
+		if state[3]==0:
+			state[0]=4
+			return 4
+	if state[1]==as_u64(refused.len)+2:
+		state[0]=5
+		return 5
+	state[0]=1
+	state[1]=state[1]+1
+	return 1
+
+// A shape use takes precedence over a cell range. A caller can mark
+// every dependent cell for that shape. Skip warnings before attribution.
+// Zero is unplaced. High word 1 identifies a shape and 2 a cell.
+@export_abi
+pub fn cli_gallery_attribution(here: bool, line: u32, uses, ranges: Slice[u32]) -> u64:
+	if not here: return 0
+	for i in 0..<uses.len:
+		if uses[i]==line: return 4294967296+as_u64(i)
+	let count=ranges.len/3
+	for j in 0..<count:
+		let p=j*3
+		if ranges[p+1]<=line and line<=ranges[p+2]: return 8589934592+as_u64(ranges[p])
+	return 0
+
+@export_abi
+pub fn cli_gallery_first_error(warnings: Slice[u8]) -> u32:
+	for i in 0..<warnings.len:
+		if warnings[i]==0: return i
+	return 0

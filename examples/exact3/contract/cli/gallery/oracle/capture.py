@@ -35,7 +35,9 @@ pub fn oracle_handler(c:&Component,file:&File,name:&str)->Option<Signature> {
 def events(repo,work):
     for p in (repo/'vendor/base').glob('*.lsrk'):
         latest=max((repo/'../../../base/snapshot').glob('[0-9]*'))
-        assert p.read_bytes()==(latest/p.name).read_bytes()
+        published=latest/p.name
+        if not published.exists(): published=latest/'libm'/p.name
+        assert p.read_bytes()==published.read_bytes()
         print(p.name,latest.name)
         shutil.copyfile(p,work/p.name)
     parts=['from "text.lsrk" import base_compare']
@@ -63,3 +65,30 @@ def preview(rust,work,repo):
     (work/'preview.contract').write_text(''.join(parts))
     shutil.copyfile(repo/'oracle/previews.rs',work/'preview_cases.rs')
     shutil.copyfile(repo/'oracle/adapter/preview_options.rs',work/'preview_options.rs')
+
+
+def gallery(rust,work,repo):
+    src=(rust/'contract/cli/src/gallery.rs').read_text()
+    fns=[]
+    for name in ('unique','line_of','literal'):
+        fns.append('fn '+name+'('+src.split('fn '+name+'(',1)[1].split('\n}',1)[0]+'\n}')
+    expression=src.split('    let fields: Vec<&[u8]> = listed.stdout',1)[1].split('\n}',1)[0]
+    fns.append('fn ignored(data:&[u8])->Option<bool>{\n    let fields: Vec<&[u8]> = data'+expression+'\n}')
+    (work/'gallery.in').write_text('\n'.join(fns))
+    shutil.copyfile(repo/'oracle/gallery.rs',work/'gallery_cases.rs')
+
+
+def inspection(rust,work,repo):
+    src=(rust/'contract/cli/src/previews.rs').read_text()
+    stock=src[src.index('fn preview_diag'):src.index('fn verify_one_preview')]
+    stock+=src[src.index('fn read_text_runs'):]
+    (work/'stock_view.in').write_text(stock)
+    shutil.copyfile(repo/'oracle/inspection.rs',work/'view_cases.rs')
+    shutil.copyfile(repo/'oracle/adapter/inspection.rs',work/'inspection_adapter.rs')
+
+
+def generate(rust,work,repo):
+    src=(rust/'contract/cli/src/gallery.rs').read_text()
+    loop=src[src.index('    for _ in 0..=cells.len() + 1 {'):].split('\n}',1)[0]
+    (work/'loop.in').write_text('{\n'+loop.replace('crate::compile_path_all','compile')+'\n}\n')
+    shutil.copyfile(repo/'oracle/generate.rs',work/'generate_cases.rs')

@@ -45,7 +45,15 @@ fn compare(file:&File,c:&Component) {
     }
 }
 
+include!("measurement.in");
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("bench"){
+        let inputs=include!("fixtures.in");
+        let file=contract_syntax::parse(inputs.iter().find(|pair|pair.0=="BOUNDARIES").unwrap().1).unwrap();
+        return measure("inert declarations",100,
+            &||stock::Inert::new(&file.components,&file,&mut HashSet::new()).declarations(),
+            &||adapted::Inert::new(&file.components,&file,&mut HashSet::new()).declarations());
+    }
     for &name in exact_kernel_style::generated::SYMBOL_ROLES.iter().chain(
         ["", "nosuchrole", "arrow.back.ios", "arrow_back_ios", "sf/star", "add"].iter()) {
         assert_eq!(stock::role(name),adapted::role(name));
