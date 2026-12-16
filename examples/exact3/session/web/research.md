@@ -633,3 +633,21 @@ and decodes the result of read_line_bytes, the same K-backed read used
 by all seven production calls. None of the Rust tests changed. A focused
 rerun compiled the 90 listed tests, passed six linked cases and saw the
 three expected failures with calls bypassed.
+
+A fresh local sparse checkout of e8c635a23c passed k-only with no Rust
+tree and empty build caches. With the lane's existing build caches and
+LANE_ROOT unset, the full check and benchmark passed. Only evidence.json
+and bench.json changed in the clone. All 1,000,000 generated direct
+reads passed, including 53,600 recognized unit answers. The run matched
+392 vectors and 294 adapter rows, passed 41 tests in each mode, refused
+all 100 named faults and passed both equivalence controls. It verified
+all 13 current-compiler sample receipts and rejected nine altered input
+manifests. Six original linked tests passed and the three bypasses
+failed as expected. The source digest, 1,175 approved sites and 830
+residual checks agree across runs. All 13 coverage paths occur once
+in the integrated port.
+
+The final receipt medians were 3,446,292 ns for Rust and 2,938,250 ns
+through K per 100,000 results in 11 pairs. Capacities and staging were
+unchanged. These timings vary with machine load. The full browser and
+dependent suites remain blocked by fixed /tmp paths and TCP listeners.

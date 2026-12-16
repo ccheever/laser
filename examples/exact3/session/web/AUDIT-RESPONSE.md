@@ -67,6 +67,21 @@ units passed and three bypassed units failed as expected. No browser
 or Studio board suite ran. Lean approved 1,175 sites and retained 830
 checks. The isolated K build passed without a Rust tree.
 
+### Follow-up on the partial receiver
+
+The production adapter now uses the validated bytes and K fields for
+control replies and three unit answers. The first clean checkout found
+a compile error in the original carrier probe, which expects Web::read
+to return a JSON value. Its test-only projection now uses the same
+byte reader as the production calls. No Rust tests changed.
+
+A fresh local sparse checkout of e8c635a23c passed the isolated K build,
+full check and benchmark. The [receiver comparison](oracle/fuzz_payload.rs)
+ran one million generated reads with the generic decoder disabled,
+including 53,600 unit answers. The check validated all 13 sample receipts
+and nine cache invalidation cases. The complete results above held.
+The [coverage row](coverage.csv) still names the remaining host codecs.
+
 ## Previous review of the integration branch
 
 The reviewer confirmed the coverage table and found no difference on

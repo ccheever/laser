@@ -273,6 +273,7 @@
       "$LASER test $CARGO_TARGET_DIR/session-web/equivalent.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/session-web/equivalent.lsrk --json"
     ],
+    "direct_reply_without_json_tree": 1000000,
     "each_command_reopen_resource_revision_source_listener": 1000000,
     "each_reply_fields_source_name_chunk_splice_changed_shift": 1000000,
     "generated_chunked_changes": 1000000,
@@ -856,7 +857,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 6972.375,
+      "elapsed_ms": 6884.591,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
