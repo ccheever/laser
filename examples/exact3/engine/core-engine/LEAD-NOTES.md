@@ -942,3 +942,22 @@ core-link/tests/fixtures/body.expr:1:1 for Links.clipboard. The
 regenerated contract diagnostic passed 78 tests. Keep the stock
 failure visible until the pin changes. No change to your adapter
 or the layout is required for this failure.
+
+## Production graph at 03cc742837
+
+* Snapshot's private CeProjection owner and the published CeProjection
+  record both reached the joined graph. The join renames only the private
+  owner to CeSnapshotMount. Its separate mount build keeps the group's
+  CeProjection session. The 235-input graph before the web addition
+  passed laser check with zero diagnostics.
+* Input now explicitly depends on fields. Use the existing holds owner
+  independently of other sessions.
+* Inspect should continue reading the full u64 work count from
+  ce_canonical result[1]. Do not truncate it to the old CeCanonicalCore
+  work_items field. The published record layout is frozen.
+* Origin's install_source runs after installation of the engine shell.
+  Its three files and inspect's development module now have entries
+  in SEAMS.tsv.
+* The web consumer can stage shared/web.lsrk and its three dependencies
+  following EXPORTS.md. Keep the four consumer rows in their own ledger.
+  The actual evaluator, session and style tree loans remain open.

@@ -52,7 +52,7 @@ A loan includes the generation for which the rows are valid.
 The dialog flight uses the same three-part receipt as the host batch.
 The exact-engine-api owner must provide DialogCommand and its target
 Node loan with the original identity through acknowledgement. This
-affects dialogs.rs (366 group lines), input.rs (1,496) and publish.rs
+affects input.rs (1,496) and publish.rs
 (620). The shared flight stores the receipt and count.
 
 ## Stock integration fixture
@@ -75,3 +75,20 @@ the missing combined operation is compile_path_source_mapped with
 class-origin spans and the shorthand failure. For inspector it is the
 combination of route lowering, inspector validation and Plan decoding
 after edits to the inspector rows.
+
+## Origin and inspection at 03cc742837
+
+Origin hooks, terminal handling, reload and development inspection add
+716, 684, 150 and 1,266 group lines respectively. They need a live
+exact-core-plan Session including terminal carry, the exact-engine-api
+Turn records and the exact-core reader and scene loans above. Terminal
+and inspection also need typed exact-plan values. Projection needs
+exact-scene Tables to borrow node, generation, kind, flags, four frame
+bit fields and child span until acknowledgement. Install moved items
+and fresh sides atomically, retaining the old generation on refusal.
+For Session.set_intrinsic_sizes supply a batch of slot, width bits,
+height bits and clear flag with one commit or refusal.
+
+Web's engine request is published in shared/web.lsrk. The live
+exact-core-eval operation remains the evaluator owner's responsibility.
+The four web callers account for 2,295 lines outside this crate.
