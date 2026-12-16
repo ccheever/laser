@@ -1,8 +1,10 @@
-use exact_gpu_device::*;
+include!("browser.in");
 fn bytes(b: &[u8]) -> String {
     b.iter().map(|v| format!("\\x{v:02x}")).collect()
 }
 fn main() {
+    requests();
+    submissions();
     let replies = reply_examples();
     let b = encode_replies(&replies);
     assert_eq!(decode_replies(&b).unwrap(), replies);

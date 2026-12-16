@@ -84,7 +84,11 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     for k in [4, 8, 9, 18, u32::MAX] {
         let err = std::panic::catch_unwind(|| case(0, k, 0)).unwrap_err();
-        let msg = err.downcast_ref::<&str>().unwrap();
+        let msg = err
+            .downcast_ref::<&str>()
+            .copied()
+            .or_else(|| err.downcast_ref::<String>().map(String::as_str))
+            .unwrap();
         println!(
             "pub fn test_bad_{k}() -> bool:\n\tvar d: FixedArray[u8,16]=fixed_new()\n\treturn rf_case(g: 0, kind: {k}, k: 0, edit dst: d.as_mut_slice())==0 and rf_unknown(kind: {k}, edit dst: d.as_mut_slice())=={}",
             msg.len()

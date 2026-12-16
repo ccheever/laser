@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/web/src/browser.rs,190,src,partial,1,codec.lsrk,Poll encoding only
-gpu/web/src/lib.rs,4,src,untouched,0,,Wasm module gate
+gpu/web/src/browser.rs,190,src,partial,1,browser.lsrk codec.lsrk,Host requests and submission. Wasm link and native effect doubles
+gpu/web/src/lib.rs,4,src,adapter,1,browser.lsrk,Target gate only. Browser driver uses K on wasm32
 gpu/web/tests/reply_codec.rs,25,test,replayed,1,codec.lsrk,All truncations and corruptions. Mutations pending

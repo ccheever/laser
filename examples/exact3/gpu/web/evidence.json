@@ -7,17 +7,17 @@
       "$LASER --version"
     ]
   },
-  "source_sha256": "a0ec084524e83119abebebde2a2e34a4eca18e2dfcd3db5a5fe954e78f73c8e7",
+  "source_sha256": "e323cac14f690fb8809a9a9311bded932df52aca037065956781332e1c12ee76",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rung2": {
     "commands": [
-      "cargo run --quiet --offline --locked --manifest-path $JOB/gpu/web/Cargo.toml --example vectors",
+      "cargo run --quiet --offline --locked --manifest-path $JOB/gpu/web/Cargo.toml -p exact-gpu-web-fixture --example vectors",
       "$LASER test $JOB/tests.lsrk --json --native-timeout-ms 3600000"
     ],
-    "oracle_sha256": "a0af3ec90c96e9be457a647ef9503cc80aa87ade92efb02c846b02eae667741d",
-    "tests": 84,
+    "oracle_sha256": "b05bae6475b8006ab4d4cbe5ec0621b52e1892a74374d48d361b9ae69f9e8097",
+    "tests": 157,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -29,8 +29,8 @@
       "$LASER verify $JOB/port.lsrk --target=native64 --lean --json",
       "$LASER build $JOB/port.lsrk --target=native64 --release --lean --emit-abi $JOB/abi --static-lib $JOB/abi/libport.a"
     ],
-    "approved": 336,
-    "residual": 203
+    "approved": 360,
+    "residual": 242
   },
   "wasm32": {
     "commands": [
@@ -39,6 +39,6 @@
       "$LASER build $JOB/tests.lsrk --target=wasm32 --lean --release --wasm-ld-arg=-zstack-size=4194304 -o $JOB/port.wasm",
       "node oracle/wasm.js $JOB/port.wasm"
     ],
-    "passed": 84
+    "passed": 157
   }
 }

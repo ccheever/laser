@@ -5,3 +5,4 @@ vendor/device/lifecycle.lsrk
 vendor/device/wire.lsrk
 vendor/fixture/frame.lsrk
 codec.lsrk
+browser.lsrk

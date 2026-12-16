@@ -1,0 +1,20 @@
+pub fn test_bad_completion() -> bool:
+	var s: FixedArray[u32,5]=fixed_new()
+	if wb_complete(edit s: s.as_mut_slice(), request: 0, result: 0)!=93: return false
+	if wb_start(edit s: s.as_mut_slice(), op: 1, canvas: 1, surface: 44)!=1: return false
+	if wb_start(edit s: s.as_mut_slice(), op: 7, canvas: 0, surface: 0)!=93: return false
+	if wb_complete(edit s: s.as_mut_slice(), request: 2, result: 0)!=93: return false
+	if wb_complete(edit s: s.as_mut_slice(), request: 1, result: 0)!=2: return false
+	if wb_complete(edit s: s.as_mut_slice(), request: 2, result: 1)!=90: return false
+	return wb_start(edit s: s.as_mut_slice(), op: 7, canvas: 0, surface: 0)==7
+
+// Native-only PresentSkipped may be decoded by the Rust test API.
+// It has no representable value on the browser poll boundary.
+pub fn test_native_only() -> bool:
+	var w: FixedArray[u32,1024]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	if gd_example(edit w: w.as_mut_slice(), ordinal: 7, mode: 2, web: false)!=0: return false
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: d.as_mut_slice(), mode: 2, web: false)!=0: return false
+	let n=w[2]
+	if wb_replies(edit w: w.as_mut_slice(), src: d.as_slice().take(n))!=0: return false
+	return wb_poll(edit w: w.as_mut_slice(), edit dst: d.as_mut_slice())==168

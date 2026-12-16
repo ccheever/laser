@@ -44,6 +44,9 @@ raw = "".join(Path(f).read_text()+"\n" for f in Path("order").read_text().splitl
 src.write_text(raw)
 report["source_sha256"] = sha(raw.encode())
 
+def committed():
+    return Path("oracle/vectors.lsrk").read_text()
+
 def build():
     run(laser,"build",src,"--target=native64","--release","--lean","--emit-abi",abi,"--static-lib",abi/"libport.a")
 
@@ -54,7 +57,7 @@ if mode==["build"]:
     build()
     sys.exit()
 if mode==["replay"]:
-    cases=Path("oracle/vectors.lsrk").read_text()
+    cases=committed()
     names=re.findall(r"^pub fn (test_\w+)\(",cases,re.M)
     assert names
     src.write_text(raw+cases+"\npub fn replay() -> u32:\n"+"".join(f"\tif not {n}(): return {i}\n" for i,n in enumerate(names,1))+"\treturn 0\n")
@@ -88,7 +91,7 @@ def differential():
     if mode==["record"]:
         frozen.write_text(vectors)
         sys.exit()
-    assert vectors==frozen.read_text(), "oracle changed"
+    assert vectors==committed(), "oracle changed"
     section["oracle_sha256"]=sha(vectors.encode())
     tests=job/"tests.lsrk"
     tests.write_text(raw+vectors)
@@ -103,6 +106,10 @@ def differential():
     n=proof["lean_approved_sites"]
     section.update(approved=n,residual=proof["lean_total_sites"]-n)
     build()
+    wasm_build(tests,verdict)
+
+def wasm_build(tests=None,verdict=None):
+    global section
     section=report["wasm32"]={}
     wasm=job/"port.wasm"
     host=re.search(r"(?m)^host: (.+)$",run("rustc","-vV"))[1]
@@ -110,10 +117,89 @@ def differential():
     for tool in ("wasm-ld","wasm-ld-"+run("clang","-dumpversion").split(".")[0]):
         (job/tool).symlink_to(linker)
     os.environ["PATH"]=str(job)+os.pathsep+os.environ["PATH"]
-    run(laser,"build",tests,"--target=wasm32","--lean","--release","--wasm-ld-arg=-zstack-size=4194304","-o",wasm)
+    os.environ["PORT_CLANG"]=os.environ.get("LASER_WASM_CC","clang")
+    os.environ["LASER_WASM_CC"]=str(Path("oracle/wasmcc.py").resolve())
+    os.environ["K_WASM_C"]=str(job/"port.c")
+    run(laser,"build",tests or src,"--target=wasm32","--lean","--release","--wasm-ld-arg=-zstack-size=4194304","-o",wasm)
+    # Compile that translation unit for Rust's final wasm link.
+    run(os.environ["PORT_CLANG"],"--target=wasm32","-ffreestanding","-fno-strict-aliasing","-ffp-contract=off","-fno-fast-math","-DLASER_FREESTANDING","-ffunction-sections","-fdata-sections","-O3","-c",job/"port.c","-o",job/"port.o")
+    if tests is None: return
     count=int(run("node","oracle/wasm.js",wasm).split()[-1])
     assert count==verdict["passed"]
     section.update(passed=count)
 
-differential()
-Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+def link_wasm():
+    output=job/"port.o"
+    run("cargo","rustc",*cargo,"--lib","--target","wasm32-unknown-unknown","--","-Clink-arg="+str(output))
+    return target/"wasm32-unknown-unknown/debug"/(package.replace("-","_")+".wasm")
+
+def client(name):
+    output=package.replace("-","_")+"_"+name
+    dest=crate/"examples"/(output+".rs")
+    dest.parent.mkdir(exist_ok=True)
+    shutil.copyfile("oracle/"+name+".rs",dest)
+    profile=["--release"] if name=="bench" else []
+    run("cargo","rustc",*cargo,*profile,"--example",output,"--","-Copt-level=3","-Lnative="+str(abi),"-lstatic=port")
+    return target/("release" if profile else "debug")/"examples"/output
+
+def benchmark():
+    build()
+    binary=client("bench")
+    with (job/"samples").open("w") as out:
+        proc=subprocess.Popen([binary],stdout=out)
+        _,status,usage=os.wait4(proc.pid,0)
+        proc.returncode=os.waitstatus_to_exitcode(status)
+        assert proc.returncode==0
+    rss=usage.ru_maxrss//(1024 if sys.platform=="darwin" else 1)
+    data="workload,iterations,pair,rust_ns,k_ns\n"+(job/"samples").read_text()+f"peak_RSS_KiB,{rss}\n"
+    print(data)
+    Path("oracle/bench.csv").write_text(data)
+
+def generated():
+    count=int(run(client("generate")))
+    assert count>=1000000
+    report["rung2"]["generated_per_entry"]=count
+
+def faults():
+    global section
+    section=report["mutations"]={}
+    cases=committed()
+    names=re.findall(r"^pub fn (test_\w+)\(",cases,re.M)
+    harness=cases+"\npub fn replay() -> u32:\n"+"".join(f"\tif not {n}(): return {i}\n" for i,n in enumerate(names,1))+"\treturn 0\n"
+    test=job/"fault.lsrk"
+    test.write_text(raw+harness)
+    assert run(laser,"run",test,"--entry","replay").strip()=="0"
+    rejected=[]
+    for line in Path("oracle/mutations.tsv").read_text().splitlines():
+        old,new=line.split("\t")
+        assert raw.count(old)==1,old
+        test.write_text(raw.replace(old,new)+harness)
+        result=int(run(laser,"run",test,"--entry","replay"))
+        assert 1<=result<=len(names),line
+        rejected.append([old,new,names[result-1]])
+    section["rejected"]=rejected
+
+if mode==["bench"]:
+    benchmark()
+    sys.exit()
+if mode==["generate"]:
+    build()
+    report["rung2"]={}
+    generated()
+    sys.exit()
+if mode==["mutations"]:
+    faults()
+    sys.exit()
+
+exec(Path("oracle/integrate.py").read_text())
+if mode==["adapter"]:
+    abi=work/"abi"
+    os.environ["K_ABI"]=str(abi)
+    wasm_build()
+    integrate()
+else:
+    differential()
+    generated()
+    integrate()
+    faults()
+    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
