@@ -51,7 +51,7 @@ The CLI case in origin_tests/closed.rs calls commands' cli::not_saved
 directly. Please expose the ordered edit messages for an Ended with
 unsaved, refused, unconfirmed and within_ms. This group can replay
 the original numeric inputs with an oracle-only formatter until that
-entry lands. The test will stay Rust.
+entry lands. The test stays Rust.
 
 ### Join conflicts at aa4e82d684
 

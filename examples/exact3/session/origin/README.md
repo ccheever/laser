@@ -20,7 +20,7 @@ boundary. See coverage.csv and evidence.json for the tested subset.
 | Carries take_calls, dispatch_type, replay_event, replay_clock_step, finish_journal_replay, deliver_recorded, collected, fixed | ses_origin_release, ses_origin_pump, ses_origin_admit | Session rejects replay, posts ordinary releases after admission, pumps on wake. |
 | Resolved state, state_schema, screen, resolved, style_trace | ses_origin_release, development provider | Read current engine tables. Style trace may release work. |
 | Provenance detail, declared, place, mounted, mounted_at, enclosing_callers, development_locations, plain_mounts, scene, selection_scene, located, excluded | ses_origin_release, engine and provenance providers | Borrow live engine. Only located can release work here. |
-| observed::start_observed_module_collection, Observed Door | ses_origin_observed, ses_origin_observe | Require source then module. Bind one observer to its writer, take before reading the drained result and invoking it. |
+| observed::start_observed_module_collection, Observed Door | ses_origin_observed, ses_origin_bind, ses_origin_ready, ses_origin_observe | Require source then module. Bind one observer to its writer, take before reading the drained result and invoking it. |
 
 The host owns OS handles, channel endpoints, clocks, entropy and opaque
 registered callback values. Never carry a slice across a wait. An unexpected
@@ -45,15 +45,17 @@ Nested libtest children with filtered tests have separate totals.
 
 The executable group check writes evidence.json. It keeps the stock
 and linked failure output. The comparison requires matching failure
-names and counts. Only clean suites earn the integrated flag. Its portable portion verifies both targets, compares the
+names and counts. Only clean suites earn the integrated flag.
+The portable portion verifies both targets, compares the
 checked-in Rust vectors under the three laser test builds and runs the
 same exports in Wasm. A separate executable changes one generated
 binding at a time to return a default value. The unmodified smoke
 executable must pass first. Every binding must expose a changed
 answer and fail that sensitivity check in a separate build that
-substitutes the expected Rust answer after calling K. The live observer also runs with manifest,
-source guard and callback take omitted in turn. The directory refusal
-test runs with its decision omitted. The additional mutation sample uses three
+substitutes the expected Rust answer after calling K. The live
+observer also runs with manifest read, source guard, binding, ready
+refusal and callback take omitted in turn. The directory refusal test
+runs with its decision omitted. The mutation sample uses three
 kmutate faults per file containing functions. See oracle/mutation-pins.json
 for the compiler, input and result hashes. It does not exhaust the candidate set.
 
@@ -66,7 +68,10 @@ releases the next batch before waiting on another wake. The end
 snapshots owed rollbacks and unshown refusals, spends one deadline,
 and closes the store even after timeout. Observation succeeds only
 with zero outstanding work, zero unsaved edits, zero unstored replies
-and no store close failure. The observer takes its slot before reading.
+and no store close failure. SesOriginObserver transfers the callback slot from
+startup into the writer door. The door consumes the slot before
+reading, so a second observation cannot call the closure. The
+startup row separately consumes any outstanding refusal to Ready.
 
 The manifest scanner reads UTF-8 and Unicode escapes using base 007.
 The final app and id keys win. Empty or non-string IDs count as absent. A SesOriginHost selects fields and
@@ -87,7 +92,7 @@ comparison records this one case separately from native origin calls.
 
 ## Scope and evidence
 
-The 9 implementation files have 493 lines of K. Neither source
+The nine implementation files have 515 lines of K. Neither source
 file is complete. The bridge uses the host's compiler, opaque engine,
 store and callback payloads. It also retains path allocation, some
 failure returns and Rust trait delegation. The launch, operation,
@@ -98,8 +103,8 @@ and [blockers](BLOCKERS.md) preserves examples from the failing controls.
 
 | Scaffolding, excluded from the port | Physical lines |
 | --- | ---: |
-| check.sh and top-level oracle Rust, Python, K and JavaScript | 1,135 |
-| oracle/adapter Rust probes, ABI glue, instrumentation and Python harness | 1,006 |
+| check.sh and top-level oracle Rust, Python, K and JavaScript | 1,229 |
+| oracle/adapter Rust probes, ABI glue, instrumentation and Python harness | 1,011 |
 | Unchanged engine/origin-start Rust bridge in vendor/ost/adapter | 1,152 |
 
 These counts exclude the input vectors, generated bindings, logged

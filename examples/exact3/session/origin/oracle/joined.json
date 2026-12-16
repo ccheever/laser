@@ -478,9 +478,11 @@
       "ses_origin_identity",
       "ses_origin_path",
       "ses_origin_parent",
+      "ses_origin_observed",
+      "ses_origin_bind",
+      "ses_origin_ready",
       "ses_origin_observe",
       "ses_origin_drained",
-      "ses_origin_observed",
       "ses_origin_message",
       "ses_origin_record",
       "ses_origin_field",
@@ -551,17 +553,17 @@
     "verdict.lsrk": "a8bbea549132e6afaa5a6cf122a0226cd826c1ebf0d16a0d7f376675249181a5",
     "visit.lsrk": "4588f557f5c3dc29b0cf38d265a354443ba303a457fb59384c5f3707f77fc97d"
   },
-  "sha256": "b133f319ff0fefb078d4dff659e865dfb4b6f2e180bcfc2ef597df72e641a690",
+  "sha256": "e6f66ac6219c834d7f73fbcccc4f944617f4c2fbbdabf373ef77a7e889e68231",
   "native64": {
-    "approved": 4568,
+    "approved": 4566,
     "residual": 2943
   },
   "wasm32": {
-    "approved": 4568,
+    "approved": 4566,
     "residual": 2943
   },
   "artifacts": {
-    "libsession.a": 640416,
-    "session.wasm": 551641
+    "libsession.a": 640992,
+    "session.wasm": 551850
   }
 }

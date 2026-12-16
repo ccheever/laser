@@ -11,12 +11,12 @@ host.lsrk	33	1	key.len==6 and key.eq_at(0,b"bounds")	false	refused	4	if key.len=
 manifest.lsrk	21	1	base_validate(s)!=as_u64(s.len)	false	refused	4	if base_validate(s)!=as_u64(s.len): return -2
 manifest.lsrk	42	1	false	true	refused	4	want_id=false
 manifest.lsrk	62	1	or	and	refused	4	if path.len==0 or path[0]!=47: return -2
-message.lsrk	36	1	base_validate(name)!=as_u64(name.len) or base_validate(path)!=as_u64(path.len)	false	refused	3	if base_validate(name)!=as_u64(name.len) or base_validate(path)!=as_u64(path.len): return 18446744073709551615
-message.lsrk	49	1	==	!=	refused	4	if tag==7:
-message.lsrk	51	1	and	or	refused	3	if tag==8 and generated.len!=0:
-observed.lsrk	5	1	slot.len==0	true	refused	4	if slot.len==0: return 0
-observed.lsrk	5	1	==	!=	refused	4	if slot.len==0: return 0
-observed.lsrk	12	1	==	!=	refused	4	return outstanding==0 and unsaved==0 and unstored==0 and not failed
+message.lsrk	36	1	base_validate(name)!=as_u64(name.len) or base_validate(path)!=as_u64(path.len)	false	refused	6	if base_validate(name)!=as_u64(name.len) or base_validate(path)!=as_u64(path.len): return 18446744073709551615
+message.lsrk	49	1	==	!=	refused	5	if tag==7:
+message.lsrk	51	1	and	or	refused	5	if tag==8 and generated.len!=0:
+observed.lsrk	12	1	not	(removed)	refused	5	if not registered or token==0: return SesOriginObserver(action: 2, slot: 0)
+observed.lsrk	27	1	opening.action!=3 and opening.action!=4	false	refused	5	if opening.action!=3 and opening.action!=4: return false
+observed.lsrk	42	1	and	or	refused	4	return outstanding==0 and unsaved==0 and unstored==0 and not failed
 policy.lsrk	57	1	parent	true	refused	4	if parent: op=1
 policy.lsrk	65	1	>	>=	refused	4	if c.resource!=q.resource or c.count>q.capacity or q.serial==18446744073709551615: return false
 policy.lsrk	92	1	op==10	false	refused	4	else if op==10:

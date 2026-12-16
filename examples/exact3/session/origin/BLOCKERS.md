@@ -23,25 +23,26 @@ takes O where O implements FnOnce(Result<usize, String>) + Send + 'static.
 The running Door retains it across launch, publication and shutdown. Rust
 also moves the captured module factory into the app thread.
 
-A reduction for a stored function in callback.lsrk follows.
+The missing capability holds the 66-line observed.rs row at partial.
+The following reduction lives in repro/callback.lsrk.
 
 ```lsrk
 pub record SesOriginCallback:
 	callback: fn(result: u32) -> bool
 ```
 
-Running `$LASER check callback.lsrk` on 3214567e gave
+Running `$LASER check repro/callback.lsrk` on 3214567e gave
 
 ```
-callback.lsrk: K line 2: expected one typed field per line
+repro/callback.lsrk: K line 2: expected one typed field per line
 ```
 
 K allows a named function as a call argument. This use needs a retained,
 captured, sendable one-shot callback. Keep the actual registered payload
-in the host. K takes the token before the handler can reenter. The token
-is a local word borrowed from the door. There is no new shared ABI.
-This is a representation limit, not a claim that all launch policy
-requires Rust.
+in the host. K takes the token before the handler can reenter. A K record owns
+the token from preparation through transfer into the door. The host
+retains the generated record while the worker runs. There is no new shared ABI.
+The startup policy already runs in K.
 
 ## Typed dependencies
 
@@ -219,3 +220,15 @@ and inspect. The lead has the source locations in NOTES.md.
 No other group's code was edited.
 A separate join omitted hosting and inspect and built the other
 14 groups on both targets. That result is in oracle/joined.json.
+
+## Lean counts after observer transfer
+
+On the same compiler, verifying the staged origin.lsrk from 3d7552ab28
+approved 107 of 134 sites. The new build approved 105 of 132. The two
+former slot[0] operations in observed.lsrk, ses_origin_observe, lines
+6 and 7, were a read and a write. A field now replaces both indexing
+operations. The residual list has the same 27 pairs of function and site kind
+in order, with unchanged reasons, details and hints. Only positions
+and site numbers differ. The three residual sites above are now 123,
+127 and 130. The 14-group build likewise moved from 4,568 to 4,566
+approved with 2,943 residual on each target.

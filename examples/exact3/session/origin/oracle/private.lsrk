@@ -72,10 +72,6 @@ pub fn test_ses_origin_modes() -> bool:
 	if ses_origin_start(sources: false, module: false)!=0: return false
 	if ses_origin_start(sources: true, module: false)!=1: return false
 	if ses_origin_start(sources: true, module: true)!=2: return false
-	if ses_origin_observed(sources: false, registered: false)!=1: return false
-	if ses_origin_observed(sources: false, registered: true)!=1: return false
-	if ses_origin_observed(sources: true, registered: false)!=2: return false
-	if ses_origin_observed(sources: true, registered: true)!=0: return false
 	if ses_origin_wait(false)!=10000 or ses_origin_wait(true)!=120000: return false
 	if ses_origin_end(seconds: 1, nanos: 999999)!=1000: return false
 	if ses_origin_end(seconds: 0, nanos: 1000000)!=1: return false
@@ -264,3 +260,38 @@ pub fn test_ses_origin_failed_start() -> bool:
 		if i==5 and q.payload!=11: return false
 		if ses_origin_pump(edit q:, c:): return false
 	return true
+
+@export_abi
+pub fn test_ses_origin_observer() -> bool:
+	var no_app=ses_origin_observed(sources: false, registered: false, token: 1)
+	let missing=ses_origin_observed(sources: true, registered: false, token: 1)
+	let no_slot=ses_origin_observed(sources: true, registered: true, token: 0)
+	if no_app.action!=1 or missing.action!=2 or no_slot.action!=2: return false
+	if ses_origin_ready(edit opening: no_app, failed: true): return false
+	var start=ses_origin_observed(sources: true, registered: true, token: 9)
+	if start.action!=3 or start.slot!=9: return false
+	if ses_origin_observe(edit door: start)!=0: return false
+	if not ses_origin_ready(edit opening: start, failed: true): return false
+	if start.slot!=0 or start.action!=0: return false
+	if ses_origin_ready(edit opening: start, failed: true): return false
+	let dead=ses_origin_bind(edit opening: start)
+	if dead.slot!=0 or dead.action!=0: return false
+	var broken=SesOriginObserver(action: 3, slot: 0)
+	let bad=ses_origin_bind(edit opening: broken)
+	if bad.action!=0 or bad.slot!=0: return false
+	var wrong=SesOriginObserver(action: 1, slot: 7)
+	let refused=ses_origin_bind(edit opening: wrong)
+	if refused.action!=0 or refused.slot!=0: return false
+	var installed=SesOriginObserver(action: 4, slot: 0)
+	if not ses_origin_ready(edit opening: installed, failed: true): return false
+	if ses_origin_ready(edit opening: installed, failed: true): return false
+	var open=ses_origin_observed(sources: true, registered: true, token: 4294967295)
+	var door=ses_origin_bind(edit opening: open)
+	if door.slot!=4294967295 or door.action!=5 or open.action!=4 or open.slot!=0: return false
+	let repeated=ses_origin_bind(edit opening: open)
+	if repeated.action!=0: return false
+	if ses_origin_ready(edit opening: open, failed: false): return false
+	if ses_origin_ready(edit opening: open, failed: true): return false
+	if ses_origin_ready(edit opening: door, failed: true): return false
+	if ses_origin_observe(edit door:)!=4294967295: return false
+	return door.slot==0 and door.action==0 and ses_origin_observe(edit door:)==0

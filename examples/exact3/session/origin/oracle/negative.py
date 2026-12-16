@@ -3,9 +3,11 @@ import re
 
 def negative(source,replay,run,work):
     faults=[
-        ('observe','slot[0]=0','slot[0]=token','drain'),
+        ('observe','door.slot=0','door.slot=1','observer'),
         ('drained','not failed','failed','drain'),
-        ('observed','not sources','sources','modes'),
+        ('observed','not sources','sources','observer'),
+        ('bind','opening.slot=0','opening.slot=token','observer'),
+        ('ready','return failed','return not failed','observer'),
         ('launch','if parent:', 'if not parent:', 'start'),
         ('pump','c.epoch!=q.epoch','c.epoch==q.epoch','wrong_completion'),
         ('pump','c.payload==2','c.payload==0','start'),

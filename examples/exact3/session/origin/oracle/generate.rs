@@ -74,10 +74,66 @@ fn check_root(root:&[u8], path:&[u8], width:usize) {
     panic!("root walk did not progress")
 }
 
+// Reuse the stock startup guard, drain expression and one-shot method
+// harvested from the pinned workspace by run.py.
+mod observation {
+    include!("observe.rs");
+    mod guards {
+        include!("observed_guard.rs");
+        pub fn check(sources:bool, module:Option<u32>)->Result<u32,String> {
+            open(Prepared(sources), Carriers{module})
+        }
+    }
+    use super::k;
+    pub fn compare(i:u32, seed:u64)->bool {
+        let sources=i&3!=0;
+        let registered=i&12!=0;
+        let token=(seed as u32).max(1);
+        let expected=guards::check(sources,registered.then_some(token));
+        let mut row=k::ses_origin_observed(sources,registered,token).unwrap();
+        if let Err(why)=expected {
+            let mut msg=[0;64];
+            let size=k::ses_origin_message(21+row.action,b"",b"",b"",b"",b"",b"",&mut msg).unwrap();
+            assert_eq!(&msg[..size as usize],why.as_bytes());
+            assert_eq!(row.slot,0);
+            return false
+        }
+        assert_eq!(row.action,3);
+        assert_eq!(row.slot,expected.unwrap());
+        let failed=i&16!=0;
+        if failed {
+            assert!(k::ses_origin_ready(&mut row,true).unwrap());
+            assert!(!k::ses_origin_ready(&mut row,true).unwrap());
+            return false
+        }
+        let mut door=k::ses_origin_bind(&mut row).unwrap();
+        assert_eq!(k::ses_origin_ready(&mut row,failed).unwrap(),failed);
+        assert!(!k::ses_origin_ready(&mut row,true).unwrap());
+        let word=seed as usize;
+        let a=if seed&32==0 {0} else {word};
+        let b=if seed&64==0 {0} else {word};
+        let c=if seed&128==0 {0} else {word};
+        let closed=seed&256!=0;
+        let seen=Cell::new(None);
+        let stock=Observed{count:Cell::new(Some(|r:Result<usize,String>| seen.set(Some(r.is_ok()))))};
+        for _ in 0..2 {
+            stock.observe_end(|| if evaluate(a,b,c,closed) {Ok(63)} else {Err(String::new())});
+            let taken=k::ses_origin_observe(&mut door).unwrap();
+            let actual=if taken==0 {None} else {
+                assert_eq!(taken,token);
+                Some(k::ses_origin_drained(a as u64,b as u64,c as u64,closed).unwrap())
+            };
+            assert_eq!(actual,seen.take());
+        }
+        true
+    }
+}
+
 fn main(){
     let mut seed=37u64;
     let mut buf=[0u8;1024];
     let mut cursor=[0];
+    let mut taken=0usize;
     let mut paths=0;
     let mut errors=0;
     let mut ids=0;
@@ -145,7 +201,8 @@ fn main(){
             assert_eq!(checked.tag,29,"{text:?}");
         }
         writers+=hosts(i,seed);
+        taken+=observation::compare(i,seed) as usize;
         seen+=2;
     }
-    println!("{paths} {errors} {ids} {seen} {writers}");
+    println!("{paths} {errors} {ids} {seen} {writers} {taken}");
 }

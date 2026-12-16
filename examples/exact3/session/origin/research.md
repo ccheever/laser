@@ -1,5 +1,7 @@
 # Origin group study
 
+## Initial replay
+
 The first replay extracts the stock observation closure and the stock
 one-shot method verbatim into a small executable with synthetic counter
 holders. All 32 input combinations agreed across optimized native,
@@ -67,7 +69,7 @@ The path scanner implements Unix components and parent lengths on
 absolute byte paths. The directory driver consumes metadata kinds
 and selects the next OS lookup, acceptance or refusal, checking a
 missing ancestor without creating through a dangling symlink.
-The caller retains the normalized path and tracks the current prefix.
+The caller provides path storage. SesOriginWalk tracks the prefix.
 The diagnostic writer borrows path display text and builds UTF-8
 messages into measured loans. The JSON scanner decodes only the
 selected ID after the document finishes. The identity decision follows
@@ -79,11 +81,11 @@ values, OS resources, elapsed clock readings, host callback captures
 and Rust trait views remain outside the group K library. Rust still
 selects the initial path, converts errors and nested enum variants,
 executes the operations, holds the buffers and manages the lifetime
-of these objects. It also returns early on several failed host
-operations before the K launch protocol sees a completion. The K
-protocol tests cover rejected completions and serial exhaustion.
-The live caller uses one private request per inbox. This leaves an
-ownership gap on the failure path and across group handoff.
+of these objects. The earlier adapter returned early on several
+failed host operations. The second pass gives those completions
+to the K launch protocol. Tests cover rejected completions and
+serial exhaustion. The live caller uses one private request per inbox.
+The cross-group handoff still requires typed Rust objects.
 
 ## Initial comparison before the second pass
 
@@ -128,11 +130,10 @@ to replay. That routine belongs to the commands group.
 
 ## Timing and memory
 
-The final [paired sample](bench.csv) has a median of 1,044,417 ns
-for Rust and 1,519,708 ns for K per million decisions. The previous
-sample in commit 9c59658fb5 had medians of 1,058,042 and 1,418,000 ns.
-Individual samples on the shared host exceeded 18 ms. Neither series
-establishes parity. The [allocation run](memory.csv) observed 937,500
+The updated [paired sample](bench.csv) has a median of 748,500 ns
+for Rust and 907,042 ns for K per million decisions. The previous
+sample in commit 3d7552ab28 had medians of 1,044,417 and 1,519,708 ns.
+Neither series establishes parity. The [allocation run](memory.csv) observed 937,500
 Rust allocation requests for 42,187,500 bytes and no requests from
 the K predicate. The counter makes the original dirty-result String
 construction observable. K returns a boolean and the live adapter
@@ -246,3 +247,27 @@ adapter dispatches those requests. The reduced trial included 5,000
 generated root comparisons with pages of 1 to 32 bytes. Replacing
 the provider changed the staged test library and invalidated every
 previous mutation key. The earlier trials remain in git history.
+
+## Observed collection lifecycle
+
+The earlier adapter initialized a Rust slot to one when the writer
+opened. K now issues an opening record only after both startup
+guards pass. Binding moves its slot to the door. A failed start
+consumes the opening once, asking the host to send the error on
+Ready. A successful start consumes it silently. Taking the door
+clears its slot and action before entering the supplied callback.
+
+The generator reuses the unmodified source guard, one-shot method
+and drain predicate harvested by the driver. It compares two reads
+on every admitted door. The reduced run exercised 5,000 starts and
+1,407 doors. The host still moves a captured Rust closure and a
+writer into the worker. This is an open set of caller-supplied
+bodies. A finite tag cannot encode those captures.
+
+The final observer change affected the observer tests, the combined
+mode test and the startup message guards. The sample was rerun for
+observed, policy and message in a staged copy. The full check reused
+those results after confirming identical source, vector, test,
+provider and trial hashes. All five omissions failed in the live
+registered observer. The two extra omissions cover binding and
+ready refusal. The path test independently rejects a missing lookup.

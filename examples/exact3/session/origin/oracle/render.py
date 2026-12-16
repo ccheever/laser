@@ -2,14 +2,14 @@ from pathlib import Path
 
 def replay():
     body=["@export_abi","pub fn test_ses_origin_drain() -> bool:",
-          "\tvar cell: FixedArray[u32,1]=fixed_new()",
-          "\tif ses_origin_observe(edit slot: cell.as_mut_slice().take_mut(0))!=0: return false"]
+          "\tvar cell=SesOriginObserver(action: 0, slot: 0)",
+          "\tif ses_origin_observe(edit door: cell)!=0: return false"]
     for i,row in enumerate(Path("oracle/observe.tsv").read_text().splitlines()):
         a,b,c,d,r=row.split()
-        body.extend([f"\tcell[0]={i+1}",
-              f"\tif ses_origin_observe(edit slot: cell.as_mut_slice())!={i+1}: return false",
+        body.extend([f"\tcell=SesOriginObserver(action: 5, slot: {i+1})",
+              f"\tif ses_origin_observe(edit door: cell)!={i+1}: return false",
               f"\tif ses_origin_drained(outstanding: {a}, unsaved: {b}, unstored: {c}, failed: {d})!={str(r=='1').lower()}: return false",
-              "\tif ses_origin_observe(edit slot: cell.as_mut_slice())!=0: return false"])
+              "\tif ses_origin_observe(edit door: cell)!=0: return false"])
     return "\n".join(body)+"\n\treturn true\n"+portable()+sentences()
 
 def literal(s):
@@ -41,12 +41,12 @@ def portable():
     tests=Path('oracle/private.lsrk').read_text()+'\n'
     for i,row in enumerate(Path('oracle/guards.tsv').read_text().splitlines()):
         sources,registered,text=row.split('\t')
-        body=[f'let result=ses_origin_observed(sources: {sources}, registered: {registered})']
+        body=[f'let opened=ses_origin_observed(sources: {sources}, registered: {registered}, token: 1)', 'let result=opened.action']
         if text!='-':
-            body += ['var dst: FixedArray[u8,64]=fixed_new()', 'if result==0: return false',
+            body += ['var dst: FixedArray[u8,64]=fixed_new()', 'if result==3: return false',
                 f'if ses_origin_message(tag: 21+result, name: b"", path: b"", id: b"", detail: b"", file: b"", generated: b"", edit dst: dst.as_mut_slice())!={len(text)}: return false',
                 f'if not dst.as_slice().eq_at(0,{literal(text)}): return false']
-        else: body+=['if result!=0: return false']
+        else: body+=['if result!=3: return false']
         tests+=test('guard'+str(i),body)
     cases=['var dst: FixedArray[u8,128]=fixed_new()']
     for code,label in enumerate(Path('oracle/labels.txt').read_text().splitlines(),16):

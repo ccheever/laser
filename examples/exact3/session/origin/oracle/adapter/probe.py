@@ -38,6 +38,8 @@ def vectors(work,phase):
     finally:
         p.write_text(original)
 
+OBSERVER_CALLS=('ses_origin_read','ses_origin_observed','ses_origin_observe','ses_origin_ready','ses_origin_bind')
+
 def observer(work,phase):
     site=work/'tree'
     tests=site/'session/tests'
@@ -58,7 +60,7 @@ def observer(work,phase):
         row=dict(command=' '.join(cmd),exit=rc,observations=result.read_text().splitlines())
         if phase=='linked':
             row['bypass']={}
-            for name in ['ses_origin_read','ses_origin_observed','ses_origin_observe']:
+            for name in OBSERVER_CALLS:
                 run=subprocess.run(cmd,cwd=site,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,
                     env=dict(os.environ,SES_ORIGIN_OBSERVER=str(result),SES_ORIGIN_DROP=name))
                 rejected=run.returncode!=0 and 'omitted '+name in run.stdout and 'test registered_observer ... FAILED' in run.stdout

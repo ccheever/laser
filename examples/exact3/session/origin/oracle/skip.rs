@@ -3,9 +3,11 @@ macro_rules! probe {
     ($call:expr => $expected:expr) => { assert_eq!($call.unwrap(), $expected) }
 }
 fn main() {
-    probe!(ses_origin_observe(&mut [17]) => 17);
+    probe!(ses_origin_observe(&mut SesOriginObserver{action:5,slot:17}) => 17);
     probe!(ses_origin_drained(0,0,0,false) => true);
-    probe!(ses_origin_observed(false,false) => 1);
+    probe!(ses_origin_observed(false,false,1) => SesOriginObserver{action:1,slot:0});
+    probe!(ses_origin_bind(&mut SesOriginObserver{action:3,slot:17}) => SesOriginObserver{action:5,slot:17});
+    probe!(ses_origin_ready(&mut SesOriginObserver{action:4,slot:0},true) => true);
     probe!(ses_origin_lookup(30,2,true,b"/") => 17);
     probe!(ses_origin_directory(&mut SesOriginWalk::default(),0,b"/",&mut [0]) => 30);
     probe!(ses_origin_wait(false) => std::time::Duration::from_secs(10).as_millis() as u64);

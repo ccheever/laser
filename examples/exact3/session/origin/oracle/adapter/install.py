@@ -179,19 +179,22 @@ fn permits(fixed:bool,op:&Op)->bool{
         s=s.replace('        self.post_released();',f'        if ses_origin_release({n}).unwrap(){{self.post_released();}}',1)
     (dest/'origin.rs').write_text(s)
     obs=(src/'origin/observed.rs').read_text()
-    obs=section(obs,'        if !prepared.has_app_sources()', '        let app = app.to_owned()', '''        match ses_origin_observed(prepared.has_app_sources(),carriers.module.is_some()).unwrap(){
+    obs=section(obs,'        if !prepared.has_app_sources()', '        let app = app.to_owned()', '''        let mut opening=ses_origin_observed(prepared.has_app_sources(),carriers.module.is_some(),1).unwrap();
+        match opening.action {
             1=>return Err(simple(22)),
             2=>return Err(simple(23)),
-            0=>{},
+            3=>{},
             _=>unreachable!()
         }
         let module=carriers.module.unwrap();
 ''')
-    obs=once(obs,'count: Cell::new(Some(count)),','count: Cell::new(Some(count)), slot:Cell::new([1]),')
-    obs=once(obs,'count: Cell<Option<O>>,','count: Cell<Option<O>>, slot:Cell<[u32;1]>,')
-    obs=once(obs,'if let Some(count) = self.count.take() {','''let mut slot=self.slot.get();
-        let token=ses_origin_observe(&mut slot).unwrap();
-        self.slot.set(slot);
+    obs=once(obs,'count: Cell::new(Some(count)),','count: Cell::new(Some(count)), state:Cell::new(ses_origin_bind(&mut opening).unwrap()),')
+    obs=once(obs,'count: Cell<Option<O>>,','count: Cell<Option<O>>, state:Cell<SesOriginObserver>,')
+    obs=once(obs,'if let Err(why) = started {','''if ses_origin_ready(&mut opening,started.is_err()).unwrap() {
+                let why=started.unwrap_err();''')
+    obs=once(obs,'if let Some(count) = self.count.take() {','''let mut state=self.state.get();
+        let token=ses_origin_observe(&mut state).unwrap();
+        self.state.set(state);
         if token!=0 {
             let count=self.count.take().unwrap();''')
     (dest/'origin/observed.rs').write_text(obs)
