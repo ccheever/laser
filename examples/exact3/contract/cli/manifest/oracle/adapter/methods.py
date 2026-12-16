@@ -43,3 +43,4 @@ def methods(replace):
     replace('manifest','generated_stale','bridge::stale(app_dir)')
     replace('manifest','inspect_captured','match captured {Some(c)=>bridge::document(if c.generated{4}else{3},app_dir,None,c.bytes),None=>Self::inspect(app_dir)}')
     replace('manifest','authored_diagnostics','bridge::document(2,policy.root(),Some(&mut crate::workspace_policy::ActivePolicy::from_policy(policy)),None).2')
+    replace('manifest/schema','pattern_regex','cli_mf_compile(pattern)')

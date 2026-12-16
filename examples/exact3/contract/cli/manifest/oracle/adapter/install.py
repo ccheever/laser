@@ -21,7 +21,7 @@ def replace(path,name,body):
     stop=text.index('\n'+m[1]+'}',m.end())
     file.write_text(text[:m.end()]+'\n'+m[1]+'    '+body+text[stop:])
 
-libs=['entries','grant_text','publication']
+libs=['entries','grant_text','publication','expression']
 for lib in libs:
     assert (Path(os.environ['MF_WORK'])/('lib'+lib+'.a')).is_file()
 import subprocess
@@ -34,3 +34,6 @@ subprocess.run(['rustc','--crate-name','manifest_k','--edition=2024','--crate-ty
 
 from methods import methods
 methods(replace)
+
+with (src/'manifest/schema.rs').open('a') as f:
+    f.write('\n'+(base/'pattern.rs').read_text())

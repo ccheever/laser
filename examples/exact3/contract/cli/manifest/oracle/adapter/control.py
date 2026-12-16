@@ -33,6 +33,7 @@ for path,name,body in replacements:
         # The second branch must be able to discard the first call's rows.
         new='let mut output=Vec::new(); '+new.replace('issues.diagnostics.extend','output.extend')+'; if std::env::var("MF_BYPASS").as_deref()!=Ok("check"){issues.diagnostics.extend(output)}'
     if name=='read_manifest': new=new.replace('policy,root,path','None,root,path')
+    if name=='pattern_regex': new='cli_mf_compile(if std::env::var("MF_PROBE").unwrap()=="pattern_regex"{"^probe$"}else{pattern})'
     if name=='generated_matches':
         new=new.replace('record.unwrap_or_default()', 'if std::env::var("MF_PROBE").unwrap()=="generated_matches"{b"none"}else{record.unwrap_or_default()}')
     wrapper=f'''let k_value: {ret} = (|| -> {ret} {{ {new} }})();
@@ -65,3 +66,6 @@ p.write_text(s)
 with (source/'manifest.rs').open('a') as f:
     f.write('\n'+(spec/'control.rs').read_text())
 (work/'control-list.json').write_text(json.dumps(names))
+
+with (source/'manifest/schema.rs').open('a') as f:
+    f.write('\npub(super) fn cli_probe_pattern()->bool{pattern_regex("^original$").unwrap().is_match("probe")}\n')

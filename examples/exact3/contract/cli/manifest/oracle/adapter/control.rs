@@ -139,6 +139,7 @@ fn cli_manifest_response_dependency() {
             std::fs::remove_dir_all(&folder).unwrap();
             empty
         }
+        "pattern_regex" => schema::cli_probe_pattern(),
         "inspect_in" => Manifest::inspect_in(&dir, None).1 == dir.join(".shells/app.json"),
         "inspect_bytes" => {
             Manifest::inspect_bytes(&dir, dir.join("app.json"), Ok(None))
