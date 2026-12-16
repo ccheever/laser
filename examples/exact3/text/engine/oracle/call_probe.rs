@@ -13,6 +13,12 @@ fn te_witness_native() {
         values.push(crate::linebreak::mandatory(exact_text_tables::line_break_class(c))as u32);
     }
     for _ in 0..258 {values.push(parts.pop().unwrap_or(u32::MAX));}
+    use crate::items::ItemKind;
+    for kind in [ItemKind::Tab, ItemKind::ForcedBreak, ItemKind::BidiControl('\u{200e}'),
+                 ItemKind::BidiControl('\u{2067}'), ItemKind::Text] {
+        values.push(kind.glyphless_interval() as u32);
+        values.push(kind.place() as u32);
+    }
     let styles=[exact_layout::TextStyle::default()];
     let flow=crate::whitespace::phase_one(&crate::items::Items::plain("text"),&styles);
     values.push(flow.styles_valid(&styles)as u32);

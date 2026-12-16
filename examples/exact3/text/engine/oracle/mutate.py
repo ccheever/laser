@@ -27,6 +27,7 @@ targets = {
     "flow/items": "flow_tests",
     "flow/publish": "publish_tests",
     "flow/views": "view_tests",
+    "flow/inline": "inline_cases",
     "flow/index": "index_cases",
     "flow/store": "store_cases",
     "flow/item_owner": ("store", "TeItemsOwner", "flow/oracle/store.rs"),

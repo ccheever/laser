@@ -28,8 +28,8 @@ def record():
     assert suite.count("#[test]") == 2
     code = (oracle / "record.rs").read_text() + suite[suite.index("#[test]"):].replace("#[test]", "")
     shutil.copyfile(oracle / "adapter/meta.rs", scratch / "meta.rs")
-    code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text() + (oracle / "index.rs").read_text() + (oracle / "views.rs").read_text()
-    code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases(); index_cases(); publication(); view_cases();')
+    code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text() + (oracle / "index.rs").read_text() + (oracle / "views.rs").read_text() + (oracle / "inline.rs").read_text()
+    code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases(); index_cases(); publication(); view_cases(); inline_cases();')
     (scratch / "record.rs").write_text(code)
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
         *deps, "--extern", f"exact_text={release}/libexact_text.rlib",
@@ -99,6 +99,21 @@ def sources():
     return "\n".join(fragment(p) for p in [root / "vendor/base/007/text.lsrk", root / "shared.lsrk", *members("flow")])
 
 
+def inline_suite(source):
+    data = (scratch / "inline.bin").read_bytes()
+    p = 0
+    suite = source + "\n" + (oracle/"inline.lsrk").read_text()
+    for i in range(24):
+        start = p
+        for _ in range(4):
+            n, = struct.unpack_from("<I", data, p)
+            p += 4 + n * 24
+        suite += (f"\n@export_abi\nfn test_te_inline_{i}() -> bool:\n\tfacets no_gc, fuel\n"
+                  f"\treturn te_inline_replay({literal(data[start:p])})\n")
+    assert p == len(data)
+    return suite
+
+
 def main():
     evidence = here / "evidence.json"
     evidence.write_text('{"ok":false}\n')
@@ -113,6 +128,9 @@ def main():
     index_tests, counts["indices"] = item_cases.indices(literal)
     passed = test(source + body + item_tests, "flow_tests")
     passed += test(source + index_tests,"index_cases")
+    inline = inline_suite(source)
+    passed += test(inline, "inline_cases")
+    counts["inline"] = 96
     trace, counts["paragraph"] = paragraph.cases(literal)
     publication, counts["publication"] = paragraph.publication(literal)
     views, counts["views"] = paragraph.cases(literal, views=True)
@@ -137,12 +155,21 @@ def main():
     proof["page_replays"] = run("./project_pages").splitlines()
     assert len(proof["page_replays"]) == 8
     wasm = 0
-    for unit in ("flow_tests.lsrk","index_cases.lsrk"):
+    for unit in ("flow_tests.lsrk","index_cases.lsrk","inline_cases.lsrk"):
         run(laser, "build", unit, "--target=wasm32", "--lean", "--release", "-o", "replay.wasm")
         wasm += int(run("node", root / "oracle/wasm.mjs"))
     build_commands = commands.copy()
     commands.clear()
     refused = {}
+    for key, old, new in [
+        ("inline_epoch", "row.generation==generation", "true"),
+        ("inline_decoration", "rows[depth-1].decorated!=0", "false"),
+        ("inline_drain", "return as_i64(at)", "return as_i64(at)+1"),
+        ("inline_neighbor", "row.position==position-1", "row.position<position"),
+        ("inline_place", "kind==4 and outside", "kind==4 or outside"),
+    ]:
+        assert inline.count(old) == 1, key
+        refused[key] = test(inline.replace(old, new), key, True)
     for key, old, new in mutations():
         assert source.count(old)==1, key
         refused[key] = test(source.replace(old, new)+body, key, True)

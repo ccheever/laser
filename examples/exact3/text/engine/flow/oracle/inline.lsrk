@@ -1,0 +1,38 @@
+fn te_inline_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[TeInlineOpen, 64]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		p+=4
+		var depth: u32=0
+		var pos: u32=0
+		for i in 0..<n:
+			let tag=data.read_u32_le(p)
+			let node=data.read_u32_le(p+4)
+			let generation=data.read_u32_le(p+8)
+			let paint=data.read_u32_le(p+12)!=0
+			if data.read_u32_le(p+16)!=pos: return false
+			let answer=te_inline_update(edit rows: rows.as_mut_slice(), depth:, tag:, node:, generation:, paint:, position: as_u64(pos))
+			if answer<0: return false
+			depth=as_u32(answer)
+			let empty=as_u32(as_u64(answer)>>32)
+			if data.read_u32_le(p+20)!=empty: return false
+			if empty!=0: pos+=1
+			pos+=1
+			p+=24
+	return p==data.len
+
+@export_abi
+fn test_te_inline_boundaries() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[TeInlineOpen, 1]=fixed_new()
+	if te_inline_update(edit rows: a.as_mut_slice(), depth: 2, tag: 2, node: 9, generation: 3, paint: true, position: 1)!=-1: return false
+	if te_inline_update(edit rows: a.as_mut_slice(), depth: 0, tag: 0, node: 9, generation: 3, paint: true, position: 1)!=-1: return false
+	if te_inline_update(edit rows: a.as_mut_slice(), depth: 0, tag: 9, node: 9, generation: 3, paint: true, position: 1)!=-1: return false
+	if te_inline_update(edit rows: a.as_mut_slice(), depth: 0, tag: 1, node: 9, generation: 3, paint: true, position: 4294967297)!=1: return false
+	if te_inline_update(edit rows: a.as_mut_slice(), depth: 1, tag: 1, node: 5, generation: 6, paint: false, position: 4)!=-2: return false
+	if te_inline_update(edit rows: a.as_mut_slice(), depth: 1, tag: 2, node: 8, generation: 3, paint: false, position: 4294967298)!=1: return false
+	if te_inline_update(edit rows: a.as_mut_slice(), depth: 1, tag: 2, node: 9, generation: 3, paint: false, position: 0)!=0: return false
+	if te_inline_update(edit rows: a.as_mut_slice(), depth: 1, tag: 2, node: 9, generation: 3, paint: false, position: 4294967298)!=4294967296: return false
+	return te_inline_place(kind: 4, outside: true) and not te_inline_place(kind: 4, outside: false) and not te_inline_place(kind: 5, outside: true)

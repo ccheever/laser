@@ -28,8 +28,11 @@ types come from the shared engine and vendor declarations.
   returned views. It uses K for text run boundaries, virtual scalars,
   UTF-16 map construction and lookup, cell predicates, mode decisions,
   normal collapse and the charged paragraph transformation. The pinned
-  Items type still carries the Rust open stack and projections, live
-  layout values, release holds and contiguous cache. Native item-owner
+  Items type lends stack storage to te_inline_update. K finds the last
+  matching generation, truncates through a matching close and propagates
+  decoration from enclosing boxes. A short loan asks for another row
+  without changing any stack entry. Rust retains the typed projections,
+  live layout values, release holds and contiguous cache. Native item-owner
   tests are separate. The public result type still uses Rust for some
   edge iterators, cell copying and shaping handles. K selects the
   side tables and publishes the matching words. Rust materializes

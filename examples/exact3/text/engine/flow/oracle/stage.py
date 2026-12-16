@@ -17,8 +17,11 @@ def stage(engine):
     raw = items.read_text()
     tests = raw[raw.index("#[cfg(test)]"):]
     raw = raw.replace("utf16: OnceCell<Vec<(usize, usize)>>", "utf16: OnceCell<Vec<u64>>")
+    raw = raw.replace("open: Vec<(NodeKey, bool)>", "open: Vec<engine_k::TeInlineOpen>")
+    raw = (raw[:raw.index("impl ItemKind {")] + (adapter / "kind.rs").read_text()
+           + raw[raw.index("#[derive(Clone, Debug, PartialEq)]\npub struct Item {"):])
     raw = (raw[:raw.index("    pub fn utf16_offset(")] + (adapter / "items.rs").read_text()
-           + raw[raw.index("    pub fn push("):raw.index("        let mut buf = [0; 4];")]
+           + raw[raw.index("    pub fn push("):raw.index("        match kind {", raw.index("    pub fn push("))]
            + (adapter / "push.rs").read_text() + raw[raw.index("        self.append(kind, s, source, style)"):])
     start = raw.index("    pub fn ch(self)")
     end = raw.index("\n}", start)

@@ -44,6 +44,14 @@ for name in sorted(required):
     assert count == 1, name
 # Repeat each public path with a successful native return and a corrupt
 # payload. Keep valid row widths and Unicode scalars throughout.
+start = binding.index("pub fn te_inline_update(")
+insert = binding.index("    Ok(out_ret)", start)
+binding = binding[:insert] + """
+    if out_ret >= (1_i64 << 32) && std::env::var("TE_FAULT").ok().as_deref() == Some("answer5") {
+        eprintln!("TE_WRONG 5");
+        out_ret = (out_ret & 0xffff_ffff) | (2_i64 << 32);
+    }
+""" + binding[insert:]
 start = binding.index("pub fn te_window_step(")
 insert = binding.index("    Ok(out_ret)", start)
 binding = binding[:insert] + """
@@ -77,6 +85,7 @@ corrupt = {
     1: "grapheme::tests::ascii_controls_across_chunks",
     2: "line_break",
     3: "checkpoints_resume_weak_types_and_lookahead",
+    5: "an_undecorated_empty_box_does_not_split_a_shaping_run",
     4: "lb20a_word_initial_hyphen_and_lb25_currency_match_chrome",
 }
 for line in log.splitlines():
