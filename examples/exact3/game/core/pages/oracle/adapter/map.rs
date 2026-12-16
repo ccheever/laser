@@ -571,7 +571,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> Data for PagedMap
                     at = r.position();
                     let k = K::decode(r)?;
                     if let Some(last) = key {
-                        order = (K::cmp(&last, &k) as i32 + 2) as u32
+                        order = crate::paged_index::compare(&last,&k)
                     }
                     key = Some(k);
                 }

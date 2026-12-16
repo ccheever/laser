@@ -683,3 +683,50 @@ An ordinary typed page with two 512-row columns of 16-byte cells
 exceeds that limit. These rows persist beyond one method call.
 A local array could not replace the host's references to fields of
 arbitrary user types. Both reproductions still fail to type-check.
+
+## December 16 shared owners
+
+The standalone join projects the same four lead modules used by the
+parent. The lead's internal join removes sibling import lines because
+the actual providers already occur once. No shared record layout or
+function body is duplicated in Pages. The compiler emits native C
+signatures for the nine editable arena loans and explicitly omits
+their Rust bindings. A persistent owner returning a record was also
+refused. The generated bridge bounds a C arena to a Rust-owned row
+slice for one invocation. The initialized prefix is preserved on
+growth. The Wasm and Pilot tests instead allocate inside K.
+
+The root-backed adapter ran the unedited game tests. K's binding
+tree now chooses copy, retention and movement. Its ticket tree
+supplies the key, free link and comparison operands. A retained
+game object still requires an opaque binding. The host does not
+reinterpret arbitrary Copy bytes. For example, the unwind test's
+key holds a reference to a Cell and its comparator mutates the cell.
+The operation receives its original typed operands after releasing
+the pool borrow. The Labelled comparison sends two canonical records
+to K in the requested order. One id can have different saved labels.
+
+The World overlay adds a memo to the disposable slot and clears it at
+the original write boundaries. The private signed map has to cross
+Data to reach the shared numeric digest. A new live binding overload
+would remove that materialization. The vector takes a contiguous
+view and does not reproduce Store leaf work. The private producer
+names are meaningful only for the pinned Rust suite. The normal
+unregistered case still calls the game.
+
+The 2,316 shared observations are the lead's committed Rust answers,
+replayed independently on native and Wasm. The original helpers and
+their fixtures remain in the parent's oracle/base. The separate stock
+and adapter runs, causal checks, generated decoder comparison and
+borrowed-reference client use the lane's own disposable builds.
+
+Allocation traffic increased materially. For a 512-row binding and
+32-byte GcBoundRow, each reserved physical page costs 16 KiB before
+word storage. A directory descriptor and an internal branch each get
+such an extent too. Growth can reserve spare extents and can replace
+a large contiguous buffer. The two index pools have different usage
+but return a common shortage code. This makes the retained trial
+sensitive to pool size before the first measured fork. The full
+sample series is in retained.csv. Measure the effect of separating
+the growth replies and reserving backing only for actual leaves
+before treating the linked version as a shipping candidate.

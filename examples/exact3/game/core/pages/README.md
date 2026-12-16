@@ -9,7 +9,10 @@ Run `./check.sh` with RUST_TREE pointing at Exact3, EXACT3_PIN and
 K_PIN set to the two commits under test, LASER and
 LASER_LEAN_CHECK on the pinned tools, and CARGO_TARGET_DIR and
 LASER_CACHE_DIR pointing at disposable storage. Use `build` for K alone,
-`bench` for paired timings. The standalone join uses ../base/join followed by [join](join).
+`bench` for paired timings. The standalone join uses ../base/join followed by [join](join),
+World's resource digest and hash plan, and the four shared modules
+listed below. [The join script](oracle/adapter/shared.py) consumes
+the original declarations through the lead's internal projection.
 The lead includes the shared codec prelude once for the full core build.
 
 ## Ownership and interface
@@ -27,7 +30,7 @@ and validates it before opening a simulation.
 | Rust item | K counterpart | Owner | Reference |
 |---|---|---|---|
 | trait `PagedResource` | `GcPagedMap` numeric specialization | registration | src/paged.rs#8 |
-| function `PagedResource::paged_hash` | `gc_paged_resource_paged_hash` | registration | src/paged.rs#9 |
+| function `PagedResource::paged_hash` | `gc_pagehash_call` and `gc_paged_resource_paged_hash` | registration | src/paged.rs#9 |
 | function `PagedResource::paged_difference` | `gc_paged_resource_paged_difference` | registration | src/paged.rs#11 |
 | function `Registration::paged` | `gc_registration_paged` | registration | src/paged.rs#20 |
 | struct `PagedMap` · impl Clone, Data, Default, PartialEq, SavedField | `GcPagedMap` | map | src/paged.rs#57 |
@@ -61,7 +64,7 @@ and validates it before opening a simulation.
 | function `PagedMap::insert_hinted` | `gc_paged_map_insert_hinted` | reader or writer | src/paged/stream.rs#27 |
 | Clone, Default, PartialEq | `gc_pages_fork`, `gc_pages_create`, `gc_paged_map_equal` | map | paged.rs |
 | Data encode, decode, shape and SavedField::INLINE | `gc_paged_map_encode`, `gc_paged_map_decode`, `gc_paged_map_shape`, `GC_PAGES_INLINE` | map and codec | paged.rs |
-| Index, Node, Range | `gc_pages_*` path, edit, seek, step, digest and changes | directory | paged_index.rs |
+| Index, Node, Range | `GcTicketIndex`, `gc_ticket_commit`, `gc_ord_begin`, `gc_ord_resume` and `gc_pages_*` walks | directory | paged_index.rs |
 | PagedDifference, PagedMut, PagedPage, PagedVec | store reexports | game/store | paged.rs |
 
 The typed adapter uses gc_pages_open_turn and gc_pages_next_turn for insert,
@@ -115,49 +118,67 @@ driver](oracle/adapter/map.rs) calls game-defined Ord, Data, resource
 hooks and capturing callbacks, and handles unwinding. Rust supplies
 concrete shape values and renders unsupported diagnostics.
 
-[GcPagesCell](cells.lsrk) is the shared row for map columns and index
-tickets. K stores u32, i32 and f32 fields, validates transitions and
-copies columns on detach. The [ABI conversion](oracle/adapter/cells.rs)
-lends the generated fields directly. A game-defined type has tag 4 and
-needs a separate typed loan. The [index](keycells.lsrk) selects a row
-in a 64-ticket column, consumes or publishes the vacancy link in its
-word and compares u32 and i32 during seeks and set merges.
-gc_pages_rebind edits the free head and selected field in one call.
-gc_pages_key_reply answers numeric stream predicates. Other types
-call the game's exact comparison with the requested operand order.
+## Published Pages interfaces
 
-K selects the eight four-bit digits of the [backing address](oracle/adapter/loans.rs).
-A Rust Rc keeps the memory alive while a map can lend references.
-One edit may detach up to eight 16-way chunks per address and a
-64-key column per changed ticket block. The directory page counter
-excludes the backing. The retained client measures both. Open key
-storage and loans keep paged_index.rs partial.
+The linked build uses the original shared records and operations.
 
-For an open payload, [blocks.lsrk](blocks.lsrk) owns a second root
-and a 32-way tree. It chooses 512 rows up to 128 bytes per row and
-64 rows above that, computes each block and offset, reserves before
-writing, detaches shared leaves, trims the tail, retires pages and
-caches sums. A paired walk suspends only for unshared leaf pairs.
-gc_pages_changed_slot compares encoded marks and returns the logical
-slot for the callback.
-The [block driver](oracle/adapter/blocks.rs) binds two cell columns
-to each requested leaf. The [Store overlay](oracle/adapter/store.py)
-covers separate reexport tests for comparisons and supported text.
-The map remains partial. See the [generic type](repro/entry.lsrk)
-and [field loan](repro/borrow.lsrk) reproducers.
+* [blockbind](../shared/blockbind.lsrk) binds the physical leaves to
+  GcBoundRow. K retains, detaches, writes, pops and redirects the
+  moved row through the directory transaction. One row extent is
+  reserved per physical page, including internal and spare pages.
+  [loanwork](loanwork.lsrk) observes the path under the same exclusive
+  loan to report work. A game value outside the numeric layouts uses
+  tag 4, with a host-retained immutable payload behind the word.
+* [tickets](../shared/tickets.lsrk) keeps a directory and a 64-row
+  binding tree per index. The paired clone, drop and commit own the
+  two roots. A vacancy holds its free link in K. The Rust index no
+  longer detaches key columns. It supplies the open game handle and
+  materializes references lazily so a second version can grow its
+  arena while a reference from the first version is live.
+* [ordkeys](../shared/ordkeys.lsrk) preserves the query, direction
+  and visits across a comparison request. K handles numeric and
+  registered Labelled keys. Other orders use the game comparator
+  without an outstanding pool borrow. An unwind abandons the path
+  before commit and leaves the map poison rule in force.
+* [pagehash](../shared/pagehash.lsrk) dispatches the signed map,
+  u32 vector, Value and ResourceNested operations. The scratch
+  registration binds the pinned producers by fully qualified type
+  name and resource ID. Each World slot has one memo, cleared on
+  replacement and the first mutable dereference. These producer
+  names are local to the oracle. Rust still supplies Data bytes
+  for the private payloads, including the signed map which is
+  decoded into a temporary K numeric map. Other PagedResource
+  implementations retain their own method. Sealed content stays
+  on World's path.
 
-The oracle has 3,365 source lines including K tests and measurement
-code. The adapter has 1,930 lines including scripts. These counts
-exclude vectors and generated ABI files. Production K has 1,959 lines
-before the lead's prelude. Only the Rust paths in the ledger count
-towards coverage.
+The native generator leaves nine arena operations without Rust
+bindings. [arena.py](oracle/adapter/arena.py) reads the emitted C
+header and generates checked slice loans over initialized GcBoundRow
+storage. The capacity and byte budget equal the lent extent. K
+reserves the new prefix on growth. No arena pointer escapes. Wasm
+keeps the arena inside K, with traces from the lead's test modules.
+All four traces run against their committed Rust observations on both
+targets. The additional [borrow test](oracle/borrowed.rs) keeps game
+records and scalar references live across growth and reuse in a fork.
+
+Both implementation rows remain partial. See the [lead requests](NOTES.md#for-the-lead),
+[generic type](repro/entry.lsrk) and [field loan](repro/borrow.lsrk).
+The [Store overlay](oracle/adapter/store.py) covers separate reexport
+tests for comparisons and supported text.
+
+The oracle has 3,524 source lines including tests and measurement
+code. The adapter has 2,375 source lines including scripts. These
+counts exclude vector files, trace lists and generated bindings.
+Production K in the group's manifest has 2,002 lines before the
+lead's prelude and shared sources. Coverage counts only Rust paths
+in the ledger.
 
 The public word loan has a u32 length. A pool also refuses to publish
 a new root when all nonzero u32 serials are spent. Reusing one would
 make a stale handle valid. The caller can enlarge a short loan up to
 the ABI limit. The typed adapter uses separate private pools where
 each live owner holds a distinct descriptor until Drop. In those
-pools gc_pages_clone_loan can roll over the serial. Never expose
+pools gc_pages_private_epoch can roll over the serial before a shared clone. Never expose
 the handle of such a pool to a raw client. The growth calculation
 saturates at u32::MAX if a complete page still fits. The public
 raw path retains its exhaustion refusal.
@@ -215,9 +236,10 @@ and produce the same answers as a second executable built against stock
 Rust. Replacing a trace segment with the corresponding stock execution
 must fail that operation's check. Each required return is also removed
 individually with all other return names and the answer preserved.
-The check also reruns the original range test with each stream
-reply perturbed and challenges one actual reply at each listed
-entry. [The control builds](oracle/adapter/clients.sh) issue that
+Ten changed replies must fail specific original tests. They cover
+streams, bound rows, resource hashing, retained keys, commit and
+ordered comparison. Another probe challenges one actual reply at
+each listed entry. [The control builds](oracle/adapter/clients.sh) issue that
 call and use the unmodified stock answer, which the sensitivity
 test must refuse. [The audit response](AUDIT-RESPONSE.md) explains
 the scope and limitations of these checks.
@@ -229,7 +251,7 @@ allocation traffic on the same two libraries with tracing disabled.
 Its clock readings are diagnostic. The allocation check compares the
 median bytes per edit at 64,000 and 1,000 entries for maps and sets.
 
-Update 7 resampled pool and turns. [Their input hashes](mutation-inputs.tsv)
+Update 7 sampled pool, turns and the new loanwork file. [Their input hashes](mutation-inputs.tsv)
 cover each source, the replay and committed vectors, the actual shared
 prelude, the compiler pin and executable. Use oracle/sweep_key.py with
 the group path and section name to reproduce a key. [The sample

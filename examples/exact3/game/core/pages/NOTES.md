@@ -87,3 +87,34 @@ See REPORT.md for counts and AUDIT-RESPONSE.md for the memory debt.
 
 The earlier records.lsrk mismatch was addressed by the lead in
 the 9103dc16d5 integration notes.
+
+The paired ticket owner and GcOrdProbe now drive paged_index.rs.
+The same owner serves paged.rs and range cursors. For both rows,
+please add these remaining interfaces.
+
+* gc_ticket_commit returns code 2 for either pool. Include independent
+  directory and binding growth requirements, so a full directory
+  does not force doubling the 64-row backing. Include the changed
+  ticket id in the result for a new opaque binding.
+* gc_ticket_key returns a copy. A tag 4 word still needs game-owned
+  storage and a version-stable reference for first_key and iter.
+  Supply a registered key loan that can span an edit of a different
+  root, with its release tied to the borrowing root. The numeric
+  path currently materializes Rust references on demand too.
+* The registered Labelled operation and numeric comparison now run in
+  K. gc_ord_begin and gc_ord_resume preserve direction and the query.
+  The open Ord case still needs a named game comparator, including
+  its side effects and unwinding. A callback registry must also
+  distinguish custom Eq and PartialOrd from Ord for stream operations.
+
+The parent provider check now passes. The parent build stops at
+`Stale sweep for actions: ['compiler-pair']` in oracle/shared_sweep.py.
+Please refresh or scope the shared/actions.lsrk sweep receipt for the
+current compiler and checker pair. Pages does not own that receipt.
+
+At 64,000 initial entries the linked retained-map trial now allocates
+131,102 bytes per edit versus 6,671 for stock. Please provide sparse
+physical-leaf extents for gc_bound_reserve, including a reusable extent
+id returned on detach and final release. Reserving width rows for
+every descriptor, spare page and internal branch is costly with a
+512-row binding. Keep physical page identity for retained readers.
