@@ -1,14 +1,79 @@
 # Core engine lead report
 
-This is a partial experimental port. The lead owns paint and engine.
-The fixed manifest covers all 116 paths once. All eighteen open groups
-can start. The four test-only groups can use oracle/exercise.py to run
-one suite at a time through the partial engine.
+## Current snapshot at e8e8008207 on 3214567e
+
+The partial port assigns 116 files to twenty fixed groups. The lead
+owns paint, engine and the geometry replay. The combined build includes
+fourteen production groups. No test-only group supplies a production
+body. The six geometry rows are awaiting verification.
+
+| Highest rung | Files | Census lines | Status |
+| --- | ---: | ---: | --- |
+| 0 | 53 | 26,007 | Untouched |
+| 1 | 2 | 1,325 | Two partial |
+| 2 | 61 | 34,068 | 19 complete, 22 partial and 20 replayed |
+| 3 | 0 | 0 | Stock fixture fails to compile |
+| 4 | 0 | 0 | Coordinator review |
+| Total | 116 | 61,400 | Each path counted once |
+
+[SEAMS.tsv](SEAMS.tsv) lists 122 interfaces across 24 partial rows
+covering 18,121 lines in the group ledgers. Three have been adopted,
+64 published and 55 belong to external owners listed in [NEEDS.md](NEEDS.md).
+These line counts include unported Rust.
+
+[The shared check](shared/evidence.json) passed with 195 ordered inputs,
+12,932 Lean approvals and 8,063 residual checks per target. The two
+consumers passed all 70 layouts, 335 fields, 70 arena edits and 70
+fixed-array edits. The 21 modules passed 60 tests on all three arms
+and Wasm. Across those 21 modules the final mutation sweeps refused
+817 of 834 seeds. The 17 equivalents have individual explanations
+in mutation-survivors.tsv. The first bounded canvas test still let a
+failed drawer insertion report success. A separate name-table memory
+limit caught that change in the replacement sweep. The shared audit
+passed. The full command started earlier on the 189-input snapshot.
+Its individual group checks continue independently. The top-level
+evidence.json describes a previous revision.
+
+[The integration result](shared/integration-evidence.json) uses the
+189-input archive with all fourteen landed group adapters. The public
+trace matched 551 rows. All 41 worker tests passed. The original engine
+library roster had 89 passes and four ignored, plus two passing adapter
+probes. Both stock and adapted contract builds failed with E0063 at
+core-link/tests/fixtures/body.expr:1:1, missing Links.clipboard. With
+only that fixture regenerated in scratch, the diagnostic reported
+328 passes and six ignored. The rung 3 failure stands.
+
+## Previous snapshots
+
 Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 7ed7c602af
+## Shared work at 549c1a092f
+
+[SEAMS.tsv](SEAMS.tsv) contains 80 entries. Of these, 42 are
+published and three adopted in an adapter. The 35 open entries
+belong to ten other crates. [NEEDS.md](NEEDS.md) lists the required
+operations and their owners. [EXPORTS.md](EXPORTS.md) and
+[LEAD-NOTES.md](LEAD-NOTES.md) describe imports and the next code
+changes. The largest two rows share 1,928 lines. The seven distinct
+rows hold 4,505 group-ledger lines or 4,507 under the lead census.
+No row meets the complete threshold solely from these interfaces.
+
+The shared check passed on native64 and wasm32. Its 145 production
+inputs yielded 11,344 approved and 6,905 residual sites per target.
+All 44 shared tests passed on three arms and Wasm. Across the 15
+production files 582 of 594 mutations were rejected. The remaining
+12 are equivalent and accounted for in mutation-survivors.tsv.
+The build-script probe rejects three omitted calls and three
+substituted answers. Its ordinary visitor matches all 7,683 bytes.
+The new library roster check compares the actual test names with
+the stock Cargo list. In earlier sections, a count of 90 library
+passes on the hooks candidate includes a fields adapter probe.
+The merged version has two such probes. Both ran all 93 original
+library tests, with 89 passing and four explicitly ignored.
+
+## Coverage by highest rung at 549c1a092f
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -1483,3 +1548,169 @@ Wasm. The first sweep rejected 39 of 40. Reading the last slot now
 catches the stricter upper bound and the rerun rejected all 40.
 The shared operation table holds handles to the style owner's objects.
 These two rows overlap the 1,841 lines above. No coverage promotion.
+
+### Snapshot evaluation
+
+After merging 549c1a092f the 139-input graph passed on both targets
+with 11,252 approved and 6,848 residual sites each. The new evaluation
+scope, resource table and speculative lookup dispatcher passed four
+tests on all arms and Wasm and rejected all 40 mutations. This includes
+tracked and foreign calls, isolation of nested reads, all three stages
+of a failed find and propagation of ordinary errors. The evidence covers
+the current view and builder implementations as well. These interfaces
+free the K storage and call selection for the same two snapshot rows.
+The evaluator still supplies steps, values, traps and actual execution.
+
+PostedOrder in lib.rs uses the existing K ring. The renewed check
+compared all four order variants across 1,088 transfers. It rejected
+all five adapter omissions. This is the same 1,374-line engine row.
+
+### Kept resource conditions
+
+The new table in shared/conditional.lsrk retains a full u64 ticket,
+resource index and all 32 key bytes through reissue or cancellation.
+The original sweep rejected 38 of 40. An isolated invalid constructor
+and a refused write to a detached store now reject all 40. A detached
+image cannot publish a conditional request. The lane still needs the
+kept-image and session owners to integrate the table. The affected
+lib.rs row holds 1,374 lines.
+The 140-input check passed with 11,264 approved and 6,860 residual
+sites on each target. All 29 sibling tests passed on three arms and
+Wasm, including reissue, full-width keys, removal and capacity reuse.
+
+### Publication, submit and product selection
+
+shared/services.lsrk keeps the publication and receiver descriptors
+with the selected engine. It calls the state group's constructor,
+remembers the first composition text, looks up refused revisions and
+chooses row matching and DataPath operations. The 1,374-line engine
+row still requires live scene, session and authority payloads.
+The first sweep rejected 39 of 40. Restricting the Wasm instance to
+four pages forced a real failed allocation. The added probe checks
+the returned status, count and every retained entry. It caught the
+missed false success. The second sweep rejected all 40.
+The 141-input check passed with 11,279 approved and 6,877 residual
+sites on each target. All 32 tests passed on three arms and Wasm.
+
+### Snapshot derive caches and resource tails
+
+The cache module uses the group's selectors unchanged on K arenas.
+It separates plan constants, per-snapshot roots and per-call extra
+steps, and preserves the five optional tail values by resource. These
+are two overlapping entries for the 1,353-line snapshot row.
+The initial sweep rejected 36 of 40. Unequal table sizes now catch
+the two bounds errors. The last two edits are equivalent under the
+selector's tail contract. See mutation-survivors.tsv.
+The 142-input check passed on each target with 11,299 approved and
+6,881 residual sites. All 35 tests passed on three arms and Wasm.
+
+### Lifecycle dispatch
+
+The default and registered publishers, dialogs, drive cursor, reply
+selection and session-entry references are published in dispatch.lsrk.
+The cursor reuses engine/clock.lsrk. The three tests exercise selected
+and plain drives, both kinds of acknowledgement, refused replies and
+an ordered journal beyond u32. All 40 mutations were rejected. The
+554 lines in lifecycle.rs still depend on the borrowed API session
+and turn types in NEEDS.md. This work does not remove Rust ownership
+of the publisher implementation or session payloads.
+
+The earlier joined run on the hooks candidate finished while these
+changes were in progress. Both targets built with 10,844 approved and
+6,827 residual sites. Seven lead suites passed 262 tests per target.
+The native engine matched 551 observations, the worker passed 41
+tests and the library passed 89 original cases and one adapter probe with four ignored. The
+joined command exited 1. Both stock and adapted contract builds
+exited 101 on E0063, missing clipboard in core-link/tests/fixtures/body.expr.
+The separate scratch diagnostic passed 327 with six ignored after
+regenerating only that external fixture. These are pre-merge results.
+The new dispatch check passed with 143 inputs, 11,304 approved and
+6,881 residual sites on each target and 38 tests on every arm and Wasm.
+
+### Paint rows and counters
+
+The typed maps, vector payloads and shared counters in paint_store.lsrk
+serve border.rs (441 lines) and stacking.rs (240 lines). The packed
+reader and scene APIs are still external. The first sweep rejected 36
+of 40. An immediate lookup before a later replacement detects a lost
+key. Exact-length source and counter tests cover clone and export.
+A restricted Wasm instance forces a failed clone and checks that no
+write is charged or published. The final sweep rejected all 40.
+The 144-input check passed with 11,343 approved and 6,903 residual
+sites on each target. All 41 tests passed on three arms and Wasm.
+
+### Catalogue and file operations
+
+The build adapter uses CeSourceJob and CeBuildBuffers to issue each
+host operation, check its completion and choose the exact output length.
+The host supplies environment and filesystem results and backing storage.
+The shared K byte arena can hold a visitor within one call. The u32
+reference stack and cross-call buffers still require loans. The row
+holds 55 lines and remains partial.
+
+A mutant deleting the allocation also deleted the original loop's only
+progress. That run was terminated, with exit 143. The replacement uses
+a counted range and a Wasm allocation-refusal probe. The next sweep
+rejected 37 changes. An exact-size output loan catches the stricter
+destination bound. The final sweep rejected 38 with two equivalent
+empty ranges. No timed-out run is counted as a rejection.
+The final 145-input production graph passed on both targets with
+11,344 approved and 6,905 residual sites. All 44 tests passed on every
+arm and Wasm. Each of three substitutions in the build adapter changed
+the observable result. The ordinary adapter wrote the expected 7,683
+bytes. The dedicated sides check passed 69 tests on the same targets,
+all eight catalogue flag combinations, four host failures and 1,000,000
+generated catalogues (585,410 accepted and 414,590 rejected). Its
+standalone graph had 655 approved and 383 residual sites per target.
+See shared/build-evidence.json and shared/evidence.json. The latter is
+from ./check.sh seams and covers all fifteen published modules.
+### Final joined library at 549c1a092f
+
+[The native integration result](shared/integration-evidence.json) and
+[the two-target build](shared/evidence.json) have the same production
+source hash. The fresh library matched 551 engine observations and
+passed all 41 worker tests. The original library roster had 89 passes
+and four ignored. Two additional adapter probes passed. Both contract
+builds failed at core-link/tests/fixtures/body.expr with E0063 for
+the missing clipboard field. After regenerating that external fixture
+in scratch only, Cargo reported 328 passes and six ignored, including
+the probes. The regenerated run is diagnostic only. The original
+rung 3 check remains failed.
+
+The individual group suites were not rerun by the shared command.
+The earlier joined run, the current 69-test build-script comparison
+and the current integration results have separate scopes. The
+committed top-level evidence.json still describes its earlier run.
+Use ./check.sh for the full group rerun, ./check.sh joined for the
+integrated suite and ./check.sh seams for the production graph and
+shared tests. The standalone audit and repository checks passed.
+
+## Coordinator merge e8e8008207
+
+The merge brought data, routes, input, projection, publish and drawing.
+The first full run stopped on the newly nested drawing vendor path.
+After fixing snapshot recognition and retaining the census kind for
+input's nested test, the 189-input joined build passed for 3214567e.
+Lean reported 12,880 approved and 8,027 residual checks per target.
+All 70 layouts, 335 fields and borrowed arenas passed. The full command
+continues in the joined2330 snapshot. Its group logs belong to that
+snapshot, before the four new publisher, command, drawing and host
+modules and the projection and visit modules.
+
+A separate run of the joined native archive using all fourteen landed
+group bridges passed 551 engine trace comparisons and 41 worker tests.
+The first adapter build failed because the scene drop reader needed
+base text helpers. After adding them, the next compile reported seven
+errors in symbol replacement, bucket and queue access, conditional
+compilation and the retained stacking read. The lead bridge now builds
+the private reader with its base provider, remaps whole module names,
+zips bucket keys with their values, moves messages into the data owner
+and takes a borrowed stacking read. Native-only layout reads stay behind
+their cfg. LEAD-NOTES.md records the group-facing changes.
+
+The merged ledgers claim 19 complete, 22 partial and 20 replayed at
+rung 2, two partial at rung 1 and 53 untouched. Rung 0 covers 26,007
+census lines, rung 1 covers 1,325 and rung 2 covers 34,068. Rungs 3
+and 4 have zero. The 24 partial rows account for 18,121 group-ledger
+lines. See SEAMS.tsv and NEEDS.md. Published means available for use.
+No partial row advanced on a declaration or scratch compile alone.

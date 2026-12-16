@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-keyframes.lsrk	4	1	==	!=	refused	5	return bytes!=0 and baked and kind==1 and id==111
-keyframes.lsrk	4	1	!=	==	refused	9	return bytes!=0 and baked and kind==1 and id==111
+keyframes.lsrk	4	1	and	or	refused	11	return bytes!=0 and baked and kind==1 and id==111
+keyframes.lsrk	4	1	==	!=	refused	8	return bytes!=0 and baked and kind==1 and id==111
+keyframes.lsrk	8	1	size==0	false	refused	9	if size==0: return 0
 keyframes.lsrk	17	1	<	<=	refused	1	for i in 0..<name.len:
-keyframes.lsrk	19	1	<=	<	refused	8	let digit=c>=48 and c<=57
-keyframes.lsrk	19	1	and	or	refused	6	let digit=c>=48 and c<=57
-keyframes.lsrk	20	1	or	and	refused	5	let initial=i==0 or (i==1 and name[0]==45)
-keyframes.lsrk	20	1	and	or	refused	6	let initial=i==0 or (i==1 and name[0]==45)
-keyframes.lsrk	21	1	==	!=	refused	6	if c==0:
-keyframes.lsrk	21	1	c==0	false	refused	5	if c==0:
-keyframes.lsrk	23	1	==	!=	refused	7	else if c<32 or c==127 or (digit and initial):
-keyframes.lsrk	23	1	c<32 or c==127 or (digit and initial)	true	refused	9	else if c<32 or c==127 or (digit and initial):
-keyframes.lsrk	25	1	>	>=	refused	7	if c>15: n=web_styles_byte(edit dst:, pos: n, c: hex[as_u32(c)>>4])
-keyframes.lsrk	29	1	and	or	refused	9	let ordinary=digit or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95 or (c==45 and name.len!=1) or c>=128
-keyframes.lsrk	29	1	!=	==	refused	7	let ordinary=digit or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95 or (c==45 and name.len!=1) or c>=128
-keyframes.lsrk	29	1	==	!=	refused	8	let ordinary=digit or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95 or (c==45 and name.len!=1) or c>=128
-keyframes.lsrk	30	1	not ordinary	false	refused	7	if not ordinary: n=web_styles_byte(edit dst:, pos: n, c: 92)
-keyframes.lsrk	30	1	not	(removed)	refused	7	if not ordinary: n=web_styles_byte(edit dst:, pos: n, c: 92)
-keyframes.lsrk	36	1	<	<=	refused	1	for i in 0..<used.len:
-keyframes.lsrk	38	1	and	or	refused	7	if span.count==name.len and expr.eq_at(span.start,name): return true
-keyframes.lsrk	60	1	tag==1	false	refused	4	else if tag==1:
-keyframes.lsrk	61	1	expr.len-at<4	true	refused	6	if expr.len-at<4: return -3
-keyframes.lsrk	64	1	>	>=	refused	7	if count>expr.len-at: return -3
-keyframes.lsrk	64	1	count>expr.len-at	false	refused	7	if count>expr.len-at: return -3
-keyframes.lsrk	66	1	!=	==	refused	8	if base_validate(text)!=as_u64(count): return -2
-keyframes.lsrk	70	1	status!=0	true	refused	5	if status!=0: dynamic=true
-keyframes.lsrk	77	1	not web_styles_used(used:, expr:, name:)	true	refused	7	if not web_styles_used(used:, expr:, name:):
-keyframes.lsrk	82	1	true	false	refused	7	if not ignored: dynamic=true
-keyframes.lsrk	91	1	==	!=	refused	9	if rules.len==0: return 0
-keyframes.lsrk	91	1	rules.len==0	false	refused	8	if rules.len==0: return 0
-keyframes.lsrk	98	1	<	<=	SURVIVED	7	if rules.len-at<4: return -3
-keyframes.lsrk	98	1	rules.len-at<4	true	refused	6	if rules.len-at<4: return -3
-keyframes.lsrk	98	1	rules.len-at<4	false	refused	6	if rules.len-at<4: return -3
-keyframes.lsrk	101	1	>	>=	SURVIVED	7	if len>rules.len-at: return -3
-keyframes.lsrk	103	1	!=	==	refused	7	if base_validate(name)!=as_u64(len): return -2
-keyframes.lsrk	103	1	base_validate(name)!=as_u64(len)	true	refused	8	if base_validate(name)!=as_u64(len): return -2
-keyframes.lsrk	105	1	rules.len-at<4	true	refused	7	if rules.len-at<4: return -3
-keyframes.lsrk	108	1	count>rules.len-at	true	refused	6	if count>rules.len-at: return -3
-keyframes.lsrk	110	1	base_validate(body)!=as_u64(count)	true	refused	8	if base_validate(body)!=as_u64(count): return -2
-keyframes.lsrk	111	1	status==1 or web_styles_used(used:, expr:, name:)	false	refused	5	if status==1 or web_styles_used(used:, expr:, name:):
-keyframes.lsrk	111	1	==	!=	refused	5	if status==1 or web_styles_used(used:, expr:, name:):
+keyframes.lsrk	20	1	==	!=	refused	7	let initial=i==0 or (i==1 and name[0]==45)
+keyframes.lsrk	20	1	and	or	refused	7	let initial=i==0 or (i==1 and name[0]==45)
+keyframes.lsrk	21	1	==	!=	refused	13	if c==0:
+keyframes.lsrk	23	1	and	or	refused	12	else if c<32 or c==127 or (digit and initial):
+keyframes.lsrk	25	1	c>15	false	refused	5	if c>15: n=web_styles_byte(edit dst:, pos: n, c: hex[as_u32(c)>>4])
+keyframes.lsrk	29	1	or	and	refused	9	let ordinary=digit or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95 or (c==45 and name.len!=1) or c>=128
+keyframes.lsrk	29	1	and	or	refused	11	let ordinary=digit or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95 or (c==45 and name.len!=1) or c>=128
+keyframes.lsrk	30	1	not ordinary	true	refused	7	if not ordinary: n=web_styles_byte(edit dst:, pos: n, c: 92)
+keyframes.lsrk	43	1	i<stop/2	false	refused	5	while i<stop/2:
+keyframes.lsrk	45	1	high+1<stop and web_styles_before(expr:, left: used.at(high), right: used.at(high+1))	true	refused	8	if high+1<stop and web_styles_before(expr:, left: used.at(high), right: used.at(high+1)): high+=1
+keyframes.lsrk	57	1	>	>=	refused	9	while n>0:
+keyframes.lsrk	71	1	count==0 or web_styles_before(expr:, left: used.at(count-1), right: span)	false	refused	13	if count==0 or web_styles_before(expr:, left: used.at(count-1), right: span):
+keyframes.lsrk	86	1	order==0	true	refused	6	if order==0: return true
+keyframes.lsrk	103	1	pending>0	true	refused	7	if pending>0: pending-=1
+keyframes.lsrk	110	1	==	!=	refused	6	else if tag==1:
+keyframes.lsrk	111	1	expr.len-at<4	true	refused	6	if expr.len-at<4: return -3
+keyframes.lsrk	116	1	base_validate(text)!=as_u64(count)	true	refused	6	if base_validate(text)!=as_u64(count): return -2
+keyframes.lsrk	116	1	!=	==	refused	7	if base_validate(text)!=as_u64(count): return -2
+keyframes.lsrk	117	1	not ignored and not dynamic	true	refused	6	if not ignored and not dynamic:
+keyframes.lsrk	117	1	not	(removed)	refused	9	if not ignored and not dynamic:
+keyframes.lsrk	119	1	status==WEB_STYLES_MOTION_PARSE_SHORT	false	refused	7	if status==WEB_STYLES_MOTION_PARSE_SHORT: return -1
+keyframes.lsrk	119	1	==	!=	refused	7	if status==WEB_STYLES_MOTION_PARSE_SHORT: return -1
+keyframes.lsrk	120	1	status!=0	false	refused	6	if status!=0: dynamic=true
+keyframes.lsrk	126	1	not used.push(WebSpan(start:, count: len))	true	refused	6	if not used.push(WebSpan(start:, count: len)): return -1
+keyframes.lsrk	126	1	not	(removed)	refused	6	if not used.push(WebSpan(start:, count: len)): return -1
+keyframes.lsrk	129	1	==	!=	refused	7	else if tag==0:
+keyframes.lsrk	130	1	true	false	refused	7	if not ignored: dynamic=true
+keyframes.lsrk	130	1	not ignored	true	refused	8	if not ignored: dynamic=true
+keyframes.lsrk	130	1	not	(removed)	refused	8	if not ignored: dynamic=true
+keyframes.lsrk	132	1	!=	==	refused	5	if pending!=0: return -3
+keyframes.lsrk	133	1	dynamic	true	refused	8	if dynamic: return 1
+keyframes.lsrk	140	1	==	!=	refused	6	if rules.len==0: return 0
+keyframes.lsrk	146	1	at<rules.len	false	refused	8	while at<rules.len:
+keyframes.lsrk	146	1	<	<=	refused	7	while at<rules.len:
+keyframes.lsrk	147	1	rules.len-at<4	false	refused	9	if rules.len-at<4: return -3
+keyframes.lsrk	160	1	or	and	refused	5	if status==1 or web_styles_used(used:, expr:, name:):

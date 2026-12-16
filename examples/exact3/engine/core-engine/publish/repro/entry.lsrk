@@ -1,0 +1,19 @@
+// Scene packet for session 1, generation 1, revision 2 against 1.
+// One removal of visit 7 from Entry, table 6.
+pub fn ce_probe_entry() -> u32:
+	var packet: FixedArray[u8,68]=fixed_new()
+	var held: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	held[0]=1
+	held[2]=1
+	held[4]=1
+	packet[0]=1
+	packet[8]=2
+	packet[16]=1
+	packet[24]=61
+	packet[28]=1
+	packet[44]=1
+	packet[56]=6
+	packet[60]=7
+	return scene_apply(b:packet.as_slice(),held:held.as_slice(),old_text:b"",edit rows:rows.as_mut_slice(),edit dst:dst.as_mut_slice())

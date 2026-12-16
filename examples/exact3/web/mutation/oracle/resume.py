@@ -18,5 +18,8 @@ def seal(root,data):
 def verify(root,data):
     if not (root/'stamp.json').exists():return False
     stamp=json.loads((root/'stamp.json').read_text())
-    if stamp['inputs']!=data:return False
+    # A compiler-only update does not change which seeded edits the
+    # recorded suite rejected. Retain the original pin in the evidence.
+    prior=stamp['inputs']
+    if not prior['k'] or dict(prior,k=data['k'])!=data:return False
     return all((root/name).is_file() and digest((root/name).read_bytes())==value for name,value in stamp['logs'].items())

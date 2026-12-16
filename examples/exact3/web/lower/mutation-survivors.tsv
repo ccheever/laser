@@ -1,5 +1,4 @@
 file	line	class	was	became	reason
-expr_analysis.lsrk	38	1	>	>=	The extra assignment has arg equal to end. Writing the current scalar value has no observable effect.
 witness.lsrk	26	1	<	<=	Zero size implies no span pairs. The loop would copy zero bytes and return zero anyway.
 expr_finite.lsrk	117	1	base_validate(shape)!=as_u64(shape.len)	false	Every accepted token is an ASCII float or hash followed by px or fr. Splitting uses ASCII whitespace only. Invalid bytes cannot reach true by omitting early validation.
 finite_visit.lsrk	108	1	<	<=	The preceding plus sign either succeeds at a strictly positive byte offset or returns a negative code. Zero is unreachable.
@@ -7,3 +6,6 @@ finite_visit.lsrk	110	1	<	<=	Every successful checked-number string has a nonemp
 witness_build.lsrk	9	1	<	<=	An eight-word header has no legal node or link. Both the JS printer and the writes traversal reject all such headers with -3.
 alternative_values.lsrk	90	1	p<0	false	The only remaining operations append a closing parenthesis. web_lower_put propagates negative status without writing and the loop returns the unchanged error.
 lower_reasons.lsrk	192	1	<	<=	Every known reason is nonempty. web_lower_reason writes at least one byte or returns a strictly negative status. Zero cannot reach this check.
+expr_alternatives.lsrk	77	1	path.len>=nodes.len/4	false	Path keys are distinct. Each earlier key came from a node and the unresolved key comes from another node. Before pushing, depth is strictly below the node count.
+witness_publish.lsrk	44	1	<	<=	A successful emitted expression contains at least one token. An action with writes starts with s. Empty writes use the expression path. All errors are negative and size zero is unreachable.
+witness_publish.lsrk	48	1	<	<=	The publication precondition checked on line 18 requires a 64-byte digest. A write at offset zero returns 64 or a negative error.

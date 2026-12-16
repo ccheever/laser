@@ -33,17 +33,34 @@ def suite(label,opts,**extra):
     with log.open("w") as f:
         r=sp.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS="1" if label=="scoped" else "2",**extra),stdout=f,stderr=sp.STDOUT)
     data=log.read_text()
-    nums=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",data)
-    result=dict(command=" ".join(cmd),code=r.returncode,suites=len(nums),
-                **{k:sum(int(x[i]) for x in nums) for i,k in enumerate(("passed","failed","ignored"))})
-    if result["failed"]:
-        # Test progress can be interrupted by output from child processes.
-        failures=re.findall(r"^    ([a-zA-Z0-9_:]+)$",data,re.M)
-        if len(failures)!=result["failed"]:
-            failures=re.findall(r"^test (\S+) \.\.\. FAILED$",data,re.M)
-        result["failed_tests"]=sorted(failures)
+    result=summarize(data," ".join(cmd),r.returncode)
     print(label,result,flush=True)
     if r.returncode: print(data[-1800:])
+    return result
+
+def summarize(data,command,code):
+    # browser_fixture can embed a child libtest report inside a panic.
+    # Only Cargo starts a new target. Match its initial count against
+    # the last summary before the next target, including ignored cases.
+    groups=re.split(r"^ +(?:Running |Doc-tests )[^\n]*$",data,flags=re.M)[1:]
+    result=dict(command=command,code=code,suites=len(groups),passed=0,failed=0,ignored=0)
+    failures=[]
+    for group in groups:
+        initial=re.search(r"^running (\d+) tests?$",group,re.M)
+        reports=re.findall(r"^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored",group,re.M)
+        if not initial or not reports or sum(map(int,reports[-1]))!=int(initial[1]):
+            raise RuntimeError(f"Incomplete Cargo target in {command}: {group[-300:]}")
+        passed,failed,ignored=map(int,reports[-1])
+        result["passed"]+=passed
+        result["failed"]+=failed
+        result["ignored"]+=ignored
+        if failed:
+            # Use libtest's own list after all captured failure output.
+            names=re.findall(r"^    ([^\s]+)$",group.rsplit("\nfailures:\n",1)[-1],re.M)
+            if len(names)!=failed:
+                raise RuntimeError(f"Missing failure names in {command}: {group[-300:]}")
+            failures.extend(names)
+    if failures: result["failed_tests"]=sorted(failures)
     return result
 
 def harvest():

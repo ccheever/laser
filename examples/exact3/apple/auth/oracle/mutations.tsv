@@ -44,5 +44,11 @@ delete_request	query_5_0	aa_sec_step	if kind==5: return 11	if kind==5: return 9
 publish	query_5_3	aa_sec_step	if ok: return 20	if not ok: return 20
 transfer	query_transfer	aa_sec_step	if kind==6: return 18	if kind==6: return 4
 wide_sheet	workspace	aa_workspace	n>4294967295	n>=4294967295
-wide_text	key_room	aa_text_room	size>4294967295	size>=4294967295
+wide_text	key_room	aa_text_room	a>limit	a>=limit
 no_home	key_precedence	aa_namespace	if not home	if home
+first_byte	key_495	aa_namespace	0..<app.len	1..<app.len
+first_slash	key_497	aa_namespace	0..<app.len	1..<app.len
+exact_answer	answer_exact	aa_answer	callback.len>dst.len	callback.len>=dst.len
+trailing_space	page_118	aa_sheet	url[end-1]<=32	url[end-1]<32
+loan_split	key_window	aa_window	data[n]>=128	data[n]>128
+dot_tail	key_window	aa_namespace	first and app[0]==46	app[0]==46

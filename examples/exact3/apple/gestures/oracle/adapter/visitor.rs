@@ -33,38 +33,34 @@ impl Loan<'_> {
     }
 }
 
-#[derive(Default)]
-struct Visit {
-    raw: Vec<u32>,
-    loans: Vec<(crate::ExactReorderRow, Vec<u8>, u64)>,
-}
 unsafe extern "C" fn collect(
     ctx: *mut c_void,
     row: *const crate::ExactReorderRow,
     s: *const u8,
     n: usize,
 ) {
-    let (Some(v), Some(r)) = (ctx.cast::<Visit>().as_mut(), row.as_ref()) else {
+    let (Some(v), Some(r)) = (ctx.cast::<host::Session>().as_mut(), row.as_ref()) else {
         return;
     };
     let bytes = loan(s, n).unwrap_or_default();
-    let mut storage = vec![0; bytes.len()];
-    let range = apple_gesture_stage_text(bytes, r.id_len, &mut storage).unwrap();
-    if range == u64::MAX {
-        return;
-    }
-    v.raw.extend_from_slice(&[
-        r.node,
-        r.role,
-        r.parent_list,
-        r.row_node,
-        r.flags,
-        r.index,
-        r.id_len,
-        r.row_y.to_bits(),
-        r.row_height.to_bits(),
-    ]);
-    v.loans.push((*r, storage, range));
+    // A false answer discards an invalid UTF-8 loan.
+    let _accepted = v
+        .collect_row(
+            0,
+            &[
+                r.node,
+                r.role,
+                r.parent_list,
+                r.row_node,
+                r.flags,
+                r.index,
+                r.id_len,
+                r.row_y.to_bits(),
+                r.row_height.to_bits(),
+            ],
+            bytes,
+        )
+        .unwrap();
 }
 
 #[no_mangle]
@@ -83,31 +79,32 @@ pub unsafe extern "C" fn exact_gesture_reorder_sync_snapshot(
     if snap.is_null() {
         return false;
     }
-    let mut v = Visit::default();
+    let store = a.pending_commits.0.get_mut();
     let mut host = Loan(&mut a.request);
-    host.call(310, snap as u64, 1, || {
-        visit(snap, (&raw mut v).cast(), Some(collect))
+    host.call(apple_gesture_hook(true).unwrap(), snap as u64, 1, || {
+        visit(snap, (store as *mut host::Session).cast(), Some(collect))
     });
-    let mut order = vec![0; 2 * v.loans.len()];
+    let mut order = vec![0; 2 * store.visit_count(0).unwrap() as usize];
     let Ok(n) = usize::try_from(
-        apple_gesture_reorder_sync_snapshot(&v.raw, a.runtime.reorder().has_lists(), &mut order)
+        store
+            .visit_plan(0, a.runtime.reorder().has_lists(), &mut order)
             .unwrap(),
     ) else {
+        assert!(store.clear_visit(0).unwrap());
         return false;
     };
     let mut lists: Vec<ReorderListDesc> = vec![];
     let mut handles = vec![];
     for op in order.chunks_exact(2).take(n) {
-        let (r, bytes, range) = &v.loans[op[0] as usize];
-        let text = std::str::from_utf8(bytes).unwrap();
+        let (r, text, range) = project_row(store, op[0]);
         match r.role {
             0 => {
                 let port = host.port(query, ctx, r.node.into()).unwrap_or_default();
-                let (id, group) = text.split_at(*range as u32 as usize);
+                let (id, group) = text.split_at(range as u32 as usize);
                 lists.push(ReorderListDesc {
                     list_node: r.node.into(),
                     list_id: id.into(),
-                    group: (range >> 32 != 0).then(|| group.into()),
+                    group: (!group.is_empty()).then(|| group.into()),
                     document_x: port.document_x,
                     top_clip: port.top_clip,
                     first_y: r.row_y.into(),
@@ -123,7 +120,7 @@ pub unsafe extern "C" fn exact_gesture_reorder_sync_snapshot(
             1 => lists[op[1] as usize].slots.push(ReorderSlot {
                 row_node: r.row_node.into(),
                 logical_index: r.index as usize,
-                key: text.into(),
+                key: text,
                 y: r.row_y.into(),
                 height: r.row_height.into(),
             }),
@@ -142,6 +139,7 @@ pub unsafe extern "C" fn exact_gesture_reorder_sync_snapshot(
             _ => unreachable!(),
         }
     }
+    assert!(store.clear_visit(0).unwrap());
     let ev = a
         .runtime
         .reorder_mut()

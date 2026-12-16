@@ -33,6 +33,31 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         if kind=='initializer':
             params=inputs('rows',[case[2]])
             lines.append(f'return web_split_inert(store: {literal(case[1])}, {params})=={case[3]}')
+        elif kind=='route_rows':
+            _,store,routes,matches,expected=case
+            params=inputs('routes matches',[routes,matches])
+            n=len(expected)
+            lines.append(f'var dst: FixedArray[u32,{n}]=fixed_new()')
+            call=f'web_split_route_rows(store: {literal(store)}, {params}, edit docs: BUF)'
+            lines.append('if '+call.replace('BUF',f'dst.as_mut_slice().take_mut({n-1})')+'!=-1: return false')
+            lines.append('if '+call.replace('BUF','dst.as_mut_slice()')+f'!={n//3}: return false')
+            lines.append('return '+' and '.join(f'dst[{j}]=={v}' for j,v in enumerate(expected)))
+        elif kind=='chain':
+            _,parents,flags,route,expected=case
+            params=inputs('parents',[parents])
+            n=len(expected)
+            lines.append(f'var dst: FixedArray[u32,{n}]=fixed_new()')
+            call=f'web_split_chain({params}, fallback: {literal(bytes(flags))}, route: {route}, edit dst: BUF)'
+            lines.append('if '+call.replace('BUF',f'dst.as_mut_slice().take_mut({n-1})')+'!=-1: return false')
+            lines.append('if '+call.replace('BUF','dst.as_mut_slice()')+f'!={n}: return false')
+            lines.append('return '+' and '.join(f'dst[{j}]=={v}' for j,v in enumerate(expected)))
+        elif kind=='admitted':
+            _,rows,written,eligible,force,answer=case
+            params=inputs('docs',[rows])
+            lines.append(f'return web_split_admitted({params}, written: {written}, eligible: {eligible}, count_docs: {force})=={answer}')
+        elif kind=='tab':
+            _,tab,panel,text=case
+            call=f'web_split_tab(tab: {literal(tab)}, panel: {panel}, edit dst: BUF)'
         elif kind=='selector':
             _,app,index,args,expected=case
             params=inputs('test routes nodes arms derives code',[args[0]]+data['plans'][app])
@@ -86,7 +111,8 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                     rows.extend([len(store),len(value.encode())])
                     store+=value.encode()
             params=inputs('rows',[rows])
-            call=f'web_split_boot(runtime: b"regions/r.js", store: {literal(store)}, {params}, edit dst: BUF)'
+            runtime=case[2] if kind=="boot" and len(case)==4 else "regions/r.js"
+            call=f'web_split_boot(runtime: {literal(runtime)}, store: {literal(store)}, {params}, edit dst: BUF)'
             text=case[-1]
             if kind=='publish':
                 _,modules,lib,omit,paths,text,markup,digest,armed=case
@@ -101,7 +127,7 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 for key,value in [('paths',paths),('runtime',text),('markup',markup),('digest',digest)]:
                     lines.append(f'if not {key}.as_slice().eq_at(0,{literal(value)}): return false')
                 lines.append('return '+' and '.join(f'info[{j}]=={int(x)}' for j,x in enumerate([len(markup)]+armed)))
-        if kind not in ('selector','publish','initializer'):
+        if kind not in ('selector','publish','initializer','chain','admitted','route_rows'):
             n=len(text.encode())
             lines.append(f'var dst: FixedArray[u8,{max(1,n)}]=fixed_new()')
             if n:

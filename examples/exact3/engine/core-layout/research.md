@@ -29,9 +29,10 @@ lends storage and materializes the typed results. A one-word count,
 two directory words per ID and five words per track stay live.
 ABI words for authored percents use the original basis points. Frozen layout/api tags are joined unchanged.
 
-[observed] oracle/bench.csv gives 15.52 ns Rust and 38.20 ns K per call.
-The paired median change was +128.69% with middle half +120.79% to +136.54%.
-Rust against itself gave -4.44% with middle half -5.63% to -4.22%.
+[observed] On 335a4d45, oracle/bench.csv gives 18.03 ns Rust and
+41.80 ns K per call. The paired median change was +130.0% with middle
+half +128.7% to +132.3%. Rust against itself gave −5.0% with middle
+half −6.7% to −3.9%.
 The K adapter allocates another 40 bytes of input and 68 of output per
 call beyond typed storage. These are payload sizes, excluding allocator
 rounding and stack. This benchmark isolates raw resolution. It does
@@ -40,8 +41,9 @@ not measure a driver workload or establish allocation parity.
 [inferred] Measure whether retaining the plan in the new installed path
 amortizes the per-call input cost of the raw resolver benchmark.
 Joining shared.lsrk avoids duplicating tags.
-Native record imports cannot represent its nested and floating fields or
-serve the Wasm build. No new language change proposed. The lane forbids
+Update 6 accepts nested and floating public records. The frozen layout
+join still declares private records, so the existing resolver uses its
+unchanged declarations. No new language change proposed. The lane forbids
 reviewers, so Astra, Fable and Neon seats remain open.
 
 ## Sparse table formation
@@ -218,26 +220,77 @@ may cost more than the predicates they replace. A single persistent
 session would let the study measure repeated access without packing
 each field. No syntax change is proposed for these decisions.
 
+## Update 6 storage and section ordering
+
+[observed] The pre-edit check on 335a4d45 certified 410 of 826 sites
+on each target, up from 408. The combined native and Wasm suites
+still passed 924 tests. The 18 original implementation files retained
+the 9d7587d8 receipts. The first mixed cost run missed one instruction
+bound. Three isolated reruns and a full cost rerun passed. This is
+unexplained variation, recorded in BLOCKERS.md.
+
+[observed] The native library builds two owner modules, each with an
+imported public record. ClLines keeps one 12-byte row per live paragraph.
+ClSizes keeps a 16-byte key and size pair per slot. Both use sorted arenas
+and take a second copy on first effective transactional change. These
+are row payload costs before spare capacity, allocation metadata and
+session handles. A cleared arena can retain its peak capacity. There is
+one binary search per edit, followed by linear movement for an insertion
+or removal. A transaction that writes once can copy every live row.
+The Rust controls use BTreeMap and also clone on the first effective
+write. The controls retain their original allocation strategy.
+
+[observed] The inline recorder captures 312 decisions and 202 transitions
+from all 12 original tests. Harness probes compare another million line
+operations, including full-width IDs, two generations at one slot,
+owner destruction and independent sessions. Another million calls compare
+sizes against stock driver methods. Both width and height cover the two
+zero signs, infinities, NaN, a positive subnormal and the largest finite
+value. The test compares exact stored bits, errors, counts and snapshot
+presence. The live driver also exercises both commits and rollbacks.
+Rust retains the job, shaped runs, measurement replies and diagnostic
+formatter. The K owner method limit still requires executable helpers
+to live in the owner module. The generated Rust session supplies the
+native lifetime. Standalone Wasm replay exercises local owners.
+
+[observed] ClSection replaces the header, footer and row-run decisions
+with a counted operation on imported record rows. The ABI generator
+writes the Rust definition and checks its layout. Each record uses
+16 bytes and the output loan reserves 12 bytes per row plus 16 bytes.
+The 4,096 new generated DOMs compare ordered slot IDs, starting rows
+and row counts with form_grid. These are separate from the earlier
+4,096 sparse span cases. The first fault sweep missed an extra iteration
+over zeroed storage and a mistaken use of grandchildren to skip siblings.
+Adding a real body after the counted prefix and a sibling following a
+nested count distinguishes both results.
+
+[inferred] An index by slot could reduce movement at high occupancy.
+An undo log could reduce first-write copying for sparse edits, at the
+cost of remembering which entries were changed. Instrument shifted rows,
+snapshot length and retained capacity before choosing either approach.
+The current record and owner features suffice for these algorithms.
+No language change or adoption is proposed. The brief prohibits a panel,
+so Astra, Fable and Neon seats remain open.
+
 ## Evidence and limits
 
-[observed] At compiler 9d7587d8 the production join builds without the
+[observed] At compiler 335a4d45 the production join builds without the
 Rust workspace. The harness requires LSR0102 for a deliberate missing
-call and rejects duplicate joined symbols. Production has no
-Arena or Slice[i64] dependency.
+call and rejects duplicate joined symbols. Production uses typed arenas in both owner modules.
 Terminal zero now has an explicit f32 binding. The new code uses dynamic
 needles after length checks. Same-length mismatches in options,
 reservations and short text distinguish a false positive. WebAssembly
 uses a 1 MiB stack for the largest validation fixtures.
 
-[observed] Lean certified 408 of 826 sites per target. The other 418
+[observed] Lean certified 468 of 927 sites per target. The other 459
 retain runtime checks. Native optimized, ASan/UBSan, Pilot and Wasm
-agree on 895 vectors and 29 guards. Of the vectors, 883 came from this
+agree on 895 vectors, 29 original guards and 35 new ownership and order tests. Of the vectors, 883 came from this
 host's Rust recorder and 12 exercise the alternate signed-zero rule.
 Only typed floating NaN results ignore sign and payload. A second Rust
 recorder substituted the adapter, matched all native answers, then
-failed when each of 37 adapter bindings and the standalone track
+failed when each of 41 adapter bindings and the standalone track
 resolver was individually skipped. Changing successful answers also
-changed output on 16 entries and triggered a checked failure on 22. The normal integrated build uses
+changed output on 16 entries and triggered a checked failure on 26. The normal integrated build uses
 the original generated bindings.
 
 [observed] Seed d05f134c27a89eb1 generated a million comparisons each
@@ -266,7 +319,7 @@ whole-driver ownership, full case replay, or adoption readiness.
 
 [observed] The 49a000de2 snapshot includes the shared declarations,
 budget, orphan operation and its new 64-child limit helper. The UTF-8
-validator uses base snapshot 006. All 11 job call sites in repro now
+validator also matches base snapshot 007. All 11 job call sites in repro now
 type-check with the published layout/api join. None of these probes
 runs a live session. The core flush_sync call is still unavailable.
 Local encodings still cover kind tags, font identifiers, style words,
@@ -293,19 +346,35 @@ median paired control/stock change. RSS is median process high water
 in KiB from Darwin time -l, stock then mixed. It includes startup and
 libraries, so a small difference cannot establish allocation parity.
 The machine was shared. The release measurements ran after the sweep.
-Raw samples are in oracle/paired.csv.
+Raw samples are in oracle/paired.csv and oracle/bench.csv. The template
+row uses the separate same-process protocol described above. Quartiles
+are the fifth and thirteenth sorted ratios of 17. They describe spread
+and are not confidence intervals.
 
 | Workload | Calls per batch | Stock ns | Mixed ns | Paired change | Control | RSS KiB |
 |---|---:|---:|---:|---:|---:|---:|
-| undo | 2,000 | 510.9 | 2,759.4 | +443.2% (+336.6 to +570.0) | -2.6% | 2,720 / 2,656 |
-| grid | 400 | 16,558.1 | 16,022.7 | -5.0% (-13.1 to +2.8) | -0.4% | 2,720 / 2,672 |
-| interior | 200,000 | 2.5 | 8.9 | +270.7% (+248.7 to +353.0) | -7.0% | 2,576 / 2,576 |
-| reserve | 20,000 | 22.1 | 45.6 | +102.6% (+78.6 to +114.3) | -1.4% | 2,992 / 2,976 |
-| select | 20,000 | 120.5 | 427.7 | +235.7% (+201.2 to +269.2) | -3.5% | 3,072 / 3,120 |
-| rollback | 1,000 | 1,306.2 | 1,527.8 | +19.9% (+8.3 to +36.6) | -1.3% | 3,168 / 3,184 |
-| insert128 | 640 | 7,601.2 | 9,935.7 | +32.7% (+28.3 to +37.0) | +3.4% | 3,360 / 3,504 |
-| insert2048 | 40 | 280,781.2 | 201,831.2 | -29.8% (-33.7 to -24.5) | -4.7% | 7,744 / 8,128 |
-| insert8192 | 10 | 1,241,654.2 | 933,887.5 | -21.2% (-29.7 to -11.0) | +8.1% | 21,648 / 22,912 |
+| templates | 100,000 | 18.03 | 41.80 | +130.0% (+128.7 to +132.3) | -5.0% | same process |
+| sections | 250 | 12,057.84 | 13,939.50 | +20.7% (-6.3 to +30.5) | -13.9% | 3,664 / 3,744 |
+| sizes | 1,000 | 9,458.75 | 10,322.12 | +26.0% (+4.2 to +45.0) | +3.6% | 3,232 / 3,280 |
+| lines | 200,000 | 64.98 | 62.48 | -5.5% (-24.6 to +15.1) | -0.5% | 2,976 / 2,880 |
+| undo | 2,000 | 510.46 | 2,607.44 | +418.3% (+403.2 to +687.7) | +3.0% | 2,736 / 2,720 |
+| grid | 400 | 16,865.94 | 17,652.60 | +1.8% (-16.3 to +9.7) | +5.7% | 2,736 / 2,752 |
+| interior | 200,000 | 2.41 | 9.67 | +277.6% (+227.5 to +446.6) | +13.5% | 2,560 / 2,624 |
+| reserve | 20,000 | 27.94 | 48.18 | +88.1% (+33.3 to +131.5) | +4.3% | 2,992 / 3,040 |
+| select | 20,000 | 117.70 | 420.95 | +267.1% (+245.2 to +290.6) | +1.5% | 3,040 / 3,152 |
+| rollback | 1,000 | 1,269.00 | 1,495.42 | +13.7% (-1.9 to +48.0) | -2.7% | 3,168 / 3,248 |
+| insert128 | 640 | 9,175.78 | 12,014.65 | +34.0% (+9.7 to +52.9) | +3.7% | 3,392 / 3,552 |
+| insert2048 | 40 | 383,482.28 | 301,035.42 | -14.3% (-47.1 to +30.1) | -1.2% | 7,776 / 8,384 |
+| insert8192 | 10 | 1,633,520.80 | 948,429.10 | -27.5% (-53.5 to -14.7) | -13.2% | 21,696 / 22,752 |
+
+A sections call constructs a table with repeated header and footer
+groups, direct rows and a caption, observes the private formation result
+and rolls the turn back. It includes mounting and teardown. A sizes call
+updates 32 mounted image leaves and alternates commit with rollback.
+A lines call performs a read, insertion, removal or settlement through
+the same driver interface and reads the affected slot. These checks
+include Rust argument conversion, driver methods and K ownership.
+Neither the size call nor the line call includes shaping or publication.
 
 One undo call pushes and pops 129 root records across three chunks
 then settles. Grid copies and summarizes 8,193 bytes of three-byte lines.
@@ -322,22 +391,18 @@ It omits full document flush.
 
 Each insert call starts a turn with N mounted captions, sets and reads
 each reservation once and rolls back to the empty map. Mounting occurs
-before timing. Each batch handles 81,920 reservations. From 2,048 to
-8,192 entries, a fourfold increase in work took 4.63 times as long in
-the mixed driver. Peak RSS for the largest batch was 1,264 KiB higher
-in the mixed driver. Rust and K use different storage layouts. The host
-retains a parallel sparse hold table and a word buffer in the K case.
-The radix depth bound and geometric capacity bound explain why the live
-implementation avoids quadratic byte copying. Timings alone cannot
-establish asymptotic behavior.
+before timing. Each batch handles 81,920 reservations. The mixed driver used
+1,056 KiB more peak RSS on the largest batch. It keeps a parallel
+sparse hold table and a word buffer. These timings include lookup and
+rollback and cannot isolate the cost of a tree operation.
 
-[inferred] Large insertion batches improved in this run. Grid's
-middle half crosses zero, so its parity remains unresolved. Undo,
-scroll interiors, individual reservation updates, small batches,
-select, template resolution and the integrated rollback path regressed. Keep shipping
-Rust. The bulk insertion timings include driver lookup and rollback, so
-they cannot isolate the cost of a tree operation. In a separate profiling
-pass measure per-record ABI transfers, packing and hold storage. Test
-batching chunk transfers and retaining caption buffers, then rerun the
-affected comparisons and drop checks. No adoption or syntax change is
-proposed.
+[inferred] The 8,192-caption batch improved by a paired median 27.5%.
+The second Rust control also ran 13.2% faster, which indicates substantial
+variation on the shared machine. The 2,048-caption batch, lines,
+section ordering, grid and integrated rollback all have middle halves
+that cross zero. None establishes parity. The remaining workloads
+regressed, including a median 26.0% on the 32-leaf intrinsic-size turn
+and 418.3% on undo. Keep shipping Rust. A separate integrated profile
+should distinguish ABI transfer, snapshot copying, arena shifts and
+typed host allocation before testing changes and repeating the affected
+comparisons. These results do not support adoption.
