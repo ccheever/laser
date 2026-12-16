@@ -1,0 +1,27 @@
+from "types.lsrk" import FhSeg, FhRange
+
+// The repair arena belongs to this segment. Remove whole records which
+// cross a cut, zero-extend a short image, and never change published logs.
+// 0 unchanged prefix, 1 cut, 2 no repair loan, 3 needs larger storage.
+pub fn image_resize(edit segment: FhSeg, edit records: Arena[FhRange], edit image: Slice[u8], end: u64) -> u32:
+	facets fuel
+	if segment.repair==4294967295: return 2
+	if end>as_u64(image.len): return 3
+	let n=as_u32(end)
+	var cut: u32=0
+	let old=records.len
+	var used: u32=0
+	for i in 0..<old:
+		let r=records.at(i)
+		if as_u64(r.start)+as_u64(r.count)<=end:
+			records[used]=r
+			used+=1
+	for i in used..<old:
+		records.pop()
+	if used!=old or n<segment.size: cut=1
+	if n>segment.size:
+		for i in segment.size..<n:
+			image[i]=0
+	segment.logical=end
+	segment.size=n
+	return cut

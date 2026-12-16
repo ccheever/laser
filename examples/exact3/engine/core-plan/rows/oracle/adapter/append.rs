@@ -3,21 +3,22 @@ use rows::abi;
 use exact_core_data::projection;
 use exact_core_regions::template::{Kept, Occurrences};
 
+fn projections(p:&Plan,first:usize,len:usize)->Vec<u32>{
+    let (rows,code,pages,resources,types,fields)=cd_projection(p);
+    let mut flat=vec![0;2*len];
+    assert!(abi::cp_rows_projections(&rows,&code,&pages,&resources,&types,&fields,first.try_into().unwrap(),&mut flat).unwrap());
+    flat
+}
 pub(super) fn alias(p: &Plan, index: usize) -> Option<SlotsId> {
-    let view=exact_plan::bytecode::page_derive(p,index);
-    abi::cp_rows_alias(p.slots.len() as u32,view.as_ref().map_or(0,|v| v.resource as u32),view.is_some())
+    p.derives.get(index)?;
+    let view=projections(p,index,1);
+    abi::cp_rows_alias(p.slots.len() as u32,view[0],view[0]!=u32::MAX)
         .unwrap().checked_sub(1).map(|id|SlotsId(id as u32))
 }
 
 pub(super) fn lengths(p:&Plan,bytes:&[u8],steps:&mut [Step],deriving:u32){
     let pages:Vec<_>=p.resource_pages.iter().map(|r|r.resource.0).collect();
-    let mut flats=Vec::new();
-    if !pages.is_empty(){
-        for i in 0..p.derives.len(){
-            let view=exact_plan::bytecode::page_derive(p,i);
-            flats.extend(view.map_or([u32::MAX,0],|v|[v.resource as u32,v.field as u32]));
-        }
-    }
+    let flats=if pages.is_empty(){vec![]}else{projections(p,0,p.derives.len())};
     let mut changes=vec![0; if pages.is_empty(){0}else{steps.len()*3}];
     let n=abi::cp_rows_lengths(bytes,p.slots.len() as u32,deriving,steps.len() as u32,&pages,&flats,&mut changes).unwrap();
     for row in changes[..n as usize*3].chunks_exact(3){
@@ -34,35 +35,48 @@ pub(super) fn committed<'a>(p:&Plan,state:&'a State,id:DerivesId)->Option<&'a Va
 pub(super) type Link=fn(&rows::Program<'_>,&Plan,u32,&mut dyn Scope,&dyn Kept)->Result<Option<Occurrences>,Trap>;
 
 pub(super) fn appended(program:&rows::Program<'_>,p:&Plan,region:u32,scope:&mut dyn Scope,kept:&dyn Kept)->Result<Option<Occurrences>,Trap>{
-    let Some((book, questions))=program.member_questions else {return Ok(None)};
-    let len=kept.unique_len(true);
-    let landing=projection::landing(book,p,region,questions,len);
-    let code=p.code(p.regions[region as usize].key);
-    let pick=|tried,found| abi::cp_rows_appended(true,landing.is_some(),landing.as_ref().is_some_and(|l|l.append.is_some()),len.is_some(),tried,found,code).unwrap();
-    let mut action=pick(false,false);
-    let mut suffix_result=None;
-    let mut prefix=0;
-    if action==1 {
-        let (suffix,bytes)=landing.as_ref().unwrap().append.as_ref().unwrap();
-        prefix=*bytes;
-        let forest=crate::tabs::forest(crate::lists::cells::authored(program.program))?;
-        suffix_result=forest.appended(region,p,scope,kept,len.unwrap(),*bytes,suffix)?;
-        action=pick(true,suffix_result.is_some());
-    }
-    let found=match action {
-        0=>return Ok(None),
-        2=>(program.links.occurrences)(program.program,p,region,scope,&exact_core_regions::template::Fresh)?,
-        3=>{
-            if let Some(reads)=scope.reads(){reads.insert(landing.as_ref().unwrap().cell);}
-            suffix_result.unwrap()
-        }
-        _=>unreachable!(),
-    };
-    let sizes:Vec<_>=found.keyed.iter().map(|(_,key)|key.bytes as u64).collect();
     let mut total=[0];
-    assert_eq!(abi::cp_rows_key_charge(action==3,prefix as u64,&sizes,&mut total).unwrap(),0);
-    landing.unwrap().keys.record(region,total[0] as usize);
-    Ok(Some(found))
+    let mut reply=0;
+    let mut len=None;
+    let mut landing=None;
+    let mut result:Option<Occurrences>=None;
+    let mut prefix=0;
+    let mut code=&[][..];
+    let mut suffix=false;
+    loop {
+        let sizes:Vec<_>=result.iter().flat_map(|found|found.keyed.iter().map(|(_,key)|key.bytes as u64)).collect();
+        let request=abi::cp_rows_landing(reply,program.member_questions.is_some(),landing.is_some(),suffix,
+            len.is_some(),result.is_some(),code,prefix as u64,&sizes,&mut total).unwrap();
+        match request {
+            0=>return Ok(None),
+            1=>{
+                let (book,questions)=program.member_questions.unwrap();
+                len=kept.unique_len(true);
+                landing=projection::landing(book,p,region,questions,len);
+                if let Some(view)=&landing{
+                    code=p.code(p.regions[region as usize].key);
+                    suffix=view.append.is_some();
+                }
+            },
+            2=>{
+                let (tail,bytes)=landing.as_ref().unwrap().append.as_ref().unwrap();
+                prefix=*bytes;
+                let forest=crate::tabs::forest(crate::lists::cells::authored(program.program))?;
+                result=forest.appended(region,p,scope,kept,len.unwrap(),*bytes,tail)?;
+            },
+            3=>result=Some((program.links.occurrences)(program.program,p,region,scope,&exact_core_regions::template::Fresh)?),
+            4|5=>{
+                let page=landing.unwrap();
+                if request==4 {
+                    if let Some(reads)=scope.reads(){reads.insert(page.cell);}
+                }
+                page.keys.record(region,total[0] as usize);
+                return Ok(result)
+            },
+            _=>unreachable!(),
+        }
+        reply=request;
+    }
 }
 impl rows::Program<'_> {
     pub(super) fn occurrences(&self,p:&Plan,region:u32,scope:&mut dyn Scope,kept:&dyn Kept)->Result<Occurrences,Trap>{

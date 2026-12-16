@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+map/table.lsrk	37	1	s.read_u32_le(0)>s.read_u32_le(4)	false	refused	55	if s.read_u32_le(0)>s.read_u32_le(4): return false
+map/table.lsrk	73	1	<	<=	timeout	600	while lo<hi:
+map/table.lsrk	76	1	==	!=	refused	30	if cmp==0: return -2
+map/table.lsrk	111	1	not cli_development_add(edit rows: entries,table:,kind: bytes[p],id: bytes.read_u64_le(p+1),location:)	true	refused	0	if not cli_development_add(edit rows: entries,table:,kind: bytes[p],id: bytes.read_u64_le(p+1),location:): return false

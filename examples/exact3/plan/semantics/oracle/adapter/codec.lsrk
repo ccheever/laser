@@ -2,9 +2,24 @@
 // carrier. Only the error words are observable on rejection. No row, text
 // or bytecode loan into the original plan survives this call.
 @export_abi
-pub fn plan_semantics_redecode(data, surface: Slice[u8], edit scratch, edit counts, edit lengths: Slice[u32], edit result, edit rows: Slice[u64], edit raw: Slice[u8]) -> u32:
+pub fn plan_semantics_redecode(fields: Slice[u64], data, text_in, bytes, code, present: Slice[u8], edit scratch, edit counts, edit offsets: Slice[u32], edit result, edit rows: Slice[u64], edit raw: Slice[u8]) -> u32:
+	requires fields.len==6 and result.len>=12
 	facets no_gc, fuel
-	if result.len<12 or counts.len!=PLAN_TABLE_COUNT: return PLAN_CAPACITY
+	if counts.len!=PLAN_TABLE_COUNT: return PLAN_CAPACITY
+	var source=plan_codec_empty_header()
+	var original: Arena[PlanTable]=arena_new(0)
+	var empty: Arena[u64]=arena_new(0)
+	var names: Arena[PlanText]=arena_new(0)
+	if not plan_adapter_load(data:, edit tables: original): return PLAN_INVALID
+	if not plan_adapter_header(fields:, text: text_in, edit h: source, edit spans: names): return PLAN_INVALID
+	var image: Arena[u8]=arena_new(0)
+	if not plan_encode_options(header: source, tables: original, cells: empty, data:, spans: names, text: text_in, bytes:, code:, edit dst: image, present:):
+		for id in 0..<original.len:
+			if original.at(id).rows>PLAN_MAX_TABLE_ROWS:
+				result[0]=as_u64(id)
+				return 38
+		return PLAN_INVALID
+	let surface=text_in.tail(source.surface.offset).take(source.surface.len)
 	var view=plan_codec_view()
 	var spans: Arena[PlanText]=arena_new(0)
 	var tables: Arena[PlanTable]=arena_new(0)
@@ -15,7 +30,7 @@ pub fn plan_semantics_redecode(data, surface: Slice[u8], edit scratch, edit coun
 	var program: Arena[u8]=arena_new(0)
 	var session=PlanSession(last: 0)
 	var pool=plan_strings_new(edit session:)
-	let error=plan_redecode(data:, surface:, edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes: payload, edit code: program, edit scratch:)
+	let error=plan_redecode(data: image.as_slice(), surface:, edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes: payload, edit code: program, edit scratch:)
 	if error.tag!=0:
 		result[0]=as_u64(error.table)
 		result[1]=as_u64(error.row)
@@ -28,10 +43,15 @@ pub fn plan_semantics_redecode(data, surface: Slice[u8], edit scratch, edit coun
 		result[7]=as_u64(cause.name)
 		result[8]=as_u64(cause.value)
 		return error.tag
-	if cells.len>rows.len or spans.len!=lengths.len or tables.len!=counts.len: return PLAN_CAPACITY
+	if cells.len>rows.len or spans.len!=offsets.len or tables.len!=counts.len: return PLAN_CAPACITY
 	for i in 0..<cells.len: rows[i]=cells.at(i)
 	for i in 0..<tables.len: counts[i]=tables.at(i).rows
-	for i in 0..<spans.len: lengths[i]=spans.at(i).len
+	var packed: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var none: FixedArray[u64,1]=fixed_new()
+	var unused: Arena[PlanText]=arena_new(0)
+	if not plan_publish_pool(old: text.as_slice(), next: b"", left: spans, right: unused, selection: none.as_slice().take(0), edit dst: packed, edit index:): return PLAN_CAPACITY
+	for i in 0..<index.len: offsets[i]=index.at(i)
 	let h=view.header
 	result[0]=h.kernel_schema_digest
 	result[1]=h.compiler_identity
@@ -45,21 +65,73 @@ pub fn plan_semantics_redecode(data, surface: Slice[u8], edit scratch, edit coun
 	result[9]=as_u64(payload.len)
 	result[10]=as_u64(program.len)
 	result[11]=as_u64(cells.len)
-	if as_u64(labels.len)+as_u64(payload.len)+as_u64(program.len)+as_u64(text.len)>as_u64(raw.len): return PLAN_CAPACITY
+	if as_u64(labels.len)+as_u64(payload.len)+as_u64(program.len)+as_u64(packed.len)!=as_u64(raw.len): return PLAN_CAPACITY
 	for i in 0..<labels.len: raw[i]=labels.at(i)
 	for i in 0..<payload.len: raw[labels.len+i]=payload.at(i)
 	let end=labels.len+payload.len
 	for i in 0..<program.len: raw[end+i]=program.at(i)
-	for i in 0..<text.len: raw[end+program.len+i]=text.at(i)
+	for i in 0..<packed.len: raw[end+program.len+i]=packed.at(i)
 	return PLAN_OK
 
-// Rust can construct Some(MAX) for an optional header or row ID before
-// admission. The shared PlanHeader uses PLAN_NONE for absence, so the
-// caller's presence flags (the codec adapter's order: router, locale,
-// format, snapshot_refresh, then each optional row field) tell the codec
-// which all-ones words are present. Returns the image length, or the
-// refused table ID plus one in the high word (codec's plan_adapter_image).
-@export_abi
-pub fn plan_semantics_image(fields: Slice[u64], data, text, bytes, code, present: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u64:
+// Get both structure images from the same K tables that supply the
+// theme IDs. Scratch columns have no live state across the call.
+fn plan_semantics_structure(fields: Slice[u64], rows, text, bytes, code, present: Slice[u8], edit spans: Arena[PlanText], edit image: Arena[u8], edit mask: Slice[u8], edit positions: Slice[u64], edit ids: Slice[u32]) -> bool:
+	requires fields.len==6
 	facets no_gc, fuel
-	return plan_adapter_image(fields:, data:, text:, bytes:, code:, present:, structure:, edit values:, edit dst:)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var h=plan_codec_empty_header()
+	if not plan_adapter_load(data: rows, edit tables:): return false
+	if not plan_adapter_header(fields:, text:, edit h:, edit spans:): return false
+	if spans.len!=positions.len or mask.len!=spans.len: return false
+	for i in 0..<spans.len:
+		let t=spans.at(i)
+		positions[i]=as_u64(t.offset)|(as_u64(t.len)<<32)
+	let theme=tables.at(PLAN_TABLE_THEME)
+	let slices=tables.at(PLAN_TABLE_THEME_SLICES)
+	if as_u64(theme.rows)+as_u64(slices.rows)!=as_u64(ids.len): return false
+	for i in 0..<theme.rows:
+		let token=plan_theme_read(t: theme, cells:, data: rows, id: i)
+		ids[i]=token.value.index
+	for i in 0..<slices.rows:
+		let part=plan_theme_slices_read(t: slices, cells:, data: rows, id: i)
+		ids[theme.rows+i]=part.value.index
+	return plan_structure_options(header: h, tables:, cells:, data: rows, spans:, text:, bytes:, code:, edit dst: image, edit values: mask, present:)
+
+fn plan_semantics_mask(n: u32, edit mask: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not mask.push(0): return false
+	return true
+
+fn plan_semantics_publish_design(text, text2: Slice[u8], a, b: Arena[PlanText], picks: Slice[u64], edit offsets, edit size: Slice[u32], edit output: Slice[u8]) -> u32:
+	requires size.len>=2
+	facets no_gc, fuel
+	var packed: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	if not plan_publish_pool(old: text, next: text2, left: a, right: b, selection: picks, edit dst: packed, edit index:): return 4
+	size[0]=packed.len
+	size[1]=index.len
+	if index.len>offsets.len or packed.len>output.len: return 3
+	for i in 0..<index.len: offsets[i]=index.at(i)
+	for i in 0..<packed.len: output[i]=packed.at(i)
+	return 2
+
+@export_abi
+pub fn plan_semantics_design(fields: Slice[u64], rows, text, bytes, code, present: Slice[u8], other: Slice[u64], rows2, text2, bytes2, code2, present2: Slice[u8], edit left, edit right: Slice[u64], edit ids, edit sources: Slice[u32], edit picks: Slice[u64], edit mapped, edit offsets, edit size: Slice[u32], edit output: Slice[u8]) -> u32:
+	requires fields.len==6 and other.len==6 and size.len>=2
+	facets no_gc, fuel
+	var a: Arena[PlanText]=arena_new(0)
+	var b: Arena[PlanText]=arena_new(0)
+	var shape: Arena[u8]=arena_new(0)
+	var shape2: Arena[u8]=arena_new(0)
+	var mask: Arena[u8]=arena_new(0)
+	var mask2: Arena[u8]=arena_new(0)
+	if not plan_semantics_mask(n: left.len, edit mask:): return 4
+	if not plan_semantics_mask(n: right.len, edit mask: mask2): return 4
+	if not plan_semantics_structure(fields:, rows:, text:, bytes:, code:, present:, edit spans: a, edit image: shape, edit mask: mask.as_mut_slice(), edit positions: left, edit ids:): return 4
+	if not plan_semantics_structure(fields: other, rows: rows2, text: text2, bytes: bytes2, code: code2, present: present2, edit spans: b, edit image: shape2, edit mask: mask2.as_mut_slice(), edit positions: right, edit ids: sources): return 4
+	for i in 0..<picks.len: picks[i]=18446744073709551615
+	let status=plan_with_design(structure: shape.as_slice(), other: shape2.as_slice(), code:, new_code: code2, old: text, next: text2, values: mask.as_slice(), left:, right:, ids:, sources:, edit strings: picks, edit mapped:)
+	if status!=2: return status
+	return plan_semantics_publish_design(text:, text2:, a:, b:, picks:, edit offsets:, edit size:, edit output:)

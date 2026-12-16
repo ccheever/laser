@@ -1,6 +1,7 @@
 """Validate the named native entry, including failures before test execution."""
 import json
 from pathlib import Path
+import re
 import sys
 
 
@@ -16,7 +17,11 @@ def verified(driver, report):
     tests = entry['tests']
     assert tests and all(t['status'] == 'passed' for t in tests), entry
     assert len({t['name'] for t in tests}) == len(tests) == data['passed'], entry
-    return [t['name'] for t in tests]
+    source = (Path(report).parent / driver).read_text()
+    expected = re.findall(r'^pub fn (test_\w+)\(\) -> bool:', source, re.M)
+    names = [t['name'] for t in tests]
+    assert sorted(names) == sorted(expected), (driver, names, expected)
+    return names
 
 
 if __name__ == '__main__':

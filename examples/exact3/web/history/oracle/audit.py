@@ -8,6 +8,7 @@ work=Path(os.environ['TMPDIR'])/'audit'
 work.mkdir(exist_ok=True)
 groups=dict(
     wide="history_part",
+    script_parts="script_part",
     bytes='persist_commit persist_init tab_emit window_hash route_instances',
     route_moves='stores_live',
     route_instance_plan='instance_plan instance_edit',
@@ -91,7 +92,7 @@ def audit(names):
             rows[name]=cached
             updates[name]=entry
             continue
-        command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$HISTORY_GROUP/oracle/faults.py" '+groups[name]
+        command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$HISTORY_GROUP/oracle/faults.py" --reach '+name+'.lsrk'
         count=sample_size(name)
         args=['kmutate',name+'.lsrk','--root','.', '--seed','7','--jobs','1','--max',str(count),'--out',str(work/(name+'.tsv')),'--run',command]
         p=subprocess.run(args,env=dict(os.environ,HISTORY_GROUP=str(Path.cwd())),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

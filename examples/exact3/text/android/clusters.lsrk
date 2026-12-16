@@ -1,0 +1,13 @@
+// Scan toward the logical start. A later low cluster pulls every
+// intervening visual neighbour down with it.
+@export_abi
+pub fn ta_monotone(edit glyphs: Slice[u32], rtl: bool) -> u32:
+	facets no_gc
+	for j in 1..<glyphs.len:
+		var i=j
+		var prev=j-1
+		if not rtl:
+			i=glyphs.len-j-1
+			prev=i+1
+		if glyphs[i]>glyphs[prev]: glyphs[i]=glyphs[prev]
+	return glyphs.len

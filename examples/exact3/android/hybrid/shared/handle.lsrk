@@ -1,0 +1,58 @@
+// Handles are opaque signed Java long values transported as bits.
+// No dereference, allocation, or host reference crosses into K.
+pub record AhHandleCall:
+	handle: u64
+	mode: u32
+	first: u64
+	second: u64
+	third: u64
+
+pub fn ah_handle_create(handle: u64) -> AhHandleCall:
+	return AhHandleCall(handle:,mode:0,first:0,second:0,third:0)
+
+pub fn ah_handle_bind(edit call: AhHandleCall,mode: u32,a,b,c: u64) -> unit:
+	requires mode<=4
+	call.mode=mode
+	call.first=a
+	call.second=b
+	call.third=c
+
+sum AhHandleMode:
+	Session
+	Flight
+	Nonnegative
+	Required
+	Pair
+
+fn ah_handle_mode(tag: u32) -> AhHandleMode:
+	requires tag<=4
+	if tag==1: return AhHandleMode.Flight
+	if tag==2: return AhHandleMode.Nonnegative
+	if tag==3: return AhHandleMode.Required
+	if tag==4: return AhHandleMode.Pair
+	return AhHandleMode.Session
+
+fn ah_handle_flight(a,b,c: u64) -> bool:
+	return a!=0 and a<0x8000000000000000 and b<0x8000000000000000 and c<0x8000000000000000
+
+fn ah_handle_code(a,b,c: u64) -> bool:
+	return a<0x8000000000000000
+
+fn ah_handle_required(a,b,c: u64) -> bool:
+	return a!=0
+
+fn ah_handle_pair(a,b,c: u64) -> bool:
+	return a!=0 and b!=0
+
+fn ah_handle_apply(call: AhHandleCall,accept: fn(a: u64,b: u64,c: u64) -> bool) -> u64:
+	if accept(a:call.first,b:call.second,c:call.third): return call.handle
+	return 0
+
+pub fn ah_handle_find(call: AhHandleCall) -> u64:
+	if call.handle==0 or call.mode>4: return 0
+	match ah_handle_mode(tag:call.mode):
+		AhHandleMode.Session: return call.handle
+		AhHandleMode.Flight: return ah_handle_apply(call,ah_handle_flight)
+		AhHandleMode.Nonnegative: return ah_handle_apply(call,ah_handle_code)
+		AhHandleMode.Required: return ah_handle_apply(call,ah_handle_required)
+		AhHandleMode.Pair: return ah_handle_apply(call,ah_handle_pair)

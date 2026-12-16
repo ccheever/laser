@@ -1,0 +1,128 @@
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from render import replay
+
+mode=sys.argv[1] if len(sys.argv)>1 else "all"
+target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+target.mkdir(exist_ok=True,parents=True)
+work=Path(tempfile.mkdtemp(dir=target,prefix="driver_"))
+laser=os.environ["LASER"]
+os.environ["TMPDIR"]=str(work)
+src=Path(os.environ.get("RUST_TREE","")).resolve()
+report=dict(host=platform.platform(),rust_pin=os.environ.get("EXACT3_PIN"),commands={})
+phase="rung1"
+
+
+def run(*args,cwd=None,check=True):
+    line=shlex.join(list(map(str,args))).replace(laser,"$LASER").replace(str(work),"$BUILD").replace(str(target),"$TARGET")
+    report["commands"].setdefault(phase,[]).append(line)
+    p=subprocess.run(args,cwd=cwd,capture_output=True,text=True)
+    if check and p.returncode:
+        print(line,(p.stdout+p.stderr)[-3000:])
+        raise RuntimeError(line)
+    return p
+
+
+def predicate():
+    s=(src/"session/src/test_driver.rs").read_text()
+    body=s[s.index("let (actual, expected)"):s.index("if !holds {")]
+    (work/"predicate.rs").write_text("""
+#[derive(Clone,Copy)]
+enum StateComparison { Equal, AtLeast, AtMost, In }
+enum LayoutOperand { Points(f64), BoxMeasure {offset:Option<f64>} }
+fn reference(pair:bool,n:u32,c:u32,a:f64,b:f64,e:f64,w:f64)->Result<u32,String>{
+    let array=[a,b,0.];
+    let observed=&array[..n as usize];
+    let comparison=[StateComparison::Equal,StateComparison::AtLeast,StateComparison::AtMost,StateComparison::In][c as usize];
+    let tolerance=Some(w);
+    let value=&if pair {LayoutOperand::BoxMeasure{offset:Some(e)}}else{LayoutOperand::Points(e)};
+    """+body.replace("observed.as_slice()","observed")+"""
+    let _=sign;
+    Ok(u32::from(!holds))
+}
+""")
+    shutil.copyfile(src/"session/src/test_driver_tests.rs",work/"cases.rs")
+    shutil.copyfile("oracle/reference.rs",work/"reference.rs")
+    run("rustc","--edition=2021","-O","reference.rs",cwd=work)
+    v=run(work/"reference").stdout
+    frozen=Path("oracle/layout.tsv")
+    if mode=="freeze":
+        frozen.write_text(v)
+    assert v==frozen.read_text()
+    report["vectors"]=len(v.splitlines())
+
+
+def main():
+    global phase
+    version=run(laser,"--version").stdout.strip()
+    report.update(compiler_pin=re.search("git=(\\w+)",version)[1],rustc=run("rustc","--version").stdout.strip())
+    source="\n".join(Path(f).read_text() for f in Path("sources.order").read_text().split())
+    for f in Path("vendor/base").glob("*.lsrk"):
+        if mode!="replay":
+            snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
+            assert f.read_bytes()==(snap/f.name).read_bytes()
+            report.setdefault("base",{})[f.name]=snap.name
+        shutil.copyfile(f,work/f.name)
+    shutil.copyfile(os.environ.get("SES_DRIVER_TYPES","../types.lsrk"),work/"types.lsrk")
+    source=source.replace('"../types.lsrk"','"types.lsrk"').replace('"vendor/base/','"')
+    impl=work/"session.lsrk"
+    impl.write_text(source)
+    if mode!="replay":
+        report[phase]={}
+        for arch in ["native64","wasm32"]:
+            data=json.loads(run(laser,"verify",impl,"--lean","--target="+arch,"--json").stdout)
+            assert data["ok"] and data["lean_certify_ok"]
+            good=data["lean_approved_sites"]
+            report[phase][arch]=dict(approved=good,residual=data["lean_total_sites"]-good)
+        run(laser,"build",impl,"--lean","--release","--emit-abi",work,"--static-lib",work/"libsession.a")
+        run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",work/"session.wasm")
+    if mode=="link":
+        import runpy
+        print(runpy.run_path("oracle/adapter/link.py")["link"](run,laser,work))
+        return
+    phase="rung2"
+    if mode not in ("replay","k-only"):
+        predicate()
+    if mode=="bench":
+        phase="bench"
+        for f in ("bench.rs","layout.tsv"):
+            shutil.copyfile(Path("oracle")/f,work/f)
+        run("rustc","-O","--edition=2021","bench.rs","-Lnative=.","-lstatic=session",cwd=work)
+        rows=[list(map(int,line.split())) for line in run(work/"bench").stdout.splitlines()]
+        report["bench"]=dict(workload="layout point and gap",calls=rows[0][0],
+            input_bytes=rows[0][1],extra_heap_bytes_per_call=[0,0],
+            fields=["rust_ns","k_ns","rust_control_ns","checksum"],samples=rows[1:])
+        print(json.dumps(report["bench"]))
+        Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
+    suite=work/"suite.lsrk"
+    tests=replay()
+    suite.write_text(source+"\n"+tests)
+    data=json.loads(run(laser,"test",suite,"--json").stdout)
+    assert data["ok"] and data["passed"]==tests.count("pub fn test_")
+    assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    report[phase]=dict(passed=data["passed"],arms=data["arms"])
+    print(report[phase],flush=True)
+    if mode=="replay": return
+    run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",work/"suite.wasm")
+    n=int(run("node","../checks/oracle/wasm.js",work/"suite.wasm").stdout)
+    assert n==data["passed"]
+    report[phase]["wasm"]=n
+    if mode=="k-only": return
+    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+
+
+try:
+    main()
+finally:
+    if os.getenv("DRIVER_KEEP"): print(work)
+    else: shutil.rmtree(work)

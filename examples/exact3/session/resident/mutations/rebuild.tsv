@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+rebuild.lsrk	6	1	!=	==	refused	3	if op!=19 and op!=20: return 0
+rebuild.lsrk	7	1	!=	==	refused	3	if replay.taken!=0 and replay.taken_revision==revision: return replay.taken
+rebuild.lsrk	13	1	or	and	refused	2	if op==18 or op==8: return accepted
+rebuild.lsrk	16	1	stamp==0	false	refused	2	if stamp==0: return true
+rebuild.lsrk	21	1	or	and	refused	3	if op==19 or op==20:
+rebuild.lsrk	22	1	false	true	refused	3	if stamp==0 or stamp!=ses_resident_stamp(replay:, op:, revision:): return false
+rebuild.lsrk	22	1	stamp==0 or stamp!=ses_resident_stamp(replay:, op:, revision:)	false	refused	4	if stamp==0 or stamp!=ses_resident_stamp(replay:, op:, revision:): return false
+rebuild.lsrk	27	1	stamp==replay.taken	true	refused	3	if stamp==replay.taken: replay.taken=0
+rebuild.lsrk	28	1	==	!=	refused	2	if op==48:
+rebuild.lsrk	38	1	==	!=	refused	3	if tag==0: return 0
+rebuild.lsrk	39	1	==	!=	refused	3	if tag==1:
+rebuild.lsrk	40	1	observed and (verdict==0 or verdict==15 or verdict==4)	false	refused	3	if observed and (verdict==0 or verdict==15 or verdict==4): return 2
+rebuild.lsrk	42	1	tag==2	false	refused	3	if tag==2: return 3
+rebuild.lsrk	43	1	tag!=3 or not has_reply	false	refused	3	if tag!=3 or not has_reply: return 6
+rebuild.lsrk	51	1	file.path==0 or (file.external==0 and file.opened==0)	true	refused	3	if file.path==0 or (file.external==0 and file.opened==0): return 1
+rebuild.lsrk	51	1	==	!=	refused	2	if file.path==0 or (file.external==0 and file.opened==0): return 1
+rebuild.lsrk	51	1	==	!=	refused	2	if file.path==0 or (file.external==0 and file.opened==0): return 1
+rebuild.lsrk	52	1	or	and	refused	3	if file.external!=0 or file.written==0: return 2
+rebuild.lsrk	52	1	file.external!=0 or file.written==0	false	refused	3	if file.external!=0 or file.written==0: return 2
+rebuild.lsrk	53	1	not ses_resident_file_check(selected: true, tracked: true, readable:, written:, current:)	false	refused	3	if not ses_resident_file_check(selected: true, tracked: true, readable:, written:, current:): return 2
+rebuild.lsrk	62	1	design!=0	true	refused	3	if design!=0: phase=1
+rebuild.lsrk	72	1	r.typed!=0	true	refused	3	if r.typed!=0: r.phase=next+1
+rebuild.lsrk	73	1	r.design!=0	true	refused	2	if r.design!=0: r.phase=next
+rebuild.lsrk	75	1	and	or	refused	3	if error!=0 and command<6:
+rebuild.lsrk	82	1	command==1 and r.typed!=0	false	refused	4	if command==1 and r.typed!=0: r.phase=2
+rebuild.lsrk	82	1	==	!=	refused	3	if command==1 and r.typed!=0: r.phase=2
+rebuild.lsrk	91	1	or	and	refused	3	if previous>old.len or n>fresh.len or cut>end or end>journal.len:
+rebuild.lsrk	91	1	or	and	refused	2	if previous>old.len or n>fresh.len or cut>end or end>journal.len:
+rebuild.lsrk	102	1	>=	>	refused	2	if j>=previous:
+rebuild.lsrk	109	1	ses_resident_holder(claim: cap, present: true, held: authority)!=0 or row.work!=prior.work or row.call!=prior.call or row.args!=prior.args or row.source!=prior.source	true	refused	2	if ses_resident_holder(claim: cap, present: true, held: authority)!=0 or row.work!=prior.work or row.call!=prior.call or row.args!=prior.args or row.source!=prior.source:
+rebuild.lsrk	109	1	ses_resident_holder(claim: cap, present: true, held: authority)!=0 or row.work!=prior.work or row.call!=prior.call or row.args!=prior.args or row.source!=prior.source	false	refused	2	if ses_resident_holder(claim: cap, present: true, held: authority)!=0 or row.work!=prior.work or row.call!=prior.call or row.args!=prior.args or row.source!=prior.source:
+rebuild.lsrk	119	1	<	<=	refused	1	for j in cut..<end:
+rebuild.lsrk	122	1	==	!=	refused	2	if entry.tag!=3 or turn.reply==0: continue
+rebuild.lsrk	127	1	and	or	refused	3	if cap.ticket==turn.ticket and row.call!=0 and row.live!=0:
+rebuild.lsrk	127	1	cap.ticket==turn.ticket and row.call!=0 and row.live!=0	true	refused	3	if cap.ticket==turn.ticket and row.call!=0 and row.live!=0:
+rebuild.lsrk	127	1	cap.ticket==turn.ticket and row.call!=0 and row.live!=0	false	refused	2	if cap.ticket==turn.ticket and row.call!=0 and row.live!=0:
+rebuild.lsrk	150	1	or	and	refused	3	if old.generation!=epoch or epoch==18446744073709551615 or candidate.engine==0: return 2
+rebuild.lsrk	150	1	==	!=	refused	3	if old.generation!=epoch or epoch==18446744073709551615 or candidate.engine==0: return 2
+rebuild.lsrk	150	1	==	!=	refused	2	if old.generation!=epoch or epoch==18446744073709551615 or candidate.engine==0: return 2
+rebuild.lsrk	157	1	==	!=	refused	4	if at==between.len: return 1

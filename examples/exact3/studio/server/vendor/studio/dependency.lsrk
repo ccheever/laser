@@ -1,0 +1,24 @@
+// The carrier supplies an external Contract transaction. It enters
+// Publish only after validation and returns after commit or rollback.
+// No board state is made current inside the callback.
+fn studio_contract(accepted, first_refusal: u64) -> bool:
+	return accepted!=0 or first_refusal==0
+
+@export_abi
+pub fn studio_io(previous: u32, found, ok: bool) -> u32:
+	return host_revision_request(previous:, found:, ok:)
+
+@export_abi
+pub fn studio_path(manifest: Slice[u8], beside: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return host_design(s: manifest, beside:, edit dst:)
+
+@export_abi
+pub fn studio_digest(design, source: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	return host_revision(design:, source:, edit dst:)
+
+@export_abi
+pub fn studio_io_error(path, error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return host_read_failure(path:, error:, edit dst:)

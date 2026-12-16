@@ -1,6 +1,6 @@
 pub fn live_symbols(map: &[u8]) -> Result<Vec<&[u8]>> {
     mod ledger_k {
-        include!(concat!(env!("AT_WORK"), "/abi/packages.rs"));
+        include!(concat!(env!("AT_WORK"), "/traced.rs"));
     }
     let read = |dst: &mut [u8]| ledger_k::ffi::at_ledger_live_symbols(map, dst).unwrap();
     let required = read(&mut []);

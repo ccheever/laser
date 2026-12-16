@@ -20,6 +20,7 @@ PYTHON
 fi
 export PATH="$s:$PATH"
 python3 oracle/rejections.py
+"$LASER" test shared_tests.lsrk inventory_tests.lsrk receiver_tests.lsrk --target=native64 --native-timeout-ms 3600000
 python3 oracle/join.py "$s/api.lsrk"
 python3 oracle/audit.py "$s/api.lsrk"
 if [[ ${1:-} == replay ]]; then
@@ -29,7 +30,7 @@ else
     cat "$s/api.lsrk" oracle/replay.lsrk "$s/stock.lsrk" > "$s/replay_all.lsrk"
 fi
 python3 oracle/audit.py "$s/replay_all.lsrk"
-"$LASER" test "$s/replay_all.lsrk" --target=native64
+"$LASER" test "$s/replay_all.lsrk" --target=native64 --native-timeout-ms 3600000
 for target in native64 wasm32; do
     "$LASER" verify "$s/api.lsrk" --target="$target" --lean --json > "$s/$target.json"
 done

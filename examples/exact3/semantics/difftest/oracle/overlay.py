@@ -100,7 +100,11 @@ mod dt_columns;
         lib=(lib[:a]+Path('oracle/adapter/refusal.rs').read_text()+
              Path('compare/oracle/verdict.rs').read_text()+lib[b:])
     if not adapter:
-        (src/'dt_bypass.rs').write_text(copies())
+        with (src/'rng.rs').open('a') as f:
+            f.write('\npub(crate) fn observed_seed(r:Rng)->u64{r.0}\n')
+        with (src/'state_path.rs').open('a') as f:
+            f.write('\npub(crate) fn observed_item(s:&str,i:usize,a:char,b:char)->Option<&str>{item(s,i,a,b)}\n')
+        (src/'dt_bypass.rs').write_text(copies((src/'dt.rs').read_text()))
         lib+='\n#[cfg(test)] mod dt_bypass;\n'
         shutil.copyfile('oracle/mirror.rs',src/'dt_mirror_ref.rs')
         shutil.copyfile('oracle/adapter/mirror.rs',src/'dt_mirror_adapter.rs')

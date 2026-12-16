@@ -42,6 +42,8 @@ def run(rung, name, args, cwd=Path(".")):
         counts = map(sum, zip(*(map(int, row) for row in matches)))
         entry["passed"], entry["failed"], entry["ignored"] = counts
     for key, pattern in [
+        ("pin_tests", r"(\d+) imported pin tests passed"),
+        ("ordered_completions", r"(\d+) ordered completions matched std::fs"),
         ("imported_walks", r"(\d+) imported Directory walks passed"),
         ("live_batches", r"(\d+) live Directory batches matched"),
         ("inputs_per_entry", r"(\d+) generated inputs per entry"),
@@ -69,7 +71,14 @@ def run(rung, name, args, cwd=Path(".")):
         match = re.search(pattern, text)
         if match:
             entry[key] = int(match[1])
-    if name in ("shared", "wasm"):
+    if name == "replay" and not proc.returncode:
+        report = json.loads(text)
+        result, = report["entries"]
+        assert report["test_report_version"] == 2 and report["ok"]
+        assert Path(result["path"]) == s / "vectors.lsrk" and result["status"] == "complete"
+        assert all(t["status"] == "passed" for t in result["tests"])
+        entry["tests"] = report["passed"]
+    if name in ("shared", "wasm", "pins"):
         lean = re.search(r"LEAN (\d+)/(\d+)", text)
         if lean:
             entry[name+"_approved"], entry[name+"_sites"] = map(int, lean.groups())
@@ -121,6 +130,7 @@ if not build["exit"]:
     stage(1, "wasm")
     stage(1, "shared")
     stage(2, "walk")
+    stage(2, "pins")
     stage(2, "decoder")
     run(2, "process", ["python3", "oracle/process.py"])
 if not build["exit"] and not harvest["exit"]:
@@ -130,7 +140,7 @@ if not build["exit"] and not harvest["exit"]:
     pool = ThreadPoolExecutor(max_workers=1)
     faults = pool.submit(run, 2, "kmutate", ["python3", "-u", "oracle/km.py"])
     if not vectors["exit"]:
-        tests = run(2, "replay", [laser, "test", s / "vectors.lsrk"])
+        tests = run(2, "replay", [laser, "test", s / "vectors.lsrk", "--json", "--native-timeout-ms", "3600000"])
         vectors["fatal_cases"] = len(Path("oracle/fatal.jsonl").read_text().splitlines())
         local_tests = len(re.findall(r"^pub fn test_", (s/"fs.lsrk").read_text(), re.M))
         if tests.get("tests") != harvest["snapshots"] + vectors["fatal_cases"] + local_tests:

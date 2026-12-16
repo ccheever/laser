@@ -1,0 +1,128 @@
+// Expose the session without lending a Rust parser across the ABI.
+// The control loan is separate from document storage and source bytes.
+@export_abi
+pub fn cs_p_session_open(mode, source_id, count, start, lexed: u32, edit state: Slice[u32]) -> u32:
+  if mode>4 or state.len<9: return CS_NONE
+  let s=cs_session_open(mode:, source_id:, tokens: count, start:, lexical: lexed)
+  if not cs_session_write(s:, edit dst: state): return CS_NONE
+  return cs_session_request(s)
+
+@export_abi
+pub fn cs_p_session_finish(request, pos, file, margins, edits: u32, failed: bool, edit state: Slice[u32]) -> u32:
+  if state.len<9 or state[3]>11: return CS_NONE
+  var s=cs_session_read(state)
+  if not cs_session_resume(edit s:, request:, pos:, file:, margins:, edits:, failed:): return CS_NONE
+  if not cs_session_write(s:, edit dst: state): return CS_NONE
+  return s.phase
+
+// Construct once for either an isolated token loan or a source file.
+// A canonical request also opens the edit stream before the child runs.
+@export_abi
+pub fn cs_p_boot(count, size, request: u32) -> CsParser:
+  var p=cs_p_init(count)
+  p.source=size
+  if request==3: p.canonical_option_edits=0
+  return p
+
+@export_abi
+pub fn cs_p_file_request(normalize: bool, source_id, count, lexed: u32, edit state: Slice[u32]) -> u32:
+  var mode: u32=2
+  if normalize: mode=1
+  return cs_p_session_open(mode:, source_id:, count:, start: 0, lexed:, edit state:)
+
+fn cs_p_exact_id(id, word: Slice[u8]) -> bool:
+  return id.len==word.len and cs_matches(data: id, pos: 0, word:)
+
+@export_abi
+pub fn cs_p_retired_id(id: Slice[u8]) -> bool:
+  if cs_p_exact_id(id:, word: b"syntax-list-type"): return true
+  if cs_p_exact_id(id:, word: b"syntax-method-form"): return true
+  if cs_p_exact_id(id:, word: b"syntax-view-keyword"): return true
+  if cs_p_exact_id(id:, word: b"syntax-else-keyword"): return true
+  return cs_p_exact_id(id:, word: b"syntax-match-default")
+
+// Run the same boundary predicate on the source and replacement loans.
+fn cs_p_byte_range(src: Slice[u8], lo, hi: u32, accept: fn(src: Slice[u8], i: u32) -> bool) -> bool:
+  return lo<=hi and hi<=src.len and accept(src:, i: lo) and accept(src:, i: hi)
+
+// One row per replacement. Columns are one-based byte offsets. The
+// caller lends a scratch destination, consumed only on success.
+@export_abi
+pub fn cs_p_apply_optional(src: Slice[u8], spans: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if spans.len%5!=0: return CS_NONE
+  var lines: Arena[u32]=arena_new(0)
+  if not lines.push(0): return CS_NONE
+  for i in 0..<src.len:
+    if src[i]==10 and not lines.push(i+1): return CS_NONE
+  var edits: Arena[CsRepairRange]=arena_new(0)
+  var used: u32=0
+  let count=spans.len/5
+  for i in 0..<count:
+    let j=i*5
+    let a=spans[j]
+    let b=spans[j+2]
+    let left=spans[j+1]
+    let right=spans[j+3]
+    let size=spans[j+4]
+    if a==0 or a>b or b>lines.len or left==0 or right==0 or size>text.len-used: return CS_NONE
+    let from=lines.at(a-1)
+    let to=lines.at(b-1)
+    if left-1>src.len-from or right-1>src.len-to: return CS_NONE
+    let lo=from+(left-1)
+    let hi=to+(right-1)
+    if not cs_p_byte_range(src:, lo:, hi:, accept: cs_p_boundary): return CS_NONE
+    if not cs_p_byte_range(src: text, lo: used, hi: used+size, accept: cs_p_boundary): return CS_NONE
+    let item=CsRepairRange(lo:, hi:, start: used, end: used+size)
+    if not cs_repair_insert(edit rows: edits, item:): return CS_NONE
+    used+=size
+  if used!=text.len: return CS_NONE
+  var pos: u32=0
+  var copied: u32=0
+  for i in 0..<count:
+    let item=edits.at(i)
+    let original=src.tail(copied)
+    let change=text.tail(item.start)
+    pos=cs_bytes(edit dst:, pos:, src: original.take(item.lo-copied))
+    if pos==CS_NONE: return CS_NONE
+    pos=cs_bytes(edit dst:, pos:, src: change.take(item.end-item.start))
+    if pos==CS_NONE: return CS_NONE
+    copied=item.hi
+  return cs_bytes(edit dst:, pos:, src: src.tail(copied))
+
+// Input stride 10: attribute coordinates, start coordinates and last
+// line/end column. Keep one selected value per attribute. A value row
+// stores key ID, start ID, adjusted end column and two byte offsets.
+@export_abi
+pub fn cs_p_margin_map(src: Slice[u8], spans: Slice[u32], edit lines: Slice[u32], edit values: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let full=CsResult(status: CS_TOKEN_FULL, value: 0)
+  if spans.len%10!=0 or values.len<spans.len/2: return full
+  var index: Arena[CsSpanEntry]=arena_new(0)
+  var p=cs_p_init(0)
+  var used: u32=0
+  let count=spans.len/10
+  // The byte offsets and the adjusted end column follow the value ID.
+  var offsets: Arena[u32]=arena_new(0)
+  for i in 0..<count:
+    let j=i*10
+    let start=cs_span_at(line: spans[j+4], col: spans[j+5], end_col: spans[j+6], source_id: spans[j+7])
+    let end=cs_span_at(line: spans[j+8], col: 1, end_col: spans[j+9], source_id: start.source_id)
+    var at=start
+    let r=cs_p_margin_value(edit p:, src:, edit lines:, start:, end:, edit at:, edit dst: dst.tail_mut(used))
+    if r.status!=0: return r
+    if not offsets.push(at.end_col) or not offsets.push(used): return full
+    if r.value!=CS_NONE:
+      used+=r.value
+      let item=CsSpanEntry(line: spans[j], col: spans[j+1], end_col: spans[j+2], source_id: spans[j+3], key: i, value: i)
+      if not cs_span_set(edit rows: index, item:): return full
+    if not offsets.push(used): return full
+  let n=index.len
+  for i in 0..<n:
+    let entry=index.at(i)
+    let j=i*5
+    let k=entry.value*3
+    values[j]=entry.key
+    values[j+1]=entry.value
+    values[j+2]=offsets.at(k)
+    values[j+3]=offsets.at(k+1)
+    values[j+4]=offsets.at(k+2)
+  return CsResult(status: CS_OK, value: n)

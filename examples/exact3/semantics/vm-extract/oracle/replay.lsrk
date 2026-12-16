@@ -1,0 +1,42 @@
+// One independent session per trace. The packet stores only the nonzero
+// prefix, but every response checks all eleven words, including the tail.
+fn vm_replay(data: Slice[u8]) -> bool:
+	facets fuel
+	var s=VmState(pos: 0, mode: 0, phase: 0, base: 0, pc: 0, op: 0, a: 0, b: 0, c: 0, left: 0, right: 0, kind: 0, x: 0, mark: 0, slot: 0)
+	var stack: Arena[u32]=arena_new(0)
+	var locals: Arena[u32]=arena_new(0)
+	var frames: Arena[VmCallback]=arena_new(0)
+	var kept: Arena[u32]=arena_new(0)
+	var pairs: Arena[VmPair]=arena_new(0)
+	var io: FixedArray[u64,11]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let n=as_u32(data[at])
+		let m=as_u32(data[at+1])
+		let tag=as_u32(data[at+2])
+		at+=3
+		for i in 0..<11:
+			io[i]=0
+			if i<n:
+				io[i]=data.read_u64_le(at)
+				at+=8
+		let answer=vm_exchange(edit s:, edit stack:, edit locals:, edit frames:, edit kept:, edit pairs:, edit io: io.as_mut_slice())
+		if answer!=tag: return false
+		for j in 0..<11:
+			var expected: u64=0
+			if j<m:
+				expected=data.read_u64_le(at)
+				at+=8
+			if io[j]!=expected: return false
+	return at==data.len
+
+@export_abi
+pub fn vm_batch(data: Slice[u8]) -> u32:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let size=data.read_u32_le(at)
+		at+=4
+		if not vm_replay(data.tail(at).take(size)): return at
+		at+=size
+	return 0
