@@ -39,16 +39,13 @@ def main(mode):
     comparison=excerpt(surf,'if before == size',' {').removeprefix('if ')
     header+='fn same(before:[f64;2],size:[f64;2])->bool{'+comparison+'}\n'
     extra=Path('oracle/host_probe.rs')
-    if extra.exists():
-        host=(root/'host.rs').read_text()
-        types=(root.parent.parent/'device/src/types.rs').read_text()
-        fields=excerpt(types,'record!(AdapterIdentity {','});').split('{')[1]
-        header+='# [derive(Debug,Copy,Clone)] struct AdapterIdentity{'+fields+'}\n'
-        error=excerpt(host,'format!(\n                "host layer belongs',');\n        }')
-        header+='fn wrong(host:AdapterIdentity,executor:AdapterIdentity)->String{'+error.replace('host.adapter, self.adapter','host, executor')+'}\n'
-        header+=extra.read_text()
-    else:
-        header+='fn host_check(_: [u64;6]) {}\n'
+    host=(root/'host.rs').read_text()
+    types=(root.parent.parent/'device/src/types.rs').read_text()
+    fields=excerpt(types,'record!(AdapterIdentity {','});').split('{')[1]
+    header+='# [derive(Debug,Copy,Clone)] struct AdapterIdentity{'+fields+'}\n'
+    error=excerpt(host,'format!(\n                "host layer belongs',');\n        }')
+    header+='fn wrong(host:AdapterIdentity,executor:AdapterIdentity)->String{'+error.replace('host.adapter, self.adapter','host, executor')+'}\n'
+    header+=extra.read_text()
     (work/'original.rs').write_text(header)
     shutil.copyfile('oracle/actions.rs',work/'actions.rs')
     run('rustc','--edition=2024','-O','actions.rs','-L','.','-lstatic=actions','-o','actions')

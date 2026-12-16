@@ -1,6 +1,7 @@
+from "rows.lsrk" import GmDeviceThread
 from "shared.lsrk" import GmPresented
 from "gm_callbacks.lsrk" import GmSignal, gm_on_main
-from "gm_surface_slots.lsrk" import gm_surfaces_listen, gm_surfaces_deliver
+from "gm_surface_slots.lsrk" import gm_surfaces_reserve, gm_surfaces_listen, gm_surfaces_deliver
 from "gm_surfaces.lsrk" import gm_surfaces_presenting
 from "gm_view.lsrk" import gm_surfaces_writes, gm_surfaces_remove
 
@@ -140,3 +141,38 @@ pub fn gm_surfaces_window_error(missing: bool, part: u32, edit dst: Slice[u8]) -
 @export_abi
 pub fn gm_surfaces_conversion(present: bool) -> bool:
 	return not present
+
+// A single TLS cell stores this state. Recovery keeps the Rc owner alive.
+pub record GmSurfacesReservations:
+	count: u64
+	exclusive: u64
+
+@export_abi
+pub fn gm_surfaces_reservation(edit owner: GmDeviceThread, edit state: GmSurfacesReservations, host, main, release: bool) -> u32:
+	var counts: FixedArray[u64,2]=fixed_new()
+	counts[0]=state.count
+	counts[1]=state.exclusive
+	let code=gm_surfaces_reserve(edit owner:,edit counts: counts.as_mut_slice(),host:,main:,release:)
+	state.count=counts[0]
+	state.exclusive=counts[1]
+	return code
+
+fn gm_surfaces_identity(words: Slice[u32], at, offset: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=gm_surfaces_put(text: b"AdapterIdentity { backend: ",offset:,edit dst:)
+	n=gm_surfaces_number(value: as_u64(words[at]),offset: n,edit dst:)
+	n=gm_surfaces_put(text: b", vendor: ",offset: n,edit dst:)
+	n=gm_surfaces_number(value: as_u64(words[at+1]),offset: n,edit dst:)
+	n=gm_surfaces_put(text: b", device: ",offset: n,edit dst:)
+	n=gm_surfaces_number(value: as_u64(words[at+2]),offset: n,edit dst:)
+	return gm_surfaces_put(text: b" }",offset: n,edit dst:)
+
+@export_abi
+pub fn gm_surfaces_wrong_device(words: Slice[u32], edit dst: Slice[u8]) -> u32:
+	requires words.len==6
+	facets fuel
+	var n=gm_surfaces_put(text: b"host layer belongs to another Metal device (",offset: 0,edit dst:)
+	n=gm_surfaces_identity(words:,at: 0,offset: n,edit dst:)
+	n=gm_surfaces_put(text: b", executor ",offset: n,edit dst:)
+	n=gm_surfaces_identity(words:,at: 3,offset: n,edit dst:)
+	return gm_surfaces_put(text: b"); fix: create the executor for this host layer",offset: n,edit dst:)

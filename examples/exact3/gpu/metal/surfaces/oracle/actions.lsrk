@@ -1,6 +1,7 @@
+from "rows.lsrk" import GmDeviceThread
 from "shared.lsrk" import GmPresented
 from "gm_callbacks.lsrk" import GmSignal
-from "gm_surface_actions.lsrk" import GmSurfacesWindow, gm_surfaces_install, gm_surfaces_remove_view, gm_surfaces_window_error, gm_surfaces_conversion, GmSurfacesSettings, gm_surfaces_settings, gm_surfaces_batch, gm_surfaces_register, gm_surfaces_record, gm_surfaces_mismatch, gm_surfaces_rollback
+from "gm_surface_actions.lsrk" import GmSurfacesReservations, gm_surfaces_reservation, gm_surfaces_wrong_device, GmSurfacesWindow, gm_surfaces_install, gm_surfaces_remove_view, gm_surfaces_window_error, gm_surfaces_conversion, GmSurfacesSettings, gm_surfaces_settings, gm_surfaces_batch, gm_surfaces_register, gm_surfaces_record, gm_surfaces_mismatch, gm_surfaces_rollback
 
 pub fn test_gm_surfaces_payloads() -> bool:
 	facets fuel
@@ -117,3 +118,31 @@ pub fn test_gm_surfaces_window_text() -> bool:
 			if m!=tail.len+2 or not dst.as_slice().eq_at(0,tail): return false
 		if gm_surfaces_window_error(missing:,part: 3,edit dst: dst.as_mut_slice())!=0: return false
 	return true
+
+pub fn test_gm_surfaces_tls() -> bool:
+	var state=GmSurfacesReservations(count: 0,exclusive: 0)
+	var owner=GmDeviceThread(host: 0,thread: 0)
+	var other=owner
+	if gm_surfaces_reservation(edit owner:,edit state:,host: true,main: true,release: false)!=2: return false
+	if state.count!=0 or state.exclusive!=0: return false
+	if gm_surfaces_reservation(edit owner:,edit state:,host: true,main: false,release: false)!=0: return false
+	if state.count!=1 or state.exclusive!=1 or owner.host!=1: return false
+	if gm_surfaces_reservation(edit owner: other,edit state:,host: false,main: false,release: false)!=1: return false
+	if state.count!=1 or state.exclusive!=1: return false
+	if gm_surfaces_reservation(edit owner:,edit state:,host: true,main: false,release: true)!=0: return false
+	if state.count!=0 or state.exclusive!=0: return false
+	state.count=0xffffffff
+	if gm_surfaces_reservation(edit owner:,edit state:,host: false,main: false,release: false)!=0: return false
+	return state.count==0x100000000 and state.exclusive==0
+
+pub fn test_gm_surfaces_adapter_text() -> bool:
+	facets fuel
+	var words: FixedArray[u32,6]=fixed_new()
+	for i in 0..<6:
+		words[i]=i
+	words[5]=0xffffffff
+	let expected=b"host layer belongs to another Metal device (AdapterIdentity { backend: 0, vendor: 1, device: 2 }, executor AdapterIdentity { backend: 3, vendor: 4, device: 4294967295 }); fix: create the executor for this host layer"
+	var dst: FixedArray[u8,320]=fixed_new()
+	if gm_surfaces_wrong_device(words: words.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))!=expected.len: return false
+	if gm_surfaces_wrong_device(words: words.as_slice(),edit dst: dst.as_mut_slice())!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected)

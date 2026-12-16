@@ -9,7 +9,7 @@ def overlay(tree):
     replace(device,"layers: BTreeMap::new(),","layers: Layers::default(),")
     device.write_text(device.read_text()+binding("layers")+Path("shared/adapter/layers.rs").read_text())
     section(root/"host.rs","thread_local! {","impl MetalDevice {",
-            binding("surfaces")+binding("surface_slots")+Path("surfaces/oracle/adapter/host.rs").read_text())
+            binding("surfaces")+binding("surface_slots")+binding("surface_actions")+Path("surfaces/oracle/adapter/host.rs").read_text())
     section(root/"window.rs", "    pub fn unseen(self)", "impl MetalDevice {", """
     pub fn unseen(self) -> Option<&'static str> {
         let session=gm_surface_slots::GmSession{present:self.present as u32,on_console:self.on_console as u32,asleep:self.asleep as u32};
@@ -141,6 +141,10 @@ def overlay(tree):
     section(p,"    fn apply(&self, layer:", "pub(super) fn configure_view_layer",adapter("view"))
     section(p,"    pub(super) fn check_size(","    /// After a frame",adapter("size"))
     section(p,"                if let pacing::Paced::Link(pacer) = &self.pacing {","                if action==2",adapter("return"))
+    section(host,"            return Err(format!(","        }\n        self.attach_layer(", """
+            let words=[host.adapter.backend,host.adapter.vendor,host.adapter.device,
+                self.adapter.backend,self.adapter.vendor,self.adapter.device];
+            return Err(surface::diagnostic(|out|gm_surface_actions::gm_surfaces_wrong_device(&words,out).unwrap()));""")
     section(host,"            MetalSurfaceConfig {","            visible,", "            surface::view_config(pixels).0,")
     replace(p,"let settings = DrawableSettings::new(WINDOW_FORMAT, true, true)?;", """let (config,count_new)=view_config([0,0]);
     let settings=DrawableSettings::new(config.format,gm_view::gm_surfaces_srgb(true,config.format as u32).unwrap(),config.allows_next_drawable_timeout)?;""")
@@ -207,7 +211,7 @@ def wrong_answers(tree,cargo,run):
     for file,call,wrong,target,name in [
         ("surface.rs","gm_surfaces_texture(Kind::Texture as u32,texture.index,staged.is_some(),&object)","0u32","surface","layer_presents_on_the_frame_command_buffer"),
         ("window.rs","gm_surfaces_session(session)","0u32","lib","a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not"),
-        ("host.rs","gm_surfaces_reserve(owner,&mut state,host,main,release)","1u32","lib","another_host_device_is_refused_before_claiming_its_layer"),
+        ("host.rs","gm_surfaces_reservation(owner,&mut state,host,main,release)","1u32","lib","another_host_device_is_refused_before_claiming_its_layer"),
     ]:
         p=tree/"metal/src"/file
         original=p.read_text()
