@@ -20,6 +20,8 @@ def key(name):
     put(name,Path(name).read_bytes())
     put('rendered',program(Path(name).stem).encode())
     for path in [Path('../types.lsrk'),Path('oracle/vectors.jsonl'),
+                 *[Path('oracle')/f for f in ('sweep.py','sweep.sh','wasm.js','render.py',
+                     'replay_result.py','build_source.py')],
                  *sorted(p for p in Path('vendor').rglob('*') if p.is_file())]:
         put(str(path),path.read_bytes())
     return dict(pin=pin,inputs_sha256=h.hexdigest())

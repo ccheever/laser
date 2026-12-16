@@ -10,8 +10,8 @@ after_close oracle records errors and both warning boundaries. The
 private oracle uses the original digest and identity source. The
 capture timestamp is a fixed sample in the oracle.
 
-K renders the text from cli::not_saved locally because commands has
-no provider yet. It uses snapshot 007 base_digits. A trusted Rust
+The initial port rendered cli::not_saved locally because commands had
+no provider at the time. It uses snapshot 007 base_digits. A trusted Rust
 String loan is already valid UTF-8. Unix paths are binary. A short
 loan returns the total and cannot publish its partial writes.
 No K engine, writer, resident or hosting implementation was substituted
@@ -49,8 +49,8 @@ dispatch of terminal completions. The new invalid-plan case checks each
 bad field alone and then sends a well-formed completion after handoff.
 The initial close sample left a strict comparison at the write boundary
 undetected with excess capacity. The large replay buffer is now lent at
-the exact expected length. Each historical sample retains its original
-outcomes in oracle. The seeded replay is the check for those repairs.
+the exact expected length. The audit samples supersede the original
+outputs retained in Git history. The seeded replay is the check for those repairs.
 
 The first scene sample missed a legal end offset with zero children.
 The exact boundary now has its own case, including the count limit.
@@ -164,7 +164,7 @@ The helper from a previous supplemental run was newer than the source
 staged with preserved mtimes. Touching the byte-checked stock helper
 before each unmodified run restored the original counts. The harness
 compares every failure name with multiplicity and saves both logs.
-Any unfiltered Cargo failure still fails the command.
+At that stage any unfiltered Cargo failure failed the command.
 
 The actor lends storage for sorted numeric stream rows. K finds keys,
 moves the occupied prefix and recycles slots. The stream itself stays
@@ -245,3 +245,49 @@ The fresh timing run measured 12 pairs, with medians of 19.88 ms Rust,
 20.07 ms K and 19.69 ms on the Rust repeat. It uses the same input and
 20,000 rounds per sample. The combined peak remained 1,654,784 bytes.
 The repository gate passed in 26.12 seconds.
+
+## Independent review on compiler 3214567e
+
+The new repeated-key examples use TextColour::of_mut twice, first with
+one insertion order and then its reverse. A BTreeMap entry is unique.
+The old projection passed 130 of 132 tests. Both new cases failed
+because it selected the earliest insertion. A backward scan fixed the
+flat input. The live map still supplies one row per key.
+
+The stream index now splits at the highest differing bit. At most 64
+branch positions exist on a path. Replacement leaves the slot stable,
+detach releases a leaf and its parent, and subtree sizes give sorted
+rank without a shift. A million interleaved operations agreed across
+the original sorted API, the trie and BTreeMap. The ordered stress case
+also tries each new key before growing its loan. The K indices have
+u32 capacity. A UnixStream remains a native resource.
+
+The 64 KiB field loans split a multibyte character at a boundary.
+Offsets and totals stay u64. No 4 GiB string was allocated. The
+generated comparison now uses NaN class and compares every other gap
+by bits. For timing, the 12 paired digest rounds had medians of 61.25 ms
+for Rust, 41.61 ms for K and 60.32 ms for the Rust repeat. Combined
+peak was 1,654,784 bytes. The samples vary substantially under load.
+
+At 31a620780c joined failed with
+`AssertionError: vendor/contract/syntax/members/test_steps.lsrk`.
+A private refresh of stale providers exposed
+`session.lsrk: K line 22340: shared type SesHostOffer conflicts with a declaration in session.lsrk`.
+Renaming that hosting type in the scratch copy exposed
+`cli_shared.lsrk: K line 3: shared type CliRange conflicts with a declaration in session.lsrk`.
+No assembled scratch edits enter the reported build. To reproduce
+combined.json, archive examples/exact3 from 3225fb7484 in scratch,
+replace only session/launch with this group and run its joined check.
+That earlier lead snapshot plus launch builds on both targets.
+
+The comparison now records absolute integration status separately.
+The old unconditional failure on matching Cargo errors is historical.
+A forced false closed_ok check exited 1 at the Laser test stage while
+a concurrent clean run kept its own generated bindings and suite.
+The seven thin guards, the sweep fingerprints and the generator counts
+are described in AUDIT-RESPONSE.md.
+
+The fresh differential completed in 883.117 seconds. The first npm
+check stopped at 60.01 s with `LLP references and metadata: spawnSync python3 ETIMEDOUT`.
+The same command then passed in 59.18 s with all 22 regressions and
+zero unchecked LLP references.

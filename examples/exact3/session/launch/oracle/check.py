@@ -4,7 +4,8 @@ import json
 import os
 from pathlib import Path
 import platform
-import re
+import time
+import tempfile
 import shlex
 import shutil
 import subprocess
@@ -12,7 +13,7 @@ import sys
 
 from render import replay
 from replay_result import complete
-from workspace import target, tree, prepare, private, generated
+from workspace import target, work, tree, prepare, private, generated
 
 root = Path.cwd()
 laser = os.environ['LASER']
@@ -20,8 +21,9 @@ mode = sys.argv[1] if len(sys.argv) > 1 else 'all'
 report = dict(host=platform.platform(), rust_pin=os.environ['EXACT3_PIN'],
               compiler_pin=os.environ['K_PIN'], rustc=subprocess.check_output(
                   ['rustc','--version'],text=True).strip())
+start=time.monotonic()
 phase = 'rung1'
-dest = target / 'launch'
+dest = work / 'build'
 dest.mkdir(exist_ok=True)
 frozen = Path('oracle/vectors.jsonl')
 
@@ -35,7 +37,9 @@ def clean(s):
 def run(*args, cwd=root, allow=False):
     command = clean(shlex.join(list(map(str,args))))
     report.setdefault(phase,{}).setdefault('commands',[]).append(command)
+    before=time.monotonic()
     p = subprocess.run(args,cwd=cwd,capture_output=True,text=True)
+    report[phase].setdefault('runs',[]).append(dict(exit=p.returncode,seconds=round(time.monotonic()-before,3)))
     if p.returncode and not allow:
         print((p.stdout+p.stderr)[-3000:],file=sys.stderr)
         raise RuntimeError(command)
@@ -43,30 +47,8 @@ def run(*args, cwd=root, allow=False):
 
 
 def stage():
-    imports = {}
-    chunks = []
-    for name in Path('sources.order').read_text().splitlines():
-        f = Path(name)
-        if name.startswith('vendor/base/'):
-            if mode != 'replay':
-                snap = sorted(Path('../../base/snapshot').glob('[0-9][0-9][0-9]'))[-1]
-                assert f.read_bytes() == (snap/f.name).read_bytes()
-                report.setdefault('base',{})[f.name] = snap.name
-                print(f.name,'matches base',snap.name,flush=True)
-            shutil.copyfile(f,dest/f.name)
-            continue
-        for line in f.read_text().splitlines():
-            m = re.fullmatch(r'from "([^"]+)" import (.+)', line)
-            if not m:
-                chunks.append(line)
-                continue
-            dep = Path(m[1])
-            if dep.is_file():
-                shutil.copyfile(dep,dest/dep.name)
-            imports.setdefault(dep.name,{}).update(dict.fromkeys(m[2].split(', ')))
-        chunks.append('')
-    head = [f'from "{name}" import {", ".join(keys)}' for name,keys in imports.items()]
-    return '\n'.join(head+chunks)
+    from build_source import assemble
+    return assemble(dest,report.setdefault('base',{}))
 
 
 def test(source, tests, mutant=False):
@@ -103,7 +85,7 @@ def main():
         phase='joined'
         report[phase]={}
         report[phase].update(joined(run,target,laser))
-        Path('combined.json').write_text(json.dumps(report,indent=2)+'\n')
+        save('combined.json')
         return
     source = stage()
     if mode=='replay':
@@ -115,29 +97,33 @@ def main():
         phase='bench'
         report[phase]={}
         report[phase].update(bench(run,dest))
-        Path('bench.json').write_text(json.dumps(report,indent=2)+'\n')
+        save('bench.json')
         return
     phase='rung2'
-    if mode=='all':
+    portable(source)
+    if mode in ('all','rung2'):
+        print('Preparing pinned workspace and observing Rust',flush=True)
         prepare()
         assert oracle() == frozen.read_text(), 'stock outputs differ from vectors'
         report[phase]['generated']=generated(run,dest)
-    portable(source)
+        print('Generated comparisons',report[phase]['generated'],flush=True)
     if mode=='k-only':
         print(json.dumps(report,indent=2))
         return
     seeds(source)
+    print('Rung 2 verified in',round(time.monotonic()-start,2),'seconds',flush=True)
+    if mode=='rung2':
+        save('rung2.json')
+        return
     from integrate import integration, compare
     from adapter.install import install
     phase='stock'
     report[phase]={}
     report[phase]['ok']=integration(run,clean,dest,report[phase])
-    save()
     from gates import control,gates,suite_gate
     from tail import diagnostic
     answers=control(run)
     report[phase]['origin_tail']=diagnostic(run)
-    save()
     install(tree,dest)
     phase='rung3'
     report[phase]={}
@@ -148,29 +134,40 @@ def main():
     report[phase]['tail_matches']=(observed['stock']==observed['linked'] and
                                    observed==json.loads(Path('oracle/tail.json').read_text()))
     report['parity']=report[phase]['tail_matches'] and compare(report['stock'],report[phase]) and report[phase]['matches']
-    save()
+    report['integration_passed']=report['stock']['ok'] and report['rung3']['ok']
+    print('Stock parity',report['parity'],'integration passed',report['integration_passed'],flush=True)
+    if not report['parity']:
+        save()
+        raise SystemExit('Stock and linked results diverged or a command did not run')
+    from parity import refusals
+    report['parity_controls']=refusals(compare,report['stock'],report['rung3'])
     phase='controls'
     report[phase]={}
     report[phase]['private_suite']=suite_gate(run)
     report[phase].update(gates(run,answers))
+    assert report['controls']['private_suite']['refused']
+    assert report['controls']['entries']==report['controls']['refused']>0
     save()
-    if not (report['parity'] and report['stock']['ok'] and report['rung3']['ok']):
-        raise SystemExit(1)
+    print('Differential check passed in',report['elapsed_seconds'],'seconds',flush=True)
 
 
 def oracle():
     outputs=[]
-    for stem in ('reference','scene'):
+    for stem in ('reference','scene','edges'):
         example='launch_'+stem
         shutil.copyfile('oracle/'+stem+'.rs',tree/('session/examples/'+example+'.rs'))
         outputs.append(run('cargo','run','--offline','--locked','--quiet','-p','exact-session',
                            '--example',example,cwd=tree).stdout)
         (tree/('session/examples/'+example+'.rs')).unlink()
-    return ''.join(outputs)+private(run,dest)
+    return ''.join(outputs[:2])+private(run,dest)+outputs[2]
 
 
-def save():
-    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+def save(filename='evidence.json'):
+    report['elapsed_seconds']=round(time.monotonic()-start,3)
+    destfile=Path(os.environ.get('LAUNCH_EVIDENCE',filename))
+    with tempfile.NamedTemporaryFile(dir=destfile.parent,mode='w',delete=False) as f:
+        f.write(json.dumps(report,indent=2)+'\n')
+    os.replace(f.name,destfile)
 
 
 def portable(source):
@@ -191,57 +188,13 @@ def seeds(source):
     report['rung2']['overflow']=overflow(run,dest)
     report['rung2']['queue']=queue(run,dest)
     report['rung2']['binding_skips']=probes(run,dest)
-    mutations(source)
+    from faults import rejected
+    report['rung2']['rejected']=rejected(run,laser,dest,source,replay())
     from audit import sweeps
     report["rung2"]["sweeps"]=sweeps()
 
 
-def mutations(source):
-    rejected=[]
-    tests=replay()
-    for pair in Path('oracle/seeds.tsv').read_text().splitlines():
-        old,new=pair.split('\t')
-        assert old in source,old
-        # Isolate the targeted operation. The full unmodified suite ran above.
-        if old in Path('identity.lsrk').read_text():
-            stem='digest_'
-        elif 'seq!=' in old or 'if next==' in old:
-            stem='connection'
-        elif 'sent:' in old:
-            stem='closing'
-        elif old in Path('walk.lsrk').read_text():
-            stem='walk'
-        elif old in Path('streams.lsrk').read_text():
-            stem='streams'
-        elif old in Path('queue.lsrk').read_text():
-            stem='queue'
-        elif old in Path('resolved.lsrk').read_text():
-            stem='scene_'
-        elif 'saved.' in old or 'action=3' in old:
-            stem='suite'
-        elif 'plan.tag' in old or 'begun.' in old or 'q.op' in old:
-            stem='invalid_plan'
-        else:
-            stem='end_'
-        parts=re.split(r'(?=^(?:pub )?fn )',tests,flags=re.M)
-        subset=''.join(t for t in parts if not t.startswith('pub fn test_') or
-                       t.startswith('pub fn test_ses_launch_'+stem))
-        assert 'pub fn test_' in subset
-        stats=test(source.replace(old,new,1),subset,True)
-        rejected.append(dict(change=pair,failed=stats['failed']))
-        print('Rejected',old,flush=True)
-    report['rung2']['rejected']=rejected
-
-
-
 if __name__=='__main__':
-    if mode not in ('all','k-only','replay','bench','joined'):
-        raise SystemExit('use ./check.sh [k-only|replay|bench|joined]')
-    # The full private bind name includes the pid and subsecond suffix.
-    base=target.parent
-    if 'LANE_ROOT' in os.environ:
-        base=Path(os.environ['LANE_ROOT'])/'scratch'
-    short=base/'lc'
-    short.mkdir(exist_ok=True)
-    os.environ['TMPDIR']=str(short)
+    if mode not in ('all','k-only','replay','bench','joined','rung2'):
+        raise SystemExit('use ./check.sh [all|k-only|replay|bench|joined|rung2]')
     main()

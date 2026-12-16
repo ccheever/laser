@@ -7,6 +7,7 @@ fn main() {
     assert_eq!(ses_launch_finish_id(8).unwrap(), 5);
     assert_eq!(ses_launch_mint(0, 1, false, 2, 3).unwrap() & 1, 1);
     assert_eq!(ses_launch_extension(1, 2, &mut text).unwrap(), 3);
+    assert!(ses_launch_piece(1, 2, b"a", &mut text[..1]).unwrap());
     let left = SesLaunchEnd {
         unsaved: 1,
         ..Default::default()
@@ -82,6 +83,9 @@ fn main() {
     assert_eq!(ses_launch_soonest(q, &rows).unwrap(), 1);
     assert_eq!(ses_launch_scan(&mut rows[0], false, false, 3).unwrap(), 1);
     assert!(ses_launch_take(&mut q, &mut rows, 1).unwrap());
+    let mut index = SesLaunchIndex::default();
+    let mut leaves = [SesLaunchNode::default(); 1];
+    assert_eq!(ses_launch_index(&mut index, &mut leaves, 0, 91).unwrap(), 1);
     let mut links = SesLaunchStreams::default();
     let mut pool = [SesLaunchStream::default(); 1];
     assert_eq!(ses_launch_stream(&mut links, &mut pool, 0, 0).unwrap(), 1);

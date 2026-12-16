@@ -10,6 +10,24 @@
       "$LASER build session.lsrk --release --lean --emit-abi . --static-lib libsession.a",
       "$LASER build session.lsrk --release --lean --target=wasm32 -o session.wasm"
     ],
+    "runs": [
+      {
+        "exit": 0,
+        "seconds": 28.74
+      },
+      {
+        "exit": 0,
+        "seconds": 39.102
+      },
+      {
+        "exit": 0,
+        "seconds": 18.716
+      },
+      {
+        "exit": 0,
+        "seconds": 16.216
+      }
+    ],
     "groups": [
       "checks",
       "archive",
@@ -19,20 +37,31 @@
       "transport",
       "jobs",
       "editing",
+      "selection",
+      "history",
+      "resident",
+      "host_edits",
+      "hosting",
+      "origin",
+      "driver",
+      "inspect",
       "launch"
     ],
-    "sha256": "9a0605cfca4c3e464ac312cb87dc053b0138a597b50aea73d552ccbbbe66738f",
+    "sha256": "874effefc12fdf741cb5e1a60c3d694076aff905483bd11be61b2c8db2be13d4",
     "native64": {
-      "approved": 4096,
-      "residual": 2727
+      "approved": 6588,
+      "residual": 4363
     },
     "wasm32": {
-      "approved": 4096,
-      "residual": 2727
+      "approved": 6588,
+      "residual": 4363
     },
     "bytes": {
-      "libsession.a": 552392,
-      "session.wasm": 486148
+      "libsession.a": 1140480,
+      "session.wasm": 1021214
     }
-  }
+  },
+  "elapsed_seconds": 103.213,
+  "session_revision": "3225fb748408c615236d1c8510b5e6c0e633e996",
+  "launch_source": "this group overlaid in the archived session workspace"
 }

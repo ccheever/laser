@@ -31,7 +31,7 @@ read halves, waiting conditions and held results until delivery or shutdown.
 Workers finish before the final inbox drain. The actor ends the engine,
 removes the socket, replies and bounds the flush before exit.
 
-Run ./check.sh with the environment in PORTING.md. The intended timing
+Run ./check.sh with the environment in PORTING.md. The timing
 baseline pairs optimized Rust and K on a repeated digest of identical
 session bytes, checking each output, alternating first position and
 recording process peak memory. This excludes compilation and socket I/O.
@@ -51,7 +51,8 @@ archive by content hash. Neither original workspace is patched in place.
 * resolved.lsrk searches the projected scene and writes colour, gap,
   or the unsupported property diagnostic. A u64 cursor requests one
   borrowed row at a time, retaining the first frame and raw f32 bits.
-  Unknown properties are spliced at the byte offset returned by K.
+  Repeated side insertions replace the prior colour. Unknown properties
+  and long close reasons use 64 KiB loans at a K-supplied offset.
 * startup.lsrk owns the prepare and process continuations, plan tag,
   the published suite descriptor, refusal routing and the order of
   launch requests. The typed loan is cloned only for a K publication
@@ -59,8 +60,10 @@ archive by content hash. Neither original workspace is patched in place.
 * actor.lsrk selects attachment, retries stale name claims, admits
   connection sequences, routes job messages, decides when to probe and
   release replies, and orders the actor drain and close.
-* streams.lsrk owns the ordered mapping of connection IDs to native
-  slots. The actor grows the loan on demand and reuses released slots.
+* index.lsrk owns the ordered mapping of connection IDs to native
+  slots. The compressed binary trie reuses released leaves and branches
+  without shifting any other stream. streams.lsrk retains the original
+  flat API for independent checks against the same BTreeMap.
 * walk.lsrk owns directory traversal and failure unwinding. The host
   lends active ReadDir and PathBuf resources keyed by depth.
 * queue.lsrk owns both FIFO lists, free lists, sequence numbers,
@@ -86,17 +89,22 @@ after the call must both defeat that forced failure.
 
 ## Reproduction
 
-Use the pinned environment, set RUST_TREE to the original workspace,
-and keep the temporary directory short enough for Unix domain sockets.
-From this group run the following commands.
+Use the pinned environment and set RUST_TREE to the original workspace
+for Rust comparisons. The check reserves a private build directory and
+a short socket directory. Set LAUNCH_EVIDENCE to a distinct report
+path when preserving multiple simultaneous runs from one checkout.
+The default report is replaced atomically. From this group run the
+following commands.
 
 | Command | Scope |
 |---|---|
-| `./check.sh` | Recreate stock examples, verify K, compare frozen answers, reject seeds and skipped bindings, run both Cargo packages on stock and linked copies. A failed stock or linked test makes the command fail after writing evidence.json. |
+| `./check.sh all` | Run rung 2, both Cargo packages on stock and linked copies, and the bypass checks. Exit zero requires parity. See integration_passed and the failed outputs in evidence.json for absolute Cargo status. |
+| `./check.sh rung2` | Regenerate the Rust vectors, compare them to the committed file, run generated checks, ABI skips and every targeted fault, validate the sweep records and write rung2.json. |
+| `./check.sh replay` | Run all frozen tests on Pilot, optimized native and the sanitizer build. |
 | `./check.sh k-only` | Use frozen vectors, no Rust checkout, and execute the native, sanitizer, Pilot and wasm32 cases. |
 | `./check.sh joined` | Assemble the other groups in the lead's published order, append launch if needed and build the combined archive and Wasm file in scratch. Requires the full session directory. |
 | `./check.sh bench` | Print paired timings and write bench.json. |
-| `./oracle/sweep.sh identity close startup actor resolved queue streams walk` | Repeat the sampled kmutate sweeps. The initial sweep files preserve discoveries before test additions. |
+| `./oracle/sweep.sh queue` | Sample a changed file with at most 40 mutations and two jobs. Review oracle/retested/queue.tsv and update the ledger before recording a new sample. |
 
 In a Darwin lane a Cargo runner limits writes to the lane. The unchanged
 test support helper uses a literal /tmp directory. The supplementary
@@ -106,18 +114,18 @@ stock and linked results, including all failures.
 
 ## Scope and size
 
-The implementation contains 782 lines, excluding the unchanged providers.
+The implementation contains 917 lines, excluding the unchanged providers.
 Line counts below are physical lines including whitespace. None of the
 scaffolding contributes to ported coverage.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust adapter under oracle/adapter | 786 |
+| Rust adapter under oracle/adapter | 829 |
 | Adapter installation, projection and tool support in Python | 262 |
-| Rust oracles, probes and timing driver | 1028 |
-| K test helpers and private state cases | 598 |
-| Python harness outside the adapter | 1043 |
-| Wasm runner, mutation shell and check.sh | 54 |
+| Rust oracles, probes and timing driver | 1135 |
+| K test helpers and private state cases | 738 |
+| Python harness outside the adapter | 1150 |
+| Wasm runner, mutation shell and check.sh | 70 |
 
 Vector and sample files are data. Generated bindings, compiled output
 and the disposable workspace stay outside the checkout. The portable

@@ -1,34 +1,38 @@
 {
   "actor.lsrk": {
-    "inputs_sha256": "182e5eb91e4f6b9c3d1caca9b58b4ab116479670a4eb8ee472729e4927816162",
+    "inputs_sha256": "67008a58dd6bc061d8b7ea959d20a9c4ba02ff74c6d6f28c950bf8347a117d68",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "close.lsrk": {
-    "inputs_sha256": "cced363c087e86189ef074bdf51b6921b9e1310a41e9ac1a113fecec5d708bc0",
+    "inputs_sha256": "5d06d77724f736f7d01683c1e9b3ab339257acbdc185d86c490fdf928526e089",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "identity.lsrk": {
-    "inputs_sha256": "8ccb1dab6c7024cdd691158697f0efd82934a2a6e79477b1acac08259469031e",
+    "inputs_sha256": "551b2a8ae55261395463e29a4165c306ce49aa1644a68299c74898781f452cba",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+  },
+  "index.lsrk": {
+    "inputs_sha256": "41e61a903dcada9b3cf90ccc0d5970632a3d68b31f6e089a064b6f03a27bda8b",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "queue.lsrk": {
-    "inputs_sha256": "73d5d17969df3830e3f94bcbc1205dde5fa984b7c9e35db4e3d34d322df49789",
+    "inputs_sha256": "889dcec9cd30cf38c0b4718b8c423ed2d940ac3b573afafdef1b9ef1216d2fe2",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "resolved.lsrk": {
-    "inputs_sha256": "74db54b2a142879b855c45b28364f1c597d6b418405ae5172096e7559bcbd14d",
+    "inputs_sha256": "1e4cff17e89f4885cb2c7228550c7a75fa7480c670c312412248e4fd1c37382f",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "startup.lsrk": {
-    "inputs_sha256": "697422a30e2227a59e880f2cf6c58f789a97a9f7e1424482f91cfc6c8d965b72",
+    "inputs_sha256": "e821eca6cb2639b54971e76a71374070a9f570e639729f9da92e9d6e4f4629f3",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "streams.lsrk": {
-    "inputs_sha256": "9bfb3a5d45cda226e0a8d591c49de9e2c46e8103364ba39ab7cdbf05010c8c84",
+    "inputs_sha256": "e8913c2a3dea125fa0727eda1405aa35e7fec4415f487ac4a03d4f40c9a3f2c5",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "walk.lsrk": {
-    "inputs_sha256": "246b19bb75870e4dd2d039105fd96d7fb9f4a404117afefcf9ba9ead56b778b4",
+    "inputs_sha256": "62ce9e795dbb33844e569248fcf6c067bba5cfb1a28530d0d68d19d114fd900c",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   }
 }

@@ -3,13 +3,12 @@ from pathlib import Path
 import shutil
 
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
-tree = target / 'launch-reference'
+work = Path(os.environ['LAUNCH_WORK'])
+tree = work / 'reference'
 
 
 def prepare():
     source = Path(os.environ['RUST_TREE']).resolve()
-    if tree.exists():
-        shutil.rmtree(tree)
     shutil.copytree(source, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     examples = tree / 'session/examples'
     examples.mkdir(exist_ok=True)
@@ -40,8 +39,8 @@ def generated(run,dest,limit=1_000_000):
         run('cargo','rustc','--offline','--locked','-p','exact-session','--example','launch_generated',
             '--','-Copt-level=3',f'-Lnative={dest}','-lstatic=session',cwd=tree)
         counts=list(map(int,run(target/'debug/examples/launch_generated',str(limit)).stdout.split()))
-        assert len(counts)==6 and counts[5]==limit and min(counts)>0 and sum(counts[:3])==limit
-        return dict(absent=counts[0],values=counts[1],errors=counts[2],bit_comparisons=counts[3],edges=counts[4],after_close=counts[5])
+        assert len(counts)==7 and counts[5]==limit and min(counts[:6])>0 and 0<counts[6]<=counts[3] and sum(counts[:3])==limit
+        return dict(absent=counts[0],values=counts[1],errors=counts[2],bit_comparisons=counts[3]-counts[6],nan_comparisons=counts[6],edges=counts[4],after_close=counts[5])
     finally:
         example.unlink()
 

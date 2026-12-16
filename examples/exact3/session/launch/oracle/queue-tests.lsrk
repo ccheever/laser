@@ -44,3 +44,17 @@ pub fn test_ses_launch_queue_scan() -> bool:
 	if ses_launch_scan(edit row:r,blocked:false,moved:false,now:42)!=1: return false
 	r.live=0
 	return ses_launch_scan(edit row:r,blocked:true,moved:true,now:43)==0
+
+pub fn test_ses_launch_queue_last_tick() -> bool:
+	facets fuel
+	var q=SesLaunchQueue(head:0,tail:0,used:0,free:0)
+	var a:FixedArray[SesLaunchSlot,1]=fixed_new()
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:0,due:18446744073709551615)!=1: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:2,due:0)!=0: return false
+	var r=a[0]
+	if ses_launch_scan(edit row:r,blocked:true,moved:false,now:18446744073709551614)!=0: return false
+	if ses_launch_scan(edit row:r,blocked:true,moved:false,now:18446744073709551615)!=2: return false
+	if not ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:1): return false
+	if ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:1): return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:9,due:0)!=1: return false
+	return a[0].seq==9 and q.head==1 and q.tail==1 and q.free==0
