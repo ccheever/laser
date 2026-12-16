@@ -148,3 +148,11 @@ calls the medians were 3,463,505 ns for Rust, 5,175,376 ns through K
 and 3,505,925 ns for the Rust control. Process peak RSS was 12,492,800
 bytes. The K median was about 1.49 times the Rust median on this run.
 The raw samples, compiler and toolchain are in bench.json.
+
+## Repository validation
+
+The combined npm gate exceeded its 60-second limit three times. The
+first run timed out checking budgets and the later runs reached the
+budget tests. Running each component directly returned zero for all
+four. repository-checks.txt preserves the output with the executable
+path replaced by $NODE. The original timeout remains in force.

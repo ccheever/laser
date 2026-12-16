@@ -62,3 +62,12 @@ test file claims to rung 1.
 See coverage.csv for individual scope, integration.json for both failure
 logs, evidence.json for checks and pins, and research.md for controls,
 timings and interrupted or failed experiments.
+
+## Repository gate
+
+The 60-second npm run check gate timed out on all three attempts
+(65.72, 60.63 and 60.14 seconds). Each component passed separately
+without altering the gate. All seven budget categories were within
+limits, all 22 budget tests passed, issue format passed and ref-check
+reported 337 LLP docs, 2,371 references, zero errors and zero unchecked.
+See repository-checks.txt for the command output.
