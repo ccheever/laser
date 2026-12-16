@@ -42,6 +42,20 @@ def install(s):
             if action(0)==1 {""")
     s=s.replace("if let Some(sizes) = rec.intrinsic_sizes {","if action(1)==2 {let sizes=rec.intrinsic_sizes.unwrap();")
     s=s.replace("if rec.measure_unconstrained_block {","if action(2)==3 {")
+    s=method(s,"patched_fragment",body="""
+        let word=|id: Option<FragmentId>| id.map_or(0,|i| (1u64<<32)|u64::from(i.0));
+        let live=self.patched_live.and_then(|p|p.get(&node)).map(|v|v.0);
+        let accepted=self.caches.and_then(|c|c.observation(&node)).and_then(|o|o.accepted);
+        let result=jobs_k::ffi::la_jobs_patch_fragment(word(live),word(accepted)).unwrap();
+        (result!=0).then_some(FragmentId(result as u32))
+    """)
+    s=method(s,"prev_serial",body="""
+        let observed=self.caches.and_then(|c|c.observation(&node));
+        let serial=observed.map_or(0,|o|o.run_serial);
+        jobs_k::ffi::la_jobs_prev_serial(observed.is_some(),serial).unwrap().then_some(serial)
+    """)
+    s=method(s,"mark_transient_decline",body="self.transient(true);")
+    s=method(s,"take_transient_decline",body="self.transient(false)")
     s=method(s,"has_patched",body="""
         jobs_k::ffi::la_jobs_patched(self.any_patched,
             self.patched_live.is_some_and(|p|p.contains_key(&node)),

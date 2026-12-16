@@ -4,10 +4,20 @@ from pathlib import Path
 
 here=Path(__file__).resolve().parent
 
-def entries(src):
-    calls=set()
+def sites(src):
+    found={}
     for path in src.rglob("*.rs"):
-        calls.update(re.findall(r"\b(?:jobs_k::ffi|k|layout_k)::(la_\w+)\s*\(",path.read_text()))
+        text=path.read_text()
+        for match in re.finditer(r"\b(?:jobs_k::ffi|k|layout_k)::(la_\w+)\s*\(",text):
+            line=text.count("\n",0,match.start())+1
+            site=f"{path.name}:{line}"
+            callers=found.setdefault(match[1],set())
+            assert site not in callers,(match[1],site)
+            callers.add(site)
+    return found
+
+def entries(src):
+    calls=set(sites(src))
     required=set(re.findall(r"^pub fn (la_jobs_\w+)\(",(here/"exports.lsrk").read_text(),re.M))
     assert required<=calls, sorted(required-calls)
     return calls
@@ -22,7 +32,8 @@ def instrument(source,names):
         args=[p.split(":")[0] for p in params.split(", ") if p]
         fmt=' '.join('{'+p+':?}' for p in args)
         prefix=f'''
-    let challenge=crate::witness::enter("{name}",||format!("{fmt}"));
+    let site=std::panic::Location::caller();
+    let challenge=crate::witness::enter("{name}",site,||format!("{fmt}"));
     let audit_mode=challenge.as_str();
 '''
         if ty=="()":
@@ -47,7 +58,7 @@ def instrument(source,names):
     }
 '''
         after=f'''
-    crate::witness::record("{name}");
+    crate::witness::record("{name}", site);
     if !audit_mode.is_empty() {{
         eprintln!("JOB-RETURN {name} {{}}",{output});
         if audit_mode=="discard" || audit_mode=="mask" {{
@@ -59,7 +70,7 @@ def instrument(source,names):
             {mask.replace("answer","_answer")}
         }}
     }}'''
-        return m[0].replace(" {\n"," {\n"+prefix+early,1).replace("LaserError::from_status(st)?;","LaserError::from_status(st)?;"+after)
+        return "#[track_caller]\n"+m[0].replace(" {\n"," {\n"+prefix+early,1).replace("LaserError::from_status(st)?;","LaserError::from_status(st)?;"+after)
     pattern=r"(?ms)^pub fn (la_\w+)\(([^\n]*)\) -> Result<([\w()]+), LaserError> \{\n(?:(?!^\}).)*?LaserError::from_status\(st\)\?;"
     result=re.sub(pattern,bind,source)
     assert seen==names, sorted(names-seen)

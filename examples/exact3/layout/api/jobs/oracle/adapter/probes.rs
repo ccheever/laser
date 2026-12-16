@@ -152,6 +152,7 @@ mod jobs_audit {
         let frame = w.stack.last().unwrap();
         assert!(frame.shaping[0].is_ok());
         assert!(matches!(frame.shaping[1], Err(ShapeFailure::InvalidReply)));
+        assert_eq!(frame.provisional, Some(EstimateRevision(j.state.serial)));
         j.set_shaper(None);
         let mut lookup = LineIntern::of(vec![LineRecord::default()]);
         let id = j
@@ -249,9 +250,53 @@ mod jobs_audit {
             .is_none()
         );
         assert!(cold.is_declined(n));
+        assert_eq!(cold.pool[0].len(), 1);
         assert_eq!(cold.obs_mark(), (0, 0));
         j.state.bookmarks.clear(&j.state.arena);
         j.state.arena.release(id);
+    }
+
+    #[test]
+    fn cold_selection() {
+        let (mut j, n) = sample();
+        let mut w = Work::default();
+        w.recycle_frame(Solver::Block, Box::new(Frame));
+        assert_eq!(w.frame_pool[0].len(), 1);
+        assert!(w.cold_declined.is_empty());
+        w.cold_declined.insert(n);
+        assert_eq!(w.cold_declined.len(), 1);
+        let missing = NodeKey { generation: n.generation.wrapping_add(1), ..n };
+        let other = NodeKey { index: n.index.wrapping_add(1), ..n };
+        let accepted = j.state.arena.insert(Fragment { node: n, ..Default::default() });
+        let live = j.state.arena.insert(Fragment { node: n, ..Default::default() });
+        let mut patches = Pages::default();
+        patches.insert(n, (live, Vec::new()));
+        let caches = &mut j.state.caches;
+        caches.cache_for(&j.state.arena, n).observed = Some(Box::new(crate::incremental::ObservedNode {
+            accepted: Some(accepted), run_serial: u64::MAX, ..Default::default()
+        }));
+        caches.cache_for(&j.state.arena, other).observed = Some(Default::default());
+        let mut cold = ColdContext::new(
+            &mut j.state.leaf_memos, None, &mut w.cold_declined, &mut w.frame_pool,
+            &mut w.builtin_solvers, &j.registry, Some(caches), None, true, None, None,
+        );
+        assert!(cold.has_builtin(Solver::Block));
+        assert_eq!(cold.prev_serial(n), Some(u64::MAX));
+        assert_eq!(cold.prev_serial(other), None);
+        assert_eq!(cold.prev_serial(missing), None);
+        assert_eq!(cold.patched_fragment(missing), None);
+        assert_eq!(cold.patched_fragment(n), Some(accepted));
+        cold.patched_live = Some(&patches);
+        assert_eq!(cold.patched_fragment(n), Some(live));
+        cold.caches = None;
+        assert_eq!(cold.patched_fragment(n), Some(live));
+        assert_eq!(cold.prev_serial(n), None);
+        assert!(!cold.take_transient_decline());
+        cold.mark_transient_decline();
+        cold.mark_transient_decline();
+        assert!(cold.take_transient_decline());
+        assert!(!cold.take_transient_decline());
+        j.state.arena.release(live);
     }
 
     #[test]

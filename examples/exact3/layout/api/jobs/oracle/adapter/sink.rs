@@ -77,6 +77,12 @@ fn cold_observation(row: [u64; 8]) -> ColdObs {
 }
 
 impl ColdContext<'_> {
+    fn transient(&mut self, mark: bool) -> bool {
+        let flags = jobs_k::ffi::la_jobs_transient(self.transient_decline, mark).unwrap();
+        self.transient_decline = flags & 2 != 0;
+        flags & 1 != 0
+    }
+
     fn scope(&mut self, saved: &mut [u64; 6], enter: bool, accepted: bool, child: Option<FragmentId>) {
         let previous = |id: Option<FragmentId>| id.map_or(0, |id| 1u64 << 32 | u64::from(id.0));
         let (records, marks) = self.obs_mark();

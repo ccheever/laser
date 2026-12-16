@@ -91,7 +91,9 @@ def prepare():
 
 def witnesses(hits,label):
     import json
-    found={p.name:sorted(set(p.read_text().splitlines())) for p in Path(hits).iterdir()}
+    sites={p.name:sorted(set(p.read_text().splitlines())) for p in Path(hits).iterdir()}
+    (out/(label+"-sites.json")).write_text(json.dumps(sites,indent=2))
+    found={name:sorted({row.rsplit("\t",2)[0] for row in rows}) for name,rows in sites.items()}
     (out/(label+".json")).write_text(json.dumps(found,indent=2))
     return sorted(found)
 

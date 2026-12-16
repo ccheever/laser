@@ -385,3 +385,22 @@ pub fn la_jobs_deterministic(em: u32, inputs: Slice[u32], store: Slice[u8], edit
 	var state: FixedArray[u64, 1]=fixed_new()
 	state[0]=as_u64(em)
 	return la_job_shape_provider(edit state: state.as_mut_slice(), id: 0, inputs:, store:, edit words:, edit flags:, edit replies:)
+
+pub fn la_jobs_patch_fragment(live, accepted: u64) -> u64:
+	return la_job_prev_word(la_cold_context_patched_fragment(live: la_job_previous(live), accepted: la_job_previous(accepted)))
+
+pub fn la_jobs_prev_serial(present: bool, serial: u64) -> bool:
+	return la_cold_context_prev_serial(present:, serial:).present
+
+// Bit zero is the consumed flag. Bit one is the new flag.
+pub fn la_jobs_transient(current, mark: bool) -> u32:
+	var c=la_cold_context_new(leaf_memos: 0, prev: la_job_none(), recording: false, serial: 0)
+	c.transient=current
+	var taken=false
+	if mark:
+		let _=la_cold_context_mark_transient_decline(edit c:)
+	else:
+		taken=la_cold_context_take_transient_decline(edit c:)
+	if c.transient: return 2
+	if taken: return 1
+	return 0
