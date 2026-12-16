@@ -69,9 +69,15 @@ state. It checks local references against the active frame, reads the
 sealed fact for each visit and derives binding and hole types. The
 [syntax consumer](count_syntax.lsrk) supports a full File or the
 sparse loan of spans and numbers supplied by the Rust adapter.
-The temporary [driver](oracle/adapter/count_driver.inc) converts
-the K frame snapshot to the native Scope required by component_scope
-and infer. The live Checked argument has no shared File lease.
+The published [component operations](../vendor/contract/types/shared/component_lookup.lsrk)
+build the declaration directory and call frames. K resolves bound
+identifier holes against it and checks the read set at the exact span.
+A [test-only bridge](oracle/adapter/checked_bridge.inc) lends private
+metadata from the disposable dependency copy. No reference body is
+replaced in contract-types. The [driver](oracle/adapter/count_driver.inc)
+still converts K-selected rows into a native Scope for infer on computed
+operands that have no checked result. The live Checked argument has no
+shared File lease.
 That dependency keeps the count row partial. The [minimal case](repro/count-scope.lsrk)
 tests one identifier with a missing, numeric or nonnumeric reply.
 

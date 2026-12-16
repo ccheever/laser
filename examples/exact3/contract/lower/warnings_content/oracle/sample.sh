@@ -11,7 +11,7 @@ result=0
 for path in "$@"; do
     stem=${path%.lsrk}
     case "$stem" in
-        sound_walk) limit=24 ;;
+        sound_walk|count_walk) limit=24 ;;
         names|parts|miswiring) limit=8 ;;
         contrast|text_styles|svg) limit=10 ;;
         states) limit=5 ;;

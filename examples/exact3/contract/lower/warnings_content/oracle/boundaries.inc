@@ -204,3 +204,38 @@ fn template_text_is_not_an_expression(){
     sounds::undeclared(&checked,&mut out);
     assert!(out.is_empty());
 }
+
+#[test]
+fn component_count_bindings(){
+    use contract_syntax::{Expr as E,TemplatePart as P,BinOp};
+    let file=contract_syntax::parse("component App:\n  state quantity = 2\n  view:\n    text quantity\n").unwrap();
+    let mut c=contract_types::check(&file,crate::tags::style).unwrap();
+    let name=|n:&str,i|E::Ident(n.into(),span(i));
+    let display=|operand,i|{
+        let mut node=el(i,"text",vec![],vec![]);
+        if let Node::Element{positional,..}=&mut node{
+            positional.push(E::Template(vec![P::Expr(operand),P::Text(" cards".into())],span(i)));
+        }
+        node
+    };
+    let quantity=|i|display(name("quantity",i),i);
+    let add=|i|display(E::Binary(BinOp::Add,Box::new(name("quantity",i)),Box::new(E::Number(1.,span(i))),span(i)),i);
+    c.expanded.root.view=vec![quantity(2),add(3),Node::Let{name:"quantity".into(),value:E::Str("s".into(),span(4)),
+        body:vec![quantity(5),add(6)],span:span(4)},quantity(7),display(name("absent",8),8)];
+    for (ty,lines) in [(contract_types::Ty::Number,vec![2,3,7]),(contract_types::Ty::String,vec![])] {
+        c.types.components[0].slots[0]=ty;
+        let result=counts::count_plural(&c);
+        assert_eq!(result.iter().map(|e|e.span.line).collect::<Vec<_>>(),lines);
+    }
+    // The same spelling as an implicit router must retain its own slot.
+    c.types.components[0].slots[0]=contract_types::Ty::Number;
+    c.types.shapes.route_slot=Some("quantity".into());
+    c.types.shapes.route_components.insert(c.expanded.root.name.clone());
+    c.expanded.root.view=vec![quantity(11)];
+    assert_eq!(counts::count_plural(&c).len(),1);
+    c.types.shapes.route_slot=Some("route".into());
+    c.types.shapes.map.insert(contract_syntax::EXACT_RM_SHAPE.into(),vec![]);
+    c.expanded.root.view=vec![quantity(12),display(name("route",13),13),
+        display(name(contract_syntax::EXACT_RM_RESOURCE,14),14)];
+    assert_eq!(counts::count_plural(&c).len(),1);
+}

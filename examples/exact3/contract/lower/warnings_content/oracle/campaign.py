@@ -7,7 +7,7 @@ import library
 root=library.root
 oracle=root/'oracle'
 manifest=oracle/'sample.json'
-retained={'contrast.lsrk','text_styles.lsrk'}
+retained={p.name for p in root.glob('*.lsrk') if p.name!='count_walk.lsrk'}
 
 def snapshot(pin):
     paths=set(root.glob('*.lsrk'))|set(root.glob('vendor/**/*.lsrk'))
@@ -23,7 +23,7 @@ def snapshot(pin):
         with path.open() as f:return list(csv.DictReader(f,delimiter='\t'))
     samples=read(oracle/'km-sample.tsv')
     assert all(r['result'] in ('refused','SURVIVED') for r in samples)
-    assert all(r['compiler']==pin for r in samples if r['file'] not in retained)
+    assert all(r['compiler']==pin for r in samples)
     key=lambda r:tuple(r[k] for k in ('file','line','was','became'))
     survivors=read(root/'mutation-survivors.tsv')
     assert all(r['reason'].strip() for r in survivors)

@@ -4,7 +4,7 @@ import os,re,shutil
 root=Path(__file__).resolve().parent.parent
 
 modules=['shared/'+name+'.lsrk' for name in ('occurrences','locals','scope_walk','facts')]
-modules+=['vendor/contract/types/shared/'+name+'.lsrk' for name in ('checked','lexical','checked_shapes','inferred','ternaries')]
+modules+=['vendor/contract/types/shared/'+name+'.lsrk' for name in ('checked','lexical','checked_shapes','inferred','ternaries','component_lookup')]
 
 modules+=['shared/syntax_index.lsrk','vendor/contract/syntax/shared/document.lsrk']
 

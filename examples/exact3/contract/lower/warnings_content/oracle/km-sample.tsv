@@ -10,7 +10,30 @@ contrast.lsrk	87	1	t[p+20]==20	false	refused	7	else if t[p+20]==20:	3214567e49a7
 contrast.lsrk	87	1	t[p+20]==20	true	refused	8	else if t[p+20]==20:	3214567e49a7c269f30b969994aa3e2fde1541a2
 contrast.lsrk	91	1	true	false	refused	5	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
 count_syntax.lsrk	19	1	tag==53 or tag==54 or tag==56	true	refused	1	if tag==53 or tag==54 or tag==56:	3214567e49a7c269f30b969994aa3e2fde1541a2
-count_walk.lsrk	128	1	and	or	refused	0	if op==54 and name==CL_WC_BAD:	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	15	1	types[0]==0 and not ct_ty_create(edit types:,generation:1)	false	refused	0	if types[0]==0 and not ct_ty_create(edit types:,generation:1): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	15	1	not	(removed)	refused	1	if types[0]==0 and not ct_ty_create(edit types:,generation:1): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	31	1	not ct_checked_edit(edit file:,edit entries:,generation:1,row:fact)	false	refused	1	if not ct_checked_edit(edit file:,edit entries:,generation:1,row:fact): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	51	1	name==CL_WC_BAD	true	refused	1	if name==CL_WC_BAD: return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	52	1	<	<=	refused	2	if scopes.len<7: return CL_WC_FULL	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	71	1	param.status!=2	false	refused	3	if param.status!=2: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	78	1	<	<=	refused	1	if root.len<11 or types.len<3 or scopes.len<11: return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	80	1	!=	==	refused	2	if ct_component_begin(edit directory:directory.as_mut_slice(),edit scopes:,generation:1)!=1: return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	83	1	>=	>	refused	1	if created>=4294967293: return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	85	1	found!=created	false	SURVIVED	15	if found!=created: return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	92	1	!=	==	refused	1	if stack.len!=0 or walk.leaving or scopes.len<7 or types.len<3: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	96	1	rows.len<3 or pairs.len>(rows.len-3)/2	false	refused	1	if rows.len<3 or pairs.len>(rows.len-3)/2: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	97	1	<	<=	refused	1	for i in 0..<pairs.len/2:	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	135	1	result!=4294967293	true	refused	1	if result!=4294967293: return result	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	146	1	or	and	refused	2	if end<child or end>t.len or t.read_u32_le(child)!=end: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	148	1	==	!=	refused	3	if kind==56 and end-child==29 and t.read_u32_le(child+12)==8: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	157	1	false	true	refused	1	if reads.len==0: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	157	1	reads.len==0	false	refused	2	if reads.len==0: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	165	1	types.len<3 or file.len<7 or scopes.len<7 or ask.len<3	true	refused	1	if types.len<3 or file.len<7 or scopes.len<7 or ask.len<3: return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	176	1	and	or	refused	1	if op!=54 and n!=2 and not (op==61 and n==4): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	193	1	and	or	refused	1	if op==54 and reads.len!=0 and inferred!=CL_WC_BAD:	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	211	1	!=	==	refused	1	if ty.status==2 and local!=CL_WC_BAD and local!=ty.ty: return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	219	1	not cl_wc_count_params(types:,op:,first:,n:,edit pairs:)	true	refused	1	if not cl_wc_count_params(types:,op:,first:,n:,edit pairs:): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	224	1	or	and	refused	1	if at+5!=events.len or frame!=CL_WC_BAD or unnumbered!=0 or consumed!=answers.len/3: return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
 counts.lsrk	42	1	and	or	refused	1	if tag==61 and t[next+20]!=64: return t.read_u32_le(next)	3214567e49a7c269f30b969994aa3e2fde1541a2
 dispatch.lsrk	6	1	op==4	true	refused	1	if op==4: return cl_warnings_empty_state_in_list(t:,edit dst:)	3214567e49a7c269f30b969994aa3e2fde1541a2
 miswiring.lsrk	27	1	control==0	true	refused	1	if control==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
