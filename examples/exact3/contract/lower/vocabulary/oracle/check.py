@@ -128,6 +128,7 @@ if mode not in ('replay','integrate'):
     generate(work,Path(env['RUST_TREE']).resolve(),abi)
     def declarations(p):
         return [l for l in p.read_text().splitlines() if l.startswith('pub')]
+    assert constants.read_bytes()==(work/'vocab.rs').read_bytes(), 'complete generated source drifted'
     assert len(declarations(constants))==7 and declarations(constants)==declarations(work/'vocab.rs')
 if mode!='integrate':
     if mode!='replay':
@@ -192,7 +193,7 @@ if mode!='integrate':
                 vectors_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
                 rung1=dict(commands=['laser build --release --lean --static-lib --emit-abi'],
                            approved=approved,residual=total-approved),
-                rung2=dict(commands=['cargo build --release --offline --locked -p contract-lower',
+                rung2=dict(rendered_bytes=constants.stat().st_size,rendered_sha256=hashlib.sha256(constants.read_bytes()).hexdigest(),commands=['cargo build --release --offline --locked -p contract-lower',
                                      'rustc -O oracle/scan.rs','rustc -O oracle/generated.rs',
                                      'rustc -O oracle/reference.rs','rustc -O oracle/job_cases.rs','laser test parity.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json',
                                      'laser build suite.lsrk --release --lean --target=wasm32',

@@ -1,8 +1,4 @@
-build cl_vocab_build_default
-build cl_vocab_build_field
-build cl_vocab_build_image_hint
-build cl_vocab_build_scan
-build cl_vocab_style_hosts
+build cl_render_vocabulary
 runtime base_find
 runtime cl_dataset_bindings
 runtime cl_dataset_data_row

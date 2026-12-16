@@ -6,8 +6,10 @@ from join import joined,src
 
 # Export existing operations directly. Keep one copy of every body,
 # including helpers already present in the standalone library.
-exports={'hints':['cl_hint_open','cl_hint_tag','cl_hint_refusal']}
-services={'dataset_writer': ['test_cl_dataset_body','test_cl_dataset_failures','test_cl_dataset_begin'],
+exports={'vocabulary_job':['cl_render_vocabulary'],
+         'hints':['cl_hint_open','cl_hint_tag','cl_hint_refusal']}
+services={'vocabulary_job':['test_cl_rule_render'],
+          'dataset_writer': ['test_cl_dataset_body','test_cl_dataset_failures','test_cl_dataset_begin'],
           'hints': ['test_cl_hint_tags','test_cl_hint_words']}
 
 def examples():

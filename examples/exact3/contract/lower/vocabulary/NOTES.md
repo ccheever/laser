@@ -1,5 +1,15 @@
 ## For the lead
 
+### Build rule rendering after 2eb275736a
+
+Use cl_render_vocabulary from shared/vocabulary_job.lsrk. Cargo reads
+tags.rs and persists only the returned prefix. The scanner high word
+gives a line and the low word a reason. There is no lookup name on
+failure. A replacement kernel/tables/schema.json still needs a fresh
+kernel ROM or a schema parameter accepted by sc_group and sc_row.
+The pinned renderer has no such input and does not preserve the build
+script's malformed-schema panic diagnostics. Keep this row partial.
+
 ### Shared vocabulary lookups after 2eb275736a
 
 The adapter calls cl_hint_open, cl_hint_refusal and cl_hint_tag from

@@ -33,7 +33,7 @@ def instrument(abi,work):
     Ok(out_ret)
 }}
 '''
-    path.write_text(re.sub(r'^(pub fn ((?:cl_tags_|cl_hint_|base_find|cl_dataset_|cl_vocab_|cl_part_colors_|cl_editor_grammar_|cl_style_hosts_|motion_dsl_capacity)\w*)\(.*? -> Result<(\w+), LaserError> \{)([\s\S]*?)    Ok\(out_ret\)\n\}',add,abi.read_text(),flags=re.M))
+    path.write_text(re.sub(r'^(pub fn ((?:cl_tags_|cl_hint_|cl_render_|base_find|cl_dataset_|cl_vocab_|cl_part_colors_|cl_editor_grammar_|cl_style_hosts_|motion_dsl_capacity)\w*)\(.*? -> Result<(\w+), LaserError> \{)([\s\S]*?)    Ok\(out_ret\)\n\}',add,abi.read_text(),flags=re.M))
     return path
 
 def refused(command,expected,names,mode,marker):
@@ -64,4 +64,4 @@ def build_bypasses(work,tree,abi):
     command=[exe,tree/'contract/lower/src/tags.rs']
     expected=(work/'vocab.rs').read_bytes()
     assert subprocess.check_output(command)==expected
-    return skipped(command,expected,set(re.findall(r'k::(cl_vocab_\w+)',src.read_text())))
+    return skipped(command,expected,set(re.findall(r'k::(cl_(?:vocab|render)_\w+)',src.read_text())))
