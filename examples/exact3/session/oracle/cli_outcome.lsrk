@@ -1,0 +1,32 @@
+fn ses_outcome_probe(doc,expected: Slice[u8], op: u32) -> bool:
+	facets fuel
+	var owner=ses_outcome_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var claims: FixedArray[SesReplayClaim,16]=fixed_new()
+	var index: FixedArray[u32,64]=fixed_new()
+	var cursor: FixedArray[u32,6]=fixed_new()
+	var field: FixedArray[u8,1024]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	var output: FixedArray[u8,4096]=fixed_new()
+	var rows=XcliSessionReplays(committed: 0,pending: 0,fact: 0,valid: 0)
+	if op==1:
+		if ses_outcome_begin(edit owner:,serial: 7,request: 8,verb: b"verify")!=1: return false
+	else:
+		if ses_outcome_begin(edit owner:,serial: 7,request: 8,verb: b"wait")!=2: return false
+	if ses_outcome_store(edit owner:,serial: 7,request: 8,result: doc,text: b"answer",findings: b"[]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice(),edit rows: claims.as_mut_slice(),edit index: index.as_mut_slice())!=1: return false
+	var calls: u32=0
+	var capacity: u32=0
+	while true:
+		calls+=1
+		if calls>200: return false
+		let read=ses_replay_read(owner:,serial: 7,pool: pool.as_slice(),rows: claims.as_slice(),index: index.as_slice(),cursor: cursor.as_slice(),edit dst: field.as_mut_slice())
+		if read.length<0: return false
+		let status=xcli_session_step(edit rows:,edit cursor: cursor.as_mut_slice(),count: read.count,value: field.as_slice().take(as_u32(read.length)),edit tmp: tmp.as_mut_slice(),edit dst: output.as_mut_slice().take_mut(capacity))
+		if status==0: break
+		if status== -1 and capacity==0:
+			capacity=4096
+			continue
+		if status!=1: return false
+	if cursor[0]!=2 or rows.committed!=rows.pending or rows.committed!=expected.len: return false
+	if not output.as_slice().eq_at(0,expected): return false
+	return ses_outcome_release(edit owner:,serial: 7)

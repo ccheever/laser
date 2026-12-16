@@ -1,0 +1,20 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "shared/cli_outcome.lsrk": "b25414d5ff2d620d93979e99c03433c6b1c1266ee92ea4b0f2fade55bf8508a9",
+    "shared/tests/cli_outcome.lsrk": "acdbf3a23a348e8eac47acd641ee342227e0cb6dc32a40acd3ec16ed3c1044d2",
+    "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
+    "shared/check.sh": "5a82c3ab2a5930c21c1d0972242b5706a6be8f81699c21ef52516a6c8ea607d4",
+    "shared/check.py": "17427368b42e97f0286aec1f6c7a0759d7c8fa8cb79bdcc1763e13decbc47cf1",
+    "checks/environment.sh": "304ff65966ab88ea06dd234425c3341d4e9af7c76a6bf765e3c5ab057dcc4b35",
+    "checks/oracle/wasm.js": "15260b70f9bf208eb68913abddedf4f21b0c1be99d5cf925f3edc9b9a86e6382",
+    "oracle/replay_result.py": "ba401ee4a67eb81c2c36371bcea53a0c9da1ea50b678fb25eb071d95c9baf776",
+    "cli/vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "cli/vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "cli/vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "cli/vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "cli/vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "cli/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+  },
+  "sample": "00fe3e4c3b42932aebb04781ecbada0ef8e61ac8d87c0d1c3401804e7be72eb4"
+}

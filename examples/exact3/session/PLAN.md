@@ -42,6 +42,12 @@ still uses a caller loan. A K arena serves the growing capture.
 
 ## Joined build
 
+Use `./check.sh build` for the production graph with Lean on both
+targets. It skips the Rust adapter and test phases. Run
+`./check.sh providers` for the seven independent graphs in shared/vendor.
+[The import table](EXPORTS.md#published-dependencies) gives the owner
+and lifetime of each borrowed value.
+
 Use `./check.sh joined` at this level for the record experiment and
 the linked session library on both targets. Root `./check.sh` also
 runs each landed group check in TSV order, continuing after a failure.

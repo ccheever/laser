@@ -1,0 +1,17 @@
+from "records.lsrk" import PlanCode, PlanInstruction, PlanReader, PlanError, PlanCodeError
+from "plan.lsrk" import plan_code_checked, plan_code_cursor, plan_code_next, plan_code_failed
+
+// Compare all six instruction fields with session's original edit oracle.
+fn ses_compare_value(code, expected: Slice[u8]) -> bool:
+	facets fuel
+	let span=PlanCode(offset: 0,len: code.len)
+	if not plan_code_checked(code:,span:): return false
+	var reader=plan_code_cursor()
+	let first=plan_code_next(edit r: reader,body: code)
+	let last=plan_code_next(edit r: reader,body: code)
+	if plan_code_failed(r: reader) or first.op==255 or last.op!=40 or reader.pos!=code.len: return expected.len==0
+	if expected.len!=48: return false
+	return expected.read_u64_le(0)==as_u64(first.pc) and expected.read_u64_le(8)==as_u64(first.op) and expected.read_u64_le(16)==first.arg0 and expected.read_u64_le(24)==first.arg1 and expected.read_u64_le(32)==first.arg2 and expected.read_u64_le(40)==first.number
+
+pub fn test_plan_short() -> bool:
+	return not plan_code_checked(code: b"\x28",span: PlanCode(offset: 1,len: 1))

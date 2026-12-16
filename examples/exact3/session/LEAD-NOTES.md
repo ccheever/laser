@@ -10,15 +10,64 @@ Use the named sections below for the pending replacements. The lead
 runs independent copies of these groups for combined evidence.
 [EXPORTS.md](EXPORTS.md) lists the fixed layouts, named operations and
 module paths. [NEEDS.md](NEEDS.md) lists the APIs for other crate owners.
-Each published module has a separate consumer in shared/tests. Retain
+Session consumers live in shared/tests. The seven imported providers
+have separate clients in oracle/test_providers.py. Retain
 the exact import name. For nested fields, import the inner records too.
 
-[SEAMS.tsv](SEAMS.tsv) lists 47 interfaces by affected Rust lines.
+[SEAMS.tsv](SEAMS.tsv) lists 63 interfaces by affected Rust lines.
 An adopted interface has a caller. Change coverage only after a real
 caller passes the file's tests and both bypass checks. The group notes
 below identify those callers or describe what to replace. Run the group
 check, then the joined and k-only targets when adopting an import.
 Record requests under For the lead in the group's NOTES.md.
+
+## Handoff for the seven published dependencies
+
+Use [the import table](EXPORTS.md#published-dependencies) and
+[shared/vendor](shared/vendor). Keep the directory roots separate.
+The executable examples are in [oracle/loans](oracle/loans). Run
+`./check.sh providers` to compare all copies with their owners and
+check each consumer.
+
+* Sources, editing and waits can use contract_cli/source_table.lsrk
+  for ordered path, origin, UTF-8 bytes and diagnostic offsets.
+  Convert a ranked path to the zero-based source ID once. Keep the
+  original entry name for an overlay. In syntax/source.lsrk, replace
+  the raw and normalized file containers with distinct CsAstLease
+  generations. Use document.lsrk and calls.lsrk for node and argument
+  lookup, locations.lsrk and writes.lsrk for ordered writes and
+  guard.lsrk for predicate resources. equality.lsrk keeps coordinates.
+  See NEEDS.md for unsupported grammar and live compilation.
+* Editing can replace the instruction reader and use records with
+  plan/plan.lsrk and plan/tables.lsrk. Import records.lsrk and rows.lsrk
+  too. Check plan_code_failed after exhaustion. The 77 instruction
+  vectors include malformed bytecode. Store the snapshot with the
+  ordinal, definition, arguments and parent. Jobs and editing can
+  keep Forma names in lower/role_store.lsrk and the theme in
+  lower/pool.lsrk. Stage role_ops.lsrk separately from text.lsrk.
+* Jobs and editing can validate resolved values with style/api.lsrk.
+  Status 9 needs another codec. The generator currently stops at
+  `AssertionError: storage`. Use the checked owner bundle shipped by
+  contract/lower/collections until the style storage ledger lands.
+* Resident, sources and editing can use engine/shell.lsrk for pending
+  retirement and engine/views.lsrk for mounted snapshot rows. Retain
+  one generation through the last location or target lookup. Caller
+  places, selection mounts and exclusions still need a live provider.
+* Editing and jobs can construct the simple diagnostic, range,
+  related note and command fix in diag/diagnostic.lsrk. Keep the
+  UTF-8 pool alive until the last render. Jobs still needs multiple
+  related ranges, consequences and file fixes for handles.rs.
+
+The CLI release writer can use [the outcome protocol](EXPORTS.md#session-outcomes-for-cli)
+to replace result traversal in verify.rs and build_why.rs. Keep
+xcli_session_step in the CLI and release the session slot after the
+last read. The live producer must supply all five outcome fields.
+
+Checks and the lead both stage the current 3,790-byte test_steps.lsrk.
+Transport imports client_log.lsrk and root_choice.lsrk. Hosting supplies
+host_receive and host_problem to the join. The lead reads
+transport_k/evidence.json after each run and stages shared/ for carriers,
+resident and transport, along with registry_join.lsrk for resident.
 
 ## Commands and origin
 

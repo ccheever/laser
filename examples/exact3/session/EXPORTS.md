@@ -563,3 +563,74 @@ that arena. Keep the provider's original Plan and SourceMap immutable.
   fails, then release the suite's ticket at teardown. The order can
   be reversed with tests in flight. Drop the two provider handles only
   when this call returns a nonzero plan. Retired slots stay vacant.
+
+## Session outcomes for CLI
+
+Vendor [shared/cli_outcome.lsrk](shared/cli_outcome.lsrk) unchanged
+beside the six files in [cli/vendor/base](cli/vendor/base), or the
+same files from base snapshot 007. Import SesCliOutcome, SesReplayClaim
+and SesReplayField directly. This interface serves CLI verify, wait
+and the session branch of why. The CLI keeps its XcliSessionReplays,
+command grammar and receipt lookup. The session owns the original
+result and the offsets used to read it. The CLI's two files account
+for 143 external lines and give no session coverage.
+
+1. Initialize once with ses_outcome_new. Call ses_outcome_begin with a
+   strictly increasing u64 serial, the nonzero u32 request slot and the
+   verb bytes. The return is 1 for verify, 2 for wait, 3 for why or 0
+   on refusal. An occupied slot refuses another invocation.
+2. Submit the same serial and slot to ses_outcome_store. Supply the
+   exact result JSON, UTF-8 terminal text, findings JSON array, existing
+   Next JSON array and artifacts JSON array, in that order. A refusal
+   can have a null result or a checkpoint result. The producer owns the
+   exact-op schema. The reader checks JSON syntax, array shape and UTF-8.
+   Lend an editable byte pool as large as their sum, one SesReplayClaim
+   row per claim or property and one u32 index per row and per input.
+   A why request needs no rows. Status 1 publishes the immutable prefix,
+   −1 needs more storage, and −2 rejects mismatched or invalid input.
+   Discard scratch on failure. Retry with the retained response.
+3. ses_outcome_range returns the exclusive end in the upper 32 bits
+   and start in the lower 32 bits for field 0 through 4 in submission
+   order. Zero refuses stale, unknown or unpublished reads. A present
+   empty text has a nonzero pair. Append the CLI's committed commands
+   after the existing Next entries. Leave the other four fields intact.
+4. For verify and wait, start with the CLI's six zero cursor words.
+   ses_replay_read takes the retained loans and that cursor. Pass its
+   count and the first length bytes of dst to xcli_session_step in
+   cli/release/session_rows.lsrk. Phases 0 through 3 read the collection
+   count, verdict, fact and indexed input. Claims precede properties.
+   Missing or nonstring fields yield empty text. Every input keeps its
+   ordinal, so one bad input can roll back its whole claim. Length −1
+   needs a larger dst and −2 rejects a stale or invalid read. Only the
+   CLI advances the cursor, including on an output retry.
+5. Call ses_outcome_release once after the last read or to cancel a
+   pending request. It invalidates the slot and retains the high serial.
+   Keep the same unmodified pool, rows and index until that point.
+
+SesCliOutcome holds serial (u64) then ten u32 values for request,
+operation, result_end, text_end, findings_end, next_end, artifacts_end,
+claims, properties and used. SesReplayClaim holds verdict and fact
+byte offsets, first input index and input count, all u32. SesReplayField
+holds count (u32) and length (i64). Every individual buffer and the
+combined pool must fit u32. The reader uses base 007's JSON depth limit.
+[The CLI comparison](oracle/cli_outcome.json) runs the original Rust
+results through the CLI's own K step function with both operations.
+
+## Published dependencies
+
+Copy each named directory under [shared/vendor](shared/vendor) as a
+separate set of siblings. Keep names and layouts unchanged. Some of
+these providers have different files named types.lsrk. Give each its
+own import root. [The staging script](oracle/providers.py) reproduces
+the copies, including generated modules. All indices and byte loans
+expire with the capture unless the provider explicitly transfers them.
+
+| Directory | Import and use |
+|---|---|
+| contract_cli | Source uses CliSourceUnit and CliSourceTable from source_table.lsrk with shared.lsrk. Allocate a table, append in load order, then use cli_source_find and cli_source_unit. cli_source_relocate validates the entire prefix and cli_source_resolve fills diagnostic paths. Source ID zero is valid. The absent ID is 4294967295. |
+| syntax | File, Node, Attr, Expr and Span use document.lsrk, source.lsrk and grammar.lsrk. cs_source_read and cs_source_normalize need different generations. Status 4 leaves the lease empty. Use calls.lsrk for ambiguous calls, equality.lsrk for cleared-file or expression comparison, locations.lsrk and writes.lsrk for ordered span keys. guard.lsrk and guard_kernel.lsrk read route predicates on the same revision. |
+| style | api.lsrk supplies KsStyleValue and KsStyleLink. Give ks_style_validate the StyleId, resolved value, source bytes, motion link and 1,305 f64 scratch elements. Use ks_style_css on a successful link. Status 9 requests another codec. |
+| plan | records.lsrk holds PlanCode, PlanInstruction, PlanReader, PlanError and PlanCodeError. plan.lsrk opens one Plan and supplies plan_code_checked, plan_code_cursor, plan_code_next and plan_code_failed. tables.lsrk and rows.lsrk lend a PlanComponentUsesRow by zero-based ComponentUsesId. Retain order, parent and arm independently. plan_code_derives supplies five words per derive. |
+| diag | diagnostic.lsrk supplies Diagnostic, DiagnosticText and DiagnosticRange. Construct with diagnostic_new, install with diagnostic_put and retain one UTF-8 pool through diagnostic_render. An absent offset is 4294967295. Range coordinates are u64. Command arguments use length-prefixed UTF-8. |
+| lower | Use role_store.lsrk with role_ops.lsrk for cl_roles_words, cl_roles_add, cl_roles_find and cl_roles_read. For a Forma theme use theme.lsrk, types.lsrk, forma_types.lsrk, pool.lsrk, text.lsrk and checksum.lsrk. Keep the two consumers in separate modules. Intern the role and tuple values in the same generation. |
+| engine | Use types.lsrk and shell.lsrk for CeEngine and CeLifecycle. ce_shell_retire returns the session whose release is pending. In views.lsrk retain each CeMountedView with its tokens, collection links, active regions and snapshot text. View IDs are one-based. A missing list differs from a mounted empty list. |

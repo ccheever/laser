@@ -1,0 +1,120 @@
+pub fn test_ses_outcome_why() -> bool:
+	var owner=ses_outcome_new()
+	var pool: FixedArray[u8,128]=fixed_new()
+	var rows: FixedArray[SesReplayClaim,1]=fixed_new()
+	var index: FixedArray[u32,1]=fixed_new()
+	var cursor: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if ses_outcome_begin(edit owner:,serial: 1,request: 0,verb: b"verify")!=0: return false
+	if ses_outcome_begin(edit owner:,serial: 0,request: 1,verb: b"wait")!=0: return false
+	if ses_outcome_begin(edit owner:,serial: 1,request: 1,verb: b"why?")!=0: return false
+	if ses_outcome_begin(edit owner:,serial: 1,request: 3,verb: b"why")!=3: return false
+	if ses_outcome_begin(edit owner:,serial: 2,request: 4,verb: b"wait")!=0: return false
+	let result=b"{\"claims\":[1,2],\"why\":{}}"
+	let text=b"reason\n"
+	let findings=b"[{}]"
+	let next=b" [1,2]"
+	let artifacts=b"[3]"
+	if ses_outcome_store(edit owner:,serial: 1,request: 3,result:,text:,findings:,next:,artifacts:,edit pool: pool.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!=1: return false
+	if owner.request!=3 or owner.serial!=1 or owner.operation!=3 or owner.claims!=0 or owner.used!=0: return false
+	let a=ses_outcome_range(owner:,serial: 1,field: 0)
+	let b=ses_outcome_range(owner:,serial: 1,field: 1)
+	let c=ses_outcome_range(owner:,serial: 1,field: 2)
+	let d=ses_outcome_range(owner:,serial: 1,field: 3)
+	let e=ses_outcome_range(owner:,serial: 1,field: 4)
+	if as_u32(a)!=0 or as_u32(a>>32)!=result.len or not pool.as_slice().eq_at(0,result): return false
+	if as_u32(b)!=as_u32(a>>32) or as_u32(b>>32)!=as_u32(b)+text.len or not pool.as_slice().eq_at(as_u32(b),text): return false
+	if as_u32(c)!=as_u32(b>>32) or as_u32(c>>32)!=as_u32(c)+findings.len or not pool.as_slice().eq_at(as_u32(c),findings): return false
+	if as_u32(d)!=as_u32(c>>32) or as_u32(d>>32)!=as_u32(d)+next.len or not pool.as_slice().eq_at(as_u32(d),next): return false
+	if as_u32(e)!=as_u32(d>>32) or as_u32(e>>32)!=as_u32(e)+artifacts.len or not pool.as_slice().eq_at(as_u32(e),artifacts): return false
+	if ses_outcome_range(owner:,serial: 1,field: 5)!=0 or ses_outcome_range(owner:,serial: 2,field: 0)!=0: return false
+	if ses_replay_read(owner:,serial: 1,pool: pool.as_slice(),rows: rows.as_slice(),index: index.as_slice(),cursor: cursor.as_slice(),edit dst: dst.as_mut_slice()).length!= -2: return false
+	if ses_outcome_release(edit owner:,serial: 2) or not ses_outcome_release(edit owner:,serial: 1): return false
+	if ses_outcome_range(owner:,serial: 1,field: 0)!=0 or ses_outcome_release(edit owner:,serial: 1): return false
+	if ses_outcome_begin(edit owner:,serial: 1,request: 3,verb: b"verify")!=0: return false
+	if ses_outcome_begin(edit owner:,serial: 2,request: 3,verb: b"verify")!=1: return false
+	return ses_outcome_release(edit owner:,serial: 2)
+
+pub fn test_ses_outcome_retry() -> bool:
+	var state=ses_outcome_new()
+	var pool: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[SesReplayClaim,3]=fixed_new()
+	var short: FixedArray[SesReplayClaim,2]=fixed_new()
+	var index: FixedArray[u32,5]=fixed_new()
+	var cursor: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ses_outcome_begin(edit owner: state,serial: 42,request: 1,verb: b"wait")!=2: return false
+	let s=b" \t\r\n{\"properties\":[null],\"claims\":[],\"cl\\u0061ims\":[{\"verdict\":\"false\",\"counterexample\":{\"inputs\":[\"back\",[1,2]]},\"fact\":\"a\\nb\"},false]}"
+	for i in 0..<4:
+		var len=s.len+6
+		var n: u32=3
+		var m: u32=5
+		if i==0: len-=1
+		if i==1: n-=1
+		if i==2: m-=1
+		var result: i32=0
+		if n<3:
+			result=ses_outcome_store(edit owner: state,serial: 42,request: 1,result: s,text: b"",findings: b"[]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice().take_mut(len),edit rows: short.as_mut_slice(),edit index: index.as_mut_slice().take_mut(m))
+		else:
+			result=ses_outcome_store(edit owner: state,serial: 42,request: 1,result: s,text: b"",findings: b"[]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice().take_mut(len),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice().take_mut(m))
+		if i<3 and (result!= -1 or state.result_end!=0): return false
+		if i==3 and result!=1: return false
+	if state.claims!=2 or state.properties!=1 or state.used!=5: return false
+	if rows[0].first!=3 or rows[0].count!=2 or rows[1].count!=0 or rows[2].count!=0: return false
+	for i in 0..<10:
+		if i<=3: cursor[2]=i
+		if i==4: cursor[4]=1
+		if i==5: cursor[4]=2
+		if i==6:
+			cursor[0]=1
+			cursor[2]=0
+		if i==7:
+			cursor[1]=1
+			cursor[2]=1
+		if i==8: cursor[2]=4
+		if i==9:
+			cursor[0]=2
+			cursor[2]=0
+		let field=ses_replay_read(owner: state,serial: 42,pool: pool.as_slice(),rows: rows.as_slice(),index: index.as_slice(),cursor: cursor.as_slice(),edit dst: dst.as_mut_slice())
+		if i==0 and (field.count!=2 or field.length!=0): return false
+		if i==1 and (field.count!=2 or field.length!=5 or not dst.as_slice().eq_at(0,b"false")): return false
+		if i==2 and (field.length!=3 or not dst.as_slice().eq_at(0,b"a\nb")): return false
+		if i==3 and (field.length!=4 or not dst.as_slice().eq_at(0,b"back")): return false
+		if i==4 and field.length!=0: return false
+		if i==6 and (field.count!=1 or field.length!=0): return false
+		if (i==5 or i>=7) and field.length!= -2: return false
+	return ses_outcome_release(edit owner: state,serial: 42)
+
+pub fn test_ses_outcome_refuse() -> bool:
+	var owner=ses_outcome_new()
+	var pool: FixedArray[u8,64]=fixed_new()
+	var rows: FixedArray[SesReplayClaim,1]=fixed_new()
+	var index: FixedArray[u32,1]=fixed_new()
+	if ses_outcome_store(edit owner:,serial: 0,request: 0,result: b"null",text: b"",findings: b"[]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!= -2: return false
+	if ses_outcome_begin(edit owner:,serial: 4,request: 5,verb: b"verify")!=1: return false
+	if ses_outcome_store(edit owner:,serial: 4,request: 6,result: b"null",text: b"",findings: b"[]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!= -2: return false
+	if ses_outcome_store(edit owner:,serial: 3,request: 5,result: b"null",text: b"",findings: b"[]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!= -2: return false
+	if ses_outcome_store(edit owner:,serial: 4,request: 5,result: b"[",text: b"",findings: b"[]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!= -2: return false
+	if ses_outcome_store(edit owner:,serial: 4,request: 5,result: b"null",text: b"\xff",findings: b"[]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!= -2: return false
+	if ses_outcome_store(edit owner:,serial: 4,request: 5,result: b"null",text: b"",findings: b"[]",next: b"[]",artifacts: b"{}",edit pool: pool.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!= -2: return false
+	if ses_outcome_store(edit owner:,serial: 4,request: 5,result: b"null",text: b"",findings: b"[{}]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!=1: return false
+	if ses_outcome_store(edit owner:,serial: 4,request: 5,result: b"{}",text: b"",findings: b"[]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!= -2: return false
+	return owner.claims==0 and owner.properties==0 and owner.text_end==4 and pool.as_slice().eq_at(0,b"null[{}][][]")
+
+pub fn test_ses_outcome_nested() -> bool:
+	var owner=ses_outcome_new()
+	var pool: FixedArray[u8,196]=fixed_new()
+	var rows: FixedArray[SesReplayClaim,1]=fixed_new()
+	var index: FixedArray[u32,2]=fixed_new()
+	var cursor: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	if ses_outcome_begin(edit owner:,serial: 1,request: 8,verb: b"verify")!=1: return false
+	let doc=b"{\"claims\":[{\"verdict\":\"false\",\"counterexample\":{\"inputs\":[\"back\"],\"verdict\":\"true\"}}],\"other\":{\"claims\":[]}}"
+	if ses_outcome_store(edit owner:,serial: 1,request: 8,result: doc,text: b"",findings: b"[]",next: b"[]",artifacts: b"[]",edit pool: pool.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!=1: return false
+	if owner.claims!=1 or owner.used!=2: return false
+	cursor[2]=1
+	let read=ses_replay_read(owner:,serial: 1,pool: pool.as_slice(),rows: rows.as_slice(),index: index.as_slice(),cursor: cursor.as_slice(),edit dst: dst.as_mut_slice())
+	if read.length!=5 or not dst.as_slice().eq_at(0,b"false"): return false
+	cursor[2]=3
+	index[1]=owner.result_end
+	return ses_replay_read(owner:,serial: 1,pool: pool.as_slice(),rows: rows.as_slice(),index: index.as_slice(),cursor: cursor.as_slice(),edit dst: dst.as_mut_slice()).length== -2

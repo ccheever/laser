@@ -1,0 +1,186 @@
+from "json.lsrk" import base_accept, base_unquote
+from "pull.lsrk" import base_pull
+from "text.lsrk" import base_validate
+
+// One invocation owns an immutable Outcome. Retain the five original
+// fields until release, even if the CLI has to grow its Next buffer.
+pub record SesCliOutcome:
+	serial: u64
+	request: u32
+	operation: u32
+	result_end: u32
+	text_end: u32
+	findings_end: u32
+	next_end: u32
+	artifacts_end: u32
+	claims: u32
+	properties: u32
+	used: u32
+
+pub record SesReplayClaim:
+	verdict: u32
+	fact: u32
+	first: u32
+	count: u32
+
+pub record SesReplayField:
+	count: u32
+	length: i64
+
+pub fn ses_outcome_new() -> SesCliOutcome:
+	return SesCliOutcome(serial: 0,request: 0,operation: 0,result_end: 0,text_end: 0,findings_end: 0,next_end: 0,artifacts_end: 0,claims: 0,properties: 0,used: 0)
+
+pub fn ses_outcome_begin(edit owner: SesCliOutcome, serial: u64, request: u32, verb: Slice[u8]) -> u32:
+	if owner.request!=0 or request==0 or serial<=owner.serial: return 0
+	var op: u32=0
+	if verb.len==6 and verb.eq_at(0,b"verify"): op=1
+	else if verb.len==4 and verb.eq_at(0,b"wait"): op=2
+	else if verb.len==3 and verb.eq_at(0,b"why"): op=3
+	else: return 0
+	owner.serial=serial
+	owner.request=request
+	owner.operation=op
+	return op
+
+// Object keys can contain escapes. Use the last matching member as
+// serde_json::Value does. All queried names fit the local key buffer.
+fn ses_replay_member(doc: Slice[u8], at: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if at>=doc.len or doc[at]!=123: return 0
+	let s=doc.tail(at)
+	var st: FixedArray[u32,135]=fixed_new()
+	var name: FixedArray[u8,16]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	var wanted=false
+	var hit: u32=0
+	while true:
+		let tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag==0 or tag>=16 or st[1]==0: break
+		if wanted:
+			hit=at+st[3]
+			wanted=false
+		if tag==5 and st[1]==1:
+			let n=base_unquote(s:,start: st[3],edit next: end.as_mut_slice(),edit dst: name.as_mut_slice())
+			wanted=n==as_i64(key.len) and name.as_slice().eq_at(0,key)
+	return hit
+
+// Store one source offset per immediate array item, including nonstring
+// inputs. A nonstring must invalidate its group, never disappear from it.
+fn ses_replay_list(doc: Slice[u8], at: u32, edit index: Slice[u32]) -> i64:
+	facets fuel
+	if at==0 or at>=doc.len or doc[at]!=91: return 0
+	let s=doc.tail(at)
+	var st: FixedArray[u32,135]=fixed_new()
+	var n: u32=0
+	while true:
+		let tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag==0 or tag>=16 or st[1]==0: break
+		if tag==2 or tag==4 or tag==5: continue
+		if tag==1 or tag==3:
+			if st[1]!=2: continue
+		else if st[1]!=1: continue
+		if n==index.len: return -1
+		index[n]=at+st[3]
+		n+=1
+	return as_i64(n)
+
+fn ses_replay_start(s: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<s.len:
+		if s[i]!=32 and s[i]!=9 and s[i]!=10 and s[i]!=13: return i
+	return s.len
+
+fn ses_replay_array(s: Slice[u8]) -> bool:
+	let at=ses_replay_start(s:)
+	return at<s.len and s[at]==91 and base_accept(s:)
+
+// 1 publishes all fields, -1 requests larger storage, -2 refuses a
+// mismatched request or invalid bytes. Index and rows are scratch until
+// publication. Neither failure repeats the session operation.
+pub fn ses_outcome_store(edit owner: SesCliOutcome, serial: u64, request: u32, result, text, findings, next, artifacts: Slice[u8], edit pool: Slice[u8], edit rows: Slice[SesReplayClaim], edit index: Slice[u32]) -> i32:
+	facets fuel
+	if owner.request==0 or request!=owner.request or serial!=owner.serial or owner.result_end!=0: return -2
+	if not base_accept(s: result) or base_validate(text)!=as_u64(text.len): return -2
+	if not ses_replay_array(s: findings) or not ses_replay_array(s: next) or not ses_replay_array(s: artifacts): return -2
+	let total=as_u64(result.len)+as_u64(text.len)+as_u64(findings.len)+as_u64(next.len)+as_u64(artifacts.len)
+	if total>as_u64(pool.len): return -1
+	var ready=owner
+	if owner.operation!=3:
+		let root=ses_replay_start(s: result)
+		let a=ses_replay_member(doc: result,at: root,key: b"claims")
+		let b=ses_replay_member(doc: result,at: root,key: b"properties")
+		let n=ses_replay_list(doc: result,at: a,edit index:)
+		if n<0: return -1
+		ready.claims=as_u32(n)
+		let m=ses_replay_list(doc: result,at: b,edit index: index.tail_mut(ready.claims))
+		if m<0: return -1
+		ready.properties=as_u32(m)
+		let count=ready.claims+ready.properties
+		if count>rows.len: return -1
+		ready.used=count
+		for i in 0..<count:
+			let pos=index[i]
+			let verdict=ses_replay_member(doc: result,at: pos,key: b"verdict")
+			let fact=ses_replay_member(doc: result,at: pos,key: b"fact")
+			let example=ses_replay_member(doc: result,at: pos,key: b"counterexample")
+			var inputs: u32=0
+			if example!=0: inputs=ses_replay_member(doc: result,at: example,key: b"inputs")
+			let size=ses_replay_list(doc: result,at: inputs,edit index: index.tail_mut(ready.used))
+			if size<0: return -1
+			rows[i]=SesReplayClaim(verdict:,fact:,first: ready.used,count: as_u32(size))
+			ready.used+=as_u32(size)
+	ready.result_end=result.len
+	ready.text_end=ready.result_end+text.len
+	ready.findings_end=ready.text_end+findings.len
+	ready.next_end=ready.findings_end+next.len
+	ready.artifacts_end=ready.next_end+artifacts.len
+	for i in 0..<result.len: pool[i]=result[i]
+	for i in 0..<text.len: pool[ready.result_end+i]=text[i]
+	for i in 0..<findings.len: pool[ready.text_end+i]=findings[i]
+	for i in 0..<next.len: pool[ready.findings_end+i]=next[i]
+	for i in 0..<artifacts.len: pool[ready.next_end+i]=artifacts[i]
+	owner=ready
+	return 1
+
+// Low 32 bits are the start, high 32 the exclusive end. Empty text has
+// a valid nonzero pair. Zero refuses stale requests and unknown fields.
+pub fn ses_outcome_range(owner: SesCliOutcome, serial: u64, field: u32) -> u64:
+	if owner.serial!=serial or owner.result_end==0: return 0
+	if field==0: return as_u64(owner.result_end)<<32
+	if field==1: return (as_u64(owner.text_end)<<32)|as_u64(owner.result_end)
+	if field==2: return (as_u64(owner.findings_end)<<32)|as_u64(owner.text_end)
+	if field==3: return (as_u64(owner.next_end)<<32)|as_u64(owner.findings_end)
+	if field==4: return (as_u64(owner.artifacts_end)<<32)|as_u64(owner.next_end)
+	return 0
+
+// Supply count and value for the CLI's xcli_session_step cursor. Reads
+// never advance it. CLI decides whether to retry, commit or roll back.
+pub fn ses_replay_read(owner: SesCliOutcome, serial: u64, pool: Slice[u8], rows: Slice[SesReplayClaim], index, cursor: Slice[u32], edit dst: Slice[u8]) -> SesReplayField:
+	let bad=SesReplayField(count: 0,length: -2)
+	if owner.serial!=serial or owner.result_end==0 or owner.operation==3: return bad
+	if cursor.len!=6 or cursor[0]>1 or cursor[2]>3: return bad
+	if pool.len<owner.artifacts_end or pool.len<owner.result_end or index.len<owner.used: return bad
+	var size=owner.claims
+	var first: u32=0
+	if cursor[0]==1:
+		size=owner.properties
+		first=owner.claims
+	if cursor[2]==0: return SesReplayField(count: size,length: 0)
+	if cursor[1]>=size or first>rows.len or cursor[1]>=rows.len-first: return bad
+	let row=rows[first+cursor[1]]
+	var at=row.verdict
+	if cursor[2]==2: at=row.fact
+	if cursor[2]==3:
+		if cursor[4]>=row.count or row.first>owner.used or cursor[4]>=owner.used-row.first: return bad
+		at=index[row.first+cursor[4]]
+	if at>=owner.result_end: return bad
+	if at==0 or pool[at]!=34: return SesReplayField(count: row.count,length: 0)
+	var end: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s: pool.take(owner.result_end),start: at,edit next: end.as_mut_slice(),edit dst:)
+	return SesReplayField(count: row.count,length: n)
+
+pub fn ses_outcome_release(edit owner: SesCliOutcome, serial: u64) -> bool:
+	if owner.request==0 or owner.serial!=serial: return false
+	owner=ses_outcome_new()
+	owner.serial=serial
+	return true

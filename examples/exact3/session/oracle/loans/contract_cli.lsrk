@@ -1,0 +1,19 @@
+from "source_index.lsrk" import SesSourceIndex, ses_index_new, ses_index_store, ses_index_find
+from "source_path.lsrk" import SesSourcePath
+
+// Compiler source IDs count from zero. The session path index reserves
+// zero for a miss. Resolve the same alias after a failed relocation.
+pub fn test_capture_alias() -> bool:
+	var index=ses_index_new()
+	var rows: FixedArray[SesSourcePath,2]=fixed_new()
+	var pool: FixedArray[u8,48]=fixed_new()
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units:)
+	if not cli_two_units(edit units:,edit table:): return false
+	if not ses_index_store(edit index:,edit rows: rows.as_mut_slice(),edit bytes: pool.as_mut_slice(),rank: 0,replace: false,key: b"app.contract"): return false
+	if not ses_index_store(edit index:,edit rows: rows.as_mut_slice(),edit bytes: pool.as_mut_slice(),rank: 1,replace: false,key: b"src/file.contract"): return false
+	let rank=ses_index_find(index:,rows: rows.as_slice(),bytes: pool.as_slice(),key: b"src//./file.contract")
+	if rank!=2: return false
+	let unit=cli_source_unit(units:,table:,id: rank-1)
+	if unit.path!=20 or unit.origin!=2 or unit.text!=41 or unit.home!=4 or unit.digest!=31: return false
+	return cli_source_find(units:,table:,path: unit.path)==rank-1

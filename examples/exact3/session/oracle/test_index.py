@@ -3,7 +3,68 @@ import json
 import os
 from pathlib import Path
 import tempfile
-from index import observe, prepare, validated_suite
+import subprocess
+from unittest.mock import patch
+from index import check, execute, observe, prepare, validated_suite
+
+
+def build_mode():
+    # Simulate each compiler failure independently of the real cold build.
+    Path("types.lsrk").write_text("// frozen")
+    group=Path("example")
+    group.mkdir()
+    (group/"demo.lsrk").write_text("pub fn value() -> u32:\n\treturn 4\n")
+    evidence=Path("joined.json")
+    evidence.write_text("unchanged")
+    for failure in ("native","wasm","empty","none"):
+        calls=[]
+        def compiler(cmd,cwd,**options):
+            assert cmd[:3]==(os.environ["LASER"],"build","session.lsrk")
+            assert "--lean" in cmd and "--release" in cmd
+            assert "fn value(" in (cwd/"session.lsrk").read_text()
+            wasm="--target=wasm32" in cmd
+            calls.append("wasm" if wasm else "native")
+            if calls[-1]==failure:
+                return subprocess.CompletedProcess(cmd,1,"","forced failure")
+            artifact=cwd/("session.wasm" if wasm else "libsession.a")
+            artifact.write_bytes(b"" if failure=="empty" else b"artifact")
+            return subprocess.CompletedProcess(cmd,0,"","")
+        with patch("combined.subprocess.run",side_effect=compiler):
+            assert check({"example":{}},"build",Path("."))==(failure=="none")
+        assert calls==(["native"] if failure=="native" else ["native","wasm"])
+        assert evidence.read_text()=="unchanged"
+    assert not check({},"build",Path("."))
+    print("Both Lean builds required, no tests, Rust calls or evidence changes")
+
+
+def isolated_output():
+    with tempfile.TemporaryDirectory() as location:
+        target=Path(location)
+        live=target/"transport_k/evidence.json"
+        live.parent.mkdir()
+        live.write_text("old")
+        group=target/"transport"
+        group.mkdir()
+        path=group/"evidence.json"
+        path.write_text("published")
+        def update(*args,**kwargs):
+            live.write_text("fresh")
+            stamp=live.stat().st_mtime_ns+10000000
+            os.utime(live,ns=(stamp,stamp))
+            return 1
+        with patch("index.group_env",return_value={"CARGO_TARGET_DIR":str(target)}):
+            with patch("index.subprocess.call",return_value=0):
+                try:
+                    execute("transport",group,target,{"groups":[]})
+                except RuntimeError as err:
+                    assert "no new group evidence" in str(err)
+                else:
+                    raise AssertionError("accepted stale transport evidence")
+            assert path.read_text()=="published"
+            with patch("index.subprocess.call",side_effect=update):
+                assert execute("transport",group,target,{"groups":[]})==1
+            assert path.read_text()=="fresh"
+    print("Scratch transport reader requires a fresh report and retains failed status")
 
 
 def exercise():
@@ -160,6 +221,8 @@ if __name__=="__main__":
     with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as stage:
         os.chdir(stage)
         try:
+            build_mode()
+            isolated_output()
             exercise()
             archive_helper()
             matched_replay()
