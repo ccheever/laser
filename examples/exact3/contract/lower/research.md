@@ -2506,3 +2506,35 @@ is counted conservatively. Through this file the 46 shared campaigns
 cover 1,840 seeds, 1,571 initial refusals, 223 additional refusals,
 46 equivalents and zero timeouts. The fixture and guard results are
 separate from the groups' file-level status and the stock adapter.
+
+## Verifying the foundation mutations on 3214567e
+
+The archived foundation directory retained all 58 individual K inputs
+and the matching three-arm logs. Each log has a failing named test and
+a matching failed-test count. Both binary hashes and both pins matched.
+The earlier wrapper predates build mode and the join has since gained
+more shared services. I rebuilt every mutant from the current wrapper
+and required byte equality with its old input, including the selected
+vector replay, before recording the named refusal and log digest. The
+staged record file and generated Rust vectors also matched. The
+[manifest](oracle/foundation-refusals.json) fingerprints the current
+generator, driver, all K inputs including base, vectors and binaries.
+A changed compiler digest, source or fault each required new evidence.
+
+The fresh foundation run passed 111 cases on the three parity arms,
+111 Wasm cases, three ABI calls, one million generated inputs per text
+entry, 499,968 ill-formed byte cases and 19 bypass checks. It verified
+all 58 prior refusals and generated zero new mutants. The scratch
+manifest exactly matched the committed one. Lean certified 306 of
+458 sites in the main unit.
+
+The optional random audits now take explicit changed file stems. The
+fast stage uses the existing declaration selector and the numbered
+Rust vector blocks. For atom_store, selecting the reachable functions
+reduced the development Wasm build from 27.17 s to 2.32 s on this
+machine. The unchanged controls passed all six foundation fixture
+combinations and all 67 style combinations. The runs executed 201
+and 2,689 Wasm tests respectively, with overlap. The original full
+stages also passed 20 operand tests on three arms and 90 atom-store
+family and boundary tests on Wasm. No K or vector changed for these
+scripts, so no random sweep was repeated.

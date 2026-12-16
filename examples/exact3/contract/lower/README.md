@@ -530,7 +530,12 @@ checks. Each scratch directory records the input hashes and pin.
 Run `./check.sh foundation` to repeat the foundation tests on a new
 compiler without waiting for the group drivers. It includes Rust
 capture, generated inputs, bypass and mutation checks, and native
-and Wasm replay. It writes only a scratch `foundation.json`.
+and Wasm replay. Each seeded fault builds a replay from the current
+K and Rust answers. A [named refusal](oracle/foundation-refusals.json)
+can be reused when the compiler, checker, source files, scripts,
+vectors and entire generated mutant match. Unmatched edits require
+fresh named test failures. The run writes `foundation.json` and
+`foundation-refusals.json` to scratch.
 
 For a focused replay run `./check.sh adapter`. This tests the record
 imports, builds the full joined library and runs the same adapter
@@ -556,12 +561,12 @@ lines contributes to the Rust coverage totals.
 
 | Scope | Rust | Python | K | JavaScript | Shell | C |
 |---|---:|---:|---:|---:|---:|---:|
-| Lead harness | 987 | 2,405 | 3,295 | 109 | 32 | 0 |
+| Lead harness | 987 | 2,490 | 3,295 | 109 | 59 | 0 |
 | Lead adapter | 267 | 692 | 0 | 0 | 0 | 0 |
-| Group harnesses | 49,094 | 18,175 | 21,543 | 501 | 455 | 8 |
+| Group harnesses | 49,094 | 18,179 | 21,543 | 501 | 440 | 8 |
 | Group adapters | 37,168 | 5,574 | 0 | 0 | 0 | 0 |
 | Shared K tests | 0 | 0 | 6,097 | 0 | 0 | 0 |
-| Total | 87,516 | 26,846 | 30,935 | 610 | 487 | 8 |
+| Total | 87,516 | 26,935 | 30,935 | 610 | 499 | 8 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory
