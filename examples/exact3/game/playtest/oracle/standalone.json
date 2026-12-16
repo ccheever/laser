@@ -1,7 +1,7 @@
 {
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "binary_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "library_sha256": "8f9ce9c276091fa7c1f1bcfe9037ba082140b50a097ad93019487a264e997b0f",
+  "library_sha256": "adcd6ad1a16b3602f65c3cfc795d2526b41f08c42c411177c06e76d95afc833e",
   "rust_tree": false,
   "commands": [
     {
