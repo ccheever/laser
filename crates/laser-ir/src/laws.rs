@@ -56,10 +56,14 @@ impl ActiveLock {
 /// conservatively retains lexical locks. K elaboration uses check_grouped
 /// before any rewriting pass, with the original source statement groups.
 pub fn check_tier0(module: &mut IrModule) {
-    check_grouped(module, &BTreeMap::new());
+    check_grouped(module, &BTreeMap::new(), None);
 }
 
-pub(crate) fn check_grouped(module: &mut IrModule, groups: &BTreeMap<FnId, Groups>) {
+pub(crate) fn check_grouped(
+    module: &mut IrModule,
+    groups: &BTreeMap<FnId, Groups>,
+    k_end: Option<u32>,
+) {
     let mut diags = Vec::new();
     check_record_privilege_rules(module, &mut diags);
     crate::row_loans::check(module, &mut diags);
@@ -90,7 +94,8 @@ pub(crate) fn check_grouped(module: &mut IrModule, groups: &BTreeMap<FnId, Group
     );
     let defs = module.type_defs();
     for f in &module.functions {
-        check_fn_laws(f, groups.get(&f.id), defs, &fn_metas, &externs, &mut diags);
+        let k = k_end.is_some_and(|end| f.header_span.start < end);
+        check_fn_laws(f, groups.get(&f.id), defs, &fn_metas, &externs, k, &mut diags);
         for req in &f.requires {
             lint_bms_expr(req, &mut diags);
         }
@@ -148,6 +153,7 @@ fn check_fn_laws(
     defs: TypeDefs<'_>,
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
+    k: bool,
     diags: &mut Vec<Diagnostic>,
 ) {
     // Law 1a: returning a View/MutView requires EXACTLY ONE `project` parameter.
@@ -158,15 +164,23 @@ fn check_fn_laws(
         .count();
     if f.ret_ty.privilege() != Privilege::FirstClass {
         if project_count != 1 {
+            // @ref LLP 0043.043.000#revised-scope — only Beam can spell project.
+            let (message, hint) = if k && matches!(f.ret_ty, Ty::Slice { .. }) {
+                (format!("K function `{}` cannot return a borrowed slice", f.name),
+                 "For an input slice, return integer bounds and use `data.tail(start).take(length)` in the caller. Use a byte literal where it is consumed, or fill a caller-supplied `edit` slice.")
+            } else if k {
+                (format!("K function `{}` cannot return a borrowed view", f.name),
+                 "Keep the storage in the caller and return indices or a copy of the values.")
+            } else {
+                (format!("function `{}` returns a second-class view without exactly one `project` root parameter (found {project_count}; Law 1a)", f.name),
+                 "Mark exactly one `in`/`inout` parameter `project`, or return a value `Span`/`Handle[T]`.")
+            };
             diags.push(Diagnostic {
                 code: "LSR1002",
                 severity: Severity::Error,
                 span: f.header_span,
-                message: format!(
-                    "function `{}` returns a second-class view without exactly one `project` root parameter (found {project_count}; Law 1a)",
-                    f.name
-                ),
-                hint: Some("Mark exactly one `in`/`inout` parameter `project`, or return a value `Span`/`Handle[T]`.".into()),
+                message,
+                hint: Some(hint.into()),
             });
         }
     } else if project_count > 0 {

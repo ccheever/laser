@@ -16,6 +16,7 @@
 pub mod blake3;
 pub mod bridge;
 mod ir_hash;
+mod object_work;
 mod program;
 
 use crate::ir_hash::{hash_aggregates, hash_pure_canonical, hash_stmt_canonical};
@@ -746,15 +747,25 @@ impl SunfishCache {
         );
         let trace_key = blake3_hex(
             format!(
-                "sunfish:obj:v5:lean|{}|{}|{}",
+                "sunfish:obj:v5:lean|cert={certify_ok}|{}|{}|{}",
                 self.compiler_ver, post_ir_hash, effective_flags
             )
             .as_bytes(),
         );
         let tpath = self.trace_path(&trace_key);
-        if let Some((obj_hash, obj_path, checks_elided, checks_emitted)) =
-            self.checked_object_hit(&tpath, &post_ir_hash, certify_ok)
-        {
+        // @ref LLP 0043.044.002#native-miss — only a checked hit
+        // can avoid compilation. Retain the slot through publication.
+        let hit = || self.checked_object_hit(&tpath, &post_ir_hash, certify_ok);
+        let mut _slot = None;
+        if let Some((obj_hash, obj_path, checks_elided, checks_emitted)) = hit().or_else(|| {
+            if std::env::var_os("LASER_SHARE_NATIVE_BUILD").as_deref()
+                != Some(std::ffi::OsStr::new("1"))
+            {
+                return None;
+            }
+            _slot = self.object_slot(&trace_key);
+            hit()
+        }) {
             return Ok((
                 BuildArtifact {
                     module_name: module.name.clone(),

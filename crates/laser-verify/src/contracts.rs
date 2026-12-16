@@ -319,6 +319,26 @@ pub struct IrEffectSummary {
 }
 
 pub fn scan_fn_effects_exhaustive(f: &IrFunction, module: &IrModule) -> IrEffectSummary {
+    visit_fn_effects(f, module, &mut |_, _| {})
+}
+
+// @ref LLP 0043.044.000#source-of-each-finding — use the same exhaustive
+// scan for the first witness and every additional direct memory effect.
+#[derive(Clone, Copy, Debug)]
+pub enum MemoryEffect<'a> {
+    Call(FnId),
+    Import(&'a str),
+    Allocate(&'static str),
+    Grow(&'static str),
+    Release(&'static str),
+    Opaque(&'static str),
+}
+
+pub fn visit_fn_effects(
+    f: &IrFunction,
+    module: &IrModule,
+    visit: &mut impl FnMut(Span, MemoryEffect<'_>),
+) -> IrEffectSummary {
     let mut sum = IrEffectSummary {
         local_calls: Vec::new(),
         imp_calls: Vec::new(),
@@ -329,7 +349,7 @@ pub fn scan_fn_effects_exhaustive(f: &IrFunction, module: &IrModule) -> IrEffect
         import_sites: Vec::new(),
         has_unchecked_trap_site: false,
     };
-    scan_stmts_exhaustive(&f.body, module, &mut sum);
+    scan_stmts_exhaustive(&f.body, module, &mut sum, visit);
     sum.has_alloc = sum.allocation.is_some();
     sum
 }
@@ -624,7 +644,12 @@ fn scan_pure_traps_exhaustive(expr: &PureExpr, sum: &mut IrEffectSummary) {
     }
 }
 
-fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffectSummary) {
+fn scan_stmts_exhaustive(
+    stmts: &[IrStmt],
+    module: &IrModule,
+    sum: &mut IrEffectSummary,
+    visit: &mut impl FnMut(Span, MemoryEffect<'_>),
+) {
     for s in stmts {
         match s {
             IrStmt::Let { value, .. }
@@ -697,26 +722,36 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
             }
             IrStmt::V128AllAscii { val, .. } => scan_pure_traps_exhaustive(val, sum),
             IrStmt::ArenaNew { budget_bytes, span, .. } => {
+                visit(*span, MemoryEffect::Allocate("Arena.new"));
                 sum.allocation.get_or_insert((*span, "Arena.new"));
                 scan_pure_traps_exhaustive(budget_bytes, sum);
             }
             IrStmt::ArenaPush { value, span, .. } => {
                 // @ref LLP 0018.000#summary — laser_arena_push can grow even borrowed
                 // storage. A failed malloc or realloc also counts as an allocation attempt.
+                visit(*span, MemoryEffect::Grow("Arena.push"));
                 sum.allocation.get_or_insert((*span, "Arena.push"));
                 sum.may_release = true; // realloc may release the old backing.
                 scan_pure_traps_exhaustive(value, sum);
             }
             IrStmt::ArenaClear { .. } => {}
-            IrStmt::ArenaPop { .. } => sum.may_release = true,
-            IrStmt::DropLocal { .. } => sum.may_release = true,
+            IrStmt::ArenaPop { span, .. } => {
+                visit(*span, MemoryEffect::Release("Arena.pop"));
+                sum.may_release = true;
+            }
+            IrStmt::DropLocal { span, .. } => {
+                visit(*span, MemoryEffect::Release("drop"));
+                sum.may_release = true;
+            }
             IrStmt::ArenaFill { count, value, span, .. } => {
+                visit(*span, MemoryEffect::Grow("Arena.fill"));
                 sum.allocation.get_or_insert((*span, "Arena.fill"));
                 sum.may_release = true; // laser_arena_fill_grow frees the old backing.
                 scan_pure_traps_exhaustive(count, sum);
                 scan_pure_traps_exhaustive(value, sum);
             }
             IrStmt::PoolNew { cap, span, .. } => {
+                visit(*span, MemoryEffect::Allocate("Pool.new"));
                 sum.allocation.get_or_insert((*span, "Pool.new"));
                 scan_pure_traps_exhaustive(cap, sum);
             }
@@ -755,16 +790,21 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
             }
             IrStmt::Call {
                 callee,
+                span,
                 args,
                 requires_unchecked,
                 on_err_drops,
                 ..
             } => {
-                sum.may_release |= !on_err_drops.is_empty();
+                if !on_err_drops.is_empty() {
+                    visit(*span, MemoryEffect::Release("drop on error"));
+                    sum.may_release = true;
+                }
                 for (_, a) in args {
                     scan_pure_traps_exhaustive(a, sum);
                 }
                 if !sum.local_calls.contains(callee) {
+                    visit(*span, MemoryEffect::Call(*callee));
                     sum.local_calls.push(*callee);
                 }
                 if function_position(module, *callee)
@@ -781,11 +821,15 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                 on_err_drops,
                 ..
             } => {
-                sum.may_release |= !on_err_drops.is_empty();
+                if !on_err_drops.is_empty() {
+                    visit(*span, MemoryEffect::Release("drop on error"));
+                    sum.may_release = true;
+                }
                 for (_, a) in args {
                     scan_pure_traps_exhaustive(a, sum);
                 }
                 if let Some(target) = name.strip_prefix("__modcall_") {
+                    visit(*span, MemoryEffect::Import(target));
                     sum.imp_calls.push(target.to_string());
                     sum.import_sites.push(*span);
                     if let Some(im) = module.imported_fns.iter().find(|im| im.name == target) {
@@ -798,12 +842,14 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                     // has no checked upper bound on resource effects.
                     sum.opaque_call = true;
                     sum.may_release = true;
+                    visit(*span, MemoryEffect::Opaque("unknown provider"));
                     sum.allocation.get_or_insert((*span, "unknown provider"));
                 }
             }
             IrStmt::Tailcall { callee_id, args, span, .. } => {
                 if let Some(id) = callee_id {
                     if !sum.local_calls.contains(id) {
+                        visit(*span, MemoryEffect::Call(*id));
                         sum.local_calls.push(*id);
                     }
                     sum.has_unchecked_trap_site |= function_position(module, *id)
@@ -811,6 +857,7 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                 } else {
                     sum.opaque_call = true;
                     sum.may_release = true;
+                    visit(*span, MemoryEffect::Opaque("unknown provider"));
                     sum.allocation.get_or_insert((*span, "unknown provider"));
                 }
                 for (_, a) in args {
@@ -824,34 +871,34 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                 ..
             } => {
                 scan_pure_traps_exhaustive(cond, sum);
-                scan_stmts_exhaustive(then_body, module, sum);
-                scan_stmts_exhaustive(else_body, module, sum);
+                scan_stmts_exhaustive(then_body, module, sum, visit);
+                scan_stmts_exhaustive(else_body, module, sum, visit);
             }
             IrStmt::ForCounted {
                 start, end, body, ..
             } => {
                 scan_pure_traps_exhaustive(start, sum);
                 scan_pure_traps_exhaustive(end, sum);
-                scan_stmts_exhaustive(body, module, sum);
+                scan_stmts_exhaustive(body, module, sum, visit);
             }
             IrStmt::While { cond, body, .. } => {
                 scan_pure_traps_exhaustive(cond, sum);
-                scan_stmts_exhaustive(body, module, sum);
+                scan_stmts_exhaustive(body, module, sum, visit);
             }
             IrStmt::WithLock {
                 init_call, body, ..
             } => {
                 if let Some(ic) = init_call {
-                    scan_stmts_exhaustive(std::slice::from_ref(ic.as_ref()), module, sum);
+                    scan_stmts_exhaustive(std::slice::from_ref(ic.as_ref()), module, sum, visit);
                 }
-                scan_stmts_exhaustive(body, module, sum);
+                scan_stmts_exhaustive(body, module, sum, visit);
             }
             IrStmt::Match {
                 scrutinee, arms, ..
             } => {
                 scan_pure_traps_exhaustive(scrutinee, sum);
                 for a in arms {
-                    scan_stmts_exhaustive(&a.body, module, sum);
+                    scan_stmts_exhaustive(&a.body, module, sum, visit);
                 }
             }
             IrStmt::SwitchInt {
@@ -862,9 +909,9 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
             } => {
                 scan_pure_traps_exhaustive(scrutinee, sum);
                 for a in arms {
-                    scan_stmts_exhaustive(&a.body, module, sum);
+                    scan_stmts_exhaustive(&a.body, module, sum, visit);
                 }
-                scan_stmts_exhaustive(default, module, sum);
+                scan_stmts_exhaustive(default, module, sum, visit);
             }
         }
     }

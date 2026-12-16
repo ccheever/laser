@@ -43,6 +43,8 @@ mod pilot;
 mod reports;
 #[path = "outcomes/resources.rs"]
 mod resources;
+#[path = "outcomes/vx.rs"]
+mod vx;
 #[path = "outcomes/roots.rs"]
 mod roots;
 #[path = "outcomes/row_calls.rs"]

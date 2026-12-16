@@ -227,7 +227,7 @@ fn print_help() {
            laser query effects <file.lsr|file.lsrk> <fn> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
            laser query facts <file.lsr|file.lsrk>:<line> [--std-dir <dir>] [--json]\n\
            laser query parents <before.lsrk> <after.lsrk> [--json]\n\
-           laser query layout <file.lsr|file.lsrk> <Type> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
+           laser query layout <file.lsr|file.lsrk> <Type|function --local binding> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
            laser query checks <file.lsr|file.lsrk> <fn|Owner.method> [--std-dir <dir>] [--json]\n\
            laser spec-lock <file.lsr> [--std-dir <dir>] [--json]\n\
            laser audit <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--json]\n\n\
@@ -253,6 +253,7 @@ pub(crate) fn first_positional(args: &[String]) -> Option<&str> {
         if matches!(
             a.as_str(),
             "--std-dir"
+                | "--local"
                 | "--owner"
                 | "--pilot-fuel"
                 | "--native-timeout-ms"

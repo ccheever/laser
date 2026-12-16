@@ -21,6 +21,8 @@ static inline double lk_scalar_integral(double x, bool down) {
 }
 static inline uint32_t lk_scalar_popcnt32(uint32_t x) {
 #if defined(__clang__) && (defined(__aarch64__) || defined(__wasm__) || defined(__POPCNT__)) && !defined(LASER_SCALAR_FALLBACK)
+    /* @ref LLP 0043.043.004#arithmetic-argument — no truncation before counting. */
+    _Static_assert((unsigned int)-1 >= UINT32_MAX, "popcount requires a 32-bit input");
     return (uint32_t)__builtin_popcount(x);
 #else
     x -= (x >> 1) & UINT32_C(0x55555555);

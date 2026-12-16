@@ -57,18 +57,18 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         ret: U32,
         int_bounds: Some((0, 64)),
     },
-    // @ref LLP 0044.006#typed-operations — no new proof facts.
+    // @ref LLP 0043.043.004#arithmetic-argument — inclusive, even at all ones.
     PureBuiltinSpec {
         name: "popcnt32",
         params: &[U32],
         ret: U32,
-        int_bounds: None,
+        int_bounds: Some((0, 32)),
     },
     PureBuiltinSpec {
         name: "popcnt64",
         params: &[U64],
         ret: U32,
-        int_bounds: None,
+        int_bounds: Some((0, 64)),
     },
     PureBuiltinSpec {
         name: "f64_floor",

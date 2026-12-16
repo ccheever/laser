@@ -611,6 +611,10 @@ pub(crate) fn cmd_query(args: &[String], json: bool, target: Target) -> i32 {
         return 2;
     }
     let std_dir = std_dir_arg(args);
+    if args[0] != "layout" && args.iter().any(|a| a == "--local" || a.starts_with("--local=")) {
+        eprintln!("--local requires query layout");
+        return 2;
+    }
     let pos = query_positionals(&args[1..]);
     match args[0].as_str() {
         "parents" => parents::query(&pos, json),

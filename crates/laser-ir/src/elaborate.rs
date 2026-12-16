@@ -90,7 +90,8 @@ fn elaborate_inner(
     crate::shared_records::check(&mut module, imports);
     // @ref LLP 0043.027.000#checked-plan — no body rewrites between
     // recording statement groups and checking them. Later passes insert IR.
-    crate::laws::check_grouped(&mut module, &elab.loan_groups);
+    let k_end = k_imports.then_some(joined_k_end.unwrap_or(u32::MAX));
+    crate::laws::check_grouped(&mut module, &elab.loan_groups, k_end);
     crate::drops::insert_explicit_drops(&mut module);
     crate::field_reads::lower(&mut module);
     crate::site_ids::assign_site_ids(&mut module);

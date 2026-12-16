@@ -19,6 +19,7 @@ fn valid(m: &mut IrModule) -> bool {
 pub(super) fn query(args: &[String], target: Target, json: bool) -> i32 {
     let kind = &args[0];
     let mut pos = Vec::new();
+    let mut local = None;
     let mut options = args[1..].iter();
     while let Some(arg) = options.next() {
         match arg.as_str() {
@@ -27,6 +28,18 @@ pub(super) fn query(args: &[String], target: Target, json: bool) -> i32 {
                     eprintln!("missing value for {arg}");
                     return 2;
                 }
+            }
+            a if kind == "layout" && (a == "--local" || a.starts_with("--local=")) => {
+                let value = a
+                    .strip_prefix("--local=")
+                    .or_else(|| options.next().map(String::as_str));
+                let Some(name) =
+                    value.filter(|v| !v.is_empty() && !v.starts_with('-') && local.is_none())
+                else {
+                    eprintln!("expected one binding name after --local");
+                    return 2;
+                };
+                local = Some(name);
             }
             "--json" => {}
             a if a.starts_with("--target=") => {}
@@ -72,6 +85,9 @@ pub(super) fn query(args: &[String], target: Target, json: bool) -> i32 {
     } else {
         format!("source IR  {selector}  {revision}")
     };
+    if let Some(binding) = local {
+        return payload(&graph, name, binding, &evidence, json);
+    }
     if kind == "effects" {
         effects::query(&graph, file, name, &evidence, json)
     } else {
@@ -160,4 +176,57 @@ fn layout(m: &IrModule, target: &str, evidence: &str, json: bool) -> i32 {
     }
     eprintln!("type `{target}` not found in records or sums");
     1
+}
+
+// @ref LLP 0043.043.001#revised-scope — the logical extent survives even
+// when the backend can remove or split the storage.
+fn payload(graph: &super::Graph, function: &str, name: &str, evidence: &str, json: bool) -> i32 {
+    use laser_ir::{ScalarTy, Ty};
+    let Some(index) = graph.function_index(function) else {
+        eprintln!("expected one entry function named `{function}`");
+        return 1;
+    };
+    let f = &graph.entry.functions[index];
+    let mut found = f.locals.iter().filter(|l| !l.is_temp && l.name == name);
+    let Some(binding) = found.next().filter(|_| found.next().is_none()) else {
+        eprintln!("expected one binding named `{name}` in `{function}`");
+        return 1;
+    };
+    let (elem, len) = match binding.ty {
+        Ty::FixedArray { elem, len }
+            if !binding.is_param
+                && matches!(
+                    elem,
+                    ScalarTy::U8 | ScalarTy::I32 | ScalarTy::U32 | ScalarTy::I64
+                        | ScalarTy::U64 | ScalarTy::F32 | ScalarTy::F64
+                ) =>
+        {
+            (elem, len)
+        }
+        _ => {
+            eprintln!("`{name}` must be a local numeric FixedArray");
+            return 1;
+        }
+    };
+    let element = format!("{elem:?}").to_ascii_lowercase();
+    let width = elem.size_align().0;
+    // Both inputs are u32, widen before multiplication.
+    let bytes = u64::from(width) * u64::from(len);
+    let (location, _) = effects::location(&graph.entry, graph.map.as_ref(), binding.span);
+    let scope = "One logical array payload. Excludes stack frames, alignment, placement, simultaneous liveness, replication and callees.";
+    if json {
+        println!(
+            r#"{{{evidence},"kind":"local_array","fn":{},"local":{},"loc":{},"element":{},"count":{len},"element_bytes":{width},"payload_bytes":{bytes},"scope":{}}}"#,
+            jstr(function),
+            jstr(name),
+            jstr(&location),
+            jstr(&element),
+            jstr(scope)
+        );
+    } else {
+        println!(
+            "{evidence}\n{function}  {location}  {name}  FixedArray[{element}, {len}]  {bytes} bytes\n{scope}"
+        );
+    }
+    0
 }
