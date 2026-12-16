@@ -247,7 +247,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_COMPONENT:
         slot=26
-        result=cs_source_component(edit decl:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
+        result=cs_source_component(edit decl:, edit q: lines, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_FONT or op==CS_D_SOUND or op==CS_D_TEST or op==CS_D_LAUNCH:

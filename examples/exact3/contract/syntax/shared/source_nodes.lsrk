@@ -191,7 +191,7 @@ fn cs_source_view(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
     p.view_depth=depth
   return CS_NONE
 
-fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
+fn cs_source_component(edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
   let at=p.pos
   let head=cs_p_next(edit p:, tokens:)
   let ident=cs_p_ident(edit p:, tokens:, text:)
@@ -233,11 +233,14 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
       continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"state"): field=5
     if cs_p_at_ident(p:, tokens:, text:, word: b"derive"): field=7
+    if cs_p_at_ident(p:, tokens:, text:, word: b"resource"): field=8
     if cs_p_at_ident(p:, tokens:, text:, word: b"mutation"): field=9
     if cs_p_at_ident(p:, tokens:, text:, word: b"action"): field=10
     if field!=0:
       var id=CS_NONE
-      if field==9:
+      if field==8:
+        id=cs_source_resource(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a: decl, edit q:)
+      else if field==9:
         id=cs_source_mutation(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:)
       else if field==10:
         id=cs_source_action(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, empty:)
@@ -286,7 +289,7 @@ fn cs_source_component(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
   if slot: fields[4]=1
   let total=bindings.len
   for field in 1..<11:
-    if field>3 and field!=5 and field!=7 and field!=9 and field!=10: continue
+    if field>3 and field!=5 and field!=7 and field!=8 and field!=9 and field!=10: continue
     for i in 0..<total:
       let item=bindings.at(i)
       if item.field!=field: continue

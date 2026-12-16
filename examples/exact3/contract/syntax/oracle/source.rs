@@ -130,7 +130,7 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -169,7 +169,30 @@ fn main() {
                         .map(|r| r.pattern.as_str())
                         .collect::<String>())
                     .filter(|s| !s.is_empty())
-                    .unwrap_or_else(|| "-".into())
+                    .unwrap_or_else(|| "-".into()),
+                f.components
+                    .iter()
+                    .flat_map(|c| &c.resources)
+                    .fold(0u32, |hash, r| {
+                        let flags = [
+                            r.placeholder.is_some(),
+                            r.each.is_some(),
+                            r.pages.is_some(),
+                            r.transient,
+                            r.keep,
+                            r.gate.is_some(),
+                        ]
+                        .into_iter()
+                        .fold(0, |v, b| v * 2 + u32::from(b));
+                        [
+                            r.source.len() as u32,
+                            r.args.len() as u32,
+                            r.identity.map_or(0, |v| v as u32 + 1),
+                            flags,
+                        ]
+                        .into_iter()
+                        .fold(hash, |v, n| v.wrapping_mul(257).wrapping_add(n))
+                    })
             ),
             Err(e) => {
                 let s = e.span;

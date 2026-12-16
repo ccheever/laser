@@ -137,6 +137,25 @@ const cases = [
   'sound', 'font "A"', 'test "x"\n  bad', "shape Abc", "bogus", "enum Old", 'sound "unclosed',
   'timeline 7', 'sound "a" junk', "/- sound \"silent\"\nsound \"loud\"\n",
 ]
+for(const body of [
+  "api.list(1, count=2) as shape Item[]", "read(x) with lang, time as shape Item",
+  "load() as shape Item transient", "load() as shape Item else fetch(x) keep when ready",
+  "get(item.id) for item in rows key=item.id as shape Item", "load() as shape Item keep when ready",
+  "load() as shape Item\\n  resource other = fetch(8) as shape Page else empty()",
+  "list() pages cursor:string next p => p.next limit 3 as shape Page",
+  "list() pages cursor:string next (p,prev) => p.next limit 4 as shape Page",
+  "load()", "api.list(1, count=2)", "read(x) with lang, time", "read() with lang when visible",
+  "load() as shape Item", "load() as shape Item[] else empty()", "load() else fetch(x)",
+  "load() transient", "load() keep when ready", "read() when ready as shape Item keep",
+  "get(item.id) for item in rows key=item.id", "get(item) for item in rows when test",
+  "load() for item in rows with lang", "load() else 1", "load", "load(1", "load() as shape string[]",
+  "list() pages cursor:string next p => p.next limit 3",
+  "list() pages cursor:string next (p,prev) => p.next limit 4",
+  "list() pages cursor:string next p => p.next limit 0",
+  "list() pages cursor:string next p => p.next limit 3 keep",
+  "load() with x, y as shape Item else another(x) keep when ready",
+  "load()\n  resource other = fetch(8) as shape Page else empty()",
+]) cases.push("component App:\n  resource result = "+body+"\n  view:\n    div\n")
 for (let n=0;n<40;n++) {
   cases.push('use T'+n+' as Alias from "./x'+n+'.contract"\ntimeline t'+n+'\nsound "x'+n+'.wav"\n')
   cases.push('timeline t'+n+'\ntimeline t'+n+'\n')
@@ -183,7 +202,7 @@ function run(input,mode=0) {
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
   if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
-  if(status===0) return [0,...[0,1,2,3,6,7,8,9,10,34,35,17,24,27,29,30,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-"].join(" ")
+  if(status===0) return [0,...[0,1,2,3,6,7,8,9,10,34,35,17,24,27,29,30,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32]].join(" ")
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
   return [status,s[0],s[1]].join(" ")
 }
@@ -194,7 +213,7 @@ for(const [i,input] of cases.entries()) {
 }
 assert.equal(failures,0)
 assert.match(run(Buffer.from([0xff])),/^3 /)
-assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 -")
+assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 - 0")
 assert.match(run('component Foo:\n  view:\n    match state:\n      div\n'),/^4 0 21$/)
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)

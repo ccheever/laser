@@ -311,7 +311,8 @@ grammar.lsrk in DEST. This joins production K functions, including
 the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
-shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_routes.lsrk and
+shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_routes.lsrk,
+shared/source_resources.lsrk and
 shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
 
@@ -336,7 +337,10 @@ adapter, fixture or host parsing callback enters the module.
   (including groups), routes, timeline, sound, font, test, launch lines,
   Slate record types, payload enums, typed functions and components
   with inline parameters, props, inject, provide,
-  state, derive, mutation, action and view members.
+  state, derive, resource, mutation, action and view members.
+  Resource rows include source links, arguments, identity boundaries,
+  placeholder calls, keyed requests, pagination and gates. Multiline
+  ternary page expressions still need a child reply.
   Routes include nested parent indices, typed paths, query defaults,
   redirects, simple attribute lists and guards. Disabled rows within
   a route table are pending.

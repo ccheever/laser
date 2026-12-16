@@ -2122,3 +2122,22 @@ in scratch/fresh/route3, including 16 route inputs. The oracle checks
 path bytes, counts of rows, table fields, parameters and guards,
 redirect status totals, name and extent counts and the first error.
 It does not compare the spelling of every field.
+
+## Resource declarations and normalization errors
+
+K requests and publishes a target, argument list and expression
+children, preserving the original argument count as an optional
+usize row before appending context. Paging and placeholder targets
+keep their own locations. Eleven tests initially hit probe code 12.
+The probe wrongly expected a blank generation on all normalization
+errors. A known external source without a type returns a diagnostic
+lease, with the file withheld. The probe now checks that invariant
+and compares the first normalization error just like a parse error.
+The 32 new cases include nine additional explicit shapes covering
+successful normalization, including two pagination signatures.
+
+All 326 Wasm projections matched the pinned Rust oracle in
+scratch/fresh/resource2. On the larger sample 34 matched, 53
+requested additional storage and 17 still need more productions.
+The resource projection folds each source name length, argument
+count, identity boundary and ordered optional clause flags.

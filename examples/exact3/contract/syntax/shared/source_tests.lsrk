@@ -42,17 +42,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   if a.generation!=1: return 9
   if reply.status==1:
     if a.root!=4294967295 or a.errors==0: return 10
-    let d=cs_file_diagnostic(lease: a, edit entries: left, edit links: la, cells: cells, index: 0)
-    let span=cs_ast_span(lease: a, edit entries: left, cells: cells, node: d.span)
-    summary[0]=span.line
-    summary[1]=span.col
-    summary[2]=span.end_col
-    summary[3]=span.source_id
-    let n=cs_ast_text(lease: a, id: d.code, ranges: ranges.as_slice(), kinds: kinds.as_slice(), text: buf.as_slice(), edit dst: output)
-    if n>=output.len: return 11
-    summary[4]=n
-    summary[5]=cs_ast_text(lease: a, id: d.message, ranges: ranges.as_slice(), kinds: kinds.as_slice(), text: buf.as_slice(), edit dst: output.tail_mut(n))
-    return 1
+    return cs_probe_diagnostic(a:, edit left:, edit la:, cells:, ranges: ranges.as_slice(), kinds: kinds.as_slice(), buf: buf.as_slice(), edit summary:, edit output:)
   var right: Arena[CsAstEntry]=arena_new(0)
   var lb: Arena[CsAstEdge]=arena_new(0)
   var b=cs_ast_empty()
@@ -65,6 +55,9 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   var generation: u32=2
   if mode==3: generation=1
   let normalized=cs_source_normalize(input: a, rows: rows, cells: cells, ranges: ranges.as_slice(), edges: edges.as_slice(), buf: buf.as_slice(), generation:, edit lease: b, edit entries: right, edit links: lb, edit scratch: scratch.take_mut(limit), edit dst: dst, edit payload: payload, edit spans: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+  if normalized.status==1:
+    if b.generation!=2 or b.root!=4294967295 or b.errors==0: return 12
+    return cs_probe_diagnostic(a: b, edit left: right, edit la: lb, cells: payload, ranges: spans.as_slice(), kinds: types.as_slice(), buf: bytes.as_slice(), edit summary:, edit output:)
   if normalized.status!=0:
     if b.generation!=0: return 12
     return normalized.status
@@ -142,6 +135,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     summary[4+i]=spans[2*id+1]-spans[2*id]
   let status=cs_probe_routes(b:, edit right:, payload:, spans: spans.as_slice(), types: types.as_slice(), items: items.as_slice(), bytes: bytes.as_slice(), edit summary:, edit output:)
   if status!=0: return status
+  summary[32]=cs_probe_resources(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice())
   summary[34]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 5, count: summary[9])
   summary[35]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 6, count: summary[10])
   return 0
@@ -329,3 +323,46 @@ fn cs_probe_routes(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[
           let redirect=right.at(items[j])
           summary[5]=summary[5]+%as_u32(payload[redirect.start+3])
   return 0
+
+// Compare the ordered resource clauses as a compact projection alongside
+// the source links, table counts and normalized document comparison.
+fn cs_probe_resources(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  var result: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let component=right.at(items[i])
+    let resources=as_u32(payload[component.start+8])
+    for j in spans[2*resources]..<spans[2*resources+1]:
+      let row=right.at(items[j])
+      let name=as_u32(payload[row.start+1])
+      let args=as_u32(payload[row.start+2])
+      let identity=as_u32(payload[row.start+3])
+      var split: u32=0
+      if identity<b.rows:
+        let count=right.at(identity)
+        split=1+as_u32(payload[count.start])
+      var flags: u32=0
+      for field in 5..<11:
+        let value=payload[row.start+field]
+        var present=value!=4294967295
+        if field==8 or field==9: present=value!=0
+        flags=flags*2
+        if present: flags+=1
+      result=result*%257+%(spans[2*name+1]-spans[2*name])
+      result=result*%257+%(spans[2*args+1]-spans[2*args])
+      result=result*%257+%split
+      result=result*%257+%flags
+  return result
+
+fn cs_probe_diagnostic(a: CsAstLease, edit left: Arena[CsAstEntry], edit la: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, buf: Slice[u8], edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  let d=cs_file_diagnostic(lease: a, edit entries: left, edit links: la, cells: cells, index: 0)
+  let span=cs_ast_span(lease: a, edit entries: left, cells: cells, node: d.span)
+  summary[0]=span.line
+  summary[1]=span.col
+  summary[2]=span.end_col
+  summary[3]=span.source_id
+  let n=cs_ast_text(lease: a, id: d.code, ranges: ranges, kinds: kinds, text: buf, edit dst: output)
+  if n>=output.len: return 11
+  summary[4]=n
+  summary[5]=cs_ast_text(lease: a, id: d.message, ranges: ranges, kinds: kinds, text: buf, edit dst: output.tail_mut(n))
+  return 1
