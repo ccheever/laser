@@ -336,7 +336,7 @@ adapter, fixture or host parsing callback enters the module.
   (including groups), timeline, sound, font, test, launch lines, Slate record types,
   payload enums, typed functions,
   and components with inline parameters, props, inject, provide,
-  state, derive, action and view members.
+  state, derive, mutation, action and view members.
   Supported views include nested elements, component uses, positional
   values and named attributes. The reader resolves free calls and
   method syntax against functions, types and actions after

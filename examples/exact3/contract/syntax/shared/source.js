@@ -2,6 +2,12 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'component App:\n  mutation saved as shape bool\n  action go:\n    send saved = save()\n',
+  'component App:\n  mutation result as shape string queue\n',
+  'component App:\n  mutation result as shape string parallel refreshes a, b then done\n',
+  'component App:\n  mutation result as remote X3RS\n',
+  'component App:\n  mutation result\n',
+  'component App:\n  /- mutation saved as shape bool\n  mutation next as shape R\n',
   'type Empty = {}\n',
   'type User = {name: string, age: number}\n',
   'type User = {id: Id<User, number>; tags: string[]; active: bool?}\n',
@@ -115,29 +121,31 @@ for (let n=0;n<40;n++) {
 const expected=execFileSync("./oracle", {input:cases.join("\0")+"\0", encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(expected.length,cases.length)
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("source_tests.wasm"))).exports
-const heap=api.memory.grow(2)*65536
+const heap=api.memory.grow(8)*65536
 const trace=[]
 function run(input,mode=0) {
   const b=Buffer.from(input)
   let data=Buffer.from(api.memory.buffer)
-  for(const [off,start,count] of [[0,256,b.length],[8,64,36],[16,4096,1024],[24,8192,8192]]) {
+  for(const [off,start,count] of [[0,512,b.length],[8,256,36],[16,4096,1024],[24,8192,32768],
+    [32,270336,4096],[40,286720,8192],[48,319488,4096],[56,335872,4096],
+    [64,368640,4096],[72,385024,4096]]) {
     data.writeUInt32LE(heap+start,heap+off)
     data.writeUInt32LE(count,heap+off+4)
   }
-  assert.ok(b.length<=4096-256)
-  data.fill(0xa5,heap+64,heap+64+36*4)
+  assert.ok(b.length<=4096-512)
+  data.fill(0xa5,heap+256,heap+256+36*4)
   data.fill(0x5a,heap+4096,heap+4096+1024)
-  b.copy(data,heap+256)
-  assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,heap+24,heap+32),0,input.toString())
+  b.copy(data,heap+512)
+  assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,heap+24,heap+32,heap+40,heap+48,heap+56,heap+64,heap+72,heap+128),0,input.toString())
   data=Buffer.from(api.memory.buffer)
-  const status=data.readUInt32LE(heap+32)
+  const status=data.readUInt32LE(heap+128)
   const header=Buffer.alloc(8)
   header.writeUInt32LE(mode)
   header.writeUInt32LE(b.length,4)
-  trace.push(header,b,Buffer.from(data.subarray(heap+32,heap+36)),
-    Buffer.from(data.subarray(heap+64,heap+64+36*4)),
+  trace.push(header,b,Buffer.from(data.subarray(heap+128,heap+132)),
+    Buffer.from(data.subarray(heap+256,heap+256+36*4)),
     Buffer.from(data.subarray(heap+4096,heap+4096+1024)))
-  const s=new Uint32Array(api.memory.buffer,heap+64,36)
+  const s=new Uint32Array(api.memory.buffer,heap+256,36)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")

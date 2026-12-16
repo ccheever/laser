@@ -5,11 +5,18 @@ from "equality.lsrk" import cs_file_cleared_equal
 from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call, cs_expanded_error, cs_expanded_owner
 from "expand_views.lsrk" import cs_expand_views, cs_expand_checked, cs_expand_actions
 
-@export_abi
-pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64]) -> u32:
-  if summary.len<36 or output.len<1024: return 7
+fn cs_probe_small(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64]) -> u32:
   var raw: FixedArray[u32,384]=fixed_new()
   var tokens: FixedArray[u32,768]=fixed_new()
+  var rows: FixedArray[u32,384]=fixed_new()
+  var cells: FixedArray[u64,512]=fixed_new()
+  var dst: FixedArray[u32,768]=fixed_new()
+  var payload: FixedArray[u64,512]=fixed_new()
+  return cs_probe_source(src:, mode:, edit summary:, edit output:, edit scratch:, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit dst: dst.as_mut_slice(), edit payload: payload.as_mut_slice())
+
+@export_abi
+pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64], edit raw: Slice[u32], edit tokens: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit dst: Slice[u32], edit payload: Slice[u64]) -> u32:
+  if summary.len<36 or output.len<1024: return 7
   var errors: FixedArray[u32,140]=fixed_new()
   var stack: FixedArray[u32,384]=fixed_new()
   var side: FixedArray[u32,384]=fixed_new()
@@ -17,8 +24,6 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   var prior: FixedArray[u32,128]=fixed_new()
   var text: FixedArray[u8,1024]=fixed_new()
   var msg: FixedArray[u8,1024]=fixed_new()
-  var rows: FixedArray[u32,384]=fixed_new()
-  var cells: FixedArray[u64,512]=fixed_new()
   var ranges: FixedArray[u32,384]=fixed_new()
   var kinds: FixedArray[u8,256]=fixed_new()
   var edges: FixedArray[u32,384]=fixed_new()
@@ -26,9 +31,9 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   var a=cs_ast_empty()
   var left: Arena[CsAstEntry]=arena_new(0)
   var la: Arena[CsAstEdge]=arena_new(0)
-  var cap: u32=384
-  if mode==1: cap=2
-  let reply=cs_source_read(src:, source_id: 47, generation: 1, edit lease: a, edit entries: left, edit links: la, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit stack: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit lines: lines.as_mut_slice(), edit prior: prior.as_mut_slice(), edit text: text.as_mut_slice(), edit msg: msg.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(cap), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())
+  var cap=rows.len
+  if mode==1 and cap>2: cap=2
+  let reply=cs_source_read(src:, source_id: 47, generation: 1, edit lease: a, edit entries: left, edit links: la, edit raw: raw, edit tokens: tokens, edit errors: errors.as_mut_slice(), edit stack: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit lines: lines.as_mut_slice(), edit prior: prior.as_mut_slice(), edit text: text.as_mut_slice(), edit msg: msg.as_mut_slice(), edit rows: rows.take_mut(cap), edit cells: cells, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())
   summary[0]=reply.pos
   summary[1]=reply.production
   if reply.status>1:
@@ -37,8 +42,8 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   if a.generation!=1: return 9
   if reply.status==1:
     if a.root!=4294967295 or a.errors==0: return 10
-    let d=cs_file_diagnostic(lease: a, edit entries: left, edit links: la, cells: cells.as_slice(), index: 0)
-    let span=cs_ast_span(lease: a, edit entries: left, cells: cells.as_slice(), node: d.span)
+    let d=cs_file_diagnostic(lease: a, edit entries: left, edit links: la, cells: cells, index: 0)
+    let span=cs_ast_span(lease: a, edit entries: left, cells: cells, node: d.span)
     summary[0]=span.line
     summary[1]=span.col
     summary[2]=span.end_col
@@ -51,8 +56,6 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   var right: Arena[CsAstEntry]=arena_new(0)
   var lb: Arena[CsAstEdge]=arena_new(0)
   var b=cs_ast_empty()
-  var dst: FixedArray[u32,768]=fixed_new()
-  var payload: FixedArray[u64,512]=fixed_new()
   var spans: FixedArray[u32,384]=fixed_new()
   var types: FixedArray[u8,512]=fixed_new()
   var items: FixedArray[u32,384]=fixed_new()
@@ -61,7 +64,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   if mode==2: limit=1
   var generation: u32=2
   if mode==3: generation=1
-  let normalized=cs_source_normalize(input: a, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), buf: buf.as_slice(), generation:, edit lease: b, edit entries: right, edit links: lb, edit scratch: scratch.take_mut(limit), edit dst: dst.as_mut_slice(), edit payload: payload.as_mut_slice(), edit spans: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+  let normalized=cs_source_normalize(input: a, rows: rows, cells: cells, ranges: ranges.as_slice(), edges: edges.as_slice(), buf: buf.as_slice(), generation:, edit lease: b, edit entries: right, edit links: lb, edit scratch: scratch.take_mut(limit), edit dst: dst, edit payload: payload, edit spans: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
   if normalized.status!=0:
     if b.generation!=0: return 12
     return normalized.status
@@ -74,7 +77,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     if mode>=6: which=2
     if mode==9 or mode>=11: which=0
     if mode==10: which=3
-    var view=cs_expanded_begin(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), edit instances:, edit owners:, mode: which, capture_callers: true)
+    var view=cs_expanded_begin(lease: b, edit entries: right, edit links: lb, cells: payload, edit instances:, edit owners:, mode: which, capture_callers: true)
     var compiled: FixedArray[u32,1]=fixed_new()
     var sites: FixedArray[u32,1]=fixed_new()
     compiled[0]=cs_file_declaration(lease: b, edit entries: right, edit links: lb, field: 26, index: 1)
@@ -82,24 +85,24 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     if mode==7: sites[0]=4294967295
     if mode>=11:
       var faults: Arena[u32]=arena_new(0)
-      let check=cs_expand_checked(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
+      let check=cs_expand_checked(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
       if check!=0: return check
       if view.sealed!=1 or view.root==view.original: return 24
       if mode>=20:
         let prev=view.root
-        let applied=cs_expand_actions(edit view:, edit lease: b, edit entries: right, edit links: lb, edit owners:, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), hygienic: mode==21)
+        let applied=cs_expand_actions(edit view:, edit lease: b, edit entries: right, edit links: lb, edit owners:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), hygienic: mode==21)
         if applied!=0: return applied
         if prev==view.root: return 27
         let owner=cs_expanded_owner(view:, lease: b, edit owners:, field: 10, index: 0)
         let active=cs_ast_child(lease: b, edit entries: right, edit links: lb, node: view.root, field: 10, index: 0)
         let original=cs_ast_child(lease: b, edit entries: right, edit links: lb, node: view.original, field: 10, index: 0)
         if owner.node!=active or owner.instance!=0 or active==original: return 28
-        return cs_probe_actions(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), id: active, edit summary:, edit output:)
+        return cs_probe_actions(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), id: active, edit summary:, edit output:)
       let error=cs_expanded_error(view:, lease: b, edit errors: faults, index: mode-11)
       if error>=b.rows: return 25
       let row=right.at(error)
-      let span=cs_ast_span(lease: b, edit entries: right, cells: payload.as_slice(), node: error)
-      let seq=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload.as_slice(), node: view.root, field: 16))
+      let span=cs_ast_span(lease: b, edit entries: right, cells: payload, node: error)
+      let seq=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: view.root, field: 16))
       summary[0]=view.instances
       summary[1]=spans[2*seq+1]-spans[2*seq]
       summary[2]=view.errors
@@ -112,10 +115,10 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
       summary[7]=n
       summary[8]=cs_ast_text(lease: b, id: as_u32(payload[row.start+1]), ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), edit dst: output.tail_mut(n))
       return 44
-    let status=cs_expand_views(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), text: bytes.as_slice(), compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
+    let status=cs_expand_views(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), text: bytes.as_slice(), compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
     if status!=0: return status
     if mode==9 or mode==10:
-      return cs_probe_operand(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), view:, edit summary:, edit output:)
+      return cs_probe_operand(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), view:, edit summary:, edit output:)
     if view.sealed!=1 or view.root==view.original or view.instances!=2: return 15
     let child=cs_expanded_instance(view:, lease: b, edit instances:, index: 1)
     if child.parent!=0 or child.component!=compiled[0] or (child.span==4294967295)!=(mode==5): return 16
@@ -125,20 +128,20 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
       if site.node!=sites[0] or site.node!=result or site.instance!=1: return 17
     else:
       if result==sites[0] or view.unexpanded!=0: return 18
-      if cs_ast_field(lease: b, edit entries: right, cells: payload.as_slice(), node: result, field: 5)!=1: return 19
+      if cs_ast_field(lease: b, edit entries: right, cells: payload, node: result, field: 5)!=1: return 19
     return 42
   summary[33]=0
-  if cs_file_cleared_equal(a:, edit left:, ac: cells.as_slice(), ar: ranges.as_slice(), ae: edges.as_slice(), at: buf.as_slice(), b:, edit right:, bc: payload.as_slice(), br: spans.as_slice(), be: items.as_slice(), bt: bytes.as_slice()): summary[33]=1
-  let names=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload.as_slice(), node: b.root, field: 0))
+  if cs_file_cleared_equal(a:, edit left:, ac: cells, ar: ranges.as_slice(), ae: edges.as_slice(), at: buf.as_slice(), b:, edit right:, bc: payload, br: spans.as_slice(), be: items.as_slice(), bt: bytes.as_slice()): summary[33]=1
+  let names=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 0))
   for i in 0..<4:
-    let id=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload.as_slice(), node: names, field: i))
+    let id=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: names, field: i))
     summary[i]=spans[2*id+1]-spans[2*id]
   for i in 2..<29:
     if i==15 or i==16 or i==27: continue
-    let id=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload.as_slice(), node: b.root, field: i))
+    let id=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: i))
     summary[4+i]=spans[2*id+1]-spans[2*id]
-  summary[34]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), ranges: spans.as_slice(), field: 5, count: summary[9])
-  summary[35]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), ranges: spans.as_slice(), field: 6, count: summary[10])
+  summary[34]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 5, count: summary[9])
+  summary[35]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 6, count: summary[10])
   return 0
 
 fn test_cs_read_source() -> bool:
@@ -146,12 +149,12 @@ fn test_cs_read_source() -> bool:
   var s: FixedArray[u32,36]=fixed_new()
   var sink: FixedArray[u8,1024]=fixed_new()
   let src=b"use A, B as C from \x22./x.contract\x22\ntimeline demo\nsound \x22x.wav\x22\n"
-  if cs_probe_source(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=0: return false
+  if cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=0: return false
   if s[1]!=2 or s[6]!=1 or s[8]!=1 or s[17]!=1: return false
-  if cs_probe_source(src:, mode: 1, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=2: return false
-  if cs_probe_source(src:, mode: 2, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=2: return false
-  if cs_probe_source(src:, mode: 3, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=3: return false
-  if cs_probe_source(src: b"use A from \x22b.js\x22", mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  if cs_probe_small(src:, mode: 1, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=2: return false
+  if cs_probe_small(src:, mode: 2, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=2: return false
+  if cs_probe_small(src:, mode: 3, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=3: return false
+  if cs_probe_small(src: b"use A from \x22b.js\x22", mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
   return s[0]==1 and s[1]==1 and s[3]==47 and s[4]==19
 
 fn cs_probe_operand(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], view: CsExpandedView, edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
@@ -249,10 +252,10 @@ fn test_cs_expand_arguments() -> bool:
   var s: FixedArray[u32,36]=fixed_new()
   var sink: FixedArray[u8,1024]=fixed_new()
   let src=b"component App:\n  view:\n    Item(title=old)\ncomponent Item(title: string):\n  view:\n    text title\n"
-  let status=cs_probe_source(src:, mode: 9, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  let status=cs_probe_small(src:, mode: 9, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   if status!=43 or s[0]!=2 or s[1]!=1 or s[4]!=7 or s[5]!=6 or s[9]!=3: return false
   if not sink.as_slice().eq_at(0,b"old"): return false
-  let typed=cs_probe_source(src:, mode: 10, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  let typed=cs_probe_small(src:, mode: 10, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return typed==43 and s[2]==1 and s[3]==1 and s[5]==3 and s[8]==47
 
 fn test_cs_expand_refusals() -> bool:
@@ -260,9 +263,9 @@ fn test_cs_expand_refusals() -> bool:
   var s: FixedArray[u32,36]=fixed_new()
   var sink: FixedArray[u8,1024]=fixed_new()
   let src=b"component App:\n  view:\n    Child()\n    Missing()\ncomponent Child:\n  view:\n    App()\n"
-  let first=cs_probe_source(src:, mode: 11, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  let first=cs_probe_small(src:, mode: 11, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   if first!=44 or s[2]!=2 or s[3]!=7 or not sink.as_slice().eq_at(0,b"syntax-inline-depth"): return false
-  let next=cs_probe_source(src:, mode: 12, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  let next=cs_probe_small(src:, mode: 12, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return next==44 and s[3]==4 and sink.as_slice().eq_at(0,b"syntax-unknown-component")
 
 fn test_cs_expand_action_hygiene() -> bool:
@@ -270,7 +273,7 @@ fn test_cs_expand_action_hygiene() -> bool:
   var s: FixedArray[u32,36]=fixed_new()
   var sink: FixedArray[u8,1024]=fixed_new()
   let src=b"component App:\n  action run(x: number):\n    let y = x\n    save(y)\n  action save(y: number):\n    let x = y\n    count = x\n"
-  let status=cs_probe_source(src:, mode: 21, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  let status=cs_probe_small(src:, mode: 21, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   if status!=45 or s[11]!=1 or s[12]!=0: return false
   return sink.as_slice().eq_at(0,b"x@c1y@b2x@c1savey@b2y@s1y@b2x@v2y@s1countx@v2")
 
@@ -287,8 +290,8 @@ fn test_cs_source_declarations() -> bool:
   var s: FixedArray[u32,36]=fixed_new()
   var sink: FixedArray[u8,1024]=fixed_new()
   let src=b"type User = {name: string, age: number}\nenum Status = Open | Done(at: number)\n"
-  let status=cs_probe_source(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   if status!=0 or s[9]!=1 or s[10]!=1 or s[34]!=2 or s[35]!=2: return false
   let duplicate=b"type User = {name: string, name: string}\n"
-  let error=cs_probe_source(src: duplicate, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  let error=cs_probe_small(src: duplicate, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return error==1 and s[3]==47 and sink.as_slice().eq_at(0,b"syntax-duplicate-declaration")

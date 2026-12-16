@@ -23,7 +23,20 @@ fn main() {
         let src = take(&mut trace, len);
         let mut summary = [0xa5a5a5a5; 36];
         let mut output = [0x5a; 1024];
-        let status = cs_probe_source(src, mode, &mut summary, &mut output, &mut [0; 8192]).unwrap();
+        let status = cs_probe_source(
+            src,
+            mode,
+            &mut summary,
+            &mut output,
+            &mut vec![0; 32768],
+            &mut vec![0; 4096],
+            &mut vec![0; 8192],
+            &mut vec![0; 4096],
+            &mut vec![0; 4096],
+            &mut vec![0; 4096],
+            &mut vec![0; 4096],
+        )
+        .unwrap();
         assert_eq!(status, word(&mut trace), "status at case {count}");
         for (i, n) in summary.iter().enumerate() {
             assert_eq!(*n, word(&mut trace), "case {count} summary word {i}");
