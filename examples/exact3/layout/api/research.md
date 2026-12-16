@@ -2704,3 +2704,79 @@ for 1,024 host and 480 forwarded calls, and 13 batches for 205
 projection pairs. The evidence reports joined_passed only. The
 independent gate is still open for tree, txn and graph. The group
 coverage remains 35 complete, 15 partial and 11 replayed files.
+
+### Independent readers of interned lines
+
+The December 16 integration checkout at 31a620780c still stopped at
+the same 25 names as 9103dc16d5. The clean merge of 119e8ea984 passed
+./check.sh build in 93 seconds. The hash of each artifact matched
+the isolated repair. The shared types requested by text were then
+tested on top of that merge.
+
+The Rust LineTable::records result owns a reference to the complete
+list. An iterator's position belongs to the reader. A clone can
+happen after the graph has dropped its last reference and removed both
+index entries. Resolving by LinesId again would fail at that point.
+
+The new la_line_view_share validates the session, the current block,
+its lifecycle and reader count, and an empty destination. It increments
+the count before publishing a new cursor at the first record. It
+preserves the source cursor. The block cannot be reused until all
+readers have ended. If the graph releases first, the last reader frees
+the block without scheduling a second retirement. This requires an
+explicit view_end per reader. It cannot observe arbitrary Rc copies
+in foreign code. The text writer still needs its host view for them.
+
+[The Rust fixture](oracle/storage/line_views.rs) takes the first
+record, shares before or after graph removal, and drops the original
+reader before walking the second. It checks pointer equality, queue
+state and final weak-reference expiry. The [12 stock rows](oracle/storage/line_views.txt)
+cover 0, 1, 8, 9, 13 and 16 records. The K replay compares reference
+counts and line widths and verifies block reuse eligibility at the
+last drop. The focused run passed five tests on O3, ASan/UBSan and
+Pilot, including private saturation and foreign-arena refusals.
+
+The first sample of 40 faults left three survivors. New malformed
+block limits and a saturated begin-read case rejected two more.
+The remaining change clears a hold unconditionally after the
+validated release. The same leaf is present at the second lookup.
+No intervening access can remove it. Only a missing leaf returns
+the refusal sentinel. See mutation-survivors.tsv for the exact change.
+The last run refused 39 with no timeouts. The historical ledger across
+44 shared files still contains 1,709 refusals and 22 equivalences.
+
+The clean merge at 8d36b023d6 passed the two-target build in 119
+seconds. Lean approved 9,463 of 16,271 sites and kept 6,808 checks
+on each target. All 25 previously missing names, the two removed-node
+operations and the additional reader appear once in the joined entry.
+The exported archive and Wasm remain byte-identical to the preceding
+build. The reader runs in the test consumer. No group has switched
+its public Rust return type to this operation.
+
+The independent text build included the helper both in the slice
+implementation and in the retained owner. It passed in 25 seconds.
+My first scratch replay name contained hyphens and was rejected as
+an invalid native K module name. Using replay.lsrk with identical bytes
+passed 600 tests on all three arms, including the new private test,
+using 498 existing text vectors. This was the vector replay stage only.
+
+A second trial ran the same 12 generated rows through the text
+owner's implementation with K arenas. In scratch I used the group's
+owner.py source(), initialized a tree and store of 11 and 312 words,
+and changed only the test's slice storage and argument forms. The
+test passed on all three arms. It checks the block logic that the
+retained owner can use. The group's public session does not yet
+expose a reader token.
+
+The archived sources at 8d36b023d6 completed ./check.sh joined in
+509 seconds. The public consumer approved 7,737 of 12,279 sites,
+leaving 4,542 residual on each target. All 131 tests passed. The
+replay exercised 822 page operations, 12 line-reader rows, 39
+calculations, 532 table entries, nine CLI frames and 23 tree cases.
+The changed program rejected 39 substitutions. The 37 input hashes
+and result checksum matched, and a repeated lookup reused the result.
+The production Wasm matched 66,112 products, 1,914 stock rows and
+294 owner rows. The three arms each passed 84 peer cases, including
+the six journal fixtures. Independent suites are excluded from this
+result. The group claims and the open integration requests for tree,
+graph and txn are unchanged.
