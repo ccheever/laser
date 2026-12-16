@@ -65,7 +65,7 @@ snapshot values and reply JSON. The local experiment leaves shipping
 Rust in place. The status of each row and the last completed gates are
 in coverage.csv and REPORT.md.
 
-Scaffolding comprises 222 Rust oracle lines, 285 Rust adapter lines
+Scaffolding comprises 294 Rust oracle lines, 285 Rust adapter lines
 under oracle/adapter, Python staging and check code, and the Wasm
 driver. It receives no port credit. The producer's request shims are
 read from forma_edit at build time. Generated FFI and test files are

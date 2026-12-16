@@ -31,7 +31,7 @@ def call(args,rung=0):
 
 def tests():
     guards=['walk','scrub','retention','fingerprint']
-    return '\n'.join([replay.names(),replay.checker(),replay.retention()]+[
+    return '\n'.join([replay.names(),replay.checker(),replay.retention(),replay.observations()]+[
         Path('oracle',g+'.lsrk').read_text() for g in guards])
 
 def original():
@@ -60,6 +60,12 @@ def original():
     observed=call(['./retention'],2)
     runs[-1].update(vectors=len(observed.splitlines()))
     assert Path('oracle/retention.tsv').read_text()==observed
+    import observations
+    observations.stage(rust/'contract/cli/src',work)
+    call(['rustc','--edition=2021','-O','observations.rs'])
+    observed=call(['./observations'],2)
+    assert Path('oracle/observations.tsv').read_text()==observed
+    runs[-1].update(walk=observed.count('walk\t'),slot=observed.count('slot\t'))
     check=(rust/'contract/cli/src/forma_check.rs').read_text()
     (work/'fingerprint_body.rs').write_text(check[check.index('pub(super) fn fingerprint_read('):check.index('/// Run `job`')])
     shutil.copy('oracle/adapter/fingerprint.rs',work/'fingerprint_adapter.rs')

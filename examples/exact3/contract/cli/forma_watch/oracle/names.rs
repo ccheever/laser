@@ -41,7 +41,7 @@ fn main() {
     for value in cases {
         let ranges=spans(value);
         println!("{}\t{}",value.as_bytes().iter().map(|b|format!("{b:02x}")).collect::<String>(),
-                 ranges.iter().map(u32::to_string).collect::<Vec<_>>().join(","));
+                 if ranges.is_empty() { "-".into() } else { ranges.iter().map(u32::to_string).collect::<Vec<_>>().join(",") });
     }
     let mut seed=0x5eedu32;
     let mut data=[0u8;64];

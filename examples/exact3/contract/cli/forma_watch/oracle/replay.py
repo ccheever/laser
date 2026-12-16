@@ -6,7 +6,7 @@ def names():
     lines=[]
     for i,line in enumerate(Path('oracle/names.tsv').read_text().splitlines()):
         raw,spans=line.split('\t')
-        words=spans.split(',') if spans else []
+        words=spans.split(',') if spans!='-' else []
         lines.extend([f'pub fn test_cli_fw_names_{i}() -> bool:',
                       '\tvar dst: FixedArray[u32,128]=fixed_new()',
                       f'\tif cli_row_names(value: {lit(bytes.fromhex(raw))}, edit spans: dst.as_mut_slice())!={len(words)}: return false'])
@@ -38,4 +38,13 @@ def retention():
         lines.append(f'\tif cli_retention_key(data:,slots: slots.as_slice(),text: {lit(bytes.fromhex(raw))},edit dst: dst.as_mut_slice())!={len(words)}: return false')
         for i,v in enumerate(words): lines.append(f'\tif dst[{i}]!={v}: return false')
     lines.append('\treturn true')
+    return '\n'.join(lines)+'\n'
+
+def observations():
+    rows=Path("oracle/observations.tsv").read_text().splitlines()
+    lines=[Path("oracle/observations.lsrk").read_text()]
+    for kind in ('walk','slot'):
+        data=bytes(int(n) for line in rows if line.startswith(kind+'\t') for n in line.split()[1:])
+        assert data
+        lines.append(f"pub fn test_cli_fw_{kind}_observations() -> bool:\n\treturn cli_fw_{kind}_cases("+lit(data)+")")
     return '\n'.join(lines)+'\n'
