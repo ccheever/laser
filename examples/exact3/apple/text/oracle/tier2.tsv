@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+tier2.lsrk	10	1	x<80.0	true	refused	22	if x<80.0: return 0x42a00000
+tier2.lsrk	21	1	not (low>0.0)	true	refused	26	if not (low>0.0): low=0.0
+tier2.lsrk	21	1	>	>=	SURVIVED	20	if not (low>0.0): low=0.0
+tier2.lsrk	42	1	<	<=	refused	28	if wire.len<28 or progress.len<3: return false
+tier2.lsrk	77	1	glyphs[end]!=face	false	refused	25	if glyphs[end]!=face: break
+tier2.lsrk	87	1	gid>65535	true	refused	24	if gid>65535: gid=0
+tier2.lsrk	93	1	false	true	refused	27	if not apple_text_put(edit doc:, bits: f32_to_bits(y)): return false
+tier2.lsrk	93	1	not apple_text_put(edit doc:, bits: f32_to_bits(y))	true	refused	23	if not apple_text_put(edit doc:, bits: f32_to_bits(y)): return false
+tier2.lsrk	110	1	not	(removed)	refused	25	if not apple_text_put(edit doc:, bits: 1): return -3
+tier2.lsrk	119	1	not apple_text_line(edit doc:, line:, glyphs: glyphs.tail(pos).take(n*6))	false	refused	31	if not apple_text_line(edit doc:, line:, glyphs: glyphs.tail(pos).take(n*6)): return -3
+tier2.lsrk	119	1	not apple_text_line(edit doc:, line:, glyphs: glyphs.tail(pos).take(n*6))	true	refused	28	if not apple_text_line(edit doc:, line:, glyphs: glyphs.tail(pos).take(n*6)): return -3
+tier2.lsrk	121	1	pos!=glyphs.len	false	refused	26	if pos!=glyphs.len: return -2

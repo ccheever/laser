@@ -1,22 +1,83 @@
-The direct tests isolate the decisions in measure.lsrk. Paragraph equality,
-atom defaults and exclusion emptiness are supplied as independent facts.
-No substitute CoreText, font database or paragraph storage is linked.
-The generated Cargo adapter replaces the corresponding expressions in a
-scratch copy. Product-only bodies are outside the default Cargo build.
+# Apple text findings
 
-The baseline workload is one million width offers, alternating process
-order across six optimized Rust and K pairs. Compare checksums before
-reading nanoseconds and process peak RSS. The loop includes dispatch and
-the generated K ABI. No heap allocation belongs to either scalar body.
-This experiment provides no replacement decision or integrated speed claim.
+## What the observations establish
 
-The per-call AppleStyled owner now owns text, feature and variation bytes,
-span offsets, the ordered row slab, refusal rollback and the callback loan.
-The stock example obtains callback input words independently of the
-returned ranges. Generated scene C layout is checked at the adapter.
-AppleBucket owns full paragraph keys and all cached bytes and answers.
-Typed TextStyle conversion and RandomState still come from Rust. The
-shared hooks and labels come from the lead. Base snapshot 007 supplies
-UTF-8 and shortest decimal display. The schema font CSS and copy helpers
-are selected unchanged from vendor/kernel/schema. The adapter copies
-the published words into aligned storage during a foreign callback.
+The offer harness selects original expressions from the pinned source.
+It varies the paragraph facts independently and models constructor routes.
+A route number tests a decision only. The live adapter uses the refusal
+for a null or empty plan. It leaves selection and boot with the engine.
+
+The styled oracle reuses both pinned request setups and adds seeded runs.
+It observes the callback before the foreign side writes metrics. The
+comparison checks the whole UTF-8 slab, style words, offsets, signed zero
+and initial NaNs. The cache oracle runs the private measurement code with
+a counting platform. Each history varies paragraph attributes under one
+hash input. The same key hits without refreshing order. Overflow replaces
+the oldest slot, and a nonfinite result cannot take a slot. The native
+owner driver checks publication, refusal, short buffers, retry, cancellation,
+destruction, recreation and isolation.
+
+The Swift harness records AppKit's advance tables and the bytes, ranges
+and result bits of all width calls. The platform oracle checks NSString.
+K sums the loaned widths in order and rejects unsupported slices. The
+three full Swift files exercise the source contracts. Two K changes model
+the bad advance and expanded alphabet used by the Rust test. The extra
+million cases per ASCII entry compare with independent Rust predicates.
+These generated cases use synthetic widths and strings.
+
+Seven synthetic line sets run through the pinned private wire writer.
+The product probe also runs the actual CoreText pipeline against stock
+and adapted builds. It varies widths, scroll position, mode and paragraph
+count. Only the eight elapsed-time bytes at EXST offsets 4 through 11 are
+zeroed. The preparation comparison checks count. It omits clock and heap
+values. This experiment leaves shaping, platform calls, paragraph retention,
+the device sampler and the final session-owned output loan in Rust.
+
+## Dependencies and authoring
+
+The build checks the unmodified base snapshot 007 text, fields and number
+files, schema common and fonts, layout unit and scene bytes, EXGL and
+UTF-8 providers against their originals. It selects needed declarations
+in dependency order. The owner compiler accepts shared record imports.
+Executable helpers are joined privately. The lead's hooks and labels
+supply the callback protocol, text span append and bucket primitives.
+Local K in lib/styled.lsrk projects resolved styles onto C words.
+lib/tier2.lsrk groups adjacent glyphs into face runs and constructs
+the scene encoder's input. lib/ascii.lsrk implements the width scan and
+Swift source predicates. No Rust source generates K at library build time.
+
+Returning an owner-backed slice fails on the lane compiler. The adapter
+copies to aligned caller storage. A scoped callback loan could remove
+that copy. Persistent frame and stress buffers need an expiry tied to
+their publisher. A different hash seed can alter eviction, so the host
+keeps RandomState. The missing session, canvas and font provider operations
+are listed in NOTES.md and the lane blocker report.
+
+## Limits on the evidence
+
+The binding challenge substitutes a correct answer while skipping a call.
+A trace inside each generated binding detects the omission. This technique
+tests the harness. It provides no proof that every Cargo path calls K.
+The real dependent supplies its own styled platform. The stock and adapted
+Cargo results both include two failures outside the group's files.
+
+```
+Swift has 23066 lines, ceiling 23000
+apple/native-views/ModuleCarrier.swift contains process state: static var
+```
+
+The sampled mutation reports are deliberately separate from a normal run.
+They cover up to twelve changes per file at seed 1. See the TSV files for
+exact source lines and mutation-survivors.tsv for equivalent changes.
+An initial sweep exposed missing tests for a three-word progress loan and
+a failed final glyph coordinate write. The private tests now cover both.
+Source projections, branch samples and native owner tests give narrower
+evidence than replacing a whole Rust file.
+
+## Timing
+
+One million identical width offers run in alternating process order over
+six optimized Rust and K pairs. Checksum equality precedes the time and
+peak process RSS comparison. The loop includes dispatch and the K ABI.
+Neither scalar implementation allocates. Process RSS includes startup.
+The measurements do not estimate application or shaper performance.

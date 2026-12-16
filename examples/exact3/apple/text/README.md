@@ -1,9 +1,26 @@
 # Apple styled text
 
-Run `./check.sh` with the port environment and RUST_TREE set to the pinned
-Exact3 checkout. Run `./check.sh build` for the lead's archive and
-`./check.sh mutate` for source mutations. The scope is the five paths in
-coverage.csv. Shipping Rust stays in place.
+The five paths in coverage.csv cover the text group. Shipping Rust stays
+in place. Three source rows remain partial. See [research.md](research.md)
+for the experiments, their limitations and the two stock failures.
+
+## Running the check
+
+Use the lane environment or set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+K_PIN, EXACT3_PIN, RUST_TREE, CARGO_TARGET_DIR and the pinned Rust toolchain.
+Use a private target directory. The check replaces its disposable copy at
+`$CARGO_TARGET_DIR/apple-unit-text/ref`. Cargo runs offline with the lockfile.
+The full glyph and stress probes require a Mac with Swift and AppKit.
+
+* `./check.sh` rebuilds and compares the oracle, replay, native bindings,
+  stock and adapted suites, product probe and negative controls. It verifies
+  the recorded mutation samples and writes evidence.json. A successful
+  comparison may include matching failures in the two stock source tests.
+* `./check.sh build` builds the four archives without reading Rust bodies.
+  Set APPLE_LIBRARIES to a manifest path for the lead's link.
+* `./check.sh mutate` refreshes the separate kmutate samples for each
+  implementation file and checks every survivor against the ledger.
+* `./check.sh bench` prints six optimized width-offer pairs and saves bench.json.
 
 ## Interface and lifetime contract
 
@@ -22,6 +39,25 @@ describe exercised work. The lead owns the shared types in ../types.lsrk.
 | exact_session_tier2_benchmark, exact_tier2_benchmark_into | apple_session_tier2_benchmark, apple_tier2_benchmark_into | The session owns JSON until replacement. The second form borrows caller capacity. |
 | exact_session_stress_prepare, exact_session_stress_reflow | apple_session_stress_prepare, apple_session_stress_reflow, apple_text_budget, apple_text_visible | A window releases the prior corpus before preparation. Reflow replaces the wire loan. |
 
-The inherited scalar harness extracts Rust expressions and projects the
-paragraph conditions onto flags. The adapter is disposable. See research.md
-for limitations. The initial oracle and adapter have 80 and 43 lines.
+## Implemented boundaries
+
+AppleStyled owns the UTF-8 text, generated CSS, offsets, row order, initial
+metric bits, callback phase and rollback. The ABI copies out 18 words per
+run and 28 for the paragraph into caller-lent storage. A failed append
+leaves the prior spans intact. The adapter projects typed attributes and
+keeps the final aligned buffers alive through the foreign call. Session
+boot, typed construction, canvas and engine dispatch remain with Rust.
+
+AppleBucket stores the full paragraph words, UTF-8 keys, answers and FIFO
+order. Rust chooses the bucket using the original RandomState and supplies
+the typed guard comparisons. The live shaper, prepared paragraphs, fonts
+and frame holds remain in Rust. K selects the stress samples, computes
+layout progress, visibility, sweep widths, truncation and revision numbers
+and serializes EXST and EXGL. It does not own the device benchmark, its
+JSON or the session's output buffer.
+
+The ASCII test replays raw slices and the three Swift files through K.
+AppKit still generates advances. The tests run in their original languages.
+The local scaffold includes 317 Rust oracle lines and 134 Rust adapter
+lines. Python drives generation, builds, installation and comparison.
+Generated bindings, scaffolding and vendored providers earn no port credit.

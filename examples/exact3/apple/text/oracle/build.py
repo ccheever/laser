@@ -27,7 +27,7 @@ def select(path,names):
     return '\n'.join(picked)
 
 def stage():
-    base=sorted((root.parent.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))[-1]
+    base=root.parent.parent/'base/snapshot/007'
     for f in (root/'vendor').rglob('*.lsrk'):
         src=base/f.name if f.parent.name=='base' else root.parent.parent/f.relative_to(root/'vendor')
         assert f.read_bytes()==src.read_bytes(),f

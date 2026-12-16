@@ -27,8 +27,8 @@ def results(name,execute=True):
             code=subprocess.run(suite,cwd=tree,stdout=f,stderr=subprocess.STDOUT).returncode
     data=log.read_text()
     if not execute:code=101 if 'FAILED' in data else 0
-    ok=sorted(re.findall(r'^test (\S+) \.\.\. ok$',data,re.M))
-    failed=sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',data,re.M))
+    ok=sorted(re.findall(r'^test (.+) \.\.\. ok$',data,re.M))
+    failed=sorted(re.findall(r'^test (.+) \.\.\. FAILED$',data,re.M))
     if not ok or (code and not failed) or re.search('^error(\\[|: could not compile)',data,re.M):
         print(data[-2400:])
         raise RuntimeError(name)
