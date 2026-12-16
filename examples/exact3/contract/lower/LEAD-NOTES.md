@@ -2328,3 +2328,88 @@ when a write succeeded. Directing separate attributes to distinct
 replacement bodies keeps expressions shared elsewhere untouched.
 The group still needs to build those replacement nodes and filter
 fallbacks against the authored span set and earlier rows.
+
+## Integration at 9103dc16d5
+
+### attributes
+
+The shared Plan selector now includes plan_builder_new, region, node
+and node_attached. Use plan_builder_node_attached for a PlanRange
+already admitted by cl_admit_bindings. Pass its original builder's
+tables, cells, capacity, events, expressions and surface. The builder
+checks that the range lies within the current binding table. Calling
+plan_builder_node on the original items would append them again.
+The route, route_param, redirect, route_guard_full, route_split,
+route_split_bounds, route_window, route_inspector, set_router and
+set_route_{presentation,policy,pages} operations are in the same
+join. Keep the existing resource index. General occurrence inference,
+scope-dependent inline budgets and the live element's typed events
+still require the checked producer. No change to types.lsrk.
+
+### design_rows
+
+The parent installer in oracle/adapter/group_projections.py already
+stages assets/oracle/document.rs as src/asset_document.rs and writes
+the module declaration. The repaired 612-input adapter passed 534
+stock tests and 25 probes. The full checked design still depends on
+the Forma request in NEEDS.md. Keep the producing syntax lease and
+ClSyntaxUse ID together. After a rewrite use the returned revision
+and rebuild the use index. A detached row ordinal cannot establish
+the provenance of a new span.
+
+### collections
+
+The first production join at 9103dc16d5 failed LSR0102 at K lines
+37198, 37200, 37203, 37684, 37707, 37747, 37748 and 37750 on the
+builder constructors, binding table and kernel lookup and validation.
+Use production_source(work, *assemble()) from oracle/groups.py once.
+It calls collections/oracle/linked.py, checks the Plan declarations
+and stages api.lsrk. Params now provides private ks_scale_column and
+ks_scale_evaluate. Importing both again caused LSR0202 and LSR0203.
+The lead checks all 85 declarations in the two original dependency
+sets before using the params implementation for these calls.
+No group change is needed.
+
+### assets
+
+The joined source includes the three files in builder.txt through
+assets/oracle/plan.py. The font family, stack, sound and profile
+writers now have their complete table accessors. Do not append the
+builder.txt paths a second time. The 64-bit syntax window, general
+inline expansion and job-long font invalidation remain producer work.
+
+### components
+
+The parent selector includes plan_builder_component_def,
+plan_builder_component_def_frame, plan_builder_component_use,
+plan_builder_component_use_frame and plan_builder_component_slot.
+Keep the same builder, strings, types, actions and sites throughout a
+frame. Lint folding requires the checked theme-first merge with filtered
+params. Do not reuse the motion result for a different input design.
+The missing scope and expansion operations remain in NEEDS.md.
+
+### design and params
+
+The same join includes plan_builder_axis, plan_builder_theme_token
+and plan_builder_theme_entry. It retains a single forma_parse from
+grammar and the design, folding and materialization modules supplied
+by the base manifests. The sibling form remains forma_inputs plus
+forma_parser. A first Wasm build rejected public forma_materialize.
+Both it and forma_probe_fold now stay inside the flat module, as in
+the params recipe. Shared input handles cannot synthesize checked
+values, profile flags or a prior expansion. LowerCx.scale_declared
+and by_column remain open.
+
+### anatomy, controls, expressions, groups, term, vocabulary and warnings_content
+
+Keep the published record layouts. The anatomy view request is
+satisfied by shared/views.lsrk. The active design, instance ancestry,
+return masks and checked tuple and scale replies still need their
+producers. Expression visits remain appended exactly once. Scoped
+dataset compilation needs the active checked expression and builder,
+including the load scope and name and entity IDs. Continue using
+the checked style callback for part colors. Controls and term share
+the identical base 007 files. The warning schema helper is already
+a styles dependency. Keep the schema order even when a group lists
+the same helper in base.txt. The generated token consumer again
+matches the recorded mutation inputs byte for byte.
