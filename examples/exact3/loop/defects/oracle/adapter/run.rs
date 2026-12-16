@@ -16,10 +16,7 @@ fn run_selected(root:&Path,table:&Table,rows:&[[u32;2]],units:&Units,recorded:&T
         assert_eq!(op,20);
         let flag=state[4];
         if flag==4 {
-            let (now,snapshot)=identity_unchecked(root)?;
-            if now!=revision || snapshot!=tree {
-                return Err("defect checks changed the revision or working tree; rerun on a stable tree".into())
-            }
+            identity(root,Some((revision,tree)))?;
             op=step(3,&input,&mut state,0,0,0);
             continue
         }
@@ -106,7 +103,7 @@ fn write_records(path:&Path,records:&[Record],default_path:bool)->Result<(),Stri
         op=step(4,&input,&mut state,0,effect.is_err().into(),0);
     }
     if let Some(e)=error{
-        return Err(format!("write defect record {}: {e}; use a fresh --record file",path.display()))
+        return Err(io_error(2,&path.to_string_lossy(),e))
     }
     assert_eq!(state[12],body.len() as u64);
     Ok(())

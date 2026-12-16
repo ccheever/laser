@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+step.lsrk	22	1	!=	==	refused	9	if state[15]!=0 or state[22]!=0:
+step.lsrk	23	1	!=	==	refused	10	if state[23]!=0 and last!=9: return lo_defects_request(edit state:,op:9,flag:0)
+step.lsrk	23	1	!=	==	refused	9	if state[23]!=0 and last!=9: return lo_defects_request(edit state:,op:9,flag:0)
+step.lsrk	71	1	operation==2	false	refused	9	if operation==2: return lo_defects_phase(edit state:,failed:reply[2]!=0,result:reply[1])
+step.lsrk	79	1	reply[1]==4	false	refused	9	if reply[1]==4: state[19]=1
+step.lsrk	79	1	reply[1]==4	true	refused	10	if reply[1]==4: state[19]=1
+step.lsrk	98	1	and	or	refused	9	if failed and state[15]==0: state[15]=flag
+step.lsrk	112	1	flag==3	false	refused	9	if flag==3:
+step.lsrk	112	1	flag==3	true	refused	9	if flag==3:
+step.lsrk	120	1	!=	==	refused	10	if base_validate(prior)!=as_u64(prior.len) or base_validate(reason)!=as_u64(reason.len): return LO_DEFECTS_ABSENT

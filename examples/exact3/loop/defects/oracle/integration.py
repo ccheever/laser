@@ -3,8 +3,8 @@ import shutil, os, re, json, subprocess
 
 def suite(dst,env):
     result=[]
-    for args in [['--lib','hourly::defects::'],['--test','defects_census']]:
-        cmd=['cargo','test','--offline','--locked','-p','exact-loop',*args,'--','--test-threads=2']
+    for args in [['--lib','hourly::defects::','--','--skip','lo_adapter_contract'],['--test','defects_census']]:
+        cmd=['cargo','test','--offline','--locked','-p','exact-loop',*args,*([] if '--' in args else ['--']),'--test-threads=2']
         p=subprocess.run(cmd,cwd=dst,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         passed=sorted(set(re.findall(r'^test (\S+) \.\.\. ok$',p.stdout,re.M)))
         failed=re.findall(r'^test (\S+) \.\.\. FAILED$',p.stdout,re.M)
@@ -50,22 +50,45 @@ def install(dst,folder):
     replace('impl Defect {','/// One selected')
     replace('fn judge(', '/// The revision')
     replace('fn classify_run(', '/// Hourly')
+    replace('fn execute_unit(', '/// Hourly')
+    replace('    let shared_build =', '    let private_target', '    let shared_build=build_shared(unit);')
     replace('fn witness(', 'fn write_records(')
     replace('use sha2::','use std::')
-    replace('pub(super) fn wrapper_run_allowance(', 'pub fn run(')
-    replace('    let mut platform = None;', '    // Held for', '    let [platform,id,record]=options(args)?;')
-    replace('    let rows: Vec<_>', '    if rows.is_empty()', '    let rows=selected(&table,platform,id,false);')
-    replace('    let mut executed:', '    let path = record', '    let (records,failures,interrupted,unavailable)=run_selected(root,&table,&rows,&units,&recorded,&interrupts,&revision,&tree)?;')
-    replace('    // Hourly skips', '    Ok(json!')
-    replace("fn candidate<'a>", '/// The revision')
+    replace('/// Minimum run allowance', '#[derive(Default)]')
     replace('fn write_records(', '#[cfg(test)]')
+    orig=orig.replace("shell_command, tail,","shell_command,").replace("collections::{BTreeMap, BTreeSet},","").replace("pub(super) const WRAPPER_OVERHEAD","#[cfg(test)]\nuse std::collections::BTreeSet;\n#[cfg(test)]\npub(super) const WRAPPER_OVERHEAD")
+    orig=orig.replace("toml::from_str(&data)", "decode(&data)")
     src.write_text(orig+'\n'+'\n'.join(path.read_text() for path in sorted(Path('oracle/adapter').glob('*.rs'))))
     build=dst/'loop/build.rs'
     build.write_text(build.read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search=native={}",env!("LO_DEFECTS_BUILD"));
     println!("cargo:rustc-link-lib=static=defects");
-    println!("cargo:rustc-link-lib=static=digest");
     println!("cargo:rerun-if-changed={}/libdefects.a",env!("LO_DEFECTS_BUILD"));
-    println!("cargo:rerun-if-changed={}/libdigest.a",env!("LO_DEFECTS_BUILD"));'''))
+    '''))
     return dict(os.environ,LO_DEFECTS_ABI=str(folder/'abi/defects.rs'),
-                LO_DIGEST_ABI=str(folder/'hash/digest.rs'),LO_DEFECTS_BUILD=str(folder))
+                LO_DEFECTS_BUILD=str(folder))
+
+def bypasses(dst,env):
+    probe='runner::records_the_check_output_and_revision'
+    contract='hourly::defects::lo_adapter_contract'
+    exceptions={'active':'defects_census_seeded_witness_records',
+                'misshapen':'defects_census_seeded_witness_records',
+                'prefix':'runner::seeded_command_with_another_seeds_witness_is_refused',
+                'shape':'defects_census_seeded_seed_shared_across_platforms',
+                'allowance':'hourly::defects::tests::defects_wrapper_deadlines_cover_every_candidate_phase_allowance',
+                'io':'runner::seeded_active_row_without_record_fails_the_hourly_command','build':contract,'cleanup':contract}
+    entries=set(re.findall(r'bypass\("([a-z_]+)"\)',(dst/'loop/src/defects.rs').read_text()))
+    assert set(exceptions)<=entries
+    results={}
+    for entry in ['control',*sorted(entries)]:
+        case=contract if entry=='control' else exceptions.get(entry,probe)
+        target=['--lib'] if case.startswith('hourly::') else ['--test','defects_census']
+        cmd=['cargo','test','--offline','--locked','-p','exact-loop',*target,'--','--exact',case]
+        p=subprocess.run(cmd,cwd=dst,env=dict(env,LO_DEFECTS_BYPASS=entry),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        if entry=='control':
+            assert not p.returncode and f'test {case} ... ok' in p.stdout,p.stdout[-1200:]
+            continue
+        if not p.returncode or f'test {case} ... FAILED' not in p.stdout:
+            raise RuntimeError(f'unrefused {entry}: {p.stdout[-1200:]}')
+        results[entry]=' '.join(cmd)
+    return results

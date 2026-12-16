@@ -21,6 +21,8 @@ def stage():
     if dst.exists():
         shutil.rmtree(dst)
     shutil.copytree(tree,dst,symlinks=True,ignore=lambda src,names: {'.git','target'} if Path(src)==tree else set())
+    (dst/'loop/src/defects.rs').touch()
+    (dst/'loop/build.rs').touch()
     run(['git','init','-qb','main'],dst)
     run(['git','add','-f','.'],dst)
     run(['git','-c','user.name=Oracle','-c','user.email=test@example.invalid',
@@ -51,16 +53,7 @@ if mode=='capture':
 
 import replay, more
 
-def compile_k(folder):
-    for file in Path('vendor/base').glob('*.lsrk'):
-        shutil.copy(file,folder)
-    shutil.copy('../types.lsrk',folder)
-    shutil.copy("../shared/unit_catalog.lsrk",folder)
-    source='\n'.join(Path(x).read_text() for x in Path('order').read_text().splitlines())
-    lines=source.splitlines()
-    source="\n".join([l for l in lines if l.startswith("from ")]+[l for l in lines if not l.startswith("from ")])+"\n"
-    (folder/'defects.lsrk').write_text(source)
-    return source
+from modules import stage as compile_k
 
 def verify(folder):
     builds={}
@@ -71,10 +64,6 @@ def verify(folder):
         assert j['ok'] and j['verification_mode']=='lean4'
         builds[name]=dict(command='laser '+' '.join(cmd),approved=j['lean_approved'],
                           residual=j['lean_total']-j['lean_approved'])
-    cmd=["build","digest.lsrk","--release","--lean","--static-lib","libdigest.a","--emit-abi","hash","--json"]
-    j=json.loads(run([laser,*cmd],folder))
-    assert j["ok"] and j["verification_mode"]=="lean4"
-    builds["digest"]=dict(command="laser "+" ".join(cmd),approved=j["lean_approved"],residual=j["lean_total"]-j["lean_approved"])
     return builds
 
 def test(folder,source):
@@ -91,7 +80,8 @@ def test(folder,source):
 
 def main():
     folder=work/'build'
-    folder.mkdir(exist_ok=True)
+    if folder.exists(): shutil.rmtree(folder)
+    folder.mkdir()
     source=compile_k(folder)
     pin=os.environ.get('EXACT3_PIN')
     if (tree/'.git').exists(): pin=run(['git','rev-parse','HEAD'],tree).strip()
@@ -108,7 +98,9 @@ def main():
         dst=work/"workspace"
         shutil.rmtree(dst/"loop")
         shutil.copytree(tree/"loop",dst/"loop")
-        integration.suite(dst,integration.install(dst,folder))
+        env=integration.install(dst,folder)
+        integration.suite(dst,env)
+        print(integration.bypasses(dst,env))
         return
     if mode in ('bench','compare','check'):
         dst=work/'bench'
@@ -124,6 +116,7 @@ def main():
         body=example.read_text().replace('    for d in rows { assert_eq!', '    if std::env::args().nth(1).as_deref()==Some("compare"){ compare(rows); return; }\n    for d in rows { assert_eq!')
         ref=(tree/'loop/src/defects.rs').read_text()
         example.write_text(body+'\n'+Path('oracle/generated.rs').read_text().replace('include!("reference.rs");',ref[ref.index('fn witness('):ref.index('fn write_records(')]))
+        example.write_text(example.read_text().replace('compare(rows); return;', 'compare(rows); tables(); return;')+'\n'+Path('oracle/tables.rs').read_text())
         cmd=['cargo','rustc' ,*cargo,'--release','--example','defects_bench',
              '--message-format=json','--','-L',str(folder),'-lstatic=defects']
         log=run(cmd,dst,BINDINGS=str(folder/'abi/defects.rs'))
@@ -134,11 +127,14 @@ def main():
             print(result)
             Path('oracle/bench.csv').write_text(result)
             return
-        generated=int(run([exe,'compare']))
+        generated,tables=map(int,run([exe,'compare']).splitlines())
+        assert tables==generated
         assert generated>=1000000
-        data['generated']=dict(command='cargo rustc --offline --locked -p exact-loop --release --example defects_bench && defects_bench compare',per_entry=generated,entries=['misshapen','witness'])
+        data['generated']=dict(command='cargo rustc --offline --locked -p exact-loop --release --example defects_bench && defects_bench compare',per_entry=generated,entries=['misshapen','witness','decode'])
         print(data['generated'],flush=True)
         if mode=='compare': return
+    import audit
+    audit.inputs(data,tree,folder,run)
     data['replay']=test(folder,source)
     assert harvest()==Path('oracle/rows.jsonl').read_text()
     data['capture']='cargo run --quiet --offline --locked -p exact-loop --example rows'
@@ -147,9 +143,14 @@ def main():
     dst=stage()
     data['stock']=integration.suite(dst,os.environ.copy())
     data['harvest']=integration.capture(dst,False)
-    data['adapter']=integration.suite(dst,integration.install(dst,folder))
+    env=integration.install(dst,folder)
+    data['adapter']=integration.suite(dst,env)
+    data['bypasses']=integration.bypasses(dst,env)
     assert data['stock']==data['adapter']
+    audit.mutations(data)
     data['passed']=True
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
-    print(data["replay"])
+    print(data["rung2"],data["adapter_summary"])
+if not __debug__: raise RuntimeError('Assertions must be enabled')
+if mode=='check': Path('evidence.json').unlink(missing_ok=True)
 main()

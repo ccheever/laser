@@ -29,3 +29,14 @@ words. Flags on rename distinguish replace from no-clobber. Host operations
 are synchronous. The temporary file is local to one invocation. State
 words 21 to 23 retain replace, cancellation and ownership until cleanup.
 A stale reply returns zero without advancing the waiting state.
+
+Step 2 borrows one little-endian word indicating a build step. Callback
+flags 1 and 3 check interruption, 2 checks requirements, 4 builds, 5
+reads through the measure driver, 6 finishes the guard, 7 reaps and 8
+samples interruption after cleanup. The failed build completion retains
+a guard only when a guard was actually returned. Operation 1 and individual
+classification operations are synchronous.
+
+The decoder imports the same sorted TOML reader and schema 9 as the
+lead's joined base. The digest now imports digest.lsrk directly from
+the graph staged for shared/tree_digest.lsrk. No extra archive is needed.

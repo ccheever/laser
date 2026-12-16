@@ -1,0 +1,49 @@
+from "reader.lsrk" import base_toml_sorted
+from "projection.lsrk" import base_toml_project
+from "diagnostic.lsrk" import base_toml_diagnostic
+from "digest.lsrk" import base_sha256
+
+@export_abi
+pub fn lo_defects_digest(data:Slice[u8], edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var hash:FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:data,edit dst:hash.as_mut_slice())!=32: return LO_DEFECTS_ABSENT
+	return lo_defects_hex(digest:hash.as_slice(),edit dst:)
+
+fn lo_defects_slot(key: Slice[u8]) -> u32:
+	if lo_defects_eq(a:key,b:b"id"): return 0
+	if lo_defects_eq(a:key,b:b"class"): return 1
+	if lo_defects_eq(a:key,b:b"platform"): return 2
+	if lo_defects_eq(a:key,b:b"unit"): return 3
+	if lo_defects_eq(a:key,b:b"seed"): return 4
+	if lo_defects_eq(a:key,b:b"expect"): return 5
+	return 6
+
+// Schema 9 is the shared projection of the two deny_unknown_fields structs.
+// Success is one plus the row count. A refusal is a negative diagnostic
+// length. On zero grow the caller's loans and retry from the input.
+@export_abi
+pub fn lo_defects_decode(s:Slice[u8],edit events:Slice[u32],edit text:Slice[u8],edit rows:Slice[u32],edit dst:Slice[u8],edit fields:Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if rows.len<10: return 0
+	let read=base_toml_sorted(s:,edit events:,edit text:)
+	if read==-4294967297: return 0
+	if read<0:
+		let n=base_toml_diagnostic(s:,events:,full:true,edit dst:)
+		if n>dst.len: return 0
+		return -as_i64(n)
+	let used=base_toml_project(s:,events:events.take(as_u32(read)),text:,schema:9,edit rows:,edit dst:)
+	if used<=0: return used
+	var count:u32=0
+	var at:u32=20
+	while at<as_u32(used):
+		if rows[at]==10:
+			if count>=fields.len/7: return 0
+			fields[count*7+6]=LO_DEFECTS_ABSENT
+			count+=1
+		else:
+			let key=dst.tail(rows[at+1]).take(rows[at+2])
+			let index=lo_defects_slot(key)
+			fields[(count-1)*7+index]=(as_u64(rows[at+4])<<32)|as_u64(rows[at+5])
+		at+=10
+	return as_i64(count)+1

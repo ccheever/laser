@@ -40,7 +40,7 @@ fn candidate<'a>(units:&'a Units,row:&Defect,wrapper:bool)->Result<&'a Unit,Stri
 pub(super) fn wrapper_run_allowance(root:&Path,units:&Units,platform:&str,recorded:&Timings)->Option<Duration>{
     if bypass("allowance"){return None}
     let data=fs::read_to_string(root.join(TABLE)).ok()?;
-    let table:Table=toml::from_str(&data).ok()?;
+    let table:Table=decode(&data).ok()?;
     let selected=selected(&table,Some(platform),None,true);
     let mut prices=vec![];
     for &[index,_] in &selected{

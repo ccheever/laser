@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/defects.rs,821,src,partial,1,rows.lsrk shape.lsrk observation.lsrk format.lsrk escapes.lsrk plan.lsrk step.lsrk record.lsrk,K selection and observations plus publication. Rust owns TOML and phase services.
+loop/src/defects.rs,821,src,partial,1,rows.lsrk shape.lsrk observation.lsrk format.lsrk escapes.lsrk plan.lsrk step.lsrk record.lsrk decode.lsrk invocation.lsrk,K TOML and candidate decisions plus JSONL publication. Generic serde and host guard callbacks remain Rust.
 loop/tests/defects_census/census.rs,751,test,partial,0,,Original census tests run against K. Workspace census fails in stock and adapter.
 loop/tests/defects_census/git.rs,132,test,partial,0,,Original census tests run against K. Workspace census fails in stock and adapter.
 loop/tests/defects_census/main.rs,608,test,partial,0,,Original census tests run against K. Workspace census fails in stock and adapter.

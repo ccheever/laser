@@ -50,7 +50,7 @@ impl Defect {
         written(|dst|ffi::lo_defects_prefix(self.seed.as_bytes(),dst).unwrap())
     }
     pub fn misshapen(&self)->Option<&'static str>{
-        if bypass("misshapen"){return None}
+        if bypass("misshapen"){return Some("invalid")}
         let option=self.awaited.as_deref();
         let code=ffi::lo_defects_misshapen(self.unit.as_bytes(),self.seed.as_bytes(),
             self.expect.as_bytes(),option.map_or(u32::MAX,|_|0),option.unwrap_or("").as_bytes()).unwrap();

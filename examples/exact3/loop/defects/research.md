@@ -39,3 +39,14 @@ result. An initial sweep accepted eight changes, including Unicode debug
 escaping and an unavailable exit mismatch. Tests now exercise the short
 write, literal, combined flag and escape cases. The new sweep refused
 all 40 sampled changes across rows, observation, shape and format.
+
+[observed] The lead's joined TOML library includes schema 9. K now
+reads the table on both the CLI and deadline paths. It also drives
+the candidate phases, orders cleanup, compares revision observations
+and requests the publication operations. The exact failures and
+counts remain experimental. The generator compares 1,000,000 TOML
+documents, including nested values and bad strings, against the linked
+Rust crate. It does not cover every serde input representation. The
+first bypass trial accepted an empty prefix on the positive fixture,
+since the fixture's matching line also started with the empty string.
+The other-seed fixture now refuses that fault.
