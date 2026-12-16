@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "e480b9e9e10823f7c38e1cb941989d5a7f57361ecfd74d7ba209e04398310bb3",
+  "source_sha256": "b90458f60fa835bc1d9cbfb4de6201380f90573fa440764656e1d910fc501896",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -342,6 +342,94 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -349,20 +437,21 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 19,
-        "lean_total_sites": 118,
-        "lean_approved_sites": 72,
-        "residual_sites": 46
+        "verified_fns": 24,
+        "lean_total_sites": 131,
+        "lean_approved_sites": 75,
+        "residual_sites": 56
       },
       "wasm32": {
-        "verified_fns": 19,
-        "lean_total_sites": 118,
-        "lean_approved_sites": 72,
-        "residual_sites": 46
+        "verified_fns": 24,
+        "lean_total_sites": 131,
+        "lean_approved_sites": 75,
+        "residual_sites": 56
       }
     },
     "2": {
       "cases": {
+        "emission": 256,
         "zero_trace": 12,
         "users": 128,
         "draw": 128,
@@ -377,8 +466,8 @@
         "mixed": 96
       },
       "native_arms": 3,
-      "tests": 26,
-      "wasm": 26,
+      "tests": 31,
+      "wasm": 31,
       "refused": [
         "handle",
         "fits",
@@ -417,11 +506,22 @@
         "zero_publish",
         "zero_previous",
         "zero_records",
-        "zero_scratch"
+        "zero_scratch",
+        "emit_pipeline",
+        "emit_inputs",
+        "emit_groups",
+        "emit_pick",
+        "emit_empty",
+        "emit_zip",
+        "emit_next",
+        "emit_scissor",
+        "emit_current",
+        "emit_count",
+        "emit_token"
       ]
     },
     "3": {
-      "archive_sha256": "d7fafb74267a7b4649f12d18027418aa2571b46d6e0040eacc9343ccfdcb92e3",
+      "archive_sha256": "866b3c5e23df07c2a091d4492f9355ddb30d467dabbe6177213af9221e27cc97",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -502,6 +602,9 @@
         "rc_zero_enable": "zero_base must emit first_instance == 0",
         "rc_zero_lookup": "zero_base must emit first_instance == 0",
         "rc_zero_begin": "zero_base must emit first_instance == 0",
+        "rc_emit_pull": "seeded baseline without zero_base must emit a nonzero first_instance span",
+        "rc_emit_batch": "seeded baseline without zero_base must emit a nonzero first_instance span",
+        "rc_emit_request": "zero_base must emit first_instance == 0",
         "rc_zero_publish": "scratch offset must be 256-byte aligned",
         "rc_device_retarget": "generation 3 is no later than 2"
       },
@@ -509,6 +612,9 @@
         "rc_zero_enable": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_zero_lookup": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_zero_begin": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_emit_pull": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_emit_batch": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_emit_request": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_zero_publish": "zero_base::zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment",
         "rc_device_retarget": "passes::attachments::a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one"
       },

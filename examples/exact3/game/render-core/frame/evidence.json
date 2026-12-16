@@ -296,7 +296,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "d7fafb74267a7b4649f12d18027418aa2571b46d6e0040eacc9343ccfdcb92e3",
+      "archive_sha256": "866b3c5e23df07c2a091d4492f9355ddb30d467dabbe6177213af9221e27cc97",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -311,8 +311,8 @@
       "exact_game_post_selected": 1,
       "cases": {
         "arena": [
-          "arena::a_steady_frame_does_not_reallocate_its_arena",
           "arena::seeded_an_unreserved_arena_is_refused",
+          "arena::a_steady_frame_does_not_reallocate_its_arena",
           "arena::seeded_one_reservation_for_every_view_is_refused"
         ],
         "defects": [
@@ -350,14 +350,14 @@
           "hostless::seeded_an_instance_that_takes_an_entitys_slot_is_refused",
           "hostless::seeded_an_overlay_that_reaches_the_other_view_is_refused",
           "hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned",
-          "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes",
-          "hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays"
+          "hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays",
+          "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes"
         ],
         "mesh": [
           "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
           "mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused",
-          "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
           "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
+          "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
           "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there",
           "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
         ],
@@ -399,13 +399,13 @@
           "render-core/src/adding.rs - adding (line 25) - compile fail",
           "render-core/src/adding.rs - adding (line 19) - compile fail",
           "render-core/src/adding.rs - adding (line 31) - compile fail",
-          "render-core/src/adding.rs - adding (line 8)",
           "render-core/src/lib.rs - (line 21)",
+          "render-core/src/adding.rs - adding (line 8)",
           "render-core/src/lib.rs - (line 42) - compile fail",
           "render-core/src/lib.rs - (line 61) - compile fail",
           "render-core/src/lib.rs - (line 50) - compile",
-          "render-core/src/lib.rs - (line 69) - compile",
           "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",
+          "render-core/src/lib.rs - (line 69) - compile",
           "render-core/src/schedule.rs - schedule::ScheduledPass (line 51) - compile fail",
           "render-core/src/producer/sync.rs - producer::sync::Draw (line 223) - compile",
           "render-core/src/schedule.rs - schedule::ScheduledPass (line 57) - compile"

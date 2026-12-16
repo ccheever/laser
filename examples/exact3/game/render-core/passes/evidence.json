@@ -262,7 +262,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "d7fafb74267a7b4649f12d18027418aa2571b46d6e0040eacc9343ccfdcb92e3",
+      "archive_sha256": "866b3c5e23df07c2a091d4492f9355ddb30d467dabbe6177213af9221e27cc97",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -301,9 +301,9 @@
           "seeded_a_depth_only_pipeline_that_writes_no_depth_is_refused",
           "seeded_a_depth_pass_drawn_from_the_views_camera_is_refused",
           "seeded_a_producers_pose_written_into_both_generations_is_refused",
-          "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused",
+          "seeded_report_binding_validation_is_refused",
           "the_first_pipeline_fixes_the_default_format",
-          "seeded_report_binding_validation_is_refused"
+          "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused"
         ],
         "passes::attachments": [
           "a_changed_encoded_pass_is_asked_again_at_its_frame",
@@ -325,11 +325,11 @@
         "round3": [
           "a_target_name_has_one_size_and_kind_in_a_schedule",
           "an_ordinary_view_does_not_probe_an_attached_pixel_views_configuration",
-          "every_batch_is_collected_before_preparation",
+          "refused_schedule_preserves_uploads_and_creation_commands",
           "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
+          "every_batch_is_collected_before_preparation",
           "retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth",
           "seeded_conflicting_target_declarations_are_refused",
-          "refused_schedule_preserves_uploads_and_creation_commands",
           "seeded_preparation_before_schedule_or_batch_validation_is_refused"
         ]
       },

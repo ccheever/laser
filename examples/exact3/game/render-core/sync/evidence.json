@@ -295,7 +295,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "d7fafb74267a7b4649f12d18027418aa2571b46d6e0040eacc9343ccfdcb92e3",
+      "archive_sha256": "866b3c5e23df07c2a091d4492f9355ddb30d467dabbe6177213af9221e27cc97",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -342,8 +342,8 @@
           "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
         ],
         "render_lens": [
-          "a_break_adds_only_its_pose_when_another_pose_changed",
           "one_unmarked_break_visits_one_row_at_two_sizes",
+          "a_break_adds_only_its_pose_when_another_pose_changed",
           "restored_overlays_settle_in_every_view_and_new_simulation",
           "rebuilding_after_removal_uploads_only_live_records_and_order",
           "same_tick_break_settles_the_previous_move",
@@ -353,8 +353,8 @@
           "seeded_breaks_overlays_and_retained_upload_tails_are_refused"
         ],
         "told_pose": [
-          "first_subscribed_record_reads_its_pose",
           "equal_break_does_no_ordinary_sync_or_order_work",
+          "first_subscribed_record_reads_its_pose",
           "repeated_first_pose_reaches_each_subscriber",
           "seeded_equal_break_notifies_every_subscriber_is_refused",
           "seeded_equal_break_orders_unmoved_subscribers_is_refused",

@@ -281,7 +281,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "d7fafb74267a7b4649f12d18027418aa2571b46d6e0040eacc9343ccfdcb92e3",
+      "archive_sha256": "866b3c5e23df07c2a091d4492f9355ddb30d467dabbe6177213af9221e27cc97",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -317,12 +317,12 @@
           "camera_and_edits_visit_only_their_chunks"
         ],
         "spatial_bound": [
-          "bound_follows_a_y_ordered_draw",
-          "bound_follows_an_unordered_draw"
+          "bound_follows_an_unordered_draw",
+          "bound_follows_a_y_ordered_draw"
         ],
         "spatial_transition": [
-          "late_instance_bound_reaches_the_origin",
           "late_entity_bound_reaches_the_origin",
+          "late_instance_bound_reaches_the_origin",
           "overflow_flip_keeps_the_previous_scale",
           "recycled_instance_bound_follows_its_first_place"
         ]

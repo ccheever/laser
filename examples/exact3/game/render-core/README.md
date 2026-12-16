@@ -41,7 +41,7 @@ for the boundaries exercised in unmodified tests.
 | [assets](assets/coverage.csv) | 1 | 2 | 3 |
 | [records](records/coverage.csv) | 0 | 4 | 6 |
 | [producer](producer/coverage.csv) | 1 | 5 | 6 |
-| [device](device/coverage.csv) | 1 | 6 | 6 |
+| [device](device/coverage.csv) | 2 | 5 | 6 |
 | [arrival](arrival/coverage.csv) | 0 | 1 | 6 |
 | [sync](sync/coverage.csv) | 0 | 4 | 8 |
 | [passes](passes/coverage.csv) | 1 | 4 | 4 |

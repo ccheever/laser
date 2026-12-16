@@ -61,7 +61,7 @@ renderer::known	map	game/render-core/src/renderer.rs,game/render-core/src/render
 layers::LayerWrite	storage	game/render-core/src/gpu.rs,game/render-core/src/layers.rs,game/render-core/src/producer/sync.rs	1897	open
 clip::ClipTable	map	game/render-core/src/clip.rs,game/render-core/src/producer/sync.rs,game/render-core/src/records.rs	1887	open
 records::OwnerChange	storage	game/render-core/src/records.rs,game/render-core/src/records/seams.rs,game/render-core/src/renderer/pose_map.rs,game/render-core/src/renderer/sync.rs	1878	open
-gpu::Emit	object	game/render-core/src/frame.rs,game/render-core/src/gpu/emit.rs,game/render-core/src/phases.rs	1860	open
+gpu::Emit	object	game/render-core/src/frame.rs,game/render-core/src/gpu/emit.rs,game/render-core/src/phases.rs	1860	adopted
 arrival::Waiting	map	game/render-core/src/arrival.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs	1856	open
 arrival::Waits	callback	game/render-core/src/arrival.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs	1856	open
 buffers::Step	callback	game/render-core/src/buffers.rs,game/render-core/src/frame.rs,game/render-core/src/renderer.rs	1819	open
