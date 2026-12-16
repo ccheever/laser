@@ -3,6 +3,11 @@ import re
 import json
 
 faults=[
+    ('selection', '+%amount', '-%amount', 'selection_retry'),
+    ('selection', 'if next==6', 'if next==5', 'selection_read'),
+    ('selection', 'if s[0]==36 and reply[2]==0', 'if s[0]==36 and reply[2]!=0', 'selection_retry'),
+    ('selection', 's[0]==0 or action>2', 's[0]==0 and action>2', 'selection_errors'),
+    ('selection', 'reply[2]!=0 and (s[0]!=36 or reply[2]!=1)', 'false', 'selection_errors'),
     ('build_drive', 'tag>1 or end==begin+1 or end==as_u32(s[24])', 'false', 'bad_directory'),
     ('build_reply', 'if s[0]==1', 'if false', 'bad_directory'),
     ('lossy', 'if next==0', 'if true', 'lossy_names'),

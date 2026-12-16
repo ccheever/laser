@@ -1,11 +1,13 @@
 from pathlib import Path as P
-import shutil,re
+import shutil,re,json
 
 def compare(run,base,work,stage,limit=1_000_000):
     examples=base/'loop/examples'
     examples.mkdir(exist_ok=True)
     cache_cases(base,examples)
     tree_cases(base,examples)
+    shutil.copy('oracle/selection_cases.rs',examples)
+    shutil.copy('oracle/adapter/selection.rs',examples/'selection_adapter.rs')
     lock_cases(base,examples)
     shutil.copy('oracle/generated.rs',examples/'inventory_cases.rs')
     shutil.copy('oracle/adapter/lock.rs',examples/'adapted.rs')
@@ -22,7 +24,9 @@ def compare(run,base,work,stage,limit=1_000_000):
     assert listing_count==limit
     cache=int(re.search(r'cache=(\d+)',log)[1])
     assert cache>0
-    return dict(cache=cache,listings=listing_count,command=' '.join(cmd[:-2]+['$K_BUILD',cmd[-1]]),compared=int(count),accepted=int(accepted),tree=tree)
+    selection=json.loads(re.search('selection=(.*)',log)[1])
+    assert selection==[limit]*6
+    return dict(selection=selection,cache=cache,listings=listing_count,command=' '.join(cmd[:-2]+['$K_BUILD',cmd[-1]]),compared=int(count),accepted=int(accepted),tree=tree)
 
 def tree_cases(base,examples):
     original=(base/'loop/src/tree.rs').read_text()

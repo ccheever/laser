@@ -219,3 +219,11 @@ build.lsrk	49	1	>	>=	refused	26	if tag>1 or end==begin+1 or end==as_u32(s[24]): 
 build.lsrk	75	1	>	>=	refused	21	if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53,start:0,size:0)
 build.lsrk	83	1	s[0]==1	false	refused	22	if s[0]==1:
 build.lsrk	86	1	s[4]==51	true	refused	17	if s[4]==51:
+selection.lsrk	21	1	>=	>	refused	2	requires s.len>=24
+selection.lsrk	23	1	!=	==	refused	2	if s[1]!=0 or s[11]!=0: return 0
+selection.lsrk	27	1	field==6	true	refused	2	if field==6: return lo_inventory_atomic(edit s:,op:35,slot:0)
+selection.lsrk	29	1	==	!=	refused	3	if s[0]==0 or action>2 or reply.len!=6 or s[16]!=as_u64(field) or s[17]!=amount: return 0
+selection.lsrk	29	1	!=	==	refused	2	if s[0]==0 or action>2 or reply.len!=6 or s[16]!=as_u64(field) or s[17]!=amount: return 0
+selection.lsrk	29	1	or	and	refused	1	if s[0]==0 or action>2 or reply.len!=6 or s[16]!=as_u64(field) or s[17]!=amount: return 0
+selection.lsrk	36	1	!=	==	refused	2	if reply[2]!=0 and (s[0]!=36 or reply[2]!=1): return lo_inventory_selection_done(edit s:,status:1)
+selection.lsrk	36	1	reply[2]!=0 and (s[0]!=36 or reply[2]!=1)	false	refused	2	if reply[2]!=0 and (s[0]!=36 or reply[2]!=1): return lo_inventory_selection_done(edit s:,status:1)

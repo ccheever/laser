@@ -243,3 +243,19 @@ Both stock and adapted runs passed 17 selected tests. The check rejected
 103 named mutations and 26 controls each for skipped and corrupted calls.
 Paths, locks, listings and the four tree comparisons ran at one million each.
 The typed cache comparison matched on 130 reads. The build fixture used 7 filenames.
+
+## Selection checkpoint
+
+K issues one load per field or one initial load followed by as many
+compare-exchanges as needed. Failed exchanges return the newly observed
+word for K to retry. The six platform cells remain in the adapter. Each
+field was updated a million times against the original helper. Three
+threads also added to one shared counter. The snapshot after joining
+matched. A rejected 23-word state loan left every word unchanged.
+
+Passed 235 tests per arm including 179 Rust vectors. Lean approved
+1,646 checks with 1,370 residual on each target. Wasm replayed 133 cases.
+Both stock and adapted runs passed 17 selected tests. The check rejected
+108 named mutations and 27 controls each for skipped and corrupted calls.
+Paths, locks, listings and the four tree comparisons ran at one million each.
+The typed cache comparison matched on 130 reads. The build fixture used 7 filenames.

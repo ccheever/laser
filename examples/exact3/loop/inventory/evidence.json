@@ -7,16 +7,16 @@
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
   "vectors": 179,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 230,
+  "passed_per_arm": 235,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 1607,
-    "residual": 1357
+    "approved": 1646,
+    "residual": 1370
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 1607,
-    "residual": 1357,
+    "approved": 1646,
+    "residual": 1370,
     "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
     "vectors": 133
   },
@@ -28,6 +28,14 @@
     "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=no -Coverflow-checks=no": 16
   },
   "locks": {
+    "selection": [
+      1000000,
+      1000000,
+      1000000,
+      1000000,
+      1000000,
+      1000000
+    ],
     "cache": 130,
     "listings": 1000000,
     "command": "cargo rustc --locked --offline -p exact-loop --example inventory_cases -- -C opt-level=3 -L $K_BUILD -lstatic=inventory",
@@ -85,6 +93,92 @@
         "lockfiles_refuse_every_stale_manifest_without_writing_and_allow_unused_packages"
       ]
     },
+    "rust_substitutions": {
+      "lo_inventory_batch_argv": [
+        "inventory"
+      ],
+      "lo_inventory_blob": [
+        "inventory"
+      ],
+      "lo_inventory_capture": [
+        "inventory"
+      ],
+      "lo_inventory_content": [
+        "inventory"
+      ],
+      "lo_inventory_digest": [
+        "digest"
+      ],
+      "lo_inventory_directories": [
+        "inventory"
+      ],
+      "lo_inventory_find_input": [
+        "inventory"
+      ],
+      "lo_inventory_format_error": [
+        "cache",
+        "diagnostics"
+      ],
+      "lo_inventory_graph": [
+        "graph"
+      ],
+      "lo_inventory_input": [
+        "input"
+      ],
+      "lo_inventory_insert_input": [
+        "inventory"
+      ],
+      "lo_inventory_listing": [
+        "inventory"
+      ],
+      "lo_inventory_pending": [
+        "inventory"
+      ],
+      "lo_inventory_project": [
+        "graph"
+      ],
+      "lo_inventory_report": [
+        "report"
+      ],
+      "lo_inventory_selection": [
+        "selection"
+      ],
+      "lo_inventory_stat": [
+        "inventory"
+      ],
+      "lo_inventory_step_1": [
+        "inventory"
+      ],
+      "lo_inventory_step_2": [
+        "inventory"
+      ],
+      "lo_inventory_step_4": [
+        "report"
+      ],
+      "lo_inventory_step_6": [
+        "cache"
+      ],
+      "lo_inventory_store": [
+        "inventory"
+      ],
+      "lo_inventory_tally": [
+        "counts",
+        "inventory"
+      ],
+      "lo_inventory_tracked": [
+        "tracked"
+      ],
+      "lo_inventory_under": [
+        "paths"
+      ],
+      "lo_inventory_validate": [
+        "diagnostics",
+        "paths"
+      ],
+      "lo_inventory_step_5": [
+        "build"
+      ]
+    },
     "odd_names": 7,
     "implementation_key": "b25938b759f5a433c22362d1ea1c6d501ba431eb025f04c53b284fa5418a53f1",
     "inventory_counts": "Counts { file_content_reads: 16067, bytes_hashed: 222746995, object_id_lookups: 0, git_subprocesses: 1, revision_check_file_visits: 16067, main_history_calls: 0, changed_input_projections: 0, replay_admission_visits: 0, replay_timing_lines: 0, apple_trace_files: 0, apple_trace_rows: 0, apple_trace_rename_visits: 0 }",
@@ -106,6 +200,7 @@
       "lo_inventory_pending",
       "lo_inventory_project",
       "lo_inventory_report",
+      "lo_inventory_selection",
       "lo_inventory_stat",
       "lo_inventory_step_1",
       "lo_inventory_step_2",
@@ -134,6 +229,7 @@
       "lo_inventory_pending",
       "lo_inventory_project",
       "lo_inventory_report",
+      "lo_inventory_selection",
       "lo_inventory_stat",
       "lo_inventory_step_1",
       "lo_inventory_step_2",
@@ -155,8 +251,38 @@
   },
   "mutations": {
     "command": "laser test mutants.lsrk --json",
-    "refused": 103,
+    "refused": 108,
     "faults": [
+      [
+        "selection",
+        "+%amount",
+        "-%amount",
+        "selection_retry"
+      ],
+      [
+        "selection",
+        "if next==6",
+        "if next==5",
+        "selection_read"
+      ],
+      [
+        "selection",
+        "if s[0]==36 and reply[2]==0",
+        "if s[0]==36 and reply[2]!=0",
+        "selection_retry"
+      ],
+      [
+        "selection",
+        "s[0]==0 or action>2",
+        "s[0]==0 and action>2",
+        "selection_errors"
+      ],
+      [
+        "selection",
+        "reply[2]!=0 and (s[0]!=36 or reply[2]!=1)",
+        "false",
+        "selection_errors"
+      ],
       [
         "build_drive",
         "tag>1 or end==begin+1 or end==as_u32(s[24])",

@@ -10,9 +10,12 @@ def select(rows,source):
         raw='\n'.join(P(i+'.lsrk').read_text() for i in names)
         raw='from "base.lsrk" import base_validate, base_scalar, base_compare, base_whitespace, base_toml, base_toml_get\n'+'\n'.join(x for x in raw.splitlines() if not x.startswith('from "'))
         return [r for r in rows if r[0]=='lock'],raw,P('oracle/graph.lsrk').read_text()
-    paths={'report':[],'directories':[],'catalog':[],'prefetch':[],'diagnostic':['diagnostic'],'snapshot':[],'inventory_walk':['entry'],'build':['build'],'paths':['path'],'lockfiles':['locks'],'hash':['digest','build','content'],'work':['work','selection'],'tree':['stat','blob','entry'],'cache':['cache']}
+    paths={'selection':['selection'],'report':[],'directories':[],'catalog':[],'prefetch':[],'diagnostic':['diagnostic'],'snapshot':[],'inventory_walk':['entry'],'build':['build'],'paths':['path'],'lockfiles':['locks'],'hash':['digest','build','content'],'work':['work','selection'],'tree':['stat','blob','entry'],'cache':['cache']}
     tags=paths[part]
     suite=''
+    if part=='selection':
+        count=P('work.lsrk').read_text().split('pub fn lo_inventory_count')[1].split('\n@export_abi')[0].split('\nfn ')[0]
+        return [r for r in rows if r[0] in tags],P('selection.lsrk').read_text()+'\npub fn lo_inventory_count'+count,P('oracle/selection.lsrk').read_text()
     if part=='report':
         raw=P('report.lsrk').read_text()+'\nfn lo_inventory_put'+P('lock.lsrk').read_text().split('fn lo_inventory_put')[1].split('\nfn ')[0]
         return [],'from "text.lsrk" import base_validate\n'+raw,P('oracle/report.lsrk').read_text()

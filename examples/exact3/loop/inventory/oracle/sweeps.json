@@ -266,6 +266,36 @@
       "report.lsrk\t97\t1\tn==0\tfalse\trefused\t7\tif n==0:"
     ]
   },
+  "selection": {
+    "command": "LO_FAULT=selection kmutate selection.lsrk --root . --run 'bash check.sh fault' --max 8 --timeout 180",
+    "contents": {
+      "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+      "check.sh": "201f392b79164e99864aa01b6f8e088496ded1d82c30ceec516ce30dce63ff24",
+      "oracle/check.py": "84eed701e603fbb32721c12c97c6f58f1e849e8a4573d174e9acac9a43072453",
+      "oracle/fault.py": "bfb8526dde60e1a055c233beeb452451171f36abbedf054c7bdc95e2072d8bc7",
+      "oracle/selection.lsrk": "e088e0547a66b0ce034d52aafb5a8ad8bee6cae778810f1ddcb61a3f7b2e6cae",
+      "oracle/vectors.json": "155397aa10c4f3d0c19828966e9dc7e60430b7d70e8e6f273c9f75defcdec4f9",
+      "selection.lsrk": "98dcd70adcfc78d9eab887d4280bee5567486ba8bd844ad1bb0151cba8acab15",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7",
+      "work.lsrk": "2c800de8b504f33ed7eb827dd620414c4d21e4d10d444bc40d3b8573f1423eb7"
+    },
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 8,
+    "trials": [
+      "selection.lsrk\t21\t1\t>=\t>\trefused\t2\trequires s.len>=24",
+      "selection.lsrk\t23\t1\t!=\t==\trefused\t2\tif s[1]!=0 or s[11]!=0: return 0",
+      "selection.lsrk\t27\t1\tfield==6\ttrue\trefused\t2\tif field==6: return lo_inventory_atomic(edit s:,op:35,slot:0)",
+      "selection.lsrk\t29\t1\t==\t!=\trefused\t3\tif s[0]==0 or action>2 or reply.len!=6 or s[16]!=as_u64(field) or s[17]!=amount: return 0",
+      "selection.lsrk\t29\t1\t!=\t==\trefused\t2\tif s[0]==0 or action>2 or reply.len!=6 or s[16]!=as_u64(field) or s[17]!=amount: return 0",
+      "selection.lsrk\t29\t1\tor\tand\trefused\t1\tif s[0]==0 or action>2 or reply.len!=6 or s[16]!=as_u64(field) or s[17]!=amount: return 0",
+      "selection.lsrk\t36\t1\t!=\t==\trefused\t2\tif reply[2]!=0 and (s[0]!=36 or reply[2]!=1): return lo_inventory_selection_done(edit s:,status:1)",
+      "selection.lsrk\t36\t1\treply[2]!=0 and (s[0]!=36 or reply[2]!=1)\tfalse\trefused\t2\tif reply[2]!=0 and (s[0]!=36 or reply[2]!=1): return lo_inventory_selection_done(edit s:,status:1)"
+    ]
+  },
   "work": {
     "command": "LO_FAULT=work kmutate work.lsrk --root . --run 'bash check.sh fault' --max 8 --timeout 180",
     "contents": {

@@ -15,6 +15,7 @@ def cache_methods(lib):
 
 def install(base,stage):
     src=base/'loop/src'
+    controls.stock_api(src)
     build=base/'loop/build.rs'
     build.write_text('''#[cfg(test)]
 pub fn implementation_key(root: &std::path::Path) -> String {
@@ -68,8 +69,10 @@ fn main() {
         self.add(|c| c.git_subprocesses+=words[3]);''')
     path.write_text(body)
 
+    shutil.copy('oracle/adapter/selection.rs',src/'work/selection_tests.rs')
     lib.write_text(lib.read_text()+P('oracle/adapter/contract.rs').read_text())
     callers=''.join((src/(p+'.rs')).read_text() for p in ['lock','tree','lib','work','lockfiles'])
+    callers+=(src/'work/selection_tests.rs').read_text()
     bindings,entries=controls.instrument(bindings,callers)
     (src/'inventory.rs').write_text(bindings)
     return entries
@@ -105,6 +108,7 @@ def exercise(run,tree,overlay,work,stage,cargo):
                 args=[binary,'--exact','inventory_contract']
                 assert '1 passed' in run(args,base)
                 controls.controls(run,args,base,entries)
+                results['rust_substitutions']=controls.substitutions(run,args,base,entries)
             results[kind][' '.join(cmd)]=sorted(names)
             print(kind,len(names),flush=True)
     assert results['original']==results['adapted']
@@ -120,6 +124,10 @@ def exercise(run,tree,overlay,work,stage,cargo):
     results['ignored']='tests::work_law::real_repository_inventory_counts'
     results['contract']='inventory_contract'
     controls.controls(run,[builder],tree/'loop',build_entries,False)
+    for entry in build_entries:
+        assert run([original],tree/'loop',LO_SPOIL=entry)==directives
+        results['rust_substitutions'][entry]=['build']
+    assert set(results['rust_substitutions'])==set(entries+build_entries)
     results['bypasses']=entries+build_entries
     results['spoiled_after_call']=entries+build_entries
     return results
