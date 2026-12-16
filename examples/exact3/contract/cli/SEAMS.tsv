@@ -65,4 +65,4 @@ route_pages::slugs	map	contract/cli/src/route_pages.rs	354	adopted
 selection_sites::LineStarts	map	contract/cli/src/selection_sites.rs	334	published
 Manifest	payload	contract/cli/src/reach.rs	246	published
 manifest::auth::check_build	callback	contract/cli/src/reach.rs	246	published
-native::hatch_rows	callback	contract/cli/src/reach.rs	246	open
+native::hatch_rows	callback	contract/cli/src/reach.rs	246	published

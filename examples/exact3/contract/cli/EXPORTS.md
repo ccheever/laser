@@ -853,3 +853,13 @@ Ops 0 through 4 denote absent auth, parse, explicit names, headers
 and malformed auth. `cli_auth_required` selects the most specific
 span. `cli_auth_header` accepts, refuses, requests explicit names
 or rejects an out-of-order call with codes 0, 1, 2 and 6.
+
+## Native hatch rows
+
+[hatch_rows.lsrk](shared/hatch_rows.lsrk) uses `CliHatchRow`
+(u32 word and platforms). Word IDs are the lexicographic ranks of
+decoded spellings. `cli_hatch_begin` selects all platforms or an
+empty list. `cli_hatch_platform` calls the Plan bit lookup.
+`cli_hatch_add` validates the word with contract-lower and inserts in
+order. Results 0, 1, 2 and 3 mean accepted, invalid, duplicate and
+short storage. `cli_hatch_find` looks up a rank.

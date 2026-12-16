@@ -171,6 +171,15 @@ and query data are still required.
 
 ## publish
 
+For src/reach.rs stage Plan semantics and the lower dataset grammar
+with shared/oracle/stage_hatches.py. Import `shared/hatch_rows.lsrk`
+for operation 3. Replace native::hatch_rows by `cli_hatch_begin`
+with all=true for the list spelling. For each object entry require
+an array and call `cli_hatch_platform` for each named platform.
+Propagate invalid or duplicate names through the original diagnostic
+strings. Use `cli_hatch_add` with lexical ranks and lend the completed
+ordered rows to Plan.add_hatch. Do not publish a prefix on refusal.
+
 For src/reach.rs import `shared/auth_build.lsrk` for operations 1
 and 2 of cli_reach_next. Call `cli_auth_begin` even for undeclared
 input. Use `cli_auth_reply` with the parsed secret, missing marker
@@ -1134,4 +1143,7 @@ The `manifest_rows.lsrk` join on 3214567e passed 120 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `auth_build.lsrk` join on 3214567e passed 122 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `hatch_rows.lsrk` join on 3214567e passed 124 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
