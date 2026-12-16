@@ -78,3 +78,28 @@ Refusal preserves credit. ses_fault_error writes the refusal or unmet
 text. At end, walk ses_fault_next from zero and order the diagnostic
 byte ranges with ses_fault_order. Release all storage when the run
 ends. No row index is a reusable cross-session ticket.
+
+## Public surface and planned handoff
+
+| Rust path or item | K entry or representation | Owner and lifetime |
+|---|---|---|
+| request_json::Body, Scalar, Number, Array, Object | SesBody, ses_body_view, ses_body_member, ses_checks_node | One assertion owns the tape, decoded bytes and canonical packet. Borrow children until that assertion retires. |
+| Body::parse | ses_body_parse | The parser publishes one complete document or an error. Discard scratch on refusal. |
+| Body::eq | ses_body_equal, ses_float_key | The caller retains both packet loans for this comparison only. |
+| request_json::Error, Invalid, Unsupported, Display | SesJsonError, SesBodyError, ses_body_error_store, ses_body_error_display | One error owns the published UTF-8 prefix. Rust presents the public variants and formatter. |
+| parse_expected | ses_parse_expected | The assertion owns presence and any diagnostic prefix. |
+| matches_request | ses_matches_request | Issued work is borrowed. The checker owns matching and failure precedence. |
+| test_faults::Failure, Fetch, Call, reply, step | tags 0–7, ses_failure_reply, ses_failure_step | Copy the tag. The receiver owns the typed projection and its bytes. |
+| Hit, work, reply | SesHit, ses_hit_append, ses_hit_next | One accepted delivery publishes both handles together. Keep the engine payloads alive through the final handoff. |
+| Faults, Default, Clone, lock | one zero-initialized table per run | The platform supplies Arc and the mutex. Clones share one table. |
+| Table, Default, arm | ses_fault_arm, ses_fault_save, ses_fault_header, ses_fault_drain, ses_fault_release | The table owns trie paths, methods, credit, payloads and retirement. Replacement preserves unmet errors before release. |
+| Table::deliver | ses_fault_select, SesDoor, ses_door_request, ses_door_complete, ses_fault_finish | Keep the lock over the synchronous callback. Consume the completion once. Only acceptance spends credit. |
+| Table::hits, errors, carrier_asks | SesHit, SesSpan, ses_errors_add, ses_errors_read, SesAskCount, ses_asks_observe, ses_asks_read | Table retains ordered outputs and the live carrier count until the driver takes them. |
+| Table::unmet | ses_fault_next, ses_fault_error, ses_fault_order | Repeated reads borrow live rules and produce a fresh sorted list. |
+| cfg(test) Counts, arm, lookup, seed | table counters at the two trie roots and the extra lookup in the test overlay | Test instrumentation remains Rust. |
+
+Run `./check.sh replay` for the frozen vectors, `./check.sh k-only` for
+both target builds and portable execution, `./check.sh` for the Rust
+comparison and integration controls, and `./check.sh bench` for paired
+timings. The Rust project is copied before installing any bindings.
+See [coverage](coverage.csv) for landed scope.
