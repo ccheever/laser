@@ -113,6 +113,13 @@ and Wasm. One further case checks short projections. The controls
 change K answers after return and verify that substituting each
 original Rust body is detected even when K still ran.
 
+The overlay also checks each of the 40 lib.rs and six components.rs
+method bodies against the stock source and an independent list of
+expected calls. The omission controls cover shared dispatch tags
+separately, including plan_semantics_lookup:2 for module_named.
+The generated validator is checked through the original component
+cycle test. See oracle/methods.py and oracle/bypass.py.
+
 ## Refusal and publication
 
 The adapter checks usize counts with Rust try_from and the generated
@@ -127,8 +134,10 @@ scratch panic example runs under unwinding against both builds.
 ## Replaying the mutation audit
 
 The full check verifies oracle/mutations/manifest.json against each
-implementation, its vectors, guards and receipt. It retains the compiler
-pin of each matching sweep and reruns changed inputs. For a separate run
+implementation, compiler pin, script hashes, vectors, guards and receipt.
+The joined K digest covers the precise shared, sibling and vendored
+declarations that the native replay reads. Any changed input invalidates
+the corresponding receipt. For a separate run
 from this directory use the same environment and an empty output path.
 
 ```sh
@@ -144,7 +153,10 @@ plus the guard cases on optimized native, ASan/UBSan and Pilot.
 It also checks the source lines and survivor explanations in the
 receipts in scratch. Archived results live under oracle/mutations. A survivor makes kmutate
 exit 1. See mutation-survivors.tsv for the equivalence arguments.
-The default sample is 40 faults with seed 1 per implementation file.
+The sample is capped at 40 faults and two jobs per file. Seed 57
+covers the first region in topology.lsrk. Other files use seed 1.
+The fast command runs native replay. Only a surviving fault proceeds
+to the full replay with laser test. The unchanged copy must pass both.
 
 The new Plan projection has a separate sweep in plan_checks.py.
 Its receipt covers the compiler pin, imported providers, projected
@@ -154,9 +166,9 @@ in research.md.
 
 ## Scope and reproduction
 
-The twelve implementation files in order total 1,311 lines. The
-adapter has 2,007 source lines including its probes. The other oracle
-sources have 3,056 lines across Python, Rust, K and JavaScript, plus
+The twelve implementation files in order total 1,315 lines. The
+adapter has 2,045 source lines including its probes. The other oracle
+sources have 3,240 lines across Python, Rust, K and JavaScript, plus
 the 13-line shell launcher. These are scaffolding counts and exclude
 receipts and compressed vectors.
 See AUDIT-RESPONSE.md for the fault list. Compiler pins and counts
