@@ -32,11 +32,3 @@ def recorded():
 def identity():
     return dict(compiler_pin=os.environ['K_PIN'],inputs=inputs(),
                 sources={p.name:digest(p) for p in sorted(Path('.').glob('*.lsrk'))})
-
-def save(work,revision):
-    import results
-    info=json.loads((work/'sweep-inputs.json').read_text())
-    assert info==identity()
-    info.update(revision=revision,command='python3 -B oracle/mutate.py 40',
-                result=results.mutations(work,40))
-    Path('oracle/sweep.json').write_text(json.dumps(info,indent=2)+'\n')

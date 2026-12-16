@@ -149,13 +149,19 @@ def oracle_counts():
     stage['vectors']=results.verify_vectors(work)
 
 def sample(limit,reuse,prior):
-    import mutate,regress
+    import mutate,regress,sweep
+    identity=sweep.identity()
     if set(reuse)!={p.name for p in Path('.').glob('*.lsrk')}:
         mutate.audit(work,limit,reuse)
     sample=results.mutations(work,limit,reuse,prior)
     replay=regress.regress(work,regress.load(Path('oracle/regress.tsv')))
     assert all(ok for row in replay for _,ok in row['columns'])
-    return sample,mutate.directed(work),replay
+    directed=mutate.directed(work)
+    assert sweep.identity()==identity
+    if not reuse and limit==40:
+        identity.update(command='mutate.audit(work,40)',result=sample)
+        (work/'fresh-sweep.json').write_text(json.dumps(identity,indent=2)+'\n')
+    return sample,directed,replay
 
 def indirect(info,log):
     import fixtures
@@ -262,39 +268,23 @@ if __name__=='__main__':
     stage['embed_join']=joined.test(work)
     limit=40 if mode=='check' else 6
     import sweep
-    # A fresh external sweep can run in parallel with Cargo. Validate its
-    # raw outcomes and every input at collection, exactly as for a local run.
-    external=env.get('CONTROL_SWEEP_RESULTS')
-    if external:
-        assert mode=='check'
-        reuse,prior={},None
-        stage['commands'].append('python3 -B oracle/mutate.py 40 (separate TMPDIR)')
-    else:
-        reuse,prior=sweep.recorded()
+    reuse,prior=sweep.recorded()
     if reuse:
         limit=40
         stage['commands'].append('sweep.recorded()')
     changed=sorted(p.name for p in Path('.').glob('*.lsrk') if p.name not in reuse)
-    if changed and not external:
+    if changed:
         stage['commands'].append(f'mutate.audit(work,{limit},skip={sorted(reuse)!r})')
     stage['commands'].extend(['python3 -B oracle/regress.py','mutate.directed()'])
     from concurrent.futures import ThreadPoolExecutor
     pool=ThreadPoolExecutor(max_workers=1)
-    if not external:mutations=pool.submit(sample,limit,reuse,prior)
+    mutations=pool.submit(sample,limit,reuse,prior)
     record()
     if mode=='check':
         stage=ev['rung3']=dict(commands=[])
         stage['passed']=linked()
         record()
-    if external:
-        import mutate,regress
-        folder=Path(external)
-        assert json.loads((folder/'sweep-inputs.json').read_text())==sweep.identity()
-        data=results.mutations(folder,limit)
-        replay=regress.regress(work,regress.load(Path('oracle/regress.tsv')))
-        assert all(ok for row in replay for _,ok in row['columns'])
-        outcome=(data,mutate.directed(work),replay)
-    else:outcome=mutations.result()
+    outcome=mutations.result()
     ev['rung2']['mutations'],ev['rung2']['directed'],ev['rung2']['regressions']=outcome
     pool.shutdown()
     record()
