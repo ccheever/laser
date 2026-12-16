@@ -1249,7 +1249,18 @@ fn gd_default(edit r: GDReader, edit dst: Slice[u8], defaults: Slice[u8], index:
 		at+=n
 	return gd_schema_error(edit r:, code: 4, ty:, tag:)
 
+// Shape::convert's copy: code 8 when dst has no room for the span.
 fn gd_append_span(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], start: u32) -> bool:
+	let tail=src.tail(start)
+	let next=gd_copy(edit dst:, at: r.written, src: tail.take(r.pos-start))
+	if next==GD_NONE:
+		r.code=8
+		return false
+	r.written=next
+	return true
+
+// The typed decode's copy, counted past dst so code 8 gives the size.
+fn gd_out_span(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], start: u32) -> bool:
 	let tail=src.tail(start)
 	return gd_out(edit r:, edit dst:, src: tail.take(r.pos-start))
 
@@ -1301,7 +1312,7 @@ fn gd_decode(old, now, retired: Slice[u64], src, defaults: Slice[u8], edit dst: 
 					if cap!=as_u64(GD_NONE) and as_u64(len)>cap:
 						let long=gd_error(edit r:, code: 6, at: as_u32(cap), why: len)
 						return r
-					if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+					if not gd_out_span(edit r:, src:, edit dst:, start:): return r
 				else:
 					if kind==1: r.reads=r.reads+1
 					let bits=gd_read(edit r:, src:, kind:)
@@ -1317,7 +1328,7 @@ fn gd_decode(old, now, retired: Slice[u64], src, defaults: Slice[u8], edit dst: 
 				if w==GD_NONE:
 					let bad=gd_schema_error(edit r:, code: 5, ty: old[p+1], tag:)
 					return r
-				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				if not gd_out_span(edit r:, src:, edit dst:, start:): return r
 				sp=gd_frame(edit stack: frames.as_mut_slice(), sp: f, p: v, q: w)
 				continue
 			if kind<15:
@@ -1330,7 +1341,7 @@ fn gd_decode(old, now, retired: Slice[u64], src, defaults: Slice[u8], edit dst: 
 					else:
 						n=gd_seq_length(edit r:, src:, cap:)
 				if r.code!=0: return r
-				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				if not gd_out_span(edit r:, src:, edit dst:, start:): return r
 				frames[f+2]=1
 				frames[f+3]=n
 				continue
@@ -1647,6 +1658,7 @@ fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], hole
 					if old[p+13]==0 and now[q+13]==0 and fault!=6: frames[f+12]=0
 				frames[f+2]=1
 				frames[f+4]=n
+			var tagged=false
 			if kind==15 or kind==16:
 				var a=p
 				var b=q
@@ -1658,6 +1670,11 @@ fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], hole
 					if b==GD_NONE:
 						let bad=gd_schema_error(edit r:, code: 5, ty: old[p+1], tag:)
 						return r
+					// Rust writes a known variant's tag before it checks
+					// the fields, so a field refusal keeps the tag.
+					if mode==0:
+						if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+						tagged=true
 				// Locating walks the build's own fields in order, as Rust does.
 				var ordered=true
 				if mode==0: ordered=gd_order(edit r:, old:, now:, retired:, p: a, q: b)
@@ -1676,7 +1693,7 @@ fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], hole
 			if frames.at(f+2)==0:
 				let bad=gd_error(edit r:, code: 2, at: start, why: 6)
 				return r
-			if mode==0:
+			if mode==0 and not tagged:
 				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
 			frames[f+9]=r.written
 			continue

@@ -450,6 +450,26 @@ pub fn conversions() {
     let s = Seq(Box::new(U8), Cap::NONE);
     conversion(&s, &s, &[1, 0, 0, 0, 9], &[(&[0], 1), (&[1], 2)], 0, u32::MAX, good);
     conversion(&s, &s, &[2, 0, 0, 0, 9, 8], &[(&[0], 1), (&[1], 2)], 0, u32::MAX, good);
+    // E10: the saved variant has a field the current one lacks. Rust has
+    // written the tag when it refuses the field.
+    let one = |fields: Vec<Field>| {
+        Enum(exact_game_data::Enum {
+            id: 23,
+            name: "",
+            variants: vec![Variant { tag: 5, name: "", fields, retired: Retired::default(), planned: Planned(true) }],
+        })
+    };
+    let saved = one(vec![Field { tag: 6, name: "", shape: Bool, default: None }]);
+    for src in [&[5u8, 0, 0, 0, 1][..], &[5, 0, 0, 0], &[5, 0, 0]] {
+        conversion(&saved, &one(vec![]), src, &[], 0, u32::MAX, good);
+    }
+    // M9: Some(record 1 { 7: U16, 3: Bool }) into the reordered record; a
+    // bad bool at 3 keeps the Option's byte and drops the record's part.
+    let pair = rec(&[(7, U16), (3, Bool)]);
+    let turned = rec(&[(3, Bool), (7, U16)]);
+    for src in [&[1u8, 5, 6, 2][..], &[1, 5, 6, 1], &[1, 5, 6]] {
+        conversion(&Option(Box::new(pair.clone())), &Option(Box::new(turned.clone())), src, &[], 0, u32::MAX, good);
+    }
 }
 
 pub fn describe(s: &Shape, w: &mut Writer, name: &str) {
