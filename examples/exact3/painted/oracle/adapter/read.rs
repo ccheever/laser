@@ -62,6 +62,9 @@ fn projection(s: &Snapshot, full: bool) -> Result<Read, String> {
         if result == -1 {
             assert!(buf.len() < u32::MAX as usize, "K output exceeds one loan");
             buf.resize((buf.len() * 2).min(u32::MAX as usize), 0);
+        } else if result == -4294967298 {
+            let layout = std::alloc::Layout::array::<u32>(3 * (rows.len() / 100) + 1).unwrap();
+            std::alloc::handle_alloc_error(layout);
         } else if result < 0 {
             buf.truncate((-result - 2) as usize);
             return Err(String::from_utf8(buf).unwrap());

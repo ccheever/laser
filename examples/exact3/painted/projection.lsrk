@@ -207,7 +207,7 @@ fn painted_project(revision: u64, full: bool, rows, pool, colour: Slice[u8], edi
 			return painted_error(edit dst:, first: b"node ", id: painted_word(rows:, i:, field: 0), last: b" lacks its role, name or frame; publish the missing scene fact")
 		if not painted_access(rows:, pool:, i:, edit dst:, edit w:): return -1
 	if not full: return as_i64(w.pos)
-	if not painted_order(rows:, edit slots: order): return -2
+	if not painted_order(rows:, edit slots: order): return -4294967298
 	for pass in 0..<3:
 		let mark=w.pos
 		var count: u32=0

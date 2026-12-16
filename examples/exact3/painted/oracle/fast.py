@@ -19,7 +19,8 @@ def verify_samples():
     # These original kmutate reports are historical, not a cache for changed joins.
     records = json.loads(Path("oracle/sweep-inputs.json").read_text())
     files = set()
-    for pin, row in records.items():
+    for key, row in records.items():
+        pin = key.split("/")[0]
         raw = json.dumps([pin, row["inputs"]], sort_keys=True, separators=(",", ":"))
         assert row["replay_sha256"] == digest(raw.encode())
         for name, expected in row["samples_sha256"].items():
