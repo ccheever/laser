@@ -604,3 +604,56 @@ the shared entry rejects the short tape before writing.
 These are the existing optimized Rust section controls, rerun with the
 new library under machine load. The factory comparison regressed and
 the other intervals do not establish parity. Keep Rust in production.
+
+### Baked Value projection on 3214567e
+
+The row owner now takes the plan crate's published PlanValue,
+PlanValuesSlot and PlanReader. The host lends the canonical bytes
+from Value::to_bytes. A single decoded root owns all nested loans.
+K walks the list and record paths, writes source and key frames in
+order, then releases the root on success and domain refusal. The
+caller publishes only the bytes of a successful draft. On a later
+projection error it must process earlier source frames first, preserving
+the parse failure that Rust would observe. The linked probe boots a
+compiled derive and checks two repeated sources and their separate keys.
+
+The first comparison with a nested infinity found a cache restriction.
+The shared reader returns NonFiniteValue even for the canonical bytes
+of a live infinity. For this operation only, an invalid numeric leaf
+can be treated as Unit. Both reject list, text and field projection
+alike and both produce null in key output. The implementation uses
+the reader's error position, replaces the rejected nine bytes and
+retries. Many non-finite leaves can make retries quadratic. A shared
+live loan would remove the round trip, the retries and the 64-level
+reader ceiling. The common untyped JSON writer also drops the sign
+of negative zero. The key visitor uses its scalar writer with one
+exception for that sign, including nested option and array values.
+
+One million projections matched exact-plan and exact-data-seam.
+The 192 committed vectors also passed in Wasm. The 194 tests completed
+on native O3, ASan/UBSan and Pilot. Native and Wasm each have 526 of
+744 approvals. A skipped call and a replaced result both failed. All
+40 seeded edits were rejected. Eight needed private checks including
+a forced allocation failure, inconsistent reader coordinates or an
+optional signed zero.
+
+#### Cost of 400 rows
+
+Each sample builds 64 identical streams of 400 source and numeric
+key frames. Rust uses the stock field lookup and key writer. The typed
+control reads the original value directly as the shipping loop does.
+The encoded control includes Value::to_bytes and Value::from_bytes.
+Both controls frame output for the same checksum. K includes host
+conversion, the ABI and the returned draft. These times exclude Markdown
+parsing and route emission. See row/typed400.json and row/encoded400.json
+for all nine alternating pairs, result capacities and Rust/Rust controls.
+
+| Optimized baseline | Rust ms | K ms | Median K / Rust | Second to eighth | Rust RSS bytes | K RSS bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| Typed values | 6.928 | 43.536 | 6.052 | 1.345–20.619 | 2,998,272 | 3,424,256 |
+| Encoded values | 15.174 | 18.590 | 1.225 | 0.562–6.993 | 3,342,336 | 3,457,024 |
+
+Results under concurrent load vary widely. Typed Rust wins all nine
+pairs. Encoded parity remains unresolved. Keep shipping Rust. A future
+optimization pass should profile decode, temporary storage for the key
+visitor and the full-draft copy separately before changing the interface.

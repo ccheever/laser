@@ -81,6 +81,10 @@ def build():
         log[target]=dict(approved=a,residual=b-a)
     log['wasm_vectors']=int(run('node','oracle/wasm.mjs',work/'shapes.wasm'))
 
+def baked_probe():
+    run(sys.executable,'-B','row/linked.py',env=dict(os.environ,PYTHONPATH=str(Path('oracle').resolve())))
+
+
 assemble()
 if mode=='replay':
     replay()
@@ -93,6 +97,7 @@ if mode=='focused':
     Path('joined.json').write_text(json.dumps(joined,indent=2)+'\n')
     linked=suites(work,False,run)
     Path('focused.json').write_text(json.dumps(linked,indent=2)+'\n')
+    baked_probe()
     if not check_link(linked):sys.exit('Missing linked K operations. See focused.json.')
     sys.exit(int(any(r['exit'] or not r.get('passed') for r in linked.values())))
 if mode=='joined':
@@ -173,6 +178,7 @@ if mode=='check':
     process=subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=audit_log,stderr=subprocess.STDOUT)
     import hashlib
     focused=suites(work,False,run)
+    baked_probe()
     deps=dict(log,assigned=focused,joined_source_sha256=hashlib.sha256((work/'together/webjoined.lsrk').read_bytes()).hexdigest())
     Path('dependencies.json').write_text(json.dumps(deps,indent=2)+'\n')
     log['stock_body_fault']=control(work,run,suites)

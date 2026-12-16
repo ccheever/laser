@@ -45,11 +45,26 @@ def prepare(work, capture, run, generated=False):
         plan=Path('../shared/adapter/plan_view.rs').resolve()
         lib.write_text(lib.read_text()+f'\n#[path="{plan}"] mod shape_plan;\n')
         joined=work/'together'
+        # Bindings joins an older PlanBytes declaration. Compile the
+        # plan crate's current shared records as a separate K module so
+        # neither definition has to be patched or copied into the other.
+        projection=work/'plan-projection'
+        projection.mkdir(exist_ok=True)
+        for name in ('records.lsrk','values.lsrk'):
+            shutil.copy(Path('../../plan/shared')/name,projection)
+        shutil.copy('row/project.lsrk',projection)
+        run(os.environ['LASER'],'build',projection/'project.lsrk','--release','--lean',
+            '--static-lib',projection/'libproject.a','--emit-abi',projection)
+        calls=Path('row/call.rs').read_text().replace('pub fn project(', '#[track_caller]\npub fn project(')
+        calls=calls.replace('return out;', 'super::completed(71); return out;')
+        values='mod projection { mod k {include!(env!("PROJECT"));}\n'+calls+'}\npub use projection::project;\n'
         bridge=joined/'adapter.rs'
-        bridge.write_text(instrument(Path('oracle/adapter/bridge.rs').read_text())+Path('oracle/adapter/style.rs').read_text()+Path('oracle/adapter/url.rs').read_text())
+        bridge.write_text(instrument(Path('oracle/adapter/bridge.rs').read_text())+values+
+                          Path('oracle/adapter/style.rs').read_text()+Path('oracle/adapter/url.rs').read_text())
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
-            '-L','native='+str(joined),'-l','static=together',bridge,'-o',
-            work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(joined/'webjoined.rs')))
+            '-L','native='+str(joined),'-l','static=together','-L','native='+str(projection),'-l','static=project',
+            bridge,'-o',work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(joined/'webjoined.rs'),
+                                                           PROJECT=str(projection/'project.rs')))
         from markdown import library
         library(work,run)
         lib.write_text(lib.read_text()+'\nextern crate shapes_bridge; extern crate shapes_markdown;\n')

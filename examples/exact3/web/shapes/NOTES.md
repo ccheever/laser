@@ -30,6 +30,16 @@ shapes join still lacks those plan projections and full expression scopes.
   The remaining action check needs derive and slot owners for each
   instruction visited by active::walk. A handler count or text literal
   query alone cannot recover those facts.
+* markup-row.rs consumes exact_plan::Value. The plan owner has now
+  published shared/records.lsrk and shared/values.lsrk. We use both
+  unchanged in row/project.lsrk. The bindings vendor declares PlanBytes
+  privately. Importing plan records into webjoined.lsrk currently fails
+  with a duplicate PlanBytes. The adapter links a second native K module.
+  Please unify the bindings plan records, or support this second module
+  in the web assembly. A live Value loan is needed for a runner answer
+  deeper than the cache reader's 64-level limit. The shared reader
+  rejects non-finite numbers. This group maps the rejected leaf to Unit
+  only for this projection, where both yield null.
 * The row reader needs authored node and region source spans, paths,
   per-node property and child ranges, ordered field instructions,
   resource answers, activation handles and writes. Keep the original

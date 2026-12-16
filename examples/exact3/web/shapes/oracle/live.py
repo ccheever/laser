@@ -28,6 +28,7 @@ def observed(path):
     # requires a numeric property and is checked by the separate style rows.
     required={10,11,21,22,23,24,26,27,28}
     return dict(completed={str(op):counts[op] for op in (10,11,*range(20,29))},
+                value_projections=counts[71],
                 shape_calls={str(op):counts[op] for op in range(66,71)},
                 missing=sorted(required-set(counts)))
 

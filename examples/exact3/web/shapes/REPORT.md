@@ -22,7 +22,22 @@ each of three engines and 4,426 vectors on Wasm. Both targets have
 1,779 of 2,676 Lean approvals. The check caught the empty adapter and
 the early return for each of 56 operations. The mutation audit covered
 710 edits with 670 direct refusals, 19 supplemental refusals and 21
-documented equivalences. The linked rerun is in progress.
+documented equivalences. All 17 assigned cases passed the focused linked check. These include
+543 returns from the five new operations. The full suite is in progress.
+
+## Baked row projection on 3214567e
+
+The row uses the plan crate's published Value reader, independently of
+the JSON literal reader. One million comparisons against Rust passed,
+including non-finite numbers, signed zero, escaped keys, options and
+failed field lookups. The projection passed 194 tests on three K engines
+and 192 vectors on Wasm. Both targets have 526 approvals and 218 residuals.
+The bypass and wrong-result controls failed as expected. The 40 sampled
+edits split into 32 direct and eight supplemental refusals.
+See row/evidence.json and row/project.lsrk.tsv. All four assigned row
+cases stop at admission. The extra post-specialization plan test in
+row/linked.json called the K projection once and checked two keys and
+a repeated Markdown source.
 
 ## Previous integration on 335a4d45 and Rust 1.100.1
 
@@ -87,8 +102,9 @@ file stay Rust.
   slot selection, list ancestry, owner and update projections. K handles
   children, Press arity, literal JSON, grouping and site order.
 * markup-row.rs needs the source-mapped authored reader. Mixed ranges
-  cover 250/589 lines. Rust retains the parsed syntax, answer values,
-  key serialization and parsed documents. K chooses cache hits and insertion points.
+  still need the original source identities. Rust retrieves the derive
+  answer and retains syntax and parsed documents. K validates the list,
+  finds the source and writes the key. K chooses cache hits and insertion points.
 * markup.rs needs URL resolution at lines 232–233. Including binding
   and lowering requests, 57/297 lines are affected. K owns scheme
   admission and unambiguous relative links. General URL resolution still runs in Rust.
@@ -96,6 +112,16 @@ file stay Rust.
 See BLOCKERS.md for line ranges and runnable probes, README.md for the
 ABI and scaffolding, NOTES.md for lead requests and coverage.csv for
 individual statuses.
+
+## Current performance on 3214567e
+
+On 400 baked rows K took 6.052 times the typed Rust time at the
+median of nine pairs, with 3,424,256 versus 2,998,272 bytes of median
+peak RSS. The ratio against Rust doing the same encoding round trip
+was 1.225, with a broad second-to-eighth range of 0.562–6.993.
+Declaration, view arm and factory ratios were 0.521, 1.111 and 2.953.
+The comparisons do not justify adoption. See research.md for the pairs
+and memory costs.
 
 ## Earlier performance on 335a4d45
 
