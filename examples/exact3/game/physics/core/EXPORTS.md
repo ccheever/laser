@@ -60,3 +60,26 @@ PcJointRow3D and PcJointImpulse3D.
   bit-different or newly present impulses after zero normalization.
   The owner applies successful deletions to its incidence and World
   directories in the same order. Reacquire shifted value slots.
+
+## SavedPairs and Owed
+
+Vendor [saved.lsrk](shared/saved.lsrk) with manifolds.lsrk. See the
+[refusal and retry example](shared/check_saved.lsrk). The existing
+`owed.lsrk` codec remains the wire format.
+
+1. Create PcSavedPairs and PcOwed3D with `pc3_saved_new` and
+   `pc3_owed_new`. `pc3_owe` inserts one index into either sorted
+   Arena[u32] of edited or target-only rows. Pass classified marks.
+2. `pc3_saved_loan` acquires live and optional prior roots together.
+   Pass separate directories even on initial acquisition. Keep all
+   associated touching, baseline and manifold columns immutable.
+3. `pc3_saved_refresh` merges the sorted touching and manifold keys
+   and compares metadata. Touching entries have parts 0xffffffff00000000.
+   Pass an empty Arena[PcPairChange]. Apply its staged incidence
+   events only after successful validation. Baseline keys are validated
+   separately. Allocation or validation failure discards the whole batch.
+4. Call `pc3_settle` before publishing or abandoning the attempt.
+   True means both roots were returned. Accepted attempts advance
+   the revision and consume both pending sets. Refusal with a prior
+   revision preserves both sets at that revision. Initial refusal
+   drops incremental marks for a rebuild. Discard the staging arena.

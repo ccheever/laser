@@ -1,0 +1,455 @@
+{
+  "inputs": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "check_saved.lsrk": "dce1eda6732228b5e673bbb1a0cf8a166b5bb64e96f47b3de87aab5d4e92f283",
+      "manifolds.lsrk": "4e28e51a6aa2c6224c56392ffce8e658177247009d338e228578dd77064a90f6",
+      "saved.lsrk": "a7e1fef7edbba4736e1540fc8d30a12b3ab518a330ddac7ac26ddcd27ce45f25",
+      "shared_trial.py": "bbb61ebcadb37ae0f3ace43f525544c5ce44ddf4c1a2928ba588e8cf084a0bae",
+      "shared.mjs": "fb82fb9be2a1e8746ed874dbd974fc82a9211f0fc56e2bf6b229b39ed2f4229b"
+    }
+  },
+  "tests": [
+    "test_retry",
+    "test_initial"
+  ],
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "native64": {
+    "approved": 9,
+    "total": 9
+  },
+  "wasm32": {
+    "approved": 9,
+    "total": 9
+  },
+  "sweep": {
+    "command": [
+      "kmutate",
+      "saved.lsrk",
+      "--root",
+      ".",
+      "--fast",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 shared_trial.py check_saved.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 shared_trial.py check_saved.lsrk --full",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--seed",
+      "1",
+      "--timeout",
+      "120",
+      "--out",
+      "$S/shared-check/saved.tsv"
+    ],
+    "rows": [
+      {
+        "file": "saved.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if state.live!=0: return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "t==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if t==0: return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "previous==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if previous==0:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "previous==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if previous==0:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not ids.push(id): return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return key.low<key.high and (key.high>>32)<as_u64(slots)"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return key.low<key.high and (key.high>>32)<as_u64(slots)"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "prior",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if prior: n=old.len"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while i<now.len or j<n:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "80",
+        "class": "1",
+        "was": "j<n",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "else if j<n: c=pc3_order(a: now.at(i), b: old.at(j))"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not pc3_valid_pair(key:, slots:): return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "not pc3_valid_pair(key:, slots:)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc3_valid_pair(key:, slots:): return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "87",
+        "class": "1",
+        "was": "c==1",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if c==1: j+=1"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": "prior",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if prior: n=old.len"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "99",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while i<now.len or j<n:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "103",
+        "class": "1",
+        "was": "c==2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if c==2:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "103",
+        "class": "1",
+        "was": "c==2",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if c==2:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "108",
+        "class": "1",
+        "was": "not pc3_valid_pair(key: row.key, slots:)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not pc3_valid_pair(key: row.key, slots:): return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "109",
+        "class": "1",
+        "was": "c==0 or not pc3_meta_same(a: row.meta, b: old.at(j).meta)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if c==0 or not pc3_meta_same(a: row.meta, b: old.at(j).meta):"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "109",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if c==0 or not pc3_meta_same(a: row.meta, b: old.at(j).meta):"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "not changes.push(PcPairChange(key: row.key, present: 1))",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not changes.push(PcPairChange(key: row.key, present: 1)): return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not changes.push(PcPairChange(key: row.key, present: 1)): return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "111",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if c==1: j+=1"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "117",
+        "class": "1",
+        "was": "state.live==0 or state.staged!=0 or changes.len!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if state.live==0 or state.staged!=0 or changes.len!=0: return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "117",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if state.live==0 or state.staged!=0 or changes.len!=0: return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "117",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if state.live==0 or state.staged!=0 or changes.len!=0: return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "120",
+        "class": "1",
+        "was": "ok",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if ok: ok=pc3_stage_metas(now:, old:, prior:, slots:, edit changes:)"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "122",
+        "class": "1",
+        "was": "not pc3_valid_pair(key: baseline.at(i), slots:)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not pc3_valid_pair(key: baseline.at(i), slots:): ok=false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "123",
+        "class": "1",
+        "was": "not ok",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not ok:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "134",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if state.live==0 or live.loan!=state.live: return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "134",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "SURVIVED",
+        "seconds": "3",
+        "source": "if state.live==0 or live.loan!=state.live: return false",
+        "equivalence": "pc3_map_release checks both the zero and mismatched live ticket again before any root or retry mutation. The intervening prior and staged checks are read-only."
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "135",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if state.has_prior!=0 and prior.loan!=state.prior: return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "135",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if state.has_prior!=0 and prior.loan!=state.prior: return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "135",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if state.has_prior!=0 and prior.loan!=state.prior: return false"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "138",
+        "class": "1",
+        "was": "state.has_prior!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if state.has_prior!=0:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "138",
+        "class": "1",
+        "was": "state.has_prior!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if state.has_prior!=0:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "140",
+        "class": "1",
+        "was": "accepted or state.has_prior==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if accepted or state.has_prior==0:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "140",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if accepted or state.has_prior==0:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "147",
+        "class": "1",
+        "was": "accepted",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if accepted:"
+      },
+      {
+        "file": "saved.lsrk",
+        "line": "147",
+        "class": "1",
+        "was": "accepted",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if accepted:"
+      }
+    ],
+    "possible": 255
+  }
+}
