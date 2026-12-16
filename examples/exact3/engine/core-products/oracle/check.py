@@ -85,18 +85,26 @@ def compare(libs,names,extra=(),path=None,filter_lines=None):
         (work/'actual.lsrk').write_text(vectors)
         raise SystemExit('Oracle vectors changed, see '+str(work/'actual.lsrk'))
     ev['vectors']=vectors.count('pub fn test_')
-    ev['comparison']=run(2,'./compare','compare').strip()
+    answers=run(2,'./compare','compare').strip().splitlines()
+    ev['comparison']=answers[-1]
+    if len(answers)>1: ev['additional']=answers[:-1]
     env['SKIP_K']='1'
     try: run(2,'./compare','compare',negative=True)
     finally: del env['SKIP_K']
 
-exec((here/'products.py').read_text(),globals())
+for script in ['products.py','sweeps.py','controls.py']:
+    exec((here/script).read_text(),globals())
 
 def main():
+    for var in ('R9','R9_RUST','ITERATE','SKIP_K'):
+        env.pop(var,None)
+    if mode=='iterate':env['ITERATE']='1'
+    newest=max(p for p in (base/'base/snapshot').iterdir() if p.name.isdigit())
     for f in (root/'vendor/base').glob('**/*.lsrk'):
-        src=base/'base/snapshot/007'/f.relative_to(root/'vendor/base')
+        src=newest/f.relative_to(root/'vendor/base')
         assert src.read_bytes()==f.read_bytes(),f
-        ev.setdefault('base',{})[f.name]='007'
+        ev.setdefault('base',{})[str(f.relative_to(root/'vendor/base'))]=newest.name
+        print('base',f.relative_to(root/'vendor/base'),newest.name,flush=True)
     pre=''.join((root/(f+'.lsrk')).read_text().expandtabs(2)+'\n' for f in cfg.get('pre',[]))
     body=(root/'port.lsrk').read_text().expandtabs(2)
     (work/'port.lsrk').write_text(pre+body)
@@ -108,33 +116,34 @@ def main():
     if mode=='k': return
     ev['rustc']=run(2,'rustc','--version',cwd=rust).strip()
     assert ev['rustc'].startswith('rustc 1.100.1 ')
+    if mode in ('record','check'): instrument()
     if mode=='live':
         exec((root/'oracle/live.py').read_text(),globals())
         return
     exec((root/'oracle/run.py').read_text(),globals())
     if mode=='bench': return
+    if mode!='iterate':ordinary_controls()
     vectors=(root/'oracle/vectors.lsrk').read_text()
     checks=(root/'oracle/checks.lsrk').read_text().expandtabs(2)+'\n'+vectors
     (work/'tests.lsrk').write_text(pre+body+checks)
     tests=json.loads(run(2,laser,'test','tests.lsrk','--json'))
     assert tests['ok'] and tests['passed'] and len(tests['arms'])==3
+    assert tests['test_report_version']==2 and not tests['entry_errors']
+    assert [(e['path'],e['status']) for e in tests['entries']]==[('tests.lsrk','complete')]
+    assert all(t['status']=='passed' for t in tests['entries'][0]['tests'])
+    ev['entries']=[(e['path'],e['status'],len(e['tests'])) for e in tests['entries']]
     ev['tests']={k:tests[k] for k in ('passed','failed','arms')}
     names=re.findall(r'^pub fn (test_\w+)\(',checks,re.M)
+    assert len(names)==tests['passed']
+    if mode=='iterate':return
     flags=[x for n in names for x in ('--wasm-export','laser_'+n)]
     run(2,laser,'build','tests.lsrk',*wasm,*flags,'-o','tests.wasm')
     ev['wasm']=run(2,'node',here/'wasm.cjs',*names).strip()
-    source=work/'mutations'
-    source.mkdir(exist_ok=True)
-    (source/'port.lsrk').write_text(body)
-    (work/'pre').write_text(pre)
-    (work/'checks').write_text(checks)
-    cmd='cat "$PROBE/pre" port.lsrk "$PROBE/checks" > replay.lsrk && "$LASER" test replay.lsrk --json'
-    ev['mutations']=clean(run(2,'kmutate',source/'port.lsrk','--root',source,'--max',cfg.get('max',3),
-                              '--out','survivors.tsv','--run',cmd))
-    print(ev['mutations'],flush=True)
-    if not re.search(r' 0 timed out, 0 SURVIVED',ev['mutations']): raise SystemExit(ev['mutations'])
+    sweep(pre,body,checks,names)
     if (root/'oracle/integrate.py').exists():
         exec((root/'oracle/integrate.py').read_text(),globals())
+    controls=ev['controls']
+    assert sorted(controls['refused'])==controls['entries'],controls
     ev['passed']=True
 
 try:
