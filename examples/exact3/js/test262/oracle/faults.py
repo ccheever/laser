@@ -18,6 +18,8 @@ def cases(code):
         stem=Path(row['file']).stem
         line=int(row['line'])
         if stem=='meta' and line in (12,128,132): continue
+        # The nominal import shifted this repeated return by one line.
+        if stem=="suite" and line==104: row["line"]=str(line+1)
         target={
             'bytes':'wire_error_5' if line in (83,88) else 'wire_error_4',
             'ibex3':'engine_message','cli':'wire_commands','suite':'sample_boundaries',

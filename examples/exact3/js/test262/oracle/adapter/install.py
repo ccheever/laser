@@ -10,6 +10,11 @@ def install(d,work):
     (d/'build.rs').write_text('''
 fn main() {
     println!("cargo:rerun-if-env-changed=T262_BINDINGS");
+    println!("cargo:rerun-if-changed=src");
+    println!("cargo:rerun-if-changed=boundary.py");
+    println!("cargo:rerun-if-changed=adapter-sources.json");
+    let status=std::process::Command::new("python3").args(["-B","boundary.py"]).status().unwrap();
+    assert!(status.success());
     println!("cargo:rustc-link-search=native={}", std::env::var("T262_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=t262");
 }
@@ -238,3 +243,6 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
         return Err(call_text(6,"",""));
     }''')
     replace('run','End::Trapped(format!("panic: {text}"))','\n    });','End::Trapped(call_text(10,"",&text))')
+
+    for gate in ['boundary.py','adapter-sources.json']:
+        (d/gate).write_bytes((here.parent/gate).read_bytes())

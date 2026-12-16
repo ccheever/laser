@@ -3,7 +3,7 @@ from pathlib import Path
 from adapter.install import install
 from join import joined
 from integration import exercise
-import faults, skip
+import faults, skip, boundary
 
 env = os.environ
 laser = env['LASER']
@@ -157,8 +157,9 @@ def main():
     a=overlay('integrated')
     install(a,work)
     evidence['integration']=exercise(run,a,profile,reference)[2]
-    refused,entries=skip.check(run,work,a,reference[1])
-    evidence['integration'].update(skip_refused=refused,distinct_entries_per_test=entries,
+    evidence['integration']['adapter_builds']=boundary.controls(a,src/'src')
+    refused,entries,discarded=skip.check(run,work,a,reference[1])
+    evidence['integration'].update(skip_refused=refused,distinct_entries_per_test=entries,discard_refused=discarded,
         trace_command='TEST_BINARY NAME --exact --nocapture with T262_TRACE=1')
     evidence['integration']['skip_command']='cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact with T262_SKIP'
     run('cargo','clean','--offline','--locked','--release','-p','exact-js-test262',cwd=a)

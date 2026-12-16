@@ -66,6 +66,12 @@ def check(run,work,root,cases):
     });
 """
     bindings=re.sub(r'(?m)^pub fn (t262_\w+)\(.*\{\s*$',observe,bindings)
+    # Keep the call, discard its answer and propagate an ABI failure.
+    # Observe this independently of source integrity and default returns.
+    def discard(m):
+        return m[1]+'    if std::env::var("T262_DISCARD").as_deref()==Ok("'+m[2]+'") { return Err(LaserError::ContractViolation); }\n'+m[3]
+    bindings,n=re.subn(r'(?ms)(^pub fn (t262_\w+)\([^\n]*\{.*?^    LaserError::from_status\(st\)\?;\n)(    Ok\(out_ret\))',discard,bindings)
+    assert n==bindings.count('pub fn t262_'),n
     skip=work/'negative.rs'
     skip.write_text(bindings)
     os.environ['T262_BINDINGS']=str(skip)
@@ -76,6 +82,7 @@ def check(run,work,root,cases):
         if item.get('executable') and 'test' in item['target']['kind']:
             files[item['target']['name']]=item['executable']
     reached={}
+    witnesses={}
     for suite,exe in sorted(files.items()):
         names=run(exe,'--list',cwd=root)
         for test in re.findall(r'^(.*): test$',names,re.M):
@@ -85,6 +92,8 @@ def check(run,work,root,cases):
             if proc.returncode or not calls or '1 passed' not in proc.stdout:
                 raise RuntimeError((suite,test,proc.returncode,proc.stdout[-600:]))
             reached[suite+"::"+test]=len(calls)
+            for entry in calls:
+                witnesses.setdefault(entry,[]).append((len(calls),suite,test))
     assert sorted(name.split("::",1)[1] for name in reached)==cases
     refused=[]
     for suite,methods in targets.items():
@@ -94,4 +103,14 @@ def check(run,work,root,cases):
             if proc.returncode!=101 or '1 failed' not in proc.stdout or test not in proc.stdout:
                 raise RuntimeError(f'{name} bypass status {proc.returncode}: {proc.stdout[-500:]}')
             refused.append(name)
-    return refused,reached
+    discarded={}
+    for name in sorted(witnesses):
+        for _,suite,test in sorted(witnesses[name]):
+            proc=subprocess.run([files[suite],test,'--exact'],cwd=root,env=dict(os.environ,T262_DISCARD=name),
+                text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=120)
+            if proc.returncode==101 and '1 failed' in proc.stdout and test in proc.stdout:
+                discarded[name]=suite+"::"+test
+                break
+        if name not in discarded:
+            raise RuntimeError(('ignored K failure',name,witnesses[name],proc.stdout[-500:]))
+    return refused,reached,discarded
