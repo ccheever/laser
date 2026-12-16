@@ -43,3 +43,35 @@ defines shared layouts.
 Run `./check.sh` with the lane environment or the variables in PORTING.md.
 Use `./check.sh bench` for paired samples. Oracle and adapter code is
 scaffolding excluded from coverage.
+
+## What is callable
+
+The interface table names the intended join. The grouped K sources
+currently own the following portions of it.
+
+* sources.lsrk selects a design, decides code eligibility, chooses
+  relocation candidates, limits diagnostics and orders load stages.
+  The four constructors start state machines. cli_graph_resume accepts
+  the next completion for that sequence. The load and load_partial_in
+  convenience calls still need a live session and declaration producer.
+* load.lsrk and walk.lsrk hash revisions, retain source IDs, walk
+  resolved uses, reject cycles and local alias conflicts, and reconstruct
+  package steps. take_components computes the starting offset. Transfer
+  of syntax nodes and merging declarations still need the File owner.
+* data.lsrk handles TypeScript candidate order, binding flags, re-export
+  traversal and ordered source names. Parsing TypeScript, reading
+  package declarations, linking locals and admitting package views
+  still require their producers.
+* static_data.lsrk validates specs, reads supplied metadata and bytes,
+  and owns consultation and cache operations in the experiment. File
+  reads, policy, declaration iteration and live AST attachment stay Rust.
+* tail.lsrk publishes the five graph ranges using supplied assets and
+  diagnostic rows. It assembles design facts from provider fragments.
+  The automatic tail call and the live design and icon providers are
+  open. The Rust adapter installs no tail call.
+
+Use the merged CLI checkout for the unchanged shared modules and
+base snapshot 007. The runner stages them in scratch. It compares
+stock and adapted failure names and records both Cargo exit codes.
+A clean comparison can include stock failures. See the rung 3 commands
+in evidence.json before interpreting a successful script exit.

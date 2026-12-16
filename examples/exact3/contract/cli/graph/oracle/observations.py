@@ -2,9 +2,13 @@ import shutil
 from group_runner import run, work, oracle, rustc, rust, evidence
 
 
-def source_oracles():
+def extract_search():
     data = (rust/'contract/cli/src/sources/data.rs').read_text()
     (work/'ts_file.in').write_text(data[data.index('fn ts_file('):data.index('\n}',data.index('fn ts_file('))+2])
+
+
+def source_oracles():
+    extract_search()
     for name in ['data','graph']:
         shutil.copyfile(oracle/(name+'.rs'),work/(name+'.rs'))
         rustc(name,name)
@@ -61,3 +65,10 @@ def tail_tests():
                      f'expected: {pack(sources,files)}, paths: {pack(visits,files)}, ids: {pack(errors,issues)})')
     for module in ['walk','tail']:
         (work/(module+'_test.lsrk')).write_text('\n'.join(tests)+'\n')
+
+
+def search_bench():
+    extract_search()
+    shutil.copyfile(oracle/'search_bench.rs',work/'search_bench.rs')
+    rustc('search_bench','search_bench','-L','native=.','-l','static=data','-l','static=tail')
+    print(run(2,'search_bench',['./search_bench']))

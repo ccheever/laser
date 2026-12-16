@@ -51,7 +51,7 @@ unchanged from the Rust method. K checks UTF-8 at its byte boundary.
 
 [observed] A first replay of the Rust cases gave 30 passes and one
 failure across the first two modules. All arms returned false on
-\`test_cli_graph_file_25\` for \`./.../x.md\`. The harness checked only
+`test_cli_graph_file_25` for `./.../x.md`. The harness checked only
 the immediate parent. Component ancestry fixed the supplied completion.
 All 30 static tests then passed on the three native arms and Wasm,
 including a one-row source arena that refuses the next cache insertion.
@@ -85,7 +85,7 @@ slots survive for diagnostics. This does not measure retained Rust ASTs.
 Keep Rust. No new compiler feature is necessary for these rows.
 
 [observed] The first load build said "Lean certify gate failed on
-\`load\` (5 residual site(s)): cli_graph_digest failed certify no_alloc".
+`load` (5 residual site(s)): cli_graph_digest failed certify no_alloc".
 The shared hex function exposes no such guarantee. The ordinary full
 Lean build succeeded. There is no allocation certificate for this entry.
 
@@ -126,3 +126,35 @@ of active IDs and insertion sorting may lose on large packages. Try a
 K-owned path index and an order vector, keeping first-match behavior,
 disjoint loans and refusal rollback. Raw pairs here measure individual
 sections. No speed or memory parity claim extends to the full graph.
+
+## Additional timing baselines
+
+[inferred] Measure the TypeScript candidate search through real file
+metadata, 200 searches per pair. Start at app.js, with only app.tsx
+present. Alternate the extracted shipping function with the K writer
+and Rust metadata adapter. Separately measure the string table filter
+over 160,000 directory entries, matching the Rust Path extension
+predicate. Use 21 pairs with Rust repeats. Include the returned value
+check. These do not establish integrated graph cost.
+
+[observed] [Candidate and filter pairs](oracle/search_bench.csv) gave
+the following times in ns. Differences are paired K minus Rust.
+
+Work | Rust median | K median | Rust repeat | Difference min / median / max
+---|---:|---:|---:|---:
+200 searches | 1682125 | 1850250 | 1611625 | -2550209 / +121792 / +9241375
+160000 entries | 1533042 | 228500 | 2024750 | -3931374 / -1305042 / -1082792
+
+[inferred] The K path writer borrows a buffer of input length plus ten.
+The adapter still constructs a PathBuf per probe. The table predicate
+checks OS file-name bytes without allocation. Its advantage on this
+mixture says little about a full directory sort or file metadata calls.
+
+[inferred] For resolved depth-first traversal, compare a 3-document
+chain and a 64-document chain. Use the same four-word edges, five-word
+source rows, active stack, ordered output, linear key lookup and fresh
+stores in both implementations. Run 1000 walks in each arm of 21
+alternating pairs. Check source order, count and all consultations.
+Report logical payloads separately from allocator overhead. The shipping
+file walk cannot accept a resolved chain. Time an actual app and one
+helper through source_graph_base and tail as a separate reference.

@@ -61,6 +61,8 @@ def main():
     capture()
     from observations import hash_bench, digest_tests, data_tests, tail_tests, source_oracles
     if 'bench' in sys.argv:
+        from observations import search_bench
+        search_bench()
         hash_bench()
         shutil.copyfile(oracle/'bench.rs',work/'bench.rs')
         rustc('bench','bench','-L','native=.','-l','static=sources')

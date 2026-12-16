@@ -50,11 +50,19 @@ fn cli_graph_tail_case(mode, design, budget: u32, expected, paths, ids: Slice[u8
 	if mode==12: designs_count=5
 	var icons_count=extra*3
 	if mode==13: icons_count=5
+	// Make the first manifest an existing consultation in mode 15.
+	// Only the library append can exhaust the four-path budget.
+	var owner_limit: u32=0
+	var path_limit: u32=0
+	if mode==14: owner_limit=1
+	if mode==15:
+		path_limit=16
+		homes[0]=CliPackage(name: 15,version: 16,root: 17,manifest: 10)
 	var sources: Arena[CliSource]=arena_new(budget)
 	var packages: Arena[CliPackage]=arena_new(0)
-	var consulted: Arena[u32]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(path_limit)
 	var errors: Arena[CliCompileError]=arena_new(0)
-	var owners: Arena[CliPackage]=arena_new(0)
+	var owners: Arena[CliPackage]=arena_new(owner_limit)
 	var lists: Arena[CliRange]=arena_new(0)
 	var graph=CliSourceGraph(sources: 99,packages: 99,consulted: 99,errors: 99,owners: 99)
 	let ok=cli_graph_base_tail_with_design(units:,table:,app: 0,design:,linked: homes.as_slice(), linked_len: linked_count,inputs: visits.as_slice().take(n),issues: issue.as_slice(), issues_len: issues_count,images: images.as_slice(), images_len: images_count,tables: tables.as_slice(),designs: designs.as_slice(), designs_len: designs_count,icons: icons.as_slice(), icons_len: icons_count,homes: homes.as_slice(),unmade: unmade.as_slice().take(extra),library: library.as_slice().take(extra),edit sources:,edit packages:,edit consulted:,edit errors:,edit owners:,edit lists:,edit graph:)
@@ -77,7 +85,7 @@ pub fn test_cli_graph_asset_order() -> bool:
 	return cli_graph_tail_case(mode: 7,design: 3,budget: 0,expected: b"\x01\x09\x03\x04\x05\x06\x0d\x0c",paths: b"\x0a\x0b\x0e\x08\x15\x12",ids: b"")
 
 pub fn test_cli_graph_tail_exhaustion() -> bool:
-	for i in 8..<14:
+	for i in 8..<16:
 		if not cli_graph_tail_case(mode: i,design: 3,budget: 0,expected: b"",paths: b"",ids: b""): return false
 	for i in 1..<8:
 		if not cli_graph_tail_case(mode: 7,design: 3,budget: i*8,expected: b"",paths: b"",ids: b""): return false
