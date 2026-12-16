@@ -64,6 +64,12 @@ pub fn ses_origin_message(tag: u32, name, path, id, detail, file, generated: Sli
 		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: its rows were written under another app id or collection name than `%I` / `%N`. To open them, restore the id and name they were written under. To start with no development rows, move the directory aside.", name:, path:, id:, detail:, file:, generated:, edit dst:)
 	if tag==15:
 		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: another session holds the directory open. End that session before opening it here.", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==160:
+		return ses_origin_format(pattern: b"the collection `%N` is kept under the app's id, and app.json states `", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==161:
+		return ses_origin_format(pattern: b"` where the compile read `", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==162:
+		return ses_origin_format(pattern: b"` from `%F`: make both state one id", name:, path:, id:, detail:, file:, generated:, edit dst:)
 	if tag==16:
 		return ses_origin_format(pattern: b"the collection `%N` is kept under the app's id, and app.json states `%D` where the compile read `%I` from `%F`: make both state one id", name:, path:, id:, detail:, file:, generated:, edit dst:)
 	if tag==17:

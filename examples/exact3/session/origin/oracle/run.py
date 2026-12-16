@@ -9,13 +9,14 @@ laser=env['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 if mode not in ('k','bench','all') or len(sys.argv)>2:
     sys.exit('usage: ./check.sh [k|bench]')
-if mode!='k' and 'RUST_TREE' not in env: sys.exit('set RUST_TREE to the pinned Rust workspace')
+if mode!='k' and not env.get('RUST_TREE'): sys.exit('set RUST_TREE to the pinned Rust workspace')
 tree=Path(env.get('RUST_TREE','')).resolve()
 def string(*args):
     return subprocess.check_output(args,text=True).strip()
 version=string(laser,'--version')
 log=dict(host=platform.platform(),rustc=string('rustc','--version'),rust_pin=env['EXACT3_PIN'],
          compiler=version,compiler_pin=re.search('git=([0-9a-f]+)',version)[1])
+assert log['compiler_pin']==env.get('K_PIN',log['compiler_pin'])
 def run(*args,negative=False):
     stage.setdefault('commands',[]).append(' '.join(map(str,args)).replace(laser,'$LASER'))
     p=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE)

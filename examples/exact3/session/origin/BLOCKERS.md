@@ -13,8 +13,8 @@ now builds. A directly verified component copy would simplify this.
 
 Splitting carriers/startup.lsrk from its group yielded
 `carriers.lsrk: K line 1: [LSR0202] unused import SesCapability from
-module types (Go/Roc hygiene rule)`. Remove that one import in
-scratch. A grouped provider export would avoid this adjustment.
+module types (Go/Roc hygiene rule)`. The isolated build now copies only
+the carrier engine selector from the verified startup fragment.
 
 ## Captured application and observer callbacks
 
@@ -159,11 +159,13 @@ owner cannot currently include the executable provider graph used
 by this group. Rust holds the live payloads and the filesystem and
 worker operations. K now owns the walk state, the projected JSON
 fields, the choice of a launch failure and the parsed identity result.
-The additional shared handoff request is in NOTES.md. The original
-K ABI still addresses a single loan with u32 lengths. Very large
-manifests and diagnostics needing more than one such loan have no
-streaming decode or render protocol here. This is another reason
-to leave the row partial.
+The additional shared handoff request is in NOTES.md.
+
+The original one-loan reader failed at a length of 2^32 with
+`called Result::unwrap() on an Err value: OverflowTrap`. The adapter
+now pages manifests and IDs through K. It still reads the file into
+a Rust String and allocates decoded output. Arbitrary unrelated OS
+paths and other diagnostic fields are still single loans.
 
 ## Stock build isolation
 
@@ -207,7 +209,7 @@ show a lost proof on identical source.
 
 The 16 groups that have sources.order passed the shared record
 exercise. The standard joined library failed native verification.
-The diagnostics from session.lsrk in oracle/joined-all.json include
+The archived diagnostics from session.lsrk include
 
 ```text
 LSR0102 duplicate function `ses_host_complete`
@@ -216,10 +218,10 @@ LSR0203 local function `st_declared` shadows an imported function
 ```
 
 The duplicates belong to host_edits and hosting, and to archive
-and inspect. The lead has the source locations in NOTES.md.
+and inspect. The lead has since added name resolution for those cases.
 No other group's code was edited.
 A separate join omitted hosting and inspect and built the other
-14 groups on both targets. That result is in oracle/joined.json.
+14 groups on both targets. Those results are in git history.
 
 ## Lean counts after observer transfer
 
@@ -232,3 +234,21 @@ in order, with unchanged reasons, details and hints. Only positions
 and site numbers differ. The three residual sites above are now 123,
 127 and 130. The 14-group build likewise moved from 4,568 to 4,566
 approved with 2,943 residual on each target.
+
+## Session join at 31a620780c
+
+The 17-group run passes all 49 record checks. It then stops in
+checks/oracle/stage.py at the provider byte comparison with
+`vendor/contract/syntax/members/test_steps.lsrk`. The upstream file
+has a new cs_failure_fragment. Omitting checks exposes a second
+comparison failure for editing's `vendor/forma/edit/packet.lsrk`.
+Omitting both gives the following native verification error.
+
+```text
+session.lsrk: K line 14339: shared type `SesHostOffer` conflicts with a declaration in session.lsrk
+```
+
+The declarations are in host_edits/style.lsrk and hosting/operations.lsrk.
+The required carriers, transport and origin modules together build on
+both targets. See oracle/joined-all.json and oracle/joined.json for
+the full failure and the dependency build respectively.

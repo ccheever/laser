@@ -3,8 +3,10 @@
 Use sources.order and oracle/render.py replay(). The import names
 carriers.lsrk and transport.lsrk resolve to the sibling groups in the
 combined root. The group runner stages startup and directories with
-their base providers. It removes the SesCapability import used only
-by the rest of the carrier group. The unchanged engine/origin-start
+their base providers. It stages the unchanged ses_carrier_engine
+function alone because the remaining startup code requires the registry.
+Origin now calls the two-slice ses_under_root and uses SesRootCheck for
+retries. The old resolved_root shim is unnecessary for this version. The unchanged engine/origin-start
 K provider and its Rust ABI adapter build as a separate library.
 
 ## For the lead
@@ -18,16 +20,15 @@ The origin group imports no new shared layouts. Keep the private
 not add that archive's build inputs to sources.order. It has its own
 engine and store declarations, outside the joined session graph.
 
-The portable check needs ../types.lsrk and ../../base/snapshot.
+The portable check needs ../types.lsrk, ../shared/root_choice.lsrk
+and ../../base/snapshot.
 The sibling provider files in vendor/session are byte copies checked
 against the original whenever the sibling is present. All product imports of the two group providers use the
 group name so the ordinary join resolves them in place.
 
 directory.lsrk imports the walk record and manifest path functions. It selects metadata,
 link and ancestor operations. K requests file operations synchronously
-and never retains a path view after returning. The 14-group
-library built on native64 and wasm32. See oracle/joined.json for
-the exact provider hashes, commands and Lean counts.
+and never retains a path view after returning.
 
 The origin closure still needs the live compiler, engine, typed
 writer and launch providers to release its Rust handles. The
@@ -53,11 +54,10 @@ unsaved, refused, unconfirmed and within_ms. This group can replay
 the original numeric inputs with an oracle-only formatter until that
 entry lands. The test stays Rust.
 
-### Join conflicts at aa4e82d684
+### Join on 31a620780c
 
-Please coordinate separate names for ses_host_complete in
-host_edits/style.lsrk line 111 and hosting/replay.lsrk line 41.
-The archive group inlines st_declared while inspect/studio.lsrk
-imports the same name from board.lsrk. Keep one declaration in
-the joined root. The 16-group run failed native verification.
-See oracle/joined-all.json for the inputs and compiler diagnostics.
+The origin dependency build with carriers and transport passes. The
+full driver stops on the test_steps.lsrk byte comparison in checks.
+Editing also has a packet.lsrk mismatch. With both groups excluded,
+host_edits/style.lsrk and hosting/operations.lsrk both declare
+SesHostOffer. Please coordinate the providers and record names.

@@ -50,7 +50,7 @@ def install(tree,work):
     s=(src/'origin.rs').read_text()
     s=section(s,'fn dangling_link(', 'pub(super) type PrepareLink','')
     s=section(s,"fn checked_app_id<'a>",'/// Pump the writer','')
-    s=section(s,'pub(crate) fn rendered(', '/// 16 bytes',Path('oracle/adapter/glue.rs').read_text()+'\n'+Path('oracle/adapter/host.rs').read_text()+'\n')
+    s=section(s,'pub(crate) fn rendered(', '/// 16 bytes',Path('oracle/adapter/paging.rs').read_text()+'\n'+Path('oracle/adapter/glue.rs').read_text()+'\n'+Path('oracle/adapter/host.rs').read_text()+'\n')
     s=once(s,'let compiled = match mode {','let tag=ses_origin_prepare(mode as u32,true).unwrap();\n        let compiled = match tag {')
     s=once(s,'CompileMode::Development | CompileMode::Authored =>','1 | 2 =>')
     s=once(s,'CompileMode::Verification =>','_ =>')
@@ -70,13 +70,14 @@ def install(tree,work):
         (&tail[..n],n==tail.len())
     }
     let mut scan=SesTransportRoot::default();
+    let mut choice=SesRootCheck::default();
     let mut base=Some(root.clone());
     let mut destination=None;
     let mut phase=0;
     let parent=loop {
         let (a,last_a)=page(base.as_deref(),scan.left.at);
         let (b,last_b)=page(destination.as_deref(),scan.right.at);
-        match ses_origin_root(&mut scan,default_path,phase,a,b,last_a,last_b).unwrap(){
+        match ses_origin_root(&mut scan,&mut choice,default_path,phase,a,b,last_a,last_b).unwrap(){
             4=>{destination=crate::canonical_destination(&path).ok();phase=if destination.is_some(){1}else{2};}
             3=>{base=root.canonicalize().ok();phase=if base.is_some(){1}else{2};}
             2=>continue,

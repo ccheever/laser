@@ -15,7 +15,7 @@ fn main() {
     probe!(ses_origin_release(8) => true);
     probe!(ses_origin_prepare(2,true) => 3);
     probe!(ses_origin_start(true,true) => 2);
-    probe!(ses_origin_root(&mut SesTransportRoot::default(),false,1,b"/root",b"/root/a",true,true) => std::path::Path::new("/root/a").starts_with("/root") as u32);
+    probe!(ses_origin_root(&mut SesTransportRoot::default(),&mut SesRootCheck::default(),false,1,b"/root",b"/root/a",true,true) => std::path::Path::new("/root/a").starts_with("/root") as u32);
     probe!(ses_origin_launch(1,1,true,true) => SesRequest{session:1,epoch:1,serial:1,op:1,resource:1,payload:1,capacity:0});
     let mut q=SesRequest{session:1,epoch:1,serial:1,op:1,resource:1,payload:1,capacity:0};
     probe!(ses_origin_pump(&mut q,&SesCompletion{session:1,epoch:1,serial:1,resource:1,..Default::default()}) => true);
@@ -33,6 +33,8 @@ fn main() {
     probe!(ses_origin_read(1,b"",b"", &mut dst) => SesOriginRead{tag:1,count:0});
     probe!(ses_origin_path(b"/a/../",&mut dst) => std::path::Path::new("/a/../").components().collect::<std::path::PathBuf>().as_os_str().len() as i64);
     probe!(ses_origin_parent(b"/a/..") => std::path::Path::new("/a/..").parent().unwrap().as_os_str().len() as u32);
+    probe!(ses_origin_page(&mut SesOriginPage::default(),&mut [0;135],b"",true,&mut dst) => 19);
+    probe!(ses_origin_location(19,1,0,&mut dst) => "EOF while parsing a value at line 1 column 0".len() as i64);
     probe!(ses_origin_error(b"",19,0,&mut dst) => "EOF while parsing a value at line 1 column 0".len() as i64);
     probe!(ses_origin_message(24,b"",b"",b"",b"",b"",b"",&mut dst) => b"an app with an origin collection does not reload in place yet; restart the session".len() as u64);
 }
