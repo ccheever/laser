@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+scopes.lsrk	8	1	false	true	refused	4	let scope=gc_calls_look_bake(call:, game: 1, expected:, delivery: false, rows:, bytes:)
+scopes.lsrk	9	1	scope.code!=8	false	refused	3	if scope.code!=8: return scope
+scopes.lsrk	9	1	scope.code!=8	true	refused	3	if scope.code!=8: return scope
+scopes.lsrk	9	1	!=	==	refused	4	if scope.code!=8: return scope
+scopes.lsrk	9	3	8	9	refused	4	if scope.code!=8: return scope
+scopes.lsrk	11	1	false	true	refused	3	var check=gc_calls_look_bake(call:, game: 1, expected:, delivery: false, rows:, bytes:)
