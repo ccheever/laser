@@ -1,16 +1,17 @@
     fn apply(&self,layer:&CAMetalLayer,view:bool,restore:bool,
              device:Option<&ProtocolObject<dyn MTLDevice>>,size:Option<CGSize>,pool:usize) {
         let mut batch=[0;6];
-        let n=gm_view::gm_surfaces_writes(view,restore,&mut batch).unwrap();
-        for op in &batch[..n as usize] {
+        let mut values=[0;6];
+        let n=gm_surface_actions::gm_surfaces_batch(self.row,view,restore,pool as u64,&mut batch,&mut values).unwrap();
+        for (&op,value) in batch[..n as usize].iter().zip(values) {
             match op {
                 1637=>layer.setDevice(device),
                 1638=>layer.setDrawableSize(size.unwrap()),
-                1639=>layer.setPixelFormat(self.format),
+                1639=>layer.setPixelFormat(MTLPixelFormat(value as usize)),
                 1640=>layer.setColorspace(self.colorspace.as_deref()),
-                1641=>layer.setFramebufferOnly(self.framebuffer_only),
-                1642=>layer.setAllowsNextDrawableTimeout(self.timeout),
-                1643=>layer.setMaximumDrawableCount(pool),
+                1641=>layer.setFramebufferOnly(value!=0),
+                1642=>layer.setAllowsNextDrawableTimeout(value!=0),
+                1643=>layer.setMaximumDrawableCount(value as usize),
                 _=>unreachable!(),
             }
         }

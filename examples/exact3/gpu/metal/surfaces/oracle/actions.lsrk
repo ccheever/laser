@@ -1,0 +1,80 @@
+from "shared.lsrk" import GmPresented
+from "gm_callbacks.lsrk" import GmSignal
+from "gm_surface_actions.lsrk" import GmSurfacesSettings, gm_surfaces_settings, gm_surfaces_batch, gm_surfaces_register, gm_surfaces_record, gm_surfaces_mismatch, gm_surfaces_rollback
+
+pub fn test_gm_surfaces_payloads() -> bool:
+	facets fuel
+	var row=GmSurfacesSettings(format: 0,framebuffer: 0,timeout: 0)
+	var ops: FixedArray[u32,6]=fixed_new()
+	var values: FixedArray[u64,6]=fixed_new()
+	for i in 0..<16:
+		let view=(i&1)!=0
+		let restore=(i&2)!=0
+		let framebuffer=(i&4)!=0
+		let timeout=(i&8)!=0
+		var fb: u32=0
+		if framebuffer and restore: fb=1
+		if gm_surfaces_settings(edit row:,format: 0x100000001,framebuffer:,timeout:,restore:)!=fb: return false
+		if row.framebuffer!=fb or row.timeout!=(i>>3) or row.format!=0x100000001: return false
+		if gm_surfaces_batch(settings: row,view:,restore:,pool: 3,edit selectors: ops.as_mut_slice(),edit values: values.as_mut_slice().take_mut(5))!=0: return false
+		if gm_surfaces_batch(settings: row,view:,restore:,pool: 3,edit selectors: ops.as_mut_slice().take_mut(5),edit values: values.as_mut_slice())!=0: return false
+		if gm_surfaces_batch(settings: row,view:,restore:,pool: 3,edit selectors: ops.as_mut_slice(),edit values: values.as_mut_slice())!=6: return false
+		for j in 0..<6:
+			var expected: u64=0
+			if ops[j]==1639: expected=0x100000001
+			if ops[j]==1641: expected=as_u64(fb)
+			if ops[j]==1642: expected=as_u64(i>>3)
+			if ops[j]==1643: expected=3
+			if values[j]!=expected: return false
+	return true
+
+pub fn test_gm_surfaces_recorded_row() -> bool:
+	facets fuel
+	for i in 0..<16:
+		var signal=GmSignal(tag: 0,destination: 0,ticket: 0,pending: false)
+		let first=(i&1)!=0
+		let ticket=(i&2)!=0
+		let logging=(i&4)!=0
+		let shown=(i&8)!=0
+		var expected: u32=0
+		if not first: expected=1
+		if ticket or logging: expected+=2
+		if gm_surfaces_register(edit signal:,first:,submission: 77,ticket:,logging:)!=expected: return false
+		if not ticket and not logging:
+			if signal.pending: return false
+			continue
+		if gm_surfaces_register(edit signal:,first:,submission: 78,ticket:,logging:)!=0: return false
+		var row=GmPresented(submission: 1,drawable_id: 99,shown_bits: 9,error: 7)
+		if gm_surfaces_record(edit signal:,submission: 78,drawable: 66,bits: 71,shown:,edit row:)!=0: return false
+		if row.error!=7 or row.submission!=1 or row.shown_bits!=9 or row.drawable_id!=99: return false
+		var mask=(i>>1)&3
+		if not shown: mask+=4
+		if gm_surfaces_record(edit signal:,submission: 77,drawable: 66,bits: 0x8000000000000000,shown:,edit row:)!=mask: return false
+		if row.submission!=77: return false
+		if shown:
+			if row.error!=0 or row.drawable_id!=66 or row.shown_bits!=0x8000000000000000: return false
+		else:
+			if row.error!=1 or row.drawable_id!=0 or row.shown_bits!=0: return false
+		if gm_surfaces_record(edit signal:,submission: 77,drawable: 0,bits: 0,shown:,edit row:)!=0: return false
+	return true
+
+pub fn test_gm_surfaces_mismatch_text() -> bool:
+	facets fuel
+	let expected=b"the layer's drawables are 18446744073709551615\xc3\x970 and the frame is 4294967295\xc3\x9710; fix: call HostLayer::set_pixel_size on the main thread with the pixels you send, and turn off a view's automatic drawable resizing"
+	var dst: FixedArray[u8,320]=fixed_new()
+	for n in 0..<expected.len+1:
+		let size=gm_surfaces_mismatch(w: 0xffffffffffffffff,h: 0,width: 0xffffffff,height: 10,edit dst: dst.as_mut_slice().take_mut(n))
+		if size!=expected.len: return false
+		if not dst.as_slice().eq_at(0,expected.take(n)): return false
+		if dst[n]!=0: return false
+	return true
+
+pub fn test_gm_surfaces_restore_parts() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if gm_surfaces_rollback(part: 0,edit dst: dst.as_mut_slice())!=1: return false
+	if gm_surfaces_rollback(part: 1,edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"; "): return false
+	if gm_surfaces_rollback(part: 2,edit dst: dst.as_mut_slice())!=2: return false
+	let end=b"; fix: replace the layer"
+	if gm_surfaces_rollback(part: 3,edit dst: dst.as_mut_slice())!=end.len+2 or not dst.as_slice().eq_at(0,end): return false
+	return gm_surfaces_rollback(part: 4,edit dst: dst.as_mut_slice())==0

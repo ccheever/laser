@@ -97,9 +97,11 @@ def overlay(tree):
     replace(p,"        if pixels.contains(&0) {".lstrip(),"if gm_surfaces::gm_surfaces_size(pixels[0],pixels[1],true).unwrap()==0 {")
     replace(p,"if !matches!(s.pacing, pacing::Paced::Off(_)) {","if !gm_surfaces::gm_surfaces_supply(s.pacing_tag()).unwrap() {")
     replace(p,"self.source = match self.pacing {\n            pacing::Paced::Link(_) =>","self.source = match gm_surfaces::gm_surface_submitted(self.pacing_tag()).unwrap() {\n            1 =>")
-    replace(p,"if !self.first_picture_presented() {","""let actions=gm_surfaces::gm_surfaces_presenting(self.first_picture_presented(),ticket.is_some(),self.presentations.is_some()).unwrap();
-        if actions&1!=0 {""")
-    section(p,"        if ticket.is_some() || self.presentations.is_some() {","        cmd.presentDrawable",adapter("record"))
+    section(p,"        if !self.first_picture_presented() {","        cmd.presentDrawable",adapter("record"))
+    section(p,"                    return Err(format!(", "                }\n            }\n            return Ok(None);", """
+                    return Err(diagnostic(|out|gm_surface_actions::gm_surfaces_mismatch(
+                        width as u64,height as u64,self.state.width,self.state.height,out).unwrap()));""")
+    p.write_text(p.read_text()+binding("surface_actions"))
     section(p,"        let desc = created","        // An RGBA8",adapter("resolve"))
     section(p,"        self.offscreen_probe","    pub fn is_enabled", """
         let mut sink=gm_surface_slots::GmSnapshotSink::default();
@@ -120,6 +122,22 @@ def overlay(tree):
 
     for path in [p,w]:
         path.write_text(path.read_text()+binding("view"))
+    section(p,"struct DrawableSettings {","impl DrawableSettings {","""struct DrawableSettings {
+    row:gm_surface_actions::GmSurfacesSettings,
+    colorspace:Option<Retained<CGColorSpace>>,
+}""")
+    section(p,"        Ok(Self {\n            format: pixel_format(format),","    // Main owns these settings","""
+        let mut row=gm_surface_actions::GmSurfacesSettings::default();
+        gm_surface_actions::gm_surfaces_settings(&mut row,pixel_format(format).0 as u64,false,timeout,false).unwrap();
+        Ok(Self{row,colorspace})
+    }
+    fn read(layer:&CAMetalLayer)->Self {
+        let format=layer.pixelFormat();
+        let colorspace=layer.colorspace();
+        let mut row=gm_surface_actions::GmSurfacesSettings::default();
+        gm_surface_actions::gm_surfaces_settings(&mut row,format.0 as u64,layer.framebufferOnly(),layer.allowsNextDrawableTimeout(),true).unwrap();
+        Self{row,colorspace}
+    }""")
     section(p,"    fn apply(&self, layer:", "pub(super) fn configure_view_layer",adapter("view"))
     section(p,"    pub(super) fn check_size(","    /// After a frame",adapter("size"))
     section(p,"                if let pacing::Paced::Link(pacer) = &self.pacing {","                if action==2",adapter("return"))

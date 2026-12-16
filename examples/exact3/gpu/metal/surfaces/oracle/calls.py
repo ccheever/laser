@@ -36,6 +36,8 @@ def check(src,dst,inventory):
     for key,(targets,body) in actual.items():
         name,method=key.split('.')
         stock=[b for n,b in bodies((src/(name+'.rs')).read_text()) if n==method]
+        if key=="surface.read":
+            stock=[b for b in stock if "layer:" in b]
         if not stock:
             helpers.append(key)
             continue

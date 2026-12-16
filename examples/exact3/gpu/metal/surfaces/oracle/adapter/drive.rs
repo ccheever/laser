@@ -20,9 +20,34 @@ pub(super) fn drive(
         match code {
             0 => return Ok(()),
             2 => return Err(fault.or(result.err()).unwrap()),
-            3 => return Err(format!("{}; {}; fix: replace the layer",fault.unwrap(),result.unwrap_err())),
+            3 => return Err(parts(&fault.unwrap(),&result.unwrap_err(),|i,out|gm_surface_actions::gm_surfaces_rollback(i,out))) ,
             4 => unreachable!("stale synchronous completion"),
             _ => if fault.is_none() { fault = result.err(); }
         }
     }
+}
+
+
+// A dynamic fragment is already a native string. K selects it without
+// a u32 length conversion. Only literal fragments use the ABI buffer.
+pub(super) fn parts<E:std::fmt::Debug>(first:&str,second:&str,
+    next:impl Fn(u32,&mut [u8])->Result<u32,E>)->String {
+    let mut out=String::new();
+    for i in 0.. {
+        let mut literal=[0;96];
+        match next(i,&mut literal).unwrap() {
+            0=>break,
+            1=>out.push_str(first),
+            2=>out.push_str(second),
+            n=>out.push_str(std::str::from_utf8(&literal[..(n-2) as usize]).unwrap()),
+        }
+    }
+    out
+}
+
+pub(super) fn diagnostic(render:impl Fn(&mut [u8])->u32)->String {
+    let mut out=vec![0;render(&mut []) as usize];
+    let n=render(&mut out);
+    assert_eq!(n as usize,out.len());
+    String::from_utf8(out).unwrap()
 }

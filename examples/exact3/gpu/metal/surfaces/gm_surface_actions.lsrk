@@ -1,0 +1,107 @@
+from "shared.lsrk" import GmPresented
+from "gm_callbacks.lsrk" import GmSignal
+from "gm_surface_slots.lsrk" import gm_surfaces_listen, gm_surfaces_deliver
+from "gm_surfaces.lsrk" import gm_surfaces_presenting
+from "gm_view.lsrk" import gm_surfaces_writes
+
+// The SDK owns the colour space retain and device. K owns the numeric
+// settings, including those displaced before a partially failed write.
+pub record GmSurfacesSettings:
+	format: u64
+	framebuffer: u32
+	timeout: u32
+
+@export_abi
+pub fn gm_surfaces_settings(edit row: GmSurfacesSettings, format: u64, framebuffer, timeout: bool, restore: bool) -> u32:
+	row.format=format
+	row.framebuffer=0
+	if restore and framebuffer: row.framebuffer=1
+	row.timeout=0
+	if timeout: row.timeout=1
+	return row.framebuffer
+
+// An SDK exception can interrupt a batch between any two setters. Use
+// the same selector sequence with the appropriate saved payloads.
+@export_abi
+pub fn gm_surfaces_batch(settings: GmSurfacesSettings, view, restore: bool, pool: u64, edit selectors: Slice[u32], edit values: Slice[u64]) -> u32:
+	facets fuel
+	if values.len<6: return 0
+	let count=gm_surfaces_writes(view:,restore:,edit batch: selectors)
+	for i in 0..<count:
+		let op=selectors[i]
+		var value: u64=0
+		if op==1639: value=settings.format
+		if op==1641: value=as_u64(settings.framebuffer)
+		if op==1642: value=as_u64(settings.timeout)
+		if op==1643: value=pool
+		values[i]=value
+	return count
+
+// Publish one ticket with both subscribers. The native closure retains
+// its SDK captures, while the K signal owns the subscription and ticket.
+@export_abi
+pub fn gm_surfaces_register(edit signal: GmSignal, first: bool, submission: u64, ticket, logging: bool) -> u32:
+	let mask=gm_surfaces_presenting(first:,ticket:,log: logging)
+	if (mask&2)!=0:
+		if not gm_surfaces_listen(edit signal:,submission:,ticket:,logging:): return 0
+	return mask
+
+@export_abi
+pub fn gm_surfaces_record(edit signal: GmSignal, submission, drawable, bits: u64, shown: bool, edit row: GmPresented) -> u32:
+	let actions=gm_surfaces_deliver(edit signal:,submission:,shown:)
+	if actions==0: return 0
+	row.submission=submission
+	row.drawable_id=drawable
+	row.shown_bits=bits
+	row.error=0
+	if (actions&4)!=0:
+		row.error=1
+		row.drawable_id=0
+		row.shown_bits=0
+	return actions
+
+// Diagnostic fragments have no fixed caller limit. The empty-slice
+// query gives the exact byte length. A shorter destination gets a prefix.
+fn gm_surfaces_put(text: Slice[u8], offset: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<text.len:
+		if offset+i<dst.len: dst[offset+i]=text[i]
+	return offset+text.len
+
+fn gm_surfaces_number(value: u64, offset: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	var rest=value
+	var n: u32=0
+	while true:
+		digits[n]=as_u8(rest%10+48)
+		n+=1
+		rest=rest/10
+		if rest==0: break
+	for i in 0..<n:
+		if offset+i<dst.len: dst[offset+i]=digits[n-1-i]
+	return offset+n
+
+@export_abi
+pub fn gm_surfaces_mismatch(w, h: u64, width, height: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=gm_surfaces_put(text: b"the layer's drawables are ",offset: 0,edit dst:)
+	n=gm_surfaces_number(value: w,offset: n,edit dst:)
+	n=gm_surfaces_put(text: b"\xc3\x97",offset: n,edit dst:)
+	n=gm_surfaces_number(value: h,offset: n,edit dst:)
+	n=gm_surfaces_put(text: b" and the frame is ",offset: n,edit dst:)
+	n=gm_surfaces_number(value: as_u64(width),offset: n,edit dst:)
+	n=gm_surfaces_put(text: b"\xc3\x97",offset: n,edit dst:)
+	n=gm_surfaces_number(value: as_u64(height),offset: n,edit dst:)
+	return gm_surfaces_put(text: b"; fix: call HostLayer::set_pixel_size on the main thread with the pixels you send, and turn off a view's automatic drawable resizing",offset: n,edit dst:)
+
+// Fragments 1 and 2 borrow the original error strings without narrowing
+// their lengths to u32. Literal fragments return their length plus 2.
+@export_abi
+pub fn gm_surfaces_rollback(part: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if part==0: return 1
+	if part==1: return 2+gm_surfaces_put(text: b"; ",offset: 0,edit dst:)
+	if part==2: return 2
+	if part==3: return 2+gm_surfaces_put(text: b"; fix: replace the layer",offset: 0,edit dst:)
+	return 0

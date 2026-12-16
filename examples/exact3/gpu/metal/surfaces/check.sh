@@ -15,6 +15,7 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         if [[ -d $sdk ]]; then export SDKROOT="$sdk"; fi
     done
 fi
+if [[ ${1:-} == actions-* ]]; then exec python3 oracle/actions.py "$1"; fi
 if [[ ${1:-} == slots-* ]]; then exec python3 oracle/slots.py "$1"; fi
 if [[ ${1:-} == view-* ]]; then exec python3 oracle/view.py "$1"; fi
 if [[ ${1:-} == integrate ]]; then exec python3 oracle/integrate.py "$@"; fi
@@ -28,6 +29,7 @@ case ${1:-check} in
         python3 oracle/view.py check
         python3 oracle/api_replay.py
         python3 oracle/slots.py check
+        python3 oracle/actions.py check
         python3 oracle/slot_controls.py
         python3 oracle/sweeps.py
         # The lead stages the group inside a temporary Metal copy, then
@@ -39,6 +41,7 @@ case ${1:-check} in
     build)
         python3 ../oracle/group.py build
         python3 oracle/slots.py slots-build
+        python3 oracle/actions.py actions-build
         cp ../shared.lsrk "$TMPDIR/"
         "$LASER" build "$TMPDIR/gm_view.lsrk" --release --lean --emit-abi "$TMPDIR/abi-view" --static-lib "$TMPDIR/libview.a"
         ;;
