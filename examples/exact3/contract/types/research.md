@@ -1380,3 +1380,59 @@ would not identify one group's contribution. A separate profile
 should attribute allocation volume to each publication and count
 the number of repeated full-file and type projections before
 changing either representation.
+
+## Checked expressions, component scopes and advice
+
+Three downstream owners need the same facts in one check. The CLI
+needs purity and external-page tags for the expanded expression.
+Lower needs a type under its active bindings. Analyze needs both
+a declaration's original type and a display for the argument that
+the author wrote. [The interface](EXPORTS.md) separates the stable
+declaration from the result keyed by occurrence and frame. The
+directory owns neither the expansion nor any Rust reference.
+
+A numeric slot in the outer frame and a string parameter in the
+inner frame share a spelling. The same name expression resolves
+to two different types. Adding the performance clock succeeds in
+the outer frame and fails in the inner one. A third, unseen site
+stays absent. The real loop fixture also exercises a named record
+constructor as the receiver of a field access. The record survives
+as `ResultRow` even though its field and the action parameter both
+display as `number`. The loop key and argument see the same item.
+
+Flattening the view before checking lost the loop binding. Entering
+a region before the key and walking the body with that region fixes
+the order. Checking the literal identifier `x` in the test missed
+both occurrences after hygienic renaming. Read the actual expanded
+binder and compare the reference kind, index, frame and inferred
+type on each use. An expression operand that binds additional
+names still needs its contextual checker callback. Publishing
+a check made in the parent frame would allow the wrong answer.
+The view walker leaves such operands absent.
+
+The zero-copy part is the read. The caller still projects the
+syntax walk and supplies typed loans. K computes the flags and
+chooses each declaration ID and lookup result. The joined checker
+uses the existing K formatter. Declarative displays are retained
+once per generation. A separate branch of the adapter reconstructs
+a Rust frame while the rest of the checker needs its native types.
+The extra allocations, repeated lookup scans and spelling copies
+belong in the timed arm.
+
+### Sub-RFC for named result buffers
+
+A successful handler lookup writes five words. Its public order
+is fixed, but the ABI cannot express their distinct roles. Permit
+a returned borrowed view of a declared result record after a
+successful edit to a caller-provided buffer. Retain the existing
+length contract at entry, reject a second writer while a view is
+live, and forbid the view from escaping the file generation. The
+reader should be able to name the parameter type and frame fields
+without loading unrelated words. Compare generated loads and
+branches against the current five-word projection. Reject a design
+that accepts stale views, aliases two active writers or allocates
+a new result for every read. This is a proposal only.
+
+The lane brief explicitly rules out reviewers and remote commands.
+The Astra, Fable and Neon seats remain open. No panel verdict or
+independent review is claimed.

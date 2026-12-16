@@ -1884,3 +1884,32 @@ two external calls with failed direct inference and one refusal.
 The expanded case included state lifted from a child. The adapter
 does not replace the Rust expansion and driver. `lib.rs` remains
 partial while those services are required.
+
+### Scope and advice publication
+
+The requested interfaces now have entries in [EXPORTS.md](EXPORTS.md)
+and [SEAMS.tsv](SEAMS.tsv). Their 5,542 CLI, 4,242 lower and 721
+analyzer lines are downstream inventory. They do not count toward
+the 26,723 lines here. The [CLI run](oracle/publish-joined.json)
+matched the checker and the joined projection, detected all four
+single-operation skips, passed 50,570 Wasm comparisons and 337
+surface answers, and passed 78 type, two analyzer and 205 lower
+cases. Three lower cases were ignored. A 38/40 first mutation
+run accepted a reset on invalid input and excess metadata. The
+retest rejected all 40 after checking both conditions.
+
+The extended standalone fixture checks 24 expression rows across
+four accepted files, two impure occurrences, two external calls,
+two failed direct inferences and the source site of a refusal.
+A separate expanded loop adds 13 sites. The receiver and field
+display as `ResultRow` and `number`. The first loop assertion
+reported `left (0, 1), right (2, 1)` because the raw item name
+had been renamed. Reading the expanded binder fixed the oracle.
+The first advice build reported LSR0002 on the reserved parameter
+`out`. Renaming it to `answer` fixed compilation. Three scope
+tests and two advice tests passed on native O3, ASan/UBSan,
+Pilot and Wasm. Six undersized loans failed at the expected
+operation on all three native test arms. The first component
+mutation pass caught 28 of 40. The follow-up checks include
+short loans, overflowing counts, declaration collisions,
+conflicting types, invalid names and the absence of partial edits.

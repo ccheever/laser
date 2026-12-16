@@ -105,7 +105,7 @@ See the plan for storage, rollback and release rules.
 | Ty::list_maximum | ct_ag_maximum | type store |
 | Ty::matches_roster | ct_ag_roster | type store |
 | Ty::unify | ct_ag_unify | type store |
-| Types::component_scope | ct_types_component_scope | branch |
+| Types::component_scope | ct_component_scope and ct_component_find | component declaration directory |
 | activity_option_type | ct_ev_command | inference result |
 | ascribe | ct_ascribe | inference result |
 | check | ct_check | check result |
@@ -122,7 +122,7 @@ See the plan for storage, rollback and release rules.
 | handler_parameters | ct_ev_handler | event roster or output |
 | handler_payload | ct_ev_handler | event roster or output |
 | handler_signature | ct_ev_handler | event roster or output |
-| infer | ct_infer | inference result |
+| infer | ct_infer_occurrence for checked sites, mixed checker for a new computation | inference result |
 | infer_recording_ternaries | ct_infer_recording_ternaries | inference result |
 | is_handler | ct_ev_handler | event roster or output |
 | page_status | ct_ev_pages | inference result |
@@ -340,8 +340,8 @@ bytes, then writes a suggestion using declaration and source order.
 The scratch overlay preserves all tests and replaces the covered bodies.
 Rust keeps enum declarations and materializes only the original Rust
 constants from K at build time. Runtime calls cross the generated ABI.
-The unported Scope still holds Arc references and the unported Shapes
-owns declarations. Direct name reads and retyping use the Rust payload
+The mixed Scope still holds Arc references and Shapes owns the
+Rust declarations. Direct name reads and retyping use the Rust payload
 vector. The adapter lends K a parallel word buffer with type IDs into
 that vector. It serializes index preparation with a mutex. For member
 selection it calls ct_shapes_member_ready and uses the same K field
@@ -352,6 +352,32 @@ and renders Ty values for K diagnostics.
 The scratch driver substitutes the empty surface owner's constructor
 at the existing capture site. The K entry points also work without
 that bridge or any Rust source.
+
+### Published checks
+
+The CLI, lower and analyzer requests are indexed in [EXPORTS.md](EXPORTS.md).
+The [producer](oracle/producer/bridge.rs) takes the actual success or
+failure of `check_all` or `check_all_expanded`. K registers declaration
+frames, interns type IDs, records checked expressions and refusal
+locations and retains a canonical display per type. The
+[view projection](oracle/producer/views.rs) lends lexical bindings to K
+while walking expanded syntax. Use the same file, generation and
+frame for a consumer lookup. Keep the Rust checker result and all
+arenas alive until the last read. Clear or release the checked file
+before reusing its buffers. Never carry IDs into another generation.
+
+The joined [scope adapter](oracle/component_scope.rs) also installs
+this directory during checking. Its Rust materializer borrows the
+original Ty values. K determines declaration order, reference kind,
+index and synthetic name visibility. Scope creation still invokes
+the existing capture and pagination services. The driver still uses
+Rust for expansion, custom type inference and host projections.
+The directory cannot supply a result from a different job.
+
+`./check.sh bench-joined producer` compares the complete check and
+ordered display, span, purity and external-call observations for the
+same parsed component. The run also reports the component checker
+workload and counts allocations in separate builds.
 
 ## Running the experiment
 
@@ -400,7 +426,7 @@ inputs each. Invalid byte
 strings are checked separately at the K boundary. The Rust APIs take str.
 
 The audit needs kmutate on PATH. It checks native, sanitizer and Pilot
-for frames and diagnostics. The remaining audit runs each changed Wasm
+for frames, diagnostics and the shared modules. The remaining lead audit runs each changed Wasm
 module with an eight-second execution budget. Timeouts are separate
 from ordinary rejections. See [audit counts](oracle/mutation-audit.tsv)
 and [equivalent changes](mutation-survivors.tsv). The default check tests every unmodified
@@ -412,9 +438,10 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 2293 |
+| Rust harvesters | 2353 |
 | Rust adapter including 37 lines for constant extraction | 1863 |
-| Rust benchmarks and allocator meter | 796 |
-| Python runners | 1972 |
-| K replay helpers and private state tests | 1003 |
+| Rust benchmarks and allocator meter | 907 |
+| Rust producer and live checker fixtures | 915 |
+| Python runners | 2027 |
+| K replay helpers and private state tests | 1037 |
 | Shell entry and Node Wasm runners | 23 + 158 |
