@@ -263,17 +263,24 @@ def replay(body):
     print(result["passed"],"joined tests passed on",arms,flush=True)
     with open(oracle/"mutations.tsv") as f:
         mutations = list(csv.reader(f,delimiter="\t"))
-    # A development restart can resume unchanged, independently compiled
-    # mutants. Default checks always replace the receipts with fresh runs.
+    # Validate the same unmodified controls even when the individual
+    # negative reports came from the last run or a different checkout.
+    import refusals
+    from groups import inputs
+    from refusals import digest
     receipts=d/"refusals"
     receipts.mkdir(exist_ok=True)
-    def digest(path):
-        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
     context=[report["compiler_pin"],report["host"],report["rustc"],
              digest(laser),digest(os.environ["LASER_LEAN_CHECK"]),
              digest(shutil.which("clang")),digest(shutil.which("llvm-ar") or shutil.which("ar"))]
     stage["mutation_context"]=context
+    fingerprints=refusals.fingerprint(context,report["rust_pin"])
+    stage["mutation_inputs"]=fingerprints
     stage["resumed"]={}
+    prior=refusals.load()
+    checked={}
+    originals={name:digest(path) for name,path in inputs().items()}
+    clean={}
     from isolated import assemble, isolate, suite
     focused={key:isolate(cases[key]) for key in sorted(set(map(suite,mutations)))}
     stage["controls"]={}
@@ -281,6 +288,7 @@ def replay(body):
         parts,count=focused[key]
         src=d/("control_"+key+".lsrk")
         src.write_text(assemble(parts))
+        clean[key]=digest(src)
         result=complete(json.loads(call(laser,"test",src,*TIMEOUT,"--json")),src)
         assert result["ok"] and result["arms"]==arms and result["passed"]==count,(key,result)
         return key,count
@@ -289,19 +297,26 @@ def replay(body):
         assert pin.read_text().strip()==report["compiler_pin"], "compiler changed during mutations"
         entry,label=row[:2]
         mutant=d/("mutant_"+entry+"_"+label+".lsrk")
-        mutant.write_text(assemble(focused[suite(row)][0],row))
-        key=hashlib.sha256(json.dumps([context,digest(mutant),entry,label,
-                                         "test",*TIMEOUT,"--json"]).encode()).hexdigest()
+        case=suite(row)
+        body=assemble(focused[case][0],row)
+        source_hash=hashlib.sha256(body.encode()).hexdigest()
+        key=refusals.key(fingerprints,row,originals[entry],clean[case],source_hash)
         receipt=receipts/(key+".json")
-        if resume and receipt.exists():
+        v=prior.get(key)
+        if v is None and receipt.is_file():
             v=json.loads(receipt.read_text())
-            stage["resumed"][entry+"/"+label]=key
-        else:
+        if v is None:
+            mutant.write_text(body)
             v=json.loads(call(laser,"test",mutant,*TIMEOUT,"--json",reject=True))
-        complete(v,mutant)
-        assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
+            v=refusals.portable(v,mutant)
+        else:
+            stage["resumed"][entry+"/"+label]=key
+        complete(v,mutant.name)
+        assert v["failed"]>0 and v["arms"]==arms and not v["ok"] and not v["fuel_exhausted"],(label,v)
         assert pin.read_text().strip()==report["compiler_pin"], "compiler changed during mutation"
-        receipt.write_text(json.dumps(v))
+        if key not in prior:
+            receipt.write_text(json.dumps(v))
+        checked[key]=v
         return entry+"/"+label
 
     def refuse(row):
@@ -317,10 +332,15 @@ def replay(body):
     with ThreadPoolExecutor(max_workers=2) as pool:
         stage["controls"]=dict(pool.map(control,focused))
         print(len(focused),"mutation controls passed",flush=True)
-        for refused in pool.map(refuse,mutations):
-            stage["refused"].append(refused)
-            if len(stage["refused"])%50==0:
-                print("Rejected",len(stage["refused"]),"mutations",flush=True)
+        for first in range(0,len(mutations),40):
+            for refused in pool.map(refuse,mutations[first:first+40]):
+                stage["refused"].append(refused)
+    assert len(checked)==len(mutations)
+    if checked!=prior:
+        refusals.save(checked)
+    stage["mutation_reports_sha256"]=digest(refusals.ARCHIVE)
+    stage["resumed"]=dict(sorted(stage["resumed"].items()))
+    print(len(stage["resumed"]),"unchanged mutation reports verified",flush=True)
     stage["commands"][start:]=sorted(stage["commands"][start:])
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
     stage = report["wasm32"]
