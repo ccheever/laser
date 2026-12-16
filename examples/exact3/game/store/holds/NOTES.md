@@ -61,3 +61,11 @@ overlay and install the new probes. gs_at_text borrows one file window.
 An indexed GsAt file bank and a typed Location resolver are still missing.
 A host completion for panic delivery and for web trap publication is also
 required to replace through completely.
+
+### Owner probe after compiler Update 7
+
+Use holds.gs_probe in place of the adapter's gs_next and separate
+column lookup. It returns the next request and the checked column ID
+in a single owner call. Keep gs_next for the original session oracle.
+Static Location and live column roots require a provenance-preserving
+registry. Numeric records cannot retain a Rust borrow.

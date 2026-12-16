@@ -45,7 +45,7 @@ def instrument(work, src):
             # address-producing operations so no corrupted pointer can escape.
             wrong={
                 'gs_acquire':'6u64 << 32', 'gs_resume':'6u64 << 32',
-                'gs_writer':'5u64 << 32', 'gs_next':'u32::MAX',
+                'gs_writer':'5u64 << 32', 'gs_probe':'u64::MAX',
                 'gs_empty':'(pair as u32) == 0', 'gs_release':'u32::MAX',
                 'gs_held':'u32::MAX', 'gs_guard_new':'GsRowLoan::default()',
                 'gs_guard_read':'u32::MAX', 'gs_guard_write':'u32::MAX',

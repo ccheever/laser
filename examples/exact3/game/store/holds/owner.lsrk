@@ -42,3 +42,17 @@ owner GsHolds:
 		let i=field-5
 		if i>=h.shape.terms.count: return GS_NONE
 		return terms.at(h.shape.terms.first+i)
+
+	// Resolve the pending or retained shape in place. The low word is a
+	// continuation (or a terminal 0/1), the high word is the column ID.
+	// A stale slot can never supply a pointer offset to the host.
+	fn gs_probe(slot, request, answer: u32) -> u64:
+		facets no_gc
+		if slot>=stack.len: return as_u64(GS_NONE)
+		let h=stack.at(slot)
+		if h.live==0: return as_u64(GS_NONE)
+		let shape=h.shape
+		let ask=gs_shape_next(n: shape.terms.count, excluded: shape.excluded, fell: shape.fell, request:, answer:)
+		if ask<=1: return as_u64(ask)
+		let column=terms.at(shape.terms.first+(ask>>2))
+		return (as_u64(column)<<32)|as_u64(ask)

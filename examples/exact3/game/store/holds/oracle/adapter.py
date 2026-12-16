@@ -19,6 +19,7 @@ def install(src, stock, replace, body):
                     let row = owner.gs_held(0, slot, 0).unwrap();
                     let mutable = owner.gs_held(0, slot, 1).unwrap() != 0;
                     let count = owner.gs_held(0, slot, 2).unwrap();
+                    assert!(count <= (TERMS + FILTERS) as u32);
                     let c = crate::k::gs_hold_conflict(slot, row, mutable, count).unwrap();
                     return Err(Conflict { at: stack[c.at as usize].at, mutable: c.mutable != 0,
                         query: c.query != 0, whole: c.whole != 0, via: stack[c.via as usize].via });

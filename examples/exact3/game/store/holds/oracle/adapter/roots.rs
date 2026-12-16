@@ -8,16 +8,14 @@ struct Roots {
 
 impl Roots {
     fn probe(store: *const Column, owner: &mut binding::host::Session, slot: u32, row: u32) -> bool {
-        let count = owner.gs_held(0, slot, 2).unwrap();
-        assert!(count <= (TERMS + FILTERS) as u32);
-        let excluded = owner.gs_held(0, slot, 3).unwrap();
-        let fell = owner.gs_held(0, slot, 4).unwrap();
         let mut request = 0;
         let mut answer = 0;
         loop {
-            request = owner.gs_next(0, count, excluded, fell, request, answer).unwrap();
+            let step = owner.gs_probe(0, slot, request, answer).unwrap();
+            request = step as u32;
+            assert_ne!(request, u32::MAX);
             if request <= 1 { return request == 1; }
-            let column = owner.gs_held(0, slot, 5 + (request >> 2)).unwrap();
+            let column = (step >> 32) as u32;
             assert_ne!(column, u32::MAX);
             // SAFETY: the K term is the store-relative index obtained from
             // a column of this fixed array on acquisition of the live slot.
