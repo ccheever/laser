@@ -316,6 +316,9 @@ fn selections() {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("pretty") {
+        return generated_pretty();
+    }
     if std::env::args().nth(1).as_deref() == Some("fuzz") {
         return fuzz();
     }
@@ -728,6 +731,58 @@ fn generated_traces() {
         assert!(
             n >= 0 && &dst[..n as usize] == expected.as_bytes(),
             "case {i} input {data:?}"
+        );
+        seen += 1;
+    }
+    println!("{seen}");
+}
+
+fn generated_pretty() {
+    use exact_studio::api::{Code, Said};
+    let mut dst = [0; 4096];
+    for (code, id) in [
+        (Code::Unknown, ids::STUDIO_UNKNOWN),
+        (Code::Declared, ids::STUDIO_DECLARED),
+        (Code::NoHost, ids::STUDIO_NO_HOST),
+        (Code::LiveBound, ids::STUDIO_LIVE_BOUND),
+        (Code::NotReproduced, ids::STUDIO_NOT_REPRODUCED),
+        (Code::Edit, ids::STUDIO_EDIT),
+    ] {
+        let n = ffi::ses_inspect_board_id(code as u32, &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize], id.name.as_bytes());
+    }
+    let mut x = 0xd2054103u32;
+    let mut seen = 0;
+    for i in 0..std::env::args()
+        .nth(2)
+        .map_or(1_000_000, |s| s.parse().unwrap())
+    {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        let values = ["", "🦉", "\\\":,]{}[", "\\\\", "a\n\0b", "π"];
+        let word = values[x as usize % values.len()];
+        let said = Said::Ticked {
+            started: vec![word.to_owned(); (x as usize >> 4) % 4],
+            finished: vec![x.to_string()],
+            running: x as usize,
+        };
+        let (src, expected) = if x & 1 == 0 {
+            (
+                serde_json::to_vec(&said).unwrap(),
+                serde_json::to_string_pretty(&said).unwrap() + "\n",
+            )
+        } else {
+            let value = json!([{"node":x, "place":{"file":word,"position":[1,2,x],"extra":{}}}]);
+            (
+                serde_json::to_vec(&value).unwrap(),
+                serde_json::to_string_pretty(&value).unwrap(),
+            )
+        };
+        let n = ffi::ses_inspect_pretty(&src, x & 1 == 0, &mut dst).unwrap();
+        assert!(
+            n >= 0 && &dst[..n as usize] == expected.as_bytes(),
+            "case {i} {src:?}"
         );
         seen += 1;
     }

@@ -72,6 +72,9 @@ def linked(run,tree,dest,report,mode):
     traces=int(run("./vectors","trace"))
     assert traces>=1000000
     report["generated_traces"]=traces
+    pretty=int(run("./vectors","pretty"))
+    assert pretty>=1000000
+    report["generated_pretty"]=pretty
     report["generated_per_table_entry"]=tables(run,tree,dest,libs,1000000)
     bypass(run,dest,args,report)
 

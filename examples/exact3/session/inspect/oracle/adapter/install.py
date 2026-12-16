@@ -73,6 +73,9 @@ def selection(s):
 
 
 def lookup(s):
+    s=s.replace('let text = serde_json::to_string_pretty(&nodes).expect("nodes serialize");',
+        'let wire=serde_json::to_vec(&nodes).expect("nodes serialize"); let text=inspect_string(|dst|k::ses_inspect_pretty(&wire,false,dst));')
+
     s=replace(s,"fn ios(","pub(super) fn site",'''
 #[path="located.rs"]
 mod located;
@@ -127,6 +130,20 @@ fn ios(host:Option<&str>)->bool {
 
 
 def studio(s):
+    s=s.replace('if request.verb == "studio declare"', 'if k::ses_inspect_start(request.verb.as_bytes()).unwrap()')
+    s=replace(s, '                format!(', '            )),', """
+                inspect_string(|dst|k::ses_inspect_pretty(&serde_json::to_vec(&said).expect("wire reply"),true,dst)),
+""")
+    s=replace(s, '                let id = match r.code', '                let fix =', """
+                let name=inspect_string(|dst|k::ses_inspect_board_id(r.code as u32,dst));
+                let id=*ids::ALL.iter().find(|id|id.name==name).unwrap();
+""")
+    s=replace(s, '            Ok(said) => Ok(Outcome::new(', '                json!', """
+            Ok(said) => {
+                let wire=serde_json::to_vec(&said).map_err(|e|internal(&e.to_string()))?;
+                Ok(Outcome::new(
+""").replace('&serde_json::to_vec(&said).expect("wire reply")','&wire').replace('            )),\n            Err(r)', '            ))},\n            Err(r)')
+
     s=replace(s,'        let op = match','        let said = ask','        let (op,bounds)=board(r)?;')
     return s.replace('format!("{checkpoint}\\n")','inspect_string(|dst|k::ses_inspect_checkpoint(checkpoint.as_bytes(),dst))')+code("studio")
 
