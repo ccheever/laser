@@ -48,7 +48,7 @@ print(subprocess.check_output(['./bench',sys.argv[1]],text=True).strip(),resourc
             sample[arm]=dict(ns=ns,hits=hits,maxrss=rss)
         print(sample,flush=True)
         result.append(sample)
-    Path('benchmark.json').write_text(json.dumps(result,indent=2)+'\n')
+    (work/'benchmark.json').write_text(json.dumps(result,indent=2)+'\n')
 
 def raster_inputs(take,folder):
     # Preserve the entire channel and pixel walk. The fixture's diagnostics

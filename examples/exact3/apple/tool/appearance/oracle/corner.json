@@ -57,5 +57,13 @@
     "corner.lsrk\t19\t1\t<=\t<\trefused\t2\treturn base_m_abs(curve-radius)<=1.0 or (border>0.0 and base_m_abs(curve-inner)<=1.0)",
     "corner.lsrk\t19\t1\t<=\t<\trefused\t2\treturn base_m_abs(curve-radius)<=1.0 or (border>0.0 and base_m_abs(curve-inner)<=1.0)",
     "corner.lsrk\t19\t2\t-\t+\trefused\t2\treturn base_m_abs(curve-radius)<=1.0 or (border>0.0 and base_m_abs(curve-inner)<=1.0)"
-  ]
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "runner_sha256": "d33f1152083543919b18cce0138da13f4cc195b5a28683e0a15d9ccc37aec2a1",
+  "inputs": {
+    "implementation": "522bc6bcab9cd0fa86d69fee9ab8a42b51e6cec1254cfa6999e90f11404e5075",
+    "joined": "fff120006b47a928b04f7b3eeae731a5f535132eb613d4ac0f2669ac652f269c",
+    "cases": "c16ca59d6745a6e18724772950835595ee5d9dd65581a5ac05918ae0a358ca65",
+    "command": "3b454ebcd755cd2289eff97d0c8ebb121a1bddfbac99c71695a7ccce96d5c8a0"
+  }
 }

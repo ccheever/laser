@@ -57,5 +57,13 @@
     "raster.lsrk\t47\t1\tsharp<=100\ttrue\trefused\t5\tif sharp<=100: return 1",
     "raster.lsrk\t48\t1\tas_u64(blurred)<=as_u64(gray)*2\ttrue\trefused\t5\tif as_u64(blurred)<=as_u64(gray)*2: return 2",
     "raster.lsrk\t48\t1\t<=\t<\trefused\t6\tif as_u64(blurred)<=as_u64(gray)*2: return 2"
-  ]
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "runner_sha256": "d33f1152083543919b18cce0138da13f4cc195b5a28683e0a15d9ccc37aec2a1",
+  "inputs": {
+    "implementation": "3f2fe80a3172c01eccec6b0b1fd60cda5827440b98c0e0569ec6856315932b4e",
+    "joined": "9b5081a9957c72f3b2e0b0e95556a5b6b3af52f221248b1e343a74ef96617d7c",
+    "cases": "98eafc0dc6e32909f54cad7a27aa0883ee5ca3297827dba83c3e8ce9f6d15b98",
+    "command": "6eeb3599a411bce46de1d9a013d8fa7378db9074368f5eea5c1d8bd374bb1a28"
+  }
 }

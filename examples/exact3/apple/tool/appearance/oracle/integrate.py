@@ -45,7 +45,7 @@ def suite(label,package,targets,flags,extra=None):
     args=['cargo','test','--offline','--locked','-p',package,*targets,'--','--test-threads=1','--nocapture',*flags]
     env=dict(os.environ,AT_WORK=str(joined),CLANG_MODULE_CACHE_PATH=str(work/'clang-cache'),
              SWIFT_MODULECACHE_PATH=str(work/'swift-cache'))
-    if os.environ.get('LANE_ROOT'): env['TMPDIR']=str(Path(os.environ['LANE_ROOT'])/'scratch')
+    env['TMPDIR']=str(work.parent)
     env.update(extra or {})
     command=' '.join(args)
     if label.endswith('-text_product'):
@@ -73,7 +73,7 @@ def suite(label,package,targets,flags,extra=None):
 def catalogue():
     cmd='cargo run --offline --locked -p exact-apple-tool --bin exact-apple-tool -- prebuild simulator'
     env=dict(os.environ,EXACT_APPLE_CATALOGUE_CACHE=str(work/'catalogue-cache'))
-    if os.environ.get('LANE_ROOT'): env['TMPDIR']=str(Path(os.environ['LANE_ROOT'])/'scratch')
+    env['TMPDIR']=str(work.parent)
     env.pop('SDKROOT',None)
     p=subprocess.run(cmd.split(),cwd=tree,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/'prebuild.log').write_text(p.stdout)
@@ -102,7 +102,11 @@ def integrated():
         jobs=[j for j in jobs if j[0]!='macos']
     restore()
     summary={}
-    if platform.system()=='Darwin': summary['prebuild']=catalogue()
+    if platform.system()=='Darwin':
+        summary['prebuild']=catalogue()
+    else:
+        summary['not_run']=['Swift video execution','CoreText probes','corner radius probes',
+                            'HitProbe','box_shadow','text_product','simulator catalogue','exact-macos']
     try:
         for mode in ['stock','linked']:
             if mode=='linked': summary['build']=install()
@@ -125,11 +129,16 @@ def validate(summary):
         a,b=summary['stock'][key],summary['linked'][key]
         assert not a['calls']
         if key!='video': assert b['calls'],key
-        if any(a[k]!=b[k] for k in ['passed','failed','ignored','failures']): raise RuntimeError(key)
+        if any(a[k]!=b[k] for k in ['exit','passed','failed','ignored','failures']): raise RuntimeError(key)
+        if a['exit']:
+            if not a['failures'] or len(a['failures'])!=a['failed']: raise RuntimeError(a)
+            print('Matching stock failures',key,a['failures'],flush=True)
     for key, required in [('appearance',['appearance_effects','appearance','style_rows']),
                           ('text',['native_hints','style_rows'])]:
         for name in required:
             assert observed(summary['linked'][key],name)
+    if 'text_product' in summary['linked']:
+        assert observed(summary['linked']['text_product'],'style_rows')
     if 'box' in summary['linked']:
         assert summary['linked']['box']['calls']['at_selection_uses_box_transforms']>=4
 
@@ -159,4 +168,7 @@ def extended():
     calls=collections.Counter(re.findall(r'K_CALL (at_selection_\w+)',trace))
     for k in ['appearance','appearance_effects','style_rows']:
         assert calls['at_selection_'+k]==sum(json.loads(line)[0]=='plan' for line in stock)
-    return dict(oracle=dict(command=args,rows=len(data.splitlines()),calls=calls),bypass=controls(suite))
+    negative=controls(suite)
+    return dict(oracle=dict(command=args,rows=len(data.splitlines()),calls=calls),bypass=negative,
+                controls=dict(entries=len(negative),skipped_calls_refused=sum(r['refused_by_trace'] for r in negative.values()),
+                              corrupted_answers_refused=sum(bool(r['corrupted_result_refused']) for r in negative.values())))

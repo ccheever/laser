@@ -32,7 +32,7 @@ def verify(rows):
                 if equivalent[key]<=0: raise ValueError(f'unexplained mutation: {key}')
                 equivalent[key]-=1
             elif result!='refused': raise ValueError(result)
-        totals[name]=dict(digest=report['digest'],seeded=len(lines),refused=sum(r[5]=='refused' for r in lines))
+        totals[name]=dict(digest=report['digest'],compiler_pin=report['compiler_pin'],command=report['command'],seeded=len(lines),refused=sum(r[5]=='refused' for r in lines))
     assert not any(equivalent.values())
     assert set(totals)=={Path(p).stem for p in Path('order').read_text().splitlines()}
     return totals

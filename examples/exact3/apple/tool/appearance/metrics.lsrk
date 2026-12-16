@@ -4,7 +4,8 @@ pub fn at_appearance_clamp(baseline: f64, height_bits: u32) -> u32:
 	let h=f32_from_bits(height_bits)
 	let b=f64_to_f32(baseline)
 	if (height_bits&0x7fffffff)>=0x7f800000 or (f32_to_bits(b)&0x7fffffff)>=0x7f800000: return 0
-	if h<=0.0 or b<0.0: return 0
+	let zero: f32=0.0
+	if h<=zero or b<zero: return 0
 	if b>h: return height_bits
 	return f32_to_bits(b)
 

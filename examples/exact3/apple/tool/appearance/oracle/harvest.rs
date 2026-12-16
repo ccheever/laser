@@ -43,6 +43,12 @@ fn main() {
     row["expectedFrameWidth"]=json!(2);
     row["kernelWidth"]=json!(2);
     observe(&row);
+    for (text,expected) in [("aB","ab"),("é","è"),("",""),("a\0b","a\0c"),("é","é")] {
+        let mut row=v.clone();
+        row["text"]=json!(text);
+        row["expectedText"]=json!(expected);
+        observe(&row);
+    }
     observe(&json!({}));
     let mut seed=0x31745u32;
     for _ in 0..16 {

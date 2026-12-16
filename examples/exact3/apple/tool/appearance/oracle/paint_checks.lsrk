@@ -1,4 +1,8 @@
 @export_abi
 pub fn test_at_appearance_missing_census() -> bool:
 	facets fuel
+	var fields: FixedArray[u8,139]=fixed_new()
+	if at_appearance_census(fields.as_slice().take(137))!=0xffffffff: return false
+	if at_appearance_census(fields.as_slice().take(138))==0xffffffff: return false
+	if at_appearance_census(fields.as_slice())!=0xffffffff: return false
 	return at_appearance_census(b"")==0xffffffff

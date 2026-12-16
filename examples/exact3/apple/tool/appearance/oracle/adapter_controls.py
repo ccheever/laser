@@ -32,6 +32,14 @@ def controls(suite):
 '''.replace('ENTRY',name)
         source,n=re.subn(pattern,lambda m:m[1]+code,source)
         assert n==1
+        # Reverse the successful result at the ABI boundary. A consumer
+        # that just calls K then supplies its own answer must be caught.
+        start=source.index('pub fn at_selection_'+name+'(')
+        end=source.index('    Ok(out_ret)',start)
+        wrong='u32::MAX' if name in ['style_rows','uses_box_transforms'] else '!out_ret'
+        code=('    if std::env::var("APPEARANCE_CORRUPT").as_deref()==Ok("'+name+'") '
+              '{ out_ret='+wrong+'; }\n')
+        source=source[:end]+code+source[end:]
     bridge.write_text(source)
     replies=work/'replies'
     results={}
@@ -43,6 +51,10 @@ def controls(suite):
             row=suite('bypass-'+name,'exact-apple-tool',['--test',target],['--exact',test],env)
             assert row['exit']==0 and row['passed']==1 and not replies.read_text(),(name,row)
             assert not observed(row,name)
-            results[name]=dict(command=row['command'],passed=row['passed'],refused_by_trace=True)
+            bad=suite('corrupt-'+name,'exact-apple-tool',['--test',target],['--exact',test],
+                      dict(APPEARANCE_CORRUPT=name))
+            assert bad['exit']!=0 and bad['failed']==1 and bad['failures']==[test] and observed(bad,name),bad
+            results[name]=dict(command=row['command'],passed=row['passed'],refused_by_trace=True,
+                               corrupted_result_refused=bad['failures'])
     finally: bridge.write_text(original)
     return results

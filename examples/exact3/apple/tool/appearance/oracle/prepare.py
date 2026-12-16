@@ -40,7 +40,7 @@ fn observations() {
         let mut index=0;
         '''+colour+'''
             for (field,rgba) in [fill,edge,edge,&light].into_iter().enumerate() {
-                let value=rgba.as_array().unwrap().iter().fold(0u32,|acc,v|(acc<<8)|v.as_u64().unwrap() as u32);
+                let value=rgba.as_array().unwrap().iter().fold(0u32,|acc,v|(acc<<8)|u32::from(u8::try_from(v.as_u64().unwrap()).unwrap()));
                 println!("{}",json!(["colour",index,system,field,value,stage]));
             }
             index+=1;

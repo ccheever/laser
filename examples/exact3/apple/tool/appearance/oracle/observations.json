@@ -57,5 +57,13 @@
     "observations.lsrk\t45\t1\tmode==2\tfalse\trefused\t2\tif mode==2: return failure.len==18 and failure.eq_at(0,b\"stage 0 button hit\")",
     "observations.lsrk\t45\t1\t==\t!=\trefused\t2\tif mode==2: return failure.len==18 and failure.eq_at(0,b\"stage 0 button hit\")",
     "observations.lsrk\t45\t1\tmode==2\ttrue\trefused\t2\tif mode==2: return failure.len==18 and failure.eq_at(0,b\"stage 0 button hit\")"
-  ]
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "runner_sha256": "d33f1152083543919b18cce0138da13f4cc195b5a28683e0a15d9ccc37aec2a1",
+  "inputs": {
+    "implementation": "e3f401687653847c62d8314be2c58810b6769280d3c4f82d547aab22ea873314",
+    "joined": "561164e3dbf684272ab0b878a1ea0559219e675dd2a939f94173d4a1a648031d",
+    "cases": "011841f434f9bc7cdeb62f1d4daf2fb2a9ecb5c9414a1dd8a1282d94e447b1a8",
+    "command": "63afc4b002f2dcbeb3372e6edc1546a5cf393713a1ef95b8adcfa2f913877401"
+  }
 }

@@ -6,6 +6,6 @@ corner.lsrk	18	>=	>	At the inner radius the next line already accepts the point 
 corner.lsrk	18	>	>=	A zero border makes the half-open join interval empty.
 corner.lsrk	18	<	<=	At the outer radius the next line already accepts the point on the outer arc.
 corner.lsrk	19	>	>=	A zero border makes the inner and outer tests identical.
-metrics.lsrk	8	>	>=	The guard above excludes zero and nonfinite heights. Equal positive floats have identical bits.
+metrics.lsrk	9	>	>=	The guard above excludes zero and nonfinite heights. Equal positive floats have identical bits.
 raster.lsrk	30	>	>=	At equal channel deltas the assignment writes exactly the current unsigned maximum.
 raster.lsrk	32	>	>=	At equal pixel deltas the assignment writes exactly the current unsigned maximum.

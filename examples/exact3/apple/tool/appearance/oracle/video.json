@@ -57,5 +57,13 @@
     "video.lsrk\t39\t1\t==\t!=\trefused\t2\tif fit==1 or fit==3: return fit",
     "video.lsrk\t39\t1\tor\tand\trefused\t2\tif fit==1 or fit==3: return fit",
     "video.lsrk\t39\t1\tfit==1 or fit==3\ttrue\trefused\t2\tif fit==1 or fit==3: return fit"
-  ]
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "runner_sha256": "d33f1152083543919b18cce0138da13f4cc195b5a28683e0a15d9ccc37aec2a1",
+  "inputs": {
+    "implementation": "09653133af67daf1e8dc1e2a590f56912ae8a5ab0d3b6be6ebdd56156bcc887d",
+    "joined": "6834d3e6b0ac45abf778b5c8a4bce6f2a38ad61b575e1a5bbae9c4a873f43d6f",
+    "cases": "3a73d4ec2e1ba31aee3011f17934ac2f7b22e5c19142d6c37e17445e3babf0ad",
+    "command": "74257e93403eecbc5898a0d50863b22a6687264f2aaa30e60452c81108885261"
+  }
 }

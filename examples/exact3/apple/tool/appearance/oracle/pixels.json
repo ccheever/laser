@@ -57,5 +57,13 @@
     "pixels.lsrk\t30\t1\tshade>=32\ttrue\trefused\t1\tif shade>=32: cell+=1",
     "pixels.lsrk\t30\t1\tshade>=32\tfalse\trefused\t2\tif shade>=32: cell+=1",
     "pixels.lsrk\t30\t1\t>=\t>\trefused\t1\tif shade>=32: cell+=1"
-  ]
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "runner_sha256": "d33f1152083543919b18cce0138da13f4cc195b5a28683e0a15d9ccc37aec2a1",
+  "inputs": {
+    "implementation": "8c71217ad376297a356403cb93ead37ab8236c7d53f9bf08566a927b9dc045c5",
+    "joined": "8c71217ad376297a356403cb93ead37ab8236c7d53f9bf08566a927b9dc045c5",
+    "cases": "5245b826e3e76f4852027e1a23a91e18acc48aa3eb82aed6fa16b2b02bc8bce9",
+    "command": "2ad07271aa337b46b2bfb24ad19cb21cea17d007bcd18e1d2a5f371881f1f3c2"
+  }
 }

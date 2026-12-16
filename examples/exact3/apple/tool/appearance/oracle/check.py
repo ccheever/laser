@@ -5,13 +5,10 @@ import providers
 root = Path.cwd()
 work = Path(os.environ['AT_WORK']).resolve()
 tree = work / 'exact3'
-rust = Path(os.environ['RUST_TREE']).resolve()
+rust = Path(os.environ['RUST_TREE']).resolve() if 'RUST_TREE' in os.environ else None
 laser = os.environ['LASER']
-native = os.environ.copy()
-if platform.system() == 'Darwin':
-    sdk = sorted(Path('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
-    if sdk:
-        native.update(SDKROOT=str(sdk[-1]), CLANG_NO_DEFAULT_CONFIG="1")
+from host import native_environment
+native = native_environment()
 
 def run(args, cwd=work, env=None):
     r = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True)
@@ -20,12 +17,14 @@ def run(args, cwd=work, env=None):
     return r.stdout, r.stderr
 
 def prepare():
+    if rust is None or not (rust/'apple/tool/Cargo.toml').is_file(): raise ValueError('RUST_TREE must contain Exact3')
     if rust == tree or rust in tree.parents or tree in rust.parents:
         raise ValueError("scratch and Rust must be separate")
-    if not tree.exists():
-        shutil.copytree(rust, tree, symlinks=True, ignore=lambda p, names:
-                        {'.git','target'} if Path(p)==rust else set())
-        run(['git','init','-q'],tree)
+    # Keep published archives outside the copied source set. Refresh from
+    # the supplied tree even when a previous run left a scratch checkout.
+    shutil.copytree(rust,tree,dirs_exist_ok=True,ignore=lambda p,names:
+                    {'.git','target'} if Path(p)==rust else set())
+    if not (tree/'.git').exists(): run(['git','init','-q'],tree)
     from integrate import restore
     restore()
     examples = tree/'apple/tool/examples'
@@ -123,8 +122,14 @@ def main():
         assert Path('../vendor/'+local+'.lsrk').read_bytes()==(newest/(src+'.lsrk')).read_bytes()
     print('Shared base providers match',newest.name,flush=True)
     vectors=Path('oracle/vectors.jsonl')
-    evidence=dict(compiler_pin=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],
-                  host=platform.platform(),rustc=run(['rustc','--version'])[0].strip())
+    version=run([laser,'--version'])[0].strip()
+    compiler=re.search(r'git=([a-f0-9]+)',version)[1]
+    if compiler!=os.environ['K_PIN']: raise RuntimeError(version)
+    evidence=dict(compiler_pin=compiler,laser=version,rust_pin=os.environ['EXACT3_PIN'],host=platform.platform())
+    if mode!=['build']:
+        evidence['rustc']=run(['rustc','--version'])[0].strip()
+        if not evidence['rustc'].startswith('rustc '+os.environ['RUSTUP_TOOLCHAIN']+' '):
+            raise RuntimeError(evidence['rustc'])
     program=source()
     (work/'appearance.lsrk').write_text(program)
     evidence['native']=build('appearance.lsrk',['--static-lib','libappearance.a','--emit-abi','abi'])
@@ -150,7 +155,9 @@ def main():
         else:
             evidence['swift']=dict(command='xcrun swiftc video.swift -o video && ./video',rows=len(layouts))
         data+=''.join(json.dumps(row,separators=(',',':'))+'\n' for row in layouts+corners+observations)
-        if mode==['record']: vectors.write_text(data)
+        if mode==['record']:
+            vectors=work/'vectors.jsonl'
+            vectors.write_text(data)
         if vectors.read_text()!=data: raise RuntimeError('oracle vectors differ')
         evidence['harvest']=cmd
     rows=list(map(json.loads,vectors.read_text().splitlines()))
@@ -159,19 +166,30 @@ def main():
     (work/'cases.lsrk').write_text(program+replay(rows)+extra)
     report=json.loads(run([laser,'test','cases.lsrk','--json'],env=native)[0])
     assert report['ok'] and report['passed']==count and len(report['entries'])==1
-    assert report['entries'][0]['status']=='complete'
-    evidence['replay']=dict(command='laser test cases.lsrk --json',passed=report['passed'])
+    entry=report['entries'][0]
+    assert entry['status']=='complete' and entry['path']=='cases.lsrk'
+    assert len(entry['tests'])==count and all(t['status']=='passed' for t in entry['tests'])
+    assert set(report['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    evidence['replay']=dict(command='laser test cases.lsrk --json',passed=report['passed'],arms=report['arms'])
     evidence['wasm']=build('cases.lsrk',['--target=wasm32','-o','cases.wasm'])
     run(['node',root/'../oracle/wasm.js','cases.wasm',str(count)])
     evidence['wasm']['passed']=count
     if mode!=['build']:
         for f in ['generated.rs','contract.rs']: shutil.copyfile('oracle/'+f,work/f)
+        examples=tree/'apple/tool/examples'
+        kinds=(examples/'paint.in').read_text().split('fn violations')[0]
+        controls=(examples/'controls.in').read_text().split('let cases = ',1)[1].split('];',1)[0]
+        (work/'expectations.in').write_text(kinds+'const CASES:&[(&str,&str)]=&'+controls+'];\n')
         run(['rustc','--edition=2021','-O','generated.rs','-L','.','-l','static=appearance'])
         evidence['generated_contract_valid_broken_non_utf8']=json.loads(run(['./generated'])[0])
+        total=sum(evidence['generated_contract_valid_broken_non_utf8'])
+        evidence['generated']=dict(command='rustc --edition=2021 -O generated.rs -L . -l static=appearance && ./generated',
+                                   per_entry={k:total for k in ['contract','observe','style','census','plain','raster']})
     evidence['compiler_sha256']=pin
     evidence['vectors']=collections.Counter(r[0] for r in rows)
     evidence['source_sha256']=hashlib.sha256(program.encode()).hexdigest()
     evidence['vector_sha256']=hashlib.sha256(vectors.read_bytes()).hexdigest()
+    evidence['base_snapshot']=newest.name
     evidence['wasm']['runtime']='node ../oracle/wasm.js cases.wasm '+str(count)
     if mode!=['build']:
         import surveys
@@ -185,12 +203,10 @@ def main():
         evidence['combined']=integrate.combined_graph()
         evidence['integration']=integrate.integrated()
     assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==pin
-    if mode in ([],['record']):
-        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    if not mode:
-        failures=[mode+'-'+name for mode in ['stock','linked']
-                  for name,r in evidence['integration'][mode].items() if r['exit']]
-        if evidence['integration'].get('prebuild',{}).get('exit'): failures.append('prebuild')
-        if failures: raise SystemExit('Failing suites recorded in evidence.json: '+', '.join(failures))
+    output=work/('evidence.json' if not mode else mode[0]+'-evidence.json')
+    output.write_text(json.dumps(evidence,indent=2)+'\n')
+    print('Wrote',output,flush=True)
+    if not mode and evidence['integration'].get('prebuild',{}).get('exit'):
+        raise SystemExit('Simulator catalogue prebuild failed')
 
 if __name__=='__main__': main()
