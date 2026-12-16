@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/vulkan/src/ffi.rs,823,src,partial,2,adapter.lsrk rules.lsrk lifetime.lsrk ../shared/context.lsrk,"K controls queue setup, cache retry, pending-idle retention, context teardown, diagnostic suppression and loss observation. Instance setup, registry integration and other live device calls remain in Rust."
-gpu/vulkan/src/ffi/adapter.rs,438,src,partial,2,adapter.lsrk rules.lsrk,"K ranks adapter choices and recognizes feedback advisories. Rust still probes, renders refusal lists and opens the device."
+gpu/vulkan/src/ffi/adapter.rs,438,src,partial,2,adapter.lsrk rules.lsrk probe.lsrk ../shared/adapter.lsrk,"K selects queues, caps the API, determines feature queries and buffer bounds, ranks grants and filters feedback. Rust still assembles profiles, renders refusal lists and opens the device."
 gpu/vulkan/src/ffi/reopen.rs,42,src,complete,2,runtime.lsrk ../workers/messages.lsrk,"K retains instance and trace identities without the logical device, orders destruction observation and injection, and requests reopening. The host holds the physical references."
 gpu/vulkan/src/ffi/provider.rs,90,src,complete,2,runtime.lsrk ../shared/provider.lsrk,"K issues creation requests, validates API and physical device membership, selects timeline mode and propagates exact errors. The host executes the requested provider calls."
 gpu/vulkan/src/ffi/provider/tests.rs,184,test,untouched,0,,The version case runs through K. Three ignored cases still require a real Vulkan provider.

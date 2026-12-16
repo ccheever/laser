@@ -132,3 +132,22 @@ and teardown sequences, including refusal, partial creation and retained
 work. The [rules oracle](rules-evidence.json) compares 1,050 snapshots
 and callback decisions. These partial rows still need real device
 integration and the remaining model state and violation text.
+
+## Physical device probes
+
+The [probe oracle](probe-evidence.json) checks 420 queue lists, 168
+feature queries and 145 adapter lists against the pinned Rust expressions.
+It walks each actual Vulkan feature chain before the borrowed structures
+expire. The comparison covers chain membership and duplicate entries.
+The host remains responsible for constructing the native pointers.
+
+Pass one row to `gv_probe_next`. Operation 1 takes the reported and
+instance API ceilings in words 1–2 and a queue count in word 3. Triples
+of count, flags and timestamp width start at word 8. Words 4–6 receive
+the selected API, family and width. Operation 2 takes the API, advertised
+bits in Rust query order, maintenance switch and two 64-bit caps. Words
+6–7 receive the required query bits and maximum buffer size. Operation
+3 takes a count and triples of physical handle, kind and grant starting
+at word 3. The first best grant from the shared candidate arena goes to
+word 2. Answers 90, 91, 92 and 94 mean success, old API, missing queue
+and no grant. Short and unknown operations return zero.

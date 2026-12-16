@@ -26,4 +26,5 @@ if [[ ${1:-check} == check ]]; then python3 oracle/driver.py; fi
 if [[ ${1:-check} == check ]]; then
     python3 oracle/driver.py rules
     python3 oracle/driver.py lifetime
+    python3 oracle/driver.py probe
 fi

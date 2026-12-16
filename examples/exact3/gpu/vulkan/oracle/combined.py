@@ -99,6 +99,8 @@ def combine(rows):
     seams.stage(S)
     source=source.replace('from "shared.lsrk" import ', 'from "shared.lsrk" import GvSubmitError, ', 1)
     source='from "native_result.lsrk" import gv_native_error, gv_native_lost, gv_submit_error\n'+source
+    if "adapter/probe.lsrk" in map(str,files):
+        source='from "adapter.lsrk" import GvAdapterCandidate, gv_adapter_best\n'+source
     if "adapter/lifetime.lsrk" in map(str,files):
         source='from "context.lsrk" import GvContextLease, gv_context_can_release\n'+source
     if "adapter/runtime.lsrk" in map(str,files):
@@ -116,7 +118,7 @@ def combine(rows):
     flow=int(run(["node","adapter/oracle/runtime.cjs",S/"vulkan.wasm","adapter/oracle/runtime-vectors"],"joined-runtime"))
     assert flow==Path("adapter/oracle/runtime-vectors").read_text().count("step ")
     requests={}
-    for name in ("submit","rules","lifetime"):
+    for name in ("submit","rules","lifetime","probe"):
         vectors=Path("adapter/oracle")/(name+"-vectors")
         count=int(run(["node","adapter/oracle/driver.cjs",S/"vulkan.wasm",vectors,"gv_"+name+"_next"],"joined-"+name))
         assert count==vectors.read_text().count("step ")
