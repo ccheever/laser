@@ -1144,3 +1144,13 @@ The new bundle visitor accepts a syntax lease. The CLI uses the
 classification and observation entry points, so the join now stops
 at cl_assets_static_path and resumes at cl_assets_visit's comment.
 All 1,848 comparisons per target and 55 bypass probes passed.
+
+### Route and pagination inputs
+
+The page observer runs the original Rust PlanBuilder edits. It
+preserves the input bytes and precise BadReference answer before
+each assertion. The comparison uses table 59 and fields 2 and 5
+from the plan owner's schema. The CLI normalizes only the kernel
+schema digest for the plain-plan SHA-256 comparison, matching
+pages.rs. The pinned Rust path fails the historical fixture digest.
+The observer keeps its exit and compares K with the live answer.
