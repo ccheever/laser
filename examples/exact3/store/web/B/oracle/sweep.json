@@ -1,0 +1,14 @@
+{
+  "sha256": "4eee08c6cfc7ccfc19489e38c41516b49a457219f84886f447d69078cf1fab26",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "results": {
+    "rows": {
+      "refused": 40,
+      "tsv": "a4f9072afc28092658d0be23b9f93f4b2c63878b3a224de5544e2d1794530cd8"
+    },
+    "order": {
+      "refused": 40,
+      "tsv": "9c3eb9031a0c54afba54da3852731f9fd0740b5f08ae64e2a3a3076add732abd"
+    }
+  }
+}

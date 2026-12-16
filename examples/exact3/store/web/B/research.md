@@ -100,3 +100,38 @@ one page isolates the incomplete sixth word. Both the single-run and
 malformed-row faults now have directed controls. I stopped an in-flight
 check after the integrated tests and restarted to include the revised
 fixture throughout.
+
+## Timing and memory
+
+[Raw samples](oracle/bench.csv) cover 11,262 entries in the first
+Indexed log. All nine pairs matched on the scan digest, entry count,
+put bytes, longest key, maximum live put key and buffer count. The
+median elapsed times were 9.932 ms for Rust and 16.033 ms for K.
+K took longer in seven pairs and the median paired ratio was 1.61.
+Rust ranged from 3.660 to 22.215 ms. K ranged from 8.977 to 33.747
+ms. An earlier run had K slower in every pair. Other work was running
+on the same machine during both runs.
+
+Both paths made 36 measured allocations and peaked at 1,712,976 live
+heap bytes per sample. This includes the reusable gathered array
+and the additional merge array. Both paths use the same Rust allocator
+and the adapter supplies K's backing storage. The measurement combines
+code generation, algorithm and boundary costs. It cannot attribute
+the gap to any one of them.
+
+## Composition
+
+The separate group join verified 677 sites on both targets and retained
+506 runtime checks on each. Reusing the lead's source order and shared
+module import step in scratch, the complete 97-source join verified
+on native64 with 4,571 of 7,172 sites approved across 748 functions.
+The parent coverage reader accepted all 97 Rust rows and 44,322 fields
+counted as lines by that inventory. Only three of those rows belong to
+this study. No other group or shared declaration was edited.
+
+The final kmutate sweep refused 40 sampled faults in rows.lsrk and
+40 in order.lsrk. Neither run timed out or left a survivor. The sample
+uses the tool's default seed and prioritizes conditions. This is a
+sample of 725 and 501 possible faults respectively. The Wasm runner
+uses the API byte functions and the three record declarations reachable
+from B. The regular builds exercise the complete provider join.

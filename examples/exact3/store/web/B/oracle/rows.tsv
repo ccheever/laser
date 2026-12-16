@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+rows.lsrk	16	1	upper	false	refused	4	if upper: return 1
+rows.lsrk	34	1	as_u64(size)>=full/8	true	refused	5	if as_u64(size)>=full/8:
+rows.lsrk	45	1	as_u64(key.len)+as_u64(value.len)!=as_u64(dst.len)	true	refused	4	if as_u64(key.len)+as_u64(value.len)!=as_u64(dst.len): return false
+rows.lsrk	51	1	stats.len<2 or row.len<4 or key>end	true	refused	5	if stats.len<2 or row.len<4 or key>end: return false
+rows.lsrk	51	1	or	and	refused	5	if stats.len<2 or row.len<4 or key>end: return false
+rows.lsrk	53	1	!=	==	refused	4	if value!=SW_NONE:
+rows.lsrk	53	1	value!=SW_NONE	false	refused	5	if value!=SW_NONE:
+rows.lsrk	74	1	row.len<4 or span.len<4	false	refused	4	if row.len<4 or span.len<4: return false
+rows.lsrk	74	1	<	<=	refused	4	if row.len<4 or span.len<4: return false
+rows.lsrk	87	1	<	<=	refused	1	for i in 0..<8:
+rows.lsrk	92	1	true	false	refused	4	return true
+rows.lsrk	108	1	counts.len<=key	false	refused	5	if counts.len<=key: return SW_NONE
+rows.lsrk	109	1	prior==SW_NONE	true	refused	5	if prior==SW_NONE:
+rows.lsrk	109	1	prior==SW_NONE	false	refused	4	if prior==SW_NONE:
+rows.lsrk	114	1	==	!=	refused	4	while n>0 and counts[n-1]==0:
+rows.lsrk	120	1	leaf>=leaves.len/2 or place>=leaves[leaf*2+1]	false	refused	3	if leaf>=leaves.len/2 or place>=leaves[leaf*2+1]: return SW_NONE
+rows.lsrk	130	1	!=	==	refused	4	if cursor.len!=6 or leaves.len==0: return SW_NONE
+rows.lsrk	130	1	==	!=	refused	4	if cursor.len!=6 or leaves.len==0: return SW_NONE
+rows.lsrk	134	1	==	!=	refused	8	if phase==0:
+rows.lsrk	141	1	and	or	refused	4	if cmp<0 or (cmp==0 and after):
+rows.lsrk	142	1	width==1	true	refused	6	if width==1: low+=1
+rows.lsrk	142	1	width==1	false	refused	7	if width==1: low+=1
+rows.lsrk	144	1	width==1	false	refused	16	if width==1: width=0
+rows.lsrk	144	1	width==1	true	refused	5	if width==1: width=0
+rows.lsrk	146	1	==	!=	refused	4	if width==0 and phase==1:
+rows.lsrk	155	1	==	!=	refused	4	if width==0:
+rows.lsrk	173	1	!=	==	refused	5	if ends.len!=4: return SW_NONE
+rows.lsrk	173	1	ends.len!=4	true	refused	4	if ends.len!=4: return SW_NONE
+rows.lsrk	175	1	reverse	true	refused	4	if reverse:
+rows.lsrk	196	1	<	<=	refused	1	for i in 0..<4:
+rows.lsrk	205	1	!=	==	refused	3	if p.len!=6: return SW_NONE
+rows.lsrk	214	1	leaf>0 and place==0	true	refused	3	if leaf>0 and place==0:
+rows.lsrk	240	1	>	>=	refused	6	if p[1]>kept or kept==256:
+rows.lsrk	240	1	p[1]>kept or kept==256	true	refused	4	if p[1]>kept or kept==256:
+rows.lsrk	240	1	==	!=	refused	3	if p[1]>kept or kept==256:
+rows.lsrk	248	1	!=	==	refused	6	if p.len!=6 or row.len<4 or leaves.len!=2*p[3] or handles.len%1024!=0 or handles.len/1024!=p[3]: return false
+rows.lsrk	248	1	!=	==	refused	4	if p.len!=6 or row.len<4 or leaves.len!=2*p[3] or handles.len%1024!=0 or handles.len/1024!=p[3]: return false
+rows.lsrk	254	1	p[2]==0	false	refused	4	if p[2]==0:
+rows.lsrk	263	1	>	>=	refused	4	while end>p[1]:
+rows.lsrk	276	1	or	and	refused	3	if row.len!=6 or slot.len!=6: return false

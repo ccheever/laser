@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+order.lsrk	8	1	!=	==	refused	3	if s[12]!=0:
+order.lsrk	14	1	src[x+4]<src[y+4]	true	refused	4	if src[x+4]<src[y+4]: return -1
+order.lsrk	17	1	>	>=	refused	5	if src[x+5]>src[y+5]: return 1
+order.lsrk	28	1	>	>=	refused	4	if s[2]>0: runs[s[2]-1]=s[13]
+order.lsrk	32	1	cmp==2	true	refused	3	if cmp==2: return 4
+order.lsrk	34	1	cmp>=0	true	refused	4	if cmp>=0:
+order.lsrk	34	1	>=	>	refused	3	if cmp>=0:
+order.lsrk	39	1	s[2]==0	false	refused	3	if s[2]==0: return 0
+order.lsrk	45	1	s[2]>runs.len	true	refused	3	if s[2]>runs.len: return SW_NONE
+order.lsrk	50	1	<=	<	refused	4	if s[2]<=2: return 0
+order.lsrk	51	1	>=	>	refused	5	if pair+1>=s[2]:
+order.lsrk	74	1	s[4]<mid or s[5]<s[6]	false	refused	3	while s[4]<mid or s[5]<s[6]:
+order.lsrk	76	1	s[4]>=mid	true	refused	4	if s[4]>=mid:
+order.lsrk	79	1	s[5]<s[6]	false	refused	3	if s[5]<s[6]:
+order.lsrk	79	1	<	<=	refused	3	if s[5]<s[6]:
+order.lsrk	83	1	==	!=	refused	4	if cmp==2: return 4
+order.lsrk	90	1	cmp==0 and not stale	true	refused	4	if cmp==0 and not stale: continue
+order.lsrk	104	1	or	and	refused	3	if s.len!=16 or src.len%6!=0: return SW_NONE
+order.lsrk	105	1	s[0]==0	false	refused	4	if s[0]==0:
+order.lsrk	105	1	s[0]==0	true	refused	4	if s[0]==0:
+order.lsrk	105	1	==	!=	refused	3	if s[0]==0:
+order.lsrk	109	1	==	!=	refused	3	if s[0]==1: return sw_rows_discover(edit s:, src:, edit runs:, a:, b:)
+order.lsrk	109	1	s[0]==1	true	refused	3	if s[0]==1: return sw_rows_discover(edit s:, src:, edit runs:, a:, b:)
+order.lsrk	110	1	dst.len<src.len	false	refused	4	if dst.len<src.len: return SW_NONE
+order.lsrk	110	1	dst.len<src.len	true	refused	3	if dst.len<src.len: return SW_NONE
+order.lsrk	112	1	==	!=	refused	4	while op==5:
+order.lsrk	113	1	s[0]==2	false	refused	3	if s[0]==2:
+order.lsrk	113	1	==	!=	refused	6	if s[0]==2:
+order.lsrk	123	1	src.len%6!=0	false	refused	5	if src.len%6!=0: return false
+order.lsrk	123	1	src.len%6!=0	true	refused	3	if src.len%6!=0: return false
+order.lsrk	126	1	!=	==	refused	4	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
+order.lsrk	135	1	!=	==	refused	4	if row[3]!=SW_NONE:
+order.lsrk	135	1	row[3]!=SW_NONE	true	refused	4	if row[3]!=SW_NONE:
+order.lsrk	143	1	true	false	refused	4	return true
+order.lsrk	148	1	<	<=	refused	3	if stats.len<3: return false
+order.lsrk	151	1	not	(removed)	refused	4	if not sw_b_order(edit owner:, src:, edit handles:, edit leaves:): return false
+order.lsrk	155	1	true	false	refused	5	return true
+order.lsrk	165	1	key>=counts.len	false	refused	3	if key>=counts.len: return SW_NONE
+order.lsrk	167	1	n<=key	true	refused	4	if n<=key: n=key+1
+order.lsrk	167	1	<=	<	refused	3	if n<=key: n=key+1
