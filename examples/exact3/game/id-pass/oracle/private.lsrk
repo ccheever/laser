@@ -498,3 +498,22 @@ fn audit_image() -> bool:
 	op=idp_audit(state: op, seen: 0, rejected: 4294967297, matched: false, extent: 0)
 	if op.index!=4294967296 or op.request!=3: return false
 	return idp_audit(state: op, seen: 0, rejected: 4294967297, matched: false, extent: 0).request==6
+
+fn audit_insert() -> bool:
+	var ranges: FixedArray[u32, 5]=fixed_new()
+	var names: FixedArray[u8, 1]=fixed_new()
+	var row: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 10]=fixed_new()
+	var index: FixedArray[u32, 1792]=fixed_new()
+	if idp_index_room(previous: 16843008)!=16843776 or idp_index_room(previous: 0)!=768: return false
+	if idp_table_reserve(edit ranges: ranges.as_mut_slice(), edit names: names.as_mut_slice(), producer: b"a", base: 255, capacity: 4, start: 0).tag!=0: return false
+	let t=idp_table_credit(t: idp_table_new(), producer: true, bytes: 1, accepted: true)
+	let one=idp_insert(t:, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"a", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 1, a: 3, b: 4, key: b"x", opaque: true, edit index: index.as_mut_slice().take_mut(768), previous: 0)
+	if one.words!=768 or one.state.keys!=10 or one.state.rows!=4 or one.result.a!=255 or idp_get(index: index.as_slice(), id: 255)!=0: return false
+	let absent=idp_insert(t: one.state, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"b", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 0, a: 3, b: 4, key: b"", opaque: false, edit index: index.as_mut_slice(), previous: 768)
+	if absent.result.tag!=9 or absent.words!=768 or absent.state.keys!=10 or absent.state.rows!=4: return false
+	let two=idp_insert(t: one.state, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"a", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 0, a: 3, b: 4, key: b"", opaque: false, edit index: index.as_mut_slice(), previous: 768)
+	let three=idp_insert(t: two.state, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"a", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 0, a: 3, b: 4, key: b"", opaque: false, edit index: index.as_mut_slice(), previous: 1024)
+	let four=idp_insert(t: three.state, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"a", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 0, a: 3, b: 4, key: b"", opaque: false, edit index: index.as_mut_slice(), previous: 1024)
+	if four.result.a!=258 or idp_get(index: index.as_slice(), id: 258)!=3: return false
+	return two.words==1024 and two.state.keys==19 and two.state.rows==8 and two.result.a==256 and idp_get(index: index.as_slice(), id: 256)==1

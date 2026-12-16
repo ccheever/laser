@@ -50,7 +50,7 @@ record IdpTargetSpec:
 
 // IdError is a tagged value. The producer payload is an offset into the
 // producer loan. Device formats are handles into the caller's format list.
-record IdpError:
+pub record IdpError:
 	tag: u32
 	a: u64
 	b: u64
@@ -59,7 +59,7 @@ record IdpError:
 	offset: u32
 	length: u32
 
-record IdpTable:
+pub record IdpTable:
 	ranges: u32
 	names: u32
 	rows: u32
@@ -116,3 +116,8 @@ pub record IdpImage:
 	area: IdpRegion
 	size: IdpSize
 	windowed: bool
+
+pub record IdpInsertion:
+	state: IdpTable
+	result: IdpError
+	words: u32

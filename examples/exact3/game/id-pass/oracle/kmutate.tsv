@@ -319,3 +319,21 @@ buffer.lsrk	248	1	not	(removed)	refused	1	if not geometry:	3214567e49a7c269f30b9
 buffer.lsrk	248	1	not geometry	false	refused	3	if not geometry:	3214567e49a7c269f30b969994aa3e2fde1541a2
 buffer.lsrk	250	1	<	<=	refused	1	for j in 0..<records:	3214567e49a7c269f30b969994aa3e2fde1541a2
 buffer.lsrk	263	1	==	!=	refused	1	r.tag=idp_visibility(extent: r.tag, visible: found, translucent: r.translucent==1, blocked: r.count!=0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	5	1	<=	<	refused	2	requires previous<=16843008	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	5	3	16843008	16843009	SURVIVED	2	requires previous<=16843008	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	5	3	16843008	16843007	refused	2	requires previous<=16843008	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	6	2	+	-	refused	2	return previous+768	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	6	3	768	769	refused	2	return previous+768	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	6	3	768	767	refused	2	return previous+768	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	10	1	>=	>	refused	2	requires index.len>=previous+768	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	10	2	+	-	refused	2	requires index.len>=previous+768	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	10	3	768	767	SURVIVED	2	requires index.len>=previous+768	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	10	3	768	769	refused	2	requires index.len>=previous+768	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	13	1	result.tag==0	false	refused	2	if result.tag==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	13	1	result.tag==0	true	refused	2	if result.tag==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	13	1	==	!=	refused	2	if result.tag==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	13	3	0	1	refused	4	if result.tag==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	14	3	4	3	refused	2	r.words=idp_index(edit index:, previous:, id: as_u32(result.a), slot: t.rows/4)	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	14	3	4	5	refused	4	r.words=idp_index(edit index:, previous:, id: as_u32(result.a), slot: t.rows/4)	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	15	1	true	false	refused	2	r.state=idp_table_credit(t:, producer: false, bytes: key.len, accepted: true)	3214567e49a7c269f30b969994aa3e2fde1541a2
+insert.lsrk	15	1	false	true	refused	2	r.state=idp_table_credit(t:, producer: false, bytes: key.len, accepted: true)	3214567e49a7c269f30b969994aa3e2fde1541a2

@@ -14,6 +14,14 @@ fn cpu_frame() {
 #[test]
 fn abi_helpers() {
     use laser_k::*;
+    let mut index=[0;768];
+    assert_eq!(idp_index_credit(&[],19).unwrap(),768);
+    assert_eq!(idp_index(&mut index,0,19,3).unwrap(),768);
+    assert_eq!(idp_get(&index,19).unwrap(),3);
+    let mut rs=[0;5];
+    assert_eq!(idp_reserve(&mut rs,19,1,0,1).unwrap(),0);
+    let entry=idp_table_add(&mut rs,b"A",b"A",&mut [0;4],&mut [0;9],0,0,1,2,b"",true).unwrap();
+    assert_eq!((entry.tag,entry.a),(0,19));
     let mut ops=[0;32];
     let initial=idp_frame_begin(3,false,true,&mut ops,&mut [0;11]).unwrap();
     let draw=idp_draw(initial.next,3,3,false).unwrap();

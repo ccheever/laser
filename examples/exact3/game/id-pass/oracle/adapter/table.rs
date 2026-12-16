@@ -31,18 +31,16 @@ impl ProducerIdTable {
         if credit.rows==self.state.rows || u32::try_from(producer.len()).is_err() {return Err(IdError::InvalidGeometry("owner table exceeds the K slice limit"));}
         self.rows.resize(credit.rows as usize,0);
         self.keys.resize(credit.keys as usize,0);
-        let result=laser_k::idp_table_add(&mut self.ranges,&self.names,producer.as_bytes(),
+        let previous=self.index.len() as u32;
+        self.index.resize(laser_k::idp_index_room(previous).unwrap() as usize,0);
+        let insertion=laser_k::idp_insert(self.state,&mut self.ranges,&self.names,producer.as_bytes(),
             &mut self.rows[self.state.rows as usize..],&mut self.keys[self.state.keys as usize..],
-            self.state.keys,kind,a,b,key,opaque).unwrap();
-        self.state=laser_k::idp_table_credit(self.state,false,bytes,result.tag==0).unwrap();
+            kind,a,b,key,opaque,&mut self.index,previous).unwrap();
+        self.state=insertion.state;
+        self.index.truncate(insertion.words as usize);
         self.rows.truncate(self.state.rows as usize);
         self.keys.truncate(self.state.keys as usize);
-        let id=crate::encoding::value(result,producer,&[])?;
-        let previous=self.index.len() as u32;
-        let words=laser_k::idp_index_credit(&self.index,id).unwrap();
-        self.index.resize(words as usize,0);
-        let used=laser_k::idp_index(&mut self.index,previous,id,self.records.len() as u32).unwrap();
-        assert_eq!(used,words);
+        let id=crate::encoding::value(insertion.result,producer,&[])?;
         self.records.push(IdRecord{id,producer:producer.to_owned(),owner,opaque});
         Ok(id)
     }
