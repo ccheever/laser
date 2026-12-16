@@ -1,6 +1,6 @@
 ## For the lead
 
-No shared changes requested. The graph test now joins lists before graph. Paragraph IDs are scoped to a session.
+The graph test joins lists before graph. Paragraph IDs are scoped to a session.
 A line lookup takes an explicit non-recycled u64 arena identity.
 
 Text vendors base snapshot 007 text.lsrk for UTF-8. Include that file
@@ -8,6 +8,30 @@ only once if another group also vendors this snapshot in its SOURCES.
 Glyph storage uses five words in shared field order and the two safety
 maps use one byte per bool. Paragraph IDs are offsets in a directory of
 three-word slots. Pass the session byte store with every request.
+
+### Lines after aa4e82d684
+
+The runtime now takes the writer from shared/glyph_hash.lsrk,
+the cache service from shared/inline_cache.lsrk and the graph holds
+and reader tokens from shared/line_holds.lsrk. The K owner retains
+the cache descriptor. It uses one isolated session per Rust slot.
+The named writer returns the exact six typed writes for a host Hasher.
+The group gate includes the lead's three shared test files.
+
+Three Rust boundaries still need a shared consumer change.
+
+* LineTable::records returns Rc<Vec<LineRecord>>. A LaLineView has no
+  way to observe the last clone of this Rc. To delete the view directory,
+  let the graph accept the move-only view and explicitly call view_end
+  on the last reader. Keep the queue slot and Steps handoff with graph.
+* InlineCacheTable::as_any_mut may project a different object per call.
+  A closed provider needs the concrete K payload, projection, initializer,
+  visit and close operations of each caller. A future Rust FnOnce with
+  arbitrary captures and return type cannot be represented by a named
+  K operation. The host still owns that object and its checked borrow.
+* An arbitrary generic Hasher needs a foreign writer with a borrowed
+  context. The named K writer handles the fixed stream. Rust still
+  forwards it to the caller's write, write_usize and write_i32 methods.
 
 ## Graph handoff
 

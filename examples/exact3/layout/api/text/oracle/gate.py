@@ -9,7 +9,7 @@ RUST = Path(os.environ.get("RUST_TREE", ".")).resolve()
 LASER = os.environ["LASER"]
 e = dict(host=platform.platform(), passed=False)
 sys.path.insert(0,str(API/"oracle"))
-from run import SOURCES
+from run import SOURCES, join as core_join
 sys.path.insert(0,str(HERE/'oracle'))
 os.chdir(HERE)
 os.environ["TMPDIR"]=str(OUT)
@@ -18,9 +18,22 @@ sys.modules.setdefault("gate",sys.modules[__name__])
 def run(*cmd,cwd=HERE,env=None):
     return subprocess.check_output(cmd,text=True,cwd=cwd,env=env)
 
+LINE_SERVICES = ("glyph_hash","line_holds","inline_cache")
+
+def shared(names, suffix=""):
+    return "".join((API/"shared"/(name+suffix+".lsrk")).read_text()+"\n" for name in names)
+
 def join():
-    sources = [API/p for p in SOURCES] + [HERE/p for p in Path("SOURCES").read_text().splitlines()]
-    return "\n".join(p.read_text() for p in sources)+"\n"
+    # Keep private services beside the text functions they call.
+    os.chdir(API)
+    try:
+        core = core_join()
+    finally:
+        os.chdir(HERE)
+    return core+"\n"+"".join(Path(p).read_text()+"\n" for p in Path("SOURCES").read_text().splitlines())
+
+def bridge():
+    return join()+shared(LINE_SERVICES)+"".join(Path("oracle",p+".lsrk").read_text() for p in ("shape_abi","line_abi","adapter_ops"))
 
 def rust(work=RUST, env=None, debug=False):
     # Bare rustc must receive object code (including on Apple arm64).
@@ -59,7 +72,7 @@ def words(row):
 def replay(data):
     from replay import records
     src=Path("oracle/replay.lsrk").read_text()+Path("oracle/records.lsrk").read_text()
-    src+=Path("oracle/audit.lsrk").read_text()
+    src+=Path("oracle/audit.lsrk").read_text()+shared(LINE_SERVICES,"_tests")
     di=bi=0
     for i,line in enumerate(data.splitlines()):
         if line.startswith("{"):
@@ -159,7 +172,7 @@ def main():
     e["base"]=snapshot()
     if "build" not in sys.argv:
         e.update(compiler(),exact3_pin=os.environ.get("EXACT3_PIN"),rustc=run("rustc","--version",cwd=RUST).strip())
-    source=join()+Path("oracle/shape_abi.lsrk").read_text()+Path("oracle/line_abi.lsrk").read_text()+Path("oracle/adapter_ops.lsrk").read_text()
+    source=bridge()
     path=OUT/"text.lsrk"
     path.write_text(source)
     e["joined_sha256"]=sha256(source.encode()).hexdigest()

@@ -270,14 +270,19 @@ fn probes() {
     let cache = InlineCacheSlot::default();
     probe!(
         "miss",
-        "cache",
+        "owned_cache",
         0,
         cache.with_if_present(|v: &mut Cache| v.0)
     );
-    probe!("init", "cache", 1, cache.with_or_init(|| Cache(7), |v| v.0));
+    probe!(
+        "init",
+        "owned_cache",
+        1,
+        cache.with_or_init(|| Cache(7), |v| v.0)
+    );
     probe!(
         "hit",
-        "cache",
+        "owned_cache",
         2,
         cache.with_if_present(|v: &mut Cache| v.0)
     );

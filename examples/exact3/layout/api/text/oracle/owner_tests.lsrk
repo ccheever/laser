@@ -137,3 +137,17 @@ pub fn test_la_text_owned_finish() -> bool:
 		let slot=table.records(id:)
 		if last!=i+1 or slot!=0: return false
 	return false
+
+pub fn test_la_text_owned_cache() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var b: LaTextStorage=LaTextStorage()
+	let empty=a.cache(op: 0, actual: 0, wanted: 0)
+	let install=a.cache(op: 1, actual: 7, wanted: 0)
+	let present=a.cache(op: 0, actual: 0, wanted: 0)
+	let other=b.cache(op: 0, actual: 0, wanted: 0)
+	if empty or not install or not present or other: return false
+	let wrong=a.cache(op: 2, actual: 0x100000001, wanted: 1)
+	let ok=a.cache(op: 2, actual: 1, wanted: 1)
+	let close=a.cache(op: 3, actual: 0, wanted: 0)
+	let twice=a.cache(op: 3, actual: 0, wanted: 0)
+	return not wrong and ok and close and not twice
