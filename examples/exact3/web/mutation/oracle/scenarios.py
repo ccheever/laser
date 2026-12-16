@@ -32,6 +32,11 @@ mod witness {
         with log.open('w') as out:
             code=subprocess.run(offline(cmd),cwd=tree,stdout=out,stderr=subprocess.STDOUT).returncode
     finally:target.unlink()
+    return observed(work,cmd,code)
+
+def observed(work,cmd,code):
+    tree=work/'workspace'
+    log=work/'witness.log'
     text=log.read_text()
     counts=totals(text)
     import history_results

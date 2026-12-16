@@ -250,6 +250,11 @@ def main():
         import history_results
         report['stock_histories']=history_results.stock(work,mode=='resume')
         report['equal_histories']=report['stock_histories']['reports']==report['scenarios']['reports']
+    (work/'before-join.json').write_text(json.dumps(report,indent=2)+'\n')
+    finish(folder)
+
+def finish(folder):
+    import summary
     report['sample']=summary.sample(work)
     report['joins']=combine.check(work)
     report['integration']=summary.suite_log(work,folder)
@@ -269,4 +274,4 @@ def main():
         or report['stock_histories']['exit'] or report['scenarios']['exit'] or not report['equal_histories']):
         sys.exit('Integrated suites failed. See oracle/integration-output.txt and evidence.json')
     if any(r['exit'] for r in report['joins']): sys.exit('Sibling join failed. See evidence.json')
-main()
+if __name__=='__main__':main()
