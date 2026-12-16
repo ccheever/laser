@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/source_listing.lsrk`, `AtCargoRange` from `shared/cargo_metadata.lsrk` and `AtSpan` from `types.lsrk`. In `Snapshot`, keep the git arguments and raw output with `at_source_listing_new` and `at_source_listing_publish`. On verification, find the saved loan with `at_source_listing_find` and pass the manifest result and fresh output to `at_source_listing_verify` before verifying files.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/loader_paths.lsrk` and `AtPathList` from `shared/watch_list.lsrk`, with `AtCargoRange` from `shared/cargo_metadata.lsrk`. Feed `at_catalogue_loader`’s keep mask and path IDs to `at_loader_capture`. Use `at_loader_find` to validate the same slot for settings and resolution, and `at_path_list_get` to read its paths.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/exempt_roots.lsrk` and `AtSpan` from `types.lsrk`. Feed canonicalized sysroot and Cargo registry source directories to `at_exempt_include` in that order. Use `at_path_order_key` from `shared/source_roots.lsrk` for all keys. In `covers`, call `at_exempt_find` with both the lexical and canonical path plus resolution success.

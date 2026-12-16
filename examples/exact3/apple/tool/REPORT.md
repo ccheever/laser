@@ -1189,3 +1189,7 @@ Published `catalogue_inputs::Inputs::exempt` for the same 1,487-line catalogue_i
 ## Loader path capture
 
 Published `catalogue_inputs::Inputs::loader` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 40 mutations refused. The combined `./check.sh targets` joined 388 files on native and wasm32, with 14010 Lean approvals and 7874 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Snapshot source listing
+
+Published `catalogue_inputs::Snapshot::listing` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 45 mutations refused. The combined `./check.sh targets` joined 389 files on native and wasm32, with 14015 Lean approvals and 7876 residuals on each. Five joined Wasm calls passed. Two initial survivors identified the need to test a zero-length listing at the end of storage. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
