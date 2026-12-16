@@ -2550,3 +2550,11 @@ use gc_simread_page, gc_simread_range and gc_simread_pose. Include absent
 marked rows on staging. Finish with false on producer failure before
 retry. The clock comes from the current Core publication. The module
 owns its read image and cursors. The original Store remains the producer.
+
+### game/render-core · Camera
+
+Use shared/camera.lsrk. Keep gc_camera_history per attached View,
+supply gc_camera_update with the selected shot and cut bit, and clear
+on explicit removal. Scope the loan to the same lifetime and presentation
+generation in buffers.rs, frame, pixel and renderer. Read the predecessor
+with before true. Preserve signed zero and other pose bits until decoding.

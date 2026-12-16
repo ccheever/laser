@@ -2413,3 +2413,12 @@ the highest 512-row page, sparse runs and a replaced lifetime.
 The joined build in core.rlD5bni5 passed on both targets with
 7,553/13,545 checks approved and 5,992 residual checks per target.
 The production Wasm module occupies 592,820 bytes.
+
+### Camera publication and rig history
+
+Compare 16 observations of the original rig/rig.rs Scene, both with and
+without a rig, including a repeated tick, a manual shot, a cut and a
+return to the hidden rig. The 96 words matched on both targets and the
+two bypass controls were refused. K also checks the lens boundaries,
+each component's effect on predecessor visibility, NaNs, signed zeros,
+invalid update atomicity and loan invalidation.

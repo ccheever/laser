@@ -440,3 +440,31 @@ reader and a failed producer before each successful commit.
    both cursors. Failure expires the ticket and leaves committed state
    untouched. Retry with begin on the same sealed image or restage.
    The owner must mediate every arena edit and serialize transitions.
+
+## Camera for game/render-core
+
+Vendor [camera.lsrk](shared/camera.lsrk) alone. Use gc_camera_identity
+to initialize an output and gc_camera_make to construct a validated
+GcCameraFrame. Its ten pose words are translation xyz, rotation xyzw
+and scale xyz. They are followed by perspective (bool) and the four u32
+fields size, near, shift_x and shift_y. Supply original f32 bits. Size
+is height or vertical field of view. Orthographic near is normalized to
+zero. gc_camera_reason and the constructor return 0 for success, 1 for
+height, 2 for field of view, 3 for near, 4 and 5 for horizontal and
+vertical shift. A wrong pose length returns 6. Failure preserves output.
+
+GcRigHistory stores view (u32), lifetime, generation, sequence and tick
+(u64), showing, moving and previous (bool), current and before frames.
+Call gc_camera_history with a unique nonzero view lifetime and the
+presentation generation. Use a fresh lifetime when replacing a history.
+gc_camera_update publishes a shot, preserving the previous tick across
+same-tick reframing. A cut forgets the predecessor. gc_camera_clear
+clears motion, camera and predecessor on removal. Each successful edit
+invalidates outstanding GcCameraLoan values. The loan holds view,
+lifetime, generation and sequence in the same order and widths.
+
+Use gc_camera_borrow, gc_camera_live and gc_camera_read against the
+authoritative history. A before read returns false on equal images,
+using f32 equality. Reads always retain the original bits. The shot
+source remains the game's rig or explicit camera. The publication
+history and its lifetime belong to K.
