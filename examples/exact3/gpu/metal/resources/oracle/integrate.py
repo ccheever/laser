@@ -16,6 +16,7 @@ from join import joined
 
 work = Path(os.environ["TMPDIR"])/"joined"
 work.mkdir(exist_ok=True)
+os.environ["CARGO_TARGET_DIR"]=str(work/"target")
 os.environ["GM_WORK"]=str(work)
 rust = Path(os.environ["RUST_TREE"]).resolve()/"gpu"
 tree = work/"gpu"

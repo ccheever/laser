@@ -15,6 +15,7 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
     done
 fi
 case ${1:-check} in
+    frames) exec python3 oracle/frames.py "${2:-check}" ;;
     integrate) exec python3 oracle/integrate.py ;;
     bench)
         python3 ../oracle/group.py build

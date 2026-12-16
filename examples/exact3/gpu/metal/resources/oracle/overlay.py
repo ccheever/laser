@@ -26,6 +26,27 @@ def overlay(tree):
     p=root/"resources.rs"
     replace(p,"mod gm_owners {","pub(super) mod gm_owners {")
     replace(p,"{BuildHasherDefault, Hasher}","Hasher")
+    def read(name):
+        return Path(f"resources/oracle/adapter/{name}.rs").read_text()
+    section(p,"            if !pending.is_empty() &&", "            let r = Resources", read("stage"))
+    replace(p,"const PIPELINE_BATCH: usize = 8;","")
+    replace(p,"failed || pending.len() == PIPELINE_BATCH",
+            "gm_resources::gm_resources_flush(pending.len() as u32, failed).unwrap()")
+    replace(p,"let mut list: Vec<(u32, Bound)> = entries\n                        .iter()",
+            """let keys = entries.iter().map(|b| b.binding).collect::<Vec<_>>();
+                    let mut order = vec![0; keys.len()];
+                    gm_resources::gm_resources_bind(&keys, &mut order).unwrap();
+                    let list: Vec<(u32, Bound)> = order.iter().map(|&i| &entries[i as usize])""")
+    replace(p, "                    list.sort_unstable_by_key(|(binding, _)| *binding);", "")
+    section(p, "    let address = match d.address", "    device.newSamplerState",read("sampler"))
+    replace(p,"(t.write_mask.reverse_bits() >> 28)", "gm_resources::gm_resources_mask(t.write_mask).unwrap()")
+    replace(p,"s.write || s.compare != Compare::Always",
+            "gm_resources::gm_resources_depth(s.write, s.compare as u32).unwrap()")
+    section(p,"                    let prepared = self\n                        .shaders", "                        .ok_or_else(",
+            "                    let prepared = lookup(&self.shaders, &key, false)")
+    section(p, "                    let entry = self\n                        .shaders", "                        .ok_or_else(",
+            "                    let entry = lookup(&self.shaders, &(shader_key, empty_layouts), true)")
+    section(p,"pub(super) fn samples(",binding("objects"),read("enum")+binding("visitors")+read("variant"))
     section(p,"    fn finish_pipelines(", "fn sampler(",Path("resources/oracle/adapter/batch.rs").read_text())
     section(p,"        for &b in bytes {","    fn finish(&self)", """        for part in bytes.chunks(u32::MAX as usize) {
             self.0=gm_resources::gm_resources_bytes(self.0,part).unwrap();
@@ -37,8 +58,6 @@ def overlay(tree):
     p.write_text(p.read_text()+binding("resources"))
     p=root/"indirect.rs"
     replace(p,"    free: Vec<Obj<dyn MTLBuffer>>,","    pool: [u64; 5],\n    pub(super) free: Vec<Obj<dyn MTLBuffer>>,")
-    def read(name):
-        return Path(f"resources/oracle/adapter/{name}.rs").read_text()
     section(p,"    pub fn pipeline(", "/// Counts",read("pool")+"}\n")
     section(p,"    if draw_count == 0", "    let pipeline = device",read("reserve"))
     section(p,"fn count_indexed_indirect(", "fn index_bytes(", read("count"))

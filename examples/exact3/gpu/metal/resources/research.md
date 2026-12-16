@@ -36,3 +36,23 @@ The standalone oracle substitutes load success and retained identities
 for the SDK. The native suite also checks actual readback, bypass, pool
 reuse and timing. The first integrated slice passed all 15 assigned cases,
 247 Metal and 60 painter tests in total with 5 and 7 ignored respectively.
+
+## Descriptor decisions and staging
+
+A scratch unit in the original module reads the numeric SDK values from all
+six conversion functions and inspects real sampler descriptors. For
+SampleCount the Rust discriminant is the ordinal. The wire values are 1, 2
+and 4. [SDK observations](oracle/sdk.txt) keep these separate. The oracle
+also isolates the original flush and allocation-fault logic, mask conversion,
+depth condition and binding sort. K sorts a permutation of the validated
+unique bindings. This uses two additional u32 arrays. Library selection
+lends a sorted key projection to the shared exact and fallback searches.
+It adds a linear scan and a temporary 64 bytes per registered variant.
+No claim of parity with the original BTreeMap lookup.
+
+One intermediate overlay removed appended bindings while replacing enum
+functions. Rustdoc reported E0433 for gm_owners. A shared Cargo target
+also linked an observation build into pacing, where the unnamed thread
+panicked at indirect.rs:197. Preserve the appended modules and use a
+distinct target for each tree. Disregard all earlier integrated counts
+until confirmed on the isolated targets.

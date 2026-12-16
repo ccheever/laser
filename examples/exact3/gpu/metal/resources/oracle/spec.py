@@ -22,7 +22,18 @@ def source(root):
     dispatch=dispatch.replace("// INSERT LOOP",body[:body.rindex("}")]+observe)
     dispatch=dispatch.replace("    pub fn run()",part("#[repr(C)]","/// Prepared")+"    pub fn run()")
     lazy=Path("oracle/lazy.rs").read_text()+part("    pub fn pipeline(", "    pub fn acquire(").replace("ProtocolObject<dyn MTLDevice>","bool").replace("Obj<dyn MTLComputePipelineState>","u64")+"}}"
-    return (dispatch+lazy+"mod batch {"+Path("oracle/batch.rs").read_text()+"impl PipelineDevice {"+r[r.index("    fn finish_pipelines("):r.index("fn sampler(")]+"}"+r[r.index("#[derive(Default)]"):r.index("pub(super) type Map")] +
+    def resource(a,b):
+        i=r.index(a)
+        return r[i:r.index(b,i)]
+    stage=Path("oracle/stage.rs").read_text()
+    before=resource("            if !pending.is_empty() &&", "            let r = Resources")
+    stage=stage.replace("// BEFORE",before.replace("#[cfg(debug_assertions)]",""))
+    stage=stage.replace("// BATCH",resource("const PIPELINE_BATCH", ";\n\nimpl StagedResources")+";")
+    stage=stage.replace("/* FLUSH */", resource("failed || pending.len()", " {"))
+    stage=stage.replace("/* MASK */", resource("t.write_mask.reverse_bits()", ") as usize"))
+    stage=stage.replace("/* DEPTH */", resource("s.write ||", ")"))
+    stage=stage.replace("// SORT",resource("list.sort_unstable_by_key", ";")+";")
+    return (stage+dispatch+lazy+"mod batch {"+Path("oracle/batch.rs").read_text()+"impl PipelineDevice {"+r[r.index("    fn finish_pipelines("):r.index("fn sampler(")]+"}"+r[r.index("#[derive(Default)]"):r.index("pub(super) type Map")] +
             part("pub(super) const INDIRECT_ARGS_BYTES","const CLAMP_METALLIB")+
             "impl IndirectClamp {"+part("    pub fn acquire(", "    #[cfg(debug_assertions)]")+"}"+
             part("fn index_bytes(","/// Scans")+
@@ -41,3 +52,7 @@ faults.append(("tags[i]==22","tags[i]==16"))
 faults += [("pool[slot]=pool[last]", "pool[slot]=0"),("pool[count]=bytes","pool[count]=0"),
            ("pool[3]=0","pool[3]=1"),("if pool[4]!=0", "if pool[4]==0"),
            ("if tag!=22", "if tag!=16"),("pass[4]=pass[0]","pass[4]=pass[1]")]
+faults += [("kind!=8 and kind!=4","kind!=8 or kind!=4"), ("or kind==3","or kind==2"),
+           ("count==8","count==7"),("keys[at]<=keys[i]","keys[at]>=keys[i]"),
+           ("mask&4","mask&2"),("compare!=7","compare==7"),("tag>=10","tag>10"),
+           ("values[3]=mip+1","values[3]=mip"),("address!=0","address==0")]

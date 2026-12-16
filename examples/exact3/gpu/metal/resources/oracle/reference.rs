@@ -106,6 +106,8 @@ mod rust {
         batch::run();
         dispatch::run();
         lazy::run();
+        stage::run();
+        print!("{}",std::fs::read_to_string("oracle/sdk.txt").unwrap());
         for row in std::fs::read_to_string("oracle/frames.tsv").unwrap().lines() {
             println!("{}", row.split_once('\t').unwrap().1);
         }
