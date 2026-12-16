@@ -283,25 +283,18 @@ def validate_staged_tests(folder):
 
 
 def sizing_fixture(folder):
-    """Adapt only the disposable runner to the already integrated frame."""
+    """Give the negative tests the same deadline as the positive replay."""
     script=folder/'oracle/check.py'
     runner=script.read_text()
     runner=runner.replace('output=run(laser,"test",src,reject=True)',
                           'output=run(laser,"test",src,"--native-timeout-ms","3600000",reject=True)')
     script.write_text(runner)
-    # The placement overlay now also performs the two frame replacements
-    # formerly done by sizing. Check its output before running the controls.
-    script=folder/'oracle/integration.py'
-    runner=script.read_text()
-    if 'coverage_loan(grid / "src")' in (folder.parent/'place/oracle/integration.py').read_text():
-        start=runner.index('    replace(grid/"src/lib.rs",SEAM_FLAGS,')
-        end=runner.index('    for name in ("lib","placement","sizing"):',start)
-        runner=runner[:start]+'''    frame=(grid/"src/lib.rs").read_text()
-    assert "placement.repeat_flags |= 4 << axis;" in frame
-    assert "let coverage = self.placement.as_ref().unwrap();" in frame
-'''+runner[end:]
-        compile(runner,str(script),'exec')
-        script.write_text(runner)
+    # The placement installer now migrates the frame, and the sizing
+    # runner asserts both edits before it installs its own adapter.
+    integration=(folder/'oracle/integration.py').read_text()
+    assert 'coverage_loan(grid / "src")' in (folder.parent/'place/oracle/integration.py').read_text()
+    assert 'frame.count("placement.repeat_flags |= 4 << axis;")==1' in integration
+    assert 'frame.count("let coverage = self.placement.as_ref().unwrap();")==1' in integration
 
 
 def group_directory(group, work):
@@ -384,7 +377,9 @@ def checks(groups,work,details,cache):
             # A successful process must produce its own fresh result.
             if group.name not in ('geometry','place'):
                 (directory/'evidence.json').unlink(missing_ok=True)
-        fixed.stage(directory, group.name, cache.hits.get(group.name), fast=group.name in cache.fast)
+        fixed.stage(directory, group.name, cache.hits.get(group.name), fast=group.name in cache.fast,
+                    pending=cache.pending.get(group.name, ()),
+                    controls=cache.controls if group.name == 'place' else None)
         validate_staged_tests(directory)
         env=os.environ.copy()
         if adapted or group.name in ('geometry','place'):

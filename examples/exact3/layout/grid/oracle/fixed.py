@@ -118,6 +118,8 @@ def quick_inputs():
 def record(name, data):
     rows = results(name, data)
     entry = dict(inputs=inputs(name), outcomes=fingerprint(rows), faults=sum(map(len, rows.values())))
+    if name in data.get('fixed_pending', {}):
+        entry['pending'] = data['fixed_pending'][name]
     if name in data.get('fixed_fast', []):
         entry['fast'] = quick_inputs()
     return entry
@@ -162,7 +164,16 @@ def replace_section(script, start, stop, replacement):
     script.write_text(s)
 
 
-def stage(folder, name, rows, *, fast):
+def placement_controls(oracle, rows):
+    # Keep the positive boundary replay. The four boundary edits and five
+    # owner retirement edits have a different corpus from the phase tests.
+    replace_section(oracle/'stock/check_stock.py', '    results = {}\n    for name, old, new, domain',
+                    '\n\ndef main():', '    return ' + repr(rows['boundary']) + '\n')
+    replace_section(oracle/'stock/run.py', '    invoke("stock/mutations.py"', '    assert len(rows) == 5',
+                    '    rows = ' + repr(rows['retirement']) + '\n')
+
+
+def stage(folder, name, rows, *, fast, pending=(), controls=None):
     """Select the recorded branch in a disposable provider runner only."""
     assert folder.is_absolute() and folder.resolve() != Path(name).resolve()
     oracle = folder / 'oracle'
@@ -172,6 +183,16 @@ def stage(folder, name, rows, *, fast):
         s = script.read_text().replace('ThreadPoolExecutor(max_workers=3)', 'ThreadPoolExecutor(max_workers=1)')
         script.write_text(s)
     if rows is None:
+        if controls is not None:
+            assert name == 'place'
+            placement_controls(oracle, controls)
+        if pending:
+            assert name == 'sizing'
+            table = oracle/'mutations.tsv'
+            lines = table.read_text().splitlines(True)
+            kept = [line for line in lines if sha(line.encode()) not in pending]
+            assert kept and len(kept) + len(pending) == len(lines)
+            table.write_text(''.join(kept))
         if fast:
             import seed_probe
             seed_probe.install(script, name)
@@ -180,10 +201,7 @@ def stage(folder, name, rows, *, fast):
     if name == 'place':
         replace_section(script, "    for row in Path('oracle/mutations.tsv')", '    from integrated import',
                         "    evidence['rung2']['rejected']=" + saved + '\n')
-        replace_section(oracle/'stock/check_stock.py', '    results = {}\n    for name, old, new, domain',
-                        '\n\ndef main():', '    return ' + repr(rows['boundary']) + '\n')
-        replace_section(oracle/'stock/run.py', '    invoke("stock/mutations.py"', '    assert len(rows) == 5',
-                        '    rows = ' + repr(rows['retirement']) + '\n')
+        placement_controls(oracle, rows)
     elif name == 'sizing':
         replace_section(script, 'def mutations(prefix,suite):', '\ndef build():',
                         'def mutations(prefix,suite):\n    return ' + saved + '\n')
@@ -207,6 +225,9 @@ def witnesses(name, keys):
 
     def target(old):
         old = old.replace(r'\t', '\t').replace(r'\n', '\n')
+        # Placement indents anchors relative to the beginning of a line.
+        if name == 'place' and old.startswith('\t'):
+            old = '\n' + old
         paths = [p for p, code in files.items() if old in code]
         if len(paths) != 1:
             raise ValueError(f'{name}: expected one fixed target for {old!r}, found {paths}')
@@ -275,6 +296,9 @@ class Cache:
         self.groups = {}
         self.blocked = {}
         self.fast = set()
+        self.pending = {}
+        self.controls = None
+        self.control_count = 0
         self.probe = quick_inputs()
         scheduled = Counter()
         for name, entry in saved['groups'].items():
@@ -291,16 +315,56 @@ class Cache:
                 raise ValueError(f'{name}: fixed probe provenance changed')
             if (fresh == entry['inputs'] and entry.get('fast', self.probe) == self.probe and
                     all(saved[k] == prior[k] == v for k, v in self.pins.items())):
+                if 'pending' in entry:
+                    self.pending[name] = entry['pending']
                 self.hits[name] = rows
                 if 'fast' in entry:
                     self.fast.add(name)
                 continue
             self.fast.add(name)
             unchanged = unchanged_targets(name, entry['inputs'], fresh)
-            if unchanged:
-                self.blocked[name] = unchanged
-            else:
+            if not unchanged:
                 scheduled.update(counts)
+                continue
+            # Split independent witnesses only when the pins are unchanged.
+            same_pins = all(saved[k] == prior[k] == v for k, v in self.pins.items())
+            changed = {k for k in entry['inputs'].keys() | fresh.keys()
+                       if entry['inputs'].get(k) != fresh.get(k)}
+            if (same_pins and name == 'place' and 'place/oracle/vectors.txt' in changed
+                    and changed <= {'place/oracle/'+f for f in (
+                        'vectors.txt', 'mutations.tsv', 'check.py', 'phase_replay.lsrk', 'phases.rs',
+                        'stock/check_stock.py', 'stock/calls.py', 'stock/survivors.py')}):
+                # Both the new group publication and the previous local
+                # run must report the same nine unchanged controls.
+                published = json.loads(Path('place/evidence.json').read_text())
+                previous = prior['group_evidence']['place']
+                for key in ('rust', 'compiler', 'rung1'):
+                    assert published[key] == previous[key]
+                assert published['fixtures']['sha256'] == previous['fixtures']['sha256']
+                assert published['fixtures']['audit_controls'] == rows['boundary']
+                assert published['retirement']['rejected'] == rows['retirement']
+                self.controls = rows
+                self.control_count = len(rows['boundary']) + len(rows['retirement'])
+                tests = [path for path, corpus in witnesses(name, fresh) if corpus == 'place/oracle/vectors.txt']
+                assert len(tests) + self.control_count == sum(counts.values())
+                scheduled.update(tests)
+            elif (same_pins and name == 'sizing' and 'sizing/oracle/private.lsrk' in changed
+                  and any(p in changed for p in counts)):
+                # Unchanged targets with unchanged vectors must wait for
+                # the coordinated freeze. Give them no current refusals.
+                lines = Path('sizing/oracle/mutations.tsv').read_bytes().splitlines(True)
+                jobs = list(witnesses(name, fresh))
+                assert len(jobs) == len(lines)
+                pending = {}
+                for line, (path, corpus) in zip(lines, jobs):
+                    if path in changed or corpus in changed:
+                        scheduled[path] += 1
+                    else:
+                        pending[sha(line)] = dict(target=path, corpus=corpus, case=line.decode().split('\t')[0])
+                assert 0 < len(pending) < len(lines)
+                self.pending[name] = pending
+            else:
+                self.blocked[name] = unchanged
         excess = {path: n for path, n in scheduled.items() if n > 40}
         if excess:
             raise ValueError(f'fixed faults exceed the per-file limit across providers: {excess}')
@@ -333,6 +397,12 @@ class Cache:
             if self.probe != quick_inputs():
                 raise ValueError('fixed probe changed during the check')
             current['fixed_fast'] = sorted(self.fast)
+        if self.pending:
+            current['fixed_pending'] = self.pending
+            print('Fixed probes awaiting the coordinated freeze',
+                  {k: len(v) for k,v in self.pending.items()}, flush=True)
+        if self.control_count:
+            current['fixed_controls_reused'] = {'place':self.control_count}
         actual = manifest(current)
         if {n: v['inputs'] for n, v in actual['groups'].items()} != self.groups:
             raise ValueError('fixed inputs changed during the check')

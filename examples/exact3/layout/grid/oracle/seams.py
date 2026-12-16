@@ -159,16 +159,9 @@ def test_module(run,laser,work,name,text,negative,expected,wasm):
                 refusals=bad['failed'],refusal_sha256=digest(negative))
 
 def placement(text):
-    # The group has adopted the shared owner. The sizing runner still calls
-    # this entry after installing placement, so check the loan in place.
+    # Both the stock placement probe and the integrated frame use this loan.
     assert 'pub repeat_flags: u32,' in text and 'pub coverage:' not in text
     assert text.count('session.coverage(0, axis as u32, line, &mut dst).unwrap()')==1
-    return text
-
-def sizing(text):
-    assert 'coverage: &crate::placement::Placement,' in text
-    assert text.count('coverage.covered_line(axis, line).unwrap_or_default()')==1
-    assert 'BTreeMap' not in text
     return text
 
 def driver(text):
@@ -193,7 +186,7 @@ def lanes(text):
     return once(selector(text,2),'walk: Option<BoxChildren>','walk: Option<crate::walk::Walk>')
 
 def install(src):
-    for name,change in [('lib',driver),('placement',placement),('sizing',sizing),('lanes',lanes)]:
+    for name,change in [('lib',driver),('placement',placement),('lanes',lanes)]:
         path=src/(name+'.rs')
         code=change(path.read_text())
         if name=='placement':

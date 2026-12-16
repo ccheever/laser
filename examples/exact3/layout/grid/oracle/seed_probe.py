@@ -61,6 +61,9 @@ def install(script, name):
     elif name == 'place':
         action = "evidence['rung2']['rejected'].append([old,new,1])\n            continue"
     pattern = rf'''(?m)^        \w+=(?:json\.loads\()?run\(laser,["']test["'],{source},[^\n]*reject=True'''
+    if name == 'place':
+        changed = 'prod.replace(prefix+old,prefix+new)'
+        pattern = r'(?m)^        bad=test_file\(src, reject=True\)'
     match, = re.finditer(pattern, code)
     branch = f'        if grid_first_mismatch(laser,{source},prod,{changed}):\n            {action}\n'
     code = code[:match.start()] + branch + code[match.start():]

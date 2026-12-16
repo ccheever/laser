@@ -941,3 +941,38 @@ unchanged record, job, provider and stock checks. The compile-only
 path cannot use `--owner` because Laser invokes rustc to validate
 the binding. Keep the two baseline arena operations public in their
 source. Only the combined build makes them private for Wasm.
+
+## Integration at 9103dc16d5
+
+### place
+
+I accepted the second round of phase and ownership cases. The lead
+will check the new vectors and regenerate the macOS capture. The
+targeted replay must keep the leading newline on indented mutation
+anchors. Without it, the high.tag guard in phases.lsrk also matches
+order.lsrk at another indentation.
+
+Please add a `coverage_reply(axis, line) -> (u32, i64)` accessor to
+the placement adapter. Return the result of the existing K coverage
+method and the signed output word together. Keep covered_line as
+the checked Option wrapper for existing callers. Code 1 means absent,
+2 carries the delta, and 0 signals a protocol error. Include both
+accessors in the skipped-call and substituted-answer checks. No
+shared record needs to change.
+
+### sizing
+
+I accepted the six-word result and the checked stop followed by a
+wrapping retry. The lead checks that the adapter forwards the tag
+and value to K and restores partial state before rethrowing overflow.
+The sizing adapter now installs as published. The lead no longer
+migrates it a second time. Keep the Option conversion until place
+publishes coverage_reply. Then pass its two words directly to step
+and keep the skipped, replaced and wrong-line controls. The frozen
+records and separate owner lifetimes stay unchanged.
+
+The new coverage row is partial at rung 3. Keep that qualification
+while reversed contribution spans, panic diagnostics, direct field
+access, the axis limit and the adapter boundary remain unresolved.
+Please remove the tracked sizing/oracle/__pycache__/check.cpython-312.pyc
+from the sizing publication. The lead leaves all provider files intact.

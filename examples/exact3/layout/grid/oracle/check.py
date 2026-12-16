@@ -206,7 +206,13 @@ def integration(abi):
         sizing=Path('sizing/oracle/adapter/sizing.rs').read_text()
         assert (dst/row['rust_path']).read_text()==sizing.replace(
             'use gd_sizing::host::Session;', 'use gd_native::sizing::host::Session;')
-        assert 'check_products(0, cfg!(debug_assertions))' in sizing
+        assert 'coverage: &crate::placement::Placement,' in sizing and 'BTreeMap' not in sizing
+        assert 'let mut s = session(true);' in sizing and 's.check_products(0, checked)' in sizing
+        assert 'let (mut covered, mut value) = (1, 0);' in sizing
+        assert '(covered, value) = (2, delta);' in sizing
+        assert '.step(0, item_count as u64, &data, covered, value,' in sizing
+        assert 'overflow(result[5]);' in sizing and 's.wrapping(0)' in sizing
+        assert sizing.index('read_back(&mut s, tracks);') < sizing.index('overflow(kind.into());')
     if (abi/'lanes.rs').exists():
         assert (abi/'waterfall.rs').exists()
         info['bypassed'].append('layout/grid/src/lanes.rs')
